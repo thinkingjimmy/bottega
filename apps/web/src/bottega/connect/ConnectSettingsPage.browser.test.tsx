@@ -9,8 +9,12 @@ import {
   DEFAULT_CLIENT_SETTINGS,
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
+  type AuthMcpClientAccess,
+  type PeerLinkSummary,
 } from "@t3tools/contracts";
 import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
+import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { useState } from "react";
@@ -24,6 +28,10 @@ import {
 import "~/index.css";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { ConnectAccountCard } from "./ConnectAccountCard";
+import {
+  resolveConnectDelegationRows,
+  type ConnectDelegationMachineInfo,
+} from "./connectDelegation.logic";
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage } from "./ConnectDeviceMap";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
@@ -741,5 +749,186 @@ describe("ConnectMoreSettings", () => {
       expect(screen.getByLabelText("Jimmy's MacBook Pro load preference").query()).toBeNull();
       expect(screen.getByLabelText("Mac mini load preference").query()).toBeNull();
     });
+  });
+});
+
+describe("Hosted Web / controller-only peer-to-peer delegation (no primary)", () => {
+  it("switches between two connected computers without a primary and toggles, updates, and revokes delegation", async () => {
+    const studioDevice: ConnectDeviceItem = {
+      ...macMiniDevice,
+      id: "studio",
+      name: "Studio Mac",
+      environmentId: EnvironmentId.make("studio"),
+    };
+    const peers = [macMiniDevice, studioDevice];
+    const discovered = new Map([
+      [
+        "mini",
+        {
+          environment: {
+            environmentId: EnvironmentId.make("mini"),
+            label: "Mac mini",
+            endpoint: {
+              providerKind: "cloudflare",
+              httpBaseUrl: "https://mini.relay.example.test",
+              wsBaseUrl: "wss://mini.relay.example.test",
+            },
+          } as never,
+          availability: "online" as const,
+          status: Option.none(),
+          error: Option.none(),
+        },
+      ],
+      [
+        "studio",
+        {
+          environment: {
+            environmentId: EnvironmentId.make("studio"),
+            label: "Studio Mac",
+            endpoint: {
+              providerKind: "cloudflare",
+              httpBaseUrl: "https://studio.relay.example.test",
+              wsBaseUrl: "wss://studio.relay.example.test",
+            },
+          } as never,
+          availability: "online" as const,
+          status: Option.none(),
+          error: Option.none(),
+        },
+      ],
+    ]);
+
+    const toInfo = (d: ConnectDeviceItem): ConnectDelegationMachineInfo => ({
+      environmentId: d.environmentId!,
+      name: d.name,
+      role: d.role,
+      online: true,
+      connected: true,
+      compatible: true,
+      pendingApproval: false,
+      direction: d.direction,
+      offersLinks: true,
+      canWriteAccess: true,
+      hasReachableUrls: true,
+    });
+
+    function HostedConnectHarness() {
+      const [selectedId, setSelectedId] = useState<string>("mini");
+      const [linksBySource, setLinksBySource] = useState<
+        Readonly<Record<string, ReadonlyArray<PeerLinkSummary>>>
+      >({});
+      const selected = peers.find((p) => p.id === selectedId) ?? peers[0]!;
+      const infos = peers.map(toInfo);
+      const selectedInfo = infos.find((info) => info.environmentId === selected.environmentId)!;
+      const rows = resolveConnectDelegationRows({
+        selected: selectedInfo,
+        primary: null,
+        peers: infos,
+        hostControllerOnly: true,
+        now: DateTime.makeUnsafe("2026-12-12T00:00:00Z"),
+        sameAccountScope: { connect: discovered },
+        primaryLinks: [],
+        selectedLinks: linksBySource[selected.environmentId!] ?? [],
+        incomingSessionsByHost: new Map(),
+      });
+
+      const handleSet = async (
+        row: (typeof rows)[number],
+        access: AuthMcpClientAccess,
+      ): Promise<void> => {
+        const nextLink: PeerLinkSummary = {
+          environmentId: row.targetEnvironmentId,
+          label: row.targetName,
+          urls: [`https://${row.targetEnvironmentId}.relay.example.test`],
+          access,
+          linkedAt: DateTime.makeUnsafe("2026-12-12T00:00:00Z"),
+          expiresAt: DateTime.makeUnsafe("2027-03-12T00:00:00Z"),
+          lastReachedAt: DateTime.makeUnsafe("2026-12-12T00:00:00Z"),
+          lastError: null,
+          status: "reachable",
+        };
+        setLinksBySource((prev) => ({
+          ...prev,
+          [row.sourceEnvironmentId]: [
+            ...(prev[row.sourceEnvironmentId] ?? []).filter(
+              (link) => link.environmentId !== row.targetEnvironmentId,
+            ),
+            nextLink,
+          ],
+        }));
+      };
+
+      const handleDisable = async (row: (typeof rows)[number]): Promise<void> => {
+        setLinksBySource((prev) => ({
+          ...prev,
+          [row.sourceEnvironmentId]: (prev[row.sourceEnvironmentId] ?? []).filter(
+            (link) => link.environmentId !== row.targetEnvironmentId,
+          ),
+        }));
+      };
+
+      return (
+        <div>
+          <ConnectDeviceStage
+            viewMode="list"
+            host={null}
+            peers={peers}
+            all={peers}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+          />
+          <ConnectDeviceDetailPanel
+            device={selected}
+            host={null}
+            hostConfig={null}
+            hostControllerOnly
+            mcpUrl={null}
+            updatingState={null}
+            delegationRows={rows}
+            onSetDirection={vi.fn(async () => {})}
+            onSetDelegation={handleSet}
+            onDisableDelegation={handleDisable}
+            onRetryDevice={vi.fn(async () => {})}
+            onSaveIdentity={vi.fn(async () => {})}
+            onApprovePending={vi.fn(async () => {})}
+            onDenyPending={vi.fn(async () => {})}
+            onCopyMcpUrl={vi.fn()}
+            onCopyDiagnosticId={vi.fn()}
+            onSignOutDevice={vi.fn(async () => true)}
+            onToggleControllerOnly={vi.fn(async () => true)}
+          />
+        </div>
+      );
+    }
+
+    await using screen = await render(<HostedConnectHarness />);
+
+    // Without a primary environment, Mac mini offers delegation to Studio Mac.
+    const miniToStudio = screen.getByRole("switch", {
+      name: "Let agents on Mac mini use Studio Mac",
+    });
+    await expect.element(miniToStudio).toHaveAttribute("aria-checked", "false");
+    expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+
+    // Enabling delegation reveals the live permission picker at Supervised.
+    await miniToStudio.click();
+    await expect.element(miniToStudio).toHaveAttribute("aria-checked", "true");
+    await expect.element(screen.getByText("Ready")).toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Agent permission level" }))
+      .toBeVisible();
+
+    // Selecting Studio Mac lets the user manage the opposite direction (Studio Mac -> Mac mini).
+    await screen.getByRole("option", { name: /Studio Mac/i }).click();
+    const studioToMini = screen.getByRole("switch", {
+      name: "Let agents on Studio Mac use Mac mini",
+    });
+    await expect.element(studioToMini).toHaveAttribute("aria-checked", "false");
+
+    // Switching back to Mac mini preserves the enabled link and turning it off revokes it.
+    await screen.getByRole("option", { name: /Mac mini/i }).click();
+    await expect.element(miniToStudio).toHaveAttribute("aria-checked", "true");
+    await miniToStudio.click();
+    await expect.element(miniToStudio).toHaveAttribute("aria-checked", "false");
   });
 });

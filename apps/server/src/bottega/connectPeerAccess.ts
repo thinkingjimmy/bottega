@@ -7,10 +7,14 @@
 
 import {
   CLOUD_CONNECT_SUBJECT,
+  type AuthRevokePeerLinkSessionsResult,
   type AuthSignOutConnectDeviceInput,
   type AuthSignOutConnectDeviceResult,
   type ConnectPeerRefusalReason,
+  type EnvironmentId,
 } from "@t3tools/contracts";
+
+const MCP_CLIENT_SUBJECT = "mcp-client";
 import {
   adoptSignedOutConnectRules,
   findSupersededSignedOutRule,
@@ -113,6 +117,32 @@ export function connectPeerExchangePolicy(
 }
 
 /**
+ * Revokes all active incoming peer-link bot sessions on this host whose recorded linking
+ * computer environmentId matches `environmentId`.
+ */
+export const revokePeerLinkSessionsOnHost = Effect.fn(
+  "connectPeerAccess.revokePeerLinkSessionsOnHost",
+)(function* (
+  serverAuth: EnvironmentAuth["Service"],
+  environmentId: EnvironmentId,
+): Effect.fn.Return<AuthRevokePeerLinkSessionsResult, ServerAuthInternalError> {
+  const activeSessions = yield* serverAuth.listSessions();
+  const peerLinkSessions = activeSessions.filter(
+    (session) =>
+      session.subject === MCP_CLIENT_SUBJECT &&
+      session.client?.deviceType === "bot" &&
+      session.client?.environmentId === environmentId,
+  );
+  let revokedCount = 0;
+  for (const session of peerLinkSessions) {
+    if (yield* serverAuth.revokeClient(session.sessionId)) {
+      revokedCount += 1;
+    }
+  }
+  return { revokedCount };
+});
+
+/**
  * Atomically records a Connect device sign-out against the latest host settings under the write
  * lock, resolves any missing proof key / sign-in id from local Connect devices, Connect sessions,
  * or remembered disconnects, and then revokes only Connect trust and Connect sessions for that key.
@@ -202,12 +232,23 @@ export const signOutConnectDeviceOnHost = Effect.fn("connectPeerAccess.signOutCo
       return yield* new ServerAuthForbiddenOperationError({});
     }
 
+    // Revoke any incoming peer-link MCP sessions belonging to the signed-out computer even if
+    // it is offline or never held a direct Connect DPoP client session on this host.
+    let revokedPeerLinks = false;
+    if (input.environmentId !== undefined) {
+      const revokedPeerLinkResult = yield* revokePeerLinkSessionsOnHost(
+        serverAuth,
+        input.environmentId,
+      );
+      revokedPeerLinks = revokedPeerLinkResult.revokedCount > 0;
+    }
+
     // Without a resolved Connect proof key we cannot record a signedOutConnectDevices rule;
     // return without touching blockedConnectPeers or disconnectedConnectDevices so an existing
     // disconnect is never accidentally cleared.
     if (resolvedProofKey === undefined) {
       return {
-        revoked: false,
+        revoked: revokedPeerLinks,
         ...(resolvedSignInId !== undefined ? { resolvedSignInId } : {}),
       };
     }
@@ -230,7 +271,7 @@ export const signOutConnectDeviceOnHost = Effect.fn("connectPeerAccess.signOutCo
     });
 
     return {
-      revoked,
+      revoked: revoked || revokedPeerLinks,
       resolvedProofKeyThumbprint: resolvedProofKey,
       ...(resolvedSignInId !== undefined ? { resolvedSignInId } : {}),
     };

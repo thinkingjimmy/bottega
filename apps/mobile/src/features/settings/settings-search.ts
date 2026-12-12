@@ -33,6 +33,16 @@ const SETTINGS_SEARCH_TERMS = {
         msg({ context: "settings search keyword" })`notifications`,
         msg({ context: "settings search keyword" })`lock screen`,
         msg({ context: "settings search keyword" })`live activity`,
+        // bottega: Surface cross-computer agent handoff & delegation keywords under Connect search.
+        ...(!isHidden("linked-environments")
+          ? [
+              msg({ context: "settings search keyword" })`linked environments`,
+              msg({ context: "settings search keyword" })`agent handoff`,
+              msg({ context: "settings search keyword" })`delegation`,
+              msg({ context: "settings search keyword" })`handoff`,
+              msg({ context: "settings search keyword" })`another machine`,
+            ]
+          : []),
       ]
     : [
         msg({ context: "settings search keyword" })`servers`,

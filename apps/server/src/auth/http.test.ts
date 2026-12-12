@@ -1047,6 +1047,71 @@ it.live(
                 environmentId: unknownDisconnectedComputerId,
               }),
             );
+            // 4) Signing out a computer by environmentId also revokes its active incoming peer-link
+            // MCP bot session even when the peer computer never held a direct Connect DPoP session
+            // on hostA, while leaving unrelated MCP app sessions intact.
+            const linkedPeerEnvId = EnvironmentId.make("env-offline-linked-peer");
+            const peerBotSession = yield* hostA.getAuth().issueMcpClientSession({
+              label: "Offline Linked Mac",
+              access: "approval-required",
+              peerLink: true,
+              client: { deviceType: "bot", environmentId: linkedPeerEnvId },
+            });
+            const unrelatedMcpSession = yield* hostA.getAuth().issueMcpClientSession({
+              label: "Claude Desktop",
+              access: "read-only",
+              peerLink: false,
+              client: { deviceType: "bot" },
+            });
+            const signOutLinkedPeer = yield* callSignOut(hostA, {
+              environmentId: linkedPeerEnvId,
+            });
+            expect(signOutLinkedPeer.status).toBe(200);
+            expect(yield* Effect.promise(() => signOutLinkedPeer.json())).toEqual({
+              revoked: true,
+            });
+            const sessionsAfterPeerSignOut = yield* hostA.getAuth().listSessions();
+            expect(
+              sessionsAfterPeerSignOut.some((s) => s.sessionId === peerBotSession.sessionId),
+            ).toBe(false);
+            expect(
+              sessionsAfterPeerSignOut.some((s) => s.sessionId === unrelatedMcpSession.sessionId),
+            ).toBe(true);
+
+            // 5) Revoking peer-link sessions by environmentId revokes only incoming peer-link bot
+            // sessions for that computer while keeping Connect DPoP and unrelated MCP sessions active.
+            const disconnectedPeerEnvId = EnvironmentId.make("env-disconnected-linked-peer");
+            const disconnectedPeerBot = yield* hostA.getAuth().issueMcpClientSession({
+              label: "Disconnected Linked Mac",
+              access: "auto",
+              peerLink: true,
+              client: { deviceType: "bot", environmentId: disconnectedPeerEnvId },
+            });
+            const revokePeerSessions = yield* Effect.promise(() =>
+              hostA.handler(
+                new Request("http://127.0.0.1/api/auth/peer-link-sessions/revoke", {
+                  method: "POST",
+                  headers: {
+                    host: "127.0.0.1",
+                    authorization: `Bearer ${DEV_TOKEN}`,
+                    "content-type": "application/json",
+                  },
+                  body: JSON.stringify({ environmentId: disconnectedPeerEnvId }),
+                }),
+                requestContext,
+              ),
+            );
+            expect(revokePeerSessions.status).toBe(200);
+            expect(yield* Effect.promise(() => revokePeerSessions.json())).toEqual({
+              revokedCount: 1,
+            });
+            const sessionsAfterPeerRevoke = yield* hostA.getAuth().listSessions();
+            expect(
+              sessionsAfterPeerRevoke.some((s) => s.sessionId === disconnectedPeerBot.sessionId),
+            ).toBe(false);
+            expect(
+              sessionsAfterPeerRevoke.some((s) => s.sessionId === unrelatedMcpSession.sessionId),
+            ).toBe(true);
           }),
         () =>
           Effect.promise(async () => {

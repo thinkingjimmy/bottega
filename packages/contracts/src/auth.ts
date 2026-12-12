@@ -596,6 +596,8 @@ export const MCP_PEER_LINK_SOFTWARE_ID = "t3code-peer-link";
 export const AuthMcpClientRegistration = Schema.Struct({
   client_name: Schema.optionalKey(Schema.String),
   software_id: Schema.optionalKey(Schema.String),
+  // bottega: Propagate the linking computer's environment id so Connect disconnect and sign-out can revoke its incoming peer-link session even while offline.
+  peer_environment_id: Schema.optionalKey(EnvironmentId),
   redirect_uris: Schema.optionalKey(Schema.Array(Schema.String)),
   token_endpoint_auth_method: Schema.optionalKey(Schema.String),
 });

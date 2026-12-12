@@ -166,12 +166,17 @@ describe("searchSettings", () => {
     expect(searchSettings("remote phone", ITEMS).map((item) => item.id)).toEqual([
       "connections-environment",
     ]);
-    // bottega: Non-account pairing and removed Environments entries stay hidden from settings search.
+    // bottega: Non-account pairing stays hidden from settings search, while linked environments routes to unified Connect.
     expect(searchSettings("same wi-fi").map((item) => item.id)).not.toContain("network-access");
-    expect(searchSettings("linked environments").map((item) => item.id)).not.toContain(
-      "linked-environments",
-    );
+    expect(searchSettings("linked environments")[0]).toMatchObject({
+      id: "linked-environments",
+      to: "/settings/access",
+      targetId: "linked-environments",
+    });
     expect(movedSettingsPath("/settings/connections", "")).toBe("/settings/access");
+    expect(movedSettingsPath("/settings/connections", "linked-environments")).toBe(
+      "/settings/access",
+    );
   });
 
   it("hides desktop-only settings from browser search", () => {
@@ -217,7 +222,7 @@ describe("searchSettings", () => {
     expect(available.map((item) => item.id).filter((id) => gatedIds.has(id))).toEqual([]);
   });
 
-  it("hides linked environments when account-only Connect is active", () => {
+  it("shows linked environments under Connect only when a peer-link host is available", () => {
     const availability = {
       hasCloudPublicConfig: false,
       hasEnvironment: true,
@@ -233,7 +238,13 @@ describe("searchSettings", () => {
         filterAvailableSettingsSearchItems({ ...availability, hasPeerLinkHost }),
       );
     expect(results(false).map((item) => item.id)).not.toContain("linked-environments");
-    expect(results(true).map((item) => item.id)).not.toContain("linked-environments");
+    expect(results(true)).toContainEqual(
+      expect.objectContaining({
+        id: "linked-environments",
+        to: "/settings/access",
+        targetId: "linked-environments",
+      }),
+    );
   });
 
   it("finds the Welcome page only where a primary computer can open it", () => {

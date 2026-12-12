@@ -1,0 +1,280 @@
+/**
+ * [INPUT]: Unified ConnectDelegationRow list and folded set/disable delegation callbacks.
+ * [OUTPUT]: Plain-language "Agent handoff & delegation" controls inside the Connect device detail panel.
+ * [POS]: Lets users enable, tune permissions for, reconnect, or turn off cross-computer agent delegation with zero pairing codes across Desktop and Hosted Web.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { AuthMcpClientAccess } from "@t3tools/contracts";
+import { part, plural, T, useGT, useMessages } from "gt-react";
+import { useState } from "react";
+
+import { accessConfig } from "~/components/auth/ConnectAgentSurface";
+import { useSettingsSearchTarget } from "~/components/settings/settingsLayout";
+import { Button } from "~/components/ui/button";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
+import { Switch } from "~/components/ui/switch";
+import { cn } from "~/lib/utils";
+import {
+  DEFAULT_CONNECT_DELEGATION_ACCESS,
+  type ConnectDelegationDirectionState,
+  type ConnectDelegationRow,
+} from "./connectDelegation.logic";
+
+function statusToneClass(health: ConnectDelegationDirectionState["health"]): string {
+  switch (health) {
+    case "ready":
+    case "linked-offline":
+      return "bg-success";
+    case "expiring":
+    case "failing":
+    case "expired":
+    case "revoked":
+      return "bg-warning";
+    case "unreachable":
+    case "off":
+      return "bg-muted-foreground/45";
+  }
+}
+
+function DelegationDirectionRow({
+  row,
+  title,
+  offSubtitle,
+  busy,
+  onSet,
+  onDisable,
+}: {
+  readonly row: ConnectDelegationRow;
+  readonly title: string;
+  readonly offSubtitle: string;
+  readonly busy: boolean;
+  readonly onSet: (row: ConnectDelegationRow, access: AuthMcpClientAccess) => Promise<void>;
+  readonly onDisable: (row: ConnectDelegationRow) => Promise<void>;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const { state } = row;
+
+  const statusLabel = (() => {
+    switch (state.health) {
+      case "ready":
+        return gt`Ready`;
+      case "expiring":
+        return state.expiresInDays !== null
+          ? gt`${plural(
+              { days: state.expiresInDays },
+              {
+                one: part`Expires in ${{ days: state.expiresInDays }} day`,
+                other: part`Expires in ${{ days: state.expiresInDays }} days`,
+              },
+            )}`
+          : gt`Expiring soon`;
+      case "expired":
+        return gt`Expired`;
+      case "revoked":
+        return gt`Needs reconnect`;
+      case "unreachable":
+        return gt`Not answering right now`;
+      case "failing":
+        return gt`Needs attention`;
+      case "linked-offline":
+        return gt`Active`;
+      case "off":
+        return null;
+    }
+  })();
+
+  const showReconnect =
+    state.enabled &&
+    state.canEnable &&
+    (state.health === "expired" ||
+      state.health === "failing" ||
+      state.health === "expiring" ||
+      state.health === "revoked");
+  const currentAccess = state.access ?? DEFAULT_CONNECT_DELEGATION_ACCESS;
+  const selectedAccess = accessConfig[currentAccess];
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-foreground">{title}</p>
+          {state.enabled && statusLabel !== null ? (
+            <p className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className={cn("size-1.5 shrink-0 rounded-full", statusToneClass(state.health))}
+              />
+              <span className="truncate">{statusLabel}</span>
+            </p>
+          ) : (
+            <p className="mt-0.5 text-2xs leading-relaxed text-muted-foreground">{offSubtitle}</p>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {showReconnect ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void onSet(row, currentAccess)}
+            >
+              <T>Reconnect</T>
+            </Button>
+          ) : null}
+          <Switch
+            aria-label={title}
+            checked={state.enabled}
+            disabled={busy || (state.enabled ? !state.canDisable : !state.canEnable)}
+            onCheckedChange={(checked) => {
+              if (checked) {
+                void onSet(row, currentAccess);
+              } else {
+                void onDisable(row);
+              }
+            }}
+          />
+        </div>
+      </div>
+
+      {state.enabled && state.access !== null ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
+          <span className="text-2xs text-muted-foreground">
+            <T>What agents may do</T>
+          </span>
+          <Select
+            value={state.access}
+            disabled={busy || !state.canChangeAccess}
+            onValueChange={(next) => {
+              if (next !== null && next !== state.access) {
+                void onSet(row, next as AuthMcpClientAccess);
+              }
+            }}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label={gt`Agent permission level`}
+              className="h-7 w-auto min-w-[152px]"
+            >
+              <SelectValue>
+                <span className="flex items-center gap-1.5">
+                  <selectedAccess.icon aria-hidden className="size-3.5 text-muted-foreground" />
+                  <span>{m(selectedAccess.label)}</span>
+                </span>
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup alignItemWithTrigger={false}>
+              {AuthMcpClientAccess.literals.map((option) => {
+                const { label, description, icon: Icon } = accessConfig[option];
+                return (
+                  <SelectItem key={option} value={option} hideIndicator>
+                    <span className="grid min-w-0 gap-0.5 py-0.5">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                        {m(label)}
+                      </span>
+                      <span className="text-xs leading-4 text-muted-foreground">
+                        {m(description)}
+                      </span>
+                    </span>
+                  </SelectItem>
+                );
+              })}
+            </SelectPopup>
+          </Select>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function ConnectDelegationSection({
+  rows,
+  onSet,
+  onDisable,
+}: {
+  readonly rows: ReadonlyArray<ConnectDelegationRow>;
+  readonly onSet: (row: ConnectDelegationRow, access: AuthMcpClientAccess) => Promise<void>;
+  readonly onDisable: (row: ConnectDelegationRow) => Promise<void>;
+}) {
+  const gt = useGT();
+  const [busyRowId, setBusyRowId] = useState<string | null>(null);
+  const sectionTargetRef = useSettingsSearchTarget<HTMLDivElement>("linked-environments");
+
+  if (rows.length === 0) return null;
+
+  const runBusy = async (rowId: string, work: () => Promise<void>) => {
+    if (busyRowId !== null) return;
+    setBusyRowId(rowId);
+    await work().finally(() => setBusyRowId(null));
+  };
+
+  const rowTitle = (row: ConnectDelegationRow): string => {
+    switch (row.relation) {
+      case "host-to-peer":
+        return gt`Let agents here use ${{ device: row.targetName }}`;
+      case "peer-to-host":
+        return gt`Let agents on ${{ device: row.sourceName }} use this computer`;
+      case "peer-to-peer":
+        return gt`Let agents on ${{ source: row.sourceName }} use ${{ target: row.targetName }}`;
+    }
+  };
+
+  const rowOffSubtitle = (row: ConnectDelegationRow): string => {
+    if (row.state.canEnable) {
+      return row.relation === "peer-to-host"
+        ? gt`Let agents on ${{ device: row.sourceName }} delegate tasks and move chats here.`
+        : gt`Delegate tasks and move chats between computers.`;
+    }
+    if (!row.directionAllowed) {
+      return row.relation === "peer-to-host"
+        ? gt`Allow ${{ device: row.sourceName }} to use this computer above first.`
+        : gt`Allow this computer to use ${{ device: row.targetName }} above first.`;
+    }
+    if (!row.targetOnline) {
+      return gt`Bring ${{ device: row.targetName }} online to turn this on.`;
+    }
+    return gt`Unavailable right now.`;
+  };
+
+  return (
+    <div
+      id="linked-environments"
+      ref={sectionTargetRef}
+      tabIndex={-1}
+      className="space-y-2 border-t border-border/60 px-4 pt-3 pb-4 outline-none"
+    >
+      <div className="space-y-0.5">
+        <p className="text-xs font-semibold text-foreground">
+          <T>Agent handoff &amp; delegation</T>
+        </p>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          <T>Let agents start tasks or continue chats on another computer without copying codes.</T>
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {rows.map((row) => (
+          <DelegationDirectionRow
+            key={row.id}
+            row={row}
+            title={rowTitle(row)}
+            offSubtitle={rowOffSubtitle(row)}
+            busy={busyRowId !== null}
+            onSet={(targetRow, access) => runBusy(targetRow.id, () => onSet(targetRow, access))}
+            onDisable={(targetRow) => runBusy(targetRow.id, () => onDisable(targetRow))}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

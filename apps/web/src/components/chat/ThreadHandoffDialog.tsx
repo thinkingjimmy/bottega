@@ -5,10 +5,16 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
-import { Link } from "@tanstack/react-router";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
+// bottega: Delegate inline same-account Connect link-and-move and Connect settings empty state to Bottega helpers.
+import {
+  ConnectHandoffAccessPanel,
+  ConnectHandoffEmptyNotice,
+  ConnectHandoffRadioOptions,
+  useConnectHandoffLink,
+} from "~/bottega/connect/ThreadHandoffConnectLink";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useEnvironmentMachines } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
@@ -60,25 +66,42 @@ function ThreadHandoffDialog({
   const start = useAtomCommand(threadHandoffEnvironment.start, { reportFailure: false });
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
   const options = targets.data?.options ?? [];
-  const chosen = defaultHandoffTarget(options, picked);
-  const needsProject = chosen?.projectSelectionRequired === true;
+  // bottega: Offer online connected same-account computers directly so handoff works without pre-linking in Settings.
+  const handoffLink = useConnectHandoffLink({
+    sourceEnvironmentId: threadRef.environmentId,
+    optionsLoaded: targets.data !== null,
+    existingOptionIds: new Set(options.map((option) => option.environmentId)),
+    onLinked: targets.refresh,
+  });
+  const toLink =
+    picked !== null
+      ? handoffLink.linkable.find((machine) => machine.environmentId === picked)
+      : options.length === 0 && handoffLink.linkable.length === 1
+        ? handoffLink.linkable[0]
+        : undefined;
+  const chosen = toLink === undefined ? defaultHandoffTarget(options, picked) : undefined;
+  const target = toLink ?? chosen;
+  const needsProject = toLink !== undefined || chosen?.projectSelectionRequired === true;
   const project = useHandoffProject(
     threadRef,
-    chosen?.environmentId,
+    target?.environmentId,
     needsProject,
-    false,
+    handoffLink.linking,
     chosen?.projectChoices,
   );
 
   // The move outlasts the dialog: the thread's own notice shows how it goes.
-  const move = (projectId?: ProjectId) => {
-    if (chosen === undefined) return;
+  const startMove = (
+    targetEnvironmentId: EnvironmentId,
+    targetLabel: string,
+    projectId?: ProjectId,
+  ) => {
     onClose();
     void start({
       environmentId: threadRef.environmentId,
       input: {
         threadId: threadRef.threadId,
-        environmentId: chosen.environmentId,
+        environmentId: targetEnvironmentId,
         ...(projectId === undefined ? {} : { projectId }),
       },
     }).then((result) => {
@@ -87,18 +110,29 @@ function ThreadHandoffDialog({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not move the thread to ${{ machine: chosen.label }}`,
+          title: gt`Could not move the thread to ${{ machine: targetLabel }}`,
           ...(error instanceof Error ? { description: error.message } : {}),
         }),
       );
     });
   };
 
+  const move = (projectId?: ProjectId) => {
+    if (toLink !== undefined) {
+      // bottega: Link the same-account computer first, then start the move.
+      void handoffLink.linkBeforeMove(toLink).then((ok) => {
+        if (ok) startMove(toLink.environmentId, toLink.label, projectId);
+      });
+    } else if (chosen !== undefined) {
+      startMove(chosen.environmentId, chosen.label, projectId);
+    }
+  };
+
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !handoffLink.linking) onClose();
       }}
     >
       <DialogPopup className="max-w-lg">
@@ -123,18 +157,18 @@ function ThreadHandoffDialog({
             <p role="alert" className="text-destructive text-sm">
               {targets.error}
             </p>
-          ) : options.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              {gt`This machine has no linked machines.`}{" "}
-              <Link to="/settings/connections" className="underline" onClick={onClose}>
-                {gt`Link one in Settings`}
-              </Link>
-            </p>
+          ) : options.length === 0 && handoffLink.linkable.length === 0 ? (
+            // bottega: Link empty handoff dialog to Bottega Connect when Environments page is hidden.
+            <ConnectHandoffEmptyNotice onClose={onClose} />
           ) : (
             <RadioGroup
               aria-label={gt`Machine to continue on`}
-              value={chosen?.environmentId ?? ""}
-              onValueChange={(value) => setPicked(value as EnvironmentId)}
+              value={target?.environmentId ?? ""}
+              disabled={handoffLink.linking}
+              onValueChange={(value) => {
+                setPicked(value as EnvironmentId);
+                handoffLink.setLinkError(null);
+              }}
             >
               {options.map((option) => (
                 <label
@@ -162,12 +196,28 @@ function ThreadHandoffDialog({
                   </span>
                 </label>
               ))}
+              {/* bottega: Offer unlinked same-account Connect computers inline. */}
+              <ConnectHandoffRadioOptions machines={handoffLink.linkable} />
             </RadioGroup>
           )}
+          {/* bottega: Inline permission chooser when linking a same-account computer during handoff. */}
+          {toLink !== undefined ? (
+            <ConnectHandoffAccessPanel
+              machineLabel={toLink.label}
+              access={handoffLink.access}
+              onChange={handoffLink.setAccess}
+              disabled={handoffLink.linking}
+            />
+          ) : null}
           {project.picker}
+          {handoffLink.linkError !== null ? (
+            <p role="alert" className="mt-3 text-destructive text-xs">
+              {handoffLink.linkError}
+            </p>
+          ) : null}
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" disabled={handoffLink.linking} onClick={onClose}>
             <T>Cancel</T>
           </Button>
           <Button
@@ -177,14 +227,20 @@ function ThreadHandoffDialog({
               else move(project.projectId);
             }}
             disabled={
-              chosen === undefined || (needsProject && !project.projectId && !project.clone)
+              handoffLink.linking ||
+              target === undefined ||
+              (needsProject && !project.projectId && !project.clone)
             }
           >
-            {project.clone
-              ? gt`Add project and move`
-              : chosen === undefined
-                ? gt`Move thread`
-                : gt`Move to ${{ machine: chosen.label }}`}
+            {handoffLink.linking
+              ? gt`Linking…`
+              : project.clone
+                ? gt`Add project and move`
+                : toLink !== undefined
+                  ? gt`Link and move to ${{ machine: toLink.label }}`
+                  : chosen === undefined
+                    ? gt`Move thread`
+                    : gt`Move to ${{ machine: chosen.label }}`}
           </Button>
         </DialogFooter>
       </DialogPopup>

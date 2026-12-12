@@ -1,4 +1,6 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
+// bottega: Gate direct client pairing on linked threads when non-account pairing is hidden.
+import { resolveConnectLinkedThreadGate } from "@t3tools/client-runtime/bottega/connect-delegation";
 import {
   connectLinkedEnvironment,
   type LinkedThreadTarget,
@@ -48,6 +50,9 @@ export type LinkedEnvironmentConnectState =
  * reads what was learned about the machine.
  */
 export function useConnectLinkedEnvironment(target: LinkedThreadTarget) {
+  // bottega: Inspect existing Connect registration before requesting direct pairing.
+  const { presentationById } = useEnvironments();
+  const targetEnvironment = presentationById.get(target.environmentId);
   const setPrefill = useAtomSet(linkedEnvironmentPrefillAtom);
   const mayPair = useAtomValue(
     peerLinkEnvironment.pairClient.permissionAtom(target.viaEnvironmentId),
@@ -58,6 +63,24 @@ export function useConnectLinkedEnvironment(target: LinkedThreadTarget) {
   const pair = useAtomCommand(connectPairingUrl, quiet);
   const [state, setState] = useState<LinkedEnvironmentConnectState>({ phase: "idle" });
   const connect = async () => {
+    // bottega: Gate direct client pairing before calling pairClient when non-account pairing is hidden.
+    const connectGate = resolveConnectLinkedThreadGate({
+      environment: targetEnvironment
+        ? {
+            enabled: targetEnvironment.entry.enabled,
+            connected: targetEnvironment.connection.phase === "connected",
+          }
+        : null,
+      label: target.label,
+    });
+    if (connectGate.kind === "already-connected") {
+      setState({ phase: "idle" });
+      return { type: "connected" as const };
+    }
+    if (connectGate.kind === "route-to-connect") {
+      setState({ phase: "idle" });
+      return { type: "manual" as const, label: connectGate.label, host: null };
+    }
     setState({ phase: "connecting" });
     const outcome = await connectLinkedEnvironment({
       label: target.label,

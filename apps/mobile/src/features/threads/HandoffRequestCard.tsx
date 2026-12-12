@@ -1,15 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   HANDOFF_LINK_DEFAULT_ACCESS,
-  handoffLinkCandidates,
   handoffRequestDisplay,
   type HandoffRequestItem,
   handoffRequestTarget,
 } from "@t3tools/client-runtime/handoff-request";
+import type { LinkableMachine } from "@t3tools/client-runtime/link-request";
+// bottega: Restrict inline handoff linking to same-account Connect computers and share mint-and-link error handling.
 import {
-  linkRequestFailureMessage,
-  type LinkableMachine,
-} from "@t3tools/client-runtime/link-request";
+  connectHandoffLinkCandidates,
+  connectLinkFailureMessage,
+  mintAndLinkPeer,
+} from "@t3tools/client-runtime/bottega/connect-delegation";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -21,7 +23,8 @@ import {
   type OrchestrationV2ProjectedTurnItem,
   type ProjectId,
 } from "@t3tools/contracts";
-import * as Result from "effect/Result";
+// bottega: Keep pairing-code and Environments page wording out of Connect-only handoff cards.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, msg, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View, type ColorValue } from "react-native";
@@ -39,6 +42,8 @@ import { useEnvironmentScope } from "../../state/session";
 import { threadHandoffEnvironment, useCanMoveThreads } from "../../state/threadHandoff";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadHasQueuedMessages, useQueuedThreadKeys } from "../../state/use-thread-outbox";
+// bottega: Resolve same-account Connect membership for inline handoff linking.
+import { useMobileConnectSameAccountScope } from "../apps/connect/MobileThreadHandoffConnectLink";
 import { useHandoffProject } from "./useHandoffProject";
 import { LINK_ACCESS_CHOICES } from "./LinkRequestCard";
 
@@ -104,8 +109,14 @@ function PendingHandoffRequest(props: {
   const options = targets.data?.options ?? [];
   // Machines this client is connected to that the thread's environment has no link to yet.
   // Linking is changed on this thread's machine too, which this session may not be allowed to.
+  // bottega: Gate inline linkable handoff targets by same-account Connect membership.
+  const connectScope = useMobileConnectSameAccountScope();
   const mayLinkHere = useAtomValue(peerLinkEnvironment.link.permissionAtom(props.environmentId));
-  const linkable = handoffLinkCandidates(useLinkableMachines(props.environmentId, true)).filter(
+  const linkable = connectHandoffLinkCandidates({
+    sourceEnvironmentId: props.environmentId,
+    machines: useLinkableMachines(props.environmentId, true),
+    scope: connectScope,
+  }).filter(
     (machine) =>
       targets.data !== null &&
       mayLinkHere &&
@@ -160,24 +171,19 @@ function PendingHandoffRequest(props: {
   };
 
   /** Links the thread's environment to `machine`; resolves to what went wrong, or null. */
+  // bottega: Share zero-code mint-and-link helper across Connect settings and handoff cards.
   const linkTo = async (machine: LinkableMachine): Promise<unknown> => {
-    const [url, ...alternateUrls] = machine.urls;
-    if (url === undefined) return "interrupted";
-    const code = await mintPairingCodeOn(machine.environmentId, access);
-    if (Result.isFailure(code)) return code.failure;
-    const linked = await link({
-      environmentId: props.environmentId,
-      input: {
-        url,
-        ...(alternateUrls.length === 0 ? {} : { alternateUrls }),
-        pairingCode: code.success,
-        access,
-        expectedEnvironmentId: machine.environmentId,
-        expectedLabel: machine.label,
-      },
+    const outcome = await mintAndLinkPeer({
+      sourceEnvironmentId: props.environmentId,
+      targetEnvironmentId: machine.environmentId,
+      targetLabel: machine.label,
+      urls: machine.urls,
+      access,
+      mintPairingCode: mintPairingCodeOn,
+      linkPeer: link,
     });
-    if (linked._tag !== "Failure") return null;
-    return isAtomCommandInterrupted(linked) ? "interrupted" : squashAtomCommandFailure(linked);
+    if (outcome.ok) return null;
+    return outcome.interrupted ? "interrupted" : outcome.failure;
   };
 
   /** Links to a machine this client is connected to, then moves the thread there. */
@@ -190,7 +196,8 @@ function PendingHandoffRequest(props: {
     inFlight.current = false;
     setBusy(null);
     if (failure !== null) {
-      if (failure !== "interrupted") setError(linkRequestFailureMessage(failure, m));
+      // bottega: Translate mint failures into Connect recovery guidance when non-account pairing is hidden.
+      if (failure !== "interrupted") setError(connectLinkFailureMessage(failure, m));
       return;
     }
     // Linking took a while; a message queued here meanwhile would be stranded by the move.
@@ -260,13 +267,19 @@ function PendingHandoffRequest(props: {
       ) : null}
       {pickedLinkable !== undefined && !mayLink ? (
         <Text className="font-sans text-xs text-foreground-muted">
-          {gt`This device may not create a link on ${{ machine: pickedLinkable.label }}. Link it from Settings on a device that can.`}
+          {/* bottega: Point link permission copy at Connect when Environments page is hidden. */}
+          {isHidden("environments-page")
+            ? gt`This device may not create a link on ${{ machine: pickedLinkable.label }}. Turn on agent delegation in Connect on a device that can.`
+            : gt`This device may not create a link on ${{ machine: pickedLinkable.label }}. Link it from Settings on a device that can.`}
         </Text>
       ) : null}
       {toLink !== undefined ? (
         <>
           <Text className="font-sans text-xs text-foreground-muted">
-            {gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
+            {/* bottega: Omit pairing-code wording when non-account pairing is hidden. */}
+            {isHidden("non-account-pairing")
+              ? gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first. Choose what agents here may do there.`
+              : gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
           </Text>
           <SettingsSection title={gt`What agents here may do there`}>
             {/* A thread cannot be moved over a read-only link. */}

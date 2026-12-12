@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Selected MobileConnectComputer, update availability, and toggle/retry/rename/update/sign-out handlers.
- * [OUTPUT]: Native mobile Settings sheet for managing a connected computer (online, offline recovery, incompatible notice, disconnected toggle, rename/icon, update, sign out).
+ * [INPUT]: Selected MobileConnectComputer, sibling computers, update availability, and toggle/retry/rename/update/sign-out handlers.
+ * [OUTPUT]: Native mobile Settings sheet for managing a connected computer (online, cross-computer agent delegation, offline recovery, incompatible notice, disconnected toggle, rename/icon, update, sign out).
  * [POS]: Presented when tapping a computer in the Mobile Connect tree.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,6 +29,7 @@ import {
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
 import { IosSettingsStyleContext } from "../settings/iosSettingsStyle";
+import { MobileConnectDelegationSection } from "./MobileConnectDelegationSection";
 import type { MobileConnectComputer } from "./mobileConnect.logic";
 
 const PICKABLE_ICONS = [
@@ -87,6 +88,7 @@ function OfflineDiagnosisDisclosure({
 
 export function MobileConnectComputerSheet({
   computer,
+  otherComputers = [],
   updateVersion,
   updating,
   onClose,
@@ -98,6 +100,7 @@ export function MobileConnectComputerSheet({
   onSignOutAccount,
 }: {
   readonly computer: MobileConnectComputer | null;
+  readonly otherComputers?: ReadonlyArray<MobileConnectComputer>;
   readonly updateVersion: string | null;
   readonly updating: boolean;
   readonly onClose: () => void;
@@ -450,6 +453,10 @@ export function MobileConnectComputerSheet({
                 onPress={handleDisconnect}
               />
             </SettingsSection>
+          ) : null}
+
+          {isOnline ? (
+            <MobileConnectDelegationSection computer={computer} otherComputers={otherComputers} />
           ) : null}
 
           <SettingsSection>

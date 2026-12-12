@@ -29,8 +29,10 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
-// bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal and sign-out contracts.
+// bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal, sign-out, and peer-link revocation contracts.
 import {
+  AuthRevokePeerLinkSessionsInput,
+  AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
   AuthSignOutConnectDeviceResult,
   ConnectPeerRefusalReason,
@@ -732,6 +734,15 @@ class EnvironmentAuthHttpApi extends HttpApiGroup.make("auth")
       payload: AuthSignOutConnectDeviceInput,
       success: AuthSignOutConnectDeviceResult,
       error: EnvironmentSessionRevokeErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  // bottega: Revoke incoming peer-link bot sessions by linking computer environment ID without relying on client snapshots.
+  .add(
+    HttpApiEndpoint.post("revokePeerLinkSessions", "/api/auth/peer-link-sessions/revoke", {
+      headers: OptionalBearerHeaders,
+      payload: AuthRevokePeerLinkSessionsInput,
+      success: AuthRevokePeerLinkSessionsResult,
+      error: EnvironmentScopedOperationErrors,
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(

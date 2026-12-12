@@ -46,6 +46,16 @@ export const AuthSignOutConnectDeviceResult = Schema.Struct({
 });
 export type AuthSignOutConnectDeviceResult = typeof AuthSignOutConnectDeviceResult.Type;
 
+export const AuthRevokePeerLinkSessionsInput = Schema.Struct({
+  environmentId: EnvironmentId,
+});
+export type AuthRevokePeerLinkSessionsInput = typeof AuthRevokePeerLinkSessionsInput.Type;
+
+export const AuthRevokePeerLinkSessionsResult = Schema.Struct({
+  revokedCount: NonNegativeInt,
+});
+export type AuthRevokePeerLinkSessionsResult = typeof AuthRevokePeerLinkSessionsResult.Type;
+
 export const MAX_STASH_ENTRIES = 100;
 export const PromptStashId = TrimmedNonEmptyString.check(Schema.isMaxLength(128));
 export const PersistedComposerImageAttachment = Schema.Struct({

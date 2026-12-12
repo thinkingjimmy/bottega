@@ -1,11 +1,17 @@
 /**
- * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, update checks, and client settings.
- * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 QR Guidance, Stage 3 Unified Map/List + Detail + Advanced).
+ * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, PeerLink state, update checks, and client settings.
+ * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 QR Guidance, Stage 3 Unified Map/List + Detail + Cross-Computer Delegation + Advanced).
  * [POS]: Single unified Connect settings screen replacing both Environments and Sharing & access.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import {
+  connectLinkFailureMessage,
+  countUnattributedPeerLinkBotSessionsFromSnapshot,
+  mintAndLinkPeer,
+  type ConnectPeerUnlinkOutcome,
+} from "@t3tools/client-runtime/bottega/connect-delegation";
 import {
   isUnsupportedConnectSignOutEndpointError,
   selectSameAccountConnectHosts,
@@ -17,9 +23,16 @@ import {
   RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { linkableMachines, offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import {
+  isAtomCommandInterrupted,
+  runAtomCommand,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import {
+  AuthAccessReadScope,
   AuthAccessWriteScope,
+  type AuthMcpClientAccess,
   AuthSettingsWriteScope,
   type AuthSessionId,
   type EnvironmentId,
@@ -33,6 +46,8 @@ import {
   shouldDefaultToListView,
   upsertDisconnectedDevice,
 } from "@t3tools/shared/bottega/connect";
+import { useLocation } from "@tanstack/react-router";
+import * as DateTime from "effect/DateTime";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { LockIcon } from "lucide-react";
@@ -51,22 +66,41 @@ import { environmentCatalog } from "~/connection/catalog";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { isElectron } from "~/env";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { authEnvironment } from "~/state/auth";
+import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import {
   useEnvironments,
   usePrimaryEnvironment,
   usePrimaryEnvironmentId,
   useRetainedRelayEnvironments,
 } from "~/state/environments";
+import { peerLinkEnvironment } from "~/state/peerLinks";
+import { mintPairingCodeOn } from "~/state/peerPairingCode";
+import { useEnvironmentQuery } from "~/state/query";
 import { serverEnvironment } from "~/state/server";
-import { readEnvironmentScope, usePreparedConnection } from "~/state/session";
+import {
+  readEnvironmentScope,
+  useEnvironmentScope,
+  useEnvironmentsWithScope,
+  usePreparedConnection,
+} from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { resolveServerConfigVersionMismatch } from "~/versionSkew";
 import { ConnectAccountCard } from "./ConnectAccountCard";
+import {
+  extractIncomingPeerLinkSessionsFromSnapshot,
+  resolveConnectDelegationRows,
+  runConnectDelegationTurnOff,
+  runConnectDisconnectDelegationCleanup,
+  type ConnectDelegationMachineInfo,
+  type ConnectDelegationRow,
+  type IncomingPeerLinkSessionsByHost,
+} from "./connectDelegation.logic";
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage, type ConnectViewMode } from "./ConnectDeviceMap";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
@@ -82,6 +116,10 @@ import {
 } from "./connectDevices.logic";
 
 const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
+const connectDelegationAccessAtom = environmentAtomList(
+  "bottega:connect-delegation:access",
+  (environmentId) => authEnvironment.accessChanges({ environmentId, input: null }),
+);
 
 function ConnectLoadingSkeleton() {
   return (
@@ -103,8 +141,12 @@ export function ConnectSettingsPage() {
   const account = useSharingAccount();
   const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const updateHostSettings = useUpdateEnvironmentSettings(primaryId);
-  const searchTargetId = useSettingsSearchTargetId();
+  const hashTargetId = useLocation({
+    select: (location) => location.hash.replace(/^#/u, "") || null,
+  });
+  const searchTargetId = useSettingsSearchTargetId() ?? hashTargetId;
   const devicesTarget = useSettingsSearchTarget<HTMLElement>("connect-devices");
+  const nowMinute = useNowMinute();
 
   const approveConnect = useAtomCommand(authEnvironment.approveConnectDevice, {
     reportFailure: false,
@@ -119,6 +161,17 @@ export function ConnectSettingsPage() {
     reportFailure: false,
   });
   const revokeClient = useAtomCommand(authEnvironment.revokeClient, { reportFailure: false });
+  const revokePeerLinkSessions = useAtomCommand(authEnvironment.revokePeerLinkSessions, {
+    reportFailure: false,
+  });
+  const peerLinkCommand = useAtomCommand(peerLinkEnvironment.link, {
+    // The failure cause holds the request and its one-time code; keep it out of the console.
+    reportFailure: false,
+    reportDefect: false,
+  });
+  const peerUnlinkCommand = useAtomCommand(peerLinkEnvironment.unlink, {
+    reportFailure: false,
+  });
   const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
     reportFailure: false,
   });
@@ -181,14 +234,172 @@ export function ConnectSettingsPage() {
     userViewMode ?? (shouldDefaultToListView(all.length) ? "list" : "map");
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const firstPeerMachine = peers.find((item) => item.role === "computer" || item.role === "server");
   const resolvedSelectedId =
     searchTargetId === "local-environment" || searchTargetId === "wsl-backend"
       ? (hostNode?.id ?? selectedId)
-      : selectedId && all.some((item) => item.id === selectedId)
-        ? selectedId
-        : (peers[0]?.id ?? hostNode?.id ?? null);
+      : searchTargetId === "linked-environments" && firstPeerMachine !== undefined
+        ? firstPeerMachine.id
+        : selectedId && all.some((item) => item.id === selectedId)
+          ? selectedId
+          : (peers[0]?.id ?? hostNode?.id ?? null);
 
   const selectedDevice = all.find((item) => item.id === resolvedSelectedId) ?? null;
+  const selectedSourceEnvId =
+    selectedDevice !== null &&
+    (selectedDevice.role === "host" ||
+      selectedDevice.role === "computer" ||
+      selectedDevice.role === "server")
+      ? selectedDevice.environmentId
+      : null;
+  const selectedPeerEnvId =
+    selectedSourceEnvId !== null && selectedSourceEnvId !== primaryId ? selectedSourceEnvId : null;
+  const selectedPeerConnected = selectedDevice?.environment?.connection.phase === "connected";
+
+  const canReadHostAccess = useEnvironmentScope(primaryId, AuthAccessReadScope);
+  const canWriteHostAccess = useEnvironmentScope(primaryId, AuthAccessWriteScope);
+  const canReadPeerAccess = useEnvironmentScope(selectedPeerEnvId, AuthAccessReadScope);
+  const peerEnvTargets = peers.flatMap((peer) =>
+    peer.environmentId !== null ? [{ environmentId: peer.environmentId }] : [],
+  );
+  const readablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthAccessReadScope);
+  const writablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthAccessWriteScope);
+
+  const hostOffersLinks = primaryId !== null && offersLinkedEnvironments(hostConfig);
+  const selectedPeerOffersLinks =
+    selectedPeerEnvId !== null &&
+    selectedPeerConnected &&
+    offersLinkedEnvironments(selectedDevice?.environment?.serverConfig);
+
+  const hostLinksQuery = useEnvironmentQuery(
+    primaryId !== null && hostOffersLinks && canReadHostAccess
+      ? peerLinkEnvironment.list({ environmentId: primaryId, input: {} })
+      : null,
+  );
+  const peerLinksQuery = useEnvironmentQuery(
+    selectedPeerEnvId !== null && selectedPeerOffersLinks && canReadPeerAccess
+      ? peerLinkEnvironment.list({ environmentId: selectedPeerEnvId, input: {} })
+      : null,
+  );
+  const connectedReadablePeerIds = peers.flatMap((peer) =>
+    peer.environmentId !== null &&
+    peer.environmentId !== primaryId &&
+    peer.environment?.connection.phase === "connected" &&
+    readablePeerIds.has(peer.environmentId)
+      ? [peer.environmentId]
+      : [],
+  );
+  const peerAccessResults = useAtomValue(
+    connectDelegationAccessAtom(environmentIdsKey(connectedReadablePeerIds)),
+  );
+  const { incomingSessionsByHost, unattributedBotSessionsByHost } = (() => {
+    const byHost = new Map<
+      EnvironmentId,
+      ReadonlyMap<EnvironmentId, ReadonlyArray<AuthSessionId>>
+    >();
+    const unattributedByHost = new Map<EnvironmentId, number>();
+    if (primaryId !== null && host.snapshot !== null) {
+      byHost.set(primaryId, extractIncomingPeerLinkSessionsFromSnapshot(host.snapshot));
+      unattributedByHost.set(
+        primaryId,
+        countUnattributedPeerLinkBotSessionsFromSnapshot(host.snapshot),
+      );
+    }
+    for (let index = 0; index < connectedReadablePeerIds.length; index += 1) {
+      const peerId = connectedReadablePeerIds[index]!;
+      const result = peerAccessResults[index];
+      if (!result || !AsyncResult.isSuccess(result)) continue;
+      if (result.value.type !== "snapshot") continue;
+      byHost.set(peerId, extractIncomingPeerLinkSessionsFromSnapshot(result.value.payload));
+      unattributedByHost.set(
+        peerId,
+        countUnattributedPeerLinkBotSessionsFromSnapshot(result.value.payload),
+      );
+    }
+    return {
+      incomingSessionsByHost: byHost as IncomingPeerLinkSessionsByHost,
+      unattributedBotSessionsByHost: unattributedByHost,
+    };
+  })();
+
+  const hostPeerLinks = hostLinksQuery.data?.links ?? [];
+  const selectedPeerLinks = peerLinksQuery.data?.links ?? [];
+
+  const reachableMachines = linkableMachines({
+    environments,
+    threadEnvironmentId: null,
+    links: [],
+    connect: discoveredEnvironments,
+  });
+  const reachableById = new Map(
+    reachableMachines.map((machine) => [machine.environmentId, machine]),
+  );
+
+  const primaryIsSameAccount =
+    primaryId !== null &&
+    host.account.id !== null &&
+    (account.userId === null || host.account.id === account.userId);
+  const sameAccountScope = {
+    connect: discoveredEnvironments,
+    primarySameAccountId: primaryIsSameAccount ? primaryId : null,
+  };
+
+  const primaryMachineInfo: ConnectDelegationMachineInfo | null =
+    primaryId !== null
+      ? {
+          environmentId: primaryId,
+          name: hostNode?.name ?? primaryEnvironment?.label ?? gt`This computer`,
+          role: "host",
+          online: true,
+          connected: true,
+          compatible: true,
+          pendingApproval: false,
+          direction: "both",
+          offersLinks: hostOffersLinks,
+          canWriteAccess: canWriteHostAccess,
+          hasReachableUrls: (reachableById.get(primaryId)?.urls.length ?? 0) > 0,
+        }
+      : null;
+
+  const peerMachineInfos: ReadonlyArray<ConnectDelegationMachineInfo> = peers.flatMap((peer) => {
+    if (peer.environmentId === null) return [];
+    const connected = peer.environment?.connection.phase === "connected";
+    return [
+      {
+        environmentId: peer.environmentId,
+        name: peer.name,
+        role: peer.role,
+        online: peer.online,
+        connected,
+        compatible: peer.compatible,
+        pendingApproval: peer.status === "pending-approval",
+        direction: peer.direction,
+        offersLinks: connected && offersLinkedEnvironments(peer.environment?.serverConfig),
+        canWriteAccess: writablePeerIds.has(peer.environmentId),
+        hasReachableUrls: (reachableById.get(peer.environmentId)?.urls.length ?? 0) > 0,
+      },
+    ];
+  });
+
+  const selectedMachineInfo: ConnectDelegationMachineInfo | null =
+    selectedDevice === null
+      ? null
+      : selectedDevice.role === "host"
+        ? primaryMachineInfo
+        : (peerMachineInfos.find((info) => info.environmentId === selectedDevice.environmentId) ??
+          null);
+
+  const selectedDelegationRows = resolveConnectDelegationRows({
+    selected: selectedMachineInfo,
+    primary: primaryMachineInfo,
+    peers: peerMachineInfos,
+    hostControllerOnly: controllerOnly,
+    now: DateTime.makeUnsafe(nowMinute),
+    sameAccountScope,
+    primaryLinks: hostPeerLinks,
+    selectedLinks: selectedPeerLinks,
+    incomingSessionsByHost,
+  });
   const selectedUpdateState = useAtomValue(
     selectedDevice?.environmentId
       ? serverEnvironment.updateStateAtom(selectedDevice.environmentId)
@@ -229,41 +440,127 @@ export function ConnectSettingsPage() {
     },
   });
 
+  const runPeerUnlink = async (
+    envId: EnvironmentId,
+    targetEnvId: EnvironmentId,
+  ): Promise<ConnectPeerUnlinkOutcome> => {
+    const res = await peerUnlinkCommand({
+      environmentId: envId,
+      input: { environmentId: targetEnvId },
+    });
+    if (res._tag === "Success") {
+      return {
+        ok: true,
+        removed: res.value.removed,
+        endedThere: res.value.endedThere === true,
+      };
+    }
+    return { ok: false, interrupted: isAtomCommandInterrupted(res) };
+  };
+
+  const runRevokePeerLinkSessions = async (
+    hostEnvId: EnvironmentId,
+    sourceEnvId: EnvironmentId,
+  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly failure: unknown }> => {
+    const res = await revokePeerLinkSessions({
+      environmentId: hostEnvId,
+      input: { environmentId: sourceEnvId },
+    });
+    if (AsyncResult.isSuccess(res)) return { ok: true };
+    return { ok: false, failure: squashAtomCommandFailure(res) };
+  };
+
+  const runRevokeClientSession = async (
+    hostEnvId: EnvironmentId,
+    sessionId: AuthSessionId,
+  ): Promise<boolean> =>
+    AsyncResult.isSuccess(await revokeClient({ environmentId: hostEnvId, input: { sessionId } }));
+
   const handleSetDirection = async (
     device: ConnectDeviceItem,
     nextDirection: ConnectDirection,
   ): Promise<void> => {
     const wantOutgoing = nextDirection === "both" || nextDirection === "outgoing";
     const wantIncoming = nextDirection === "both" || nextDirection === "incoming";
+    let partialCleanupFailed = false;
 
-    // 1. Outgoing computer direction (instant apply)
-    if (device.environmentId !== null && (device.role === "computer" || device.role === "server")) {
+    // 1. Outgoing computer direction (enable) + idempotent peer-link cleanup (disconnect)
+    if (
+      wantOutgoing &&
+      device.environmentId !== null &&
+      (device.role === "computer" || device.role === "server")
+    ) {
       const targetEnvId = device.environmentId;
-      if (wantOutgoing) {
-        if (device.environment) {
-          await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
-            environmentId: targetEnvId,
-            enabled: true,
-          });
-        } else if (device.discovered) {
-          await runAtomCommand(
-            appAtomRegistry,
-            environmentCatalog.register,
-            new RelayConnectionRegistration({
-              target: new RelayConnectionTarget({
-                environmentId: targetEnvId,
-                label: device.name,
-              }),
+      if (device.environment) {
+        await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
+          environmentId: targetEnvId,
+          enabled: true,
+        });
+      } else if (device.discovered) {
+        await runAtomCommand(
+          appAtomRegistry,
+          environmentCatalog.register,
+          new RelayConnectionRegistration({
+            target: new RelayConnectionTarget({
+              environmentId: targetEnvId,
+              label: device.name,
             }),
-          );
-        }
-      } else if (device.environment) {
+          }),
+        );
+      }
+    }
+
+    const disconnectCleanup = await runConnectDisconnectDelegationCleanup({
+      primaryId,
+      hostOffersLinks,
+      canWritePrimaryAccess:
+        primaryId !== null && readEnvironmentScope(primaryId, AuthAccessWriteScope),
+      device: {
+        environmentId: device.environmentId,
+        role: device.role,
+        connected: device.environment?.connection.phase === "connected",
+        hasEnvironmentEntry: device.environment !== null,
+        offersLinks: offersLinkedEnvironments(device.environment?.serverConfig),
+        canWriteAccess:
+          device.environmentId !== null &&
+          readEnvironmentScope(device.environmentId, AuthAccessWriteScope),
+      },
+      wantOutgoing,
+      wantIncoming,
+      hostSessionsLoaded: primaryId !== null && incomingSessionsByHost.has(primaryId),
+      fallbackHostIncomingSessionIds:
+        primaryId !== null && device.environmentId !== null
+          ? (incomingSessionsByHost.get(primaryId)?.get(device.environmentId) ?? [])
+          : [],
+      ...(primaryId !== null && unattributedBotSessionsByHost.has(primaryId)
+        ? { hostUnattributedBotSessionCount: unattributedBotSessionsByHost.get(primaryId)! }
+        : {}),
+      deviceSessionsLoaded:
+        device.environmentId !== null && incomingSessionsByHost.has(device.environmentId),
+      fallbackDeviceIncomingSessionIds:
+        primaryId !== null && device.environmentId !== null
+          ? (incomingSessionsByHost.get(device.environmentId)?.get(primaryId) ?? [])
+          : [],
+      ...(device.environmentId !== null && unattributedBotSessionsByHost.has(device.environmentId)
+        ? {
+            deviceUnattributedBotSessionCount: unattributedBotSessionsByHost.get(
+              device.environmentId,
+            )!,
+          }
+        : {}),
+      peerUnlink: runPeerUnlink,
+      revokePeerLinkSessionsOnHost: runRevokePeerLinkSessions,
+      revokeClientSession: runRevokeClientSession,
+      disableOutgoingEntry: async (targetEnvId) => {
         // Keep reversible local disconnects non-destructive so saved direct/SSH routes, credentials, and caches survive.
         await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
           environmentId: targetEnvId,
           enabled: false,
         });
-      }
+      },
+    });
+    if (disconnectCleanup.partialFailure) {
+      partialCleanupFailed = true;
     }
 
     // 2. Incoming device direction (instant apply, remembered on host)
@@ -317,18 +614,108 @@ export function ConnectSettingsPage() {
         // Cut off active incoming sessions right away
         if (device.incoming) {
           if (device.incoming.kind === "account") {
-            await revokeConnect({
+            const revoked = await revokeConnect({
               environmentId: primaryId,
               input: { proofKeyThumbprint: device.incoming.device.proofKeyThumbprint },
             });
+            if (!AsyncResult.isSuccess(revoked)) partialCleanupFailed = true;
           } else {
-            await revokeClient({
+            const revoked = await revokeClient({
               environmentId: primaryId,
               input: { sessionId: device.incoming.session.sessionId },
             });
+            if (!AsyncResult.isSuccess(revoked)) partialCleanupFailed = true;
           }
         }
       }
+    }
+
+    if (partialCleanupFailed) {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not finish revoking agent delegation`,
+        description: gt`Some permissions for ${{ device: device.name }} may still be active. Try again in a moment.`,
+      });
+    }
+  };
+
+  const handleSetDelegation = async (
+    row: ConnectDelegationRow,
+    access: AuthMcpClientAccess,
+  ): Promise<void> => {
+    const targetMachine = reachableById.get(row.targetEnvironmentId);
+    const urls = targetMachine?.urls ?? [];
+    if (urls.length === 0) {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not turn on agent delegation`,
+        description: gt`Make sure both computers are online and try again.`,
+      });
+      return;
+    }
+    const outcome = await mintAndLinkPeer({
+      sourceEnvironmentId: row.sourceEnvironmentId,
+      targetEnvironmentId: row.targetEnvironmentId,
+      targetLabel: row.targetName,
+      urls,
+      access,
+      mintPairingCode: mintPairingCodeOn,
+      linkPeer: peerLinkCommand,
+    });
+    if (!outcome.ok) {
+      if (!outcome.interrupted) {
+        toastManager.add({
+          type: "error",
+          title: gt`Could not turn on agent delegation`,
+          description: connectLinkFailureMessage(outcome.failure, m),
+        });
+      }
+      return;
+    }
+    if (outcome.link.previousRevoked === false) {
+      toastManager.add({
+        type: "warning",
+        title: gt`Agent permissions updated, with incomplete cleanup`,
+        description: gt`The previous permission could not be ended on ${{ device: row.targetName }}. Turn delegation off and back on once it is online.`,
+      });
+    }
+  };
+
+  const handleDisableDelegation = async (row: ConnectDelegationRow): Promise<void> => {
+    const sourceEnv = environments.find((env) => env.environmentId === row.sourceEnvironmentId);
+    const sourceOnline =
+      row.sourceEnvironmentId === primaryId || sourceEnv?.connection.phase === "connected";
+    const targetEnv = environments.find((env) => env.environmentId === row.targetEnvironmentId);
+    const targetOnline =
+      row.targetEnvironmentId === primaryId || targetEnv?.connection.phase === "connected";
+    const result = await runConnectDelegationTurnOff({
+      sourceEnvironmentId: row.sourceEnvironmentId,
+      targetEnvironmentId: row.targetEnvironmentId,
+      canUnlinkSource:
+        sourceOnline && readEnvironmentScope(row.sourceEnvironmentId, AuthAccessWriteScope),
+      canRevokeAtReceiver:
+        targetOnline && readEnvironmentScope(row.targetEnvironmentId, AuthAccessWriteScope),
+      receiverSessionsLoaded: incomingSessionsByHost.has(row.targetEnvironmentId),
+      fallbackReceiverSessionIds:
+        incomingSessionsByHost.get(row.targetEnvironmentId)?.get(row.sourceEnvironmentId) ??
+        row.state.revocableSessionIds,
+      ...(unattributedBotSessionsByHost.has(row.targetEnvironmentId)
+        ? {
+            receiverUnattributedBotSessionCount: unattributedBotSessionsByHost.get(
+              row.targetEnvironmentId,
+            )!,
+          }
+        : {}),
+      peerUnlink: runPeerUnlink,
+      revokePeerLinkSessionsOnHost: runRevokePeerLinkSessions,
+      revokeClientSession: runRevokeClientSession,
+    });
+    if (result.partialFailure) {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not turn off agent delegation`,
+        description: gt`Try again in a moment.`,
+      });
     }
   };
 
@@ -436,10 +823,6 @@ export function ConnectSettingsPage() {
           : undefined) ??
       undefined;
 
-    const primaryIsSameAccount =
-      primaryId !== null &&
-      host.account.id !== null &&
-      (account.userId === null || host.account.id === account.userId);
     const hostCandidates = [
       ...(primaryId !== null
         ? [
@@ -506,6 +889,23 @@ export function ConnectSettingsPage() {
               input: { sessionId: targetHost.localSessionId },
             });
             if (!AsyncResult.isSuccess(clientRevoke)) return { ok: false };
+          }
+          if (
+            device.environmentId !== null &&
+            offersLinkedEnvironments(
+              targetHost.environmentId === primaryId
+                ? hostConfig
+                : environments.find((env) => env.environmentId === targetHost.environmentId)
+                    ?.serverConfig,
+            )
+          ) {
+            const unlinked = await peerUnlinkCommand({
+              environmentId: targetHost.environmentId,
+              input: { environmentId: device.environmentId },
+            });
+            if (unlinked._tag === "Failure" && !isAtomCommandInterrupted(unlinked)) {
+              return { ok: false };
+            }
           }
           return { ok: true, result: atomicResult.value };
         }
@@ -644,6 +1044,7 @@ export function ConnectSettingsPage() {
       searchTargetFallbacks={{
         "access-devices": "connect-devices",
         "connections-environment": "connect-devices",
+        ...(selectedDelegationRows.length > 0 ? {} : { "linked-environments": "connect-devices" }),
       }}
     >
       {loading ? (
@@ -694,8 +1095,11 @@ export function ConnectSettingsPage() {
                 hostControllerOnly={controllerOnly}
                 mcpUrl={selectedMcpUrl}
                 updatingState={selectedUpdateState}
+                delegationRows={selectedDelegationRows}
                 layout={viewMode === "list" ? "split" : "stacked"}
                 onSetDirection={handleSetDirection}
+                onSetDelegation={handleSetDelegation}
+                onDisableDelegation={handleDisableDelegation}
                 onRetryDevice={handleRetryDevice}
                 onSaveIdentity={handleSaveIdentity}
                 onApprovePending={handleApprovePending}

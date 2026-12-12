@@ -161,7 +161,10 @@ export function useSettingsIndexSections(options?: {
       title: gt`Others`,
       rows: [
         serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
-        ...(!isHidden("linked-environments") || !isHidden("worktrees")
+        // bottega: Linked environments graduated out of Labs into Connect; show Labs only when a Labs toggle is visible.
+        ...(!isHidden("thread-groups") ||
+        !isHidden("worktrees") ||
+        !isHidden("background-compaction")
           ? [page("SettingsLabs", "flask", gt`Labs`)]
           : []),
         page("SettingsAbout", "info.circle", gt`About`),

@@ -11,12 +11,16 @@ import {
   linkRequestAnswerInput,
   linkRequestDefaultAccess,
   linkRequestDisplay,
-  linkRequestFailureMessage,
   linkRequestInitialMachine,
   type LinkRequestItem,
   linkRequestTarget,
   rankMachinesByHint,
 } from "@t3tools/client-runtime/link-request";
+// bottega: Translate link/mint errors and keep automatic retry available for Connect-only linking.
+import {
+  connectLinkFailureMessage,
+  shouldFallbackToManualCodeAfterMintFailure,
+} from "@t3tools/client-runtime/bottega/connect-delegation";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -27,6 +31,8 @@ import {
   type EnvironmentId,
   type OrchestrationV2ProjectedTurnItem,
 } from "@t3tools/contracts";
+// bottega: Keep link request sheets aligned with account-based Connect linking.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { msg, T, useGT, useMessages, Var } from "gt-react-native";
@@ -38,7 +44,9 @@ import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import type { MessageResolver } from "../../i18n/messages";
-import { peerLinkEnvironment, useLinkableMachines } from "../../state/peerLinks";
+import { peerLinkEnvironment } from "../../state/peerLinks";
+// bottega: Restrict unlinked machines in link requests to same-account Connect computers.
+import { useMobileConnectLinkableMachines } from "../apps/connect/MobileThreadHandoffConnectLink";
 import { mintPairingCodeOn } from "../../state/peerPairingCode";
 import {
   useEnvironmentScope,
@@ -139,7 +147,8 @@ function PendingLinkRequest(props: {
       setDeclining(false),
     );
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      setError(linkRequestFailureMessage(squashAtomCommandFailure(result), m));
+      // bottega: Use Connect-aware error messaging when non-account pairing is hidden.
+      setError(connectLinkFailureMessage(squashAtomCommandFailure(result), m));
     }
   };
 
@@ -214,7 +223,8 @@ function LinkRequestSheet(props: {
   const { item } = props;
   const insets = useSafeAreaInsets();
   const pickMachine = picksMachine(item);
-  const listed = useLinkableMachines(props.environmentId, true);
+  // bottega: Restrict unlinked machines to same-account Connect computers when non-account pairing is hidden.
+  const listed = useMobileConnectLinkableMachines(props.environmentId, true);
   const machines = useMemo(() => rankMachinesByHint(listed, item.hint), [listed, item.hint]);
   const [choice, setChoice] = useState<string | null>(null);
   const [address, setAddress] = useState(item.url ?? "");
@@ -271,11 +281,16 @@ function LinkRequestSheet(props: {
   if (stale.pasteChosen) setManualFor(null);
   const canMint = pairing.kind === "mint";
   const waiting = pairing.kind === "checking" || pairing.kind === "unavailable" ? pairing : null;
+  // bottega: Hide manual pairing-code inputs when non-account pairing is hidden.
+  const connectOnlyLinking = isHidden("non-account-pairing");
   const useExisting = target.kind === "machine" && target.linked;
   const ready =
     target.kind !== "none" &&
     (useExisting ||
-      ((!needsAddress || address.trim().length > 0) && (canMint || pairingCode.trim().length > 0)));
+      (connectOnlyLinking
+        ? !needsAddress && canMint
+        : (!needsAddress || address.trim().length > 0) &&
+          (canMint || pairingCode.trim().length > 0)));
 
   const prepareAnswer = async () => {
     if (target.kind === "none") return null;
@@ -289,8 +304,11 @@ function LinkRequestSheet(props: {
     if (canMint && targetId !== null) {
       const minted = await mintPairingCodeOn(targetId, access);
       if (Result.isFailure(minted)) {
-        setMintFailed((failed) => new Set(failed).add(targetId));
-        setError(linkRequestFailureMessage(minted.failure, m));
+        // bottega: Keep automatic retry enabled when non-account pairing hides the manual code field, and show Connect recovery copy.
+        if (shouldFallbackToManualCodeAfterMintFailure()) {
+          setMintFailed((failed) => new Set(failed).add(targetId));
+        }
+        setError(connectLinkFailureMessage(minted.failure, m));
         return null;
       }
       code = minted.success;
@@ -318,7 +336,8 @@ function LinkRequestSheet(props: {
       setPasted({ key: "", code: "" });
       props.onClose();
     } else if (!isAtomCommandInterrupted(result)) {
-      setError(linkRequestFailureMessage(squashAtomCommandFailure(result), m));
+      // bottega: Translate link failures with Connect-specific recovery guidance when non-account pairing is hidden.
+      setError(connectLinkFailureMessage(squashAtomCommandFailure(result), m));
     }
   };
 
@@ -339,10 +358,18 @@ function LinkRequestSheet(props: {
       >
         <View className="gap-1">
           <Text className="font-sans text-sm leading-5 text-foreground-muted">
-            <T>
-              Agents here can then launch, message and wait on threads there. It appears under
-              Connected devices in that machine's Sharing & access, where it can be removed.
-            </T>
+            {/* bottega: Point link revocation instructions at Connect when Environments page is hidden. */}
+            {isHidden("environments-page") ? (
+              <T>
+                Agents here can then launch, message and wait on threads there. Turn it off anytime
+                in Settings → Connect.
+              </T>
+            ) : (
+              <T>
+                Agents here can then launch, message and wait on threads there. It appears under
+                Connected devices in that machine's Sharing & access, where it can be removed.
+              </T>
+            )}
           </Text>
           {item.url !== undefined && target.kind === "machine" ? (
             <Text className="font-sans text-xs text-foreground-muted" numberOfLines={1}>
@@ -350,7 +377,7 @@ function LinkRequestSheet(props: {
             </Text>
           ) : null}
         </View>
-        {needsAddress && !useExisting && address.trim() ? (
+        {!connectOnlyLinking && needsAddress && !useExisting && address.trim() ? (
           <View
             accessibilityRole="alert"
             className="gap-1 rounded-xl border border-warning-border bg-warning p-3"
@@ -369,35 +396,48 @@ function LinkRequestSheet(props: {
             </Text>
           </View>
         ) : null}
+        {/* bottega: Hide manual address option and show Connect empty state when non-account pairing is hidden. */}
         {pickMachine ? (
-          <SettingsSection title={gt`Machine`}>
-            {machines.map((machine, index) => (
-              <MachineRow
-                key={machine.environmentId}
-                machine={machine}
-                selected={selected === machine.environmentId}
-                separated={index > 0}
-                disabled={busy}
-                onPress={() => {
-                  setChoice(machine.environmentId);
-                  setError(null);
-                }}
-              />
-            ))}
-            <SettingsChoiceRow
-              label={gt`Another address…`}
-              description={gt`Link a machine this app does not know, by its https or Tailscale address.`}
-              selected={selected === ANOTHER_ADDRESS}
-              separated={machines.length > 0}
-              disabled={busy}
-              onPress={() => {
-                setChoice(ANOTHER_ADDRESS);
-                setError(null);
-              }}
-            />
-          </SettingsSection>
+          connectOnlyLinking && machines.length === 0 ? (
+            <Text className="font-sans text-sm text-foreground-muted">
+              <T>
+                No other computers are connected yet. Sign in to Bottega on another computer in
+                Settings → Connect.
+              </T>
+            </Text>
+          ) : (
+            <SettingsSection title={gt`Machine`}>
+              {machines.map((machine, index) => (
+                <MachineRow
+                  key={machine.environmentId}
+                  machine={machine}
+                  selected={selected === machine.environmentId}
+                  separated={index > 0}
+                  disabled={busy}
+                  onPress={() => {
+                    setChoice(machine.environmentId);
+                    setError(null);
+                  }}
+                />
+              ))}
+              {connectOnlyLinking ? null : (
+                <SettingsChoiceRow
+                  label={gt`Another address…`}
+                  description={gt`Link a machine this app does not know, by its https or Tailscale address.`}
+                  selected={selected === ANOTHER_ADDRESS}
+                  separated={machines.length > 0}
+                  disabled={busy}
+                  onPress={() => {
+                    setChoice(ANOTHER_ADDRESS);
+                    setError(null);
+                  }}
+                />
+              )}
+            </SettingsSection>
+          )
         ) : null}
-        {needsAddress && item.url === undefined ? (
+        {/* bottega: Hide manual address entry when non-account pairing is hidden. */}
+        {!connectOnlyLinking && needsAddress && item.url === undefined ? (
           <View className="gap-2">
             <TextInput
               accessibilityLabel={gt`Address`}
@@ -422,20 +462,45 @@ function LinkRequestSheet(props: {
         ) : null}
         {useExisting ? (
           <Text className="font-sans text-sm leading-5 text-foreground-muted">
-            <T>
-              This environment is already linked to <Var>{targetName}</Var>. The agent can use that
-              link as it is; change its access in Settings → Environments.
-            </T>
+            {/* bottega: Point existing-link management at Connect when Environments page is hidden. */}
+            {isHidden("environments-page") ? (
+              <T>
+                This computer is already linked to <Var>{targetName}</Var>. The agent can use that
+                link as it is; change its permissions in Settings → Connect.
+              </T>
+            ) : (
+              <T>
+                This environment is already linked to <Var>{targetName}</Var>. The agent can use
+                that link as it is; change its access in Settings → Environments.
+              </T>
+            )}
           </Text>
         ) : target.kind === "none" ? null : (
           <>
+            {/* bottega: Replace manual pairing-code fallback with Connect guidance when non-account pairing is hidden. */}
             {canMint ? null : waiting !== null && machine !== undefined ? (
               <LinkPairingWait
                 machine={machine}
                 pairing={waiting}
                 disabled={busy}
-                onUseCode={() => setManualFor(targetKey)}
+                onUseCode={connectOnlyLinking ? undefined : () => setManualFor(targetKey)}
               />
+            ) : connectOnlyLinking ? (
+              <Text className="font-sans text-xs text-foreground-muted">
+                {pairing.kind === "manual" && pairing.denied ? (
+                  gt`Your session on ${{ targetName: targetName ?? gt`this computer` }} cannot turn on agent delegation. Check permissions in Settings → Connect.`
+                ) : targetName === null ? (
+                  <T>
+                    Sign in with the same Bottega account on both computers and make sure they are
+                    online in Settings → Connect to link automatically.
+                  </T>
+                ) : (
+                  <T>
+                    Sign in with the same Bottega account on <Var>{targetName}</Var> and make sure
+                    it is online in Settings → Connect to link automatically.
+                  </T>
+                )}
+              </Text>
             ) : (
               <View className="gap-2">
                 <TextInput
@@ -533,7 +598,8 @@ function LinkPairingWait(props: {
   readonly machine: LinkableMachine;
   readonly pairing: Extract<LinkPairing, { kind: "checking" | "unavailable" }>;
   readonly disabled: boolean;
-  readonly onUseCode: () => void;
+  // bottega: Allow omitting manual pairing-code fallback when non-account pairing is hidden.
+  readonly onUseCode?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -583,13 +649,16 @@ function LinkPairingWait(props: {
           fullWidth
         />
       ) : null}
-      <Button
-        label={gt`Use a pairing code instead`}
-        tone="text"
-        disabled={props.disabled}
-        onPress={props.onUseCode}
-        fullWidth
-      />
+      {/* bottega: Hide manual pairing-code fallback when non-account pairing is hidden. */}
+      {props.onUseCode === undefined || isHidden("non-account-pairing") ? null : (
+        <Button
+          label={gt`Use a pairing code instead`}
+          tone="text"
+          disabled={props.disabled}
+          onPress={props.onUseCode}
+          fullWidth
+        />
+      )}
     </View>
   );
 }

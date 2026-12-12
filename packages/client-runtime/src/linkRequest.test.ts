@@ -15,6 +15,7 @@ import {
   linkRequestFailureMessage,
   linkRequestTarget,
   linkRequestTargetName,
+  offersLinkedEnvironments,
   staleLinkChoices,
 } from "./linkRequest.ts";
 
@@ -411,5 +412,26 @@ describe("linkRequestFailureMessage", () => {
     expect(linkRequestFailureMessage({ _tag: "SchemaError", message: "code=abc" })).toBe(
       "Could not answer the request. Try again.",
     );
+  });
+});
+
+describe("Connect-only linked environment defaults", () => {
+  it("enables offersLinkedEnvironments unless disallowed by capability or managed policy", () => {
+    expect(
+      offersLinkedEnvironments({
+        environment: { capabilities: { peerLinks: true } },
+      } as ServerConfig),
+    ).toBe(true);
+    expect(
+      offersLinkedEnvironments({
+        environment: { capabilities: { peerLinks: true } },
+        managedPolicy: { organization: "Acme", limits: { linkedEnvironments: false } },
+      } as ServerConfig),
+    ).toBe(false);
+    expect(
+      offersLinkedEnvironments({
+        environment: { capabilities: { peerLinks: false } },
+      } as ServerConfig),
+    ).toBe(false);
   });
 });

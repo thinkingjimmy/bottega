@@ -53,10 +53,9 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Polish ships its catalogs but stays out of the pickers and detection until Bottega's own
   // strings are translated; upstream's pl.json covers only upstream's text.
   "locale-pl",
-  // Connect redesign: account-only Connect replaces the separate Environments page,
-  // pairing-code Linked Environments, and non-account pairing/routing/permissions UI.
+  // Connect redesign: account-only Connect replaces the separate Environments page
+  // and non-account pairing/routing/permissions UI; linked environments are surfaced inside Connect.
   "environments-page",
-  "linked-environments",
   "non-account-pairing",
   // Mobile Settings Option C replaces bulky phone/code/terminal preview cards with compact
   // segmented color scheme and unified mobile-native typography controls.

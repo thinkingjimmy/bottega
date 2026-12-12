@@ -112,6 +112,7 @@
     },
     ")"
   ],
+  "00b9196d625351ff": "Agora você pode trabalhar nos tópicos dele daqui.",
   "00bca85ab38e38e2": "Por que pausou",
   "00c6864b8b2efc98": "Adicionar projeto começa em",
   "00d2c8feec6306fc": ["Alternar detalhes de ", ["label"]],
@@ -323,6 +324,7 @@
   ],
   "031b07fed8a4c4a8": ["Saturação ", ["value"], "%"],
   "031f46152ebac07b": ["Configurar snapshots para ", ["desktop"]],
+  "0325345a208bc875": "Ativo",
   "03266c0790a8be16": ["Você entrou em ", ["server"]],
   "032890dd9de2a6a3": [
     [
@@ -722,6 +724,11 @@
   "083d5ea0ddfdc86c": "Não foi possível ler este arquivo.",
   "08434be2072a0dad": "Nenhum favorito ainda",
   "08450a53b35a1bec": ["Atualizando ", ["count"], " ambientes…"],
+  "084c02a1fa1468b4": [
+    "Verifique se ",
+    ["label"],
+    " está ligado com o Bottega aberto e tente novamente. Você pode continuar lendo aqui."
+  ],
   "084fe131bfe42f1d": [
     "Você está conectado a partir de ",
     ["computer"],
@@ -2411,6 +2418,7 @@
   "1a50da7907b4246c": "Esta conexão não pode mudar o branch da thread.",
   "1a573846e5637317": "Atualizar",
   "1a63f2163cf122a4": "setup",
+  "1a687f91232d154f": "Não foi possível autorizar esse computador agora. Confirme se ele está online em Ajustes → Connect e tente novamente.",
   "1a6b9a352e22522d": "Reativar grupo",
   "1a72bbbe42a2aaa1": "Login necessário",
   "1a7617a039b685ae": ["Fechar o terminal \"", ["label"], "\"?"],
@@ -2645,6 +2653,7 @@
   ],
   "1c995f89461b6918": "Aprovou alterações anteriores",
   "1ca9279177fc7377": "Lado a lado",
+  "1caa299e2ce93d4c": "Os agentes aqui poderão iniciar, enviar mensagens e aguardar tópicos lá. Desative quando quiser em Configurações → Conectar.",
   "1cb10014a915111e": "Pico de CPU",
   "1cb64331fcb2f890": [
     "Não disponível neste servidor: ",
@@ -3064,6 +3073,11 @@
     ]
   ],
   "20f3cb39c1f669d7": "Não foi possível desativar o provedor ACP",
+  "20f3e24c70a1c4f9": [
+    "Esta máquina ainda não está vinculada a ",
+    ["machine"],
+    ". Mover o tópico vincula as duas primeiro. Escolha o que os agentes daqui podem fazer lá."
+  ],
   "20f581223726cde5": "Não foi possível vincular: o outro ambiente recusou",
   "20ff7cde5d7004c3": "Informe um intervalo de pelo menos um minuto.",
   "21038ca17de5679a": ["Planilha ", ["page"], " de ", ["count"]],
@@ -3353,6 +3367,7 @@
   "245d7f75e82193d6": "Cada execução continua esta conversa, no workspace dela e com o modelo atual.",
   "2460963f1dc69e20": ["Comentar as linhas ", ["rangeLabel"]],
   "246548713fddbef9": "Editar preferências e atalhos de teclado do ambiente.",
+  "246670dd2257b925": "Não foi possível concluir a revogação da delegação de agentes",
   "246f4ced8ab2303e": "Buscar o branch base",
   "247271111f0b1553": ["Entrar em ", ["server"]],
   "247b447b48a54622": "Configurar o Bottega Connect",
@@ -3422,6 +3437,11 @@
   "24eea689f67a94a3": "Workflow iniciado",
   "24f207ab3dee1a15": "Iniciar a partir do remoto",
   "24f2dbfdf9fed41a": "Clone indisponível",
+  "2503176a60133888": [
+    "Atualize o Bottega em ",
+    ["via"],
+    " ou verifique a política da sua organização para ler tópicos em outros computadores."
+  ],
   "2509339fe338e38f": "polegar para baixo",
   "250a9fc4b7e8bbda": "beta workflow execuções duráveis automação etapas agendamento webhook pasta",
   "250b26e22ab65d29": [
@@ -3606,6 +3626,7 @@
   "26684694c93ae9bd": "Ajuste a política de energia compartilhada e os intervalos em segundo plano que a alimentam.",
   "266a7726c03920f2": "Confirmação ao arquivar",
   "266f294dbd384a34": [["group"], ": ", ["count"], " ambientes sem vínculos, ", ["range"]],
+  "2671681d4037e528": "Gerenciar computadores em Conectar",
   "2677b2dcc81ecb76": "Mostrar código-fonte",
   "267c5d8dd37b0639": ["Reconectado em Bottega ", ["version"], "."],
   "2682ac8c9cb59733": "Falha no envio. Toque para tentar novamente.",
@@ -3796,6 +3817,11 @@
   "28846ef77c2a6f87": "Mensagem não enviada",
   "28875cd6eba76276": "Este ambiente está vinculado apenas para publicar a atividade dos agentes, então não aceita conexões. Naquele computador, abra Configurações > Compartilhamento e acesso e ative o Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (setup)"],
+  "2890790b5ff604d4": [
+    "Atualize o Bottega em ",
+    ["label"],
+    " ou verifique a política da organização em Ajustes → Connect."
+  ],
   "289a225a6b746ff3": "Fechar uma aba de pré-visualização",
   "28a7fc63df8afd24": "Estes bancos de dados ainda retêm o espaço liberado pela limpeza do histórico.",
   "28aac5ae57d05f80": "Falha ao adiar a thread",
@@ -3898,6 +3924,11 @@
   "2a2fa55f8a6965af": "Objetivo",
   "2a30fc2634766ea1": "Conversa",
   "2a318dcf1e4415f9": [["error"], " Clique para tentar novamente."],
+  "2a37f3aa1d59e07e": [
+    "Não foi possível encerrar a permissão anterior em ",
+    ["device"],
+    ". Desative e ative novamente a delegação quando ele estiver online."
+  ],
   "2a38ecc77815d9a8": "Os agentes ficam esperando enquanto o sistema libera memória.",
   "2a4f4579de5fe8cc": [
     "Este ambiente é gerenciado por ",
@@ -5268,6 +5299,7 @@
   "381cb077d77f652c": "Cancelada",
   "38227f5b6b4c543f": "Abrir este prompt",
   "382b5d1725db7488": ["Progresso do download de ", ["name"]],
+  "38366d977451e872": ["A delegação de agentes está desativada em ", ["label"]],
   "3836976622328d61": "O que os agentes daqui podem fazer lá",
   "383ec0d25615ca90": ["Use uma referência do 1Password como ", ["example"], "."],
   "383fb443fa6bb964": "Este ambiente publica a atividade dos agentes nos seus clientes móveis.",
@@ -5651,6 +5683,7 @@
   "3b21cf1c0ea2f677": "Informe um valor válido. Ele não foi salvo.",
   "3b240ec4e6df5717": "Desativado",
   "3b27f87b265de32a": "Descartar um anexo pendente",
+  "3b375069485d4d42": "Abrir Conectar",
   "3b4e21681f58e79f": "Opções SSH",
   "3b533ffe8f8e843e": "Revertido",
   "3b547051bce84063": "Nenhum repositório",
@@ -6249,6 +6282,11 @@
   "4028a06ca7011326": "Atualização baixada. Clique para reiniciar e instalar.",
   "402b33ad4cdd5fbf": "Coletando amostras de recursos dos processos...",
   "4032a03ee5301037": "A conexão salva e suas credenciais são removidas deste ambiente.",
+  "40334942fb312c39": [
+    "Ative novamente a delegação de agentes para ",
+    ["label"],
+    " em Configurações → Conectar para ler seus tópicos daqui."
+  ],
   "40335d08877bc746": "Aplicando…",
   "40373ae98a848e74": ["A cada ", ["minutes"], " min"],
   "403ea72058c9e917": "Tentar novamente",
@@ -6502,6 +6540,7 @@
   "42da23aaecb3b0db": "Formato da dobra",
   "42da61ecf8b5e15a": "Uma reserva termina após os minutos de reserva, mesmo em uso. Salvar reinicia este host, o que libera os dispositivos dele.",
   "42db5ac20ca78625": "Nenhuma pergunta corresponde ao filtro.",
+  "42e5452a940cbdeb": ["Permitir que agentes aqui usem ", ["device"]],
   "42ea98e35c9634c1": ["Todos os hosts do ", ["provider"], " estão desativados."],
   "42f01328ce4aba60": "Largura da pré-visualização HTML",
   "42f51f3ddf0d05fa": ["Pesquisando ", ["label"], " na web"],
@@ -6726,6 +6765,11 @@
         "other": [["machines"], " máquinas"]
       }
     ]
+  ],
+  "44f63347cad19c8e": [
+    "Permita que agentes em ",
+    ["device"],
+    " deleguem tarefas e movam conversas para cá."
   ],
   "44f66a3d0b227aa6": "Atribuído",
   "44f7c61f6dae5296": "Pesquisar comandos, projetos e threads...",
@@ -7229,6 +7273,7 @@
   "49c842ce00271970": "Caminho do binário da CLI do Kiro.",
   "49c88c3463114ac9": "Token de acesso do Expo",
   "49c9534958ff7cf8": "Modificados recentemente",
+  "49d1be29d40cbc2f": "Ainda não vinculado",
   "49d1fea9aeb4b81f": "Pasta local",
   "49d64133cd934a93": "Custo por dia",
   "49db3568f5951da3": "Dicionário do projeto",
@@ -7559,6 +7604,7 @@
   "4cc505ac3795d0e4": "Inacessível",
   "4cc78a4b83d91915": "Dicionário compartilhado",
   "4cc80e7eebc431d7": ["Não foi possível iniciar ", ["model"]],
+  "4cd10ff3937bf0dc": "Entre na sua conta Bottega nos dois computadores ou confira nas configurações de Conectar.",
   "4cd47a014ad813a1": "Fonte do terminal",
   "4cd9e3c9e76dcc21": "Falha ao importar a ação.",
   "4cdbd7e464b7ab7b": "A API da área de transferência não está disponível ao copiar o código de login.",
@@ -7591,6 +7637,7 @@
   "4d0a3632a76960d0": "Digite um caminho absoluto de pasta nesta máquina.",
   "4d102d9038bd645c": "Modelo de planilha",
   "4d1054ac404cc03d": "Linux/WSL",
+  "4d1055317ea38dcd": "O que os agentes podem fazer",
   "4d1ce2c25d0cde77": "Prefixo",
   "4d219d8023387cca": "Editar app",
   "4d23b5f990f701dd": "Nos dois sentidos",
@@ -7655,6 +7702,7 @@
   "4de11659532e840c": "Falhou",
   "4de86ef104523c56": [["duration"], " até agora"],
   "4deb6da75249d780": [["stage"], " · ", ["percent"], "%"],
+  "4df734a2452d58e0": "Ainda não há outros computadores prontos para transferência.",
   "4e00c150291d7944": "Enviar arquivos para o navegador de pré-visualização",
   "4e039697e2ab9f67": "Projeto para os provedores ACP",
   "4e1e3ca19a39d805": ["Novo dispositivo conectado a ", ["environmentLabel"]],
@@ -8390,6 +8438,7 @@
       }
     ]
   ],
+  "546ab889f4f1f564": "Permita que agentes iniciem tarefas ou continuem conversas em outro computador sem copiar códigos.",
   "54710037353ded19": ["Conectando a ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconectando…",
   "547d15c444d601ac": "O script foi salvo, mas esta conexão não pode mais alterar atalhos de teclado.",
@@ -8728,12 +8777,21 @@
   "5828ed299c99b791": "Pesquisando temas...",
   "58340a699c9ec941": "Chat paralelo",
   "5834f1af0bd80ae1": "Este EPUB não tem capítulos ou tem capítulos demais para pré-visualizar.",
+  "583fb2b68e8f8bf6": "Não foi possível ativar a delegação de agentes",
   "58403ab5a809153d": [
     "A atualização ",
     ["version"],
     " não foi aplicada. Clique para tentar novamente."
   ],
   "584160a2f4e6cbc8": ["Não foi possível carregar a credencial principal do desktop: ", ["cause"]],
+  "584aeca9e8881d8b": [
+    "Entre com a mesma conta Bottega em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " e verifique se ele está online em Configurações → Conectar para vincular automaticamente."
+  ],
   "58515932773d9d0e": ["Modelos de ", ["name"]],
   "58561d3d6e47f44c": "Selecionar ícone",
   "585ecb69e932ca53": "Ordenar e filtrar",
@@ -9027,6 +9085,7 @@
   "5b6cf0577cd3d591": "Não há aplicativos neste projeto",
   "5b6e3b63f0dad1df": ["Informe o repositório do ", ["source"], " (", ["hint"], ")"],
   "5b70ee26739beb98": "Leitura lógica",
+  "5b72263460353de4": "ambientes vinculados vincular outra máquina computador vps agentes transferência delegar linked environments handoff delegate",
   "5b7b7366f302e12a": "Redimensionar arquivos de Alterações",
   "5b82a3d7ae2b8358": "Verificando a conta Expo…",
   "5b87f053a6eade85": "é um de",
@@ -9132,6 +9191,7 @@
   "5cf1904d8d2547e8": "Não foi possível carregar o visualizador do Office.",
   "5cf4c79bd08492bb": "O relay retornou credenciais de outro provedor de endpoint.",
   "5cf7212ba26f2046": "Redimensionar barra lateral",
+  "5cfdb20e75da14b5": "Permissões do agente atualizadas, com limpeza incompleta",
   "5cfe84c84ebab779": ["Conectar a ", ["environment"]],
   "5d0073f8f89c6872": "Iniciar uma thread de projeto",
   "5d029724f9064b65": "O texto aparece quando o agente termina o turno.",
@@ -9237,6 +9297,7 @@
   "5e209c394c242100": "Clique para ver detalhes",
   "5e234c337a1af33b": "\"Uma vez\" não está disponível aqui",
   "5e2462b7cffbb1ec": "URL do gateway",
+  "5e25bc87f3de742c": ["Deixe ", ["device"], " online para ativar isto."],
   "5e26a7ec14a66804": ["Excluir a thread \"", ["title"], "\"?"],
   "5e298163efa2b042": [["item"], " solto."],
   "5e2a38e722e38ec8": "Falta o pedido de autorização no link. Execute `bottega connect` de novo no terminal e abra a URL recém-exibida.",
@@ -9338,6 +9399,7 @@
   ],
   "5f92fd5ae0997594": "Ler transferências de threads",
   "5f9328ee267bd6f3": "Próxima tentativa",
+  "5f9569952e517eff": "Transferência e delegação de agentes",
   "5f99025eb98f010d": "Compactar",
   "5fa8c0a0aa63ccbb": "Este arquivo contém entradas compactadas demais para pré-visualizar.",
   "5fa8f1eec56e4cc5": ["Fazer push e criar ", ["shortLabel"], " a partir do branch padrão?"],
@@ -10239,6 +10301,7 @@
   "68a76cecbc1e0b6d": "Adicionar variável",
   "68adbf70a881158a": "Contadores nativos ao vivo do servidor, provedores, terminais, processos do desktop e do próprio monitor.",
   "68b22e747355ffc4": ["Clonando ", ["name"]],
+  "68bb32ab48496f98": ["Permita primeiro acima que ", ["device"], " use este computador."],
   "68bbd009a6d1b2d9": "Parada",
   "68be0490e24fc785": "Aprovar a execução dos workflows",
   "68bea1f01e35a0c5": ["Conectado · ", ["plan"]],
@@ -10697,6 +10760,11 @@
     ]
   ],
   "6c7a46304d5a10a9": ["Limite de uso atingido. Tente novamente após ", ["resetTime"], "."],
+  "6c7e24348954d592": [
+    "Reconecte ",
+    ["label"],
+    " em Configurações → Conectar para ler seus tópicos daqui."
+  ],
   "6c7e6fd60f51a829": [
     "A oferta do stream do dispositivo falhou (",
     ["status"],
@@ -11253,6 +11321,11 @@
         "other": ["Verificou o status do worktree ", ["count"], " vezes"]
       }
     ]
+  ],
+  "71939cce7ad4528d": [
+    "Algumas permissões de ",
+    ["device"],
+    " ainda podem estar ativas. Tente novamente em instantes."
   ],
   "7196a691b6f6f9c1": [
     "A requisição ao ambiente principal falhou durante ",
@@ -12515,6 +12588,7 @@
     },
     ". Volte ao início para escolher um projeto ou iniciar uma thread."
   ],
+  "7cd48f6dbbf7b273": ["Permitir que agentes em ", ["source"], " usem ", ["target"]],
   "7cdd2d273988c65d": "Endpoint de token, se não estiver no endereço do emissor",
   "7cdfefe912b362f2": "Painel direito: fechar",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
@@ -12522,6 +12596,7 @@
   "7cf00bd57f039338": "Arquivo",
   "7cf85962765685ae": "Baixado uma vez no ambiente selecionado, que lê as respostas sem que o texto saia dele.",
   "7d01ccd5023dea7a": "Verificando credenciais e carregando modelos…",
+  "7d03ebf2bcc1e5ed": "Precisa reconectar",
   "7d0cbdc0d1d99704": "Mudar o dispositivo para o modo claro",
   "7d0ec1fcdf687fe3": "Clique para ocultar o e-mail",
   "7d15dc75ec276b91": "Lendo as configurações dos seus agentes…",
@@ -12681,6 +12756,7 @@
   "7eb3083321307c22": ["Entrada desconectada (", ["detail"], "), reconectando…"],
   "7ebb23e6bf9b19e8": "Código de pareamento",
   "7ec0981306bb10d9": "sem permissão",
+  "7ec2677543723ded": "Expira em breve",
   "7ecbb6ac7c1ff728": "Ler uma issue",
   "7ed26b9d8bbcd20a": "Unicórnio",
   "7ee89f8b69b18700": ["Falha ao copiar ", ["target"], " para a área de transferência."],
@@ -13076,6 +13152,7 @@
     " pelo branch base."
   ],
   "82f94ffdb2c10992": "Usar um crédito de redefinição?",
+  "82fceb117a2bfcdf": ["Conectar a ", ["label"], " para interagir"],
   "8301f8ff80b05204": "Não foi possível abrir a página de login. Copie o link e abra-o no navegador.",
   "830c623f2e58d249": "conhecida apenas por um vínculo",
   "830cff6cd71685a3": "Só manualmente",
@@ -13839,6 +13916,7 @@
   "8b16abf8ce40a955": "Clonando o repositório",
   "8b1eae2b2d097c84": "Não foi possível alterar quando o modelo é descarregado",
   "8b21f11b7c0996f8": "Comando de reinício copiado",
+  "8b38d2abf86e2c02": ["Vincular e mover para ", ["machine"]],
   "8b3cdd5bc557db66": "Saindo",
   "8b479a8cc85ec5d8": "Pesquisar threads",
   "8b47a54db7cec7b7": ["Acesso ao uso de ", ["provider"]],
@@ -14016,6 +14094,7 @@
   "8d52a0a93893dd39": "Pré-visualização limitada: este documento do Word tem marcação de seção demais.",
   "8d565e4ae2a09706": "Vincular e mover",
   "8d57196a7854d2e7": "O registro de dispositivo móvel no relay atingiu o tempo limite.",
+  "8d5c3b5a2bc779fd": "Não foi possível desativar a delegação de agentes",
   "8d60a0a27c146cab": "Ocioso",
   "8d6121f852cb7856": "Listar mensagens na fila",
   "8d64869059ad6f90": "Links de convidado",
@@ -14901,6 +14980,7 @@
   "97997b64983b4f64": "Próximo turno",
   "97a0918368637d1a": "O Android SDK está disponível.",
   "97a623ff8f124677": "Um checkout do projeto ou uma worktree nova, com o modelo que você escolheu.",
+  "97b3708978366e6f": "Não está respondendo agora",
   "97b38194c60f3fc7": ["Desconectar ", ["tracker"]],
   "97b6b88a5ee56086": "Adicionar",
   "97b85134b9d73306": "Responsivo",
@@ -15466,6 +15546,14 @@
   "9e2f66689e873648": "Janela",
   "9e34245727330291": "Outras formas",
   "9e36adf4dc5897ed": "Desligar",
+  "9e37a5f22f6cb52e": [
+    "Verifique se ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " está online e conectado à sua conta Bottega em Configurações → Conectar."
+  ],
   "9e38d44d094d1f21": ["A opção ", ["position"], " precisa de um ID."],
   "9e3d155e5b7ce987": [
     [
@@ -17993,6 +18081,7 @@
   "b6b373dd217d8ca9": "Perguntar no chat paralelo",
   "b6bcd5a674924f68": "Pull requests",
   "b6c07ff58fac32f9": "Este navegador",
+  "b6c3f46b013d9399": ["Permita primeiro acima que este computador use ", ["device"], "."],
   "b6c819c0deae0663": "Conta do GitHub conectada",
   "b6e27ab2537ef874": "Criar um",
   "b6ed2aab885b4c44": "transparente transparência sólido menus caixas de diálogo editor de mensagens",
@@ -18425,6 +18514,14 @@
     }
   ],
   "bb92b468263bf828": "Não foi possível carregar a chave de autorização do ambiente.",
+  "bb930851cb8e14a7": [
+    "Sua sessão em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " não pode ativar a delegação de agentes. Verifique as permissões em Configurações → Conectar."
+  ],
   "bba3fea528c14d4f": ["Mover este comando para o início da fila (", ["shortcut"], ")"],
   "bba997742bff6876": "Médio",
   "bbb056dfb2f5537f": "Artefatos",
@@ -18571,6 +18668,11 @@
   "bce781677dec6069": "Falha ao arquivar a thread",
   "bceed73aed25e9b6": "Lado a lado",
   "bcf43ae7b6c16ae5": "Limpando…",
+  "bd019e9a407627b5": [
+    "A delegação de agentes pode ter sido desativada em ",
+    ["label"],
+    ". Ative-a novamente em Ajustes → Connect."
+  ],
   "bd07ccc79ad985fc": "Suporte limitado",
   "bd0b46a167b224af": [["device"], " was signed out of your account"],
   "bd129acbdbfac7e9": "Chave de agrupamento",
@@ -18705,6 +18807,14 @@
   "be5fdf183449bb2d": "Falha no download. A fonte atual foi mantida.",
   "be6f0736b9bed582": "Começar sem importar",
   "be70f543a8ce23d6": "Estrela",
+  "be7841e246e3ca2a": [
+    "Este computador já está vinculado a ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". O agente pode usar esse vínculo como está; altere as permissões em Configurações → Conectar."
+  ],
   "be7ff035ead03fdb": [["shortcut"], " para enviar"],
   "be81ceabbb653b72": ["Editando ", ["label"]],
   "be82bbfef472ab44": "Nenhuma configuração encontrada",
@@ -18813,6 +18923,7 @@
   "bf587ec07350b1ba": "Sempre permitir nesta sessão",
   "bf5ef5a44a36a059": "Executar o backend do WSL junto com o do Windows ou parar o backend do Windows e usar só o WSL? Você pode mudar isso depois nas Configurações.",
   "bf63e0d9bf073911": ["O tema \"", ["label"], "\" não está instalado."],
+  "bf6bc51610c08cf0": "Verifique se este computador está online e conectado à sua conta Bottega em Configurações → Conectar.",
   "bf6cf9f06276433c": "Um momento enquanto este ambiente verifica a solicitação do agente.",
   "bf753d700be48474": "O código expirou.",
   "bf893040e7e8c981": "Usar cores avançadas do tema",
@@ -19099,6 +19210,7 @@
   "c37f52d84a975050": "Compacto",
   "c3808951215a00c1": "Não foi possível atualizar o Bottega Connect",
   "c38a2b82dbc18e94": "Mostrar modelos",
+  "c39262527ef4b7a0": "Transferência e delegação de agentes",
   "c39d3d15fe08b066": "Esta execução não o lista mais.",
   "c3a48b9bbe9004ae": "Mostrar uso consumido",
   "c3b322e041dd88da": "Criar um token",
@@ -19312,6 +19424,7 @@
   "c5883735186dbe90": "Como uma thread",
   "c58b93a7d1fc5b54": "Issue",
   "c58ba8b3cb30b7ea": "Importar projetos e suas threads",
+  "c5999f8f8ca170d9": "Verifique se os dois computadores estão online e tente novamente.",
   "c5a7e552ba583177": [
     [
       "count",
@@ -19862,6 +19975,7 @@
   "ca77d995e6f1d5a0": ["Usar ", ["label"], " em ", ["host"]],
   "ca7beefc67c1d98b": "Adicionar à fila",
   "ca81a81ea1106af9": "Prefixos de Conventional Commits, com títulos e descrições de pull requests curtos.",
+  "ca8a669ae63d0de0": "Nível de permissão dos agentes",
   "ca8b75a7d7d7ce7e": "Duplicar tema",
   "ca90d2aed2c19d8e": "Redefinir o título da janela para o leitor de tela para o padrão",
   "ca9c72bbeb3220e5": [
@@ -19894,6 +20008,7 @@
   "caa8ec64b0e6c62c": "Verificar se o segredo é resolvido",
   "cab08d42617e77cc": "Informe o caminho do checkout em que executar.",
   "cabd8a3de13ec801": "Quaisquer arquivos locais",
+  "cabdf3e44412b144": "Ative para vincular automaticamente.",
   "cac09e9841b2fb51": "Pré-visualização do plano indisponível.",
   "cac6fd72a138de86": "ex.: --chrome",
   "cac7d70a0cd22347": "ocultar agrupar em execução monitoramento threads caixa de entrada barra lateral prateleira",
@@ -22328,7 +22443,9 @@
   "e302d19ce54a659b": "Abrir um dispositivo no painel Dispositivo",
   "e302f2ff8b95e12b": "Falha ao copiar o caminho relativo",
   "e303af4bdb125870": "As duas teclas Shift",
+  "e30448848a98f7b2": "Nenhum outro computador está conectado ainda. Entre no Bottega em outro computador em Configurações → Conectar.",
   "e305f798ec528d2f": ["Nenhuma rota SSH para ", ["environment"]],
+  "e30d45f3d01ac386": "Delegue tarefas e mova conversas entre computadores.",
   "e30ed48a0b98a0ca": ["Tentando novamente em ", ["delay"], "ms."],
   "e3149348ae6d1a75": "Cancelar login",
   "e31ab43e664b6759": "Lint",
@@ -22428,6 +22545,7 @@
   "e3c66e03f487e479": "Copiar URL",
   "e3c934558953f8ae": "Compartilhamento e acesso",
   "e3c9ceb7fbf1f7e7": "Endpoint de métricas",
+  "e3d6dc96e9aef388": ["Permitir que agentes em ", ["device"], " usem este computador"],
   "e3da1d6d6694b748": "Agrupar por repositório",
   "e3e334ddd37c8ac5": [
     [
@@ -23008,6 +23126,7 @@
   ],
   "e9be2b28ba668425": ["Skill ", ["scope"]],
   "e9c2ea712df2dc1c": "Descartar alterações pendentes",
+  "e9c5536367a43e8d": "Entre com a mesma conta Bottega nos dois computadores e verifique se estão online em Configurações → Conectar para vincular automaticamente.",
   "e9c8f29623ca868e": "Cole a URL e adicione a integração.",
   "e9cb2528597b7ea5": "Não foi possível salvar a tarefa agendada",
   "e9cc11706d0f04d4": "Mais ações da thread",
@@ -23162,6 +23281,7 @@
   "eb080430ec6f90b7": "Provedor atualizado",
   "eb146ff3df3d7caf": "Duração",
   "eb14f029220a1981": "Dispensar erro",
+  "eb15d1de4b3d5b39": "Sua sessão de conta nesse computador não pode configurar a delegação de agentes. Entre novamente em Ajustes → Connect e tente outra vez.",
   "eb18941d08cbd941": "Inacessível",
   "eb1ec0903b8ed338": "Esta máquina não tem máquinas vinculadas.",
   "eb2279b8e7b7659f": "Rolar as abas do painel",
@@ -23691,6 +23811,7 @@
   "f008cbebd1e81691": ["Executar ", ["name"]],
   "f013457581cc40f2": "Ainda aguardando você sair e entrar novamente na sessão.",
   "f01602eaa3509e7f": "Argumentos",
+  "f0277793ce09a235": "Indisponível no momento.",
   "f028016069ad2196": "Não foi possível carregar este diff.",
   "f02a7d2cb457ef60": "Nome do branch copiado",
   "f02a82691ebf5309": ["Ver o código-fonte de ", ["name"]],
@@ -24673,6 +24794,7 @@
       }
     ]
   ],
+  "fb40a2a667440af9": "Inicie o Bottega lá e reconecte para vincular automaticamente.",
   "fb4516dffeebe159": "Concluído",
   "fb46d4e1b2737a47": "Adicionar este computador",
   "fb4b8ea4d23ff2ea": ["Bottega ", ["version"]],

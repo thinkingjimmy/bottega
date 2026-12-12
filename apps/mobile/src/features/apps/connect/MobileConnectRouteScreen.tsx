@@ -20,8 +20,12 @@ import {
   RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
+import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import {
   AuthAccessWriteScope,
   AuthSettingsWriteScope,
@@ -49,6 +53,7 @@ import { ScreenScrollView as ScrollView } from "../../../components/ui/ScreenScr
 import { environmentCatalog } from "../../../connection/catalog";
 import { authEnvironment } from "../../../state/auth";
 import { useEnvironments } from "../../../state/environments";
+import { peerLinkEnvironment } from "../../../state/peerLinks";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { serverEnvironment } from "../../../state/server";
 import { readEnvironmentScope } from "../../../state/session";
@@ -144,6 +149,9 @@ function ConfiguredMobileConnectRouteScreen() {
     reportFailure: false,
   });
   const signOutConnectDevice = useAtomCommand(authEnvironment.signOutConnectDevice, {
+    reportFailure: false,
+  });
+  const peerUnlink = useAtomCommand(peerLinkEnvironment.unlink, {
     reportFailure: false,
   });
   const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
@@ -301,6 +309,15 @@ function ConfiguredMobileConnectRouteScreen() {
           input: payload,
         });
         if (AsyncResult.isSuccess(atomicResult)) {
+          if (offersLinkedEnvironments(peerEnv.serverConfig)) {
+            const unlinked = await peerUnlink({
+              environmentId: peerEnv.environmentId,
+              input: { environmentId: computer.environmentId },
+            });
+            if (unlinked._tag === "Failure" && !isAtomCommandInterrupted(unlinked)) {
+              return { ok: false };
+            }
+          }
           return { ok: true, result: atomicResult.value };
         }
         if (isUnsupportedConnectSignOutEndpointError(squashAtomCommandFailure(atomicResult))) {
@@ -574,6 +591,7 @@ function ConfiguredMobileConnectRouteScreen() {
         <SelectedComputerSheetController
           key={selectedComputer.environmentId}
           computer={selectedComputer}
+          otherComputers={computers}
           onClose={() => setSelectedEnvironmentId(null)}
           onToggleUse={handleToggleUse}
           onRetryComputer={handleRetryComputer}
@@ -842,6 +860,7 @@ function MobileComputerTreeCard({
 
 function SelectedComputerSheetController({
   computer,
+  otherComputers,
   onClose,
   onToggleUse,
   onRetryComputer,
@@ -850,6 +869,7 @@ function SelectedComputerSheetController({
   onSignOutAccount,
 }: {
   readonly computer: MobileConnectComputer;
+  readonly otherComputers: ReadonlyArray<MobileConnectComputer>;
   readonly onClose: () => void;
   readonly onToggleUse: (computer: MobileConnectComputer, nextEnabled: boolean) => Promise<void>;
   readonly onRetryComputer: (computer: MobileConnectComputer) => Promise<void>;
@@ -911,6 +931,7 @@ function SelectedComputerSheetController({
   return (
     <MobileConnectComputerSheet
       computer={computer}
+      otherComputers={otherComputers}
       updateVersion={updateVersion}
       updating={updating || updateState.status === "running"}
       onClose={onClose}

@@ -104,6 +104,8 @@ import {
 } from "../terminal/terminalLaunchContext";
 import type { ThreadDetailScreenProps } from "./ThreadDetailScreen";
 import { ThreadScreenBinding, ThreadScreenFallback, ThreadScreenHost } from "./ThreadScreenHost";
+// bottega: Route unavailable-thread connection fallbacks to Connect when environments-page is hidden.
+import { openSettings } from "../settings/settings-navigation";
 import { draftRouteIdentity } from "./thread-route-state";
 import { NewTaskDraftRouteScreen, type NewTaskDraftRouteParams } from "./NewTaskDraftRouteScreen";
 import { GitOverviewSheet } from "./git/GitOverviewSheet";
@@ -541,7 +543,12 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
         connecting={connectionWait === "connecting"}
         onRetry={() => onReconnectEnvironment(environmentId)}
         onOpenConnections={() => {
-          void navigation.navigate("Connections");
+          // bottega: Route to Connect when standalone Environments screen is hidden.
+          if (isHidden("environments-page")) {
+            openSettings(navigation, "SettingsEnvironments");
+          } else {
+            void navigation.navigate("Connections");
+          }
         }}
       />,
     );
@@ -572,10 +579,20 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
       environment={routeEnvironment?.environmentLabel ?? environmentId}
       onReconnect={() => onReconnectEnvironment(environmentId)}
       onOpenConnections={() => {
-        void navigation.navigate("Connections");
+        // bottega: Route to Connect when standalone Environments screen is hidden.
+        if (isHidden("environments-page")) {
+          openSettings(navigation, "SettingsEnvironments");
+        } else {
+          void navigation.navigate("Connections");
+        }
       }}
       onAddEnvironment={() => {
-        void navigation.navigate("ConnectionsNew", { linked: environmentId });
+        // bottega: Route to Connect instead of manual pairing-code onboarding when hidden.
+        if (isHidden("non-account-pairing") || isHidden("environments-page")) {
+          openSettings(navigation, "SettingsEnvironments");
+        } else {
+          void navigation.navigate("ConnectionsNew", { linked: environmentId });
+        }
       }}
     />,
   );
@@ -1014,7 +1031,12 @@ function ThreadRouteContent(
         };
 
   const handleOpenConnectionEditor = () => {
-    void navigation.navigate("Connections");
+    // bottega: Route to Connect when standalone Environments screen is hidden.
+    if (isHidden("environments-page")) {
+      openSettings(navigation, "SettingsEnvironments");
+    } else {
+      void navigation.navigate("Connections");
+    }
   };
   const confirmedStopTargetsRef = useRef(new Set<string>());
   const handleStopThread = useStableCallback((threadKey: string, confirmedRunId: RunId | null) => {

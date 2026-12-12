@@ -16,6 +16,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { Tool, Toolkit } from "effect/ai";
 import {
   FetchHttpClient,
+  HttpBody,
   HttpClient,
   HttpServer,
   HttpServerRequest,
@@ -629,11 +630,87 @@ it.effect(
         expect(taken.message).toContain("already linked");
         expect(yield* linkedSessions(impostor)).toEqual([]);
         expect(Option.getOrUndefined(yield* a.links.get(box.environmentId))?.urls).toEqual([b.url]);
-        // The address the link already has still renews it.
+        // The address the link already has still renews it, and downgrading revokes the superseded session.
+        // bottega: Verify access replacement revokes the old full-access token on the receiver.
+        const previousBearer = (yield* Ref.get(b.bearers)).at(-1);
+        expect(previousBearer).toBeDefined();
         const renewal = yield* b.auth.issuePairingCredential();
-        expect(
-          yield* a.links.link({ url: b.url, pairingCode: renewal.credential, access: "auto" }),
-        ).toMatchObject({ urls: [b.url] });
+        const downgraded = yield* a.links.link({
+          url: b.url,
+          pairingCode: renewal.credential,
+          access: "read-only",
+        });
+        expect(downgraded).toMatchObject({
+          urls: [b.url],
+          access: "read-only",
+          previousRevoked: true,
+          lastError: null,
+        });
+        expect((yield* linkedSessions(b)).length).toBe(1);
+        const http = yield* HttpClient.HttpClient;
+        const oldTokenStatus = yield* http
+          .post(`${b.url}/mcp`, {
+            headers: {
+              authorization: previousBearer!,
+              "content-type": "application/json",
+            },
+            body: HttpBody.jsonUnsafe({}),
+          })
+          .pipe(Effect.map((response) => response.status));
+        expect(oldTokenStatus).toBe(401);
+        // If the superseded token cannot be read/revoked, link replacement surfaces incomplete revocation.
+        const storedBeforeSecondRenewal = yield* a.sql<{ secret_name: string }>`
+          SELECT secret_name FROM peer_environment_links WHERE environment_id = ${box.environmentId}
+        `;
+        expect(storedBeforeSecondRenewal.length).toBe(1);
+        yield* a.sql`
+          UPDATE peer_environment_links
+          SET secret_name = 'missing-superseded-secret'
+          WHERE environment_id = ${box.environmentId}
+        `;
+        const secondRenewal = yield* b.auth.issuePairingCredential();
+        const incomplete = yield* a.links.link({
+          url: b.url,
+          pairingCode: secondRenewal.credential,
+          access: "approval-required",
+        });
+        expect(incomplete).toMatchObject({
+          urls: [b.url],
+          access: "approval-required",
+          previousRevoked: false,
+        });
+        expect(incomplete.lastError).toContain("could not be revoked");
+
+        // Concurrent replacements serialize row swaps so both displaced tokens are revoked and
+        // only the surviving grant remains active on B.
+        for (const session of yield* linkedSessions(b)) {
+          yield* b.auth.revokeSession(session.sessionId);
+        }
+        const baseCode = yield* b.auth.issuePairingCredential();
+        yield* a.links.link({
+          url: b.url,
+          pairingCode: baseCode.credential,
+          access: "full-access",
+        });
+        const [code1, code2] = yield* Effect.all([
+          b.auth.issuePairingCredential(),
+          b.auth.issuePairingCredential(),
+        ]);
+        const concurrentResults = yield* Effect.all(
+          [
+            a.links.link({ url: b.url, pairingCode: code1.credential, access: "read-only" }),
+            a.links.link({
+              url: b.url,
+              pairingCode: code2.credential,
+              access: "approval-required",
+            }),
+          ],
+          { concurrency: "unbounded" },
+        );
+        expect(concurrentResults.every((item) => item.previousRevoked === true)).toBe(true);
+        expect((yield* linkedSessions(b)).length).toBe(1);
+        const surviving = yield* probe(a);
+        expect(surviving.caller).toBe("Bottega · Laptop");
       }),
-    ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+    ).pipe(Effect.provide(Layer.merge(NodeHttpServer.layerTest, FetchHttpClient.layer))),
 );

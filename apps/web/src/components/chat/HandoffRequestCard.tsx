@@ -1,12 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
+// bottega: Restrict inline handoff linking to same-account Connect computers and share mint-and-link error handling.
+import {
+  connectHandoffLinkCandidates,
+  connectLinkFailureMessage,
+  mintAndLinkPeer,
+} from "@t3tools/client-runtime/bottega/connect-delegation";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   HANDOFF_LINK_DEFAULT_ACCESS,
-  handoffLinkCandidates,
   handoffRequestDisplay,
   type HandoffRequestItem,
   handoffRequestTarget,
 } from "@t3tools/client-runtime/handoff-request";
-import { linkRequestFailureMessage } from "@t3tools/client-runtime/link-request";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -18,10 +23,12 @@ import {
   type OrchestrationV2ProjectedTurnItem,
   type ProjectId,
 } from "@t3tools/contracts";
-import * as Result from "effect/Result";
 import { T, msg, useGT, useMessages } from "gt-react";
 import { CheckIcon, LockIcon, MinusIcon, MonitorUpIcon } from "lucide-react";
 import { useRef, useState } from "react";
+
+// bottega: Resolve same-account Connect membership for inline handoff linking.
+import { useConnectSameAccountScope } from "~/bottega/connect/ThreadHandoffConnectLink";
 
 import { mintPairingCodeOn } from "~/state/peerPairingCode";
 import { peerLinkEnvironment, useLinkableMachines } from "~/state/peerLinks";
@@ -91,8 +98,13 @@ function PendingHandoffRequest(props: {
   // Two clicks can land before a render.
   const inFlight = useRef(false);
   const options = targets.data?.options ?? [];
-  // Machines this client is connected to and may link the thread's environment to itself.
-  const candidates = handoffLinkCandidates(useLinkableMachines(props.environmentId, true));
+  // bottega: Gate inline linkable handoff targets by same-account Connect membership.
+  const connectScope = useConnectSameAccountScope();
+  const candidates = connectHandoffLinkCandidates({
+    sourceEnvironmentId: props.environmentId,
+    machines: useLinkableMachines(props.environmentId, true),
+    scope: connectScope,
+  });
   const mayLink = useEnvironmentsWithScope(candidates, AuthAccessWriteScope);
   // Linking is changed on this thread's machine too, which this session may not be allowed to.
   const mayLinkHere = useAtomValue(peerLinkEnvironment.link.permissionAtom(props.environmentId));
@@ -147,24 +159,19 @@ function PendingHandoffRequest(props: {
     });
 
   /** Links the thread's environment to `machine`; resolves to what went wrong, or null. */
+  // bottega: Share zero-code mint-and-link logic with Connect settings and handoff dialogs.
   const linkTo = async (machine: (typeof linkable)[number]): Promise<unknown> => {
-    const [url, ...alternateUrls] = machine.urls;
-    if (url === undefined) return "interrupted";
-    const code = await mintPairingCodeOn(machine.environmentId, access);
-    if (Result.isFailure(code)) return code.failure;
-    const linked = await link({
-      environmentId: props.environmentId,
-      input: {
-        url,
-        ...(alternateUrls.length === 0 ? {} : { alternateUrls }),
-        pairingCode: code.success,
-        access,
-        expectedEnvironmentId: machine.environmentId,
-        expectedLabel: machine.label,
-      },
+    const outcome = await mintAndLinkPeer({
+      sourceEnvironmentId: props.environmentId,
+      targetEnvironmentId: machine.environmentId,
+      targetLabel: machine.label,
+      urls: machine.urls,
+      access,
+      mintPairingCode: mintPairingCodeOn,
+      linkPeer: link,
     });
-    if (linked._tag !== "Failure") return null;
-    return isAtomCommandInterrupted(linked) ? "interrupted" : squashAtomCommandFailure(linked);
+    if (outcome.ok) return null;
+    return outcome.interrupted ? "interrupted" : outcome.failure;
   };
 
   /** Links to a machine this client is connected to, then moves the thread there. */
@@ -177,7 +184,8 @@ function PendingHandoffRequest(props: {
     inFlight.current = false;
     setSubmitting(false);
     if (failure !== null) {
-      if (failure !== "interrupted") setError(linkRequestFailureMessage(failure, m));
+      // bottega: Translate mint failures into Connect recovery guidance when non-account pairing is hidden.
+      if (failure !== "interrupted") setError(connectLinkFailureMessage(failure, m));
       return;
     }
     targets.refresh();
@@ -244,7 +252,10 @@ function PendingHandoffRequest(props: {
       {toLink !== undefined ? (
         <div className="flex min-w-0 flex-col gap-2">
           <p className="text-xs text-muted-foreground">
-            {gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
+            {/* bottega: Omit pairing-code wording when non-account pairing is hidden. */}
+            {isHidden("non-account-pairing")
+              ? gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first. Choose what agents here may do there.`
+              : gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
           </p>
           <LinkAccessPicker value={access} onChange={setAccess} disabled={disabled} forWriting />
         </div>
