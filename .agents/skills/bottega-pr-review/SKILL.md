@@ -1,6 +1,6 @@
 ---
 name: bottega-pr-review
-description: Have a second model review a Bottega change before it becomes a pull request, in a short loop of review, answer and review again. Use before you open a pull request when the change alters behavior, and before you push new work to an open one. Use also when asked to review a branch before a pull request, to run a review loop or a sol loop, or 提 PR 前审查.
+description: Have a second model review a Bottega change before it becomes a pull request, in a short loop of review, answer and review again. Use before you open a pull request when the change alters behavior, and before you push new work to an open one. Use also when asked to review a branch before a pull request, to run a review loop, or 提 PR 前审查.
 ---
 
 # Review before a pull request
@@ -35,11 +35,11 @@ Write the intent and what is out of scope in one or two sentences. Run `vp run c
 
 ## 2. Start the reviewer
 
-The reviewer is OpenAI's newest Sol model. Set its effort to `high` where the route has that option. It gets the brief and no history. Do not use a different model without telling the developer.
+Use GPT-6.3 Astra (`gpt-6.3-astra`) with Extra High reasoning effort (`xhigh`) for every round. Give the reviewer the brief and no history.
 
-- **In Bottega** (the tools `orchestrator_capabilities` and `delegate_task` are listed): call `orchestrator_capabilities` and take the Codex provider's newest Sol model from its result; do not write a model id from memory. Call `delegate_task` for each round with that provider and model, `role: "review"`, `mode: "async"` and a new `clientRequestId`. Keep the `taskId`. Do not continue a review with `t3_thread_send` on the `childThreadId`. Wait for the completion notice; do not poll.
-- **Elsewhere**, with the `codex` command: `codex debug models` lists the models. Write the brief to a file outside the repository and run `codex exec --sandbox read-only --ephemeral -m <model> -c model_reasoning_effort="high" -C <repo> -o <reply file> - < <brief file>`. For a later round, run it again with the brief and the list.
-- If no route can run the reviewer, stop and tell the developer. Do not report a review that did not run.
+- **In Bottega**, use `orchestrator_capabilities` with `search: "gpt-6.3-astra"` to verify the Codex provider supports `xhigh`. Set `target.providerInstanceId` to that provider's ID, `target.model` to `gpt-6.3-astra` and `target.options.reasoningEffort` to `xhigh`. Call `delegate_task` for each round with this target, `role: "review"`, `mode: "async"` and a new `clientRequestId`. Keep the `taskId`. Do not continue a review with `t3_thread_send` on the `childThreadId`. Wait for the completion notice and do not poll.
+- **Elsewhere**, check the model and effort with `codex debug models`. Write the brief to a file outside the repository and run `codex exec --sandbox read-only --ephemeral -m gpt-6.3-astra -c model_reasoning_effort="xhigh" -C <repo> -o <reply file> - < <brief file>`. For a later round, run it again with the brief and the list.
+- If the model or effort is unavailable, stop and tell the developer. Do not substitute another model or effort.
 
 Do not edit the files of the change while a round runs.
 
