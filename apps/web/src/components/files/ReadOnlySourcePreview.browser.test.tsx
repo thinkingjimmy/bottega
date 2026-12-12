@@ -243,8 +243,16 @@ describe("ReadOnlySourcePreview", () => {
 
     const childWindow = iframe.contentWindow! as Window & typeof globalThis;
     const childDocument = iframe.contentDocument!;
-    // Let the newly appended iframe settle its initial layout resize before mounting the preview.
-    await new Promise<void>((resolve) => childWindow.requestAnimationFrame(() => resolve()));
+    // Wait for the iframe's initial layout and resize observation to settle before mounting the preview.
+    await new Promise<void>((resolve) => {
+      const observer = new childWindow.ResizeObserver(() => {
+        if (childWindow.innerWidth === 640 && childWindow.innerHeight === 480) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(childDocument.documentElement);
+    });
     const style = childDocument.createElement("style");
     style.textContent =
       ".contents { display: contents; } .file-preview-virtualizer { flex: 1; min-height: 0; overflow: auto; }";
