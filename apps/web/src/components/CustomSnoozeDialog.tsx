@@ -26,6 +26,7 @@ import {
   NumberFieldDecrement,
   NumberFieldIncrement,
 } from "./ui/number-field";
+import { DialogWindow } from "./DialogWindow";
 import {
   Dialog,
   DialogPopup,
@@ -61,7 +62,12 @@ export function CustomSnoozeDialogHost() {
   const request = useRequest((state) => state.request);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resolves any pending snooze request promise with null when the dialog host unmounts
   useEffect(() => () => finish(null), []);
-  return request ? <CustomSnoozeDialog /> : null;
+  return request ? (
+    // bottega: CustomSnoozeDialogHost lives here instead of deleted LazyRootDialogs.tsx.
+    <DialogWindow onWindowClosed={() => finish(null)}>
+      <CustomSnoozeDialog />
+    </DialogWindow>
+  ) : null;
 }
 
 function CustomSnoozeDialog() {
