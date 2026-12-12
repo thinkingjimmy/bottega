@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- The packaged server resolves Playwright from disk.
 import * as NodeModule from "node:module";
 import { OpenArtifactLibraryError, type OpenArtifactTypeId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -17,6 +16,7 @@ import { PreviewBrowser } from "../preview/PreviewBrowser.ts";
 import { sandboxDisabled } from "../preview/PreviewBrowserHost.ts";
 
 const viewport = { width: 1280, height: 800 };
+// The packaged server needs Playwright's files on disk.
 const requirePlaywright = NodeModule.createRequire(import.meta.url);
 const captureFailed = () =>
   new OpenArtifactLibraryError({ code: "unavailable", message: "Preview unavailable." });
