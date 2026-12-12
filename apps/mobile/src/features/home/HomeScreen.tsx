@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
 import { useGT, useMessages } from "gt-react-native";
 
 import { useContentTopInset } from "../../components/ui/useBarInset";
@@ -79,6 +80,7 @@ import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
 import { showMoreOlderSettled } from "../../state/olderSettledShelf";
 import {
+  ThreadListV2GroupHeader,
   ThreadListV2PendingRow,
   ThreadListV2Row,
   ThreadListV2SettledShelfHeader,
@@ -435,10 +437,14 @@ export function HomeScreen(props: HomeScreenProps) {
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
+    toggledGroupKeys,
+    toggleThreadGroup,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,
   } = useThreadListV2ShelfPreferences();
+  const [readListedThreadGroups] = useState(createListedThreadGroupsCache);
+  const listedThreadGroups = readListedThreadGroups(props.threads);
   const now = useThreadListNow(props.threads);
   // bottega: Track connecting/offline environments reactively for Home thread rows and list recycling.
   const environmentAvailabilityById = useAtomValue(environmentAvailabilityByIdAtom);
@@ -492,6 +498,7 @@ export function HomeScreen(props: HomeScreenProps) {
     snoozedShelfExpanded,
     settledShelfExpanded,
     selectedThreadKey,
+    toggledGroupKeys,
   });
   // Called as `props.onSelectThread(...)`, the compiler would cache this handler on the whole
   // props object, which is new on every render of Home's parent.
@@ -585,6 +592,19 @@ export function HomeScreen(props: HomeScreenProps) {
         />
       );
     }
+    if (item.type === "v2-group") {
+      return (
+        <ThreadListV2GroupHeader
+          heading={item.heading}
+          sharedWakeLabelText={item.sharedWakeLabelText}
+          canEdit={item.heading.environmentIds.every(
+            (id) => rowPermissionsByEnvironmentId.get(id)?.canOperateThread === true,
+          )}
+          onToggle={toggleThreadGroup}
+          pane={sidebarSurface ? "sidebar" : "screen"}
+        />
+      );
+    }
     if (item.type === "v2-working-shelf") {
       return (
         // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
@@ -634,6 +654,10 @@ export function HomeScreen(props: HomeScreenProps) {
         variant={item.item.variant}
         inProjectFolder={item.inProjectFolder}
         outline={item.item.outline}
+        groupEnd={item.item.groupEnd}
+        groupActive={item.item.groupActive}
+        canGroupThreads={rowPermissions.canGroupThreads}
+        threadGroups={listedThreadGroups}
         hasQueuedMessages={item.hasQueuedMessages}
         snoozed={item.item.snoozed}
         pinned={item.item.pinned}
@@ -710,6 +734,7 @@ export function HomeScreen(props: HomeScreenProps) {
 
   // extraData changes invalidate every visible row; put reorder support and the minute clock on items to limit updates.
   const v2ExtraData = {
+    listedThreadGroups,
     snoozeMenuLocale,
     activeNewTask,
     projectByKey,

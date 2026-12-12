@@ -10,23 +10,20 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import {
-  hasUnseenCompletion,
-  resolveThreadListRowStatus,
-  type ThreadListRowStatusInput,
-} from "@t3tools/client-runtime/state/thread-status";
 import type { EnvironmentId } from "@t3tools/contracts";
 
 import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
 import type { ActiveNewTask } from "../../../state/active-new-task";
 import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import type { HomeProjectScope } from "../../home/homeThreadList";
-import type {
-  ProjectFolderDot,
-  ThreadListV2ListItem,
-  ThreadListV2PendingListItem,
-  ThreadListV2ThreadListItem,
+import {
+  resolveProjectFolderDot,
+  type ThreadListV2ListItem,
+  type ThreadListV2PendingListItem,
+  type ThreadListV2ThreadListItem,
 } from "../../threads/threadListV2";
+
+export { resolveProjectFolderDot };
 
 export function isSelectedPendingTask(
   task: PendingNewTask,
@@ -38,30 +35,6 @@ export function isSelectedPendingTask(
     (task.kind === "pending" &&
       scopedThreadKey(task.environmentId, task.message.threadId) === selectedThreadKey)
   );
-}
-
-/** Most urgent status among hidden conversations in a project folder; idle and waiting stay quiet. */
-export function resolveProjectFolderDot(
-  threads: ReadonlyArray<ThreadListRowStatusInput>,
-): ProjectFolderDot | null {
-  let hasFailed = false;
-  let hasUnread = false;
-  let hasWorking = false;
-  for (const thread of threads) {
-    const status = resolveThreadListRowStatus(thread);
-    if (
-      status === "input" ||
-      status === "approval" ||
-      status === "request" ||
-      status === "limited"
-    ) {
-      return "attention";
-    }
-    if (status === "failed") hasFailed = true;
-    else if (status === "ready" && hasUnseenCompletion(thread)) hasUnread = true;
-    else if (status === "working" || status === "preparing") hasWorking = true;
-  }
-  return hasFailed ? "failed" : hasUnread ? "unread" : hasWorking ? "working" : null;
 }
 
 /** Preferred checkout key for a folder's `+` button: the active draft's or open thread's own checkout. */
@@ -136,10 +109,20 @@ export function buildProjectFolderRows(input: {
     }
   }
 
+  const pinnedGroupIds = new Set(
+    input.items.flatMap((row) =>
+      row.type === "v2-group" && row.heading.section === "pinned" ? [row.heading.group.id] : [],
+    ),
+  );
   const result: ThreadListV2ListItem[] = [];
   const shelves: ThreadListV2ListItem[] = [];
   for (const row of input.items) {
-    if (row.type === "v2-thread" && row.item.pinned) {
+    if (
+      (row.type === "v2-group" && row.heading.section === "pinned") ||
+      (row.type === "v2-thread" &&
+        (row.item.pinned ||
+          (row.item.thread.group != null && pinnedGroupIds.has(row.item.thread.group.id))))
+    ) {
       result.push(row);
     } else if (
       row.type === "v2-pending" ||
