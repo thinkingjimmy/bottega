@@ -103,7 +103,7 @@ export function WorkLogButton({
   highlight = true,
   ...buttonProps
 }: Omit<ComponentProps<"button">, "className" | "style"> & {
-  expanded: boolean;
+  expanded?: boolean | undefined;
   highlight?: boolean;
 }) {
   return (
@@ -117,7 +117,7 @@ export function WorkLogButton({
         children ? "w-full flex-1 flex-col" : "shrink-0 items-center pe-1.5",
       )}
     >
-      {children ?? <WorkLogChevron expanded={expanded} />}
+      {children ?? <WorkLogChevron expanded={expanded ?? false} />}
     </button>
   );
 }

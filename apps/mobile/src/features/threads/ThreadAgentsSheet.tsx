@@ -12,7 +12,6 @@ import {
   hasAnyThreadSubagents,
   type SubagentThreadTarget,
   type ThreadSubagentsOverview,
-  type ThreadTurnSubagents,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import type {
   EnvironmentId,
@@ -46,9 +45,6 @@ type ThreadAgentsSheetProps = StaticScreenProps<AgentsTarget> & {
   readonly presentation?: "sheet" | "inspector";
 };
 
-const EMPTY_TURN_SUBAGENTS_ATOM = Atom.make<ThreadTurnSubagents | null>(null).pipe(
-  Atom.withLabel("mobile-thread-turn-subagents:empty"),
-);
 const EMPTY_SUBAGENTS_SOURCE_ATOM = Atom.make<Pick<
   OrchestrationV2ThreadProjection,
   "runs" | "subagents"
@@ -71,14 +67,6 @@ function useMountThreadFamily(target: AgentsTarget | null, scope: "badge" | "she
   );
 }
 
-export function useThreadTurnSubagents(target: AgentsTarget | null): ThreadTurnSubagents | null {
-  return useAtomValue(
-    target === null
-      ? EMPTY_TURN_SUBAGENTS_ATOM
-      : environmentThreadDetails.turnSubagentsAtom(target),
-  );
-}
-
 // bottega: Expose cross-turn subagent overview for both the Agents list and the third-column surface launcher.
 export function useThreadSubagentsOverview(
   target: AgentsTarget,
@@ -95,7 +83,6 @@ export function useThreadSubagentsOverview(
     resolve: messages,
   });
 }
-
 export function useThreadHasSubagents(target: AgentsTarget | null): boolean {
   useMountThreadFamily(target, "badge");
   const subagentsSource = useAtomValue(
