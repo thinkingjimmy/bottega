@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A managed editor mount and a locally installed Chromium browser.
+ * [INPUT]: A managed editor mount, scoped snapshot reads and a locally installed Chromium browser.
  * [OUTPUT]: A JPEG of the artwork in a disposable, offline browser context.
  * [POS]: Renders missing Space covers without navigating a user's preview or opening a chat.
  * [PROTOCOL]: Update this header when making changes.
@@ -42,17 +42,15 @@ const readEndpoints = new Set([
   "_api/session",
   "_api/files",
   "_api/file",
-  "_api/assets",
   "_api/db/get",
   "_api/db/list",
 ]);
 
-function canRead(request: Request, mount: URL) {
-  const url = new URL(request.url());
+function canRead(request: Request, url: URL, mount: URL) {
   if (url.origin !== mount.origin || request.resourceType() === "eventsource") return false;
   if (
     request.method() === "GET" &&
-    /^\/_open-artifacts\/(shell|editors\/[a-z-]+)\/assets\//.test(url.pathname)
+    /^\/_open-artifacts\/editors\/[a-z-]+\/assets\//.test(url.pathname)
   ) {
     return true;
   }
@@ -78,8 +76,19 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
   );
   await context.route("**/*", async (route) => {
     try {
-      if (!canRead(route.request(), mount)) return await route.abort();
-      const response = await route.fetch({ maxRedirects: 0, timeout: 4_000 });
+      const request = route.request();
+      const url = new URL(request.url());
+      // Resolve uploads inside this mount. The editor's global path also searches other open files.
+      if (/^\/_blob\/[a-f0-9]{32}$/.test(url.pathname)) {
+        url.pathname = mount.pathname + url.pathname.slice(1);
+      }
+      if (!canRead(request, url, mount)) return await route.abort();
+      const response = await route.fetch({
+        url: url.href,
+        headers: { ...request.headers(), "x-bottega-thumbnail": "1" },
+        maxRedirects: 0,
+        timeout: 4_000,
+      });
       if (!response.ok()) return await route.abort();
       await route.fulfill({ response });
     } catch {
@@ -120,14 +129,13 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
 }
 
 async function captureSubject(page: Page, type: OpenArtifactTypeId) {
-  // The file editors and workbook live inside the page host. The other editors own the page.
-  const editor = page.frameLocator("main > iframe").first();
+  // Snapshot mode serves the editor directly, without the workspace shell.
   switch (type) {
     case "design":
     case "motion": {
       const frames =
         type === "design"
-          ? editor.locator("[data-board] > iframe, iframe[data-board]")
+          ? page.locator("[data-board] > iframe, iframe[data-board]")
           : page.locator("[data-video-stage] > iframe").first();
       // The frame can be visible while it is still an empty about:blank document.
       await frames
@@ -139,12 +147,12 @@ async function captureSubject(page: Page, type: OpenArtifactTypeId) {
       return frames;
     }
     case "slides":
-      return editor.locator("[data-open-artifacts-stage] .shadow-slide").first();
+      return page.locator("[data-open-artifacts-stage] .shadow-slide").first();
     case "docs":
-      await editor.locator(".ProseMirror").first().waitFor();
-      return editor.locator(".doc-page").first();
+      await page.locator(".ProseMirror").first().waitFor();
+      return page.locator(".doc-page").first();
     case "sheets":
-      return editor.locator(".sheet-grid:not(.sheet-placeholder-grid)").first();
+      return page.locator(".sheet-grid:not(.sheet-placeholder-grid)").first();
     case "whiteboard":
       await page.locator('[data-wb-region="zoom"]').first().waitFor();
       await page.locator("[data-wb-veil]").waitFor({ state: "hidden" });

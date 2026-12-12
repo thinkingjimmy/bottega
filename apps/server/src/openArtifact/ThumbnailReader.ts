@@ -1,13 +1,13 @@
 /**
  * [INPUT]: Managed daemon metadata, its JPEG store, and verified local editor ports.
- * [OUTPUT]: A lazy, revision-aware Space thumbnail reader shared by concurrent requests.
+ * [OUTPUT]: A lazy Space thumbnail reader that serializes reads and captures per artifact.
  * [POS]: Implements OpenArtifact.getThumbnail behind the authenticated asset route.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { isOpenArtifactTypeId, type OpenArtifactId } from "@t3tools/contracts";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as Effect from "effect/Effect";
-import * as RcMap from "effect/RcMap";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { FetchHttpClient, HttpBody, HttpClient } from "effect/http";
@@ -59,7 +59,7 @@ export const makeThumbnailReader = Effect.fn("OpenArtifact.makeThumbnailReader")
       }
 
       const render = Effect.gen(function* () {
-        // Unlike artifacts.open, this route does not change openedAt or activate the host.
+        // Skip unfinished artifacts without scaffolding their first files or marking them open.
         const preview = yield* daemonRequestJson(
           http,
           origin,
@@ -68,7 +68,7 @@ export const makeThumbnailReader = Effect.fn("OpenArtifact.makeThumbnailReader")
           Preview,
           {
             method: "POST",
-            body: { id },
+            body: { id, thumbnail: true },
           },
         );
         const mount = URL.parse(preview.page_url);
@@ -106,10 +106,8 @@ export const makeThumbnailReader = Effect.fn("OpenArtifact.makeThumbnailReader")
     Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
   );
 
-  const pending = yield* RcMap.make({ lookup: read });
+  // Read the revision inside the lock. A later request can reuse the JPEG only if it is still current.
+  const locks = yield* KeyedLock.make<typeof OpenArtifactId.Type>();
   return (id: typeof OpenArtifactId.Type) =>
-    RcMap.get(pending, id).pipe(
-      Effect.scoped,
-      Effect.orElseSucceed(() => undefined),
-    );
+    locks.withLock(id, read(id)).pipe(Effect.orElseSucceed(() => undefined));
 });

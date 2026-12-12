@@ -1,11 +1,12 @@
 /**
  * [INPUT]: An environment connection runtime, its project catalog, App RPC schemas, and permission grants.
- * [OUTPUT]: App queries, typed commands, database subscriptions, and eligible models for App AI.
+ * [OUTPUT]: App queries, refreshed Space cover grants, typed commands, database subscriptions, and eligible models for App AI.
  * [POS]: Shared App state for Web and mobile pages and bridges.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import {
+  APP_ASSET_GRANT_TTL_MS,
   BottegaAppAiDrivers,
   isProviderAvailable,
   isProviderTextGenerationCapable,
@@ -230,6 +231,8 @@ export function createAppRpc<R, E>(
   const openArtifactList = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "bottega:open-artifacts:list",
     tag: WS_METHODS.openArtifactsList,
+    // The sidebar can keep this list mounted for longer than a signed thumbnail URL lasts.
+    refreshIntervalMs: APP_ASSET_GRANT_TTL_MS - 5 * 60_000,
     refreshTrigger: ({ environmentId }) => openArtifactListTrigger(environmentId),
   });
   const createOpenArtifact = createEnvironmentRpcCommand(runtime, {

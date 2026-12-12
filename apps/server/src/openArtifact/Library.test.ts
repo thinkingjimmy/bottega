@@ -11,7 +11,10 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { ProjectId } from "@t3tools/contracts";
 import { it as effectIt } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import { expect, it } from "vite-plus/test";
 import type * as AssetSigner from "../assets/AssetSigner.ts";
 import type { ProjectRow } from "../orchestration-v2/ProjectStore.ts";
@@ -24,6 +27,7 @@ import {
   verifyThumbnailGrant,
   type DaemonArtifactView,
 } from "./Library.ts";
+import { makeThumbnailReader } from "./ThumbnailReader.ts";
 
 const projects: ReadonlyArray<ProjectRow> = [
   {
@@ -145,6 +149,44 @@ it("derives active, settled, archived, and none thread states", () => {
     }),
   ).toBe("active");
 });
+
+effectIt.effect("reads the latest cover when an edit overlaps an earlier request", () =>
+  Effect.gen(function* () {
+    const started = yield* Deferred.make<void>();
+    const finish = yield* Deferred.make<void>();
+    let version = "first";
+    const http = HttpClient.make((request, url) => {
+      const stamp = version;
+      if (url.pathname.endsWith(".artifact")) {
+        const view = { ...baseView, contentAt: stamp, thumbnail: `/cover?v=${stamp}` };
+        return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(view)));
+      }
+      return Effect.gen(function* () {
+        if (stamp === "first") {
+          yield* Deferred.succeed(started, undefined);
+          yield* Deferred.await(finish);
+        }
+        return HttpClientResponse.fromWeb(request, new Response(stamp));
+      });
+    });
+    const daemon = {
+      origin: "http://127.0.0.1",
+      token: "test",
+      alive: () => true,
+      close: async () => {},
+    };
+    const read = yield* makeThumbnailReader(Effect.succeed(daemon), () =>
+      Effect.succeed(false),
+    ).pipe(Effect.provideService(HttpClient.HttpClient, http));
+    const first = yield* Effect.forkChild(read(baseView.id));
+    yield* Deferred.await(started);
+    version = "next";
+    const next = yield* Effect.forkChild(read(baseView.id), { startImmediately: true });
+    yield* Deferred.succeed(finish, undefined);
+    expect((yield* Fiber.join(first))?.version).toBe("first");
+    expect((yield* Fiber.join(next))?.version).toBe("next");
+  }),
+);
 
 it("enforces same-workspace, cross-project, and worktree boundaries via realpath", async () => {
   const tmp = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-oa-auth-"));

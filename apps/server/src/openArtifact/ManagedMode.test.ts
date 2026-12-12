@@ -10,7 +10,11 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { OPEN_ARTIFACT_TYPE_IDS, type OpenArtifactTypeId } from "@t3tools/contracts";
+import {
+  OPEN_ARTIFACT_TYPE_IDS,
+  OpenArtifactId,
+  type OpenArtifactTypeId,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -20,6 +24,7 @@ import { chromium } from "playwright-core";
 import { startDaemon, type Daemon } from "./Daemon.ts";
 import { connectHarness } from "./Harness.ts";
 import { makeThumbnailCapture } from "./ThumbnailCapture.ts";
+import { makeThumbnailReader } from "./ThumbnailReader.ts";
 
 const testLayer = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
@@ -557,6 +562,9 @@ it.live(
         expect(readReference.error).toBeUndefined();
         expect(readReference.content).toContain("canvas.json");
 
+        const thumbnail = yield* makeThumbnailReader(Effect.succeed(daemon), () =>
+          Effect.succeed(true),
+        );
         const publishAndBoot = (type: OpenArtifactTypeId, title: string) =>
           Effect.gen(function* () {
             const published = (yield* Effect.promise(() =>
@@ -565,13 +573,27 @@ it.live(
                 arguments: { action: "publish", type_url: `open-artifact://type/${type}`, title },
                 caller: { session, workspace },
               }),
-            )) as { url: string };
+            )) as { url: string; root: string };
             const id = published.url.slice("open-artifact://artifact/".length);
+            const doc = path.join(published.root, "doc");
+            if (type === "docs") {
+              // A gallery visit must not count as the publisher's first write.
+              yield* thumbnail(OpenArtifactId.make(id));
+              expect(yield* fs.exists(path.join(doc, "doc.json"))).toBe(false);
+            }
             const blanked = yield* daemonJson(daemon, "artifacts.blank", {
               method: "POST",
               body: { id },
             });
             expect(blanked.status).toBe(200);
+            if (type === "docs") {
+              const before = yield* fs.readDirectory(doc);
+              const sessions = path.join(doc, ".sessions.json");
+              const original = yield* fs.readFileString(sessions);
+              expect(yield* thumbnail(OpenArtifactId.make(id))).toBeDefined();
+              expect(yield* fs.readDirectory(doc)).toEqual(before);
+              expect(yield* fs.readFileString(sessions)).toBe(original);
+            }
             const boot = yield* daemonJson(daemon, `artifacts.boot?id=${encodeURIComponent(id)}`);
             expect(boot.status).toBe(200);
             const page = new URL(String(boot.body.page));

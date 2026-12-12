@@ -2748,7 +2748,7 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +  return asset?.name === name ? asset.body : null;
 +}
 diff --git a/vendor/open-artifacts.mjs b/vendor/open-artifacts.mjs
-index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..cde4bce6b4521f4c101810f933f240d307fb09f6 100755
+index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..5c6fc61da3c8fe1b24d06e30896877879fc2f040 100755
 --- a/vendor/open-artifacts.mjs
 +++ b/vendor/open-artifacts.mjs
 @@ -1,4 +1,10 @@
@@ -3535,6 +3535,15 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..cde4bce6b4521f4c101810f933f240d3
          const next = this.pendingSwitch();
          if (!next || !this.options.idle()) return false;
          this.switching = true;
+@@ -53187,7 +53252,7 @@ var init_servers = __esm({
+           root: record5.root,
+           title: record5.title,
+           lang: context2.lang || "en",
+-          shell: context2.shell,
++          shell: context2.shell, bottegaThumbnail: context2.bottegaThumbnail,
+           viewer: context2.shell + shellPath(record5.id),
+           ...record5.workspaceDirectory ? { workspaceDirectory: record5.workspaceDirectory } : {}
+         };
 @@ -53405,7 +53470,8 @@ var init_servers = __esm({
            OPEN_ARTIFACTS_TYPE_SCOPE: type.scope,
            // Set by the daemon, after start.env (so neither the type nor the daemon's own environment decides it): frame-host
@@ -4380,6 +4389,19 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..cde4bce6b4521f4c101810f933f240d3
          const max = preview ? PACKAGE_DOWNLOAD_MAX : ARTIFACT_IMPORT_LIMITS.zipBytes;
          const json = String(req.headers["content-type"] ?? "").startsWith("application/json");
          const url = new URL(req.url ?? "/", "http://localhost");
+@@ -68727,10 +68977,10 @@ ${rows}
+           out2 = { kind, page, page_url: page };
+           this.watchFolder(record5);
+         } else {
+-          const got = await this.servers.open(type, record5, { ...context2.lang ? { lang: context2.lang } : {}, shell: context2.shell ?? this.origin });
++          const got = await this.servers.open(type, record5, { ...context2.lang ? { lang: context2.lang } : {}, shell: context2.shell ?? this.origin, bottegaThumbnail: context2.bottegaThumbnail });
+           out2 = { kind, page: got.url, page_url: got.page_url };
+         }
+-        this.pages.set(record5.id, { ...out2, lastUsed: Date.now() });
++        if (!context2.bottegaThumbnail) this.pages.set(record5.id, { ...out2, lastUsed: Date.now() });
+         return out2;
+       }
+       /**
 @@ -68750,8 +69000,9 @@ ${rows}
          this.unwatch(record5.id);
          const type = this.typeOf(record5);
@@ -4574,6 +4596,15 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..cde4bce6b4521f4c101810f933f240d3
              return sendJson(res, 200, this.artifactView(record5));
            }
            case R2.open: {
+@@ -69793,7 +70101,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+           case R2.preview: {
+             const body = await readJsonBody(req);
+             const record5 = this.store.require(body.id ?? body.url);
+-            const page = await this.openPage(record5, { lang: langOf(req) });
++            const page = await this.openPage(record5, { lang: langOf(req), bottegaThumbnail: bottegaManaged() && body.thumbnail === true });
+             return sendJson(res, 200, { page_url: page.page_url, view_url: this.viewUrl(record5.id) });
+           }
+           case R2.create: {
 @@ -69849,6 +70157,10 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
              return sendJson(res, 200, this.artifactView(next));
            }
@@ -4678,7 +4709,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..cde4bce6b4521f4c101810f933f240d3
          ...port !== void 0 ? { port: Number(port) } : {},
          ...process.env.OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY === "1" ? { workspaceFoldersOnly: true } : {}
 diff --git a/vendor/type-server/cli.mjs b/vendor/type-server/cli.mjs
-index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0f0f294fc 100755
+index a12df534abf853c6b52723d8311f10941397355a..67b11e2dbc9e5563e1e0c112e130cf899530cf63 100755
 --- a/vendor/type-server/cli.mjs
 +++ b/vendor/type-server/cli.mjs
 @@ -1,4 +1,10 @@
@@ -4935,7 +4966,16 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
        return result.status === "delivered" || result.status === "queued";
      },
      log: (line) => log(`${artifact.id}: ${line}`)
-@@ -56590,7 +56662,9 @@ function createTypeServer(options) {
+@@ -56439,6 +56511,8 @@ function createTypeServer(options) {
+     try {
+       await stat5(files?.resolve(marker) ?? marker);
+     } catch {
++      // bottega: a thumbnail must not scaffold a folder awaiting its first write.
++      if (request.bottegaThumbnail) throw new HttpError(404, "not_found", "No saved content yet.");
+       const title2 = request.title?.trim() || meta.title || basename6(root);
+       const dir = join22(root, contentDirOf(type));
+       for (const [path20, content] of Object.entries(TYPES[type].scaffold(title2, dir))) {
+@@ -56590,7 +56664,9 @@ function createTypeServer(options) {
          return sendJson(res, 200, sheet.read(await readJson(req, 64 * 1024 * 1024), person));
        case SHEET_API.send: {
          const request = await readJson(req, 64 * 1024 * 1024);
@@ -4946,7 +4986,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          if (answer.kind === "saved") {
            void reportTouch(daemon, artifact.id, who2.role === "owner" ? "owner" : who2.name, ["sheet/edits.jsonl"]);
            artifact.title = sheet.title;
-@@ -56599,7 +56673,8 @@ function createTypeServer(options) {
+@@ -56599,7 +56675,8 @@ function createTypeServer(options) {
        }
        case SHEET_API.widget:
          return sendJson(res, 200, sheet.widget(await readJson(req, 64 * 1024 * 1024), person));
@@ -4956,7 +4996,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          const bytes = await readBody(req, MAX_UPLOAD);
          try {
            return sendJson(res, 200, await sheet.importFile(url.searchParams.get("name") ?? "", bytes));
-@@ -56692,6 +56767,7 @@ function createTypeServer(options) {
+@@ -56692,6 +56769,7 @@ function createTypeServer(options) {
        if (route === API.systemCopy) throw unsupported("Syncing an installed design system");
        if (SAMPLE_ROUTES.has(route)) throw unsupported("Asking a model");
      }
@@ -4964,7 +5004,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
      if ((route === API.mcpTools || route === API.mcpCall) && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can use connectors.");
      if (SAMPLE_ROUTES.has(route) && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can ask a model.");
      if (method !== "GET") {
-@@ -56705,6 +56781,23 @@ function createTypeServer(options) {
+@@ -56705,6 +56783,23 @@ function createTypeServer(options) {
      }
      const author = who2.role === "owner" ? "owner" : `guest:${who2.name}`;
      switch (route) {
@@ -4988,7 +5028,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
        case API.systemCopy: {
          if (artifact.type !== "design" || who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the design owner can sync an installed system.");
          if (method !== "POST") throw new HttpError(405, "invalid", "POST required.");
-@@ -56730,7 +56823,7 @@ function createTypeServer(options) {
+@@ -56730,7 +56825,7 @@ function createTypeServer(options) {
              ...artifact.sheet ? { sheet: true } : {},
              ...artifact.doc ? { doc: true } : {},
              // The editor's `sample` (`_api/sample`): the owner's, where a daemon serves models.
@@ -4997,7 +5037,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
            }
          };
          return sendJson(res, 200, body);
-@@ -56805,14 +56898,14 @@ data: ${JSON.stringify(payload)}
+@@ -56805,14 +56900,14 @@ data: ${JSON.stringify(payload)}
        }
        case API.dataShares: {
          if (artifact.type !== "data") throw new HttpError(404, "not_found", "Only a Data dashboard shares connectors.");
@@ -5014,7 +5054,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          if (who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can share connector access.");
          const body = await readJson(req, MAX_MCP_ARGS);
          if (typeof body.connector !== "string" || !Array.isArray(body.calls)) throw new HttpError(400, "invalid", "connector and calls are required.");
-@@ -56826,7 +56919,7 @@ data: ${JSON.stringify(payload)}
+@@ -56826,7 +56921,7 @@ data: ${JSON.stringify(payload)}
        case API.dataShared: {
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
          if (artifact.type !== "data") throw new HttpError(404, "not_found", "Only a Data dashboard shares connectors.");
@@ -5023,7 +5063,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          const body = await readJson(req, MAX_MCP_ARGS);
          if (!Array.isArray(body.calls)) throw new HttpError(400, "invalid", "calls is required.");
          const answers2 = await connectorShares().run(artifact.id, body.calls, {
-@@ -56851,14 +56944,17 @@ data: ${JSON.stringify(payload)}
+@@ -56851,14 +56946,17 @@ data: ${JSON.stringify(payload)}
        }
        case API.agentSend: {
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
@@ -5044,7 +5084,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          log(`${artifact.id}: request "${request.title}" \u2192 ${result.status}`);
          if (result.status !== "failed") {
            if (daemon) forgetPresence(daemon, artifact.id);
-@@ -56873,7 +56969,7 @@ data: ${JSON.stringify(payload)}
+@@ -56873,7 +56971,7 @@ data: ${JSON.stringify(payload)}
          const holder = artifact.clients.get(body.client)?.viewer.id ?? peerViewers.get(`${artifact.id}\0${body.client}`);
          if (holder && holder !== who2.id) throw new HttpError(403, "not_granted", "That client is someone else.");
          if (isAnonymousViewer(who2)) return sendJson(res, 200, { ok: true });
@@ -5053,7 +5093,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          if (artifact.clients.has(body.client)) artifact.usedAt.set(body.client, Date.now());
          const peer = { ...artifact.peers.get(body.client) ?? { id: body.client, kind: "person", state: {} }, name: who2.name };
          const state = { ...peer.state };
-@@ -56893,8 +56989,11 @@ data: ${JSON.stringify(payload)}
+@@ -56893,8 +56991,11 @@ data: ${JSON.stringify(payload)}
              if (typeof reporter?.context === "function") void reporter.context(artifact.id, at2).catch(() => void 0);
            }
          }
@@ -5067,7 +5107,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          return sendJson(res, 200, { ok: true });
        }
        case API.peers: {
-@@ -56902,6 +57001,7 @@ data: ${JSON.stringify(payload)}
+@@ -56902,6 +57003,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.participants: {
@@ -5075,7 +5115,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          const owner = ownerOf(artifact.id);
          const shared = hosting ? await hosting.participants?.(artifact.id) ?? [] : sharing.members(artifact.id);
          const body = {
-@@ -56910,6 +57010,7 @@ data: ${JSON.stringify(payload)}
+@@ -56910,6 +57012,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.downloads: {
@@ -5083,7 +5123,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
          const dir = options.downloadsDir ?? join22(homedir2(), "Downloads");
          const savedTo = await saveDownload(req, dir, downloadName(url.searchParams.get("name")), options.maxDownloadBytes);
-@@ -56945,7 +57046,8 @@ data: ${JSON.stringify(payload)}
+@@ -56945,7 +57048,8 @@ data: ${JSON.stringify(payload)}
            throw new HttpError(400, "invalid", "client, topic (1-64 word characters) and data are required.");
          }
          if (Buffer.byteLength(JSON.stringify(body.data)) > ROOM_MESSAGE_MAX_BYTES) throw new HttpError(400, "invalid", `A room message is at most ${ROOM_MESSAGE_MAX_BYTES} bytes.`);
@@ -5093,7 +5133,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
          return sendJson(res, 200, { ok: true });
        }
        case SHEET_API.read:
-@@ -57468,14 +57570,20 @@ data: ${JSON.stringify(payload)}
+@@ -57468,14 +57572,20 @@ data: ${JSON.stringify(payload)}
      }
      if (url.pathname.startsWith("/_open-artifacts/shell/assets/")) {
        const file2 = segments.slice(3).join("/");
@@ -5116,7 +5156,23 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
      }
      if (segments[0] === "__open-artifacts") return handleOpenArtifacts(segments.slice(1).join("/"), req, res);
      if (segments[0] === "s" && segments.length === 2) {
-@@ -57619,7 +57727,7 @@ data: ${JSON.stringify(payload)}
+@@ -57522,6 +57632,15 @@ data: ${JSON.stringify(payload)}
+       const holder = snapshot2 ? viewer : localViewerOf(artifact, req);
+       if (!holder) return sharing.denied(req, res, pageDocument, frameAncestors);
+       who2 = holder;
++      // bottega: use snapshot reads only after checking the ordinary viewer's access.
++      if (bottegaManaged() && req.headers["x-bottega-thumbnail"] === "1") {
++        snapshot2 = true;
++        // A global blob lookup would also search other open artifacts.
++        if (req.method === "GET" && rest[0] === "_blob") {
++          if (await serveBlobOf(artifact, rest[1], true, [], req, res)) return;
++          throw new HttpError(404, "not_found", "No such upload.");
++        }
++      }
+     }
+     hold(artifact, res);
+     const pageAncestors = hosting && snapshot2 ? "'none'" : frameAncestors;
+@@ -57619,7 +57738,7 @@ data: ${JSON.stringify(payload)}
          // Downloads folder is out of reach. A guest's page never saves here, and a host has no folder.
          ...who2.role === "owner" && !hosting && { computer: shellComputer(process.platform, process.env) }
        };
@@ -5125,7 +5181,7 @@ index a12df534abf853c6b52723d8311f10941397355a..f894411a977ce0f69ac57655cc0db0b0
        return send(res, 200, who2.role === "owner" ? html : withShim(html), mimeOf("index.html"), {
          "cache-control": "private, no-store",
          vary: "Cookie",
-@@ -57639,7 +57747,7 @@ data: ${JSON.stringify(payload)}
+@@ -57639,7 +57758,7 @@ data: ${JSON.stringify(payload)}
            `The ${artifact.type} editor is missing from this Open Artifacts installation. Rebuild or reinstall Open Artifacts.`
          );
        }

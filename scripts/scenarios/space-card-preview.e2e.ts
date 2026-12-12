@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A saved design board without a thumbnail in the isolated Space library.
+ * [INPUT]: A saved design board with an uploaded cover but no thumbnail in the isolated Space library.
  * [OUTPUT]: A browser check of the board's colors on its card before anyone opens it.
  * [POS]: Exercises the gallery, signed thumbnail route and managed editor together.
  * [PROTOCOL]: Update this header when making changes.
@@ -28,11 +28,18 @@ test(
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const project = path.join(design.root, "project");
+        const upload = "0123456789abcdef0123456789abcdef";
+        const blobs = path.join(design.root, "_blobs");
+        yield* fs.makeDirectory(blobs, { recursive: true });
+        yield* fs.writeFileString(
+          path.join(blobs, `${upload}.svg`),
+          '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480"><rect width="960" height="480" fill="#075947"/></svg>',
+        );
         const file = "cover.dc.html";
         yield* fs.writeFileString(
           path.join(project, file),
           `<!doctype html><style>body { margin: 0 }</style><body>
-        <x-dc><div style="width:960px;height:480px;box-sizing:border-box;background:#075947;color:#fff8d7;font:bold 76px Georgia;padding:90px">
+        <x-dc><div style="width:960px;height:480px;box-sizing:border-box;background:url(/_blob/${upload});color:#fff8d7;font:bold 76px Georgia;padding:90px">
           <div style="font:18px system-ui;letter-spacing:5px;margin-bottom:24px">BOTANICAL STUDIES</div>
           Field journal
         </div></x-dc>
