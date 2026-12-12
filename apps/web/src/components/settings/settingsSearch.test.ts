@@ -2,6 +2,9 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it } from "vite-plus/test";
 import { mFallback } from "gt-react";
 
+// bottega: Verify Tools settings visibility when an agent MCP server is turned off while the gateway is off.
+import { hasVisibleToolsEnvironment } from "~/bottega/featureVisibility";
+
 import {
   filterAvailableSettingsSearchItems,
   getSettingsSearchTargetScope,
@@ -108,6 +111,55 @@ describe("searchSettings", () => {
       // bottega: Settings → Tools stays hidden from search while mcp-gateway is hidden.
       expect(searchPaths.includes("/settings/tools")).toBe(enabled && !isHidden("mcp-gateway"));
     }
+
+    // bottega: Keep Settings → Tools reachable to restore a turned-off agent MCP server even with MCP gateway off.
+    expect(
+      hasVisibleToolsEnvironment([
+        {
+          serverConfig: {
+            settings: {
+              mcpGatewayEnabled: false,
+              disabledAgentMcpServers: [],
+              mcpServers: {},
+              projectSettingsOverrides: {},
+            },
+          },
+        },
+      ]),
+    ).toBe(false);
+    expect(
+      hasVisibleToolsEnvironment([
+        {
+          serverConfig: {
+            settings: {
+              mcpGatewayEnabled: false,
+              disabledAgentMcpServers: ["github"],
+              mcpServers: {},
+              projectSettingsOverrides: {},
+            },
+          },
+        },
+      ]),
+    ).toBe(!isHidden("mcp-gateway") && !isHidden("mcp-sign-in-disable-server"));
+    expect(
+      hasVisibleToolsEnvironment([
+        {
+          serverConfig: {
+            settings: {
+              mcpGatewayEnabled: false,
+              disabledAgentMcpServers: ["github"],
+              mcpServers: {
+                github: {
+                  enabled: true,
+                  transport: { type: "http", url: "https://example.com/mcp", headers: [] },
+                },
+              },
+              projectSettingsOverrides: {},
+            },
+          },
+        },
+      ]),
+    ).toBe(false);
   });
 
   it("matches query words across fields and ranks the strongest result first", () => {

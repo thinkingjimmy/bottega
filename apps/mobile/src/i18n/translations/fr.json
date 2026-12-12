@@ -5793,6 +5793,7 @@
   "6df4c22a9ae17336": "Gérer l’utilisation",
   "6e01051c277edcf0": "Affichage progressif des réponses",
   "6e01e12de3f3f856": "Cette machine ne peut pas démarrer de fils sans projet.",
+  "6e033e6754f40bdd": "Activer",
   "6e0ac92f285866e9": ["Indisponible sur ce serveur : ", ["hint"]],
   "6e111c855d823bcf": [
     [
@@ -5812,6 +5813,7 @@
   "6e23c5cd99081fc7": "a assigné quelqu’un",
   "6e25510bf3a902c4": ["Afficher ", ["tab"]],
   "6e3f9193be85bbba": "Reconnectez l’environnement pour charger l’aperçu.",
+  "6e41aa3adbdf3c75": ["Réactiver ", ["server"], " pour les agents dans Bottega"],
   "6e4e11b57aae1847": "devices",
   "6e50bccd02e38b4f": [
     [

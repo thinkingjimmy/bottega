@@ -1854,7 +1854,6 @@
   "14cd6f85bcc8f391": "Stunden",
   "14d579e8d08575cc": "Nachricht wird gesendet",
   "14d74220c6daf9d9": "oder",
-  "14e0ddfa276889b0": "Zeigt „Eigenes Frontend verwenden“ im Menü „Ansicht“, um einen lokalen Build-Ordner oder Entwicklungsserver zu laden.",
   "14e47f82040ceff1": "Die Zwischenablage-API ist beim Kopieren des Befehls nicht verfügbar.",
   "14ea8ab4aea36766": [
     [
@@ -10710,6 +10709,7 @@
     ]
   ],
   "6c49a7f003b216bf": "Keine fehlgeschlagenen Checks zum erneuten Ausführen gefunden",
+  "6c506a5509185979": "Zeigt Optionen für eigenes Frontend im Menü „Ansicht“ und in der Befehlspalette, um einen lokalen Build-Ordner oder Entwicklungsserver zu laden.",
   "6c58d7f5133ae3a8": "Mit einem Beispiel beginnen",
   "6c5c588a808764c5": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff hast und der Merge nicht bereits erfolgt ist.",
   "6c5ec6606b79d0c1": ["Lade ", ["name"], " neu, um es erneut zu versuchen."],

@@ -1872,7 +1872,6 @@
   "14cd6f85bcc8f391": "Heures",
   "14d579e8d08575cc": "Envoi du message",
   "14d74220c6daf9d9": "ou",
-  "14e0ddfa276889b0": "Affiche Utiliser une interface personnalisée dans le menu Présentation pour charger un dossier de build local ou un serveur de développement.",
   "14e47f82040ceff1": "L’API Presse-papiers n’est pas disponible pour copier la commande.",
   "14ea8ab4aea36766": [
     [
@@ -10738,6 +10737,7 @@
     ]
   ],
   "6c49a7f003b216bf": "Aucune vérification en échec à relancer",
+  "6c506a5509185979": "Affiche les options de frontend personnalisé dans le menu Présentation et la palette de commandes pour charger un dossier de build local ou un serveur de développement.",
   "6c58d7f5133ae3a8": "Partir d’un exemple",
   "6c5c588a808764c5": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture et que la fusion n’a pas déjà eu lieu.",
   "6c5ec6606b79d0c1": ["Rechargez ", ["name"], " pour réessayer."],

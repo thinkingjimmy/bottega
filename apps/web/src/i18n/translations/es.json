@@ -1858,7 +1858,6 @@
   "14cd6f85bcc8f391": "Horas",
   "14d579e8d08575cc": "Enviando el mensaje",
   "14d74220c6daf9d9": "o",
-  "14e0ddfa276889b0": "Muestra Usar interfaz personalizada en el menú Ver para cargar una carpeta de compilación local o un servidor de desarrollo.",
   "14e47f82040ceff1": "La API del portapapeles no está disponible al copiar el comando.",
   "14ea8ab4aea36766": [
     [
@@ -10675,6 +10674,7 @@
     ]
   ],
   "6c49a7f003b216bf": "No encontró checks fallidos para volver a ejecutar",
+  "6c506a5509185979": "Muestra las opciones de frontend personalizado en el menú Ver y en la paleta de comandos para cargar una carpeta de compilación local o un servidor de desarrollo.",
   "6c58d7f5133ae3a8": "Empezar desde un ejemplo",
   "6c5c588a808764c5": "El host lo rechazó. Comprueba que tienes acceso de escritura y que la fusión no se ha hecho ya.",
   "6c5ec6606b79d0c1": ["Recarga ", ["name"], " para volver a intentarlo."],

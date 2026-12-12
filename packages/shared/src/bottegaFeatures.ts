@@ -77,13 +77,6 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Standalone provider update bar and legacy expanding capsule are unified into the sidebar update anchor and popover hub.
   "sidebar-provider-update-pill",
   "sidebar-legacy-update-pill",
-  // Upstream Sync 12 features waiting for a product decision before exposing entry points.
-  "custom-desktop-frontend-palette",
-  "mobile-prompt-suggestion-space",
-  "mcp-sign-in-disable-server",
-  "scheduled-task-gate-scripts",
-  "pr-header-approve",
-  "background-compaction",
 ]);
 
 export function isHidden(feature: string): boolean {
