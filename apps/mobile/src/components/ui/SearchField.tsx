@@ -72,6 +72,7 @@ export function SearchField({
         style={{ minHeight: Math.max(48, 42 * scale), paddingVertical: 7 * scale }}
         value={field.text}
         onChangeText={changeText}
+        // bottega: Prefer the native event's text over a potentially lagging parent value on immediate submit after paste.
         onSubmitEditing={
           onSubmit
             ? (event) => {

@@ -73,6 +73,7 @@ export function ListSearchToolbar(props: {
       search={{
         value: tab.query,
         onChangeText: (query) => dispatch({ type: "query", tab: section, query }),
+        // bottega: Resolve the submitted native text instead of tab.query so immediate submit after paste works before parent state catches up.
         onSubmit: (query) => {
           if (section === "pullRequests" && openPullRequestReference(query)) {
             dispatch({ type: "query", tab: section, query: "" });
