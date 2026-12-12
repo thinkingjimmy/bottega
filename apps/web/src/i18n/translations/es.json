@@ -12642,6 +12642,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Prepara el contexto mientras el agente trabaja con ",
+    ["providers"],
+    ". En pruebas con Codex, las pausas pasaron de 7–8 segundos a unos 20 ms. Codex necesita compactación remota v2 y aplica los cambios en el siguiente turno."
+  ],
   "7f07dbeb56cf7789": ["No se pudieron volver a comprobar los proyectos. ", ["error"]],
   "7f156159ccc1fb03": "Modelo de IA predeterminado para apps",
   "7f15a7f06acb9bb7": [
@@ -16706,6 +16711,7 @@
   "ab83e8515a739c23": "Arrastra un más sobre una máquina para vincularlas.",
   "ab87d14b862648c5": "Este generador de texto ya no existe.",
   "ab8c13ed56c1c28b": "Sugerir el siguiente prompt",
+  "ab8f35e31aabf233": "beta compactar compactación contexto ventana de contexto resumir pausa codex claude pi opencode",
   "aba29d437ae25c42": "Preferencias",
   "aba29e77e52bca46": "Eliminar",
   "aba2a272447af3df": "Tamaño de la fuente de la interfaz",
@@ -18763,6 +18769,7 @@
   "bfe26ebd9eb97d4f": "Predeterminado",
   "bfe31dadc9126bc6": "La API del portapapeles no está disponible al copiar el ID del hilo de comentarios de Codex.",
   "bfe64d19a9ab2aa8": "Lista para fusionar",
+  "bfe8496c33b2169d": "Compactación en segundo plano",
   "bfea440b9c1f4c9d": "Guardar cambios",
   "bfec903268f98568": "fallido",
   "bff148052d4f9ff3": ["En ", ["label"], " a través de ", ["via"]],

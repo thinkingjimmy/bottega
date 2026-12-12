@@ -12635,6 +12635,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Prepara o contexto enquanto o agente trabalha com ",
+    ["providers"],
+    ". Nos testes com o Codex, as pausas caíram de 7–8 segundos para cerca de 20 ms. O Codex requer compactação remota v2 e aplica as alterações no próximo turno."
+  ],
   "7f07dbeb56cf7789": ["Não foi possível verificar os projetos novamente. ", ["error"]],
   "7f156159ccc1fb03": "Modelo de IA padrão dos apps",
   "7f15a7f06acb9bb7": [
@@ -16724,6 +16729,7 @@
   "ab83e8515a739c23": "Arraste um mais sobre uma máquina para vinculá-las.",
   "ab87d14b862648c5": "Este gerador de texto não existe mais.",
   "ab8c13ed56c1c28b": "Sugerir próximo prompt",
+  "ab8f35e31aabf233": "beta compactar compactação contexto janela de contexto resumir pausa codex claude pi opencode",
   "aba29d437ae25c42": "Preferências",
   "aba29e77e52bca46": "Excluir",
   "aba2a272447af3df": "Tamanho da fonte da interface",
@@ -18766,6 +18772,7 @@
   "bfe26ebd9eb97d4f": "Padrão",
   "bfe31dadc9126bc6": "A API da área de transferência não está disponível ao copiar o ID da thread de feedback do Codex.",
   "bfe64d19a9ab2aa8": "Pronto para merge",
+  "bfe8496c33b2169d": "Compactação em segundo plano",
   "bfea440b9c1f4c9d": "Salvar alterações",
   "bfec903268f98568": "com falha",
   "bff148052d4f9ff3": ["Em ", ["label"], " via ", ["via"]],

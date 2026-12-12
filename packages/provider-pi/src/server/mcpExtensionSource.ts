@@ -22,7 +22,7 @@ export const PI_T3_PREPARED_COMPACTION_COMMAND = "t3-prepared-compaction";
 // Pi reports no compaction settings over RPC, so the extension reports its model's compaction
 // point as this status whenever a turn starts or the model changes.
 export const PI_T3_COMPACTION_POINT_STATUS = "t3-compaction-point";
-// Turns that status on; T3 sends it before each turn while background compaction is on.
+// Turns that status on; Bottega sends it before each turn while background compaction is on.
 export const PI_T3_COMPACTION_POINT_COMMAND = "t3-compaction-point";
 // Pi's built-in compaction.reserveTokens.
 const PI_DEFAULT_COMPACTION_RESERVE_TOKENS = 16_384;
@@ -413,7 +413,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     },
   });
 
-  // Off until T3 asks, so the status exists only while background compaction is on.
+  // Off until Bottega asks, so the status exists only while background compaction is on.
   let reportsCompactionPoint = false;
   const reportCompactionPoint = (model, ctx, cleared = false) => {
     if (!reportsCompactionPoint) return;
@@ -442,7 +442,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     if (event.reason === "reload") invalidateCompaction(undefined, ctx);
   });
   pi.registerCommand(COMPACTION_POINT_COMMAND, {
-    description: "Report where Pi compacts, for T3 Code's background compaction",
+    description: "Report where Pi compacts, for Bottega's background compaction",
     handler: async (args, ctx) => {
       reportsCompactionPoint = args.trim() !== "off";
       if (reportsCompactionPoint) reportCompactionPoint(ctx.model, ctx);
@@ -450,7 +450,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     },
   });
 
-  // A compaction T3 ran on a copy of this session while it worked. Pi keeps every entry from
+  // A compaction Bottega ran on a copy of this session while it worked. Pi keeps every entry from
   // firstKeptEntryId on, so it is used only while the copy's cut and last entry are still on the
   // branch. A later context edit can replace or remove a message the summary already covers.
   type PreparedCompaction = {
@@ -466,7 +466,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
   };
   let preparedCompaction: PreparedCompaction | undefined;
   pi.registerCommand(PREPARED_COMPACTION_COMMAND, {
-    description: "Hand Pi a compaction T3 Code prepared on a copy of this session",
+    description: "Hand Pi a compaction Bottega prepared on a copy of this session",
     handler: async (args) => {
       const encoded = args.trim();
       preparedCompaction = encoded

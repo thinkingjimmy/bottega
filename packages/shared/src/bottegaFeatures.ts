@@ -83,6 +83,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "mcp-sign-in-disable-server",
   "scheduled-task-gate-scripts",
   "pr-header-approve",
+  "background-compaction",
 ]);
 
 export function isHidden(feature: string): boolean {

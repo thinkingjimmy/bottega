@@ -47,6 +47,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "thread-groups": "thread-groups",
   "thread-popout-windows": "thread-popout-windows",
   "custom-desktop-frontend": "custom-desktop-frontend",
+  "background-compaction-beta": "background-compaction",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {

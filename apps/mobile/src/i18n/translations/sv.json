@@ -2803,6 +2803,7 @@
   "35567b25014e8d8d": "Vänta på en Bottega-tråd",
   "355c1fda8a1cc178": "Kunde inte köa uppgiften",
   "355f11d151598dc4": "Hämta orkestreringsfunktioner",
+  "356b52cd742988fa": "komprimering i bakgrunden",
   "356ec2ce33231586": "Gästen ser tråden på samma sätt som du, inklusive kommandoutdata och agentens resonemang. Varje meddelande som gästen skickar väntar på att du hanterar det.",
   "357ace21164fa023": ["Använd ", ["provider"]],
   "357e12a1c75e47a0": ["Spelar in ", ["time"]],
@@ -6647,6 +6648,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Förbered kontexten medan agenten arbetar med ",
+    ["providers"],
+    ". I Codex-tester minskade pauserna från 7–8 sekunder till cirka 20 ms. Codex kräver fjärrkomprimering v2 och tillämpar ändringar nästa tur."
+  ],
   "7f209eb6bb209579": "Rutter",
   "7f259835c8818a22": "Ange en URL",
   "7f2677966de2725a": ["Arbetsflödet ", ["label"], ", ", ["status"]],
@@ -10423,6 +10429,7 @@
   "bfb9a8421ee70d25": ["Välj miljö, ", ["label"], ", ansluten"],
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "bfe26ebd9eb97d4f": "Standard",
+  "bfe8496c33b2169d": "Komprimering i bakgrunden",
   "bfea440b9c1f4c9d": "Spara ändringar",
   "bfea4e1c08096661": "Sparar videon…",
   "bff148052d4f9ff3": ["På ", ["label"], " via ", ["via"]],

@@ -1400,7 +1400,7 @@ export const makeOpenCodeAdapterV2 = Effect.fn("makeOpenCodeAdapterV2")(function
         const variantCache: OpenCodeRuntime.OpenCodeVariantCache = new Map();
         // OpenCode reads its config once per server; undefined until read.
         let compactionConfig: { readonly value: OpenCodeCompactionConfig | undefined } | undefined;
-        // A server T3 did not start may run with another output cap; OpenCode does not report it.
+        // A server Bottega did not start may run with another output cap; OpenCode does not report it.
         const outputTokenMax =
           (connection.external
             ? undefined

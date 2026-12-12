@@ -12475,6 +12475,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Prepare context while the agent works with ",
+    ["providers"],
+    ". In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
+  ],
   "7f07dbeb56cf7789": ["Could not check projects again. ", ["error"]],
   "7f156159ccc1fb03": "Default app AI model",
   "7f15a7f06acb9bb7": [
@@ -16489,6 +16494,7 @@
   "ab83e8515a739c23": "Drag a plus onto a machine to link them.",
   "ab87d14b862648c5": "This text generator no longer exists.",
   "ab8c13ed56c1c28b": "Suggest next prompt",
+  "ab8f35e31aabf233": "beta compact compaction context window summarize pause codex claude pi opencode",
   "aba29d437ae25c42": "Preferences",
   "aba29e77e52bca46": "Delete",
   "aba2a272447af3df": "Interface font size",
@@ -18501,6 +18507,7 @@
   "bfe26ebd9eb97d4f": "Default",
   "bfe31dadc9126bc6": "Clipboard API is unavailable while copying Codex feedback thread ID.",
   "bfe64d19a9ab2aa8": "Merge readiness",
+  "bfe8496c33b2169d": "Background compaction",
   "bfea440b9c1f4c9d": "Save changes",
   "bfec903268f98568": "failed",
   "bff148052d4f9ff3": ["On ", ["label"], " via ", ["via"]],

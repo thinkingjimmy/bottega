@@ -5614,7 +5614,7 @@ describe("PiAdapterV2", () => {
         );
         assert.equal(yield* runtime.compactionThreshold!(sessionFile), 200_000 - 16_384);
         assert.isUndefined(yield* runtime.compactionThreshold!(`${dir}/other.jsonl`));
-        // The extension reports its compaction point only once T3 asks, before each turn.
+        // The extension reports its compaction point only once Bottega asks, before each turn.
         assert.isTrue(
           fake
             .allRequests()

@@ -2923,6 +2923,7 @@
   "35567b25014e8d8d": "Czekaj na wątek T3",
   "355c1fda8a1cc178": "Nie udało się dodać zadania do kolejki",
   "355f11d151598dc4": "Pobierz możliwości orkiestracji",
+  "356b52cd742988fa": "kompaktowanie w tle",
   "356ec2ce33231586": "Gość widzi wątek tak jak Ty, łącznie z wyjściem poleceń i rozumowaniem agenta. Każda wiadomość, którą wyśle, czeka na Ciebie.",
   "357ace21164fa023": ["Użyj ", ["provider"]],
   "357e12a1c75e47a0": ["Nagrywanie ", ["time"]],
@@ -7092,6 +7093,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Przygotowuj kontekst, gdy agent pracuje z ",
+    ["providers"],
+    ". W testach Codex przerwy skróciły się z 7–8 sekund do około 20 ms. Codex wymaga zdalnej kompakcji v2 i stosuje zmiany od następnej tury."
+  ],
   "7f209eb6bb209579": "Trasy",
   "7f259835c8818a22": "Wpisz adres URL",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
@@ -11243,6 +11249,7 @@
   "bfb9a8421ee70d25": ["Wybierz środowisko, ", ["label"], ", Połączono"],
   "bfe15d7f26aa7012": "Wyświetl listę gałęzi obszaru roboczego",
   "bfe26ebd9eb97d4f": "Domyślny",
+  "bfe8496c33b2169d": "Kompaktowanie w tle",
   "bfea440b9c1f4c9d": "Zapisz zmiany",
   "bfea4e1c08096661": "Zapisywanie filmu…",
   "bff148052d4f9ff3": ["Na ", ["label"], " przez ", ["via"]],

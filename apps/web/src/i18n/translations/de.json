@@ -12666,6 +12666,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Kontext vorbereiten, während der Agent mit ",
+    ["providers"],
+    " arbeitet. In Codex-Tests sanken Pausen von 7–8 Sekunden auf etwa 20 ms. Codex benötigt Remote-Kompaktierung v2 und übernimmt Änderungen im nächsten Zug."
+  ],
   "7f07dbeb56cf7789": ["Projekte konnten nicht erneut geprüft werden. ", ["error"]],
   "7f156159ccc1fb03": "Standard-KI-Modell für Apps",
   "7f15a7f06acb9bb7": [
@@ -16727,6 +16732,7 @@
   "ab83e8515a739c23": "Ziehe ein Plus auf einen Rechner, um beide zu verknüpfen.",
   "ab87d14b862648c5": "Dieser Textgenerator existiert nicht mehr.",
   "ab8c13ed56c1c28b": "Nächsten Prompt vorschlagen",
+  "ab8f35e31aabf233": "beta komprimieren komprimierung kontext kontextfenster zusammenfassen pause compact codex claude pi opencode",
   "aba29d437ae25c42": "Präferenzen",
   "aba29e77e52bca46": "Löschen",
   "aba2a272447af3df": "Schriftgröße der Oberfläche",
@@ -18793,6 +18799,7 @@
   "bfe26ebd9eb97d4f": "Standard",
   "bfe31dadc9126bc6": "Die Zwischenablage-API ist beim Kopieren der Codex-Feedback-Thread-ID nicht verfügbar.",
   "bfe64d19a9ab2aa8": "Merge-Bereitschaft",
+  "bfe8496c33b2169d": "Komprimierung im Hintergrund",
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "bfec903268f98568": "fehlgeschlagen",
   "bff148052d4f9ff3": ["Auf ", ["label"], " über ", ["via"]],

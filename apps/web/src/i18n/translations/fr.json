@@ -12704,6 +12704,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Prépare le contexte pendant que l’agent travaille avec ",
+    ["providers"],
+    ". Lors des tests avec Codex, les pauses sont passées de 7 à 8 secondes à environ 20 ms. Codex nécessite la compaction à distance v2 et applique les changements au tour suivant."
+  ],
   "7f07dbeb56cf7789": ["Impossible de vérifier à nouveau les projets. ", ["error"]],
   "7f156159ccc1fb03": "Modèle IA par défaut des applications",
   "7f15a7f06acb9bb7": [
@@ -16780,6 +16785,7 @@
   "ab83e8515a739c23": "Faites glisser un plus sur une machine pour les associer.",
   "ab87d14b862648c5": "Ce générateur de texte n’existe plus.",
   "ab8c13ed56c1c28b": "Suggérer le prochain prompt",
+  "ab8f35e31aabf233": "bêta compacter compactage contexte fenêtre de contexte résumer pause codex claude pi opencode",
   "aba29d437ae25c42": "Préférences",
   "aba29e77e52bca46": "Supprimer",
   "aba2a272447af3df": "Taille de police de l’interface",
@@ -18840,6 +18846,7 @@
   "bfe26ebd9eb97d4f": "Par défaut",
   "bfe31dadc9126bc6": "L’API Presse-papiers n’est pas disponible pour copier l’ID du fil de feedback Codex.",
   "bfe64d19a9ab2aa8": "Prête à fusionner",
+  "bfe8496c33b2169d": "Compactage en arrière-plan",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "bfec903268f98568": "en échec",
   "bff148052d4f9ff3": ["Sur ", ["label"], " via ", ["via"]],

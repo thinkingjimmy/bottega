@@ -2791,6 +2791,7 @@
   "35567b25014e8d8d": "Wait for a Bottega thread",
   "355c1fda8a1cc178": "Could not queue task",
   "355f11d151598dc4": "Get orchestration capabilities",
+  "356b52cd742988fa": "background compaction",
   "356ec2ce33231586": "The guest sees the thread as you do, including command output and the agent's reasoning. Each message they send waits for you.",
   "357ace21164fa023": ["Use ", ["provider"]],
   "357e12a1c75e47a0": ["Recording ", ["time"]],
@@ -6617,6 +6618,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Prepare context while the agent works with ",
+    ["providers"],
+    ". In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
+  ],
   "7f209eb6bb209579": "Routes",
   "7f259835c8818a22": "Enter a URL",
   "7f2677966de2725a": [["label"], " workflow, ", ["status"]],
@@ -10370,6 +10376,7 @@
   "bfb9a8421ee70d25": ["Choose environment, ", ["label"], ", Connected"],
   "bfe15d7f26aa7012": "List workspace branches",
   "bfe26ebd9eb97d4f": "Default",
+  "bfe8496c33b2169d": "Background compaction",
   "bfea440b9c1f4c9d": "Save changes",
   "bfea4e1c08096661": "Saving video…",
   "bff148052d4f9ff3": ["On ", ["label"], " via ", ["via"]],

@@ -2821,6 +2821,7 @@
   "35567b25014e8d8d": "Auf einen Bottega-Thread warten",
   "355c1fda8a1cc178": "Aufgabe konnte nicht eingereiht werden",
   "355f11d151598dc4": "Orchestrierungsfunktionen abrufen",
+  "356b52cd742988fa": "komprimierung im hintergrund",
   "356ec2ce33231586": "Der Gast sieht den Thread genauso wie du, einschließlich Befehlsausgaben und der Überlegungen des Agenten. Jede Nachricht, die der Gast sendet, wartet auf dich.",
   "357ace21164fa023": [["provider"], " verwenden"],
   "357e12a1c75e47a0": ["Aufnahme ", ["time"]],
@@ -6720,6 +6721,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Kontext vorbereiten, während der Agent mit ",
+    ["providers"],
+    " arbeitet. In Codex-Tests sanken Pausen von 7–8 Sekunden auf etwa 20 ms. Codex benötigt Remote-Kompaktierung v2 und übernimmt Änderungen im nächsten Zug."
+  ],
   "7f209eb6bb209579": "Routen",
   "7f259835c8818a22": "URL eingeben",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
@@ -10524,6 +10530,7 @@
   "bfb9a8421ee70d25": ["Umgebung wählen, ", ["label"], ", Verbunden"],
   "bfe15d7f26aa7012": "Branches des Arbeitsbereichs auflisten",
   "bfe26ebd9eb97d4f": "Standard",
+  "bfe8496c33b2169d": "Komprimierung im Hintergrund",
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "bfea4e1c08096661": "Video wird gespeichert…",
   "bff148052d4f9ff3": ["Auf ", ["label"], " über ", ["via"]],

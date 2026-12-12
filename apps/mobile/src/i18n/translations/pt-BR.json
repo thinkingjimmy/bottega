@@ -2827,6 +2827,7 @@
   "35567b25014e8d8d": "Aguardar uma thread do Bottega",
   "355c1fda8a1cc178": "Não foi possível enfileirar a tarefa",
   "355f11d151598dc4": "Obter os recursos de orquestração",
+  "356b52cd742988fa": "compactação em segundo plano",
   "356ec2ce33231586": "O convidado vê a thread como você, incluindo a saída dos comandos e o raciocínio do agente. Cada mensagem enviada por ele aguarda sua ação.",
   "357ace21164fa023": ["Usar ", ["provider"]],
   "357e12a1c75e47a0": ["Gravando ", ["time"]],
@@ -6687,6 +6688,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Prepara o contexto enquanto o agente trabalha com ",
+    ["providers"],
+    ". Nos testes com o Codex, as pausas caíram de 7–8 segundos para cerca de 20 ms. O Codex requer compactação remota v2 e aplica as alterações no próximo turno."
+  ],
   "7f209eb6bb209579": "Rotas",
   "7f259835c8818a22": "Digite uma URL",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
@@ -10501,6 +10507,7 @@
   "bfb9a8421ee70d25": ["Escolher ambiente, ", ["label"], ", conectado"],
   "bfe15d7f26aa7012": "Listar os branches do workspace",
   "bfe26ebd9eb97d4f": "Padrão",
+  "bfe8496c33b2169d": "Compactação em segundo plano",
   "bfea440b9c1f4c9d": "Salvar alterações",
   "bfea4e1c08096661": "Salvando vídeo…",
   "bff148052d4f9ff3": ["Em ", ["label"], " via ", ["via"]],

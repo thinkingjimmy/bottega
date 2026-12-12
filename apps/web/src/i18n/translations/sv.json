@@ -12559,6 +12559,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Förbered kontexten medan agenten arbetar med ",
+    ["providers"],
+    ". I Codex-tester minskade pauserna från 7–8 sekunder till cirka 20 ms. Codex kräver fjärrkomprimering v2 och tillämpar ändringar nästa tur."
+  ],
   "7f07dbeb56cf7789": ["Kunde inte kontrollera projekten igen. ", ["error"]],
   "7f156159ccc1fb03": "Standardmodell för appens AI",
   "7f15a7f06acb9bb7": [
@@ -16581,6 +16586,7 @@
   "ab83e8515a739c23": "Dra ett plus till en maskin för att länka dem.",
   "ab87d14b862648c5": "Textgeneratorn finns inte längre.",
   "ab8c13ed56c1c28b": "Föreslå nästa prompt",
+  "ab8f35e31aabf233": "beta komprimera komprimering kontext kontextfönster sammanfatta paus codex claude pi opencode",
   "aba29d437ae25c42": "Inställningar",
   "aba29e77e52bca46": "Ta bort",
   "aba2a272447af3df": "Teckenstorlek i gränssnittet",
@@ -18627,6 +18633,7 @@
   "bfe26ebd9eb97d4f": "Standard",
   "bfe31dadc9126bc6": "Urklipps-API:t är inte tillgängligt vid kopiering av tråd-ID:t för Codex-feedback.",
   "bfe64d19a9ab2aa8": "Redo för merge",
+  "bfe8496c33b2169d": "Komprimering i bakgrunden",
   "bfea440b9c1f4c9d": "Spara ändringar",
   "bfec903268f98568": "misslyckad",
   "bff148052d4f9ff3": ["På ", ["label"], " via ", ["via"]],
