@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Active menu mode (Slot 4 E2 switcher or Slot 2/3 replacement), anchor geometry, menu options, and glass backdrop handle.
+ * [INPUT]: Active menu mode, anchor geometry, refreshable dock options, and glass backdrop handle.
  * [OUTPUT]: Minimal floating Liquid Glass menus rendered via OverlayPortal on both iOS and Android.
  * [POS]: Shared long-press bottom dock menu UI with zero header chrome, native iOS GlassSurface, and Android AGSL Liquid Glass.
  * [PROTOCOL]: Update this header when making changes.
@@ -35,6 +35,7 @@ import { useReduceMotionEnabled } from "../../../lib/appState";
 import { useHardwareBack } from "../../../lib/backHandler";
 import { AndroidLiquidGlassCapsule, type AndroidGlassBackdropHandle } from "./AndroidLiquidGlass";
 import type { HomeDockMenuOption, HomeDockSlotTarget } from "./homeDockSlots.logic";
+import { useHomeDockMenuRefresh } from "./useHomeDockSlots";
 
 export interface HomeDockAnchorRect {
   readonly x: number;
@@ -56,6 +57,7 @@ function GlassMenuContainer(props: {
   readonly style?: ViewStyle;
   readonly children: React.ReactNode;
 }) {
+  useHomeDockMenuRefresh();
   if (Platform.OS === "android") {
     return (
       <AndroidLiquidGlassCapsule
