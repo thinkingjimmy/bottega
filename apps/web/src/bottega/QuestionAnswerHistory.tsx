@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { getQuestionAnswerHistory } from "@t3tools/client-runtime/work-log/user-input";
+import { getBottegaQuestionAnswerHistory } from "@t3tools/client-runtime/work-log/user-input";
 import type {
   EnvironmentId,
   OrchestrationV2UserInputQuestion,
@@ -24,7 +24,7 @@ export function QuestionAnswerHistory({
   answer: UserInputAttachmentAnswerPayload;
   questions?: ReadonlyArray<OrchestrationV2UserInputQuestion> | undefined;
 }) {
-  const history = getQuestionAnswerHistory(answer, questions);
+  const history = getBottegaQuestionAnswerHistory(answer, questions);
   const attachments = history.flatMap((entry) => entry.attachments);
   const urls = useAssetUrls(
     environmentId,

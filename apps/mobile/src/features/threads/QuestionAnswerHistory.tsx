@@ -14,7 +14,7 @@ import type {
 import { Image } from "expo-image";
 import { Pressable, View } from "react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
-import { getQuestionAnswerHistory } from "@t3tools/client-runtime/work-log/user-input";
+import { getBottegaQuestionAnswerHistory } from "@t3tools/client-runtime/work-log/user-input";
 import { AppText as Text } from "../../components/ui/AppText";
 import { assetImageSource } from "../../lib/assetImageSource";
 import { cn } from "../../lib/cn";
@@ -55,7 +55,7 @@ export function QuestionAnswerHistory(props: {
   questions?: ReadonlyArray<OrchestrationV2UserInputQuestion> | undefined;
 }) {
   // bottega: Use the same saved choice and free-text presentation as the web timeline.
-  const history = getQuestionAnswerHistory(props.answer, props.questions);
+  const history = getBottegaQuestionAnswerHistory(props.answer, props.questions);
   return (
     <View className="gap-3">
       {history.map((entry) => (
