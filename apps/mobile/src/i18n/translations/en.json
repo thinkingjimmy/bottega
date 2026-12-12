@@ -1193,6 +1193,7 @@
   "190cadff227856cd": "Address or pairing link",
   "191adbb054026bc0": "Read-aloud voice",
   "191fbce0f977ee6b": "App",
+  "19263db00cd9f2e1": "Models, cloud providers, microphones, and read aloud",
   "192a3a2d1ae7c99a": "6-digit verification code",
   "192eaedcd8d0b221": [
     [
@@ -2078,7 +2079,6 @@
   "26d505c29e2ee659": "Next run due",
   "26e3b5867302b070": "Messages not cached",
   "26eefc67379c4b39": "Settled",
-  "26fd3bee79115f93": "Shows dictation controls",
   "2705d52ee06ccf36": [
     "It isn't installed there, so GitHub requests for ",
     ["repository"],
@@ -2159,7 +2159,6 @@
   "28b1dbe7f0bc5e45": [["names"], " reacted with hooray emoji"],
   "28b61d66af6934a2": "Cache read",
   "28c0be74dd5fad3b": "Refresh archived threads",
-  "28e0e9951a3121ab": [["status"], ", dictating into ", ["destination"]],
   "28ea3e1a9f9cf7ad": ["List item ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Discard ", ["title"]],
@@ -2794,7 +2793,6 @@
   "356b52cd742988fa": "background compaction",
   "356ec2ce33231586": "The guest sees the thread as you do, including command output and the agent's reasoning. Each message they send waits for you.",
   "357ace21164fa023": ["Use ", ["provider"]],
-  "357e12a1c75e47a0": ["Recording ", ["time"]],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -3621,6 +3619,7 @@
   "441edae0c83d46b9": "No AI calls yet.",
   "4429ccae147b2b2f": "Paste the report into a GitHub issue. It contains the app version, the JavaScript error message, and the component stack. Error messages can quote values from the app, so read it over before sharing.",
   "4430660a0919afca": "Skill",
+  "44393bcb4395f090": ["Recommended for ", ["language"], " · ", ["size"]],
   "4453bd64f3953ed4": ["Config folder, e.g. ", ["path"]],
   "4456903b0fe7a3e5": "checks failing",
   "44589ceaa2c0d8f1": "Send mode",
@@ -3827,6 +3826,7 @@
     ["platform"],
     " or later."
   ],
+  "488fc9e2bd5323f0": ["Download ", ["model"]],
   "489ad2620663935d": "Not available on this server",
   "48a25443db00cfd3": [
     [
@@ -3984,7 +3984,6 @@
       }
     ]
   ],
-  "4c038f36c3acf7ca": ["Method on ", ["environment"]],
   "4c0ada2e443d6ec8": "Commit or stash local changes before pushing.",
   "4c20bbeb65e064d1": "Friday",
   "4c233923f48b1abf": "No servers registered",
@@ -4209,6 +4208,7 @@
   "512c0fd8ae5f4b68": "Archived",
   "513d89bb3dc1272b": ["Get help from ", ["organization"]],
   "513d92d3dc60aff7": "Context unavailable",
+  "514df1d43762b1f4": "Choose an environment under Transcribe on to manage its models and cloud provider.",
   "51501c6c2d5a471e": "Background task",
   "515074fe681f38bb": "Return home",
   "5154426f23880dcf": "The prompt opens in a new task once the clone starts.",
@@ -4828,6 +4828,7 @@
   "5e206ced69aaa900": "left",
   "5e234c337a1af33b": "Once is not available here",
   "5e23ec9df03ed48a": "No changes",
+  "5e35e364facce359": "Microphones",
   "5e392fe6184a9cfd": [["percent"], "% used"],
   "5e3c7c602e902d63": "Read a queued message",
   "5e40373706a2f8cd": "Runs share one thread, each in a fresh session without earlier runs' context. Deleting it also deletes this task.",
@@ -7132,7 +7133,6 @@
       }
     ]
   ],
-  "8826d571202a4a94": "Preferred order",
   "88371b74f569f3ce": ["Time, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Usage",
   "883d489d2c10e9c0": ["Accepted for ", ["machine"]],
@@ -8327,6 +8327,7 @@
   "990c7ea1bba8f8d5": "Writing guide…",
   "990fbcf67ee6866e": ["Clear ", ["size"], " of cached data"],
   "99143ca58211f28b": "Hide successful",
+  "9915f362476c5c3d": ["Ready on ", ["environment"]],
   "99176868269d7231": "More",
   "991b6ef93df44316": "Session history",
   "99203222db28dd1c": "This copy is read-only.",
@@ -9535,6 +9536,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Failed",
   "af303641e397a79c": "Disable notifications",
+  "af3f008d527296eb": "Stop voice input",
   "af66f8779ab54d0d": "Connecting to your computer…",
   "af6b4f3907152a1f": "Keep a machine's related threads together in the thread list, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. Create and edit groups on web or desktop.",
   "af8cf253663d2106": "System prompt",
@@ -9792,10 +9794,12 @@
   "b3e9819921187846": "Could not open the camera.",
   "b3fa1369256921f6": "Terminal unavailable",
   "b401dc3c2f7e61bb": "Couldn't download this ZIP",
+  "b40f317a248dc666": "Recording",
   "b41988d3bac56d0c": "No speech was detected.",
   "b41dac24853bef0c": "Involvement",
   "b41df0905d0e909e": "No session limit reported",
   "b41f90384de12038": ["Cloud via ", ["environment"]],
+  "b4239818d2052662": "Not available on this device",
   "b42f1e77c4462130": "Everyone using it for dictation will lose access.",
   "b44898ac71701021": "Working",
   "b44a17a397f721fb": "Path",
@@ -10197,6 +10201,7 @@
   "bc5b3e98befaf0e5": ["Environment ", ["environmentId"], " is offline."],
   "bc5b6345bd95438a": "CLI missing",
   "bc7359ebbe28ba03": "The provider has more reviewers than it returned. Find additional reviewers on the provider.",
+  "bc80ec6e30170e5f": "On-device transcription",
   "bc8eac5a8919c85d": "Maintenance",
   "bc98e8d56c68de29": "Commit & push to default branch?",
   "bcac0eb9a240997a": "Loading projects from the saved environment.",
@@ -10579,7 +10584,6 @@
   "c40cfafd34538c75": "Reply…",
   "c40dd083ef2241c1": "Show fewer",
   "c431bd0090bc628c": "Relay Bottega account link lookup timed out.",
-  "c43ff42b3f7fabea": "Hides dictation controls",
   "c445252646fde1d5": ["Zoom (", ["percent"], "%)"],
   "c44bc64b55144f60": "Leave this empty to keep using the key already saved for dictation.",
   "c44d11fba59128ae": [
@@ -13125,7 +13129,6 @@
   "f000b56920d8deae": "Starting",
   "f00677a25c67c859": "Cancelled",
   "f014b8c4f111a8d0": "Couldn't change labels",
-  "f03e8cc5b9869a42": "Finish dictation",
   "f055c2b82118dc5e": "Retry. If it keeps failing, sign out of Bottega Connect and sign in again.",
   "f060dfc4581205ca": "Images",
   "f0614adacd73e281": [["server"], " timed out after ", ["seconds"], " seconds"],

@@ -678,6 +678,16 @@
     ]
   ],
   "079c8574e85d4255": "Öppna dess Delning och åtkomst",
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " tråd med pull request"],
+        "other": [["shown"], " trådar med pull request"]
+      }
+    ]
+  ],
   "079f16d412360407": "Bottega start",
   "07a2b40b2bd52db5": "Trådsökning är inte tillgänglig på den här servern.",
   "07b150c1a548cb7e": "Öppna Bottega",
@@ -2126,7 +2136,6 @@
     "”?"
   ],
   "171d2bd28d10fcc1": "Det finns redan en vy med det här namnet.",
-  "1729510a38d64340": "Live-transkribering",
   "172bd168010e1783": "Ingen talmodell matchar.",
   "172d26ad9ab3c6e3": ["Kunde inte ta bort ", ["path"], ". ", ["message"]],
   "1731ac538131a5ed": "Anpassad katalog",
@@ -5524,7 +5533,6 @@
   "3a736de489f995bd": "Kostnad per typ",
   "3a7c4d8b58c5c28b": "Visa exempel",
   "3a7cb50c01031bdc": "Definierar inga arbetsflöden",
-  "3a81dfd73de98e14": "Avbryt röstinmatning",
   "3a851981dc1fdfc4": "Med intervall",
   "3a882e26ada182a3": [
     [
@@ -6669,6 +6677,7 @@
   "44e71e90eca5da2f": "Kunde inte komma åt mikrofonen.",
   "44ef16f15cee8fc2": "Projektmapp",
   "44ef83b3044fe629": "Trådens grupp kunde inte uppdateras",
+  "44efb3045fac788d": "Avbryt nedladdning",
   "44f0287ad13c4ac1": "Aldrig",
   "44f4b38d4af447bd": [
     "Uppdatera ",
@@ -9135,6 +9144,7 @@
   "5d8d278ff828102d": "Alla arbetsflöden",
   "5d8d78631b06ce9e": ["Ljud för ögonblicksbild: ", ["sound"]],
   "5d909061745095f6": "ingen svarade",
+  "5d91deb6e6c5cb88": "Klar",
   "5d9225bd1bc83965": "Av som standard. Skickar transkriptionen och närliggande utkasttext, aldrig ljud, till rensningsmodellen.",
   "5d9415f814e7cbc1": ["Återställ priset för ", ["model"], " till automatiskt"],
   "5d941e754e3b1b2f": "Snoozad",
@@ -10013,6 +10023,7 @@
   "67470327cb21eb7f": "nya worktrees startar fjärr origin senaste hämtade gren lokal",
   "6753deea17e91bf5": "Delad användning i ChatGPT",
   "675567eb861d9bf5": "Medieåtgärden misslyckades.",
+  "6756ae8537340415": "Esc kasserar inspelningen",
   "67571d84e5950239": "Återställer...",
   "67684646fd3d0740": "Ta även med färdigheter i kommandomenyn /. Färdigheter visas alltid när du skriver $.",
   "6769d95831ddd2d2": "Bas",
@@ -11589,6 +11600,7 @@
   ],
   "754ba940c1d26125": "Tråden är inte längre tillgänglig",
   "754eed5f716dcb87": "Aktivera skärmfångst för att fortsätta",
+  "75564189a4660dd1": "Sök i terminalen",
   "755c6b1e21a98f04": "Begärde en tabelluppdatering",
   "756a1dc784ba21da": "Hitta teman med öppen källkod från Open VSX.",
   "756cd5b9680a8ab3": "Målet nådde en användningsgräns",
@@ -12166,7 +12178,6 @@
     "."
   ],
   "7a679c7892b828b7": "Kunde inte kopiera felrapporten till urklipp.",
-  "7a69052b947a709b": "Avsluta röstinmatning",
   "7a6c6ecad7f35995": "Styrs av den här datorn",
   "7a7799c708bace36": "Bryt ut förhandsvisningen till ett separat fönster",
   "7a78b9628ed26e38": "Bottega Connect behåller webhook-begäranden i upp till 24 timmar medan miljön är offline.",
@@ -13151,7 +13162,6 @@
   "84f1752d64c3152e": "Lägg till åtgärder som den här utcheckningen deklarerar utan att redigera dem först.",
   "84f1da06fe6a969e": "Open VSX returnerade ett oläsbart söksvar.",
   "84f3d2cefc8d2a74": "Fråga innan en tråd och dess chatthistorik tas bort.",
-  "84f46bbfb6d142e3": "Inmatning",
   "84f4cf2931251360": "Skicka feedback för att avböja den här begäran",
   "84f8299ec3ca6406": "Uppdatering tillgänglig: installera den senaste leverantörsversionen.",
   "84fa7d3765db7e84": "Inga trådar än",
@@ -15534,6 +15544,7 @@
   "a004925201ea5f96": ["Terminalutdrag, ", ["label"]],
   "a00d971844a867cc": "Bärnsten",
   "a00e74aaa421c524": "kvar",
+  "a00f790f49e96b07": "Inte nedladdad",
   "a0115a6c72e4a254": "Sessioner debiteras projektets Expo-konto. ”Från trådens projekt” läser extra.eas.projectId från projektets appkonfiguration.",
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a03251d945b936ec": "Aktivera radbrytning",
@@ -17036,6 +17047,7 @@
   "af2a13a679e006f4": "Anslutningsförlopp",
   "af31ac2ec89b2b15": "Titeln kunde inte sparas",
   "af3cbefebb560df6": [["host"], ": anslutningskontrollerna lyckades"],
+  "af3f008d527296eb": "Stoppa röstinmatning",
   "af3f797794ef32f6": "Håll kvar webhooks i offlineläge",
   "af431acfc9a22dfc": [
     "Inmatningsfält för ",
@@ -20879,6 +20891,11 @@
   "d6507d680b0c7a1c": "Behåll tomma rader på korta trådar så att alla rader linjerar jämnt.",
   "d65253205c9f4a93": "Kunde inte bekräfta installationen av reläklienten.",
   "d654e5ddaaf7538b": "Kopiera adress",
+  "d659486fcc3a2f0b": [
+    "Din första diktering använder ",
+    ["label"],
+    ", så ljudet stannar på den här datorn."
+  ],
   "d65a3304c413acbc": "Starta om Bottega för att slutföra anslutningen av ditt kortkommando.",
   "d65b72af52d06bad": "Målet blockerat",
   "d65c42826207b5ea": ", klar",
@@ -21016,6 +21033,7 @@
   ],
   "d71dae2d1974f886": ["Tryck på ", ["shortcut"], " igen för att avsluta"],
   "d71f604a01deec35": "Bugg",
+  "d72471303c3d1414": "Igenkänning",
   "d724ac4919368a30": "Uppdateringsbakgrund",
   "d72c13c30407b66f": "Hanterad tunnel",
   "d732f806391636c1": "Importera",
@@ -23532,6 +23550,7 @@
   "f0974c4ebb196184": "Skriv ditt svar",
   "f09f5d0ff34c855e": ["Finns även på ", ["labels"]],
   "f0a212aadfe1257b": "Läser in redigeraren…",
+  "f0b5887a12663c84": "Tryck på mikrofonen för att börja diktera.",
   "f0ca7f4a753eb8c2": "Granskningsbeslut",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",

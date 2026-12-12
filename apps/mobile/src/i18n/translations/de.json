@@ -1215,6 +1215,7 @@
   "190cadff227856cd": "Adresse oder Kopplungslink",
   "191adbb054026bc0": "Vorlese-Stimme",
   "191fbce0f977ee6b": "App",
+  "19263db00cd9f2e1": "Modelle, Cloud-Anbieter, Mikrofone und Vorlesen",
   "192a3a2d1ae7c99a": "6-stelliger Bestätigungscode",
   "192eaedcd8d0b221": [
     [
@@ -2104,7 +2105,6 @@
   "26d505c29e2ee659": "Nächste Ausführung fällig",
   "26e3b5867302b070": "Nachrichten nicht zwischengespeichert",
   "26eefc67379c4b39": "Erledigt",
-  "26fd3bee79115f93": "Zeigt die Diktiersteuerung an",
   "2705d52ee06ccf36": [
     "Dort ist es nicht installiert, daher verwenden GitHub-Anfragen für ",
     ["repository"],
@@ -2188,7 +2188,6 @@
   "28b1dbe7f0bc5e45": [["names"], " hat mit „Hurra“ reagiert"],
   "28b61d66af6934a2": "Cache-Lesen",
   "28c0be74dd5fad3b": "Archivierte Threads aktualisieren",
-  "28e0e9951a3121ab": [["status"], ", Diktieren in ", ["destination"]],
   "28ea3e1a9f9cf7ad": ["Listenelement ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": [["title"], " verwerfen"],
@@ -2824,7 +2823,6 @@
   "356b52cd742988fa": "komprimierung im hintergrund",
   "356ec2ce33231586": "Der Gast sieht den Thread genauso wie du, einschließlich Befehlsausgaben und der Überlegungen des Agenten. Jede Nachricht, die der Gast sendet, wartet auf dich.",
   "357ace21164fa023": [["provider"], " verwenden"],
-  "357e12a1c75e47a0": ["Aufnahme ", ["time"]],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -3691,6 +3689,7 @@
   "441edae0c83d46b9": "Noch keine KI-Aufrufe.",
   "4429ccae147b2b2f": "Füge den Bericht in ein GitHub-Issue ein. Er enthält die App-Version, die JavaScript-Fehlermeldung und den Komponenten-Stack. Fehlermeldungen können Werte aus der App zitieren, also lies ihn vor dem Teilen durch.",
   "4430660a0919afca": "Skill",
+  "44393bcb4395f090": ["Empfohlen für ", ["language"], " · ", ["size"]],
   "4453bd64f3953ed4": ["Konfigurationsordner, z. B. ", ["path"]],
   "4456903b0fe7a3e5": "Checks fehlgeschlagen",
   "44589ceaa2c0d8f1": "Sendemodus",
@@ -3901,6 +3900,7 @@
     ["platform"],
     " oder neuer."
   ],
+  "488fc9e2bd5323f0": [["model"], " herunterladen"],
   "489ad2620663935d": "Auf diesem Server nicht verfügbar",
   "48a25443db00cfd3": [
     [
@@ -4058,7 +4058,6 @@
       }
     ]
   ],
-  "4c038f36c3acf7ca": ["Methode auf ", ["environment"]],
   "4c0ada2e443d6ec8": "Committe oder stashe lokale Änderungen vor dem Pushen.",
   "4c20bbeb65e064d1": "Freitag",
   "4c233923f48b1abf": "Keine Server registriert",
@@ -4279,6 +4278,7 @@
   "512c0fd8ae5f4b68": "Archiviert",
   "513d89bb3dc1272b": ["Hilfe von ", ["organization"], " erhalten"],
   "513d92d3dc60aff7": "Kontext nicht verfügbar",
+  "514df1d43762b1f4": "Wähle unter „Transkribieren auf“ eine Umgebung, um ihre Modelle und ihren Cloud-Anbieter zu verwalten.",
   "51501c6c2d5a471e": "Hintergrundaufgabe",
   "515074fe681f38bb": "Zur Startseite",
   "5154426f23880dcf": "Der Prompt öffnet sich in einer neuen Aufgabe, sobald das Klonen beginnt.",
@@ -4903,6 +4903,7 @@
   "5e206ced69aaa900": "übrig",
   "5e234c337a1af33b": "„Einmal“ ist hier nicht verfügbar",
   "5e23ec9df03ed48a": "Keine Änderungen",
+  "5e35e364facce359": "Mikrofone",
   "5e392fe6184a9cfd": [["percent"], " % belegt"],
   "5e3c7c602e902d63": "Eingereihte Nachricht lesen",
   "5e40373706a2f8cd": "Ausführungen teilen sich einen Thread, jeweils in einer neuen Sitzung ohne den Kontext früherer Ausführungen. Beim Löschen des Threads wird auch diese Aufgabe gelöscht.",
@@ -7236,7 +7237,6 @@
       }
     ]
   ],
-  "8826d571202a4a94": "Bevorzugte Reihenfolge",
   "88371b74f569f3ce": ["Uhrzeit, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Nutzung",
   "883d489d2c10e9c0": ["Für ", ["machine"], " angenommen"],
@@ -8423,6 +8423,7 @@
   "990c7ea1bba8f8d5": "Leitfaden wird geschrieben…",
   "990fbcf67ee6866e": [["size"], " zwischengespeicherte Daten leeren"],
   "99143ca58211f28b": "Erfolgreiche ausblenden",
+  "9915f362476c5c3d": ["Bereit auf ", ["environment"]],
   "99176868269d7231": "Mehr",
   "991b6ef93df44316": "Sitzungsverlauf",
   "99203222db28dd1c": "Diese Kopie ist schreibgeschützt.",
@@ -9666,6 +9667,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Fehlgeschlagen",
   "af303641e397a79c": "Benachrichtigungen deaktivieren",
+  "af3f008d527296eb": "Spracheingabe stoppen",
   "af66f8779ab54d0d": "Verbindung zum Computer wird hergestellt…",
   "af6b4f3907152a1f": "Hält zusammengehörige Threads eines Rechners in der Thread-Liste zusammen, auch mit Threads aus anderen Projekten und von anderen Rechnern. Seine Agenten können Gruppen lesen und ändern. Schalte es für jeden Rechner ein. Gruppen erstellst und bearbeitest du im Web oder auf dem Desktop.",
   "af8cf253663d2106": "Systemprompt",
@@ -9923,10 +9925,12 @@
   "b3e9819921187846": "Die Kamera konnte nicht geöffnet werden.",
   "b3fa1369256921f6": "Terminal nicht verfügbar",
   "b401dc3c2f7e61bb": "Diese ZIP-Datei konnte nicht heruntergeladen werden",
+  "b40f317a248dc666": "Aufnahme",
   "b41988d3bac56d0c": "Es wurde keine Sprache erkannt.",
   "b41dac24853bef0c": "Beteiligung",
   "b41df0905d0e909e": "Kein Sitzungslimit gemeldet",
   "b41f90384de12038": ["Cloud über ", ["environment"]],
+  "b4239818d2052662": "Auf diesem Gerät nicht verfügbar",
   "b42f1e77c4462130": "Alle, die ihn zum Diktieren verwenden, verlieren den Zugriff.",
   "b44898ac71701021": "Arbeitet",
   "b44a17a397f721fb": "Pfad",
@@ -10348,6 +10352,7 @@
   "bc5b3e98befaf0e5": ["Umgebung ", ["environmentId"], " ist offline."],
   "bc5b6345bd95438a": "CLI fehlt",
   "bc7359ebbe28ba03": "Der Anbieter hat mehr Reviewer, als er zurückgegeben hat. Weitere Reviewer findest du beim Anbieter.",
+  "bc80ec6e30170e5f": "Transkription auf dem Gerät",
   "bc8eac5a8919c85d": "Wartung",
   "bc98e8d56c68de29": "In den Standard-Branch committen & pushen?",
   "bcac0eb9a240997a": "Projekte werden aus der gespeicherten Umgebung geladen.",
@@ -10735,7 +10740,6 @@
   "c40cfafd34538c75": "Antworten…",
   "c40dd083ef2241c1": "Weniger anzeigen",
   "c431bd0090bc628c": "Zeitüberschreitung bei der Suche nach der Bottega-Chat-Verknüpfung über das Relay.",
-  "c43ff42b3f7fabea": "Blendet die Diktiersteuerung aus",
   "c445252646fde1d5": ["Zoom (", ["percent"], " %)"],
   "c44bc64b55144f60": "Leer lassen, um den bereits für das Diktat gespeicherten Schlüssel weiter zu verwenden.",
   "c44d11fba59128ae": [
@@ -13352,7 +13356,6 @@
   "f000b56920d8deae": "Wird gestartet",
   "f00677a25c67c859": "Abgebrochen",
   "f014b8c4f111a8d0": "Labels konnten nicht geändert werden",
-  "f03e8cc5b9869a42": "Diktieren beenden",
   "f055c2b82118dc5e": "Versuche es erneut. Wenn es weiterhin fehlschlägt, melde dich bei Bottega Connect ab und wieder an.",
   "f060dfc4581205ca": "Bilder",
   "f0614adacd73e281": ["Zeitlimit für ", ["server"], " nach ", ["seconds"], " Sekunden erreicht"],

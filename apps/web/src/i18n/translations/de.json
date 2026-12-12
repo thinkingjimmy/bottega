@@ -684,6 +684,16 @@
     ]
   ],
   "079c8574e85d4255": "Dessen Freigabe und Zugriff öffnen",
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " Thread mit Pull Request"],
+        "other": [["shown"], " Threads mit Pull Request"]
+      }
+    ]
+  ],
   "079f16d412360407": "Bottega Startseite",
   "07a2b40b2bd52db5": "Die Thread-Suche ist auf diesem Server nicht verfügbar.",
   "07b150c1a548cb7e": "Bottega öffnen",
@@ -2141,7 +2151,6 @@
     "“ entfernen?"
   ],
   "171d2bd28d10fcc1": "Eine Ansicht mit diesem Namen existiert bereits.",
-  "1729510a38d64340": "Live-Transkription",
   "172bd168010e1783": "Kein Sprachmodell passt.",
   "172d26ad9ab3c6e3": [["path"], " konnte nicht entfernt werden. ", ["message"]],
   "1731ac538131a5ed": "Benutzerdefiniertes Verzeichnis",
@@ -5558,7 +5567,6 @@
   "3a736de489f995bd": "Kosten nach Typ",
   "3a7c4d8b58c5c28b": "Beispiel anzeigen",
   "3a7cb50c01031bdc": "Definiert keine Workflows",
-  "3a81dfd73de98e14": "Spracheingabe abbrechen",
   "3a851981dc1fdfc4": "In einem Intervall",
   "3a882e26ada182a3": [
     [
@@ -6730,6 +6738,7 @@
   "44e71e90eca5da2f": "Auf das Mikrofon konnte nicht zugegriffen werden.",
   "44ef16f15cee8fc2": "Projektordner",
   "44ef83b3044fe629": "Thread-Gruppe konnte nicht aktualisiert werden",
+  "44efb3045fac788d": "Download abbrechen",
   "44f0287ad13c4ac1": "Nie",
   "44f4b38d4af447bd": [
     [
@@ -9217,6 +9226,7 @@
   "5d8d278ff828102d": "Alle Workflows",
   "5d8d78631b06ce9e": ["Snapshot-Ton: ", ["sound"]],
   "5d909061745095f6": "niemand hat geantwortet",
+  "5d91deb6e6c5cb88": "Bereit",
   "5d9225bd1bc83965": "Standardmäßig aus. Sendet das Transkript und angrenzenden Entwurfstext, nie Audio, an das Bereinigungsmodell.",
   "5d9415f814e7cbc1": ["Preis für ", ["model"], " auf automatisch zurücksetzen"],
   "5d941e754e3b1b2f": "Zurückgestellt",
@@ -10094,6 +10104,7 @@
   "67470327cb21eb7f": "neue worktrees starten remote origin neuester gefetchter branch lokal",
   "6753deea17e91bf5": "Geteilte ChatGPT-Nutzung",
   "675567eb861d9bf5": "Die Medienaktion ist fehlgeschlagen.",
+  "6756ae8537340415": "Esc verwirft die Aufnahme",
   "67571d84e5950239": "Wird wiederhergestellt...",
   "67684646fd3d0740": "Skills auch im /-Befehlsmenü anzeigen. Skills erscheinen immer, wenn du $ tippst.",
   "6769d95831ddd2d2": "Basis",
@@ -11694,6 +11705,7 @@
   ],
   "754ba940c1d26125": "Thread nicht mehr verfügbar",
   "754eed5f716dcb87": "Aktiviere die Aufnahme, um fortzufahren",
+  "75564189a4660dd1": "Im Terminal suchen",
   "755c6b1e21a98f04": "Tabellenaktualisierung angefragt",
   "756a1dc784ba21da": "Open-Source-Designs von Open VSX finden.",
   "756cd5b9680a8ab3": "Ziel hat ein Nutzungslimit erreicht",
@@ -12276,7 +12288,6 @@
     "."
   ],
   "7a679c7892b828b7": "Der Fehlerbericht konnte nicht in die Zwischenablage kopiert werden.",
-  "7a69052b947a709b": "Spracheingabe beenden",
   "7a6c6ecad7f35995": "Von diesem Computer gesteuert",
   "7a7799c708bace36": "Vorschau in separates Fenster auslagern",
   "7a78b9628ed26e38": "Bottega Connect hält Webhook-Anfragen bis zu 24 Stunden zurück, solange diese Umgebung offline ist.",
@@ -13253,7 +13264,6 @@
   "84f1752d64c3152e": "Von diesem Checkout deklarierte Aktionen hinzufügen, ohne sie vorher zu bearbeiten.",
   "84f1da06fe6a969e": "Open VSX hat eine unlesbare Suchantwort zurückgegeben.",
   "84f3d2cefc8d2a74": "Vor dem Löschen eines Threads samt Chatverlauf nachfragen.",
-  "84f46bbfb6d142e3": "Eingabe",
   "84f4cf2931251360": "Sende Feedback, um diese Anfrage abzulehnen",
   "84f8299ec3ca6406": "Update verfügbar: installiere die neueste Anbieterversion.",
   "84fa7d3765db7e84": "Noch keine Threads",
@@ -15659,6 +15669,7 @@
   "a004925201ea5f96": ["Terminal-Auszug, ", ["label"]],
   "a00d971844a867cc": "Bernstein",
   "a00e74aaa421c524": "übrig",
+  "a00f790f49e96b07": "Nicht heruntergeladen",
   "a0115a6c72e4a254": "Sitzungen werden über das Expo-Konto des Projekts abgerechnet. „Aus dem Projekt des Threads“ liest extra.eas.projectId aus der App-Konfiguration des Projekts.",
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a03251d945b936ec": "Zeilenumbruch aktivieren",
@@ -17198,6 +17209,7 @@
   "af2a13a679e006f4": "Verbindungsfortschritt",
   "af31ac2ec89b2b15": "Der Titel konnte nicht gespeichert werden",
   "af3cbefebb560df6": [["host"], ": Verbindungsprüfungen erfolgreich"],
+  "af3f008d527296eb": "Spracheingabe stoppen",
   "af3f797794ef32f6": "Webhooks offline zurückhalten",
   "af431acfc9a22dfc": [
     [
@@ -21081,6 +21093,11 @@
   "d6507d680b0c7a1c": "Behält leere Zeilen bei knappen Threads bei, damit alle Einträge sauber ausgerichtet sind.",
   "d65253205c9f4a93": "Die Installation des Relay-Clients konnte nicht bestätigt werden.",
   "d654e5ddaaf7538b": "Adresse kopieren",
+  "d659486fcc3a2f0b": [
+    "Dein erstes Diktat nutzt ",
+    ["label"],
+    ", sodass das Audio auf diesem Computer bleibt."
+  ],
   "d65a3304c413acbc": "Starte Bottega neu, um die Einrichtung des Tastenkürzels abzuschließen.",
   "d65b72af52d06bad": "Ziel blockiert",
   "d65c42826207b5ea": ", fertig",
@@ -21217,6 +21234,7 @@
   ],
   "d71dae2d1974f886": ["Drücke ", ["shortcut"], " erneut zum Beenden"],
   "d71f604a01deec35": "Fehler",
+  "d72471303c3d1414": "Erkennung",
   "d724ac4919368a30": "Update-Hintergrund",
   "d72c13c30407b66f": "Verwalteter Tunnel",
   "d732f806391636c1": "Importieren",
@@ -23750,6 +23768,7 @@
   "f0974c4ebb196184": "Gib deine Antwort ein",
   "f09f5d0ff34c855e": ["Auch auf ", ["labels"]],
   "f0a212aadfe1257b": "Editor wird geladen…",
+  "f0b5887a12663c84": "Drücke das Mikrofon, um das Diktat zu starten.",
   "f0ca7f4a753eb8c2": "Review-Urteil",
   "f0d1a3ad1f6a872f": [
     "Diese Adresse führt zu ",
