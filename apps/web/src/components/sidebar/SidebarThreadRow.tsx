@@ -451,7 +451,12 @@ export function SidebarThreadTooltip({
               kind={environmentMachine}
               className="size-3 shrink-0 stroke-muted-foreground"
             />
-            <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
+            <div
+              className="min-w-0 truncate text-foreground/75"
+              dir={textDirection(environmentLabel)}
+            >
+              {environmentLabel}
+            </div>
             {/* bottega: Mark connecting or offline computers inside the thread hover card. */}
             {environmentAvailability ? (
               <SidebarEnvironmentStatusBadge availability={environmentAvailability} />
