@@ -16,6 +16,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
+import { extractedTextPath } from "../attachmentPaths.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 // bottega: Keep the editable drawing for each accepted image upload.
 import { editableSketchPath } from "../apps/sketch/attachment.ts";
@@ -80,7 +81,7 @@ const releaseUnusedClaims = Effect.fn("ThreadMessageIntake.releaseUnusedClaims")
       if (!path) return [];
       return "editableSketch" in attachment && attachment.editableSketch
         ? [path, editableSketchPath(path)]
-        : [path, `${path}.txt`];
+        : [path, extractedTextPath(path)];
     }),
   );
   yield* AttachmentClaims.releaseClaimedAttachments(
