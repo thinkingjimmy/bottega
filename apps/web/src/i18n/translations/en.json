@@ -1832,7 +1832,6 @@
   "14cd6f85bcc8f391": "Hours",
   "14d579e8d08575cc": "Submitting message",
   "14d74220c6daf9d9": "or",
-  "14e0ddfa276889b0": "Show Use Custom Frontend in the View menu to load a local build folder or dev server.",
   "14e47f82040ceff1": "Clipboard API is unavailable while copying command.",
   "14ea8ab4aea36766": [
     [
@@ -10533,6 +10532,7 @@
     ]
   ],
   "6c49a7f003b216bf": "Found no failed checks to re-run",
+  "6c506a5509185979": "Show custom frontend options in the View menu and command palette to load a local build folder or dev server.",
   "6c5c588a808764c5": "The host refused it. Check that you have write access, and that the merge has not already happened.",
   "6c5ec6606b79d0c1": ["Reload ", ["name"], " to try again."],
   "6c6205b3a994634c": "Float device over chat",

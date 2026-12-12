@@ -1840,7 +1840,6 @@
   "14cd6f85bcc8f391": "Timmar",
   "14d579e8d08575cc": "Skickar meddelande",
   "14d74220c6daf9d9": "eller",
-  "14e0ddfa276889b0": "Visa Använd anpassat gränssnitt i Visa-menyn för att läsa in en lokal byggmapp eller utvecklingsserver.",
   "14e47f82040ceff1": "Urklipps-API:t är inte tillgängligt vid kopiering av kommandot.",
   "14ea8ab4aea36766": [
     [
@@ -10598,6 +10597,7 @@
     ]
   ],
   "6c49a7f003b216bf": "Hittade inga misslyckade kontroller att köra om",
+  "6c506a5509185979": "Visa alternativ för anpassat gränssnitt i Visa-menyn och kommandopaletten för att läsa in en lokal byggmapp eller utvecklingsserver.",
   "6c5c588a808764c5": "Värden nekade. Kontrollera att du har skrivåtkomst och att mergen inte redan har skett.",
   "6c5ec6606b79d0c1": ["Läs in ", ["name"], " igen för att försöka på nytt."],
   "6c6205b3a994634c": "Låt enheten sväva över chatten",

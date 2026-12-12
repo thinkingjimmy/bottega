@@ -1,5 +1,5 @@
 // bottega: Apply the product feature policy at this entry point.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { hasVisibleToolsEnvironment } from "~/bottega/featureVisibility";
 import { useMessages } from "gt-react";
 import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
 import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
@@ -31,11 +31,8 @@ export function useHasSecretProvidersEnvironment() {
 /** Any environment with the Labs MCP gateway on; gates the Tools page, nav and search. */
 export function useHasMcpGatewayEnvironment() {
   const { environments } = useEnvironments();
-  // bottega: Hide Settings → Tools while the MCP gateway feature is hidden.
-  if (isHidden("mcp-gateway")) return false;
-  return environments.some(
-    (environment) => environment.serverConfig?.settings.mcpGatewayEnabled === true,
-  );
+  // bottega: Expose Settings -> Tools when the MCP gateway is on or a turned-off agent MCP server needs recovery.
+  return hasVisibleToolsEnvironment(environments);
 }
 
 export function useAvailableSettingsSearchItems() {

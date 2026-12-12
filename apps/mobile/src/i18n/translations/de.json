@@ -5788,6 +5788,7 @@
   "6df4c22a9ae17336": "Nutzung verwalten",
   "6e01051c277edcf0": "Antwort-Streaming",
   "6e01e12de3f3f856": "Dieser Rechner kann keine Threads ohne Projekt starten.",
+  "6e033e6754f40bdd": "Aktivieren",
   "6e0ac92f285866e9": ["Auf diesem Server nicht verfügbar: ", ["hint"]],
   "6e111c855d823bcf": [
     [
@@ -5807,6 +5808,7 @@
   "6e23c5cd99081fc7": "hat jemanden zugewiesen",
   "6e25510bf3a902c4": [["tab"], " anzeigen"],
   "6e3f9193be85bbba": "Verbinde die Umgebung erneut, um die Vorschau zu laden.",
+  "6e41aa3adbdf3c75": [["server"], " für Agenten in Bottega wieder aktivieren"],
   "6e4e11b57aae1847": "devices",
   "6e50bccd02e38b4f": [
     [

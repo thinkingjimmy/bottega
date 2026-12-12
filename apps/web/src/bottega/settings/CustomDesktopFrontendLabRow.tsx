@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Desktop runtime detection, Bottega feature visibility, scoped client settings, and settings search metadata.
  * [OUTPUT]: CustomDesktopFrontendLabRow for Settings -> Labs.
- * [POS]: Desktop-only Labs switch controlling View -> Use Custom Frontend in the native application menu.
+ * [POS]: Desktop-only Labs switch controlling custom frontend actions in the View menu and command palette.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -27,7 +27,7 @@ export function CustomDesktopFrontendLabRow() {
     <SettingsRow
       {...searchableSetting("custom-desktop-frontend")}
       devicePreference
-      description={gt`Show Use Custom Frontend in the View menu to load a local build folder or dev server.`}
+      description={gt`Show custom frontend options in the View menu and command palette to load a local build folder or dev server.`}
       control={
         <Switch
           checked={settings.customDesktopFrontendEnabled}
