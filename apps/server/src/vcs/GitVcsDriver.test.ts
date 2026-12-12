@@ -247,9 +247,10 @@ it.effect.each(["interrupt", "timeout", "success"] as const)(
       yield* git(["config", "filter.barrier.required", "true"]);
       yield* fs.writeFileString(path.join(cwd, ".gitattributes"), "z-gate filter=barrier\n");
       yield* fs.writeFileString(path.join(cwd, "z-gate"), "gate\n");
-      const sharedPack = path.join(cwd, ".git/objects/pack/tmp_pack_other_operation");
+      const sharedObjects = path.join(cwd, ".git/objects");
+      const sharedPack = path.join(sharedObjects, "pack/tmp_pack_other_operation");
       yield* fs.writeFileString(sharedPack, "owned by another Git operation");
-      let objectDirectory = path.join(cwd, ".git/objects");
+      let objectDirectory = sharedObjects;
       const captureDriver = yield* GitVcsDriver.makeVcsDriverShape().pipe(
         Effect.provideService(VcsProcess.VcsProcess, {
           run: (input) => {
@@ -273,15 +274,14 @@ it.effect.each(["interrupt", "timeout", "success"] as const)(
           ),
         ),
       );
-      // bottega: Batched fsync can nest the pack inside a second temporary object directory.
-      const packs = (yield* fs.readDirectory(objectDirectory, { recursive: true })).filter(
-        (entry) =>
-          path.basename(entry).startsWith("tmp_pack_") &&
-          path.basename(entry) !== path.basename(sharedPack),
+      assert.notStrictEqual(objectDirectory, sharedObjects);
+      // With batch fsync, Git writes the pack in a temporary object directory inside ours.
+      const packs = (yield* fs.readDirectory(objectDirectory, { recursive: true })).filter((name) =>
+        path.basename(name).startsWith("tmp_pack_"),
       );
       assert.strictEqual(packs.length, 1);
-      const stagingPack = path.join(objectDirectory, packs[0]!);
-      assert.isAbove(Number((yield* fs.stat(stagingPack)).size), 1024 * 1024);
+      const pendingPack = path.join(objectDirectory, packs[0]!);
+      assert.isAbove(Number((yield* fs.stat(pendingPack)).size), 1024 * 1024);
       // An overlapping capture publishes the same large blob while the first
       // still owns an unfinished pack. Its objects/ref must survive either exit.
       const concurrentRef = CheckpointRef.make("refs/t3/checkpoints/concurrent");
@@ -323,8 +323,7 @@ it.effect.each(["interrupt", "timeout", "success"] as const)(
         sharedPackBytes,
       );
       assert.strictEqual((yield* git(["rev-parse", concurrentRef])).stdout, concurrentOid);
-      // bottega: Check the exact pack observed during staging.
-      assert.isFalse(yield* fs.exists(stagingPack));
+      assert.isFalse(yield* fs.exists(pendingPack));
       assert.isFalse(yield* fs.exists(objectDirectory));
       assert.strictEqual(yield* fs.readFileString(sharedPack), "owned by another Git operation");
       if (stop !== "success")

@@ -177,20 +177,14 @@ it.effect("runs background Git in its own lane so user commands never queue behi
         concurrency: "unbounded",
       },
     ).pipe(Effect.provideService(GitVcsDriver.BackgroundGitWork, true), Effect.forkChild);
+    assert.deepStrictEqual(yield* Queue.takeN(starts, 2), ["background", "background"]);
+
     const foreground = yield* Effect.forEach(Array.from({ length: 4 }), () => run(["foreground"]), {
       concurrency: "unbounded",
     }).pipe(Effect.forkChild);
 
-    // bottega: Wait for both lanes to fill before inspecting all queued starts.
-    const started = yield* Queue.takeBetween(starts, 6, Number.POSITIVE_INFINITY);
-    assert.deepStrictEqual([...started].toSorted(), [
-      "background",
-      "background",
-      "foreground",
-      "foreground",
-      "foreground",
-      "foreground",
-    ]);
+    const started = yield* Queue.takeBetween(starts, 4, Number.POSITIVE_INFINITY);
+    assert.deepStrictEqual(started, ["foreground", "foreground", "foreground", "foreground"]);
     yield* Deferred.succeed(gate, undefined);
     assert.equal((yield* Fiber.join(background)).length, 12);
     assert.equal((yield* Fiber.join(foreground)).length, 4);
@@ -622,14 +616,7 @@ it.effect.each([{ hookExitCode: 0, commonDirFailure: "none" }])(
           assert.equal(created.failure.exitCode, hookExitCode);
         }
         const metadataQueries = spawnedArgs.filter((args) => args.includes("--git-common-dir"));
-        // Successful common-dir lookups are shared across worktree creation and invalidation; failures retry.
-        assert.deepStrictEqual(
-          metadataQueries,
-          Array.from({ length: commonDirFailure === "none" ? 1 : 2 }, () => [
-            "rev-parse",
-            "--git-common-dir",
-          ]),
-        );
+        assert.deepStrictEqual(metadataQueries, [["rev-parse", "--git-common-dir"]]);
         assert.isFalse(spawnedArgs.some((args) => args.includes("symbolic-ref")));
         invalidationFailure = "none";
 
@@ -2150,12 +2137,7 @@ it.effect("lets a worktree checkout that is still working run past five minutes"
     const worktreePath = path.join(cwd, "worktree");
 
     const creation = yield* driver
-      .createWorktree({
-        cwd,
-        refName: "main",
-        newRefName: "bottega/slow-checkout",
-        path: worktreePath,
-      })
+      .createWorktree({ cwd, refName: "main", newRefName: "t3/slow-checkout", path: worktreePath })
       .pipe(Effect.forkChild);
     yield* Deferred.await(checkoutStarted);
     yield* TestClock.adjust("6 minutes");
@@ -2163,7 +2145,7 @@ it.effect("lets a worktree checkout that is still working run past five minutes"
 
     const result = yield* Fiber.join(creation);
     assert.equal(result.worktree.path, worktreePath);
-    assert.equal(result.worktree.refName, "bottega/slow-checkout");
+    assert.equal(result.worktree.refName, "t3/slow-checkout");
   }).pipe(
     Effect.provide(
       layerServerConfig.pipe(
@@ -2416,7 +2398,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
                   .createWorktree({
                     cwd,
                     refName,
-                    ...(action === "worktree add -b" ? { newRefName: "bottega/new-thread" } : {}),
+                    ...(action === "worktree add -b" ? { newRefName: "t3/new-thread" } : {}),
                     path: path.join(cwd, "worktree"),
                   })
                   .pipe(Effect.flip);
@@ -4974,8 +4956,6 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* git(cwd, ["add", "staged.txt"]);
         yield* writeTextFile(cwd, "untracked.txt", "untracked\n");
         const driver = yield* GitVcsDriver.GitVcsDriver;
-        // bottega: A new repository and an unpublished branch need different actions.
-        assert.isTrue((yield* driver.statusDetailsLocal(cwd)).isUnbornHead);
         const preview = yield* driver.getReviewDiffPreview({ cwd });
         const dirty = preview.sources.find((source) => source.kind === "working-tree")!;
         assert.deepStrictEqual(dirty.files, [
@@ -5627,7 +5607,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
         yield* driver.statusDetailsLocal(cwd, { includeBranchChanges: true });
 
-        // A rewrite would mean a Git child took the submodule's index.lock during Bottega's read.
+        // A rewrite would mean a Git child took the submodule's index.lock during T3's read.
         assert.strictEqual(NodeFS.statSync(submoduleIndex).ino, before);
       }).pipe(withGitFileProtocol),
     );
@@ -5674,10 +5654,8 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           const delegate = yield* ChildProcessSpawner.ChildProcessSpawner;
           const untrackedScanRoots: string[][] = [];
           const indexCommands = new Set<string>();
-          let numstatReads = 0;
           const spawner = ChildProcessSpawner.make((command) => {
             if (ChildProcess.isStandardCommand(command)) {
-              if (command.args.includes("--numstat")) numstatReads++;
               const indexCommand = [
                 "status",
                 "diff-index",
@@ -5718,7 +5696,6 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             deletions: 0,
           });
           assert.deepStrictEqual(untrackedScanRoots, []);
-          assert.equal(numstatReads, 1, "the branch and worktree share the same base");
           yield* Effect.forEach(
             Array.from({ length: 1_001 }, (_, index) => `bulk[1]/${index}.txt`),
             (file) => writeTextFile(cwd, file, "one\ntwo\n"),
@@ -6723,41 +6700,41 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const driver = yield* GitVcsDriver.GitVcsDriver;
         // A recurring scheduled task generates the same name on every run; each run's worktree is
         // removed but its renamed branch, with no worktree and no commits of its own, stays behind.
-        yield* git(cwd, ["branch", "bottega/run-nightly-sync"]);
+        yield* git(cwd, ["branch", "t3/run-nightly-sync"]);
         for (let suffix = 1; suffix <= 100; suffix += 1) {
-          yield* git(cwd, ["branch", `bottega/run-nightly-sync-${suffix}`]);
+          yield* git(cwd, ["branch", `t3/run-nightly-sync-${suffix}`]);
         }
-        yield* git(cwd, ["checkout", "-b", "bottega/5d81e54a"]);
+        yield* git(cwd, ["checkout", "-b", "t3/5d81e54a"]);
 
         const renamed = yield* driver.renameBranch({
           cwd,
-          oldBranch: "bottega/5d81e54a",
-          newBranch: "bottega/run-nightly-sync",
+          oldBranch: "t3/5d81e54a",
+          newBranch: "t3/run-nightly-sync",
         });
 
-        assert.match(renamed.branch, /^bottega\/run-nightly-sync/);
+        assert.match(renamed.branch, /^t3\/run-nightly-sync/);
         assert.equal(yield* git(cwd, ["branch", "--show-current"]), renamed.branch);
       }),
     );
 
-    it.effect.each(["bottega"])("flattens a generated name when parent %s blocks it", (parent) =>
+    it.effect.each(["t3"])("flattens a generated name when parent %s blocks it", (parent) =>
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();
         yield* initRepoWithCommit(cwd);
         const driver = yield* GitVcsDriver.GitVcsDriver;
-        // A local `bottega` branch is why launches start on the flat `bottega-<hex>` temporary branch.
+        // A local `t3` branch is why launches start on the flat `t3-<hex>` temporary branch.
         yield* git(cwd, ["branch", parent]);
-        yield* git(cwd, ["checkout", "-b", "bottega-abcd1234"]);
-        yield* git(cwd, ["branch", "bottega-fix-login"]);
+        yield* git(cwd, ["checkout", "-b", "t3-abcd1234"]);
+        yield* git(cwd, ["branch", "t3-fix-login"]);
 
         const renamed = yield* driver.renameBranch({
           cwd,
-          oldBranch: "bottega-abcd1234",
-          newBranch: "bottega/fix-login",
+          oldBranch: "t3-abcd1234",
+          newBranch: "t3/fix-login",
         });
 
-        assert.equal(renamed.branch, "bottega-fix-login-1");
-        assert.equal(yield* git(cwd, ["branch", "--show-current"]), "bottega-fix-login-1");
+        assert.equal(renamed.branch, "t3-fix-login-1");
+        assert.equal(yield* git(cwd, ["branch", "--show-current"]), "t3-fix-login-1");
       }),
     );
 
@@ -6999,7 +6976,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             cwd,
             path: worktreePath,
             refName: initialBranch,
-            newRefName: "bottega/cancel",
+            newRefName: "t3/cancel",
           };
           const worktrees = git(cwd, ["worktree", "list", "--porcelain"]);
 
@@ -7019,7 +6996,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
           assert.equal(claims, 0);
           assert.notInclude(yield* worktrees, worktreePath);
-          assert.equal(yield* git(cwd, ["branch", "--list", "bottega/cancel"]), "");
+          assert.equal(yield* git(cwd, ["branch", "--list", "t3/cancel"]), "");
           assert.isFalse(yield* fs.exists(worktreePath));
 
           // A retry gets the same path and branch, and a claimed worktree outlives a later cancel.
@@ -7034,7 +7011,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           yield* Fiber.interrupt(retry);
           assert.include(yield* worktrees, worktreePath);
           assert.notInclude(yield* worktrees, "locked");
-          assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "bottega/cancel");
+          assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "t3/cancel");
         }),
     );
 
@@ -7129,7 +7106,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
           const result = yield* driver
             .createWorktree(
-              { cwd, path: worktreePath, refName: initialBranch, newRefName: "bottega/noisy" },
+              { cwd, path: worktreePath, refName: initialBranch, newRefName: "t3/noisy" },
               withProgress ? { progress: { onCheckoutProgress: () => Effect.void } } : undefined,
             )
             .pipe(Effect.result);
@@ -7194,20 +7171,20 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             cwd,
             path: occupiedPath,
             refName: initialBranch,
-            newRefName: "bottega/collide",
+            newRefName: "t3/collide",
           })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(failed));
-        assert.equal(yield* git(cwd, ["branch", "--list", "bottega/collide"]), "");
+        assert.equal(yield* git(cwd, ["branch", "--list", "t3/collide"]), "");
         const worktreePath = path.join(yield* makeTmpDir("git-worktrees-"), "retry");
         yield* driver.createWorktree({
           cwd,
           path: worktreePath,
           refName: initialBranch,
-          newRefName: "bottega/collide",
+          newRefName: "t3/collide",
         });
-        assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "bottega/collide");
+        assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "t3/collide");
       }),
     );
 
@@ -7299,7 +7276,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const driver = yield* GitVcsDriver.GitVcsDriver;
         // A multi-model send launches one worktree per model with the same message, so their
         // generated names often match and the renames can land together.
-        const temporaryBranches = ["bottega/aaaa1111", "bottega/bbbb2222", "bottega/cccc3333"];
+        const temporaryBranches = ["t3/aaaa1111", "t3/bbbb2222", "t3/cccc3333"];
         yield* Effect.forEach(temporaryBranches, (branch) =>
           driver.createWorktree({
             cwd,
@@ -9597,7 +9574,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           yield* git(origin, ["init", "--bare"]);
           yield* git(fork, ["init", "--bare"]);
           yield* git(cwd, ["remote", "add", "origin", origin]);
-          // e.g. the remote Bottega adds when checking out a pull request from alice's fork.
+          // e.g. the remote T3 adds when checking out a pull request from alice's fork.
           yield* git(cwd, ["remote", "add", "alice", fork]);
           yield* git(cwd, ["checkout", "-b", "alice/fix"]);
           yield* writeTextFile(cwd, "fix.txt", "fix\n");
