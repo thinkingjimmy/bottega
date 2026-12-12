@@ -8,7 +8,7 @@
 import type { MenuAction } from "@react-native-menu/menu";
 import type { BottegaComposerSkillId, ScopedProjectRef } from "@t3tools/contracts";
 import { msg, useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Keyboard, Platform, Pressable } from "react-native";
 
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
@@ -18,6 +18,7 @@ import type { ComposerMediaSource } from "../../lib/composerImages";
 // bottega: Show first-party skills beside file and photo actions.
 import { insertAppSkill, mobileComposerSkills } from "../apps/composerSkills";
 import { AndroidComposerAddSheet } from "../apps/workspace/AndroidComposerChoices";
+import { useComposerCamera } from "./ComposerCamera";
 
 const MEDIA_MENU_ACTIONS = [
   { id: "camera", title: msg("Take Photo"), image: "camera" },
@@ -48,25 +49,32 @@ const CREATION_ENTRIES = {
 export function ComposerAttachmentButton(props: {
   readonly disabled?: boolean;
   readonly size?: "regular" | "large";
-  readonly supportsFiles: boolean;
+  readonly supportsFiles?: boolean;
+  readonly children?: ReactNode;
   readonly skillDraft?: { readonly key: string; readonly project: ScopedProjectRef };
   readonly onSketch?: (() => void) | undefined;
   readonly onPickMedia: (source: ComposerMediaSource) => Promise<void>;
-  readonly onPickFiles: () => Promise<void>;
+  readonly onPickFiles?: () => Promise<void>;
 }) {
   const gt = useGT();
   const m = useMessages();
   const { scale } = useAndroidControlSizing();
+  const { camera, takePhoto } = useComposerCamera();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const android = Platform.OS === "android";
+  const useAndroidAddSheet = Platform.OS === "android" && !props.children;
   if (sheetOpen && props.disabled) setSheetOpen(false);
   // bottega: Skill and attachment actions are available independently.
   const { skillDraft } = props;
   const skills = skillDraft ? mobileComposerSkills : [];
-  const label = skills.length ? gt`Add to message` : gt`Add attachment`;
-  const attachments = props.supportsFiles
-    ? [...MEDIA_MENU_ACTIONS, FILES_MENU_ACTION]
-    : MEDIA_MENU_ACTIONS;
+  const label = props.children
+    ? gt`Add image`
+    : skills.length
+      ? gt`Add to message`
+      : gt`Add attachment`;
+  const attachments =
+    props.supportsFiles && props.onPickFiles
+      ? [...MEDIA_MENU_ACTIONS, FILES_MENU_ACTION]
+      : MEDIA_MENU_ACTIONS;
   const actions: ReadonlyArray<MenuAction> = [
     ...attachments,
     ...(props.onSketch ? [{ id: "sketch", title: msg("Sketch"), image: "pencil" }] : []),
@@ -74,9 +82,9 @@ export function ComposerAttachmentButton(props: {
   ];
   const selectAction = (id: string) => {
     setSheetOpen(false);
-    if (id === "camera") void props.onPickMedia("camera");
+    if (id === "camera") void props.onPickMedia({ takePhoto });
     else if (id === "photos") void props.onPickMedia("library");
-    else if (id === "files") void props.onPickFiles();
+    else if (id === "files") void props.onPickFiles?.();
     else if (id === "sketch") props.onSketch?.();
     else if (skillDraft) {
       const skill = skills.find((action) => action.id === id);
@@ -86,7 +94,7 @@ export function ComposerAttachmentButton(props: {
         });
     }
   };
-  const button = (
+  const button = props.children ?? (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
@@ -94,7 +102,7 @@ export function ComposerAttachmentButton(props: {
       className="size-[44px] shrink-0 items-center justify-center rounded-full active:opacity-70 disabled:opacity-50"
       disabled={props.disabled}
       onPress={
-        android
+        useAndroidAddSheet
           ? () => {
               Keyboard.dismiss();
               setSheetOpen(true);
@@ -112,49 +120,49 @@ export function ComposerAttachmentButton(props: {
     </Pressable>
   );
 
-  if (props.disabled) {
-    return button;
-  }
-  if (android) {
-    return (
-      <>
-        {button}
-        {sheetOpen ? (
-          <AndroidComposerAddSheet
-            attachments={attachments.map(({ id, title, image }) => ({
-              id,
-              title: m(title),
-              icon: image,
-            }))}
-            canSketch={props.onSketch !== undefined}
-            creation={skills.map(({ id, skillId }, index) => {
-              const entry = CREATION_ENTRIES[skillId];
-              return {
-                id,
-                title: m(entry.title),
-                icon: entry.icon,
-                divider:
-                  index > 0 &&
-                  (skillId === "use-base" || skills[index - 1]?.skillId === "create-app"),
-              };
-            })}
-            onSelect={selectAction}
-            onClose={() => setSheetOpen(false)}
-          />
-        ) : null}
-      </>
-    );
-  }
-
   return (
-    <Menu
-      accessible
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      actions={actions.map((action) => ({ ...action, title: m(action.title) }))}
-      onPressAction={({ nativeEvent }) => selectAction(nativeEvent.event)}
-    >
-      {button}
-    </Menu>
+    <>
+      {camera}
+      {props.disabled ? (
+        button
+      ) : useAndroidAddSheet ? (
+        <>
+          {button}
+          {sheetOpen ? (
+            <AndroidComposerAddSheet
+              attachments={attachments.map(({ id, title, image }) => ({
+                id,
+                title: m(title),
+                icon: image,
+              }))}
+              canSketch={props.onSketch !== undefined}
+              creation={skills.map(({ id, skillId }, index) => {
+                const entry = CREATION_ENTRIES[skillId];
+                return {
+                  id,
+                  title: m(entry.title),
+                  icon: entry.icon,
+                  divider:
+                    index > 0 &&
+                    (skillId === "use-base" || skills[index - 1]?.skillId === "create-app"),
+                };
+              })}
+              onSelect={selectAction}
+              onClose={() => setSheetOpen(false)}
+            />
+          ) : null}
+        </>
+      ) : (
+        <Menu
+          accessible
+          accessibilityLabel={label}
+          accessibilityRole="button"
+          actions={actions.map((action) => ({ ...action, title: m(action.title) }))}
+          onPressAction={({ nativeEvent }) => selectAction(nativeEvent.event)}
+        >
+          {button}
+        </Menu>
+      )}
+    </>
   );
 }
