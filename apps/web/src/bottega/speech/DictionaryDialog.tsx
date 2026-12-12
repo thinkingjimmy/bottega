@@ -7,7 +7,7 @@
 import type { SpeechCustomWords } from "@t3tools/contracts/speech";
 import { T, useGT } from "gt-react";
 import { XIcon } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -29,6 +29,7 @@ import {
 } from "~/components/ui/popover";
 import { Textarea } from "~/components/ui/textarea";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 
 const MAX_WORDS = 100;
 const MAX_ALIASES = 8;
@@ -123,7 +124,7 @@ function AliasEditor({
           <PopoverTitle className="min-w-0">
             <T>Add alias</T>
             <span className="ms-1 font-normal text-muted-foreground wrap-anywhere">
-              · {entry.term}
+              · <bdi dir={textDirection(entry.term)}>{entry.term}</bdi>
             </span>
           </PopoverTitle>
           <PopoverClose
@@ -143,6 +144,7 @@ function AliasEditor({
           <div className="flex items-start gap-2">
             <Input
               ref={field}
+              dir="auto"
               size="sm"
               value={draft}
               disabled={busy}
@@ -294,6 +296,7 @@ export function DictionaryDialog({
                 <div className="min-w-0 flex-1 [&_textarea]:placeholder-shown:whitespace-nowrap">
                   <Textarea
                     id={fieldId}
+                    dir="auto"
                     rows={1}
                     maxLength={5_100}
                     size="sm"
@@ -333,10 +336,18 @@ export function DictionaryDialog({
                 {words.map((entry) => (
                   <li key={entry.term} className="flex min-h-10 items-center gap-1.5 py-1">
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-sm wrap-anywhere">{entry.term}</p>
+                      <p className="font-medium text-sm wrap-anywhere">
+                        <bdi dir={textDirection(entry.term)}>{entry.term}</bdi>
+                      </p>
                       {entry.aliases.length > 0 ? (
                         <p className="text-xs text-muted-foreground wrap-anywhere">
-                          ← {entry.aliases.join(", ")}
+                          ←{" "}
+                          {entry.aliases.map((alias, index) => (
+                            <Fragment key={alias}>
+                              {index > 0 ? ", " : null}
+                              <bdi dir={textDirection(alias)}>{alias}</bdi>
+                            </Fragment>
+                          ))}
                         </p>
                       ) : null}
                     </div>
