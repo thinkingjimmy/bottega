@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off - A one-shot maintainer tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import -- A one-shot maintainer tool; synchronous Node APIs keep it small.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Deterministic IDs make callback retries idempotent.
+// oxlint-disable effecttsgo/node-builtin-import -- Deterministic IDs make callback retries idempotent.
 import * as NodeCrypto from "node:crypto";
 import {
   CommandId,

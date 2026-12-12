@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Only local daemon requests and actual TCP peers are trusted.
+// oxlint-disable effecttsgo/node-builtin-import -- Only local daemon requests and actual TCP peers are trusted.
 import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";

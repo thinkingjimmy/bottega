@@ -4,7 +4,7 @@
  * [POS]: Verifies the CI `changes` job gating decisions stay safe and match Bottega's rules.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics nodeBuiltinImport:off - Invokes the CLI entrypoint against a temporary path list.
+// oxlint-disable effecttsgo/node-builtin-import -- Invokes the CLI entrypoint against a temporary path list.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

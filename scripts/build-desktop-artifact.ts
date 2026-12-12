@@ -5,7 +5,7 @@
  * [POS]: Stages desktop resources and verifies packaged files before copying installers.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics nodeBuiltinImport:off - Node's typed junction API avoids Windows symlink privileges while keeping the probe isolated.
+// oxlint-disable effecttsgo/node-builtin-import -- Node's typed junction API avoids Windows symlink privileges while keeping the probe isolated.
 
 import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "node:crypto";

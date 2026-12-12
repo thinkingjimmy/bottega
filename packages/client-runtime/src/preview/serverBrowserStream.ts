@@ -4,7 +4,7 @@
  * [POS]: Shared transport for Web, desktop, and mobile Browser previews.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics globalTimers:off globalFetch:off - This browser and WebView transport runs without an Effect runtime.
+// oxlint-disable effecttsgo/global-timers, effecttsgo/global-fetch -- This browser and WebView transport runs without an Effect runtime.
 
 import { type DeviceHubAccess, withDeviceHubQuery } from "../device/hubAccess.ts";
 import {

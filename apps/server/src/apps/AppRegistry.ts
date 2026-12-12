@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- File watches are owned by the AppRegistry scope.
+// oxlint-disable effecttsgo/node-builtin-import -- File watches are owned by the AppRegistry scope.
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

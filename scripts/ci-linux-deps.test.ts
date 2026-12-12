@@ -4,7 +4,7 @@
  * [POS]: Verifies the CI Linux dependency helper without touching host apt state or downloading browsers.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics nodeBuiltinImport:off - Executes the CI shell script against temporary stub commands.
+// oxlint-disable effecttsgo/node-builtin-import -- Executes the CI shell script against temporary stub commands.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

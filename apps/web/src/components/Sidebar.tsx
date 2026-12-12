@@ -1500,13 +1500,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
 
   const setThreadGroups = useSetThreadGroups();
-  const logicalProjectKeys = new Map(
-    projectGroups.flatMap((project) =>
-      project.memberProjectRefs.map(
-        (ref) => [`${ref.environmentId}:${ref.projectId}`, project.projectKey] as const,
-      ),
-    ),
-  );
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
     useSidebarOutlines({
       sections: [
@@ -1518,7 +1511,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ],
       routeKey: routeRowThreadKey,
       threadKeys: allOrderedThreadKeys,
-      projects: logicalProjectKeys,
       settledThreads,
     });
   // Unpin group also covers pinned members the outline hides (other projects, snoozed, settled),
@@ -4051,7 +4043,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             }
                             thread={thread}
                             variant={rowVariant}
-                            showsModelName={outline?.differences.model}
                             lastInGroup={outline?.members.at(-1) === thread}
                             followsGroupDrag={outline !== undefined && outline === draggedOutline}
                             dragInGroup={
@@ -4061,7 +4052,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 : null
                             }
                             activeGroup={outline?.active}
-                            layout={outline?.differences.layout}
                             // bottega: Pinned cards share the grouped sidebar's status presentation.
                             boringSidebarEnabled={boringSidebarEnabled}
                             navigationParent={

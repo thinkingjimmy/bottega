@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Keep atomic index writes and timestamps outside Effect clock.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Keep atomic index writes and timestamps outside Effect clock.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalFetch:off cryptoRandomUUID:off processEnv:off childProcess:off -- standalone manual node:test script, no Effect runtime
+// oxlint-disable effecttsgo/node-builtin-import -- standalone manual node:test script, no Effect runtime
 /**
  * [INPUT]: An isolated Bottega home, browser page and test-owned paths.
  * [OUTPUT]: Projects, seeded tables, and repeatable M6 acceptance artifacts.

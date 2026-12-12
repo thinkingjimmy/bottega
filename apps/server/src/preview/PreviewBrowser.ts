@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect has no incremental digest.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect has no incremental digest.
 /**
  * [INPUT]: The pinned Chrome release, host platform, and Bottega tool directory.
  * [OUTPUT]: Browser installation and the location of the installed executable.

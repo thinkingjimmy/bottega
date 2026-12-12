@@ -47,7 +47,7 @@ export const protocolWithBaseInstructions: typeof McpProtocol.v2025_06_18 = {
   ...McpProtocol.v2025_06_18,
   // Effect configures instructions globally and skips RPC middleware for initialize.
   installHandlers: (core, lifecycle: InitializeLifecycle, target) =>
-    // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- The public protocol erases handler requirements.
+    // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- The public protocol erases handler requirements.
     McpProtocol.v2025_06_18.installHandlers(
       core,
       {
@@ -69,7 +69,7 @@ interface DiscoveryTarget {
 export const discoveryWithBaseInstructions: typeof McpProtocol.v2026_07_28 = {
   ...McpProtocol.v2026_07_28,
   installHandlers: (core, lifecycle: undefined, target: DiscoveryTarget) =>
-    // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- The public protocol erases handler requirements.
+    // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- The public protocol erases handler requirements.
     McpProtocol.v2026_07_28.installHandlers(core, lifecycle, {
       ...target,
       context: {

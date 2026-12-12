@@ -580,6 +580,7 @@
   "0652b727552bc684": "Glasopacitet",
   "065d4e8c98bf7fd1": "Installera om hjälpen",
   "066001599b487d19": ["Kopiera meddelandet och öppna ", ["app"]],
+  "06789aa1367c6de6": "Starta Bottega där och återanslut sedan för att länka utan parkopplingskod.",
   "067beea7d8f6e2c9": "Visa alla miljöer",
   "06842f3593d875e8": "telemetri analys data spårning juridiskt",
   "06862a1f626f2db3": "Kunde inte skicka filerna till sidan",
@@ -1373,6 +1374,7 @@
   "0f2d3267c005ee86": "motivering",
   "0f2f621b14cb9594": "Utfällda",
   "0f31682a17c49180": [["used"], " % använt"],
+  "0f383e3376d7de0b": ["Kontrollerar åtkomst på ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " på ", ["environment"]],
   "0f3ce8b38a3b806f": "Felsökning",
   "0f484a0f0e6fd385": ["Läser in schemalagda uppgifter på ", ["environments"]],
@@ -2312,6 +2314,23 @@
   "194825587b4774fd": ["Laddar ned ", ["downloaded"], " MB av ", ["total"], " MB."],
   "1949c114495c4a8e": "Romb",
   "19525502f7f9d83d": "Orsak",
+  "1957ad8996a70911": [
+    "I kö (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "låst",
+        "mergeable": "redo att slås ihop",
+        "other": "väntar på kontroller",
+        "queued": "väntar",
+        "unmergeable": "kan inte slås ihop"
+      }
+    ],
+    ")"
+  ],
   "195f45e34fcbb18e": "Endast ikon",
   "1968340fef77df87": "Löst",
   "196f10d90dcf0729": "Verktyg",
@@ -3066,6 +3085,7 @@
   ],
   "21fbd82ecb2862c7": "Abonnemang",
   "21ff4feb8f6feec3": "Använd Bottega-skrivbordsappen för automatisk återgång",
+  "22061727f95c9104": "Kontrollskript",
   "2209c5cc5fccb393": ["Videobilaga, ", ["label"], ", ", ["size"]],
   "2216f2021f9bf035": ["Aktivera Bottega Connect för ", ["environment"]],
   "221779a9d962aa82": "Utkastet har ändrats. Öppna skissen igen.",
@@ -4897,6 +4917,7 @@
   "3483526c02430954": "Hoppa över tystnad och bakgrundsljud före transkriberingen.",
   "3484ce88f43275a5": "Urklipps-API:t är inte tillgängligt vid kopiering av administratörsbegäran.",
   "3485db010ff57d6d": "Kopiering till urklipp är inte tillgänglig",
+  "34866ffe6c166212": "Stäng av",
   "348af08b0abfeedd": "Lägg till ett projekt",
   "348cf43ef42f8ae2": "Kontrollera att den här enheten är inloggad på samma Bottega Connect-konto som värden.",
   "3497974d8ff00c73": "Kör inloggningskommandot. Det öppnar webbläsaren, och Bottega kontrollerar igen när det är klart.",
@@ -5119,6 +5140,7 @@
   "36e77667a9ed5c1a": "Lila",
   "36e79f10e316305e": "Förhandsvisningen är begränsad till 1 000 sidor.",
   "36ece9a6a959f73c": "Kunde inte starta kloningen.",
+  "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
   "3701c1824a7a9640": "Enhetsströmmen stannade. Återansluter…",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
   "370aaae78d468e6b": "Den här datorn kör en äldre version av Bottega",
@@ -5151,6 +5173,7 @@
   "374dac09151d4578": "Väntar",
   "3751256d2cd6d469": "Kopiera fullständig sökväg",
   "37594e7aadec2c39": "Telefon",
+  "375a5129f8602c27": [["target"], " är avstängd i den här appen."],
   "375a956a303bff4e": [
     [
       "count",
@@ -10742,6 +10765,7 @@
   "6dfc513ab89edf28": "Lägg till färg",
   "6e01051c277edcf0": "Strömning av svar",
   "6e01e12de3f3f856": "Den här datorn kan inte starta trådar utan ett projekt.",
+  "6e033e6754f40bdd": "Slå på",
   "6e0ac92f285866e9": ["Inte tillgängligt på den här servern: ", ["hint"]],
   "6e111c855d823bcf": [
     [
@@ -10769,6 +10793,7 @@
   "6e389393e0a32fda": "Ditt nästa meddelande startar en ny session",
   "6e3c8364346c2462": ["Nästan slut på diskutrymme · ", ["free"], " ledigt"],
   "6e3ed65e6d847101": "Ingen tillgänglig dator, eller en annan åtgärdsändring håller på att sparas.",
+  "6e41aa3adbdf3c75": ["Slå på ", ["server"], " igen för agenter i Bottega"],
   "6e47058eabb1f3f2": ["Filbilaga, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Minsta visas",
   "6e4a986b9b073dd8": ["Slå på ljudet för ", ["title"]],
@@ -12388,6 +12413,7 @@
   "7d30d1a52baa9b9e": "Välj vad varje trådrad visar, och var.",
   "7d3639715128f7c7": "Android-listan kan vara ofullständig",
   "7d3ed21c942e923d": "Hämta en parkopplingskod på en dator: Inställningar → Delning och åtkomst → Lägg till enhet → Låt en annan dator styra → Samma wifi, och klistra in den här.",
+  "7d45d006412e4910": ["Stäng av ", ["server"], " för agenter i Bottega"],
   "7d4bb884e519b298": "Filerna kopieras när kloningen är klar. Mappar som git ignorerar helt, som node_modules, utelämnas.",
   "7d547d8ad2bdb1a6": "Ersatt",
   "7d54ca4168e47ab6": "Kunde inte läsa in Bottega account-länken",
@@ -14080,6 +14106,7 @@
   "9061c9db0c7c9863": "Byt namn på grupp",
   "9064800223f7e641": "Textgeneratorer",
   "90678cefd1e1704a": "Fortsätt till inloggning",
+  "906ff163a619191c": "Använd en parkopplingskod i stället",
   "9073d6f8546ef5b2": "Öppna",
   "9079cb6102d596dd": "Den webbläsarprofilen finns inte längre.",
   "907b5ce7da231235": "Ogiltiga binärdata i RTF.",
@@ -14924,11 +14951,13 @@
   "99bf362c59c64097": [["status"], ", visa detaljer"],
   "99c183d2407cd36d": "Lägg till ett projekt för att starta",
   "99c5bc662e896a52": "Snabbare än ”Rekommenderad” på den här referenshårdvaran, med användbar noggrannhet.",
+  "99cddd640ca89e9f": "Slå på den för att länka utan parkopplingskod.",
   "99ceba64591c9257": "Visa diagnostik",
   "99d8416db9c14812": "Visa kantlinjer",
   "99e00c68ff416064": "Installerar...",
   "99fa02dff9a66a37": "Körbar fil i den här miljön. För agenter från registret åsidosätter den distributionens körbara fil men behåller dess argument och miljö.",
   "9a0ac34f1d8f0881": "Skiss",
+  "9a0dec0467a9d35e": ["Kunde inte ansluta till ", ["target"], "."],
   "9a12ec418f919ea5": "Sökväg till binärfil",
   "9a17753b519411c1": "Du bekräftar länken på t3.chat.",
   "9a1b6df1fa615c7d": "Sparade poster",
@@ -15636,6 +15665,7 @@
   "a20baba0c6f9c47f": "Anslut en miljö",
   "a21b972592cbd8b3": "typografi text gråskala kantutjämning macos tunn",
   "a21dc78925a16ea3": "Skrivbordsappen startade igen utan att installera den förberedda uppdateringen.",
+  "a225a064cdcfc41a": [["target"], " har inte godkänt den här enheten än."],
   "a2311e0445c5d648": "Snooza trådar tills deras användningsgränser återställs. Aktivera automatisk återupptagning för att fortsätta agenten efter återställningen.",
   "a231b4d85b19903b": [["device"], " är offline"],
   "a2351214e370965d": "Bottega startar om och startar Windows-backenden igen parallellt med WSL.",
@@ -17782,6 +17812,7 @@
   ],
   "b745d481a18e6108": "Av",
   "b75105bef8f564a4": "Visar de första 1 024 kolumnerna. Källa och Spara behåller alla kolumner.",
+  "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "b752d257b98e76e8": "Git-repo",
   "b764659e41b91f22": "Det gick inte att läsa den släppta tråden",
   "b7670144df114730": [
@@ -17979,6 +18010,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Automatisk merge inaktiverad",
   "b93a0fc300745519": "Det gick inte att synkronisera meddelanden",
+  "b94341b87c064d6e": [["target"], " är inte online i Bottega."],
   "b94750dcbef2bb4d": ["Lossa (", ["count"], ")"],
   "b9581c6450f30308": "Enhetsverktyg",
   "b95a220c0339e4a2": "Presentationsmall",
@@ -19049,6 +19081,7 @@
   "c576ae38108ad78e": [["names"], " reagerade med skratt-emoji"],
   "c57cf74f4032f4ac": "Angivet i miljön",
   "c586847a4804bd0e": ["Vikkommandot misslyckades (", ["status"], ")."],
+  "c58b93a7d1fc5b54": "Ärende",
   "c58ba8b3cb30b7ea": "Importera projekt och deras trådar",
   "c5a7e552ba583177": [
     [
@@ -22492,6 +22525,7 @@
   "e7ed649228ac3e85": ["Kunde inte läsa miljöns molnlänkstatus: ", ["detail"]],
   "e7f16bdbdf14c95c": "Ogiltig konfiguration av kortkommandon",
   "e7f34f4a3a1ad8ad": "Stoppa subagent",
+  "e7f7a1847aaf1a15": "Ingen mikrofon hittades",
   "e7fa4b36cd271dda": "Balansera automatiskt",
   "e8008eac68e87309": ["Ingen dator kan byta till ", ["label"], " nu."],
   "e8077c880effb48e": "Klicka för att dölja kontot",
@@ -23762,6 +23796,7 @@
   "f438670e424867a6": "Det gick inte att kopiera sökvägen",
   "f43cde9caafdd870": ["Ge denna URL till en agent som körs på den här datorn: ", ["url"]],
   "f43cf926f684788a": "Topp",
+  "f43fa890850a3e27": "Avstängd",
   "f4488cf0f532e8d7": [
     [
       "status",
@@ -24304,6 +24339,14 @@
   "fa82bf44ddb6ac2b": ["Kontroller: ", ["summary"]],
   "fa837fdbe5649031": "spårade mappar multi repo arbetsyta code-workspace skanna om lägg till mapp",
   "fa8574804caba656": ["Sover vid ", ["step"]],
+  "fa895ba7c209a3e5": [
+    "Din session på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " kan inte skapa parkopplingskoder."
+  ],
   "fa8a5a7ee922e4dc": "Stående",
   "fa8c2a354a92a66a": ["Den här tråden fortsätter på ", ["machine"]],
   "fa8fc2599c4baea4": ["Avböjde ", ["program"]],
@@ -24531,6 +24574,7 @@
       }
     ]
   ],
+  "fd57ce952a2aa416": "valfritt",
   "fd6067f47eb07046": "Åtgärd",
   "fd6beee8e06ee9d4": "App Store",
   "fd70fd2901ce4695": "Bifoga i chatten",

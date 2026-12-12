@@ -626,6 +626,7 @@
   "0652b727552bc684": "Nieprzezroczystość szkła",
   "065d4e8c98bf7fd1": "Przeinstaluj pomocnika",
   "066001599b487d19": ["Skopiuj wiadomość i otwórz ", ["app"]],
+  "06789aa1367c6de6": "Uruchom tam Bottega, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "067beea7d8f6e2c9": "Pokaż wszystkie środowiska",
   "06842f3593d875e8": "telemetry analytics data tracking legal",
   "06862a1f626f2db3": "Nie udało się wysłać plików do strony",
@@ -1451,6 +1452,7 @@
   "0f2d3267c005ee86": "powód",
   "0f2f621b14cb9594": "Rozwinięte",
   "0f31682a17c49180": [["used"], "% w użyciu"],
+  "0f383e3376d7de0b": ["Sprawdzanie dostępu na ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " na ", ["environment"]],
   "0f3ce8b38a3b806f": "Rozwiązywanie problemów",
   "0f484a0f0e6fd385": ["Ładowanie zaplanowanych zadań na ", ["environments"]],
@@ -2432,6 +2434,23 @@
   "194825587b4774fd": ["Pobieranie ", ["downloaded"], " MB z ", ["total"], " MB."],
   "1949c114495c4a8e": "Diamond",
   "19525502f7f9d83d": "Przyczyna",
+  "1957ad8996a70911": [
+    "W kolejce (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "zablokowano",
+        "mergeable": "gotowe do scalenia",
+        "other": "oczekiwanie na testy",
+        "queued": "oczekiwanie",
+        "unmergeable": "nie można scalić"
+      }
+    ],
+    ")"
+  ],
   "195f45e34fcbb18e": "Tylko ikona",
   "1968340fef77df87": "Rozwiązano",
   "196f10d90dcf0729": "Narzędzia",
@@ -3214,6 +3233,7 @@
   ],
   "21fbd82ecb2862c7": "Planowanie",
   "21ff4feb8f6feec3": "Use Bottega desktop for automatic return",
+  "22061727f95c9104": "Skrypt warunku",
   "2209c5cc5fccb393": ["Załącznik wideo, ", ["label"], ", ", ["size"]],
   "2216f2021f9bf035": ["Włącz Bottega Connect dla ", ["environment"]],
   "221779a9d962aa82": "This draft changed. Reopen the sketch.",
@@ -5140,6 +5160,7 @@
   "3483526c02430954": "Pomijaj ciszę i szum tła przed transkrypcją.",
   "3484ce88f43275a5": "Clipboard API jest niedostępne podczas kopiowania żądania do administratora.",
   "3485db010ff57d6d": "Kopiowanie do schowka jest niedostępne",
+  "34866ffe6c166212": "Wyłącz",
   "348af08b0abfeedd": "Dodaj projekt",
   "348cf43ef42f8ae2": "Sprawdź, czy to urządzenie jest zalogowane na to samo konto Bottega Connect co host.",
   "3497974d8ff00c73": "Uruchom polecenie logowania. Otworzy przeglądarkę, a Bottega sprawdzi ponownie po zakończeniu.",
@@ -5386,6 +5407,7 @@
   "36e77667a9ed5c1a": "Purpurowy",
   "36e79f10e316305e": "Podgląd ograniczony do 1000 stron.",
   "36ece9a6a959f73c": "Nie udało się rozpocząć klonowania.",
+  "36f90da0385c22bf": ["Łączenie z ", ["target"], "…"],
   "3701c1824a7a9640": "Strumień urządzenia się zatrzymał. Ponowne łączenie…",
   "3706b4712aa54731": "Połącz się z tym środowiskiem przed bezpośrednim parowaniem.",
   "370aaae78d468e6b": "Ten komputer używa starszej wersji Bottega",
@@ -5418,6 +5440,7 @@
   "374dac09151d4578": "Oczekujące",
   "3751256d2cd6d469": "Skopiuj pełną ścieżkę",
   "37594e7aadec2c39": "Telefon",
+  "375a5129f8602c27": [["target"], " jest wyłączone w tej aplikacji."],
   "375a956a303bff4e": [
     [
       "count",
@@ -11443,6 +11466,7 @@
   "6dfc513ab89edf28": "Dodaj kolor",
   "6e01051c277edcf0": "Streamowanie odpowiedzi",
   "6e01e12de3f3f856": "Ten komputer nie może rozpoczynać wątków bez projektu.",
+  "6e033e6754f40bdd": "Włącz",
   "6e0ac92f285866e9": ["Niedostępne na tym serwerze: ", ["hint"]],
   "6e111c855d823bcf": [
     [
@@ -11470,6 +11494,7 @@
   "6e389393e0a32fda": "Twoja następna wiadomość rozpocznie nową sesję",
   "6e3c8364346c2462": ["Prawie brak miejsca na dysku · ", ["free"], " wolne"],
   "6e3ed65e6d847101": "Brak dostępnej maszyny albo zapisywana jest inna zmiana akcji.",
+  "6e41aa3adbdf3c75": ["Włącz ponownie ", ["server"], " dla agentów w Bottega"],
   "6e47058eabb1f3f2": ["Załącznik pliku, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Najmniejsze",
   "6e4a986b9b073dd8": ["Wznów dźwięk ", ["title"]],
@@ -13194,6 +13219,7 @@
   "7d30d1a52baa9b9e": "Wybierz, co i gdzie pokazuje każdy wiersz wątku.",
   "7d3639715128f7c7": "Lista Androida może być niekompletna",
   "7d3ed21c942e923d": "Pobierz kod parowania na maszynie: Ustawienia → Udostępnianie i dostęp → Dodaj urządzenie → Pozwól innemu komputerowi sterować → Ta sama sieć Wi-Fi, a potem wklej go tutaj.",
+  "7d45d006412e4910": ["Wyłącz ", ["server"], " dla agentów w Bottega"],
   "7d4bb884e519b298": "Pliki są kopiowane po zakończeniu klonowania. Foldery ignorowane w całości przez gita, jak node_modules, są pomijane.",
   "7d547d8ad2bdb1a6": "Zastąpiono",
   "7d54ca4168e47ab6": "Could not load Bottega account link",
@@ -14982,6 +15008,7 @@
   "9061c9db0c7c9863": "Zmień nazwę grupy",
   "9064800223f7e641": "Generatory tekstu",
   "90678cefd1e1704a": "Przejdź do logowania",
+  "906ff163a619191c": "Użyj zamiast tego kodu parowania",
   "9073d6f8546ef5b2": "Opening",
   "9079cb6102d596dd": "Ten profil przeglądarki już nie istnieje.",
   "907b5ce7da231235": "Nieprawidłowe dane binarne tekstu sformatowanego.",
@@ -15889,11 +15916,13 @@
   "99bf362c59c64097": [["status"], ", zobacz szczegóły"],
   "99c183d2407cd36d": "Dodaj projekt, aby rozpocząć",
   "99c5bc662e896a52": "Szybszy niż Zalecane na tym poziomie referencyjnym, z użyteczną dokładnością.",
+  "99cddd640ca89e9f": "Włącz je, aby połączyć bez kodu parowania.",
   "99ceba64591c9257": "Wyświetl diagnostykę",
   "99d8416db9c14812": "Pokaż obramowania",
   "99e00c68ff416064": "Instalowanie...",
   "99fa02dff9a66a37": "Plik wykonywalny na tym środowisku. Dla agentów z rejestru nadpisuje to plik wykonywalny dystrybucji, zachowując jego argumenty i środowisko.",
   "9a0ac34f1d8f0881": "Sketch",
+  "9a0dec0467a9d35e": ["Nie udało się połączyć z ", ["target"], "."],
   "9a12ec418f919ea5": "Ścieżka pliku binarnego",
   "9a17753b519411c1": "Powiązanie potwierdzisz na t3.chat.",
   "9a1b6df1fa615c7d": "Saved words",
@@ -16643,6 +16672,7 @@
   "a20baba0c6f9c47f": "Połącz środowisko",
   "a21b972592cbd8b3": "typografia tekst skala szarości wygładzanie macos cienkie",
   "a21dc78925a16ea3": "Aplikacja desktopowa wznowiła działanie bez instalowania przygotowanej aktualizacji.",
+  "a225a064cdcfc41a": ["Urządzenie nie zostało jeszcze zatwierdzone na ", ["target"], "."],
   "a2311e0445c5d648": "Usypiaj wątki do zresetowania ich limitów użycia. Włącz automatyczne wznawianie, aby kontynuować agenta po resecie.",
   "a231b4d85b19903b": [["device"], " jest offline"],
   "a2351214e370965d": "Bottega uruchomi się ponownie i przywróci backend Windows obok WSL.",
@@ -18997,6 +19027,7 @@
   ],
   "b745d481a18e6108": "Wył.",
   "b75105bef8f564a4": "Wyświetlanie pierwszych 1024 kolumn. Opcje Źródło i Zapisz zachowują każdą kolumnę.",
+  "b751a2090c6d9411": "Uruchamia się przed każdym zaplanowanym uruchomieniem. Agent startuje tylko, gdy skrypt zakończy się kodem 0.",
   "b752d257b98e76e8": "Repozytorium gita",
   "b764659e41b91f22": "Nie udało się odczytać upuszczonego wątku",
   "b7670144df114730": [
@@ -19203,6 +19234,7 @@
   "b92ed6e2a1ff7185": "Katalog roboczy",
   "b92f8d767141ea49": "Wyłączono automatyczne scalanie",
   "b93a0fc300745519": "Nie udało się zsynchronizować wiadomości",
+  "b94341b87c064d6e": [["target"], " nie jest online w Bottega."],
   "b94750dcbef2bb4d": ["Odepnij (", ["count"], ")"],
   "b9581c6450f30308": "Narzędzia urządzeń",
   "b95a220c0339e4a2": "Szablon prezentacji",
@@ -20419,6 +20451,7 @@
   "c576ae38108ad78e": [["names"], " zareagowali emoji śmiechu"],
   "c57cf74f4032f4ac": "Ustawione w środowisku",
   "c586847a4804bd0e": ["Polecenie złożenia nie powiodło się (", ["status"], ")."],
+  "c58b93a7d1fc5b54": "Zgłoszenie",
   "c58ba8b3cb30b7ea": "Zaimportuj projekty i ich wątki",
   "c5a7e552ba583177": [
     [
@@ -24097,6 +24130,7 @@
   "e7ed649228ac3e85": ["Nie udało się odczytać stanu linku chmury środowiska: ", ["detail"]],
   "e7f16bdbdf14c95c": "Nieprawidłowa konfiguracja skrótów klawiszowych",
   "e7f34f4a3a1ad8ad": "Zatrzymaj subagenta",
+  "e7f7a1847aaf1a15": "Nie znaleziono mikrofonu",
   "e7fa4b36cd271dda": "Automatyczne balansowanie",
   "e8008eac68e87309": ["Żadna maszyna nie może teraz przejść na ", ["label"], "."],
   "e8077c880effb48e": "Kliknij, aby ukryć konto",
@@ -25441,6 +25475,7 @@
   "f438670e424867a6": "Nie udało się skopiować ścieżki",
   "f43cde9caafdd870": ["Przekaż ten URL agentowi działającemu na tym komputerze: ", ["url"]],
   "f43cf926f684788a": "Szczyt",
+  "f43fa890850a3e27": "Wyłączony",
   "f4488cf0f532e8d7": [
     [
       "status",
@@ -26008,6 +26043,14 @@
   "fa82bf44ddb6ac2b": ["Sprawdzenia: ", ["summary"]],
   "fa837fdbe5649031": "śledzone foldery multi repo obszar roboczy code-workspace przeskanuj ponownie dodaj folder",
   "fa8574804caba656": ["Uśpione przy kroku ", ["step"]],
+  "fa895ba7c209a3e5": [
+    "Twoja sesja na ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " nie może tworzyć kodów parowania."
+  ],
   "fa8a5a7ee922e4dc": "Pionowo",
   "fa8c2a354a92a66a": ["Ten wątek jest kontynuowany na ", ["machine"]],
   "fa8fc2599c4baea4": ["Odrzucono ", ["program"]],
@@ -26242,6 +26285,7 @@
       }
     ]
   ],
+  "fd57ce952a2aa416": "opcjonalnie",
   "fd6067f47eb07046": "Akcja",
   "fd6beee8e06ee9d4": "App Store",
   "fd70fd2901ce4695": "Załącz do czatu",

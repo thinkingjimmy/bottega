@@ -11,8 +11,11 @@ import type { AppStateStatus } from "react-native";
 
 import { createMobileNetworkState, type MobileNetworkAdapter } from "./network-state";
 
+// oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- expo-network is a type-only import here so the test never loads the native module; the string is the enum member's runtime value
 const WIFI = "WIFI" as Network.NetworkStateType;
+// oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- expo-network is a type-only import here so the test never loads the native module; the string is the enum member's runtime value
 const CELLULAR = "CELLULAR" as Network.NetworkStateType;
+// oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- expo-network is a type-only import here so the test never loads the native module; the string is the enum member's runtime value
 const NONE = "NONE" as Network.NetworkStateType;
 
 interface DeferredRead {
@@ -550,6 +553,7 @@ describe("createMobileNetworkState", () => {
   // bottega: Verify network transport mapping for cellular LAN skip.
   it.effect("exposes current network transport via Connectivity.transport", () =>
     Effect.gen(function* () {
+      // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- expo-network is a type-only import here so the test never loads the native module; the string is the enum member's runtime value
       const VPN = "VPN" as Network.NetworkStateType;
       const fake = makeFakeNetworkAdapter();
       const mobileNetwork = createMobileNetworkState(fake.adapter);

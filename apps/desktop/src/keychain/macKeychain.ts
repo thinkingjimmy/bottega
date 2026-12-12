@@ -4,7 +4,6 @@
  * [POS]: Synchronous main-process policy shared by startup and credential storage.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics nodeBuiltinImport:off -- Keychain policy must be set before the Electron and Effect runtimes start.
 import * as NodeModule from "node:module";
 
 // oxlint-disable-next-line t3code/no-global-process-runtime -- Electron needs this policy before the Effect runtime starts.

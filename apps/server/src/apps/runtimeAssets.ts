@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Used by both the source server and its asset packaging script.
+// oxlint-disable effecttsgo/node-builtin-import -- Used by both the source server and its asset packaging script.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

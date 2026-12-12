@@ -5,10 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Creates real temporary directories to test realpath workspace boundaries and on-disk records.
+// oxlint-disable effecttsgo/node-builtin-import -- Creates real temporary directories to test realpath workspace boundaries and on-disk records.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
@@ -59,12 +60,10 @@ it.effect(
       const workspaceB = NodePath.join(tmp, "project-b");
       const worktreeA = NodePath.join(tmp, "worktree-a");
       const artifactRoot = NodePath.join(workspaceA, ".bottega", "artifacts", "design-1");
-      yield* Effect.promise(() =>
-        Promise.all(
-          [workspaceA, workspaceB, worktreeA, artifactRoot].map((dir) =>
-            NodeFSP.mkdir(dir, { recursive: true }),
-          ),
-        ),
+      yield* Effect.forEach(
+        [workspaceA, workspaceB, worktreeA, artifactRoot],
+        (dir) => Effect.promise(() => NodeFSP.mkdir(dir, { recursive: true })),
+        { concurrency: "unbounded", discard: true },
       );
 
       const owner = ThreadId.make("artifact-owner");
@@ -308,7 +307,11 @@ it.effect(
         daemons[1]!.alive = false;
         expect(yield* adapter.isLiveServicePort(9172)).toBe(false);
         expect(yield* adapter.isLiveServicePort(9201)).toBe(false);
-      }).pipe(Effect.provide(Adapter.layer.pipe(Layer.provide(services))));
+      }).pipe(
+        Effect.provide(
+          Adapter.layer.pipe(Layer.provide(services), Layer.provide(NodeCrypto.layer)),
+        ),
+      );
 
       expect(daemons.map(({ closed }) => closed)).toEqual([true, true]);
       expect(detachments).toContainEqual({ session: owner, workspace: workspaceA });
@@ -502,16 +505,17 @@ it.effect(
         thumbnail: null,
       });
 
-      yield* Effect.promise(() =>
-        Promise.all(
-          [...artifactRecords.entries()].map(([id, record]) =>
+      yield* Effect.forEach(
+        [...artifactRecords.entries()],
+        ([id, record]) =>
+          Effect.promise(() =>
             NodeFSP.writeFile(
               NodePath.join(artifactsStoreDir, `${id}.json`),
               JSON.stringify(record, null, 2),
               "utf8",
             ),
           ),
-        ),
+        { concurrency: "unbounded", discard: true },
       );
 
       const replayedRequests: Array<{
@@ -770,6 +774,10 @@ it.effect(
         expect(sessionBEvents.some((e) => e.reason === "ask_agent")).toBe(false);
         void subA;
         void subB;
-      }).pipe(Effect.provide(Adapter.layer.pipe(Layer.provide(services))));
+      }).pipe(
+        Effect.provide(
+          Adapter.layer.pipe(Layer.provide(services), Layer.provide(NodeCrypto.layer)),
+        ),
+      );
     }),
 );

@@ -6,7 +6,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalFetch:off - A one-shot maintainer tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/global-fetch -- A one-shot maintainer tool; synchronous Node APIs keep it small.
 //
 //   node scripts/bottega-sync-review.ts media --out <dir> <pull request number>…
 //       save the images and recordings that upstream pull requests show, as <number>-<n>.<ext>

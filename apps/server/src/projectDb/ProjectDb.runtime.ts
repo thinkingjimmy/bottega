@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Node's own test runner exercises the real filesystem, a separate SQLite process, and the timers of the main thread.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Node's own test runner exercises the real filesystem, a separate SQLite process, and the timers of the main thread.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeEvents from "node:events";

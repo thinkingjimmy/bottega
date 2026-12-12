@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- spawns git and writes temp test repositories
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -159,6 +159,7 @@ function launcherFixture() {
     }),
   );
   write("packages/example/package.json", JSON.stringify({ name: "example" }));
+  write("packages/web/package.json", JSON.stringify({ name: "@t3tools/web" }));
   const source = "packages/example/space & (draft) %PATH% ! 研究.ts";
   write(source, "export const value = 1;\n");
   write(
@@ -240,18 +241,25 @@ it("checks changed source paths through the Windows launcher", () => {
   const result = project.run();
   expect(result.status, result.stdout + result.stderr).toBe(0);
   const calls = project.calls();
-  expect(calls.find(({ args }) => args[0] === "lint")).toEqual({
-    args: ["lint", "--no-error-on-unmatched-pattern", project.source],
+  expect(calls.find(({ args }) => args[0] === "exec")).toEqual({
+    args: [
+      "exec",
+      "effect-tsgo",
+      "vp",
+      "check",
+      "--no-fmt",
+      "--no-error-on-unmatched-pattern",
+      "packages/example",
+    ],
     cwd: project.root,
   });
   expect(calls.some(({ args }) => args[0] === "fmt" && args.includes(project.source))).toBe(true);
-  expect(calls.some(({ args }) => args[0] === "run" && args.includes("typecheck"))).toBe(true);
   expect(calls.some(({ args }) => args[0] === "install")).toBe(false);
-  expect(result.stdout).toContain("fixture stdout: lint");
-  expect(result.stdout).toContain("fixture stderr: lint");
+  expect(result.stdout).toContain("fixture stdout: exec");
+  expect(result.stdout).toContain("fixture stderr: exec");
 });
 
-it.each(["lint"])("reports a failing %s step with its output", (step) => {
+it.each(["exec"])("reports a failing %s step with its output", (step) => {
   using project = launcherFixture();
   project.write(project.source, "export const value = 2;\n");
   project.write(
@@ -269,8 +277,8 @@ it.each(["lint"])("reports a failing %s step with its output", (step) => {
   expect(install?.cwd).not.toBe(project.root);
   expect(result.stdout + result.stderr).toContain(`fixture stdout: ${step}`);
   expect(result.stdout + result.stderr).toContain(`fixture stderr: ${step}`);
-  expect(result.stdout).toContain(step === "install" ? "FAIL  unused patches" : "FAIL  lint");
-  if (step === "lint") expect(result.stdout).toContain("pass  unused patches");
+  expect(result.stdout).toContain(step === "install" ? "FAIL  unused patches" : "FAIL  check");
+  if (step === "exec") expect(result.stdout).toContain("pass  unused patches");
   expect(
     NodeFS.existsSync(NodePath.join(project.root, "node_modules/.cache/check-changed.json")),
   ).toBe(false);

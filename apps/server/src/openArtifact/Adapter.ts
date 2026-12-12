@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- The artifact tool boundary validates real local asset paths.
+// oxlint-disable effecttsgo/node-builtin-import -- The artifact tool boundary validates real local asset paths.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -527,9 +527,13 @@ const make = Effect.gen(function* () {
       if (!authorized) return yield* new OpenArtifactUnavailableError();
       return record.type;
     },
-    Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
-    Effect.timeout("5 seconds"),
-    Effect.mapError(() => new OpenArtifactUnavailableError()),
+    (effect) =>
+      effect.pipe(
+        Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+        Effect.timeout("5 seconds"),
+        Effect.tapError((cause) => Effect.logDebug("Artifact card verification failed", { cause })),
+        Effect.mapError(() => new OpenArtifactUnavailableError()),
+      ),
   );
 
   const openCard: OpenArtifact["Service"]["openCard"] = Effect.fn("OpenArtifact.openCard")(
@@ -542,7 +546,11 @@ const make = Effect.gen(function* () {
       yield* attach(current, input.artifactThreadId ?? input.threadId).pipe(Effect.ignore);
       return preview;
     },
-    Effect.mapError(() => new OpenArtifactUnavailableError()),
+    (effect) =>
+      effect.pipe(
+        Effect.tapError((cause) => Effect.logDebug("Artifact card open failed", { cause })),
+        Effect.mapError(() => new OpenArtifactUnavailableError()),
+      ),
   );
 
   const warmLocalhostShell = (resolvedUrl: string) =>
@@ -576,7 +584,11 @@ const make = Effect.gen(function* () {
       yield* warmLocalhostShell(resolved.url);
       return resolved;
     },
-    Effect.mapError(() => new OpenArtifactUnavailableError()),
+    (effect) =>
+      effect.pipe(
+        Effect.tapError((cause) => Effect.logDebug("Artifact card resolve failed", { cause })),
+        Effect.mapError(() => new OpenArtifactUnavailableError()),
+      ),
   );
 
   const isLiveServicePort: OpenArtifact["Service"]["isLiveServicePort"] = Effect.fnUntraced(

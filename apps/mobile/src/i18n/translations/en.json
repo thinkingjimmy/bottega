@@ -331,6 +331,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Awaiting device approval",
   "06714781700eb884": "Viewing terminal output.",
+  "06789aa1367c6de6": "Start Bottega there, then reconnect to link without a pairing code.",
   "0678cdfc2a655f4f": [
     ["computer"],
     " is running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically."
@@ -729,6 +730,7 @@
   "0f07629ec19e8b16": "No project is available on this machine.",
   "0f1e41a02b11074e": "Remove shared API key",
   "0f31682a17c49180": [["used"], "% used"],
+  "0f383e3376d7de0b": ["Checking access on ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " on ", ["environment"]],
   "0f504cbe523e5f00": "Until it clears",
   "0f76020eb2fe072e": ["Sign in to ", ["provider"]],
@@ -1206,6 +1208,23 @@
   "1949c114495c4a8e": "Diamond",
   "19525502f7f9d83d": "Cause",
   "195408eb265c7db4": "Close files",
+  "1957ad8996a70911": [
+    "Queued (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "locked",
+        "mergeable": "ready to merge",
+        "other": "awaiting checks",
+        "queued": "waiting",
+        "unmergeable": "cannot merge"
+      }
+    ],
+    ")"
+  ],
   "1968340fef77df87": "Resolved",
   "1970dd579f8318a4": "Processed tokens",
   "1979bbf40d54e473": [
@@ -1547,6 +1566,7 @@
   "1e7fb12988ab82be": "typography",
   "1e849a5eb5bbdb8f": "Update branch",
   "1e9683e8ced34c3f": "Navigate up",
+  "1ea17acfdb86b419": "Use a pairing code instead",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": [["host"], "'s tunnel address did not resolve"],
   "1eda8f0046341481": ["Read ", ["path"]],
@@ -2848,6 +2868,7 @@
   "36dae310b3c1b364": "Available after the first message",
   "36e611becc48c0fc": "No project scripts",
   "36ece9a6a959f73c": "Could not start the clone.",
+  "36f90da0385c22bf": ["Connecting to ", ["target"], "…"],
   "36fc198463ae7b87": "Hosts turned off",
   "3701c1824a7a9640": "Device stream stalled. Reconnecting…",
   "3706b4712aa54731": "Connect to this environment before pairing directly.",
@@ -2866,6 +2887,7 @@
     " and cannot be changed here."
   ],
   "3751256d2cd6d469": "Copy full path",
+  "375a5129f8602c27": [["target"], " is turned off in this app."],
   "375a956a303bff4e": [
     [
       "count",
@@ -5290,6 +5312,7 @@
   "685d0fc8abc6fe08": "Prompt from a link",
   "686e0a1bf23da03a": "Timed out obtaining the Bottega Connect session token.",
   "686ff5c5493e3e5b": "Model filters",
+  "688280f8a1e75025": "Turn off",
   "688481c7d3782a33": "New worktree",
   "689e6589f69aad05": "Source",
   "68a6002c522ab033": ["Read file +", ["count"], " more"],
@@ -6523,6 +6546,7 @@
   "7d0b5223ec4c79e0": "Reconnect to delete this branch.",
   "7d35634b7d263808": "This thread has no ready turn diffs and the worktree diff is empty.",
   "7d3ed21c942e923d": "Get a pairing code on a machine: Settings → Sharing & access → Add device → Let another computer control → Same Wi-Fi, then paste it here.",
+  "7d45d006412e4910": ["Turn off ", ["server"], " for agents in Bottega"],
   "7d58eea9b7b3617b": "Could not synchronize environment data.",
   "7d74a624fd65f8a2": "Long press to copy.",
   "7d81dfc4935197f7": "Watch for changes",
@@ -8367,6 +8391,7 @@
   "99a86c1ad3985d94": "Update Bottega thread metadata",
   "99bb2928628f0d6e": "branch prefix",
   "99cbd8bf436ad5dd": "Show in activity",
+  "99cddd640ca89e9f": "Turn it on to link without a pairing code.",
   "99cecd2c46bc6ed7": "Fork created",
   "99d14fc7983cfb3c": "Connect an environment first.",
   "99d18c196f32dd0e": ["Hide ", ["tab"]],
@@ -8378,6 +8403,7 @@
   ],
   "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "Sketch",
+  "9a0dec0467a9d35e": ["Could not connect to ", ["target"], "."],
   "9a26c77caf8469e4": "No active agents",
   "9a2772060dcbd67b": [
     [
@@ -8837,6 +8863,7 @@
   "a20baba0c6f9c47f": "Connect an environment",
   "a2195e7a986c1341": "Pending",
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
+  "a225a064cdcfc41a": [["target"], " has not approved this device yet."],
   "a23040dd4c83ab42": [
     [
       "count",
@@ -9079,6 +9106,7 @@
   "a5f0bcfda41e0b8c": "Resume reading",
   "a5f1381358ff85c4": "Low on memory",
   "a5f8407d3022c4c2": "Code",
+  "a5f87c8cf33a6fcb": "No microphone found.",
   "a603eec21fd47433": "Fit to screen",
   "a61622d82b10ffb3": "remote",
   "a61a3b4dd5176a9b": ["Open or restart Bottega on ", ["host"], "."],
@@ -9216,6 +9244,7 @@
   "a8d3f1c412a28aa6": "Voice input uses the first connected microphone in this list. A wired or Bluetooth microphone is added by name the first time you dictate with it connected; until then it falls under Other. Swipe left on a named microphone to forget it.",
   "a8d56811af708de0": "Copy relative path",
   "a8d5b9d8311f2ff6": "The expanded archive exceeds the preview size or compression ratio limit.",
+  "a8edc9a3b31cf829": "Remove from queue?",
   "a8ee96b0bd7d584c": "One moment.",
   "a8f24103897e078c": ["You can attach up to ", ["max"], " attachments per message."],
   "a8fc51f0b2663813": "Snoozed thread",
@@ -9944,6 +9973,7 @@
   "b72837cc5bcc62ce": "Could not create relay environment link challenge:",
   "b745d481a18e6108": "Off",
   "b7508c3a0ad5f520": "language",
+  "b751a2090c6d9411": "Runs before each scheduled run. The agent starts only if it exits 0.",
   "b752d257b98e76e8": "Git repository",
   "b7593803ebac3aeb": "Filter by author",
   "b75ae5933cbf7748": "Styles",
@@ -10036,6 +10066,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["The app will keep retrying automatically. ", ["error"]],
   "b93a0fc300745519": "Could not sync messages",
+  "b94341b87c064d6e": [["target"], " is not online in Bottega."],
   "b952e870e15fafd2": "No matching environments",
   "b9581c6450f30308": "Device tools",
   "b95a220c0339e4a2": "Presentation template",
@@ -10642,6 +10673,8 @@
   "c5385a5c132bc69a": "Stop sharing?",
   "c574c9ec59fa6145": "usage limits",
   "c576ae38108ad78e": [["names"], " reacted with laugh emoji"],
+  "c582e63ceef6b938": "Gate script (optional)",
+  "c58b93a7d1fc5b54": "Issue",
   "c5b11890aa7f406f": "What should we work on?",
   "c5b5baa12282ba8b": "It cannot go on until its workflow version is registered again.",
   "c5cef962664c63f1": "Original message",
@@ -10751,6 +10784,7 @@
     ". The desktop app will close and relaunch. Running threads may be interrupted."
   ],
   "c854db8fc304af0d": "lock screen",
+  "c868b348e6b2f4b0": "Remove from queue",
   "c86bded629290a45": [
     [
       "count",
@@ -12973,6 +13007,7 @@
   "ed1938784d630b61": "AI history",
   "ed297ef8e7dfae31": ["renamed this to “", ["title"], "”"],
   "ed2b58aa84b4ca1c": "Keep awake while agents work",
+  "ed38905fcb789a13": ["Your session on ", ["targetName"], " cannot create pairing codes."],
   "ed3ad83cd5f9a146": "Couldn't search users on the host",
   "ed41217140d59b44": "Snooze until reset",
   "ed540e076c53684e": "Read themes",

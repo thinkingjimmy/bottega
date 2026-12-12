@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import {
   OpenArtifactUnavailableError,
@@ -119,7 +120,7 @@ function setup() {
           return [];
         }),
     }),
-    IdAllocator.layer,
+    IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
     Layer.mock(PreviewManager.PreviewManager)({
       list: () =>
         Effect.succeed({ sessions: [], revision: 0, serverEpoch: "artifact-preview-server" }),

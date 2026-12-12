@@ -79,9 +79,7 @@ describe("cliTerminalStep", () => {
     const codex = (overrides: Partial<ServerProvider> = {}) => provider("Codex", overrides);
     const step = (
       overrides?: Partial<ServerProvider>,
-      settings:
-        | Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">
-        | undefined = undefined,
+      settings?: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
     ) => cliTerminalStep(codex(overrides), settings);
 
     // Still in managed mode before the switch to existing lands.

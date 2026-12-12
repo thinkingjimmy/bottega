@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- This filesystem boundary creates local-only files after an asynchronous Git check.
+// oxlint-disable effecttsgo/node-builtin-import -- This filesystem boundary creates local-only files after an asynchronous Git check.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";

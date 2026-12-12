@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The scenario stages the App fixture on disk.
-// @effect-diagnostics globalFetch:off -- Project discovery reads the server's own snapshot route.
+// oxlint-disable effecttsgo/node-builtin-import -- The scenario stages the App fixture on disk.
+// oxlint-disable effecttsgo/global-fetch -- Project discovery reads the server's own snapshot route.
 // An agent writes an App into a project, publishes it, and the user opens it beside a chat:
 // the frame shows the App, a row written through the App survives a reload of its document.
 import * as NodeFSP from "node:fs/promises";

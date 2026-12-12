@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- The foreground daemon is owned by this process.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- The foreground daemon is owned by this process.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

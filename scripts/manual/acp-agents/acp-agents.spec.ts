@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalFetch:off cryptoRandomUUID:off processEnv:off childProcess:off -- standalone manual node:test script, no Effect runtime
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- standalone manual node:test script, no Effect runtime
 /**
  * [INPUT]: Chromium and locally installed ACP agents in an isolated Bottega home.
  * [OUTPUT]: Per-agent ACP results with web screenshots and a report.json.
