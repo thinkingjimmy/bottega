@@ -104,6 +104,8 @@ export function WizardSteps({
               onStepChange &&
                 "cursor-pointer hover:bg-muted hover:text-foreground disabled:cursor-default disabled:hover:bg-transparent",
               index <= currentStep && "text-foreground",
+              index === currentStep &&
+                "forced-colors:bg-[Highlight]! forced-colors:text-[HighlightText]! forced-colors:forced-color-adjust-none forced-colors:[&_*]:text-[HighlightText]! forced-colors:[&_*]:bg-transparent!",
             )}
             aria-current={index === currentStep ? "step" : undefined}
             aria-label={
