@@ -1462,6 +1462,7 @@
     ]
   ],
   "1d682d16a7fd7437": "This project is no longer available.",
+  "1d693f240f41851d": "Quote",
   "1d6d1bc6b624d711": "Copy as Markdown",
   "1d6d80b2f96bbc4e": ["Opens a read-only view of this agent's thread on ", ["label"]],
   "1d85c904f3a305fe": [
@@ -2481,6 +2482,7 @@
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
   "2f7cc468e7ae06d8": ["Changed ", ["fileName"]],
   "2f83677044ff3a39": ["Queued for ", ["pool"]],
+  "2f88c222a37f8bb1": "Tap another line to select a range",
   "2f9a4eb9ec72f586": [
     "Pull request #",
     ["number"],
@@ -2705,6 +2707,7 @@
   "33ceaf55cd028504": "A new version has been downloaded and installs automatically the next time you leave the app. Install it now instead?",
   "33d20d9ca15c2e17": ["No files match “", ["query"], "”"],
   "33daf35a0a576a16": "Attachment limit reached",
+  "33e4f8947262aec9": "Quoted in draft",
   "340cc1b374fc2446": [
     [
       "status",
@@ -3421,6 +3424,7 @@
     " that reverses these changes?"
   ],
   "3fe7f357b504912f": "Voice consent was revoked.",
+  "3febc68d653d9a80": "Select line range",
   "3fecff5649026a6e": "Writing a guide requires a connection and write access.",
   "3fee85a44fb6e14e": "Could not load machine requests.",
   "3fefb8cc98706b0e": [
@@ -3696,7 +3700,6 @@
   "46192a8d0101dc1d": ["Thread ID: ", ["feedbackId"]],
   "46215f972e430c49": "Guest",
   "462b43405ff77a6b": "Could not undo settle",
-  "4638e55382990dda": ["Comment on ", ["range"]],
   "463fcb12d9b63828": "Could not apply model selection",
   "464403aea87c6189": "Crash log unavailable",
   "464f5bbba5191b93": "Some queued messages could not be loaded",
@@ -5270,6 +5273,7 @@
   "6744cde782dac8f4": "Add your prefix to the generated branch name.",
   "6753deea17e91bf5": "ChatGPT shared usage",
   "675a7f43fe2f3eea": "Rename",
+  "675ace56292fd9f2": "Filter by project",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agents here can then launch, message and wait on threads there. It appears under Connected devices in that machine's Sharing & access, where it can be removed.",
   "67addbaea3b64653": ["Remove checkout \"", ["label"], "\"?"],
@@ -6018,6 +6022,7 @@
     }
   ],
   "742e09370bcf1022": "Render math",
+  "742ebcf8df19d4d8": "Comment",
   "744985ab3a0d1e4e": "Cancel",
   "744a9a7c84032115": "Cancel a queued run",
   "7464b878a45eda77": "Startup crash records are only kept in store and TestFlight builds.",
@@ -8124,6 +8129,16 @@
   "96b19f9f77cdd2a1": "Retry import",
   "96cc94129a2d07b1": "code",
   "96cef2ac2481cf05": "Checking authentication returned an error. Check again, or replace saved credentials below.",
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " line"],
+        "other": [["count"], " lines"]
+      }
+    ]
+  ],
   "96e261ec462ae465": "Finished",
   "96e36e0333af5535": "Settled threads",
   "96e3b0357ff09b65": ["Type ", ["command"], " instead."],
@@ -9197,6 +9212,7 @@
     ]
   ],
   "a7ffe2364a62b508": "Earlier undo steps were cleared.",
+  "a8241e5e113bd569": "Select line",
   "a824388ecd1a8b4d": [
     [
       "status",
@@ -11092,6 +11108,7 @@
   "ce7cbc4e256df670": "Server and provider updates",
   "ce89e5688d38d96b": "Clear label search",
   "ceaaa8a697aee9fd": "Goal",
+  "ceaff808ba0d18b9": ["PR #", ["number"], " review"],
   "ceb04aa7bec4922a": "Changing labels needs triage access on this tracker.",
   "ceb3277ddbff1866": "Load more issues",
   "ceb6f5523f44212a": "The preview will load as soon as the environment is ready.",
@@ -11343,6 +11360,7 @@
     ["host"],
     ", which is already saved. Add it as a route from that environment's settings instead."
   ],
+  "d1e9fedec3944e77": "Comment on selection",
   "d1ea933de69c01dd": "Update environment?",
   "d203713c8ff65b1e": "PRs",
   "d233ff3336e524e0": [["days"], " at ", ["time"]],
@@ -11542,6 +11560,7 @@
     ["command"],
     "."
   ],
+  "d5fee41d56b41893": "File excerpt",
   "d600a23042aca16a": {
     "t": "Select",
     "i": 1,
@@ -12001,6 +12020,7 @@
   "dc7b9a7105f8a050": "No reviews",
   "dc7e5a6180d4c3c2": ["Could not read '", ["name"], "'."],
   "dc845cca193227bc": "pinned projects",
+  "dcb66ca96253d444": "Quote selection in composer",
   "dccefaab6417df17": "Setup script output",
   "dccf14facc5fd5a5": ["Update this environment's ", ["product"], " server to use side chats."],
   "dcd6d2153897f9d9": "User message",
@@ -13732,6 +13752,7 @@
   "fc03ea4f0b8998b7": "Same as /side",
   "fc064ca26ee7531b": "Add an optional comment…",
   "fc080539514cc277": "Search commands, projects, and threads",
+  "fc09b2c29743bc12": "Clear line selection",
   "fc230b458d2e6847": ["No ", ["channel"], " release was found."],
   "fc262e20cab5e51e": [
     [

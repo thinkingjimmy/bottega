@@ -49,9 +49,16 @@ vi.mock("react", () => ({
   useCallback: (callback: unknown) => callback,
   useMemo: (factory: () => unknown) => factory(),
 }));
-vi.mock("../threadPopoutActions", () => ({ popOutThread: vi.fn() }));
+// bottega: Record pop-out actions for the shared thread menu test.
+vi.mock("../threadPopoutActions", () => ({ popOutThread: () => recordEffect("popout:open") }));
+// bottega: Distinguish thread return navigation from project settings navigation in menu tests.
 vi.mock("@tanstack/react-router", () => ({
-  useRouter: () => ({ navigate: async () => recordEffect("project-settings") }),
+  useRouter: () => ({
+    navigate: async (options?: { readonly to?: string }) =>
+      recordEffect(
+        options?.to === "/$environmentId/$threadId" ? "navigate:thread" : "project-settings",
+      ),
+  }),
 }));
 vi.mock("../state/session", () => ({
   readEnvironmentScope: (environmentId: string, scope: string) =>
@@ -240,7 +247,15 @@ describe("thread menu permissions", () => {
     state.isPoppedOut = true;
     const returnMenu = createMenu().readMenu()!;
     await returnMenu.run("popout");
-    expect(state.effects).toEqual(["popout:close"]);
+    expect(state.effects).toEqual(["popout:close", "navigate:thread"]);
+
+    // With Labs off, an open pop-out window still offers Return to main window.
+    state.threadPopoutWindowsEnabled = false;
+    expect(
+      createMenu()
+        .readMenu()
+        ?.items.some((item) => item.id === "popout"),
+    ).toBe(true);
   });
 });
 

@@ -1476,6 +1476,7 @@
     ]
   ],
   "1d682d16a7fd7437": "Projektet är inte längre tillgängligt.",
+  "1d693f240f41851d": "Citera",
   "1d6d1bc6b624d711": "Kopiera som Markdown",
   "1d6d80b2f96bbc4e": ["Öppnar en skrivskyddad vy av den här agentens tråd på ", ["label"]],
   "1d85c904f3a305fe": [
@@ -2499,6 +2500,7 @@
   "2f74dfe54d8347e3": "Full åtkomst hoppar över godkännanden, men en fråga-regel i agentens egna inställningar matchar den här åtgärden, så den frågar ändå. Ta bort eller begränsa regeln för att slippa de här frågorna.",
   "2f7cc468e7ae06d8": ["Ändrade ", ["fileName"]],
   "2f83677044ff3a39": ["Köar för ", ["pool"]],
+  "2f88c222a37f8bb1": "Tryck på en annan rad för att välja ett intervall",
   "2f9a4eb9ec72f586": [
     "Pull request #",
     ["number"],
@@ -2723,6 +2725,7 @@
   "33ceaf55cd028504": "En ny version har laddats ned och installeras automatiskt nästa gång du lämnar appen. Vill du installera den nu i stället?",
   "33d20d9ca15c2e17": ["Inga filer matchar ”", ["query"], "”"],
   "33daf35a0a576a16": "Gränsen för bilagor har nåtts",
+  "33e4f8947262aec9": "Citerat i utkastet",
   "340cc1b374fc2446": [
     [
       "status",
@@ -3439,6 +3442,7 @@
     " som återställer de här ändringarna?"
   ],
   "3fe7f357b504912f": "Samtycket till röstinspelning återkallades.",
+  "3febc68d653d9a80": "Välj radintervall",
   "3fecff5649026a6e": "Att skriva en guide kräver en anslutning och skrivåtkomst.",
   "3fee85a44fb6e14e": "Det gick inte att läsa in datorbegäranden.",
   "3fefb8cc98706b0e": [
@@ -3713,7 +3717,6 @@
   "46192a8d0101dc1d": ["Tråd-ID: ", ["feedbackId"]],
   "46215f972e430c49": "Gäst",
   "462b43405ff77a6b": "Kunde inte ångra markeringen som klar",
-  "4638e55382990dda": ["Kommentera ", ["range"]],
   "463fcb12d9b63828": "Kunde inte tillämpa modellvalet",
   "464403aea87c6189": "Kraschloggen är inte tillgänglig",
   "464f5bbba5191b93": "Vissa köade meddelanden kunde inte läsas in",
@@ -5282,6 +5285,7 @@
   "6744cde782dac8f4": "Lägg till ditt prefix i det genererade grennamnet.",
   "6753deea17e91bf5": "Delad användning i ChatGPT",
   "675a7f43fe2f3eea": "Byt namn",
+  "675ace56292fd9f2": "Filtrera efter projekt",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agenter här kan sedan starta trådar, skicka meddelanden och vänta på dem där. Den visas under Delning och åtkomst → Anslutna enheter på den datorn, där den kan tas bort.",
   "67addbaea3b64653": ["Ta bort utcheckningen ”", ["label"], "”?"],
@@ -6040,6 +6044,7 @@
     }
   ],
   "742e09370bcf1022": "Rendera matematik",
+  "742ebcf8df19d4d8": "Kommentera",
   "744985ab3a0d1e4e": "Avbryt",
   "744a9a7c84032115": "Avbryt en köad körning",
   "7464b878a45eda77": "Poster om krascher vid start sparas bara i App Store- och TestFlight-versioner.",
@@ -8161,6 +8166,16 @@
   "96b19f9f77cdd2a1": "Försök importera igen",
   "96cc94129a2d07b1": "kod",
   "96cef2ac2481cf05": "Ett fel uppstod vid kontroll av autentisering. Kontrollera igen eller ersätt sparade uppgifter nedan.",
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " rad"],
+        "other": [["count"], " rader"]
+      }
+    ]
+  ],
   "96e261ec462ae465": "Klar",
   "96e36e0333af5535": "Klara trådar",
   "96e3b0357ff09b65": ["Skriv ", ["command"], " i stället."],
@@ -9232,6 +9247,7 @@
     ]
   ],
   "a7ffe2364a62b508": "Äldre steg togs bort från ångringshistoriken.",
+  "a8241e5e113bd569": "Välj rad",
   "a824388ecd1a8b4d": [
     [
       "status",
@@ -11146,6 +11162,7 @@
   "ce7cbc4e256df670": "Server- och leverantörsuppdateringar",
   "ce89e5688d38d96b": "Rensa etikettsökningen",
   "ceaaa8a697aee9fd": "Mål",
+  "ceaff808ba0d18b9": ["Granskning av PR #", ["number"]],
   "ceb04aa7bec4922a": "Att ändra etiketter kräver triageåtkomst i den här ärendehanteraren.",
   "ceb3277ddbff1866": "Läs in fler ärenden",
   "ceb6f5523f44212a": "Förhandsvisningen läses in så snart miljön är klar.",
@@ -11385,6 +11402,7 @@
     ["host"],
     ", som redan är sparad. Lägg till den som en rutt från den miljöns inställningar i stället."
   ],
+  "d1e9fedec3944e77": "Kommentera markering",
   "d1ea933de69c01dd": "Uppdatera miljön?",
   "d203713c8ff65b1e": "PR",
   "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
@@ -11584,6 +11602,7 @@
     ["command"],
     "."
   ],
+  "d5fee41d56b41893": "Filutdrag",
   "d600a23042aca16a": {
     "t": "Select",
     "i": 1,
@@ -12050,6 +12069,7 @@
   "dc7b9a7105f8a050": "Inga granskningar",
   "dc7e5a6180d4c3c2": ["Kunde inte läsa '", ["name"], "'."],
   "dc845cca193227bc": "fästa projekt",
+  "dcb66ca96253d444": "Citera markering i inmatningsfältet",
   "dccefaab6417df17": "Utdata från konfigurationsskriptet",
   "dccf14facc5fd5a5": ["Uppdatera miljöns ", ["product"], "-server för att använda sidochattar."],
   "dcd6d2153897f9d9": "Användarmeddelande",
@@ -13787,6 +13807,7 @@
   "fc03ea4f0b8998b7": "Samma som /side",
   "fc064ca26ee7531b": "Lägg till en valfri kommentar…",
   "fc080539514cc277": "Sök kommandon, projekt och trådar",
+  "fc09b2c29743bc12": "Rensa radmarkering",
   "fc230b458d2e6847": ["Ingen ", ["channel"], "-version hittades."],
   "fc262e20cab5e51e": [
     [

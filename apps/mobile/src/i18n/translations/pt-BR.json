@@ -1482,6 +1482,7 @@
     ]
   ],
   "1d682d16a7fd7437": "Este projeto não está mais disponível.",
+  "1d693f240f41851d": "Citar",
   "1d6d1bc6b624d711": "Copiar como Markdown",
   "1d6d80b2f96bbc4e": [
     "Abre uma visualização somente leitura da thread deste agente em ",
@@ -2517,6 +2518,7 @@
   "2f74dfe54d8347e3": "O acesso total ignora as aprovações, mas uma regra de pergunta nas configurações do próprio agente corresponde a esta ação, então ele ainda pergunta. Remova ou restrinja essa regra para parar esses pedidos.",
   "2f7cc468e7ae06d8": [["fileName"], " alterado"],
   "2f83677044ff3a39": ["Na fila de ", ["pool"]],
+  "2f88c222a37f8bb1": "Toque em outra linha para selecionar um intervalo",
   "2f9a4eb9ec72f586": [
     "Não foi possível carregar o pull request #",
     ["number"],
@@ -2741,6 +2743,7 @@
   "33ceaf55cd028504": "Uma nova versão foi baixada e será instalada automaticamente na próxima vez que você sair do app. Instalar agora?",
   "33d20d9ca15c2e17": ["Nenhum arquivo corresponde a “", ["query"], "”"],
   "33daf35a0a576a16": "Limite de anexos atingido",
+  "33e4f8947262aec9": "Citado no rascunho",
   "340cc1b374fc2446": [
     [
       "status",
@@ -3461,6 +3464,7 @@
     " que reverte essas alterações?"
   ],
   "3fe7f357b504912f": "O consentimento de voz foi revogado.",
+  "3febc68d653d9a80": "Selecionar intervalo de linhas",
   "3fecff5649026a6e": "Escrever um guia exige conexão e acesso de escrita.",
   "3fee85a44fb6e14e": "Não foi possível carregar as solicitações de máquinas.",
   "3fefb8cc98706b0e": [
@@ -3743,7 +3747,6 @@
   "46192a8d0101dc1d": ["ID da thread: ", ["feedbackId"]],
   "46215f972e430c49": "Convidado",
   "462b43405ff77a6b": "Não foi possível desfazer a conclusão",
-  "4638e55382990dda": ["Comentar em ", ["range"]],
   "463fcb12d9b63828": "Não foi possível aplicar a seleção de modelo",
   "464403aea87c6189": "Log de falhas indisponível",
   "464f5bbba5191b93": "Algumas mensagens da fila não puderam ser carregadas",
@@ -5320,6 +5323,7 @@
   "6744cde782dac8f4": "Adiciona seu prefixo ao nome de branch gerado.",
   "6753deea17e91bf5": "Uso compartilhado do ChatGPT",
   "675a7f43fe2f3eea": "Renomear",
+  "675ace56292fd9f2": "Filtrar por projeto",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Os agentes daqui poderão iniciar threads, enviar mensagens e aguardá-las lá. Ela aparece em Compartilhamento e acesso → Dispositivos conectados daquela máquina, onde pode ser removida.",
   "67addbaea3b64653": ["Remover o checkout \"", ["label"], "\"?"],
@@ -6080,6 +6084,7 @@
     }
   ],
   "742e09370bcf1022": "Renderizar matemática",
+  "742ebcf8df19d4d8": "Comentar",
   "744985ab3a0d1e4e": "Cancelar",
   "744a9a7c84032115": "Cancelar uma execução na fila",
   "7464b878a45eda77": "Os registros de falhas na inicialização só são mantidos nas builds da loja e do TestFlight.",
@@ -8213,6 +8218,16 @@
   "96b19f9f77cdd2a1": "Tentar importar novamente",
   "96cc94129a2d07b1": "código",
   "96cef2ac2481cf05": "Erro ao verificar a autenticação. Verifique novamente ou substitua as credenciais salvas abaixo.",
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linha"],
+        "other": [["count"], " linhas"]
+      }
+    ]
+  ],
   "96e261ec462ae465": "Concluída",
   "96e36e0333af5535": "Threads concluídas",
   "96e3b0357ff09b65": ["Digite ", ["command"], "."],
@@ -9288,6 +9303,7 @@
     ]
   ],
   "a7ffe2364a62b508": "As etapas anteriores foram removidas do histórico.",
+  "a8241e5e113bd569": "Selecionar linha",
   "a824388ecd1a8b4d": [
     [
       "status",
@@ -11234,6 +11250,7 @@
   "ce7cbc4e256df670": "Atualizações do servidor e dos provedores",
   "ce89e5688d38d96b": "Limpar pesquisa de rótulos",
   "ceaaa8a697aee9fd": "Meta",
+  "ceaff808ba0d18b9": ["Revisão do PR #", ["number"]],
   "ceb04aa7bec4922a": "Alterar rótulos exige acesso de triagem neste rastreador.",
   "ceb3277ddbff1866": "Carregar mais issues",
   "ceb6f5523f44212a": "A pré-visualização vai carregar assim que o ambiente estiver pronto.",
@@ -11485,6 +11502,7 @@
     ["host"],
     ", que já está salvo. Adicione-o como uma rota nas configurações desse ambiente."
   ],
+  "d1e9fedec3944e77": "Comentar seleção",
   "d1ea933de69c01dd": "Atualizar ambiente?",
   "d203713c8ff65b1e": "PRs",
   "d233ff3336e524e0": [["days"], " às ", ["time"]],
@@ -11684,6 +11702,7 @@
     ["command"],
     "."
   ],
+  "d5fee41d56b41893": "Trecho do arquivo",
   "d600a23042aca16a": {
     "t": "Select",
     "i": 1,
@@ -12150,6 +12169,7 @@
   "dc7b9a7105f8a050": "Sem revisões",
   "dc7e5a6180d4c3c2": ["Não foi possível ler '", ["name"], "'."],
   "dc845cca193227bc": "projetos fixados",
+  "dcb66ca96253d444": "Citar seleção no editor de mensagens",
   "dccefaab6417df17": "Saída do script de setup",
   "dccf14facc5fd5a5": [
     "Atualize o servidor ",
@@ -13919,6 +13939,7 @@
   "fc03ea4f0b8998b7": "Igual a /side",
   "fc064ca26ee7531b": "Adicione um comentário opcional…",
   "fc080539514cc277": "Pesquisar comandos, projetos e threads",
+  "fc09b2c29743bc12": "Limpar seleção de linhas",
   "fc230b458d2e6847": ["Nenhuma versão ", ["channel"], " foi encontrada."],
   "fc262e20cab5e51e": [
     [

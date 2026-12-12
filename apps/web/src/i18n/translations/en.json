@@ -91,6 +91,7 @@
   "008aed57fa05dfe6": "Request ended",
   "008cfd4cecc13fd4": ["Stop workflow ", ["label"]],
   "00933e00ea3ba26b": "Could not save. Try again.",
+  "00965e5fc25107db": ["Interrupt (", ["shortcut"], ")"],
   "00980f2deaad3a4c": "Theme JSON",
   "009cca2f3dd7fb4d": "Chat",
   "00a02d9f361fedee": "Font smoothing",
@@ -227,6 +228,7 @@
     ["account"],
     " · no projects linked yet. Link one to a Jira project to list its issues."
   ],
+  "020d18c320e5dd3f": "Move down",
   "02115dc63dd76d95": "Reset default browser access to default",
   "02157f2744ed96c4": "OpenRouter didn’t accept this sign-in. Sign in again.",
   "02158996aa76f7f1": "Searching…",
@@ -972,6 +974,7 @@
     ["number"],
     ", status pending"
   ],
+  "0a669d9783403000": "Open diff",
   "0a6804469217ea0e": "Close the theme editor",
   "0a698dff05246810": "This table is empty.",
   "0a75caabeab05f0e": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. Bottega can't turn these off, so check the request and approve it if it's what you expect.",
@@ -1029,6 +1032,7 @@
   "0b4cbe90b5ec4cd8": "Thread archived, but navigation failed",
   "0b4cc8a51ae0f25f": "Collapse all folders",
   "0b55e124bf2b5da8": ["Filter ", ["number"], " test"],
+  "0b56144cfba079e9": "Rerun the flaky suite and report tests that failed twice.",
   "0b5843cf39b250c2": "Couldn't check your MCP servers",
   "0b5ab0399461fdbd": "Use existing",
   "0b5fd614f5e2d41c": "Open",
@@ -2666,6 +2670,7 @@
   "1d682d16a7fd7437": "This project is no longer available.",
   "1d68310f4882ee9a": "Another approval arrived, so your message wasn't sent.",
   "1d68e640c7feba0c": "Browser device preset",
+  "1d693f240f41851d": "Quote",
   "1d6a28301430f480": "App Skill",
   "1d6c2422201ab3f4": "Send again once its chip resolves.",
   "1d712cbfb1c36bc6": "Group name",
@@ -2901,6 +2906,7 @@
     ]
   ],
   "1fc22d9ddebdebbc": "Signing in...",
+  "1fc9a5b50f2757e7": "Could not open the thread window",
   "1fd36ece520b22eb": "Robot",
   "1fd83569bffef27c": "Unsnooze",
   "1fda5a9258385882": "Q4 product review",
@@ -4769,6 +4775,7 @@
   "33e5bc3860f0adaf": "Writer model not saved",
   "33e8f6c20f4d77c0": ["Managed by Bottega · v", ["version"], "."],
   "33eebd6e0005965c": ["Could not load the links ", ["label"], " holds: ", ["error"]],
+  "33f48a29f21532b7": "Thread: Pop Out into Window",
   "33f61ceb98a7f91d": "Oldest first",
   "33fbdf6330826565": "Peak Mem",
   "34021b408b41eecb": "Reinstall needed",
@@ -5461,6 +5468,7 @@
       }
     ]
   ],
+  "3a213909e52af774": "Every 6 hours",
   "3a22d6e521b377c5": "Started by hand",
   "3a274eb447a7dc3c": "Invalid TIFF strip.",
   "3a3b74e78a9cdfbb": "Checking the sign-in request",
@@ -5703,7 +5711,6 @@
   "3c1b7cb5b0ae0669": "Look closely",
   "3c2aefa4cde218b7": "completed",
   "3c2efcf4cb50041b": "This PDF page could not render.",
-  "3c308ae0ad70a2b1": "Right-click a thread to open it in its own window.",
   "3c355b596708d642": "This repository has more labels than are listed here. Apply the rest on the host.",
   "3c36a7c887389a2b": "Screenshot capture failed. Try again.",
   "3c37a9724c8e92d4": "Prices and mappings apply to all past and future usage on the environments you select. Changes save when you leave the row or press Enter.",
@@ -7156,6 +7163,7 @@
   "49d64133cd934a93": "Daily cost",
   "49db3568f5951da3": "Project dictionary",
   "49ded0dd78951482": "Needs an admin to download",
+  "49e356fb6a8bc6f1": ["Save to composer (", ["shortcut"], ")"],
   "49e3cf16b3ac3e5f": "Access",
   "49e543f73bb88d18": "Reconnect to this environment and open the media again.",
   "49e9fd60a80f16b4": ["Issue state, ", ["state"]],
@@ -7532,6 +7540,7 @@
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d88bf4222a02fd6": "Remove this image from the message?\nIt is referenced in your text; removing it also removes every reference.",
   "4d8e39af5dac3ee2": "All languages",
+  "4d8fc9313e363b2d": "Open a thread in its own window, from its title or right-click menu.",
   "4d9d14fdf6313400": [
     "Merge ",
     [
@@ -7545,6 +7554,7 @@
     ],
     "?"
   ],
+  "4d9fd9a664938601": "Label and summarize issues opened since yesterday.",
   "4da923a8a4e1a3ee": "Merge now",
   "4da9ab93c5161448": "Pause recording",
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
@@ -7572,6 +7582,7 @@
   "4de11659532e840c": "Failed",
   "4de86ef104523c56": [["duration"], " so far"],
   "4deb6da75249d780": [["stage"], " · ", ["percent"], "%"],
+  "4dfea773d58f15a8": ["Input: ", ["tokens"]],
   "4e00c150291d7944": "Upload files to the preview browser",
   "4e039697e2ab9f67": "Project for ACP providers",
   "4e1e3ca19a39d805": ["New device signed in to ", ["environmentLabel"]],
@@ -8913,6 +8924,7 @@
   "5b6cf0577cd3d591": "No apps in this project",
   "5b6e3b63f0dad1df": ["Enter ", ["source"], " repository (", ["hint"], ")"],
   "5b70ee26739beb98": "Logical Read",
+  "5b77aa0071e5b735": "Send",
   "5b7b7366f302e12a": "Resize Changes files",
   "5b82a3d7ae2b8358": "Checking the Expo account…",
   "5b87f053a6eade85": "is one of",
@@ -9128,6 +9140,7 @@
   "5e7d5c2a89f66d14": "Drag to resize sidebar",
   "5e7f506d8ccf54bb": "Restarting",
   "5e80a98bcdfca4b7": "Open WSL folder",
+  "5e8bbccb58ddd7fe": "Chat: Cite Selection",
   "5e92ec81a54f1071": [
     [
       "count",
@@ -10533,6 +10546,7 @@
     ]
   ],
   "6c49a7f003b216bf": "Found no failed checks to re-run",
+  "6c58d7f5133ae3a8": "Start from an example",
   "6c5c588a808764c5": "The host refused it. Check that you have write access, and that the merge has not already happened.",
   "6c5ec6606b79d0c1": ["Reload ", ["name"], " to try again."],
   "6c6205b3a994634c": "Float device over chat",
@@ -10574,6 +10588,7 @@
   ],
   "6cb06b0b48367329": ["Also link ", ["target"], " back to ", ["source"]],
   "6cb2ba29a0e46a59": "Microphone testing is unavailable in this browser. Use HTTPS or the desktop app.",
+  "6cb54d08789d796f": "Watch flaky tests",
   "6cb5e268412dbce5": [["count"], " KB"],
   "6cb5f2443c1202cc": "No text generators yet",
   "6cbed79da5c82edb": "Summarize your review (required to request changes)",
@@ -10770,6 +10785,7 @@
   "6e384a750c45e36f": ["Create private repository on ", ["host"]],
   "6e389393e0a32fda": "Your next message starts a fresh session",
   "6e3c8364346c2462": ["Almost out of disk space · ", ["free"], " free"],
+  "6e3e60deba762662": "Triage new issues",
   "6e3ed65e6d847101": "No available machine, or another action change is saving.",
   "6e41aa3adbdf3c75": ["Turn ", ["server"], " back on for agents in Bottega"],
   "6e47058eabb1f3f2": ["File attachment, ", ["name"], ", ", ["size"]],
@@ -11364,6 +11380,7 @@
   "74285ef9addd8e87": ["restarts in ", ["seconds"], "s"],
   "742ce4cd7cd769fd": "Some attachments were not restored",
   "742e09370bcf1022": "Render math",
+  "742ebcf8df19d4d8": "Comment",
   "7435b85fbb6eabfe": ["Downloading update ", ["version"]],
   "743a6e50781a1e36": "Reset footer usage display to default",
   "744327da29fbdb44": [
@@ -12347,6 +12364,7 @@
   ],
   "7cdd2d273988c65d": "Token endpoint, if not on the issuer's address",
   "7cdfefe912b362f2": "Right Panel: Close",
+  "7ce4baaec52762dd": "Return to the main window to start a side chat.",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
   "7ce5c72d71db3d27": "Error",
   "7cf00bd57f039338": "File",
@@ -12496,7 +12514,6 @@
   "7e45e6b6841bb0b1": "Turn on to count its usage",
   "7e478f4c3717ea92": ["Too many copies of \"", ["label"], "\"."],
   "7e4d1ce9725c2327": "Track a repository or folder anywhere on this project's machine.",
-  "7e4e0b984dd8e00d": "beta tab autocomplete predict next message claude codex ghost text",
   "7e4e1afab3c7eacd": "Run hermes mcp login bottega.",
   "7e59fcb08a09e02e": ["Linked environments is off on ", ["via"]],
   "7e71390acde408dc": "Run `bottega connect link` on the host, then restart Bottega there.",
@@ -13818,6 +13835,7 @@
   "8d52a0a93893dd39": "Preview limited: this Word document has too much section markup.",
   "8d565e4ae2a09706": "Link and move",
   "8d57196a7854d2e7": "Relay mobile device registration timed out.",
+  "8d5cae422ef84b98": "Return to main window to view browser",
   "8d60a0a27c146cab": "Idle",
   "8d6121f852cb7856": "List queued messages",
   "8d64869059ad6f90": "Guest links",
@@ -15027,6 +15045,7 @@
     },
     " from this device?"
   ],
+  "9bcd5d376f71671d": "This browser tab is in the main window",
   "9bd3a944bac22f40": "Fuchsia",
   "9bd6e73a2b1ac6a1": "Transcription hardware and model unloading",
   "9bdfe3b2dfeb36f3": "Reconnecting to the environment. Try again once it is connected.",
@@ -15068,7 +15087,6 @@
   "9c44d877725e13a7": "Connect to your server from your phone or tablet.",
   "9c5012ffad51f359": "No pull requests",
   "9c53bd6985434b6b": "Build",
-  "9c65d76ca030950f": "Waiting for approval",
   "9c66c79545c1fca3": "This workbook has no worksheet data.",
   "9c6f5ea8d239c0b5": "The fork was created, but its thread data did not reach this client. Reconnect and try opening it from the sidebar.",
   "9c707077ee352c90": [
@@ -16370,6 +16388,7 @@
   "a94e7cc3467cdfec": "Click to zoom in or return to fit. Pinch or Ctrl+scroll to zoom, scroll or drag to pan. Use Enter to toggle zoom, plus or minus to zoom, and 0 to fit.",
   "a94e98bb5f6ae323": "Woke from snooze",
   "a95055a8bc99c595": "Asked in a thread",
+  "a9578aef80c2bf95": "Update outdated dependencies and open a PR if tests pass.",
   "a9586d74868273b7": "Stopping",
   "a960069362011d15": [["title"], " requires a supporting environment. Choose one to continue."],
   "a9698336bd4db2c3": ["Fix: ", ["fix"]],
@@ -16425,6 +16444,7 @@
     ]
   ],
   "a9daa49a2cea608e": "Back to question",
+  "a9de1f058a7e1f55": ["Output: ", ["tokens"]],
   "a9f3614fad01381e": "Close tab only",
   "a9f93d88f46da966": [
     ["share"],
@@ -17707,6 +17727,7 @@
   "b65827a0bb2842d9": "needs a manual update",
   "b65e73db003e86f6": "Could not update Bottega Connect access.",
   "b665a3402d3b6132": "Refresh pull requests",
+  "b667ece21d884a48": ["Save and send (", ["shortcut"], ")"],
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "b66ced4e55bae19f": [
     [
@@ -19173,6 +19194,7 @@
   "c6d95913632d30f9": "Merging",
   "c6f1cf8fa65bd731": "Ask the agent about these lines…",
   "c6f9bb1c747cc0f0": "Wrap lines",
+  "c6fcc247fc1ddb08": "Reset suggest next prompt to default",
   "c6fd2848c9e031cd": ["License entry ", ["number"], " is not an object."],
   "c70997735272aa6c": "Copy the token and pair from another client using this backend's reachable host.",
   "c70da95957fbc4d7": "API token",
@@ -19225,6 +19247,7 @@
   "c79a2c47fbca0688": ["No devices can control ", ["computer"], " yet."],
   "c79b18d50cc65904": "Close with comment",
   "c79c264491fe6fdf": "Username",
+  "c7ad0565a997b609": "Nightly dependency check",
   "c7b337b413a0b228": "Preview closed.",
   "c7b7ceb884664b8e": "This message has an attachment that cannot be restored.",
   "c7b97f0636ba5228": "base directory folder browser path home",
@@ -20177,6 +20200,7 @@
   "d016468aeddc1f00": "(empty)",
   "d018eb7be091c7de": "It’s now active.",
   "d01be46a5dda7091": "The host withheld part of this diff: a binary file, or a change too large to inline.",
+  "d01cbbcbbb3545c6": "Move up",
   "d02690dfa6033e39": "Attach again",
   "d0318fa3dbd215cf": [
     [
@@ -20315,6 +20339,7 @@
     ["host"],
     ", which is already saved. Add it as a route from that environment's settings instead."
   ],
+  "d1e9fedec3944e77": "Comment on selection",
   "d1ea42d0cb13accf": "Dictionary",
   "d1ed830af3585884": "Could not copy the sign-in link.",
   "d1f5354a78226035": "This thread is in its own window",
@@ -20388,6 +20413,7 @@
   "d2e25f6c4e18e214": "Modified",
   "d2e48075c05360e5": "Remember my choice",
   "d2ec244eb75fd586": "Browser artifacts",
+  "d2f2aa0fd4e21fc9": "tab complete autocomplete completion predict next prompt message claude codex ghost text",
   "d2f875f16df37c07": [
     "That file is ",
     ["size"],
@@ -20699,6 +20725,7 @@
     "% of the window left"
   ],
   "d5fd2016193915a0": [["label"], " (Local)"],
+  "d5fee41d56b41893": "File excerpt",
   "d6018ca70eb31354": "Thread organization",
   "d614e1263207ab30": [
     [
@@ -21453,6 +21480,7 @@
   "dc87902396b8ade4": "Letters, digits, '-', or '_'.",
   "dc9a0b68d101e904": "Already linked. Linking again renews it with the access you pick.",
   "dca14d90e7fef651": ["Could not load thread: ", ["cause"]],
+  "dcb66ca96253d444": "Quote selection in composer",
   "dcbb63960222cddf": "voice speech vad silero pauses noise",
   "dcbdafb379d5f54d": "Run multi-step workflows from files in the workflows folder of this server's Bottega home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
   "dcc1b9236fc4f330": "This file is damaged or is not a valid Office document.",
@@ -21937,6 +21965,7 @@
   "e274c08be3f8a92b": "Unable to load audio.",
   "e27927a14d0cbb8a": "Add a title, prompt, project, and model.",
   "e27df9c00407462d": "Open Issue settings to configure this provider.",
+  "e28153207f21dbf5": "Daily at 02:00",
   "e288d246244981ec": "Couldn't stop simulator",
   "e28909c9679de967": [
     [
@@ -22439,6 +22468,7 @@
   "e7f7a1847aaf1a15": "No mic found",
   "e7fa4b36cd271dda": "Auto balance",
   "e8008eac68e87309": ["No machine can switch to ", ["label"], " now."],
+  "e8026bc1ecebaeb9": "Weekdays at 09:30",
   "e8077c880effb48e": "Click to hide account",
   "e80ac53c256085a3": "Files",
   "e815f49e5abedcfd": "Ask before unpinning a thread from the pinned section.",
@@ -23934,6 +23964,7 @@
     ["free"],
     " left where Bottega keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
+  "f706aecb14cff5d5": ["Input: ", ["tokens"], ", ", ["cached"], " cached"],
   "f70dcd91536eb023": "Context window",
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " left · expires in ", ["expires"]],
   "f72516a40690ca9b": "Loading links…",

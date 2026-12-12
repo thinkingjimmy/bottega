@@ -1491,6 +1491,7 @@
     ]
   ],
   "1d682d16a7fd7437": "Ce projet n’est plus disponible.",
+  "1d693f240f41851d": "Citer",
   "1d6d1bc6b624d711": "Copier en Markdown",
   "1d6d80b2f96bbc4e": ["Ouvre une vue en lecture seule du fil de cet agent sur ", ["label"]],
   "1d85c904f3a305fe": [
@@ -2521,6 +2522,7 @@
   "2f74dfe54d8347e3": "L’accès complet ignore les approbations, mais une règle « ask » dans les paramètres de l’agent correspond à cette action ; il demande donc quand même. Supprimez ou restreignez cette règle pour ne plus voir ces demandes.",
   "2f7cc468e7ae06d8": [["fileName"], " modifié"],
   "2f83677044ff3a39": ["En attente de ", ["pool"]],
+  "2f88c222a37f8bb1": "Touchez une autre ligne pour sélectionner une plage",
   "2f9a4eb9ec72f586": [
     "La pull request #",
     ["number"],
@@ -2745,6 +2747,7 @@
   "33ceaf55cd028504": "Une nouvelle version a été téléchargée et s’installera automatiquement la prochaine fois que vous quitterez l’app. L’installer maintenant ?",
   "33d20d9ca15c2e17": ["Aucun fichier ne correspond à « ", ["query"], " »"],
   "33daf35a0a576a16": "Limite de pièces jointes atteinte",
+  "33e4f8947262aec9": "Cité dans le brouillon",
   "340cc1b374fc2446": [
     [
       "status",
@@ -3473,6 +3476,7 @@
     " qui annule ces modifications ?"
   ],
   "3fe7f357b504912f": "Le consentement vocal a été révoqué.",
+  "3febc68d653d9a80": "Sélectionner une plage de lignes",
   "3fecff5649026a6e": "Rédiger un guide nécessite une connexion et un accès en écriture.",
   "3fee85a44fb6e14e": "Impossible de charger les demandes de machines.",
   "3fefb8cc98706b0e": [
@@ -3751,7 +3755,6 @@
   "46192a8d0101dc1d": ["ID du fil : ", ["feedbackId"]],
   "46215f972e430c49": "Invité",
   "462b43405ff77a6b": "Impossible d’annuler la clôture",
-  "4638e55382990dda": ["Commenter ", ["range"]],
   "463fcb12d9b63828": "Impossible d’appliquer le choix du modèle",
   "464403aea87c6189": "Journal des plantages indisponible",
   "464f5bbba5191b93": "Certains messages en file d’attente n’ont pas pu être chargés",
@@ -5340,6 +5343,7 @@
   "6744cde782dac8f4": "Ajoute votre préfixe au nom de branche généré.",
   "6753deea17e91bf5": "Utilisation partagée ChatGPT",
   "675a7f43fe2f3eea": "Renommer",
+  "675ace56292fd9f2": "Filtrer par projet",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Les agents d’ici pourront alors y lancer des fils, leur écrire et les attendre. Elle apparaît dans Partage et accès → Appareils connectés sur cette machine, où on peut la retirer.",
   "67addbaea3b64653": ["Retirer le checkout « ", ["label"], " » ?"],
@@ -6110,6 +6114,7 @@
     }
   ],
   "742e09370bcf1022": "Afficher les formules",
+  "742ebcf8df19d4d8": "Commenter",
   "744985ab3a0d1e4e": "Annuler",
   "744a9a7c84032115": "Annuler une exécution en file d’attente",
   "7464b878a45eda77": "Les plantages au démarrage ne sont enregistrés que dans les builds de l’App Store et de TestFlight.",
@@ -8245,6 +8250,16 @@
   "96b19f9f77cdd2a1": "Relancer l’import",
   "96cc94129a2d07b1": "code",
   "96cef2ac2481cf05": "La vérification de l’authentification a échoué. Vérifiez à nouveau ou remplacez les identifiants enregistrés ci-dessous.",
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ligne"],
+        "other": [["count"], " lignes"]
+      }
+    ]
+  ],
   "96e261ec462ae465": "Terminée",
   "96e36e0333af5535": "Fils clos",
   "96e3b0357ff09b65": ["Tapez plutôt ", ["command"], "."],
@@ -9322,6 +9337,7 @@
     ]
   ],
   "a7ffe2364a62b508": "Les étapes les plus anciennes de l’historique ont été effacées.",
+  "a8241e5e113bd569": "Sélectionner la ligne",
   "a824388ecd1a8b4d": [
     [
       "status",
@@ -11261,6 +11277,7 @@
   "ce7cbc4e256df670": "Mises à jour du serveur et des fournisseurs",
   "ce89e5688d38d96b": "Effacer la recherche de libellés",
   "ceaaa8a697aee9fd": "Objectif",
+  "ceaff808ba0d18b9": ["Revue de la PR #", ["number"]],
   "ceb04aa7bec4922a": "La modification des libellés nécessite un accès de triage sur ce gestionnaire de tickets.",
   "ceb3277ddbff1866": "Charger plus de tickets",
   "ceb6f5523f44212a": "L’aperçu se chargera dès que l’environnement sera prêt.",
@@ -11510,6 +11527,7 @@
     ["host"],
     ", déjà enregistré. Ajoutez-la plutôt comme route depuis les paramètres de cet environnement."
   ],
+  "d1e9fedec3944e77": "Commenter la sélection",
   "d1ea933de69c01dd": "Mettre à jour l’environnement ?",
   "d203713c8ff65b1e": "PR",
   "d233ff3336e524e0": [["days"], " à ", ["time"]],
@@ -11709,6 +11727,7 @@
     ["command"],
     "."
   ],
+  "d5fee41d56b41893": "Extrait de fichier",
   "d600a23042aca16a": {
     "t": "Select",
     "i": 1,
@@ -12183,6 +12202,7 @@
   "dc7b9a7105f8a050": "Aucune revue",
   "dc7e5a6180d4c3c2": ["Impossible de lire « ", ["name"], " »."],
   "dc845cca193227bc": "projets épinglés",
+  "dcb66ca96253d444": "Citer la sélection dans la zone de saisie",
   "dccefaab6417df17": "Sortie du script de configuration",
   "dccf14facc5fd5a5": [
     "Mettez à jour le serveur ",
@@ -13970,6 +13990,7 @@
   "fc03ea4f0b8998b7": "Identique à /side",
   "fc064ca26ee7531b": "Ajouter un commentaire (facultatif)…",
   "fc080539514cc277": "Rechercher des commandes, des projets et des fils",
+  "fc09b2c29743bc12": "Effacer la sélection de lignes",
   "fc230b458d2e6847": ["Aucune version ", ["channel"], " trouvée."],
   "fc262e20cab5e51e": [
     [
