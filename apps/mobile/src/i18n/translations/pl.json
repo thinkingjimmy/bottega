@@ -1515,6 +1515,7 @@
     ]
   ],
   "1d682d16a7fd7437": "Ten projekt nie jest już dostępny.",
+  "1d693f240f41851d": "Cytuj",
   "1d6d1bc6b624d711": "Skopiuj jako Markdown",
   "1d6d80b2f96bbc4e": ["Otwiera widok tylko do odczytu wątku tego agenta na ", ["label"]],
   "1d85c904f3a305fe": [
@@ -2594,6 +2595,7 @@
   "2f74dfe54d8347e3": "Pełny dostęp pomija zatwierdzenia, ale reguła pytania we własnych ustawieniach agenta pasuje do tej akcji, więc nadal pyta. Usuń lub zawęź tę regułę, aby zatrzymać te monity.",
   "2f7cc468e7ae06d8": ["Zmieniono ", ["fileName"]],
   "2f83677044ff3a39": ["W kolejce dla ", ["pool"]],
+  "2f88c222a37f8bb1": "Stuknij inny wiersz, aby zaznaczyć zakres",
   "2f9a4eb9ec72f586": [
     "Nie udało się wczytać pull requesta #",
     ["number"],
@@ -2836,6 +2838,7 @@
   "33ceaf55cd028504": "Nowa wersja została pobrana i zainstaluje się automatycznie przy następnym wyjściu z aplikacji. Zainstalować ją teraz?",
   "33d20d9ca15c2e17": ["Żaden plik nie pasuje do “", ["query"], "”"],
   "33daf35a0a576a16": "Osiągnięto limit załączników",
+  "33e4f8947262aec9": "Zacytowano w szkicu",
   "340cc1b374fc2446": [
     [
       "status",
@@ -3598,6 +3601,7 @@
     ", który odwróci te zmiany?"
   ],
   "3fe7f357b504912f": "Zgoda na głos została cofnięta.",
+  "3febc68d653d9a80": "Zaznacz zakres wierszy",
   "3fecff5649026a6e": "Napisanie przewodnika wymaga połączenia i dostępu do zapisu.",
   "3fee85a44fb6e14e": "Nie udało się wczytać żądań komputerów.",
   "3fefb8cc98706b0e": [
@@ -3906,7 +3910,6 @@
   "46192a8d0101dc1d": ["Identyfikator wątku: ", ["feedbackId"]],
   "46215f972e430c49": "Gość",
   "462b43405ff77a6b": "Nie udało się cofnąć dokończenia",
-  "4638e55382990dda": ["Skomentuj ", ["range"]],
   "463fcb12d9b63828": "Nie udało się zastosować wyboru modelu",
   "464403aea87c6189": "Dziennik awarii niedostępny",
   "464f5bbba5191b93": "Niektórych wiadomości w kolejce nie udało się wczytać",
@@ -5563,6 +5566,7 @@
   "6744cde782dac8f4": "Dodaj swój prefiks do wygenerowanej nazwy gałęzi.",
   "6753deea17e91bf5": "Udostępnione użycie ChatGPT",
   "675a7f43fe2f3eea": "Zmień nazwę",
+  "675ace56292fd9f2": "Filtruj według projektu",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agenci stąd będą mogli tam uruchamiać wątki, wysyłać do nich wiadomości i czekać na nie. Ta maszyna pojawi się w sekcji Połączone urządzenia w Udostępnianiu i dostępie, gdzie można ją usunąć.",
   "67addbaea3b64653": ["Usunąć checkout „", ["label"], "”?"],
@@ -6428,6 +6432,7 @@
     }
   ],
   "742e09370bcf1022": "Renderowanie matematyki",
+  "742ebcf8df19d4d8": "Skomentuj",
   "744985ab3a0d1e4e": "Anuluj",
   "744a9a7c84032115": "Anuluj uruchomienie w kolejce",
   "7464b878a45eda77": "Zapisy awarii przy uruchamianiu są przechowywane tylko w wersjach ze sklepu i TestFlight.",
@@ -8815,6 +8820,18 @@
   "96b19f9f77cdd2a1": "Ponów import",
   "96cc94129a2d07b1": "kod",
   "96cef2ac2481cf05": "Sprawdzenie uwierzytelniania zwróciło błąd. Sprawdź ponownie lub zastąp zapisane dane uwierzytelniające poniżej.",
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " wiersz"],
+        "few": [["count"], " wiersze"],
+        "many": [["count"], " wierszy"],
+        "other": [["count"], " wierszy"]
+      }
+    ]
+  ],
   "96e261ec462ae465": "Zakończone",
   "96e36e0333af5535": "Wątki dokończone",
   "96e3b0357ff09b65": ["Wpisz ", ["command"], " zamiast tego."],
@@ -9940,6 +9957,7 @@
     ]
   ],
   "a7ffe2364a62b508": "Earlier undo steps were cleared.",
+  "a8241e5e113bd569": "Zaznacz wiersz",
   "a824388ecd1a8b4d": [
     [
       "status",
@@ -12060,6 +12078,7 @@
   "ce7cbc4e256df670": "Aktualizacje serwera i dostawców",
   "ce89e5688d38d96b": "Wyczyść wyszukiwanie etykiet",
   "ceaaa8a697aee9fd": "Cel",
+  "ceaff808ba0d18b9": ["Przegląd PR #", ["number"]],
   "ceb04aa7bec4922a": "Zmiana etykiet wymaga dostępu do triage na tym trackerze.",
   "ceb3277ddbff1866": "Wczytaj więcej zgłoszeń",
   "ceb6f5523f44212a": "Podgląd wczyta się, gdy tylko środowisko będzie gotowe.",
@@ -12355,6 +12374,7 @@
     ["host"],
     ", który jest już zapisany. Dodaj go jako trasę w ustawieniach tego środowiska."
   ],
+  "d1e9fedec3944e77": "Skomentuj zaznaczenie",
   "d1ea933de69c01dd": "Zaktualizować środowisko?",
   "d203713c8ff65b1e": "PR-y",
   "d233ff3336e524e0": [["days"], " o ", ["time"]],
@@ -12560,6 +12580,7 @@
     ["command"],
     "."
   ],
+  "d5fee41d56b41893": "Fragment pliku",
   "d600a23042aca16a": {
     "t": "Select",
     "i": 1,
@@ -13076,6 +13097,7 @@
   "dc7b9a7105f8a050": "Brak przeglądów",
   "dc7e5a6180d4c3c2": ["Nie udało się odczytać '", ["name"], "'."],
   "dc845cca193227bc": "przypięte projekty",
+  "dcb66ca96253d444": "Zacytuj zaznaczenie w kompozytorze",
   "dccefaab6417df17": "Wyjście skryptu konfiguracji",
   "dccf14facc5fd5a5": [
     "Zaktualizuj serwer ",
@@ -14991,6 +15013,7 @@
   "fc03ea4f0b8998b7": "To samo co /side",
   "fc064ca26ee7531b": "Dodaj opcjonalny komentarz…",
   "fc080539514cc277": "Szukaj poleceń, projektów i wątków",
+  "fc09b2c29743bc12": "Wyczyść zaznaczenie wierszy",
   "fc230b458d2e6847": ["Nie znaleziono wydania ", ["channel"], "."],
   "fc262e20cab5e51e": [
     [

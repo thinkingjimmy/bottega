@@ -27,6 +27,7 @@ import { Spinner } from "~/components/ui/spinner";
 import { Switch } from "~/components/ui/switch";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { updateClientSettings, useClientSettings } from "~/hooks/useSettings";
+import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 
 type ToolsTab = "display" | "app" | "debug";
@@ -107,6 +108,7 @@ export function BottegaDeviceToolsPopover(props: {
   const settings = detail?.settings;
   const isIos = device.platform === "ios";
   const gt = useGT();
+  const ownerWindow = useOwnerWindow();
   const [tab, setTab] = useState<ToolsTab>("display");
   const cardRef = useRef<HTMLDivElement | null>(null);
   const flatFrame = useClientSettings((clientSettings) => clientSettings.deviceFlatFrame);
@@ -114,11 +116,11 @@ export function BottegaDeviceToolsPopover(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- dismisses the floating popover on Escape or outside pointer press
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as HTMLElement | null;
+      const target = event.target as Node | null;
       if (!target) return;
       if (cardRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
       // Ignore clicks inside portaled Select popups opened from this card.
-      if (target.closest("[data-slot='select-popup']")) return;
+      if (isElementOfAnyWindow(target) && target.closest("[data-slot='select-popup']")) return;
       onClose();
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -127,13 +129,13 @@ export function BottegaDeviceToolsPopover(props: {
         onClose();
       }
     };
-    window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown, true);
+    ownerWindow.addEventListener("pointerdown", onPointerDown, true);
+    ownerWindow.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown, true);
+      ownerWindow.removeEventListener("pointerdown", onPointerDown, true);
+      ownerWindow.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [onClose, triggerRef]);
+  }, [onClose, ownerWindow, triggerRef]);
 
   return (
     <div

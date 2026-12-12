@@ -1475,6 +1475,7 @@
     ]
   ],
   "1d682d16a7fd7437": "Este proyecto ya no está disponible.",
+  "1d693f240f41851d": "Citar",
   "1d6d1bc6b624d711": "Copiar como Markdown",
   "1d6d80b2f96bbc4e": ["Abre una vista de solo lectura del hilo de este agente en ", ["label"]],
   "1d85c904f3a305fe": [
@@ -2509,6 +2510,7 @@
   "2f74dfe54d8347e3": "El acceso completo omite las aprobaciones, pero una regla de preguntar en los ajustes del propio agente coincide con esta acción, así que sigue preguntando. Quita o restringe esa regla para dejar de ver estas solicitudes.",
   "2f7cc468e7ae06d8": ["Se cambió ", ["fileName"]],
   "2f83677044ff3a39": ["En cola para ", ["pool"]],
+  "2f88c222a37f8bb1": "Toca otra línea para seleccionar un rango",
   "2f9a4eb9ec72f586": [
     "No se pudo cargar la pull request #",
     ["number"],
@@ -2733,6 +2735,7 @@
   "33ceaf55cd028504": "Se ha descargado una versión nueva que se instala automáticamente la próxima vez que salgas de la app. ¿Instalarla ahora?",
   "33d20d9ca15c2e17": ["Ningún archivo coincide con «", ["query"], "»"],
   "33daf35a0a576a16": "Se alcanzó el límite de adjuntos",
+  "33e4f8947262aec9": "Citado en el borrador",
   "340cc1b374fc2446": [
     [
       "status",
@@ -3457,6 +3460,7 @@
     " nueva que revierta estos cambios?"
   ],
   "3fe7f357b504912f": "Se revocó el consentimiento de voz.",
+  "3febc68d653d9a80": "Seleccionar rango de líneas",
   "3fecff5649026a6e": "Para escribir una guía se necesita conexión y acceso de escritura.",
   "3fee85a44fb6e14e": "No se pudieron cargar las solicitudes de equipos.",
   "3fefb8cc98706b0e": [
@@ -3736,7 +3740,6 @@
   "46192a8d0101dc1d": ["ID del hilo: ", ["feedbackId"]],
   "46215f972e430c49": "Invitado",
   "462b43405ff77a6b": "No se pudo deshacer la resolución",
-  "4638e55382990dda": ["Comentar en ", ["range"]],
   "463fcb12d9b63828": "No se pudo aplicar la selección de modelo",
   "464403aea87c6189": "Registro de fallos no disponible",
   "464f5bbba5191b93": "No se pudieron cargar algunos mensajes en cola",
@@ -5321,6 +5324,7 @@
   "6744cde782dac8f4": "Añade tu prefijo al nombre de rama generado.",
   "6753deea17e91bf5": "Uso compartido de ChatGPT",
   "675a7f43fe2f3eea": "Renombrar",
+  "675ace56292fd9f2": "Filtrar por proyecto",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Los agentes de aquí podrán iniciar hilos, enviarles mensajes y esperarlos allí. Aparece en Compartir y acceso → Dispositivos conectados de esa máquina, donde se puede quitar.",
   "67addbaea3b64653": ["¿Quitar el checkout \"", ["label"], "\"?"],
@@ -6089,6 +6093,7 @@
     }
   ],
   "742e09370bcf1022": "Renderizar matemáticas",
+  "742ebcf8df19d4d8": "Comentar",
   "744985ab3a0d1e4e": "Cancelar",
   "744a9a7c84032115": "Cancelar una ejecución en cola",
   "7464b878a45eda77": "Los registros de fallos al iniciar solo se guardan en las compilaciones de la tienda y de TestFlight.",
@@ -8222,6 +8227,16 @@
   "96b19f9f77cdd2a1": "Reintentar importación",
   "96cc94129a2d07b1": "código",
   "96cef2ac2481cf05": "Error al comprobar la autenticación. Vuelve a comprobar o reemplaza las credenciales guardadas abajo.",
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " línea"],
+        "other": [["count"], " líneas"]
+      }
+    ]
+  ],
   "96e261ec462ae465": "Finalizada",
   "96e36e0333af5535": "Hilos resueltos",
   "96e3b0357ff09b65": ["Escribe ", ["command"], " en su lugar."],
@@ -9297,6 +9312,7 @@
     ]
   ],
   "a7ffe2364a62b508": "Se borraron los pasos anteriores del historial.",
+  "a8241e5e113bd569": "Seleccionar línea",
   "a824388ecd1a8b4d": [
     [
       "status",
@@ -11254,6 +11270,7 @@
   "ce7cbc4e256df670": "Actualizaciones del servidor y los proveedores",
   "ce89e5688d38d96b": "Borrar búsqueda de etiquetas",
   "ceaaa8a697aee9fd": "Objetivo",
+  "ceaff808ba0d18b9": ["Revisión de la PR #", ["number"]],
   "ceb04aa7bec4922a": "Para cambiar etiquetas se necesita acceso de triaje en este gestor de issues.",
   "ceb3277ddbff1866": "Cargar más issues",
   "ceb6f5523f44212a": "La vista previa se cargará en cuanto el entorno esté listo.",
@@ -11505,6 +11522,7 @@
     ["host"],
     ", que ya está guardado. Añádela como ruta desde los ajustes de ese entorno."
   ],
+  "d1e9fedec3944e77": "Comentar la selección",
   "d1ea933de69c01dd": "¿Actualizar el entorno?",
   "d203713c8ff65b1e": "PR",
   "d233ff3336e524e0": [["days"], " a las ", ["time"]],
@@ -11704,6 +11722,7 @@
     ["command"],
     "."
   ],
+  "d5fee41d56b41893": "Extracto de archivo",
   "d600a23042aca16a": {
     "t": "Select",
     "i": 1,
@@ -12172,6 +12191,7 @@
   "dc7b9a7105f8a050": "Sin revisiones",
   "dc7e5a6180d4c3c2": ["No se pudo leer «", ["name"], "»."],
   "dc845cca193227bc": "proyectos fijados",
+  "dcb66ca96253d444": "Citar selección en el cuadro de mensaje",
   "dccefaab6417df17": "Salida del script de configuración",
   "dccf14facc5fd5a5": [
     "Actualiza el servidor de ",
@@ -13953,6 +13973,7 @@
   "fc03ea4f0b8998b7": "Igual que /side",
   "fc064ca26ee7531b": "Agregar un comentario opcional…",
   "fc080539514cc277": "Buscar comandos, proyectos e hilos",
+  "fc09b2c29743bc12": "Borrar selección de líneas",
   "fc230b458d2e6847": ["No se encontró ninguna versión ", ["channel"], "."],
   "fc262e20cab5e51e": [
     [

@@ -30,7 +30,7 @@ import {
 } from "~/components/sidebar/updateEverythingRun";
 import { SidebarProvider, SidebarTrigger } from "~/components/ui/sidebar";
 import { toastManager } from "~/components/ui/toast";
-import { respondToConfirmDialog, subscribeConfirmDialogHost } from "~/confirmDialog";
+import { confirmDialogsFor } from "~/confirmDialog";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { act, fakeTimers, render } from "../../../../test/render";
 import {
@@ -314,8 +314,9 @@ describe("UnifiedSidebarUpdateControl", () => {
       { environmentId: LOCAL_ENV, label: "MacBook Pro", candidates: [failedClaude] },
     ];
 
+    const confirmQueue = confirmDialogsFor(window);
     const confirmHostCalls: number[] = [];
-    const unsubscribeConfirm = subscribeConfirmDialogHost(() => {
+    const unsubscribeConfirm = confirmQueue.subscribe(() => {
       confirmHostCalls.push(1);
     });
     using _confirmHost = { [Symbol.dispose]: unsubscribeConfirm };
@@ -370,7 +371,7 @@ describe("UnifiedSidebarUpdateControl", () => {
     expect(confirmHostCalls.length).toBeGreaterThan(0);
     expect(mocks.updateServer).not.toHaveBeenCalled();
     await act(() => {
-      respondToConfirmDialog(false);
+      confirmQueue.respond(confirmQueue.read(), false);
     });
     expect(mocks.updateServer).not.toHaveBeenCalled();
 

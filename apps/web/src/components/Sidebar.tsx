@@ -214,12 +214,8 @@ import {
 } from "./threadActionMenu.logic";
 // bottega: Format the thread context menu with Bottega's adaptive quick-action bar and compact grouping.
 import { formatBottegaThreadContextMenu } from "~/bottega/menus/threadContextMenu";
-import {
-  closeThreadPopout,
-  isThreadPoppedOut,
-  openThreadPopout,
-  threadPopoutsSupported,
-} from "../threadPopoutStore";
+import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
+import { popOutThread } from "../threadPopoutActions";
 import {
   applySidebarThreadDrop,
   groupSidebarThreadsByProject,
@@ -3234,10 +3230,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                 canRename: !fromSearch,
                 // bottega: Thread pop-out windows stays hidden until Bottega decides on the feature.
+                // With Labs off, an open window still offers its way back.
                 canPopout:
                   !isHidden("thread-popout-windows") &&
-                  threadPopoutWindowsEnabled &&
-                  threadPopoutsSupported,
+                  threadPopoutsSupported &&
+                  (threadPopoutWindowsEnabled || wasPoppedOut),
                 isPoppedOut: wasPoppedOut,
                 supports: {
                   settlement: configLoaded,
@@ -3333,7 +3330,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }
           case "popout":
             if (wasPoppedOut) closeThreadPopout(threadRef);
-            else void openThreadPopout(threadRef);
+            else popOutThread(threadRef);
             return;
           case "settle":
             attemptSettle(threadRef);

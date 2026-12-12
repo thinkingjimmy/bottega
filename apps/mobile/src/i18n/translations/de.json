@@ -1485,6 +1485,7 @@
     ]
   ],
   "1d682d16a7fd7437": "Dieses Projekt ist nicht mehr verfügbar.",
+  "1d693f240f41851d": "Zitieren",
   "1d6d1bc6b624d711": "Als Markdown kopieren",
   "1d6d80b2f96bbc4e": [
     "Öffnet eine schreibgeschützte Ansicht des Threads dieses Agenten auf ",
@@ -2510,6 +2511,7 @@
   "2f74dfe54d8347e3": "Vollzugriff überspringt Genehmigungen, aber eine Nachfrageregel in den Einstellungen des Agenten trifft auf diese Aktion zu, daher fragt er trotzdem. Entferne diese Regel oder schränke sie ein, um diese Nachfragen zu beenden.",
   "2f7cc468e7ae06d8": [["fileName"], " geändert"],
   "2f83677044ff3a39": ["Wartet auf ", ["pool"]],
+  "2f88c222a37f8bb1": "Tippe auf eine weitere Zeile, um einen Bereich auszuwählen",
   "2f9a4eb9ec72f586": [
     "Pull Request #",
     ["number"],
@@ -2734,6 +2736,7 @@
   "33ceaf55cd028504": "Eine neue Version wurde heruntergeladen und wird automatisch installiert, wenn du die App das nächste Mal verlässt. Stattdessen jetzt installieren?",
   "33d20d9ca15c2e17": ["Keine Dateien entsprechen „", ["query"], "“"],
   "33daf35a0a576a16": "Anhanglimit erreicht",
+  "33e4f8947262aec9": "Im Entwurf zitiert",
   "340cc1b374fc2446": [
     [
       "status",
@@ -3475,6 +3478,7 @@
     ]
   ],
   "3fe7f357b504912f": "Die Einwilligung zur Spracheingabe wurde widerrufen.",
+  "3febc68d653d9a80": "Zeilenbereich auswählen",
   "3fecff5649026a6e": "Zum Schreiben eines Leitfadens sind eine Verbindung und Schreibzugriff nötig.",
   "3fee85a44fb6e14e": "Rechneranfragen konnten nicht geladen werden.",
   "3fefb8cc98706b0e": [
@@ -3769,7 +3773,6 @@
   "46192a8d0101dc1d": ["Thread-ID: ", ["feedbackId"]],
   "46215f972e430c49": "Gast",
   "462b43405ff77a6b": "Erledigen konnte nicht rückgängig gemacht werden",
-  "4638e55382990dda": ["Kommentar zu ", ["range"]],
   "463fcb12d9b63828": "Modellauswahl konnte nicht angewendet werden",
   "464403aea87c6189": "Absturzprotokoll nicht verfügbar",
   "464f5bbba5191b93": "Einige eingereihte Nachrichten konnten nicht geladen werden",
@@ -5343,6 +5346,7 @@
   "6744cde782dac8f4": "Dein Präfix zum generierten Branch-Namen hinzufügen.",
   "6753deea17e91bf5": "Geteilte ChatGPT-Nutzung",
   "675a7f43fe2f3eea": "Umbenennen",
+  "675ace56292fd9f2": "Nach Projekt filtern",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agenten hier können dann dort Threads starten, Nachrichten senden und auf sie warten. Er erscheint auf diesem Rechner unter Freigabe & Zugriff → Verbundene Geräte und kann dort entfernt werden.",
   "67addbaea3b64653": ["Checkout „", ["label"], "“ entfernen?"],
@@ -6112,6 +6116,7 @@
     }
   ],
   "742e09370bcf1022": "Formeln darstellen",
+  "742ebcf8df19d4d8": "Kommentieren",
   "744985ab3a0d1e4e": "Abbrechen",
   "744a9a7c84032115": "Eingereihte Ausführung abbrechen",
   "7464b878a45eda77": "Aufzeichnungen über Abstürze beim Start werden nur in Store- und TestFlight-Builds gespeichert.",
@@ -8226,6 +8231,16 @@
   "96b19f9f77cdd2a1": "Import wiederholen",
   "96cc94129a2d07b1": "code",
   "96cef2ac2481cf05": "Bei der Überprüfung der Authentifizierung ist ein Fehler aufgetreten. Prüfen Sie erneut oder ersetzen Sie unten die gespeicherten Anmeldedaten.",
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Zeile"],
+        "other": [["count"], " Zeilen"]
+      }
+    ]
+  ],
   "96e261ec462ae465": "Abgeschlossen",
   "96e36e0333af5535": "Erledigte Threads",
   "96e3b0357ff09b65": ["Gib stattdessen ", ["command"], " ein."],
@@ -9304,6 +9319,7 @@
     ]
   ],
   "a7ffe2364a62b508": "Frühere Schritte wurden aus dem Verlauf entfernt.",
+  "a8241e5e113bd569": "Zeile auswählen",
   "a824388ecd1a8b4d": [
     [
       "status",
@@ -11271,6 +11287,7 @@
   "ce7cbc4e256df670": "Server- und Anbieter-Updates",
   "ce89e5688d38d96b": "Label-Suche leeren",
   "ceaaa8a697aee9fd": "Ziel",
+  "ceaff808ba0d18b9": ["Review von PR #", ["number"]],
   "ceb04aa7bec4922a": "Zum Ändern von Labels ist Triage-Zugriff auf diesen Tracker nötig.",
   "ceb3277ddbff1866": "Weitere Issues laden",
   "ceb6f5523f44212a": "Die Vorschau wird geladen, sobald die Umgebung bereit ist.",
@@ -11522,6 +11539,7 @@
     ["host"],
     " aus, das bereits gespeichert ist. Füge sie stattdessen in den Einstellungen dieser Umgebung als Route hinzu."
   ],
+  "d1e9fedec3944e77": "Auswahl kommentieren",
   "d1ea933de69c01dd": "Umgebung aktualisieren?",
   "d203713c8ff65b1e": "PRs",
   "d233ff3336e524e0": [["days"], " um ", ["time"]],
@@ -11719,6 +11737,7 @@
     ["command"],
     "."
   ],
+  "d5fee41d56b41893": "Dateiauszug",
   "d600a23042aca16a": {
     "t": "Select",
     "i": 1,
@@ -12194,6 +12213,7 @@
   "dc7b9a7105f8a050": "Keine Reviews",
   "dc7e5a6180d4c3c2": ["'", ["name"], "' konnte nicht gelesen werden."],
   "dc845cca193227bc": "angeheftete projekte",
+  "dcb66ca96253d444": "Auswahl im Eingabefeld zitieren",
   "dccefaab6417df17": "Ausgabe des Setup-Skripts",
   "dccf14facc5fd5a5": [
     "Aktualisiere den ",
@@ -13974,6 +13994,7 @@
   "fc03ea4f0b8998b7": "Wie /side",
   "fc064ca26ee7531b": "Optionalen Kommentar hinzufügen…",
   "fc080539514cc277": "Befehle, Projekte und Threads durchsuchen",
+  "fc09b2c29743bc12": "Zeilenauswahl aufheben",
   "fc230b458d2e6847": ["Kein ", ["channel"], "-Release gefunden."],
   "fc262e20cab5e51e": [
     [

@@ -26,6 +26,7 @@ import {
   NumberFieldDecrement,
   NumberFieldIncrement,
 } from "./ui/number-field";
+import { DialogWindow } from "./DialogWindow";
 import {
   Dialog,
   DialogPopup,
@@ -37,18 +38,22 @@ import {
 } from "./ui/dialog";
 
 type SnoozeChoice = { readonly snoozedUntil: string };
-type Request = { readonly resolve: (choice: SnoozeChoice | null) => void };
+// bottega: Key each custom snooze request so a replacement from another window remounts DialogWindow and ignores stale completions.
+type Request = { readonly id: number; readonly resolve: (choice: SnoozeChoice | null) => void };
+let nextRequestId = 0;
 const useRequest = create<{ request: Request | null }>(() => ({ request: null }));
 
 export function requestCustomSnooze(): Promise<SnoozeChoice | null> {
   useRequest.getState().request?.resolve(null);
-  return new Promise((resolve) => useRequest.setState({ request: { resolve } }));
+  const id = ++nextRequestId;
+  return new Promise((resolve) => useRequest.setState({ request: { id, resolve } }));
 }
 
-function finish(choice: SnoozeChoice | null) {
+function finish(choice: SnoozeChoice | null, expected?: Request) {
   const request = useRequest.getState().request;
+  if (!request || (expected !== undefined && request !== expected)) return;
   useRequest.setState({ request: null });
-  request?.resolve(choice);
+  request.resolve(choice);
 }
 
 function startOfLocalDay(ms: number) {
@@ -61,10 +66,15 @@ export function CustomSnoozeDialogHost() {
   const request = useRequest((state) => state.request);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resolves any pending snooze request promise with null when the dialog host unmounts
   useEffect(() => () => finish(null), []);
-  return request ? <CustomSnoozeDialog /> : null;
+  return request ? (
+    // bottega: CustomSnoozeDialogHost lives here instead of deleted LazyRootDialogs.tsx.
+    <DialogWindow key={request.id} onWindowClosed={() => finish(null, request)}>
+      <CustomSnoozeDialog request={request} />
+    </DialogWindow>
+  ) : null;
 }
 
-function CustomSnoozeDialog() {
+function CustomSnoozeDialog({ request }: { readonly request: Request }) {
   const gt = useGT();
   const locale = useFormattingLocale();
   const id = useId();
@@ -86,7 +96,7 @@ function CustomSnoozeDialog() {
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) finish(null);
+        if (!open) finish(null, request);
       }}
     >
       <DialogPopup className="sm:max-w-md">
@@ -103,7 +113,7 @@ function CustomSnoozeDialog() {
               );
               return;
             }
-            finish({ snoozedUntil });
+            finish({ snoozedUntil }, request);
           }}
         >
           <DialogHeader>
@@ -256,7 +266,7 @@ function CustomSnoozeDialog() {
               variant="ghost-muted"
               className="sm:mr-auto"
               onClick={() => {
-                finish(null);
+                finish(null, request);
                 void navigate({
                   to: "/settings/threads",
                   hash: "snooze-options",
@@ -266,7 +276,7 @@ function CustomSnoozeDialog() {
               <Settings2Icon />
               <T>Edit snooze options</T>
             </Button>
-            <Button type="button" variant="outline" onClick={() => finish(null)}>
+            <Button type="button" variant="outline" onClick={() => finish(null, request)}>
               <T>Cancel</T>
             </Button>
             <Button type="submit">

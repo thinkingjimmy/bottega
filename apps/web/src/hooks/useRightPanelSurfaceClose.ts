@@ -11,6 +11,7 @@ import { useClosedViewStore } from "../closedViewStore";
 import { closePreviewSession } from "../components/preview/closePreviewSession";
 import { useThreadTerminalActions } from "../components/terminal/useThreadTerminalActions";
 import { m } from "../i18n/messages";
+import { useOwnerWindow } from "~/lib/ownerWindow";
 import { confirmTerminalClose } from "../lib/terminalCloseConfirm";
 import { focusPanelTerminalAfterClose } from "../lib/terminalFocus";
 import { readLocalApi } from "../localApi";
@@ -19,6 +20,7 @@ import {
   selectActiveRightPanelSurface,
   selectThreadRightPanelState,
   useRightPanelStore,
+  withoutConversationSurfaces,
   type RightPanelSurface,
 } from "../rightPanelStore";
 import { readThreadShell, waitForThreadShellRemoval } from "../state/entities";
@@ -49,6 +51,7 @@ export function useRightPanelSurfaceClose(input: {
   readonly terminalLabelsById: ReadonlyMap<string, string>;
 }) {
   const { threadRef, terminalLabelsById } = input;
+  const view = useOwnerWindow();
   const closePreview = useAtomCommand(previewEnvironment.close, "preview close");
   // bottega: Shut down thread device sessions when the user confirms stopping on tab close.
   const closeDevice = useAtomCommand(deviceEnvironment.close, "device close");
@@ -60,9 +63,13 @@ export function useRightPanelSurfaceClose(input: {
   const previewState = useThreadPreviewState(threadRef);
   const terminalActions = useThreadTerminalActions(threadRef);
   const storeCloseTerminal = useTerminalUiStateStore((state) => state.closeTerminal);
-  const surfaces = useRightPanelStore(
-    (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
+  const storedPanelState = useRightPanelStore((state) =>
+    selectThreadRightPanelState(state.byThreadKey, threadRef),
   );
+  // bottega: Pop-out windows hide conversation tabs so bulk close must exclude them.
+  const surfaces = (
+    view !== window ? withoutConversationSurfaces(storedPanelState) : storedPanelState
+  ).surfaces;
 
   const releaseSurfaceResources = (ref: ScopedThreadRef, surface: RightPanelSurface) => {
     // Without preview access, server state remains until an authorized close or restart.
@@ -192,8 +199,18 @@ export function useRightPanelSurfaceClose(input: {
   };
   const labelFor = (terminalId: string) =>
     terminalLabelsById.get(terminalId) ?? getTerminalLabel(terminalId, m);
-  const closeSurfaces = (toClose: readonly RightPanelSurface[]) => {
+  const closeSurfaces = (candidates: readonly RightPanelSurface[]) => {
     if (!threadRef) return;
+    // bottega: Exclude hidden conversation tabs before releasing resources in pop-out windows.
+    const toClose =
+      view !== window
+        ? withoutConversationSurfaces({
+            surfaces: [...candidates],
+            activeSurfaceId: null,
+            isOpen: true,
+          }).surfaces
+        : candidates;
+    if (toClose.length === 0) return;
     closeAfterAgentBrowserConfirmation(toClose, () => {
       const labels = readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
         ? toClose.flatMap((surface) =>
@@ -207,7 +224,7 @@ export function useRightPanelSurfaceClose(input: {
         );
         return;
       }
-      void confirmTerminalClose([first, ...rest]).then((confirmed) => {
+      void confirmTerminalClose([first, ...rest], view).then((confirmed) => {
         if (confirmed) {
           closeWithDeviceConfirmation(toClose, (devicesToStop) =>
             finishClose(toClose, devicesToStop),
@@ -239,7 +256,7 @@ export function useRightPanelSurfaceClose(input: {
     const otherLabels = surface.terminalIds
       .filter((terminalId) => terminalId !== surface.activeTerminalId)
       .map(labelFor);
-    void confirmTerminalClose([labelFor(surface.activeTerminalId), ...otherLabels]).then(
+    void confirmTerminalClose([labelFor(surface.activeTerminalId), ...otherLabels], view).then(
       (confirmed) => {
         if (confirmed) finishClose([surface]);
       },
