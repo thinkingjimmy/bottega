@@ -1,15 +1,13 @@
 /**
  * [INPUT]: Aggregated Space catalog, signed artwork previews, creation/rename dialogs, filter logic, and Base/Open Artifact commands.
- * [OUTPUT]: The Space (/apps/space) workspace with creation tiles, unified sort/filter popover, and aggregated gallery/list feed.
+ * [OUTPUT]: The Space (/apps/space) workspace with a New menu, unified sort/filter popover, and aggregated gallery/list feed.
  * [POS]: Main creation workspace replacing Base as the primary workspace surface in Bottega.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
-import { BOTTEGA_BASE_APP_ID, type OpenArtifactTypeId } from "@t3tools/contracts";
-import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
+import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, part, plural, useGT, useLocale, useMessages } from "gt-react";
 import {
@@ -17,7 +15,6 @@ import {
   LayoutGridIcon,
   ListFilterIcon,
   ListIcon,
-  MessageSquarePlusIcon,
   PencilIcon,
   PinIcon,
   PinOffIcon,
@@ -31,19 +28,15 @@ import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { SidebarInset } from "~/components/ui/sidebar";
-import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
-import { useHandleNewThread } from "~/hooks/useHandleNewThread";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
-import { useScratchProject } from "~/hooks/useScratchProject";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { cn } from "~/lib/utils";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import * as Schema from "effect/Schema";
 import {
-  createOpenArtifact,
   deleteOpenArtifact,
   pinApp,
   renameTable,
@@ -53,9 +46,8 @@ import {
   trashTable,
   updateOpenArtifact,
 } from "../apps/appRpc";
-import { visibleComposerSkills } from "../skills/composerSkills";
-import { CreateBaseDialog } from "./CreateBaseDialog";
 import { RenameItemDialog } from "./RenameItemDialog";
+import { SpaceCreateMenu } from "./SpaceCreateMenu";
 import {
   collectSpaceProjectOptions,
   countActiveSpaceFilters,
@@ -63,16 +55,12 @@ import {
   filterAndSortSpaceItems,
   type SpaceFilterState,
   type SpaceItem,
+  type SpaceOpenTarget,
   type SpaceOpenedWindow,
   type SpaceSortId,
   type SpaceTypeFilter,
 } from "./spaceFeed.logic";
-import {
-  SPACE_CREATION_ORDER,
-  SPACE_TYPE_META,
-  SpaceTileDoodle,
-  SpaceTypeIcon,
-} from "./spaceTypes";
+import { SPACE_CREATION_GROUPS, SPACE_TYPE_META, SpaceTypeIcon } from "./spaceTypes";
 import { recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
 
 const SpaceLayoutSchema = Schema.Literals(["grid", "list"]);
@@ -252,15 +240,9 @@ export function SpacePage() {
   const navigate = useNavigate();
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const { items, multiEnvironment, pending, failed, connected } = useSpaceCatalog();
-  const { defaultProjectRef, handleNewThread } = useHandleNewThread();
-  const { openScratchProject, scratchEnvironmentId } = useScratchProject();
-  const scratchEnvId = scratchEnvironmentId(null);
-
   const [filters, setFilters] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const [layout, setLayout] = useLocalStorage("bottega.space.layout", "grid", SpaceLayoutSchema);
-  const [createBaseOpen, setCreateBaseOpen] = useState(false);
-  const [creatingType, setCreatingType] = useState<OpenArtifactTypeId | null>(null);
   const [renamingItem, setRenamingItem] = useState<SpaceItem | null>(null);
   const [nowMs] = useState(() => Date.now());
 
@@ -287,7 +269,10 @@ export function SpacePage() {
 
   const typeOptions: ReadonlyArray<{ readonly id: SpaceTypeFilter; readonly label: string }> = [
     { id: "all", label: gt`All` },
-    ...SPACE_CREATION_ORDER.map((id) => ({ id, label: translate(SPACE_TYPE_META[id].label) })),
+    ...SPACE_CREATION_GROUPS.flat().map((id) => ({
+      id,
+      label: translate(SPACE_TYPE_META[id].label),
+    })),
   ];
 
   const activeSummaryParts: string[] = [];
@@ -317,71 +302,7 @@ export function SpacePage() {
     }));
   }
 
-  async function handleCreateBlankArtifact(type: OpenArtifactTypeId) {
-    if (creatingType !== null) return;
-    const selectedProject = projectOptions.find((option) => option.key === filters.projectKey);
-    const environmentId =
-      selectedProject?.environmentId ?? primaryEnvironmentId ?? scratchEnvId ?? null;
-    if (!environmentId) {
-      toastManager.add({
-        type: "error",
-        title: gt`Connect to a host to create an artifact.`,
-      });
-      return;
-    }
-    setCreatingType(type);
-    try {
-      const created = await runAppCommand(registry, createOpenArtifact, {
-        environmentId,
-        input: {
-          type,
-          ...(selectedProject?.projectId ? { projectId: selectedProject.projectId } : {}),
-        },
-      });
-      setCreatingType(null);
-      await navigate({
-        to: "/apps/space/artifact/$artifactId",
-        params: { artifactId: created.id },
-        search: {
-          ...(environmentId === primaryEnvironmentId ? {} : { environmentId }),
-          from: "space",
-        },
-      });
-    } catch (cause) {
-      setCreatingType(null);
-      toastManager.add({
-        type: "error",
-        title: gt`Could not create the artifact.`,
-        description: cause instanceof Error ? cause.message : undefined,
-      });
-    }
-  }
-
-  async function handleStartFromChat(type: OpenArtifactTypeId) {
-    const skill = visibleComposerSkills.find((entry) => entry.artifactType === type);
-    if (!skill) return;
-    const selectedProject = projectOptions.find((option) => option.key === filters.projectKey);
-    let project =
-      selectedProject?.environmentId && selectedProject.projectId
-        ? scopeProjectRef(selectedProject.environmentId, selectedProject.projectId)
-        : defaultProjectRef;
-    if (!project && scratchEnvId) {
-      const scratch = await openScratchProject(scratchEnvId);
-      if (scratch) project = scopeProjectRef(scratch.environmentId, scratch.id);
-    }
-    if (!project) {
-      toastManager.add({ type: "error", title: gt`Select or connect a project first.` });
-      return;
-    }
-    const reference = formatComposerContextReference({
-      kind: "bottega-skill",
-      contextId: skill.contextId,
-      label: translate(skill.label),
-    });
-    await handleNewThread(project, { prompt: `${reference} ` });
-  }
-
-  function handleOpenItem(item: SpaceItem) {
+  function handleOpenItem(item: SpaceOpenTarget) {
     if (item.kind === "base") {
       recordBaseTableOpened(item.environmentId, item.projectId, item.tableName);
       void navigate({
@@ -523,81 +444,14 @@ export function SpacePage() {
   return (
     <SidebarInset>
       <WorkspacePageHeader electron={isElectron} className="border-b-0">
-        <h1 className="text-base font-semibold tracking-tight">
+        <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight">
           <T>Space</T>
         </h1>
+        <SpaceCreateMenu projectKey={filters.projectKey} onCreated={handleOpenItem} />
       </WorkspacePageHeader>
 
       <main className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 pt-2 pb-10 sm:px-9">
-        <div className="mx-auto flex max-w-6xl flex-col gap-7">
-          {/* Creation Tiles */}
-          <section aria-labelledby="space-create-heading" className="flex flex-col gap-3">
-            <h2 id="space-create-heading" className="text-xs font-normal text-muted-foreground">
-              <T>New</T>
-            </h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-2.5 gap-y-3.5">
-              {SPACE_CREATION_ORDER.map((typeId) => {
-                const meta = SPACE_TYPE_META[typeId];
-                const label = translate(meta.label);
-                const isBase = typeId === "base";
-                const isCreating = !isBase && creatingType === typeId;
-                return (
-                  <div key={typeId} className="group/tile relative flex flex-col gap-2">
-                    <button
-                      type="button"
-                      disabled={creatingType !== null}
-                      onClick={() => {
-                        if (isBase) {
-                          setCreateBaseOpen(true);
-                        } else {
-                          void handleCreateBlankArtifact(typeId);
-                        }
-                      }}
-                      className="flex w-full flex-col gap-2 text-left outline-none disabled:cursor-wait"
-                    >
-                      <span
-                        className={cn(
-                          "relative flex aspect-[10/7] w-full items-center justify-center overflow-hidden rounded-xl transition-transform duration-200 ease-out group-hover/tile:scale-[1.03] group-focus-within/tile:ring-2 group-focus-within/tile:ring-ring group-focus-within/tile:ring-inset",
-                          meta.washClass,
-                        )}
-                      >
-                        <SpaceTileDoodle type={typeId} />
-                        {isCreating ? (
-                          <Spinner className="relative size-6" />
-                        ) : (
-                          <SpaceTypeIcon
-                            type={typeId}
-                            className="relative size-10.5"
-                            strokeWidth={1.6}
-                          />
-                        )}
-                      </span>
-                      <span className="truncate pl-0.5 text-sm leading-5 text-foreground">
-                        {label}
-                      </span>
-                    </button>
-                    {!isBase ? (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          void handleStartFromChat(typeId);
-                        }}
-                        aria-label={gt`Start from chat`}
-                        className="pointer-events-none absolute inset-x-1.5 bottom-7.5 flex h-6 items-center justify-center gap-1 rounded-full border border-border/80 bg-background/92 px-2 text-2xs font-medium text-foreground opacity-0 shadow-xs backdrop-blur-xs transition-opacity group-hover/tile:pointer-events-auto group-hover/tile:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
-                      >
-                        <MessageSquarePlusIcon aria-hidden className="size-3 shrink-0" />
-                        <span className="truncate">
-                          <T>From chat</T>
-                        </span>
-                      </button>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
+        <div className="mx-auto max-w-6xl">
           {/* All Creations Row & Unified Sort/Filter Controls */}
           <section aria-labelledby="space-all-heading" className="flex flex-col gap-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1013,16 +867,6 @@ export function SpacePage() {
           </section>
         </div>
       </main>
-
-      <CreateBaseDialog
-        open={createBaseOpen}
-        onOpenChange={setCreateBaseOpen}
-        defaultProjectKey={
-          filters.projectKey !== "all" && filters.projectKey !== "personal"
-            ? filters.projectKey
-            : undefined
-        }
-      />
 
       {renamingItem ? (
         <RenameItemDialog

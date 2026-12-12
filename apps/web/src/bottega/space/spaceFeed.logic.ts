@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Aggregated Base tables and Open Artifact summaries, filter selections, and current clock time.
- * [OUTPUT]: Pure filtering, sorting, project-option collection, and active-filter summaries for Space.
+ * [OUTPUT]: Space item and navigation types, filtering, sorting, project options, and active-filter summaries.
  * [POS]: Unit-tested business logic behind the Space gallery and its unified sort/filter popover.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -56,6 +56,13 @@ export type SpaceItem =
       readonly thumbnailUrl: string | null;
     };
 
+export type SpaceOpenTarget =
+  | Pick<
+      Extract<SpaceItem, { kind: "base" }>,
+      "kind" | "environmentId" | "projectId" | "tableName" | "route"
+    >
+  | Pick<Extract<SpaceItem, { kind: "artifact" }>, "kind" | "environmentId" | "artifactId">;
+
 export interface SpaceFilterState {
   readonly query: string;
   readonly sort: SpaceSortId;
@@ -77,8 +84,6 @@ export const DEFAULT_SPACE_FILTERS: SpaceFilterState = {
 export interface SpaceProjectOption {
   readonly key: string;
   readonly label: string;
-  readonly environmentId?: EnvironmentId;
-  readonly projectId?: ProjectId;
 }
 
 export function spaceProjectFilterKey(
@@ -176,12 +181,7 @@ export function collectSpaceProjectOptions(
         multiEnvironment && item.environmentLabel
           ? `${item.projectName ?? item.projectId} · ${item.environmentLabel}`
           : (item.projectName ?? item.projectId);
-      seen.set(item.projectKey, {
-        key: item.projectKey,
-        label,
-        environmentId: item.environmentId,
-        projectId: item.projectId,
-      });
+      seen.set(item.projectKey, { key: item.projectKey, label });
     }
   }
   const list = [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));

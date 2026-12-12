@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SpacePage rendered with mocked Space catalog items, project options, and RPC handlers.
- * [OUTPUT]: Checks creation tiles, Create Base dialog, unified Sort & Filter popover, and Delete + Undo toast.
+ * [OUTPUT]: Checks the New menu, confirmation dialogs, project selection, filtering, and undo.
  * [POS]: Browser coverage for the Space (/apps/space) creation workspace.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@
 import "~/index.css";
 
 import { BOTTEGA_BASE_APP_ID, EnvironmentId, OpenArtifactId, ProjectId } from "@t3tools/contracts";
+import { createContext, use } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
@@ -19,8 +20,6 @@ import type { SpaceItem } from "./spaceFeed.logic";
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   runAppCommand: vi.fn(),
-  handleNewThread: vi.fn(),
-  openScratchProject: vi.fn(),
   items: [] as SpaceItem[],
 }));
 
@@ -56,6 +55,12 @@ vi.mock("../../state/entities", async () => {
         title: "Bottega",
         isScratch: false,
       },
+      {
+        environmentId: "env-2",
+        id: "proj-2",
+        title: "Studio",
+        isScratch: false,
+      },
     ],
   };
 });
@@ -68,23 +73,21 @@ vi.mock("../../state/environments", async () => {
     ...actual,
     useEnvironmentHttpBaseUrl: () => null,
     useEnvironments: () => ({
-      environments: [{ environmentId: "env-1", label: "Local" }],
+      environments: [
+        { environmentId: "env-1", label: "Local", connection: { phase: "connected" } },
+        {
+          environmentId: "env-2",
+          label: "Remote",
+          connection: { phase: use(RemoteConnection) },
+        },
+      ],
     }),
   };
 });
 
-vi.mock("../../hooks/useHandleNewThread", () => ({
-  useHandleNewThread: () => ({
-    defaultProjectRef: null,
-    handleNewThread: mocks.handleNewThread,
-  }),
-}));
-
-vi.mock("../../hooks/useScratchProject", () => ({
-  useScratchProject: () => ({
-    openScratchProject: mocks.openScratchProject,
-    scratchEnvironmentId: () => "env-1",
-  }),
+vi.mock("../../state/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../state/session")>()),
+  useEnvironmentsWithScope: () => new Set(["env-1", "env-2"]),
 }));
 
 vi.mock("./useSpaceCatalog", () => ({
@@ -166,18 +169,21 @@ const sampleItems: SpaceItem[] = [
   },
 ];
 
-function SpaceHarness() {
+const RemoteConnection = createContext("connected");
+
+function SpaceHarness({ offline = false }: { offline?: boolean }) {
   return (
     <ToastProvider>
       <SidebarProvider defaultOpen>
-        <SpacePage />
+        <RemoteConnection value={offline ? "disconnected" : "connected"}>
+          <SpacePage />
+        </RemoteConnection>
       </SidebarProvider>
     </ToastProvider>
   );
 }
 
-it("renders creation tiles, creates Base & artifacts, filters, and restores via Undo toast", async () => {
-  await page.viewport(1280, 800);
+function setup() {
   mocks.items = sampleItems;
   mocks.navigate.mockReset();
   mocks.runAppCommand.mockReset();
@@ -193,24 +199,62 @@ it("renders creation tiles, creates Base & artifacts, filters, and restores via 
     }
     return {};
   });
+}
 
+it("opens New by keyboard and cancels without saving, then creates a personal draft", async () => {
+  setup();
+  await page.viewport(390, 600);
   await using screen = await render(<SpaceHarness />);
 
-  // Pure title and all 9 creation tiles (Base + 8 Open Artifact types).
   await expect.element(screen.getByRole("heading", { name: "Space", level: 1 })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Base" })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Design" })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Slides" })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Motion" })).toBeVisible();
+  const newButton = screen.getByRole("button", { name: "New", exact: true });
+  await expect.element(newButton).toBeVisible();
+  await userEvent.click(newButton);
+  await expect.element(page.getByRole("menuitem", { name: "Motion" })).toBeVisible();
+  expect(page.getByRole("menuitem").elements()).toHaveLength(9);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(newButton).toHaveFocus();
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(page.getByRole("menuitem", { name: "Docs" })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  const name = page.getByRole("textbox", { name: "Name" });
+  await expect.element(name).toHaveFocus();
+  const project = page.getByRole("combobox", { name: "Project" });
+  await expect.element(project).toHaveTextContent("Personal drafts · Local");
+  await userEvent.keyboard("Discard me{Escape}");
+  await expect.element(newButton).toHaveFocus();
+  expect(mocks.runAppCommand).not.toHaveBeenCalled();
 
-  // Both items appear in the aggregated feed with plural count.
+  await userEvent.click(newButton);
+  await userEvent.click(page.getByRole("menuitem", { name: "Slides" }));
+  await expect.element(name).toHaveValue("");
+  await userEvent.click(page.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createOpenArtifact" }),
+      { environmentId: envId, input: { type: "slides", title: "Untitled presentation" } },
+    );
+  });
+});
+
+it("creates a Base table, filters creations, and restores a deleted table via Undo", async () => {
+  setup();
+  await page.viewport(1280, 800);
+  await using screen = await render(<SpaceHarness />);
+  const newButton = screen.getByRole("button", { name: "New", exact: true });
+  const project = page.getByRole("combobox", { name: "Project" });
+
   await expect.element(screen.getByText("2 items")).toBeVisible();
   await expect.element(screen.getByText("expenses")).toBeVisible();
   await expect.element(screen.getByText("Q4 Launch Deck").first()).toBeVisible();
 
-  // Clicking Base opens the minimal blank-table dialog and submits to createBlankTable.
-  await userEvent.click(screen.getByRole("button", { name: "Base" }));
+  await userEvent.click(newButton);
+  await userEvent.click(page.getByRole("menuitem", { name: "Base" }));
   await expect.element(page.getByRole("heading", { name: "New Base table" })).toBeVisible();
+  await expect.element(project).toHaveTextContent("Bottega · Local");
+  await expect.element(page.getByRole("button", { name: "Create" })).toBeDisabled();
   await userEvent.type(page.getByLabelText("Table name"), "release_checklist");
   await userEvent.click(page.getByRole("button", { name: "Create" }));
   await vi.waitFor(() => {
@@ -248,20 +292,6 @@ it("renders creation tiles, creates Base & artifacts, filters, and restores via 
   await userEvent.click(screen.getByRole("button", { name: "Clear" }));
   await expect.element(screen.getByText("Q4 Launch Deck").first()).toBeVisible();
 
-  // Clicking an Open Artifact creation tile creates a blank artifact and navigates with from=space.
-  await userEvent.click(
-    screen.getByRole("region", { name: "New" }).getByRole("button", { name: "Slides" }),
-  );
-  await vi.waitFor(() => {
-    expect(mocks.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: "/apps/space/artifact/$artifactId",
-        params: { artifactId: "art-new" },
-        search: expect.objectContaining({ from: "space" }),
-      }),
-    );
-  });
-
   // Deleting a Base table moves it to trash and shows an Undo toast that restores it.
   await userEvent.click(screen.getByRole("button", { name: "More options for expenses" }));
   await userEvent.click(page.getByRole("menuitem", { name: "Delete" }));
@@ -275,6 +305,55 @@ it("renders creation tiles, creates Base & artifacts, filters, and restores via 
       expect.objectContaining({ id: "restoreTable" }),
       expect.objectContaining({
         input: { projectId: projId, trashId: "trash-42" },
+      }),
+    );
+  });
+});
+
+it("preselects the filtered project and keeps a changed destination and name on retry", async () => {
+  setup();
+  mocks.runAppCommand.mockRejectedValueOnce(new Error("Project unavailable"));
+  await page.viewport(1280, 800);
+  await using screen = await render(<SpaceHarness />);
+  const newButton = screen.getByRole("button", { name: "New", exact: true });
+  const name = page.getByRole("textbox", { name: "Name" });
+  const project = page.getByRole("combobox", { name: "Project" });
+
+  await userEvent.click(screen.getByRole("button", { name: "Sort and filter" }));
+  await userEvent.click(page.getByRole("button", { name: "Bottega", exact: true }));
+  await userEvent.click(page.getByRole("button", { name: "Close" }));
+
+  // A project with no creations yet is also a valid destination.
+  await userEvent.click(newButton);
+  await userEvent.click(page.getByRole("menuitem", { name: "Slides" }));
+  await expect.element(project).toHaveTextContent("Bottega · Local");
+  await userEvent.click(project);
+  await userEvent.click(page.getByRole("option", { name: "Studio · Remote" }));
+  await userEvent.type(name, "  Opening night  {Enter}");
+  await expect.element(page.getByRole("alert")).toHaveTextContent("Project unavailable");
+  await expect.element(project).toHaveTextContent("Studio · Remote");
+  await expect.element(name).toHaveValue("  Opening night  ");
+  expect(mocks.navigate).not.toHaveBeenCalled();
+  const create = page.getByRole("button", { name: "Create" });
+  await screen.rerender(<SpaceHarness offline />);
+  await expect.element(create).toBeDisabled();
+  await screen.rerender(<SpaceHarness />);
+  await expect.element(project).toHaveTextContent("Studio · Remote");
+  await userEvent.click(create);
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createOpenArtifact" }),
+      {
+        environmentId: "env-2",
+        input: { type: "slides", projectId: "proj-2", title: "Opening night" },
+      },
+    );
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "/apps/space/artifact/$artifactId",
+        params: { artifactId: "art-new" },
+        search: { from: "space", environmentId: "env-2" },
       }),
     );
   });
