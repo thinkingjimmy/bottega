@@ -355,7 +355,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/worktrees",
     scope: "project-defaults",
     searchTerms: [
+      msg("Automatic worktree cleanup"),
       msg("Delete worktrees with deleted threads"),
+      msg("Delete merged worktrees"),
+      msg("Delete inactive worktrees"),
+      msg("Delete settled worktrees"),
+      msg("Delete unchanged worktrees"),
       msg(
         "disk storage automatic delete deleted archived threads old inactive merged settled unchanged worktrees retention days project inherit off custom",
       ),
@@ -723,6 +728,15 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     scope: "environment",
     searchTerms: [msg("beta tab autocomplete predict next message claude codex ghost text")],
+  },
+  {
+    id: "background-compaction-beta",
+    title: msg("Background compaction"),
+    to: "/settings/labs",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg("beta compact compaction context window summarize pause codex claude pi opencode"),
+    ],
   },
   {
     id: "mcp-gateway-beta",

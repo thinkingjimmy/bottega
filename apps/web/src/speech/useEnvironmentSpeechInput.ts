@@ -77,6 +77,12 @@ type DraftInput = {
   readonly selection: { readonly start: number; readonly end: number };
 };
 
+export type VoiceInputPersistentDraft = {
+  readonly readStoredText: () => string | null;
+  readonly commitStoredText: (text: string) => void;
+  readonly open: () => void;
+};
+
 type HookInput = {
   /** The draft's own environment. Optional transcript cleanup runs there, never on the audio destination. */
   readonly environmentId: EnvironmentId;
@@ -90,6 +96,8 @@ type HookInput = {
    * settings. False hides it instead, for editors whose draft would not survive the navigation.
    */
   readonly offerSetup?: boolean | undefined;
+  /** False for editors that show neither the level nor live text, sparing them the many updates a second. */
+  readonly readsActivity?: boolean | undefined;
   /** False keeps the transcript off the cleanup provider even when cleanup is on; the model test uses it. */
   readonly cleanup?: boolean | undefined;
   readonly readDraft: () => DraftInput;
@@ -105,13 +113,7 @@ type HookInput = {
    * A draft that is stored outside its editor keeps recording when the editor shows another
    * owner or unmounts; the transcript lands in the stored draft instead.
    */
-  readonly persistentDraft?:
-    | {
-        readonly readStoredText: () => string | null;
-        readonly commitStoredText: (text: string) => void;
-        readonly open: () => void;
-      }
-    | undefined;
+  readonly persistentDraft?: VoiceInputPersistentDraft | undefined;
 };
 
 /**
@@ -313,6 +315,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         clientSettings: current.clientSettings,
         cleanup: current.input.cleanup !== false,
         cleanupPrepared: current.cleanupPrepared,
+        partialText: current.input.readsActivity !== false,
       };
     };
     // Once this editor shows another draft, its environment and cleanup must not see this one.
@@ -559,6 +562,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     level: activity.level,
     recordingStartedAt: owns ? snapshot.recordingStartedAt : null,
     preparing: state.phase === "preparing",
+    busyElsewhere,
     blocksSubmission: voiceInputBlocksSubmission(state),
     freezesEditor: voiceInputBlocksSubmission(state),
     start,

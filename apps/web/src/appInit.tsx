@@ -66,6 +66,7 @@ import { startThreadVisitedMigration } from "./hooks/useThreadVisitedMigration";
 // bottega: Share completed stashes even when their original composer is closed.
 import { startPromptStashSync } from "./bottega/composer/connectedPromptStash";
 import { installDesktopPasteAsText } from "./lib/desktopPasteAsText";
+import { syncDocumentPinchZoomAttribute } from "./lib/pinchZoom";
 import {
   syncDocumentElectronPlatformClasses,
   syncDocumentWindowControlsOverlayClass,
@@ -306,6 +307,7 @@ export function startAppServices(): AppRouter {
     syncDocumentWindowControlsOverlayClass();
   }
 
+  syncDocumentPinchZoomAttribute();
   installDesktopPasteAsText(window.desktopBridge, window);
   guardDomAgainstPageTranslation();
 

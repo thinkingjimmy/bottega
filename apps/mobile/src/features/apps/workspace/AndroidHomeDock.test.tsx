@@ -225,6 +225,7 @@ vi.mock("../../layout/workspace/AndroidWorkspaceTabsProvider", () => ({
   }),
 }));
 vi.mock("./useHomeDockSlots", () => ({
+  useHomeDockMenuRefresh: () => {},
   useHomeDockSlots: (options: {
     readonly enabledTabs: readonly NavigationTab[];
     readonly selectedTab: NavigationTab | "settings";

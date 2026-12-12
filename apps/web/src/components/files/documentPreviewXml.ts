@@ -37,6 +37,7 @@ const namespacePrefixes: Record<string, string> = {
   "http://www.w3.org/ns/SMIL": "smil",
   "http://www.w3.org/ns/ttml": "ttml",
   "http://www.w3.org/2006/04/ttaf1": "ttml",
+  "http://www.w3.org/2006/10/ttaf1": "ttml",
   "http://www.idpf.org/2007/ops": "epub",
   "http://www.w3.org/XML/1998/namespace": "xml",
   "urn:oasis:names:tc:opendocument:xmlns:container": "",
@@ -67,9 +68,8 @@ export function parseXml(source: string): XmlNode {
   try {
     ordered = parser.parse(source) as OrderedXml[];
   } catch (cause) {
-    if (cause instanceof Error && cause.message === "Maximum nested tags exceeded")
-      throw new PreviewError({ code: "xml-too-deep" });
-    throw cause;
+    const deep = cause instanceof Error && cause.message === "Maximum nested tags exceeded";
+    throw new PreviewError({ code: deep ? "xml-too-deep" : "xml-invalid" });
   }
   let count = 0;
   function convert(
@@ -144,7 +144,7 @@ export function find(node: XmlNode, name: string, skip?: string): XmlNode[] {
 }
 export function text(node: XmlNode): string {
   if (node.name === "office:annotation") return "";
-  if (node.name === "text:s") return " ".repeat(repeat(node.attrs["text:c"], 100));
+  if (node.name === "text:s") return " ".repeat(repeat(node.attrs["text:c"], 100, 0));
   if (node.name === "text:tab") return "\t";
   if (node.name === "text:line-break") return "\n";
   return node.name === "#text" ? node.text : node.children.map(text).join("");
@@ -175,9 +175,9 @@ export function imageFits(bytes: Uint8Array) {
   return previewImageSize(bytes) !== null;
 }
 
-export function repeat(value: string | undefined, max: number) {
-  const count = Number(value ?? 1);
-  if (!Number.isSafeInteger(count) || count < 1)
+export function repeat(value: string | undefined, max: number, min = 1) {
+  const count = value === undefined ? 1 : value.trim() ? Number(value) : Number.NaN;
+  if (!Number.isSafeInteger(count) || count < min)
     throw new PreviewError({ code: "repeated-content-invalid" });
   return Math.min(count, max);
 }

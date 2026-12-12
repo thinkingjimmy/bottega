@@ -75,6 +75,7 @@
   "0065f3caf86e60a1": "Could not prepare voice transcription.",
   "006696ad3b4cd3fd": "Remove project",
   "007822d7fd32df98": "Stash again once it finishes compressing.",
+  "007a765ab70443ef": "On schedule",
   "007d60ba5506e8a4": "unassigned someone",
   "007f3f98f8b363b9": [
     [
@@ -174,6 +175,7 @@
   "014ce9d78c4cf59d": "Your name has been kept. Save it as a new view or cancel.",
   "014f348c5f38b427": "Import",
   "014fa4b777e09303": "Waiting",
+  "015a485547489ae6": "No messages yet",
   "016a8894ec3445da": "Ungroup threads",
   "01717a8c21b9b8f8": [
     "This action will push local commits on \"",
@@ -658,6 +660,7 @@
   "075797c48575b7e8": "Show markdown source",
   "075d29f5f2849178": "Apps that require their own client ID cannot connect.",
   "0765135698602fa1": "Latitude",
+  "077259073ec2e2e7": "No scheduled tasks yet",
   "0778e0c500d63f63": "Link Bottega account",
   "0785d19a6f4077ec": "Orange",
   "0786bb63fb05fb38": "Use your local terminal Codex CLI and existing sign-in.",
@@ -2871,6 +2874,7 @@
   "1f5e04895bb5ed00": ["Thread, ", ["title"]],
   "1f6bf8c7cb64883d": "Loading provider settings",
   "1f72c99a5d039dd0": "Orange",
+  "1f78b910c2f0f606": "Streaming",
   "1f7a97cb2d7aeefd": "Navigation: Back",
   "1f7eedafdb6423d7": "Sending message",
   "1f8486f9b5a75976": "Could not save usage access",
@@ -3824,6 +3828,7 @@
   "2a1064967909956d": "Could not select the model",
   "2a1bb6d6e945a5e9": "Copy details",
   "2a1ec0dca9cd50a0": "Transcript",
+  "2a2a42b92a143046": "This device host no longer exists.",
   "2a2f509dc02395c0": "Click in the preview browser",
   "2a2fa55f8a6965af": "Goal objective",
   "2a30fc2634766ea1": "Conversation",
@@ -6617,6 +6622,26 @@
   "44ef16f15cee8fc2": "Project folder",
   "44ef83b3044fe629": "Failed to update the thread group",
   "44f0287ad13c4ac1": "Never",
+  "44f4b38d4af447bd": [
+    "Update ",
+    [
+      "providers",
+      "plural",
+      {
+        "one": [["providers"], " provider"],
+        "other": [["providers"], " providers"]
+      }
+    ],
+    " on ",
+    [
+      "machines",
+      "plural",
+      {
+        "one": [["machines"], " machine"],
+        "other": [["machines"], " machines"]
+      }
+    ]
+  ],
   "44f66a3d0b227aa6": "Assigned",
   "44f7c61f6dae5296": "Search commands, projects, and threads...",
   "44ffe89f0d8b4186": [
@@ -6919,6 +6944,7 @@
   "47767104cca3319b": "Edit workspace files and save plans to disk.",
   "477d148a74f0ac47": "File change approval",
   "477d4252dc7c3df4": "Folder path",
+  "478049513e5dde48": "Archive a thread",
   "47858a23ae75e538": "Checkout switched, but the thread could not be updated",
   "4785cb44c3a35f8c": "Up to Date",
   "4789486105d5b4aa": "model api api key openai openrouter anthropic ollama lm studio custom endpoint base url thread titles commit messages",
@@ -8375,7 +8401,6 @@
   "55c60f20f43cc38d": "Only available in the desktop app.",
   "55d02b5365b94beb": ["Bottega on ", ["host"], " did not accept this device"],
   "55d15220d26b8a35": "Consider compacting before long tasks.",
-  "55d9530a0a1374e0": ["Settings · ", ["section"]],
   "55da8e860c27f213": [["tokens"], " until auto-compact"],
   "55db22de95835682": "Enter a backend host.",
   "55deb73d09aefc3a": "Waiting for approval…",
@@ -8514,6 +8539,19 @@
   "578735bb1c0efe74": "Voice input is ready",
   "5788fa069068d1f3": "Select Sign in for it under Settings → MCP.",
   "578d93cf12c118e9": "Enter a positive duration.",
+  "5792186af998d39a": [
+    "Archived",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · Created ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "57943d12141efe5b": "Prompt font preview",
   "5794512fbf5eb6cb": "Could not write DPoP key.",
   "5795a0816a769bb2": "Show HTML source",
@@ -10080,6 +10118,7 @@
       }
     ]
   ],
+  "6926af8ef81aa40a": "Desktop",
   "693a46777fff9c2c": "Reads its usage database, and its Go key to ask OpenCode for your Go limits.",
   "693b52d94887fcc3": "Microphone access is required for voice input. Allow access in your browser or system settings and try again.",
   "693e114c9f789723": "Could not create the theme.",
@@ -10565,6 +10604,7 @@
   "6d08f0285e2bbf34": "Add folder",
   "6d094f19f872ffda": "Tools",
   "6d1165b931746846": "Skip",
+  "6d130bb4120262af": "A task runs a prompt on a schedule, in a project checkout or a new worktree, and shows up in the sidebar as a thread when it runs.",
   "6d1395f41c06e0c9": "Type",
   "6d17c9d09a90fab6": [
     "Auto-merge stack (",
@@ -10884,6 +10924,7 @@
   ],
   "6f65538547a7a4fb": [["access"], ". ", ["reachable"], " of ", ["count"], " reachable"],
   "6f744f67d3675b25": "Fix the failing checks in this thread",
+  "6f761b53152a16a0": "The task starts at its time as long as the environment is running.",
   "6f7e44be914c0df1": "No ignored files to copy.",
   "6f873dc5b4143e8a": "Make your first app",
   "6f912b1f808787d4": ["Pin ", ["name"]],
@@ -11217,7 +11258,6 @@
   "732f68fd72e6c3ad": "Connect an environment to view its settings and access.",
   "73362bc5cf137b77": "Could not restore the app version.",
   "733db4a56e82c7a4": "A git.cafe token, used before CAFE_TOKEN and the cafe login, so GitCafe works without the CLI signed in.",
-  "733f2678bd120c7e": "Archived threads will appear here.",
   "734122215c56149a": [["field"], " price for ", ["model"]],
   "734725a3b19dae02": "Could not find this device's sign-in on any connected computer.",
   "734a300760368b8c": ["This browser cannot decode this device's ", ["codec"], " stream."],
@@ -11812,6 +11852,7 @@
   "790f22fda326432d": "The link works once and expires in 24 hours.",
   "791034d8f578b489": "Copy update command",
   "79183ccad52902e4": "Terminal input",
+  "79223fd2dc2e037f": "Transcribe while recording. Either way, the draft updates after you stop. Turn off to transcribe after stopping, which may help when transcription falls behind.",
   "7923ca876208ea61": "Notice",
   "7925ae502ce5cf55": "value",
   "792ac45bbfe850bd": "This connection cannot view or change network exposure.",
@@ -12180,7 +12221,6 @@
   "7bb03b6223c421ed": "Warning background",
   "7bb1f03cc97c271a": "Failed to add project",
   "7bc4713b617218c1": "server",
-  "7bc7a21a0176e9ca": "Open Space",
   "7bd1634b6e020ace": "Only this computer uses it",
   "7bd8c69e96c39d0f": "Clipboard API is unavailable while copying pull request link.",
   "7be755d463d8e89c": "Diff colors",
@@ -12473,6 +12513,11 @@
       }
     ]
   ],
+  "7f077a6f7a5a8548": [
+    "Prepare context while the agent works with ",
+    ["providers"],
+    ". In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
+  ],
   "7f07dbeb56cf7789": ["Could not check projects again. ", ["error"]],
   "7f156159ccc1fb03": "Default app AI model",
   "7f15a7f06acb9bb7": [
@@ -12633,6 +12678,7 @@
   "80a98fbe1ba4772d": "Average",
   "80aef62df7099103": "Preview an HTML page",
   "80b2d0995e0674a7": "Could not connect relay environment.",
+  "80b5e637e4e2b99b": "Comments must be anchored to a line within the diff.",
   "80bbda74ee500b82": "Machine",
   "80c048a9aa342fd6": "move",
   "80c1884a08d542b2": "interrupted",
@@ -12915,7 +12961,6 @@
   "84207cfdd492fd97": "Context, no code",
   "842bb9fcde62390a": "Could not open conversation.",
   "842d1da3568f931c": ["Changes apply to ", ["destination"]],
-  "842f60f1e7756e7f": "Live preview",
   "8431b608a2a2db79": "The side chat was created, but it did not reach this client.",
   "8439849a7c713585": "Stacked",
   "843cddde704c0c07": "Clipboard API is unavailable while copying terminal selection.",
@@ -13785,7 +13830,6 @@
   "8d8ea0e6429a03f8": ["Merge #", ["number"]],
   "8d9150851ebc6c50": "Other paired clients will need a new pairing link before reconnecting.",
   "8d962e28492f3fd6": [["minutes"], "m"],
-  "8da0cf9e4d783da6": "Copy code only",
   "8da8a448c6efc2b2": "Mentioning me",
   "8dabcdb67e306bd5": "Nobody can be assigned here.",
   "8daf99417e8bf8ee": "Sensitive values are stored separately and never returned to the app.",
@@ -14545,6 +14589,7 @@
   "96416bed11a3cdfc": "Show code",
   "9648647691fbd9e4": "Change shortcut",
   "964dfac8128e3c84": "Low power mode",
+  "9650fe80711554d9": "This model can transcribe speech while you record.",
   "96519fc477521468": "Remove to send",
   "96589a63cda862e8": "mobile push notifications live activities phone",
   "96596a9c1cf43dcc": "Could not read aloud",
@@ -14634,6 +14679,7 @@
   "97979066245a093e": ["Show ", ["count"], " more"],
   "97997b64983b4f64": "Next turn",
   "97a0918368637d1a": "The Android SDK is available.",
+  "97a623ff8f124677": "A project checkout or a fresh worktree, with the model you chose.",
   "97b38194c60f3fc7": ["Disconnect ", ["tracker"]],
   "97b6b88a5ee56086": "Add",
   "97b85134b9d73306": "Responsive",
@@ -15378,6 +15424,7 @@
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "No installed editors found",
   "a03f1edc7c67a30c": "Update confirmation failed.",
+  "a04b8b310b86dada": "Copy code only",
   "a05212269019c5d8": "Runs on this machine. Bottega still holds its sign-in.",
   "a05911fc822484b4": "Sign in to Bottega Connect before linking Bottega account.",
   "a060187e70ab99ff": "New model",
@@ -16132,7 +16179,6 @@
       }
     ]
   ],
-  "a7e74fc6f2e96237": "Shows words in your draft as you speak, before the recording finishes.",
   "a7e9f255bcf28417": "Schedule type",
   "a7ed9f047a895afc": "Skip code blocks when reading",
   "a7f525695195f5b3": "Rename…",
@@ -16486,6 +16532,8 @@
   "ab83e8515a739c23": "Drag a plus onto a machine to link them.",
   "ab87d14b862648c5": "This text generator no longer exists.",
   "ab8c13ed56c1c28b": "Suggest next prompt",
+  "ab8f35e31aabf233": "beta compact compaction context window summarize pause codex claude pi opencode",
+  "ab997b43212e2afa": "This device host no longer exists.",
   "aba29d437ae25c42": "Preferences",
   "aba29e77e52bca46": "Delete",
   "aba2a272447af3df": "Interface font size",
@@ -17251,6 +17299,7 @@
   "b2ba395d5f642f3f": "Review required",
   "b2c0f3e7631946a4": "Loading image…",
   "b2c710b504122c28": "Could not update environment cloud preferences.",
+  "b2c855fe7aff25cf": "Run on",
   "b2ca78e944d7f42b": "Could not update automation",
   "b2cf1a7da9b4aca6": "Bottega Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn Bottega Connect on to repair it.",
   "b2d8f33a1225dbf3": [["provider"], " write-only headers JSON"],
@@ -17495,7 +17544,9 @@
   ],
   "b49050ab2461b353": "Ask agent",
   "b493dfbf4be54572": "Unable to reveal file",
+  "b496347fa0c25ab7": "Tablet",
   "b4a42c255cfd77b7": "Alert text",
+  "b4a448c0c71dc178": "How a run works",
   "b4ae29a86f8a6ade": "Tokens",
   "b4bd920198f2446f": [
     [
@@ -18363,7 +18414,6 @@
   "be5fdf183449bb2d": "Download failed. The current font was kept.",
   "be6f0736b9bed582": "Start without importing",
   "be70f543a8ce23d6": "Star",
-  "be77eeb30301c795": "Copy code",
   "be7ff035ead03fdb": [["shortcut"], " to send"],
   "be81ceabbb653b72": ["Editing ", ["label"]],
   "be82bbfef472ab44": "No settings found",
@@ -18499,6 +18549,7 @@
   "bfe26ebd9eb97d4f": "Default",
   "bfe31dadc9126bc6": "Clipboard API is unavailable while copying Codex feedback thread ID.",
   "bfe64d19a9ab2aa8": "Merge readiness",
+  "bfe8496c33b2169d": "Background compaction",
   "bfea440b9c1f4c9d": "Save changes",
   "bfec903268f98568": "failed",
   "bff148052d4f9ff3": ["On ", ["label"], " via ", ["via"]],
@@ -18953,6 +19004,7 @@
   "c576ae38108ad78e": [["names"], " reacted with laugh emoji"],
   "c57cf74f4032f4ac": "Set on the environment",
   "c586847a4804bd0e": ["Fold command failed (", ["status"], ")."],
+  "c5883735186dbe90": "As a thread",
   "c58b93a7d1fc5b54": "Issue",
   "c58ba8b3cb30b7ea": "Import projects and their threads",
   "c5a7e552ba583177": [
@@ -19874,6 +19926,7 @@
       }
     ]
   ],
+  "ce399c8daf2eb57c": "Cleared from Settled.",
   "ce3cd163937e0408": [["organization"], "'s policy does not allow webhook tasks."],
   "ce3e67b64d87bb9c": "Signing out…",
   "ce4436e92abbcc3a": "Light and dark theme variants",
@@ -19985,6 +20038,7 @@
   "cf29d70fe35f9529": "Revert repositories too",
   "cf2d0f7908e7e145": "Relay rejected the DPoP proof.",
   "cf3513e606774b3b": ["One-time code from ", ["site"]],
+  "cf351d5d12aa11e4": "Bot",
   "cf35ea137abe2ac4": "Resize browser viewport from bottom-left corner",
   "cf362bc1264f9954": "Codex home path",
   "cf44cf4e3479ea7a": "All commits",
@@ -20175,18 +20229,6 @@
   "d0e044944aaf0bfb": "This model is unavailable on a selected environment. Select that environment to choose its model separately.",
   "d0e96f3fe761fab8": "Custom API endpoint",
   "d0eb90f0a42166b7": "Don't allow",
-  "d0f1c09ce8cffc05": [
-    "Archived ",
-    {
-      "i": 1,
-      "v": "rt"
-    },
-    " · Created ",
-    {
-      "i": 2,
-      "v": "rt"
-    }
-  ],
   "d0f59e3bd18a620a": "When to compact an idle Claude thread over 200,000 tokens: after you return, just before its prompt cache expires, or never. Each Claude provider can override this.",
   "d0fc32ed0bc10add": "Install managed runtime",
   "d0ff3301635f91ab": "Show error",
@@ -21494,6 +21536,7 @@
   "dde823a184dc8596": "Default browser profile",
   "dde8a7d665e59257": "Replace draft",
   "ddeef0c04500cfb2": "When",
+  "de02a440be900529": "Threads you archive stay here and can be restored at any time.",
   "de0e3d2eecc3ba36": "Shortcut removed.",
   "de111af2fe5653a6": "Could not load mobile clients",
   "de15a761c845d969": "Previous match",
@@ -21886,6 +21929,7 @@
   ],
   "e2899c8054fbb173": "Could not configure environment relay access.",
   "e28a7ce4dcbfd8ac": [["project"], " · ", ["count"], " threads"],
+  "e29138233134f2b1": "Mobile",
   "e2927f34730718d0": "Interrupt requested",
   "e294915783acc627": "Tool call failed",
   "e2963dc9e5aa5b5d": [
@@ -23081,7 +23125,6 @@
   ],
   "ee013911cb499b1e": "Linked pull requests",
   "ee028b4f46a2c336": "CPU",
-  "ee06631d954671d1": "Transcribe while recording. Turn off to transcribe after stopping, which may help when live transcription falls behind.",
   "ee07a37a7d4fa36f": "The next page failed.",
   "ee07cdc25d1562d0": "Update Codex",
   "ee09132fd00f7052": "running",
@@ -23240,6 +23283,7 @@
   ],
   "ef8d60e92c2f08a2": "Loading breakdown",
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "ef9d2fa913e924e7": "This MCP server no longer exists.",
   "efa31f38b611e912": "Could not play this recording. Try recording again.",
   "efa55bbb1d3aa45e": "Review changes",
   "efae3b7c2acd13c8": "Preview cancelled.",
@@ -23331,6 +23375,7 @@
   "f0d5a188e60dd51a": "Sampling on demand",
   "f0dee97ffafeeb7d": ["View cited assistant text: ", ["label"]],
   "f0e72f780902f355": "Pull request URL or #42",
+  "f0e943bdf993c7da": "From its menu in the sidebar.",
   "f0f10661820bdfea": "Copied",
   "f0f60d747f7bcd07": "The issue could not be updated",
   "f1002e7e5d33605c": "Use a sign-in code instead",
@@ -23497,6 +23542,7 @@
   "f26f56b87cc55f5d": "Queued message is no longer queued",
   "f26ff5861e819ae9": "More providers",
   "f27e279e67a9c931": "Backend added",
+  "f280632a884eba1f": "It lands in the sidebar as a thread, like any other run.",
   "f29b5cd5f7b28391": "Could not read that file. Paste the JSON below instead.",
   "f2a687289f3b3c81": "Deliveries",
   "f2a8281b4b9a0ea7": "Installing device hub…",
@@ -23900,6 +23946,7 @@
   "f7c3ae7a79ede728": "Test",
   "f7dd19c838cedc00": "Opened window",
   "f7e17fa98210e03d": "Drop files to attach",
+  "f7f0a9d69c94e53c": "In its workspace",
   "f7f2709e6c390635": "Could not switch machine",
   "f7f865090f468286": "Clipboard API is unavailable while copying link.",
   "f7fb3d2fbe739eec": "Finish",

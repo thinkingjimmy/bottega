@@ -8,6 +8,8 @@ const openDatabaseAsync = vi.hoisted(() => vi.fn());
 vi.mock("expo-sqlite", () => ({ openDatabaseAsync }));
 
 import * as MobileDatabase from "./mobile-database";
+// bottega: Run the dock's cache checks on the shared in-memory SQLite fixture.
+import { checkHomeDockPinCache } from "../features/apps/workspace/homeDockPinCache.testSupport";
 
 describe("offline pull request cache", () => {
   const environmentId = "cached-environment" as import("@t3tools/contracts").EnvironmentId;
@@ -37,6 +39,11 @@ describe("offline pull request cache", () => {
     openDatabaseAsync.mockResolvedValueOnce(database);
     return sqlite;
   }
+
+  // bottega: Check stored shortcuts and access revocation against real SQLite writes.
+  it.effect("does not restore private or revoked dock pins", () =>
+    Effect.promise(sqliteDatabase).pipe(Effect.andThen(checkHomeDockPinCache)),
+  );
 
   it.effect("restores saved records and clears them with the environment", () =>
     Effect.gen(function* () {
