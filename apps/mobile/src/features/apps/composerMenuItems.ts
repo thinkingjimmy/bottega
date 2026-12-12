@@ -21,6 +21,7 @@ import {
 } from "@t3tools/client-runtime/composerThreadItems";
 import {
   dedupeProviderSkillsByName,
+  dedupeSlashMenuItems,
   getProviderSkillsForSlashMenu,
   getProviderSlashCommandsForSlashMenu,
   isProviderSkillUserInvocable,
@@ -304,6 +305,7 @@ export function buildComposerMenuItems(
               slashCommands: getProviderSlashCommandsForSlashMenu(
                 resolveProviderSlashCommandsForCwd(selectedProviderStatus, projectCwd),
                 visibleSkills,
+                selectedProviderStatus.driver,
               ),
             }
           : null,
@@ -322,7 +324,7 @@ export function buildComposerMenuItems(
         },
         messages,
       ).filter((item) => item.command.includes(q) || item.description.toLowerCase().includes(q));
-      return [...actionItems, ...commandItems];
+      return dedupeSlashMenuItems([...actionItems, ...commandItems]);
     }
 
     const skillItems = visibleSkills
@@ -339,7 +341,7 @@ export function buildComposerMenuItems(
         description: skill.shortDescription ?? skill.description ?? "",
       }));
 
-    return [...commandItems, ...skillItems];
+    return dedupeSlashMenuItems([...commandItems, ...skillItems]);
   }
 
   if (trigger.kind === "skill") {
