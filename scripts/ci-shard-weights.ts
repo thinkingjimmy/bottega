@@ -6,7 +6,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot maintainer tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot maintainer tool; synchronous Node APIs keep it small.
 //
 //   node scripts/ci-shard-weights.ts <run id> [<run id> ...]
 //

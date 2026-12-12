@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Attachment reads use the native HTTP file response.
+// oxlint-disable effecttsgo/node-builtin-import -- Attachment reads use the native HTTP file response.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

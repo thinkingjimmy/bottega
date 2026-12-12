@@ -586,6 +586,7 @@
   "0652b727552bc684": "Glas-Deckkraft",
   "065d4e8c98bf7fd1": "Hilfsprogramm neu installieren",
   "066001599b487d19": ["Nachricht kopieren und ", ["app"], " öffnen"],
+  "06789aa1367c6de6": "Starte Bottega dort und verbinde dich neu, um ohne Kopplungscode zu verknüpfen.",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",
   "06842f3593d875e8": "telemetrie analyse daten tracking rechtliches",
   "06862a1f626f2db3": "Die Dateien konnten nicht an die Seite gesendet werden",
@@ -1385,6 +1386,7 @@
   "0f2d3267c005ee86": "begründen",
   "0f2f621b14cb9594": "Ausgeklappt",
   "0f31682a17c49180": [["used"], " % genutzt"],
+  "0f383e3376d7de0b": ["Zugriff auf ", ["target"], " wird geprüft…"],
   "0f3a7823d6ec8641": [["provider"], " auf ", ["environment"]],
   "0f3ce8b38a3b806f": "Fehlerbehebung",
   "0f484a0f0e6fd385": ["Geplante Aufgaben auf ", ["environments"], " werden geladen"],
@@ -2324,6 +2326,23 @@
   "194825587b4774fd": [["downloaded"], " MB von ", ["total"], " MB werden heruntergeladen."],
   "1949c114495c4a8e": "Raute",
   "19525502f7f9d83d": "Ursache",
+  "1957ad8996a70911": [
+    "In Warteschlange (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "gesperrt",
+        "mergeable": "bereit zum Mergen",
+        "other": "wartet auf Prüfungen",
+        "queued": "wartet",
+        "unmergeable": "Merge nicht möglich"
+      }
+    ],
+    ")"
+  ],
   "195f45e34fcbb18e": "Nur Symbol",
   "1968340fef77df87": "Aufgelöst",
   "196f10d90dcf0729": "Werkzeuge",
@@ -3074,6 +3093,7 @@
   ],
   "21fbd82ecb2862c7": "Tarif",
   "21ff4feb8f6feec3": "Bottega Desktop für automatische Rückkehr verwenden",
+  "22061727f95c9104": "Gate-Skript",
   "2209c5cc5fccb393": ["Videoanhang, ", ["label"], ", ", ["size"]],
   "2216f2021f9bf035": ["Bottega Connect für ", ["environment"], " aktivieren"],
   "221779a9d962aa82": "Der Entwurf hat sich geändert. Öffne die Skizze erneut.",
@@ -4917,6 +4937,7 @@
   "3483526c02430954": "Stille und Hintergrundgeräusche vor dem Transkribieren überspringen.",
   "3484ce88f43275a5": "Die Zwischenablage-API ist beim Kopieren der Admin-Anfrage nicht verfügbar.",
   "3485db010ff57d6d": "Kopieren in die Zwischenablage nicht verfügbar",
+  "34866ffe6c166212": "Deaktivieren",
   "348af08b0abfeedd": "Projekt hinzufügen",
   "348cf43ef42f8ae2": "Prüfe, ob dieses Gerät beim selben Bottega-Connect-Konto angemeldet ist wie der Host.",
   "3497974d8ff00c73": "Führe den Anmeldebefehl aus. Er öffnet deinen Browser, und Bottega prüft erneut, sobald er fertig ist.",
@@ -5144,6 +5165,7 @@
   "36e77667a9ed5c1a": "Lila",
   "36e79f10e316305e": "Vorschau auf 1.000 Seiten begrenzt.",
   "36ece9a6a959f73c": "Das Klonen konnte nicht gestartet werden.",
+  "36f90da0385c22bf": ["Verbindung zu ", ["target"], " wird hergestellt…"],
   "3701c1824a7a9640": "Der Gerätestream stockt. Verbinde neu…",
   "3706b4712aa54731": "Verbinde dich mit dieser Umgebung, bevor du direkt koppelst.",
   "370aaae78d468e6b": "Auf diesem Computer läuft eine ältere Version von Bottega",
@@ -5174,6 +5196,7 @@
   "374dac09151d4578": "Ausstehend",
   "3751256d2cd6d469": "Vollständigen Pfad kopieren",
   "37594e7aadec2c39": "Smartphone",
+  "375a5129f8602c27": [["target"], " ist in dieser App ausgeschaltet."],
   "375a956a303bff4e": [
     [
       "count",
@@ -10843,6 +10866,7 @@
   "6dfc513ab89edf28": "Farbe hinzufügen",
   "6e01051c277edcf0": "Antwort-Streaming",
   "6e01e12de3f3f856": "Dieser Rechner kann keine Threads ohne Projekt starten.",
+  "6e033e6754f40bdd": "Aktivieren",
   "6e0ac92f285866e9": ["Auf diesem Server nicht verfügbar: ", ["hint"]],
   "6e111c855d823bcf": [
     [
@@ -10870,6 +10894,7 @@
   "6e389393e0a32fda": "Deine nächste Nachricht startet eine neue Sitzung",
   "6e3c8364346c2462": ["Speicherplatz fast voll · ", ["free"], " frei"],
   "6e3ed65e6d847101": "Kein Rechner verfügbar, oder eine andere Aktionsänderung wird gerade gespeichert.",
+  "6e41aa3adbdf3c75": [["server"], " für Agenten in Bottega wieder aktivieren"],
   "6e47058eabb1f3f2": ["Dateianhang, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Kleinste angezeigt",
   "6e4a986b9b073dd8": ["Ton für ", ["title"], " einschalten"],
@@ -12494,6 +12519,7 @@
   "7d30d1a52baa9b9e": "Wähle, was jede Thread-Zeile zeigt und wo.",
   "7d3639715128f7c7": "Android-Liste ist möglicherweise unvollständig",
   "7d3ed21c942e923d": "Hol dir auf einem Rechner einen Kopplungscode: Einstellungen → Freigabe & Zugriff → Gerät hinzufügen → Anderen Computer steuern lassen → Gleiches WLAN, und füge ihn hier ein.",
+  "7d45d006412e4910": [["server"], " für Agenten in Bottega deaktivieren"],
   "7d4bb884e519b298": "Dateien werden nach dem Klonen kopiert. Ordner, die git komplett ignoriert, etwa node_modules, werden ausgelassen.",
   "7d547d8ad2bdb1a6": "Ersetzt",
   "7d54ca4168e47ab6": "Bottega-Chat-Verknüpfung konnte nicht geladen werden",
@@ -12638,6 +12664,11 @@
         "other": ["Versucht, ", ["count"], " offene Fragen zu lesen"]
       }
     ]
+  ],
+  "7f077a6f7a5a8548": [
+    "Kontext vorbereiten, während der Agent mit ",
+    ["providers"],
+    " arbeitet. In Codex-Tests sanken Pausen von 7–8 Sekunden auf etwa 20 ms. Codex benötigt Remote-Kompaktierung v2 und übernimmt Änderungen im nächsten Zug."
   ],
   "7f07dbeb56cf7789": ["Projekte konnten nicht erneut geprüft werden. ", ["error"]],
   "7f156159ccc1fb03": "Standard-KI-Modell für Apps",
@@ -14194,6 +14225,7 @@
   "9061c9db0c7c9863": "Gruppe umbenennen",
   "9064800223f7e641": "Textgeneratoren",
   "90678cefd1e1704a": "Weiter zur Anmeldung",
+  "906ff163a619191c": "Stattdessen einen Kopplungscode verwenden",
   "9073d6f8546ef5b2": "Öffnen",
   "9079cb6102d596dd": "Dieses Browserprofil existiert nicht mehr.",
   "907b5ce7da231235": "Ungültige Binärdaten im Rich Text.",
@@ -15050,11 +15082,13 @@
   "99bf362c59c64097": [["status"], ", Details anzeigen"],
   "99c183d2407cd36d": "Füge ein Projekt hinzu, um zu starten",
   "99c5bc662e896a52": "Schneller als „Empfohlen“ auf dieser Referenz-Hardware, mit brauchbarer Genauigkeit.",
+  "99cddd640ca89e9f": "Einschalten, um ohne Kopplungscode zu verknüpfen.",
   "99ceba64591c9257": "Diagnose anzeigen",
   "99d8416db9c14812": "Rahmen anzeigen",
   "99e00c68ff416064": "Wird installiert...",
   "99fa02dff9a66a37": "Programmdatei in dieser Umgebung. Bei Registry-Agenten ersetzt sie die Programmdatei der Distribution, behält aber deren Argumente und Umgebung bei.",
   "9a0ac34f1d8f0881": "Skizze",
+  "9a0dec0467a9d35e": ["Verbindung zu ", ["target"], " konnte nicht hergestellt werden."],
   "9a12ec418f919ea5": "Programmpfad",
   "9a17753b519411c1": "Du bestätigst die Verknüpfung auf t3.chat.",
   "9a1b6df1fa615c7d": "Gespeicherte Einträge",
@@ -15752,6 +15786,7 @@
   "a20baba0c6f9c47f": "Umgebung verbinden",
   "a21b972592cbd8b3": "typografie text graustufen kantenglättung macos dünn",
   "a21dc78925a16ea3": "Die Desktop-App wurde fortgesetzt, ohne das vorbereitete Update zu installieren.",
+  "a225a064cdcfc41a": [["target"], " hat dieses Gerät noch nicht genehmigt."],
   "a2311e0445c5d648": "Threads zurückstellen, bis ihre Nutzungslimits zurückgesetzt werden. Aktiviere automatisches Fortsetzen, damit der Agent nach dem Zurücksetzen weiterarbeitet.",
   "a231b4d85b19903b": [["device"], " ist offline"],
   "a2351214e370965d": "Bottega startet neu und bringt das Windows-Backend neben WSL wieder hoch.",
@@ -16696,6 +16731,7 @@
   "ab83e8515a739c23": "Ziehe ein Plus auf einen Rechner, um beide zu verknüpfen.",
   "ab87d14b862648c5": "Dieser Textgenerator existiert nicht mehr.",
   "ab8c13ed56c1c28b": "Nächsten Prompt vorschlagen",
+  "ab8f35e31aabf233": "beta komprimieren komprimierung kontext kontextfenster zusammenfassen pause compact codex claude pi opencode",
   "aba29d437ae25c42": "Präferenzen",
   "aba29e77e52bca46": "Löschen",
   "aba2a272447af3df": "Schriftgröße der Oberfläche",
@@ -17945,6 +17981,7 @@
   ],
   "b745d481a18e6108": "Aus",
   "b75105bef8f564a4": "Die ersten 1.024 Spalten werden angezeigt. Quelltext und Speichern behalten alle Spalten.",
+  "b751a2090c6d9411": "Läuft vor jedem geplanten Lauf. Der Agent startet nur, wenn es mit 0 endet.",
   "b752d257b98e76e8": "Git-Repository",
   "b764659e41b91f22": "Der abgelegte Thread kann nicht gelesen werden",
   "b7670144df114730": [
@@ -18138,6 +18175,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Auto-Merge deaktiviert",
   "b93a0fc300745519": "Nachrichten konnten nicht synchronisiert werden",
+  "b94341b87c064d6e": [["target"], " ist in Bottega nicht online."],
   "b94750dcbef2bb4d": ["Loslösen (", ["count"], ")"],
   "b9581c6450f30308": "Geräte-Tools",
   "b95a220c0339e4a2": "Präsentationsvorlage",
@@ -18760,6 +18798,7 @@
   "bfe26ebd9eb97d4f": "Standard",
   "bfe31dadc9126bc6": "Die Zwischenablage-API ist beim Kopieren der Codex-Feedback-Thread-ID nicht verfügbar.",
   "bfe64d19a9ab2aa8": "Merge-Bereitschaft",
+  "bfe8496c33b2169d": "Komprimierung im Hintergrund",
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "bfec903268f98568": "fehlgeschlagen",
   "bff148052d4f9ff3": ["Auf ", ["label"], " über ", ["via"]],
@@ -19224,6 +19263,7 @@
   "c576ae38108ad78e": [["names"], " hat mit „Lachen“ reagiert"],
   "c57cf74f4032f4ac": "In der Umgebung festgelegt",
   "c586847a4804bd0e": ["Faltbefehl fehlgeschlagen (", ["status"], ")."],
+  "c58b93a7d1fc5b54": "Issue",
   "c58ba8b3cb30b7ea": "Projekte mit ihren Threads importieren",
   "c5a7e552ba583177": [
     [
@@ -22715,6 +22755,7 @@
   ],
   "e7f16bdbdf14c95c": "Ungültige Tastenkürzel-Konfiguration",
   "e7f34f4a3a1ad8ad": "Subagent stoppen",
+  "e7f7a1847aaf1a15": "Kein Mikrofon gefunden",
   "e7fa4b36cd271dda": "Automatisch verteilen",
   "e8008eac68e87309": ["Kein Rechner kann jetzt zu ", ["label"], " wechseln."],
   "e8077c880effb48e": "Klicken, um das Konto auszublenden",
@@ -23979,6 +24020,7 @@
   "f438670e424867a6": "Pfad konnte nicht kopiert werden",
   "f43cde9caafdd870": ["Gib diese URL einem Agenten, der auf diesem Rechner läuft: ", ["url"]],
   "f43cf926f684788a": "Spitze",
+  "f43fa890850a3e27": "Deaktiviert",
   "f4488cf0f532e8d7": [
     [
       "status",
@@ -24534,6 +24576,14 @@
   "fa82bf44ddb6ac2b": ["Checks: ", ["summary"]],
   "fa837fdbe5649031": "verfolgte ordner multi repo arbeitsbereich code-workspace neu scannen ordner hinzufügen",
   "fa8574804caba656": ["Schläft bei ", ["step"]],
+  "fa895ba7c209a3e5": [
+    "Deine Sitzung auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " kann keine Kopplungscodes erstellen."
+  ],
   "fa8a5a7ee922e4dc": "Hochformat",
   "fa8c2a354a92a66a": ["Dieser Thread wird auf ", ["machine"], " fortgesetzt"],
   "fa8fc2599c4baea4": [["program"], " abgelehnt"],
@@ -24761,6 +24811,7 @@
       }
     ]
   ],
+  "fd57ce952a2aa416": "optional",
   "fd6067f47eb07046": "Aktion",
   "fd6beee8e06ee9d4": "App Store",
   "fd70fd2901ce4695": "An Chat anhängen",

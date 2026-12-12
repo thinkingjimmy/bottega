@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Names download files on the shared disk.
+// oxlint-disable effecttsgo/node-builtin-import -- Names download files on the shared disk.
 /**
  * [INPUT]: Native preview WebContents and the backend's browser and agent turn events.
  * [OUTPUT]: The desktop browser channel, its debugger events, and native download attribution.

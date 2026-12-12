@@ -44,7 +44,7 @@ vi.mock(
 
 vi.mock("./AppFrame", () => ({
   AppFrame: ({ app }: { app: AppDetail }) => (
-    <iframe title={app.name} data-project-id={app.projectId} />
+    <iframe title={app.name} data-project-id={app.projectId} sandbox="" />
   ),
 }));
 

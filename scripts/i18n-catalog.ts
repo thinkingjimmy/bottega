@@ -6,7 +6,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot maintainer tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot maintainer tool; synchronous Node APIs keep it small.
 //
 //   node scripts/i18n-catalog.ts sort     sort every catalog by key, in place
 //   node scripts/i18n-catalog.ts merge    merge every conflicted catalog key by key
@@ -166,7 +166,9 @@ export function unsortedCatalogs(root: string): string[] {
     try {
       return !isSortedCatalog(NodeFS.readFileSync(NodePath.join(root, file), "utf8"));
     } catch (error) {
-      throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`, {
+        cause: error,
+      });
     }
   });
 }

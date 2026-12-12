@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Uploads use an atomic file link and a native content hash.
+// oxlint-disable effecttsgo/node-builtin-import -- Uploads use an atomic file link and a native content hash.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -30,14 +30,12 @@ export async function putAttachment(
       try {
         await NodeFSP.link(temporary, filename);
       } catch (cause) {
-        if (
-          !(
-            cause instanceof Error &&
-            "code" in cause &&
-            cause.code === "EEXIST" &&
-            (await appFile(directory, id))
-          )
-        )
+        if (!(
+          cause instanceof Error &&
+          "code" in cause &&
+          cause.code === "EEXIST" &&
+          (await appFile(directory, id))
+        ))
           throw cause;
       }
     } finally {

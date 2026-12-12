@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalFetch:off cryptoRandomUUID:off processEnv:off childProcess:off -- standalone manual node:test script, no Effect runtime
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/crypto-random-uuid -- standalone manual node:test script, no Effect runtime
 /**
  * [INPUT]: An isolated Bottega stack, Playwright, and the T3 AgentDevice client.
  * [OUTPUT]: M7 CSV, App settings, error repair and dismissal, draft scope, queued edits, and timing evidence.

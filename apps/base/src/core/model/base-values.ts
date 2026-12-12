@@ -100,7 +100,7 @@ type RowWriteMessage =
   | "invalidValue"
   | "changeFailed";
 
-// @effect-diagnostics-next-line extendsNativeError:off -- Base handles this error in browser promises.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- Base handles this error in browser promises.
 export class RowWriteError extends Error {
   readonly messageKey: RowWriteMessage;
   readonly column: string | undefined;
@@ -170,7 +170,7 @@ export function parseBaseDate(value: SqlValue | undefined): Date | undefined {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  // @effect-diagnostics-next-line globalDate:off -- The calendar widget consumes local Date values.
+  // oxlint-disable-next-line effecttsgo/global-date -- The calendar widget consumes local Date values.
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
     return date;

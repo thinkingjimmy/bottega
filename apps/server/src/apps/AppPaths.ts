@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- App roots and reads must reject symbolic links.
+// oxlint-disable effecttsgo/node-builtin-import -- App roots and reads must reject symbolic links.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as Schema from "effect/Schema";

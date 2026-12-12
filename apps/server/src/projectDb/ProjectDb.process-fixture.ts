@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- This fixture controls a native SQLite subprocess.
+// oxlint-disable effecttsgo/node-builtin-import -- This fixture controls a native SQLite subprocess.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeEvents from "node:events";

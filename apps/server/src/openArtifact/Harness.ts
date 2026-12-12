@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics globalTimers:off -- WebSocket request lifetimes are bounded at the transport boundary.
+// oxlint-disable effecttsgo/global-timers -- WebSocket request lifetimes are bounded at the transport boundary.
 import type { Daemon } from "./Daemon.ts";
 
 type RequestHandler = (method: string, params: unknown, signal: AbortSignal) => Promise<object>;

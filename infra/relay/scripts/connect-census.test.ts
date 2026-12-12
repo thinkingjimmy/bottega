@@ -4,7 +4,7 @@
  * [POS]: Exercises the Connect census through the same entry point as the workflow.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics globalDate:off - The fixture supplies Cloudflare's ISO timestamps to a standalone Node script.
+// oxlint-disable effecttsgo/global-date -- The fixture supplies Cloudflare's ISO timestamps to a standalone Node script.
 import { expect, it, vi } from "vite-plus/test";
 
 import { runCensus } from "./connect-census.ts";

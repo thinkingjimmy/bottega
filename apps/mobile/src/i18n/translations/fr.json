@@ -338,6 +338,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "En attente d’approbation de l’appareil",
   "06714781700eb884": "Affichage de la sortie du terminal.",
+  "06789aa1367c6de6": "Lancez Bottega dessus, puis reconnectez-vous pour associer sans code d’appairage.",
   "0678cdfc2a655f4f": [
     ["computer"],
     " exécute une ancienne version de Bottega. Ouvrez Bottega dessus pour le mettre à jour, et ce téléphone se connectera automatiquement."
@@ -750,6 +751,7 @@
   "0f07629ec19e8b16": "Aucun projet n’est disponible sur cette machine.",
   "0f1e41a02b11074e": "Supprimer la clé d’API partagée",
   "0f31682a17c49180": [["used"], " % utilisé"],
+  "0f383e3376d7de0b": ["Vérification de l’accès sur ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " sur ", ["environment"]],
   "0f504cbe523e5f00": "Jusqu’à résolution",
   "0f76020eb2fe072e": ["Se connecter à ", ["provider"]],
@@ -1231,6 +1233,23 @@
   "1949c114495c4a8e": "Losange",
   "19525502f7f9d83d": "Cause",
   "195408eb265c7db4": "Fermer les fichiers",
+  "1957ad8996a70911": [
+    "En file d’attente (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "verrouillée",
+        "mergeable": "prête à fusionner",
+        "other": "en attente des vérifications",
+        "queued": "en attente",
+        "unmergeable": "fusion impossible"
+      }
+    ],
+    ")"
+  ],
   "1968340fef77df87": "Résolue",
   "1970dd579f8318a4": "Tokens traités",
   "1979bbf40d54e473": [
@@ -1576,6 +1595,7 @@
   "1e7fb12988ab82be": "typographie",
   "1e849a5eb5bbdb8f": "Mettre à jour la branche",
   "1e9683e8ced34c3f": "Remonter",
+  "1ea17acfdb86b419": "Utiliser plutôt un code d’appairage",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["L’adresse du tunnel de ", ["host"], " n’a pas pu être résolue"],
   "1eda8f0046341481": ["Lecture de ", ["path"]],
@@ -2811,6 +2831,7 @@
   "35567b25014e8d8d": "Attendre un fil Bottega",
   "355c1fda8a1cc178": "Impossible de mettre la tâche en file d’attente",
   "355f11d151598dc4": "Récupérer les capacités d’orchestration",
+  "356b52cd742988fa": "compactage en arrière-plan",
   "356ec2ce33231586": "L'invité voit le fil comme vous, y compris les sorties des commandes et le raisonnement de l'agent. Chaque message qu'il envoie attend votre intervention.",
   "357ace21164fa023": ["Utiliser ", ["provider"]],
   "357e12a1c75e47a0": ["Enregistrement ", ["time"]],
@@ -2892,6 +2913,7 @@
   "36dae310b3c1b364": "Disponible après le premier message",
   "36e611becc48c0fc": "Aucun script de projet",
   "36ece9a6a959f73c": "Impossible de lancer le clonage.",
+  "36f90da0385c22bf": ["Connexion à ", ["target"], "…"],
   "36fc198463ae7b87": "Hôtes désactivés",
   "3701c1824a7a9640": "Le flux de l’appareil est bloqué. Reconnexion…",
   "3706b4712aa54731": "Connectez-vous à cet environnement avant de l’associer directement.",
@@ -2910,6 +2932,7 @@
     " et ne peuvent pas être modifiés ici."
   ],
   "3751256d2cd6d469": "Copier le chemin complet",
+  "375a5129f8602c27": [["target"], " est désactivé dans cette app."],
   "375a956a303bff4e": [
     [
       "count",
@@ -5364,6 +5387,7 @@
   "685d0fc8abc6fe08": "Prompt issu d’un lien",
   "686e0a1bf23da03a": "Délai dépassé pour l’obtention du jeton de session Bottega Connect.",
   "686ff5c5493e3e5b": "Filtres de modèles",
+  "688280f8a1e75025": "Désactiver",
   "688481c7d3782a33": "Nouveau worktree",
   "689e6589f69aad05": "Source",
   "68a6002c522ab033": ["Lecture d’un fichier +", ["count"], " autres"],
@@ -6627,6 +6651,7 @@
   "7d0b5223ec4c79e0": "Reconnectez-vous pour supprimer cette branche.",
   "7d35634b7d263808": "Ce fil n’a aucun diff de tour prêt et le diff du worktree est vide.",
   "7d3ed21c942e923d": "Obtenez un code d’appairage sur une machine : Paramètres → Partage et accès → Ajouter un appareil → Laisser un autre ordinateur contrôler → Même Wi-Fi, puis collez-le ici.",
+  "7d45d006412e4910": ["Désactiver ", ["server"], " pour les agents dans Bottega"],
   "7d58eea9b7b3617b": "Impossible de synchroniser les données de l’environnement.",
   "7d74a624fd65f8a2": "Appuyez longuement pour copier.",
   "7d81dfc4935197f7": "Surveiller les changements",
@@ -6700,6 +6725,11 @@
         "other": ["Tentative de lecture de ", ["count"], " demandes de question en attente"]
       }
     ]
+  ],
+  "7f077a6f7a5a8548": [
+    "Prépare le contexte pendant que l’agent travaille avec ",
+    ["providers"],
+    ". Lors des tests avec Codex, les pauses sont passées de 7 à 8 secondes à environ 20 ms. Codex nécessite la compaction à distance v2 et applique les changements au tour suivant."
   ],
   "7f209eb6bb209579": "Routes",
   "7f259835c8818a22": "Saisissez une URL",
@@ -8488,6 +8518,7 @@
   "99a86c1ad3985d94": "Mettre à jour les métadonnées d’un fil Bottega",
   "99bb2928628f0d6e": "préfixe de branche",
   "99cbd8bf436ad5dd": "Afficher dans l’activité",
+  "99cddd640ca89e9f": "Activez-le pour associer sans code d’appairage.",
   "99cecd2c46bc6ed7": "Fil dupliqué",
   "99d14fc7983cfb3c": "Connectez d’abord un environnement.",
   "99d18c196f32dd0e": ["Masquer ", ["tab"]],
@@ -8499,6 +8530,7 @@
   ],
   "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "Croquis",
+  "9a0dec0467a9d35e": ["Impossible de se connecter à ", ["target"], "."],
   "9a26c77caf8469e4": "Aucun agent actif",
   "9a2772060dcbd67b": [
     [
@@ -8958,6 +8990,7 @@
   "a20baba0c6f9c47f": "Connecter un environnement",
   "a2195e7a986c1341": "En attente",
   "a21dc78925a16ea3": "L’app de bureau a repris sans installer la mise à jour préparée.",
+  "a225a064cdcfc41a": [["target"], " n’a pas encore approuvé cet appareil."],
   "a23040dd4c83ab42": [
     [
       "count",
@@ -9199,6 +9232,7 @@
   "a5f0bcfda41e0b8c": "Reprendre la lecture",
   "a5f1381358ff85c4": "Mémoire insuffisante",
   "a5f8407d3022c4c2": "Code",
+  "a5f87c8cf33a6fcb": "Aucun microphone trouvé.",
   "a603eec21fd47433": "Ajuster à l’écran",
   "a61622d82b10ffb3": "distante",
   "a61a3b4dd5176a9b": ["Ouvrez ou redémarrez Bottega sur ", ["host"], "."],
@@ -9341,6 +9375,7 @@
   "a8d3f1c412a28aa6": "La saisie vocale utilise le premier microphone connecté de cette liste. Un microphone filaire ou Bluetooth est ajouté par son nom la première fois que vous dictez avec lui ; d’ici là, il est classé dans Autre. Balayez vers la gauche sur un microphone nommé pour l’oublier.",
   "a8d56811af708de0": "Copier le chemin relatif",
   "a8d5b9d8311f2ff6": "L’archive décompressée dépasse la taille ou le taux de compression autorisés pour l’aperçu.",
+  "a8edc9a3b31cf829": "Retirer de la file d’attente ?",
   "a8ee96b0bd7d584c": "Un instant.",
   "a8f24103897e078c": ["Vous pouvez joindre jusqu’à ", ["max"], " pièces jointes par message."],
   "a8fc51f0b2663813": "Fil reporté",
@@ -10093,6 +10128,7 @@
   "b72837cc5bcc62ce": "Impossible de créer le défi d’association d’environnement du relais :",
   "b745d481a18e6108": "Désactivé",
   "b7508c3a0ad5f520": "langue",
+  "b751a2090c6d9411": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
   "b752d257b98e76e8": "Dépôt Git",
   "b7593803ebac3aeb": "Filtrer par auteur",
   "b75ae5933cbf7748": "Styles",
@@ -10185,6 +10221,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["L’app continue de réessayer automatiquement. ", ["error"]],
   "b93a0fc300745519": "Impossible de synchroniser les messages",
+  "b94341b87c064d6e": [["target"], " n’est pas en ligne dans Bottega."],
   "b952e870e15fafd2": "Aucun environnement correspondant",
   "b9581c6450f30308": "Outils de l’appareil",
   "b95a220c0339e4a2": "Modèle de présentation",
@@ -10500,6 +10537,7 @@
   "bfb9a8421ee70d25": ["Choisir l’environnement, ", ["label"], ", connecté"],
   "bfe15d7f26aa7012": "Lister les branches de l’espace de travail",
   "bfe26ebd9eb97d4f": "Par défaut",
+  "bfe8496c33b2169d": "Compactage en arrière-plan",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "bfea4e1c08096661": "Enregistrement de la vidéo…",
   "bff148052d4f9ff3": ["Sur ", ["label"], " via ", ["via"]],
@@ -10810,6 +10848,8 @@
   "c5385a5c132bc69a": "Arrêter le partage ?",
   "c574c9ec59fa6145": "limites d’utilisation",
   "c576ae38108ad78e": [["names"], " a réagi avec l’emoji rire"],
+  "c582e63ceef6b938": "Script de contrôle (facultatif)",
+  "c58b93a7d1fc5b54": "Ticket",
   "c5b11890aa7f406f": "Sur quoi travaille-t-on ?",
   "c5b5baa12282ba8b": "Elle ne peut pas continuer tant que sa version du workflow n’est pas de nouveau enregistrée.",
   "c5cef962664c63f1": "Message d’origine",
@@ -10920,6 +10960,7 @@
     ". L’app de bureau va se fermer et se relancer. Les fils en cours peuvent être interrompus."
   ],
   "c854db8fc304af0d": "lock screen",
+  "c868b348e6b2f4b0": "Retirer de la file d’attente",
   "c86bded629290a45": [
     [
       "count",
@@ -13190,6 +13231,11 @@
   "ed1938784d630b61": "Historique de l’IA",
   "ed297ef8e7dfae31": ["a renommé ce ticket en « ", ["title"], " »"],
   "ed2b58aa84b4ca1c": "Empêcher la mise en veille pendant que les agents travaillent",
+  "ed38905fcb789a13": [
+    "Votre session sur ",
+    ["targetName"],
+    " ne peut pas créer de codes d’appairage."
+  ],
   "ed3ad83cd5f9a146": "Impossible de rechercher des utilisateurs sur l’hôte",
   "ed41217140d59b44": "Reporter jusqu’à la réinitialisation",
   "ed540e076c53684e": "Lire les thèmes",

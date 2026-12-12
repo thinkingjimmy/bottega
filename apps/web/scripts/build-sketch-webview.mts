@@ -4,6 +4,7 @@
  * [POS]: Metro prepares this local asset with the device and preview browser bundles.
  * [PROTOCOL]: Update this header when making changes.
  */
+// oxlint-disable effecttsgo/node-builtin-import -- standalone Vite build script runs outside the Effect runtime
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import tailwind from "@tailwindcss/vite";

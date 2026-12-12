@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- One-shot build tool that writes a checked-in stylesheet.
+// oxlint-disable effecttsgo/node-builtin-import -- One-shot build tool that writes a checked-in stylesheet.
 import * as NodeFS from "node:fs";
 import { BOTTEGA_COLORS, BOTTEGA_RADII, BOTTEGA_TYPE } from "@t3tools/shared/bottega/theme";
 

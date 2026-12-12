@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - The report is scrubbed of this machine's names.
 import * as NodeOS from "node:os";
 
 import { feedbackIssue } from "@t3tools/shared/bottega/feedbackIssue";

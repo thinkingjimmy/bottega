@@ -4,7 +4,7 @@
  * [POS]: Builds the sandboxed App for both the source and packaged server.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics nodeBuiltinImport:off -- The Vite plugin emits the existing MIT notice.
+// oxlint-disable effecttsgo/node-builtin-import -- The Vite plugin emits the existing MIT notice.
 import * as NodeFS from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";

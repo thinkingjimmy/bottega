@@ -4,7 +4,7 @@
  * [POS]: Runs inside the scheduled Connect census Worker.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics globalConsole:off globalDate:off - The census runs in the scheduled Worker and in tests without an Effect runtime.
+// oxlint-disable effecttsgo/global-console, effecttsgo/global-date -- The census runs in the scheduled Worker and in tests without an Effect runtime.
 import {
   activeZoneId,
   cloudflarePages,

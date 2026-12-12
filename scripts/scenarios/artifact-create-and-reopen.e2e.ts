@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The scenario writes the scripted agent's turn file.
+// oxlint-disable effecttsgo/node-builtin-import -- The scenario writes the scripted agent's turn file.
 // An agent publishes a document through the real bottega_open_artifact MCP tool, and the user
 // opens its card beside the chat; after a full reload the card is still there and opens again.
 import * as NodeFSP from "node:fs/promises";

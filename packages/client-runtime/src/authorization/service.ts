@@ -849,11 +849,17 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     ) => ({ ...httpAuthorization(token, endpoint?.httpBaseUrl), ...socket, descriptor });
     // A cached token comes without a descriptor. That read needs no ticket, so
     // it runs beside the ticket request, and a failed ticket abandons it.
+    type OpenSocketResult = Result.Result<
+      ReturnType<typeof authorized>,
+      RemoteEnvironmentAuthError | ConnectionAttemptError
+    >;
+    let staleRelayDescriptor = false;
     const openSocket = Effect.fnUntraced(function* (
       issued: IssuedDpopToken,
       expectedAccountId: string,
       timeoutMs?: number,
-    ) {
+    ): Effect.fn.Return<OpenSocketResult, ConnectionAttemptError> {
+      staleRelayDescriptor = false;
       const socket = createDpopSocket(issued.token, timeoutMs, endpoint).pipe(Effect.result);
       // bottega: Reuse the persisted HTTPS tunnel descriptor when available so direct WS headers take 0 pre-upgrade RTTs.
       const cachedRelayDescriptor =
@@ -872,6 +878,15 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         return Result.fail(opened.failure);
       }
       const descriptor = yield* Fiber.join(reading);
+      if (descriptor.environmentId !== input.expectedEnvironmentId) {
+        staleRelayDescriptor = true;
+        return Result.fail(
+          environmentMismatchError({
+            expected: input.expectedEnvironmentId,
+            actual: descriptor.environmentId,
+          }),
+        );
+      }
       // bottega: Backfill verified HTTPS descriptor only while account and stored token still match.
       if (endpoint === undefined) {
         yield* tokenLock
@@ -901,7 +916,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         yield* assertSession(selected.identity);
         return cachedSocket.success;
       }
-      if (cachedSocket.failure._tag === "ConnectionBlockedError") {
+      if (cachedSocket.failure._tag === "ConnectionBlockedError" && !staleRelayDescriptor) {
         return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
       }
       // An unreachable direct address says nothing about the token, so keep

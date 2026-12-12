@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Native SQLite opens the database and records trash timestamps in a subprocess without an Effect clock.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Native SQLite opens the database and records trash timestamps in a subprocess without an Effect clock.
 import type * as NodePath from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 import type {

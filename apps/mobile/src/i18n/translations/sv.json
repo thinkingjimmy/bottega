@@ -334,6 +334,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Väntar på godkännande av enheten",
   "06714781700eb884": "Visar terminalutdata.",
+  "06789aa1367c6de6": "Starta Bottega där och återanslut sedan för att länka utan parkopplingskod.",
   "0678cdfc2a655f4f": [
     ["computer"],
     " kör en äldre version av Bottega. Öppna Bottega där för att uppdatera, så ansluter den här telefonen automatiskt."
@@ -739,6 +740,7 @@
   "0f07629ec19e8b16": "Det finns inget tillgängligt projekt på den här maskinen.",
   "0f1e41a02b11074e": "Ta bort delad API-nyckel",
   "0f31682a17c49180": [["used"], " % använt"],
+  "0f383e3376d7de0b": ["Kontrollerar åtkomst på ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " på ", ["environment"]],
   "0f504cbe523e5f00": "Tills det släpper",
   "0f76020eb2fe072e": ["Logga in på ", ["provider"]],
@@ -1217,6 +1219,23 @@
   "1949c114495c4a8e": "Romb",
   "19525502f7f9d83d": "Orsak",
   "195408eb265c7db4": "Stäng filer",
+  "1957ad8996a70911": [
+    "I kö (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "låst",
+        "mergeable": "redo att slås ihop",
+        "other": "väntar på kontroller",
+        "queued": "väntar",
+        "unmergeable": "kan inte slås ihop"
+      }
+    ],
+    ")"
+  ],
   "1968340fef77df87": "Löst",
   "1970dd579f8318a4": "Bearbetade token",
   "1979bbf40d54e473": [
@@ -1554,6 +1573,7 @@
   "1e7fb12988ab82be": "typografi",
   "1e849a5eb5bbdb8f": "Uppdatera gren",
   "1e9683e8ced34c3f": "Navigera uppåt",
+  "1ea17acfdb86b419": "Använd en parkopplingskod i stället",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
   "1eda8f0046341481": ["Läste ", ["path"]],
@@ -2783,6 +2803,7 @@
   "35567b25014e8d8d": "Vänta på en Bottega-tråd",
   "355c1fda8a1cc178": "Kunde inte köa uppgiften",
   "355f11d151598dc4": "Hämta orkestreringsfunktioner",
+  "356b52cd742988fa": "komprimering i bakgrunden",
   "356ec2ce33231586": "Gästen ser tråden på samma sätt som du, inklusive kommandoutdata och agentens resonemang. Varje meddelande som gästen skickar väntar på att du hanterar det.",
   "357ace21164fa023": ["Använd ", ["provider"]],
   "357e12a1c75e47a0": ["Spelar in ", ["time"]],
@@ -2861,6 +2882,7 @@
   "36dae310b3c1b364": "Tillgängligt efter det första meddelandet",
   "36e611becc48c0fc": "Inga projektskript",
   "36ece9a6a959f73c": "Det gick inte att starta kloningen.",
+  "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
   "36fc198463ae7b87": "Värdar avstängda",
   "3701c1824a7a9640": "Enhetsströmmen stannade. Återansluter…",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
@@ -2879,6 +2901,7 @@
     " och kan inte ändras här."
   ],
   "3751256d2cd6d469": "Kopiera fullständig sökväg",
+  "375a5129f8602c27": [["target"], " är avstängd i den här appen."],
   "375a956a303bff4e": [
     [
       "count",
@@ -5302,6 +5325,7 @@
   "685d0fc8abc6fe08": "Prompt från en länk",
   "686e0a1bf23da03a": "Tidsgränsen nåddes när sessionstoken för Bottega Connect skulle hämtas.",
   "686ff5c5493e3e5b": "Modellfilter",
+  "688280f8a1e75025": "Stäng av",
   "688481c7d3782a33": "Ny worktree",
   "689e6589f69aad05": "Källa",
   "68a6002c522ab033": ["Läste fil +", ["count"], " till"],
@@ -6553,6 +6577,7 @@
   "7d0b5223ec4c79e0": "Återanslut för att ta bort grenen.",
   "7d35634b7d263808": "Tråden har inga färdiga omgångsdiffar och worktree-diffen är tom.",
   "7d3ed21c942e923d": "Hämta en parkopplingskod på en dator: Inställningar → Delning och åtkomst → Lägg till enhet → Låt en annan dator styra → Samma wifi, och klistra in den här.",
+  "7d45d006412e4910": ["Stäng av ", ["server"], " för agenter i Bottega"],
   "7d58eea9b7b3617b": "Kunde inte synkronisera miljöns data.",
   "7d74a624fd65f8a2": "Tryck länge för att kopiera.",
   "7d81dfc4935197f7": "Bevaka ändringar",
@@ -6622,6 +6647,11 @@
         "other": ["Försökte läsa ", ["count"], " väntande frågebegäranden"]
       }
     ]
+  ],
+  "7f077a6f7a5a8548": [
+    "Förbered kontexten medan agenten arbetar med ",
+    ["providers"],
+    ". I Codex-tester minskade pauserna från 7–8 sekunder till cirka 20 ms. Codex kräver fjärrkomprimering v2 och tillämpar ändringar nästa tur."
   ],
   "7f209eb6bb209579": "Rutter",
   "7f259835c8818a22": "Ange en URL",
@@ -8404,6 +8434,7 @@
   "99a86c1ad3985d94": "Uppdatera Bottega-trådens metadata",
   "99bb2928628f0d6e": "grenprefix",
   "99cbd8bf436ad5dd": "Visa i aktivitet",
+  "99cddd640ca89e9f": "Slå på den för att länka utan parkopplingskod.",
   "99cecd2c46bc6ed7": "Fork skapad",
   "99d14fc7983cfb3c": "Anslut en miljö först.",
   "99d18c196f32dd0e": ["Dölj ", ["tab"]],
@@ -8415,6 +8446,7 @@
   ],
   "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "Skiss",
+  "9a0dec0467a9d35e": ["Kunde inte ansluta till ", ["target"], "."],
   "9a26c77caf8469e4": "Inga aktiva agenter",
   "9a2772060dcbd67b": [
     [
@@ -8874,6 +8906,7 @@
   "a20baba0c6f9c47f": "Anslut en miljö",
   "a2195e7a986c1341": "Väntar",
   "a21dc78925a16ea3": "Skrivbordsappen startade igen utan att installera den förberedda uppdateringen.",
+  "a225a064cdcfc41a": [["target"], " har inte godkänt den här enheten än."],
   "a23040dd4c83ab42": [
     [
       "count",
@@ -9113,6 +9146,7 @@
   "a5f0bcfda41e0b8c": "Fortsätt läsa upp",
   "a5f1381358ff85c4": "Ont om minne",
   "a5f8407d3022c4c2": "Kod",
+  "a5f87c8cf33a6fcb": "Ingen mikrofon hittades.",
   "a603eec21fd47433": "Anpassa till skärmen",
   "a61622d82b10ffb3": "fjärr",
   "a61a3b4dd5176a9b": ["Öppna eller starta om Bottega på ", ["host"], "."],
@@ -9251,6 +9285,7 @@
   "a8d3f1c412a28aa6": "Röstinmatning använder den första anslutna mikrofonen i listan. En trådbunden mikrofon eller Bluetooth-mikrofon läggs till med namn första gången du dikterar med den ansluten; fram till dess hamnar den under Annan. Svep åt vänster på en namngiven mikrofon för att glömma den.",
   "a8d56811af708de0": "Kopiera relativ sökväg",
   "a8d5b9d8311f2ff6": "Det uppackade arkivet överskrider gränsen för förhandsvisningens storlek eller komprimeringsgrad.",
+  "a8edc9a3b31cf829": "Ta bort från kön?",
   "a8ee96b0bd7d584c": "Ett ögonblick.",
   "a8f24103897e078c": ["Du kan bifoga upp till ", ["max"], " bilagor per meddelande."],
   "a8fc51f0b2663813": "Snoozad tråd",
@@ -9983,6 +10018,7 @@
   "b72837cc5bcc62ce": "Kunde inte skapa reläets länkutmaning för miljön:",
   "b745d481a18e6108": "Av",
   "b7508c3a0ad5f520": "språk",
+  "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "b752d257b98e76e8": "Git-repo",
   "b7593803ebac3aeb": "Filtrera efter författare",
   "b75ae5933cbf7748": "Stilar",
@@ -10075,6 +10111,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["Appen fortsätter att försöka automatiskt. ", ["error"]],
   "b93a0fc300745519": "Det gick inte att synkronisera meddelanden",
+  "b94341b87c064d6e": [["target"], " är inte online i Bottega."],
   "b952e870e15fafd2": "Inga matchande miljöer",
   "b9581c6450f30308": "Enhetsverktyg",
   "b95a220c0339e4a2": "Presentationsmall",
@@ -10392,6 +10429,7 @@
   "bfb9a8421ee70d25": ["Välj miljö, ", ["label"], ", ansluten"],
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "bfe26ebd9eb97d4f": "Standard",
+  "bfe8496c33b2169d": "Komprimering i bakgrunden",
   "bfea440b9c1f4c9d": "Spara ändringar",
   "bfea4e1c08096661": "Sparar videon…",
   "bff148052d4f9ff3": ["På ", ["label"], " via ", ["via"]],
@@ -10695,6 +10733,8 @@
   "c5385a5c132bc69a": "Sluta dela?",
   "c574c9ec59fa6145": "användningsgränser",
   "c576ae38108ad78e": [["names"], " reagerade med skratt-emoji"],
+  "c582e63ceef6b938": "Kontrollskript (valfritt)",
+  "c58b93a7d1fc5b54": "Ärende",
   "c5b11890aa7f406f": "Vad ska vi jobba med?",
   "c5b5baa12282ba8b": "Den kan inte fortsätta förrän dess arbetsflödesversion registreras igen.",
   "c5cef962664c63f1": "Ursprungligt meddelande",
@@ -10805,6 +10845,7 @@
     ". Skrivbordsappen stängs och startas om. Pågående trådar kan avbrytas."
   ],
   "c854db8fc304af0d": "lock screen",
+  "c868b348e6b2f4b0": "Ta bort från kön",
   "c86bded629290a45": [
     [
       "count",
@@ -13031,6 +13072,7 @@
   "ed1938784d630b61": "AI-historik",
   "ed297ef8e7dfae31": ["döpte om det här till ”", ["title"], "”"],
   "ed2b58aa84b4ca1c": "Håll vaken medan agenter arbetar",
+  "ed38905fcb789a13": ["Din session på ", ["targetName"], " kan inte skapa parkopplingskoder."],
   "ed3ad83cd5f9a146": "Kunde inte söka efter användare på värden",
   "ed41217140d59b44": "Snooza till återställning",
   "ed540e076c53684e": "Läs teman",

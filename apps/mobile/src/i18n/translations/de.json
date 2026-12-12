@@ -334,6 +334,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Warte auf Gerätegenehmigung",
   "06714781700eb884": "Terminal-Ausgabe wird angezeigt.",
+  "06789aa1367c6de6": "Starte Bottega dort und verbinde dich neu, um ohne Kopplungscode zu verknüpfen.",
   "0678cdfc2a655f4f": [
     "Auf ",
     ["computer"],
@@ -746,6 +747,7 @@
   "0f07629ec19e8b16": "Auf diesem Rechner ist kein Projekt verfügbar.",
   "0f1e41a02b11074e": "Geteilten API-Schlüssel entfernen",
   "0f31682a17c49180": [["used"], " % verbraucht"],
+  "0f383e3376d7de0b": ["Zugriff auf ", ["target"], " wird geprüft…"],
   "0f3a7823d6ec8641": [["provider"], " auf ", ["environment"]],
   "0f504cbe523e5f00": "Bis es behoben ist",
   "0f76020eb2fe072e": ["Bei ", ["provider"], " anmelden"],
@@ -1228,6 +1230,23 @@
   "1949c114495c4a8e": "Raute",
   "19525502f7f9d83d": "Ursache",
   "195408eb265c7db4": "Dateien schließen",
+  "1957ad8996a70911": [
+    "In Warteschlange (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "gesperrt",
+        "mergeable": "bereit zum Mergen",
+        "other": "wartet auf Prüfungen",
+        "queued": "wartet",
+        "unmergeable": "Merge nicht möglich"
+      }
+    ],
+    ")"
+  ],
   "1968340fef77df87": "Aufgelöst",
   "1970dd579f8318a4": "Verarbeitete Tokens",
   "1979bbf40d54e473": [
@@ -1572,6 +1591,7 @@
   "1e7fb12988ab82be": "typografie",
   "1e849a5eb5bbdb8f": "Branch aktualisieren",
   "1e9683e8ced34c3f": "Nach oben navigieren",
+  "1ea17acfdb86b419": "Stattdessen einen Kopplungscode verwenden",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["Die Tunneladresse von ", ["host"], " konnte nicht aufgelöst werden"],
   "1eda8f0046341481": [["path"], " gelesen"],
@@ -2801,6 +2821,7 @@
   "35567b25014e8d8d": "Auf einen Bottega-Thread warten",
   "355c1fda8a1cc178": "Aufgabe konnte nicht eingereiht werden",
   "355f11d151598dc4": "Orchestrierungsfunktionen abrufen",
+  "356b52cd742988fa": "komprimierung im hintergrund",
   "356ec2ce33231586": "Der Gast sieht den Thread genauso wie du, einschließlich Befehlsausgaben und der Überlegungen des Agenten. Jede Nachricht, die der Gast sendet, wartet auf dich.",
   "357ace21164fa023": [["provider"], " verwenden"],
   "357e12a1c75e47a0": ["Aufnahme ", ["time"]],
@@ -2877,6 +2898,7 @@
   "36dae310b3c1b364": "Nach der ersten Nachricht verfügbar",
   "36e611becc48c0fc": "Keine Projektskripte",
   "36ece9a6a959f73c": "Das Klonen konnte nicht gestartet werden.",
+  "36f90da0385c22bf": ["Verbindung zu ", ["target"], " wird hergestellt…"],
   "36fc198463ae7b87": "Hosts deaktiviert",
   "3701c1824a7a9640": "Der Gerätestream stockt. Verbinde neu…",
   "3706b4712aa54731": "Verbinde dich mit dieser Umgebung, bevor du direkt koppelst.",
@@ -2895,6 +2917,7 @@
     " verwaltet und können hier nicht geändert werden."
   ],
   "3751256d2cd6d469": "Vollständigen Pfad kopieren",
+  "375a5129f8602c27": [["target"], " ist in dieser App ausgeschaltet."],
   "375a956a303bff4e": [
     [
       "count",
@@ -5366,6 +5389,7 @@
   "685d0fc8abc6fe08": "Prompt aus einem Link",
   "686e0a1bf23da03a": "Zeitüberschreitung beim Abrufen des Sitzungstokens für Bottega Connect.",
   "686ff5c5493e3e5b": "Modellfilter",
+  "688280f8a1e75025": "Deaktivieren",
   "688481c7d3782a33": "Neuer Worktree",
   "689e6589f69aad05": "Quelle",
   "68a6002c522ab033": ["Datei gelesen +", ["count"], " weitere"],
@@ -6626,6 +6650,7 @@
   "7d0b5223ec4c79e0": "Verbinde dich erneut, um diesen Branch zu löschen.",
   "7d35634b7d263808": "Dieser Thread hat keine fertigen Diffs der Runden und der Worktree-Diff ist leer.",
   "7d3ed21c942e923d": "Hol dir auf einem Rechner einen Kopplungscode: Einstellungen → Freigabe & Zugriff → Gerät hinzufügen → Anderen Computer steuern lassen → Gleiches WLAN, und füge ihn hier ein.",
+  "7d45d006412e4910": [["server"], " für Agenten in Bottega deaktivieren"],
   "7d58eea9b7b3617b": "Die Umgebungsdaten konnten nicht synchronisiert werden.",
   "7d74a624fd65f8a2": "Lange drücken zum Kopieren.",
   "7d81dfc4935197f7": "Auf Änderungen beobachten",
@@ -6695,6 +6720,11 @@
         "other": ["Versucht, ", ["count"], " offene Fragen zu lesen"]
       }
     ]
+  ],
+  "7f077a6f7a5a8548": [
+    "Kontext vorbereiten, während der Agent mit ",
+    ["providers"],
+    " arbeitet. In Codex-Tests sanken Pausen von 7–8 Sekunden auf etwa 20 ms. Codex benötigt Remote-Kompaktierung v2 und übernimmt Änderungen im nächsten Zug."
   ],
   "7f209eb6bb209579": "Routen",
   "7f259835c8818a22": "URL eingeben",
@@ -8463,6 +8493,7 @@
   "99a86c1ad3985d94": "Metadaten des Bottega-Threads aktualisieren",
   "99bb2928628f0d6e": "branch-präfix",
   "99cbd8bf436ad5dd": "In Aktivität anzeigen",
+  "99cddd640ca89e9f": "Einschalten, um ohne Kopplungscode zu verknüpfen.",
   "99cecd2c46bc6ed7": "Fork erstellt",
   "99d14fc7983cfb3c": "Verbinde zuerst eine Umgebung.",
   "99d18c196f32dd0e": [["tab"], " ausblenden"],
@@ -8474,6 +8505,7 @@
   ],
   "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "Skizze",
+  "9a0dec0467a9d35e": ["Verbindung zu ", ["target"], " konnte nicht hergestellt werden."],
   "9a26c77caf8469e4": "Keine aktiven Agenten",
   "9a2772060dcbd67b": [
     [
@@ -8933,6 +8965,7 @@
   "a20baba0c6f9c47f": "Umgebung verbinden",
   "a2195e7a986c1341": "Ausstehend",
   "a21dc78925a16ea3": "Die Desktop-App wurde fortgesetzt, ohne das vorbereitete Update zu installieren.",
+  "a225a064cdcfc41a": [["target"], " hat dieses Gerät noch nicht genehmigt."],
   "a23040dd4c83ab42": [
     [
       "count",
@@ -9178,6 +9211,7 @@
   "a5f0bcfda41e0b8c": "Vorlesen fortsetzen",
   "a5f1381358ff85c4": "Wenig Arbeitsspeicher",
   "a5f8407d3022c4c2": "Code",
+  "a5f87c8cf33a6fcb": "Kein Mikrofon gefunden.",
   "a603eec21fd47433": "An Bildschirm anpassen",
   "a61622d82b10ffb3": "Remote",
   "a61a3b4dd5176a9b": ["Öffne Bottega auf ", ["host"], " oder starte es neu."],
@@ -9320,6 +9354,7 @@
   "a8d3f1c412a28aa6": "Die Spracheingabe verwendet das erste verbundene Mikrofon in dieser Liste. Ein kabelgebundenes oder Bluetooth-Mikrofon wird beim ersten Diktieren mit ihm namentlich hinzugefügt; bis dahin fällt es unter „Sonstige“. Wische auf einem benannten Mikrofon nach links, um es zu vergessen.",
   "a8d56811af708de0": "Relativen Pfad kopieren",
   "a8d5b9d8311f2ff6": "Das entpackte Archiv überschreitet das Größen- oder Kompressionslimit der Vorschau.",
+  "a8edc9a3b31cf829": "Aus Warteschlange entfernen?",
   "a8ee96b0bd7d584c": "Einen Moment.",
   "a8f24103897e078c": ["Du kannst bis zu ", ["max"], " Anhänge pro Nachricht anhängen."],
   "a8fc51f0b2663813": "Zurückgestellter Thread",
@@ -10080,6 +10115,7 @@
   "b72837cc5bcc62ce": "Die Verknüpfungsanfrage für die Relay-Umgebung konnte nicht erstellt werden:",
   "b745d481a18e6108": "Aus",
   "b7508c3a0ad5f520": "sprache",
+  "b751a2090c6d9411": "Läuft vor jedem geplanten Lauf. Der Agent startet nur, wenn es mit 0 endet.",
   "b752d257b98e76e8": "Git-Repository",
   "b7593803ebac3aeb": "Nach Autor filtern",
   "b75ae5933cbf7748": "Stile",
@@ -10172,6 +10208,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["Die App versucht es automatisch weiter. ", ["error"]],
   "b93a0fc300745519": "Nachrichten konnten nicht synchronisiert werden",
+  "b94341b87c064d6e": [["target"], " ist in Bottega nicht online."],
   "b952e870e15fafd2": "Keine passenden Umgebungen",
   "b9581c6450f30308": "Geräte-Tools",
   "b95a220c0339e4a2": "Präsentationsvorlage",
@@ -10493,6 +10530,7 @@
   "bfb9a8421ee70d25": ["Umgebung wählen, ", ["label"], ", Verbunden"],
   "bfe15d7f26aa7012": "Branches des Arbeitsbereichs auflisten",
   "bfe26ebd9eb97d4f": "Standard",
+  "bfe8496c33b2169d": "Komprimierung im Hintergrund",
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "bfea4e1c08096661": "Video wird gespeichert…",
   "bff148052d4f9ff3": ["Auf ", ["label"], " über ", ["via"]],
@@ -10802,6 +10840,8 @@
   "c5385a5c132bc69a": "Freigabe beenden?",
   "c574c9ec59fa6145": "nutzungslimits",
   "c576ae38108ad78e": [["names"], " hat mit „Lachen“ reagiert"],
+  "c582e63ceef6b938": "Gate-Skript (optional)",
+  "c58b93a7d1fc5b54": "Issue",
   "c5b11890aa7f406f": "Woran sollen wir arbeiten?",
   "c5b5baa12282ba8b": "Sie kann erst weitergehen, wenn ihre Workflow-Version wieder registriert ist.",
   "c5cef962664c63f1": "Originalmeldung",
@@ -10911,6 +10951,7 @@
     " installieren. Die Desktop-App wird geschlossen und neu gestartet. Laufende Threads können unterbrochen werden."
   ],
   "c854db8fc304af0d": "lock screen",
+  "c868b348e6b2f4b0": "Aus Warteschlange entfernen",
   "c86bded629290a45": [
     [
       "count",
@@ -13194,6 +13235,11 @@
   "ed1938784d630b61": "KI-Verlauf",
   "ed297ef8e7dfae31": ["hat dies in „", ["title"], "“ umbenannt"],
   "ed2b58aa84b4ca1c": "Wach halten, während Agenten arbeiten",
+  "ed38905fcb789a13": [
+    "Deine Sitzung auf ",
+    ["targetName"],
+    " kann keine Kopplungscodes erstellen."
+  ],
   "ed3ad83cd5f9a146": "Personen konnten auf dem Host nicht gesucht werden",
   "ed41217140d59b44": "Bis zur Zurücksetzung zurückstellen",
   "ed540e076c53684e": "Designs lesen",

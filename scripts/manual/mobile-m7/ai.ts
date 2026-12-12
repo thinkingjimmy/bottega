@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalFetch:off cryptoRandomUUID:off processEnv:off childProcess:off -- standalone manual node:test script, no Effect runtime
+// oxlint-disable effecttsgo/node-builtin-import -- standalone manual node:test script, no Effect runtime
 /**
  * [INPUT]: A published test App, the isolated server database, and two Claude CLI fixtures.
  * [OUTPUT]: Scripted fake Claude provider instances for the manual mobile check.

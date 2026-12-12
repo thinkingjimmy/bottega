@@ -6,7 +6,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalDate:off - A one-shot maintainer tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/global-date -- A one-shot maintainer tool; synchronous Node APIs keep it small.
 //
 //   node scripts/bottega-sync.ts status [--to <rev>]                count what is in Bottega and what is not
 //   node scripts/bottega-sync.ts list [--from <rev>] [--to <rev>]   show the commits of the next sync

@@ -5,7 +5,10 @@ import { TopTabBarLabRow } from "~/bottega/settings/TopTabBarLabRow";
 // bottega: Desktop-only Labs toggle for View -> Use Custom Frontend.
 import { CustomDesktopFrontendLabRow } from "~/bottega/settings/CustomDesktopFrontendLabRow";
 import { msg } from "gt-react";
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+import {
+  backgroundCompactionDescription,
+  managedCapabilityDenial,
+} from "@t3tools/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -67,6 +70,8 @@ export function LabsSettingsPanel() {
           </>
         ) : null}
         <PromptSuggestionsRow />
+        {/* bottega: Background compaction stays hidden until Bottega decides on the feature. */}
+        {!isHidden("background-compaction") ? <BackgroundCompactionRow /> : null}
         {/* bottega: MCP gateway stays hidden until Bottega decides on the feature. */}
         {!isHidden("mcp-gateway") ? <McpGatewayRow /> : null}
         <SimlockHostsRow />
@@ -284,6 +289,32 @@ function PromptSuggestionsRow() {
             updateSettings({ promptSuggestionsEnabled: Boolean(checked) })
           }
           aria-label={gt`Suggest next prompt`}
+        />
+      }
+    />
+  );
+}
+
+function BackgroundCompactionRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  const m = useMessages();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("background-compaction-beta")}
+      settingKeys={["backgroundCompactionEnabled"]}
+      description={m(backgroundCompactionDescription)}
+      control={
+        <ScopedSwitch
+          settingKeys={["backgroundCompactionEnabled"]}
+          checked={settings.backgroundCompactionEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ backgroundCompactionEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Background compaction`}
         />
       }
     />

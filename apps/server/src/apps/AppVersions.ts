@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Publishing and the current pointer require atomic filesystem operations.
+// oxlint-disable effecttsgo/node-builtin-import -- Publishing and the current pointer require atomic filesystem operations.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- App assets are local files served through the HTTP boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- App assets are local files served through the HTTP boundary.
 import * as NodeFSP from "node:fs/promises";
 import {
   APP_ASSET_ROUTE_PREFIX,

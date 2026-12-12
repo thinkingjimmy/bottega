@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Uses constant-time token comparison and CSPRNG tokens in Electron main process.
+// oxlint-disable effecttsgo/node-builtin-import -- Uses constant-time token comparison and CSPRNG tokens in Electron main process.
 import * as NodeCrypto from "node:crypto";
 import {
   isOpenArtifactTypeId,

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Browser interception reads copied files and attachments.
+// oxlint-disable effecttsgo/node-builtin-import -- Browser interception reads copied files and attachments.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import {
