@@ -88,7 +88,6 @@
     ]
   ],
   "00820760aab71c06": "Reset applied. Your windows have cleared.",
-  "008a7a0b0032f668": "Start from chat",
   "008aed57fa05dfe6": "Request ended",
   "008cfd4cecc13fd4": ["Stop workflow ", ["label"]],
   "00933e00ea3ba26b": "Could not save. Try again.",
@@ -6739,7 +6738,6 @@
     ["computer"],
     " join the account so your other devices can find it."
   ],
-  "460aa7edfa6c0d18": "Select or connect a project first.",
   "460d93e9de86d29f": "Bottega does not have permission to access this directory.",
   "46119b67f9a0235a": ["Resumes ", ["time"]],
   "4614a422f1430cd7": "Name",
@@ -12945,7 +12943,6 @@
       }
     ]
   ],
-  "839c74abaacab28d": "From chat",
   "839df40b15105d82": "Could not load apps.",
   "83a00a8b00f571db": "Current checkout",
   "83a7ec0c25191300": ["Option ", ["position"], ": id \"", ["id"], "\" is used twice."],
@@ -17085,6 +17082,7 @@
   "b0a1af4e89b4e8f3": "Could not capture the picked element",
   "b0a2aea74890dbd9": "Environment unavailable",
   "b0ae5317e8dcfc58": [["count"], " idle"],
+  "b0b2d76739a31e57": ["New ", ["type"]],
   "b0b7de4348cbbed4": "Composer: Host",
   "b0b811c800c8af57": "Unpin thread",
   "b0c1e5159041d20d": [

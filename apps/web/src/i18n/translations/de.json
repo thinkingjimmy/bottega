@@ -88,7 +88,6 @@
     ]
   ],
   "00820760aab71c06": "Zurücksetzung angewendet. Deine Zeitfenster wurden geleert.",
-  "008a7a0b0032f668": "Aus Chat starten",
   "008aed57fa05dfe6": "Anfrage beendet",
   "008cfd4cecc13fd4": ["Workflow ", ["label"], " stoppen"],
   "00933e00ea3ba26b": "Speichern fehlgeschlagen. Versuch es erneut.",
@@ -6840,7 +6839,6 @@
     ["computer"],
     " dem Konto beitreten, damit deine anderen Geräte ihn finden."
   ],
-  "460aa7edfa6c0d18": "Wähle oder verbinde zuerst ein Projekt.",
   "460d93e9de86d29f": "Bottega hat keine Berechtigung für den Zugriff auf dieses Verzeichnis.",
   "46119b67f9a0235a": ["Wird ", ["time"], " fortgesetzt"],
   "4614a422f1430cd7": "Name",
@@ -13137,7 +13135,6 @@
       }
     ]
   ],
-  "839c74abaacab28d": "Aus Chat",
   "839df40b15105d82": "Apps konnten nicht geladen werden.",
   "83a00a8b00f571db": "Aktueller Checkout",
   "83a7ec0c25191300": ["Option ", ["position"], ": ID „", ["id"], "“ wird doppelt verwendet."],
@@ -17353,6 +17350,7 @@
   "b0a1af4e89b4e8f3": "Das ausgewählte Element konnte nicht erfasst werden",
   "b0a2aea74890dbd9": "Umgebung nicht verfügbar",
   "b0ae5317e8dcfc58": [["count"], " inaktiv"],
+  "b0b2d76739a31e57": [["type"], " erstellen"],
   "b0b7de4348cbbed4": "Eingabefeld: Host",
   "b0b811c800c8af57": "Thread loslösen",
   "b0c1e5159041d20d": [

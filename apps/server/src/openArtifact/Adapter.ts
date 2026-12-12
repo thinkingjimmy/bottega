@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Server configuration, thread state, and the Open Artifact Harness and metadata APIs.
- * [OUTPUT]: The private artifact daemon, authenticated tool calls, verified card reopening and URL resolution, and live service port verification.
+ * [OUTPUT]: The private artifact daemon, authenticated tool calls, verified card reopening and URL resolution, Space thumbnails, and live service port verification.
  * [POS]: Owns the harness connection across provider and browser sessions.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -82,6 +82,7 @@ import {
   type OpenArtifactThreadInfo,
 } from "./Library.ts";
 import * as ThreadArtifacts from "./ThreadArtifacts.ts";
+import { makeThumbnailReader, type Thumbnail } from "./ThumbnailReader.ts";
 
 type ToolName = "Artifact" | "ArtifactData" | "ArtifactComments";
 const decodeToolList = Schema.decodeUnknownSync(
@@ -183,10 +184,7 @@ export class OpenArtifact extends Context.Service<
       input: OpenArtifactResolveChatInput,
       callerSessionId?: string,
     ) => Effect.Effect<OpenArtifactResolveChatResult, OpenArtifactLibraryError>;
-    readonly getThumbnail: (
-      id: typeof OpenArtifactId.Type,
-      version?: string,
-    ) => Effect.Effect<{ readonly bytes: Uint8Array; readonly contentType: string } | undefined>;
+    readonly getThumbnail: (id: typeof OpenArtifactId.Type) => Effect.Effect<Thumbnail | undefined>;
     readonly subscribeLibrary: (sessionId?: string) => Stream.Stream<OpenArtifactChanged>;
   }
 >()("bottega/openArtifact/Adapter/OpenArtifact") {}
@@ -687,7 +685,7 @@ const make = Effect.gen(function* () {
         };
       }
     }
-    const thumbnailUrl = yield* signThumbnailUrl(signer, view.id, view.thumbnail);
+    const thumbnailUrl = yield* signThumbnailUrl(signer, view);
     return toOpenArtifactSummary(view, projectList, threadInfo, thumbnailUrl);
   });
 
@@ -1426,25 +1424,9 @@ const make = Effect.gen(function* () {
   });
   yield* Effect.addFinalizer(() => Effect.sync(() => authorization.setBridge(null)));
 
-  const getThumbnail: OpenArtifact["Service"]["getThumbnail"] = Effect.fnUntraced(
-    function* (id, version) {
-      const current = yield* SynchronizedRef.get(connection);
-      if (!current || !current.daemon.alive()) return undefined;
-      const url = new URL("/api/open-artifacts.artifacts.thumbnail", current.daemon.origin);
-      url.searchParams.set("id", id);
-      if (version) url.searchParams.set("v", version);
-      const response = yield* http
-        .get(url, { headers: { Authorization: `Bearer ${current.daemon.token}` } })
-        .pipe(
-          Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
-          Effect.timeout("5 seconds"),
-        );
-      if (response.status !== 200) return undefined;
-      const contentType = response.headers["content-type"] ?? "image/jpeg";
-      const bytes = new Uint8Array(yield* response.arrayBuffer);
-      return { bytes, contentType };
-    },
-    Effect.orElseSucceed(() => undefined),
+  const getThumbnail = yield* makeThumbnailReader(
+    SynchronizedRef.get(connection).pipe(Effect.map((current) => current?.daemon)),
+    isLiveServicePort,
   );
 
   const subscribeLibrary: OpenArtifact["Service"]["subscribeLibrary"] = (sessionId) =>

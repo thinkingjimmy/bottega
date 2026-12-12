@@ -88,7 +88,6 @@
     ]
   ],
   "00820760aab71c06": "Restablecimiento aplicado. Tus ventanas se han vaciado.",
-  "008a7a0b0032f668": "Empezar desde el chat",
   "008aed57fa05dfe6": "Solicitud finalizada",
   "008cfd4cecc13fd4": ["Detener el flujo de trabajo ", ["label"]],
   "00933e00ea3ba26b": "No se pudo guardar. Inténtalo de nuevo.",
@@ -6817,7 +6816,6 @@
     ["computer"],
     " a la cuenta para que tus otros dispositivos lo encuentren."
   ],
-  "460aa7edfa6c0d18": "Selecciona o conecta primero un proyecto.",
   "460d93e9de86d29f": "Bottega no tiene permiso para acceder a este directorio.",
   "46119b67f9a0235a": ["Se reanuda ", ["time"]],
   "4614a422f1430cd7": "Nombre",
@@ -13120,7 +13118,6 @@
       }
     ]
   ],
-  "839c74abaacab28d": "Desde el chat",
   "839df40b15105d82": "No se pudieron cargar las aplicaciones.",
   "83a00a8b00f571db": "Checkout actual",
   "83a7ec0c25191300": ["Opción ", ["position"], ": el ID \"", ["id"], "\" se usa dos veces."],
@@ -17313,6 +17310,7 @@
   "b0a1af4e89b4e8f3": "No se pudo capturar el elemento seleccionado",
   "b0a2aea74890dbd9": "Entorno no disponible",
   "b0ae5317e8dcfc58": [["count"], " inactivos"],
+  "b0b2d76739a31e57": ["Crear ", ["type"]],
   "b0b7de4348cbbed4": "Cuadro de mensaje: host",
   "b0b811c800c8af57": "Desfijar hilo",
   "b0c1e5159041d20d": [

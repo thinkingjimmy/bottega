@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Two threads in one project and an event-driven fixture for the artifact daemon.
- * [OUTPUT]: Checks artifact ownership, shared daemon startup, reconnection, and cleanup.
+ * [OUTPUT]: Checks artifact ownership, versioned thumbnail URLs, shared daemon startup, reconnection, and cleanup.
  * [POS]: Unit test for the Open Artifact adapter.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -398,6 +398,7 @@ it.effect(
             createdAt: "2026-05-01T10:00:00.000Z",
             updatedAt: "2026-05-02T10:00:00.000Z",
             openedAt: "2026-05-03T10:00:00.000Z",
+            contentAt: "2026-05-04T10:00:00.000Z",
             thumbnail: null,
           },
         ],
@@ -414,7 +415,8 @@ it.effect(
             createdAt: "2026-05-01T10:00:00.000Z",
             updatedAt: "2026-05-02T10:00:00.000Z",
             openedAt: "2026-05-03T10:00:00.000Z",
-            thumbnail: null,
+            thumbnail: "/api/open-artifacts.artifacts.thumbnail?v=old",
+            contentAt: "2026-05-05T10:00:00.000Z",
           },
         ],
         [
@@ -640,6 +642,11 @@ it.effect(
           archivedArtifactId,
           settledArtifactId,
           personalDraftId,
+        ]);
+        expect(listed.artifacts.map((item) => item.thumbnailUrl)).toEqual([
+          `/api/open-artifacts/thumbnail/${archivedArtifactId}?v=2026-05-04T10%3A00%3A00.000Z`,
+          `/api/open-artifacts/thumbnail/${settledArtifactId}?v=2026-05-05T10%3A00%3A00.000Z`,
+          `/api/open-artifacts/thumbnail/${personalDraftId}?v=2026-05-02T10%3A00%3A00.000Z`,
         ]);
         expect(listed.artifacts[0]).toMatchObject({
           id: archivedArtifactId,

@@ -88,7 +88,6 @@
     ]
   ],
   "00820760aab71c06": "Réinitialisation appliquée. Vos fenêtres ont été remises à zéro.",
-  "008a7a0b0032f668": "Démarrer depuis le chat",
   "008aed57fa05dfe6": "Demande terminée",
   "008cfd4cecc13fd4": ["Arrêter le workflow ", ["label"]],
   "00933e00ea3ba26b": "Impossible d’enregistrer. Réessayez.",
@@ -6850,7 +6849,6 @@
     ["computer"],
     " pour que vos autres appareils le trouvent."
   ],
-  "460aa7edfa6c0d18": "Sélectionnez ou connectez d’abord un projet.",
   "460d93e9de86d29f": "Bottega n'a pas l'autorisation d'accéder à ce répertoire.",
   "46119b67f9a0235a": ["Reprise ", ["time"]],
   "4614a422f1430cd7": "Nom",
@@ -13180,7 +13178,6 @@
       }
     ]
   ],
-  "839c74abaacab28d": "Depuis le chat",
   "839df40b15105d82": "Impossible de charger les applications.",
   "83a00a8b00f571db": "Checkout actuel",
   "83a7ec0c25191300": ["Option ", ["position"], " : l’ID « ", ["id"], " » est utilisé deux fois."],
@@ -17389,6 +17386,7 @@
   "b0a1af4e89b4e8f3": "Impossible de capturer l’élément sélectionné",
   "b0a2aea74890dbd9": "Environnement indisponible",
   "b0ae5317e8dcfc58": [["count"], " inactif(s)"],
+  "b0b2d76739a31e57": ["Créer ", ["type"]],
   "b0b7de4348cbbed4": "Zone de saisie : hôte",
   "b0b811c800c8af57": "Désépingler le fil",
   "b0c1e5159041d20d": [

@@ -88,7 +88,6 @@
     ]
   ],
   "00820760aab71c06": "Redefinição aplicada. Suas janelas foram zeradas.",
-  "008a7a0b0032f668": "Começar pelo chat",
   "008aed57fa05dfe6": "Solicitação encerrada",
   "008cfd4cecc13fd4": ["Parar o workflow ", ["label"]],
   "00933e00ea3ba26b": "Não foi possível salvar. Tente novamente.",
@@ -6804,7 +6803,6 @@
     ["computer"],
     " à conta para que seus outros dispositivos o encontrem."
   ],
-  "460aa7edfa6c0d18": "Selecione ou conecte um projeto primeiro.",
   "460d93e9de86d29f": "O Bottega não tem permissão para acessar este diretório.",
   "46119b67f9a0235a": ["Retoma ", ["time"]],
   "4614a422f1430cd7": "Nome",
@@ -13112,7 +13110,6 @@
       }
     ]
   ],
-  "839c74abaacab28d": "Pelo chat",
   "839df40b15105d82": "Não foi possível carregar os aplicativos.",
   "83a00a8b00f571db": "Checkout atual",
   "83a7ec0c25191300": [
@@ -17319,6 +17316,7 @@
   "b0a1af4e89b4e8f3": "Não foi possível capturar o elemento escolhido",
   "b0a2aea74890dbd9": "Ambiente indisponível",
   "b0ae5317e8dcfc58": [["count"], " ociosos"],
+  "b0b2d76739a31e57": ["Criar ", ["type"]],
   "b0b7de4348cbbed4": "Editor: host",
   "b0b811c800c8af57": "Desafixar thread",
   "b0c1e5159041d20d": [

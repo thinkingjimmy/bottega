@@ -1,5 +1,5 @@
 /**
- * [INPUT]: OpenArtifact daemon thumbnail proxy, EnvironmentAuth, AssetSigner, and HTTP requests.
+ * [INPUT]: The revision-aware OpenArtifact thumbnail reader, EnvironmentAuth, AssetSigner, and HTTP requests.
  * [OUTPUT]: Authenticated HTTP endpoint serving Open Artifact JPEG thumbnails for Space cards.
  * [POS]: Mounted beside AppAssets in server.ts so web, desktop, and remote clients can display artifact previews.
  * [PROTOCOL]: Update this header when making changes.
@@ -22,7 +22,10 @@ import { OpenArtifact } from "./Adapter.ts";
 import { verifyThumbnailGrant } from "./Library.ts";
 
 const isOpenArtifactId = Schema.is(OpenArtifactId);
-const notFound = HttpServerResponse.text("Not Found", { status: 404 });
+const notFound = HttpServerResponse.text("Not Found", {
+  status: 404,
+  headers: { "cache-control": "no-store" },
+});
 const unauthorized = HttpServerResponse.text("Unauthorized", {
   status: 401,
   headers: { "cache-control": "no-store" },
@@ -70,16 +73,19 @@ export const layer = Layer.unwrap(
           if (!valid) return unauthorized;
         }
         const version = url.value.searchParams.get("v") ?? undefined;
-        const thumbnail = yield* artifacts.getThumbnail(id, version);
+        const thumbnail = yield* artifacts.getThumbnail(id);
         if (!thumbnail) return notFound;
         return HttpServerResponse.uint8Array(thumbnail.bytes, {
           status: 200,
-          contentType: thumbnail.contentType,
+          contentType: "image/jpeg",
           headers: {
             "access-control-allow-origin": "*",
             "x-content-type-options": "nosniff",
             "referrer-policy": "no-referrer",
-            "cache-control": version ? "private, max-age=31536000, immutable" : "no-store",
+            "cache-control":
+              version && version === thumbnail.version
+                ? "private, max-age=31536000, immutable"
+                : "no-store",
           },
         });
       }).pipe(Effect.orElseSucceed(() => notFound)),

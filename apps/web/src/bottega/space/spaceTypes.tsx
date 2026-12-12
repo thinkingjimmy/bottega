@@ -1,28 +1,21 @@
 /**
- * [INPUT]: Open Artifact type IDs, localized labels, and upstream visual geometry.
- * [OUTPUT]: Space's signature icon, pastel tile palettes, chalk doodle backgrounds, and type icons for Base and all 8 Open Artifact types.
+ * [INPUT]: Open Artifact type IDs, localized labels, and shared visual geometry.
+ * [OUTPUT]: Creation menu groups, palettes, and type icons for Base and all 8 Open Artifact types.
  * [POS]: Shared visual tokens for the Space main page, Apps directory cover, detail page, and sidebar items.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { OpenArtifactTypeId } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, type Msg } from "gt-react";
 import type { SVGProps } from "react";
 import { cn } from "~/lib/utils";
 
 export type SpaceCreationTypeId = "base" | OpenArtifactTypeId;
 
-export const SPACE_CREATION_ORDER: readonly SpaceCreationTypeId[] = [
-  "base",
-  "docs",
-  "slides",
-  "sheets",
-  "design",
-  "data",
-  "whiteboard",
-  "motion",
-  "design-system",
-] as const;
+export const SPACE_CREATION_GROUPS = [
+  ["docs", "slides", "sheets", "base"],
+  ["design", "design-system", "whiteboard", "data", "motion"],
+] as const satisfies readonly (readonly SpaceCreationTypeId[])[];
 
 export const SPACE_TYPE_META = {
   base: {
@@ -82,7 +75,7 @@ export const SPACE_TYPE_META = {
     iconColor: "#d6409f",
   },
   motion: {
-    label: msg("Motion"),
+    label: msg({ context: "animated artifact type" })`Motion`,
     washClass: "bg-[#bfeee5] text-[#006458] dark:bg-[#123632] dark:text-[#5eead4]",
     previewBgClass: "bg-[#eafaf7] dark:bg-[#112926]",
     barStrong: "#14a38b",
@@ -100,7 +93,7 @@ export const SPACE_TYPE_META = {
 } satisfies Record<
   SpaceCreationTypeId,
   {
-    readonly label: string;
+    readonly label: string | Msg;
     readonly washClass: string;
     readonly previewBgClass: string;
     readonly barStrong: string;

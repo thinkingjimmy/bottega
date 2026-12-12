@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The patched Open Artifacts 0.26.3 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
- * [OUTPUT]: End-to-end checks for managed-mode boundaries, held-back upstream features, browser downloads, and 0.17.0 upgrade compatibility.
+ * [OUTPUT]: Checks for managed-mode boundaries, thumbnail isolation, browser downloads, held-back features, and 0.17.0 upgrades.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,7 +10,11 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { OPEN_ARTIFACT_TYPE_IDS, type OpenArtifactTypeId } from "@t3tools/contracts";
+import {
+  OPEN_ARTIFACT_TYPE_IDS,
+  OpenArtifactId,
+  type OpenArtifactTypeId,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -19,6 +23,8 @@ import { FetchHttpClient, HttpBody, HttpClient } from "effect/http";
 import { chromium } from "playwright-core";
 import { startDaemon, type Daemon } from "./Daemon.ts";
 import { connectHarness } from "./Harness.ts";
+import { makeThumbnailCapture } from "./ThumbnailCapture.ts";
+import { makeThumbnailReader } from "./ThumbnailReader.ts";
 
 const testLayer = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
@@ -248,6 +254,110 @@ async function rawHarnessHello(daemon: Daemon) {
     socket.close();
   }
 }
+
+it.live("loads only local artwork and read-only editor requests for a Space thumbnail", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const requests: Array<string> = [];
+      let missingCover = false;
+      const server = yield* Effect.acquireDisposable(
+        Effect.callback<NodeHttp.Server>((resume) => {
+          const fixture = NodeHttp.createServer((request, response) => {
+            requests.push(`${request.method} ${request.url}`);
+            if (request.url === "/board/") {
+              response.setHeader("Content-Type", "text/html");
+              response.end(`<!doctype html><body><script>
+                Promise.allSettled([
+                  fetch("_api/files"),
+                  fetch("_api/feedback", { method: "POST" }),
+                  fetch("/other-board/secret"),
+                  fetch("redirect"),
+                  window.RTCPeerConnection && fetch("webrtc-enabled"),
+                ]).then(() => {
+                  document.body.innerHTML = '<main><img src="project/ds/cover.svg" width="240" height="120"></main>';
+                });
+              </script>`);
+              return;
+            }
+            if (request.url === "/board/project/ds/cover.svg") {
+              response.writeHead(missingCover ? 404 : 200, { "Content-Type": "image/svg+xml" });
+              response.end(
+                '<svg xmlns="http://www.w3.org/2000/svg"><rect width="240" height="120" fill="green"/></svg>',
+              );
+              return;
+            }
+            if (request.url === "/board/redirect") {
+              response.writeHead(302, { Location: "/other-board/redirected" });
+            }
+            response.end();
+          });
+          fixture.listen(0, "127.0.0.1", () => resume(Effect.succeed(fixture)));
+        }),
+      );
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("Missing editor port");
+      const capture = yield* makeThumbnailCapture();
+      const mount = new URL(`http://127.0.0.1:${address.port}/board/`);
+      yield* capture(mount, "data");
+      expect(requests.toSorted()).toEqual([
+        "GET /board/",
+        "GET /board/_api/files",
+        "GET /board/project/ds/cover.svg",
+        "GET /board/redirect",
+      ]);
+      missingCover = true;
+      expect(yield* Effect.isFailure(capture(mount, "data"))).toBe(true);
+    }),
+  ),
+);
+
+it.live("checks the authorized workspace before serving a mounted thumbnail upload", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-cover-" });
+      const workspace = path.join(root, "workspace");
+      yield* fs.makeDirectory(workspace);
+      const daemon = yield* withDaemon(path.join(root, "home"), {
+        OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY: "1",
+      });
+      const harness = yield* Effect.acquireRelease(
+        Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
+        (conn) => Effect.sync(() => conn.close()),
+      );
+      const caller = { session: "cover", workspace };
+      yield* Effect.promise(() => harness.call("session.attach", caller));
+      const published = (yield* Effect.promise(() =>
+        harness.call("tools.call", {
+          name: "Artifact",
+          arguments: {
+            action: "publish",
+            type_url: "open-artifact://type/design",
+            title: "Cover",
+            open: "never",
+          },
+          caller,
+        }),
+      )) as { url: string };
+      const id = published.url.slice("open-artifact://artifact/".length);
+      yield* daemonJson(daemon, "artifacts.blank", { method: "POST", body: { id } });
+      const preview = yield* daemonJson(daemon, "artifacts.preview", {
+        method: "POST",
+        body: { id, thumbnail: true },
+      });
+      const upload = new URL(
+        "_blob/0123456789abcdef0123456789abcdef",
+        String(preview.body.page_url),
+      );
+      const headers = { "x-bottega-thumbnail": "1" };
+      expect((yield* httpJson(upload, { headers })).status).toBe(404);
+      yield* fs.rename(workspace, path.join(root, "moved"));
+      yield* fs.makeDirectory(workspace);
+      expect((yield* httpJson(upload, { headers })).status).toBe(403);
+    }),
+  ).pipe(Effect.provide(testLayer)),
+);
 
 it.live(
   "enforces loopback-only managed mode, browser downloads, feedback gating, and held-back upstream features",
@@ -510,6 +620,9 @@ it.live(
         expect(readReference.error).toBeUndefined();
         expect(readReference.content).toContain("canvas.json");
 
+        const thumbnail = yield* makeThumbnailReader(Effect.succeed(daemon), () =>
+          Effect.succeed(true),
+        );
         const publishAndBoot = (type: OpenArtifactTypeId, title: string) =>
           Effect.gen(function* () {
             const published = (yield* Effect.promise(() =>
@@ -518,13 +631,36 @@ it.live(
                 arguments: { action: "publish", type_url: `open-artifact://type/${type}`, title },
                 caller: { session, workspace },
               }),
-            )) as { url: string };
+            )) as { url: string; root: string };
             const id = published.url.slice("open-artifact://artifact/".length);
+            const doc = path.join(published.root, "doc");
+            if (type === "docs") {
+              // A gallery visit must not count as the publisher's first write.
+              yield* thumbnail(OpenArtifactId.make(id));
+              expect(yield* fs.exists(path.join(doc, "doc.json"))).toBe(false);
+            }
+            if (type === "sheets") {
+              const marker = path.join(published.root, "sheet", "sheet.json");
+              const partial = '{"id":"unfinished';
+              yield* fs.makeDirectory(path.dirname(marker), { recursive: true });
+              yield* fs.writeFileString(marker, partial);
+              yield* thumbnail(OpenArtifactId.make(id));
+              expect(yield* fs.readFileString(marker)).toBe(partial);
+              yield* fs.remove(marker);
+            }
             const blanked = yield* daemonJson(daemon, "artifacts.blank", {
               method: "POST",
               body: { id },
             });
             expect(blanked.status).toBe(200);
+            if (type === "docs") {
+              const before = yield* fs.readDirectory(doc);
+              const sessions = path.join(doc, ".sessions.json");
+              const original = yield* fs.readFileString(sessions);
+              expect(yield* thumbnail(OpenArtifactId.make(id))).toBeDefined();
+              expect(yield* fs.readDirectory(doc)).toEqual(before);
+              expect(yield* fs.readFileString(sessions)).toBe(original);
+            }
             const boot = yield* daemonJson(daemon, `artifacts.boot?id=${encodeURIComponent(id)}`);
             expect(boot.status).toBe(200);
             const page = new URL(String(boot.body.page));
