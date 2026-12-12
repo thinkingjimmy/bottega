@@ -68,8 +68,11 @@ function replaceChoice(choice: AudioChoice, previous = readChoice()) {
     window.localStorage.removeItem(savedKey(old.id));
 }
 
-export function chooseAudioDestination(destination: AudioDestination | null) {
-  replaceChoice(destination ? { id: randomUUID(), destination } : "off");
+// bottega: Return the new grant id so a first-use local mic press can bind to its exact grant.
+export function chooseAudioDestination(destination: AudioDestination | null): string | null {
+  const id = destination ? randomUUID() : null;
+  replaceChoice(destination && id ? { id, destination } : "off");
+  return id;
 }
 
 export function pendingCloudAudioChoice(

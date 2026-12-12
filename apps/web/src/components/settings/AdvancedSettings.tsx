@@ -7,11 +7,16 @@
 
 import { T } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, use, useState } from "react";
 
 import { cn } from "../../lib/utils";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { useSettingsSearchTargetId } from "./settingsLayout";
+
+const AdvancedSettingsOpenContext = createContext(true);
+
+/** False inside a collapsed fold that keeps its rows mounted, so a row can pause background work. */
+export const useAdvancedSettingsOpen = () => use(AdvancedSettingsOpenContext);
 
 /**
  * Folds power-user rows at the end of a section. `targetIds` names the search targets inside, so a
@@ -21,15 +26,20 @@ export function AdvancedSettings({
   targetIds,
   variant = "rows",
   keepMounted = false,
+  keepsState = false,
   children,
 }: {
   readonly targetIds: ReadonlyArray<string>;
   readonly variant?: "rows" | "heading";
   // bottega: Provider environment fields can contain unsaved drafts.
   readonly keepMounted?: boolean;
+  /** Keeps the rows mounted once opened, for a fold holding work in progress such as a recording. */
+  readonly keepsState?: boolean;
   readonly children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
   const searchTargetId = useSettingsSearchTargetId();
   const [seenSearchTargetId, setSeenSearchTargetId] = useState<string | null>(null);
   if (seenSearchTargetId !== searchTargetId) {
@@ -63,15 +73,15 @@ export function AdvancedSettings({
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       {isHeading ? <h2>{trigger}</h2> : trigger}
-      <CollapsiblePanel keepMounted={keepMounted}>
+      <CollapsiblePanel keepMounted={keepMounted || (keepsState && opened)}>
         <div
           className={
             isHeading
               ? "space-y-6 pt-2.5 pb-0.5"
-              : "border-t border-border/50 *:not-first:border-t *:not-first:border-border/50"
+              : "border-t border-border/50 *:not-first:border-t *:not-first:border-border/50 [&_[data-slot=settings-row]]:rounded-none"
           }
         >
-          {children}
+          <AdvancedSettingsOpenContext value={open}>{children}</AdvancedSettingsOpenContext>
         </div>
       </CollapsiblePanel>
     </Collapsible>

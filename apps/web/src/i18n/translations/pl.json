@@ -728,6 +728,18 @@
     ]
   ],
   "079c8574e85d4255": "Otwórz jego Udostępnianie i dostęp",
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["shown"], " wątki z pull requestem"],
+        "many": [["shown"], " wątków z pull requestem"],
+        "one": [["shown"], " wątek z pull requestem"],
+        "other": [["shown"], " wątku z pull requestem"]
+      }
+    ]
+  ],
   "079f16d412360407": "Strona główna Bottega",
   "07a2b40b2bd52db5": "Wyszukiwanie wątków jest niedostępne na tym serwerze.",
   "07b150c1a548cb7e": "Open Bottega",
@@ -2244,7 +2256,6 @@
     "”?"
   ],
   "171d2bd28d10fcc1": "Widok o tej nazwie już istnieje.",
-  "1729510a38d64340": "Transkrypcja na żywo",
   "172bd168010e1783": "Żaden model mowy nie pasuje.",
   "172d26ad9ab3c6e3": ["Nie udało się usunąć ", ["path"], ". ", ["message"]],
   "1731ac538131a5ed": "Własny katalog",
@@ -5818,7 +5829,6 @@
   "3a736de489f995bd": "Koszt według typu",
   "3a7c4d8b58c5c28b": "Pokaż przykład",
   "3a7cb50c01031bdc": "Nie definiuje workflowów",
-  "3a81dfd73de98e14": "Anuluj wprowadzanie głosowe",
   "3a851981dc1fdfc4": "Co interwał",
   "3a882e26ada182a3": [
     [
@@ -7060,6 +7070,7 @@
   "44e71e90eca5da2f": "Nie udało się uzyskać dostępu do mikrofonu.",
   "44ef16f15cee8fc2": "Folder projektu",
   "44ef83b3044fe629": "Nie udało się zaktualizować grupy wątku",
+  "44efb3045fac788d": "Anuluj pobieranie",
   "44f0287ad13c4ac1": "Nigdy",
   "44f4b38d4af447bd": [
     "Zaktualizuj ",
@@ -9676,6 +9687,7 @@
   "5d8d278ff828102d": "Wszystkie workflowy",
   "5d8d78631b06ce9e": ["Dźwięk snapshotu: ", ["sound"]],
   "5d909061745095f6": "nikt nie odpowiedział",
+  "5d91deb6e6c5cb88": "Gotowy",
   "5d9225bd1bc83965": "Domyślnie wyłączone. Wysyła transkrypcję i pobliski tekst szkicu, nigdy audio, do modelu czyszczenia.",
   "5d9415f814e7cbc1": ["Zresetuj cenę ", ["model"], " na automatyczną"],
   "5d941e754e3b1b2f": "Uśpione",
@@ -10635,6 +10647,7 @@
   "67470327cb21eb7f": "nowe worktree start zdalne origin najnowsze pobrane gałąź lokalna",
   "6753deea17e91bf5": "Współdzielone użycie ChatGPT",
   "675567eb861d9bf5": "Działanie na multimediach nie powiodło się.",
+  "6756ae8537340415": "Esc odrzuca nagranie",
   "67571d84e5950239": "Przywracanie...",
   "67684646fd3d0740": "Uwzględnij też umiejętności w menu poleceń /. Umiejętności pojawiają się zawsze, gdy wpisujesz $.",
   "6769d95831ddd2d2": "Baza",
@@ -12341,6 +12354,7 @@
   ],
   "754ba940c1d26125": "Wątek jest już niedostępny",
   "754eed5f716dcb87": "Włącz przechwytywanie, aby kontynuować",
+  "75564189a4660dd1": "Znajdź w terminalu",
   "755c6b1e21a98f04": "Poproszono o odświeżenie tabeli",
   "756a1dc784ba21da": "Znajdź motywy open source z Open VSX.",
   "756cd5b9680a8ab3": "Cel osiągnął limit użycia",
@@ -12951,7 +12965,6 @@
     "."
   ],
   "7a679c7892b828b7": "Nie udało się skopiować raportu o błędach do schowka.",
-  "7a69052b947a709b": "Zakończ wprowadzanie głosowe",
   "7a6c6ecad7f35995": "Sterowane przez ten komputer",
   "7a7799c708bace36": "Przenieś podgląd do osobnego okna",
   "7a78b9628ed26e38": "Bottega Connect przechowuje żądania webhooków do 24 godzin, gdy to środowisko jest offline.",
@@ -14006,7 +14019,6 @@
   "84f1752d64c3152e": "Dodaj akcje zadeklarowane przez ten checkout bez ich wcześniejszej edycji.",
   "84f1da06fe6a969e": "Open VSX zwróciło nieczytelną odpowiedź wyszukiwania.",
   "84f3d2cefc8d2a74": "Pytaj przed usunięciem wątku i jego historii czatu.",
-  "84f46bbfb6d142e3": "Wejście",
   "84f4cf2931251360": "Wyślij opinię, aby odrzucić to żądanie",
   "84f8299ec3ca6406": "Dostępna aktualizacja: zainstaluj najnowszą wersję dostawcy.",
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
@@ -16529,6 +16541,7 @@
   "a004925201ea5f96": ["Fragment terminala, ", ["label"]],
   "a00d971844a867cc": "Bursztynowy",
   "a00e74aaa421c524": "zostało",
+  "a00f790f49e96b07": "Nie pobrano",
   "a0115a6c72e4a254": "Sesje obciążają konto Expo projektu. Opcja „Z projektu wątku” czyta extra.eas.projectId z konfiguracji aplikacji projektu.",
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a03251d945b936ec": "Włącz zawijanie wierszy",
@@ -18176,6 +18189,7 @@
   "af2a13a679e006f4": "Connection progress",
   "af31ac2ec89b2b15": "Nie udało się zapisać tytułu",
   "af3cbefebb560df6": [["host"], ": sprawdzenia połączenia powiodły się"],
+  "af3f008d527296eb": "Zatrzymaj wprowadzanie głosowe",
   "af3f797794ef32f6": "Przechowuj webhooki w trybie offline",
   "af431acfc9a22dfc": [
     "Edytor ",
@@ -22400,6 +22414,11 @@
   "d6507d680b0c7a1c": "Zachowuj puste wiersze w prostych wątkach, aby lista była równo wyrównana.",
   "d65253205c9f4a93": "Nie udało się potwierdzić instalacji klienta relay.",
   "d654e5ddaaf7538b": "Skopiuj adres",
+  "d659486fcc3a2f0b": [
+    "Pierwsze dyktowanie użyje ",
+    ["label"],
+    ", więc dźwięk zostaje na tym komputerze."
+  ],
   "d65a3304c413acbc": "Uruchom ponownie Bottega, aby dokończyć podłączanie skrótu.",
   "d65b72af52d06bad": "Cel zablokowany",
   "d65c42826207b5ea": ", gotowe",
@@ -22541,6 +22560,7 @@
   ],
   "d71dae2d1974f886": ["Naciśnij ", ["shortcut"], " ponownie, aby wyjść"],
   "d71f604a01deec35": "Błąd",
+  "d72471303c3d1414": "Rozpoznawanie",
   "d724ac4919368a30": "Tło aktualizacji",
   "d72c13c30407b66f": "Zarządzany tunel",
   "d732f806391636c1": "Importuj",
@@ -25198,6 +25218,7 @@
   "f0974c4ebb196184": "Wpisz swoją odpowiedź",
   "f09f5d0ff34c855e": ["Również na ", ["labels"]],
   "f0a212aadfe1257b": "Wczytywanie edytora…",
+  "f0b5887a12663c84": "Naciśnij mikrofon, aby zacząć dyktować.",
   "f0ca7f4a753eb8c2": "Werdykt przeglądu",
   "f0d1a3ad1f6a872f": [
     "Ten adres prowadzi do ",

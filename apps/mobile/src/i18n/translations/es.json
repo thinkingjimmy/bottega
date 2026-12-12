@@ -1205,6 +1205,7 @@
   "190cadff227856cd": "Dirección o enlace de vinculación",
   "191adbb054026bc0": "Voz de lectura en voz alta",
   "191fbce0f977ee6b": "App",
+  "19263db00cd9f2e1": "Modelos, proveedores en la nube, micrófonos y lectura en voz alta",
   "192a3a2d1ae7c99a": "Código de verificación de 6 dígitos",
   "192eaedcd8d0b221": [
     [
@@ -2098,7 +2099,6 @@
   "26d505c29e2ee659": "Próxima ejecución pendiente",
   "26e3b5867302b070": "Mensajes no guardados en caché",
   "26eefc67379c4b39": "Resuelto",
-  "26fd3bee79115f93": "Muestra los controles de dictado",
   "2705d52ee06ccf36": [
     "No está instalada allí, así que las solicitudes a GitHub para ",
     ["repository"],
@@ -2183,7 +2183,6 @@
   "28b1dbe7f0bc5e45": [["names"], " reaccionó con el emoji de hurra"],
   "28b61d66af6934a2": "Lectura de caché",
   "28c0be74dd5fad3b": "Actualizar hilos archivados",
-  "28e0e9951a3121ab": [["status"], ", dictando en ", ["destination"]],
   "28ea3e1a9f9cf7ad": ["Elemento de lista ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Descartar ", ["title"]],
@@ -2823,7 +2822,6 @@
   "356b52cd742988fa": "compactación en segundo plano",
   "356ec2ce33231586": "El invitado ve el hilo tal como lo ves tú, incluidas la salida de los comandos y el razonamiento del agente. Cada mensaje que envía queda en espera hasta que lo revises.",
   "357ace21164fa023": ["Usar ", ["provider"]],
-  "357e12a1c75e47a0": ["Grabando ", ["time"]],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -3659,6 +3657,7 @@
   "441edae0c83d46b9": "Todavía no hay llamadas a la IA.",
   "4429ccae147b2b2f": "Pega el informe en una incidencia de GitHub. Contiene la versión de la app, el mensaje de error de JavaScript y la pila de componentes. Los mensajes de error pueden citar valores de la app, así que revísalo antes de compartirlo.",
   "4430660a0919afca": "Skill",
+  "44393bcb4395f090": ["Recomendado para ", ["language"], " · ", ["size"]],
   "4453bd64f3953ed4": ["Carpeta de configuración, p. ej., ", ["path"]],
   "4456903b0fe7a3e5": "comprobaciones con fallos",
   "44589ceaa2c0d8f1": "Modo de envío",
@@ -3868,6 +3867,7 @@
     ["platform"],
     " o posterior."
   ],
+  "488fc9e2bd5323f0": ["Descargar ", ["model"]],
   "489ad2620663935d": "No disponible en este servidor",
   "48a25443db00cfd3": [
     [
@@ -4029,7 +4029,6 @@
       }
     ]
   ],
-  "4c038f36c3acf7ca": ["Método en ", ["environment"]],
   "4c0ada2e443d6ec8": "Haz commit o stash de los cambios locales antes de hacer push.",
   "4c20bbeb65e064d1": "Viernes",
   "4c233923f48b1abf": "No hay servidores registrados",
@@ -4254,6 +4253,7 @@
   "512c0fd8ae5f4b68": "Archivado",
   "513d89bb3dc1272b": ["Obtener ayuda de ", ["organization"]],
   "513d92d3dc60aff7": "Contexto no disponible",
+  "514df1d43762b1f4": "Elige un entorno en Transcribir en para gestionar sus modelos y su proveedor en la nube.",
   "51501c6c2d5a471e": "Tarea en segundo plano",
   "515074fe681f38bb": "Volver al inicio",
   "5154426f23880dcf": "El prompt se abre en una tarea nueva cuando empieza el clon.",
@@ -4878,6 +4878,7 @@
   "5e206ced69aaa900": "restante",
   "5e234c337a1af33b": "Una vez no está disponible aquí",
   "5e23ec9df03ed48a": "Sin cambios",
+  "5e35e364facce359": "Micrófonos",
   "5e392fe6184a9cfd": [["percent"], " % usado"],
   "5e3c7c602e902d63": "Leer un mensaje en cola",
   "5e40373706a2f8cd": "Las ejecuciones comparten un hilo, cada una en una sesión nueva sin el contexto de las anteriores. Al eliminarlo también se elimina esta tarea.",
@@ -7222,7 +7223,6 @@
       }
     ]
   ],
-  "8826d571202a4a94": "Orden preferido",
   "88371b74f569f3ce": ["Hora, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Uso",
   "883d489d2c10e9c0": ["Aceptado para ", ["machine"]],
@@ -8423,6 +8423,7 @@
   "990c7ea1bba8f8d5": "Escribiendo la guía…",
   "990fbcf67ee6866e": ["Borrar ", ["size"], " de datos en caché"],
   "99143ca58211f28b": "Ocultar las correctas",
+  "9915f362476c5c3d": ["Listo en ", ["environment"]],
   "99176868269d7231": "Más",
   "991b6ef93df44316": "Historial de sesiones",
   "99203222db28dd1c": "Esta copia es de solo lectura.",
@@ -9654,6 +9655,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Falló",
   "af303641e397a79c": "Desactivar notificaciones",
+  "af3f008d527296eb": "Detener la entrada de voz",
   "af66f8779ab54d0d": "Conectando con tu ordenador…",
   "af6b4f3907152a1f": "Mantén juntos en la lista de hilos los hilos relacionados de una máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Crea y edita los grupos en la web o en el escritorio.",
   "af8cf253663d2106": "Instrucciones del sistema",
@@ -9920,10 +9922,12 @@
   "b3e9819921187846": "No se pudo abrir la cámara.",
   "b3fa1369256921f6": "Terminal no disponible",
   "b401dc3c2f7e61bb": "No se pudo descargar este ZIP",
+  "b40f317a248dc666": "Grabando",
   "b41988d3bac56d0c": "No se detectó voz.",
   "b41dac24853bef0c": "Participación",
   "b41df0905d0e909e": "No se informó límite de sesión",
   "b41f90384de12038": ["Nube a través de ", ["environment"]],
+  "b4239818d2052662": "No disponible en este dispositivo",
   "b42f1e77c4462130": "Todos los que la usen para el dictado perderán el acceso.",
   "b44898ac71701021": "Trabajando",
   "b44a17a397f721fb": "Ruta",
@@ -10340,6 +10344,7 @@
   "bc5b3e98befaf0e5": ["El entorno ", ["environmentId"], " está sin conexión."],
   "bc5b6345bd95438a": "Falta CLI",
   "bc7359ebbe28ba03": "El proveedor tiene más revisores de los que devolvió. Busca más revisores en el proveedor.",
+  "bc80ec6e30170e5f": "Transcripción en el dispositivo",
   "bc8eac5a8919c85d": "Mantenimiento",
   "bc98e8d56c68de29": "¿Hacer commit y push a la rama predeterminada?",
   "bcac0eb9a240997a": "Cargando proyectos del entorno guardado.",
@@ -10734,7 +10739,6 @@
   "c40cfafd34538c75": "Responder…",
   "c40dd083ef2241c1": "Mostrar menos",
   "c431bd0090bc628c": "Se agotó el tiempo de la consulta del vínculo de Bottega account en el relay.",
-  "c43ff42b3f7fabea": "Oculta los controles de dictado",
   "c445252646fde1d5": ["Zoom (", ["percent"], "%)"],
   "c44bc64b55144f60": "Déjalo vacío para seguir usando la clave ya guardada para el dictado.",
   "c44d11fba59128ae": [
@@ -13326,7 +13330,6 @@
   "f000b56920d8deae": "Iniciando",
   "f00677a25c67c859": "Cancelada",
   "f014b8c4f111a8d0": "No se pudieron cambiar las etiquetas",
-  "f03e8cc5b9869a42": "Terminar dictado",
   "f055c2b82118dc5e": "Reintenta. Si sigue fallando, cierra sesión en Bottega Connect y vuelve a iniciar sesión.",
   "f060dfc4581205ca": "Imágenes",
   "f0614adacd73e281": [

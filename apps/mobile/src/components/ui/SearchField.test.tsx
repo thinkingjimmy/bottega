@@ -5,6 +5,7 @@ import { expect, it, vi } from "vite-plus/test";
 const nativeInput = vi.hoisted(() => ({
   text: "",
   type: (_text: string) => {},
+  submit: () => {},
 }));
 // Mirrors React Native's TextInput: a commit whose `value` differs from the last native text
 // writes that value to the native field.
@@ -15,12 +16,19 @@ vi.mock("react-native", async () => {
     Pressable: ({ children, onPress }: { children: React.ReactNode; onPress: () => void }) => (
       <button onClick={onPress}>{children}</button>
     ),
-    TextInput: (props: { value: string; onChangeText: (text: string) => void }) => {
+    TextInput: (props: {
+      value: string;
+      onChangeText: (text: string) => void;
+      onSubmitEditing?: (event: { nativeEvent: { text: string } }) => void;
+    }) => {
       const [lastNativeText, setLastNativeText] = useState(props.value);
       nativeInput.type = (text) => {
         nativeInput.text = text;
         props.onChangeText(text);
         setLastNativeText(text);
+      };
+      nativeInput.submit = () => {
+        props.onSubmitEditing?.({ nativeEvent: { text: nativeInput.text } });
       };
       useLayoutEffect(() => {
         if (lastNativeText !== props.value) {
@@ -83,6 +91,39 @@ it("keeps typed text while late query commits catch up, and applies outside chan
     act(() => container.querySelector("button")!.click());
     expect(nativeInput.text).toBe("");
     expect(emitted.at(-1)).toBe("");
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("forwards the native text on immediate submit after paste before the parent query catches up", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const submitted: string[] = [];
+  function LaggingPrSearch() {
+    const inputRef = useRef(null);
+    return (
+      <SearchField
+        inputRef={inputRef}
+        accessibilityLabel="Search pull requests"
+        clearAccessibilityLabel="Clear search"
+        placeholder="Search pull requests"
+        value=""
+        onChangeText={() => {}}
+        onSubmit={(text) => {
+          submitted.push(text);
+          return true;
+        }}
+      />
+    );
+  }
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<LaggingPrSearch />));
+    act(() => nativeInput.type("https://github.com/org/repo/pull/42"));
+    act(() => nativeInput.submit());
+    expect(submitted).toEqual(["https://github.com/org/repo/pull/42"]);
+    expect(nativeInput.text).toBe("");
   } finally {
     act(() => root.unmount());
   }

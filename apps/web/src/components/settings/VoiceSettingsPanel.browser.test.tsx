@@ -180,8 +180,9 @@ it.each([{ cpu: null, accelerated: 2.1 }])(
           </SettingsScopeProvider>
         );
         await using screen = await render(panel());
-        await expect.element(screen.getByText(cpuBenchmark)).toBeVisible();
+        // Advanced stays open across destination switches.
         await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
+        await expect.element(screen.getByText(cpuBenchmark)).toBeVisible();
         const streaming = screen.getByRole("switch", { name: "Streaming transcription" });
         await expect.element(streaming).toBeEnabled();
         await expect.element(streaming).toBeChecked();
@@ -201,7 +202,6 @@ it.each([{ cpu: null, accelerated: 2.1 }])(
           }),
         );
         await expect.element(screen.getByText(gpuBenchmark)).toBeVisible();
-        await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
         await expect.element(streaming).toBeDisabled();
         await expect.element(streaming).not.toBeChecked();
         await expect
@@ -210,7 +210,6 @@ it.each([{ cpu: null, accelerated: 2.1 }])(
         prepared = local;
         await screen.rerender(panel());
         await expect.element(screen.getByText(cpuBenchmark)).toBeVisible();
-        await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
         await expect.element(screen.getByText(gpuBenchmark)).not.toBeInTheDocument();
         await expect.element(streaming).toBeEnabled();
         await expect.element(streaming).not.toBeChecked();
@@ -299,47 +298,52 @@ it("tests the selected model after download and preserves its transcript across 
     return fetch(input, init);
   });
   const transcript = "Keep this transcript.";
+  let lastPresented: boolean | undefined;
   using _scope = vi.mocked(useEnvironmentScope).mockReturnValue(true);
   await vi.mocked(useVoiceTranscriptionDestination).withImplementation(
     () => ({ environmentId: target.environmentId, label: target.label, grantId: "test", prepared }),
     async () => {
       await vi.mocked(useEnvironmentSpeechInput).withImplementation(
-        (input) => ({
-          available: true,
-          status,
-          transcriptionEnvironmentId: target.environmentId,
-          transcriptionEnvironmentLabel: target.label,
-          setup: {
-            open: false,
-            step: 0,
-            model: null,
-            language: null,
-            downloading: false,
-            catalogFailed: false,
-            retryCatalog: null,
-            error: null,
-            setOpen: () => {},
-            download: async () => {},
-            cancelDownload: async () => {},
-            startRecording: async () => {},
-          },
-          state: { phase: "idle", error: null, errorAction: null },
-          preview: null,
-          level: 0,
-          recordingStartedAt: null,
-          preparing: false,
-          busyElsewhere: false,
-          blocksSubmission: false,
-          freezesEditor: false,
-          start: async () => {
-            input.commitDraft(transcript, { start: transcript.length, end: transcript.length });
-          },
-          submitAfterDictation: () => {},
-          stop: async () => {},
-          bindRecording: () => ({ stop: async () => {}, cancel: () => {} }),
-          cancel: () => {},
-          skipPostProcessing: () => {},
-        }),
+        (input) => {
+          lastPresented = input.presented;
+          return {
+            available: true,
+            status,
+            transcriptionEnvironmentId: target.environmentId,
+            transcriptionEnvironmentLabel: target.label,
+            setup: {
+              open: false,
+              step: 0,
+              model: null,
+              language: null,
+              downloading: false,
+              catalogFailed: false,
+              retryCatalog: null,
+              error: null,
+              setOpen: () => {},
+              download: async () => {},
+              cancelDownload: async () => {},
+              startRecording: async () => {},
+            },
+            state: { phase: "idle", error: null, errorAction: null },
+            preview: null,
+            level: 0,
+            recordingStartedAt: null,
+            draftHadText: false,
+            preparing: false,
+            busyElsewhere: false,
+            blocksSubmission: false,
+            freezesEditor: false,
+            start: async () => {
+              input.commitDraft(transcript, { start: transcript.length, end: transcript.length });
+            },
+            submitAfterDictation: () => {},
+            stop: async () => {},
+            bindRecording: () => ({ stop: async () => {}, cancel: () => {} }),
+            cancel: () => {},
+            skipPostProcessing: () => {},
+          };
+        },
         async () => {
           await using screen = await render(
             <SettingsScopeProvider search={{}} onChange={() => {}}>
@@ -347,12 +351,16 @@ it("tests the selected model after download and preserves its transcript across 
             </SettingsScopeProvider>,
           );
           const testModel = screen.getByRole("button", { name: "Test model", exact: true });
+          // The default view's model line downloads; the browser and its test sit under Advanced.
           const download = screen.getByRole("button", { name: "Download", exact: true });
           await expect.element(download).toBeVisible();
-          expect(testModel.query()).toBeNull();
+          await expect.element(screen.getByText("Not downloaded", { exact: true })).toBeVisible();
           expect(screen.getByRole("button", { name: "Set up voice input" }).query()).toBeNull();
           await userEvent.click(download);
+          await expect.element(screen.getByText("Ready", { exact: true })).toBeVisible();
+          await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
           await expect.element(testModel).toBeVisible();
+          expect(lastPresented).toBe(true);
           expect(screen.getByRole("button", { name: "Set up voice input" }).query()).toBeNull();
           await userEvent.click(testModel);
           const result = screen.getByRole("status", { name: "Test transcript" });
@@ -381,6 +389,7 @@ it("tests the selected model after download and preserves its transcript across 
           await expect.element(screen.getByText("Bilingual", { exact: true })).toBeVisible();
           await expect.element(screen.getByText("B+", { exact: true })).toBeVisible();
           expect(screen.container.querySelector("#transcription-test")).toHaveAttribute("hidden");
+          expect(lastPresented).toBe(false);
           languages.element().focus();
           await userEvent.keyboard("{Enter}");
           await expect.element(languageSearch).toHaveValue("");
@@ -398,6 +407,9 @@ it("tests the selected model after download and preserves its transcript across 
               screen.container.querySelector('[aria-label="Test transcript"]')?.textContent,
             ).toBe(transcript),
           );
+          expect(lastPresented).toBe(true);
+          await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
+          expect(lastPresented).toBe(false);
         },
       );
     },
@@ -508,6 +520,7 @@ it.each([{ tier: "cpu", legacy: false }] as const)(
     await vi.waitFor(() => expect(authorizations.length + notify.mock.calls.length).not.toBe(0));
     expect(notify).not.toHaveBeenCalled();
     expect(authorizations).toEqual(["DPoP relay-access-token"]);
+    await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
     const region = screen.getByRole("region", { name: "Transcription models" });
     await vi.waitFor(() => expect(region.element().textContent).toContain("CPU pick"));
     if (legacy) {
@@ -572,6 +585,7 @@ it("switches the recording microphone without saving a new priority list", async
       <VoiceSettingsPanel />
     </SettingsScopeProvider>,
   );
+  await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
   const picker = screen.getByRole("combobox", { name: "Microphone", exact: true });
   await expect.element(picker).toHaveTextContent("Blue Yeti");
   expect(await chooseRecordingMicrophone()).toBe("yeti");

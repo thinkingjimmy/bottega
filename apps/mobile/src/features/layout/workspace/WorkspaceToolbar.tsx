@@ -42,6 +42,7 @@ import { useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
 import { WorkspaceTabToolbarButtons } from "./WorkspaceSectionToolbar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { workspaceListFilterIcon } from "./WorkspaceListHeader.types";
+import { useOpenPullRequestReference } from "../../pull-requests/useOpenPullRequestReference";
 
 const SEARCH_LABELS = {
   threads: msg("Search threads"),
@@ -75,6 +76,7 @@ export function WorkspaceToolbar(props: {
   const searchRef = useRef<SearchBarCommands>(null);
   // bottega: Track the native search field's last known text so programmatic query updates sync without echoing user typing or reopening search.
   const nativeSearchTextRef = useRef("");
+  const openPullRequestReference = useOpenPullRequestReference();
   const settingsMenu = useSettingsEnvironmentMenu();
   const [projectFilterOpen, setProjectFilterOpen] = useState(false);
   // The Settings list takes the selected tab's place, so search follows it.
@@ -275,7 +277,16 @@ export function WorkspaceToolbar(props: {
                   cancelButtonHidden: foldedSearch,
                   onFocus: searchFocused,
                   onBlur: () => workspace.dispatch({ type: "expand", tab: selectedTab }),
-                  onSearchButtonPress: () => searchRef.current?.blur(),
+                  onSearchButtonPress: ({ nativeEvent }) => {
+                    // bottega: Read the current native search text so immediate submit after paste does not read a lagging tab.query.
+                    const query = nativeEvent?.text ?? nativeSearchTextRef.current;
+                    if (selectedTab === "pullRequests" && openPullRequestReference(query)) {
+                      nativeSearchTextRef.current = "";
+                      workspace.dispatch({ type: "query", query: "", tab: selectedTab });
+                      searchRef.current?.setText("");
+                    }
+                    searchRef.current?.blur();
+                  },
                   onChangeText: ({ nativeEvent }) => {
                     nativeSearchTextRef.current = nativeEvent.text;
                     workspace.dispatch({

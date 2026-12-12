@@ -1218,6 +1218,7 @@
   "190cadff227856cd": "Adresse ou lien d’association",
   "191adbb054026bc0": "Voix de lecture à voix haute",
   "191fbce0f977ee6b": "App",
+  "19263db00cd9f2e1": "Modèles, fournisseurs cloud, micros et lecture à voix haute",
   "192a3a2d1ae7c99a": "Code de vérification à 6 chiffres",
   "192eaedcd8d0b221": [
     [
@@ -2113,7 +2114,6 @@
   "26d505c29e2ee659": "Prochaine exécution imminente",
   "26e3b5867302b070": "Messages non mis en cache",
   "26eefc67379c4b39": "Clos",
-  "26fd3bee79115f93": "Affiche les contrôles de dictée",
   "2705d52ee06ccf36": [
     "L’app n’y est pas installée, les requêtes GitHub pour ",
     ["repository"],
@@ -2198,7 +2198,6 @@
   "28b1dbe7f0bc5e45": [["names"], " a réagi avec l’emoji hourra"],
   "28b61d66af6934a2": "Lecture du cache",
   "28c0be74dd5fad3b": "Actualiser les fils archivés",
-  "28e0e9951a3121ab": [["status"], ", dictée dans ", ["destination"]],
   "28ea3e1a9f9cf7ad": ["Élément de liste ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Supprimer ", ["title"]],
@@ -2834,7 +2833,6 @@
   "356b52cd742988fa": "compactage en arrière-plan",
   "356ec2ce33231586": "L'invité voit le fil comme vous, y compris les sorties des commandes et le raisonnement de l'agent. Chaque message qu'il envoie attend votre intervention.",
   "357ace21164fa023": ["Utiliser ", ["provider"]],
-  "357e12a1c75e47a0": ["Enregistrement ", ["time"]],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -3673,6 +3671,7 @@
   "441edae0c83d46b9": "Aucun appel à l’IA pour le moment.",
   "4429ccae147b2b2f": "Collez le rapport dans une issue GitHub. Il contient la version de l’app, le message d’erreur JavaScript et la pile des composants. Les messages d’erreur peuvent citer des valeurs de l’app, relisez-le donc avant de le partager.",
   "4430660a0919afca": "Skill",
+  "44393bcb4395f090": ["Recommandé pour ", ["language"], " · ", ["size"]],
   "4453bd64f3953ed4": ["Dossier de configuration, ex. ", ["path"]],
   "4456903b0fe7a3e5": "vérifications en échec",
   "44589ceaa2c0d8f1": "Mode d’envoi",
@@ -3882,6 +3881,7 @@
     ["platform"],
     " ou une version ultérieure."
   ],
+  "488fc9e2bd5323f0": ["Télécharger ", ["model"]],
   "489ad2620663935d": "Indisponible sur ce serveur",
   "48a25443db00cfd3": [
     [
@@ -4051,7 +4051,6 @@
       }
     ]
   ],
-  "4c038f36c3acf7ca": ["Méthode sur ", ["environment"]],
   "4c0ada2e443d6ec8": "Commitez ou mettez de côté les modifications locales avant de pousser.",
   "4c20bbeb65e064d1": "Vendredi",
   "4c233923f48b1abf": "Aucun serveur inscrit",
@@ -4276,6 +4275,7 @@
   "512c0fd8ae5f4b68": "Archivé",
   "513d89bb3dc1272b": ["Obtenir de l’aide de ", ["organization"]],
   "513d92d3dc60aff7": "Contexte indisponible",
+  "514df1d43762b1f4": "Choisissez un environnement sous Transcrire sur pour gérer ses modèles et son fournisseur cloud.",
   "51501c6c2d5a471e": "Tâche en arrière-plan",
   "515074fe681f38bb": "Retour à l’accueil",
   "5154426f23880dcf": "Le prompt s’ouvre dans une nouvelle tâche dès que le clonage démarre.",
@@ -4900,6 +4900,7 @@
   "5e206ced69aaa900": "restant",
   "5e234c337a1af33b": "Une fois n’est pas disponible ici",
   "5e23ec9df03ed48a": "Aucune modification",
+  "5e35e364facce359": "Micros",
   "5e392fe6184a9cfd": [["percent"], " % utilisé"],
   "5e3c7c602e902d63": "Lire un message en file d’attente",
   "5e40373706a2f8cd": "Les exécutions partagent un même fil, chacune dans une nouvelle session sans le contexte des exécutions précédentes. Supprimer le fil supprime aussi cette tâche.",
@@ -7247,7 +7248,6 @@
       }
     ]
   ],
-  "8826d571202a4a94": "Ordre de préférence",
   "88371b74f569f3ce": ["Heure, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Utilisation",
   "883d489d2c10e9c0": ["Accepté pour ", ["machine"]],
@@ -8448,6 +8448,7 @@
   "990c7ea1bba8f8d5": "Rédaction du guide…",
   "990fbcf67ee6866e": ["Libérer ", ["size"], " de données en cache"],
   "99143ca58211f28b": "Masquer les réussis",
+  "9915f362476c5c3d": ["Prêt sur ", ["environment"]],
   "99176868269d7231": "Plus",
   "991b6ef93df44316": "Historique de sessions",
   "99203222db28dd1c": "Cette copie est en lecture seule.",
@@ -9670,6 +9671,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Échec",
   "af303641e397a79c": "Désactiver les notifications",
+  "af3f008d527296eb": "Arrêter la saisie vocale",
   "af66f8779ab54d0d": "Connexion à votre ordinateur…",
   "af6b4f3907152a1f": "Garde ensemble dans la liste des fils les fils liés d'une machine, avec des fils d'autres projets et machines. Ses agents peuvent lire et modifier les groupes. Activez-le pour chaque machine. Créez et modifiez les groupes sur le Web ou sur ordinateur.",
   "af8cf253663d2106": "Instructions système",
@@ -9936,10 +9938,12 @@
   "b3e9819921187846": "Impossible d’ouvrir l’appareil photo.",
   "b3fa1369256921f6": "Terminal indisponible",
   "b401dc3c2f7e61bb": "Impossible de télécharger ce ZIP",
+  "b40f317a248dc666": "Enregistrement",
   "b41988d3bac56d0c": "Aucune parole détectée.",
   "b41dac24853bef0c": "Participation",
   "b41df0905d0e909e": "Aucune limite de session signalée",
   "b41f90384de12038": ["Cloud via ", ["environment"]],
+  "b4239818d2052662": "Non disponible sur cet appareil",
   "b42f1e77c4462130": "Toutes les personnes qui l’utilisent pour la dictée perdront l’accès.",
   "b44898ac71701021": "En cours",
   "b44a17a397f721fb": "Chemin",
@@ -10356,6 +10360,7 @@
   "bc5b3e98befaf0e5": ["L’environnement ", ["environmentId"], " est hors ligne."],
   "bc5b6345bd95438a": "CLI absente",
   "bc7359ebbe28ba03": "Le fournisseur a plus de relecteurs que ceux renvoyés. Trouvez les autres relecteurs chez le fournisseur.",
+  "bc80ec6e30170e5f": "Transcription sur l’appareil",
   "bc8eac5a8919c85d": "Maintenance",
   "bc98e8d56c68de29": "Commiter et pousser sur la branche par défaut ?",
   "bcac0eb9a240997a": "Chargement des projets depuis l’environnement enregistré.",
@@ -10747,7 +10752,6 @@
   "c40cfafd34538c75": "Répondre…",
   "c40dd083ef2241c1": "Afficher moins",
   "c431bd0090bc628c": "Délai dépassé pour la recherche de l’association Bottega account du relais.",
-  "c43ff42b3f7fabea": "Masque les contrôles de dictée",
   "c445252646fde1d5": ["Zoom (", ["percent"], " %)"],
   "c44bc64b55144f60": "Laissez vide pour continuer à utiliser la clé déjà enregistrée pour la dictée.",
   "c44d11fba59128ae": [
@@ -13348,7 +13352,6 @@
   "f000b56920d8deae": "Démarrage",
   "f00677a25c67c859": "Annulée",
   "f014b8c4f111a8d0": "Impossible de modifier les libellés",
-  "f03e8cc5b9869a42": "Terminer la dictée",
   "f055c2b82118dc5e": "Réessayez. Si l’échec persiste, déconnectez-vous de Bottega Connect puis reconnectez-vous.",
   "f060dfc4581205ca": "Images",
   "f0614adacd73e281": [
