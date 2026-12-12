@@ -14,6 +14,9 @@ import * as Cause from "effect/Cause";
 import { useContext, useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
 
+// bottega: The intro owns the page heading. Group only the device options below it.
+import { SnapShotIntro } from "~/bottega/settings/snapshots/SnapShotIntro";
+import { SettingsGroup } from "./SettingsGroup";
 import { useClientSettings, updateClientSettings } from "../../hooks/useSettings";
 import { getDesktopSnapShotBridge } from "../../lib/desktopSnapShot";
 import {
@@ -45,10 +48,10 @@ import {
   type SnapShotSoundSelection,
 } from "./SnapShotSettings.logic";
 import {
-  SettingsUnavailableGroup,
   SettingsPageContainer,
   SettingsRow,
-  SettingsSection,
+  // bottega: Preserve the section anchor without a second heading.
+  SettingsSearchTarget,
 } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 import { Button } from "../ui/button";
@@ -362,11 +365,16 @@ export function SnapShotSettings() {
   };
 
   return (
-    <SettingsPageContainer>
-      <SettingsSection id="snap-shot" title={gt`SnapShots`}>
-        <SettingsUnavailableGroup message={unavailableMessage}>
-          <SettingsRow
+    // bottega: Keep the existing search targets and setup switch in a single heading.
+    <SettingsPageContainer header={false}>
+      <SettingsSearchTarget id="snap-shot">
+        <SettingsGroup variant="plain" className="space-y-5">
+          <SnapShotIntro
             {...setting("snap-shot-enabled")}
+            enabled={settings.snapShotEnabled}
+            shortcut={state?.mode === "direct" ? (state.shortcut ?? savedShortcut) : undefined}
+            animate={settings.snapShotAnimations}
+            suspended={Boolean(wizard)}
             description={snapShotDescription(state, messages)}
             status={
               bridge
@@ -374,8 +382,10 @@ export function SnapShotSettings() {
                   ? gt`Updating capture settings…`
                   : refreshError
                     ? `${refreshError.title}. ${refreshError.message}`
-                    : snapShotStatus(state, settings.snapShotEnabled, messages)
-                : undefined
+                    : captureAvailable && !settings.snapShotEnabled
+                      ? undefined
+                      : snapShotStatus(state, settings.snapShotEnabled, messages)
+                : unavailableMessage
             }
             control={
               <>
@@ -403,8 +413,9 @@ export function SnapShotSettings() {
               </>
             }
           />
+          {/* bottega: Keep the example outside the group of capture preferences. */}
           {settings.snapShotEnabled && captureAvailable ? (
-            <>
+            <SettingsGroup>
               <SettingsRow
                 {...setting("snap-shot-accessibility")}
                 description={gt`Include text and controls when the app makes them available.`}
@@ -572,10 +583,10 @@ export function SnapShotSettings() {
                   />
                 }
               />
-            </>
+            </SettingsGroup>
           ) : null}
-        </SettingsUnavailableGroup>
-      </SettingsSection>
+        </SettingsGroup>
+      </SettingsSearchTarget>
       {wizard && state ? (
         <SnapShotSetupDialog
           state={state}
