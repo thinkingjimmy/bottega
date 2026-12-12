@@ -114,6 +114,7 @@
     ]
   ],
   "018f9e5edf0f7b0a": ["Abra o ", ["app"], " para atualizar"],
+  "01956e80fcac19fb": "transferência de agentes",
   "01a419e11bbdf6df": "Adicionar máquina",
   "01a507dd2f1371f2": "Este rascunho tem contexto demais para enviar. Remova alguns itens de contexto e tente novamente.",
   "01a5a4203bb508e0": ["Executando ", ["program"]],
@@ -211,6 +212,7 @@
   ],
   "0311ab4e64a48fbf": "Contexto",
   "0311ad49db915a1c": "Repositórios",
+  "0325345a208bc875": "Ativas",
   "03266c0790a8be16": ["Você entrou em ", ["server"]],
   "0337e93cb6c39f61": "O desafio de vínculo de ambiente do relay atingiu o tempo limite.",
   "034a77be6f19e5b8": "Atualizar provedores",
@@ -402,6 +404,11 @@
   "083d5ea0ddfdc86c": "Não foi possível ler este arquivo.",
   "08423c29da470aa7": "Enviar mensagem",
   "08450a53b35a1bec": ["Atualizando ", ["count"], " ambientes…"],
+  "084c02a1fa1468b4": [
+    "Verifique se ",
+    ["label"],
+    " está ligado com o Bottega aberto e tente novamente. Você pode continuar lendo aqui."
+  ],
   "086ef2384b10a2f5": "Provedores hospedados recebem o texto pelo ambiente selecionado, usam cobrança por API e compartilham chaves com o ditado. Um modelo local é executado nesse ambiente. A reprodução para quando você sai da conversa.",
   "0894d32c42fe7e31": "Texto simples",
   "08a29ac62ed7b44d": "Desafixar",
@@ -771,6 +778,11 @@
         "stopped": "Parou de pesquisar o conteúdo das threads"
       }
     ]
+  ],
+  "0fd5ad355676cc19": [
+    "Permita que agentes em ",
+    ["computer"],
+    " iniciem tarefas ou continuem conversas em outro computador sem copiar códigos."
   ],
   "0fd616f271df36e3": "aberto",
   "0fd6203341cdd1b0": [["size"], " pt"],
@@ -1276,6 +1288,7 @@
   "1a1e09aebc2abf9c": "Objetivo pausado",
   "1a4a8e845b1c3a17": "Selecione um projeto com checkout em um ambiente conectado.",
   "1a4c5a5a50fc2363": "Novos worktrees",
+  "1a687f91232d154f": "Não foi possível autorizar esse computador agora. Confirme se ele está online em Ajustes → Connect e tente novamente.",
   "1a6b35db7df4873b": "Colar",
   "1a72bbbe42a2aaa1": "Login necessário",
   "1a7617a039b685ae": ["Fechar o terminal \"", ["label"], "\"?"],
@@ -1800,6 +1813,11 @@
       }
     ]
   ],
+  "20f3e24c70a1c4f9": [
+    "Esta máquina ainda não está vinculada a ",
+    ["machine"],
+    ". Mover o tópico vincula as duas primeiro. Escolha o que os agentes daqui podem fazer lá."
+  ],
   "20f581223726cde5": "Não foi possível vincular: o outro ambiente recusou",
   "2103f4975328c00d": "Cada execução inicia uma nova thread.",
   "21237eb6b59ebd67": "Manter",
@@ -1984,6 +2002,11 @@
   "24d9cbd49d4a3685": "A conexão caiu antes de isto terminar.",
   "24eea689f67a94a3": "Workflow iniciado",
   "24f078c46b1fd531": "Permitir na sessão",
+  "2503176a60133888": [
+    "Atualize o Bottega em ",
+    ["via"],
+    " ou verifique a política da sua organização para ler tópicos em outros computadores."
+  ],
   "2509339fe338e38f": "polegar para baixo",
   "25182e5ca205e3b4": "Reconectar agora",
   "2525b77b189c24a5": [
@@ -2189,6 +2212,11 @@
   "28875cd6eba76276": "Este ambiente está vinculado apenas para publicar a atividade dos agentes, então não aceita conexões. Naquele computador, abra Configurações > Compartilhamento e acesso e ative o Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "288deff2475e5b17": ["Rastreadores de issues · ", ["environment"]],
+  "2890790b5ff604d4": [
+    "Atualize o Bottega em ",
+    ["label"],
+    " ou verifique a política da organização em Ajustes → Connect."
+  ],
   "289a225a6b746ff3": "Fechar uma aba de pré-visualização",
   "28a1a0e55dfe76f7": "O diff foi truncado antes de ser analisado por completo. Mostrando o trecho bruto.",
   "28b1dbe7f0bc5e45": [["names"], " reagiu com o emoji de comemoração"],
@@ -2249,6 +2277,11 @@
   "2a2660f4ff5ab85f": "recorrente",
   "2a29fb41bba03127": ["Fórmula: ", ["speech"]],
   "2a2f509dc02395c0": "Clicar no navegador de pré-visualização",
+  "2a37f3aa1d59e07e": [
+    "Não foi possível encerrar a permissão anterior em ",
+    ["device"],
+    ". Desative e ative novamente a delegação quando ele estiver online."
+  ],
   "2a5a7a4b0e7218a2": "Alertas",
   "2a61b633ec5035a5": "Nenhum agente ainda",
   "2a6996f273ed3e20": ["Exibindo ", ["listed"], " de ", ["total"]],
@@ -2956,6 +2989,7 @@
   "381cb077d77f652c": "Cancelada",
   "382039fd6af12147": "Forçando a parada...",
   "38333eaa6421616f": "Limpar meta",
+  "38366d977451e872": ["A delegação de agentes está desativada em ", ["label"]],
   "383ec0d25615ca90": ["Use uma referência do 1Password como ", ["example"], "."],
   "385b362d0b1d06ed": [
     "Este navegador não consegue decodificar o stream ",
@@ -3197,6 +3231,7 @@
   "3b7c21201052446a": "Adicionar comentário",
   "3b83ac2c1d6ca9ae": "Limites de uso",
   "3b89afbe41e33667": "Caminho da pasta",
+  "3b920b9d4a91546f": "Expirado",
   "3b93e2367d454a12": "Código do OpenRouter",
   "3b970dd08cd01ad7": "Não foi possível ler o snapshot de atividade dos agentes do relay.",
   "3b9a568cd929340c": [
@@ -3476,6 +3511,11 @@
     ")."
   ],
   "4004d4b5a854dac4": ["Em ", ["label"], " via ", ["via"], " · Trabalhando"],
+  "40334942fb312c39": [
+    "Ative novamente a delegação de agentes para ",
+    ["label"],
+    " em Configurações → Conectar para ler seus tópicos daqui."
+  ],
   "403fdca2e97382a8": "Arquivos indisponíveis",
   "40402884ad2608fd": ["Próxima execução amanhã às ", ["time"]],
   "4049cded13bd35e9": "Mostra cada parágrafo ou bloco de código assim que é concluído.",
@@ -3933,6 +3973,7 @@
   "49c9b8a07b7e7cf2": ["Ocultar detalhes da conexão de ", ["title"]],
   "49cdbde045bf626b": ["Toque para conectar no ", ["app"]],
   "49cdf81a7cacba8c": "Jurídico",
+  "49d1be29d40cbc2f": "Ainda não vinculado",
   "49d1fea9aeb4b81f": "Pasta local",
   "49d64133cd934a93": "Custo por dia",
   "49e66eafbd506561": "Token",
@@ -4388,6 +4429,7 @@
   "532d9646ee667aa4": "Digite um endereço ou um link de pareamento.",
   "5339ba60011cc1f8": "Descrição da issue",
   "534ca1f3a56c84db": "Abrir configurações",
+  "5361d09fdf72c0cd": "este computador",
   "5363258747067212": "O relay retornou um descritor de outro ambiente.",
   "53662b2b0650e791": "Selecione mais texto ao redor para citar a fonte com precisão.",
   "536afa69113b3cdc": "PRs que pedem minha revisão",
@@ -4599,7 +4641,16 @@
   "581c0a331106a4b4": "Não foi possível verificar o acesso desta conexão ao diagnóstico e ao uso.",
   "58340a699c9ec941": "Chat paralelo",
   "583c6fd9e617f5b5": "Em execução",
+  "583fb2b68e8f8bf6": "Não foi possível ativar a delegação de agentes",
   "58484d70352b3296": "Abrindo documento…",
+  "584aeca9e8881d8b": [
+    "Entre com a mesma conta Bottega em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " e verifique se ele está online em Configurações → Conectar para vincular automaticamente."
+  ],
   "5850f79d2878dffd": "restante",
   "58531a05c2977b9e": [
     [
@@ -4825,6 +4876,7 @@
   "5ce0a9e744bc0d05": "Formas",
   "5cf1711f75abaf49": "Assistir ao vivo",
   "5cf4c79bd08492bb": "O relay retornou credenciais de outro provedor de endpoint.",
+  "5cfdb20e75da14b5": "Permissões do agente atualizadas, com limpeza incompleta",
   "5cfe84c84ebab779": ["Conectar a ", ["environment"]],
   "5d0073f8f89c6872": "Iniciar uma thread de projeto",
   "5d012fd36123ffc3": "Mostrando o que foi lido antes.",
@@ -5628,6 +5680,11 @@
   "6c6e5e706d123f24": "Criar app",
   "6c6f3fe0e66aed59": "Uso",
   "6c7a46304d5a10a9": ["Limite de uso atingido. Tente novamente após ", ["resetTime"], "."],
+  "6c7e24348954d592": [
+    "Reconecte ",
+    ["label"],
+    " em Configurações → Conectar para ler seus tópicos daqui."
+  ],
   "6c7e6fd60f51a829": [
     "A oferta do stream do dispositivo falhou (",
     ["status"],
@@ -6614,9 +6671,11 @@
   "7ca97056e5a14fad": "Offline",
   "7cbaaa60f257a398": "Tente novamente. Se continuar acontecendo, copie os detalhes para um relatório de bug.",
   "7cc151a4ae532ee7": "Configure um provedor com login no app nas Configurações da web ou do desktop.",
+  "7cd48f6dbbf7b273": ["Permitir que agentes em ", ["source"], " usem ", ["target"]],
   "7cd6cf5525e6c6df": "Tabela",
   "7ce1b1a6af4ca98c": "Não foi possível desarquivar a thread.",
   "7ce5c72d71db3d27": "Erro",
+  "7d03ebf2bcc1e5ed": "Precisa reconectar",
   "7d0b5223ec4c79e0": "Reconecte para excluir este branch.",
   "7d35634b7d263808": "Esta thread não tem diffs de turno prontos e o diff do worktree está vazio.",
   "7d3ed21c942e923d": "Pegue um código de pareamento em uma máquina: Configurações → Compartilhamento e acesso → Adicionar dispositivo → Outro computador controla → Mesmo Wi-Fi, e cole aqui.",
@@ -6668,6 +6727,7 @@
   "7ea577074766295f": "Abrir no navegador",
   "7eaa841d81fefcf1": "Parar a gravação do navegador de pré-visualização",
   "7eb1224f0e21c438": "O login não foi concluído",
+  "7ec2677543723ded": "Expira em breve",
   "7ecbb6ac7c1ff728": "Ler uma issue",
   "7ecf17b186073619": "Assuma o controle para responder.",
   "7ecfc36e54bf413d": "Essa mensagem já começou. Sua edição voltou para o editor de mensagens.",
@@ -6956,6 +7016,11 @@
   "83b0225b2d79b155": "Vibrar enquanto as respostas chegam.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copiar URL da imagem",
+  "83d6970cea37c8ed": [
+    "Este dispositivo não pode criar um vínculo em ",
+    ["machine"],
+    ". Ative a delegação de agentes em Conectar em um dispositivo autorizado."
+  ],
   "83deabb11b24d127": "O visualizador do navegador não pôde carregar. Reconecte para tentar novamente.",
   "83e4e78fbe042194": "Não foi possível ler a chave de prova DPoP.",
   "83ed1551f2c3d1be": "Ative as notificações nos Ajustes do sistema para mostrar a atividade dos agentes em andamento.",
@@ -7576,6 +7641,7 @@
   ],
   "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
   "8d57196a7854d2e7": "O registro de dispositivo móvel no relay atingiu o tempo limite.",
+  "8d5c3b5a2bc779fd": "Não foi possível desativar a delegação de agentes",
   "8d6121f852cb7856": "Listar mensagens na fila",
   "8d666f2c01cecc2c": ["Um projeto pode abranger até ", ["max"], " pastas."],
   "8d8b53f61fcb4f53": [
@@ -8210,6 +8276,7 @@
   ],
   "969bb2ebedd0a18d": "Worktree pronto",
   "969c326dfa29e816": "Outros repositórios…",
+  "969c6dfdfacd5f51": "Precisa de atenção",
   "96abb2b9f5588524": "Gravar arquivos",
   "96b0847bf04d3b1a": "Toque em um computador online nesta conta para conectar.",
   "96b19f9f77cdd2a1": "Tentar importar novamente",
@@ -8264,6 +8331,7 @@
     ["timeLeft"],
     "% da janela restante"
   ],
+  "97b3708978366e6f": "Não está respondendo agora",
   "97bbd19475dc182c": [
     "O prompt pode usar ",
     ["body"],
@@ -9486,6 +9554,7 @@
   ],
   "ac73cf5a2fe2e009": [["name"], " está quase sem espaço em disco"],
   "acb2dde56f6e0bf1": "Ocultar",
+  "accb0acd31fe99e8": "Ainda não há outros computadores prontos para transferência. Entre no Bottega em outro computador ou gerencie a delegação de agentes em Conectar.",
   "acceb71163899fef": "Rascunho",
   "acd0b76e854c9b6a": [
     [
@@ -9566,6 +9635,7 @@
   "adfbaeb670de7c00": "Os rascunhos são mantidos nesta sessão, mas não puderam ser salvos neste dispositivo.",
   "ae0851d12d2bdf5d": "As issues dos projetos dos seus ambientes aparecem aqui.",
   "ae0871f26313fba4": "30 d",
+  "ae0c83fad8dcf532": "Os agentes aqui poderão iniciar, enviar mensagens e aguardar tópicos lá. Desative quando quiser em Configurações → Conectar.",
   "ae12614ead202764": ["Solicitado ", ["time"]],
   "ae12c2b2be63ee1b": "Ou digite uma resposta personalizada",
   "ae183d0f5f35342f": "Rota",
@@ -10166,6 +10236,7 @@
   "b8434f1fce7a0d70": "Reabrir",
   "b85b2b5b53c9a874": "Outro ambiente respondeu",
   "b85f92fbcebef3f9": "Verificando provedores…",
+  "b86da1b8a58e5239": "Ative para delegar tarefas e mover conversas.",
   "b86eb469cfb03009": [
     [
       "count",
@@ -10337,6 +10408,11 @@
   "bcdbd67c1aa33eca": "Fechado",
   "bcf3678c7b69f65d": "Um item compartilhado não era uma imagem compatível.",
   "bd011a70a5d3a000": "Não foi possível fazer pull",
+  "bd019e9a407627b5": [
+    "A delegação de agentes pode ter sido desativada em ",
+    ["label"],
+    ". Ative-a novamente em Ajustes → Connect."
+  ],
   "bd0e479a7d43b093": ["Diagrama ", ["name"]],
   "bd1801b4c1402c9f": "Os padrões de conclusão automática diferem",
   "bd1803359fc85c16": "Não foi possível abrir o anexo.",
@@ -10403,6 +10479,14 @@
     ]
   ],
   "be70f543a8ce23d6": "Estrela",
+  "be7841e246e3ca2a": [
+    "Este computador já está vinculado a ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". O agente pode usar esse vínculo como está; altere as permissões em Configurações → Conectar."
+  ],
   "be844013061314d2": [
     [
       "messages",
@@ -10512,6 +10596,7 @@
     " precisa de um caminho em body, headers ou query."
   ],
   "bfb9a8421ee70d25": ["Escolher ambiente, ", ["label"], ", conectado"],
+  "bfdf8db2738570cb": "delegação",
   "bfe15d7f26aa7012": "Listar os branches do workspace",
   "bfe26ebd9eb97d4f": "Padrão",
   "bfe8496c33b2169d": "Compactação em segundo plano",
@@ -10696,6 +10781,7 @@
   "c378c8beacc25fb8": ["Não foi possível configurar o acesso do ambiente ao relay: ", ["detail"]],
   "c37bed0bc91263e4": "Atividade em andamento indisponível",
   "c37f986818531665": "Editar mensagem pendente",
+  "c39262527ef4b7a0": "Transferência e delegação de agentes",
   "c3a48b9bbe9004ae": "Mostrar uso consumido",
   "c3abaf3f5a16ed12": "ou e-mail",
   "c3ae82e703d6e80b": "Nada em execução em segundo plano.",
@@ -10829,6 +10915,7 @@
   "c576ae38108ad78e": [["names"], " reagiu com o emoji de risada"],
   "c582e63ceef6b938": "Script de verificação (opcional)",
   "c58b93a7d1fc5b54": "Issue",
+  "c5999f8f8ca170d9": "Verifique se os dois computadores estão online e tente novamente.",
   "c5b11890aa7f406f": "No que vamos trabalhar?",
   "c5b5baa12282ba8b": "Ela não pode continuar até que a versão do workflow seja registrada novamente.",
   "c5cef962664c63f1": "Mensagem original",
@@ -11055,6 +11142,7 @@
   "caa740edef55246a": "A verificação de atualizações demorou demais. Tente novamente.",
   "caa7d94f4b91f896": "Não foi possível atualizar o login do provedor.",
   "caba0d2991f8a230": "Avançado",
+  "cabdf3e44412b144": "Ative para vincular automaticamente.",
   "cac83b7a85f67297": "Não foi possível iniciar a vinculação com o Bottega account:",
   "caca33642c7a381d": "ordem das abas",
   "cacc8dd12438a3e0": "Usar transferências de threads",
@@ -11724,6 +11812,11 @@
   "d65b72af52d06bad": "Objetivo bloqueado",
   "d65c9ce2327b587d": ["Cancelar login no ", ["provider"]],
   "d6707b91ee1c9dbe": "termos",
+  "d6771152aed583a7": [
+    "Sua sessão em ",
+    ["targetName"],
+    " não pode ativar a delegação de agentes. Verifique as permissões em Configurações → Conectar."
+  ],
   "d68199399de71451": "Listar as tarefas agendadas",
   "d68415f421614d0b": ["Não foi possível vincular: ", ["failure"]],
   "d68c2eb4098fd179": [
@@ -12622,6 +12715,7 @@
   "e2e8d16bb34d30c9": "Muito alto",
   "e2fb20ffcf133b45": "Arquivos alterados",
   "e302d19ce54a659b": "Abrir um dispositivo no painel Dispositivo",
+  "e30448848a98f7b2": "Nenhum outro computador está conectado ainda. Entre no Bottega em outro computador em Configurações → Conectar.",
   "e30ed48a0b98a0ca": ["Tentando novamente em ", ["delay"], "ms."],
   "e312df138d5ee316": [
     [
@@ -12759,6 +12853,7 @@
   "e56ad0fd25259308": "Servidor",
   "e5739bec88e46560": "Adicione um ambiente para carregar projetos e iniciar sessões de programação.",
   "e5779ad26d05f1a2": "Nenhum branch local encontrado.",
+  "e578090e401a93c9": ["Vinculando ", ["machine"], "…"],
   "e590a7ed65dffcee": [
     [
       "count",
@@ -12850,6 +12945,7 @@
     ["title"],
     "” ainda não foi enviada e será removida da caixa de saída."
   ],
+  "e79d600d4dcc121b": "outra máquina",
   "e7a37653f2b87ef6": "Não foi possível desligar o dispositivo",
   "e7b09b2e4c6c3bf5": ["Pesquisou arquivos ", ["glob"], " em ", ["target"]],
   "e7b903477a595cf7": "Fazer push",
@@ -12860,6 +12956,7 @@
   "e801fd29a6a00ce7": "Alguns anexos não puderam ser copiados. Reconecte ao ambiente de origem e copie-os novamente.",
   "e80ac53c256085a3": "Arquivos",
   "e80fbd234b8cb902": "registro de trabalho",
+  "e814d3fac7b37eda": "transferência",
   "e81ec06986c421be": "Pesquisar rótulos…",
   "e8209ed8444d2a47": [
     {
@@ -13011,6 +13108,7 @@
     },
     " está aberto em tela cheia"
   ],
+  "e9c5536367a43e8d": "Entre com a mesma conta Bottega nos dois computadores e verifique se estão online em Configurações → Conectar para vincular automaticamente.",
   "e9d767f444ae7a87": "Não foi possível abrir as configurações",
   "e9e59cea46148bff": "Ausente",
   "e9eb720a4f2fe519": ["Não foi possível concluir a desconexão de ", ["computer"]],
@@ -13084,6 +13182,7 @@
   ],
   "eb063890f20c2cbb": "Catálogo",
   "eb14f029220a1981": "Dispensar erro",
+  "eb15d1de4b3d5b39": "Sua sessão de conta nesse computador não pode configurar a delegação de agentes. Entre novamente em Ajustes → Connect e tente outra vez.",
   "eb1ec0903b8ed338": "Esta máquina não tem máquinas vinculadas.",
   "eb2c6bd744940fda": "A chave pública DPoP gerada é inválida.",
   "eb3d2650a8b6632a": "Pesquisa na web",
@@ -13455,6 +13554,7 @@
     " para liberá-lo."
   ],
   "f35ed412353e4761": "O ambiente não respondeu à solicitação do PR.",
+  "f366cc93bf408115": "Deixe este computador online para ativar isto.",
   "f37342ee0afd686a": "Atividade em andamento ativada",
   "f375d8211721b817": [
     [
@@ -13560,9 +13660,11 @@
   "f58539dda26ef3a3": "Thread movida",
   "f59949f88261d67a": "Recolhe o workflow",
   "f5ab5f07f6647836": ["O perfil de conexão ", ["connectionId"], " não está disponível."],
+  "f5c3b8f454264ffc": "Abrir Conectar",
   "f5d52ecc6e4e824d": ["Entre no ", ["product"], " para ver os agentes"],
   "f5de81fe9637381f": "novas threads",
   "f5e7433b460e2114": "Projeto não adicionado",
+  "f5e9621a47bd1329": "O que os agentes podem fazer",
   "f5fc4bc69775b43d": "O ambiente conectado não informou nenhum projeto.",
   "f6073c3a3b8a7b7a": "Uma thread, sessão nova",
   "f60ebe9531017bac": "Em Configurações",
@@ -13891,6 +13993,7 @@
     ]
   ],
   "fb3e47fd490abb12": "Limpar pesquisa de threads",
+  "fb40a2a667440af9": "Inicie o Bottega lá e reconecte para vincular automaticamente.",
   "fb4dc2d0cdf77f2d": "Para fazer alterações, remova o feedback e envie novamente pelo artefato.",
   "fb555d221dba261b": [
     [

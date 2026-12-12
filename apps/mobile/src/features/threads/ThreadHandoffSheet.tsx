@@ -6,7 +6,7 @@ import {
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import * as Haptics from "expo-haptics";
 import { msg, T, useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -21,7 +21,14 @@ import { NativeStackScreenOptions } from "../../native/StackHeader";
 import { useEnvironmentQuery } from "../../state/query";
 import { threadHandoffEnvironment } from "../../state/threadHandoff";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
+import { threadHasQueuedMessages, useQueuedThreadKeys } from "../../state/use-thread-outbox";
+// bottega: Delegate same-account inline Link-and-move and Connect settings empty state to Bottega helpers.
+import {
+  MobileConnectHandoffAccessPanel,
+  MobileConnectHandoffCandidatesList,
+  MobileConnectHandoffEmptyNotice,
+  useMobileConnectHandoffLink,
+} from "../apps/connect/MobileThreadHandoffConnectLink";
 
 const TITLE = msg("Continue on another machine");
 
@@ -44,11 +51,14 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
   const [picked, setPicked] = useState<EnvironmentId>();
   const [starting, setStarting] = useState<EnvironmentId | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
   // A message in the outbox exists only on this device, and a moved thread refuses it.
   const outboxWaiting = useQueuedThreadKeys().has(scopedThreadKey(environmentId, threadId));
   const close = () => navigation.goBack();
 
   const choose = async (target: EnvironmentId, projectId?: ProjectId) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     void Haptics.selectionAsync();
     setStarting(target);
     setError(null);
@@ -56,6 +66,7 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
       environmentId,
       input: { threadId, environmentId: target, ...(projectId === undefined ? {} : { projectId }) },
     });
+    inFlight.current = false;
     setStarting(null);
     if (result._tag === "Success") {
       // Dismissed meanwhile, a plain goBack would pop the screen underneath instead.
@@ -68,15 +79,30 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
   };
 
   const options = targets.data?.options ?? [];
-  const chosen = options.find((option) => option.environmentId === picked);
-  const needsProject = chosen?.projectSelectionRequired === true;
+  // bottega: Offer online connected same-account computers inline so Mobile handoff works without pre-linking.
+  const handoffLink = useMobileConnectHandoffLink({
+    sourceEnvironmentId: environmentId,
+    optionsLoaded: targets.data !== null,
+    existingOptionIds: new Set(options.map((option) => option.environmentId)),
+    picked,
+    onLinked: targets.refresh,
+  });
+  const busyId = starting ?? handoffLink.linkingId;
+  const chosen =
+    handoffLink.pickedLinkable === undefined
+      ? options.find((option) => option.environmentId === picked)
+      : undefined;
+  const needsProject =
+    handoffLink.toLink !== undefined || chosen?.projectSelectionRequired === true;
   const project = useHandoffProject(
     { environmentId, threadId },
-    picked,
+    handoffLink.toLink?.environmentId ?? chosen?.environmentId,
     needsProject,
-    starting !== null || outboxWaiting,
+    busyId !== null || outboxWaiting,
     chosen?.projectChoices,
   );
+  const shownError = error ?? handoffLink.linkError;
+
   const content = (
     <ScrollView
       className="flex-1"
@@ -99,55 +125,101 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
         <Text className="pt-4 text-sm text-foreground-muted">
           {targets.error ?? gt`Asking linked machines…`}
         </Text>
-      ) : options.length === 0 ? (
-        <Text className="pt-4 text-sm text-foreground-muted">
-          <T>This machine has no linked machines. Link one in Settings on desktop or web.</T>
-        </Text>
+      ) : options.length === 0 && handoffLink.linkable.length === 0 ? (
+        // bottega: Link empty handoff sheet to Bottega Connect when Environments page is hidden.
+        <MobileConnectHandoffEmptyNotice />
       ) : (
-        options.map((option) => {
-          const disabled =
-            (option.reason !== null && !option.projectSelectionRequired) ||
-            starting !== null ||
-            outboxWaiting;
-          return (
-            <Pressable
-              key={option.environmentId}
-              accessibilityRole="button"
-              accessibilityState={{ disabled, busy: starting === option.environmentId }}
-              disabled={disabled}
-              onPress={() => {
-                if (option.projectSelectionRequired) setPicked(option.environmentId);
-                else void choose(option.environmentId);
-              }}
-              className="border-b border-border py-3.5 active:opacity-70 disabled:opacity-50"
-            >
-              <Text className="text-base font-t3-bold text-foreground">
-                {starting === option.environmentId
-                  ? gt`Moving to ${{ machine: option.label }}…`
-                  : option.label}
-              </Text>
-              {option.reason === null ? null : (
-                <Text className="text-xs text-foreground-muted">{option.reason}</Text>
-              )}
-            </Pressable>
-          );
-        })
+        <>
+          {options.map((option) => {
+            const disabled =
+              (option.reason !== null && !option.projectSelectionRequired) ||
+              busyId !== null ||
+              outboxWaiting;
+            return (
+              <Pressable
+                key={option.environmentId}
+                accessibilityRole="button"
+                accessibilityState={{ disabled, busy: starting === option.environmentId }}
+                disabled={disabled}
+                onPress={() => {
+                  setError(null);
+                  handoffLink.setLinkError(null);
+                  if (option.projectSelectionRequired) setPicked(option.environmentId);
+                  else void choose(option.environmentId);
+                }}
+                className="border-b border-border py-3.5 active:opacity-70 disabled:opacity-50"
+              >
+                <Text className="text-base font-t3-bold text-foreground">
+                  {starting === option.environmentId
+                    ? gt`Moving to ${{ machine: option.label }}…`
+                    : option.label}
+                </Text>
+                {option.reason === null ? null : (
+                  <Text className="text-xs text-foreground-muted">{option.reason}</Text>
+                )}
+              </Pressable>
+            );
+          })}
+          {/* bottega: Offer unlinked same-account Connect computers inline. */}
+          <MobileConnectHandoffCandidatesList
+            machines={handoffLink.linkable}
+            picked={picked}
+            busyId={handoffLink.linkingId}
+            disabled={busyId !== null || outboxWaiting}
+            onPick={(targetId) => {
+              setError(null);
+              handoffLink.setLinkError(null);
+              setPicked(targetId);
+            }}
+          />
+        </>
       )}
+      {/* bottega: Inline permission chooser for unlinked same-account computers. */}
+      <MobileConnectHandoffAccessPanel
+        pickedLinkable={handoffLink.pickedLinkable}
+        mayLinkPicked={handoffLink.mayLinkPicked}
+        access={handoffLink.access}
+        disabled={busyId !== null}
+        onChangeAccess={handoffLink.setAccess}
+      />
       {project.picker}
-      {needsProject && picked !== undefined && (project.clone || project.projectId) ? (
-        <Button
-          label={project.clone ? gt`Add project and move` : gt`Move`}
-          tone="primary"
-          disabled={starting !== null || outboxWaiting}
-          onPress={() => {
-            if (project.clone) project.clone();
-            else void choose(picked, project.projectId);
-          }}
-        />
+      {handoffLink.toLink !== undefined && (project.clone || project.projectId) ? (
+        <View className="pt-4">
+          <Button
+            label={project.clone ? gt`Add project and move` : gt`Link and move`}
+            tone="primary"
+            loading={busyId === handoffLink.toLink.environmentId}
+            disabled={busyId !== null || outboxWaiting}
+            onPress={() => {
+              const target = handoffLink.toLink;
+              if (!target) return;
+              // bottega: Link same-account computer first, then start the move.
+              void handoffLink.linkBeforeMove(target).then((ok) => {
+                if (!ok || threadHasQueuedMessages(scopedThreadKey(environmentId, threadId)))
+                  return;
+                if (project.clone) project.clone();
+                else void choose(target.environmentId, project.projectId);
+              });
+            }}
+          />
+        </View>
+      ) : needsProject && chosen !== undefined && (project.clone || project.projectId) ? (
+        <View className="pt-4">
+          <Button
+            label={project.clone ? gt`Add project and move` : gt`Move`}
+            tone="primary"
+            loading={starting === chosen.environmentId}
+            disabled={busyId !== null || outboxWaiting}
+            onPress={() => {
+              if (project.clone) project.clone();
+              else void choose(chosen.environmentId, project.projectId);
+            }}
+          />
+        </View>
       ) : null}
-      {error === null ? null : (
+      {shownError === null ? null : (
         <Text accessibilityRole="alert" className="pt-3 text-sm text-danger-foreground">
-          {error}
+          {shownError}
         </Text>
       )}
     </ScrollView>

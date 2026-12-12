@@ -9,7 +9,24 @@ import { useConnectLinkedEnvironment } from "./linkedThreadView";
 const pairing = vi.hoisted(() => ({
   navigate: vi.fn(),
   finish: vi.fn(),
+  hideNonAccountPairing: false,
+  targetEnvironment: undefined as
+    | {
+        readonly entry: { readonly enabled: boolean };
+        readonly connection: { readonly phase: string };
+      }
+    | undefined,
 }));
+
+// bottega: Allow verifying both Connect-only gating and legacy upstream pairing behavior.
+vi.mock("@t3tools/shared/bottegaFeatures", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@t3tools/shared/bottegaFeatures")>();
+  return {
+    ...actual,
+    isHidden: (feature: string) =>
+      feature === "non-account-pairing" ? pairing.hideNonAccountPairing : actual.isHidden(feature),
+  };
+});
 
 vi.mock("@effect/atom-react", () => ({
   useAtom: () => [{ phase: "idle" }, vi.fn()],
@@ -42,7 +59,9 @@ vi.mock("./use-atom-command", () => ({
     });
   },
 }));
-vi.mock("./environments", () => ({}));
+vi.mock("./environments", () => ({
+  useEnvironment: () => pairing.targetEnvironment,
+}));
 vi.mock("./query", () => ({}));
 vi.mock("../lib/sideChatPane", () => ({}));
 
@@ -100,4 +119,51 @@ describe("useConnectLinkedEnvironment", () => {
       });
     },
   );
+
+  // bottega: Verify non-account pairing gate prevents direct pairing and retains the read-only tab.
+  it("never requests direct pairing when non-account pairing is hidden, routing to Connect or reusing an active Connect connection", async () => {
+    const surface = linkedThreadSurface({
+      viaEnvironmentId: ref.environmentId,
+      environmentId: EnvironmentId.make("env-2"),
+      threadId: ThreadId.make("remote"),
+      label: "Studio Mac",
+      title: null,
+    });
+    pairing.hideNonAccountPairing = true;
+    pairing.targetEnvironment = undefined;
+    pairing.navigate.mockClear();
+    pairing.finish.mockClear();
+
+    useRightPanelStore.setState({ byThreadKey: {}, threadPanelVisibilityByThreadKey: {} });
+    const store = useRightPanelStore.getState();
+    store.open(ref, "diff");
+    store.openLinkedThread(ref, surface);
+
+    try {
+      const manualOutcome = await useConnectLinkedEnvironment(ref, surface).connect();
+      expect(manualOutcome).toEqual({ type: "manual", label: "Studio Mac", host: null });
+      expect(pairing.finish).not.toHaveBeenCalled();
+      expect(pairing.navigate).toHaveBeenCalledWith({ to: "/settings/access" });
+      // Read-only linked thread tab remains open in the panel.
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).surfaces.some(
+          (tab) => tab.id === surface.id,
+        ),
+      ).toBe(true);
+
+      // When the computer is already connected via Connect, opens the live thread directly without pairing.
+      pairing.targetEnvironment = {
+        entry: { enabled: true },
+        connection: { phase: "connected" },
+      };
+      pairing.navigate.mockClear();
+      const connectedOutcome = await useConnectLinkedEnvironment(ref, surface).connect();
+      expect(connectedOutcome).toEqual({ type: "connected" });
+      expect(pairing.finish).not.toHaveBeenCalled();
+      expect(pairing.navigate).toHaveBeenCalledTimes(1);
+    } finally {
+      pairing.hideNonAccountPairing = false;
+      pairing.targetEnvironment = undefined;
+    }
+  });
 });

@@ -5,6 +5,8 @@ import {
   linkDestination,
   linkPairingNotice,
 } from "@t3tools/client-runtime/link-request";
+// bottega: Hide manual pairing-code fallback and ad-hoc address input when non-account pairing is hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages } from "gt-react";
 import { CloudOffIcon } from "lucide-react";
 import { useId } from "react";
@@ -86,7 +88,8 @@ export function LinkPairingWait({
           </AlertAction>
         ) : null}
       </Alert>
-      {onUseCode === undefined ? null : (
+      {/* bottega: Hide manual pairing-code fallback when non-account pairing is hidden. */}
+      {onUseCode === undefined || isHidden("non-account-pairing") ? null : (
         <Button
           type="button"
           size="xs"
@@ -176,9 +179,12 @@ export function LinkMachineSelect({
               </span>
             </SelectItem>
           ))}
-          <SelectItem value={ANOTHER_ADDRESS} hideIndicator>
-            <T>Another address…</T>
-          </SelectItem>
+          {/* bottega: Hide ad-hoc manual address entry when non-account pairing is hidden. */}
+          {isHidden("non-account-pairing") ? null : (
+            <SelectItem value={ANOTHER_ADDRESS} hideIndicator>
+              <T>Another address…</T>
+            </SelectItem>
+          )}
         </SelectPopup>
       </Select>
     </div>

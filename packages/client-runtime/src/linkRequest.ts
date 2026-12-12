@@ -396,7 +396,10 @@ export function linkPairingNotice(
     case "disabled":
       return {
         title: resolve(msg`${{ target }} is turned off in this app.`),
-        detail: resolve(msg("Turn it on to link without a pairing code.")),
+        // bottega: Keep pairing-code terminology out of Connect-only linking flows.
+        detail: isHidden("non-account-pairing")
+          ? resolve(msg("Turn it on to link automatically."))
+          : resolve(msg("Turn it on to link without a pairing code.")),
         reconnect: true,
       };
     case "connecting":
@@ -416,7 +419,10 @@ export function linkPairingNotice(
     case "offline":
       return {
         title: resolve(msg`${{ target }} is not online in Bottega.`),
-        detail: resolve(msg("Start Bottega there, then reconnect to link without a pairing code.")),
+        // bottega: Keep pairing-code terminology out of Connect-only linking flows.
+        detail: isHidden("non-account-pairing")
+          ? resolve(msg("Start Bottega there, then reconnect to link automatically."))
+          : resolve(msg("Start Bottega there, then reconnect to link without a pairing code.")),
         reconnect: true,
       };
   }

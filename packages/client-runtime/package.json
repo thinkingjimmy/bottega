@@ -25,6 +25,10 @@
       "types": "./src/bottega/connectCompatibility.ts",
       "default": "./src/bottega/connectCompatibility.ts"
     },
+    "./bottega/connect-delegation": {
+      "types": "./src/bottega/connectDelegation.ts",
+      "default": "./src/bottega/connectDelegation.ts"
+    },
     "./bottega/connect-fast-path": {
       "types": "./src/bottega/connectFastPath.ts",
       "default": "./src/bottega/connectFastPath.ts"

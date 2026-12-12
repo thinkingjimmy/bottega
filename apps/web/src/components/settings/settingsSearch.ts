@@ -1716,10 +1716,19 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "linked-environments",
     peerLinksOnly: true,
-    title: msg("Linked environments"),
-    to: "/settings/connections",
+    // bottega: Surface cross-computer agent handoff & delegation inside unified Connect (/settings/access).
+    title: isHidden("environments-page")
+      ? msg("Agent handoff & delegation")
+      : msg("Linked environments"),
+    to: isHidden("environments-page") ? "/settings/access" : "/settings/connections",
     targetId: "linked-environments",
-    searchTerms: [msg("link peer another machine vps agents work there handoff pairing code")],
+    searchTerms: [
+      isHidden("environments-page")
+        ? msg(
+            "linked environments link peer another machine computer vps agents work there handoff delegate",
+          )
+        : msg("link peer another machine vps agents work there handoff pairing code"),
+    ],
   },
   {
     id: "remote-environments",

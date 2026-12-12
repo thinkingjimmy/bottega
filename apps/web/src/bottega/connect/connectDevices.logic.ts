@@ -261,6 +261,9 @@ export function buildConnectDeviceList(input: {
   }
 
   for (const incoming of input.incomingDevices) {
+    // Skip bots/MCP app tokens (including incoming peer-link sessions carrying environmentId) so
+    // they never overwrite a real Connect device entry.
+    if (incoming.method === "app" || incoming.metadata?.deviceType === "bot") continue;
     const directEnvId = incoming.metadata?.environmentId;
     if (directEnvId && computerMap.has(directEnvId)) {
       incomingByComputerId.set(directEnvId, incoming);

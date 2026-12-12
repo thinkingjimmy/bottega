@@ -13,6 +13,8 @@ import {
   type AuthEnvironmentScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  // bottega: Carry peer_environment_id through MCP OAuth registration into session metadata.
+  EnvironmentId,
   managedCapabilityDenial,
   MCP_PEER_LINK_SOFTWARE_ID,
   mcpClientScopes,
@@ -153,6 +155,8 @@ const ClientIdPayload = Schema.Struct({
   r: Schema.Array(Schema.String),
   /** Registered as another T3 Code environment's peer link. */
   p: Schema.optionalKey(Schema.Literal(1)),
+  // bottega: Carry the linking computer's environment id on peer-link registrations so Connect revocation can target it.
+  e: Schema.optionalKey(EnvironmentId),
 });
 const decodeClientIdPayload = Schema.decodeUnknownOption(Schema.fromJsonString(ClientIdPayload));
 
@@ -161,6 +165,8 @@ export interface McpOAuthClient {
   readonly name: string;
   readonly redirectUris: ReadonlyArray<string>;
   readonly peerLink: boolean;
+  // bottega: Peer environment id from registration when peerLink is true.
+  readonly peerEnvironmentId?: EnvironmentId | undefined;
 }
 
 export class McpOAuthPageError extends Schema.TaggedError<McpOAuthPageError>()(
@@ -195,6 +201,8 @@ interface PendingCode {
   readonly clientId: string;
   readonly clientName: string;
   readonly peerLink: boolean;
+  // bottega: Peer environment id propagated into the issued MCP session metadata.
+  readonly peerEnvironmentId?: EnvironmentId | undefined;
   readonly redirectUri: string;
   readonly codeChallenge: string;
   readonly resource: string;
@@ -277,9 +285,21 @@ const make = Effect.gen(function* () {
 
   const sign = (domain: string, payload: string) => signer.sign(`${domain}.${payload}`);
 
-  const signClientId = (name: string, redirectUris: ReadonlyArray<string>, peerLink: boolean) => {
+  // bottega: Embed peerEnvironmentId in signed client_id payloads when peerLink is true.
+  const signClientId = (
+    name: string,
+    redirectUris: ReadonlyArray<string>,
+    peerLink: boolean,
+    peerEnvironmentId?: EnvironmentId,
+  ) => {
     const body = base64UrlEncode(
-      JSON.stringify({ v: 1, n: name, r: redirectUris, ...(peerLink ? { p: 1 } : {}) }),
+      JSON.stringify({
+        v: 1,
+        n: name,
+        r: redirectUris,
+        ...(peerLink ? { p: 1 } : {}),
+        ...(peerLink && peerEnvironmentId !== undefined ? { e: peerEnvironmentId } : {}),
+      }),
     );
     return sign("mcp-client-id", body).pipe(Effect.map((signature) => `${body}.${signature}`));
   };
@@ -301,6 +321,8 @@ const make = Effect.gen(function* () {
           name: payload.n,
           redirectUris: payload.r,
           peerLink: payload.p === 1,
+          // bottega: Restore peerEnvironmentId from verified peer-link client_id payload.
+          ...(payload.p === 1 && payload.e !== undefined ? { peerEnvironmentId: payload.e } : {}),
         })),
       ),
     );
@@ -354,7 +376,9 @@ const make = Effect.gen(function* () {
           error_description: linksDisabled,
         });
       }
-      const clientId = yield* signClientId(name, redirectUris, peerLink);
+      // bottega: Persist linking peer's environment id only on peer-link registrations.
+      const peerEnvironmentId = peerLink ? metadata.peer_environment_id : undefined;
+      const clientId = yield* signClientId(name, redirectUris, peerLink, peerEnvironmentId);
       if (
         redirectUris.length > MAX_UNBOUNDED_CLIENT_ID_REDIRECT_URIS &&
         clientId.length > MAX_CLIENT_ID_LENGTH
@@ -369,6 +393,8 @@ const make = Effect.gen(function* () {
         name,
         redirectUris,
         peerLink,
+        // bottega: Expose peerEnvironmentId on registered peer-link OAuth client.
+        ...(peerEnvironmentId !== undefined ? { peerEnvironmentId } : {}),
       };
     },
   );
@@ -457,6 +483,10 @@ const make = Effect.gen(function* () {
         clientId: authorization.client.clientId,
         clientName: authorization.client.name,
         peerLink: authorization.client.peerLink,
+        // bottega: Carry peerEnvironmentId across the authorization code exchange.
+        ...(authorization.client.peerEnvironmentId !== undefined
+          ? { peerEnvironmentId: authorization.client.peerEnvironmentId }
+          : {}),
         redirectUri: authorization.redirectUri,
         codeChallenge: authorization.codeChallenge,
         resource: authorization.resource,
@@ -577,7 +607,13 @@ const make = Effect.gen(function* () {
           label: pending.clientName,
           access: pending.access,
           peerLink: pending.peerLink,
-          client: deriveAuthClientMetadata({ request }),
+          client: {
+            ...deriveAuthClientMetadata({ request }),
+            // bottega: Attach linking peer's environment id so Connect revocation can end its incoming session while offline.
+            ...(pending.peerLink && pending.peerEnvironmentId !== undefined
+              ? { environmentId: pending.peerEnvironmentId }
+              : {}),
+          },
           approvedAtRevocationCount: pending.approvedAtRevocationCount,
         })
         .pipe(

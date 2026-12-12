@@ -5,6 +5,7 @@ import {
   type AuthCreatePairingCredentialInput,
   type EnvironmentCloudLinkStateResult,
   EnvironmentHttpApi,
+  EnvironmentId,
   MCP_PEER_LINK_SOFTWARE_ID,
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
@@ -914,3 +915,87 @@ it("matches loopback redirects on everything but the port, and https redirects e
   expect(matches("https://bot.example/cb", "https://bot.example/cb?x=1")).toBe(false);
   expect(matches("https://bot.example/cb", "https://evil.example/cb")).toBe(false);
 });
+
+it.live(
+  "records peer_environment_id on issued mcp-client sessions only for peer-link registrations",
+  () =>
+    withRoutes((handler, auth) =>
+      Effect.gen(function* () {
+        const peerEnvId = EnvironmentId.make("env-peer-workstation");
+        const completeFlow = (
+          body: Record<string, unknown>,
+          pairingPurpose: "mcp-approval" | "peer-link",
+        ) =>
+          Effect.gen(function* () {
+            const reg = yield* handler(
+              at("/oauth/mcp/register", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: encodeJson({
+                  redirect_uris: [REDIRECT],
+                  grant_types: ["authorization_code"],
+                  token_endpoint_auth_method: "none",
+                  ...body,
+                }),
+              }),
+            );
+            expect(reg.status).toBe(201);
+            const { client_id } = yield* json<{ client_id: string }>(reg);
+            const params = authorizeParams(client_id, REDIRECT);
+            const pairing = yield* auth.issuePairingCredential({
+              access: "approval-required",
+              ...(pairingPurpose === "peer-link" ? { purpose: "peer-link" as const } : {}),
+            });
+            const decided = yield* decide(handler, params, {
+              _tag: "pairing-code",
+              access: "approval-required",
+              code: pairing.credential,
+            });
+            expect(decided.status, decided.message).toBe(200);
+            const code = new URL(decided.redirectTo!).searchParams.get("code")!;
+            const exchanged = yield* handler(
+              at(
+                "/oauth/mcp/token",
+                form({
+                  grant_type: "authorization_code",
+                  client_id,
+                  code,
+                  redirect_uri: REDIRECT,
+                  code_verifier: verifier,
+                  resource: `${ORIGIN}/mcp`,
+                }),
+              ),
+            );
+            expect(exchanged.status).toBe(200);
+            return yield* json<{ access_token: string }>(exchanged);
+          });
+
+        // Peer-link registration preserves peer_environment_id on the issued bot session.
+        yield* completeFlow(
+          {
+            client_name: "MacBook Pro",
+            software_id: MCP_PEER_LINK_SOFTWARE_ID,
+            peer_environment_id: peerEnvId,
+          },
+          "peer-link",
+        );
+        // Non-peer-link MCP app registration ignores peer_environment_id.
+        yield* completeFlow(
+          {
+            client_name: "External MCP App",
+            peer_environment_id: EnvironmentId.make("env-spoofed"),
+          },
+          "mcp-approval",
+        );
+
+        const sessions = yield* auth.listSessions();
+        const peerSession = sessions.find(
+          (session) =>
+            session.client?.label === "MacBook Pro" && session.client?.deviceType === "bot",
+        );
+        const appSession = sessions.find((session) => session.client?.label === "External MCP App");
+        expect(peerSession?.client?.environmentId).toBe(peerEnvId);
+        expect(appSession?.client?.environmentId).toBeUndefined();
+      }),
+    ),
+);
