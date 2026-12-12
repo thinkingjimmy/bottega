@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Daemon artifact views, Bottega projects, and an in-memory AssetSigner.
- * [OUTPUT]: Unit tests for project/thread resolution and signed thumbnail grants in Open Artifact Library.
+ * [OUTPUT]: Unit tests for project/thread resolution, chosen covers and signed thumbnail grants in Open Artifact Library.
  * [POS]: Verifies the mapping and authorization boundary for Space's Open Artifact feed.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -253,7 +253,11 @@ effectIt.effect("signs and verifies thumbnail grants scoped to a single artifact
       verify: (payload, signature) => Effect.succeed(signature === `sig_${payload.length}`),
     };
 
-    const url = yield* signThumbnailUrl(signer, baseView.id, baseView.thumbnail);
+    const url = yield* signThumbnailUrl(signer, {
+      ...baseView,
+      contentAt: baseView.updatedAt,
+      thumbnailPicked: true,
+    });
     expect(url).toMatch(/^\/api\/open-artifacts\/thumbnail\/~[^/]+\/art_0123456789abcd\?v=42$/);
 
     const mount = url!.split("/")[4]!;

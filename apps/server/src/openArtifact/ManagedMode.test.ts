@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The patched Open Artifacts 0.26.3 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
- * [OUTPUT]: End-to-end checks for managed-mode boundaries, held-back upstream features, browser downloads, and 0.17.0 upgrade compatibility.
+ * [OUTPUT]: Checks for managed-mode boundaries, thumbnail isolation, browser downloads, held-back features, and 0.17.0 upgrades.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,6 +19,7 @@ import { FetchHttpClient, HttpBody, HttpClient } from "effect/http";
 import { chromium } from "playwright-core";
 import { startDaemon, type Daemon } from "./Daemon.ts";
 import { connectHarness } from "./Harness.ts";
+import { makeThumbnailCapture } from "./ThumbnailCapture.ts";
 
 const testLayer = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 
@@ -248,6 +249,52 @@ async function rawHarnessHello(daemon: Daemon) {
     socket.close();
   }
 }
+
+it.live("loads only local artwork and read-only editor requests for a Space thumbnail", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const requests: Array<string> = [];
+      const server = yield* Effect.acquireDisposable(
+        Effect.callback<NodeHttp.Server>((resume) => {
+          const fixture = NodeHttp.createServer((request, response) => {
+            requests.push(`${request.method} ${request.url}`);
+            if (request.url === "/board/") {
+              response.setHeader("Content-Type", "text/html");
+              response.end(`<!doctype html><body><script>
+                Promise.allSettled([
+                  fetch("_api/files"),
+                  fetch("cover.png"),
+                  fetch("_api/feedback", { method: "POST" }),
+                  fetch("/other-board/secret"),
+                  fetch("redirect"),
+                  window.RTCPeerConnection && fetch("webrtc-enabled"),
+                ]).then(() => {
+                  document.body.innerHTML = "<main>Cover</main>";
+                });
+              </script>`);
+              return;
+            }
+            if (request.url === "/board/redirect") {
+              response.writeHead(302, { Location: "/other-board/redirected" });
+            }
+            response.end();
+          });
+          fixture.listen(0, "127.0.0.1", () => resume(Effect.succeed(fixture)));
+        }),
+      );
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("Missing editor port");
+      const capture = yield* makeThumbnailCapture();
+      yield* capture(new URL(`http://127.0.0.1:${address.port}/board/`), "data");
+      expect(requests.toSorted()).toEqual([
+        "GET /board/",
+        "GET /board/_api/files",
+        "GET /board/cover.png",
+        "GET /board/redirect",
+      ]);
+    }),
+  ),
+);
 
 it.live(
   "enforces loopback-only managed mode, browser downloads, feedback gating, and held-back upstream features",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Open Artifact daemon HTTP responses, Bottega projects and threads, and optional AssetSigner.
- * [OUTPUT]: Typed daemon library calls, project/thread resolution, signed thumbnail URLs, and Space summary mapping.
+ * [OUTPUT]: Typed daemon library calls, project/thread resolution, signed revision-specific thumbnail URLs, and Space summary mapping.
  * [POS]: Bridges the private Open Artifact daemon's library API with Bottega's Space and sidebar contracts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -54,7 +54,9 @@ export const DaemonArtifactView = Schema.Struct({
   createdAt: Schema.String,
   updatedAt: Schema.String,
   openedAt: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  contentAt: Schema.optionalKey(Schema.String),
   thumbnail: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  thumbnailPicked: Schema.optionalKey(Schema.Boolean),
 });
 export type DaemonArtifactView = typeof DaemonArtifactView.Type;
 
@@ -102,16 +104,20 @@ const encodeThumbnailGrant = Schema.encodeEffect(ThumbnailGrantJson);
 const decodeThumbnailGrant = Schema.decodeUnknownOption(ThumbnailGrantJson);
 const thumbnailPayload = (encoded: string) => `bottega-open-artifact-thumb.v1.${encoded}`;
 
+export function thumbnailVersions(view: DaemonArtifactView) {
+  const saved = view.thumbnail
+    ? URL.parse(view.thumbnail, "http://127.0.0.1")?.searchParams.get("v")
+    : null;
+  // A chosen cover stays in place across edits. A capture belongs to a content revision.
+  const current =
+    view.thumbnailPicked && saved ? saved : (view.contentAt ?? saved ?? view.updatedAt);
+  return { saved, current };
+}
+
 export const signThumbnailUrl = Effect.fn("OpenArtifactLibrary.signThumbnailUrl")(
-  function* (
-    signer: AssetSigner.AssetSigner["Service"] | undefined,
-    id: typeof OpenArtifactId.Type,
-    rawThumbnail: string | null | undefined,
-  ) {
-    if (!rawThumbnail) return null;
-    const parsed = URL.parse(rawThumbnail, "http://127.0.0.1");
-    const version = parsed?.searchParams.get("v");
-    const query = version ? `?v=${encodeURIComponent(version)}` : "";
+  function* (signer: AssetSigner.AssetSigner["Service"] | undefined, view: DaemonArtifactView) {
+    const { id } = view;
+    const query = `?v=${encodeURIComponent(thumbnailVersions(view).current)}`;
     if (!signer) {
       return `${OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX}/${encodeURIComponent(id)}${query}`;
     }

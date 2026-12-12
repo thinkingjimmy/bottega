@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Aggregated Space catalog, creation/rename dialogs, filter logic, and Base/Open Artifact commands.
+ * [INPUT]: Aggregated Space catalog, signed artwork previews, creation/rename dialogs, filter logic, and Base/Open Artifact commands.
  * [OUTPUT]: The Space (/apps/space) workspace with creation tiles, unified sort/filter popover, and aggregated gallery/list feed.
  * [POS]: Main creation workspace replacing Base as the primary workspace surface in Bottega.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,6 +7,7 @@
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { BOTTEGA_BASE_APP_ID, type OpenArtifactTypeId } from "@t3tools/contracts";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import { useNavigate } from "@tanstack/react-router";
@@ -36,6 +37,7 @@ import { isElectron } from "~/env";
 import { useHandleNewThread } from "~/hooks/useHandleNewThread";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useScratchProject } from "~/hooks/useScratchProject";
+import { observeIntersection } from "~/lib/observeIntersection";
 import { cn } from "~/lib/utils";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
@@ -100,62 +102,83 @@ function formatRelativeTime(iso: string | null | undefined, locale: string): str
 
 function SpaceCardThumbnail({ item, typeLabel }: { item: SpaceItem; typeLabel: string }) {
   const httpBaseUrl = useEnvironmentHttpBaseUrl(item.environmentId);
-  const [imgFailed, setImgFailed] = useState(false);
-  const typeId = item.kind === "base" ? "base" : item.type;
-  const meta = SPACE_TYPE_META[typeId];
-  const resolvedThumb =
-    item.kind === "artifact" && item.thumbnailUrl && httpBaseUrl && !imgFailed
-      ? new URL(item.thumbnailUrl, httpBaseUrl).toString()
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === "undefined");
+  const [loaded, setLoaded] = useState(false);
+  const meta = SPACE_TYPE_META[item.kind === "base" ? "base" : item.type];
+  const url =
+    item.kind === "artifact" && item.thumbnailUrl && httpBaseUrl
+      ? resolveAssetUrl(httpBaseUrl, item.thumbnailUrl)
       : null;
-
-  if (resolvedThumb) {
-    return (
-      <div className={cn("relative aspect-[2/1] w-full overflow-hidden", meta.previewBgClass)}>
-        <img
-          src={resolvedThumb}
-          alt=""
-          loading="lazy"
-          onError={() => setImgFailed(true)}
-          className="size-full object-cover object-top"
-        />
-      </div>
-    );
-  }
+  const ready = url !== null && loaded;
+  const showWholeFrame =
+    item.kind === "artifact" &&
+    (item.type === "design" || item.type === "slides" || item.type === "motion");
 
   return (
     <div
       aria-hidden="true"
+      ref={
+        !url || inView
+          ? undefined
+          : (node) => {
+              if (!node) return;
+              return observeIntersection(node, (entry) => {
+                if (entry.isIntersecting) setInView(true);
+              });
+            }
+      }
       className={cn(
         "relative aspect-[2/1] w-full overflow-hidden px-5 pt-3.5",
         meta.previewBgClass,
       )}
     >
-      <div className="flex size-full flex-col gap-1.5 rounded-t-lg border border-b-0 border-border/80 bg-background px-3 py-2.5 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-2xs font-semibold text-foreground">
-            {item.kind === "base" && item.description ? item.description : item.title}
-          </span>
-          <span
-            className={cn(
-              "shrink-0 rounded px-1.5 py-0.5 text-3xs font-semibold leading-tight",
-              meta.washClass,
-            )}
-          >
-            {typeLabel}
-          </span>
+      {inView && url ? (
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(false)}
+          className={cn(
+            "absolute inset-0 size-full",
+            showWholeFrame ? "object-contain" : "object-cover object-top",
+            !ready && "invisible",
+          )}
+        />
+      ) : null}
+      {!ready ? (
+        <div className="flex size-full flex-col gap-1.5 rounded-t-lg border border-b-0 border-border/80 bg-background px-3 py-2.5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-2xs font-semibold text-foreground">
+              {item.kind === "base" && item.description ? item.description : item.title}
+            </span>
+            <span
+              className={cn(
+                "shrink-0 rounded px-1.5 py-0.5 text-3xs font-semibold leading-tight",
+                meta.washClass,
+              )}
+            >
+              {typeLabel}
+            </span>
+          </div>
+          <div className="flex gap-1.5">
+            <span
+              className="h-1.5 flex-[1.4] rounded-xs"
+              style={{ backgroundColor: meta.barStrong }}
+            />
+            <span className="h-1.5 flex-[0.9] rounded-xs bg-border" />
+          </div>
+          <div className="flex gap-1.5">
+            <span className="h-1.5 flex-1 rounded-xs bg-border" />
+            <span
+              className="h-1.5 flex-[0.6] rounded-xs"
+              style={{ backgroundColor: meta.barSoft }}
+            />
+          </div>
         </div>
-        <div className="flex gap-1.5">
-          <span
-            className="h-1.5 flex-[1.4] rounded-xs"
-            style={{ backgroundColor: meta.barStrong }}
-          />
-          <span className="h-1.5 flex-[0.9] rounded-xs bg-border" />
-        </div>
-        <div className="flex gap-1.5">
-          <span className="h-1.5 flex-1 rounded-xs bg-border" />
-          <span className="h-1.5 flex-[0.6] rounded-xs" style={{ backgroundColor: meta.barSoft }} />
-        </div>
-      </div>
+      ) : null}
     </div>
   );
 }
