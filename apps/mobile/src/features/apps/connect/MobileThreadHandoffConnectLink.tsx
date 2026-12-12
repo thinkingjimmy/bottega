@@ -10,9 +10,7 @@ import { useNavigation } from "@react-navigation/native";
 import {
   connectHandoffLinkCandidates,
   connectLinkFailureMessage,
-  filterLinkableMachinesForConnect,
   mintAndLinkPeer,
-  type SameAccountConnectScope,
 } from "@t3tools/client-runtime/bottega/connect-delegation";
 import { HANDOFF_LINK_DEFAULT_ACCESS } from "@t3tools/client-runtime/handoff-request";
 import type { LinkableMachine } from "@t3tools/client-runtime/link-request";
@@ -32,37 +30,12 @@ import { Button } from "../../../components/ui/Button";
 import { ListChoiceRow } from "../../../components/ui/ListChoiceRow";
 import { peerLinkEnvironment, useLinkableMachines } from "../../../state/peerLinks";
 import { mintPairingCodeOn } from "../../../state/peerPairingCode";
-import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { useEnvironmentScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import { openSettings } from "../../settings/settings-navigation";
 import { LINK_ACCESS_CHOICES } from "../../threads/LinkRequestCard";
-
-/**
- * Resolves the signed-in Bottega Connect account membership scope on Mobile.
- */
-export function useMobileConnectSameAccountScope(): SameAccountConnectScope {
-  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
-  return { connect: discovery.environments };
-}
-
-/**
- * Linkable machines filtered by same-account Connect eligibility when non-account pairing is hidden,
- * while always preserving existing links.
- */
-export function useMobileConnectLinkableMachines(
-  sourceEnvironmentId: EnvironmentId,
-  enabled: boolean,
-): ReadonlyArray<LinkableMachine> {
-  const machines = useLinkableMachines(sourceEnvironmentId, enabled);
-  const scope = useMobileConnectSameAccountScope();
-  return filterLinkableMachinesForConnect({
-    sourceEnvironmentId,
-    machines,
-    scope,
-  });
-}
+import { useMobileConnectSameAccountScope } from "./mobileConnectSameAccount";
 
 /**
  * Zero-code inline Link-and-move state and action for Mobile ThreadHandoffSheet.

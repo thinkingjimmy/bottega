@@ -461,12 +461,22 @@ export function ConnectSettingsPage() {
   const runRevokePeerLinkSessions = async (
     hostEnvId: EnvironmentId,
     sourceEnvId: EnvironmentId,
-  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly failure: unknown }> => {
+  ): Promise<
+    | { readonly ok: true; readonly unattributedRemaining?: number }
+    | { readonly ok: false; readonly failure: unknown }
+  > => {
     const res = await revokePeerLinkSessions({
       environmentId: hostEnvId,
       input: { environmentId: sourceEnvId },
     });
-    if (AsyncResult.isSuccess(res)) return { ok: true };
+    if (AsyncResult.isSuccess(res)) {
+      return {
+        ok: true,
+        ...(res.value.unattributedRemaining !== undefined
+          ? { unattributedRemaining: res.value.unattributedRemaining }
+          : {}),
+      };
+    }
     return { ok: false, failure: squashAtomCommandFailure(res) };
   };
 

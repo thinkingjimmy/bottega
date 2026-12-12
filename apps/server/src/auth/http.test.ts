@@ -1104,6 +1104,7 @@ it.live(
             expect(revokePeerSessions.status).toBe(200);
             expect(yield* Effect.promise(() => revokePeerSessions.json())).toEqual({
               revokedCount: 1,
+              unattributedRemaining: 1,
             });
             const sessionsAfterPeerRevoke = yield* hostA.getAuth().listSessions();
             expect(
@@ -1112,6 +1113,26 @@ it.live(
             expect(
               sessionsAfterPeerRevoke.some((s) => s.sessionId === unrelatedMcpSession.sessionId),
             ).toBe(true);
+            yield* hostA.getAuth().revokeClient(unrelatedMcpSession.sessionId);
+            const revokeWhenClean = yield* Effect.promise(() =>
+              hostA.handler(
+                new Request("http://127.0.0.1/api/auth/peer-link-sessions/revoke", {
+                  method: "POST",
+                  headers: {
+                    host: "127.0.0.1",
+                    authorization: `Bearer ${DEV_TOKEN}`,
+                    "content-type": "application/json",
+                  },
+                  body: JSON.stringify({ environmentId: disconnectedPeerEnvId }),
+                }),
+                requestContext,
+              ),
+            );
+            expect(revokeWhenClean.status).toBe(200);
+            expect(yield* Effect.promise(() => revokeWhenClean.json())).toEqual({
+              revokedCount: 0,
+              unattributedRemaining: 0,
+            });
           }),
         () =>
           Effect.promise(async () => {

@@ -58,7 +58,7 @@ import { SettingsSection } from "../../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
 import { LINK_ACCESS_CHOICES } from "../../threads/LinkRequestCard";
 import type { MobileConnectComputer } from "./mobileConnect.logic";
-import { useMobileConnectSameAccountScope } from "./MobileThreadHandoffConnectLink";
+import { useMobileConnectSameAccountScope } from "./mobileConnectSameAccount";
 
 const DEFAULT_DELEGATION_ACCESS: AuthMcpClientAccess = "approval-required";
 
@@ -362,12 +362,22 @@ export function MobileConnectDelegationSection({
   const runRevokePeerLinkSessions = async (
     hostEnvId: EnvironmentId,
     sourceEnvId: EnvironmentId,
-  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly failure: unknown }> => {
+  ): Promise<
+    | { readonly ok: true; readonly unattributedRemaining?: number }
+    | { readonly ok: false; readonly failure: unknown }
+  > => {
     const res = await revokePeerLinkSessions({
       environmentId: hostEnvId,
       input: { environmentId: sourceEnvId },
     });
-    if (AsyncResult.isSuccess(res)) return { ok: true };
+    if (AsyncResult.isSuccess(res)) {
+      return {
+        ok: true,
+        ...(res.value.unattributedRemaining !== undefined
+          ? { unattributedRemaining: res.value.unattributedRemaining }
+          : {}),
+      };
+    }
     return { ok: false, failure: squashAtomCommandFailure(res) };
   };
 

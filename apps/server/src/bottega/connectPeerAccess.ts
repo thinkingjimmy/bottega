@@ -118,7 +118,8 @@ export function connectPeerExchangePolicy(
 
 /**
  * Revokes all active incoming peer-link bot sessions on this host whose recorded linking
- * computer environmentId matches `environmentId`.
+ * computer environmentId matches `environmentId`, and reports how many active bot sessions
+ * without an `environmentId` remain so callers preserve uncertainty for legacy unattributed grants.
  */
 export const revokePeerLinkSessionsOnHost = Effect.fn(
   "connectPeerAccess.revokePeerLinkSessionsOnHost",
@@ -133,13 +134,19 @@ export const revokePeerLinkSessionsOnHost = Effect.fn(
       session.client?.deviceType === "bot" &&
       session.client?.environmentId === environmentId,
   );
+  const unattributedRemaining = activeSessions.filter(
+    (session) =>
+      session.subject === MCP_CLIENT_SUBJECT &&
+      session.client?.deviceType === "bot" &&
+      session.client?.environmentId === undefined,
+  ).length;
   let revokedCount = 0;
   for (const session of peerLinkSessions) {
     if (yield* serverAuth.revokeClient(session.sessionId)) {
       revokedCount += 1;
     }
   }
-  return { revokedCount };
+  return { revokedCount, unattributedRemaining };
 });
 
 /**

@@ -46,7 +46,7 @@ import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSym
 import type { MessageResolver } from "../../i18n/messages";
 import { peerLinkEnvironment } from "../../state/peerLinks";
 // bottega: Restrict unlinked machines in link requests to same-account Connect computers.
-import { useMobileConnectLinkableMachines } from "../apps/connect/MobileThreadHandoffConnectLink";
+import { useMobileConnectLinkableMachines } from "../apps/connect/mobileConnectSameAccount";
 import { mintPairingCodeOn } from "../../state/peerPairingCode";
 import {
   useEnvironmentScope,

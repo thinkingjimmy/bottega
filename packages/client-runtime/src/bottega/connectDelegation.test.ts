@@ -326,5 +326,35 @@ describe("Bottega Connect linked-thread pairing gate and refusal mapping", () =>
         unattributedBotSessionCount: 0,
       }),
     ).toBe(false);
+
+    // Upgraded host reports unattributedRemaining > 0 (pre-upgrade / legacy bot sessions without
+    // client.environmentId): preserve uncertainty unless source-side revocation proved endedThere.
+    const unattributedOnUpgradedHost = await revokePeerLinkSessionsWithFallback({
+      receiverEnvironmentId: receiverId,
+      sourceEnvironmentId: sourceId,
+      receiverSessionsLoaded: false,
+      fallbackSessionIds: [],
+      revokePeerLinkSessionsOnHost: async () => ({ ok: true, unattributedRemaining: 1 }),
+      revokeClientSession: async () => true,
+    });
+    expect(unattributedOnUpgradedHost).toBe("unattributed-remaining");
+    expect(
+      isReceiverRevocationConfirmed({
+        status: unattributedOnUpgradedHost,
+        sourceEndedThere: false,
+        sourceRemoved: false,
+        receiverSessionsLoaded: false,
+        fallbackSessionCount: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isReceiverRevocationConfirmed({
+        status: unattributedOnUpgradedHost,
+        sourceEndedThere: true,
+        sourceRemoved: true,
+        receiverSessionsLoaded: false,
+        fallbackSessionCount: 0,
+      }),
+    ).toBe(true);
   });
 });

@@ -597,5 +597,32 @@ describe("runConnectDisconnectDelegationCleanup & runConnectDelegationTurnOff", 
       revokeClientSession: async () => true,
     });
     expect(olderHostLoadedEmpty.partialFailure).toBe(true);
+
+    // Upgraded host returns 200 OK with unattributedRemaining: 1 while disconnecting an offline peer ->
+    // sourceEndedThere is false, so uncertainty is preserved (partialFailure: true).
+    const offlineDisconnectWithLegacySession = await runConnectDisconnectDelegationCleanup({
+      primaryId: targetId,
+      hostOffersLinks: true,
+      canWritePrimaryAccess: true,
+      device: {
+        environmentId: sourceId,
+        role: "computer",
+        connected: false,
+        hasEnvironmentEntry: true,
+        offersLinks: false,
+        canWriteAccess: false,
+      },
+      wantOutgoing: false,
+      wantIncoming: false,
+      hostSessionsLoaded: false,
+      fallbackHostIncomingSessionIds: [],
+      deviceSessionsLoaded: false,
+      fallbackDeviceIncomingSessionIds: [],
+      peerUnlink: async () => ({ ok: true, removed: false, endedThere: false }),
+      revokePeerLinkSessionsOnHost: async () => ({ ok: true, unattributedRemaining: 1 }),
+      revokeClientSession: async () => true,
+      disableOutgoingEntry: async () => {},
+    });
+    expect(offlineDisconnectWithLegacySession.partialFailure).toBe(true);
   });
 });

@@ -43,7 +43,7 @@ import { threadHandoffEnvironment, useCanMoveThreads } from "../../state/threadH
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadHasQueuedMessages, useQueuedThreadKeys } from "../../state/use-thread-outbox";
 // bottega: Resolve same-account Connect membership for inline handoff linking.
-import { useMobileConnectSameAccountScope } from "../apps/connect/MobileThreadHandoffConnectLink";
+import { useMobileConnectSameAccountScope } from "../apps/connect/mobileConnectSameAccount";
 import { useHandoffProject } from "./useHandoffProject";
 import { LINK_ACCESS_CHOICES } from "./LinkRequestCard";
 

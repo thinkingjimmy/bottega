@@ -335,15 +335,15 @@ export type ConnectPeerUnlinkOutcome =
 
 export type PeerLinkReceiverRevokeStatus =
   | "confirmed"
+  | "unattributed-remaining"
   | "confirmed-empty"
   | "unsupported-unconfirmed"
   | "failed";
 
 /**
  * Revokes incoming peer-link bot sessions on `receiverEnvironmentId` for `sourceEnvironmentId`.
- * Falls back to individual `revokeClient` calls when the receiver predates
- * `/api/auth/peer-link-sessions/revoke` (HTTP 404). Fails closed when an older host omits
- * peer environment IDs or its snapshot is unloaded.
+ * Falls back to individual `revokeClient` calls on HTTP 404 and preserves uncertainty when
+ * unattributed legacy bot sessions remain without `client.environmentId`.
  */
 export async function revokePeerLinkSessionsWithFallback(input: {
   readonly receiverEnvironmentId: EnvironmentId;
@@ -354,7 +354,10 @@ export async function revokePeerLinkSessionsWithFallback(input: {
   readonly revokePeerLinkSessionsOnHost: (
     hostEnvironmentId: EnvironmentId,
     sourceEnvironmentId: EnvironmentId,
-  ) => Promise<{ readonly ok: true } | { readonly ok: false; readonly failure: unknown }>;
+  ) => Promise<
+    | { readonly ok: true; readonly unattributedRemaining?: number }
+    | { readonly ok: false; readonly failure: unknown }
+  >;
   readonly revokeClientSession: (
     hostEnvironmentId: EnvironmentId,
     sessionId: AuthSessionId,
@@ -364,7 +367,14 @@ export async function revokePeerLinkSessionsWithFallback(input: {
     input.receiverEnvironmentId,
     input.sourceEnvironmentId,
   );
-  if (serverRevoke.ok) return "confirmed";
+  if (serverRevoke.ok) {
+    const remainingUnattributed =
+      serverRevoke.unattributedRemaining ?? input.unattributedBotSessionCount;
+    if (remainingUnattributed !== undefined && remainingUnattributed > 0) {
+      return "unattributed-remaining";
+    }
+    return "confirmed";
+  }
   if (!isUnsupportedPeerLinkRevokeEndpointError(serverRevoke.failure)) return "failed";
   const unattributedCount = input.unattributedBotSessionCount;
   if (input.fallbackSessionIds.length > 0) {
@@ -399,6 +409,8 @@ export function isReceiverRevocationConfirmed(input: {
   switch (input.status) {
     case "confirmed":
       return true;
+    case "unattributed-remaining":
+      return input.sourceEndedThere;
     case "confirmed-empty":
       return !input.sourceRemoved || input.sourceEndedThere;
     case "unsupported-unconfirmed":

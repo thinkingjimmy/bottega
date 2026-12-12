@@ -634,7 +634,10 @@ export async function runConnectDisconnectDelegationCleanup(input: {
   readonly revokePeerLinkSessionsOnHost: (
     hostEnvironmentId: EnvironmentId,
     sourceEnvironmentId: EnvironmentId,
-  ) => Promise<{ readonly ok: true } | { readonly ok: false; readonly failure: unknown }>;
+  ) => Promise<
+    | { readonly ok: true; readonly unattributedRemaining?: number }
+    | { readonly ok: false; readonly failure: unknown }
+  >;
   readonly revokeClientSession: (
     hostEnvironmentId: EnvironmentId,
     sessionId: AuthSessionId,
@@ -776,7 +779,10 @@ export async function runConnectDelegationTurnOff(input: {
   readonly revokePeerLinkSessionsOnHost: (
     hostEnvironmentId: EnvironmentId,
     sourceEnvironmentId: EnvironmentId,
-  ) => Promise<{ readonly ok: true } | { readonly ok: false; readonly failure: unknown }>;
+  ) => Promise<
+    | { readonly ok: true; readonly unattributedRemaining?: number }
+    | { readonly ok: false; readonly failure: unknown }
+  >;
   readonly revokeClientSession: (
     hostEnvironmentId: EnvironmentId,
     sessionId: AuthSessionId,

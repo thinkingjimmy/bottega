@@ -53,6 +53,8 @@ export type AuthRevokePeerLinkSessionsInput = typeof AuthRevokePeerLinkSessionsI
 
 export const AuthRevokePeerLinkSessionsResult = Schema.Struct({
   revokedCount: NonNegativeInt,
+  /** Remaining active bot MCP sessions without `client.environmentId` (e.g. pre-upgrade peer links). */
+  unattributedRemaining: Schema.optionalKey(NonNegativeInt),
 });
 export type AuthRevokePeerLinkSessionsResult = typeof AuthRevokePeerLinkSessionsResult.Type;
 
