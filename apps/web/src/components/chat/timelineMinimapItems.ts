@@ -1,3 +1,10 @@
+/**
+ * [INPUT]: Timeline rows and shared Markdown and composer reference parsers.
+ * [OUTPUT]: Turn metadata, daily minimap markers, and plain-text previews.
+ * [POS]: Groups the thread directory without changing the message timeline.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
 import {
   assistantCitationsToPlainText,
   collectAssistantCitations,
@@ -19,6 +26,7 @@ import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
 export interface TimelineMinimapItem {
   readonly id: string;
   readonly rowIndex: number;
+  readonly createdAt: string;
   readonly userText: string | null;
   readonly assistantText: string | null;
 }
@@ -36,11 +44,47 @@ export function deriveTimelineMinimapItems(
     items.push({
       id: row.id,
       rowIndex: index,
+      createdAt: row.message.createdAt,
       userText: isAttachmentOnlyBootstrapPrompt(row.message.text) ? "" : row.message.text,
       assistantText: resolveFinalAssistantTextForTurn(rows, index),
     });
   }
   return items;
+}
+
+// bottega: Collapse earlier-day turns into daily markers in Bottega's minimap.
+export interface TimelineMinimapMarker {
+  readonly id: string;
+  readonly day: number | null;
+  readonly turnIndices: number[];
+}
+
+export function timelineMinimapLocalDay(timestamp: number): number {
+  return new Date(timestamp).setHours(0, 0, 0, 0);
+}
+
+export function groupTimelineMinimapItems(
+  items: ReadonlyArray<TimelineMinimapItem>,
+  today: number,
+): TimelineMinimapMarker[] {
+  const markers: TimelineMinimapMarker[] = [];
+  const days = new Map<number, TimelineMinimapMarker>();
+  for (const [index, item] of items.entries()) {
+    const day = timelineMinimapLocalDay(Date.parse(item.createdAt));
+    if (day < today) {
+      const existing = days.get(day);
+      if (existing) {
+        existing.turnIndices.push(index);
+      } else {
+        const marker = { id: `day:${day}`, day, turnIndices: [index] };
+        days.set(day, marker);
+        markers.push(marker);
+      }
+    } else {
+      markers.push({ id: item.id, day: null, turnIndices: [index] });
+    }
+  }
+  return markers;
 }
 
 function resolveFinalAssistantTextForTurn(
@@ -211,9 +255,9 @@ function userMessagePreview(text: string) {
   return line ? line.slice(0, splitsSurrogatePair(line, 1_500) ? 1_499 : 1_500) : null;
 }
 
-export function resolveTimelineMinimapPreview(
-  item: TimelineMinimapItem | null,
-): TimelineMinimapItem | null {
+export function resolveTimelineMinimapPreview<
+  T extends Pick<TimelineMinimapItem, "userText" | "assistantText">,
+>(item: T | null): T | null {
   return item === null
     ? null
     : {
