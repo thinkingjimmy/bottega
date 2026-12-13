@@ -4,6 +4,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import type { RemoteEnvironmentAuthorization } from "../authorization/service.ts";
+// bottega: Allow a remote history page to finish downloading over a slow connection.
+import { threadHistoryTimeoutMs } from "../bottega/threadHistory.ts";
 import type { PreparedConnection } from "../connection/model.ts";
 import * as ManagedRelay from "../relay/managedRelay.ts";
 import {
@@ -47,7 +49,8 @@ export const fetchEnvironmentThreadHistoryPage = Effect.fn(
     group: "orchestration",
     method: "GET",
     url: (urls) => urls.threadHistoryPage(endpoint),
-    timeoutMs: input.timeoutMs ?? DEFAULT_THREAD_HISTORY_TIMEOUT_MS,
+    // bottega: Give every history route enough time for auth, preflight, SQLite queueing, and body transfer.
+    timeoutMs: input.timeoutMs ?? threadHistoryTimeoutMs(DEFAULT_THREAD_HISTORY_TIMEOUT_MS),
     request: ({ client, headers }) =>
       client.threadHistoryPage({ ...endpoint, headers: withOrchestrationProtocolHeader(headers) }),
   }).pipe(Effect.map(restoreHistoryPageBodies));

@@ -1,4 +1,6 @@
 import { MarkedText, markedTextEnglish, translatableMessage } from "../errors/translatable.ts";
+// bottega: Keep query parameters such as history cursors out of remote HTTP error text.
+import { sanitizeErrorCauseText, sanitizeErrorRequestUrl } from "../bottega/httpErrorUrl.ts";
 import { msg } from "gt-i18n";
 import {
   EnvironmentHttpApi,
@@ -170,11 +172,13 @@ const failRemoteRequest = (
   if (isEnvironmentHttpCommonError(cause)) {
     return Effect.fail(cause);
   }
+  // bottega: Sanitize endpoint URLs and cause text only on failure paths.
+  const safeRequestUrl = sanitizeErrorRequestUrl(requestUrl);
   if (Schema.isSchemaError(cause)) {
     return Effect.fail(
       new RemoteEnvironmentAuthInvalidJsonError({
         ...translatableMessage(
-          msg`Remote environment endpoint returned an invalid response from ${{ url: requestUrl }}.`,
+          msg`Remote environment endpoint returned an invalid response from ${{ url: safeRequestUrl }}.`,
         ),
         cause,
       }),
@@ -184,13 +188,16 @@ const failRemoteRequest = (
     const response = cause.response;
     if (response.status < 200 || response.status >= 300) {
       return Effect.fail(
-        new RemoteEnvironmentAuthUndeclaredStatusError({ requestUrl, status: response.status }),
+        new RemoteEnvironmentAuthUndeclaredStatusError({
+          requestUrl: safeRequestUrl,
+          status: response.status,
+        }),
       );
     }
     return Effect.fail(
       new RemoteEnvironmentAuthInvalidJsonError({
         ...translatableMessage(
-          msg`Remote environment endpoint returned an invalid response from ${{ url: requestUrl }}.`,
+          msg`Remote environment endpoint returned an invalid response from ${{ url: safeRequestUrl }}.`,
         ),
         cause,
       }),
@@ -199,7 +206,7 @@ const failRemoteRequest = (
   return Effect.fail(
     new RemoteEnvironmentAuthFetchError({
       ...translatableMessage(
-        msg`Failed to fetch remote environment endpoint ${{ url: requestUrl }} (${{ cause: String(cause) }}).`,
+        msg`Failed to fetch remote environment endpoint ${{ url: safeRequestUrl }} (${{ cause: sanitizeErrorCauseText(cause) }}).`,
       ),
       cause,
     }),
@@ -215,7 +222,14 @@ export const executeEnvironmentHttpRequest = <A, E, R>(
     Effect.timeoutOption(Duration.millis(timeoutMs)),
     Effect.flatMap(
       Option.match({
-        onNone: () => Effect.fail(new RemoteEnvironmentAuthTimeoutError({ requestUrl, timeoutMs })),
+        onNone: () =>
+          Effect.fail(
+            new RemoteEnvironmentAuthTimeoutError({
+              // bottega: Sanitize the URL used for failure records without affecting request signing.
+              requestUrl: sanitizeErrorRequestUrl(requestUrl),
+              timeoutMs,
+            }),
+          ),
         onSome: Effect.succeed,
       }),
     ),

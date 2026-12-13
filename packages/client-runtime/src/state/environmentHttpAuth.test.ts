@@ -30,6 +30,8 @@ import { AsyncResult } from "effect/reactivity";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import {
   AVAILABLE_CONNECTION_STATE,
+  // bottega: Exercise private-network BearerConnectionTarget history downloads past 6 seconds.
+  BearerConnectionTarget,
   ConnectionBlockedError,
   ConnectionTransientError,
   RelayConnectionTarget,
@@ -553,6 +555,84 @@ describe("authenticated environment HTTP requests", () => {
         rejectedAccessToken: "current-token",
       });
       expect(harness.calls).toHaveLength(2);
+    }),
+  );
+
+  // bottega: History has no socket fallback, so slow relay and private-VPN/LAN downloads both finish.
+  it.effect("finishes slow relay and private-network history downloads without restarting", () =>
+    Effect.gen(function* () {
+      const connections: ReadonlyArray<PreparedConnection> = [
+        PREPARED,
+        {
+          environmentId: TARGET.environmentId,
+          label: "Private VPN host",
+          httpBaseUrl: "http://10.8.0.2:7531",
+          socketUrl: "ws://10.8.0.2:7531/ws",
+          httpAuthorization: { _tag: "Bearer", token: "vpn-token" },
+          target: new BearerConnectionTarget({
+            environmentId: TARGET.environmentId,
+            label: "Private VPN host",
+            connectionId: "vpn-1",
+          }),
+        },
+      ];
+      for (const prepared of connections) {
+        const reading = yield* Deferred.make<ReadableStreamDefaultController<Uint8Array>>();
+        const harness = makeHarness(
+          () =>
+            new Response(
+              new ReadableStream<Uint8Array>(
+                {
+                  pull: (controller) => {
+                    Deferred.doneUnsafe(reading, Exit.succeed(controller));
+                  },
+                },
+                { highWaterMark: 0 },
+              ),
+            ),
+        );
+        const load = yield* fetchEnvironmentThreadHistoryPage({
+          ...harness.input,
+          prepared,
+          threadId: THREAD.projection.thread.id,
+          cursor: "older-page",
+        }).pipe(Effect.provide(harness.httpLayer), Effect.forkChild);
+        const body = yield* Deferred.await(reading);
+        yield* TestClock.adjust("12 seconds");
+        body.enqueue(new TextEncoder().encode(JSON.stringify(THREAD_HISTORY)));
+        body.close();
+
+        expect(yield* Fiber.await(load)).toEqual(Exit.succeed(THREAD_HISTORY));
+        expect(harness.calls).toHaveLength(1);
+      }
+    }),
+  );
+
+  // bottega: Timeout errors drop query parameters so cursors never surface in error text.
+  it.effect("omits query strings from remote HTTP timeout errors", () =>
+    Effect.gen(function* () {
+      const harness = makeHarness(() => new Promise<Response>(() => {}));
+      const load = yield* fetchEnvironmentThreadHistoryPage({
+        ...harness.input,
+        threadId: THREAD.projection.thread.id,
+        cursor: "secret-cursor-token",
+        timeoutMs: 1_000,
+      }).pipe(Effect.provide(harness.httpLayer), Effect.forkChild({ startImmediately: true }));
+      yield* TestClock.adjust("1 second");
+      const exit = yield* Fiber.await(load);
+
+      expect(Exit.isFailure(exit)).toBe(true);
+      if (Exit.isFailure(exit)) {
+        const failure = Cause.squash(exit.cause) as RemoteEnvironmentRequestError;
+        expect(failure._tag).toBe("RemoteEnvironmentAuthTimeoutError");
+        if (failure._tag === "RemoteEnvironmentAuthTimeoutError") {
+          expect(failure.requestUrl).toBe(
+            `${CURRENT_ORIGIN}/api/orchestration/threads/${encodeURIComponent(THREAD.projection.thread.id)}/history`,
+          );
+          expect(failure.message).not.toContain("secret-cursor-token");
+          expect(failure.message).not.toContain("cursor=");
+        }
+      }
     }),
   );
 
