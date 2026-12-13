@@ -369,6 +369,7 @@ it("opens subagents in panel from the right rail, dismisses popover, and reflect
   const lineageToggle = screen.getByRole("button", { name: /^Lineage/ });
   const openPanelBtn = screen.getByRole("button", { name: "Open subagents in panel" });
   await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
+  await expect.element(openPanelBtn).toHaveAttribute("aria-expanded", "false");
   await expect.element(openPanelBtn).not.toHaveAttribute("data-active");
 
   await openPanelBtn.click();
@@ -387,9 +388,17 @@ it("opens subagents in panel from the right rail, dismisses popover, and reflect
     ),
   ).toBe(false);
   await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
-  await expect.element(openPanelBtn).toHaveAttribute("data-active", "true");
+  const closePanelBtn = screen.getByRole("button", { name: "Close right panel" });
+  await expect.element(closePanelBtn).toHaveAttribute("aria-expanded", "true");
+  await expect.element(closePanelBtn).toHaveAttribute("data-active", "true");
 
-  useRightPanelStore.getState().close(panelRef);
+  await closePanelBtn.click();
+  expect(
+    selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, panelRef),
+  ).toMatchObject({
+    isOpen: false,
+  });
+  await expect.element(openPanelBtn).toHaveAttribute("aria-expanded", "false");
   await expect.element(openPanelBtn).not.toHaveAttribute("data-active");
 });
 
