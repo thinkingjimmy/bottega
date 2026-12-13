@@ -659,6 +659,403 @@ describe("document preview contents", () => {
     );
   });
 
+  it("keeps an EPUB stylesheet imported with a media type under a linked stylesheet's media", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        '<html><head><link rel="stylesheet" href="book.css" media="screen"/></head><body><p>Text</p></body></html>',
+      )
+      .file("book.css", '@import url("fonts.css") screen;\nh1{color:blue}')
+      .file("fonts.css", '@namespace x "urn:x";x|p{color:red}');
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.styles).toEqual([
+      { css: '@namespace x "urn:x";@media screen{x|p{color:red}}', media: "screen" },
+      { css: "\nh1{color:blue}", media: "screen" },
+    ]);
+  });
+
+  it("preserves EPUB table column and column group spans", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><table><colgroup><col span="2" style="width:100px"/><col style="width:300px"/></colgroup><colgroup span="2"/></table></body></html>',
+      );
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.html).toContain(
+      '<colgroup><col span="2" style="width:100px"><col style="width:300px"></colgroup><colgroup span="2"></colgroup>',
+    );
+  });
+
+  it("keeps EPUB table frame and rules", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><table border="1" frame="hsides" rules="groups"><tbody><tr><td>a</td></tr></tbody></table></body></html>',
+      );
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.html).toContain('<table border="1" frame="hsides" rules="groups">');
+  });
+
+  it("renders only the first supported EPUB switch case or its fallback", async () => {
+    const math = "http://www.w3.org/1998/Math/MathML";
+    const svg = "http://www.w3.org/2000/svg";
+    const ops = "http://www.idpf.org/2007/ops";
+    const cml = "http://www.xml-cml.org/schema";
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="${ops}" xmlns:ops="${ops}"><body>
+          <epub:switch>
+            <epub:case required-namespace="${math}"><math xmlns="${math}"><mi>x</mi></math></epub:case>
+            <epub:case required-namespace="${svg}">skip second match</epub:case>
+            <epub:default>skip math fallback</epub:default>
+          </epub:switch>
+          <ops:switch>
+            <ops:case required-namespace="${svg}"><svg xmlns="${svg}"><switch><text>SVG switch</text></switch></svg></ops:case>
+            <ops:default>skip SVG fallback</ops:default>
+          </ops:switch>
+          <epub:switch>
+            <epub:case required-namespace="${cml}"><cml xmlns="${cml}">skip CML</cml></epub:case>
+            <epub:default><span>CML fallback</span></epub:default>
+          </epub:switch>
+        </body></html>`,
+      );
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.html).toContain(`<math xmlns="${math}"><mi>x</mi></math>`);
+    expect(page.html).toContain(
+      `<svg xmlns="${svg}"><switch><text>SVG switch</text></switch></svg>`,
+    );
+    expect(page.html).toContain("<span>CML fallback</span>");
+    expect(page.html).not.toContain("skip ");
+  });
+
+  it("keeps EPUB ruby readings apart from their base text in titles", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">第一章 <ruby>漢字<rt>かんじ</rt></ruby>の話</a></li>
+          <li><a href="b.xhtml"><ruby><rb>旧</rb><rb>金</rb><rb>山</rb><rtc>San Francisco</rtc></ruby></a></li>
+        </ol></nav></body></html>`,
+      )
+      .file(
+        "a.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>First.</p></body></html>',
+      )
+      .file(
+        "b.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>第二章 <ruby><rb>東京</rb><rtc><rt>とうきょう</rt></rtc></ruby>と<ruby>京都<rp>(</rp><rt>きょうと</rt><rp>)</rp><rtc>Kyoto</rtc></ruby></h1></body></html>`,
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([
+      { index: 0, title: "第一章 漢字(かんじ)の話" },
+      { index: 1, title: "旧金山(San Francisco)" },
+    ]);
+    expect((await book.page(1)).title).toBe("第二章 東京(とうきょう)と京都(きょうと)(Kyoto)");
+  });
+
+  it("names EPUB chapters from only the matching branch of an epub:switch", async () => {
+    const math = "http://www.w3.org/1998/Math/MathML";
+    const pi = `<epub:switch><epub:case required-namespace="${math}"><math xmlns="${math}"><mi>π</mi></math></epub:case><epub:default>pi</epub:default></epub:switch>`;
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Digits of ${pi}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file(
+        "a.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>First.</p></body></html>',
+      )
+      .file(
+        "b.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><h1>Area and ${pi}</h1></body></html>`,
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "Digits of π" }]);
+    expect((await book.page(1)).title).toBe("Area and π");
+  });
+
+  it("leaves MathML annotations out of EPUB chapter titles", async () => {
+    const math = (tex: string, body: string) =>
+      `<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics>${body}<annotation encoding="application/x-tex">${tex}</annotation></semantics></math>`;
+    const energy = math(
+      "E=mc^2",
+      "<mrow><mi>E</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></mrow>",
+    );
+    const pi = math("\\pi", "<mi>π</mi>");
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Proof of ${energy}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file(
+        "a.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>First.</p></body></html>',
+      )
+      .file(
+        "b.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Area and ${pi}</h1></body></html>`,
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "Proof of E=mc2" }]);
+    expect((await book.page(1)).title).toBe("Area and π");
+  });
+
+  it("names an EPUB chapter from the alt text of an image heading", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+          <item id="img" href="prologue.png" media-type="image/png"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">One</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", "<html><body><p>First.</p></body></html>")
+      .file(
+        "b.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml"><head><title></title></head><body>
+          <h1><img src="prologue.png" alt="Prologue"/></h1><p>It began at night.</p>
+        </body></html>`,
+      );
+    const book = await openEpub(archive);
+    // The chapter picker reads these three in order: the chapter's contents title, the page title
+    // of the open chapter, then "Chapter N". The second chapter is missing from the contents.
+    expect(book.contents).toEqual([{ index: 0, title: "One" }]);
+    expect(book.chapters[1]?.title).toBeUndefined();
+    expect((await book.page(1)).title).toBe("Prologue");
+  });
+
+  it("keeps a line break in an EPUB contents label as a space", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Chapter One<br/>The Beginning</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", "<html><body><p>First.</p></body></html>")
+      .file("b.xhtml", "<html><body><h1>Chapter Two<br/>The Storm</h1></body></html>");
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "Chapter One The Beginning" }]);
+    expect(book.chapters[0]?.title).toBe("Chapter One The Beginning");
+    expect((await book.page(1)).title).toBe("Chapter Two The Storm");
+  });
+
+  it("cuts long EPUB titles before a flag or joined emoji that crosses the limit", async () => {
+    const flagged = `${"a".repeat(118)}🇯🇵 tail`;
+    const family = `${"b".repeat(117)}👨‍👩‍👧 tail`;
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">${flagged}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", "<html><body><p>First.</p></body></html>")
+      .file("b.xhtml", `<html><body><h1>${family}</h1></body></html>`);
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "a".repeat(118) }]);
+    expect((await book.page(1)).title).toBe("b".repeat(117));
+  });
+
+  it("applies an EPUB stylesheet imported with a supports() condition", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        '<html><head><link rel="stylesheet" href="book.css"/></head><body><p>Text</p></body></html>',
+      )
+      .file("book.css", '@import "grid.css" supports(display: grid) screen;')
+      .file("grid.css", '@import "print.css" supports(not (display: flex)) print;p{display:grid}')
+      .file("print.css", "p{color:black}");
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.styles).toEqual([
+      {
+        css: "@supports (display: grid){@supports (not (display: flex)){@media print{p{color:black}}}}",
+        media: "screen",
+      },
+      { css: "@supports (display: grid){p{display:grid}}", media: "screen" },
+    ]);
+  });
+
+  it("applies an EPUB stylesheet imported into a cascade layer", async () => {
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        '<html><head><link rel="stylesheet" href="book.css"/></head><body><p>Text</p></body></html>',
+      )
+      .file(
+        "book.css",
+        '@layer grid, base;\n@import "base.css" layer(base);\n@import "grid.css" layer supports(display: grid) screen;\n@import url("base.css")layer(base)screen;\n@import "base.css" layer(grid)supports(display: grid);\n@import "base.css" layer(wide)(min-width: 1px);',
+      )
+      .file("base.css", "p{color:navy}")
+      .file("grid.css", '@layer/* ; { */cell;@import "cell.css" print;p{display:grid}')
+      .file("cell.css", "p{margin:0}");
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.styles).toEqual([
+      { css: "@layer grid, base;", media: "" },
+      { css: "@layer base{p{color:navy}}", media: "" },
+      {
+        css: "@supports (display: grid){@layer --t3-epub-anonymous-0{@layer/* ; { */cell;}}",
+        media: "screen",
+      },
+      {
+        css: "@supports (display: grid){@layer --t3-epub-anonymous-0{@media print{p{margin:0}}}}",
+        media: "screen",
+      },
+      {
+        css: "@supports (display: grid){@layer --t3-epub-anonymous-0{p{display:grid}}}",
+        media: "screen",
+      },
+      { css: "@layer base{p{color:navy}}", media: "screen" },
+      { css: "@supports (display: grid){@layer grid{p{color:navy}}}", media: "" },
+      { css: "@layer wide{p{color:navy}}", media: "(min-width: 1px)" },
+    ]);
+  });
+
+  it("reads EPUB stylesheets with many comments before a malformed @namespace without backtracking", async () => {
+    const css = `@namespace x "urn:x";${"/* a */ ".repeat(3000)}@namespace`;
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        '<html><head><link rel="stylesheet" href="book.css"/></head><body><p>Text</p></body></html>',
+      )
+      .file("book.css", css);
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.styles).toEqual([{ css, media: "" }]);
+  });
+
   it("keeps EPUB data URL images and fonts that declare MIME parameters", async () => {
     const png =
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
@@ -891,6 +1288,39 @@ describe("document preview contents", () => {
         media: "",
       },
     ]);
+  });
+
+  it("keeps EPUB data URL fonts and images labelled application/octet-stream", async () => {
+    // Fontello's embedded CSS labels its icon font this way; browsers sniff generic data URLs.
+    const png =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        '<package><manifest><item id="a" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+      )
+      .file(
+        "one.xhtml",
+        `<html><head><link rel="stylesheet" href="book.css"/></head><body><img alt="Kept" src="data:application/octet-stream;base64,${png}"/></body></html>`,
+      )
+      .file(
+        "book.css",
+        "@font-face{src:url('data:application/octet-stream;base64,d09GRgAAAAAAAAAA') format('woff')}",
+      );
+    const page = await (await openEpub(archive)).page(0);
+    expect(page.assets).toHaveLength(1);
+    expect(page.html).toContain(`alt="Kept" src="${page.assets[0]}"`);
+    expect(page.styles).toEqual([
+      {
+        css: "@font-face{src:url(\"data:font/woff;base64,d09GRgAAAAAAAAAA\") format('woff')}",
+        media: "",
+      },
+    ]);
+    URL.revokeObjectURL(page.assets[0]!);
   });
 
   it("reads EPUB chapters in spine order and removes active and remote content", async () => {
