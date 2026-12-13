@@ -4,6 +4,22 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-13 — v0.2.0
+
+- Choose Link and move to continue a conversation on another computer signed in to the same Bottega Connect account.
+- In Bottega Connect, choose what agents on each computer can do on the other, and revoke access at any time.
+  ![The two computers have separate permissions, with supervision in one direction and automatic approval of edits in the other.](/changelog/v0.2.0/handoff.png)
+- Space now shows previews of your saved work so you can spot the right file at a glance.
+- Open New in Space to choose from nine formats, then confirm the name and project before creating anything.
+- On desktop and mobile, move queued messages up or down to choose which one runs next.
+- Select lines in a file preview to quote them or add a comment in chat.
+- Drag a conversation onto a project folder in the sidebar and confirm the move.
+- On desktop and mobile, paste a pull request URL into the pull request search box to open it directly.
+- Before merging a pull request in thread details, check the target branch and see if the merge will leave out any local changes.
+- Search the built-in terminal with Cmd+F on macOS or Ctrl+Shift+F on Windows and Linux.
+- On slow connections, Bottega gives older messages more time to load and lets you retry if loading fails.
+- After restarting the mobile app, long-press the rightmost icon in the bottom bar to find pinned Base tables while your computer reconnects.
+
 ## 2026-12-12 — v0.1.9
 
 - On desktop, open Space from Apps to search Base tables and Open Artifacts across projects, then filter by project, type, or when you last opened them.
