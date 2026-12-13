@@ -410,7 +410,9 @@ const RunContextSelector = memo(function RunContextSelector({
                     <span className="flex min-w-0 items-center gap-1.5">
                       {/* bottega: Keep the machine glyph consistent with thread details. */}
                       <RunOnMachineIcon environment={env} className="size-3" />
-                      <span className="min-w-0 truncate">{env.label}</span>
+                      <span className="min-w-0 truncate" dir={textDirection(env.label)}>
+                        {env.label}
+                      </span>
                     </span>
                   </MenuRadioItem>
                 ))}
@@ -434,7 +436,9 @@ const RunContextSelector = memo(function RunContextSelector({
                         <span className="flex min-w-0 items-center gap-1.5">
                           {/* bottega: Keep the machine glyph consistent with thread details. */}
                           <RunOnMachineIcon environment={target} className="size-3" />
-                          <span className="min-w-0 truncate">{target.label}</span>
+                          <span className="min-w-0 truncate" dir={textDirection(target.label)}>
+                            {target.label}
+                          </span>
                         </span>
                       </MenuItem>
                     ))}

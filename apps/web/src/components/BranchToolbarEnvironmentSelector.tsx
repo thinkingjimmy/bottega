@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "./ui/select";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { textDirection } from "~/textDirection";
 
 interface BranchToolbarEnvironmentSelectorProps {
   autoEnvironmentLabel?: string | undefined;
@@ -77,7 +78,11 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       >
         {/* bottega: Keep the machine glyph consistent with thread details. */}
         <RunOnMachineIcon environment={activeEnvironment} className="size-3 shrink-0" />
-        <ComposerContextLabel>{activeEnvironment?.label ?? gt`Run on`}</ComposerContextLabel>
+        <ComposerContextLabel>
+          <span dir={activeEnvironment ? textDirection(activeEnvironment.label) : undefined}>
+            {activeEnvironment?.label ?? gt`Run on`}
+          </span>
+        </ComposerContextLabel>
       </span>
     );
     return (
@@ -85,6 +90,7 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
     );
   }
 
+  const triggerLabel = autoEnvironmentLabel ?? activeEnvironment?.label;
   return (
     <Select
       modal={false}
@@ -124,7 +130,9 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
           <RunOnMachineIcon environment={activeEnvironment} className="size-3 shrink-0" />
         )}
         <ComposerContextLabel>
-          <SelectValue />
+          <span dir={triggerLabel ? textDirection(triggerLabel) : undefined}>
+            <SelectValue />
+          </span>
         </ComposerContextLabel>
       </SharedTooltipTrigger>
       {/* bottega: The selector sits in the tab above the composer, so its menu opens upward. */}
@@ -152,10 +160,12 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
               value={environmentValue(env.environmentId)}
               disabled={onEnvironmentChange === undefined && env.environmentId !== environmentId}
             >
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
                 {/* bottega: Keep the machine glyph consistent with thread details. */}
-                <RunOnMachineIcon environment={env} className="size-3" />
-                {env.label}
+                <RunOnMachineIcon environment={env} className="size-3 shrink-0" />
+                <span className="min-w-0 truncate" dir={textDirection(env.label)}>
+                  {env.label}
+                </span>
               </span>
             </SelectItem>
           ))}
