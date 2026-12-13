@@ -24,9 +24,13 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+// bottega: Capture Effect warning logs emitted when a history page request fails.
+import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
+// bottega: Read structured log annotations attached to history failure warnings.
+import * as References from "effect/References";
 import * as Scheduler from "effect/Scheduler";
 import * as Scope from "effect/Scope";
 import * as Schema from "effect/Schema";
@@ -843,6 +847,80 @@ describe("EnvironmentThreads", () => {
           ...(hasEarlierUserMessage ? { hasEarlierUserMessage: true } : {}),
         }),
       );
+    // bottega: A timed-out page logs diagnostics, stays retryable, and hides the history URL.
+    it.effect(
+      "keeps the same history position after a timeout and clears the error on retry",
+      () => {
+        const cursors: Array<string | null> = [];
+        const logs: Array<{
+          readonly message: unknown;
+          readonly annotations: Readonly<Record<string, unknown>>;
+        }> = [];
+        const loggerLayer = Logger.layer(
+          [
+            Logger.make(({ message, fiber }) => {
+              logs.push({
+                message,
+                annotations: fiber.getRef(References.CurrentLogAnnotations),
+              });
+            }),
+          ],
+          { mergeWithExisting: false },
+        );
+        return Effect.gen(function* () {
+          const harness = yield* makeHarness({
+            cached: cachedItem(command("latest", "completed")),
+            cachedHistory: { historyCursor: "private-cursor", hasMoreHistory: true },
+            historyHttpClient: HttpClient.make((request, url) => {
+              cursors.push(url.searchParams.get("cursor"));
+              if (cursors.length === 1) return Effect.never;
+              return Effect.succeed(
+                historyPage(request, [localRow(command("older-command", "completed"), 0)], null),
+              );
+            }),
+          });
+          const load = yield* harness
+            .loadEarlier()
+            .pipe(Effect.forkChild({ startImmediately: true }));
+          yield* TestClock.adjust("30 seconds");
+          const failed = yield* SubscriptionRef.get(harness.threadState);
+          expect(failed.history).toMatchObject({
+            loading: false,
+            historyCursor: "private-cursor",
+            hasMoreHistory: true,
+          });
+          expect(failed.history.error).not.toContain("private-cursor");
+          expect(failed.history.error).not.toContain(PREPARED.httpBaseUrl);
+          expect(yield* Fiber.join(load)).toEqual({ _tag: "error", message: failed.history.error });
+          const historyFailureLog = logs.find(
+            (entry) =>
+              entry.annotations.errorTag === "RemoteEnvironmentAuthTimeoutError" &&
+              entry.annotations.view === "history",
+          );
+          expect(historyFailureLog?.annotations).toMatchObject({
+            threadId: THREAD_ID,
+            targetKind: TARGET._tag,
+            view: "history",
+            errorTag: "RemoteEnvironmentAuthTimeoutError",
+            timeoutMs: 30_000,
+          });
+          expect(JSON.stringify(historyFailureLog)).not.toContain("private-cursor");
+
+          expect(yield* harness.loadEarlier()).toEqual({ _tag: "loaded" });
+          expect(cursors).toEqual(["private-cursor", "private-cursor"]);
+          const loaded = yield* SubscriptionRef.get(harness.threadState);
+          expect(loaded.history).toMatchObject({
+            loading: false,
+            hasMoreHistory: false,
+            error: null,
+          });
+          expect(
+            Option.getOrThrow(loaded.data).visibleTurnItems.map((row) => row.sourceItemId),
+          ).toEqual(["older-command", "latest"]);
+        }).pipe(Effect.provide(loggerLayer));
+      },
+    );
+
     it.effect("loads a long unwrapped turn through its user message and resumes failed pages", () =>
       Effect.gen(function* () {
         const prompt = {

@@ -11,6 +11,8 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import { FetchHttpClient, HttpClientError, type HttpMethod } from "effect/http";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
+// bottega: Omit query parameters when recording outer HTTP request timeouts.
+import { sanitizeErrorRequestUrl } from "../bottega/httpErrorUrl.ts";
 import type { PreparedConnection, PreparedHttpAuthorization } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
@@ -334,7 +336,8 @@ const executeEnvironmentRequest = Effect.fnUntraced(function* <
           Effect.andThen(
             Effect.fail(
               new RemoteEnvironmentAuthTimeoutError({
-                requestUrl: requestUrlFor(httpBaseUrl),
+                // bottega: Omit query parameters and credentials from timeout error records.
+                requestUrl: sanitizeErrorRequestUrl(requestUrlFor(httpBaseUrl)),
                 timeoutMs: input.timeoutMs,
               }),
             ),

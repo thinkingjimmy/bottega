@@ -32,6 +32,12 @@ import { HttpClient } from "effect/http";
 import { Atom } from "effect/reactivity";
 
 import { observeServerTime } from "../clock.ts";
+// bottega: Keep history request URLs out of the timeline and record failure diagnostics in logs.
+import {
+  HISTORY_RETRY_MESSAGE,
+  historyPageError,
+  logThreadHistoryPageFailure,
+} from "../bottega/threadHistory.ts";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import { connectionProjectionPhase } from "../connection/model.ts";
@@ -95,6 +101,8 @@ const WORK_HISTORY_CHANGED_ERROR = msg("Work history changed. Retry loading it."
 const THREAD_ERRORS: ReadonlySet<string> = new Set([
   THREAD_SYNC_ERROR,
   HISTORY_LOAD_ERROR,
+  // bottega: Resolve the retry prompt in the active client language.
+  HISTORY_RETRY_MESSAGE,
   WORK_HISTORY_CHANGED_ERROR,
 ]);
 
@@ -116,7 +124,8 @@ function formatThreadError(cause: Cause.Cause<unknown>): string {
 
 function formatHistoryError(error: unknown): string {
   if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
+    // bottega: Preserve server diagnostics and omit transport details.
+    return historyPageError(error);
   }
   return HISTORY_LOAD_ERROR;
 }
@@ -1155,8 +1164,16 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
           signer: dpopSigner,
           remoteAuthorization,
         }).pipe(Effect.provideService(HttpClient.HttpClient, httpClient.value), Effect.result);
-        if (Result.isFailure(pageResult))
+        if (Result.isFailure(pageResult)) {
+          // bottega: Log structured failure details before replacing transport errors with retry copy.
+          yield* logThreadHistoryPageFailure({
+            prepared: preparedOption.value,
+            threadId,
+            view: workAnchorId === undefined ? "history" : "work",
+            error: pageResult.failure,
+          });
           return yield* failLoad(formatHistoryError(pageResult.failure));
+        }
         const page = pageResult.success;
         if (workAnchorId !== undefined && expectsDeferredTurn && page.deferredTurn !== true) {
           yield* Ref.set(deferTurnsDisabled, true);
