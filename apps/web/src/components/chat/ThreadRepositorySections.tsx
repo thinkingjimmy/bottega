@@ -32,6 +32,7 @@ import { msg, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 
 import { m } from "~/i18n/messages";
+import { textDirection } from "~/textDirection";
 import { cn } from "~/lib/utils";
 import { useQuietThreadProjection } from "~/state/entities";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
@@ -120,7 +121,9 @@ const RepositorySection = memo(function RepositorySection(props: {
         {/* bottega: Keep repository icons on the shared left rail and disclosure chevrons on the right. */}
         <FolderGit2Icon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <span className="max-w-2/3 shrink-0 truncate">{props.name}</span>
+          <span dir={textDirection(props.name)} className="max-w-2/3 shrink-0 truncate">
+            {props.name}
+          </span>
           <span className="min-w-0 truncate font-normal text-muted-foreground">
             {summary === null
               ? (status.error ?? "")
@@ -233,7 +236,7 @@ function OtherRepositoryItems(props: {
   return repositories.map((repository) => (
     <MenuItem key={repository.repositoryPath} onClick={() => props.onPick(repository)}>
       <FolderGitIcon />
-      <MenuItemLabel>{repository.name}</MenuItemLabel>
+      <MenuItemLabel dir={textDirection(repository.name)}>{repository.name}</MenuItemLabel>
     </MenuItem>
   ));
 }
