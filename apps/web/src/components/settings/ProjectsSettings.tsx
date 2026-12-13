@@ -18,6 +18,7 @@ import {
   projectScopeMenuGroups,
   selectEnvironmentAxis,
 } from "./settingsScopeAxis";
+import { textDirection } from "~/textDirection";
 
 export function ProjectsSettings() {
   const gt = useGT();
@@ -100,7 +101,7 @@ function ImportProjectsSection() {
     <SettingsSection title={title} hideTitle>
       <SettingsRow
         title={title}
-        description={environment.label}
+        description={<span dir={textDirection(environment.label)}>{environment.label}</span>}
         control={
           <ProjectImportDialog
             key={environment.environmentId}
