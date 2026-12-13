@@ -47,7 +47,7 @@ function WelcomeRouteView() {
     (resumeKnown ? resumeEnvironmentId : undefined) ??
     (reviewProjects ? null : primaryEnvironmentId);
   // The root can remount this pending outlet after navigation; do not reopen setup.
-  const isWelcomeRoute = useLocation({ select: (location) => location.pathname === "/welcome" });
+  const isWelcomeRoute = useLocation({ select: ({ pathname }) => /^\/welcome\/?$/.test(pathname) });
   const [dismissed, setDismissed] = useState(false);
   const openNewThread = useNewThreadHandler();
   if (waitingForCatalog) return null;

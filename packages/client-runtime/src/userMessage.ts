@@ -8,6 +8,7 @@
 import {
   type ChatAttachment,
   type ChatFileAttachment,
+  type ComposerContextRecord,
   type GuestMessageAttribution,
   type OpenArtifactTypeId,
   type OrchestrationMessageContext,
@@ -15,14 +16,17 @@ import {
   type OrchestrationV2CreationSource,
   type OrchestrationV2IdleCompaction,
   type OrchestrationV2UserMessageInputIntent,
+  type ReviewCommentContextRecord,
   ScheduledTaskId,
 } from "@t3tools/contracts";
 import {
+  collectComposerContextReferences,
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
 } from "@t3tools/shared/composerContextReferences";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
 import { imageMimeType } from "@t3tools/shared/image";
+import { isFileQuoteReviewComment } from "@t3tools/shared/reviewCommentFormat";
 import { videoMimeType } from "@t3tools/shared/video";
 import { mFallback, msg, plural, part, select } from "gt-i18n";
 import type { M } from "gt-i18n";
@@ -184,6 +188,50 @@ export function artifactFeedbackMoreLabel(count: number, resolve: M) {
   return resolve(
     msg`${plural({ count }, { one: part`${{ count }} more feedback entry`, other: part`${{ count }} more feedback entries` })}`,
   );
+}
+
+export function fileQuotePreview(record: ReviewCommentContextRecord) {
+  // A selection within an excerpt can have a zero-based index relative to that excerpt.
+  const firstLine = Number(/^L(\d+)/u.exec(record.rangeLabel)?.[1]) || record.startIndex + 1;
+  const lines = record.diff.split(/\r?\n/, 2).map((text, offset) => ({
+    number: firstLine + offset,
+    text,
+  }));
+  return {
+    lines,
+    code: lines.some((line) => line.text.length > 1_000)
+      ? null
+      : lines.map((line) => line.text).join("\n"),
+  };
+}
+
+export function splitUserMessageFileQuotes(
+  source: string,
+  records?: readonly ComposerContextRecord[],
+) {
+  const quotes: { record: ReviewCommentContextRecord; start: number }[] = [];
+  if (!records?.some((record) => record.kind === "review-comment")) {
+    return { text: source, quotes };
+  }
+  let text = "";
+  let cursor = 0;
+  for (const ref of collectComposerContextReferences(source)) {
+    if (ref.kind !== "review-comment") continue;
+    const record = records.find((item) => item.contextId === ref.contextId);
+    if (
+      record?.kind !== "review-comment" ||
+      !("sectionId" in record) ||
+      record.pullRequest ||
+      !isFileQuoteReviewComment(record)
+    ) {
+      continue;
+    }
+    quotes.push({ record, start: ref.start });
+    text += source.slice(cursor, ref.start);
+    cursor = ref.end;
+    if (source[cursor] === " " && (!text || text.endsWith(" "))) cursor++;
+  }
+  return { text: text + source.slice(cursor), quotes };
 }
 
 export function resolveUserMessageFileCards(message: {

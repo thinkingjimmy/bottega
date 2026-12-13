@@ -14,6 +14,7 @@ import { useGT, useMessages } from "gt-react";
 import { GripVerticalIcon } from "lucide-react";
 import { memo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { usePortalContainer } from "../ui/portal-container";
 
 import { updateClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
@@ -47,6 +48,7 @@ function sameIdsAsBefore(ids: string[]) {
 export function ThreadDetailsBlocks(props: ThreadDetailsBlockListProps) {
   const gt = useGT();
   const m = useMessages();
+  const portalContainer = usePortalContainer();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -158,7 +160,7 @@ export function ThreadDetailsBlocks(props: ThreadDetailsBlockListProps) {
             </div>
           ) : null}
         </DragOverlay>,
-        document.body,
+        portalContainer ?? document.body,
       )}
     </DndContext>
   );

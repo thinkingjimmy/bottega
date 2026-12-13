@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Thread pop-out feature visibility, client setting, desktop support, and threadPopoutStore actions.
+ * [INPUT]: Thread pop-out feature visibility, client setting, desktop support, threadPopoutActions, and threadPopoutStore actions.
  * [OUTPUT]: Menu state and toggle handler for popping a thread out into its own desktop window or returning it.
  * [POS]: Shared Bottega entry-point helper used by useThreadActionMenu (Top tab bar, chat header, command palette).
  * [PROTOCOL]: Update this header when making changes.
@@ -8,24 +8,31 @@
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 
-import {
-  closeThreadPopout,
-  isThreadPoppedOut,
-  openThreadPopout,
-  threadPopoutsSupported,
-} from "~/threadPopoutStore";
+import { popOutThread } from "~/threadPopoutActions";
+import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "~/threadPopoutStore";
 
 export function readThreadPopoutMenuState(
   threadRef: ScopedThreadRef,
   enabled: boolean,
 ): { readonly canPopout: boolean; readonly isPoppedOut: boolean } {
+  const isPoppedOut = isThreadPoppedOut(threadRef);
   return {
-    canPopout: !isHidden("thread-popout-windows") && enabled && threadPopoutsSupported,
-    isPoppedOut: isThreadPoppedOut(threadRef),
+    // With Labs off, an open window still offers its way back.
+    canPopout:
+      !isHidden("thread-popout-windows") && threadPopoutsSupported && (enabled || isPoppedOut),
+    isPoppedOut,
   };
 }
 
-export function toggleThreadPopout(threadRef: ScopedThreadRef, wasPoppedOut: boolean): void {
-  if (wasPoppedOut) closeThreadPopout(threadRef);
-  else void openThreadPopout(threadRef);
+export function toggleThreadPopout(
+  threadRef: ScopedThreadRef,
+  wasPoppedOut: boolean,
+  onReturn?: () => void,
+): void {
+  if (!wasPoppedOut) {
+    popOutThread(threadRef);
+    return;
+  }
+  closeThreadPopout(threadRef);
+  onReturn?.();
 }

@@ -13,6 +13,8 @@ import { Spinner } from "~/components/ui/spinner";
 import { Button } from "~/components/ui/button";
 import { Toggle } from "~/components/ui/toggle";
 import { DIFF_SURFACE_THEME_UNSAFE_CSS } from "~/lib/diffRendering";
+// bottega: Check elements across realms so Select All works inside pop-out child windows.
+import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 
@@ -204,27 +206,31 @@ export function isScopedSelectAllEvent(event: ReactKeyboardEvent<HTMLElement>) {
   if (event.defaultPrevented || event.nativeEvent.isComposing) return false;
   const mac = isMacPlatform(navigator.platform);
   // React bubbles keys from portaled children (the image dialog) through this surface.
+  // bottega: Check nodeType instead of main-realm Node so Select All works in pop-out windows.
+  const target = event.target;
   return (
     event.key.toLowerCase() === "a" &&
     (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
     !event.shiftKey &&
     !event.altKey &&
-    event.target instanceof Node &&
-    event.currentTarget.contains(event.target)
+    typeof target === "object" &&
+    target !== null &&
+    "nodeType" in target &&
+    event.currentTarget.contains(target as Node)
   );
 }
 
 /** Cmd/Ctrl+A inside a preview selects only that preview, not the whole app. */
 export function selectRenderedContentOnSelectAll(event: ReactKeyboardEvent<HTMLElement>) {
   // composedPath()[0] sees inputs inside shadow roots, such as a code cell's Find bar.
-  const origin = event.nativeEvent.composedPath()[0];
+  const origin = event.nativeEvent.composedPath()[0] ?? null;
   if (
     !isScopedSelectAllEvent(event) ||
-    origin instanceof HTMLInputElement ||
-    origin instanceof HTMLTextAreaElement
+    (isElementOfAnyWindow(origin) && origin.matches("input, textarea"))
   ) {
     return;
   }
   event.preventDefault();
-  window.getSelection()?.selectAllChildren(event.currentTarget);
+  // bottega: Select inside the preview's own document so pop-out windows work.
+  event.currentTarget.ownerDocument.getSelection()?.selectAllChildren(event.currentTarget);
 }

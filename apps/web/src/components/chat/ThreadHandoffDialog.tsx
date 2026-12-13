@@ -8,6 +8,7 @@ import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contrac
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
+import { useOwnerWindow } from "~/lib/ownerWindow";
 // bottega: Delegate inline same-account Connect link-and-move and Connect settings empty state to Bottega helpers.
 import {
   ConnectHandoffAccessPanel,
@@ -15,11 +16,11 @@ import {
   ConnectHandoffRadioOptions,
   useConnectHandoffLink,
 } from "~/bottega/connect/ThreadHandoffConnectLink";
-import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useEnvironmentMachines } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
-import { threadHandoffDialogThreadAtom, threadHandoffEnvironment } from "~/state/threadHandoff";
+import { threadHandoffDialog, threadHandoffEnvironment } from "~/state/threadHandoff";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { DialogWindow } from "../DialogWindow";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { Button } from "../ui/button";
 import {
@@ -37,14 +38,13 @@ import { useHandoffProject } from "./useHandoffProject";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
 export function ThreadHandoffDialogHost() {
-  const threadRef = useAtomValue(threadHandoffDialogThreadAtom);
-  if (threadRef === null) return null;
+  const request = useAtomValue(threadHandoffDialog.atom);
+  if (request === null) return null;
+  const close = () => threadHandoffDialog.close(request);
   return (
-    <ThreadHandoffDialog
-      key={`${threadRef.environmentId}:${threadRef.threadId}`}
-      threadRef={threadRef}
-      onClose={() => appAtomRegistry.set(threadHandoffDialogThreadAtom, null)}
-    />
+    <DialogWindow key={request.id} onWindowClosed={close}>
+      <ThreadHandoffDialog threadRef={request.threadRef} onClose={close} />
+    </DialogWindow>
   );
 }
 
@@ -56,6 +56,7 @@ function ThreadHandoffDialog({
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const view = useOwnerWindow();
   const machines = useEnvironmentMachines();
   const targets = useEnvironmentQuery(
     threadHandoffEnvironment.options({
@@ -159,7 +160,12 @@ function ThreadHandoffDialog({
             </p>
           ) : options.length === 0 && handoffLink.linkable.length === 0 ? (
             // bottega: Link empty handoff dialog to Bottega Connect when Environments page is hidden.
-            <ConnectHandoffEmptyNotice onClose={onClose} />
+            <ConnectHandoffEmptyNotice
+              onClose={() => {
+                if (view !== window) void window.desktopBridge?.revealWindow();
+                onClose();
+              }}
+            />
           ) : (
             <RadioGroup
               aria-label={gt`Machine to continue on`}

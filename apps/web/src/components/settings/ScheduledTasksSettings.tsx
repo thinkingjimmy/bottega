@@ -8,13 +8,16 @@ import { scheduledTaskDestinationRows } from "@t3tools/client-runtime/scheduled-
 import { AsyncResult } from "effect/reactivity";
 import {
   AlarmClockIcon,
+  ArrowRightIcon,
   CalendarClockIcon,
   ChevronDownIcon,
   Clock3Icon,
   CopyIcon,
+  FlaskConicalIcon,
   InboxIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
+  PackageIcon,
   PencilIcon,
   PlayIcon,
   GitBranchIcon,
@@ -225,6 +228,37 @@ const EMPTY_DRAFT: DraftState = {
   savedFilters: [],
 };
 
+/** Starting points offered while an environment has no tasks; each opens the editor prefilled. */
+const TASK_TEMPLATES = [
+  {
+    icon: PackageIcon,
+    badge: msg("Daily at 02:00"),
+    title: msg("Nightly dependency check"),
+    description: msg("Update outdated dependencies and open a PR if tests pass."),
+    draft: { timeOfDay: "02:00", weekdays: new Set([0, 1, 2, 3, 4, 5, 6]) },
+  },
+  {
+    icon: InboxIcon,
+    badge: msg("Weekdays at 09:30"),
+    title: msg("Triage new issues"),
+    description: msg("Label and summarize issues opened since yesterday."),
+    draft: { timeOfDay: "09:30" },
+  },
+  {
+    icon: FlaskConicalIcon,
+    badge: msg("Every 6 hours"),
+    title: msg("Watch flaky tests"),
+    description: msg("Rerun the flaky suite and report tests that failed twice."),
+    draft: { scheduleMode: "interval", intervalMinutes: "360" },
+  },
+] as const satisfies readonly {
+  icon: typeof PackageIcon;
+  badge: string;
+  title: string;
+  description: string;
+  draft: Partial<DraftState>;
+}[];
+
 function WebhookFiltersField({
   filters,
   onChange,
@@ -388,6 +422,7 @@ export function ScheduledTasksSettings(target: {
   const [editor, setEditor] = useState<{
     environmentId: EnvironmentId;
     task: ScheduledTask | null;
+    template?: Partial<DraftState>;
   } | null>(null);
   const openForEdit = (environmentId: EnvironmentId, task: ScheduledTask) => {
     setEditor({ environmentId, task });
@@ -444,6 +479,10 @@ export function ScheduledTasksSettings(target: {
     permittedEnvironments.find(
       (entry) => entry.environmentId === defaultEnvironment?.environmentId,
     ) ?? permittedEnvironments[0];
+  const openCreationTemplate = creationEnvironment
+    ? (template: Partial<DraftState>) =>
+        setEditor({ environmentId: creationEnvironment.environmentId, task: null, template })
+    : undefined;
   return (
     <SettingsPageContainer>
       <SettingsSection
@@ -488,6 +527,7 @@ export function ScheduledTasksSettings(target: {
               environmentId={linkedEnvironmentId}
               taskId={target.taskId}
               onEdit={openForEdit}
+              onUseTemplate={openCreationTemplate}
             />
           </div>
         ) : (
@@ -498,6 +538,7 @@ export function ScheduledTasksSettings(target: {
                 environment={entry}
                 taskId={linkedEnvironmentId === entry.environmentId ? target.taskId : undefined}
                 onEdit={openForEdit}
+                onUseTemplate={openCreationTemplate}
               />
             ))}
           </div>
@@ -508,6 +549,7 @@ export function ScheduledTasksSettings(target: {
           key={`${editor.environmentId}:${editor.task?.id ?? "new"}`}
           initialEnvironmentId={editor.environmentId}
           task={editor.task}
+          template={editor.template}
           onClose={closeEditor}
         />
       ) : null}
@@ -528,10 +570,12 @@ function ScheduledTaskEnvironmentList({
   environmentId,
   taskId,
   onEdit,
+  onUseTemplate,
 }: {
   readonly environmentId: EnvironmentId | undefined;
   readonly taskId: ScheduledTaskId | undefined;
   readonly onEdit: (environmentId: EnvironmentId, task: ScheduledTask) => void;
+  readonly onUseTemplate: ((template: Partial<DraftState>) => void) | undefined;
 }) {
   const messages = useMessages();
   const gt = useGT();
@@ -660,6 +704,9 @@ function ScheduledTaskEnvironmentList({
           );
         })}
       </SettingsGroup>
+      {empty && !hiddenBySelection && onUseTemplate ? (
+        <ScheduledTaskTemplates onUseTemplate={onUseTemplate} />
+      ) : null}
       {empty && !hiddenBySelection ? <ScheduledTaskRunTiles /> : null}
     </>
   );
@@ -687,10 +734,12 @@ function ScheduledTaskEnvironmentSection({
   environment,
   taskId,
   onEdit,
+  onUseTemplate,
 }: {
   readonly environment: EnvironmentPresentation;
   readonly taskId?: ScheduledTaskId | undefined;
   readonly onEdit: (environmentId: EnvironmentId, task: ScheduledTask) => void;
+  readonly onUseTemplate: ((template: Partial<DraftState>) => void) | undefined;
 }) {
   const gt = useGT();
   const { scope } = useSettingsScope();
@@ -766,10 +815,50 @@ function ScheduledTaskEnvironmentSection({
           </>
         )}
       </SettingsSection>
+      {connected && !tasksQuery.error && tasks?.length === 0 && !hasAnyTask && onUseTemplate ? (
+        <ScheduledTaskTemplates onUseTemplate={onUseTemplate} />
+      ) : null}
       {connected && !tasksQuery.error && tasks?.length === 0 && !hasAnyTask ? (
         <ScheduledTaskRunTiles />
       ) : null}
     </>
+  );
+}
+
+function ScheduledTaskTemplates({
+  onUseTemplate,
+}: {
+  readonly onUseTemplate: (template: Partial<DraftState>) => void;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  return (
+    <PageEmptyTiles title={gt`Start from an example`} wide>
+      {TASK_TEMPLATES.map((template) => (
+        <PageEmptyTile
+          key={template.title}
+          icon={<template.icon />}
+          title={messages(template.title)}
+          description={messages(template.description)}
+          aside={<Badge variant="secondary">{messages(template.badge)}</Badge>}
+        >
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() =>
+              onUseTemplate({
+                ...template.draft,
+                title: messages(template.title),
+                prompt: template.description,
+              })
+            }
+          >
+            <T>Use template</T>
+            <ArrowRightIcon />
+          </Button>
+        </PageEmptyTile>
+      ))}
+    </PageEmptyTiles>
   );
 }
 
@@ -1308,10 +1397,12 @@ function WebhookDeliveryMode({ environmentId }: { readonly environmentId: Enviro
 function ScheduledTaskEditorDialog({
   initialEnvironmentId,
   task,
+  template,
   onClose,
 }: {
   readonly initialEnvironmentId: EnvironmentId;
   readonly task: ScheduledTask | null;
+  readonly template?: Partial<DraftState> | undefined;
   readonly onClose: () => void;
 }) {
   const [saving, setSaving] = useState(false);
@@ -1329,6 +1420,7 @@ function ScheduledTaskEditorDialog({
         <ScheduledTaskEditorForm
           initialEnvironmentId={initialEnvironmentId}
           task={task}
+          template={template}
           saving={saving}
           onSavingChange={setSaving}
           onClose={onClose}
@@ -1497,12 +1589,14 @@ function ScheduledTaskDestination({
 function ScheduledTaskEditorForm({
   initialEnvironmentId,
   task,
+  template,
   saving,
   onSavingChange: setSaving,
   onClose,
 }: {
   readonly initialEnvironmentId: EnvironmentId;
   readonly task: ScheduledTask | null;
+  readonly template?: Partial<DraftState> | undefined;
   readonly saving: boolean;
   readonly onSavingChange: (saving: boolean) => void;
   readonly onClose: () => void;
@@ -1554,6 +1648,7 @@ function ScheduledTaskEditorForm({
       ? taskToDraft(task)
       : {
           ...EMPTY_DRAFT,
+          ...template,
           projectId: defaultScheduledTaskProjectId(scopedProjects, scope),
         },
   );

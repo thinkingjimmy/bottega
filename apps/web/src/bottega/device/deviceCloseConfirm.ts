@@ -8,7 +8,7 @@ import type { DeviceServiceState, EnvironmentId, ScopedThreadRef } from "@t3tool
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { registerThreadOverlay } from "~/components/chat/threadOverlayRetention";
+import { registerChatOverlay } from "~/components/chat/threadOverlayRetention";
 import {
   ensureClientSettingsHydrated,
   getClientSettings,
@@ -31,9 +31,9 @@ export const deviceCloseDialogAtom = Atom.make<DeviceCloseDialogRequest | null>(
   Atom.withLabel("bottega:device-close-dialog"),
 );
 
-registerThreadOverlay((threadKey) => {
+registerChatOverlay((shown) => {
   const current = appAtomRegistry.get(deviceCloseDialogAtom);
-  if (current !== null && current.threadKey !== threadKey) {
+  if (current !== null && !shown(current.threadKey)) {
     appAtomRegistry.set(deviceCloseDialogAtom, null);
     current.resolve("cancel");
   }

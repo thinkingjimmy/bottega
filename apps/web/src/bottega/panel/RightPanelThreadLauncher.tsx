@@ -15,6 +15,7 @@ import {
   type ThreadBaseTableResource,
   type ThreadDeviceResource,
 } from "@t3tools/client-runtime/bottega/thread-panel-resources";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import { promptTitle } from "@t3tools/client-runtime/state/subagentRuntime";
@@ -32,6 +33,7 @@ import {
   type ServerProvider,
   type ThreadId,
 } from "@t3tools/contracts";
+import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { BotIcon, BoxesIcon, ChevronRight, Table2Icon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -39,6 +41,8 @@ import type { ReactNode } from "react";
 import { AndroidIcon, AppleIcon } from "~/components/Icons";
 import { threadRelationshipStatusLabel } from "~/components/chat/ThreadRelationshipIcon";
 import { EnvironmentSubagentAvatar } from "~/components/chat/V2LifecycleRow";
+import { buildThreadRouteParams } from "~/threadRoutes";
+import { openSideThread } from "~/lib/sideChatPane";
 import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { useDeviceState } from "~/state/device";
@@ -459,6 +463,7 @@ export function RightPanelThreadLauncherSections(props: {
   readonly deviceAvailable: boolean;
 }) {
   const gt = useGT();
+  const navigate = useNavigate();
   const openArtifact = useOpenArtifact(props.target.threadRef);
   const { artifacts, baseTables, subagentRows, subagentsTotalCount, devices } = props.data;
 
@@ -472,7 +477,16 @@ export function RightPanelThreadLauncherSections(props: {
   };
 
   const openSubagentThread = (childThreadId: ThreadId) => {
-    useRightPanelStore.getState().openThread(props.target.threadRef, childThreadId);
+    openSideThread({
+      threadRef: scopeThreadRef(props.target.threadRef.environmentId, childThreadId),
+      panelRef: props.target.threadRef,
+      intent: "primary",
+      navigate: (ref) =>
+        void navigate({
+          to: "/$environmentId/$threadId",
+          params: buildThreadRouteParams(ref),
+        }),
+    });
   };
 
   const openDevice = (device: ThreadDeviceResource) => {

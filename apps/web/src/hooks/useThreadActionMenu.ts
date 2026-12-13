@@ -37,6 +37,7 @@ import { formatBottegaThreadContextMenu } from "~/bottega/menus/threadContextMen
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
+import { buildThreadRouteParams } from "../threadRoutes";
 import { m } from "../i18n/messages";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
@@ -241,7 +242,14 @@ export function useThreadActionMenu(input: {
           return;
         // bottega: Support desktop pop-out and return from shared thread action menus.
         case "popout":
-          toggleThreadPopout(threadRef, popoutState.isPoppedOut);
+          toggleThreadPopout(threadRef, popoutState.isPoppedOut, () => {
+            // The thread comes into view in the main window. Chosen in the pop-out, its router
+            // also brings that window to the front.
+            void router.navigate({
+              to: "/$environmentId/$threadId",
+              params: buildThreadRouteParams(threadRef),
+            });
+          });
           return;
         case "project-settings": {
           const project = projects.find(

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The active settings scope, text generation targets, and the composer model picker.
- * [OUTPUT]: TextGenerationModelSetting with one control for the model and its options.
+ * [OUTPUT]: TextGenerationModelSetting with one control for the model and its options, plus optional sibling rows in the Text generation section.
  * [POS]: The text generation section of Threads settings.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import { createModelSelection, pickModelSelection } from "@t3tools/shared/model"
 import { useNavigate } from "@tanstack/react-router";
 import * as Equal from "effect/Equal";
 import { T, useGT, useMessages } from "gt-react";
+import type { ReactNode } from "react";
 
 import {
   ComposerEffortColumn,
@@ -43,7 +44,7 @@ import { useEnvironmentProviders } from "~/state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "~/state/server";
 import { useTextGenerationTargets } from "~/textGenerators";
 
-export function TextGenerationModelSetting() {
+export function TextGenerationModelSetting({ children }: { readonly children?: ReactNode }) {
   const gt = useGT();
   const messages = useMessages();
   const navigate = useNavigate();
@@ -180,6 +181,7 @@ export function TextGenerationModelSetting() {
           )
         }
       />
+      {children}
     </SettingsSection>
   );
 }

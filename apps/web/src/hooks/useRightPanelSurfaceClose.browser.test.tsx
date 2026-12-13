@@ -2,6 +2,7 @@ import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contract
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { expect, it, vi } from "vite-plus/test";
 import { act, render } from "../../test/render";
+import { OwnerWindowContext } from "~/lib/ownerWindow";
 import { selectThreadRightPanelState, useRightPanelStore } from "../rightPanelStore";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useRightPanelSurfaceClose } from "./useRightPanelSurfaceClose";
@@ -16,6 +17,7 @@ const fixture = vi.hoisted(() => ({
   deviceState: null as unknown,
   deviceDecision: "keep" as "keep" | "stop" | "cancel",
   closedDevices: [] as Array<{ hostId: string; deviceId: string; shutdown: boolean }>,
+  deletedThreads: [] as string[],
 }));
 vi.mock("../lib/terminalCloseConfirm", () => ({
   confirmTerminalClose: (labels: readonly string[]) => fixture.confirm(labels),
@@ -66,6 +68,10 @@ vi.mock("../state/use-atom-command", () => ({
         shutdown?: boolean;
       };
     }) => {
+      if (label === "side chat delete") {
+        fixture.deletedThreads.push(request.input.threadId);
+        return { _tag: "Success" };
+      }
       if (label === "device close") {
         fixture.closedDevices.push({
           hostId: request.input.hostId ?? "",
@@ -253,3 +259,47 @@ it.each([
     }
   },
 );
+
+// bottega: Pop-out bulk close actions must preserve hidden conversation tabs and unused side chats.
+it("keeps hidden conversation tabs and unused side chats intact during pop-out bulk close", async () => {
+  fixture.allowed = new Set(["environment-a"]);
+  fixture.shells = new Map();
+  fixture.deletedThreads = [];
+  const ref: ScopedThreadRef = {
+    environmentId: EnvironmentId.make("environment-a"),
+    threadId: ThreadId.make("thread-popout"),
+  };
+  const sideChatId = ThreadId.make("thread-unused-side-chat");
+  fixture.shells.set(sideChatId, { lineage: { sideChat: true } });
+
+  useRightPanelStore.setState({ byThreadKey: {} });
+  useRightPanelStore.getState().openFile(ref, "README.md");
+  useRightPanelStore.getState().openThread(ref, sideChatId);
+
+  const iframe = document.createElement("iframe");
+  document.body.append(iframe);
+  using _iframeCleanup = { [Symbol.dispose]: () => iframe.remove() };
+  const childWindow = iframe.contentWindow!;
+
+  function Harness() {
+    const { closeAllSurfaces } = useRightPanelSurfaceClose({
+      threadRef: ref,
+      terminalLabelsById: new Map(),
+    });
+    return <button onClick={closeAllSurfaces}>Close all</button>;
+  }
+
+  await using screen = await render(
+    <OwnerWindowContext.Provider value={childWindow}>
+      <Harness />
+    </OwnerWindowContext.Provider>,
+  );
+  await screen.getByRole("button", { name: "Close all" }).click();
+
+  const remaining = selectThreadRightPanelState(
+    useRightPanelStore.getState().byThreadKey,
+    ref,
+  ).surfaces;
+  expect(remaining.map((surface) => surface.kind)).toEqual(["thread"]);
+  expect(fixture.deletedThreads).toEqual([]);
+});

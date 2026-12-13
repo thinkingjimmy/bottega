@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread context usage, a live provider's category counts, and the composer's compact action.
- * [OUTPUT]: useThreadContextMetrics, the context bar and the breakdown list.
+ * [OUTPUT]: useThreadContextMetrics (including input/cached/output token counts), the context bar and the breakdown list.
  * [POS]: Context window pieces shared by the composer usage popover and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -61,7 +61,10 @@ export function useThreadContextMetrics({
   const threshold = breakdown
     ? breakdown.autoCompactThreshold
     : (usage?.autoCompactThreshold ?? null);
-  return { breakdown, used, max, fill, threshold };
+  const inputTokens = usage?.inputTokens ?? null;
+  const cachedInputTokens = usage?.cachedInputTokens ?? null;
+  const outputTokens = usage?.outputTokens ?? null;
+  return { breakdown, used, max, fill, threshold, inputTokens, cachedInputTokens, outputTokens };
 }
 
 /** The fill bar alone, colored by category when the provider reports them. */
