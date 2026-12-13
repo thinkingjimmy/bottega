@@ -437,9 +437,8 @@ function ThreadMovedRow(props: {
       icon={MonitorUpIcon}
       // A read-only view has no environment of its own to name as the destination.
       label={fromEnv !== null && arrives === null ? gt`Thread moved from` : gt`Thread moved`}
-      showDetailSeparator={false}
       detail={
-        <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
           {fromEnv === null ? gt`from another machine` : endpoint(fromEnv)}
           {arrives !== null ? (
             <>
