@@ -1,30 +1,25 @@
 import { T, useGT, useMessages, Var, select } from "gt-react";
 // bottega: Share numeric columns across the file total and its breakdown.
 import { ThreadPullRequestChanges } from "~/bottega/sourceControl/ThreadPullRequestChanges";
-// bottega: Share PR detail, checks, action runner, and merge dialog with fused repository workflows.
+// bottega: Share PR detail, checks, action runner, and merge confirmation with repository workflows.
 import {
   usePullRequestLifecycle,
   type PullRequestLifecycle,
 } from "~/bottega/composer/usePullRequestLifecycle";
+// bottega: Keep checks, reviews and merge on the same line.
+import { ThreadPullRequestStatus } from "~/bottega/composer/ThreadPullRequestStatus";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, PullRequestRef } from "@t3tools/contracts";
-import {
-  ArrowUpRightIcon,
-  EyeIcon,
-  EyeOffIcon,
-  GitBranchIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import { EyeIcon, EyeOffIcon, GitBranchIcon, TriangleAlertIcon } from "lucide-react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 
 import type { ComposerThreadTarget } from "~/composerDraftStore";
 import { cn } from "~/lib/utils";
 
 import { describePullRequestChecks } from "../pullRequest/pullRequestDetail.logic";
-import { PullRequestChecksPopover } from "../pullRequest/PullRequestChecksPopover";
 import {
   PullRequestCheckStatusIcon,
   resolvePullRequestState,
@@ -34,7 +29,6 @@ import {
   type PrStatusIndicator,
   type ThreadPr,
 } from "../ThreadStatusIndicators";
-import { Spinner } from "../ui/spinner";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { textDirection } from "~/textDirection";
 import {
@@ -56,10 +50,12 @@ export function ThreadDetailsPrRow({
   onActed,
   onStopWatching,
   composerTarget,
-  // bottega: Allow fused repository blocks to share one lifecycle runner, hide duplicate trailing CTAs, and show badges.
+  // bottega: Allow fused repository blocks to share one lifecycle runner, avoid duplicate actions.
   lifecycle: externalLifecycle,
   hideTrailingAction = false,
-  metaBadge = null,
+  // bottega: Local work hides only the remote merge shortcut.
+  hideMerge = false,
+  otherBranch = null,
 }: {
   environmentId: EnvironmentId;
   pr: ThreadPr;
@@ -75,7 +71,9 @@ export function ThreadDetailsPrRow({
   composerTarget?: ComposerThreadTarget | undefined;
   lifecycle?: PullRequestLifecycle | undefined;
   hideTrailingAction?: boolean;
-  metaBadge?: ReactNode;
+  // bottega: An allowed base update remains independent of merging.
+  hideMerge?: boolean;
+  otherBranch?: string | null;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -88,26 +86,14 @@ export function ThreadDetailsPrRow({
     linkedReference,
     project,
     fallbackState: pr?.state ?? null,
+    // bottega: A saved draft cannot offer a merge while the detail is loading.
+    fallbackIsDraft: pr?.isDraft,
     onActed,
     composerTarget,
   });
   const lifecycle = externalLifecycle ?? internalLifecycle;
-  const {
-    reference,
-    detail,
-    term,
-    conflicting,
-    checksState,
-    checksRollup,
-    rowAction,
-    actionPending,
-    handoff,
-    mergeMethodKey,
-    startResolveConflicts,
-    startFixChecks,
-    markReady,
-    openMergeConfirm,
-  } = lifecycle;
+  // bottega: The status row owns the action presentation.
+  const { reference, detail, term, conflicting, checksState } = lifecycle;
 
   const statePresentation =
     detail === null
@@ -133,10 +119,12 @@ export function ThreadDetailsPrRow({
     <PullRequestGlyph.pullRequest className={THREAD_DETAILS_PANEL_ICON_CLASS} />
   );
 
-  const stateLabel = (
+  // bottega: Preserve display capitalization in the status row.
+  const displayState = (
     statePresentation ??
     (pr ? resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft === true }, m) : null)
-  )?.label.toLowerCase();
+  )?.label;
+  const stateLabel = displayState?.toLowerCase();
   const title = (detail?.title ?? pr?.title)?.trim();
   const openAriaLabel =
     stateLabel && title
@@ -261,87 +249,6 @@ export function ThreadDetailsPrRow({
           ),
         } as const);
 
-  const newThreadSuffix =
-    composerTarget === undefined ? (
-      <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
-    ) : null;
-  const trailingAction =
-    rowAction === "resolve"
-      ? {
-          label: gt({ context: "verb, resolves merge conflicts" })`Resolve`,
-          pendingLabel: gt`Preparing...`,
-          pending: handoff === "conflicts",
-          destructive: true,
-          suffix: newThreadSuffix,
-          tooltip:
-            composerTarget === undefined
-              ? gt`Check the branch out and resolve the conflicts in a new thread`
-              : gt`Resolve the conflicts in this thread`,
-          onClick: startResolveConflicts,
-        }
-      : rowAction === "ready"
-        ? {
-            label: gt({ context: "verb, marks a draft pull request ready for review" })`Ready`,
-            pendingLabel: gt`Marking...`,
-            pending: actionPending,
-            destructive: false,
-            suffix: null,
-            tooltip: gt`Mark this ${select(
-              { term },
-              {
-                mr: "merge request",
-                cr: "change request",
-                other: "pull request",
-              },
-            )} as ready for review`,
-            onClick: markReady,
-          }
-        : rowAction === "fix"
-          ? {
-              label: gt({ context: "verb, fixes failing checks" })`Fix`,
-              pendingLabel: gt({ context: "verb, fixes failing checks" })`Fix`,
-              pending: handoff === "findings",
-              destructive: true,
-              suffix:
-                handoff === "findings" ? (
-                  <Spinner size="xs" aria-label={gt`Preparing fix`} />
-                ) : (
-                  newThreadSuffix
-                ),
-              tooltip:
-                composerTarget === undefined
-                  ? gt`Fix the failing checks in a new thread`
-                  : gt`Fix the failing checks in this thread`,
-              onClick: startFixChecks,
-            }
-          : rowAction === "merge"
-            ? {
-                label: gt({ context: "verb, merges a pull request" })`Merge`,
-                pendingLabel: gt`Merging...`,
-                pending: actionPending,
-                destructive: false,
-                suffix: null,
-                tooltip: gt`Merge this ${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )} (${select(
-                  { method: mergeMethodKey },
-                  {
-                    merge: "merge",
-                    squash: "squash",
-                    rebase: "rebase",
-                    fastForward: "fast-forward",
-                    other: "merge",
-                  },
-                )})`,
-                onClick: openMergeConfirm,
-              }
-            : null;
-
   const watching =
     onStopWatching !== undefined && (detail?.state ?? pr?.state ?? "open") === "open";
   const watchControl = (part: "secondary" | "icon") =>
@@ -407,55 +314,25 @@ export function ThreadDetailsPrRow({
     </SharedTooltipTrigger>
   );
 
-  const showChecks = detail !== null && checksRollup !== null && !conflicting && !detail.isDraft;
-
-  const visibleTrailingAction = hideTrailingAction ? null : trailingAction;
-
   return (
     <>
       {/* bottega: Show the title as soon as it is known, including from the saved PR link. */}
-      {title || showChecks || visibleTrailingAction !== null || metaBadge !== null ? (
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] pb-1 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11">
+      {title || detail || lifecycle.checkingMerge || lifecycle.rowAction ? (
+        <div className="@container/pr grid grid-cols-[auto_minmax(0,1fr)_auto] pb-1 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11">
           {openRow(title || label, "summaryTitle")}
-          <div className="col-start-2 flex min-w-0 items-center gap-1.5 pe-2.5 text-xs text-muted-foreground">
-            {title ? (
-              <span aria-hidden className="shrink-0 tabular-nums">
-                #{number}
-              </span>
-            ) : null}
-            {showChecks && checksRollup !== null ? (
-              <PullRequestChecksPopover
-                checksState={checksRollup}
-                checks={detail.checks}
-                variant="count"
-                render={<ThreadDetailsControl part="status" />}
-              />
-            ) : null}
-            <span aria-hidden className="flex-1" />
-            {metaBadge}
-            {visibleTrailingAction ? (
-              <SharedTooltipTrigger
-                render={
-                  <ThreadDetailsControl
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    part="meta"
-                    tone={visibleTrailingAction.destructive ? "destructive" : "primary"}
-                    disabled={actionPending || handoff !== null}
-                    onClick={visibleTrailingAction.onClick}
-                  />
-                }
-                label={visibleTrailingAction.tooltip}
-              >
-                {visibleTrailingAction.pending
-                  ? visibleTrailingAction.pendingLabel
-                  : visibleTrailingAction.label}
-                {visibleTrailingAction.suffix}
-              </SharedTooltipTrigger>
-            ) : null}
-            {watchControl("icon")}
-          </div>
+          {/* bottega: Watching a PR must not truncate its checks or move its action. */}
+          {watchControl("icon")}
+          {/* bottega: A single action stays aligned as the host state changes. */}
+          <ThreadPullRequestStatus
+            lifecycle={lifecycle}
+            number={number}
+            fallback={displayState}
+            hideAction={hideTrailingAction}
+            hideMerge={hideMerge}
+            otherBranch={otherBranch}
+            inThread={composerTarget !== undefined}
+            onOpen={onOpen}
+          />
         </div>
       ) : watching ? (
         <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>

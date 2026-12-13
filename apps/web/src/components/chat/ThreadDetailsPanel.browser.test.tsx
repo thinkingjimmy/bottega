@@ -16,6 +16,8 @@ import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
+// bottega: The checkbox hit area and popover placement depend on the app's styles.
+import "~/index.css";
 
 const decodeIssueLink = Schema.decodeUnknownSync(ThreadIssueLink);
 const SCRATCH_ROOT = "/home/user/.t3/scratch";
@@ -28,6 +30,8 @@ const state = vi.hoisted(() => ({
   issues: [] as unknown[],
   configLoaded: true,
   hasServerThread: true,
+  // bottega: Branch switching can be revoked while the confirmation is open.
+  canFollow: true,
   statusAtom: null as unknown,
   statusAtomsByCwd: new Map<string, unknown>(),
   refsAtom: null as unknown,
@@ -137,7 +141,8 @@ vi.mock(import("~/state/session"), async (importOriginal) => {
   return {
     ...actual,
     useEnvironmentScope: () => true,
-    readEnvironmentScope: () => true,
+    // bottega: Keep source control writable when thread updates are disallowed.
+    readEnvironmentScope: (_id, scope) => scope !== "orchestration:operate" || state.canFollow,
     environmentSession: {
       ...actual.environmentSession,
       sessionStateAtom: (() => session) as never,
@@ -200,6 +205,8 @@ import { selectThreadDiffRepositoryForChanges } from "~/bottega/composer/openThr
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import {
   selectThreadBranchBaseRef,
+  // bottega: Verify that the displayed totals match the comparison opened.
+  selectThreadDiffPanelSelection,
   selectThreadGitRepositoryPath,
   useDiffPanelStore,
 } from "../../diffPanelStore";
@@ -239,6 +246,8 @@ function setup(input: {
   hasServerThread?: boolean;
   repo?: {
     currentBranch: string;
+    // bottega: An initial branch has no commit to branch from.
+    isUnbornHead?: boolean;
     refs: readonly VcsRef[];
     hasWorkingTreeChanges?: boolean;
     insertions?: number;
@@ -261,6 +270,8 @@ function setup(input: {
   }>;
   draftId?: DraftId;
 }) {
+  // bottega: Each checkout starts with permission to follow its branch.
+  state.canFollow = true;
   state.configLoaded = input.configLoaded ?? true;
   state.workspaceRoot = input.workspaceRoot;
   state.folder = input.folder;
@@ -276,7 +287,9 @@ function setup(input: {
         AsyncResult.success({
           isRepo: true,
           hasPrimaryRemote: true,
-          isDefaultRef: false,
+          // bottega: An initial default branch still requires push confirmation.
+          isDefaultRef: input.repo.currentBranch === "main",
+          isUnbornHead: input.repo.isUnbornHead,
           refName: input.repo.currentBranch,
           hasWorkingTreeChanges: input.repo.hasWorkingTreeChanges ?? false,
           workingTree: {
@@ -666,7 +679,34 @@ it("separates Code and unmatched Pull Requests into independent collapsible sect
     .toHaveAttribute("aria-expanded", "false");
 });
 
-it("fuses a current-branch open PR into the repo and exposes the new-branch escape hatch in overflow", async () => {
+// bottega: There is no starting commit for a new branch during the initial push.
+it("confirms the first push without offering to switch branches", async () => {
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    repo: {
+      currentBranch: "main",
+      isUnbornHead: true,
+      hasWorkingTreeChanges: true,
+      insertions: 1,
+      refs: [{ name: "main", current: true, isDefault: true, worktreePath: "/work/repo" }],
+    },
+  });
+  await using _screen = await render(<Panel fixture={fixture} isGitRepo />);
+  await page.getByRole("button", { name: "First commit & push" }).click();
+  await page
+    .getByRole("dialog", { name: "First commit & push" })
+    .getByRole("button", { name: "First commit & push" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Commit & push to default ref?" });
+  await expect.element(dialog.getByRole("button", { name: "Commit & push to main" })).toBeEnabled();
+  expect(dialog.getByRole("button", { name: /feature branch/i }).query()).toBeNull();
+  await userEvent.keyboard("{Escape}");
+});
+
+// bottega: Local edits go to the linked PR or stay in the checkout.
+it("keeps the PR above local edits and confirms which branch will receive them", async () => {
+  await page.viewport(container.width, container.height);
   const matchedPrLink: ThreadPullRequestLink = {
     host: "github.com",
     repository: "org/plain",
@@ -706,21 +746,47 @@ it("fuses a current-branch open PR into the repo and exposes the new-branch esca
     },
   });
 
-  await using _screen = await render(<Panel fixture={fixture} isGitRepo />);
+  // bottega: Start with a branch diff selected and open the working tree from the PR.
+  const showPanel = () => (
+    <Panel
+      fixture={fixture}
+      isGitRepo
+      onOpenChanges={() => useDiffPanelStore.getState().selectDefaultScope(threadRef)}
+    />
+  );
+  await using screen = await render(showPanel());
+  await page.getByRole("button", { name: /Changes Uncommitted/ }).click();
+  expect(selectThreadDiffPanelSelection(useDiffPanelStore.getState(), threadRef).kind).toBe(
+    "unstaged",
+  );
 
   // Current-branch PR is fused inside the repo, so no standalone Pull Requests section renders.
   await expect
     .element(page.getByRole("button", { name: /^Pull Requests/ }))
     .not.toBeInTheDocument();
   await expect.element(page.getByText("#124")).toBeVisible();
-  await expect.element(page.getByText("Uncommitted +18 -4")).toBeVisible();
-
-  // Split CTA updates the open PR and overflow exposes the new-branch escape hatch.
-  await expect.element(page.getByRole("button", { name: "Commit & push to #124" })).toBeVisible();
-  await page.getByRole("button", { name: "Git action options" }).click();
+  // bottega: The two outcomes are visible together. Opening a confirmation does not publish.
+  const update = page.getByRole("button", { name: "Commit & push to #124" });
+  await expect.element(update).toBeVisible();
   await expect
-    .element(page.getByRole("menuitem", { name: "Commit, push & PR on new branch" }))
+    .element(page.getByRole("button", { name: "Commit only", exact: true }))
     .toBeVisible();
+  await update.click();
+  const confirmation = page.getByRole("dialog", { name: "Commit & push to #124" });
+  await expect.element(confirmation.getByRole("checkbox")).not.toBeChecked();
+  await confirmation.getByRole("checkbox").click();
+  await expect
+    .element(confirmation.getByRole("button", { name: "Create on new branch" }))
+    .toBeEnabled();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(confirmation).not.toBeInTheDocument();
+  await expect.element(update).toHaveFocus();
+  // bottega: Losing branch access must not retarget the pending publish to the existing PR.
+  await update.click();
+  await confirmation.getByRole("checkbox").click();
+  state.canFollow = false;
+  await screen.rerender(showPanel());
+  await expect.element(confirmation).not.toBeInTheDocument();
 });
 
 it("collapses the initially open repo in multi-repo Code and clears the diff base ref when opening another repo's Changes", async () => {

@@ -96,6 +96,8 @@ interface BranchToolbarProps {
   panelSection?: "all" | "workspace" | "branch";
   // bottega: ThreadDetailsPanel hosts linked PRs and issues in dedicated collapsible sections.
   showLinkedItems?: boolean;
+  // bottega: The current PR supplies the target without another host query.
+  prBaseBranch?: string | null | undefined;
   forceNewWorktree?: boolean;
   ref?: Ref<BranchToolbarHandle>;
   environmentId: EnvironmentId;
@@ -646,6 +648,8 @@ export const BranchToolbar = memo(function BranchToolbar({
   layout = "composer",
   panelSection = "all",
   showLinkedItems = true,
+  // bottega: Only the panel displays the PR target.
+  prBaseBranch,
   forceNewWorktree = false,
   ref,
   environmentId,
@@ -785,6 +789,8 @@ export const BranchToolbar = memo(function BranchToolbar({
           <BranchToolbarBranchSelector
             displayMode="panel"
             showLinkedItems={showLinkedItems}
+            // bottega: Keep the checkout and review target together.
+            prBaseBranch={prBaseBranch}
             forceNewWorktree={forceNewWorktree}
             className="w-full"
             environmentId={environmentId}

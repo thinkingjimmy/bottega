@@ -23,18 +23,26 @@ const titleRow = cn(
 const parts = {
   row: THREAD_DETAILS_PANEL_ROW_CLASS,
   title: titleRow,
-  // bottega: The icon and its margin share a grid track so the title aligns with the PR number.
+  // bottega: The watch button uses the last track so the status can use the full row.
   summaryTitle: cn(
     titleRow,
-    "col-span-full grid min-h-6 grid-cols-subgrid gap-0 pt-1 pb-0.5 [&>svg]:me-2 [&>svg]:size-[15px]",
+    "col-span-2 grid min-h-6 grid-cols-subgrid gap-0 pt-1 pb-0.5 [&>svg]:me-2 [&>svg]:size-[15px]",
   ),
   select: THREAD_DETAILS_PANEL_SELECT_ROW_CLASS,
   primary: THREAD_DETAILS_PANEL_SPLIT_PRIMARY_CLASS,
   secondary: THREAD_DETAILS_PANEL_SPLIT_SECONDARY_CLASS,
   icon: THREAD_DETAILS_PANEL_ICON_ACTION_CLASS,
   meta: THREAD_DETAILS_PANEL_META_ACTION_CLASS,
+  // bottega: Reserve one compact control for the next PR action and its confirmation.
+  prAction: cn(
+    THREAD_DETAILS_PANEL_META_ACTION_CLASS,
+    "h-6.5 min-w-20.5 justify-center gap-1.25 px-1.5",
+  ),
   // bottega: Check counts are secondary text and can shrink beside other metadata actions.
-  status: cn(THREAD_DETAILS_PANEL_META_ACTION_CLASS, "min-w-0 shrink gap-1.5 px-1 font-normal"),
+  status: cn(
+    THREAD_DETAILS_PANEL_META_ACTION_CLASS,
+    "-mx-1 h-6.5 min-w-0 shrink gap-1 px-1 font-normal",
+  ),
 };
 
 export function ThreadDetailsControl({
@@ -52,7 +60,8 @@ export function ThreadDetailsControl({
   panel?: boolean;
   part?: keyof typeof parts;
   multiline?: boolean;
-  tone?: "default" | "muted" | "primary" | "destructive";
+  // bottega: Distinguish a merge from the panel's neutral actions.
+  tone?: "default" | "muted" | "primary" | "destructive" | "success" | "warning";
 }) {
   const control = useRender({
     defaultTagName: "button",
@@ -66,6 +75,12 @@ export function ThreadDetailsControl({
           parts[part],
           multiline && "h-auto min-h-8 py-1.5 disabled:opacity-100 sm:h-auto",
           tone === "muted" && "text-muted-foreground hover:text-foreground/80",
+          // bottega: Match the PR action and its confirmation across all states.
+          tone === "warning" &&
+            "bg-warning/12 text-warning-foreground hover:!bg-warning/20 hover:text-warning-foreground",
+          tone === "success" &&
+            "bg-success/12 text-success-foreground hover:!bg-success/20 hover:text-success-foreground dark:bg-success/16 dark:hover:!bg-success/24 aria-busy:bg-muted aria-busy:text-muted-foreground",
+          part === "meta" && tone === "success" && "px-2",
           tone === "primary" &&
             // The row surface forces a faint hover fill with !important; the pill keeps its own.
             "bg-black/[0.035] text-foreground/80 hover:text-foreground hover:!bg-black/[0.06] data-pressed:!bg-black/[0.06] dark:bg-white/[0.08] dark:hover:!bg-white/[0.12] dark:data-pressed:!bg-white/[0.12]",
@@ -75,7 +90,8 @@ export function ThreadDetailsControl({
           part === "meta" &&
             (tone === "primary" || tone === "destructive") &&
             "h-5 focus-visible:ring-1 focus-visible:ring-offset-0",
-          part === "meta" &&
+          // bottega: The repair action keeps the same emphasis in its popover.
+          (part === "meta" || part === "prAction") &&
             tone === "destructive" &&
             "bg-destructive/10 hover:!bg-destructive/16 data-pressed:!bg-destructive/16 dark:hover:!bg-destructive/16 dark:data-pressed:!bg-destructive/16",
           className,

@@ -2228,6 +2228,10 @@ export const make = Effect.gen(function* () {
             author: changeRequest.author,
             state: changeRequest.state,
             isDraft: changeRequest.isDraft,
+            // bottega: A passing check does not satisfy a pending review.
+            ...(changeRequest.reviewDecision === undefined
+              ? {}
+              : { reviewDecision: changeRequest.reviewDecision }),
             mergeability: changeRequest.mergeability,
             ...(changeRequest.rebaseRequired === undefined
               ? {}

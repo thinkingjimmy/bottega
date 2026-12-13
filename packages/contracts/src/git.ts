@@ -140,8 +140,8 @@ export const GitRunStackedActionInput = Schema.Struct({
   action: GitStackedAction,
   commitMessage: Schema.optional(TrimmedNonEmptyStringSchema.check(Schema.isMaxLength(10_000))),
   featureBranch: Schema.optional(Schema.Boolean),
-  /** The branch the user confirmed; the action fails if the checkout has moved off it. */
-  expectedBranch: Schema.optional(GitRefName),
+  // bottega: Null requires a detached checkout. An omitted value makes no assertion.
+  expectedBranch: Schema.optional(Schema.NullOr(GitRefName)),
   filePaths: Schema.optional(Schema.Array(GitFilePath).check(Schema.isMinLength(1))),
   threadId: Schema.optional(ThreadId),
   projectId: Schema.optional(ProjectId),
@@ -228,6 +228,8 @@ const VcsStatusChangeRequest = Schema.Struct({
 
 const VcsStatusLocalShape = {
   isRepo: Schema.Boolean,
+  // bottega: Only an unborn HEAD needs the first-commit flow.
+  isUnbornHead: Schema.optional(Schema.Boolean),
   sourceControlProvider: Schema.optional(SourceControlProviderInfo),
   hasPrimaryRemote: Schema.Boolean,
   isDefaultRef: Schema.Boolean,

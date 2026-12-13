@@ -1,11 +1,11 @@
 /**
- * [INPUT]: Branch diff totals, comparison base label, breakdown tooltip data, and open-diff callback.
+ * [INPUT]: Thread, comparison scope, diff totals, base label, file breakdown and open-diff callback.
  * [OUTPUT]: Single-line borderless Changes row with diff counts, trailing chevron, and breakdown tooltip.
  * [POS]: Bottega's redesigned working-tree Changes row inside GitActionsControl.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
-import type { PullRequestChangeBreakdown } from "@t3tools/contracts";
+import type { PullRequestChangeBreakdown, ScopedThreadRef } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, FileDiffIcon } from "lucide-react";
 import { useId } from "react";
@@ -17,14 +17,19 @@ import {
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "~/components/chat/threadDetailsPanelStyles";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { useDiffPanelStore } from "~/diffPanelStore";
 import { cn } from "~/lib/utils";
 
 export function ThreadDetailsChangesRow({
+  threadRef,
+  scope,
   changesBaseLabel,
   changesTotals,
   changesBreakdown,
   onOpenChanges,
 }: {
+  readonly threadRef: ScopedThreadRef | null;
+  readonly scope: "unstaged" | "branch";
   readonly changesBaseLabel: string | null;
   readonly changesTotals: { readonly insertions: number; readonly deletions: number };
   readonly changesBreakdown: PullRequestChangeBreakdown | null;
@@ -51,7 +56,11 @@ export function ThreadDetailsChangesRow({
               changesBaseLabel ? `${labelId} ${baseId} ${countsId}` : `${labelId} ${countsId}`
             }
             disabled={!onOpenChanges}
-            onClick={onOpenChanges}
+            onClick={() => {
+              // Opening the panel first selects the repository and resets its default scope.
+              onOpenChanges?.();
+              if (threadRef) useDiffPanelStore.getState().selectGitScope(threadRef, scope);
+            }}
             className="group/changes-row"
           />
         }

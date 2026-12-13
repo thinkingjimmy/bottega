@@ -55,7 +55,6 @@ import {
 } from "@t3tools/shared/projectSettings";
 import {
   mergeGitStatusParts,
-  resolveAutoFeatureBranchName,
   sanitizeBranchFragment,
   sanitizeFeatureBranchName,
 } from "@t3tools/shared/git";
@@ -97,6 +96,11 @@ import { extractBranchNameFromRemoteRef } from "./remoteRefs.ts";
 import { detachStackFrame } from "./detachStackFrame.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { GitManagerServiceError } from "@t3tools/contracts";
+// bottega: Share safe branch setup for new and already committed work.
+import {
+  createFeatureBranch,
+  type CommitAndBranchSuggestion,
+} from "../bottega/createFeatureBranch.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { isNonRepositoryGitStderr } from "../vcs/GitVcsDriverCore.ts";
 import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
@@ -750,13 +754,6 @@ function sanitizeProgressText(value: string): string | null {
     return trimmed;
   }
   return cutText(trimmed, MAX_PROGRESS_TEXT_LENGTH).trimEnd();
-}
-
-interface CommitAndBranchSuggestion {
-  subject: string;
-  body: string;
-  branch?: string | undefined;
-  commitMessage: string;
 }
 
 function isCommitAction(
@@ -1558,6 +1555,8 @@ export const make = Effect.gen(function* () {
       isRepo: details.isRepo,
       ...(hostingProvider ? { sourceControlProvider: hostingProvider } : {}),
       hasPrimaryRemote: details.hasOriginRemote,
+      // bottega: Broadcast the initial branch before a remote is available.
+      ...(details.isUnbornHead ? { isUnbornHead: true } : {}),
       isDefaultRef: details.isDefaultBranch,
       refName: details.branch,
       hasWorkingTreeChanges: details.hasWorkingTreeChanges,
@@ -2813,7 +2812,8 @@ export const make = Effect.gen(function* () {
     filePaths?: readonly string[],
     progressReporter?: GitActionProgressReporter,
     actionId?: string,
-    expectedBranch?: string,
+    // bottega: Recheck detached state even after generating the commit message.
+    expectedBranch?: string | null,
   ) {
     const emit = (event: GitActionProgressPayload) =>
       progressReporter && actionId
@@ -4400,81 +4400,6 @@ export const make = Effect.gen(function* () {
     );
   }, asUserAction);
 
-  const runFeatureBranchStep = Effect.fn("runFeatureBranchStep")(function* (
-    settings: SourceControlTextGenerationSettings,
-    cwd: string,
-    branch: string | null,
-    recordCheckout: (branch: string) => Effect.Effect<void>,
-    beforeCheckout: Effect.Effect<void, GitManagerServiceError>,
-    commitMessage?: string,
-    filePaths?: readonly string[],
-  ) {
-    // A detached checkout is identified by its commit; an unborn one has neither.
-    const readStartPoint = Effect.fn("GitManager.readStartPoint")(function* (
-      checkedOutBranch: string | null,
-    ) {
-      if (checkedOutBranch !== null) return `refs/heads/${checkedOutBranch}`;
-      return yield* gitCore.resolveCommit({ cwd, revision: "HEAD" }).pipe(
-        Effect.map((resolved): string | null => resolved.commitSha),
-        Effect.orElseSucceed(() => null),
-      );
-    });
-    const startPoint = yield* readStartPoint(branch);
-    const suggestion = yield* resolveCommitAndBranchSuggestion({
-      cwd,
-      branch,
-      ...(commitMessage ? { commitMessage } : {}),
-      ...(filePaths ? { filePaths } : {}),
-      includeBranch: true,
-      settings,
-    });
-    if (!suggestion) {
-      return yield* new GitManagerError({
-        operation: "runFeatureBranchStep",
-        cwd,
-        detail: "Cannot create a feature branch because there are no changes to commit.",
-      });
-    }
-
-    const preferredBranch = suggestion.branch ?? sanitizeFeatureBranchName(suggestion.subject);
-    const existingBranchNames = yield* gitCore.listLocalBranchNames(cwd);
-    const resolvedBranch = resolveAutoFeatureBranchName(existingBranchNames, preferredBranch);
-
-    yield* beforeCheckout;
-    // Another checkout can switch HEAD while the branch name is generated.
-    const checkedOutBranch = yield* gitCore.readCurrentBranch(cwd);
-    if (checkedOutBranch !== branch || (yield* readStartPoint(checkedOutBranch)) !== startPoint) {
-      return yield* new GitManagerError({
-        operation: "runFeatureBranchStep",
-        cwd,
-        detail: `${branch ?? "The starting commit"} is no longer checked out at ${cwd}. Nothing was changed.`,
-      });
-    }
-    yield* gitCore.createRef({
-      cwd,
-      refName: resolvedBranch,
-      ...(startPoint !== null ? { startPoint } : {}),
-    });
-    yield* Effect.scoped(gitCore.switchRef({ cwd, refName: resolvedBranch })).pipe(
-      Effect.tap(() => recordCheckout(resolvedBranch)),
-      // A failing post-checkout hook can leave HEAD on the new branch.
-      Effect.tapError(() =>
-        gitCore.readCurrentBranch(cwd).pipe(
-          Effect.flatMap((branch) =>
-            branch === resolvedBranch ? recordCheckout(resolvedBranch) : Effect.void,
-          ),
-          Effect.ignore,
-        ),
-      ),
-    );
-
-    return {
-      branchStep: { status: "created" as const, name: resolvedBranch },
-      resolvedCommitMessage: suggestion.commitMessage,
-      resolvedCommitSuggestion: suggestion,
-    };
-  });
-
   const runStackedAction: GitManager["Service"]["runStackedAction"] = Effect.fn("runStackedAction")(
     function* (input, options) {
       const progress = yield* createProgressEmitter(input, options);
@@ -4495,7 +4420,8 @@ export const make = Effect.gen(function* () {
             (!initialStatus.hasUpstream || (yield* createPrNeedsPush(input.cwd, initialStatus))));
         const wantsPr = input.action === "create_pr" || input.action === "commit_push_pr";
 
-        if (input.featureBranch && !wantsCommit) {
+        // bottega: A review branch can start from local commits without a new commit.
+        if (input.featureBranch && !wantsCommit && input.action !== "create_pr") {
           return yield* new GitManagerError({
             operation: "runStackedAction",
             cwd: input.cwd,
@@ -4532,7 +4458,8 @@ export const make = Effect.gen(function* () {
           return yield* new GitManagerError({
             operation: "runStackedAction",
             cwd: input.cwd,
-            detail: `${input.expectedBranch} is no longer checked out at ${input.cwd}. Nothing was changed.`,
+            // bottega: Name the detached checkout when the guard has no branch name.
+            detail: `${input.expectedBranch ?? "The detached HEAD"} is no longer checked out at ${input.cwd}. Nothing was changed.`,
           });
         }
         // A feature branch moves the checkout on purpose; otherwise later steps keep the same branch.
@@ -4580,15 +4507,22 @@ export const make = Effect.gen(function* () {
             phase: "branch",
             label: "Preparing feature branch...",
           });
-          const result = yield* runFeatureBranchStep(
-            textGenerationSettings,
-            input.cwd,
-            initialStatus.branch,
-            (branch) => Ref.set(createdBranch, branch),
-            options?.beforeCheckout ?? Effect.void,
-            input.commitMessage,
-            input.filePaths,
-          );
+          // bottega: Preparing a commit is lazy so existing commits leave the index untouched.
+          const result = yield* createFeatureBranch({
+            gitCore,
+            input,
+            initialStatus,
+            recordCheckout: (branch) => Ref.set(createdBranch, branch),
+            beforeCheckout: options?.beforeCheckout ?? Effect.void,
+            commitSuggestion: resolveCommitAndBranchSuggestion({
+              cwd: input.cwd,
+              branch: initialStatus.branch,
+              includeBranch: true,
+              settings: textGenerationSettings,
+              ...(input.commitMessage ? { commitMessage: input.commitMessage } : {}),
+              ...(input.filePaths ? { filePaths: input.filePaths } : {}),
+            }),
+          });
           branchStep = result.branchStep;
           commitMessageForStep = result.resolvedCommitMessage;
           preResolvedCommitSuggestion = result.resolvedCommitSuggestion;

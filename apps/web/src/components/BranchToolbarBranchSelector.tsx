@@ -78,7 +78,8 @@ import {
 
 import { ComboboxItem, ComboboxTrigger } from "./ui/combobox";
 import { ComposerControl } from "./chat/ComposerControl";
-import { MiddleTruncate } from "./ui/middle-truncate";
+// bottega: Share the branch label across repositories.
+import { ThreadBranchLabel } from "~/bottega/composer/ThreadBranchLabel";
 import { closeOpenPopups } from "./ui/open-popups";
 import { PickerRowContent } from "./ui/picker-row-content";
 import { BranchPicker, BranchPickerRefItem } from "./BranchPicker";
@@ -97,6 +98,8 @@ interface BranchToolbarBranchSelectorProps {
   displayMode?: "toolbar" | "panel";
   // bottega: Allow ThreadDetailsPanel to render linked PRs and issues in separate collapsible sections.
   showLinkedItems?: boolean;
+  // bottega: The current PR supplies the target without another host query.
+  prBaseBranch?: string | null | undefined;
   environmentId: EnvironmentId;
   threadId: ThreadId;
   draftId?: DraftId;
@@ -127,6 +130,8 @@ export function BranchToolbarBranchSelector({
   className,
   displayMode = "toolbar",
   showLinkedItems = true,
+  // bottega: Only the panel displays the PR target.
+  prBaseBranch,
   environmentId,
   threadId,
   draftId,
@@ -1024,12 +1029,8 @@ export function BranchToolbarBranchSelector({
               </Tooltip>
             )}
             <ComposerContextLabel displayMode={displayMode}>
-              <MiddleTruncate
-                value={triggerLabel}
-                variant="cap-aligned"
-                className="w-full"
-                aria-hidden
-              />
+              {/* bottega: Long branch names yield space to the PR target. */}
+              <ThreadBranchLabel branch={triggerLabel} base={prBaseBranch} />
             </ComposerContextLabel>
           </ComboboxTrigger>
         </span>
