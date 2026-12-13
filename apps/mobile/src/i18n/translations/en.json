@@ -858,7 +858,6 @@
   ],
   "11cbde252e47d425": "Resolved or dismissed",
   "11cedd35683a1ec6": "Delegate a child task",
-  "11d80d67a8861a8c": "Beta",
   "11efbf5181ffa65f": "Couldn't finish enabling activity updates",
   "11effed73c753917": "Next Tuesday",
   "11f1a4ff0c4d7992": [
@@ -2243,6 +2242,7 @@
   "2a2660f4ff5ab85f": "recurring",
   "2a29fb41bba03127": ["Math: ", ["speech"]],
   "2a2f509dc02395c0": "Click in the preview browser",
+  "2a2fa55f8a6965af": "Goal objective",
   "2a37f3aa1d59e07e": [
     "The previous permission could not be ended on ",
     ["device"],
@@ -3732,6 +3732,7 @@
   "45befddbe5a8053c": "Could not open link",
   "45c215da3febd92d": "Delete side chat",
   "45dd827cfc1c409c": "Custom snooze",
+  "45ec8af7ad5160ba": "Couldn’t load transcription models",
   "45f8a509e1694a73": "version",
   "45fefda8ed839d5d": "Could not synchronize the thread.",
   "46031a631d8ffd36": "Loading agents…",
@@ -6666,6 +6667,7 @@
   "7ecbb6ac7c1ff728": "Read an issue",
   "7ecf17b186073619": "Take control to respond.",
   "7ecfc36e54bf413d": "That message already started. Your edit is back in the composer.",
+  "7ee572efc5170f66": [["environment"], " didn’t return its model list."],
   "7ee6245234479da9": [
     [
       "count",
@@ -7327,6 +7329,7 @@
   "8a23ffa6c47b6760": "More reviewers match than the provider returned. Keep typing to narrow it down.",
   "8a24ec2ea7eeb8de": "Could not connect relay environment:",
   "8a2d9ac3ad48bed4": "Checking devices linked to your Bottega account.",
+  "8a4854e7c82b6069": "Shows the goal objective and usage",
   "8a51da6d48b38844": "Cache write",
   "8a7223f16f4cb7a3": [
     [
@@ -8135,7 +8138,6 @@
       }
     ]
   ],
-  "95777969dc4e701b": "Show threads from every project",
   "95893f3af79e8bf9": [["provider"], " model unavailable"],
   "958ec4f90d68fdc9": "Source control action failed.",
   "95954cda3130bded": "Send approval feedback without attachments or added context.",
@@ -9117,6 +9119,7 @@
       }
     ]
   ],
+  "a49ef781dc54ea85": "Copy goal",
   "a4a5a4c55a65e00d": ["Actions for queued message ", ["number"]],
   "a4a6198c6841fb28": "Saving task",
   "a4af3e331ce6b0f1": "Diff output hit the server size cap. Showing the available excerpt.",
@@ -10850,7 +10853,6 @@
   "c6839141901ad51e": "Navigation",
   "c68d967545b5d3cd": "Model",
   "c68e969fff89a16e": "This machine request was already handled.",
-  "c690eb4cecfe1ee0": "Show threads from every environment",
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "No matching issues or change requests",
   "c6a62a801b7b9054": "Push to default branch?",
@@ -11619,6 +11621,7 @@
   "d507ee6caf81d7fd": "Closed",
   "d539069ef50b4453": "Source control & issues",
   "d541200967925ba0": "Not started",
+  "d54834c9ff78cc32": "Could not turn off agent activity updates.",
   "d54c1e5dcbd19298": "Filter files in ZIP",
   "d55514f06c3526dd": "Rename the settings sections",
   "d55b31cfbd775004": "Could not start a side chat.",
@@ -12736,6 +12739,7 @@
   "e64a058cde21bcdc": "Update the client and server to compatible versions.",
   "e6535d88f90039cc": "Inherit",
   "e6555a3c44282e13": ["Linked ", ["target"], " · ", ["access"]],
+  "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Loading ", ["name"]],
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Use ", ["name"], " template"],

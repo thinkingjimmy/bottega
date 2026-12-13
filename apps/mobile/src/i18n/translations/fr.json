@@ -879,7 +879,6 @@
   ],
   "11cbde252e47d425": "Résolus ou ignorés",
   "11cedd35683a1ec6": "Déléguer une tâche enfant",
-  "11d80d67a8861a8c": "Bêta",
   "11efbf5181ffa65f": "Impossible de terminer l’activation des mises à jour d’activité",
   "11effed73c753917": "Mardi prochain",
   "11f1a4ff0c4d7992": [
@@ -2282,6 +2281,7 @@
   "2a2660f4ff5ab85f": "récurrent",
   "2a29fb41bba03127": ["Formule : ", ["speech"]],
   "2a2f509dc02395c0": "Cliquer dans le navigateur d’aperçu",
+  "2a2fa55f8a6965af": "Objectif",
   "2a37f3aa1d59e07e": [
     "L'autorisation précédente n'a pas pu être supprimée sur ",
     ["device"],
@@ -3787,6 +3787,7 @@
   "45befddbe5a8053c": "Impossible d’ouvrir le lien",
   "45c215da3febd92d": "Supprimer la discussion annexe",
   "45dd827cfc1c409c": "Report personnalisé",
+  "45ec8af7ad5160ba": "Impossible de charger les modèles de transcription",
   "45f8a509e1694a73": "version",
   "45fefda8ed839d5d": "Impossible de synchroniser le fil.",
   "46031a631d8ffd36": "Chargement des agents…",
@@ -6774,6 +6775,7 @@
   "7ecbb6ac7c1ff728": "Lire un ticket",
   "7ecf17b186073619": "Prenez le contrôle pour répondre.",
   "7ecfc36e54bf413d": "Ce message a déjà démarré. Votre modification est de retour dans la zone de saisie.",
+  "7ee572efc5170f66": [["environment"], " n’a pas renvoyé sa liste de modèles."],
   "7ee6245234479da9": [
     [
       "count",
@@ -7442,6 +7444,7 @@
   "8a23ffa6c47b6760": "Plus de relecteurs correspondent que ceux renvoyés par le fournisseur. Continuez à taper pour affiner.",
   "8a24ec2ea7eeb8de": "Impossible de se connecter à l’environnement du relais :",
   "8a2d9ac3ad48bed4": "Vérification des appareils associés à votre compte Bottega.",
+  "8a4854e7c82b6069": "Affiche l’objectif et l’utilisation",
   "8a51da6d48b38844": "Écriture du cache",
   "8a7223f16f4cb7a3": [
     [
@@ -8256,7 +8259,6 @@
       }
     ]
   ],
-  "95777969dc4e701b": "Afficher les fils de tous les projets",
   "95893f3af79e8bf9": ["Modèle ", ["provider"], " indisponible"],
   "958ec4f90d68fdc9": "Échec de l’action de gestion de versions.",
   "95954cda3130bded": "Envoyez votre réponse à l’approbation sans pièces jointes ni contexte ajouté.",
@@ -9236,6 +9238,7 @@
       }
     ]
   ],
+  "a49ef781dc54ea85": "Copier l’objectif",
   "a4a5a4c55a65e00d": ["Actions pour le message en file d’attente ", ["number"]],
   "a4a6198c6841fb28": "Enregistrement de la tâche",
   "a4af3e331ce6b0f1": "La sortie du diff a atteint la limite de taille du serveur. Affichage de l’extrait disponible.",
@@ -11019,7 +11022,6 @@
   "c6839141901ad51e": "Navigation",
   "c68d967545b5d3cd": "Modèle",
   "c68e969fff89a16e": "Cette demande de machine a déjà été traitée.",
-  "c690eb4cecfe1ee0": "Afficher les fils de tous les environnements",
   "c692c133fd042255": "Déconnecter",
   "c697fb7652f28276": "Aucun ticket ni aucune demande de modification correspondant",
   "c6a62a801b7b9054": "Pousser sur la branche par défaut ?",
@@ -11786,6 +11788,7 @@
   "d507ee6caf81d7fd": "Fermé",
   "d539069ef50b4453": "Gestion de versions et tickets",
   "d541200967925ba0": "Non démarré",
+  "d54834c9ff78cc32": "Impossible de désactiver les mises à jour de l’activité des agents.",
   "d54c1e5dcbd19298": "Filtrer les fichiers du ZIP",
   "d55514f06c3526dd": "Renommer les sections des paramètres",
   "d55b31cfbd775004": "Impossible de démarrer une discussion annexe.",
@@ -12944,6 +12947,7 @@
   "e64a058cde21bcdc": "Mettez à jour le client et le serveur vers des versions compatibles.",
   "e6535d88f90039cc": "Hériter",
   "e6555a3c44282e13": [["target"], " associé · ", ["access"]],
+  "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Chargement de ", ["name"]],
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Utiliser le modèle ", ["name"]],

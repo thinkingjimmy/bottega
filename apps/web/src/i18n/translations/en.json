@@ -118,6 +118,7 @@
   "00c6864b8b2efc98": "Add project starts in",
   "00d2c8feec6306fc": ["Toggle ", ["label"], " details"],
   "00d8e3b4b0df9b81": "Enter a value, or remove it.",
+  "00db45070352eb0e": "Copy issue link",
   "00db4a9a7aee6adb": "Choose a destination path and press Enter to clone.",
   "00e01016036ec853": "Notes on this stop",
   "00ead26b6ddcf38c": "Resolve the conflicts in this thread",
@@ -468,6 +469,7 @@
   "04d7c7702163bd03": "Enter a pairing token to start a session with this environment.",
   "04dbd50dba035a4c": "USD / million tokens",
   "04e1bf8fa1ee47bc": "Let AI fix it",
+  "04e228d8ab05eeb2": "Failed to copy commit SHA",
   "04ea50285b00dcdd": "Overview",
   "04f0afcb696860e0": "Reset proactive panels to default",
   "04f54f84318fea01": "or, update manually using",
@@ -483,6 +485,7 @@
     " is not authenticated. Open Source Control settings for setup guidance."
   ],
   "0515115a707117e7": "Clone into host folders",
+  "05194d9cc16021dc": "Clipboard API is unavailable while copying folder path.",
   "051ac11e2729216e": [
     [
       "count",
@@ -745,6 +748,7 @@
     "."
   ],
   "08570ee0982df89d": "Pairing...",
+  "085aec0fdfd19427": "Commits & pull requests",
   "086390aaf8ac8864": "Show skills in slash menu",
   "0868ef671189f03c": "Failed",
   "086b6cef06dbbd41": "Those titles already fit their threads.",
@@ -996,6 +1000,7 @@
   "0a698dff05246810": "This table is empty.",
   "0a75caabeab05f0e": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. Bottega can't turn these off, so check the request and approve it if it's what you expect.",
   "0a75e07822f0a9dc": "Could not change the model. Try again.",
+  "0a764ad416af5d9f": "Folder path copied",
   "0a85b907cb9dc873": "Done",
   "0a8819ea096ec814": ["Searched ", ["query"], " in ", ["target"]],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
@@ -1473,6 +1478,7 @@
   "10380e725279d57a": "Verifying download",
   "104218af94c13aa3": [["computer"], " is offline"],
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
+  "105692901fd804b5": "Clipboard API is unavailable while copying commit SHA.",
   "105b517d6f26eedd": ["Use ", ["label"], " light mode"],
   "105c3b2b04dec440": ["Could not take ", ["names"], " off"],
   "105ecbbcd01f2146": "API keys, base URLs, and other per-instance CLI settings.",
@@ -1523,6 +1529,7 @@
   "10d51e27c7200d31": "Pop into separate window",
   "10da7d087cc8511f": "Close",
   "10daa080e8af2b4c": "Could not approve the worktree layout command.",
+  "10f133661b6c6ca9": "Copy Link: Right Panel or Thread",
   "10f20fe7ed18a8e2": "Cancel reply",
   "1101a5eddb2993e3": "machine glyph sidebar mac mini studio laptop desktop server cloud vm",
   "1108860eb12b1a2c": "Open subagents, pull requests, and changes panels proactively",
@@ -1604,6 +1611,7 @@
   "11cedd35683a1ec6": "Delegate a child task",
   "11d55d2e33a6a8b3": "long lines code blocks diffs file previews",
   "11dd359b78813cb2": "Workflows breadcrumb",
+  "11e0375b8134ab22": "File path copied",
   "11ee1fb4ab2bd531": "If you just installed it, open a new terminal once, then check again.",
   "11effed73c753917": "Next Tuesday",
   "11fc20f20336b19a": "Reply to this response",
@@ -2443,7 +2451,6 @@
       }
     ]
   ],
-  "1b183aaa62d2de13": "Commands that run in this project's checkout or its worktree, with optional shortcuts.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
   "1b2f5a8deec6762f": "simulator support xcode android studio sdk avd runtime",
   "1b359f8b9282e4ce": ["More actions for ", ["computer"]],
@@ -2822,6 +2829,7 @@
   "1e881dda0ba6c531": "Clipboard API is unavailable while copying URL.",
   "1e8868890c6605c5": "Archive",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
+  "1ea98fb1513b6a6b": "Failed to copy browser URL to the clipboard.",
   "1eaee247ae41504e": [["host"], "'s tunnel address did not resolve"],
   "1eb0a1450e5d3518": "Checking local relay helper…",
   "1ebdd631272d5865": ["Could not load vcs refs: ", ["cause"]],
@@ -2923,6 +2931,7 @@
     ]
   ],
   "1fc22d9ddebdebbc": "Signing in...",
+  "1fc8349c3ff7e61a": "Your projects",
   "1fc9a5b50f2757e7": "Could not open the thread window",
   "1fd36ece520b22eb": "Robot",
   "1fd83569bffef27c": "Unsnooze",
@@ -4084,6 +4093,7 @@
   "2c283e575bd29741": "Media",
   "2c2a108aee32383b": ["Downloading ", ["name"]],
   "2c2b437431e4cd1d": "No providers available",
+  "2c3e0ec0fbb00819": "Copy commit SHA",
   "2c451ef753d87b29": "Check access before saving",
   "2c50aed59a4f08c7": [["value"], "m"],
   "2c55e87df6e25a97": ["Chapter ", ["page"], " of ", ["count"]],
@@ -4289,6 +4299,7 @@
   "2eae717acd673bdc": "Could not copy the rules",
   "2eb4c8fb1748b5c1": ["Could not save thread: ", ["cause"]],
   "2eb5dc55455e0d27": "(empty response)",
+  "2eb72a7acdbc040b": "Clipboard API is unavailable while copying browser URL.",
   "2eb756ce7da7d95d": "Ready",
   "2ec0d5108fd6cebe": "No workflows yet. Make the first file here, or ask an agent to write one in that folder.",
   "2ec3448d40aa5a90": "Cannot add project",
@@ -5088,6 +5099,7 @@
     ["via"],
     "'s Settings → Connections with a new pairing code."
   ],
+  "35d8256c1b3e02ba": "Add",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "35e215c75ee4d42c": "Follow-ups",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
@@ -5380,7 +5392,6 @@
   "392217ef284328ee": ["Read the thread on ", ["label"]],
   "3923e90b159dc12f": "This image took too long to decode.",
   "392f151cfaf9c7cc": "Enter to save the citation comment; Command/Ctrl+Enter to save and send; Shift+Enter for a new line.",
-  "39314babd17a059d": "Copy PR link",
   "3938ffd87b2fa1a5": "Hide whitespace changes by default",
   "393dd3ea657c1ffd": [
     "Relay refused the link: this account already has its maximum of ",
@@ -5528,6 +5539,7 @@
   "3a47c1420ef44a91": "All agents",
   "3a5a0fec59ad0d3d": "referenced this",
   "3a630343c380cc91": "Terminal output can't be added to a question answer.",
+  "3a642798c6a63f6d": "Stashed thread mentions belong to another environment",
   "3a69e037cacc240b": ["Search file contents in ", ["project"]],
   "3a6b49a55f30b585": "This PDF took too long to load. Try again.",
   "3a6db4ed8fb7bb53": "Search fonts…",
@@ -5673,7 +5685,6 @@
   "3b7f35692d960ae2": "Unsupported",
   "3b86a20ad2f01d95": "Found in the stack",
   "3b890173a6021412": "Update this environment's server to reorder active threads.",
-  "3b893da0373ab50e": "Add action",
   "3b8cc10f6d501f5b": "Clone failed",
   "3b91d2c532294f88": "Use the project checkout",
   "3b920b9d4a91546f": "Expired",
@@ -7189,6 +7200,16 @@
   "497de5948b2f22db": [["provider"], " updated: ", ["version"]],
   "49811d498a77ce28": "Primary environment",
   "49816888a5864cc9": "Finishing erasure…",
+  "4982cc81f15d2b83": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "day",
+        "other": "days"
+      }
+    ]
+  ],
   "4992466c2c61f2c6": "Shared Codex config, sessions, and state.",
   "49948e775d2c43a0": ["This environment can’t transcribe audio: ", ["reason"], "."],
   "49976d69bc531856": [["name"], " is not configured."],
@@ -8205,6 +8226,7 @@
   "5345d290bf65406b": [["start"], "–", ["end"], " of ", ["total"]],
   "534ca1f3a56c84db": "Open settings",
   "534d32394013eb00": "Sent by Bottega",
+  "53504c3ce6a2d7d3": "Default actions",
   "5351d8c32e601f49": "Sidebar selection",
   "535cb487d450fe34": ["Failed to send ", ["signal"], " to process ", ["pid"], "."],
   "5361d09fdf72c0cd": "this computer",
@@ -8816,6 +8838,7 @@
     ["host"],
     ", open Settings > Connect, select this device, and reconnect it."
   ],
+  "59cd571af059f811": "Copy browser URL",
   "59d37f458cb2ba37": "none",
   "59dec694d3e79544": "1password vault credentials api key",
   "59e0c9a6a91c48b9": ["Close ", ["title"]],
@@ -9226,6 +9249,7 @@
   "5ea671b718c8311f": ["Expand ", ["name"]],
   "5eb790ca0f90e09a": "Allow the preview tunnel",
   "5eb94b732fb11185": "Neither computer sees the other until you turn it back on here.",
+  "5ecf4ad2b003c0c6": "Keep open",
   "5ed25b84783d8069": "These ticks are kept here, not on the host",
   "5ed7367e1d3779cb": ["Not connected: ", ["environments"]],
   "5ed9495418623c58": "Not running",
@@ -9381,6 +9405,7 @@
   "605d6aca9ffe186e": ["Set up ", ["desktop"], " capture"],
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Follow-up behavior",
+  "6073fdce618424d0": "Failed to copy commit SHA to the clipboard.",
   "6078e9c80c32167c": "Sync ref",
   "60886391b6fa0380": "This request's key does not match. Reject it.",
   "6088a58ddd9117da": "Dismiss warning",
@@ -10863,6 +10888,7 @@
   "6e3e60deba762662": "Triage new issues",
   "6e3ed65e6d847101": "No available machine, or another action change is saving.",
   "6e41aa3adbdf3c75": ["Turn ", ["server"], " back on for agents in Bottega"],
+  "6e4585dde54a2de5": "Failed to copy issue link",
   "6e47058eabb1f3f2": ["File attachment, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Smallest shown",
   "6e4a986b9b073dd8": ["Unmute ", ["title"]],
@@ -11697,6 +11723,7 @@
   "7654e172ff3b2511": "Unable to remove keybinding",
   "765a5bd90b0d110e": "Removed profile",
   "765df8cc0e8f9ddd": "File change",
+  "766a05f89d701f65": "Restore this prompt in an environment that can read those threads.",
   "766eecc1c2a407e8": "Unlink a pull request",
   "76711c22a3f59fcb": "Clipboard API is unavailable while copying error-report.",
   "7675677d0e0f3d4d": "This thread is no longer available",
@@ -13246,6 +13273,7 @@
   "863056f6e3edfd60": "Nobody matches that.",
   "8637f52504a3e1d3": "Snooze",
   "86390b0ef3b87161": "Remove new model",
+  "863dde9b86f04626": "Inherited by every project on this environment unless overridden.",
   "86404a90035b692a": ["Could not install ", ["agent"]],
   "8644905e6409f91f": [["url"], " failed"],
   "864582083b8105a8": "Search project contents",
@@ -13748,11 +13776,13 @@
   "8b4eec0d51aba17c": "Allow edits from maintainers",
   "8b56e0605e19e3dc": "Scheduled run",
   "8b66f7a0e87bdd36": "Fit width",
+  "8b6b2e00da0850df": "Failed to copy issue link to the clipboard.",
   "8b6b79702f5776bd": "Rename thread",
   "8b792eeab644546b": "Dialog response",
   "8b79c8446371a64c": "This rich text document is damaged.",
   "8b7c490563b1d818": ["Remove environment variable ", ["name"]],
   "8b7fa7359bc5eed1": "Starting sign-in…",
+  "8b7fe7c0b46f87af": "Failed to copy folder path",
   "8b85290a208e569e": "Add Expo host",
   "8b883c038d6b98a6": "Could not reject machine",
   "8b89c0dbe806dc05": ["Could not move to ", ["machine"]],
@@ -15550,6 +15580,7 @@
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "No installed editors found",
   "a03f1edc7c67a30c": "Update confirmation failed.",
+  "a045b52b2f442f74": "Commit SHA copied",
   "a04b8b310b86dada": "Copy code only",
   "a05212269019c5d8": "Runs on this machine. Bottega still holds its sign-in.",
   "a05911fc822484b4": "Sign in to Bottega Connect before linking Bottega account.",
@@ -15766,7 +15797,6 @@
   "a27785e04cae4305": "Pairing backend",
   "a279312cbf1d834e": "Waiting in the original thread",
   "a27e1df3756e7612": "Run this repository's push hooks?",
-  "a28418c4fb8f07c2": "seconds",
   "a294d1740aa48375": "Press shortcut…",
   "a29603c0eaad2794": "Search pull requests, or label:bug",
   "a2976980f358fad0": "Automatic",
@@ -16908,6 +16938,19 @@
   "addc78bb457301d6": "Storage bytes",
   "adde00a9aed5e0c0": ["“", ["label"], "” already has a dark palette."],
   "addfde53e4c79d62": "Open an app first.",
+  "ade31d8f3cd4a6ba": [
+    "Copy ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " link"
+  ],
   "ade891d044b9530c": "Until tomorrow",
   "ade9e61c4ba82bd0": "Project",
   "ade9e9a774a9731d": [
@@ -17178,6 +17221,7 @@
   "b04d07a7e53f477b": "The OpenRouter model that transcribes your dictation.",
   "b0526919863fa87e": "Could not update scheduled task",
   "b05986334730cc93": [["provider"], " ", ["version"], " update failed"],
+  "b05ae817465ddd3d": "Clipboard API is unavailable while copying issue link.",
   "b05ec52a0eda3bc3": "vs",
   "b061a90a3f11d877": "Code blocks, diffs, and file previews.",
   "b0627a486502b587": "Cannot link to this",
@@ -17937,6 +17981,7 @@
   ],
   "b7d2b3e87fd73e81": [["remaining"], "% left"],
   "b7d70c86cfb1f2b3": ["Use ", ["label"], " dark mode"],
+  "b7d923328bbaa631": ["Add panel surface (", ["shortcut"], ")"],
   "b7dfcbdfda54b4e4": "Click to reveal email",
   "b7e29968f38abad9": "When on, this computer won't run agents itself and other devices won't be able to reach it. Changing this restarts Bottega.",
   "b7ea7dfbb8ca647c": "Su",
@@ -18044,6 +18089,7 @@
   ],
   "b8c60be2df7aa20e": "This inline media could not be decoded.",
   "b8cdfff5c128f754": "Reject",
+  "b8cf40695721fb68": "Failed to copy file path",
   "b8d3d9ed62bb71cf": "Leave empty to auto-generate",
   "b8d46922f95dcbbf": ["Expand ", ["title"], " phase, ", ["status"]],
   "b8d9c5212b4e3869": [
@@ -18716,6 +18762,7 @@
   "bff56e91e88129a9": "Inspect pairing links and authorized clients.",
   "bff944189ba9c100": "Download",
   "bffbde386696893e": "Could not save the description",
+  "bffc0568e5a8a02f": "Copy folder path",
   "c0012a8eed24d513": ["Authenticated as ", ["account"]],
   "c0018424e1f46ddb": [
     "Delete action \"",
@@ -18800,15 +18847,29 @@
   "c0e287e4508ed785": "Toggle Sidebar",
   "c0e81fa527a62d47": ["Stacked on ", ["baseBranch"]],
   "c0eb1c4b52f1ef0f": "preview color scheme light dark system os",
+  "c0f31b9d40b4aa85": "Browser URL copied",
   "c0f95819f7b40c4a": "Relay rejected the authenticated request.",
   "c0fc97d53012261d": "Paste a code",
   "c10045b02d70533f": "Remove all entries",
   "c1029599366ce813": "Bottega couldn’t check it.",
   "c1063e828b48acfd": "Could not force stop the agent",
   "c11edf3b18611877": "Hourly cost by provider",
+  "c1239f4991e5cfc4": "Issue link copied",
   "c12888742e7bd0ce": "This file has been pushed to since you marked it viewed.",
   "c12d7e8b5a746d3f": "Package name to launch",
   "c1301f048c3acc87": "The environment it was for isn't available on this device.",
+  "c1326b53eb15df5e": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change request",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " link copied"
+  ],
   "c1352e0a5ec0144f": [
     [
       "count",
@@ -20809,6 +20870,7 @@
   "d5ae1220fef464ca": "Use lowercase letters, digits, - and _, starting with a letter.",
   "d5ae5c08f9db2c83": ["Open from a computer to edit on ", ["environment"]],
   "d5b3aa8dfac0544b": "Add a letter, number, or function key to your shortcut.",
+  "d5b4e63a37c269b0": "Failed to copy browser URL",
   "d5bb0dc2473a1317": "Already recording",
   "d5bd9f385954e282": [
     [
@@ -20835,6 +20897,7 @@
   ],
   "d5d3f2346f187a20": "Manage read-aloud key",
   "d5dfb268e502f3b3": "Theme colors must be objects.",
+  "d5e3da8fe4351191": "Failed to copy folder path to the clipboard.",
   "d5e49858274cf431": ["Searching for ", ["label"]],
   "d5e5bfb6d22434ec": "Device host not saved everywhere",
   "d5f1d840bc1cacf6": "More labels exist than are listed here.",
@@ -21390,6 +21453,7 @@
   "da591440b6b0d949": "Could not load earlier activity.",
   "da5aa1c1c5cb3638": ["Connection profile ", ["connectionId"], " is not an SSH connection."],
   "da5fce0e699f036b": "Could not write a review guide",
+  "da60b023e109ece8": ["Image attachment, ", ["name"], ", ", ["size"], ", ", ["status"]],
   "da6544f1b2a5ff37": "The Free plan allows one custom connector.",
   "da67210520c11ad7": [
     "On a device already connected to ",
@@ -21952,7 +22016,6 @@
   "e0bb6906c1845d91": "Configure advanced background activity",
   "e0cbb5c79ac6b295": "Failed to delete worktree",
   "e0d104c2adfd66b8": "Custom",
-  "e0d3d1518b158237": "Pull Request: Copy Link or Thread",
   "e0dba26c06830eb7": "Choose files",
   "e0e454ea066773e1": "An unexpected error occurred.",
   "e0f1789c4964d62c": "Address or command",
@@ -22985,6 +23048,7 @@
       }
     ]
   ],
+  "eafd7a8385a152ce": "Runs in each project's checkout or worktree, with an optional shortcut.",
   "eb06160a98c4dd18": [
     "Working for ",
     {
@@ -23833,6 +23897,7 @@
   "f3d4fabbd2a83a79": "Optional",
   "f3d6329e49155a25": "Un-settle thread",
   "f3d8f81de0f3f663": "Thread: Settle",
+  "f3de0e2fedbaace6": "Could not load this thread",
   "f3df412f1662e110": [["percent"], "% downloaded"],
   "f3e39020b6a86231": "SSH port must be between 1 and 65535.",
   "f3e4e502366e1243": "Could not change fold posture.",
@@ -23993,6 +24058,16 @@
       {
         "one": ["Showing the first ", ["count"], " files. Search to find the rest."],
         "other": ["Showing the first ", ["count"], " files. Search to find the rest."]
+      }
+    ]
+  ],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
       }
     ]
   ],
@@ -24532,6 +24607,7 @@
   "fc05a3512bf05489": "Checking…",
   "fc10b8da35c8560e": "Or paste any emoji",
   "fc132d5a92ccc858": "Close all",
+  "fc15ae821dce55c3": "Runs in this checkout or its worktree, with an optional shortcut.",
   "fc1ade45e18cea7e": [["title"], " phase"],
   "fc1af5f5b59bca35": "This checkout is no longer available in the selected project and environment.",
   "fc2202c0a18419b7": [["computer"], " is ready to reach from your other devices."],

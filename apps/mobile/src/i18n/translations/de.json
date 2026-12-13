@@ -875,7 +875,6 @@
   ],
   "11cbde252e47d425": "Gelöst oder verworfen",
   "11cedd35683a1ec6": "Unteraufgabe delegieren",
-  "11d80d67a8861a8c": "Beta",
   "11efbf5181ffa65f": "Aktivieren der Aktivitäts-Updates konnte nicht abgeschlossen werden",
   "11effed73c753917": "Nächsten Dienstag",
   "11f1a4ff0c4d7992": [
@@ -2272,6 +2271,7 @@
   "2a2660f4ff5ab85f": "wiederkehrend",
   "2a29fb41bba03127": ["Formel: ", ["speech"]],
   "2a2f509dc02395c0": "Im Vorschaubrowser klicken",
+  "2a2fa55f8a6965af": "Zielvorgabe",
   "2a37f3aa1d59e07e": [
     "Die vorherige Berechtigung konnte auf ",
     ["device"],
@@ -3806,6 +3806,7 @@
   "45befddbe5a8053c": "Link konnte nicht geöffnet werden",
   "45c215da3febd92d": "Nebenchat löschen",
   "45dd827cfc1c409c": "Benutzerdefiniert zurückstellen",
+  "45ec8af7ad5160ba": "Transkriptionsmodelle konnten nicht geladen werden",
   "45f8a509e1694a73": "version",
   "45fefda8ed839d5d": "Der Thread konnte nicht synchronisiert werden.",
   "46031a631d8ffd36": "Agenten werden geladen…",
@@ -6769,6 +6770,7 @@
   "7ecbb6ac7c1ff728": "Ein Issue lesen",
   "7ecf17b186073619": "Übernimm die Steuerung, um zu antworten.",
   "7ecfc36e54bf413d": "Diese Nachricht wurde bereits gestartet. Deine Bearbeitung ist wieder im Eingabefeld.",
+  "7ee572efc5170f66": [["environment"], " hat seine Modellliste nicht zurückgegeben."],
   "7ee6245234479da9": [
     [
       "count",
@@ -7429,6 +7431,7 @@
   "8a23ffa6c47b6760": "Mehr Reviewer passen, als der Anbieter zurückgegeben hat. Tippe weiter, um einzugrenzen.",
   "8a24ec2ea7eeb8de": "Die Relay-Umgebung konnte nicht verbunden werden:",
   "8a2d9ac3ad48bed4": "Verknüpfte Geräte deines Bottega-Kontos werden geprüft.",
+  "8a4854e7c82b6069": "Zeigt die Zielvorgabe und die Nutzung an",
   "8a51da6d48b38844": "Cache-Schreiben",
   "8a7223f16f4cb7a3": [
     [
@@ -8235,7 +8238,6 @@
       }
     ]
   ],
-  "95777969dc4e701b": "Threads aus allen Projekten anzeigen",
   "95893f3af79e8bf9": [["provider"], "-Modell nicht verfügbar"],
   "958ec4f90d68fdc9": "Die Versionskontrollaktion ist fehlgeschlagen.",
   "95954cda3130bded": "Sende Feedback zur Genehmigung ohne Anhänge oder zusätzlichen Kontext.",
@@ -9216,6 +9218,7 @@
       }
     ]
   ],
+  "a49ef781dc54ea85": "Ziel kopieren",
   "a4a5a4c55a65e00d": ["Aktionen für eingereihte Nachricht ", ["number"]],
   "a4a6198c6841fb28": "Aufgabe wird gespeichert",
   "a4af3e331ce6b0f1": "Die Diff-Ausgabe hat die Größenbegrenzung des Servers erreicht. Der verfügbare Auszug wird angezeigt.",
@@ -11011,7 +11014,6 @@
   "c6839141901ad51e": "Navigation",
   "c68d967545b5d3cd": "Modell",
   "c68e969fff89a16e": "Diese Rechneranfrage wurde bereits bearbeitet.",
-  "c690eb4cecfe1ee0": "Threads aus allen Umgebungen anzeigen",
   "c692c133fd042255": "Trennen",
   "c697fb7652f28276": "Keine passenden Issues oder Änderungsanfragen",
   "c6a62a801b7b9054": "In den Standard-Branch pushen?",
@@ -11790,6 +11792,7 @@
   "d507ee6caf81d7fd": "Geschlossen",
   "d539069ef50b4453": "Versionskontrolle & Issues",
   "d541200967925ba0": "Nicht gestartet",
+  "d54834c9ff78cc32": "Updates zur Agentenaktivität konnten nicht deaktiviert werden.",
   "d54c1e5dcbd19298": "Dateien in der ZIP-Datei filtern",
   "d55514f06c3526dd": "Die Einstellungsbereiche umbenennen",
   "d55b31cfbd775004": "Nebenchat konnte nicht gestartet werden.",
@@ -12947,6 +12950,7 @@
   "e64a058cde21bcdc": "Aktualisiere Client und Server auf kompatible Versionen.",
   "e6535d88f90039cc": "Übernehmen",
   "e6555a3c44282e13": [["target"], " verknüpft · ", ["access"]],
+  "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": [["name"], " wird geladen"],
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Vorlage ", ["name"], " verwenden"],
