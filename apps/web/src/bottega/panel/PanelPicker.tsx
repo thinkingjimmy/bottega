@@ -20,6 +20,7 @@ import {
 } from "../../components/ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../components/ui/tooltip";
 import { cn } from "../../lib/utils";
+import { textDirection } from "../../textDirection";
 
 export type PanelPickerItem = {
   key: string;
@@ -64,7 +65,9 @@ export function PanelPickerPopup({
       }}
     >
       {item.icon ? <item.icon /> : null}
-      <span className="min-w-0 truncate">{item.name}</span>
+      <span className="min-w-0 truncate" dir={textDirection(item.name)}>
+        {item.name}
+      </span>
     </MenuItem>
   ));
 
