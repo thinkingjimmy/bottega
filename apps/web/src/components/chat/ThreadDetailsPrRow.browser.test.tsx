@@ -437,6 +437,10 @@ it("opens checks and reviews, then confirms an allowed base update without mergi
   await show();
   // bottega: Being behind does not make the host require an update.
   await expect.element(screen.getByRole("button", { name: "Merge", exact: true })).toBeEnabled();
+  // bottega: The update does not replace the check details.
+  await screen.getByRole("button", { name: /^Open checks:/ }).click();
+  await expect.element(page.getByText("CI-success")).toBeVisible();
+  await userEvent.keyboard("{Escape}");
   await screen.getByRole("button", { name: "Update branch" }).click();
   expect(state.perform).not.toHaveBeenCalled();
   await page
@@ -491,7 +495,7 @@ function UnsyncedPr() {
         project={repositoryProject}
         label="Test PR"
         onOpen={vi.fn()}
-        hideTrailingAction
+        hideMerge
       />
       {lifecycle.mergeDialog}
     </>
@@ -500,10 +504,15 @@ function UnsyncedPr() {
 
 it("keeps remote-only merge behind the status and a warning when local changes exist", async () => {
   await using screen = await setup();
+  // bottega: A behind branch can be updated even when edits hide Merge.
+  state.behind = true;
   await screen.rerender(<UnsyncedPr />);
+  await expect.element(screen.getByRole("button", { name: "Update branch" })).toBeEnabled();
   const status = screen.getByRole("button", { name: "Checks passed" });
   expect(screen.getByRole("button", { name: "Merge", exact: true }).query()).toBeNull();
   await status.click();
+  // bottega: Check details stay available alongside the remote-only warning.
+  await expect.element(page.getByText("CI-success")).toBeVisible();
   await page.getByRole("button", { name: "Merge remote only" }).click();
   const confirmation = page.getByRole("dialog", { name: "Merge #1" });
   await expect.element(confirmation).toBeVisible();

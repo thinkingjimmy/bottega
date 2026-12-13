@@ -53,6 +53,8 @@ export function ThreadDetailsPrRow({
   // bottega: Allow fused repository blocks to share one lifecycle runner, avoid duplicate actions.
   lifecycle: externalLifecycle,
   hideTrailingAction = false,
+  // bottega: Local work hides only the remote merge shortcut.
+  hideMerge = false,
   otherBranch = null,
 }: {
   environmentId: EnvironmentId;
@@ -69,6 +71,8 @@ export function ThreadDetailsPrRow({
   composerTarget?: ComposerThreadTarget | undefined;
   lifecycle?: PullRequestLifecycle | undefined;
   hideTrailingAction?: boolean;
+  // bottega: An allowed base update remains independent of merging.
+  hideMerge?: boolean;
   otherBranch?: string | null;
 }) {
   const gt = useGT();
@@ -324,6 +328,7 @@ export function ThreadDetailsPrRow({
             number={number}
             fallback={displayState}
             hideAction={hideTrailingAction}
+            hideMerge={hideMerge}
             otherBranch={otherBranch}
             inThread={composerTarget !== undefined}
             onOpen={onOpen}

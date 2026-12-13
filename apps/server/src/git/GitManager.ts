@@ -2812,7 +2812,8 @@ export const make = Effect.gen(function* () {
     filePaths?: readonly string[],
     progressReporter?: GitActionProgressReporter,
     actionId?: string,
-    expectedBranch?: string,
+    // bottega: Recheck detached state even after generating the commit message.
+    expectedBranch?: string | null,
   ) {
     const emit = (event: GitActionProgressPayload) =>
       progressReporter && actionId
@@ -4457,7 +4458,8 @@ export const make = Effect.gen(function* () {
           return yield* new GitManagerError({
             operation: "runStackedAction",
             cwd: input.cwd,
-            detail: `${input.expectedBranch} is no longer checked out at ${input.cwd}. Nothing was changed.`,
+            // bottega: Name the detached checkout when the guard has no branch name.
+            detail: `${input.expectedBranch ?? "The detached HEAD"} is no longer checked out at ${input.cwd}. Nothing was changed.`,
           });
         }
         // A feature branch moves the checkout on purpose; otherwise later steps keep the same branch.

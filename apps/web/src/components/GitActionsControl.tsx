@@ -189,7 +189,8 @@ interface RunGitActionWithToastInput {
   commitMessage?: string;
   onConfirmed?: () => void;
   skipDefaultBranchPrompt?: boolean;
-  expectedBranch?: string;
+  // bottega: Null confirms a detached checkout.
+  expectedBranch?: string | null;
   statusOverride?: VcsStatusResult | null;
   featureBranch?: boolean;
   filePaths?: string[];
@@ -1060,6 +1061,7 @@ function CheckoutGitActionsControl({
     gitStatusForActions,
     localChangesOnly,
     changesPreview.data?.sources.find((source) => source.kind === "branch-range"),
+    changesBaseRef,
   );
   const changesTotals = resolvedChangesTotals ?? { insertions: 0, deletions: 0 };
   const changesBreakdown = resolvedChangesTotals?.breakdown ?? null;
@@ -1098,6 +1100,8 @@ function CheckoutGitActionsControl({
     selectionBranch !== commitFilesStatus.refName &&
     featureCommitSelection?.createdBranch !== null
   ) {
+    // bottega: A live checkout switch invalidates the selection the user was reviewing.
+    if (isCommitDialogOpen) setIsCommitDialogOpen(false);
     setSelectionBranch(commitFilesStatus.refName);
     setFeatureCommitSelection(null);
     if (featureCommitSelection?.createdBranch !== commitFilesStatus.refName) {
@@ -1340,7 +1344,8 @@ function CheckoutGitActionsControl({
       action: "commit",
       ...(commitMessage ? { commitMessage } : {}),
       ...(!allSelected ? { filePaths: selectedFiles.map((f) => f.path) } : {}),
-      ...(commitFilesStatus?.refName ? { expectedBranch: commitFilesStatus.refName } : {}),
+      // bottega: Preserve an explicitly detached HEAD through the checkout guard.
+      expectedBranch: commitFilesStatus.refName,
       statusOverride: commitFilesStatus,
       featureBranch: true,
       skipDefaultBranchPrompt: true,
@@ -1398,7 +1403,8 @@ function CheckoutGitActionsControl({
       action: "commit",
       ...(commitMessage ? { commitMessage } : {}),
       ...(!allSelected ? { filePaths: selectedFiles.map((f) => f.path) } : {}),
-      ...(commitFilesStatus?.refName ? { expectedBranch: commitFilesStatus.refName } : {}),
+      // bottega: Preserve an explicitly detached HEAD through the checkout guard.
+      expectedBranch: commitFilesStatus.refName,
       statusOverride: commitFilesStatus,
     }).then(restoreDialogCommitMessageOnFailure(commitMessage));
   };

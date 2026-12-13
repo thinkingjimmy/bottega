@@ -147,11 +147,7 @@ export function useRepoPullRequestWorkflow(input: {
       onStopWatching={stopWatching(matchedPr.link)}
       composerTarget={composerTarget}
       lifecycle={lifecycle}
-      hideTrailingAction={
-        isOpen &&
-        (localWork || !gitStatus) &&
-        (lifecycle.rowAction === "merge" || lifecycle.checkingMerge)
-      }
+      hideMerge={isOpen && (localWork || !gitStatus)}
       {...(onActed ? { onActed } : {})}
     />
   ) : null;

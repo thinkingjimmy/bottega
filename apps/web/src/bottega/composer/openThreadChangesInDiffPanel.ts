@@ -17,10 +17,15 @@ export function threadChangesComparison(
   status: VcsStatusResult | null,
   localOnly: boolean,
   preview: ReviewDiffPreviewSource | undefined,
+  customBaseRef: string | null = null,
 ) {
-  const branch = localOnly ? undefined : preview;
+  // A local edit can undo the entire branch diff. Keep an explicit comparison selected.
+  const workingTree =
+    localOnly ||
+    (customBaseRef === null && status?.hasWorkingTreeChanges && preview?.files?.length === 0);
+  const branch = workingTree ? undefined : preview;
   const totals = resolveChangesTotals(
-    localOnly && status ? { ...status, branchChanges: undefined } : status,
+    workingTree && status ? { ...status, branchChanges: undefined } : status,
     branch,
   );
   // Binary changes and renames can have zero line edits.

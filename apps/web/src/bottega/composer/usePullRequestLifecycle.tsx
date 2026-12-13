@@ -273,7 +273,10 @@ export function usePullRequestLifecycle(input: {
     (resolvedProject?.id as ProjectId | undefined) ?? null,
   );
   const canUpdate =
-    canWrite && detail !== null && resolveBaseFreshness(detail)?.methods.includes("merge") === true;
+    canWrite &&
+    !detailFailed &&
+    detail !== null &&
+    resolveBaseFreshness(detail)?.methods.includes("merge") === true;
   const resolveAction = (): PullRequestLifecycle["rowAction"] => {
     if (pendingAction === "ready" || pendingAction === "merge") return pendingAction;
     if (pendingAction === "update-branch") return "update";
@@ -485,8 +488,7 @@ export function usePullRequestLifecycle(input: {
     },
     canUpdate,
     updateBranch: () => {
-      if (rowAction === "merge" && canUpdate && !actionPending)
-        void perform("update-branch", undefined, "merge");
+      if (canUpdate && !actionPending) void perform("update-branch", undefined, "merge");
     },
     canWrite,
     checkingMerge,

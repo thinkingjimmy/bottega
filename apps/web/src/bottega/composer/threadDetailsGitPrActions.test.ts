@@ -147,6 +147,18 @@ describe("thread details local actions", () => {
     } as const;
     expect(threadChangesComparison(makeStatus(), false, preview).hasChanges).toBe(true);
     expect(threadChangesComparison(makeStatus(), true, preview).hasChanges).toBe(false);
+    const undone = makeStatus({
+      ...dirty,
+      workingTree: { files: [], insertions: 0, deletions: 1 },
+      branchChanges: { baseRef: "main", insertions: 1, deletions: 0 },
+    });
+    const empty = { ...preview, files: [] };
+    expect(threadChangesComparison(undone, false, empty).totals).toMatchObject({
+      baseRef: null,
+      insertions: 0,
+      deletions: 1,
+    });
+    expect(threadChangesComparison(undone, false, empty, "main").totals?.baseRef).toBe("main");
   });
 
   it("keeps the pending commit count separate from the working tree diff", () => {

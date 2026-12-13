@@ -81,7 +81,8 @@ export interface RunVcsStackedActionInput {
   readonly action: GitStackedAction;
   readonly commitMessage?: string;
   readonly featureBranch?: boolean;
-  readonly expectedBranch?: string;
+  // bottega: Keep the detached guard distinct from an omitted branch.
+  readonly expectedBranch?: string | null;
   readonly filePaths?: ReadonlyArray<string>;
   readonly threadId?: ThreadId;
   readonly projectId?: ProjectId;

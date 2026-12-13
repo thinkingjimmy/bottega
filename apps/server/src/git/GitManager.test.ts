@@ -38,6 +38,8 @@ import {
   DEFAULT_SERVER_SETTINGS,
   EventId,
   GitCommandError,
+  // bottega: Exercise the detached guard across the request boundary.
+  GitRunStackedActionInput,
   MessageId,
   PullRequestOperationError,
   ProjectId,
@@ -594,6 +596,9 @@ const readFakeChangeRequestTemplate = Effect.fnUntraced(function* (input: {
   const template = result.stdout.trim();
   return result.exitCode === 0 && template.length > 0 ? Option.some(template) : Option.none();
 });
+// bottega: Decode the checkout guard as it arrives from the client.
+const decodeStackedAction = Schema.decodeEffect(GitRunStackedActionInput);
+
 function runStackedAction(
   manager: GitManager.GitManager["Service"],
   input: {
@@ -2756,6 +2761,16 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       }).pipe(Effect.flip);
 
       expect(error.message).toContain(`main is no longer checked out at ${repoDir}.`);
+      // bottega: A checkout that started detached must also reject switching to a named branch.
+      yield* runGit(repoDir, ["switch", "--detach"]);
+      const request = yield* decodeStackedAction({
+        actionId: "detached",
+        cwd: repoDir,
+        action: "commit",
+        expectedBranch: null,
+      });
+      const moved = yield* manager.runStackedAction(request).pipe(Effect.flip);
+      expect(moved.message).toContain("detached HEAD");
       for (const branch of ["main", "feature/moved"]) {
         expect((yield* runGit(repoDir, ["rev-parse", branch])).stdout.trim()).toBe(tip);
       }

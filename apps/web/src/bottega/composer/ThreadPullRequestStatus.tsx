@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A live PR lifecycle, its link and the current checkout's local work.
- * [OUTPUT]: A clickable status and a single next action for the PR.
+ * [OUTPUT]: A clickable PR status, its next action and any optional branch update.
  * [POS]: Shared by linked PRs and the checked-out branch in thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,7 +27,10 @@ import { useRef, type MouseEvent } from "react";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { PullRequestChecksPopover } from "~/components/pullRequest/PullRequestChecksPopover";
+import {
+  PullRequestChecksBody,
+  PullRequestChecksPopover,
+} from "~/components/pullRequest/PullRequestChecksPopover";
 import { pullRequestChecksCountLabel } from "~/components/pullRequest/pullRequestPresentation";
 import { Button } from "~/components/ui/button";
 import {
@@ -202,7 +205,7 @@ function PrAction({
     <ThreadDetailsControl
       part="prAction"
       tone={tone}
-      className={action === "update" ? "min-w-0 max-w-[52%]" : "ms-auto max-w-[52%]"}
+      className="ms-auto max-w-[52%]"
       disabled={busy || checkingMerge}
       aria-busy={busy || checkingMerge || undefined}
     />
@@ -272,6 +275,7 @@ export function ThreadPullRequestStatus({
   number,
   fallback,
   hideAction,
+  hideMerge,
   otherBranch,
   onOpen,
   inThread,
@@ -280,10 +284,12 @@ export function ThreadPullRequestStatus({
   number: number;
   fallback: string | undefined;
   hideAction: boolean;
+  hideMerge: boolean;
   otherBranch: string | null;
   onOpen: Open;
   inThread: boolean;
 }) {
+  const gt = useGT();
   const { detail, checksRollup } = lifecycle;
   const presentation = usePresentation(lifecycle, fallback);
   const { label, color, Icon, action, checks } =
@@ -307,72 +313,82 @@ export function ThreadPullRequestStatus({
     </>
   );
   const status = <ThreadDetailsControl part="status" />;
-  const remoteOnly =
-    hideAction && lifecycle.rowAction === "merge" && lifecycle.localUnsyncedWarning;
+  const remoteOnly = hideMerge && action === "merge" && lifecycle.localUnsyncedWarning;
+  const showUpdate = !hideAction && lifecycle.canUpdate && lifecycle.rowAction !== "update";
+  const rowClass =
+    "col-span-full mt-0.5 flex min-w-0 items-center gap-1.5 ps-4 pe-2 text-xs text-muted-foreground @[18rem]/pr:col-span-2 @[18rem]/pr:col-start-2 @[18rem]/pr:ps-0";
   return (
-    <div
-      className="col-span-full mt-0.5 flex min-w-0 items-center gap-1.5 ps-4 pe-2 text-xs text-muted-foreground @[18rem]/pr:col-span-2 @[18rem]/pr:col-start-2 @[18rem]/pr:ps-0"
-      aria-live="polite"
-    >
-      <span aria-hidden className="shrink-0 tabular-nums">
-        #{number}
-      </span>
-      {remoteOnly && detail ? (
-        <Popover>
-          <PopoverTrigger ref={anchor} render={status}>
+    <>
+      <div className={rowClass} aria-live="polite">
+        <span aria-hidden className="shrink-0 tabular-nums">
+          #{number}
+        </span>
+        {remoteOnly && detail ? (
+          <Popover>
+            <PopoverTrigger ref={anchor} render={status}>
+              {contents}
+            </PopoverTrigger>
+            <PopoverPopup align="start" side="top" width="sm" padding="compact">
+              <PopoverTitle>
+                #{number} · {label}
+              </PopoverTitle>
+              {checks ? (
+                <PullRequestChecksBody checks={detail.checks} threadRef={null} />
+              ) : (
+                <p className="mt-1 text-xs text-muted-foreground">{detail.title}</p>
+              )}
+              <div className="mt-3 flex justify-end gap-1">
+                <PopoverClose render={<Button size="xs" variant="ghost" onClick={onOpen} />}>
+                  <T>View details</T>
+                </PopoverClose>
+                <PopoverClose
+                  render={
+                    <ThreadDetailsControl
+                      part="prAction"
+                      tone="success"
+                      disabled={lifecycle.actionPending}
+                      onClick={() => {
+                        if (anchor.current) lifecycle.openMergeConfirm(anchor.current);
+                      }}
+                    />
+                  }
+                >
+                  <PullRequestGlyph.merged aria-hidden className="size-3.5" />
+                  <T>Merge remote only</T>
+                </PopoverClose>
+              </div>
+            </PopoverPopup>
+          </Popover>
+        ) : checks && checksRollup && detail ? (
+          <PullRequestChecksPopover
+            checksState={checksRollup}
+            checks={detail.checks}
+            variant="count"
+            render={status}
+            triggerContent={contents}
+          />
+        ) : (
+          <ThreadDetailsControl part="status" onClick={onOpen}>
             {contents}
-          </PopoverTrigger>
-          <PopoverPopup align="start" side="top" width="sm" padding="compact">
-            <PopoverTitle>
-              #{number} · {label}
-            </PopoverTitle>
-            <p className="mt-1 text-xs text-muted-foreground">{detail.title}</p>
-            <div className="mt-3 flex justify-end gap-1">
-              <PopoverClose render={<Button size="xs" variant="ghost" onClick={onOpen} />}>
-                <T>View details</T>
-              </PopoverClose>
-              <PopoverClose
-                render={
-                  <ThreadDetailsControl
-                    part="prAction"
-                    tone="success"
-                    disabled={lifecycle.actionPending}
-                    onClick={() => {
-                      if (anchor.current) lifecycle.openMergeConfirm(anchor.current);
-                    }}
-                  />
-                }
-              >
-                <PullRequestGlyph.merged aria-hidden className="size-3.5" />
-                <T>Merge remote only</T>
-              </PopoverClose>
-            </div>
-          </PopoverPopup>
-        </Popover>
-      ) : !hideAction && action === "merge" && lifecycle.canUpdate && !lifecycle.checkingMerge ? (
-        <PrAction action="update" lifecycle={lifecycle} onOpen={onOpen} inThread={inThread} />
-      ) : checks && checksRollup && detail ? (
-        <PullRequestChecksPopover
-          checksState={checksRollup}
-          checks={detail.checks}
-          variant="count"
-          render={status}
-          triggerContent={contents}
-        />
-      ) : (
-        <ThreadDetailsControl part="status" onClick={onOpen}>
-          {contents}
-        </ThreadDetailsControl>
-      )}
-      {action && !hideAction ? (
-        <PrAction
-          key={action}
-          action={action}
-          lifecycle={lifecycle}
-          onOpen={onOpen}
-          inThread={inThread}
-        />
+          </ThreadDetailsControl>
+        )}
+        {action && !hideAction && !(hideMerge && action === "merge") ? (
+          <PrAction
+            key={action}
+            action={action}
+            lifecycle={lifecycle}
+            onOpen={onOpen}
+            inThread={inThread}
+          />
+        ) : null}
+      </div>
+      {showUpdate && detail ? (
+        <div className={rowClass}>
+          <GitBranchIcon aria-hidden className="size-3.5 shrink-0" />
+          <span className="min-w-0 truncate">{gt`Behind ${{ branch: detail.baseBranch }}`}</span>
+          <PrAction action="update" lifecycle={lifecycle} onOpen={onOpen} inThread={inThread} />
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }
