@@ -8,6 +8,15 @@ import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePull
 import { useStableCallback } from "~/hooks/useStableCallback";
 
 import { pullRequestDetailToVcsStatus } from "@t3tools/client-runtime/state/pull-requests";
+import {
+  findNamedThreadPullRequest,
+  foldSearchQuery,
+  referencesNameLink,
+} from "@t3tools/shared/paletteSearch";
+import {
+  threadSearchPullRequests,
+  visibleThreadPullRequests,
+} from "@t3tools/shared/threadPullRequests";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   resolveEnvironmentMachineKind,
@@ -1388,7 +1397,11 @@ export function ThreadSearchPullRequestNumber({
   enabled?: boolean;
   settled?: boolean;
 }) {
-  const matched = pullRequestMatchesSearchQuery(thread, query);
+  const match = findNamedThreadPullRequest(
+    foldSearchQuery(query),
+    threadSearchPullRequests(thread),
+  );
+  const matched = match !== undefined || pullRequestMatchesSearchQuery(thread, query);
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   const linked = useLinkedThreadPullRequest(
     thread.environmentId,
@@ -1414,29 +1427,50 @@ export function ThreadSearchPullRequestNumber({
     current ??
     [thread.linkedPullRequest, thread.branchPullRequest].find(
       (reference) =>
-        reference != null && pullRequestMatchesSearchQuery({ linkedPullRequest: reference }, query),
+        reference != null &&
+        (match
+          ? referencesNameLink(match.references, reference.url)
+          : pullRequestMatchesSearchQuery({ linkedPullRequest: reference }, query)),
+    );
+  const currentNumber = pr?.number ?? stored?.number;
+  const number = match?.number ?? currentNumber;
+  const url = pr?.url ?? stored?.url;
+  const matchesCurrent =
+    match === undefined || (url !== undefined && referencesNameLink(match.references, url));
+  // A branch PR can match search without belonging to the linked group, even at the same number.
+  const inGroup =
+    matchesCurrent ||
+    visibleThreadPullRequests(thread.pullRequests ?? []).some(
+      (link) => match !== undefined && referencesNameLink(match.references, link.url),
     );
   const presentation = resolveThreadPullRequestBadgePresentation(
     {
-      badge,
-      number: pr?.number ?? stored?.number,
-      url: pr?.url ?? stored?.url,
-      status: prStatusIndicator(pr, linked?.sourceControlProvider, m),
+      badge: inGroup ? badge : null,
+      number,
+      url: matchesCurrent
+        ? url
+        : match?.references.find((reference) => /^https?:\/\//.test(reference)),
+      status: matchesCurrent ? prStatusIndicator(pr, linked?.sourceControlProvider, m) : null,
     },
     m,
   );
   if (presentation === null) return null;
-  const aggregate = badge !== null && (badge.kind === "stack" || badge.others > 0);
+  // Only stacks omit the number in their accessible label.
+  const label =
+    number !== undefined && inGroup && badge?.kind === "stack"
+      ? `#${number}, ${presentation.label}`
+      : presentation.label;
+  const aggregate = inGroup && badge !== null && (badge.kind === "stack" || badge.others > 0);
   const state = aggregate
     ? badge.state
-    : pr === null
+    : pr === null || !matchesCurrent
       ? null
       : pr.state === "open" && pr.isDraft
         ? "draft"
         : pr.state;
   return (
     <span
-      aria-label={presentation.label}
+      aria-label={label}
       className={cn(
         "inline-flex shrink-0 items-center gap-0.5 text-xs tabular-nums",
         settled
