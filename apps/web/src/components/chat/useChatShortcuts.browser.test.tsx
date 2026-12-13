@@ -336,27 +336,6 @@ it("stops its own thread from a thread pop-out window", async () => {
   expect(mainStops).toEqual([]);
 });
 
-it("stops a side chat from a pop-out window", async () => {
-  const stops: string[] = [];
-  function PopOut() {
-    const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
-    const body = frame?.contentDocument?.body;
-    return (
-      <>
-        <iframe title="Pop-out" sandbox="allow-same-origin" ref={setFrame} />
-        {body && createPortal(<SideChat toggles={[]} stops={stops} />, body)}
-      </>
-    );
-  }
-  await using screen = await render(<PopOut />, options);
-
-  const frame = screen.getByTitle("Pop-out").element() as HTMLIFrameElement;
-  frame.contentDocument?.querySelector<HTMLElement>("[aria-label='Side chat composer']")?.focus();
-  await userEvent.keyboard("{Control>}{Shift>}X{/Shift}{/Control}");
-
-  expect(stops).toEqual(["stop"]);
-});
-
 it("steers and edits the side chat's own queue from its pane, not the main chat's", async () => {
   const queued: string[] = [];
   await using screen = await render(

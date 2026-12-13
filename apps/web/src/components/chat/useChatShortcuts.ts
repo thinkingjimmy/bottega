@@ -263,9 +263,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     if (sideChatOwnerFor(event.target) !== pane || !isSideChatCommandTarget(event.target)) return;
     const command = resolveChatShortcutCommand(event, input.keybindings, input.scriptKeybindings, {
       matchCommand: (candidate) =>
-        SIDE_CHAT_OWN_COMMANDS.has(candidate) ||
-        COMPOSER_SHORTCUT_COMMANDS.has(candidate) ||
-        (candidate === "thread.stop" && pane.ownerDocument !== document),
+        SIDE_CHAT_OWN_COMMANDS.has(candidate) || COMPOSER_SHORTCUT_COMMANDS.has(candidate),
       readContext: () => input.getShortcutContext(event.target),
     });
     let run: ChatShortcutHandler | undefined;
