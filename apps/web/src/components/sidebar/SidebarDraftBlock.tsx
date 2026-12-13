@@ -22,7 +22,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useShallow } from "zustand/react/shallow";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";
-import { markdownProseDirection } from "~/textDirection";
+import { markdownProseDirection, textDirection } from "~/textDirection";
 import { resolveSidebarRowAccessibility } from "../Sidebar.logic";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
@@ -125,7 +125,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
           // bottega: Expose the sidebar-row group so hover/focus reveals the draft timestamp.
           "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left text-sidebar-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           props.isActive
-            ? "bg-sidebar-row-active light:ring-1 light:ring-inset light:ring-sidebar-border/70"
+            ? "bg-sidebar-row-active light:ring-1 light:ring-inset light:ring-sidebar-border/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
             : "bg-transparent hover:bg-sidebar-row-hover",
         )}
         onClick={handleActivate}
@@ -142,7 +142,10 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                 className="size-4 shrink-0"
               />
             ) : null}
-            <span className="min-w-0 flex-1 truncate text-xs text-secondary-label">
+            <span
+              className="min-w-0 flex-1 truncate text-xs text-secondary-label"
+              dir={props.projectDisplayName ? textDirection(props.projectDisplayName) : undefined}
+            >
               {props.projectDisplayName}
             </span>
             {/* bottega: Match the status slot of a persisted thread card. */}

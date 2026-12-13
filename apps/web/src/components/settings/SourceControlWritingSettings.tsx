@@ -392,6 +392,7 @@ export function SourceControlWritingSettingsSection({
       <SettingsRow
         serverScoped
         settingKeys={["sourceControlWritingStyle"]}
+        settingField={["mode", "customInstructions"]}
         mixed={writingStyleMixed}
         {...setting("source-control-writing-style")}
         description={messages(MODE_OPTIONS[style.mode].description)}
@@ -651,6 +652,7 @@ export function PullRequestTemplateSettings() {
         <SettingsRow
           serverScoped
           settingKeys={["sourceControlWritingStyle"]}
+          settingField="followChangeRequestTemplates"
           mixed={mixed}
           {...templateSetting}
           description={gt`Use the repository's pull request template when it has one.`}

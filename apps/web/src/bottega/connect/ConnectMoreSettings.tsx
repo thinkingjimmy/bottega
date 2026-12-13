@@ -11,7 +11,7 @@ import { T, useGT, useMessages } from "gt-react";
 
 import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
-import { openUseInAnotherApp } from "~/components/mcp/UseInAnotherAppDialog";
+import { openUseInAnotherApp } from "~/components/mcp/useInAnotherAppDialogStore";
 import { AdvancedSettings } from "~/components/settings/AdvancedSettings";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { SettingsRow } from "~/components/settings/settingsLayout";

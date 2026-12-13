@@ -144,11 +144,15 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --workspace-window-topbar-height: 52px;
   --workspace-topbar-height: var(--workspace-window-topbar-height);
   --workspace-controls-top: 0px;
-  --workspace-controls-left: calc(env(safe-area-inset-left) + 0.75rem);
+  --workspace-titlebar-control-size: 2rem;
+  --workspace-titlebar-control-gap: 0.75rem;
+  /* Center the 1rem trigger glyph on the sidebar's 1.5rem icon column (Search and footer). */
+  --workspace-controls-left-inset: calc(
+    var(--sidebar-content-inset) + 0.5rem - (var(--workspace-titlebar-control-size) - 1rem) / 2
+  );
+  --workspace-controls-left: calc(env(safe-area-inset-left) + var(--workspace-controls-left-inset));
   --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
   --workspace-native-controls-inset: 0px;
-  --workspace-titlebar-control-size: 1.75rem;
-  --workspace-titlebar-control-gap: 0.75rem;
   --workspace-titlebar-scroll-fade-height: 1.5rem;
   --chat-content-max-width: 46rem;
   --html-preview-max-width: var(--chat-content-max-width);
@@ -163,6 +167,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
   @variant sm {
     --workspace-gutter: 1.25rem;
+    --workspace-titlebar-control-size: 1.75rem;
   }
 
   @variant dark {
@@ -178,7 +183,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --workspace-window-topbar-height: max(40px, env(titlebar-area-height, 52px));
   --workspace-topbar-height: var(--workspace-window-topbar-height);
   --workspace-controls-top: env(titlebar-area-y, 0px);
-  --workspace-controls-left: calc(env(titlebar-area-x, 0px) + 0.75rem);
+  --workspace-controls-left: calc(env(titlebar-area-x, 0px) + var(--workspace-controls-left-inset));
   --workspace-controls-right: calc(
     100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem
   );
@@ -262,7 +267,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-update: var(--update);
   --color-success-foreground: var(--success-foreground);
   --color-success: var(--success);
-  --color-thread-group: var(--thread-group);
   --color-diff-addition: var(--diff-addition);
   --color-diff-deletion: var(--diff-deletion);
   --color-diff-addition-foreground: var(--diff-addition-foreground);
@@ -464,10 +468,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
+/* A bare ::highlight rule makes every element compute a highlight style each time it restyles,
+   such as a reply under the pointer during a scroll. Each rule here sits under a marker that its
+   feature sets only while it paints. */
+
 /* Paint find results without changing rendered markdown or copied text. File find has its own
-   names, so it and thread find can be open at the same time. */
-::highlight(t3-thread-find),
-::highlight(t3-file-find) {
+   names and marker, so it and thread find can be open at the same time. */
+[data-thread-find-highlights]::highlight(t3-thread-find),
+[data-thread-find-highlights] ::highlight(t3-thread-find),
+[data-file-find-highlights]::highlight(t3-file-find),
+[data-file-find-highlights] ::highlight(t3-file-find) {
   color: var(--app-theme-search-match-foreground, oklch(0.216164 0.028283 77.423));
   background-color: var(--app-theme-search-match-background, oklch(0.915 0.11 85));
 
@@ -477,8 +487,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-::highlight(t3-thread-find-active),
-::highlight(t3-file-find-active) {
+[data-thread-find-highlights]::highlight(t3-thread-find-active),
+[data-thread-find-highlights] ::highlight(t3-thread-find-active),
+[data-file-find-highlights]::highlight(t3-file-find-active),
+[data-file-find-highlights] ::highlight(t3-file-find-active) {
   color: var(--app-theme-search-match-active-foreground, oklch(0.216164 0.028283 77.423));
   background-color: var(
     --app-theme-search-match-active-background,
@@ -488,11 +500,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 /* Read aloud keeps the text's own colour, so it stays legible under find matches on either theme.
    The tokens carry the theme because a highlight selector cannot take the dark variant. */
-::highlight(t3-read-aloud-block) {
+:root[data-read-aloud-highlights] ::highlight(t3-read-aloud-block) {
   background-color: var(--read-aloud-block);
 }
 
-::highlight(t3-read-aloud-word) {
+:root[data-read-aloud-highlights] ::highlight(t3-read-aloud-word) {
   background-color: var(--read-aloud-word);
 }
 
@@ -505,7 +517,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 /* The word a click reads from while a reply is read aloud. */
-::highlight(t3-read-aloud-hover) {
+:root[data-read-aloud-highlights] ::highlight(t3-read-aloud-hover) {
   text-decoration-line: underline;
   text-decoration-thickness: 2px;
   text-decoration-color: var(--read-aloud-word);
@@ -811,7 +823,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 @layer base {
-  ::highlight(t3-assistant-citation) {
+  /* The cited reply carries the marker and the animated opacity. */
+  [data-citation-highlighted]::highlight(t3-assistant-citation),
+  [data-citation-highlighted] ::highlight(t3-assistant-citation) {
     background-color: color-mix(
       in oklab,
       var(--primary) calc(var(--assistant-citation-highlight-opacity) * 100%),
@@ -1330,7 +1344,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --space-design-surface: #f4f1ff;
   --space-design-accent: #e4deff;
   --success: var(--color-emerald-500);
-  --thread-group: var(--color-teal-700);
   --success-foreground: var(--bottega-success);
   --warning: var(--color-amber-500);
   --warning-foreground: var(--bottega-warning);
@@ -1370,7 +1383,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --space-foreground: #a9c7ff;
     --space-design-surface: #211c36;
     --space-design-accent: #2a204d;
-    --thread-group: var(--color-teal-300);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
     --update-foreground: var(--color-blue-400);
     --sidebar-stage-fade: var(--card);

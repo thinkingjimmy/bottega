@@ -7,6 +7,7 @@
 import { useGT, plural, part } from "gt-react";
 import { FileIcon, Trash2Icon } from "lucide-react";
 
+import { cn } from "~/lib/utils";
 import type { PromptStashEntry } from "~/promptStashStore";
 import { markdownProseDirection } from "~/textDirection";
 
@@ -54,7 +55,11 @@ export function ComposerStashRow({
         data-stash-restore={entry.id}
         aria-label={gt`Restore stashed prompt: ${{ snippet }}`}
         aria-description={[description, imageStatus].filter(Boolean).join(". ") || undefined}
-        className="flex min-h-9.5 min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1 rounded-lg px-2 py-1.5 text-start text-sm leading-5 text-popover-foreground outline-none group-hover/stash-row:bg-accent group-focus-within/stash-row:bg-accent group-data-highlighted/stash-row:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [@media(hover:none)_and_(pointer:fine)]:pe-8 pointer-coarse:min-h-11 pointer-coarse:pe-12"
+        className={cn(
+          "flex min-h-9.5 min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1 rounded-lg px-2 py-1.5 text-start text-sm leading-5 text-popover-foreground outline-none group-hover/stash-row:bg-accent group-focus-within/stash-row:bg-accent group-data-highlighted/stash-row:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [@media(hover:none)_and_(pointer:fine)]:pe-8 pointer-coarse:min-h-11 pointer-coarse:pe-12",
+          highlighted &&
+            "forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
+        )}
         onPointerDown={(event) => event.preventDefault()}
         onClick={onRestore}
       >

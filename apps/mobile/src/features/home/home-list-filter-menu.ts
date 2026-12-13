@@ -55,7 +55,6 @@ export function buildHomeProjectFilterChoices(
     {
       id: "project:all",
       title: resolve(msg("All projects")),
-      subtitle: resolve(msg("Show threads from every project")),
       selected: props.selectedProjectKey === null,
       onPress: () => props.onProjectChange(null),
     },
@@ -84,7 +83,6 @@ export function buildHomeListFilterMenuItems(
         {
           id: "all-environments",
           title: resolve(msg("All environments")),
-          subtitle: resolve(msg("Show threads from every environment")),
           selected: props.selectedEnvironmentId === null,
           onPress: () => props.onEnvironmentChange(null),
         },

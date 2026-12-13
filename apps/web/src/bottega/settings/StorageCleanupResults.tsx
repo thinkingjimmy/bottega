@@ -13,6 +13,7 @@ import type {
 import { msg, T, useGT, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { useId, useState } from "react";
 
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { formatBytes } from "../../lib/formatBytes";
 import { cn } from "../../lib/utils";
@@ -89,6 +90,7 @@ function CleanupResultRow({
   totalBytesFreed: number;
 }) {
   const gt = useGT();
+  const locale = useFormattingLocale();
   const messages = useMessages();
   const name =
     entry.kind === "worktree"
@@ -98,7 +100,7 @@ function CleanupResultRow({
         : gt`Browser artifacts`;
   const fileCount =
     entry.files !== null && entry.kind !== "worktree"
-      ? gt`${plural({ count: entry.files }, { one: part`${{ formatted: entry.files.toLocaleString() }} file`, other: part`${{ formatted: entry.files.toLocaleString() }} files` })}`
+      ? gt`${plural({ count: entry.files }, { one: part`${{ formatted: entry.files.toLocaleString(locale) }} file`, other: part`${{ formatted: entry.files.toLocaleString(locale) }} files` })}`
       : null;
   const entrySize =
     entry.bytes !== null &&
@@ -159,6 +161,7 @@ export function StorageCleanupResults({
   showMachineHeadings: boolean;
 }) {
   const gt = useGT();
+  const locale = useFormattingLocale();
   const messages = useMessages();
   const nowMinute = useNowMinute();
   const nowMs = Date.parse(`${nowMinute}:00.000Z`);
@@ -228,7 +231,7 @@ export function StorageCleanupResults({
               )}
               {omitted > 0 ? (
                 <p className="px-(--cleanup-inset) py-3 text-xs text-muted-foreground">
-                  {gt`${plural({ omitted }, { one: part`${{ environment: label }}: ${{ count: omitted.toLocaleString() }} more result.`, other: part`${{ environment: label }}: ${{ count: omitted.toLocaleString() }} more results.` })}`}
+                  {gt`${plural({ omitted }, { one: part`${{ environment: label }}: ${{ count: omitted.toLocaleString(locale) }} more result.`, other: part`${{ environment: label }}: ${{ count: omitted.toLocaleString(locale) }} more results.` })}`}
                 </p>
               ) : (
                 entries.length === 0 && (

@@ -21,10 +21,10 @@ import {
   shouldTypeToFocusComposer,
   TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR,
 } from "./composerFocusRedirect";
-import { composerShortcutCommands } from "./composerShortcuts";
+import { COMPOSER_SHORTCUT_COMMANDS, composerShortcutCommands } from "./composerShortcuts";
 
 /** Returning false lets the key through, except for cycling while a terminal owns focus. */
-type ChatShortcutHandler = (context: {
+export type ChatShortcutHandler = (context: {
   readonly event: KeyboardEvent;
   readonly terminalFocusOwner: TerminalFocusOwner | null;
 }) => boolean | void;
@@ -37,9 +37,10 @@ const SIDE_CHAT_PANE_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
   "rightPanel.close",
   "rightPanel.toggleMaximized",
 ]);
-/** A side chat's own commands, run from anywhere in its pane: its find and its queue. */
+/** A side chat's own commands, run from anywhere in its pane: its find, copy, and queue. */
 const SIDE_CHAT_OWN_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
   "chat.find",
+  "thread.copyReference",
   "thread.steerQueuedMessage",
   "thread.editQueuedMessage",
 ]);
@@ -166,9 +167,16 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     const inSideChatPane = sideChatOwnerFor(event.target) !== null;
     const terminalFocusOwner = getTerminalFocusOwner(doc);
     if (event.defaultPrevented && terminalFocusOwner === null) return;
-    const shortcutContext = input.getShortcutContext(event.target);
+    let cachedShortcutContext: ReturnType<ChatShortcutsInput["getShortcutContext"]> | undefined;
+    const getShortcutContext = () => {
+      if (cachedShortcutContext === undefined) {
+        cachedShortcutContext = input.getShortcutContext(event.target);
+      }
+      return cachedShortcutContext;
+    };
 
     if (!inSideChatPane && shouldTypeToFocusComposer(event)) {
+      const shortcutContext = getShortcutContext();
       const claimsCiteSelection =
         (event.view?.document ?? document).querySelector(
           '[data-assistant-cite-action="enabled"]',
@@ -188,7 +196,13 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     }
 
     const command = resolveChatShortcutCommand(event, keybindings, input.scriptKeybindings, {
-      context: shortcutContext,
+      matchCommand: (candidate) =>
+        inSideChatPane
+          ? SIDE_CHAT_PANE_COMMANDS.has(candidate)
+          : input.commands[candidate] !== undefined ||
+            COMPOSER_SHORTCUT_COMMANDS.has(candidate) ||
+            input.fallback(candidate) !== undefined,
+      readContext: getShortcutContext,
     });
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
     if (isRightPanelShortcutBlockedByContextMenu(command)) return;
@@ -248,7 +262,9 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     if (event.defaultPrevented || isCommandPaletteOpen(view)) return;
     if (sideChatOwnerFor(event.target) !== pane || !isSideChatCommandTarget(event.target)) return;
     const command = resolveChatShortcutCommand(event, input.keybindings, input.scriptKeybindings, {
-      context: input.getShortcutContext(event.target),
+      matchCommand: (candidate) =>
+        SIDE_CHAT_OWN_COMMANDS.has(candidate) || COMPOSER_SHORTCUT_COMMANDS.has(candidate),
+      readContext: () => input.getShortcutContext(event.target),
     });
     let run: ChatShortcutHandler | undefined;
     if (command && SIDE_CHAT_OWN_COMMANDS.has(command)) run = input.commands[command];

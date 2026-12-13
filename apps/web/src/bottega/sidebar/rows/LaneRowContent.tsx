@@ -42,11 +42,13 @@ export function renderLaneRowLines(props: {
   readonly layout: Parameters<typeof resolveLaneRowLines>[0];
   readonly variant: "card" | "slim" | "folder" | "folder-multiline";
   readonly items: LaneRowItemNodes;
+  readonly titleStretches?: boolean;
 }): LaneRowContentResult {
   const { layout, variant, items } = props;
   const titleLine = laneRowTitleLine(layout);
   const titleToken = layout[titleLine].find((token) => token.id === "title");
   const titleWraps = titleToken?.form === "wrap";
+  const titleStretches = titleWraps || Boolean(props.titleStretches);
 
   // Each item builds once per render, though line folding asks for it before the line draws it.
   const builtNodes = new Map<string, ReactNode>();
@@ -70,14 +72,18 @@ export function renderLaneRowLines(props: {
         item.token.id === "spacer" ? (
           <span
             key={item.token.key}
-            className={sidebarRowItemFlexClassName(item.token, titleWraps)}
+            className={cn(
+              sidebarRowItemFlexClassName(item.token, titleStretches),
+              // An empty spacer still adds a gap, which would cut a truncated title short.
+              variant === "card" && "-ms-(--sidebar-control-gap)",
+            )}
           />
         ) : flexed(item.token) ? (
           <span
             key={item.token.key}
             className={cn(
               "flex min-w-0 items-center gap-(--sidebar-control-gap)",
-              sidebarRowItemFlexClassName(item.token, titleWraps),
+              sidebarRowItemFlexClassName(item.token, titleStretches),
             )}
           >
             {item.node}

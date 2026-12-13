@@ -875,7 +875,6 @@
   ],
   "11cbde252e47d425": "Resolvidos ou dispensados",
   "11cedd35683a1ec6": "Delegar uma tarefa filha",
-  "11d80d67a8861a8c": "Beta",
   "11efbf5181ffa65f": "Não foi possível concluir a ativação das atualizações de atividade",
   "11effed73c753917": "Na próxima terça",
   "11f1a4ff0c4d7992": [
@@ -2278,6 +2277,7 @@
   "2a2660f4ff5ab85f": "recorrente",
   "2a29fb41bba03127": ["Fórmula: ", ["speech"]],
   "2a2f509dc02395c0": "Clicar no navegador de pré-visualização",
+  "2a2fa55f8a6965af": "Objetivo",
   "2a37f3aa1d59e07e": [
     "Não foi possível encerrar a permissão anterior em ",
     ["device"],
@@ -3779,6 +3779,7 @@
   "45befddbe5a8053c": "Não foi possível abrir o link",
   "45c215da3febd92d": "Excluir chat paralelo",
   "45dd827cfc1c409c": "Adiamento personalizado",
+  "45ec8af7ad5160ba": "Não foi possível carregar os modelos de transcrição",
   "45f8a509e1694a73": "versão",
   "45fefda8ed839d5d": "Não foi possível sincronizar a thread.",
   "46031a631d8ffd36": "Carregando agentes…",
@@ -6736,6 +6737,7 @@
   "7ecbb6ac7c1ff728": "Ler uma issue",
   "7ecf17b186073619": "Assuma o controle para responder.",
   "7ecfc36e54bf413d": "Essa mensagem já começou. Sua edição voltou para o editor de mensagens.",
+  "7ee572efc5170f66": [["environment"], " não retornou a lista de modelos."],
   "7ee6245234479da9": [
     [
       "count",
@@ -7405,6 +7407,7 @@
   "8a23ffa6c47b6760": "Há mais revisores correspondentes do que o provedor retornou. Continue digitando para refinar.",
   "8a24ec2ea7eeb8de": "Não foi possível conectar o ambiente do relay:",
   "8a2d9ac3ad48bed4": "Verificando dispositivos vinculados à sua conta Bottega.",
+  "8a4854e7c82b6069": "Mostra o objetivo e o uso",
   "8a51da6d48b38844": "Gravação de cache",
   "8a7223f16f4cb7a3": [
     [
@@ -8224,7 +8227,6 @@
       }
     ]
   ],
-  "95777969dc4e701b": "Mostrar threads de todos os projetos",
   "95893f3af79e8bf9": ["Modelo do ", ["provider"], " indisponível"],
   "958ec4f90d68fdc9": "A ação de controle de versão falhou.",
   "95954cda3130bded": "Envie o feedback da aprovação sem anexos nem contexto adicional.",
@@ -9206,6 +9208,7 @@
       }
     ]
   ],
+  "a49ef781dc54ea85": "Copiar objetivo",
   "a4a5a4c55a65e00d": ["Ações da mensagem da fila ", ["number"]],
   "a4a6198c6841fb28": "Salvando tarefa",
   "a4af3e331ce6b0f1": "A saída do diff atingiu o limite de tamanho do servidor. Mostrando o trecho disponível.",
@@ -10992,7 +10995,6 @@
   "c6839141901ad51e": "Navegação",
   "c68d967545b5d3cd": "Modelo",
   "c68e969fff89a16e": "Esta solicitação de máquina já foi tratada.",
-  "c690eb4cecfe1ee0": "Mostrar threads de todos os ambientes",
   "c692c133fd042255": "Desconectar",
   "c697fb7652f28276": "Nenhuma issue ou solicitação de alteração correspondente",
   "c6a62a801b7b9054": "Fazer push no branch padrão?",
@@ -11761,6 +11763,7 @@
   "d507ee6caf81d7fd": "Fechado",
   "d539069ef50b4453": "Controle de versão e issues",
   "d541200967925ba0": "Não iniciado",
+  "d54834c9ff78cc32": "Não foi possível desativar as atualizações de atividade dos agentes.",
   "d54c1e5dcbd19298": "Filtrar arquivos no ZIP",
   "d55514f06c3526dd": "Renomear as seções de configurações",
   "d55b31cfbd775004": "Não foi possível iniciar um chat paralelo.",
@@ -12901,6 +12904,7 @@
   "e64a058cde21bcdc": "Atualize o cliente e o servidor para versões compatíveis.",
   "e6535d88f90039cc": "Herdar",
   "e6555a3c44282e13": [["target"], " vinculado · ", ["access"]],
+  "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Carregando ", ["name"]],
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Usar o template ", ["name"]],

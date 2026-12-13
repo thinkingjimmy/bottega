@@ -153,7 +153,7 @@ export function ContextSection({
   const label =
     fill !== null
       ? gt`${{ used: Math.round(fill) }}% used`
-      : gt`${{ usedTokens: tokens(used) }} tokens used`;
+      : gt`${{ usedTokens: tokens(used, locale) }} tokens used`;
   return (
     <div className={className} data-composer-usage-context="true">
       {showHeader ? (
@@ -161,7 +161,7 @@ export function ContextSection({
           <span>{gt`Context`}</span>
           {max != null && max > 0 ? (
             <span className="tabular-nums">
-              {tokens(used)} / {tokens(max)}
+              {tokens(used, locale)} / {tokens(max, locale)}
             </span>
           ) : null}
         </div>
@@ -177,7 +177,7 @@ export function ContextSection({
           >
             {threshold ? (
               <span className="truncate">
-                {gt`${{ tokens: tokens(Math.max(0, threshold - used)) }} until auto-compact`}
+                {gt`${{ tokens: tokens(Math.max(0, threshold - used), locale) }} until auto-compact`}
                 {compact.available ? <span aria-hidden>{" ·"}</span> : null}
               </span>
             ) : null}
@@ -228,7 +228,7 @@ export function ContextSection({
           </span>
         ) : compact.freed !== null ? (
           <span className="text-2xs text-success-foreground">
-            {gt`Compacted. Freed ${{ tokens: tokens(compact.freed) }}.`}
+            {gt`Compacted. Freed ${{ tokens: tokens(compact.freed, locale) }}.`}
           </span>
         ) : null}
         {breakdown ? (
@@ -292,12 +292,17 @@ export function MeterRow({
     <div className="flex flex-col gap-1.5" {...props}>
       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
         <span className={cn("min-w-0 truncate font-medium", titleClassName)}>{title}</span>
-        {aside ? <span className="shrink-0 text-muted-foreground">{aside}</span> : null}
+        {aside ? (
+          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{aside}</span>
+        ) : null}
       </div>
-      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15">
+      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15 forced-colors:outline">
         {fill > 0 ? (
           <span
-            className={cn("absolute inset-y-0 left-0 rounded-full", barClassName)}
+            className={cn(
+              "absolute inset-y-0 left-0 rounded-full forced-colors:bg-[Highlight]",
+              barClassName,
+            )}
             style={{ width: `max(${Math.min(100, fill)}%, 4px)` }}
           />
         ) : null}
@@ -578,13 +583,14 @@ export function ThreadContextWindow({
   readonly threadId: ThreadId;
 }) {
   const gt = useGT();
+  const locale = useFormattingLocale();
   const headingId = useId();
   const bodyId = useId();
   const [sectionExpanded, toggleSection] = useThreadDetailsSectionExpanded("context", true);
   const metrics = useThreadContextMetrics({ usage, details, environmentId, threadId });
   const summary =
     metrics.max != null && metrics.max > 0
-      ? `${tokens(metrics.used)} / ${tokens(metrics.max)}`
+      ? `${tokens(metrics.used, locale)} / ${tokens(metrics.max, locale)}`
       : metrics.fill !== null
         ? `${Math.round(metrics.fill)}%`
         : null;

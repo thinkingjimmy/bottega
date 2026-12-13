@@ -54,9 +54,10 @@ import {
   isThreadRouteSnapshotAuthoritative,
   resolveThreadRouteRenderState,
 } from "../../threadRoutes";
-import { useOpenThreadFamily } from "../ThreadRouteView";
+import { useOpenThreadFamily, useThreadLoadFailure } from "../ThreadRouteView";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useThreadPopout } from "../../threadPopoutStore";
+import { textDirection } from "../../textDirection";
 import ChatView from "../ChatView";
 import { PoppedOutThreadState } from "../ThreadPopoutHost";
 import { Button } from "../ui/button";
@@ -102,7 +103,12 @@ export function SubagentPaneHeader(props: {
         />
       ) : null}
       {props.leading}
-      <h2 className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{props.title}</h2>
+      <h2
+        className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
+        dir={textDirection(props.title)}
+      >
+        {props.title}
+      </h2>
       {props.trailing}
       {props.onOpenInMainView ? (
         <SharedTooltipTrigger
@@ -179,6 +185,11 @@ export default function SideThreadPane(props: {
     unlistedThreadDetail: unlistedDetail,
     draftThreadExists: false,
   });
+  const loadFailure = useThreadLoadFailure(
+    shell === null ? threadRef : null,
+    renderState,
+    unlistedDetail.error,
+  );
   const projection = useQuietThreadProjection(threadRef)?.projection;
   const providers = useEnvironmentProviders().get(parentRef.environmentId);
   const thread = shell ?? projection?.thread ?? null;
@@ -466,7 +477,12 @@ export default function SideThreadPane(props: {
             <T>This thread is no longer available.</T>
           )}
         </p>
-      ) : renderState === "loading" && thread === null ? null : poppedOut ? (
+      ) : loadFailure !== null && thread === null ? (
+        <p className="p-3 text-xs text-muted-foreground">
+          <T>Could not load this thread</T>
+        </p>
+      ) : (renderState === "loading" || renderState === "failed") &&
+        thread === null ? null : poppedOut ? (
         <PoppedOutThreadState threadRef={threadRef} />
       ) : (
         <BackgroundThreadContext value>

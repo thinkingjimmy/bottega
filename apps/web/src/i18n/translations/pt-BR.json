@@ -118,6 +118,7 @@
   "00c6864b8b2efc98": "Adicionar projeto começa em",
   "00d2c8feec6306fc": ["Alternar detalhes de ", ["label"]],
   "00d8e3b4b0df9b81": "Digite um valor ou remova-o.",
+  "00db45070352eb0e": "Copiar link da issue",
   "00db4a9a7aee6adb": "Escolha um caminho de destino e pressione Enter para clonar.",
   "00e01016036ec853": "Notas desta parada",
   "00ead26b6ddcf38c": "Resolver os conflitos nesta thread",
@@ -464,6 +465,7 @@
   "04d7c7702163bd03": "Informe um token de pareamento para iniciar uma sessão com este ambiente.",
   "04dbd50dba035a4c": "USD / milhão de tokens",
   "04e1bf8fa1ee47bc": "Pedir à IA para corrigir",
+  "04e228d8ab05eeb2": "Falha ao copiar o SHA do commit",
   "04ea50285b00dcdd": "Visão geral",
   "04f0afcb696860e0": "Redefinir os painéis proativos para o padrão",
   "04f54f84318fea01": "ou atualize manualmente usando",
@@ -479,6 +481,7 @@
     " não está autenticado. Abra as configurações de Controle de versão para ver as instruções de configuração."
   ],
   "0515115a707117e7": "Clonar em pastas por host",
+  "05194d9cc16021dc": "A API da área de transferência está indisponível ao copiar o caminho da pasta.",
   "051ac11e2729216e": [
     [
       "count",
@@ -741,6 +744,7 @@
     "."
   ],
   "08570ee0982df89d": "Pareando...",
+  "085aec0fdfd19427": "Commits e pull requests",
   "086390aaf8ac8864": "Mostrar skills no menu de barra",
   "0868ef671189f03c": "Falhou",
   "086b6cef06dbbd41": "Esses títulos já combinam com as threads.",
@@ -992,6 +996,7 @@
   "0a698dff05246810": "Esta tabela está vazia.",
   "0a75caabeab05f0e": "O acesso total ignora as aprovações, mas o agente ainda para em algumas verificações de segurança próprias que nenhuma configuração ignora, como uma exclusão cujo caminho ele não consegue verificar. O Bottega não consegue desativá-las, então confira a solicitação e aprove se for o que você espera.",
   "0a75e07822f0a9dc": "Não foi possível alterar o modelo. Tente novamente.",
+  "0a764ad416af5d9f": "Caminho da pasta copiado",
   "0a85b907cb9dc873": "Concluído",
   "0a8819ea096ec814": ["Pesquisou ", ["query"], " em ", ["target"]],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
@@ -1462,6 +1467,7 @@
   "10380e725279d57a": "Verificando o download",
   "104218af94c13aa3": [["computer"], " está offline"],
   "1045cbe6ba1ca0f2": "Não é possível abrir links.",
+  "105692901fd804b5": "A API da área de transferência está indisponível ao copiar o SHA do commit.",
   "105b517d6f26eedd": ["Usar o modo claro de ", ["label"]],
   "105c3b2b04dec440": ["Não foi possível remover ", ["names"]],
   "105ecbbcd01f2146": "Chaves de API, URLs base e outras configurações de CLI por instância.",
@@ -1519,6 +1525,7 @@
   "10d51e27c7200d31": "Destacar em uma janela separada",
   "10da7d087cc8511f": "Fechar",
   "10daa080e8af2b4c": "Não foi possível aprovar o comando de layout de worktree.",
+  "10f133661b6c6ca9": "Copiar link: Painel direito ou conversa",
   "10f20fe7ed18a8e2": "Cancelar resposta",
   "1101a5eddb2993e3": "máquina glifo barra lateral mac mini studio notebook desktop servidor nuvem vm",
   "1108860eb12b1a2c": "Abrir os painéis de subagentes, pull requests e alterações proativamente",
@@ -1600,6 +1607,7 @@
   "11cedd35683a1ec6": "Delegar uma tarefa filha",
   "11d55d2e33a6a8b3": "linhas longas blocos de código diffs pré-visualizações de arquivos",
   "11dd359b78813cb2": "Trilha de navegação de workflows",
+  "11e0375b8134ab22": "Caminho do arquivo copiado",
   "11ee1fb4ab2bd531": "Se você acabou de instalar, abra um terminal novo uma vez e verifique de novo.",
   "11effed73c753917": "Na próxima terça",
   "11fc20f20336b19a": "Responder a esta resposta",
@@ -2419,7 +2427,6 @@
       }
     ]
   ],
-  "1b183aaa62d2de13": "Comandos executados no checkout deste projeto ou no worktree dele, com atalhos opcionais.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
   "1b2f5a8deec6762f": "simulador suporte xcode android studio sdk avd runtime",
   "1b359f8b9282e4ce": ["Mais ações para ", ["computer"]],
@@ -2796,6 +2803,7 @@
   "1e881dda0ba6c531": "A API da área de transferência não está disponível ao copiar a URL.",
   "1e8868890c6605c5": "Arquivar",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
+  "1ea98fb1513b6a6b": "Falha ao copiar a URL do navegador para a área de transferência.",
   "1eaee247ae41504e": ["O endereço do túnel de ", ["host"], " não foi resolvido"],
   "1eb0a1450e5d3518": "Verificando o assistente local de relay…",
   "1ebdd631272d5865": ["Não foi possível carregar as refs do VCS: ", ["cause"]],
@@ -2897,6 +2905,7 @@
     ]
   ],
   "1fc22d9ddebdebbc": "Entrando...",
+  "1fc8349c3ff7e61a": "Seus projetos",
   "1fc9a5b50f2757e7": "Não foi possível abrir a janela da thread",
   "1fd36ece520b22eb": "Robô",
   "1fd83569bffef27c": "Cancelar adiamento",
@@ -4081,6 +4090,7 @@
   "2c283e575bd29741": "Mídia",
   "2c2a108aee32383b": ["Baixando ", ["name"]],
   "2c2b437431e4cd1d": "Nenhum provedor disponível",
+  "2c3e0ec0fbb00819": "Copiar SHA do commit",
   "2c451ef753d87b29": "Verificar acesso antes de salvar",
   "2c50aed59a4f08c7": [["value"], " min"],
   "2c55e87df6e25a97": ["Capítulo ", ["page"], " de ", ["count"]],
@@ -4283,6 +4293,7 @@
   "2eae717acd673bdc": "Não foi possível copiar as regras",
   "2eb4c8fb1748b5c1": ["Não foi possível salvar a thread: ", ["cause"]],
   "2eb5dc55455e0d27": "(resposta vazia)",
+  "2eb72a7acdbc040b": "A API da área de transferência está indisponível ao copiar a URL do navegador.",
   "2eb756ce7da7d95d": "Pronto",
   "2ec0d5108fd6cebe": "Nenhum workflow ainda. Crie o primeiro arquivo aqui ou peça a um agente para escrever um nessa pasta.",
   "2ec3448d40aa5a90": "Não é possível adicionar o projeto",
@@ -5081,6 +5092,7 @@
     ["via"],
     " com um novo código de pareamento."
   ],
+  "35d8256c1b3e02ba": "Adicionar",
   "35dbd4fa0d95b57e": "As outras entradas deste projeto agrupado não são afetadas.",
   "35e215c75ee4d42c": "Mensagens de acompanhamento",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
@@ -5382,7 +5394,6 @@
   "392217ef284328ee": ["Ler a thread em ", ["label"]],
   "3923e90b159dc12f": "Esta imagem demorou demais para decodificar.",
   "392f151cfaf9c7cc": "Enter para salvar o comentário da citação; Command/Ctrl+Enter para salvar e enviar; Shift+Enter para nova linha.",
-  "39314babd17a059d": "Copiar link do PR",
   "3938ffd87b2fa1a5": "Ocultar alterações de espaço em branco por padrão",
   "393dd3ea657c1ffd": [
     "O relay recusou o vínculo: esta conta já atingiu o máximo de ",
@@ -5531,6 +5542,7 @@
   "3a47c1420ef44a91": "Todos os agentes",
   "3a5a0fec59ad0d3d": "referenciou esta issue",
   "3a630343c380cc91": "A saída do terminal não pode ser adicionada à resposta de uma pergunta.",
+  "3a642798c6a63f6d": "As menções a threads guardadas pertencem a outro ambiente",
   "3a69e037cacc240b": ["Pesquisar no conteúdo dos arquivos de ", ["project"]],
   "3a6b49a55f30b585": "Este PDF demorou demais para carregar. Tente novamente.",
   "3a6db4ed8fb7bb53": "Pesquisar fontes…",
@@ -5675,7 +5687,6 @@
   "3b7f35692d960ae2": "Não suportado",
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "3b890173a6021412": "Atualize o servidor deste ambiente para reordenar as threads ativas.",
-  "3b893da0373ab50e": "Adicionar ação",
   "3b8cc10f6d501f5b": "Falha no clone",
   "3b91d2c532294f88": "Usar o checkout do projeto",
   "3b920b9d4a91546f": "Expirado",
@@ -7185,6 +7196,16 @@
   "497de5948b2f22db": [["provider"], " atualizado: ", ["version"]],
   "49811d498a77ce28": "Ambiente principal",
   "49816888a5864cc9": "Concluindo o apagamento…",
+  "4982cc81f15d2b83": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "dia",
+        "other": "dias"
+      }
+    ]
+  ],
   "4992466c2c61f2c6": "Configuração, sessões e estado compartilhados do Codex.",
   "49948e775d2c43a0": ["Este ambiente não consegue transcrever áudio: ", ["reason"], "."],
   "49976d69bc531856": [["name"], " não está configurado."],
@@ -8207,6 +8228,7 @@
   "5345d290bf65406b": [["start"], "–", ["end"], " de ", ["total"]],
   "534ca1f3a56c84db": "Abrir configurações",
   "534d32394013eb00": "Enviado pelo Bottega",
+  "53504c3ce6a2d7d3": "Ações padrão",
   "5351d8c32e601f49": "Seleção da barra lateral",
   "535cb487d450fe34": ["Falha ao enviar ", ["signal"], " ao processo ", ["pid"], "."],
   "5361d09fdf72c0cd": "este computador",
@@ -8835,6 +8857,7 @@
     ["host"],
     ", abra Configurações > Conectar, selecione este dispositivo e reconecte-o."
   ],
+  "59cd571af059f811": "Copiar URL do navegador",
   "59d37f458cb2ba37": "nenhuma",
   "59dec694d3e79544": "1password cofre credenciais chave de api",
   "59e0c9a6a91c48b9": ["Fechar ", ["title"]],
@@ -9260,6 +9283,7 @@
   "5ea671b718c8311f": ["Expandir ", ["name"]],
   "5eb790ca0f90e09a": "Permitir o túnel de pré-visualização",
   "5eb94b732fb11185": "Nenhum dos computadores vê o outro até você reativar aqui.",
+  "5ecf4ad2b003c0c6": "Manter aberta",
   "5ed25b84783d8069": "Estas marcações ficam aqui, não no host",
   "5ed7367e1d3779cb": ["Não conectado: ", ["environments"]],
   "5ed9495418623c58": "Não está em execução",
@@ -9415,6 +9439,7 @@
   "605d6aca9ffe186e": ["Configurar captura do ", ["desktop"]],
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Comportamento de mensagens de acompanhamento",
+  "6073fdce618424d0": "Falha ao copiar o SHA do commit para a área de transferência.",
   "60886391b6fa0380": "A chave desta solicitação não corresponde. Rejeite-a.",
   "6088a58ddd9117da": "Dispensar aviso",
   "6095e59daf8ac2d6": "Vinculada",
@@ -10913,6 +10938,7 @@
   "6e3e60deba762662": "Triar novas issues",
   "6e3ed65e6d847101": "Nenhuma máquina disponível, ou outra alteração de ações está sendo salva.",
   "6e41aa3adbdf3c75": ["Reativar ", ["server"], " para os agentes no Bottega"],
+  "6e4585dde54a2de5": "Falha ao copiar o link da issue",
   "6e47058eabb1f3f2": ["Arquivo anexado, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Menores",
   "6e4a986b9b073dd8": ["Ativar som de ", ["title"]],
@@ -11765,6 +11791,7 @@
   "7654e172ff3b2511": "Não foi possível remover o atalho de teclado",
   "765a5bd90b0d110e": "Perfil removido",
   "765df8cc0e8f9ddd": "Alteração de arquivo",
+  "766a05f89d701f65": "Restaure este prompt em um ambiente que consiga ler essas threads.",
   "766eecc1c2a407e8": "Desvincular um pull request",
   "76711c22a3f59fcb": "A API da área de transferência não está disponível ao copiar o relatório de erro.",
   "7675677d0e0f3d4d": "Esta thread não está mais disponível",
@@ -13350,6 +13377,7 @@
   "863056f6e3edfd60": "Ninguém corresponde a isso.",
   "8637f52504a3e1d3": "Adiar",
   "86390b0ef3b87161": "Remover novo modelo",
+  "863dde9b86f04626": "Herdadas por todo projeto deste ambiente, a menos que sejam substituídas.",
   "86404a90035b692a": ["Não foi possível instalar ", ["agent"]],
   "8644905e6409f91f": [["url"], " falhou"],
   "864582083b8105a8": "Pesquisar no conteúdo do projeto",
@@ -13864,11 +13892,13 @@
   "8b4eec0d51aba17c": "Permitir edições dos mantenedores",
   "8b56e0605e19e3dc": "Execução agendada",
   "8b66f7a0e87bdd36": "Ajustar largura",
+  "8b6b2e00da0850df": "Falha ao copiar o link da issue para a área de transferência.",
   "8b6b79702f5776bd": "Renomear thread",
   "8b792eeab644546b": "Resposta da caixa de diálogo",
   "8b79c8446371a64c": "Este documento rich text está danificado.",
   "8b7c490563b1d818": ["Remover a variável de ambiente ", ["name"]],
   "8b7fa7359bc5eed1": "Iniciando login…",
+  "8b7fe7c0b46f87af": "Falha ao copiar o caminho da pasta",
   "8b85290a208e569e": "Adicionar host Expo",
   "8b883c038d6b98a6": "Não foi possível rejeitar a máquina",
   "8b89c0dbe806dc05": ["Não foi possível mover para ", ["machine"]],
@@ -15695,6 +15725,7 @@
   "a033a865a7861bfe": ["Autenticado como ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Nenhum editor instalado encontrado",
   "a03f1edc7c67a30c": "A confirmação da atualização falhou.",
+  "a045b52b2f442f74": "SHA do commit copiado",
   "a04b8b310b86dada": "Copiar só o código",
   "a05212269019c5d8": "Roda nesta máquina. O Bottega ainda mantém o login.",
   "a05911fc822484b4": "Entre no Bottega Connect antes de vincular o Bottega account.",
@@ -15921,7 +15952,6 @@
   "a27785e04cae4305": "Pareando o backend",
   "a279312cbf1d834e": "Aguardando na thread original",
   "a27e1df3756e7612": "Executar os hooks de push deste repositório?",
-  "a28418c4fb8f07c2": "segundos",
   "a294d1740aa48375": "Pressione o atalho…",
   "a29603c0eaad2794": "Pesquise pull requests ou label:bug",
   "a2976980f358fad0": "Automático",
@@ -17083,6 +17113,18 @@
   "addc78bb457301d6": "Bytes de armazenamento",
   "adde00a9aed5e0c0": ["“", ["label"], "” já tem uma paleta escura."],
   "addfde53e4c79d62": "Abra um app primeiro.",
+  "ade31d8f3cd4a6ba": [
+    "Copiar link ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "da solicitação de mudança",
+        "mr": "do MR",
+        "other": "do PR"
+      }
+    ]
+  ],
   "ade891d044b9530c": "Até amanhã",
   "ade9e61c4ba82bd0": "Projeto",
   "ade9e9a774a9731d": [
@@ -17354,6 +17396,7 @@
   "b04d07a7e53f477b": "O modelo do OpenRouter que transcreve seu ditado.",
   "b0526919863fa87e": "Não foi possível atualizar a tarefa agendada",
   "b05986334730cc93": ["Falha ao atualizar ", ["provider"], " ", ["version"]],
+  "b05ae817465ddd3d": "A API da área de transferência está indisponível ao copiar o link da issue.",
   "b05ec52a0eda3bc3": "vs",
   "b061a90a3f11d877": "Blocos de código, diffs e pré-visualizações de arquivos.",
   "b0627a486502b587": "Não é possível vincular a isto",
@@ -18123,6 +18166,7 @@
   ],
   "b7d2b3e87fd73e81": [["remaining"], "% restante"],
   "b7d70c86cfb1f2b3": ["Usar o modo escuro de ", ["label"]],
+  "b7d923328bbaa631": ["Adicionar superfície ao painel (", ["shortcut"], ")"],
   "b7dfcbdfda54b4e4": "Clique para revelar o e-mail",
   "b7e29968f38abad9": "When on, this computer won't run agents itself and other devices won't be able to reach it. Changing this restarts Bottega.",
   "b7ea7dfbb8ca647c": "Do",
@@ -18217,6 +18261,7 @@
   ],
   "b8c60be2df7aa20e": "Não foi possível decodificar esta mídia em linha.",
   "b8cdfff5c128f754": "Rejeitar",
+  "b8cf40695721fb68": "Falha ao copiar o caminho do arquivo",
   "b8d3d9ed62bb71cf": "Deixe vazio para gerar automaticamente",
   "b8d46922f95dcbbf": ["Expandir a fase ", ["title"], ", ", ["status"]],
   "b8d9c5212b4e3869": [
@@ -18910,6 +18955,7 @@
   "bff56e91e88129a9": "Inspecionar links de pareamento e clientes autorizados.",
   "bff944189ba9c100": "Baixar",
   "bffbde386696893e": "Não foi possível salvar a descrição",
+  "bffc0568e5a8a02f": "Copiar caminho da pasta",
   "c0012a8eed24d513": ["Autenticado como ", ["account"]],
   "c0018424e1f46ddb": [
     "Excluir a ação \"",
@@ -18998,15 +19044,30 @@
   "c0e287e4508ed785": "Alternar barra lateral",
   "c0e81fa527a62d47": ["Empilhado sobre ", ["baseBranch"]],
   "c0eb1c4b52f1ef0f": "pré-visualização esquema de cores clara escura sistema so",
+  "c0f31b9d40b4aa85": "URL do navegador copiada",
   "c0f95819f7b40c4a": "O relay rejeitou a solicitação autenticada.",
   "c0fc97d53012261d": "Colar um código",
   "c10045b02d70533f": "Remover todas as entradas",
   "c1029599366ce813": "O Bottega não conseguiu verificar.",
   "c1063e828b48acfd": "Não foi possível forçar a parada do agente",
   "c11edf3b18611877": "Custo por hora, por provedor",
+  "c1239f4991e5cfc4": "Link da issue copiado",
   "c12888742e7bd0ce": "Houve push neste arquivo desde que você o marcou como visto.",
   "c12d7e8b5a746d3f": "Nome do pacote a iniciar",
   "c1301f048c3acc87": "O ambiente de destino não está disponível neste dispositivo.",
+  "c1326b53eb15df5e": [
+    "Link ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "da solicitação de mudança",
+        "mr": "do MR",
+        "other": "do PR"
+      }
+    ],
+    " copiado"
+  ],
   "c1352e0a5ec0144f": [
     [
       "count",
@@ -21014,6 +21075,7 @@
   "d5ae1220fef464ca": "Use letras minúsculas, dígitos, - e _, começando com uma letra.",
   "d5ae5c08f9db2c83": ["Abra a partir de um computador para editar em ", ["environment"]],
   "d5b3aa8dfac0544b": "Adicione uma letra, um número ou uma tecla de função ao seu atalho.",
+  "d5b4e63a37c269b0": "Falha ao copiar a URL do navegador",
   "d5bb0dc2473a1317": "Já está gravando",
   "d5bd9f385954e282": [
     [
@@ -21040,6 +21102,7 @@
   ],
   "d5d3f2346f187a20": "Gerenciar chave de leitura em voz alta",
   "d5dfb268e502f3b3": "As cores do tema precisam ser objetos.",
+  "d5e3da8fe4351191": "Falha ao copiar o caminho da pasta para a área de transferência.",
   "d5e49858274cf431": ["Pesquisando ", ["label"]],
   "d5e5bfb6d22434ec": "Host de dispositivos não salvo em todos os ambientes",
   "d5f1d840bc1cacf6": "Há mais rótulos do que os listados aqui.",
@@ -21602,6 +21665,7 @@
   "da591440b6b0d949": "Não foi possível carregar a atividade anterior.",
   "da5aa1c1c5cb3638": ["O perfil de conexão ", ["connectionId"], " não é uma conexão SSH."],
   "da5fce0e699f036b": "Não foi possível escrever um guia de revisão",
+  "da60b023e109ece8": ["Imagem anexada, ", ["name"], ", ", ["size"], ", ", ["status"]],
   "da6544f1b2a5ff37": "O plano Free permite um conector personalizado.",
   "da67210520c11ad7": [
     "Em um dispositivo já conectado a ",
@@ -22172,7 +22236,6 @@
   "e0bb6906c1845d91": "Configurar a atividade em segundo plano avançada",
   "e0cbb5c79ac6b295": "Falha ao excluir o worktree",
   "e0d104c2adfd66b8": "Personalizado",
-  "e0d3d1518b158237": "Pull request: copiar link ou thread",
   "e0dba26c06830eb7": "Escolher arquivos",
   "e0e454ea066773e1": "Ocorreu um erro inesperado.",
   "e0f1789c4964d62c": "Endereço ou comando",
@@ -23202,6 +23265,7 @@
       }
     ]
   ],
+  "eafd7a8385a152ce": "Roda no checkout ou na worktree de cada projeto, com um atalho opcional.",
   "eb06160a98c4dd18": [
     "Trabalhando há ",
     {
@@ -24059,6 +24123,7 @@
   "f3d4fabbd2a83a79": "Opcional",
   "f3d6329e49155a25": "Reabrir thread",
   "f3d8f81de0f3f663": "Thread: concluir",
+  "f3de0e2fedbaace6": "Não foi possível carregar este thread",
   "f3df412f1662e110": [["percent"], "% baixado"],
   "f3e39020b6a86231": "A porta SSH precisa estar entre 1 e 65535.",
   "f3e4e502366e1243": "Não foi possível mudar a posição da dobra.",
@@ -24226,6 +24291,16 @@
           ["count"],
           " arquivos. Pesquise para encontrar o restante."
         ]
+      }
+    ]
+  ],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
       }
     ]
   ],
@@ -24777,6 +24852,7 @@
   "fc05a3512bf05489": "Verificando…",
   "fc10b8da35c8560e": "Ou cole qualquer emoji",
   "fc132d5a92ccc858": "Fechar todas",
+  "fc15ae821dce55c3": "Roda neste checkout ou na worktree dele, com um atalho opcional.",
   "fc1ade45e18cea7e": ["Fase ", ["title"]],
   "fc1af5f5b59bca35": "Este checkout não está mais disponível no projeto e no ambiente selecionados.",
   "fc2202c0a18419b7": [

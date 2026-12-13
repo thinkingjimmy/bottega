@@ -17,6 +17,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { UsageAccessDialog } from "~/components/usage/UsageAccessDialog";
 import { useNowMinute } from "~/hooks/useNowMinute";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
 import { cn } from "~/lib/utils";
 import { useThreadContextMetrics } from "./ThreadContextWindow";
@@ -83,6 +84,7 @@ function useVerdictCopy(
   contextWindow: ContextWindowSnapshot | null,
 ): { readonly title: string; readonly subtitle: string } {
   const gt = useGT();
+  const locale = useFormattingLocale();
   const untilCompact =
     contextWindow?.autoCompactThreshold != null
       ? Math.max(0, contextWindow.autoCompactThreshold - contextWindow.usedTokens)
@@ -114,7 +116,7 @@ function useVerdictCopy(
         title: gt`Context is running high`,
         subtitle:
           untilCompact !== null
-            ? gt`${{ tokens: tokens(untilCompact) }} until auto-compact. Consider compacting before long tasks.`
+            ? gt`${{ tokens: tokens(untilCompact, locale) }} until auto-compact. Consider compacting before long tasks.`
             : gt`Consider compacting before long tasks.`,
       };
     case "warning-usage":
@@ -215,6 +217,7 @@ export function ComposerUsageRing({
   readonly size?: "sm" | "xs";
 }) {
   const gt = useGT();
+  const locale = useFormattingLocale();
   const [open, setOpen] = useState(false);
   const [askingAccess, setAskingAccess] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -260,7 +263,7 @@ export function ComposerUsageRing({
     state.contextPercent !== null
       ? gt`Context ${{ percent: Math.round(state.contextPercent) }}% used`
       : contextSnapshot
-        ? gt`Context ${{ tokens: tokens(contextSnapshot.usedTokens) }} tokens used`
+        ? gt`Context ${{ tokens: tokens(contextSnapshot.usedTokens, locale) }} tokens used`
         : null;
   const usageSummary =
     state.minUsageRemainingPercent !== null

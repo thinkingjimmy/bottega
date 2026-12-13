@@ -866,7 +866,6 @@
   ],
   "11cbde252e47d425": "Resueltos o descartados",
   "11cedd35683a1ec6": "Delegar una tarea hija",
-  "11d80d67a8861a8c": "Beta",
   "11efbf5181ffa65f": "No se pudo terminar de activar las actualizaciones de actividad",
   "11effed73c753917": "El próximo martes",
   "11f1a4ff0c4d7992": [
@@ -2267,6 +2266,7 @@
   "2a2660f4ff5ab85f": "recurrente",
   "2a29fb41bba03127": ["Fórmula: ", ["speech"]],
   "2a2f509dc02395c0": "Hacer clic en el navegador de vista previa",
+  "2a2fa55f8a6965af": "Objetivo",
   "2a37f3aa1d59e07e": [
     "No se pudo finalizar el permiso anterior en ",
     ["device"],
@@ -3773,6 +3773,7 @@
   "45befddbe5a8053c": "No se pudo abrir el enlace",
   "45c215da3febd92d": "Eliminar chat lateral",
   "45dd827cfc1c409c": "Posponer personalizado",
+  "45ec8af7ad5160ba": "No se pudieron cargar los modelos de transcripción",
   "45f8a509e1694a73": "versión",
   "45fefda8ed839d5d": "No se pudo sincronizar el hilo.",
   "46031a631d8ffd36": "Cargando agentes…",
@@ -6742,6 +6743,7 @@
   "7ecbb6ac7c1ff728": "Leer una issue",
   "7ecf17b186073619": "Toma el control para responder.",
   "7ecfc36e54bf413d": "Ese mensaje ya empezó. Tu edición ha vuelto al cuadro de mensaje.",
+  "7ee572efc5170f66": [["environment"], " no devolvió su lista de modelos."],
   "7ee6245234479da9": [
     [
       "count",
@@ -7417,6 +7419,7 @@
   "8a23ffa6c47b6760": "Coinciden más revisores de los que devolvió el proveedor. Sigue escribiendo para acotar.",
   "8a24ec2ea7eeb8de": "No se pudo conectar el entorno del relay:",
   "8a2d9ac3ad48bed4": "Comprobando dispositivos vinculados a tu cuenta de Bottega.",
+  "8a4854e7c82b6069": "Muestra el objetivo y el uso",
   "8a51da6d48b38844": "Escritura de caché",
   "8a7223f16f4cb7a3": [
     [
@@ -8231,7 +8234,6 @@
       }
     ]
   ],
-  "95777969dc4e701b": "Mostrar hilos de todos los proyectos",
   "95893f3af79e8bf9": ["Modelo de ", ["provider"], " no disponible"],
   "958ec4f90d68fdc9": "Falló la acción de control de versiones.",
   "95954cda3130bded": "Envía los comentarios de aprobación sin adjuntos ni contexto añadido.",
@@ -9212,6 +9214,7 @@
       }
     ]
   ],
+  "a49ef781dc54ea85": "Copiar objetivo",
   "a4a5a4c55a65e00d": ["Acciones del mensaje en cola ", ["number"]],
   "a4a6198c6841fb28": "Guardando tarea",
   "a4af3e331ce6b0f1": "La salida del diff alcanzó el límite de tamaño del servidor. Se muestra el fragmento disponible.",
@@ -11006,7 +11009,6 @@
   "c6839141901ad51e": "Navegación",
   "c68d967545b5d3cd": "Modelo",
   "c68e969fff89a16e": "Esta solicitud de equipo ya se gestionó.",
-  "c690eb4cecfe1ee0": "Mostrar hilos de todos los entornos",
   "c692c133fd042255": "Desconectar",
   "c697fb7652f28276": "Ninguna issue ni solicitud de cambios coincide",
   "c6a62a801b7b9054": "¿Hacer push a la rama predeterminada?",
@@ -11775,6 +11777,7 @@
   "d507ee6caf81d7fd": "Cerrado",
   "d539069ef50b4453": "Control de versiones e issues",
   "d541200967925ba0": "Sin iniciar",
+  "d54834c9ff78cc32": "No se pudieron desactivar las actualizaciones de actividad de agentes.",
   "d54c1e5dcbd19298": "Filtrar archivos del ZIP",
   "d55514f06c3526dd": "Renombrar las secciones de ajustes",
   "d55b31cfbd775004": "No se pudo iniciar un chat lateral.",
@@ -12926,6 +12929,7 @@
   "e64a058cde21bcdc": "Actualiza el cliente y el servidor a versiones compatibles.",
   "e6535d88f90039cc": "Heredar",
   "e6555a3c44282e13": ["Se vinculó ", ["target"], " · ", ["access"]],
+  "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Cargando ", ["name"]],
   "e65bbe9fcd576a10": "Aceptar",
   "e67d305ddecc3b56": ["Usar la plantilla ", ["name"]],

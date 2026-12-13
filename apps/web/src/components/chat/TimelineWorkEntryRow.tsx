@@ -431,12 +431,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
   const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
   const syncLayout = useSyncLayout();
+  const [labelCutOff, setLabelCutOff] = useState(false);
   const toggleExpanded = () => {
     const next = !expanded;
     if (groupView) groupView.onToggleEntry();
     else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
     if (next) expandedEntries.add(workEntry.id);
     else expandedEntries.delete(workEntry.id);
+    if (!next && workEntry.projectedItem?.item.type === "file_change") setLabelCutOff(false);
     setExpanded(next);
     syncLayout();
   };
@@ -456,13 +458,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     (expanded ? reasoningLabel : null) ??
     (questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m)));
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
-  const [labelCutOff, setLabelCutOff] = useState(false);
+  // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
+  const opensFileName = expanded && item?.type === "file_change";
   // bottega: Adding the disclosure button replaces the label node, so its observer follows the ref.
   const labelRef = (label: HTMLSpanElement | null) => {
-    if (!label || !labelOnly || expanded || !previewText) return;
-    return observeResize(label, () => setLabelCutOff(label.scrollWidth > label.clientWidth));
+    const measures = labelOnly ? !expanded : opensFileName && !labelCutOff;
+    if (!label || !measures || !previewText) return;
+    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
+    measure();
+    return observeResize(label, measure);
   };
-  const wrapLabel = expanded && labelOnly;
+  const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
+  const selectableLabel = wrapLabel || opensFileName;
   const notice = workEntry.structuredPayload;
   // bottega: Keep the MCP sign-in card behind the mcp-gateway feature gate.
   // The sign-in that finishes a server an agent added for the user; other notices stay rows.
@@ -668,13 +675,15 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             <span
               ref={labelRef}
               onClick={
-                wrapLabel
+                selectableLabel
                   ? (event) => {
-                      const selection = window.getSelection();
+                      const selection =
+                        event.currentTarget.ownerDocument.defaultView?.getSelection();
                       if (
                         selection &&
                         !selection.isCollapsed &&
-                        event.currentTarget.contains(selection.anchorNode)
+                        event.currentTarget.contains(selection.anchorNode) &&
+                        selection.containsNode(event.target as Node, true)
                       ) {
                         event.stopPropagation();
                       }
@@ -683,7 +692,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               }
               className={cn(
                 answerPreview ? "min-w-0" : "min-w-0 flex-1",
-                wrapLabel ? "whitespace-pre-wrap select-text! wrap-anywhere" : "truncate",
+                wrapLabel ? "whitespace-pre-wrap wrap-anywhere" : "truncate",
+                selectableLabel && "select-text!",
                 headingClass,
               )}
             >
@@ -780,6 +790,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               onOpenToolDiff={ctx.onOpenToolDiff}
               onImageExpand={expandImage}
               source={ctx.turnItemSource}
+              rowLabel={previewText}
             />
           ) : showsPlainToolOutput && workEntry.projectedItem ? (
             <FetchedToolOutput

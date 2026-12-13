@@ -28,7 +28,6 @@ import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "~/components/ProjectPinButton";
 import {
   ADD_PROJECT_SCOPE_ITEM_VALUE,
-  filterSidebarProjectScopeItems,
   reduceSidebarProjectScopeMenuState,
 } from "~/components/Sidebar.logic";
 import { Button } from "~/components/ui/button";
@@ -53,6 +52,21 @@ import {
   type SidebarProjectSnapshot,
 } from "~/sidebarProjectGrouping";
 import { primaryServerKeybindingsAtom } from "~/state/server";
+
+function filterProjectScopeItems<TItem extends { readonly value: string }>(input: {
+  items: readonly TItem[];
+  query: string;
+  matches: (item: TItem, query: string) => boolean;
+}): readonly TItem[] {
+  const query = input.query.trim();
+  if (query.length === 0) return input.items;
+  return input.items.filter(
+    (item) =>
+      item.value !== "all" &&
+      item.value !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
+      input.matches(item, query),
+  );
+}
 
 function ScopeRowIcon(props: { isSelected: boolean; children: ReactNode }) {
   return (
@@ -136,7 +150,7 @@ export function TopTabProjectScopeMenu({
       ? null
       : (scopeItems.find((item) => item.value === (projectScopeKeys[0] ?? "all")) ??
         scopeItems.find((item) => item.value === "all")!);
-  const filteredItems = filterSidebarProjectScopeItems({
+  const filteredItems = filterProjectScopeItems({
     items: scopeItems,
     query: menuState.query,
     matches: (item, query) => filter.contains(item, query, (candidate) => candidate.label),

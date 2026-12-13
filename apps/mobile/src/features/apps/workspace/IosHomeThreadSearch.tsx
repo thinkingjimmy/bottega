@@ -124,6 +124,13 @@ export function IosHomeThreadSearchContent(
         ? [props.selectedEnvironmentId]
         : [];
 
+  const environmentLabelsById = new Map<EnvironmentId, string>(
+    Object.values(props.savedConnectionsById).map((connection) => [
+      connection.environmentId,
+      connection.environmentLabel,
+    ]),
+  );
+
   const {
     search: threadSearch,
     searchMatches: threadSearchMatchByKey,
@@ -132,7 +139,7 @@ export function IosHomeThreadSearchContent(
   } = useThreadListSearchMatches({
     threads,
     projects: props.projects,
-    savedConnectionsById: props.savedConnectionsById,
+    environmentLabelsById,
     environmentIds: searchEnvironmentIds,
     projectRefs: scopedProjectGroup?.projectRefs ?? null,
     query,

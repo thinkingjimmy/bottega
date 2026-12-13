@@ -118,6 +118,7 @@
   "00c6864b8b2efc98": "„Projekt hinzufügen“ startet in",
   "00d2c8feec6306fc": ["Details zu ", ["label"], " umschalten"],
   "00d8e3b4b0df9b81": "Gib einen Wert ein oder entferne ihn.",
+  "00db45070352eb0e": "Issue-Link kopieren",
   "00db4a9a7aee6adb": "Wähle einen Zielpfad und drücke Enter zum Klonen.",
   "00e01016036ec853": "Notizen zu diesem Halt",
   "00ead26b6ddcf38c": "Die Konflikte in diesem Thread auflösen",
@@ -466,6 +467,7 @@
   "04d7c7702163bd03": "Gib ein Kopplungstoken ein, um eine Sitzung mit dieser Umgebung zu starten.",
   "04dbd50dba035a4c": "USD / Million Tokens",
   "04e1bf8fa1ee47bc": "Von KI beheben lassen",
+  "04e228d8ab05eeb2": "Commit-SHA konnte nicht kopiert werden",
   "04ea50285b00dcdd": "Übersicht",
   "04f0afcb696860e0": "Proaktive Panels auf Standard zurücksetzen",
   "04f54f84318fea01": "oder manuell aktualisieren mit",
@@ -481,6 +483,7 @@
     " ist nicht authentifiziert. Öffne die Einstellungen zur Versionskontrolle für eine Einrichtungsanleitung."
   ],
   "0515115a707117e7": "In Host-Ordner klonen",
+  "05194d9cc16021dc": "Die Zwischenablage-API ist beim Kopieren des Ordnerpfads nicht verfügbar.",
   "051ac11e2729216e": [
     [
       "count",
@@ -744,6 +747,7 @@
     " vor."
   ],
   "08570ee0982df89d": "Wird gekoppelt...",
+  "085aec0fdfd19427": "Commits & Pull Requests",
   "086390aaf8ac8864": "Skills im Slash-Menü anzeigen",
   "0868ef671189f03c": "Fehlgeschlagen",
   "086b6cef06dbbd41": "Diese Titel passen bereits zu ihren Threads.",
@@ -997,6 +1001,7 @@
   "0a698dff05246810": "Diese Tabelle ist leer.",
   "0a75caabeab05f0e": "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. Bottega kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht.",
   "0a75e07822f0a9dc": "Das Modell konnte nicht geändert werden. Versuchen Sie es erneut.",
+  "0a764ad416af5d9f": "Ordnerpfad kopiert",
   "0a85b907cb9dc873": "Fertig",
   "0a8819ea096ec814": [["query"], " in ", ["target"], " gesucht"],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
@@ -1468,6 +1473,7 @@
   "10380e725279d57a": "Download wird überprüft",
   "104218af94c13aa3": [["computer"], " ist offline"],
   "1045cbe6ba1ca0f2": "Links können nicht geöffnet werden.",
+  "105692901fd804b5": "Die Zwischenablage-API ist beim Kopieren des Commit-SHA nicht verfügbar.",
   "105b517d6f26eedd": ["Hellen Modus von ", ["label"], " verwenden"],
   "105c3b2b04dec440": [["names"], " konnte nicht entfernt werden"],
   "105ecbbcd01f2146": "API-Schlüssel, Basis-URLs und andere CLI-Einstellungen pro Instanz.",
@@ -1523,6 +1529,7 @@
   "10d51e27c7200d31": "In separates Fenster auslagern",
   "10da7d087cc8511f": "Schließen",
   "10daa080e8af2b4c": "Der Worktree-Layout-Befehl konnte nicht genehmigt werden.",
+  "10f133661b6c6ca9": "Link kopieren: Rechtes Panel oder Thread",
   "10f20fe7ed18a8e2": "Antwort abbrechen",
   "1101a5eddb2993e3": "rechner symbol seitenleiste mac mini studio laptop desktop server cloud vm",
   "1108860eb12b1a2c": "Subagenten-, Pull-Request- und Änderungs-Panels proaktiv öffnen",
@@ -1604,6 +1611,7 @@
   "11cedd35683a1ec6": "Unteraufgabe delegieren",
   "11d55d2e33a6a8b3": "lange zeilen codeblöcke diffs dateivorschauen umbruch",
   "11dd359b78813cb2": "Workflows-Breadcrumb",
+  "11e0375b8134ab22": "Dateipfad kopiert",
   "11ee1fb4ab2bd531": "Wenn du es gerade installiert hast, öffne einmal ein neues Terminal und prüfe dann erneut.",
   "11effed73c753917": "Nächsten Dienstag",
   "11fc20f20336b19a": "Auf diese Antwort antworten",
@@ -2423,7 +2431,6 @@
       }
     ]
   ],
-  "1b183aaa62d2de13": "Befehle, die im Checkout dieses Projekts oder seinem Worktree laufen, mit optionalen Tastenkürzeln.",
   "1b2183fa95a0b204": [["provider"], " über ", ["environment"]],
   "1b2f5a8deec6762f": "simulator unterstützung xcode android studio sdk avd laufzeit",
   "1b359f8b9282e4ce": ["Weitere Aktionen für ", ["computer"]],
@@ -2799,6 +2806,7 @@
   "1e881dda0ba6c531": "Die Zwischenablage-API ist beim Kopieren der URL nicht verfügbar.",
   "1e8868890c6605c5": "Archivieren",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
+  "1ea98fb1513b6a6b": "Browser-URL konnte nicht in die Zwischenablage kopiert werden.",
   "1eaee247ae41504e": ["Die Tunneladresse von ", ["host"], " konnte nicht aufgelöst werden"],
   "1eb0a1450e5d3518": "Lokales Relay-Hilfsprogramm wird geprüft…",
   "1ebdd631272d5865": ["VCS-Refs konnten nicht geladen werden: ", ["cause"]],
@@ -2900,6 +2908,7 @@
     ]
   ],
   "1fc22d9ddebdebbc": "Wird angemeldet...",
+  "1fc8349c3ff7e61a": "Deine Projekte",
   "1fc9a5b50f2757e7": "Das Thread-Fenster konnte nicht geöffnet werden",
   "1fd36ece520b22eb": "Roboter",
   "1fd83569bffef27c": "Zurückstellen aufheben",
@@ -4084,6 +4093,7 @@
   "2c283e575bd29741": "Medien",
   "2c2a108aee32383b": [["name"], " wird heruntergeladen"],
   "2c2b437431e4cd1d": "Keine Anbieter verfügbar",
+  "2c3e0ec0fbb00819": "Commit-SHA kopieren",
   "2c451ef753d87b29": "Zugriff vor dem Speichern prüfen",
   "2c50aed59a4f08c7": [["value"], " Min."],
   "2c55e87df6e25a97": ["Kapitel ", ["page"], " von ", ["count"]],
@@ -4291,6 +4301,7 @@
   "2eae717acd673bdc": "Regeln konnten nicht kopiert werden",
   "2eb4c8fb1748b5c1": ["Thread konnte nicht gespeichert werden: ", ["cause"]],
   "2eb5dc55455e0d27": "(leere Antwort)",
+  "2eb72a7acdbc040b": "Die Zwischenablage-API ist beim Kopieren der Browser-URL nicht verfügbar.",
   "2eb756ce7da7d95d": "Bereit",
   "2ec0d5108fd6cebe": "Noch keine Workflows. Erstelle hier die erste Datei oder bitte einen Agenten, eine in diesem Ordner zu schreiben.",
   "2ec3448d40aa5a90": "Projekt kann nicht hinzugefügt werden",
@@ -5096,6 +5107,7 @@
     ["via"],
     " mit einem neuen Kopplungscode."
   ],
+  "35d8256c1b3e02ba": "Hinzufügen",
   "35dbd4fa0d95b57e": "Andere Einträge in diesem gruppierten Projekt sind nicht betroffen.",
   "35e215c75ee4d42c": "Folgenachrichten",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
@@ -5397,7 +5409,6 @@
   "392217ef284328ee": ["Thread auf ", ["label"], " lesen"],
   "3923e90b159dc12f": "Das Decodieren dieses Bildes hat zu lange gedauert.",
   "392f151cfaf9c7cc": "Enter speichert den Zitatkommentar; Command/Ctrl+Enter speichert und sendet; Shift+Enter für eine neue Zeile.",
-  "39314babd17a059d": "PR-Link kopieren",
   "3938ffd87b2fa1a5": "Leerzeichenänderungen standardmäßig ausblenden",
   "393dd3ea657c1ffd": [
     "Das Relay hat die Verknüpfung abgelehnt: Dieses Konto hat bereits das Maximum von ",
@@ -5545,6 +5556,7 @@
   "3a47c1420ef44a91": "Alle Agenten",
   "3a5a0fec59ad0d3d": "hat hierauf verwiesen",
   "3a630343c380cc91": "Terminal-Ausgabe kann nicht zu einer Antwort auf eine Frage hinzugefügt werden.",
+  "3a642798c6a63f6d": "Abgelegte Thread-Erwähnungen gehören zu einer anderen Umgebung",
   "3a69e037cacc240b": ["Dateiinhalte in ", ["project"], " durchsuchen"],
   "3a6b49a55f30b585": "Das Laden dieses PDFs hat zu lange gedauert. Versuche es erneut.",
   "3a6db4ed8fb7bb53": "Schriften suchen…",
@@ -5687,7 +5699,6 @@
   "3b7f35692d960ae2": "Nicht unterstützt",
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "3b890173a6021412": "Aktualisiere den Server dieser Umgebung, um aktive Threads umzusortieren.",
-  "3b893da0373ab50e": "Aktion hinzufügen",
   "3b8cc10f6d501f5b": "Klonen fehlgeschlagen",
   "3b91d2c532294f88": "Projekt-Checkout verwenden",
   "3b920b9d4a91546f": "Abgelaufen",
@@ -7232,6 +7243,16 @@
   "497de5948b2f22db": [["provider"], " aktualisiert: ", ["version"]],
   "49811d498a77ce28": "Primäre Umgebung",
   "49816888a5864cc9": "Radieren wird abgeschlossen…",
+  "4982cc81f15d2b83": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Tag",
+        "other": "Tagen"
+      }
+    ]
+  ],
   "4992466c2c61f2c6": "Gemeinsame Codex-Konfiguration, Sitzungen und Zustand.",
   "49948e775d2c43a0": ["Diese Umgebung kann kein Audio transkribieren: ", ["reason"], "."],
   "49976d69bc531856": [["name"], " ist nicht konfiguriert."],
@@ -8253,6 +8274,7 @@
   "5345d290bf65406b": [["start"], "–", ["end"], " von ", ["total"]],
   "534ca1f3a56c84db": "Einstellungen öffnen",
   "534d32394013eb00": "Von Bottega gesendet",
+  "53504c3ce6a2d7d3": "Standardaktionen",
   "5351d8c32e601f49": "Auswahl in der Seitenleiste",
   "535cb487d450fe34": [["signal"], " konnte nicht an Prozess ", ["pid"], " gesendet werden."],
   "5361d09fdf72c0cd": "diesem Computer",
@@ -8879,6 +8901,7 @@
     ["host"],
     " Einstellungen > Verbinden, wähle dieses Gerät aus und verbinde es erneut."
   ],
+  "59cd571af059f811": "Browser-URL kopieren",
   "59d37f458cb2ba37": "keine",
   "59dec694d3e79544": "1password tresor zugangsdaten api-schlüssel",
   "59e0c9a6a91c48b9": [["title"], " schließen"],
@@ -9301,6 +9324,7 @@
   "5ea671b718c8311f": [["name"], " ausklappen"],
   "5eb790ca0f90e09a": "Vorschau-Tunnel erlauben",
   "5eb94b732fb11185": "Keiner der Computer sieht den anderen, bis du ihn hier wieder aktivierst.",
+  "5ecf4ad2b003c0c6": "Geöffnet lassen",
   "5ed25b84783d8069": "Diese Häkchen werden hier gespeichert, nicht auf dem Host",
   "5ed7367e1d3779cb": ["Nicht verbunden: ", ["environments"]],
   "5ed9495418623c58": "Läuft nicht",
@@ -9454,6 +9478,7 @@
   "605d6aca9ffe186e": ["Aufnahme für ", ["desktop"], " einrichten"],
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Verhalten bei Folgenachrichten",
+  "6073fdce618424d0": "Commit-SHA konnte nicht in die Zwischenablage kopiert werden.",
   "60886391b6fa0380": "Der Schlüssel dieser Anfrage passt nicht. Lehne sie ab.",
   "6088a58ddd9117da": "Warnung schließen",
   "6095e59daf8ac2d6": "Verknüpft",
@@ -10953,6 +10978,7 @@
   "6e3e60deba762662": "Neue Issues sichten",
   "6e3ed65e6d847101": "Kein Rechner verfügbar, oder eine andere Aktionsänderung wird gerade gespeichert.",
   "6e41aa3adbdf3c75": [["server"], " für Agenten in Bottega wieder aktivieren"],
+  "6e4585dde54a2de5": "Issue-Link konnte nicht kopiert werden",
   "6e47058eabb1f3f2": ["Dateianhang, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Kleinste angezeigt",
   "6e4a986b9b073dd8": ["Ton für ", ["title"], " einschalten"],
@@ -11802,6 +11828,7 @@
   "7654e172ff3b2511": "Tastenkürzel konnte nicht entfernt werden",
   "765a5bd90b0d110e": "Profil entfernt",
   "765df8cc0e8f9ddd": "Dateiänderung",
+  "766a05f89d701f65": "Stelle diesen Prompt in einer Umgebung wieder her, die diese Threads lesen kann.",
   "766eecc1c2a407e8": "Verknüpfung eines Pull Requests aufheben",
   "76711c22a3f59fcb": "Die Zwischenablage-API ist beim Kopieren des Fehlerberichts nicht verfügbar.",
   "7675677d0e0f3d4d": "Dieser Thread ist nicht mehr verfügbar",
@@ -13376,6 +13403,7 @@
   "863056f6e3edfd60": "Niemand passt dazu.",
   "8637f52504a3e1d3": "Zurückstellen",
   "86390b0ef3b87161": "Neues Modell entfernen",
+  "863dde9b86f04626": "Gilt für jedes Projekt in dieser Umgebung, sofern es sie nicht überschreibt.",
   "86404a90035b692a": [["agent"], " konnte nicht installiert werden"],
   "8644905e6409f91f": [["url"], " fehlgeschlagen"],
   "864582083b8105a8": "Projektinhalte durchsuchen",
@@ -13881,11 +13909,13 @@
   "8b4eec0d51aba17c": "Änderungen durch Maintainer erlauben",
   "8b56e0605e19e3dc": "Geplante Ausführung",
   "8b66f7a0e87bdd36": "Breite anpassen",
+  "8b6b2e00da0850df": "Issue-Link konnte nicht in die Zwischenablage kopiert werden.",
   "8b6b79702f5776bd": "Thread umbenennen",
   "8b792eeab644546b": "Antwort auf Dialog",
   "8b79c8446371a64c": "Dieses Rich-Text-Dokument ist beschädigt.",
   "8b7c490563b1d818": ["Umgebungsvariable ", ["name"], " entfernen"],
   "8b7fa7359bc5eed1": "Anmeldung wird gestartet…",
+  "8b7fe7c0b46f87af": "Ordnerpfad konnte nicht kopiert werden",
   "8b85290a208e569e": "Expo-Host hinzufügen",
   "8b883c038d6b98a6": "Rechner konnte nicht abgelehnt werden",
   "8b89c0dbe806dc05": ["Verschieben nach ", ["machine"], " fehlgeschlagen"],
@@ -15714,6 +15744,7 @@
   "a033a865a7861bfe": ["Authentifiziert als ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Keine installierten Editoren gefunden",
   "a03f1edc7c67a30c": "Bestätigung des Updates fehlgeschlagen.",
+  "a045b52b2f442f74": "Commit-SHA kopiert",
   "a04b8b310b86dada": "Nur Code kopieren",
   "a05212269019c5d8": "Läuft auf diesem Rechner. Bottega ist weiterhin angemeldet.",
   "a05911fc822484b4": "Melde dich bei Bottega Connect an, bevor du Bottega account verknüpfst.",
@@ -15932,7 +15963,6 @@
   "a27785e04cae4305": "Backend wird gekoppelt",
   "a279312cbf1d834e": "Wartet im ursprünglichen Thread",
   "a27e1df3756e7612": "Push-Hooks dieses Repositorys ausführen?",
-  "a28418c4fb8f07c2": "Sekunden",
   "a294d1740aa48375": "Tastenkürzel drücken…",
   "a29603c0eaad2794": "Pull Requests durchsuchen oder label:bug",
   "a2976980f358fad0": "Automatisch",
@@ -17105,6 +17135,18 @@
   "addc78bb457301d6": "Speicher-Bytes",
   "adde00a9aed5e0c0": ["„", ["label"], "“ hat bereits eine dunkle Palette."],
   "addfde53e4c79d62": "Öffne zuerst eine App.",
+  "ade31d8f3cd4a6ba": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change-Request",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    "-Link kopieren"
+  ],
   "ade891d044b9530c": "Bis morgen",
   "ade9e61c4ba82bd0": "Projekt",
   "ade9e9a774a9731d": [
@@ -17396,6 +17438,7 @@
   "b04d07a7e53f477b": "Das OpenRouter-Modell, das dein Diktat transkribiert.",
   "b0526919863fa87e": "Geplante Aufgabe konnte nicht aktualisiert werden",
   "b05986334730cc93": ["Update von ", ["provider"], " ", ["version"], " fehlgeschlagen"],
+  "b05ae817465ddd3d": "Die Zwischenablage-API ist beim Kopieren des Issue-Links nicht verfügbar.",
   "b05ec52a0eda3bc3": "vs.",
   "b061a90a3f11d877": "Codeblöcke, Diffs und Dateivorschauen.",
   "b0627a486502b587": "Damit ist keine Verknüpfung möglich",
@@ -18158,6 +18201,7 @@
   ],
   "b7d2b3e87fd73e81": [["remaining"], " % übrig"],
   "b7d70c86cfb1f2b3": ["Dunklen Modus von ", ["label"], " verwenden"],
+  "b7d923328bbaa631": ["Ansicht zum Panel hinzufügen (", ["shortcut"], ")"],
   "b7dfcbdfda54b4e4": "Klicken, um die E-Mail anzuzeigen",
   "b7e29968f38abad9": "When on, this computer won't run agents itself and other devices won't be able to reach it. Changing this restarts Bottega.",
   "b7ea7dfbb8ca647c": "So",
@@ -18252,6 +18296,7 @@
   ],
   "b8c60be2df7aa20e": "Dieses eingebettete Medium konnte nicht decodiert werden.",
   "b8cdfff5c128f754": "Ablehnen",
+  "b8cf40695721fb68": "Dateipfad konnte nicht kopiert werden",
   "b8d3d9ed62bb71cf": "Leer lassen für automatische Erzeugung",
   "b8d46922f95dcbbf": ["Phase ", ["title"], " ausklappen, ", ["status"]],
   "b8d9c5212b4e3869": [
@@ -18947,6 +18992,7 @@
   "bff56e91e88129a9": "Kopplungslinks und autorisierte Clients prüfen.",
   "bff944189ba9c100": "Herunterladen",
   "bffbde386696893e": "Die Beschreibung konnte nicht gespeichert werden",
+  "bffc0568e5a8a02f": "Ordnerpfad kopieren",
   "c0012a8eed24d513": ["Authentifiziert als ", ["account"]],
   "c0018424e1f46ddb": [
     "Aktion „",
@@ -19040,15 +19086,29 @@
   "c0e287e4508ed785": "Seitenleiste umschalten",
   "c0e81fa527a62d47": ["Gestapelt auf ", ["baseBranch"]],
   "c0eb1c4b52f1ef0f": "vorschau farbschema hell dunkel system betriebssystem",
+  "c0f31b9d40b4aa85": "Browser-URL kopiert",
   "c0f95819f7b40c4a": "Das Relay hat die authentifizierte Anfrage abgelehnt.",
   "c0fc97d53012261d": "Code einfügen",
   "c10045b02d70533f": "Alle Einträge entfernen",
   "c1029599366ce813": "Bottega konnte es nicht prüfen.",
   "c1063e828b48acfd": "Der Agent konnte nicht zwangsweise gestoppt werden",
   "c11edf3b18611877": "Kosten pro Stunde nach Anbieter",
+  "c1239f4991e5cfc4": "Issue-Link kopiert",
   "c12888742e7bd0ce": "Auf diese Datei wurde gepusht, seit du sie als angesehen markiert hast.",
   "c12d7e8b5a746d3f": "Zu startender Paketname",
   "c1301f048c3acc87": "Die Umgebung, für die sie bestimmt war, ist auf diesem Gerät nicht verfügbar.",
+  "c1326b53eb15df5e": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change-Request",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    "-Link kopiert"
+  ],
   "c1352e0a5ec0144f": [
     [
       "count",
@@ -21045,6 +21105,7 @@
   "d5ae1220fef464ca": "Verwende Kleinbuchstaben, Ziffern, - und _, beginnend mit einem Buchstaben.",
   "d5ae5c08f9db2c83": ["Von einem Computer aus öffnen, um auf ", ["environment"], " zu bearbeiten"],
   "d5b3aa8dfac0544b": "Füge deinem Tastenkürzel einen Buchstaben, eine Ziffer oder eine Funktionstaste hinzu.",
+  "d5b4e63a37c269b0": "Browser-URL konnte nicht kopiert werden",
   "d5bb0dc2473a1317": "Nimmt bereits auf",
   "d5bd9f385954e282": [
     [
@@ -21071,6 +21132,7 @@
   ],
   "d5d3f2346f187a20": "Vorlese-Schlüssel verwalten",
   "d5dfb268e502f3b3": "Design-Farben müssen Objekte sein.",
+  "d5e3da8fe4351191": "Ordnerpfad konnte nicht in die Zwischenablage kopiert werden.",
   "d5e49858274cf431": ["Sucht nach ", ["label"]],
   "d5e5bfb6d22434ec": "Geräte-Host nicht überall gespeichert",
   "d5f1d840bc1cacf6": "Es gibt mehr Labels, als hier aufgeführt sind.",
@@ -21635,6 +21697,7 @@
   "da591440b6b0d949": "Frühere Aktivitäten konnten nicht geladen werden.",
   "da5aa1c1c5cb3638": ["Verbindungsprofil ", ["connectionId"], " ist keine SSH-Verbindung."],
   "da5fce0e699f036b": "Review-Leitfaden konnte nicht geschrieben werden",
+  "da60b023e109ece8": ["Bildanhang, ", ["name"], ", ", ["size"], ", ", ["status"]],
   "da6544f1b2a5ff37": "Der Free-Plan erlaubt einen benutzerdefinierten Connector.",
   "da67210520c11ad7": [
     "Öffne auf einem Gerät, das bereits mit ",
@@ -22213,7 +22276,6 @@
   "e0bb6906c1845d91": "Erweiterte Hintergrundaktivität konfigurieren",
   "e0cbb5c79ac6b295": "Worktree konnte nicht gelöscht werden",
   "e0d104c2adfd66b8": "Benutzerdefiniert",
-  "e0d3d1518b158237": "Pull Request: Link oder Thread kopieren",
   "e0dba26c06830eb7": "Dateien auswählen",
   "e0e454ea066773e1": "Ein unerwarteter Fehler ist aufgetreten.",
   "e0f1789c4964d62c": "Adresse oder Befehl",
@@ -23251,6 +23313,7 @@
     ],
     " angemeldet"
   ],
+  "eafd7a8385a152ce": "Läuft im Checkout oder Worktree jedes Projekts, optional mit Tastenkürzel.",
   "eb06160a98c4dd18": [
     "Arbeitet seit ",
     {
@@ -24090,6 +24153,7 @@
   "f3d4fabbd2a83a79": "Optional",
   "f3d6329e49155a25": "Erledigt aufheben",
   "f3d8f81de0f3f663": "Thread: Erledigen",
+  "f3de0e2fedbaace6": "Dieser Thread konnte nicht geladen werden",
   "f3df412f1662e110": [["percent"], " % heruntergeladen"],
   "f3e39020b6a86231": "Der SSH-Port muss zwischen 1 und 65535 liegen.",
   "f3e4e502366e1243": "Faltzustand konnte nicht geändert werden.",
@@ -24257,6 +24321,16 @@
           ["count"],
           " Dateien werden angezeigt. Suche, um die übrigen zu finden."
         ]
+      }
+    ]
+  ],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
       }
     ]
   ],
@@ -24809,6 +24883,7 @@
   "fc05a3512bf05489": "Wird geprüft…",
   "fc10b8da35c8560e": "Oder füge ein beliebiges Emoji ein",
   "fc132d5a92ccc858": "Alle schließen",
+  "fc15ae821dce55c3": "Läuft in diesem Checkout oder seinem Worktree, optional mit Tastenkürzel.",
   "fc1ade45e18cea7e": ["Phase ", ["title"]],
   "fc1af5f5b59bca35": "Dieser Checkout ist im ausgewählten Projekt und in der ausgewählten Umgebung nicht mehr verfügbar.",
   "fc2202c0a18419b7": [["computer"], " ist jetzt von deinen anderen Geräten erreichbar."],

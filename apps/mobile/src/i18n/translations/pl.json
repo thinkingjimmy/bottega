@@ -887,7 +887,6 @@
   ],
   "11cbde252e47d425": "Rozwiązane lub odrzucone",
   "11cedd35683a1ec6": "Deleguj zadanie potomne",
-  "11d80d67a8861a8c": "Beta",
   "11efbf5181ffa65f": "Nie udało się dokończyć włączania aktualizacji aktywności",
   "11effed73c753917": "W przyszły wtorek",
   "11f1a4ff0c4d7992": [
@@ -2345,6 +2344,7 @@
   "2a2660f4ff5ab85f": "cykliczne",
   "2a29fb41bba03127": ["Matematyka: ", ["speech"]],
   "2a2f509dc02395c0": "Kliknij w przeglądarce podglądu",
+  "2a2fa55f8a6965af": "Cel",
   "2a37f3aa1d59e07e": [
     "Nie udało się zakończyć poprzedniego uprawnienia na ",
     ["device"],
@@ -3943,6 +3943,7 @@
   "45befddbe5a8053c": "Nie udało się otworzyć linku",
   "45c215da3febd92d": "Usuń czat boczny",
   "45dd827cfc1c409c": "Niestandardowe uśpienie",
+  "45ec8af7ad5160ba": "Nie udało się wczytać modeli transkrypcji",
   "45f8a509e1694a73": "wersja",
   "45fefda8ed839d5d": "Nie udało się zsynchronizować wątku.",
   "46031a631d8ffd36": "Ładowanie agentów…",
@@ -7137,6 +7138,7 @@
   "7ecbb6ac7c1ff728": "Przeczytaj zgłoszenie",
   "7ecf17b186073619": "Przejmij sterowanie, aby odpowiedzieć.",
   "7ecfc36e54bf413d": "Ta wiadomość już się zaczęła. Twoja edycja wróciła do kompozytora.",
+  "7ee572efc5170f66": [["environment"], " nie zwróciło listy modeli."],
   "7ee6245234479da9": [
     [
       "count",
@@ -7859,6 +7861,7 @@
   "8a23ffa6c47b6760": "Dopasowało się więcej recenzentów, niż zwrócił dostawca. Pisz dalej, aby zawęzić.",
   "8a24ec2ea7eeb8de": "Nie udało się połączyć ze środowiskiem relaya:",
   "8a2d9ac3ad48bed4": "Sprawdzanie urządzeń powiązanych z Twoim kontem Bottega.",
+  "8a4854e7c82b6069": "Pokazuje cel i zużycie",
   "8a51da6d48b38844": "Zapis cache",
   "8a7223f16f4cb7a3": [
     [
@@ -8824,7 +8827,6 @@
       }
     ]
   ],
-  "95777969dc4e701b": "Pokazuj wątki z każdego projektu",
   "95893f3af79e8bf9": ["Model ", ["provider"], " niedostępny"],
   "958ec4f90d68fdc9": "Akcja kontroli wersji nie powiodła się.",
   "95954cda3130bded": "Wyślij feedback zatwierdzenia bez załączników ani dodanego kontekstu.",
@@ -9846,6 +9848,7 @@
       }
     ]
   ],
+  "a49ef781dc54ea85": "Kopiuj cel",
   "a4a5a4c55a65e00d": ["Działania dla wiadomości w kolejce ", ["number"]],
   "a4a6198c6841fb28": "Zapisywanie zadania",
   "a4af3e331ce6b0f1": "Wczytaj diff",
@@ -11798,7 +11801,6 @@
   "c6839141901ad51e": "Nawigacja",
   "c68d967545b5d3cd": "Model",
   "c68e969fff89a16e": "To żądanie komputera zostało już obsłużone.",
-  "c690eb4cecfe1ee0": "Pokazuj wątki z każdego środowiska",
   "c692c133fd042255": "Rozłącz",
   "c697fb7652f28276": "Brak pasujących zgłoszeń lub zgłoszeń zmiany",
   "c6a62a801b7b9054": "Push na domyślną gałąź?",
@@ -12629,6 +12631,7 @@
   "d507ee6caf81d7fd": "Zamknięto",
   "d539069ef50b4453": "Kontrola wersji i zgłoszenia",
   "d541200967925ba0": "Nie uruchomiono",
+  "d54834c9ff78cc32": "Nie udało się wyłączyć aktualizacji aktywności agenta.",
   "d54c1e5dcbd19298": "Filtruj pliki w ZIP-ie",
   "d55514f06c3526dd": "Zmień nazwy sekcji ustawień",
   "d55b31cfbd775004": "Nie udało się rozpocząć czatu bocznego.",
@@ -13936,6 +13939,7 @@
   "e64a058cde21bcdc": "Zaktualizuj klienta i serwer do zgodnych wersji.",
   "e6535d88f90039cc": "Dziedzicz",
   "e6555a3c44282e13": ["Połączono: ", ["target"], " · ", ["access"]],
+  "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Wczytywanie ", ["name"]],
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Użyj szablonu ", ["name"]],

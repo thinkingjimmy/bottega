@@ -56,6 +56,8 @@ const buttonVariants = cva(
         // bottega: A 24px button keeps the 32px button's corner-to-height ratio (6px vs 8px), so
         // small and default buttons side by side look equally rounded.
         xs: "h-7 gap-1.5 px-[calc(--spacing(2)-1px)] text-sm [--control-radius:var(--bottega-radius-sm)] sm:h-6 sm:text-xs [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+        "xs-multiline":
+          "min-h-7 gap-1.5 px-[calc(--spacing(2)-1px)] py-[calc(--spacing(1)-1px)] text-sm whitespace-normal [--control-radius:var(--bottega-radius-sm)] sm:min-h-6 sm:text-xs [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
         "xs-pill":
           "h-6 gap-1 rounded-full px-[calc(--spacing(2)-1px)] text-sm before:rounded-full sm:h-5 sm:text-xs [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
       },

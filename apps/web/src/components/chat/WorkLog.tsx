@@ -72,7 +72,8 @@ export function WorkLogLine({
           // bottega: Activity labels sit below the conversation text.
           "min-w-0 text-muted-foreground",
           !afterLabel && "flex-1",
-          !wrapLabel && "truncate",
+          // A wrapped label with no spaces still has to break, or the lane clips it unmarked.
+          wrapLabel ? "wrap-anywhere" : "truncate",
         )}
       >
         {label}

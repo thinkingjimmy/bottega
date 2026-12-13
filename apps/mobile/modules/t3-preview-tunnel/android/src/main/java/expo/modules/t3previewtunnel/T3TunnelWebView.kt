@@ -122,7 +122,9 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
       ): Boolean = !proxied
 
       override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = report(true)
+
       override fun onPageFinished(view: WebView, url: String?) = report(false)
+
       override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) =
         report(null)
 
@@ -260,7 +262,9 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
 
   // bottega: Ignore history/reload commands while suspended behind another environment's proxy.
   fun goBack() = main.post { if (proxied) webView?.goBack() }
+
   fun goForward() = main.post { if (proxied) webView?.goForward() }
+
   fun reload() = main.post { if (proxied) webView?.reload() }
 
   private companion object {

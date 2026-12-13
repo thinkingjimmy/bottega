@@ -58,7 +58,8 @@ import { readEnvironmentScope } from "../../state/session";
 
 /**
  * Shows browsers an agent or another client revealed for a thread: floating
- * over chat, or focusing an existing panel tab when the reveal is forced.
+ * over chat unless the open panel already has the tab, or focusing an existing
+ * panel tab when the reveal is forced.
  */
 export function revealServerTabs(
   threadRef: ScopedThreadRef,
@@ -88,17 +89,36 @@ export function revealServerTabs(
     }
     const force = session.revealRequest?.force === true;
     if (!options.autoShowFloatingPreview && !force) continue;
-    const surface = useRightPanelStore
-      .getState()
-      .byThreadKey[scopedThreadKey(threadRef)]?.surfaces.find(
-        (surface) => surface.kind === "preview" && surface.resourceId === session.tabId,
-      );
+    const panel = useRightPanelStore.getState().byThreadKey[scopedThreadKey(threadRef)];
+    const surface = panel?.surfaces.find(
+      (surface) => surface.kind === "preview" && surface.resourceId === session.tabId,
+    );
     if (surface && force) {
       useRightPanelStore.getState().revealSurface(threadRef, surface.id);
-    } else if (!surface) {
+      setActivePreviewTab(threadRef, session.tabId);
+      dockFloatingPreviewInPanel(threadRef);
+    } else if (!surface || !panel?.isOpen) {
       usePreviewMiniPlayerStore.getState().open(threadRef, browserMiniPlayerSource(session.tabId));
     }
   }
+}
+
+const isHiddenFromPanel = (session: PreviewSessionSnapshot, closingTabIds: ReadonlySet<string>) =>
+  (session.runtime === "server" && session.reveal === false) || closingTabIds.has(session.tabId);
+
+/** The tab the browser shortcut opens: never one an agent keeps in the background or one closing. */
+export function panelBrowserTabId(
+  state: ThreadPreviewState,
+  panelTabId: string | null,
+): string | null {
+  const shown = (session: PreviewSessionSnapshot | undefined) =>
+    session && !isHiddenFromPanel(session, state.closingTabIds) ? session : undefined;
+  return (
+    shown(state.activeTabId ? state.sessions[state.activeTabId] : undefined)?.tabId ??
+    shown(panelTabId ? state.sessions[panelTabId] : undefined)?.tabId ??
+    Object.values(state.sessions).findLast((session) => shown(session))?.tabId ??
+    null
+  );
 }
 
 /**
@@ -139,25 +159,33 @@ export function followPreviewSessions(
     new Set(
       sessions
         // bottega: Design tabs enter the panel on the transport chosen by this client.
-        .filter(
-          (session) =>
-            !readOnly &&
-            ((session.runtime === "server" && session.reveal === false) ||
+        .filter((session) =>
+          readOnly
+            ? state.closingTabIds.has(session.tabId)
+            : isHiddenFromPanel(session, state.closingTabIds) ||
               (session.artifactItemId !== undefined &&
-                (session.runtime === "desktop" || nativeDesign))),
+                (session.runtime === "desktop" || nativeDesign)),
         )
         .map((session) => session.tabId),
     ),
     openerTabIds,
   );
-  const panelOpenerTabId = panelTabId ? openerTabIds.get(panelTabId) : undefined;
-  if (panelOpenerTabId) setActivePreviewTab(threadRef, panelOpenerTabId);
+  if (panelTabId && !state.sessions[panelTabId]) {
+    // The preview store picks its own fallback tab, which can differ from the panel's.
+    const next = selectActiveRightPanelSurface(
+      useRightPanelStore.getState().byThreadKey,
+      threadRef,
+    );
+    if (next?.kind === "preview" && next.resourceId)
+      setActivePreviewTab(threadRef, next.resourceId);
+  }
   const miniPlayer = usePreviewMiniPlayerStore.getState();
   const source = miniPlayer.byThreadKey[scopedThreadKey(threadRef)]?.source;
-  if (source?.kind !== "browser" || state.sessions[source.tabId]) return;
-  const openerTabId = openerTabIds.get(source.tabId);
+  const moving = source?.kind === "browser" && !state.sessions[source.tabId];
+  const openerTabId = moving ? openerTabIds.get(source.tabId) : undefined;
   if (openerTabId) miniPlayer.open(threadRef, browserMiniPlayerSource(openerTabId));
-  else miniPlayer.close(threadRef);
+  else if (moving) miniPlayer.close(threadRef);
+  dockFloatingPreviewInPanel(threadRef);
 }
 
 function readsPreviewsWithoutControl(environmentId: EnvironmentId) {
@@ -201,7 +229,11 @@ function followThread(threadKey: string, threadRef: ScopedThreadRef): () => void
         autoShowFloatingPreview: getClientSettings().browserAutoShowFloatingPreview,
       });
     }
-    if (before.sessions !== next.sessions || before.listLoaded !== next.listLoaded) {
+    if (
+      before.sessions !== next.sessions ||
+      before.listLoaded !== next.listLoaded ||
+      before.closingTabIds !== next.closingTabIds
+    ) {
       followPreviewSessions(threadRef, next, before);
     }
   });

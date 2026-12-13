@@ -34,7 +34,14 @@ import {
   fileContextReference,
   imageContextReference,
   isResponseContextRecord,
+  reviewCommentContextId,
+  reviewCommentContextReference,
+  reviewCommentFromRecord,
+  terminalContextDraftFromRecord,
+  terminalContextReference,
 } from "~/lib/composerContextRecords";
+import type { TerminalContextDraft } from "~/lib/terminalContext";
+import type { ReviewCommentContext } from "~/reviewCommentContext";
 import { releaseDraftAttachments } from "~/lib/attachmentUploadQueue";
 import { randomUUID } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -117,6 +124,28 @@ export function beginMessageEdit(
       return replacement ? [[known.contextId, replacement] as const] : [];
     }),
   );
+  const terminalContexts: TerminalContextDraft[] = [];
+  for (const candidate of sourceRecords) {
+    const known = asKnownContextRecord(candidate);
+    if (known?.kind !== "terminal") continue;
+    const imported = terminalContextDraftFromRecord(known, threadRef.threadId);
+    const restored = terminalContexts.some((entry) => entry.id === imported.id)
+      ? { ...imported, id: randomUUID() }
+      : imported;
+    terminalContexts.push(restored);
+    replacementRefs.set(known.contextId, terminalContextReference(restored));
+  }
+  const reviewComments: ReviewCommentContext[] = [];
+  for (const candidate of sourceRecords) {
+    const known = asKnownContextRecord(candidate);
+    if (known?.kind !== "review-comment") continue;
+    const imported = reviewCommentFromRecord(known);
+    const restored = reviewComments.some((entry) => entry.id === imported.id)
+      ? { ...imported, id: randomUUID() }
+      : imported;
+    reviewComments.push(restored);
+    replacementRefs.set(known.contextId, reviewCommentContextReference(restored));
+  }
   const recalled = recallableComposerPrompt(
     message.text,
     new Set([...records.map((record) => record.contextId), ...replacementRefs.keys()]),
@@ -144,6 +173,16 @@ export function beginMessageEdit(
     draftId,
     context.filter((record): record is EnvironmentContextRecord => record.kind === "environment"),
   );
+  store.addTerminalContexts(
+    draftId,
+    terminalContexts.filter((entry) => referenced.has(terminalContextReference(entry).contextId)),
+    { appendReference: false },
+  );
+  for (const comment of reviewComments) {
+    if (referenced.has(reviewCommentContextId(comment.id))) {
+      store.addReviewComment(draftId, comment, { appendReference: false });
+    }
+  }
   if (reply) store.setReplyTo(draftId, reply);
   store.addImages(draftId, images, { allowDuplicates: true });
   store.addFiles(draftId, files, { allowDuplicates: true });

@@ -6,7 +6,6 @@
  */
 import {
   resolveTimelineMinimapPreview,
-  timelineMinimapUserPreview,
   type TimelineMinimapItem,
   type TimelineMinimapMarker,
 } from "./timelineMinimapItems";
@@ -354,7 +353,7 @@ function TimelineMinimapDay({
                   {timeFormat.format(Date.parse(turn.createdAt))}
                 </time>
                 <span className="min-w-0 truncate">
-                  {timelineMinimapUserPreview(turn.userText) ?? <T>User message</T>}
+                  {resolveTimelineMinimapPreview(turn)?.userText ?? <T>User message</T>}
                 </span>
               </PopoverClose>
             </li>

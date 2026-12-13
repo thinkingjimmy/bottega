@@ -868,7 +868,6 @@
   ],
   "11cbde252e47d425": "Lösta eller avfärdade",
   "11cedd35683a1ec6": "Delegera en underuppgift",
-  "11d80d67a8861a8c": "Beta",
   "11efbf5181ffa65f": "Kunde inte slutföra aktiveringen av aktivitetsuppdateringar",
   "11effed73c753917": "Nästa tisdag",
   "11f1a4ff0c4d7992": [
@@ -2260,6 +2259,7 @@
   "2a2660f4ff5ab85f": "återkommande",
   "2a29fb41bba03127": ["Matematik: ", ["speech"]],
   "2a2f509dc02395c0": "Klicka i förhandsvisningswebbläsaren",
+  "2a2fa55f8a6965af": "Målbeskrivning",
   "2a37f3aa1d59e07e": [
     "Det gick inte att avsluta den tidigare behörigheten på ",
     ["device"],
@@ -3749,6 +3749,7 @@
   "45befddbe5a8053c": "Kunde inte öppna länken",
   "45c215da3febd92d": "Ta bort sidochatt",
   "45dd827cfc1c409c": "Anpassad snooze",
+  "45ec8af7ad5160ba": "Det gick inte att läsa in transkriberingsmodeller",
   "45f8a509e1694a73": "version",
   "45fefda8ed839d5d": "Kunde inte synkronisera tråden.",
   "46031a631d8ffd36": "Läser in agenter…",
@@ -6696,6 +6697,7 @@
   "7ecbb6ac7c1ff728": "Läs ett ärende",
   "7ecf17b186073619": "Ta kontrollen för att svara.",
   "7ecfc36e54bf413d": "Meddelandet har redan startat. Din redigering finns kvar i inmatningsfältet.",
+  "7ee572efc5170f66": [["environment"], " returnerade inte sin modellista."],
   "7ee6245234479da9": [
     [
       "count",
@@ -7361,6 +7363,7 @@
   "8a23ffa6c47b6760": "Fler granskare matchar än leverantören returnerade. Fortsätt skriva för att begränsa.",
   "8a24ec2ea7eeb8de": "Kunde inte ansluta relämiljön:",
   "8a2d9ac3ad48bed4": "Kontrollerar enheter kopplade till ditt Bottega-konto.",
+  "8a4854e7c82b6069": "Visar målbeskrivning och användning",
   "8a51da6d48b38844": "Cacheskrivning",
   "8a7223f16f4cb7a3": [
     [
@@ -8172,7 +8175,6 @@
       }
     ]
   ],
-  "95777969dc4e701b": "Visa trådar från alla projekt",
   "95893f3af79e8bf9": ["Modellen för ", ["provider"], " är inte tillgänglig"],
   "958ec4f90d68fdc9": "Versionshanteringsåtgärden misslyckades.",
   "95954cda3130bded": "Skicka feedback om godkännandet utan bilagor eller tillagd kontext.",
@@ -9154,6 +9156,7 @@
       }
     ]
   ],
+  "a49ef781dc54ea85": "Kopiera mål",
   "a4a5a4c55a65e00d": ["Åtgärder för köat meddelande ", ["number"]],
   "a4a6198c6841fb28": "Sparar uppgiften",
   "a4af3e331ce6b0f1": "Diff-utdata nådde serverns storleksgräns. Visar det tillgängliga utdraget.",
@@ -10904,7 +10907,6 @@
   "c6839141901ad51e": "Navigering",
   "c68d967545b5d3cd": "Modell",
   "c68e969fff89a16e": "Den här datorbegäran har redan hanterats.",
-  "c690eb4cecfe1ee0": "Visa trådar från alla miljöer",
   "c692c133fd042255": "Koppla från",
   "c697fb7652f28276": "Inga matchande ärenden eller ändringsbegäranden",
   "c6a62a801b7b9054": "Pusha till standardgrenen?",
@@ -11661,6 +11663,7 @@
   "d507ee6caf81d7fd": "Stängd",
   "d539069ef50b4453": "Versionshantering och ärenden",
   "d541200967925ba0": "Inte startad",
+  "d54834c9ff78cc32": "Kunde inte stänga av uppdateringar av agentaktivitet.",
   "d54c1e5dcbd19298": "Filtrera filer i ZIP",
   "d55514f06c3526dd": "Byt namn på inställningsavsnitten",
   "d55b31cfbd775004": "Kunde inte starta en sidochatt.",
@@ -12793,6 +12796,7 @@
   "e64a058cde21bcdc": "Uppdatera klienten och servern till kompatibla versioner.",
   "e6535d88f90039cc": "Ärv",
   "e6555a3c44282e13": ["Länkade ", ["target"], " · ", ["access"]],
+  "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Läser in ", ["name"]],
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Använd mallen ", ["name"]],

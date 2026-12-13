@@ -169,3 +169,40 @@ it("collapses drafts without a non-main branch to two lines and reveals the time
     expect(getComputedStyle(featureTimestamp).visibility).toBe("visible");
   });
 });
+
+it("lays a right-to-left project name out right to left above the draft preview", async () => {
+  const initial = useComposerDraftStore.getState();
+  using _store = {
+    [Symbol.dispose]: () => useComposerDraftStore.setState(initial, true),
+  };
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
+  });
+  const environmentId = EnvironmentId.make("draft-rtl-environment");
+  const projectId = ProjectId.make("draft-rtl-project");
+  const draftId = DraftId.make("draft-rtl");
+  const projectName = "مشروع الموقع الجديد";
+  await using screen = await render(
+    <ul>
+      <SidebarDraftBlock
+        projectByKey={new Map()}
+        projectDisplayNameByKey={new Map([[`${environmentId}:${projectId}`, projectName]])}
+        scopedProjectKeys={null}
+        routeDraftId={null}
+        onNavigateToDraft={vi.fn()}
+        onDraftContextMenu={vi.fn()}
+      />
+    </ul>,
+  );
+
+  await act(() => {
+    initial.setProjectDraftThreadId(scopeProjectRef(environmentId, projectId), draftId, {
+      threadId: ThreadId.make("draft-rtl-thread"),
+    });
+    initial.setPrompt(draftId, "Plan the launch");
+  });
+
+  await expect.element(screen.getByText(projectName)).toHaveAttribute("dir", "rtl");
+});
