@@ -31,8 +31,10 @@ import type {
   DpopFailureReason,
 } from "@t3tools/contracts";
 // bottega: Connect peer access policy and atomic sign-out orchestration live in Bottega's own module.
+// bottega: Atomic Connect device sign-out and peer-link session revocation handlers.
 import {
   connectPeerExchangePolicy,
+  revokePeerLinkSessionsOnHost,
   signOutConnectDeviceOnHost,
 } from "../bottega/connectPeerAccess.ts";
 import { parseOAuthScope } from "@t3tools/shared/oauthScope";
@@ -667,6 +669,20 @@ export const layer = HttpApiBuilder.group(
           }),
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
             failEnvironmentInternal("connect_device_revoke_failed", error),
+          ),
+        ),
+      )
+      .handle(
+        "revokePeerLinkSessions",
+        // bottega: Revoke incoming peer-link bot sessions by environment ID without relying on client snapshots.
+        Effect.fn("environment.auth.revokePeerLinkSessions")(
+          function* (args) {
+            yield* annotateEnvironmentRequest(args.endpoint.name);
+            yield* requireEnvironmentScope(AuthAccessWriteScope);
+            return yield* revokePeerLinkSessionsOnHost(serverAuth, args.payload.environmentId);
+          },
+          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
+            failEnvironmentInternal("client_session_revoke_failed", error),
           ),
         ),
       )

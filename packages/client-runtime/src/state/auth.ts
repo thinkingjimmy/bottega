@@ -2,7 +2,8 @@ import type {
   AuthAccessSnapshot,
   AuthApproveConnectDeviceInput,
   AuthRevokeConnectDeviceInput,
-  // bottega: Atomic Connect device sign-out input contract.
+  // bottega: Atomic Connect device sign-out and peer-link session revocation contracts.
+  AuthRevokePeerLinkSessionsInput,
   AuthSignOutConnectDeviceInput,
   AuthAccessStreamEvent,
   AuthAccessStreamSnapshotEvent,
@@ -170,6 +171,19 @@ export function createAuthEnvironmentAtoms<R, E>(
           timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
           request: ({ client, headers }) =>
             client.signOutConnectDevice({ headers, payload: input }),
+        }),
+    }),
+    // bottega: Revoke incoming peer-link bot sessions on the host by linking environment ID.
+    revokePeerLinkSessions: createEnvironmentCommand(runtime, {
+      label: "environment-data:server:auth-revoke-peer-link-sessions",
+      execute: (input: AuthRevokePeerLinkSessionsInput) =>
+        executeConnectedEnvironmentHttpRequest({
+          group: "auth",
+          method: "POST",
+          url: (urls) => urls.revokePeerLinkSessions(),
+          timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
+          request: ({ client, headers }) =>
+            client.revokePeerLinkSessions({ headers, payload: input }),
         }),
     }),
     accessChanges: createEnvironmentSubscriptionAtomFamily(runtime, {

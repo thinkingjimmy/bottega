@@ -1,5 +1,7 @@
 import { isLinkedThreadWorking, linkedThreadFailure } from "@t3tools/client-runtime/linked-thread";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+// bottega: Keep Tailscale and manual pairing-code wording out of Connect-only linked thread notices.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { EyeIcon, PlugIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
@@ -118,7 +120,10 @@ export function LinkedThread(props: {
       toastManager.add({
         type: "success",
         title: gt`Connected to ${{ label }}`,
-        description: gt`This device is paired with it and can use its threads.`,
+        // bottega: Avoid manual pairing copy when non-account pairing is hidden.
+        description: isHidden("non-account-pairing")
+          ? gt`You can now work in its threads from here.`
+          : gt`This device is paired with it and can use its threads.`,
       });
     }
   };
@@ -136,25 +141,46 @@ export function LinkedThread(props: {
             variant: "warning",
             icon: <PlugIcon />,
             title: gt`${{ label: connectState.label }} is not reachable from this device`,
-            description: gt`Join a network it is on, such as its Tailscale network, and try again. You can keep reading here.`,
+            // bottega: Omit Tailscale copy when tailscale is hidden.
+            description: isHidden("tailscale")
+              ? gt`Make sure ${{ label: connectState.label }} is awake with Bottega open and try again. You can keep reading here.`
+              : gt`Join a network it is on, such as its Tailscale network, and try again. You can keep reading here.`,
           }
         : connectState.phase === "manual"
-          ? {
-              id: "manual",
-              variant: "info",
-              icon: <PlugIcon />,
-              title: gt`${{ label: connectState.prefill.label }} needs a pairing code`,
-              description: gt`Create one on it, then add it to this device as an environment.`,
-              actions: (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => connection.addWithCode(connectState.prefill)}
-                >
-                  <T>Enter code</T>
-                </Button>
-              ),
-            }
+          ? // bottega: Guide users to Bottega Connect instead of manual pairing codes when non-account pairing is hidden.
+            isHidden("non-account-pairing")
+            ? {
+                id: "manual",
+                variant: "info",
+                icon: <PlugIcon />,
+                title: gt`Connect ${{ label: connectState.prefill.label }} to interact`,
+                description: gt`Sign in to your Bottega account on both computers, or check it in Connect settings.`,
+                actions: (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => connection.addWithCode(connectState.prefill)}
+                  >
+                    <T>Open Connect</T>
+                  </Button>
+                ),
+              }
+            : {
+                id: "manual",
+                variant: "info",
+                icon: <PlugIcon />,
+                title: gt`${{ label: connectState.prefill.label }} needs a pairing code`,
+                description: gt`Create one on it, then add it to this device as an environment.`,
+                actions: (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => connection.addWithCode(connectState.prefill)}
+                  >
+                    <T>Enter code</T>
+                  </Button>
+                ),
+              }
           : null;
   const connectAction = (
     <Button size="sm" variant="outline" disabled={connecting} onClick={() => void connect()}>

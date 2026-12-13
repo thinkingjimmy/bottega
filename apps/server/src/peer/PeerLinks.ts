@@ -31,6 +31,8 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+// bottega: Serialize per-peer row replacement so concurrent renewals never miss revoking a displaced grant.
+import * as Semaphore from "effect/Semaphore";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
@@ -349,7 +351,13 @@ const make = Effect.gen(function* () {
 
   /** Signs in to the peer's `/mcp` with a pairing code: register, decide, exchange. */
   const signIn = Effect.fn("PeerLinks.signIn")(
-    function* (origin: string, input: PeerLinkCreateInput, clientName: string) {
+    function* (
+      origin: string,
+      input: PeerLinkCreateInput,
+      clientName: string,
+      // bottega: Include this environment's id so Connect disconnect/sign-out on the peer can revoke this link session even while offline.
+      selfEnvironmentId: EnvironmentId,
+    ) {
       const client = yield* clientFor(origin);
       // Only the peer's own refusals are rejections. A dropped connection or
       // an answer this version cannot read is classified below.
@@ -359,6 +367,8 @@ const make = Effect.gen(function* () {
             client_name: clientName,
             redirect_uris: [LINK_REDIRECT_URI],
             software_id: MCP_PEER_LINK_SOFTWARE_ID,
+            // bottega: Propagate this computer's environment id to the receiving peer's session metadata.
+            peer_environment_id: selfEnvironmentId,
           },
         })
         .pipe(
@@ -527,6 +537,9 @@ const make = Effect.gen(function* () {
     return { primary, peer: yield* probe(primary), origins };
   });
 
+  // bottega: Serialize peer_environment_links read+upsert swaps so concurrent link replacements each capture and revoke the exact displaced secret.
+  const replaceRowLock = yield* Semaphore.make(1);
+
   const linkWith = Effect.fn("PeerLinks.link")(function* (
     input: PeerLinkCreateInput,
     keepLinked: boolean,
@@ -577,7 +590,13 @@ const make = Effect.gen(function* () {
         message: `${peer.label} runs a Bottega version that cannot keep a linked agent's limits. Update it, then link again.`,
       });
     }
-    const issued = yield* signIn(primary, input, `${LINK_CLIENT_NAME_PREFIX}${self.label}`);
+    // bottega: Pass self.environmentId so the peer can revoke our incoming session while offline.
+    const issued = yield* signIn(
+      primary,
+      input,
+      `${LINK_CLIENT_NAME_PREFIX}${self.label}`,
+      self.environmentId,
+    );
     const now = yield* DateTime.now;
     const linked: PeerLink = {
       environmentId: peer.environmentId,
@@ -596,37 +615,83 @@ const make = Effect.gen(function* () {
       .set(secretName, new TextEncoder().encode(issued.access_token))
       .pipe(Effect.catch(failStorage));
     // A token no row names could never be removed.
-    const previous = yield* Effect.gen(function* () {
-      const urlsJson = yield* encodeUrls(origins).pipe(Effect.catch(failStorage));
-      const previous = yield* readRow(peer.environmentId);
-      yield* sql`
-        INSERT INTO peer_environment_links (
-          environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
-          last_reached_at, last_error, fenced
-        ) VALUES (
-          ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
-          ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
-          ${DateTime.formatIso(now)}, NULL, 1
-        )
-        ON CONFLICT (environment_id) DO UPDATE SET
-          secret_name = excluded.secret_name,
-          fenced = excluded.fenced,
-          label = excluded.label,
-          urls_json = excluded.urls_json,
-          access = excluded.access,
-          linked_at = excluded.linked_at,
-          expires_at = excluded.expires_at,
-          last_reached_at = excluded.last_reached_at,
-          last_error = NULL
-      `.pipe(Effect.catch(failStorage));
-      return previous;
-    }).pipe(Effect.onError(() => secrets.remove(secretName).pipe(Effect.ignore)));
+    // bottega: Atomically read the previous row and write its replacement under replaceRowLock so concurrent replacements never both capture the same displaced token.
+    const previous = yield* replaceRowLock
+      .withPermits(1)(
+        Effect.gen(function* () {
+          const urlsJson = yield* encodeUrls(origins).pipe(Effect.catch(failStorage));
+          const previous = yield* readRow(peer.environmentId);
+          yield* sql`
+          INSERT INTO peer_environment_links (
+            environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
+            last_reached_at, last_error, fenced
+          ) VALUES (
+            ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
+            ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
+            ${DateTime.formatIso(now)}, NULL, 1
+          )
+          ON CONFLICT (environment_id) DO UPDATE SET
+            secret_name = excluded.secret_name,
+            fenced = excluded.fenced,
+            label = excluded.label,
+            urls_json = excluded.urls_json,
+            access = excluded.access,
+            linked_at = excluded.linked_at,
+            expires_at = excluded.expires_at,
+            last_reached_at = excluded.last_reached_at,
+            last_error = NULL
+        `.pipe(Effect.catch(failStorage));
+          return previous;
+        }),
+      )
+      .pipe(Effect.onError(() => secrets.remove(secretName).pipe(Effect.ignore)));
     // Linking again replaces the old token. A racing link may leave its own
     // behind; it is unused either way.
+    // bottega: Revoke the superseded peer-link session when replacing or downgrading a link, and surface incomplete revocation.
+    let previousRevoked: boolean | undefined;
+    let replacementError: string | null = null;
     if (Option.isSome(previous) && previous.value.secret_name !== secretName) {
+      const previousToken = yield* secrets
+        .get(previous.value.secret_name)
+        .pipe(
+          Effect.catch((cause) =>
+            Effect.logWarning("Could not read the replaced peer link's token", { cause }).pipe(
+              Effect.as(Option.none()),
+            ),
+          ),
+        );
       yield* secrets.remove(previous.value.secret_name).pipe(Effect.ignore);
+      const previousLink = yield* toLink(previous.value).pipe(
+        Effect.orElseSucceed(() => undefined),
+      );
+      const previousExpired =
+        previousLink !== undefined && DateTime.isLessThanOrEqualTo(previousLink.expiresAt, now);
+      const revokeUrls = [...new Set([...origins, ...(previousLink?.urls ?? [])])];
+      const revokedPrevious = Option.isSome(previousToken)
+        ? yield* revokeAtPeerUrls(
+            peer.environmentId,
+            revokeUrls,
+            new TextDecoder().decode(previousToken.value),
+          )
+        : false;
+      previousRevoked = revokedPrevious || previousExpired;
+      if (!previousRevoked) {
+        replacementError = `Previous access session could not be revoked on ${peer.label}.`;
+        yield* sql`
+          UPDATE peer_environment_links
+          SET last_error = ${replacementError}
+          WHERE environment_id = ${peer.environmentId} AND secret_name = ${secretName}
+        `.pipe(Effect.ignoreCause({ log: true }));
+      }
     }
-    return { link: linked, alreadyLinked: false };
+    return {
+      link: {
+        ...linked,
+        lastError: replacementError,
+        ...(previousRevoked === undefined ? {} : { previousRevoked }),
+      },
+      alreadyLinked: false,
+    };
   });
 
   const link: PeerLinks["Service"]["link"] = (input) =>
@@ -695,9 +760,9 @@ const make = Effect.gen(function* () {
     );
 
   /** Best effort: a peer that is gone or too old to revoke lets its session expire instead. */
-  const revokeAtPeer = Effect.fn("PeerLinks.revokeAtPeer")(
-    function* (environmentId: EnvironmentId, urlsJson: string, token: string) {
-      const urls = yield* decodeUrls(urlsJson);
+  // bottega: Share URL-list peer revocation between unlink and link replacement.
+  const revokeAtPeerUrls = Effect.fn("PeerLinks.revokeAtPeer")(
+    function* (environmentId: EnvironmentId, urls: ReadonlyArray<string>, token: string) {
       // A race over no addresses never settles.
       if (urls.length === 0) return false;
       yield* Effect.raceAll(
@@ -722,6 +787,16 @@ const make = Effect.gen(function* () {
       ),
     ),
   );
+
+  const revokeAtPeer = (environmentId: EnvironmentId, urlsJson: string, token: string) =>
+    decodeUrls(urlsJson).pipe(
+      Effect.flatMap((urls) => revokeAtPeerUrls(environmentId, urls, token)),
+      Effect.catchCause((cause) =>
+        Effect.logDebug("The unlinked peer did not revoke the link's session", { cause }).pipe(
+          Effect.as(false),
+        ),
+      ),
+    );
 
   const unlink: PeerLinks["Service"]["unlink"] = Effect.fn("PeerLinks.unlink")(
     function* (environmentId) {

@@ -84,6 +84,8 @@ describe("filterSettingsSections", () => {
     { query: "tokens", expected: [["Agents", ["Usage"]]] },
     { query: "computers", expected: [["Connections", ["Environments"]]] },
     { query: "lock screen", expected: [["Connections", ["Environments"]]] },
+    { query: "handoff", expected: [["Connections", ["Environments"]]] },
+    { query: "delegation", expected: [["Connections", ["Environments"]]] },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);
   });

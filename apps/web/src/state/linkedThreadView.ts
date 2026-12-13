@@ -1,4 +1,7 @@
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
+// bottega: Gate direct client pairing on linked threads and route fallbacks to Connect when non-account pairing / Environments page are hidden.
+import { resolveConnectLinkedThreadGate } from "@t3tools/client-runtime/bottega/connect-delegation";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import {
@@ -193,6 +196,8 @@ export function useConnectLinkedEnvironment(
 ) {
   const navigate = useNavigate();
   const router = useRouter();
+  // bottega: Inspect existing Connect registration before attempting direct client pairing.
+  const targetEnvironment = useEnvironment(surface.environmentId);
   const setPrefill = useAtomSet(addEnvironmentPrefillAtom);
   const mayPair = useAtomValue(
     peerLinkEnvironment.pairClient.permissionAtom(surface.viaEnvironmentId),
@@ -208,7 +213,10 @@ export function useConnectLinkedEnvironment(
   );
   const addWithCode = (prefill: AddEnvironmentPrefill) => {
     setPrefill(prefill);
-    void navigate({ to: "/settings/connections" });
+    // bottega: Route to Bottega Connect when standalone Environments page is hidden.
+    void navigate({
+      to: isHidden("environments-page") ? "/settings/access" : "/settings/connections",
+    });
   };
   /** `unasked` leaves a pairing code to the notice's button instead of opening Settings. */
   const connect = async (options?: { readonly unasked?: boolean }) => {
@@ -230,6 +238,43 @@ export function useConnectLinkedEnvironment(
       (panelRef === null ||
         selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, panelRef)?.id ===
           surface.id);
+    // bottega: Gate direct client pairing before calling pairClient when non-account pairing is hidden.
+    const connectGate = resolveConnectLinkedThreadGate({
+      environment: targetEnvironment
+        ? {
+            enabled: targetEnvironment.entry.enabled,
+            connected: targetEnvironment.connection.phase === "connected",
+          }
+        : null,
+      label: surface.label,
+    });
+    if (connectGate.kind === "already-connected") {
+      stopWatchingTab?.();
+      setState({ phase: "idle" });
+      if (!tabClosed) {
+        const shouldNavigate = stayed();
+        if (panelRef !== null) useRightPanelStore.getState().closeSurface(panelRef, surface.id);
+        if (shouldNavigate) {
+          void navigate({
+            to: "/$environmentId/$threadId",
+            params: buildThreadRouteParams(scopeThreadRef(surface.environmentId, surface.threadId)),
+            replace: panelRef === null,
+          });
+        }
+      }
+      return { type: "connected" as const };
+    }
+    if (connectGate.kind === "route-to-connect") {
+      stopWatchingTab?.();
+      const prefill = {
+        environmentId: surface.environmentId,
+        label: connectGate.label,
+        host: null,
+      };
+      setState({ phase: "manual", prefill });
+      if (stayed() && options?.unasked !== true) addWithCode(prefill);
+      return { type: "manual" as const, label: connectGate.label, host: null };
+    }
     const outcome = await connectLinkedEnvironment({
       label: surface.label,
       requestPairing: async () => {

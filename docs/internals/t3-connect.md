@@ -94,7 +94,14 @@ resolved, the host returns without clearing remembered disconnects. When a proof
 key is resolved, the host atomically records the sign-out rule against the
 latest settings under the write lock, and only then revokes Connect trust and
 `cloud-connect` sessions for that proof key (leaving ordinary direct DPoP
-pairing sessions intact). Older hosts predating this endpoint are reported as
+pairing sessions intact). When `environmentId` is supplied, the host also revokes
+any active incoming peer-link `mcp-client` bot sessions tagged with that
+`environmentId` (propagated via `peer_environment_id` during peer-link OAuth
+registration), cutting off cross-computer agent delegation even when the peer
+computer is offline, while Connect disconnect and delegation turn-off also call
+`POST /api/auth/peer-link-sessions/revoke` by `environmentId` without relying on
+client snapshots, link replacement revokes the superseded session on the receiver,
+and the client unlinks saved outgoing peer links on connected same-account hosts. Older hosts predating this endpoint are reported as
 needing an update rather than falling back to unscoped proof-key revocation. Any
 newly resolved identifiers are mirrored to the remaining same-account hosts, and
 the client revokes the matching live Clerk session via an uncached

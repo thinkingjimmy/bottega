@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, and direction/retry/rename/update/kick callbacks.
- * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list (Option D direction cards, calm offline/connecting recovery strip, and incompatible notice).
+ * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, delegation state, and direction/delegation/retry/rename/update/kick callbacks.
+ * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list (Option D direction cards, cross-computer agent delegation controls, calm offline/connecting recovery strip, and incompatible notice).
  * [POS]: Lower half of the finalized 14px Connect container (straight 1px seam, no inner divider, no close button, borderless ghost "...").
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,11 @@ import {
   type EnvironmentServerConfig,
 } from "@t3tools/client-runtime/connection";
 import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
-import { type EnvironmentId, type EnvironmentMachineKind } from "@t3tools/contracts";
+import {
+  type AuthMcpClientAccess,
+  type EnvironmentId,
+  type EnvironmentMachineKind,
+} from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, EllipsisIcon, PencilIcon } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -36,6 +40,8 @@ import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { cn } from "~/lib/utils";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { resolveServerSelfUpdateCapability, supportsDesktopAppUpdate } from "~/versionSkew";
+import { ConnectDelegationSection } from "./ConnectDelegationSection";
+import type { ConnectDelegationRow } from "./connectDelegation.logic";
 import { ConnectDeviceGlyph, type ConnectGlyphKind } from "./ConnectDeviceIcons";
 import {
   canSignOutConnectDevice,
@@ -319,8 +325,11 @@ export function ConnectDeviceDetailPanel({
   hostControllerOnly,
   mcpUrl,
   updatingState,
+  delegationRows = [],
   layout = "stacked",
   onSetDirection,
+  onSetDelegation,
+  onDisableDelegation,
   onRetryDevice,
   onSaveIdentity,
   onApprovePending,
@@ -336,11 +345,17 @@ export function ConnectDeviceDetailPanel({
   readonly hostControllerOnly: boolean;
   readonly mcpUrl: string | null;
   readonly updatingState: ServerUpdateState | null;
+  readonly delegationRows?: ReadonlyArray<ConnectDelegationRow>;
   readonly layout?: "stacked" | "split";
   readonly onSetDirection: (
     device: ConnectDeviceItem,
     direction: ConnectDirection,
   ) => Promise<void>;
+  readonly onSetDelegation?: (
+    row: ConnectDelegationRow,
+    access: AuthMcpClientAccess,
+  ) => Promise<void>;
+  readonly onDisableDelegation?: (row: ConnectDelegationRow) => Promise<void>;
   readonly onRetryDevice: (environmentId: EnvironmentId) => Promise<void>;
   readonly onSaveIdentity: (
     device: ConnectDeviceItem,
@@ -845,6 +860,15 @@ export function ConnectDeviceDetailPanel({
             ))}
           </RadioGroup>
         </div>
+      ) : null}
+
+      {/* Cross-computer agent handoff & delegation controls (zero pairing codes) */}
+      {delegationRows.length > 0 && onSetDelegation && onDisableDelegation ? (
+        <ConnectDelegationSection
+          rows={delegationRows}
+          onSet={onSetDelegation}
+          onDisable={onDisableDelegation}
+        />
       ) : null}
 
       {/* Host ("This computer") Body: Controller-only switch + Windows WSL */}

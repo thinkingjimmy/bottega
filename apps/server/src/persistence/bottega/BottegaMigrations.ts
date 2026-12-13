@@ -11,6 +11,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import Migration0001 from "./001_AppAiCalls.ts";
 import Migration0002 from "./002_PromptStash.ts";
+import Migration0003 from "./003_AuthSessionClientEnvironmentId.ts";
 import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpstreamMigrations.ts";
 
 // Upstream numbers its migrations in `effect_sql_migrations`, and its migrator runs only the ids
@@ -21,6 +22,7 @@ export const BOTTEGA_LEDGER = "bottega_host_migrations";
 const entries = [
   [1, "AppAiCalls", Migration0001],
   [2, "PromptStash", Migration0002],
+  [3, "AuthSessionClientEnvironmentId", Migration0003],
 ] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);

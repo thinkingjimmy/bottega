@@ -1,4 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
+// bottega: Prefetch peer links on Connect (/settings/access) when environments-page is unified.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useRouter } from "@tanstack/react-router";
 import { useContext } from "react";
 
@@ -38,7 +40,11 @@ export function useSettingsSectionPrefetch() {
         registry.mount(serverEnvironment.scheduledTasksLive(input))();
       }
     }
-    if (to === "/settings/connections") {
+    // bottega: Prefetch peer links on Connect (/settings/access) when environments-page is unified.
+    if (
+      to === "/settings/connections" ||
+      (to === "/settings/access" && isHidden("environments-page"))
+    ) {
       for (const host of peerLinkHosts) {
         const input = { environmentId: host.environmentId, input: {} };
         registry.mount(peerLinkEnvironment.list(input))();

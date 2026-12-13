@@ -556,6 +556,8 @@ function toClientMetadata(record: {
   readonly deviceType: AuthClientMetadata["deviceType"];
   readonly os: string | null;
   readonly browser: string | null;
+  // bottega: Propagate persisted peer-link environmentId into AuthClientMetadata.
+  readonly environmentId?: AuthClientMetadata["environmentId"] | null;
 }): AuthClientMetadata {
   return {
     ...(record.label ? { label: record.label } : {}),
@@ -564,6 +566,8 @@ function toClientMetadata(record: {
     deviceType: record.deviceType,
     ...(record.os ? { os: record.os } : {}),
     ...(record.browser ? { browser: record.browser } : {}),
+    // bottega: Expose persisted peer-link environmentId on AuthClientMetadata.
+    ...(record.environmentId ? { environmentId: record.environmentId } : {}),
   };
 }
 
@@ -811,6 +815,8 @@ const make = Effect.gen(function* () {
           deviceType: client.deviceType,
           os: client.os ?? null,
           browser: client.browser ?? null,
+          // bottega: Persist client environmentId when present (peer-link & Connect sessions).
+          ...(client.environmentId ? { environmentId: client.environmentId } : {}),
         },
         issuedAt,
         expiresAt: sessionExpiresAt,

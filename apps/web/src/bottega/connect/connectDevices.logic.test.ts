@@ -955,4 +955,77 @@ describe("resolveSignOutHostSettingsPatch", () => {
       signInId: "signin-mini-resolved",
     });
   });
+
+  it("ignores incoming peer-link bot sessions when correlating Connect devices", () => {
+    const hostId = envId("host");
+    const miniId = envId("mini");
+    const peerBotSession: IncomingDevice = {
+      key: "sess-peer-bot-1",
+      kind: "session",
+      method: "app",
+      connected: true,
+      current: false,
+      lastActivity: 2_000,
+      permission: "standard",
+      metadata: {
+        label: "Mac mini",
+        deviceType: "bot",
+        environmentId: miniId,
+      },
+      session: {
+        sessionId: "sess-peer-bot-1" as never,
+        subject: "mcp-client",
+        role: "client",
+        scopes: [],
+        permissions: [],
+        issuedAt: DateTime.makeUnsafe(1_000),
+        expiresAt: DateTime.makeUnsafe(9_000),
+        lastConnectedAt: DateTime.makeUnsafe(2_000),
+        connected: true,
+        current: false,
+      } as never,
+    };
+
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: hostId,
+      hostEnvironment: null,
+      hostConfig: makeHostConfig(),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map([
+        [
+          miniId,
+          {
+            environment: {
+              environmentId: miniId,
+              label: "Mac mini",
+              endpoint: { httpBaseUrl: "https://mini.example.test" },
+            },
+            status: Option.none(),
+          } as never,
+        ],
+      ]),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-mini",
+          label: "Mac mini",
+          deviceType: "desktop",
+          os: "darwin",
+          environmentId: miniId,
+        }),
+        peerBotSession,
+      ],
+      pendingRequests: [],
+      removedEnvironmentIds: new Set(),
+      updateVersionsById: new Map(),
+      hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+
+    expect(result.peers).toHaveLength(1);
+    const mini = result.peers[0];
+    expect(mini?.incoming?.kind).toBe("account");
+    expect(mini?.proofKeyThumbprint).toBe("jkt-mini");
+  });
 });

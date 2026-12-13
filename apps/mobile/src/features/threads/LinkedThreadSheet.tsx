@@ -29,6 +29,8 @@ import {
   type ThreadHistoryAutoLoadState,
 } from "@t3tools/client-runtime/state/threads";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+// bottega: Keep linked-thread fallback navigation and unreachable copy aligned with Connect.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import type * as React from "react";
@@ -54,6 +56,8 @@ import { useConnectLinkedEnvironment, useLinkedThreadView } from "../../state/li
 import { peerLinkEnvironment } from "../../state/peerLinks";
 import { useEnvironmentQuery } from "../../state/query";
 import { useMarkdownPreviewStyles } from "../files/FileMarkdownPreview";
+// bottega: Route linked-thread connection fallback to Connect when Environments page is hidden.
+import { openSettings } from "../settings/settings-navigation";
 import type { LinkedThreadRouteParams } from "./linkedThreadRoute";
 import { UserMessageIntentMarker } from "./notices/UserMessageIntentMarker";
 import { ReadOnlyComposerBar } from "./ReadOnlyComposerBar";
@@ -472,6 +476,11 @@ export function LinkedThreadView(props: {
       openThread({ environmentId: target.environmentId, threadId: target.threadId });
       return;
     }
+    // bottega: Route to Bottega Connect while retaining the read-only linked thread view.
+    if (isHidden("non-account-pairing") || isHidden("environments-page")) {
+      openSettings(navigation, "SettingsEnvironments");
+      return;
+    }
     if (inInspector) navigation.navigate("ConnectionsNew", { linked: target.environmentId });
     else {
       navigation.dispatch(StackActions.replace("ConnectionsNew", { linked: target.environmentId }));
@@ -669,10 +678,15 @@ export function LinkedThreadView(props: {
                     {gt`${{ label: connectState.label }} is not reachable from this device`}
                   </Text>
                   <Text className="text-sm text-danger-foreground">
-                    <T>
-                      Join a network it is on, such as its Tailscale network, and try again. You can
-                      keep reading here.
-                    </T>
+                    {/* bottega: Omit Tailscale copy when tailscale is hidden. */}
+                    {isHidden("tailscale") ? (
+                      gt`Make sure ${{ label: connectState.label }} is awake with Bottega open and try again. You can keep reading here.`
+                    ) : (
+                      <T>
+                        Join a network it is on, such as its Tailscale network, and try again. You
+                        can keep reading here.
+                      </T>
+                    )}
                   </Text>
                 </View>
               ) : null

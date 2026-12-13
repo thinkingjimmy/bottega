@@ -11,6 +11,8 @@ import {
   AuthClientMetadataDeviceType,
   AuthEnvironmentScopes,
   AuthSessionId,
+  // bottega: Persist client_environment_id on auth_sessions for offline peer-link revocation.
+  EnvironmentId,
   ServerAuthSessionMethod,
 } from "@t3tools/contracts";
 
@@ -28,6 +30,8 @@ export const AuthSessionClientMetadataRecord = Schema.Struct({
   deviceType: AuthClientMetadataDeviceType,
   os: Schema.NullOr(Schema.String),
   browser: Schema.NullOr(Schema.String),
+  // bottega: Persist peer-link environmentId on auth sessions for offline Connect sign-out/disconnect revocation.
+  environmentId: Schema.optionalKey(Schema.NullOr(EnvironmentId)),
 });
 export type AuthSessionClientMetadataRecord = typeof AuthSessionClientMetadataRecord.Type;
 
@@ -165,6 +169,8 @@ const AuthSessionDbRow = Schema.Struct({
   clientDeviceType: Schema.Literals(["desktop", "mobile", "tablet", "bot", "unknown"]),
   clientOs: Schema.NullOr(Schema.String),
   clientBrowser: Schema.NullOr(Schema.String),
+  // bottega: Decode persisted peer-link environmentId on auth sessions.
+  clientEnvironmentId: Schema.NullOr(EnvironmentId),
   issuedAt: Schema.DateTimeUtcFromString,
   expiresAt: Schema.DateTimeUtcFromString,
   lastConnectedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
@@ -184,6 +190,8 @@ const AuthSessionRawDbRow = Schema.Struct({
   clientDeviceType: Schema.Unknown,
   clientOs: Schema.Unknown,
   clientBrowser: Schema.Unknown,
+  // bottega: Decode persisted peer-link environmentId on auth sessions.
+  clientEnvironmentId: Schema.Unknown,
   issuedAt: Schema.Unknown,
   expiresAt: Schema.Unknown,
   lastConnectedAt: Schema.Unknown,
@@ -207,6 +215,8 @@ function toAuthSessionRecord(row: typeof AuthSessionDbRow.Type): AuthSessionReco
       deviceType: row.clientDeviceType,
       os: row.clientOs,
       browser: row.clientBrowser,
+      // bottega: Expose persisted peer-link environmentId on session metadata when present.
+      ...(row.clientEnvironmentId ? { environmentId: row.clientEnvironmentId } : {}),
     },
     issuedAt: row.issuedAt,
     expiresAt: row.expiresAt,
@@ -250,6 +260,8 @@ export const make = Effect.gen(function* () {
           client_device_type,
           client_os,
           client_browser,
+          -- bottega: Persist peer-link environmentId on auth_sessions.
+          client_environment_id,
           issued_at,
           expires_at,
           revoked_at,
@@ -266,6 +278,7 @@ export const make = Effect.gen(function* () {
           ${input.client.deviceType},
           ${input.client.os},
           ${input.client.browser},
+          ${input.client.environmentId ?? null}, -- bottega: linking peer environmentId
           ${input.issuedAt},
           ${input.expiresAt},
           NULL,
@@ -295,6 +308,7 @@ export const make = Effect.gen(function* () {
           client_device_type AS "clientDeviceType",
           client_os AS "clientOs",
           client_browser AS "clientBrowser",
+          client_environment_id AS "clientEnvironmentId", -- bottega: linking peer environmentId
           issued_at AS "issuedAt",
           expires_at AS "expiresAt",
           last_connected_at AS "lastConnectedAt",
@@ -341,6 +355,7 @@ export const make = Effect.gen(function* () {
           client_device_type AS "clientDeviceType",
           client_os AS "clientOs",
           client_browser AS "clientBrowser",
+          client_environment_id AS "clientEnvironmentId", -- bottega: linking peer environmentId
           issued_at AS "issuedAt",
           expires_at AS "expiresAt",
           last_connected_at AS "lastConnectedAt",

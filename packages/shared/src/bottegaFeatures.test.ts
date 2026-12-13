@@ -22,12 +22,13 @@ const FEATURES_THE_FORK_HIDES = [
   "agent-feedback-labs",
   "workflows",
   "locale-pl",
+  "environments-page",
+  "non-account-pairing",
   "mobile-appearance-previews",
   "mobile-android-navigation-style",
   "mobile-source-control-legacy-rows",
   "connect-host-requests",
   "connect-direct-pairing",
-  "linked-environments",
 ];
 
 it("reports every feature the fork hides as hidden", () => {
@@ -47,6 +48,7 @@ it("keeps a feature outside the hidden list visible", () => {
     "send-now-shortcut-keycaps",
     "read-aloud",
     "connect-auto-add-account-hosts",
+    "linked-environments",
     "thread-groups",
     "thread-popout-windows",
     "custom-desktop-frontend",

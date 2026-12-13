@@ -7,6 +7,9 @@ import type {
   PeerLinkClientPairingResult,
   ThreadId,
 } from "@t3tools/contracts";
+// bottega: Point linked-thread recovery guidance at Connect instead of hidden Connections/Labs pages.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { resolveConnectLinkedThreadRejectedFailure } from "./bottega/connectDelegation.ts";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
@@ -162,35 +165,46 @@ export function linkedThreadFailure(
       return {
         title: resolve(msg`Linked environments is off on ${{ via }}`),
         // Older versions turn links off in Labs; newer ones only by policy, which names itself.
+        // bottega: Point disabled linked-thread copy away from hidden Labs screen.
         detail:
           serverMessage ||
           resolve(
-            msg`Turn it on in ${{ via }}'s Settings → Labs to read threads on the machines it links to.`,
+            isHidden("environments-page")
+              ? msg`Update Bottega on ${{ via }} or check your organization policy to read threads on other computers.`
+              : msg`Turn it on in ${{ via }}'s Settings → Labs to read threads on the machines it links to.`,
           ),
         retryable,
       };
     case "unknown_link":
       return {
         title: resolve(msg`${{ via }} is no longer linked to ${{ label }}`),
+        // bottega: Point unknown-link recovery copy at Settings → Connect when Environments page is hidden.
         detail: resolve(
-          msg`Link it again in ${{ via }}'s Settings → Connections to read its threads from here.`,
+          isHidden("environments-page")
+            ? msg`Turn agent delegation back on for ${{ label }} in Settings → Connect to read its threads from here.`
+            : msg`Link it again in ${{ via }}'s Settings → Connections to read its threads from here.`,
         ),
         retryable,
       };
     case "expired":
       return {
         title: resolve(msg`The link from ${{ via }} to ${{ label }} expired`),
+        // bottega: Point expired-link recovery copy at Settings → Connect without pairing-code wording.
         detail: resolve(
-          msg`Link it again in ${{ via }}'s Settings → Connections with a new pairing code.`,
+          isHidden("environments-page")
+            ? msg`Reconnect ${{ label }} in Settings → Connect to read its threads from here.`
+            : msg`Link it again in ${{ via }}'s Settings → Connections with a new pairing code.`,
         ),
         retryable,
       };
     case "rejected":
-      return {
-        title: resolve(msg`${{ label }} refused the read`),
-        detail: serverMessage,
+      // bottega: Map 403 linked_environments_off and revoked-link refusals to Connect / policy recovery copy.
+      return resolveConnectLinkedThreadRejectedFailure({
+        label,
+        serverMessage,
         retryable,
-      };
+        resolve,
+      });
     case "thread_not_found":
       return {
         title: resolve(msg`This thread is no longer on ${{ label }}`),

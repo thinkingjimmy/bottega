@@ -11,12 +11,22 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
+// bottega: Route legacy Connections sheet to unified Connect when environments-page is hidden.
+import { MobileConnectRouteScreen } from "../apps/connect/MobileConnectRouteScreen";
 import { LocalEnvironmentList } from "./LocalEnvironmentList";
 import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { LinkedEnvironmentsSection } from "./LinkedEnvironmentsSection";
 import { LinkSeveralEnvironmentsAction } from "./LinkSeveralEnvironments";
 
 export function ConnectionsRouteScreen() {
+  // bottega: Delegate to the unified account-based Connect screen.
+  if (isHidden("environments-page")) {
+    return <MobileConnectRouteScreen />;
+  }
+  return <LegacyConnectionsRouteScreen />;
+}
+
+function LegacyConnectionsRouteScreen() {
   const gt = useGT();
   const {
     connectedEnvironments,

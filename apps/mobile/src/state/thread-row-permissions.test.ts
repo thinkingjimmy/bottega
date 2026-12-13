@@ -84,9 +84,10 @@ describe("createThreadRowPermissionsAtom", () => {
       canOperateThread: true,
       triageOnly: false,
       canShareWithGuest: true,
-      // bottega: linked-environments is hidden in BOTTEGA_HIDDEN_FEATURES.
+      // bottega: linked-environments is enabled in Bottega Connect while retaining the feature guard.
       canMoveThreads: !isHidden("linked-environments"),
     });
+    expect(granted.get(ENV_A)?.canMoveThreads).toBe(true);
     expect(granted.get(ENV_B)).toBe(previousB);
 
     // Denying operate on ENV_B clears triageOnly (host answered without the scope).
