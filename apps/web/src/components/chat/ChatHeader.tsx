@@ -436,7 +436,9 @@ export const ChatHeader = memo(function ChatHeader({
                   className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
                 />
               </TooltipTrigger>
-              <TooltipPopup side="top">{activeThreadTitle}</TooltipPopup>
+              <TooltipPopup side="top">
+                <div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>
+              </TooltipPopup>
             </Tooltip>
           ) : (
             <Tooltip>
@@ -451,7 +453,9 @@ export const ChatHeader = memo(function ChatHeader({
               >
                 <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
               </TooltipTrigger>
-              <TooltipPopup side="top">{activeThreadTitle}</TooltipPopup>
+              <TooltipPopup side="top">
+                <div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>
+              </TooltipPopup>
             </Tooltip>
           )}
           {renamingTitle === null && activeThreadLinkOrigin ? (
