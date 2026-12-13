@@ -193,7 +193,7 @@ export function ConnectionEnvironmentRow(props: {
           ) : null}
         </Pressable>
 
-        {props.opensDetails ? <View className="h-6 w-px bg-border-subtle" /> : null}
+        {props.opensDetails ? <View className="h-6 w-px bg-icon-muted opacity-60" /> : null}
         <ThemedSwitch
           accessibilityLabel={gt`Enable ${{ environment: props.environment.environmentLabel }}`}
           style={{ alignSelf: "center" }}
