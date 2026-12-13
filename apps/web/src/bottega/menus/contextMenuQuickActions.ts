@@ -1,10 +1,12 @@
 /**
  * [INPUT]: Leading quick-action context menu entries, icon factory, and interaction callbacks.
- * [OUTPUT]: Missing Lucide SVG icon paths, adaptive quick-action bar mounter, leading-slot renderer, and keyboard navigation helper.
- * [POS]: Bottega presentation module for contextMenuFallback's Apple HIG quick-action bar, icon coverage, and alignment.
+ * [OUTPUT]: Menu icons, a compact quick-action bar, aligned row icons, and keyboard navigation.
+ * [POS]: Bottega presentation for the shared web and desktop context menu.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextMenuItem } from "@t3tools/contracts";
+
+import { cn } from "~/lib/utils";
 
 export type ContextMenuIconPath = {
   readonly tag: string;
@@ -16,8 +18,34 @@ export type ContextMenuIconFactory = (
   tone: "neutral" | "destructive",
 ) => SVGSVGElement | null;
 
-/** Icon paths missing from upstream contextMenuFallback or needed by Bottega submenus. */
+/** Icons specific to Bottega's quick actions and submenus. */
 export const BOTTEGA_CONTEXT_MENU_ICONS: Record<string, ReadonlyArray<ContextMenuIconPath>> = {
+  "pin-tilted": [
+    {
+      tag: "path",
+      attrs: {
+        d: "M15 3 21 9M16 4 9.8 9.2 6.2 9a2 2 0 0 0-1.6.6L3.4 11 13 20.6l1.4-1.2a2 2 0 0 0 .6-1.6l-.2-3.6L20 8M8.2 15.8 3 21",
+      },
+    },
+  ],
+  "pin-tilted-filled": [
+    {
+      tag: "path",
+      attrs: {
+        fill: "currentColor",
+        d: "M14.6 3.4 20.6 9.4 15 14.4l.1 3.2a2.6 2.6 0 0 1-.7 1.9l-1.3 1.2-9.8-9.8 1.2-1.3a2.6 2.6 0 0 1 1.9-.7l3.2.1z",
+      },
+    },
+    { tag: "path", attrs: { d: "m8.4 15.6-5.2 5.2" } },
+  ],
+  "circle-check-filled": [
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "9.4", fill: "currentColor" } },
+    { tag: "path", attrs: { d: "m8 12.1 2.75 2.75 5.4-5.6", stroke: "var(--popover)" } },
+  ],
+  mail: [
+    { tag: "rect", attrs: { x: "2.5", y: "4.75", width: "19", height: "14.5", rx: "2.5" } },
+    { tag: "path", attrs: { d: "m3 6.2 8 6a1.65 1.65 0 0 0 2 0l8-6" } },
+  ],
   "square-arrow-out-up-right": [
     { tag: "path", attrs: { d: "M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6" } },
     { tag: "path", attrs: { d: "m21 3-9 9" } },
@@ -69,11 +97,9 @@ function buildQuickActionBar<T extends string>(input: {
   readonly onActivate: (id: T) => void;
 }): HTMLDivElement {
   const bar = document.createElement("div");
-  const columns = input.items.length;
   bar.dataset.contextMenuQuickBar = "true";
   bar.setAttribute("role", "group");
-  bar.className = "grid gap-1 p-0.5";
-  bar.style.cssText = `display:grid;grid-template-columns:repeat(${columns},minmax(0,1fr));gap:0.25rem;padding:0.125rem;min-width:${Math.min(columns, 4) * 54}px;`;
+  bar.className = "mt-px mb-1.25 grid grid-flow-col auto-cols-[minmax(3.375rem,1fr)] gap-0.5";
 
   for (const item of input.items) {
     const button = document.createElement("button");
@@ -88,78 +114,50 @@ function buildQuickActionBar<T extends string>(input: {
     button.title = item.label;
     button.dataset.contextMenuQuickAction = "true";
 
-    button.className = isDisabled
-      ? "flex min-w-0 cursor-not-allowed flex-col items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-center text-muted-foreground opacity-55 outline-none"
-      : isDestructive
-        ? "flex min-w-0 cursor-default select-none flex-col items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-center text-destructive-foreground outline-none transition-colors"
-        : "flex min-w-0 cursor-default select-none flex-col items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-center text-foreground outline-none transition-colors";
-    button.style.cssText =
-      "display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:0.25rem;border:0;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--contrast-foreground) 3.5%,transparent);padding:0.375rem 0.25rem;color:var(--contrast-foreground);font-family:var(--font-sans,system-ui,sans-serif);text-align:center;cursor:default;";
-
-    if (isDestructive) {
-      button.style.color = "var(--destructive-foreground)";
-    }
-    if (isDisabled) {
-      button.style.color = "var(--contrast-muted-foreground)";
-      button.style.opacity = "0.55";
-      button.style.pointerEvents = "none";
-    }
+    // Keep equal hit areas. Anchor the outer icons to the list even when the rows are wider.
+    button.className = cn(
+      "group grid h-15 min-w-0 grid-cols-[minmax(3.375rem,max-content)] content-center justify-center justify-items-center gap-1 first:justify-start last:justify-end",
+      "select-none rounded-lg text-center font-sans",
+      "enabled:cursor-pointer disabled:pointer-events-none disabled:opacity-55",
+      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground/65 hover:focus-visible:outline-none",
+      isDestructive ? "text-destructive-foreground" : "text-foreground",
+      item.checked && "font-medium",
+    );
 
     if (typeof item.icon === "string") {
       const icon = input.createIcon(item.icon, isDestructive ? "destructive" : "neutral");
       if (icon) {
-        icon.setAttribute("class", "size-4 shrink-0 text-current");
+        icon.setAttribute("stroke-width", "1.75");
+        icon.setAttribute(
+          "class",
+          cn(
+            "size-8 rounded-full p-1.5 transition-colors motion-safe:group-active:scale-90",
+            item.checked
+              ? "bg-foreground/17 group-hover:bg-foreground/23 group-focus-visible:bg-foreground/23"
+              : "bg-foreground/5 group-hover:bg-foreground/11 group-focus-visible:bg-foreground/11",
+            !isDestructive &&
+              !item.checked &&
+              "text-foreground/84 group-hover:text-foreground group-focus-visible:text-foreground",
+          ),
+        );
         button.appendChild(icon);
       }
     }
 
     const label = document.createElement("span");
-    label.className = "max-w-full truncate text-[11px] font-medium leading-tight";
-    label.style.cssText =
-      "max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.6875rem;font-weight:500;line-height:1.15;color:var(--contrast-muted-foreground);";
+    label.className = cn(
+      "max-w-full truncate text-2xs leading-3.75 transition-colors",
+      !isDestructive &&
+        !item.checked &&
+        "text-foreground/74 group-hover:text-foreground group-focus-visible:text-foreground",
+    );
     label.textContent = item.shortLabel ?? item.label;
     button.appendChild(label);
 
     if (!isDisabled) {
-      let isHovered = false;
-      let isFocused = false;
-      const updateHighlight = () => {
-        const active = isHovered || isFocused;
-        button.style.background = active
-          ? isDestructive
-            ? "color-mix(in srgb, var(--destructive) 12%, transparent)"
-            : "var(--accent)"
-          : "color-mix(in srgb, var(--contrast-foreground) 3.5%, transparent)";
-        button.style.color = active
-          ? isDestructive
-            ? "var(--destructive-foreground)"
-            : "var(--contrast-accent-foreground)"
-          : isDestructive
-            ? "var(--destructive-foreground)"
-            : "var(--contrast-foreground)";
-        label.style.color = active
-          ? isDestructive
-            ? "var(--destructive-foreground)"
-            : "var(--contrast-accent-foreground)"
-          : "var(--contrast-muted-foreground)";
-      };
       button.addEventListener("mouseenter", () => {
         button.focus({ preventScroll: true });
-        isHovered = true;
-        updateHighlight();
         input.onHover();
-      });
-      button.addEventListener("mouseleave", () => {
-        isHovered = false;
-        updateHighlight();
-      });
-      button.addEventListener("focus", () => {
-        isFocused = true;
-        updateHighlight();
-      });
-      button.addEventListener("blur", () => {
-        isFocused = false;
-        updateHighlight();
       });
       button.addEventListener("click", () => {
         input.onActivate(item.id);
@@ -177,23 +175,27 @@ function buildQuickActionBar<T extends string>(input: {
  * and returns the remaining list entries plus whether rows need a shared leading icon gutter.
  */
 export function mountContextMenuQuickActions<T extends string>(input: {
+  readonly menu: HTMLDivElement;
   readonly container: HTMLDivElement;
   readonly entries: readonly ContextMenuItem<T>[];
   readonly level: number;
   readonly createIcon: ContextMenuIconFactory;
-  readonly appendSeparator: () => void;
   readonly onHover: () => void;
   readonly onActivate: (id: T) => void;
 }): {
   readonly listItems: readonly ContextMenuItem<T>[];
   readonly hasLeadingSlot: boolean;
+  readonly hasQuickBar: boolean;
 } {
   const { quickItems, listItems } =
     input.level === 0
       ? extractLeadingQuickActions(input.entries)
       : { quickItems: [], listItems: input.entries };
 
-  if (quickItems.length >= 2) {
+  const hasQuickBar = quickItems.length > 0;
+  if (hasQuickBar) {
+    input.menu.style.borderRadius = "0.6875rem";
+    input.container.style.padding = "0.3125rem";
     input.container.appendChild(
       buildQuickActionBar({
         items: quickItems,
@@ -202,9 +204,6 @@ export function mountContextMenuQuickActions<T extends string>(input: {
         onActivate: input.onActivate,
       }),
     );
-    if (listItems.length > 0 && listItems[0]?.separatorBefore !== true) {
-      input.appendSeparator();
-    }
   }
 
   const hasLeadingSlot = listItems.some(
@@ -215,22 +214,29 @@ export function mountContextMenuQuickActions<T extends string>(input: {
         typeof item.icon === "string"),
   );
 
-  return { listItems, hasLeadingSlot };
+  return { listItems, hasLeadingSlot, hasQuickBar };
 }
 
 /**
- * Appends a row's leading checkmark, image, icon, or responsive spacer so labels stay aligned
- * across all viewport sizes (matching the 18px <sm / 16px >=sm icon dimensions).
+ * Aligns row labels across checkmarks, images, icons, and empty leading slots.
  */
 export function appendContextMenuLeadingSlot<T extends string>(input: {
   readonly button: HTMLButtonElement;
   readonly item: ContextMenuItem<T>;
   readonly isLeafDestructive: boolean;
   readonly hasLeadingSlot: boolean;
+  readonly hasQuickBar: boolean;
   readonly createIcon: ContextMenuIconFactory;
 }): void {
   const { button, item, isLeafDestructive, hasLeadingSlot, createIcon } = input;
   let appendedLeading = false;
+  if (input.hasQuickBar) {
+    // Align the leading icon with the first action and the chevron tip with the last caption.
+    button.style.padding = "0.3125rem 0.875rem 0.3125rem 1.15625rem";
+    button.style.gap = "0.65625rem";
+    button.className +=
+      " [&>svg]:stroke-[1.75] [&>[aria-hidden]:first-child]:size-4.25 [&>svg:last-child]:size-3.75";
+  }
 
   if (typeof item.checked === "boolean") {
     button.setAttribute("role", "menuitemradio");

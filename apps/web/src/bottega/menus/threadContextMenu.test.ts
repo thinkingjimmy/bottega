@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Canonical thread action menu states from buildThreadActionMenuItems.
- * [OUTPUT]: Unit test coverage for Bottega's adaptive quick-action bar and Apple HIG menu grouping.
+ * [OUTPUT]: Coverage of quick-action availability, active states, and menu grouping.
  * [POS]: Verifies formatBottegaThreadContextMenu across Settings pop-out states, permissions, and edge cases.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,6 +50,19 @@ describe("formatBottegaThreadContextMenu", () => {
       "mark-unread",
       "popout",
     ]);
+    expect(four.some((item) => item.quickAction && item.checked)).toBe(false);
+
+    const active = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({
+        ...baseState,
+        isPinned: true,
+        isSettled: true,
+        isPoppedOut: true,
+      }),
+    );
+    expect(
+      active.filter((item) => item.quickAction && item.checked).map((item) => item.id),
+    ).toEqual(["unpin", "unsettle", "popout"]);
 
     const threeNoPopout = formatBottegaThreadContextMenu(
       buildThreadActionMenuItems({ ...baseState, canPopout: false }),
