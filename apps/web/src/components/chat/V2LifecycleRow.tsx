@@ -17,6 +17,7 @@ import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSid
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { useAtomValue } from "@effect/atom-react";
+import * as Atom from "effect/reactivity/Atom";
 import { scopeThreadRef, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { environmentThreadDetails } from "../../state/threads";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
@@ -709,15 +710,19 @@ export function FreshSessionRow() {
   return <TimelineSystemDivider label={gt`New session`} icon={EraserIcon} />;
 }
 
+const noSwitchProviders = Atom.make(EMPTY_SERVER_PROVIDERS);
+
 /** A same-harness model or effort change. Shows only what changed. */
-export function ModelSwitchRow(props: {
-  readonly environmentId: EnvironmentId;
-  readonly modelSwitch: OrchestrationV2ModelSwitch;
-}) {
+export function useModelSwitchNote(
+  environmentId: EnvironmentId,
+  modelSwitch: OrchestrationV2ModelSwitch | undefined,
+) {
   const providers =
-    useAtomValue(serverEnvironment.providersValueAtom(props.environmentId)) ??
-    EMPTY_SERVER_PROVIDERS;
-  const change = resolveModelSwitchChange(props.modelSwitch, providers);
+    useAtomValue(
+      modelSwitch ? serverEnvironment.providersValueAtom(environmentId) : noSwitchProviders,
+    ) ?? EMPTY_SERVER_PROVIDERS;
+  if (!modelSwitch) return null;
+  const change = resolveModelSwitchChange(modelSwitch, providers);
   if (change === null) return null;
   // bottega: Keep each model or effort label paired with its provider icon.
   const renderEndpoint = (selection: ModelSelection, effort: string | undefined) => {
@@ -741,17 +746,13 @@ export function ModelSwitchRow(props: {
       </span>
     );
   };
-  const { from, to } = props.modelSwitch;
+  const { from, to } = modelSwitch;
   return (
-    <TimelineSystemDivider
-      label={
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          {renderEndpoint(from, change.effort?.from)}
-          <span className="shrink-0">{" → "}</span>
-          {renderEndpoint(to, change.effort?.to)}
-        </span>
-      }
-    />
+    <span className="inline-flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-end text-xs text-muted-foreground">
+      {renderEndpoint(from, change.effort?.from)}
+      <span className="shrink-0">{" → "}</span>
+      {renderEndpoint(to, change.effort?.to)}
+    </span>
   );
 }
 
