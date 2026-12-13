@@ -504,11 +504,16 @@ export type ViewedImageRenderer = (
   availableWidth?: number,
 ) => ReactNode;
 
+interface WorkLogMarkdownOptions {
+  readonly sourceId?: MessageId;
+  readonly copyThought?: boolean;
+}
+
 // bottega: Proposed plans use the message palette and thinking uses the activity palette.
 export type WorkLogMarkdownRenderer = (
   text: string,
   kind: "reasoning" | "plan",
-  sourceId?: MessageId,
+  options?: WorkLogMarkdownOptions,
 ) => ReactNode;
 
 interface ThreadWorkLogProps {
@@ -612,7 +617,9 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
         environmentId={props.environmentId}
         workspaceRoot={props.workspaceRoot}
         markdown={plan.markdown}
-        renderMarkdown={(text) => props.renderWorkMarkdown(text, "plan", MessageId.make(plan.id))}
+        renderMarkdown={(text) =>
+          props.renderWorkMarkdown(text, "plan", { sourceId: MessageId.make(plan.id) })
+        }
       />
     );
   }
@@ -659,7 +666,7 @@ function ThreadReasoningGroupEntry(props: {
   readonly row: ThreadFeedActivity;
   readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly environmentId: EnvironmentId;
-  readonly renderReasoning: (text: string) => ReactNode;
+  readonly renderWorkMarkdown: WorkLogMarkdownRenderer;
 }) {
   const gt = useGT();
   const reasoning =
@@ -690,7 +697,7 @@ function ThreadReasoningGroupEntry(props: {
           : gt`Loading output…`;
   return (
     <View>
-      {text ? props.renderReasoning(text) : null}
+      {text ? props.renderWorkMarkdown(text, "reasoning", { copyThought: status === null }) : null}
       {status ? (
         <Text className="mt-1 font-mono text-2xs leading-normal text-foreground-muted">
           {status}
@@ -742,7 +749,7 @@ function ThreadReasoningGroup(props: {
             row={row}
             detailRef={props.detailRef}
             environmentId={props.environmentId}
-            renderReasoning={(text) => props.renderWorkMarkdown(text, "reasoning")}
+            renderWorkMarkdown={props.renderWorkMarkdown}
           />
         ))}
       </Animated.ScrollView>
