@@ -198,7 +198,8 @@ function TooltipPopup({
             isGlass
               ? "dropdown-glass before:hidden"
               : "border bg-popover not-dark:bg-clip-padding shadow-md/5",
-            variant === "glass" && "shadow-xl shadow-black/25",
+            // bottega: Match floating glass cards to the context menu in both themes.
+            variant === "glass" && "shadow-dropdown dark:shadow-dropdown-dark",
             variant === "code" || variant === "path"
               ? "wrap-anywhere text-left font-mono text-[11px] leading-relaxed"
               : "wrap-anywhere whitespace-normal leading-snug",

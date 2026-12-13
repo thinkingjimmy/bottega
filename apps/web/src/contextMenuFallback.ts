@@ -491,22 +491,13 @@ export function showContextMenuFallback<T extends string>(
       inner.style.cssText =
         "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;overflow-x:hidden;overflow-y:auto;padding:0.25rem;";
 
-      const appendSeparator = () => {
-        const separator = document.createElement("div");
-        separator.className = "mx-2 my-1 h-px bg-border";
-        separator.style.cssText =
-          "height:1px;margin:0.25rem 0.5rem;background:var(--contrast-border);";
-        separator.dataset.contextMenuSeparator = "true";
-        separator.setAttribute("role", "separator");
-        inner.appendChild(separator);
-      };
-      // bottega: Mount Bottega's adaptive quick-action bar and determine shared leading-slot alignment.
-      const { listItems, hasLeadingSlot } = mountContextMenuQuickActions({
+      // bottega: Share the quick-action bar's insets with the rows below it.
+      const { listItems, hasLeadingSlot, hasQuickBar } = mountContextMenuQuickActions({
+        menu,
         container: inner,
         entries,
         level,
         createIcon: createIconElement,
-        appendSeparator,
         onHover: () => closeMenusFromLevel(level + 1),
         onActivate: (id) => {
           stopSafePolygonFromLevel(level);
@@ -514,9 +505,17 @@ export function showContextMenuFallback<T extends string>(
         },
       });
 
-      for (const item of listItems) {
-        if (item.separatorBefore === true && inner.children.length > 0) {
-          appendSeparator();
+      // bottega: Only separate groups of rows. The quick-action bar has its own spacing.
+      for (const [index, item] of listItems.entries()) {
+        if (item.separatorBefore === true && index > 0) {
+          const separator = document.createElement("div");
+          separator.className = "mx-2 my-1 h-px bg-border";
+          separator.style.cssText =
+            "height:1px;margin:0.25rem 0.5rem;background:var(--contrast-border);";
+          if (hasQuickBar) separator.style.margin = "0.3125rem 1rem";
+          separator.dataset.contextMenuSeparator = "true";
+          separator.setAttribute("role", "separator");
+          inner.appendChild(separator);
         }
 
         if (item.header === true) {
@@ -538,15 +537,16 @@ export function showContextMenuFallback<T extends string>(
         button.tabIndex = -1;
         button.setAttribute("role", "menuitem");
         button.setAttribute("aria-disabled", String(isDisabled));
+        // bottega: Match the pointer on enabled menu actions and submenu triggers.
         const rowBase =
-          "flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-left outline-none transition-colors sm:min-h-7 sm:text-sm min-h-8 text-base";
+          "flex w-full enabled:cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1 text-left outline-none transition-colors sm:min-h-7 sm:text-sm min-h-8 text-base";
         button.className = isDisabled
           ? `${rowBase} pointer-events-none cursor-not-allowed text-muted-foreground opacity-64`
           : isLeafDestructive
             ? `${rowBase} text-destructive-foreground hover:bg-destructive/10 hover:text-destructive-foreground`
             : `${rowBase} text-foreground hover:bg-accent hover:text-accent-foreground`;
         button.style.cssText =
-          "display:flex;width:100%;min-height:1.75rem;align-items:center;gap:0.5rem;border:0;border-radius:var(--radius-sm);background:transparent;padding:0.25rem 0.5rem;color:var(--contrast-foreground);font-family:var(--font-sans,system-ui,sans-serif);font-size:0.875rem;line-height:1.25rem;text-align:left;cursor:default;";
+          "display:flex;width:100%;min-height:1.75rem;align-items:center;gap:0.5rem;border:0;border-radius:var(--radius-sm);background:transparent;padding:0.25rem 0.5rem;color:var(--contrast-foreground);font-family:var(--font-sans,system-ui,sans-serif);font-size:0.875rem;line-height:1.25rem;text-align:left;";
         if (isLeafDestructive) {
           button.style.color = "var(--destructive-foreground)";
         }
@@ -562,6 +562,7 @@ export function showContextMenuFallback<T extends string>(
           item,
           isLeafDestructive,
           hasLeadingSlot,
+          hasQuickBar,
           createIcon: createIconElement,
         });
 
@@ -766,6 +767,11 @@ export function showContextMenuFallback<T extends string>(
       menu.addEventListener("mousedown", swallowThumbButton);
       menu.addEventListener("mouseup", swallowThumbButton);
 
+      // bottega: Measure quick actions and submenus at their full width before clamping near the right edge.
+      if (hasQuickBar || parentTrigger) {
+        menu.style.width = "max-content";
+        menu.style.maxWidth = "min(24rem, calc(100vw - 0.5rem))";
+      }
       document.body.appendChild(menu);
       menuStack[level] = menu;
       submenuTriggerStack[level] = parentTrigger;
@@ -775,9 +781,6 @@ export function showContextMenuFallback<T extends string>(
           clampMenuPosition(menu, preferredLeft, preferredTop);
           return;
         }
-        // A fixed menu near the right edge shrinks to the space left; measure its real width.
-        menu.style.width = "max-content";
-        menu.style.maxWidth = "min(24rem, calc(100vw - 0.5rem))";
         const { width } = menu.getBoundingClientRect();
         const roomLeft = parentTrigger.getBoundingClientRect().left - 4;
         const roomRight = window.innerWidth - preferredLeft;

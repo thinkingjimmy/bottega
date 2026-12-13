@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Canonical thread action menu items from buildThreadActionMenuItems and a message resolver.
- * [OUTPUT]: Bottega's Apple HIG thread context menu with an adaptive quick-action bar, clean grouping, and Project settings above Archive.
+ * [OUTPUT]: Grouped thread actions with compact labels and state-aware icons for the quick-action bar.
  * [POS]: Presentation layer for thread right-click and header overflow menus (Sidebar, TopTabBar, ChatHeader).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,24 +26,50 @@ function stripSeparator(item: ThreadMenuItem): ThreadMenuItem {
   return rest;
 }
 
-function quickActionShortLabel(item: ThreadMenuItem, resolve: MessageResolver): string {
+function quickActionPresentation(
+  item: ThreadMenuItem,
+  resolve: MessageResolver,
+): Pick<ThreadMenuItem, "shortLabel" | "icon" | "checked"> {
   switch (item.id) {
     case "pin":
-      return resolve(msg({ context: "quick action tile: pin thread" })`Pin`);
+      return {
+        icon: "pin-tilted",
+        shortLabel: resolve(msg({ context: "quick action tile: pin thread" })`Pin`),
+      };
     case "unpin":
-      return resolve(msg({ context: "quick action tile: unpin thread" })`Unpin`);
+      return {
+        icon: "pin-tilted-filled",
+        checked: true,
+        shortLabel: resolve(msg({ context: "quick action tile: unpin thread" })`Unpin`),
+      };
     case "settle":
-      return resolve(msg({ context: "quick action tile: settle thread" })`Settle`);
+      return { shortLabel: resolve(msg({ context: "quick action tile: settle thread" })`Settle`) };
     case "unsettle":
-      return resolve(msg({ context: "quick action tile: unsettle thread" })`Unsettle`);
+      return {
+        icon: "circle-check-filled",
+        checked: true,
+        shortLabel: resolve(msg({ context: "quick action tile: unsettle thread" })`Unsettle`),
+      };
     case "mark-unread":
-      return resolve(msg({ context: "quick action tile: mark thread unread" })`Unread`);
+      return {
+        icon: "mail",
+        shortLabel: resolve(msg({ context: "quick action tile: mark thread unread" })`Unread`),
+      };
     case "popout":
       return item.icon === "square-arrow-down-left"
-        ? resolve(msg({ context: "quick action tile: return thread to main window" })`Return`)
-        : resolve(msg({ context: "quick action tile: open thread in window" })`Pop out`);
+        ? {
+            checked: true,
+            shortLabel: resolve(
+              msg({ context: "quick action tile: return thread to main window" })`Return`,
+            ),
+          }
+        : {
+            shortLabel: resolve(
+              msg({ context: "quick action tile: open thread in window" })`Pop out`,
+            ),
+          };
     default:
-      return item.label;
+      return {};
   }
 }
 
@@ -121,7 +147,7 @@ export function formatBottegaThreadContextMenu(
     ? quickCandidates.map((item) => ({
         ...item,
         quickAction: true,
-        shortLabel: quickActionShortLabel(item, resolve),
+        ...quickActionPresentation(item, resolve),
       }))
     : quickCandidates;
 
@@ -225,8 +251,7 @@ export function formatBottegaThreadContextMenu(
 
   const result: ThreadMenuItem[] = [...quickSection];
   const hasQuick = quickSection.length > 0;
-  // When using the quick bar, contextMenuFallback draws the divider right below the bar;
-  // when falling back to a single vertical quick row, separate it from core actions.
+  // The bar has its own spacing. Only a standalone action row needs a divider.
   result.push(...withFirstSeparator(coreSection, hasQuick && !useQuickBar));
   result.push(...withFirstSeparator(utilitySection, result.length > 0));
   result.push(...withFirstSeparator(destructiveSection, result.length > 0));
