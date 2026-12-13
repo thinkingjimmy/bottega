@@ -30,7 +30,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Switch } from "../ui/switch";
-import { WorkLogButton } from "./WorkLog";
+// bottega: WorkLogButton wraps WorkLogLine in Bottega's disclosure layout.
+import { WorkLogButton, WorkLogLine } from "./WorkLog";
 
 const TITLE = msg("Feedback for the Bottega team");
 
@@ -40,6 +41,7 @@ export function FeedbackRequestCard(props: {
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
 }) {
   const m = useMessages();
+  const [expanded, setExpanded] = useState(false);
   const { item } = props;
   const display = feedbackRequestDisplay(item, props.visibility, m);
   if (display.kind !== "pending") {
@@ -50,20 +52,19 @@ export function FeedbackRequestCard(props: {
           ? CheckIcon
           : MinusIcon;
     return (
-      <Collapsible data-v2-item-type={item.type}>
-        <CollapsibleTrigger
-          render={
-            <WorkLogButton
-              icon={<Icon className="size-3.5 text-icon-muted" aria-hidden />}
-              label={
-                <>
-                  {m(TITLE)} · {display.label}
-                </>
-              }
-              trailing={<ChevronDownIcon className="size-3.5 text-icon-muted" aria-hidden />}
-            />
-          }
-        />
+      <Collapsible open={expanded} onOpenChange={setExpanded} data-v2-item-type={item.type}>
+        <CollapsibleTrigger render={<WorkLogButton expanded={expanded} />}>
+          {/* bottega: WorkLogLine carries the icon, label, and chevron inside WorkLogButton. */}
+          <WorkLogLine
+            icon={<Icon className="size-3.5 text-icon-muted" aria-hidden />}
+            label={
+              <>
+                {m(TITLE)} · {display.label}
+              </>
+            }
+            trailing={<ChevronDownIcon className="size-3.5 text-icon-muted" aria-hidden />}
+          />
+        </CollapsibleTrigger>
         <CollapsiblePanel>
           <div className="pt-2 pb-1 pl-5">
             <FeedbackPreview preview={item.preview} />
