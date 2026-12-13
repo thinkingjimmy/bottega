@@ -767,6 +767,11 @@ export function showContextMenuFallback<T extends string>(
       menu.addEventListener("mousedown", swallowThumbButton);
       menu.addEventListener("mouseup", swallowThumbButton);
 
+      // bottega: Measure quick actions and submenus at their full width before clamping near the right edge.
+      if (hasQuickBar || parentTrigger) {
+        menu.style.width = "max-content";
+        menu.style.maxWidth = "min(24rem, calc(100vw - 0.5rem))";
+      }
       document.body.appendChild(menu);
       menuStack[level] = menu;
       submenuTriggerStack[level] = parentTrigger;
@@ -776,9 +781,6 @@ export function showContextMenuFallback<T extends string>(
           clampMenuPosition(menu, preferredLeft, preferredTop);
           return;
         }
-        // A fixed menu near the right edge shrinks to the space left; measure its real width.
-        menu.style.width = "max-content";
-        menu.style.maxWidth = "min(24rem, calc(100vw - 0.5rem))";
         const { width } = menu.getBoundingClientRect();
         const roomLeft = parentTrigger.getBoundingClientRect().left - 4;
         const roomRight = window.innerWidth - preferredLeft;
