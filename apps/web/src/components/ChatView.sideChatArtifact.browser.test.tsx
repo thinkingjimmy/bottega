@@ -45,11 +45,6 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 it("opens an artifact from a side chat card in the parent panel", async () => {
   await page.viewport(1400, 900);
   const parent = threadWithHistory("artifact-parent", 1);
