@@ -45,6 +45,18 @@ vi.mock("../../features/layout/AdaptiveWorkspaceLayout", () => ({
 vi.mock("../../features/layout/useSidebarToggle", () => ({ useSidebarToggle: () => null }));
 vi.mock("../../features/layout/inspector-bar-store", () => ({
   InspectorCloseContext: createContext(null),
+  // bottega: AppBar reads InspectorOverviewContext for split-inspector overview navigation.
+  InspectorOverviewContext: createContext(null),
+}));
+// bottega: Mock Bottega iOS workspace dock/search helpers imported by AppBar.tsx.
+vi.mock("../../features/apps/workspace/useIosWorkspaceTabBar", () => ({
+  useIosAppBarCompose: () => null,
+}));
+vi.mock("../../features/apps/workspace/NativeSearchDismissObserver", () => ({
+  NativeSearchDismissObserver: () => null,
+}));
+vi.mock("../../lib/device-type", () => ({
+  isDuoDevice: () => false,
 }));
 vi.mock("../../features/layout/native-mail-search-toolbar", () => ({
   createNativeMailSearchToolbarItem: () => null,
