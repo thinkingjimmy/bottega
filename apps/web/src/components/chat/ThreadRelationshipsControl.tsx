@@ -112,6 +112,7 @@ import {
   THREAD_DETAILS_LINEAGE_NESTED_MORE_CLASS,
   ThreadDetailsLineageGroupHeader,
 } from "~/bottega/composer/ThreadDetailsLineageGroupHeader";
+import { textDirection } from "~/textDirection";
 import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
@@ -993,6 +994,7 @@ export function ThreadRelationshipsPanel(props: {
           <span
             data-lineage-row-title=""
             className="block truncate text-left font-medium leading-4 text-foreground/85"
+            dir={textDirection(threadTitle)}
           >
             {threadTitle}
           </span>
