@@ -226,6 +226,7 @@ const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListStatus, StatusLabel>> = {
 };
 /** A row whose environment is checking in, so its content can be out of date. */
 const SYNC_DIMMED_STYLE = { opacity: 0.76 } as const;
+const FADED_CARD_STYLE = { opacity: 0.55 } as const;
 // bottega: Match filled Done status symbol from upstream b4740588a9.
 const DONE_STATUS_LABEL: StatusLabel = {
   label: msg({ context: "thread status, turn finished" })`Done`,
@@ -2109,16 +2110,17 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     </>
   );
 
+  // Keep one View around cardContent so sync/busy opacity changes do not remount its subtree mid-tap.
+  const dimmedCardContent = (
+    <View style={recede ? FADED_CARD_STYLE : syncDimmed ? SYNC_DIMMED_STYLE : undefined}>
+      {cardContent}
+    </View>
+  );
+
   const fadedCardContent = props.outline ? (
     <View>
       <View className="pl-2" style={{ marginLeft: sidebarPane ? 16 : projectIconSize }}>
-        {recede ? (
-          <View style={{ opacity: 0.55 }}>{cardContent}</View>
-        ) : syncDimmed ? (
-          <View style={SYNC_DIMMED_STYLE}>{cardContent}</View>
-        ) : (
-          cardContent
-        )}
+        {dimmedCardContent}
         {snoozedRow && snoozeWakeLabelText ? (
           <Text
             className={cn(
@@ -2133,12 +2135,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         ) : null}
       </View>
     </View>
-  ) : recede ? (
-    <View style={{ opacity: 0.55 }}>{cardContent}</View>
-  ) : syncDimmed ? (
-    <View style={SYNC_DIMMED_STYLE}>{cardContent}</View>
   ) : (
-    cardContent
+    dimmedCardContent
   );
 
   const rowContent = (close: () => void) =>
