@@ -1520,14 +1520,14 @@ export function ThreadSearchPullRequestNumber({
     number !== undefined && inGroup && badge?.kind === "stack"
       ? `#${number}, ${presentation.label}`
       : presentation.label;
-  const aggregate = inGroup && badge !== null && (badge.kind === "stack" || badge.others > 0);
-  const state = aggregate
-    ? badge.state
-    : pr === null || !matchesCurrent
-      ? null
-      : pr.state === "open" && pr.isDraft
-        ? "draft"
-        : pr.state;
+  const state =
+    badge && presentation.more > 0
+      ? badge.state
+      : pr === null || !matchesCurrent
+        ? null
+        : pr.state === "open" && pr.isDraft
+          ? "draft"
+          : pr.state;
   return (
     <span
       role="img"
@@ -1536,7 +1536,9 @@ export function ThreadSearchPullRequestNumber({
         "inline-flex shrink-0 items-center gap-0.5 text-xs tabular-nums",
         settled
           ? cn("text-secondary-label transition-colors", state && settledPrHoverColorClass(state))
-          : presentation.toneClassName,
+          : state === null
+            ? "text-muted-foreground"
+            : presentation.toneClassName,
       )}
     >
       {number !== undefined ? (
