@@ -12,6 +12,7 @@ import type {
   UserInputAttachments,
 } from "@t3tools/contracts";
 import { Image } from "expo-image";
+import { useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { getBottegaQuestionAnswerHistory } from "@t3tools/client-runtime/work-log/user-input";
@@ -55,7 +56,7 @@ export function QuestionAnswerHistory(props: {
   questions?: ReadonlyArray<OrchestrationV2UserInputQuestion> | undefined;
 }) {
   // bottega: Use the same saved choice and free-text presentation as the web timeline.
-  const history = getBottegaQuestionAnswerHistory(props.answer, props.questions);
+  const history = getBottegaQuestionAnswerHistory(props.answer, props.questions, useMessages());
   return (
     <View className="gap-3">
       {history.map((entry) => (

@@ -90,6 +90,7 @@ export function getQuestionAnswerHistory(
 export function getBottegaQuestionAnswerHistory(
   answer: UserInputAttachmentAnswerPayload,
   questions: ReadonlyArray<OrchestrationV2UserInputQuestion> = [],
+  resolve: M = mFallback,
 ) {
   const questionsById = new Map(questions.map((question) => [question.id, question]));
   const questionIds = new Set([
@@ -100,13 +101,19 @@ export function getBottegaQuestionAnswerHistory(
   ]);
   return Array.from(questionIds, (id) => {
     const question = questionsById.get(id);
+    const rawValue = answer.answers[id];
     const selectedValues = new Set<string>();
     const writtenAnswers: string[] = [];
-    for (const value of getQuestionAnswerValues(answer.answers[id])) {
+    for (const value of getQuestionAnswerValues(rawValue)) {
       const matchedValue = question ? resolvePendingUserInputOptionValue(question, value) : null;
       if (matchedValue === null) writtenAnswers.push(value);
       else selectedValues.add(matchedValue);
     }
+    const isEmptyOptionalMultiSelect =
+      question?.multiSelect &&
+      !question.required &&
+      Array.isArray(rawValue) &&
+      rawValue.length === 0;
 
     return {
       id,
@@ -120,7 +127,9 @@ export function getBottegaQuestionAnswerHistory(
           selected: selectedValues.has(value),
         };
       }),
-      writtenAnswer: getQuestionAnswerText(writtenAnswers),
+      writtenAnswer: isEmptyOptionalMultiSelect
+        ? resolve(msg("None selected"))
+        : getQuestionAnswerText(writtenAnswers),
       attachments: answer.attachmentsByQuestionId[id] ?? [],
     };
   });
@@ -131,37 +140,4 @@ export function getQuestionTextPreview(answer: UserInputAttachmentAnswerPayload)
     .map((text) => text.replace(/\s+/g, " ").trim())
     .filter(Boolean)
     .join(" · ");
-}
-
-export function getQuestionAnswerPreview(
-  answer: UserInputAttachmentAnswerPayload,
-  questions?: ReadonlyArray<AnsweredQuestion>,
-): string {
-  const answers = Object.entries(answer.answers)
-    .map(([questionId, value]) =>
-      getQuestionAnswerText(
-        value,
-        questions?.find((question) => question.id === questionId),
-      ),
-    )
-    .filter(Boolean);
-  const attachments = Object.values(answer.attachmentsByQuestionId)
-    .flat()
-    .map((attachment) => attachment.name);
-  return (
-    answers.length > 0
-      ? answers.join(" · ")
-      : attachments.length > 0
-        ? attachments.join(", ")
-        : Object.values(answer.questionTextById ?? {}).join(" · ")
-  )
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export function hasQuestionAnswer(answer: UserInputAttachmentAnswerPayload): boolean {
-  return (
-    Object.values(answer.answers).some((value) => getQuestionAnswerText(value)) ||
-    Object.values(answer.attachmentsByQuestionId).some((attachments) => attachments.length > 0)
-  );
 }

@@ -11,7 +11,7 @@ import type {
   OrchestrationV2UserInputQuestion,
   UserInputAttachmentAnswerPayload,
 } from "@t3tools/contracts";
-import { T } from "gt-react";
+import { T, useMessages } from "gt-react";
 import { useAssetUrls } from "../assets/assetUrls";
 import { cn } from "../lib/utils";
 
@@ -24,7 +24,7 @@ export function QuestionAnswerHistory({
   answer: UserInputAttachmentAnswerPayload;
   questions?: ReadonlyArray<OrchestrationV2UserInputQuestion> | undefined;
 }) {
-  const history = getBottegaQuestionAnswerHistory(answer, questions);
+  const history = getBottegaQuestionAnswerHistory(answer, questions, useMessages());
   const attachments = history.flatMap((entry) => entry.attachments);
   const urls = useAssetUrls(
     environmentId,
