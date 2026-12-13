@@ -4450,6 +4450,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     return {
       isRepo: true,
       hasOriginRemote: hasPrimaryRemote,
+      // bottega: Reuse the initial HEAD reported by porcelain status.
+      ...(isUnbornHead ? { isUnbornHead } : {}),
       isDefaultBranch,
       branch: refName,
       upstreamRef,
@@ -4504,6 +4506,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       Effect.map((details) => ({
         isRepo: details.isRepo,
         hasPrimaryRemote: details.hasOriginRemote,
+        // bottega: Preserve first-commit state on a direct status read.
+        ...(details.isUnbornHead ? { isUnbornHead: true } : {}),
         isDefaultRef: details.isDefaultBranch,
         refName: details.branch,
         hasWorkingTreeChanges: details.hasWorkingTreeChanges,
@@ -5037,7 +5041,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       ) {
         return yield* new GitCommandError({
           ...gitCommandContext({ operation: "GitVcsDriver.commit", cwd, args: ["commit"] }),
-          detail: `${options.expectedBranch} is no longer checked out at ${cwd}. Nothing was committed.`,
+          // bottega: The same guard protects a detached checkout after message generation.
+          detail: `${options.expectedBranch ?? "The detached HEAD"} is no longer checked out at ${cwd}. Nothing was committed.`,
         });
       }
     });

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread pull request links, visible repositories, projects, and repository VcsStatusResult.
- * [OUTPUT]: Strict repo/branch PR ownership partitioning and concise local delta formatting for open PRs.
+ * [OUTPUT]: PR ownership by repository and branch, plus project and host resolution.
  * [POS]: Pure PR-to-repository matching logic shared by ThreadDetailsCodeSection and ThreadDetailsLinkedSections.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,6 @@ import {
   findProjectForChangeRequest,
   findProjectOnChangeRequestHost,
 } from "@t3tools/client-runtime/change-request-links";
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import {
@@ -23,9 +22,6 @@ import type {
   ThreadPullRequestLink,
   VcsStatusResult,
 } from "@t3tools/contracts";
-import { msg, part, plural } from "gt-react";
-
-import { m, type MessageResolver } from "~/i18n/messages";
 
 export interface RepoPullRequestCandidate {
   readonly key: string;
@@ -77,7 +73,7 @@ function linkStateOf(link: ThreadPullRequestLink): "open" | "merged" | "closed" 
 /**
  * Assigns each thread PR link to at most one displayed local repository.
  * Only a PR on the repository's current checked-out branch becomes `currentBranchPr`;
- * same-repository PRs from other branches stay in `otherBranchLinks` below a dashed divider.
+ * same-repository PRs from other branches stay in `otherBranchLinks` with their source branch.
  */
 export function partitionThreadPullRequests(input: {
   readonly threadLinks: ReadonlyArray<ThreadPullRequestLink>;
@@ -183,39 +179,6 @@ export function partitionThreadPullRequests(input: {
   );
 
   return { byRepoKey, ownedLinkKeys, unmatchedLinks };
-}
-
-/**
- * Summarizes unsynced local work on a branch that already has an open PR,
- * so users immediately see what "Commit & push to #N" or "Push to #N" will send.
- */
-export function formatLocalPrDeltaLabel(
-  gitStatus: VcsStatusResult | null | undefined,
-  resolve: MessageResolver = m,
-): string | null {
-  if (!gitStatus) return null;
-  if (gitStatus.hasWorkingTreeChanges) {
-    const insertions = gitStatus.workingTree.insertions;
-    const deletions = gitStatus.workingTree.deletions;
-    if (insertions > 0 || deletions > 0) {
-      return resolve(
-        msg`Uncommitted +${{ insertions: formatDiffCount(insertions) }} -${{ deletions: formatDiffCount(deletions) }}`,
-      );
-    }
-    return resolve(msg`Uncommitted changes`);
-  }
-  if (gitStatus.aheadCount > 0) {
-    return resolve(
-      msg`${plural(
-        { count: gitStatus.aheadCount },
-        {
-          one: part`${{ count: gitStatus.aheadCount }} commit to push`,
-          other: part`${{ count: gitStatus.aheadCount }} commits to push`,
-        },
-      )}`,
-    );
-  }
-  return null;
 }
 
 /**

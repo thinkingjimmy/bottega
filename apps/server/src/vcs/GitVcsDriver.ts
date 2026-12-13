@@ -100,6 +100,8 @@ export interface GitStatusDetails {
   isRepo: boolean;
   sourceControlProvider?: VcsStatusResult["sourceControlProvider"];
   hasOriginRemote: boolean;
+  // bottega: Keep the initial branch distinct from a branch without an upstream.
+  isUnbornHead?: boolean;
   isDefaultBranch: boolean;
   branch: string | null;
   upstreamRef: string | null;
@@ -199,7 +201,8 @@ export interface GitCommitOptions {
   readonly timeoutMs?: number;
   readonly progress?: GitCommitProgress;
   /** Fails, committing and staging nothing, when the checkout is on another branch. */
-  readonly expectedBranch?: string;
+  // bottega: An explicit null pins a detached commit to a detached checkout.
+  readonly expectedBranch?: string | null;
   readonly stage?: {
     readonly filePaths?: readonly string[];
     /** The caller has not run `prepareCommitContext`, so an empty result must keep the index. */

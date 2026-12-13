@@ -1,17 +1,14 @@
 /**
  * [INPUT]: Synthetic VcsStatusResult snapshots and RepoPrWorkflow fixtures across Git/PR lifecycle states.
- * [OUTPUT]: Unit test coverage for resolveBottegaQuickAction and buildBottegaOverflowItems.
- * [POS]: Verifies Bottega's unified Git + PR single-CTA state machine and escape-hatch overflow menu.
+ * [OUTPUT]: Local command selection across branch transitions, retries and host restrictions.
+ * [POS]: Tests the checkout controls independently from live PR actions.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { VcsStatusResult } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import {
-  buildBottegaOverflowItems,
-  resolveBottegaQuickAction,
-  type RepoPrWorkflow,
-} from "./threadDetailsGitPrActions";
+import { threadChangesComparison } from "./openThreadChangesInDiffPanel";
+import { resolveThreadGitActions, type RepoPrWorkflow } from "./threadDetailsGitPrActions";
 
 function makeStatus(overrides: Partial<VcsStatusResult> = {}): VcsStatusResult {
   return {
@@ -34,291 +31,189 @@ function makeStatus(overrides: Partial<VcsStatusResult> = {}): VcsStatusResult {
   };
 }
 
-describe("threadDetailsGitPrActions", () => {
-  it("recommends Commit, push & PR on a dirty feature branch with no PR, with complementary overflow actions", () => {
-    const gitStatus = makeStatus({ hasWorkingTreeChanges: true });
-    const input = {
-      gitStatus,
-      isBusy: false,
-      isDefaultRef: false,
-      hasPrimaryRemote: true,
-      pullRequestsEnabled: true,
-      canCreateFeatureBranch: true,
-    };
+const open: RepoPrWorkflow = { openPr: { number: 124 }, closedPr: null };
+const closed: RepoPrWorkflow = { openPr: null, closedPr: { number: 124, state: "merged" } };
+const local = { hasUpstream: false, hasPrimaryRemote: false };
+const dirty = { hasWorkingTreeChanges: true };
+const main = { refName: "main", isDefaultRef: true };
+const ahead = { aheadCount: 2 };
 
-    const quick = resolveBottegaQuickAction(input);
-    expect(quick).toMatchObject({
-      kind: "run_action",
-      action: "commit_push_pr",
-      disabled: false,
-    });
-
-    const overflow = buildBottegaOverflowItems(input);
-    expect(overflow.map((item) => ({ id: item.id, kind: item.kind, action: item.action }))).toEqual(
-      [
-        { id: "commit-push", kind: "run_stacked", action: "commit_push" },
-        { id: "commit-dialog", kind: "open_commit_dialog", action: undefined },
-      ],
-    );
+function actions(
+  status: Partial<VcsStatusResult>,
+  options: Partial<Parameters<typeof resolveThreadGitActions>[0]> = {},
+) {
+  return resolveThreadGitActions({
+    gitStatus: makeStatus(status),
+    canCreateFeatureBranch: true,
+    canWriteSourceControl: true,
+    pullRequestsEnabled: true,
+    repoPrWorkflow: null,
+    ...options,
   });
+}
 
-  it("offers new-branch PR and Commit dialog in overflow on a dirty default branch", () => {
-    const gitStatus = makeStatus({
-      refName: "main",
-      isDefaultRef: true,
-      hasWorkingTreeChanges: true,
-    });
-    const input = {
-      gitStatus,
-      isBusy: false,
-      isDefaultRef: true,
-      hasPrimaryRemote: true,
-      pullRequestsEnabled: true,
-      canCreateFeatureBranch: true,
-    };
-
-    const quick = resolveBottegaQuickAction(input);
-    expect(quick).toMatchObject({
-      kind: "run_action",
-      action: "commit_push",
-      disabled: false,
-    });
-
-    const overflow = buildBottegaOverflowItems(input);
-    expect(
-      overflow.map((item) => ({
-        id: item.id,
-        action: item.action,
-        featureBranch: item.featureBranch,
-      })),
-    ).toEqual([
-      { id: "new-branch-pr", action: "commit_push_pr", featureBranch: true },
-      { id: "commit-dialog", action: undefined, featureBranch: undefined },
-    ]);
-  });
-
-  it("drives Commit & push to #N when an open PR has uncommitted changes, keeping new-branch PR and Merge remote #N in overflow", () => {
-    const onMergeRemote = vi.fn();
-    const repoPrWorkflow: RepoPrWorkflow = {
-      openPr: { number: 124, url: "https://github.com/org/repo/pull/124", title: "Panel work" },
-      closedPr: null,
-      syncedPrimaryAction: null,
-      onMergeRemote,
-      onOpenPr: vi.fn(),
-    };
-    const gitStatus = makeStatus({ hasWorkingTreeChanges: true });
-    const input = {
-      gitStatus,
-      isBusy: false,
-      isDefaultRef: false,
-      hasPrimaryRemote: true,
-      pullRequestsEnabled: true,
-      canCreateFeatureBranch: true,
-      repoPrWorkflow,
-    };
-
-    const quick = resolveBottegaQuickAction(input);
-    expect(quick).toMatchObject({
-      kind: "run_action",
-      action: "commit_push",
-      expectedBranch: "feat/code-panel",
-      label: "Commit & push to #124",
-      disabled: false,
-    });
-
-    const overflow = buildBottegaOverflowItems(input);
-    expect(
-      overflow.map((item) => ({
-        id: item.id,
-        label: item.label,
-        featureBranch: item.featureBranch,
-        separatorBefore: item.separatorBefore,
-      })),
-    ).toEqual([
-      {
-        id: "new-branch-pr",
-        label: "Commit, push & PR on new branch",
-        featureBranch: true,
-        separatorBefore: undefined,
-      },
-      {
-        id: "commit-dialog",
-        label: "Commit...",
-        featureBranch: undefined,
-        separatorBefore: undefined,
-      },
-      {
-        id: "merge-remote-pr",
-        label: "Merge remote #124",
-        featureBranch: undefined,
-        separatorBefore: true,
-      },
-    ]);
-  });
-
-  it("drives Push to #N when an open PR has unpushed local commits", () => {
-    const repoPrWorkflow: RepoPrWorkflow = {
-      openPr: { number: 124 },
-      closedPr: null,
-      syncedPrimaryAction: null,
-      onMergeRemote: vi.fn(),
-      onOpenPr: vi.fn(),
-    };
-    const input = {
-      gitStatus: makeStatus({ aheadCount: 2 }),
-      isBusy: false,
-      isDefaultRef: false,
-      hasPrimaryRemote: true,
-      pullRequestsEnabled: true,
-      canCreateFeatureBranch: true,
-      repoPrWorkflow,
-    };
-
-    expect(resolveBottegaQuickAction(input)).toMatchObject({
-      kind: "run_action",
-      action: "push",
-      expectedBranch: "feat/code-panel",
-      label: "Push to #124",
-      disabled: false,
-    });
-    expect(buildBottegaOverflowItems(input).map((item) => item.id)).toEqual([
-      "merge-remote-pr",
-      "open-pr",
-    ]);
-  });
-
+describe("thread details local actions", () => {
   it.each([
+    { name: "empty repository", status: { ...local, isUnbornHead: true }, expected: [] },
     {
-      kind: "merge" as const,
-      label: "Merge",
-      destructive: false,
-      expectedLabel: "Merge #124",
-      expectedTone: "success" as const,
+      name: "first local commit",
+      status: { ...local, isUnbornHead: true, ...dirty },
+      expected: ["commit"],
     },
     {
-      kind: "fix" as const,
-      label: "Fix",
-      destructive: true,
-      expectedLabel: "Fix",
-      expectedTone: "destructive" as const,
+      name: "first connected commit",
+      status: { isUnbornHead: true, ...dirty, ...main },
+      expected: ["commit_push", "commit"],
+    },
+    { name: "local only", status: local, expected: ["publish"] },
+    {
+      name: "remote without upstream on main",
+      status: { ...main, hasUpstream: false },
+      expected: ["push"],
+    },
+    { name: "new branch without commits", status: { hasUpstream: false }, expected: [] },
+    {
+      name: "uncommitted and ahead",
+      status: { ...dirty, ...ahead },
+      expected: ["commit_push_pr", "commit"],
     },
     {
-      kind: "resolve" as const,
-      label: "Resolve",
-      destructive: true,
-      expectedLabel: "Resolve",
-      expectedTone: "destructive" as const,
+      name: "committed and unpublished",
+      status: { ...ahead, hasUpstream: false },
+      expected: ["create_pr", "push"],
     },
-    {
-      kind: "ready" as const,
-      label: "Ready",
-      destructive: false,
-      expectedLabel: "Ready",
-      expectedTone: "default" as const,
-    },
-  ])("surfaces synced PR primary action ($kind) when branch is clean and synced", (row) => {
-    const onRun = vi.fn();
-    const repoPrWorkflow: RepoPrWorkflow = {
-      openPr: { number: 124 },
-      closedPr: null,
-      syncedPrimaryAction: {
-        kind: row.kind,
-        label: row.label,
-        destructive: row.destructive,
-        tooltip: "Tooltip",
-        onRun,
-      },
-      onOpenPr: vi.fn(),
-    };
-
-    const quick = resolveBottegaQuickAction({
-      gitStatus: makeStatus(),
-      isBusy: false,
-      isDefaultRef: false,
-      hasPrimaryRemote: true,
-      pullRequestsEnabled: true,
-      canCreateFeatureBranch: true,
-      repoPrWorkflow,
-    });
-
-    expect(quick).toMatchObject({
-      kind: "run_pr_action",
-      label: row.expectedLabel,
-      tone: row.expectedTone,
-      iconOverride: row.kind,
-      disabled: false,
-    });
+    { name: "committed and ahead", status: ahead, expected: ["create_pr", "push"] },
+    { name: "pushed", status: { aheadOfDefaultCount: 2 }, expected: ["create_pr"] },
+    { name: "clean and behind", status: { behindCount: 2 }, expected: ["pull"] },
+    { name: "dirty and behind", status: { ...dirty, behindCount: 2 }, expected: ["commit"] },
+    { name: "diverged", status: { ...ahead, behindCount: 2 }, expected: [] },
+    { name: "dirty detached HEAD", status: { ...dirty, refName: null }, expected: ["commit"] },
+    { name: "clean detached HEAD", status: { refName: null }, expected: [] },
+    { name: "clean and synced", status: main, expected: [] },
+  ])("selects the next step for $name", ({ status, expected }) => {
+    const { primary, secondary } = actions(status);
+    expect([primary?.action, secondary?.action].filter(Boolean)).toEqual(expected);
   });
 
-  it("routes new local edits after a merged PR to a new branch even while Git status still reports the PR open", () => {
-    const repoPrWorkflow: RepoPrWorkflow = {
-      openPr: null,
-      closedPr: { number: 124, state: "merged" },
-      syncedPrimaryAction: null,
-      onOpenPr: vi.fn(),
-    };
-    const input = {
-      gitStatus: makeStatus({
-        hasWorkingTreeChanges: true,
-        pr: {
-          number: 124,
-          title: "Merged PR",
-          url: "https://github.com/org/repo/pull/124",
-          baseRef: "main",
-          headRef: "feat/code-panel",
-          state: "open",
-        },
-      }),
-      isBusy: false,
-      isDefaultRef: false,
-      hasPrimaryRemote: true,
-      pullRequestsEnabled: true,
-      canCreateFeatureBranch: true,
-      repoPrWorkflow,
-    };
+  it("resumes from the remaining local work and leaves a synced PR to its status row", () => {
+    const repoPrWorkflow = open;
+    expect(actions({ ...dirty, ...ahead }, { repoPrWorkflow })).toMatchObject({
+      primary: { action: "commit_push", label: "Commit & push to #124" },
+      secondary: { action: "commit" },
+      canIsolate: true,
+    });
+    expect(actions(ahead, { repoPrWorkflow })).toMatchObject({
+      primary: { action: "push", label: "Push to #124" },
+    });
+    expect(actions({ aheadOfDefaultCount: 1 }, { repoPrWorkflow })).toEqual({});
+  });
 
-    expect(resolveBottegaQuickAction(input)).toMatchObject({
-      kind: "run_action",
+  it("keeps a closed or dismissed PR authoritative when Git status lags", () => {
+    const pr = {
+      number: 124,
+      title: "Panel work",
+      url: "https://github.com/org/repo/pull/124",
+      baseRef: "main",
+      headRef: "feat/code-panel",
+      state: "open" as const,
+    };
+    expect(actions({ pr, ...dirty }, { repoPrWorkflow: closed }).primary).toMatchObject({
       action: "commit_push_pr",
       featureBranch: true,
-      label: "Commit & create PR on new branch",
-      disabled: false,
     });
-    expect(buildBottegaOverflowItems(input).map((item) => item.id)).toEqual([
-      "commit-dialog",
-      "open-pr",
-    ]);
+    expect(actions({ pr, ...ahead }, { repoPrWorkflow: closed }).primary).toMatchObject({
+      action: "create_pr",
+      featureBranch: true,
+    });
+    expect(actions({ pr, aheadOfDefaultCount: 1 }, { repoPrWorkflow: closed })).toEqual({});
+    expect(
+      actions({ pr, ...dirty }, { repoPrWorkflow: { openPr: null, closedPr: null } }).primary
+        ?.featureBranch,
+    ).toBeUndefined();
+    expect(actions({ pr, ...dirty }).primary?.action).toBe("commit_push");
   });
 
-  it("ignores stale open Git status when the workflow marks no active PR (e.g. dismissed branch PR)", () => {
-    const quick = resolveBottegaQuickAction({
-      gitStatus: makeStatus({
-        hasWorkingTreeChanges: true,
-        pr: {
-          number: 124,
-          title: "Dismissed PR",
-          url: "https://github.com/org/repo/pull/124",
-          baseRef: "main",
-          headRef: "feat/code-panel",
-          state: "open",
-        },
-      }),
-      isBusy: false,
-      isDefaultRef: false,
-      hasPrimaryRemote: true,
-      pullRequestsEnabled: true,
-      canCreateFeatureBranch: true,
-      repoPrWorkflow: {
-        openPr: null,
-        closedPr: null,
-        syncedPrimaryAction: null,
-      },
+  it("keeps binary files visible on the branch but excludes them from local PR edits", () => {
+    const preview = {
+      id: "branch",
+      kind: "branch-range",
+      title: "Branch",
+      baseRef: "main",
+      headRef: "feature",
+      diff: "",
+      diffHash: "binary",
+      truncated: false,
+      files: [{ path: "icon.png", previousPath: null, additions: 0, deletions: 0 }],
+    } as const;
+    expect(threadChangesComparison(makeStatus(), false, preview).hasChanges).toBe(true);
+    expect(threadChangesComparison(makeStatus(), true, preview).hasChanges).toBe(false);
+    const undone = makeStatus({
+      ...dirty,
+      workingTree: { files: [], insertions: 0, deletions: 1 },
+      branchChanges: { baseRef: "main", insertions: 1, deletions: 0 },
     });
+    const empty = { ...preview, files: [] };
+    expect(threadChangesComparison(undone, false, empty).totals).toMatchObject({
+      baseRef: null,
+      insertions: 0,
+      deletions: 1,
+    });
+    expect(threadChangesComparison(undone, false, empty, "main").totals?.baseRef).toBe("main");
+  });
 
-    expect(quick).toMatchObject({
-      kind: "run_action",
-      action: "commit_push_pr",
-      disabled: false,
+  it("keeps the pending commit count separate from the working tree diff", () => {
+    const options = { repoPrWorkflow: open };
+    expect(actions(dirty, options).hint).toBeUndefined();
+    expect(actions({ ...dirty, aheadCount: 1 }, options).hint).toBe("1 commit to push");
+    expect(actions({ aheadCount: 3 }, options).hint).toBe("3 commits to push");
+  });
+
+  it("retries the unfinished phase only while the checkout still matches", () => {
+    expect(actions(dirty, { failedPhase: "commit" })).toMatchObject({
+      primary: { action: "commit", label: "Retry commit" },
+    });
+    expect(actions(ahead, { failedPhase: "push" })).toMatchObject({
+      primary: { action: "push", label: "Retry push" },
+    });
+    expect(actions({ aheadOfDefaultCount: 1 }, { failedPhase: "pr" })).toMatchObject({
+      primary: { action: "create_pr", label: "Retry creating PR" },
+    });
+    expect(actions({ ...ahead, ...dirty }, { failedPhase: "push" }).primary?.action).toBe(
+      "commit_push_pr",
+    );
+    expect(
+      actions(ahead, { failedPhase: "push", canWriteSourceControl: false }).primary,
+    ).toBeUndefined();
+    expect(actions({ ...ahead, behindCount: 1 }, { failedPhase: "push" }).primary).toBeUndefined();
+    expect(actions({}, { failedPhase: "pr", repoPrWorkflow: open })).toEqual({});
+  });
+
+  it("prefers a review branch on main, without inventing a second commit", () => {
+    expect(actions({ ...main, ...dirty })).toMatchObject({
+      primary: { action: "commit_push_pr", featureBranch: true },
+      secondary: { action: "commit" },
+    });
+    expect(actions({ ...main, ...ahead })).toMatchObject({
+      primary: { action: "create_pr", featureBranch: true },
+      secondary: { action: "push" },
+    });
+    expect(actions({ ...main, ...dirty }, { canCreateFeatureBranch: false }).primary?.action).toBe(
+      "commit",
+    );
+    expect(
+      actions({ ...main, ...ahead }, { canCreateFeatureBranch: false }).primary,
+    ).toBeUndefined();
+  });
+
+  it("does not offer writes through read-only connections or stale Git snapshots", () => {
+    expect(actions(dirty, { canWriteSourceControl: false }).primary).toBeUndefined();
+    expect(actions(dirty, { error: "Timed out" }).primary?.action).toBe("retry");
+    expect(actions(dirty, { pullRequestsEnabled: false })).toMatchObject({
+      primary: { action: "commit_push" },
+      secondary: { action: "commit" },
+    });
+    expect(actions(ahead, { pullRequestsEnabled: false })).toMatchObject({
+      primary: { action: "push" },
     });
   });
 });
