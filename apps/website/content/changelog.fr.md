@@ -2,6 +2,22 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-13 — v0.2.0
+
+- Choisissez « Lier et déplacer » pour poursuivre une discussion sur un autre ordinateur connecté au même compte Bottega Connect.
+- Dans Bottega Connect, choisissez ce que les agents de chaque ordinateur peuvent faire sur l’autre et retirez cet accès à tout moment.
+  ![Les deux ordinateurs ont des autorisations distinctes, avec une supervision dans un sens et une approbation automatique des modifications dans l’autre.](/changelog/v0.2.0/handoff.png)
+- Espace affiche un aperçu de vos créations enregistrées pour vous aider à reconnaître le fichier recherché.
+- Dans Espace, ouvrez « Nouveau », choisissez parmi neuf types de contenu et confirmez le nom et le projet avant la création.
+- Sur ordinateur et sur mobile, montez ou descendez les messages dans la file d’attente pour choisir celui à traiter en premier.
+- Sélectionnez des lignes dans l’aperçu d’un fichier pour les citer ou les commenter dans la discussion.
+- Faites glisser une discussion sur le dossier d’un projet dans la barre latérale, puis confirmez le déplacement.
+- Sur ordinateur et sur mobile, collez l’URL d’une pull request dans le champ de recherche des pull requests pour l’ouvrir directement.
+- Avant de fusionner une pull request dans les détails du fil, vérifiez la branche cible et voyez si la fusion exclura des modifications locales.
+- Recherchez du texte dans le terminal intégré avec Cmd+F sous macOS ou Ctrl+Maj+F sous Windows et Linux.
+- Si la connexion est lente, Bottega accorde plus de temps au chargement des anciens messages et vous permet de réessayer en cas d’échec.
+- Après avoir relancé l’application mobile, appuyez longuement sur l’icône tout à droite de la barre du bas pour retrouver vos tables Base épinglées pendant la reconnexion de l’ordinateur.
+
 ## 2026-12-12 — v0.1.9
 
 - Sur ordinateur, ouvrez Espace dans Applications pour rechercher des tables Base et des créations Open Artifact dans tous vos projets, puis filtrez les résultats par projet, par type ou par date de dernière ouverture.

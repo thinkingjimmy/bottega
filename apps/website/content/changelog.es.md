@@ -2,6 +2,22 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-13 — v0.2.0
+
+- Elige «Vincular y mover» para continuar una conversación en otro ordenador con la misma cuenta de Bottega Connect.
+- En Bottega Connect, elige qué pueden hacer los agentes de cada ordenador en el otro y revoca el acceso cuando quieras.
+  ![Los dos ordenadores tienen permisos distintos, con supervisión en un sentido y aprobación automática de cambios en el otro.](/changelog/v0.2.0/handoff.png)
+- Espacio muestra vistas previas de tus trabajos guardados para que puedas reconocer el archivo que buscas.
+- Abre «Nuevo» en Espacio, elige uno de los nueve tipos de contenido y confirma el nombre y el proyecto antes de crearlo.
+- En el ordenador y el móvil, sube o baja los mensajes en cola para elegir cuál se procesa primero.
+- Selecciona líneas en la vista previa de un archivo para citarlas o comentarlas en el chat.
+- Arrastra una conversación a la carpeta de un proyecto en la barra lateral y confirma el traslado.
+- En el ordenador y el móvil, pega la URL de una pull request en el buscador de pull requests para abrirla directamente.
+- Antes de fusionar una pull request en los detalles del hilo, comprueba la rama de destino y si quedarán cambios locales fuera.
+- Busca texto en el terminal integrado con Cmd+F en macOS o Ctrl+Mayús+F en Windows y Linux.
+- Si la conexión es lenta, Bottega da más tiempo para cargar los mensajes antiguos y te permite volver a intentarlo si la carga falla.
+- Al reiniciar la app móvil, mantén pulsado el último icono de la derecha en la barra inferior para ver las tablas de Base fijadas mientras se reconecta el ordenador.
+
 ## 2026-12-12 — v0.1.9
 
 - En el ordenador, abre Espacio desde Aplicaciones para buscar tablas de Base y creaciones de Open Artifact en todos tus proyectos y filtrar los resultados por proyecto, tipo o fecha de la última apertura.
