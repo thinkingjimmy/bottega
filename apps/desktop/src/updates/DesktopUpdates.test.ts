@@ -16,6 +16,8 @@ import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+// bottega: Check whether manual extracted-AppImage update notices are hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as DesktopState from "../app/DesktopState.ts";
 import * as DesktopUpdatePolicy from "./DesktopUpdatePolicy.ts";
 import * as DesktopUpdates from "./DesktopUpdates.ts";
@@ -59,6 +61,54 @@ describe("DesktopUpdates", () => {
       assert.isFalse(unmarked.canInstallUpdates);
     }),
   );
+
+  it.effect("checks an extracted AppImage without allowing a local or remote install", () => {
+    const harness = makeHarness({
+      platform: "linux",
+      extractedAppImage: true,
+      beforeSetUpdateChannel: Effect.void,
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        const desktop = yield* DesktopState.DesktopState;
+        assert.isFalse(yield* Ref.get(desktop.canInstallUpdates));
+        // bottega: Keep extracted-AppImage manual update checks disabled while the feature is hidden.
+        if (isHidden("desktop-manual-update-notice")) {
+          const check = yield* updates.check("menu");
+          assert.isFalse(check.checked);
+          assert.equal(check.state.status, "disabled");
+          return;
+        }
+        assert.isTrue((yield* updates.check("menu")).checked);
+        const offer = yield* nextPublishedState(() =>
+          harness.emit("update-available", { version: "1.2.4" }),
+        );
+        assert.equal(offer.status, "manual");
+        assert.equal(offer.availableVersion, "1.2.4");
+        assert.isFalse(offer.enabled);
+        assert.isFalse((yield* updates.download).accepted);
+        assert.isFalse((yield* updates.install).accepted);
+        assert.equal(harness.downloadCount(), 0);
+        assert.equal(harness.quitAndInstalls(), 0);
+        const withdrawn = yield* nextPublishedState(() => harness.emit("update-not-available", {}));
+        assert.equal(withdrawn.status, "up-to-date");
+        assert.isNull(withdrawn.availableVersion);
+
+        // A manual install only saves the track. There is no guarded reinstall or release floor.
+        yield* updates.setChannel("nightly");
+        const nightly = yield* nextPublishedState(() =>
+          harness.emit("update-available", { version: "1.2.4-nightly.20261213.1" }),
+        );
+        assert.equal(nightly.status, "manual");
+        assert.equal(nightly.channel, "nightly");
+        assert.isFalse(harness.checkAllowedDowngrade.at(-1));
+        const none = yield* nextPublishedState(() => harness.emit("update-not-available", {}));
+        assert.equal(none.status, "up-to-date");
+      }),
+    ).pipe(Effect.provide(harness.layer));
+  });
 
   it.effect("re-checks an offered update without announcing it again", () => {
     const harness = makeHarness();

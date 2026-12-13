@@ -79,6 +79,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Upstream Sync 13 features waiting for a product decision before exposing entry points.
   "labs-warning",
   "mobile-usage-provider-filter",
+  "desktop-manual-update-notice",
 ]);
 
 export function isHidden(feature: string): boolean {
