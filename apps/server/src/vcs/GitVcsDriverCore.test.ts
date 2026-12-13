@@ -4974,6 +4974,8 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* git(cwd, ["add", "staged.txt"]);
         yield* writeTextFile(cwd, "untracked.txt", "untracked\n");
         const driver = yield* GitVcsDriver.GitVcsDriver;
+        // bottega: A new repository and an unpublished branch need different actions.
+        assert.isTrue((yield* driver.statusDetailsLocal(cwd)).isUnbornHead);
         const preview = yield* driver.getReviewDiffPreview({ cwd });
         const dirty = preview.sources.find((source) => source.kind === "working-tree")!;
         assert.deepStrictEqual(dirty.files, [

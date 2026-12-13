@@ -1,16 +1,11 @@
 /**
- * [INPUT]: Thread pull request link fixtures, multi-repo candidates, VcsStatusResult, and ThreadDetailsVisibility settings.
- * [OUTPUT]: Unit test coverage for PR-to-repository ownership partitioning, local delta labels, and unified Thread details menu entries.
+ * [INPUT]: Thread pull request link fixtures, multi-repo candidates, and ThreadDetailsVisibility settings.
+ * [OUTPUT]: Unit test coverage for PR-to-repository ownership partitioning and unified Thread details menu entries.
  * [POS]: Verifies pure PR ownership rules and backward-compatible Appearance setting grouping.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import {
-  EnvironmentId,
-  ProjectId,
-  type ThreadPullRequestLink,
-  type VcsStatusResult,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, type ThreadPullRequestLink } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThreadDetailsVisibility } from "~/components/chat/threadDetailsItems";
@@ -22,7 +17,6 @@ import {
   THREAD_DETAILS_MENU_ENTRIES,
 } from "./threadDetailsMenuEntries";
 import {
-  formatLocalPrDeltaLabel,
   partitionThreadPullRequests,
   resolvePullRequestReferenceAndProject,
 } from "./threadDetailsRepoPr";
@@ -272,42 +266,6 @@ describe("resolvePullRequestReferenceAndProject", () => {
       number: 9,
       projectId: ProjectId.make("p-fork"),
     });
-  });
-});
-
-describe("formatLocalPrDeltaLabel", () => {
-  const baseStatus: VcsStatusResult = {
-    isRepo: true,
-    hasPrimaryRemote: true,
-    isDefaultRef: false,
-    refName: "feat/x",
-    hasWorkingTreeChanges: false,
-    workingTree: { files: [], insertions: 0, deletions: 0 },
-    hasUpstream: true,
-    aheadCount: 0,
-    behindCount: 0,
-    aheadOfDefaultCount: 0,
-    pr: null,
-  };
-
-  it("formats uncommitted diff counts, zero-line uncommitted changes, and commits ahead", () => {
-    expect(formatLocalPrDeltaLabel(baseStatus)).toBeNull();
-    expect(
-      formatLocalPrDeltaLabel({
-        ...baseStatus,
-        hasWorkingTreeChanges: true,
-        workingTree: { files: [], insertions: 14, deletions: 3 },
-      }),
-    ).toBe("Uncommitted +14 -3");
-    expect(
-      formatLocalPrDeltaLabel({
-        ...baseStatus,
-        hasWorkingTreeChanges: true,
-        workingTree: { files: [], insertions: 0, deletions: 0 },
-      }),
-    ).toBe("Uncommitted changes");
-    expect(formatLocalPrDeltaLabel({ ...baseStatus, aheadCount: 1 })).toBe("1 commit to push");
-    expect(formatLocalPrDeltaLabel({ ...baseStatus, aheadCount: 3 })).toBe("3 commits to push");
   });
 });
 

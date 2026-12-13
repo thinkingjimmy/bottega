@@ -122,7 +122,12 @@ it.effect("reads maintainer edits and changes them through the update command", 
     let enabled = true;
     const provider = fakePullRequestProvider(SourceControlProviderKind.make("github"), {
       getChangeRequest: () =>
-        Effect.succeed({ ...hostedChangeRequest("Body"), maintainerCanModify: enabled }),
+        // bottega: Keep the host review decision alongside capabilities on the same revision.
+        Effect.succeed({
+          ...hostedChangeRequest("Body"),
+          reviewDecision: "review-required" as const,
+          maintainerCanModify: enabled,
+        }),
       updateChangeRequest: (input) =>
         Effect.sync(() => {
           assert.strictEqual(input.title, undefined);
@@ -143,7 +148,10 @@ it.effect("reads maintainer edits and changes them through the update command", 
       ],
     });
     const ref = { projectId: "p1" as ProjectId, repository: "acme/web", number: 1 };
-    assert.strictEqual((yield* service.detail(ref)).maintainerCanModify, true);
+    // bottega: Green checks alone cannot satisfy required review.
+    const detail = yield* service.detail(ref);
+    assert.strictEqual(detail.maintainerCanModify, true);
+    assert.strictEqual(detail.reviewDecision, "review-required");
     yield* service.update({ ...ref, maintainerCanModify: false });
     assert.strictEqual((yield* service.detail(ref)).maintainerCanModify, false);
   }),

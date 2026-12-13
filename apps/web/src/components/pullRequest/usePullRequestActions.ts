@@ -12,6 +12,8 @@ import type {
   PullRequestMergeMethod,
   PullRequestRef,
   PullRequestSummary,
+  // bottega: A thread can update a PR by merging its base without rebasing.
+  PullRequestUpdateMethod,
   ScopedProjectRef,
   ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -261,7 +263,12 @@ export function usePullRequestActionRunner({
   const pendingAction = actionKey === null ? null : (pendingActions.get(actionKey) ?? null);
   const actionPending = pendingAction !== null;
 
-  const perform = async (action: PullRequestAction, method?: PullRequestMergeMethod) => {
+  // bottega: Share the host's explicit update method with the detail panel.
+  const perform = async (
+    action: PullRequestAction,
+    method?: PullRequestMergeMethod,
+    updateMethod?: PullRequestUpdateMethod,
+  ) => {
     if (actionKey === null || reference === null || pendingRef.current.has(actionKey)) return;
     pendingRef.current.set(actionKey, action);
     setPendingActions(new Map(pendingRef.current));
@@ -271,6 +278,8 @@ export function usePullRequestActionRunner({
         ...reference,
         action,
         ...mergeHeadPin(action, headSha),
+        // bottega: Only branch updates specify an update method.
+        ...(updateMethod ? { updateMethod } : {}),
         ...(method ? { mergeMethod: method } : resolveMergeMethod ? { resolveMergeMethod } : {}),
       },
     });

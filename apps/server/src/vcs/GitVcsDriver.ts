@@ -100,6 +100,8 @@ export interface GitStatusDetails {
   isRepo: boolean;
   sourceControlProvider?: VcsStatusResult["sourceControlProvider"];
   hasOriginRemote: boolean;
+  // bottega: Keep the initial branch distinct from a branch without an upstream.
+  isUnbornHead?: boolean;
   isDefaultBranch: boolean;
   branch: string | null;
   upstreamRef: string | null;

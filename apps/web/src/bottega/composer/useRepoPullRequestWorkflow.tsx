@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Matched current-branch PR metadata, repository VcsStatusResult, environment projects, and split-action visibility.
- * [OUTPUT]: Fused RepoPrWorkflow for GitActionsControl, inline ThreadDetailsPrRow sharing one lifecycle runner, and merge dialog.
- * [POS]: Bridges PR lifecycle state with GitActionsControl inside each repo block without duplicating runners or dialogs.
+ * [INPUT]: Matched current-branch PR metadata, repository VcsStatusResult, and environment projects.
+ * [OUTPUT]: RepoPrWorkflow for GitActionsControl, an inline ThreadDetailsPrRow, and an anchored merge confirmation.
+ * [POS]: Shares one PR lifecycle between the row and Git controls in each repository.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -12,8 +12,8 @@ import type {
   ThreadPullRequestLink,
   VcsStatusResult,
 } from "@t3tools/contracts";
-import { select, useGT, useMessages } from "gt-react";
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import { useMessages } from "gt-react";
+import type { ReactNode } from "react";
 
 import { ThreadDetailsPrRow } from "~/components/chat/ThreadDetailsPrRow";
 import { prStatusIndicator, useLinkedPullRequestStatus } from "~/components/ThreadStatusIndicators";
@@ -22,18 +22,18 @@ import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 
-import type { RepoPrPrimaryAction, RepoPrWorkflow } from "./threadDetailsGitPrActions";
-import { formatLocalPrDeltaLabel, type MatchedCurrentBranchPr } from "./threadDetailsRepoPr";
+import type { RepoPrWorkflow } from "./threadDetailsGitPrActions";
+import type { MatchedCurrentBranchPr } from "./threadDetailsRepoPr";
 import { usePullRequestLifecycle } from "./usePullRequestLifecycle";
 
 const EMPTY_WORKFLOW: RepoPrWorkflow = {
   openPr: null,
   closedPr: null,
-  syncedPrimaryAction: null,
 };
 
 export interface RepoPullRequestWorkflowResult {
   readonly workflow: RepoPrWorkflow;
+  readonly baseBranch: string | null;
   readonly prRowSlot: ReactNode;
   readonly mergeDialog: ReactNode;
 }
@@ -47,7 +47,6 @@ export function useRepoPullRequestWorkflow(input: {
   readonly matchedPr: MatchedCurrentBranchPr | null;
   readonly gitStatus: VcsStatusResult | null | undefined;
   readonly showPrRow: boolean;
-  readonly splitActionVisible: boolean;
   readonly onActed?: (() => void) | undefined;
   readonly composerTarget?: ComposerThreadTarget | undefined;
 }): RepoPullRequestWorkflowResult {
@@ -60,11 +59,9 @@ export function useRepoPullRequestWorkflow(input: {
     matchedPr,
     gitStatus,
     showPrRow,
-    splitActionVisible,
     onActed,
     composerTarget,
   } = input;
-  const gt = useGT();
   const m = useMessages();
   const openPrLink = useOpenPrLink(threadRef);
   const watch = useAtomCommand(threadEnvironment.watchPullRequest, { reportFailure: true });
@@ -89,28 +86,17 @@ export function useRepoPullRequestWorkflow(input: {
     environmentProjects,
     fallbackProviderKind: gitStatus?.sourceControlProvider?.kind,
     fallbackState: matchedPr?.state ?? null,
+    fallbackIsDraft: linkedStatus?.pr.isDraft ?? matchedPr?.statusPr?.isDraft,
     onActed,
     composerTarget,
     localUnsyncedWarning,
   });
 
   if (matchedPr === null) {
-    return { workflow: EMPTY_WORKFLOW, prRowSlot: null, mergeDialog: null };
+    return { workflow: EMPTY_WORKFLOW, baseBranch: null, prRowSlot: null, mergeDialog: null };
   }
 
-  const {
-    detail,
-    term,
-    rowAction,
-    actionPending,
-    handoff,
-    mergeMethodKey,
-    startResolveConflicts,
-    startFixChecks,
-    markReady,
-    openMergeConfirm,
-    mergeDialog,
-  } = lifecycle;
+  const { detail, mergeDialog } = lifecycle;
 
   const effectiveState = detail?.state ?? matchedPr.state;
   const isOpen = effectiveState === "open";
@@ -121,83 +107,6 @@ export function useRepoPullRequestWorkflow(input: {
     linkedStatus?.sourceControlProvider ?? gitStatus?.sourceControlProvider,
     m,
   );
-
-  const syncedPrimaryAction: RepoPrPrimaryAction | null = !isOpen
-    ? null
-    : rowAction === "resolve"
-      ? {
-          kind: "resolve",
-          label: gt({ context: "verb, resolves merge conflicts" })`Resolve`,
-          pendingLabel: gt`Preparing...`,
-          pending: handoff === "conflicts",
-          disabled: actionPending || handoff !== null,
-          destructive: true,
-          tooltip:
-            composerTarget === undefined
-              ? gt`Check the branch out and resolve the conflicts in a new thread`
-              : gt`Resolve the conflicts in this thread`,
-          onRun: startResolveConflicts,
-        }
-      : rowAction === "ready"
-        ? {
-            kind: "ready",
-            label: gt({ context: "verb, marks a draft pull request ready for review" })`Ready`,
-            pendingLabel: gt`Marking...`,
-            pending: actionPending,
-            disabled: actionPending || handoff !== null,
-            destructive: false,
-            tooltip: gt`Mark this ${select(
-              { term },
-              {
-                mr: "merge request",
-                cr: "change request",
-                other: "pull request",
-              },
-            )} as ready for review`,
-            onRun: markReady,
-          }
-        : rowAction === "fix"
-          ? {
-              kind: "fix",
-              label: gt({ context: "verb, fixes failing checks" })`Fix`,
-              pendingLabel: gt({ context: "verb, fixes failing checks" })`Fix`,
-              pending: handoff === "findings",
-              disabled: actionPending || handoff !== null,
-              destructive: true,
-              tooltip:
-                composerTarget === undefined
-                  ? gt`Fix the failing checks in a new thread`
-                  : gt`Fix the failing checks in this thread`,
-              onRun: startFixChecks,
-            }
-          : rowAction === "merge"
-            ? {
-                kind: "merge",
-                label: gt`Merge #${{ number: matchedPr.number }}`,
-                pendingLabel: gt`Merging...`,
-                pending: actionPending,
-                disabled: actionPending || handoff !== null,
-                destructive: false,
-                tooltip: gt`Merge this ${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )} (${select(
-                  { method: mergeMethodKey },
-                  {
-                    merge: "merge",
-                    squash: "squash",
-                    rebase: "rebase",
-                    fastForward: "fast-forward",
-                    other: "merge",
-                  },
-                )})`,
-                onRun: openMergeConfirm,
-              }
-            : null;
 
   const stopWatching = (link: ThreadPullRequestLink | null) =>
     link?.watch === undefined
@@ -214,39 +123,17 @@ export function useRepoPullRequestWorkflow(input: {
             },
           });
 
-  const openPr = (event?: ReactMouseEvent<HTMLElement>) => {
-    if (event) {
-      openPrLink(event, matchedPr.url);
-      return;
-    }
-    const synthetic = new MouseEvent("click") as unknown as ReactMouseEvent<HTMLElement>;
-    openPrLink(synthetic, matchedPr.url);
-  };
-
-  const localDeltaLabel = isOpen ? formatLocalPrDeltaLabel(gitStatus, m) : null;
-
   const workflow: RepoPrWorkflow = {
-    openPr: isOpen
-      ? {
-          number: matchedPr.number,
-          url: matchedPr.url,
-          ...(effectiveTitle ? { title: effectiveTitle } : {}),
-        }
-      : null,
+    openPr: isOpen ? { number: matchedPr.number } : null,
     closedPr: !isOpen
       ? {
           number: matchedPr.number,
           state: effectiveState === "merged" ? "merged" : "closed",
         }
       : null,
-    syncedPrimaryAction,
-    ...(isOpen && rowAction === "merge" ? { onMergeRemote: openMergeConfirm } : {}),
-    onOpenPr: () => openPr(),
   };
 
-  const splitHandlesRowAction =
-    splitActionVisible && (!(hasUncommitted || hasUnpushed) || rowAction === "merge");
-
+  const localWork = hasUncommitted || hasUnpushed || (gitStatus?.behindCount ?? 0) > 0;
   const prRowSlot = showPrRow ? (
     <ThreadDetailsPrRow
       environmentId={environmentId}
@@ -256,21 +143,20 @@ export function useRepoPullRequestWorkflow(input: {
       status={status}
       project={lifecycle.resolvedProject}
       label={`#${matchedPr.number}${effectiveTitle ? `: ${effectiveTitle}` : ""}`}
-      onOpen={(event) => openPr(event)}
+      onOpen={(event) => openPrLink(event, matchedPr.url)}
       onStopWatching={stopWatching(matchedPr.link)}
       composerTarget={composerTarget}
       lifecycle={lifecycle}
-      hideTrailingAction={isOpen && splitHandlesRowAction}
-      metaBadge={
-        localDeltaLabel ? (
-          <span className="shrink-0 font-mono text-2xs font-medium text-warning">
-            {localDeltaLabel}
-          </span>
-        ) : null
+      hideTrailingAction={
+        isOpen &&
+        (localWork || !gitStatus) &&
+        (lifecycle.rowAction === "merge" || lifecycle.checkingMerge)
       }
       {...(onActed ? { onActed } : {})}
     />
   ) : null;
 
-  return { workflow, prRowSlot, mergeDialog };
+  const baseBranch =
+    detail?.baseBranch ?? (effectivePr?.baseRef || matchedPr.link?.snapshot?.baseBranch || null);
+  return { workflow, baseBranch, prRowSlot, mergeDialog };
 }

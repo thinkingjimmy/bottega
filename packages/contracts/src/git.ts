@@ -228,6 +228,8 @@ const VcsStatusChangeRequest = Schema.Struct({
 
 const VcsStatusLocalShape = {
   isRepo: Schema.Boolean,
+  // bottega: Only an unborn HEAD needs the first-commit flow.
+  isUnbornHead: Schema.optional(Schema.Boolean),
   sourceControlProvider: Schema.optional(SourceControlProviderInfo),
   hasPrimaryRemote: Schema.Boolean,
   isDefaultRef: Schema.Boolean,

@@ -32,7 +32,7 @@ import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
 } from "~/components/chat/threadDetailsPanelStyles";
 import { ComboboxTrigger } from "~/components/ui/combobox";
-import { MiddleTruncate } from "~/components/ui/middle-truncate";
+import { ThreadBranchLabel } from "./ThreadBranchLabel";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
 import { usePaginatedBranches } from "~/state/queries";
@@ -45,12 +45,14 @@ export function ThreadDetailsRepoBranchRow({
   threadRef,
   cwd,
   branch,
+  baseBranch,
   isRepository,
 }: {
   readonly environmentId: EnvironmentId;
   readonly threadRef: ScopedThreadRef;
   readonly cwd: string;
   readonly branch: string | null;
+  readonly baseBranch: string | null;
   readonly isRepository: boolean;
 }) {
   const gt = useGT();
@@ -88,7 +90,7 @@ export function ThreadDetailsRepoBranchRow({
       >
         <GitBranchIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
         <span data-code-row-title="" className="min-w-0 flex-1 truncate">
-          {displayBranch}
+          <ThreadBranchLabel branch={displayBranch} base={baseBranch} />
         </span>
       </div>
     );
@@ -166,12 +168,7 @@ export function ThreadDetailsRepoBranchRow({
       >
         <GitBranchIcon className={cn("size-3 shrink-0", THREAD_DETAILS_PANEL_ICON_CLASS)} />
         <ComposerContextLabel displayMode="panel">
-          <MiddleTruncate
-            value={displayBranch}
-            variant="cap-aligned"
-            className="w-full"
-            aria-hidden
-          />
+          <ThreadBranchLabel branch={displayBranch} base={optimisticBranch ? null : baseBranch} />
         </ComposerContextLabel>
       </ComboboxTrigger>
     </BranchPicker>

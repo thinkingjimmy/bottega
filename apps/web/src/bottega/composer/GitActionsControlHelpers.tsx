@@ -1,179 +1,334 @@
 /**
- * [INPUT]: Unified Bottega Git/PR quick action, overflow menu items, icon presentation, and action callbacks.
- * [OUTPUT]: Shared PR-aware action glyphs, tone helper, overflow item renderer, and overflow action dispatcher.
- * [POS]: Keeps Bottega's unified Git + PR split-button UI logic out of inherited GitActionsControl.tsx.
+ * [INPUT]: Available Git actions and the checkout's existing commands and dialogs.
+ * [OUTPUT]: One or two labeled actions and an anchored confirmation for publishing commits.
+ * [POS]: Local Git controls below the PR and working tree in thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { GitStackedAction } from "@t3tools/contracts";
-import { msg, useMessages } from "gt-react";
+import type {
+  GitStackedAction,
+  GitActionProgressEvent,
+  GitActionProgressPhase,
+} from "@t3tools/contracts";
+import { T, useGT, useMessages } from "gt-react";
 import {
-  CheckIcon,
+  CircleCheckIcon,
   CloudDownloadIcon,
   CloudUploadIcon,
   GitBranchPlusIcon,
   GitCommitIcon,
   InfoIcon,
-  WrenchIcon,
+  RotateCcwIcon,
+  TriangleAlertIcon,
 } from "lucide-react";
-import { Fragment } from "react";
+import { useState } from "react";
 
-import type { GitActionIconName } from "~/components/GitActionsControl.logic";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { MenuItem, MenuItemLabel, MenuSeparator } from "~/components/ui/menu";
-import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
-import type { getSourceControlPresentation } from "~/sourceControlPresentation";
+import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
+import {
+  Popover,
+  PopoverClose,
+  PopoverPopup,
+  PopoverTitle,
+  PopoverTrigger,
+} from "~/components/ui/popover";
+import { Textarea } from "~/components/ui/textarea";
+import { cn } from "~/lib/utils";
+import { resolveThreadGitActions, type ThreadGitAction } from "./threadDetailsGitPrActions";
 
-import type {
-  BottegaActionIcon,
-  BottegaGitOverflowItem,
-  BottegaQuickAction,
-  RepoPrWorkflow,
-} from "./threadDetailsGitPrActions";
-
-type SourceControlIconComponent = ReturnType<typeof getSourceControlPresentation>["Icon"];
-
-function BottegaGitActionIcon({
-  icon,
-  SourceControlIcon,
-}: {
-  readonly icon: GitActionIconName | BottegaActionIcon;
-  readonly SourceControlIcon: SourceControlIconComponent;
-}) {
-  if (icon === "commit") return <GitCommitIcon />;
-  if (icon === "push") return <CloudUploadIcon />;
-  if (icon === "branch_plus") return <GitBranchPlusIcon />;
-  if (icon === "merge") return <PullRequestGlyph.merged />;
-  if (icon === "fix") return <WrenchIcon />;
-  if (icon === "resolve") return <PullRequestGlyph.conflicting />;
-  if (icon === "ready") return <CheckIcon />;
-  return <SourceControlIcon />;
+interface GitFailure {
+  branch: string | null;
+  phase: GitActionProgressPhase | null;
+  reason: string;
+  message: string;
 }
 
-export function BottegaGitQuickActionIcon({
-  quickAction,
-  SourceControlIcon,
-  className = "size-3.5",
-}: {
-  readonly quickAction: BottegaQuickAction;
-  readonly className?: string;
-  readonly SourceControlIcon: SourceControlIconComponent;
-}) {
-  const messages = useMessages();
-  if ("iconOverride" in quickAction && quickAction.iconOverride) {
-    if (quickAction.iconOverride === "branch_plus") {
-      return <GitBranchPlusIcon className={className} />;
-    }
-    if (quickAction.iconOverride === "merge") {
-      return <PullRequestGlyph.merged className={className} />;
-    }
-    if (quickAction.iconOverride === "fix") return <WrenchIcon className={className} />;
-    if (quickAction.iconOverride === "resolve") {
-      return <PullRequestGlyph.conflicting className={className} />;
-    }
-    if (quickAction.iconOverride === "ready") return <CheckIcon className={className} />;
-    if (quickAction.iconOverride === "push") return <CloudUploadIcon className={className} />;
-    if (quickAction.iconOverride === "commit") return <GitCommitIcon className={className} />;
-    return <SourceControlIcon className={className} />;
-  }
-  if (quickAction.kind === "open_publish") return <CloudUploadIcon className={className} />;
-  if (quickAction.kind === "run_pull") return <CloudDownloadIcon className={className} />;
-  if (quickAction.kind === "run_action") {
-    if (quickAction.action === "commit") return <GitCommitIcon className={className} />;
-    if (quickAction.action === "push" || quickAction.action === "commit_push") {
-      return <CloudUploadIcon className={className} />;
-    }
-    return <SourceControlIcon className={className} />;
-  }
-  if (quickAction.label === messages(msg({ context: "verb, git action" })`Commit`)) {
-    return <GitCommitIcon className={className} />;
-  }
-  if (quickAction.label === messages(msg({ context: "verb, git action" })`Push`)) {
-    return <CloudUploadIcon className={className} />;
-  }
-  return <InfoIcon className={className} />;
-}
-
-export function resolveBottegaQuickActionToneClass(
-  quickAction: BottegaQuickAction,
-): string | undefined {
-  if (quickAction.tone === "success") return "text-diff-addition-foreground";
-  if (quickAction.tone === "destructive") return "text-destructive";
-  return undefined;
-}
-
-export function BottegaGitOverflowMenuItems({
-  items,
-  canWriteSourceControl,
-  SourceControlIcon,
-  repoPrWorkflow,
-  onRunStackedAction,
-  onOpenCommitDialog,
-}: {
-  readonly items: ReadonlyArray<BottegaGitOverflowItem>;
-  readonly canWriteSourceControl: boolean;
-  readonly SourceControlIcon: SourceControlIconComponent;
-  readonly repoPrWorkflow: RepoPrWorkflow | null;
-  readonly onRunStackedAction: (input: {
-    readonly action: GitStackedAction;
-    readonly featureBranch?: boolean;
-  }) => void;
-  readonly onOpenCommitDialog: () => void;
-}) {
-  const handleClick = (item: BottegaGitOverflowItem) => {
-    if (item.disabled) return;
-    if (item.kind === "open_pr") {
-      repoPrWorkflow?.onOpenPr?.();
-      return;
-    }
-    if (item.kind === "merge_remote_pr") {
-      repoPrWorkflow?.onMergeRemote?.();
-      return;
-    }
-    if (item.kind === "run_stacked" && item.action) {
-      onRunStackedAction({
-        action: item.action,
-        ...(item.featureBranch ? { featureBranch: true } : {}),
-      });
-      return;
-    }
-    onOpenCommitDialog();
+export function useThreadGitActions(
+  input: Omit<Parameters<typeof resolveThreadGitActions>[0], "failedPhase">,
+) {
+  const [failure, setFailure] = useState<GitFailure | null>(null);
+  const status = input.gitStatus;
+  const current = failure?.branch === status?.refName ? failure : null;
+  const actions = resolveThreadGitActions(
+    { ...input, failedPhase: current?.phase ?? null },
+    useMessages(),
+  );
+  return {
+    view: {
+      actions,
+      failure: current,
+      branch: status?.refName ?? null,
+      error: !!input.error,
+      ahead: (status?.aheadCount ?? 0) > 0,
+      behind: (status?.behindCount ?? 0) > 0,
+    },
+    clearFailure: () => setFailure(null),
+    start(branch: string | null, message = "") {
+      setFailure(null);
+      let failed: Extract<GitActionProgressEvent, { kind: "action_failed" }> | undefined;
+      return {
+        onProgress(event: GitActionProgressEvent) {
+          if (event.kind === "action_failed") failed = event;
+        },
+        createdBranch: () => failed?.createdBranch,
+        fail(reason: string) {
+          const phase = failed?.phase ?? null;
+          setFailure({
+            branch: failed?.createdBranch ?? branch,
+            reason,
+            phase,
+            // A completed commit must not supply a message to a later, unrelated commit.
+            message: phase === "branch" || phase === "commit" ? message : "",
+          });
+        },
+      };
+    },
   };
+}
 
-  return items.map((item) => {
-    const disabledReason = item.disabledReason ?? null;
-    const requiresWrite = item.kind !== "open_pr" && item.kind !== "merge_remote_pr";
-    const itemNode =
-      item.disabled && disabledReason ? (
-        <Popover>
-          <PopoverTrigger
-            openOnHover
-            nativeButton={false}
-            render={<span className="block w-full cursor-not-allowed" />}
-          >
-            <MenuItem disabled>
-              <BottegaGitActionIcon icon={item.icon} SourceControlIcon={SourceControlIcon} />
-              <MenuItemLabel>{item.label}</MenuItemLabel>
-            </MenuItem>
-          </PopoverTrigger>
-          <PopoverPopup tooltipStyle side="left" align="center">
-            {disabledReason}
-          </PopoverPopup>
-        </Popover>
-      ) : (
-        <MenuItem
-          disabled={(requiresWrite && !canWriteSourceControl) || item.disabled}
-          onClick={() => handleClick(item)}
-        >
-          <BottegaGitActionIcon icon={item.icon} SourceControlIcon={SourceControlIcon} />
-          <MenuItemLabel>{item.label}</MenuItemLabel>
-        </MenuItem>
-      );
+type GitCommand = (input: {
+  action: GitStackedAction;
+  expectedBranch: string;
+  featureBranch?: boolean;
+  commitMessage?: string;
+}) => void;
 
+const glyphs = {
+  commit: GitCommitIcon,
+  push: CloudUploadIcon,
+  commit_push: CloudUploadIcon,
+  commit_push_pr: PullRequestGlyph.pullRequest,
+  create_pr: PullRequestGlyph.pullRequest,
+  publish: CloudUploadIcon,
+  pull: CloudDownloadIcon,
+  retry: RotateCcwIcon,
+};
+
+function GitActionButton({
+  item,
+  secondary,
+  branch,
+  disabled,
+  canIsolate,
+  initialMessage,
+  run,
+  commands,
+}: {
+  item: ThreadGitAction;
+  secondary: boolean;
+  branch: string | null;
+  disabled: boolean;
+  canIsolate: boolean;
+  initialMessage: string;
+  run: GitCommand;
+  commands: Record<"commit" | "publish" | "pull" | "retry", () => void>;
+}) {
+  const gt = useGT();
+  const [message, setMessage] = useState(initialMessage);
+  const [includePr, setIncludePr] = useState(true);
+  const [isolate, setIsolate] = useState(false);
+  const { action, label } = item;
+  const Icon = item.featureBranch ? GitBranchPlusIcon : glyphs[action];
+  const button = {
+    disabled,
+    size: "xs",
+    variant: secondary ? "outline" : "default",
+    className: cn(
+      "min-h-7.5 min-w-0 pointer-coarse:min-h-11",
+      secondary ? "min-w-[34%] max-w-full grow" : "max-w-full grow-[100]",
+    ),
+  } as const;
+  const content = (
+    <>
+      <Icon aria-hidden className="size-3.5" />
+      <span className="truncate">{label}</span>
+    </>
+  );
+  if (action === "commit" || action === "pull" || action === "publish" || action === "retry") {
     return (
-      <Fragment key={`${item.id}-${item.label}`}>
-        {item.separatorBefore ? <MenuSeparator /> : null}
-        {itemNode}
-      </Fragment>
+      <Button {...button} onClick={commands[action]}>
+        {content}
+      </Button>
     );
-  });
+  }
+  if (!branch) return null;
+  // Direct pushes to the default branch already have a dedicated confirmation.
+  if (action === "push")
+    return (
+      <Button {...button} onClick={() => run({ action, expectedBranch: branch })}>
+        {content}
+      </Button>
+    );
+  const withCommit = action !== "create_pr";
+  const allowPushOnly = action === "commit_push_pr" && !item.featureBranch;
+  const newBranch = item.featureBranch || (canIsolate && isolate);
+  const submitLabel = newBranch ? gt`Create on new branch` : !includePr ? gt`Commit & push` : label;
+  return (
+    <Popover
+      onOpenChange={(open) => {
+        if (open) {
+          setIncludePr(true);
+          setIsolate(false);
+        }
+      }}
+    >
+      <PopoverTrigger render={<Button {...button} />}>{content}</PopoverTrigger>
+      <PopoverPopup side="top" align="start" width="sm" padding="compact">
+        <PopoverTitle>{label}</PopoverTitle>
+        <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">
+          {newBranch
+            ? gt`Create a branch from ${{ branch }} and push it for review.`
+            : action === "create_pr"
+              ? gt`Send commits on ${{ branch }} for review.`
+              : gt`Commit all changes and push ${{ branch }}.`}
+        </p>
+        {withCommit && (
+          <Textarea
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            aria-label={gt`Commit message (optional)`}
+            placeholder={gt`Commit message (optional)`}
+            rows={2}
+            size="sm"
+            className="mt-2 min-h-14"
+          />
+        )}
+        {allowPushOnly && (
+          <label className="mt-2 flex items-center gap-2 text-xs">
+            <Checkbox checked={includePr} onCheckedChange={setIncludePr} />
+            <T>Request review after pushing</T>
+          </label>
+        )}
+        {canIsolate && (
+          <label className="mt-2 flex items-center gap-2 text-xs">
+            <Checkbox checked={isolate} onCheckedChange={setIsolate} />
+            <T>Request review on a new branch</T>
+          </label>
+        )}
+        <div className="mt-3 flex justify-end gap-1">
+          <PopoverClose render={<Button size="xs" variant="ghost" />}>
+            <T>Cancel</T>
+          </PopoverClose>
+          <PopoverClose
+            render={
+              <Button
+                size="xs"
+                disabled={disabled}
+                onClick={() =>
+                  run({
+                    action: isolate ? "commit_push_pr" : includePr ? action : "commit_push",
+                    expectedBranch: branch,
+                    ...(newBranch ? { featureBranch: true } : {}),
+                    ...(withCommit && message.trim() ? { commitMessage: message.trim() } : {}),
+                  })
+                }
+              />
+            }
+          >
+            {submitLabel}
+          </PopoverClose>
+        </div>
+      </PopoverPopup>
+    </Popover>
+  );
+}
+
+export function ThreadGitActions({
+  actions,
+  branch,
+  label,
+  busy,
+  error,
+  failure,
+  behind,
+  ahead,
+  run,
+  commands,
+}: {
+  actions: ReturnType<typeof resolveThreadGitActions>;
+  branch: string | null;
+  label: string;
+  busy: boolean;
+  error: boolean;
+  failure: { reason: string; message: string } | null;
+  behind: boolean;
+  ahead: boolean;
+  run: GitCommand;
+  commands: Record<"publish" | "pull" | "retry", () => void> & {
+    commit: (message: string) => void;
+  };
+}) {
+  const gt = useGT();
+  const { primary, secondary, hint } = actions;
+  const HintIcon =
+    error || behind
+      ? TriangleAlertIcon
+      : ahead
+        ? CloudUploadIcon
+        : primary?.action === "publish"
+          ? CircleCheckIcon
+          : InfoIcon;
+  if (!primary && !hint && !failure) return null;
+  return (
+    <div role="group" aria-label={label} className="min-w-0">
+      {failure && !error ? (
+        <div className="flex min-h-8 items-center gap-2.5 px-2.5 text-xs text-destructive">
+          <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{gt`Action failed`}</span>
+          <Popover>
+            <PopoverTrigger render={<Button variant="outline" size="xs" />}>
+              {gt`View reason`}
+            </PopoverTrigger>
+            <PopoverPopup width="sm" padding="compact" align="end" side="top">
+              <PopoverTitle>{gt`Action failed`}</PopoverTitle>
+              <p className="mt-1 max-h-52 overflow-auto text-xs whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+                {failure.reason}
+              </p>
+            </PopoverPopup>
+          </Popover>
+        </div>
+      ) : null}
+      {hint ? (
+        <div
+          role="status"
+          className={cn(
+            "flex min-h-8 items-center gap-2.5 px-2.5 py-1 text-xs text-muted-foreground",
+            error && "text-destructive",
+          )}
+        >
+          <HintIcon
+            aria-hidden
+            className={cn("size-4 shrink-0", behind && "text-warning-foreground")}
+          />
+          <span className="min-w-0 wrap-anywhere">{hint}</span>
+        </div>
+      ) : null}
+      {primary && (
+        <div className="mx-2 mt-1.5 mb-1 flex min-w-0 flex-wrap gap-2">
+          {[primary, secondary].map(
+            (item, i) =>
+              item && (
+                <GitActionButton
+                  key={JSON.stringify([
+                    branch,
+                    item.action,
+                    item.featureBranch,
+                    item.label,
+                    actions.canIsolate,
+                  ])}
+                  item={item}
+                  initialMessage={failure?.message ?? ""}
+                  secondary={i === 1}
+                  branch={branch}
+                  disabled={busy}
+                  canIsolate={i === 0 && !!actions.canIsolate}
+                  run={run}
+                  commands={{ ...commands, commit: () => commands.commit(failure?.message ?? "") }}
+                />
+              ),
+          )}
+        </div>
+      )}
+    </div>
+  );
 }

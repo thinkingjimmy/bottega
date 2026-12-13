@@ -76,7 +76,7 @@ import type { ThreadDetailsCodeState } from "./useThreadDetailsCodeState";
  * Action rows stay on the same rail (Scheme A) with no resting background fill.
  */
 const THREAD_DETAILS_CODE_NESTED_BODY_CLASS =
-  'flex flex-col ps-6.5 pb-1 [&_[data-code-row]]:h-7 [&_[data-code-split-group]>button]:h-7 [&_[data-code-row-title]]:font-normal [&_[role="combobox"]]:h-7 [&_[role="combobox"]]:font-normal';
+  'flex flex-col ps-6.5 pb-1 [&_[data-code-row]]:h-7 [&_[data-code-row-title]]:font-normal [&_[role="combobox"]]:h-7 [&_[role="combobox"]]:font-normal';
 
 function OtherBranchPullRequestRow({
   environmentId,
@@ -145,6 +145,8 @@ function OtherBranchPullRequestRow({
       pr={pr}
       number={link.number}
       reference={link}
+      otherBranch={link.snapshot?.headBranch ?? pr?.headRef ?? null}
+      hideTrailingAction
       status={status}
       project={resolvedProject}
       label={`#${link.number}${pr?.title ? `: ${pr.title}` : ""}`}
@@ -351,7 +353,7 @@ const SecondaryRepoItem = memo(function SecondaryRepoItem({
   const statusQuery = useEnvironmentQuery(
     vcsEnvironment.status({
       environmentId,
-      input: { cwd: section.cwd, includeRemote: false },
+      input: { cwd: section.cwd, ...(expanded || !isMultiRepo ? {} : { includeRemote: false }) },
     }),
   );
   const status = statusQuery.data;
@@ -372,7 +374,6 @@ const SecondaryRepoItem = memo(function SecondaryRepoItem({
     matchedPr: !isHidden("pull-requests") && showPrs ? matchedPr : null,
     gitStatus: status,
     showPrRow: showPrs && (!isMultiRepo || expanded),
-    splitActionVisible: showActions && !compact && (status?.isRepo ?? true),
     onActed: () => statusQuery.refresh(),
     composerTarget,
   });
@@ -385,28 +386,13 @@ const SecondaryRepoItem = memo(function SecondaryRepoItem({
           threadRef={threadRef}
           cwd={section.cwd}
           branch={summary?.branch ?? null}
+          baseBranch={prWorkflow.baseBranch}
           isRepository={summary?.isRepository ?? true}
         />
       ) : null}
-      {showChanges || showActions ? (
-        <GitActionsControl
-          target={{ key: section.key, cwd: section.cwd, name: section.name }}
-          threadRef={threadRef}
-          owner={owner}
-          changesBaseRef={changesBaseRef}
-          compact={compact}
-          showActions={showActions}
-          showChanges={showChanges}
-          changesFirst
-          repoPrWorkflow={prWorkflow.workflow}
-          beforeActionSlot={prWorkflow.prRowSlot}
-          {...(onOpenChanges ? { onOpenChanges: () => onOpenChanges(section.key) } : {})}
-        />
-      ) : (
-        prWorkflow.prRowSlot
-      )}
+      {prWorkflow.prRowSlot}
       {showPrs && otherBranchLinks.length > 0 ? (
-        <div className="mt-1 flex flex-col border-t border-dashed border-border/55 pt-1">
+        <div className="mt-1 flex flex-col gap-1">
           {otherBranchLinks.map((link) => (
             <OtherBranchPullRequestRow
               key={threadPullRequestKeyOf(link)}
@@ -422,6 +408,20 @@ const SecondaryRepoItem = memo(function SecondaryRepoItem({
             />
           ))}
         </div>
+      ) : null}
+      {showChanges || showActions ? (
+        <GitActionsControl
+          target={{ key: section.key, cwd: section.cwd, name: section.name }}
+          threadRef={threadRef}
+          owner={owner}
+          changesBaseRef={changesBaseRef}
+          compact={compact}
+          showActions={showActions}
+          showChanges={showChanges}
+          changesFirst
+          repoPrWorkflow={showPrs ? prWorkflow.workflow : null}
+          {...(onOpenChanges ? { onOpenChanges: () => onOpenChanges(section.key) } : {})}
+        />
       ) : null}
       {section.origin === "pinned" ? (
         <ThreadDetailsControl
@@ -614,8 +614,6 @@ export function ThreadDetailsCodeSection({
       showPrs &&
       codeState.hasPrimaryRepo &&
       (!codeState.isMultiRepo || effectiveExpandedRepoKey === primaryKey),
-    splitActionVisible:
-      showGitActions && density === "full" && (codeState.primaryStatus?.isRepo ?? true),
     onActed: codeState.refreshPrimaryStatus,
     composerTarget,
   });
@@ -727,30 +725,14 @@ export function ThreadDetailsCodeSection({
         <BranchToolbar
           layout="panel"
           panelSection="branch"
+          prBaseBranch={primaryPrWorkflow.baseBranch}
           showLinkedItems={false}
           {...branchToolbarProps}
         />
       ) : null}
-      {gitCwd !== null && (showGitActions || showChanges) ? (
-        <ThreadGitActionsControl
-          compact={density !== "full"}
-          showActions={showGitActions}
-          showChanges={!isHidden("diff") && showChanges}
-          changesFirst
-          gitCwd={gitCwd}
-          name={codeState.primaryRepoName}
-          workspaceMutationId={workspaceMutationId}
-          activeThreadRef={threadRef}
-          repoPrWorkflow={primaryPrWorkflow.workflow}
-          beforeActionSlot={primaryPrWorkflow.prRowSlot}
-          {...(draftId ? { draftId } : {})}
-          {...(onOpenChanges ? { onOpenChanges: () => onOpenChanges(null) } : {})}
-        />
-      ) : (
-        primaryPrWorkflow.prRowSlot
-      )}
+      {primaryPrWorkflow.prRowSlot}
       {showPrs && (primaryPartition?.otherBranchLinks.length ?? 0) > 0 ? (
-        <div className="mt-1 flex flex-col border-t border-dashed border-border/55 pt-1">
+        <div className="mt-1 flex flex-col gap-1">
           {primaryPartition!.otherBranchLinks.map((link) => (
             <OtherBranchPullRequestRow
               key={threadPullRequestKeyOf(link)}
@@ -766,6 +748,21 @@ export function ThreadDetailsCodeSection({
             />
           ))}
         </div>
+      ) : null}
+      {gitCwd !== null && (showGitActions || showChanges) ? (
+        <ThreadGitActionsControl
+          compact={density !== "full"}
+          showActions={showGitActions}
+          showChanges={!isHidden("diff") && showChanges}
+          changesFirst
+          gitCwd={gitCwd}
+          name={codeState.primaryRepoName}
+          workspaceMutationId={workspaceMutationId}
+          activeThreadRef={threadRef}
+          repoPrWorkflow={showPrs ? primaryPrWorkflow.workflow : null}
+          {...(draftId ? { draftId } : {})}
+          {...(onOpenChanges ? { onOpenChanges: () => onOpenChanges(null) } : {})}
+        />
       ) : null}
       {primaryPrWorkflow.mergeDialog}
     </>

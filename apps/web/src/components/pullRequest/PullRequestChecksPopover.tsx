@@ -151,6 +151,9 @@ export function PullRequestChecksPopover({
   variant = "icon",
   className,
   render,
+  // bottega: Both the status and the action can open the same checks.
+  triggerContent,
+  triggerLabel,
 }: {
   checksState: PullRequestChecksState;
   checks?: ReadonlyArray<PullRequestCheck>;
@@ -161,6 +164,9 @@ export function PullRequestChecksPopover({
   variant?: "icon" | "count";
   className?: string;
   render?: React.ReactElement;
+  // bottega: Keep the default presentation for other checks triggers.
+  triggerContent?: React.ReactNode;
+  triggerLabel?: string;
 }) {
   const gt = useGT();
   const resolve = useMessages();
@@ -172,10 +178,12 @@ export function PullRequestChecksPopover({
     <Popover>
       <PopoverTrigger
         nativeButton={variant === "count"}
+        // bottega: Use the action's accessible name for a custom trigger.
         aria-label={
-          variant === "count"
+          triggerLabel ??
+          (variant === "count"
             ? gt`Open checks: ${{ summary: summary ?? presentation.label }}`
-            : gt`Checks: ${{ summary: presentation.label }}`
+            : gt`Checks: ${{ summary: presentation.label }}`)
         }
         render={
           variant === "count" ? (
@@ -190,21 +198,29 @@ export function PullRequestChecksPopover({
         }
         onClick={(event) => event.stopPropagation()}
       >
-        {/* bottega: Beside a pending count, a small dot leaves the emphasis on the text. */}
-        {variant === "count" && checksState === "pending" && countLabel !== null ? (
-          <span
-            aria-hidden
-            className={cn(
-              "size-[5px] shrink-0 rounded-full bg-current",
-              presentation.toneClassName,
+        {/* bottega: Allow a compact action or a full check status label. */}
+        {triggerContent ?? (
+          <>
+            {/* bottega: Beside a pending count, a small dot leaves the emphasis on the text. */}
+            {variant === "count" && checksState === "pending" && countLabel !== null ? (
+              <span
+                aria-hidden
+                className={cn(
+                  "size-[5px] shrink-0 rounded-full bg-current",
+                  presentation.toneClassName,
+                )}
+              />
+            ) : (
+              <presentation.Icon
+                aria-hidden
+                className={cn("size-3.5", presentation.toneClassName)}
+              />
             )}
-          />
-        ) : (
-          <presentation.Icon aria-hidden className={cn("size-3.5", presentation.toneClassName)} />
+            {variant === "count" && countLabel !== null ? (
+              <span className="min-w-0 truncate tabular-nums">{countLabel}</span>
+            ) : null}
+          </>
         )}
-        {variant === "count" && countLabel !== null ? (
-          <span className="min-w-0 truncate tabular-nums">{countLabel}</span>
-        ) : null}
       </PopoverTrigger>
       <PopoverPopup
         align="start"

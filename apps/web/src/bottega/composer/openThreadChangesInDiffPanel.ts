@@ -1,16 +1,39 @@
 /**
- * [INPUT]: Active thread ref and target repository path (null for the thread checkout, string for a secondary repository).
- * [OUTPUT]: Selects the repository in DiffPanelStore, clearing any stale custom baseRef when changing repositories.
+ * [INPUT]: Thread, repository, checkout status and branch diff preview.
+ * [OUTPUT]: Changes row totals, visibility and the diff panel repository selection.
  * [POS]: Mirrors DiffPanel's repository-switch behavior for ThreadDetailsPanel Changes rows.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef, VcsStatusResult, ReviewDiffPreviewSource } from "@t3tools/contracts";
 
+import { resolveChangesTotals } from "~/components/GitActionsControl.logic";
 import {
   selectThreadBranchBaseRef,
   selectThreadGitRepositoryPath,
   useDiffPanelStore,
 } from "~/diffPanelStore";
+
+export function threadChangesComparison(
+  status: VcsStatusResult | null,
+  localOnly: boolean,
+  preview: ReviewDiffPreviewSource | undefined,
+) {
+  const branch = localOnly ? undefined : preview;
+  const totals = resolveChangesTotals(
+    localOnly && status ? { ...status, branchChanges: undefined } : status,
+    branch,
+  );
+  // Binary changes and renames can have zero line edits.
+  const hasChanges = Boolean(
+    status?.hasWorkingTreeChanges ||
+    status?.workingTree.fileCount ||
+    status?.workingTree.files.length ||
+    branch?.files?.length ||
+    totals?.insertions ||
+    totals?.deletions,
+  );
+  return { totals, hasChanges };
+}
 
 export function selectThreadDiffRepositoryForChanges(
   threadRef: ScopedThreadRef,

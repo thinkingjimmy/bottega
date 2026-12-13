@@ -654,6 +654,8 @@ export type PullRequestMergeQueueRemoval = typeof PullRequestMergeQueueRemoval.T
 
 export const PullRequestDetail = Schema.Struct({
   provider: SourceControlProviderKind,
+  // bottega: The thread panel evaluates checks and reviews from the same read.
+  reviewDecision: Schema.optional(Schema.NullOr(PullRequestReviewDecision)),
   capabilities: PullRequestCapabilities,
   viewerPermissions: PullRequestViewerPermissions,
   projectId: ProjectId,

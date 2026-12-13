@@ -2444,6 +2444,66 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       }),
   );
 
+  // bottega: A local commit on main can enter review without pushing main or committing twice.
+  it.effect("opens a feature PR from already committed work without updating remote main", () =>
+    Effect.gen(function* () {
+      const cwd = yield* makeTempDir("t3code-git-manager-");
+      yield* initRepo(cwd);
+      const remote = yield* createBareRemote();
+      yield* runGit(cwd, ["remote", "add", "origin", remote]);
+      yield* runGit(cwd, ["push", "-u", "origin", "main"]);
+      const base = (yield* runGit(cwd, ["rev-parse", "HEAD"])).stdout.trim();
+      NodeFS.writeFileSync(NodePath.join(cwd, "README.md"), "ready for review\n");
+      yield* runGit(cwd, ["commit", "-am", "Update README"]);
+      const head = (yield* runGit(cwd, ["rev-parse", "HEAD"])).stdout.trim();
+      const { manager, providerCalls } = yield* makeManager({
+        providerScenario: { defaultBranch: "main", prListSequence: [[], []] },
+      });
+      const result = yield* runStackedAction(manager, {
+        cwd,
+        action: "create_pr",
+        featureBranch: true,
+        expectedBranch: "main",
+      });
+      expect(result.commit.status).toBe("skipped_not_requested");
+      expect(result.branch.status).toBe("created");
+      expect(created(providerCalls)).toMatchObject([
+        { baseRefName: "main", headSelector: result.branch.name },
+      ]);
+      const refs = (yield* runGit(cwd, ["ls-remote", "--heads", "origin"])).stdout;
+      expect(refs).toContain(`${base}\trefs/heads/main`);
+      expect(refs).toContain(`${head}\trefs/heads/${result.branch.name}`);
+    }),
+  );
+
+  // bottega: Changes made during preparation must stay on the original branch.
+  it.effect("stops a feature PR if the working tree changes before checkout", () =>
+    Effect.gen(function* () {
+      const cwd = yield* makeTempDir("t3code-git-manager-");
+      yield* initRepo(cwd);
+      const remote = yield* createBareRemote();
+      yield* runGit(cwd, ["remote", "add", "origin", remote]);
+      yield* runGit(cwd, ["push", "-u", "origin", "main"]);
+      yield* runGit(cwd, ["commit", "--allow-empty", "-m", "Ready for review"]);
+      const { manager, providerCalls } = yield* makeManager();
+      const error = yield* runStackedAction(
+        manager,
+        { cwd, action: "create_pr", featureBranch: true, expectedBranch: "main" },
+        {
+          beforeCheckout: Effect.sync(() => {
+            NodeFS.writeFileSync(NodePath.join(cwd, "README.md"), "new edit\n");
+          }),
+        },
+      ).pipe(Effect.flip);
+      expect(error.message).toContain("clean checkout");
+      expect((yield* runGit(cwd, ["branch", "--format=%(refname:short)"])).stdout.trim()).toBe(
+        "main",
+      );
+      expect((yield* runGit(cwd, ["status", "--porcelain"])).stdout).toContain("README.md");
+      expect(created(providerCalls)).toHaveLength(0);
+    }),
+  );
+
   it.effect("creates feature branch, commits, and pushes with featureBranch option", () =>
     Effect.gen(function* () {
       const repoDir = yield* makeTempDir("t3code-git-manager-");
