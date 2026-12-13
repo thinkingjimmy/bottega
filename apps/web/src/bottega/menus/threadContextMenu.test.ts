@@ -105,6 +105,7 @@ describe("formatBottegaThreadContextMenu", () => {
       "snooze",
       "rename",
       "organize",
+      "copy-thread",
       "copy",
       "project-settings",
       "more",
@@ -114,6 +115,15 @@ describe("formatBottegaThreadContextMenu", () => {
 
     const archive = formatted.find((item) => item.id === "archive");
     expect(archive?.separatorBefore).toBe(true);
+
+    const copyThread = formatted.find((item) => item.id === "copy-thread");
+    expect(copyThread?.separatorBefore).toBe(true);
+    const copy = formatted.find((item) => item.id === "copy");
+    expect(copy?.children?.map((child) => child.id)).toEqual([
+      "copy-path",
+      "copy-branch",
+      "copy-thread-id",
+    ]);
 
     const more = formatted.find((item) => item.id === "more");
     expect(more?.children?.map((child) => child.id)).toEqual([
