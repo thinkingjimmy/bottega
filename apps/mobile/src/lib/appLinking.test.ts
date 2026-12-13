@@ -34,7 +34,7 @@ describe("shouldHandleAppLink", () => {
 
 describe("consumeInitialAppURL", () => {
   it("clears a handled Android launch URL once consumed so a later reload does not reopen it", async () => {
-    let activityUrl: string | null = "t3code://threads/env-1/settled-thread";
+    let activityUrl: string | null = "bottega://threads/env-1/settled-thread";
     const clearInitialURL = vi.fn();
     const consumeNativeLaunchIntent = vi.fn(async () => {
       if (activityUrl === null) return false;
@@ -50,7 +50,7 @@ describe("consumeInitialAppURL", () => {
         isAndroid: true,
       });
 
-    await expect(read()).resolves.toBe("t3code://threads/env-1/settled-thread");
+    await expect(read()).resolves.toBe("bottega://threads/env-1/settled-thread");
     expect(clearInitialURL).toHaveBeenCalledTimes(1);
     expect(consumeNativeLaunchIntent).toHaveBeenCalledTimes(1);
 
@@ -66,33 +66,33 @@ describe("consumeInitialAppURL", () => {
     await expect(
       consumeInitialAppURL({
         getInitialURL: async () =>
-          "t3code-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1",
+          "bottega-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1",
         clearInitialURL,
         consumeNativeLaunchIntent,
         cloudConfigured: true,
         isAndroid: true,
       }),
-    ).resolves.toBe("t3code-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1");
+    ).resolves.toBe("bottega-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1");
 
     await expect(
       consumeInitialAppURL({
-        getInitialURL: async () => "t3code://expo-sharing/anything",
+        getInitialURL: async () => "bottega://expo-sharing/anything",
         clearInitialURL,
         consumeNativeLaunchIntent,
         cloudConfigured: true,
         isAndroid: true,
       }),
-    ).resolves.toBe("t3code://expo-sharing/anything");
+    ).resolves.toBe("bottega://expo-sharing/anything");
 
     await expect(
       consumeInitialAppURL({
-        getInitialURL: async () => "t3code://threads/env-1/thread-1",
+        getInitialURL: async () => "bottega://threads/env-1/thread-1",
         clearInitialURL,
         consumeNativeLaunchIntent,
         cloudConfigured: true,
         isAndroid: false,
       }),
-    ).resolves.toBe("t3code://threads/env-1/thread-1");
+    ).resolves.toBe("bottega://threads/env-1/thread-1");
 
     expect(clearInitialURL).not.toHaveBeenCalled();
     expect(consumeNativeLaunchIntent).not.toHaveBeenCalled();
@@ -110,13 +110,13 @@ describe("consumeInitialAppURL", () => {
     try {
       await expect(
         consumeInitialAppURL({
-          getInitialURL: async () => "t3code://threads/env-1/thread-1",
+          getInitialURL: async () => "bottega://threads/env-1/thread-1",
           clearInitialURL,
           consumeNativeLaunchIntent,
           cloudConfigured: true,
           isAndroid: true,
         }),
-      ).resolves.toBe("t3code://threads/env-1/thread-1");
+      ).resolves.toBe("bottega://threads/env-1/thread-1");
 
       expect(clearInitialURL).toHaveBeenCalledTimes(1);
       expect(consumeNativeLaunchIntent).toHaveBeenCalledTimes(1);

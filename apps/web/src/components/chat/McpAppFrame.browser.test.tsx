@@ -189,8 +189,8 @@ describe("McpAppFrame", () => {
     );
   });
 
-  it("opens a same-environment thread link in T3 instead of a browser tab", async () => {
-    const target = "https://app.t3.codes/threads/environment/other-thread";
+  it("opens a same-environment thread link in Bottega instead of a browser tab", async () => {
+    const target = "https://app.getbottega.app/threads/environment/other-thread";
     setup(
       injectMcpAppDocumentBootstrap(
         `<script>
