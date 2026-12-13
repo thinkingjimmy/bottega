@@ -340,6 +340,8 @@ export const PullRequestViewerPermissions = Schema.Struct({
   labels: Schema.optional(Schema.Boolean),
   editChangeRequest: Schema.optional(Schema.Boolean),
   maintainerEdits: Schema.optional(Schema.Boolean),
+  /** The host records the viewer's approval without counting it toward required reviews. Absent means unknown. */
+  approvalAdvisory: Schema.optional(Schema.Boolean),
 });
 export type PullRequestViewerPermissions = typeof PullRequestViewerPermissions.Type;
 
