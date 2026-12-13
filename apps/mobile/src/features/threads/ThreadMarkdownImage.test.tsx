@@ -89,7 +89,7 @@ vi.mock("../../components/ui/NativePresentation", () => ({
   PresentationSource: harness.Passthrough,
 }));
 vi.mock("../../state/mediaActions", () => ({ useMediaActions: () => ({ actions: [] }) }));
-vi.mock("../../state/assets", () => ({ useAssetUrlState: vi.fn() }));
+vi.mock("../../state/assets", () => ({ useImageAssetUrlState: vi.fn() }));
 import { MarkdownImageAvailableWidthContext, ThreadMarkdownImageView } from "./ThreadMarkdownImage";
 
 it("keeps the frame size when the same image reports a different decoded width", async () => {
