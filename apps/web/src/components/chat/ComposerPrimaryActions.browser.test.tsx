@@ -225,24 +225,23 @@ it("keeps Stop under the original mic position when dictating an empty draft dur
         {...props}
         followUpBehavior="steer"
         onSubmitWithAction={onSubmitWithAction}
-        speechAction={
-          overrides.voiceInputActive ? (
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-full"
-              aria-label="Stop voice input"
-              onClick={onStopVoice}
-            />
-          ) : (
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-full"
-              aria-label="Start voice input"
-            />
-          )
-        }
         {...overrides}
-      />
+      >
+        {overrides.voiceInputActive ? (
+          <button
+            type="button"
+            className="flex h-8 w-8 items-center justify-center rounded-full"
+            aria-label="Stop voice input"
+            onClick={onStopVoice}
+          />
+        ) : (
+          <button
+            type="button"
+            className="flex h-8 w-8 items-center justify-center rounded-full"
+            aria-label="Start voice input"
+          />
+        )}
+      </ComposerPrimaryActions>
     </form>
   );
   // Start with a non-empty draft, clear it (hitting the early Stop-only return), then start dictation.
