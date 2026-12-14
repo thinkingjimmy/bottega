@@ -238,7 +238,7 @@ function DraftWindow() {
       <rect width="800" height="414" rx="14" fill={art.chrome} />
       <WindowControls />
       <PanelLeftIcon x="146" y="14" size={14} />
-      <image href={wordmark} x="14" y="51" width="80" height="28" />
+      <image href={wordmark} x="14" y="48" width="80" height="28" />
       <FolderIcon x="122" y="57" size={14} />
       <SearchIcon x="147" y="57" size={14} />
       <SquarePenIcon x="15" y="98" size={14} />

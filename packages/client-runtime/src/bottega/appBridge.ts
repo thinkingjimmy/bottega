@@ -14,6 +14,7 @@ import {
   AppMigrationWarningInput,
   BaseDockPayload,
   BaseHeaderPayload,
+  BaseSearchStatePayload,
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
@@ -23,6 +24,8 @@ import {
   type BaseDockAction,
   type BaseHeader,
   type BasePinState,
+  type BaseSearchCommand,
+  type BaseSearchState,
   AppErrorReport,
   AppRuntimeError,
   EnvironmentAuthorizationError,
@@ -95,6 +98,7 @@ const shareCsvParams = Schema.decodeUnknownSync(
 );
 const baseHeaderParams = Schema.decodeUnknownSync(BaseHeaderPayload);
 const baseDockParams = Schema.decodeUnknownSync(BaseDockPayload);
+const baseSearchParams = Schema.decodeUnknownSync(BaseSearchStatePayload);
 const isDbError = Schema.is(ProjectDbError);
 const isAppError = Schema.is(AppRuntimeError);
 const isDenied = Schema.is(EnvironmentAuthorizationError);
@@ -160,6 +164,7 @@ export type AppBridgeOptions = {
   onShareCsv?: (name: string, bytes: Uint8Array) => Promise<boolean>;
   onHeader?: ((header: BaseHeader) => void) | undefined;
   onDock?: ((dock: BaseDock) => void) | undefined;
+  onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
 };
 
@@ -344,6 +349,12 @@ export function createAppBridge(input: AppBridgeOptions) {
         input.onDock(baseDockParams(params));
         return {};
       }
+      case "ui.setSearch": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onSearch)
+          throw failed("method_not_found", "Host search updates are available in Base.");
+        input.onSearch(baseSearchParams(params));
+        return {};
+      }
       case "ui.togglePin": {
         if (appId !== BOTTEGA_BASE_APP_ID || !input.onTogglePin)
           throw failed("method_not_found", "Navigation pinning is available in Base.");
@@ -440,10 +451,12 @@ export function createAppBridge(input: AppBridgeOptions) {
     channel = active;
     generation++;
     const capabilities: BaseChromeCapabilities | undefined =
-      appId === BOTTEGA_BASE_APP_ID && (input.onHeader || input.onDock || input.onTogglePin)
+      appId === BOTTEGA_BASE_APP_ID &&
+      (input.onHeader || input.onDock || input.onSearch || input.onTogglePin)
         ? {
             ...(input.onHeader ? { setHeader: true } : {}),
             ...(input.onDock ? { setDock: true } : {}),
+            ...(input.onSearch ? { setSearch: true } : {}),
             ...(input.onTogglePin ? { togglePin: true } : {}),
           }
         : undefined;
@@ -537,6 +550,14 @@ export function createAppBridge(input: AppBridgeOptions) {
         type: "event",
         event: "dockaction",
         payload: action,
+      });
+    },
+    searchCommand(command: BaseSearchCommand) {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "searchcommand",
+        payload: command,
       });
     },
     goBack() {

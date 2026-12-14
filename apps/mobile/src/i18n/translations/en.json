@@ -872,6 +872,7 @@
   ],
   "11cbde252e47d425": "Resolved or dismissed",
   "11cedd35683a1ec6": "Delegate a child task",
+  "11d0f158fb632c40": "Filtered view",
   "11efbf5181ffa65f": "Couldn't finish enabling activity updates",
   "11effed73c753917": "Next Tuesday",
   "11f1a4ff0c4d7992": [
@@ -5440,6 +5441,16 @@
   "6981a79a41fb2188": "Save",
   "6984eaf8ef935d1e": "Move thread",
   "699cbc0e36dd2d82": [["host"], " could not establish a WebSocket connection."],
+  "69a38c6d69cf13ca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " record"],
+        "other": [["count"], " records"]
+      }
+    ]
+  ],
   "69ab232e17f6e4b2": "Deregister",
   "69b2b255571329bf": "Could not wake thread",
   "69b4919df47f81df": "Check the connection and try again.",
@@ -5949,6 +5960,7 @@
     ]
   ],
   "71ad2e0105adec60": "Could not display file preview.",
+  "71b67c1bc402a020": "Loading records…",
   "71c234bec79ffadf": "Word timing",
   "71c594e13438765f": "bar direction",
   "71c5c59d780cc21a": "Voice transcription failed.",
@@ -6483,6 +6495,7 @@
       }
     ]
   ],
+  "7a74cf4596b6da3d": "Filters from the current view are applied.",
   "7a821793d52b4864": ["Labels ", ["count"]],
   "7a871f89631f987e": "Create a token",
   "7aa6115c615934c6": [
@@ -7120,6 +7133,7 @@
   "861840a810a02123": "Hide sidebar",
   "861dd46ff249853c": "Fast-forward merge",
   "8620a48264d582f5": "Use your computers from this phone",
+  "86246ebc159f26d3": [["count"], "+ records"],
   "8627a289f40dea43": [
     [
       "count",
@@ -9291,6 +9305,7 @@
   "a797a614624e676b": "Generated",
   "a79c4de5be78c27b": ["Old line ", ["line"]],
   "a7a253c5faa4cd0d": "Set up this provider on web or desktop, or select another model.",
+  "a7a3022236f4b184": "No records yet",
   "a7a9ea62d26dafec": ["Request review from ", ["login"], " team"],
   "a7ae4d73f8f95762": ["Relay could not reach the environment endpoint (", ["reason"], ")."],
   "a7b5526677a20ae6": "Run in",
@@ -10102,6 +10117,7 @@
   "b6d5f10b268ac6b6": "All labels",
   "b6d8055f0ebe5dbc": "Client Storage",
   "b6dfbe433f7827fd": "Open system Settings to turn off notifications for Bottega.",
+  "b6f6067952b00383": "Search records",
   "b700919b0b439148": "Online",
   "b71c623f6b725126": "Connect to this environment to view this session’s permissions.",
   "b72837cc5bcc62ce": "Could not create relay environment link challenge:",
@@ -10136,6 +10152,7 @@
     ]
   ],
   "b7d2b3e87fd73e81": [["remaining"], "% left"],
+  "b7d875a2f7fbecf8": "No matching records",
   "b7dba7405298738a": "Could not start the sign-in",
   "b7dc7d87177ab427": "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
   "b7fb5519c4fee282": "remote",
@@ -12720,6 +12737,7 @@
   "e5033e74847fcc0b": "This context type is not supported by this version of the app. Its payload will be preserved when sent.",
   "e51066bbde412e6d": ["Open system Settings to disable notifications for ", ["product"], "."],
   "e5178e2feb17b236": "Connecting...",
+  "e519ea145cb62bc6": "Searching records…",
   "e52d745db2bfc09c": [["minutes"], "m ", ["seconds"], "s"],
   "e52ff92016010426": "Could not receive the device stream. Reconnect to try again.",
   "e5303c69b96c06dc": "Review changes",
@@ -14013,6 +14031,7 @@
     ]
   ],
   "fdf05ae83a79abfe": "This environment is no longer saved.",
+  "fe277c9640f8d0cb": [["table"], " · Filtered view"],
   "fe315230bfb476ef": "Transcription models",
   "fe37795066feca8e": "No workflow runs yet",
   "fe3bfcfb45f5b2b3": "Choose how to send this message",

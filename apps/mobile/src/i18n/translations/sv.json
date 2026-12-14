@@ -882,6 +882,7 @@
   ],
   "11cbde252e47d425": "Lösta eller avfärdade",
   "11cedd35683a1ec6": "Delegera en underuppgift",
+  "11d0f158fb632c40": "Filtrerad vy",
   "11efbf5181ffa65f": "Kunde inte slutföra aktiveringen av aktivitetsuppdateringar",
   "11effed73c753917": "Nästa tisdag",
   "11f1a4ff0c4d7992": [
@@ -5452,6 +5453,16 @@
   "6981a79a41fb2188": "Spara",
   "6984eaf8ef935d1e": "Flytta tråd",
   "699cbc0e36dd2d82": [["host"], " kunde inte upprätta en WebSocket-anslutning."],
+  "69a38c6d69cf13ca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " post"],
+        "other": [["count"], " poster"]
+      }
+    ]
+  ],
   "69ab232e17f6e4b2": "Avregistrera",
   "69b2b255571329bf": "Kunde inte väcka tråden",
   "69b4919df47f81df": "Kontrollera anslutningen och försök igen.",
@@ -5971,6 +5982,7 @@
     ]
   ],
   "71ad2e0105adec60": "Kunde inte visa filförhandsvisningen.",
+  "71b67c1bc402a020": "Läser in poster…",
   "71c234bec79ffadf": "Ordsynkronisering",
   "71c594e13438765f": "stapelriktning",
   "71c5c59d780cc21a": "Rösttranskriberingen misslyckades.",
@@ -6513,6 +6525,7 @@
       }
     ]
   ],
+  "7a74cf4596b6da3d": "Filter från den aktuella vyn används.",
   "7a821793d52b4864": ["Etiketter ", ["count"]],
   "7a871f89631f987e": "Skapa en token",
   "7aa6115c615934c6": [
@@ -7154,6 +7167,7 @@
   "861840a810a02123": "Dölj sidofältet",
   "861dd46ff249853c": "Fast-forward-merge",
   "8620a48264d582f5": "Use your computers from this phone",
+  "86246ebc159f26d3": [["count"], "+ poster"],
   "8627a289f40dea43": [
     [
       "count",
@@ -9326,6 +9340,7 @@
   "a797a614624e676b": "Genererat",
   "a79c4de5be78c27b": ["Gammal rad ", ["line"]],
   "a7a253c5faa4cd0d": "Konfigurera leverantören på webben eller skrivbordet, eller välj en annan modell.",
+  "a7a3022236f4b184": "Inga poster än",
   "a7a9ea62d26dafec": ["Begär granskning från teamet ", ["login"]],
   "a7ae4d73f8f95762": ["Reläet kunde inte nå miljöns slutpunkt (", ["reason"], ")."],
   "a7b5526677a20ae6": "Kör i",
@@ -10141,6 +10156,7 @@
   "b6d5f10b268ac6b6": "Alla etiketter",
   "b6d8055f0ebe5dbc": "Klientlagring",
   "b6dfbe433f7827fd": "Open system Settings to turn off notifications for Bottega.",
+  "b6f6067952b00383": "Sök poster",
   "b700919b0b439148": "Online",
   "b71c623f6b725126": "Anslut till den här miljön för att se den här sessionens behörigheter.",
   "b72837cc5bcc62ce": "Kunde inte skapa reläets länkutmaning för miljön:",
@@ -10175,6 +10191,7 @@
     ]
   ],
   "b7d2b3e87fd73e81": [["remaining"], " % kvar"],
+  "b7d875a2f7fbecf8": "Inga matchande poster",
   "b7dba7405298738a": "Kunde inte starta inloggningen",
   "b7dc7d87177ab427": "Projektet skapades men har inte nått den här enheten än. Det visas i projektlistan när anslutningen har kommit ikapp.",
   "b7fb5519c4fee282": "fjärr",
@@ -12777,6 +12794,7 @@
     "."
   ],
   "e5178e2feb17b236": "Ansluter...",
+  "e519ea145cb62bc6": "Söker poster…",
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],
   "e52ff92016010426": "Kunde inte ta emot enhetens ström. Återanslut för att försöka igen.",
   "e5303c69b96c06dc": "Granska ändringar",
@@ -14068,6 +14086,7 @@
     ]
   ],
   "fdf05ae83a79abfe": "Den här miljön är inte längre sparad.",
+  "fe277c9640f8d0cb": [["table"], " · Filtrerad vy"],
   "fe315230bfb476ef": "Transkriberingsmodeller",
   "fe37795066feca8e": "Inga arbetsflödeskörningar än",
   "fe3bfcfb45f5b2b3": "Välj hur meddelandet ska skickas",

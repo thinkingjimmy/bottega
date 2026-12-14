@@ -10,18 +10,23 @@ import sharp from "sharp";
 
 import { BRAND_ASSET_PATHS } from "./brand-assets.ts";
 
-// The platform render supplies the corner mask. Its lighting would tint the solid artwork.
-export async function renderFlatIcon(path: Path.Path, project: string, mask: Buffer, size: number) {
+// The platform render supplies the corner mask when a rounded silhouette is needed;
+// passing null produces an opaque full-bleed square for mobile stores and launchers.
+export async function renderFlatIcon(
+  path: Path.Path,
+  project: string,
+  mask: Buffer | null,
+  size: number,
+) {
   const layers = path.join(project, "Assets");
   const mark = await sharp(path.join(layers, "text.svg"), { density: 576 })
     .resize(size, size)
     .png()
     .toBuffer();
-  return sharp(path.join(layers, "sky.png"))
+  const base = sharp(path.join(layers, "sky.png"))
     .resize(size, size)
-    .composite([{ input: mark }, { input: mask, blend: "dest-in" }])
-    .png()
-    .toBuffer();
+    .composite(mask ? [{ input: mark }, { input: mask, blend: "dest-in" }] : [{ input: mark }]);
+  return (mask ? base : base.removeAlpha()).png().toBuffer();
 }
 
 export function androidForeground(text: string, size: number, viewport: number) {
@@ -30,8 +35,10 @@ export function androidForeground(text: string, size: number, viewport: number) 
 }
 
 export function androidSilhouette(size: number, height: number) {
-  const inset = (size - height) / 2;
-  return `<svg x="${inset}" y="${inset}" width="${height}" height="${height}" viewBox="${BOTTEGA_MARK_VIEWBOX}">
+  const insetX = (size - height) / 2;
+  // Offset the mark viewBox's extra top padding so the lettering sits optically centered.
+  const insetY = (size - height) / 2 - height * 0.025;
+  return `<svg x="${insetX}" y="${insetY}" width="${height}" height="${height}" viewBox="${BOTTEGA_MARK_VIEWBOX}">
     <path fill="#ffffff" fill-rule="evenodd" d="${BOTTEGA_MARK_PATH}"/>
   </svg>`;
 }
@@ -45,14 +52,32 @@ function monochromeMark(fill: string) {
   );
 }
 
-export async function addBottegaIcons(wordmarkPath: string, assets: Map<string, Buffer>) {
+export async function addBottegaIcons(
+  path: Path.Path,
+  repositoryRoot: string,
+  assets: Map<string, Buffer>,
+) {
   const icon = assets.get(BRAND_ASSET_PATHS.productionWebIcon512Png);
   if (!icon) throw new Error("Missing production icon");
   assets.set("apps/website/public/mark.png", await sharp(icon).resize(64).png().toBuffer());
   assets.set("apps/website/public/app-icon.png", await sharp(icon).resize(256).png().toBuffer());
 
+  // Mobile store/launcher fallback icons must be full-bleed opaque squares without pre-rounded corners.
+  const mobileSquareOutputs = [
+    [BRAND_ASSET_PATHS.developmentIconComposerProject, BRAND_ASSET_PATHS.developmentIosIconPng],
+    [BRAND_ASSET_PATHS.nightlyIconComposerProject, BRAND_ASSET_PATHS.nightlyIosIconPng],
+    [BRAND_ASSET_PATHS.productionIconComposerProject, BRAND_ASSET_PATHS.productionIosIconPng],
+  ] as const;
+  for (const [source, output] of mobileSquareOutputs) {
+    assets.set(output, await renderFlatIcon(path, path.join(repositoryRoot, source), null, 1024));
+  }
+
   // Keep the brush's partial alpha when each client tints the lettering.
-  const wordmark = await sharp(wordmarkPath, { density: 144 }).png().toBuffer();
+  const wordmark = await sharp(path.join(repositoryRoot, "assets/prod/wordmark.svg"), {
+    density: 144,
+  })
+    .png()
+    .toBuffer();
   assets.set("apps/web/src/bottega/sidebar/wordmark.png", wordmark);
   assets.set("apps/mobile/assets/bottega-wordmark.png", wordmark);
   assets.set("apps/website/public/bottega-wordmark.png", wordmark);

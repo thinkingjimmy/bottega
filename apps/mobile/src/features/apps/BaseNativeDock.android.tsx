@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active Base dock state, keyboard visibility, safe-area inset, action callback, and Base WebView content.
- * [OUTPUT]: Android floating bottom dock matching AndroidHomeDock's frosted capsule and translucent Add circle over WebView content.
+ * [OUTPUT]: Android Liquid Glass floating bottom dock matching AndroidHomeDock's translucent glass capsule and Add circle over Base content.
  * [POS]: Replaces Base's WebView action dock on narrow Android screens with home-dock visual parity.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,6 +12,7 @@ import IconListTree from "@tabler/icons-react-native/IconListTree";
 import IconSquareCheck from "@tabler/icons-react-native/IconSquareCheck";
 import type { BaseDockItem } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
+import { useId, useMemo, useRef, type ComponentRef } from "react";
 import { Pressable, View } from "react-native";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText } from "../../components/ui/AppText";
@@ -21,7 +22,11 @@ import { useSoftKeyboardShowing } from "../keyboard/useSoftKeyboardShowing";
 import type { BaseNativeDockHostProps } from "./BaseNativeDock";
 import { resolveBaseDockItemLabel, resolveBaseDockSelectionLabel } from "./BaseNativeDock.labels";
 import { resolveBaseDockPillMaxWidth, resolveVisibleBaseDock } from "./BaseNativeDock.logic";
-import { AndroidLiquidGlassCapsule } from "./workspace/AndroidLiquidGlass";
+import {
+  AndroidLiquidGlassBackdropHost,
+  AndroidLiquidGlassCapsule,
+  type AndroidGlassBackdropHandle,
+} from "./workspace/AndroidLiquidGlass";
 import {
   ANDROID_HOME_DOCK_BOTTOM_GAP,
   ANDROID_HOME_DOCK_HEIGHT,
@@ -90,6 +95,12 @@ export function BaseNativeDockHost(props: BaseNativeDockHostProps) {
   const gt = useGT();
   const { colorScheme, colors } = useControlTheme();
   const keyboardVisible = useSoftKeyboardShowing();
+  const backdropId = useId();
+  const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
+  const backdrop = useMemo<AndroidGlassBackdropHandle>(
+    () => ({ backdropId, blurTargetRef }),
+    [backdropId],
+  );
   const visibleDock = resolveVisibleBaseDock({
     enabled: props.enabled,
     dock: props.dock,
@@ -97,12 +108,11 @@ export function BaseNativeDockHost(props: BaseNativeDockHostProps) {
   });
   const isDark = colorScheme === "dark";
 
-  // Android WebView's Chromium hardware compositor cannot be re-recorded into a RenderNode
-  // backdrop (doing so exhausts tile memory and paints the WebView black), so use the shared
-  // home-dock frosted glass capsule without wrapping the WebView in a backdrop host.
   return (
     <View className="flex-1">
-      {props.children}
+      <AndroidLiquidGlassBackdropHost backdropId={backdropId} blurTargetRef={blurTargetRef}>
+        {props.children}
+      </AndroidLiquidGlassBackdropHost>
 
       {visibleDock ? (
         <View
@@ -121,7 +131,7 @@ export function BaseNativeDockHost(props: BaseNativeDockHostProps) {
               >
                 <AndroidLiquidGlassCapsule
                   isDark={isDark}
-                  backdrop={null}
+                  backdrop={backdrop}
                   radius={DOCK_RADIUS}
                   style={{ flex: 1, height: ANDROID_HOME_DOCK_HEIGHT }}
                 >
@@ -168,7 +178,7 @@ export function BaseNativeDockHost(props: BaseNativeDockHostProps) {
 
               <AndroidLiquidGlassCapsule
                 isDark={isDark}
-                backdrop={null}
+                backdrop={backdrop}
                 radius={DOCK_RADIUS}
                 style={{
                   width: ANDROID_HOME_DOCK_HEIGHT,
@@ -197,7 +207,7 @@ export function BaseNativeDockHost(props: BaseNativeDockHostProps) {
           ) : (
             <AndroidLiquidGlassCapsule
               isDark={isDark}
-              backdrop={null}
+              backdrop={backdrop}
               radius={DOCK_RADIUS}
               style={{ flex: 1, height: ANDROID_HOME_DOCK_HEIGHT }}
             >

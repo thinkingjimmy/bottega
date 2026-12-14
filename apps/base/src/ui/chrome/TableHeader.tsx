@@ -6,7 +6,17 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, Download, Ellipsis, Info, Pencil, Sigma, Trash2, Upload } from "lucide-react";
+import {
+  ChevronLeft,
+  Download,
+  Ellipsis,
+  Info,
+  Pencil,
+  Search,
+  Sigma,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Button } from "../../components/controls/button";
 import {
   DropdownMenu,
@@ -127,11 +137,13 @@ export function MobileTableBar({
   title,
   subtitle,
   onBack,
+  onFind,
   onMore,
 }: {
   title: string;
   subtitle: string;
   onBack: () => void;
+  onFind?: (() => void) | undefined;
   onMore: () => void;
 }) {
   const t = useBaseText();
@@ -144,14 +156,26 @@ export function MobileTableBar({
         <h1>{title}</h1>
         <span className="row-count">{subtitle}</span>
       </div>
-      <button
-        type="button"
-        className="mobile-bar-circle"
-        aria-label={t("moreActions")}
-        onClick={onMore}
-      >
-        <Ellipsis size={18} aria-hidden />
-      </button>
+      <div className="mobile-bar-actions">
+        {onFind ? (
+          <button
+            type="button"
+            className="mobile-bar-circle"
+            aria-label={t("findRecords")}
+            onClick={onFind}
+          >
+            <Search size={17} aria-hidden />
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="mobile-bar-circle"
+          aria-label={t("moreActions")}
+          onClick={onMore}
+        >
+          <Ellipsis size={18} aria-hidden />
+        </button>
+      </div>
     </header>
   );
 }

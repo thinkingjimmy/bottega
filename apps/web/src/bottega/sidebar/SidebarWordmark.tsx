@@ -17,10 +17,11 @@ export function SidebarWordmarkLink() {
       className="flex h-8 shrink-0 items-center rounded-md px-(--sidebar-row-content-inset) text-sidebar-foreground outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset"
       to="/"
     >
-      {/* A mask, so the wordmark takes the theme's foreground color. */}
+      {/* A mask, so the wordmark takes the theme's foreground color; shift up 2px so the
+          lettering (not the taller brush handle) centers optically beside the header icons. */}
       <span
         aria-hidden
-        className="block h-[31px] w-[83px] translate-y-0.5 bg-current forced-color-adjust-none"
+        className="block h-[31px] w-[83px] -translate-y-0.5 bg-current forced-color-adjust-none"
         style={{ mask: `url("${wordmarkUrl}") left center / contain no-repeat` }}
       />
     </Link>

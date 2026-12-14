@@ -903,6 +903,7 @@
   ],
   "11cbde252e47d425": "Rozwiązane lub odrzucone",
   "11cedd35683a1ec6": "Deleguj zadanie potomne",
+  "11d0f158fb632c40": "Widok z filtrami",
   "11efbf5181ffa65f": "Nie udało się dokończyć włączania aktualizacji aktywności",
   "11effed73c753917": "W przyszły wtorek",
   "11f1a4ff0c4d7992": [
@@ -5741,6 +5742,18 @@
   "6981a79a41fb2188": "Zapisz",
   "6984eaf8ef935d1e": "Przenieś wątek",
   "699cbc0e36dd2d82": [["host"], " nie mógł nawiązać połączenia WebSocket."],
+  "69a38c6d69cf13ca": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " rekordy"],
+        "many": [["count"], " rekordów"],
+        "one": [["count"], " rekord"],
+        "other": [["count"], " rekordu"]
+      }
+    ]
+  ],
   "69ab232e17f6e4b2": "Wyrejestruj",
   "69b2b255571329bf": "Nie udało się obudzić wątku",
   "69b4919df47f81df": "Sprawdź połączenie i spróbuj ponownie.",
@@ -6336,6 +6349,7 @@
     ]
   ],
   "71ad2e0105adec60": "Nie udało się wyświetlić podglądu pliku.",
+  "71b67c1bc402a020": "Ładowanie rekordów…",
   "71c234bec79ffadf": "Synchronizacja słów",
   "71c594e13438765f": "kierunek paska",
   "71c5c59d780cc21a": "Transkrypcja głosowa nie powiodła się.",
@@ -6930,6 +6944,7 @@
       }
     ]
   ],
+  "7a74cf4596b6da3d": "Zastosowano filtry z bieżącego widoku.",
   "7a821793d52b4864": ["Etykiety ", ["count"]],
   "7a871f89631f987e": "Utwórz token",
   "7aa6115c615934c6": [
@@ -7636,6 +7651,7 @@
   "861840a810a02123": "Ukryj pasek boczny",
   "861dd46ff249853c": "Scal fast-forward",
   "8620a48264d582f5": "Use your computers from this phone",
+  "86246ebc159f26d3": [["count"], "+ rekordów"],
   "8627a289f40dea43": [
     [
       "count",
@@ -10026,6 +10042,7 @@
   "a797a614624e676b": "Wygenerowane",
   "a79c4de5be78c27b": ["Stary wiersz ", ["line"]],
   "a7a253c5faa4cd0d": "Skonfiguruj tego dostawcę na webie lub desktopie albo wybierz inny model.",
+  "a7a3022236f4b184": "Brak rekordów",
   "a7a9ea62d26dafec": ["Zażądaj przeglądu od zespołu ", ["login"]],
   "a7ae4d73f8f95762": ["Relay nie mógł dotrzeć do punktu końcowego środowiska (", ["reason"], ")."],
   "a7b5526677a20ae6": "Uruchom w",
@@ -10951,6 +10968,7 @@
   "b6d5f10b268ac6b6": "Wszystkie etykiety",
   "b6d8055f0ebe5dbc": "Pamięć klienta",
   "b6dfbe433f7827fd": "Open system Settings to turn off notifications for Bottega.",
+  "b6f6067952b00383": "Szukaj rekordów",
   "b700919b0b439148": "Online",
   "b71c623f6b725126": "Połącz się z tym środowiskiem, aby wyświetlić uprawnienia tej sesji.",
   "b72837cc5bcc62ce": "Nie udało się utworzyć wyzwania linku środowiska relaya:",
@@ -10985,6 +11003,7 @@
     ]
   ],
   "b7d2b3e87fd73e81": ["pozostało ", ["remaining"], "%"],
+  "b7d875a2f7fbecf8": "Brak pasujących rekordów",
   "b7dba7405298738a": "Nie udało się rozpocząć logowania",
   "b7dc7d87177ab427": "Projekt został utworzony, ale jeszcze nie dotarł na to urządzenie. Pojawi się na liście projektów, gdy połączenie nadgoni.",
   "b7fb5519c4fee282": "zdalny",
@@ -13918,6 +13937,7 @@
     "."
   ],
   "e5178e2feb17b236": "Łączenie...",
+  "e519ea145cb62bc6": "Wyszukiwanie rekordów…",
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],
   "e52ff92016010426": "Nie udało się odebrać strumienia urządzenia. Połącz się ponownie, aby spróbować jeszcze raz.",
   "e5303c69b96c06dc": "Przejrzyj zmiany",
@@ -15284,6 +15304,7 @@
     ]
   ],
   "fdf05ae83a79abfe": "To środowisko nie jest już zapisane.",
+  "fe277c9640f8d0cb": [["table"], " · Widok z filtrami"],
   "fe315230bfb476ef": "Modele transkrypcji",
   "fe37795066feca8e": "Brak uruchomień workflow",
   "fe3bfcfb45f5b2b3": "Wybierz, jak wysłać tę wiadomość",

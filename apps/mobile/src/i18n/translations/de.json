@@ -889,6 +889,7 @@
   ],
   "11cbde252e47d425": "Gelöst oder verworfen",
   "11cedd35683a1ec6": "Unteraufgabe delegieren",
+  "11d0f158fb632c40": "Gefilterte Ansicht",
   "11efbf5181ffa65f": "Aktivieren der Aktivitäts-Updates konnte nicht abgeschlossen werden",
   "11effed73c753917": "Nächsten Dienstag",
   "11f1a4ff0c4d7992": [
@@ -5516,6 +5517,16 @@
   "6981a79a41fb2188": "Speichern",
   "6984eaf8ef935d1e": "Thread verschieben",
   "699cbc0e36dd2d82": [["host"], " konnte keine WebSocket-Verbindung herstellen."],
+  "69a38c6d69cf13ca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Eintrag"],
+        "other": [["count"], " Einträge"]
+      }
+    ]
+  ],
   "69ab232e17f6e4b2": "Abmelden",
   "69b2b255571329bf": "Thread konnte nicht aufgeweckt werden",
   "69b4919df47f81df": "Prüfe die Verbindung und versuche es erneut.",
@@ -6036,6 +6047,7 @@
     ]
   ],
   "71ad2e0105adec60": "Die Dateivorschau konnte nicht angezeigt werden.",
+  "71b67c1bc402a020": "Einträge werden geladen…",
   "71c234bec79ffadf": "Wort-Timing",
   "71c594e13438765f": "balkenrichtung",
   "71c5c59d780cc21a": "Sprachtranskription fehlgeschlagen.",
@@ -6586,6 +6598,7 @@
       }
     ]
   ],
+  "7a74cf4596b6da3d": "Filter der aktuellen Ansicht sind aktiv.",
   "7a821793d52b4864": ["Labels ", ["count"]],
   "7a871f89631f987e": "Token erstellen",
   "7aa6115c615934c6": [
@@ -7224,6 +7237,7 @@
   "861840a810a02123": "Seitenleiste ausblenden",
   "861dd46ff249853c": "Fast-Forward-Merge",
   "8620a48264d582f5": "Use your computers from this phone",
+  "86246ebc159f26d3": [["count"], "+ Einträge"],
   "8627a289f40dea43": [
     [
       "count",
@@ -9391,6 +9405,7 @@
   "a797a614624e676b": "Generiert",
   "a79c4de5be78c27b": ["Alte Zeile ", ["line"]],
   "a7a253c5faa4cd0d": "Richte diesen Anbieter im Web oder auf dem Desktop ein oder wähle ein anderes Modell.",
+  "a7a3022236f4b184": "Noch keine Einträge",
   "a7a9ea62d26dafec": ["Review von Team ", ["login"], " anfordern"],
   "a7ae4d73f8f95762": [
     "Das Relay konnte den Endpunkt der Umgebung nicht erreichen (",
@@ -10238,6 +10253,7 @@
   "b6d5f10b268ac6b6": "Alle Labels",
   "b6d8055f0ebe5dbc": "Client-Speicher",
   "b6dfbe433f7827fd": "Open system Settings to turn off notifications for Bottega.",
+  "b6f6067952b00383": "Einträge durchsuchen",
   "b700919b0b439148": "Online",
   "b71c623f6b725126": "Verbinde dich mit dieser Umgebung, um die Berechtigungen dieser Sitzung zu sehen.",
   "b72837cc5bcc62ce": "Die Verknüpfungsanfrage für die Relay-Umgebung konnte nicht erstellt werden:",
@@ -10272,6 +10288,7 @@
     ]
   ],
   "b7d2b3e87fd73e81": [["remaining"], " % übrig"],
+  "b7d875a2f7fbecf8": "Keine passenden Einträge",
   "b7dba7405298738a": "Die Anmeldung konnte nicht gestartet werden",
   "b7dc7d87177ab427": "Das Projekt wurde erstellt, ist aber noch nicht auf diesem Gerät angekommen. Es erscheint in der Projektliste, sobald die Verbindung aufgeholt hat.",
   "b7fb5519c4fee282": "Remote",
@@ -12931,6 +12948,7 @@
     " zu deaktivieren."
   ],
   "e5178e2feb17b236": "Verbinde...",
+  "e519ea145cb62bc6": "Einträge werden durchsucht…",
   "e52d745db2bfc09c": [["minutes"], " Min. ", ["seconds"], " s"],
   "e52ff92016010426": "Der Gerätestream konnte nicht empfangen werden. Verbinde neu, um es erneut zu versuchen.",
   "e5303c69b96c06dc": "Änderungen prüfen",
@@ -14257,6 +14275,7 @@
     ]
   ],
   "fdf05ae83a79abfe": "Diese Umgebung ist nicht mehr gespeichert.",
+  "fe277c9640f8d0cb": [["table"], " · Gefilterte Ansicht"],
   "fe315230bfb476ef": "Transkriptionsmodelle",
   "fe37795066feca8e": "Noch keine Workflow-Ausführungen",
   "fe3bfcfb45f5b2b3": "Wähle, wie diese Nachricht gesendet wird",

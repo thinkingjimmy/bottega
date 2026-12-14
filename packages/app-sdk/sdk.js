@@ -159,7 +159,8 @@
         event !== "agentdone" &&
         event !== "openmenu" &&
         event !== "back" &&
-        event !== "dockaction"
+        event !== "dockaction" &&
+        event !== "searchcommand"
       ) {
         return;
       }
@@ -212,6 +213,7 @@
         ? { setHeader: (header) => request("ui.setHeader", header) }
         : {}),
       ...(capabilities?.setDock ? { setDock: (dock) => request("ui.setDock", dock) } : {}),
+      ...(capabilities?.setSearch ? { setSearch: (state) => request("ui.setSearch", state) } : {}),
       ...(capabilities?.togglePin ? { togglePin: () => request("ui.togglePin", {}) } : {}),
     });
   }
@@ -369,6 +371,7 @@
           "back",
           "pinchange",
           "dockaction",
+          "searchcommand",
           "bottominsetchange",
         ].includes(event) ||
         typeof listener !== "function"

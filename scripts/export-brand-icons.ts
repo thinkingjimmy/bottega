@@ -775,7 +775,7 @@ export const exportBrandIcons = Effect.fn("exportBrandIcons")(function* (checkOn
   // bottega: Check and write these assets together with the platform icons.
   const path = yield* Path.Path;
   yield* Effect.tryPromise({
-    try: () => addBottegaIcons(path.join(repositoryRoot, "assets/prod/wordmark.svg"), generated),
+    try: () => addBottegaIcons(path, repositoryRoot, generated),
     catch: (cause) => new IconExportEncodingError({ variant: "Bottega", cause }),
   });
 

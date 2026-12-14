@@ -880,6 +880,7 @@
   ],
   "11cbde252e47d425": "Resueltos o descartados",
   "11cedd35683a1ec6": "Delegar una tarea hija",
+  "11d0f158fb632c40": "Vista filtrada",
   "11efbf5181ffa65f": "No se pudo terminar de activar las actualizaciones de actividad",
   "11effed73c753917": "El próximo martes",
   "11f1a4ff0c4d7992": [
@@ -5494,6 +5495,16 @@
   "6981a79a41fb2188": "Guardar",
   "6984eaf8ef935d1e": "Mover hilo",
   "699cbc0e36dd2d82": [["host"], " no pudo establecer una conexión WebSocket."],
+  "69a38c6d69cf13ca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " registro"],
+        "other": [["count"], " registros"]
+      }
+    ]
+  ],
   "69ab232e17f6e4b2": "Dar de baja",
   "69b2b255571329bf": "No se pudo reactivar el hilo",
   "69b4919df47f81df": "Comprueba la conexión e inténtalo de nuevo.",
@@ -6011,6 +6022,7 @@
     ]
   ],
   "71ad2e0105adec60": "No se pudo mostrar la vista previa del archivo.",
+  "71b67c1bc402a020": "Cargando registros…",
   "71c234bec79ffadf": "Sincronización de palabras",
   "71c594e13438765f": "dirección de barra",
   "71c5c59d780cc21a": "Falló la transcripción de voz.",
@@ -6559,6 +6571,7 @@
       }
     ]
   ],
+  "7a74cf4596b6da3d": "Se aplican los filtros de la vista actual.",
   "7a821793d52b4864": ["Etiquetas ", ["count"]],
   "7a871f89631f987e": "Crear un token",
   "7aa6115c615934c6": [
@@ -7210,6 +7223,7 @@
   "861840a810a02123": "Ocultar barra lateral",
   "861dd46ff249853c": "Fusión fast-forward",
   "8620a48264d582f5": "Use your computers from this phone",
+  "86246ebc159f26d3": [["count"], "+ registros"],
   "8627a289f40dea43": [
     [
       "count",
@@ -9388,6 +9402,7 @@
   "a797a614624e676b": "Generados",
   "a79c4de5be78c27b": ["Línea anterior ", ["line"]],
   "a7a253c5faa4cd0d": "Configura este proveedor en la web o el escritorio, o selecciona otro modelo.",
+  "a7a3022236f4b184": "Aún no hay registros",
   "a7a9ea62d26dafec": ["Solicitar revisión al equipo ", ["login"]],
   "a7ae4d73f8f95762": ["El relay no pudo acceder al endpoint del entorno (", ["reason"], ")."],
   "a7b5526677a20ae6": "Ejecutar en",
@@ -10235,6 +10250,7 @@
   "b6d5f10b268ac6b6": "Todas las etiquetas",
   "b6d8055f0ebe5dbc": "Almacenamiento del cliente",
   "b6dfbe433f7827fd": "Open system Settings to turn off notifications for Bottega.",
+  "b6f6067952b00383": "Buscar registros",
   "b700919b0b439148": "Online",
   "b71c623f6b725126": "Conéctate a este entorno para ver los permisos de esta sesión.",
   "b72837cc5bcc62ce": "No se pudo crear el desafío de vinculación de entorno del relay:",
@@ -10269,6 +10285,7 @@
     ]
   ],
   "b7d2b3e87fd73e81": ["Queda un ", ["remaining"], "%"],
+  "b7d875a2f7fbecf8": "No hay registros coincidentes",
   "b7dba7405298738a": "No se pudo iniciar el inicio de sesión",
   "b7dc7d87177ab427": "El proyecto se creó, pero aún no ha llegado a este dispositivo. Aparecerá en la lista de proyectos cuando la conexión se ponga al día.",
   "b7fb5519c4fee282": "remoto",
@@ -12910,6 +12927,7 @@
     "."
   ],
   "e5178e2feb17b236": "Conectando...",
+  "e519ea145cb62bc6": "Buscando registros…",
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],
   "e52ff92016010426": "No se pudo recibir la transmisión del dispositivo. Vuelve a conectar para intentarlo de nuevo.",
   "e5303c69b96c06dc": "Revisar cambios",
@@ -14229,6 +14247,7 @@
     ]
   ],
   "fdf05ae83a79abfe": "Este entorno ya no está guardado.",
+  "fe277c9640f8d0cb": [["table"], " · Vista filtrada"],
   "fe315230bfb476ef": "Modelos de transcripción",
   "fe37795066feca8e": "Aún no hay ejecuciones de flujos de trabajo",
   "fe3bfcfb45f5b2b3": "Elige cómo enviar este mensaje",

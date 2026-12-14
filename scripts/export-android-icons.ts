@@ -26,9 +26,9 @@ import { androidForeground, androidSilhouette } from "./lib/bottega-icons.ts";
 type IconVariant = "dev" | "nightly" | "prod";
 
 const ADAPTIVE_CANVAS = 432;
-// bottega: Match the Mac icon's proportions in Android's central 72dp viewport.
+// bottega: Match the Mac icon's proportions (~62% mark height, ~44dp) in Android's central 72dp viewport.
 const ADAPTIVE_VIEWPORT = 288;
-const LAUNCHER_MARK_HEIGHT = ADAPTIVE_VIEWPORT * 0.754;
+const LAUNCHER_MARK_HEIGHT = ADAPTIVE_VIEWPORT * 0.645;
 const NOTIFICATION_MARK_HEIGHT = 72;
 const SPLASH_CANVAS = 288;
 const SVG_DENSITY = 300;
