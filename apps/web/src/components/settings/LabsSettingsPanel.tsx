@@ -131,6 +131,10 @@ function LabsSettings() {
         <TopTabBarLabRow />
         {/* bottega: Thread groups stays hidden until Bottega decides on the feature. */}
         {!isHidden("thread-groups") ? <ThreadGroupsRow /> : null}
+        {/* bottega: Thread group background tint stays hidden until product decision. */}
+        {!isHidden("thread-groups") && !isHidden("thread-group-appearance") ? (
+          <ThreadGroupTintRow />
+        ) : null}
         {/* bottega: Thread pop-out windows stays hidden until Bottega decides on the feature. */}
         {!isHidden("thread-popout-windows") && threadPopoutsSupported ? (
           <ThreadPopoutWindowsRow />
@@ -183,6 +187,28 @@ function ThreadGroupsRow() {
   );
 }
 
+function ThreadGroupTintRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("thread-group-tint")}
+      devicePreference
+      description={gt`Tint a thread group and its threads with the group's icon color.`}
+      control={
+        <Switch
+          checked={settings.sidebarThreadGroupTint}
+          onCheckedChange={(checked) =>
+            updateSettings({ sidebarThreadGroupTint: Boolean(checked) })
+          }
+          aria-label={gt`Group color background`}
+        />
+      }
+    />
+  );
+}
 function ThreadPopoutWindowsRow() {
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();

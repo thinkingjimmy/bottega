@@ -21,6 +21,7 @@ import {
   type SidebarRunningDevice,
 } from "~/bottega/device/BottegaSidebarDevices";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
+import { projectIconTintClassName } from "../../projectIconColors";
 import { contextMenuPositionOf, contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
@@ -64,6 +65,7 @@ import {
   type ContextMenuSource,
   type EnvironmentId,
   type EnvironmentMachineKind,
+  type ProjectIconColor,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 
@@ -925,6 +927,8 @@ type SidebarThreadRowProps = {
   dragInGroup?: boolean | null | undefined;
   /** Outline rows: the open thread is in this group. */
   activeGroup?: boolean | undefined;
+  /** Outline rows: the group's color, drawn behind the row. */
+  groupTint?: ProjectIconColor | undefined;
   navigationParent?: string | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
   section?: SidebarSection | undefined;
@@ -1870,6 +1874,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
           outline && "relative",
+          // A thread dragged on its own can land in another group, so it drops its tint.
+          outline &&
+            props.groupTint &&
+            props.dragInGroup == null &&
+            cn(
+              "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
+              props.lastInGroup && "before:rounded-b-md",
+              projectIconTintClassName(props.groupTint),
+            ),
         )}
       >
         {outline && props.dragInGroup !== false ? (

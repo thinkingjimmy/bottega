@@ -51,6 +51,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "custom-desktop-frontend": "custom-desktop-frontend",
   "background-compaction-beta": "background-compaction",
   "open-threads-at-last-user-message": "open-thread-at-last-message",
+  "thread-group-tint": "thread-group-appearance",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {

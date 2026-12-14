@@ -84,6 +84,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "open-thread-at-last-message",
   "agent-sidebar-row-layout",
   "recent-thread-switcher",
+  "thread-group-appearance",
 ]);
 
 export function isHidden(feature: string): boolean {
