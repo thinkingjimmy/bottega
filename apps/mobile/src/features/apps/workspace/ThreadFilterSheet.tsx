@@ -7,7 +7,8 @@
 
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import { useGT } from "gt-react-native";
-import { Platform, ScrollView, View } from "react-native";
+import { Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useResolveClassNames } from "uniwind";
 
 import { ProjectFavicon } from "../../../components/ProjectFavicon";
@@ -16,16 +17,18 @@ import { AppText } from "../../../components/ui/AppText";
 import { ListSection } from "../../../components/ui/ListSection";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { Sheet } from "../../../components/ui/Sheet";
+import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { ThreadEnvironmentFilters } from "../../home/ThreadListFilters";
 import { IOS_SETTINGS_GROUP_RADIUS, IosSettingsStyleContext } from "../settings/iosSettingsStyle";
 import { ThreadFilterCheckmark } from "./ThreadFilterEnvironmentSection";
-import type { ThreadFilterState } from "./threadFilterSheet.logic";
+import { FILTER_SHEET_INITIAL_DETENT, type ThreadFilterState } from "./threadFilterSheet.logic";
 
 export function ThreadFilterSheet(props: {
   readonly filter: ThreadFilterState;
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const insets = useSafeAreaInsets();
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
   const { filter } = props;
   const hasMultipleEnvironments = filter.environments.length > 1;
@@ -35,13 +38,20 @@ export function ThreadFilterSheet(props: {
   };
 
   return (
-    <Sheet title={gt`Filter threads`} headerStyle="centered-close" onClose={props.onClose}>
+    <Sheet
+      title={gt`Filter threads`}
+      headerStyle="centered-close"
+      initialDetent={FILTER_SHEET_INITIAL_DETENT}
+      onClose={props.onClose}
+    >
       <IosSettingsStyleContext value>
-        <ScrollView
+        <NativeScrollView
+          className="flex-1"
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="gap-4 px-4 pt-1 pb-6"
+          contentContainerClassName="gap-4 px-4 pt-1"
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
         >
           <ThreadEnvironmentFilters
             environments={filter.environments}
@@ -135,7 +145,7 @@ export function ThreadFilterSheet(props: {
               );
             })}
           </ListSection>
-        </ScrollView>
+        </NativeScrollView>
       </IosSettingsStyleContext>
     </Sheet>
   );

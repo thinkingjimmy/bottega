@@ -1,21 +1,15 @@
 /**
  * [INPUT]: The thread surface source, close callback, and surface selection handler.
- * [OUTPUT]: A content-sized cross-platform native FormSheet launching dedicated native full-screen surfaces on portrait phones.
- * [POS]: Replaces fixed-detent compact inspector sheets with a fit-to-contents grouped launcher matching ThreadDetailsSheet.
+ * [OUTPUT]: A cross-platform native sheet launching dedicated full-screen surfaces and thread resources on portrait phones.
+ * [POS]: Uses shared Sheet chrome on iOS (matching ThreadFilterSheet) and preserves fit-to-contents 28dp rounded FormSheet on Android.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useFocusEffect } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 import { useCallback, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FormSheet } from "react-native-screens";
 import { useResolveClassNames } from "uniwind";
 
@@ -25,7 +19,9 @@ import { BottomSheetContext } from "../../../../components/ui/BottomSheetContext
 import { ListSection } from "../../../../components/ui/ListSection";
 import { RoutedFormSheetContext } from "../../../../components/ui/RoutedFormSheetContext";
 import { RowPressable } from "../../../../components/ui/RowPressable";
+import { Sheet } from "../../../../components/ui/Sheet";
 import { cn } from "../../../../lib/cn";
+import { NativeScrollView } from "../../../../native/NativeScrollViewMarker";
 import {
   IOS_SETTINGS_GROUP_RADIUS,
   IosSettingsStyleContext,
@@ -58,34 +54,6 @@ function DisclosureChevron() {
       weight="semibold"
       tintColorClassName="accent-chevron"
     />
-  );
-}
-
-function IosCenteredSheetHeader(props: { readonly title: string; readonly onClose: () => void }) {
-  const gt = useGT();
-  return (
-    <View className="relative h-[56px] flex-row items-center justify-center px-3 pt-2">
-      <AppText numberOfLines={1} className="px-12 text-lg font-t3-bold text-foreground">
-        {props.title}
-      </AppText>
-      <Pressable
-        testID="sheet-centered-close"
-        accessibilityRole="button"
-        accessibilityLabel={gt`Close ${{ title: props.title }}`}
-        onPress={props.onClose}
-        className="absolute right-2.5 top-1.5 size-11 items-center justify-center rounded-full active:opacity-70"
-      >
-        <View className="size-8 items-center justify-center rounded-full bg-foreground/[0.07]">
-          <SymbolView
-            name="xmark"
-            size={15}
-            tintColorClassName="accent-foreground"
-            type="monochrome"
-            weight="semibold"
-          />
-        </View>
-      </Pressable>
-    </View>
   );
 }
 
@@ -163,9 +131,10 @@ export function ThreadInspectorLauncherSheet(
   },
 ) {
   const gt = useGT();
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const android = Platform.OS === "android";
-  const containerStyle = useResolveClassNames(android ? "bg-sheet-solid" : "bg-sheet");
+  const containerStyle = useResolveClassNames("bg-sheet-solid");
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
   const rippleColor =
     typeof rippleStyle.backgroundColor === "string" ? rippleStyle.backgroundColor : undefined;
@@ -198,72 +167,104 @@ export function ThreadInspectorLauncherSheet(
         hasExpandedDevices: resources.devices.length > 0,
       })
     : items;
+  const [iosInitialDetent] = useState(() =>
+    resources.hasAny ? 0.72 : remainingItems.length <= 2 ? 0.34 : 0.44,
+  );
   const title = gt`Open a surface`;
+  const contentContainerClassName = resources.hasAny ? "gap-4.5 pt-1" : "px-4 pt-1";
+  const body = (
+    <>
+      {resources.hasAny ? (
+        <CompactLauncherResourceSections
+          environmentId={props.environmentId}
+          resources={resources}
+          showAllBase={supportsMobileBaseTableList(width)}
+          rippleColor={rippleColor}
+          onOpenAllSubagents={() => select("agents")}
+        />
+      ) : null}
+      {remainingItems.length > 0 ? (
+        <View className={resources.hasAny ? "gap-2 px-4" : undefined}>
+          {resources.hasAny ? (
+            <AppText className="px-1.5 text-xs font-t3-medium text-foreground-muted">
+              {gt`More surfaces`}
+            </AppText>
+          ) : null}
+          <ListSection radius={IOS_SETTINGS_GROUP_RADIUS}>
+            {remainingItems.map((item, index) => (
+              <LauncherSheetRow
+                key={item.key}
+                item={item}
+                separated={index > 0}
+                rippleColor={rippleColor}
+                onPress={() => select(item.key)}
+              />
+            ))}
+          </ListSection>
+        </View>
+      ) : null}
+    </>
+  );
+
+  if (android) {
+    return (
+      <FormSheet
+        isOpen={sheetOpen}
+        detents="fitToContents"
+        prefersGrabberVisible={false}
+        prefersHorizontalBars
+        preferredCornerRadius={28}
+        nativeContainerStyle={containerStyle}
+        onDismiss={handleClosed}
+        onNativeDismiss={handleClosed}
+      >
+        <BottomSheetContext value>
+          <RoutedFormSheetContext value={false}>
+            <View collapsable={false} className="bg-sheet-solid">
+              <AndroidCenteredSheetHeader title={title} onClose={dismiss} />
+              <IosSettingsStyleContext value>
+                <ScrollView
+                  testID="thread-inspector-launcher-sheet"
+                  nestedScrollEnabled
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                  className="grow-0 shrink"
+                  style={{ maxHeight: height * (resources.hasAny ? 0.84 : 0.78) }}
+                  contentContainerClassName={contentContainerClassName}
+                  contentContainerStyle={{ paddingBottom: 16 }}
+                >
+                  {body}
+                </ScrollView>
+              </IosSettingsStyleContext>
+            </View>
+          </RoutedFormSheetContext>
+        </BottomSheetContext>
+      </FormSheet>
+    );
+  }
 
   return (
-    <FormSheet
-      isOpen={sheetOpen}
-      detents="fitToContents"
-      prefersGrabberVisible={!android}
-      prefersHorizontalBars
-      preferredCornerRadius={android ? 28 : undefined}
-      nativeContainerStyle={containerStyle}
-      onDismiss={handleClosed}
-      onNativeDismiss={handleClosed}
+    <Sheet
+      title={title}
+      headerStyle="centered-close"
+      open={sheetOpen}
+      initialDetent={iosInitialDetent}
+      onClose={handleClosed}
     >
-      <BottomSheetContext value>
-        <RoutedFormSheetContext value={false}>
-          <View collapsable={false} className={android ? "bg-sheet-solid" : "bg-sheet"}>
-            {android ? (
-              <AndroidCenteredSheetHeader title={title} onClose={dismiss} />
-            ) : (
-              <IosCenteredSheetHeader title={title} onClose={dismiss} />
-            )}
-            <IosSettingsStyleContext value>
-              <ScrollView
-                testID="thread-inspector-launcher-sheet"
-                nestedScrollEnabled
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-                className="grow-0 shrink"
-                style={{ maxHeight: height * (resources.hasAny ? 0.84 : 0.78) }}
-                contentContainerClassName={resources.hasAny ? "gap-4.5 pt-1" : "px-4 pt-1"}
-                contentContainerStyle={{ paddingBottom: android ? 16 : 20 }}
-              >
-                {resources.hasAny ? (
-                  <CompactLauncherResourceSections
-                    environmentId={props.environmentId}
-                    resources={resources}
-                    showAllBase={supportsMobileBaseTableList(width)}
-                    rippleColor={rippleColor}
-                    onOpenAllSubagents={() => select("agents")}
-                  />
-                ) : null}
-                {remainingItems.length > 0 ? (
-                  <View className={resources.hasAny ? "gap-2 px-4" : undefined}>
-                    {resources.hasAny ? (
-                      <AppText className="px-1.5 text-xs font-t3-medium text-foreground-muted">
-                        {gt`More surfaces`}
-                      </AppText>
-                    ) : null}
-                    <ListSection radius={IOS_SETTINGS_GROUP_RADIUS}>
-                      {remainingItems.map((item, index) => (
-                        <LauncherSheetRow
-                          key={item.key}
-                          item={item}
-                          separated={index > 0}
-                          rippleColor={rippleColor}
-                          onPress={() => select(item.key)}
-                        />
-                      ))}
-                    </ListSection>
-                  </View>
-                ) : null}
-              </ScrollView>
-            </IosSettingsStyleContext>
-          </View>
-        </RoutedFormSheetContext>
-      </BottomSheetContext>
-    </FormSheet>
+      <IosSettingsStyleContext value>
+        <NativeScrollView
+          testID="thread-inspector-launcher-sheet"
+          className="flex-1"
+          nestedScrollEnabled
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerClassName={contentContainerClassName}
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+        >
+          {body}
+        </NativeScrollView>
+      </IosSettingsStyleContext>
+    </Sheet>
   );
 }

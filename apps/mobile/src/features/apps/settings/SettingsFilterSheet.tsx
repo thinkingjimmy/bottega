@@ -8,7 +8,8 @@
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import { part, plural, useGT } from "gt-react-native";
 import { useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useResolveClassNames } from "uniwind";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
@@ -20,13 +21,16 @@ import { ListSection } from "../../../components/ui/ListSection";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { Sheet } from "../../../components/ui/Sheet";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
+import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { useSettingsEnvironmentFilter } from "../../settings/settings-environment-filter";
 import { ThreadFilterCheckmark } from "../workspace/ThreadFilterEnvironmentSection";
+import { FILTER_SHEET_INITIAL_DETENT } from "../workspace/threadFilterSheet.logic";
 import { IOS_SETTINGS_GROUP_RADIUS, IosSettingsStyleContext } from "./iosSettingsStyle";
 import { buildSettingsFilterState, settingsFilterButtonIcon } from "./settingsFilterSheet.logic";
 
 export function SettingsFilterSheet(props: { readonly onClose: () => void }) {
   const gt = useGT();
+  const insets = useSafeAreaInsets();
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
   const {
     availableTargets,
@@ -51,13 +55,20 @@ export function SettingsFilterSheet(props: { readonly onClose: () => void }) {
   };
 
   return (
-    <Sheet title={gt`Filter settings`} headerStyle="centered-close" onClose={props.onClose}>
+    <Sheet
+      title={gt`Filter settings`}
+      headerStyle="centered-close"
+      initialDetent={FILTER_SHEET_INITIAL_DETENT}
+      onClose={props.onClose}
+    >
       <IosSettingsStyleContext value>
-        <ScrollView
+        <NativeScrollView
+          className="flex-1"
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="gap-4 px-4 pt-1 pb-6"
+          contentContainerClassName="gap-4 px-4 pt-1"
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
         >
           {state.showEnvironmentSection ? (
             <ListSection
@@ -226,7 +237,7 @@ export function SettingsFilterSheet(props: { readonly onClose: () => void }) {
               })}
             </ListSection>
           ) : null}
-        </ScrollView>
+        </NativeScrollView>
       </IosSettingsStyleContext>
     </Sheet>
   );
