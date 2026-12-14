@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Gate upstream compact auto-return-to-chat behavior behind shared feature policy.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { WorkspaceSelections } from "../../../persistence/mobile-preferences";
 import {
   SETTINGS_PAGE_TARGETS,
@@ -330,7 +332,9 @@ export function workspaceTabNavigationState<
     return { ...settings, index: routes.length - 1, routes };
   }
   const home = state.routes.find((route) => route.name === "Home") ?? { name: "Home" };
+  // bottega: Keep compact iOS Chats tab taps returning to the home thread list.
   const returnsToChat =
+    !isHidden("mobile-ios-chats-tab-return-to-chat") &&
     !options.columns &&
     tab === "threads" &&
     options.fromAnotherTab === true &&
