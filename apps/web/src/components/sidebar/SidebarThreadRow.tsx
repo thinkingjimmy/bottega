@@ -28,7 +28,11 @@ import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useClientSettings } from "../../hooks/useSettings";
 import { resolveSidebarRowLayout, sidebarRowItemFlexClassName } from "./sidebarRowLayout";
 import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
-import { renderLaneRowLines, LANE_LINE_CLASS_NAME } from "~/bottega/sidebar/rows/LaneRowContent";
+import {
+  laneRowTitleFlexClassName,
+  renderLaneRowLines,
+  LANE_LINE_CLASS_NAME,
+} from "~/bottega/sidebar/rows/LaneRowContent";
 // bottega: Center the status text and elapsed time together beside the icon.
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
@@ -1380,7 +1384,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <span
       ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
       className={cn(
-        "min-w-0 flex-1 text-start text-sm transition-opacity motion-reduce:transition-none",
+        "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
+        // bottega: Share lane flex priority on outline/folder rows while keeping min-w-0.
+        laneRowTitleFlexClassName({
+          variant,
+          hasLaneLayout: laneLayout !== null,
+          titleWraps: laneTitleWraps,
+        }),
         shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
@@ -1703,17 +1713,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : null,
           pullRequest: prBadge,
           issues: issueBadge,
-          agents: (
-            <span
-              aria-hidden
-              className="pointer-events-none inline-flex shrink-0 items-center gap-1"
-            >
-              <SidebarProviderStack
-                thread={thread}
-                providerEntryByInstanceId={props.providerEntryByInstanceId}
-              />
-            </span>
-          ),
+          // bottega: Pass null when the current provider entry is missing so lane spacers do not treat it as visible.
+          agents: providerEntry === null ? null : identityIcons,
           time: (
             <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
               {statusTimeContent}
