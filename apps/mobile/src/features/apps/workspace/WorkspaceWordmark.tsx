@@ -18,15 +18,18 @@ export function WorkspaceWordmark({
 }) {
   const { colors } = useControlTheme();
   const width = 83 * scale;
+  const renderedWidth = Math.min(width, maxWidth ?? width);
   return (
     <Image
       accessible={false}
       source={wordmark}
       resizeMode="contain"
       style={{
-        width: Math.min(width, maxWidth ?? width),
+        width: renderedWidth,
         height: 31 * scale,
         tintColor: colors["--color-drawer-foreground"],
+        // Lift the brush handle so the lettering centers optically beside header controls and badges.
+        transform: [{ translateY: -(renderedWidth * 2) / 83 }],
       }}
     />
   );

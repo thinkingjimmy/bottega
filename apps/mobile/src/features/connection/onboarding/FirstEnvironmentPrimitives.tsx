@@ -329,7 +329,7 @@ export function OnboardingWorkspacePreview() {
 
 const styles = StyleSheet.create({
   wordmark: { width: 124, height: 42 },
-  previewWordmark: { width: 58, height: 20 },
+  previewWordmark: { width: 58, height: 20, transform: [{ translateY: -1.5 }] },
   previewFrame: {
     position: "absolute",
     top: 56,

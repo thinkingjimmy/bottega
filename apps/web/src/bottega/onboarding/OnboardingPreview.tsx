@@ -117,7 +117,7 @@ export function OnboardingPreview({
           </div>
           <div className="mb-2 flex h-12 items-center justify-between px-1.5">
             <span
-              className="block h-[26px] w-[70px] translate-y-0.5 bg-current"
+              className="block h-[26px] w-[70px] -translate-y-[1.5px] bg-current"
               style={{ mask: `url("${wordmarkUrl}") left center / contain no-repeat` }}
             />
             <span className="flex gap-2.5 text-muted-foreground">

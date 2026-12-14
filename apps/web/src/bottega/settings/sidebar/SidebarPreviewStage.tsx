@@ -763,7 +763,7 @@ export function SidebarPreviewStage({
           <div className="mb-0.5 flex h-7.5 shrink-0 items-center px-3.5 pr-2">
             <span
               aria-hidden
-              className="mr-auto block h-[22px] w-[64px] translate-y-0.5 bg-current forced-color-adjust-none"
+              className="mr-auto block h-[22px] w-[64px] -translate-y-[1.5px] bg-current forced-color-adjust-none"
               style={{ mask: `url("${wordmarkUrl}") left center / contain no-repeat` }}
             />
             <span aria-hidden className="flex items-center text-sidebar-muted-foreground">

@@ -416,6 +416,7 @@
 .foldable-toolbar .bottega-wordmark {
   width: clamp(35px, 11cqi, 53px);
   height: 24px;
+  translate: 0 -1px;
 }
 
 .foldable-threads {
