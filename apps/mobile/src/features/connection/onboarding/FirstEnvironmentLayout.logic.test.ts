@@ -20,6 +20,7 @@ import {
   resolveOAuthProviderOrder,
   resolveOAuthRedirectUri,
   selectPrimaryOnboardingEnvironment,
+  shouldStartSignOutWelcomeFade,
   sortOnboardingCloudEnvironments,
   splitVerificationCodeGroups,
 } from "./FirstEnvironmentLayout.logic";
@@ -714,6 +715,37 @@ describe("resolveAccountOnlyCloudPhase", () => {
   it("shows waiting-for-computer immediately when discovery is offline or errored", () => {
     expect(resolveAccountOnlyCloudPhase({ ...base, hasListingError: true })).toBe(
       "waiting-for-computer",
+    );
+  });
+});
+
+describe("shouldStartSignOutWelcomeFade", () => {
+  const signedOutToSetup = {
+    wasInProduct: true,
+    wasSignedIn: true,
+    authLoaded: true,
+    isSignedIn: false,
+    decisionScreen: "setup" as const,
+    coverPhase: "idle" as const,
+  };
+
+  it("triggers when a signed-in user leaves the product for Welcome/setup with no environments left", () => {
+    expect(shouldStartSignOutWelcomeFade(signedOutToSetup)).toBe(true);
+  });
+
+  it("stays idle on cold launch, while signed in, when local environments keep the user in product, or while already covering", () => {
+    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, wasInProduct: false })).toBe(false);
+    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, wasSignedIn: false })).toBe(false);
+    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, authLoaded: false })).toBe(false);
+    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, isSignedIn: true })).toBe(false);
+    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, decisionScreen: "product" })).toBe(
+      false,
+    );
+    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, decisionScreen: "loading" })).toBe(
+      false,
+    );
+    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, coverPhase: "covering" })).toBe(
+      false,
     );
   });
 });

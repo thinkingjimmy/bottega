@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Viewport size, safe area, foldable hinge geometry, onboarding auth/gate state, and input values.
- * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
+ * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, sign-out Welcome fade guard, OAuth redirect URI, device sorter, and verification helpers.
  * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -136,6 +136,31 @@ export type FirstEnvironmentGateDecision =
   | { readonly screen: "loading"; readonly shouldFinishSetup: false }
   | { readonly screen: "setup"; readonly shouldFinishSetup: false }
   | { readonly screen: "product"; readonly shouldFinishSetup: boolean };
+
+export type SignOutWelcomeCoverPhase = "idle" | "covering" | "swapped";
+
+/**
+ * Starts the sign-out cover fade only when an active signed-in session leaves the product
+ * screen for Welcome/setup with no usable environments left. Cold launches and sign-outs that
+ * keep a local paired environment never show the cover.
+ */
+export function shouldStartSignOutWelcomeFade(input: {
+  readonly wasInProduct: boolean;
+  readonly wasSignedIn: boolean;
+  readonly authLoaded: boolean;
+  readonly isSignedIn: boolean;
+  readonly decisionScreen: FirstEnvironmentGateDecision["screen"];
+  readonly coverPhase: SignOutWelcomeCoverPhase;
+}): boolean {
+  return (
+    input.coverPhase === "idle" &&
+    input.wasInProduct &&
+    input.wasSignedIn &&
+    input.authLoaded &&
+    !input.isSignedIn &&
+    input.decisionScreen === "setup"
+  );
+}
 
 /**
  * Decides whether the root gate holds on a splash loader, shows onboarding/sign-in, or enters the product.
