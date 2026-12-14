@@ -14,7 +14,6 @@ import * as Queue from "effect/Queue";
 import * as Terminal from "effect/Terminal";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
-import { afterEach, vi } from "vite-plus/test";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
@@ -25,13 +24,13 @@ const none = Option.none<boolean>();
 
 it.each([
   {
-    label: "a new machine starts from Bottega Connect and asks",
+    label: "a new machine starts from T3 Connect and asks",
     setup: { installed: false, connect: false, lan: false },
     flags: { connect: none, lan: none },
     expected: { routes: { connect: true, lan: false }, ask: ["connect", "lan"] },
   },
   {
-    label: "a build without Bottega Connect never offers it",
+    label: "a build without T3 Connect never offers it",
     setup: { installed: false, connect: null, lan: false },
     flags: { connect: none, lan: none },
     expected: { routes: { connect: false, lan: false }, ask: ["lan"] },
@@ -99,7 +98,7 @@ it.each([
     revoked: true,
     on: false,
   },
-] as const)("Bottega Connect is on for $label: $on", ({ label: _, on, ...link }) => {
+] as const)("T3 Connect is on for $label: $on", ({ label: _, on, ...link }) => {
   expect(connectEnabled(link)).toBe(on);
 });
 
@@ -140,9 +139,7 @@ const answering = (text: string) =>
 
 it.layer(
   Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer, FetchHttpClient.layer),
-)("bottega up", (it) => {
-  afterEach(() => vi.restoreAllMocks());
-
+)("t3 up", (it) => {
   it.effect.each<{
     readonly label: string;
     readonly installed: boolean;
@@ -174,7 +171,7 @@ it.layer(
     },
     {
       label: "the local network opens",
-      prints: ["Run `bottega pair --base-dir <baseDir>`."],
+      prints: ["Run `t3 pair --base-dir <baseDir>`."],
       installed: true,
       env: "T3CODE_LAN=false\n",
       args: ["--lan"],
@@ -204,7 +201,7 @@ it.layer(
     {
       label: "a failed update keeps service.env matching the old service",
       // The old service still runs, so no foreground server is offered.
-      prints: ["Fix that, then run `bottega up --base-dir <baseDir>` again."],
+      prints: ["Fix that, then run `t3 up --base-dir <baseDir>` again."],
       installed: true,
       status: { current: false },
       installFails: true,
@@ -267,52 +264,46 @@ it.layer(
         current: input.installed,
         ...input.status,
       };
-      vi.spyOn(BootService, "layer").mockReturnValue(
-        Layer.succeed(
-          BootService.BootService,
-          BootService.BootService.of({
-            status: Effect.succeed(status),
-            withStopped: (operation) => operation,
-            restart: Effect.sync(() => restarts++).pipe(
-              Effect.andThen(
-                input.restartFails === true
-                  ? Effect.fail(new BootService.BootServiceCommandError({ step: "restart" }))
-                  : Effect.succeed("restarted" as const),
-              ),
-            ),
-            install: () =>
-              status.otherBaseDir !== undefined
-                ? Effect.fail(
-                    new BootService.BootServiceOtherBaseDirError({
-                      installedBaseDir: status.otherBaseDir,
-                      baseDir,
-                    }),
-                  )
-                : input.installFails === true
-                  ? Effect.fail(
-                      new BootService.BootServicePrerequisiteError({
-                        problem: "linger-disabled",
-                      }),
-                    )
-                  : Effect.sync(() => {
-                      installs++;
-                      return {
-                        program: ["t3"],
-                        baseDir,
-                        unitPath: status.unitPath,
-                        logPath: status.logPath,
-                      };
-                    }),
-            uninstall: Effect.succeed(false),
-          }),
+      const bootService = BootService.BootService.of({
+        status: Effect.succeed(status),
+        withStopped: (operation) => operation,
+        restart: Effect.sync(() => restarts++).pipe(
+          Effect.andThen(
+            input.restartFails === true
+              ? Effect.fail(new BootService.BootServiceCommandError({ step: "restart" }))
+              : Effect.succeed("restarted" as const),
+          ),
         ),
-      );
+        install: () =>
+          status.otherBaseDir !== undefined
+            ? Effect.fail(
+                new BootService.BootServiceOtherBaseDirError({
+                  installedBaseDir: status.otherBaseDir,
+                  baseDir,
+                }),
+              )
+            : input.installFails === true
+              ? Effect.fail(
+                  new BootService.BootServicePrerequisiteError({ problem: "linger-disabled" }),
+                )
+              : Effect.sync(() => {
+                  installs++;
+                  return {
+                    program: ["t3"],
+                    baseDir,
+                    unitPath: status.unitPath,
+                    logPath: status.logPath,
+                  };
+                }),
+        uninstall: Effect.succeed(false),
+      });
 
       if (input.answer !== undefined) yield* asTerminal;
       const run = input.reportStatus
         ? Command.runWith(statusCommand, { version: packageJson.version })
         : Command.runWith(upCommand, { version: packageJson.version });
       const { exit, lines } = yield* run(["--base-dir", baseDir, ...input.args]).pipe(
+        Effect.provideService(BootService.BootService, bootService),
         Effect.provideService(HostProcess.Environment, {}),
         input.answer === undefined
           ? (effect) => effect
