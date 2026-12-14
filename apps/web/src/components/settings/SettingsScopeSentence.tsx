@@ -10,7 +10,10 @@ import { CheckIcon, ChevronDownIcon, FolderIcon, LayersIcon } from "lucide-react
 import { Fragment, useState, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 // bottega: The project heading uses the same scope menus as the rest of Settings.
-import { ProjectSettingsHeading } from "~/bottega/settings/ProjectSettingsHeading";
+import {
+  ProjectSettingsHeading,
+  useProjectSettingsScopeTriggerSize,
+} from "~/bottega/settings/ProjectSettingsHeading";
 import { USAGE_SETTINGS_PATH } from "~/bottega/usage/settings";
 
 import { cn } from "../../lib/utils";
@@ -247,10 +250,12 @@ function ScopeMenu({
   const options = hasPopupContent ? getOptions() : EMPTY_SCOPE_OPTIONS;
   const useCombobox = optionValues.length > 6;
   const Trigger = useCombobox ? ComboboxTrigger : MenuTrigger;
+  // bottega: Let the project heading choose the shared button size for its scope triggers.
+  const triggerSize = useProjectSettingsScopeTriggerSize();
   const trigger = (
     <Trigger
       aria-label={`${ariaLabel}: ${label}`}
-      render={<Button variant="outline" size={prominent ? "lg" : "sm"} />}
+      render={<Button variant="outline" size={triggerSize} />}
       // A percentage max-width is ignored when sizing the wrapping group, so the group would
       // reserve the full label width. A fixed cap plus shrink keeps narrow rows inside the page.
       className="min-w-0 max-w-72 shrink"
