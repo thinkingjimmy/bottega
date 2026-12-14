@@ -14,6 +14,8 @@ import { FileSurfaceAction, FileSurfaceFailure } from "./fileSurfaceChrome";
 import { previewDownloadFailure, type PreviewFailure } from "./previewFailure";
 import { previewErrorText } from "./previewFailureMessages";
 
+const MIN_ZOOM = 0.05;
+
 // bottega: Reuse the composer colors on the controls over the image.
 const imageControlSurfaceClassName =
   "flex shrink-0 items-center rounded-lg border border-(--chat-composer-outline) bg-(--chat-composer-glass-surface)";
@@ -139,7 +141,12 @@ export default function PreviewImageContent(props: {
   const scale = zoom ?? fit;
   // Several pinch events can land before a render, so each one scales the pending zoom.
   const changeZoom = (factor: number) =>
-    setZoom((current) => Math.max(0.05, Math.min(8, (current ?? fit) * factor)));
+    setZoom((current) => {
+      const from = current ?? fit;
+      // Fit can be below the manual minimum. Zooming out must not enlarge the image or leave fit.
+      if (factor === 1 || (factor < 1 && from <= MIN_ZOOM)) return current;
+      return Math.max(MIN_ZOOM, Math.min(8, from * factor));
+    });
   // A trackpad pinch arrives as a ctrl wheel (Chromium, Electron) or as gesture events with a
   // cumulative scale (Safari). Without these the browser zooms the whole app instead of the image.
   const gestureScale = useRef(1);
@@ -219,7 +226,7 @@ export default function PreviewImageContent(props: {
             >
               <FileSurfaceAction
                 label={gt`Zoom out`}
-                disabled={!natural.width || scale <= 0.05}
+                disabled={!natural.width || scale <= MIN_ZOOM}
                 onPress={() => changeZoom(1 / 1.25)}
               >
                 <MinusIcon className="size-3.5" />
