@@ -1,27 +1,38 @@
 /**
- * [INPUT]: Clerk auth state, online device counts, active Settings route, and themed mobile sky artwork.
- * [OUTPUT]: Settings sidebar account card with the same sky background as mobile.
+ * [INPUT]: Clerk auth/load-failure state, primary host cloud link state, relay discovery state, online device counts, active Settings route, and themed mobile sky artwork.
+ * [OUTPUT]: Settings sidebar account card sharing ConnectAccountCard's recovery rules and mobile sky background.
  * [POS]: Mounted in SettingsSidebarNav.tsx above all settings groups.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAuth, useUser } from "@clerk/react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { AuthRelayReadScope } from "@t3tools/contracts";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import * as Option from "effect/Option";
 import { useState } from "react";
 import skyDark from "../../../../mobile/assets/android-launch/sky-dark.png";
 import skyLight from "../../../../mobile/assets/android-launch/sky-light.png";
+import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
+import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
+import { useClerkLoadFailed } from "~/components/clerk/clerkLoadFailure";
 import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
+import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import {
   useEnvironments,
   usePrimaryEnvironmentId,
+  useRelayEnvironmentDiscovery,
   useRetainedRelayEnvironments,
 } from "~/state/environments";
+import { useEnvironmentScope } from "~/state/session";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
-import { part, plural, useGT } from "gt-react";
+import { part, plural, useGT, useMessages } from "gt-react";
+import { resolveSidebarConnectCardMode, type SidebarConnectCardMode } from "./connectDevices.logic";
 
 interface SettingsSidebarConnectCardProps {
   readonly active: boolean;
@@ -32,25 +43,61 @@ interface SettingsSidebarConnectCardProps {
 export function SettingsSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
   if (!isHidden("environments-page")) return null;
   if (!hasCloudPublicConfig()) {
-    return (
-      <SidebarConnectCardShell
-        {...props}
-        signedIn={false}
-        displayName={null}
-        initial="B"
-        avatar={null}
-        onlineCount={0}
-      />
-    );
+    return <UnconfiguredSidebarConnectCard {...props} />;
   }
   return <ConfiguredSidebarConnectCard {...props} />;
 }
 
+function UnconfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
+  const primaryId = usePrimaryEnvironmentId();
+  const primaryCloudLink = usePrimaryCloudLinkState();
+  const canReadRelay = useEnvironmentScope(primaryId, AuthRelayReadScope);
+  const linkData = primaryCloudLink.data;
+  const hostLinked = Boolean(linkData?.linked && !linkData.linkRevoked && linkData.cloudUserId);
+  const hostActive = linkData ? isManagedTunnelActive(linkData, undefined) : false;
+  const hostLoading = canReadRelay && linkData === null && primaryCloudLink.error === null;
+
+  const mode = resolveSidebarConnectCardMode({
+    hosted: primaryId === null,
+    controllerOnly: isLocalEnvironmentDisabled(),
+    signInStatus: "unavailable",
+    viewerSignedIn: false,
+    viewerUserIdKnown: false,
+    hostLinked,
+    hostActive,
+    hostLoading,
+    viewerMatchesHost: false,
+    hostDenial: null,
+    hostError: primaryCloudLink.error,
+    discoveryOffline: false,
+    discoveryError: null,
+    discoveryRefreshing: false,
+  });
+
+  return (
+    <SidebarConnectCardShell
+      {...props}
+      mode={mode}
+      signedIn={false}
+      displayName={null}
+      initial="B"
+      avatar={null}
+      onlineCount={0}
+    />
+  );
+}
+
 function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
-  const { isSignedIn } = useAuth();
+  const m = useMessages();
+  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const clerkLoadFailed = useClerkLoadFailed();
   const { user } = useUser();
   const primaryId = usePrimaryEnvironmentId();
+  const primaryCloudLink = usePrimaryCloudLinkState();
+  const canReadRelay = useEnvironmentScope(primaryId, AuthRelayReadScope);
+  const turnOn = useT3ConnectTurnOn(primaryId);
   const { environments } = useEnvironments();
+  const discovery = useRelayEnvironmentDiscovery();
   const relayEnvs = useRetainedRelayEnvironments();
 
   const onlineIds = new Set<string>();
@@ -71,11 +118,46 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
   }
 
   const identity = resolveConnectAccountIdentity(user);
+  const linkData = primaryCloudLink.data;
+  const hostLinked = Boolean(linkData?.linked && !linkData.linkRevoked && linkData.cloudUserId);
+  const relayProviderKind = primaryId
+    ? discovery.environments.get(primaryId)?.environment.endpoint.providerKind
+    : undefined;
+  const hostActive = linkData ? isManagedTunnelActive(linkData, relayProviderKind) : false;
+  const hostLoading = canReadRelay && linkData === null && primaryCloudLink.error === null;
+  const viewerSignedIn = Boolean(isSignedIn);
+  const viewerUserIdKnown = Boolean(user?.id);
+  const viewerMatchesHost = Boolean(
+    hostLinked && viewerSignedIn && user?.id && linkData?.cloudUserId === user.id,
+  );
+  const discoveryErrorObj = Option.getOrNull(discovery.error);
+  const discoveryError = discoveryErrorObj
+    ? (thrownErrorMessage(discoveryErrorObj, m) ?? discoveryErrorObj.message)
+    : null;
+  const signInStatus = clerkLoadFailed ? "failed" : isLoaded ? "ready" : "loading";
+
+  const mode = resolveSidebarConnectCardMode({
+    hosted: primaryId === null,
+    controllerOnly: isLocalEnvironmentDisabled(),
+    signInStatus,
+    viewerSignedIn,
+    viewerUserIdKnown,
+    hostLinked,
+    hostActive,
+    hostLoading,
+    viewerMatchesHost,
+    hostDenial: turnOn.kind === "here" ? null : "denied",
+    hostError: primaryCloudLink.error,
+    discoveryOffline: discovery.offline,
+    discoveryError,
+    discoveryRefreshing: discovery.refreshing,
+  });
 
   return (
     <SidebarConnectCardShell
       {...props}
-      signedIn={Boolean(isSignedIn)}
+      mode={mode}
+      signedIn={viewerSignedIn}
       displayName={identity.displayName}
       initial={identity.initial}
       avatar={identity.avatarUrl}
@@ -86,6 +168,7 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
 
 function SidebarConnectCardShell({
   active,
+  mode,
   signedIn,
   displayName,
   initial,
@@ -94,6 +177,7 @@ function SidebarConnectCardShell({
   onSelect,
   onPreload,
 }: SettingsSidebarConnectCardProps & {
+  readonly mode: SidebarConnectCardMode;
   readonly signedIn: boolean;
   readonly displayName: string | null;
   readonly initial: string;
@@ -104,17 +188,53 @@ function SidebarConnectCardShell({
   const { resolvedTheme } = useTheme();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
-  const subtitle = signedIn
-    ? onlineCount > 0
-      ? gt`${plural(
-          { count: onlineCount },
-          {
-            one: "1 device online",
-            other: part`${{ count: onlineCount }} devices online`,
-          },
-        )}`
-      : gt`Ready to connect`
-    : gt`Use this computer anywhere`;
+  const notice = mode.kind === "notice" ? mode.notice : null;
+  const showWarning = notice !== null;
+  const title = (() => {
+    if (mode.kind === "loading") return gt`Bottega account`;
+    switch (notice) {
+      case "sign-in-failed":
+        return gt`Sign in did not load`;
+      case "sign-in-unavailable":
+        return gt`Account sign-in unavailable`;
+      case "session-signed-out":
+        return gt`Sign in again`;
+      default:
+        return signedIn ? (displayName ?? gt`Bottega account`) : gt`Sign in to Bottega`;
+    }
+  })();
+  const subtitle = (() => {
+    if (mode.kind === "loading") return gt`Checking your account…`;
+    switch (notice) {
+      case "sign-in-failed":
+        return gt`Open Connect to try again`;
+      case "sign-in-unavailable":
+        return gt`Open Connect for options`;
+      case "session-signed-out":
+        return gt`Reconnect your other devices`;
+      case "account-mismatch":
+        return gt`Different account on this computer`;
+      case "host-unlinked":
+        return gt`This computer is disconnected`;
+      case "out-of-computers":
+      case "host-error":
+        return gt`Can't reach the account service`;
+      case "discovery-error":
+        return gt`Can't load your other devices`;
+      case null:
+        return signedIn
+          ? onlineCount > 0
+            ? gt`${plural(
+                { count: onlineCount },
+                {
+                  one: "1 device online",
+                  other: part`${{ count: onlineCount }} devices online`,
+                },
+              )}`
+            : gt`Ready to connect`
+          : gt`Use this computer anywhere`;
+    }
+  })();
 
   return (
     <button
@@ -163,10 +283,18 @@ function SidebarConnectCardShell({
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold text-foreground">
-          {signedIn ? (displayName ?? gt`Bottega account`) : gt`Sign in to Bottega`}
+        <span className="block truncate text-xs font-semibold text-foreground">{title}</span>
+        <span
+          className={cn(
+            "flex items-center gap-1.5 text-2xs",
+            showWarning ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {showWarning ? (
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-warning" />
+          ) : null}
+          <span className="truncate">{subtitle}</span>
         </span>
-        <span className="block truncate text-2xs text-muted-foreground">{subtitle}</span>
       </span>
     </button>
   );

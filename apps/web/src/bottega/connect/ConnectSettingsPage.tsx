@@ -22,9 +22,11 @@ import {
   RelayConnectionRegistration,
   RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { linkableMachines, offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import {
+  type AtomCommandResult,
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
@@ -38,24 +40,20 @@ import {
   type EnvironmentId,
   type EnvironmentMachineKind,
 } from "@t3tools/contracts";
-import {
-  addRememberedId,
-  type ConnectDirection,
-  removeDisconnectedDevice,
-  removeRememberedId,
-  shouldDefaultToListView,
-  upsertDisconnectedDevice,
-} from "@t3tools/shared/bottega/connect";
+import type { ConnectDirection } from "@t3tools/shared/bottega/connect";
+import { shouldDefaultToListView } from "@t3tools/shared/bottega/connect";
 import { useLocation } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { LockIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import { useSharingAccess } from "~/bottega/access/useSharingAccess";
 import { deregisterManagedRelayEnvironmentCommand } from "~/cloud/managedRelayState";
+import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import {
   SettingsPageContainer,
   useSettingsSearchTarget,
@@ -77,11 +75,13 @@ import {
   useEnvironments,
   usePrimaryEnvironment,
   usePrimaryEnvironmentId,
+  useRelayEnvironmentDiscovery,
   useRetainedRelayEnvironments,
 } from "~/state/environments";
 import { peerLinkEnvironment } from "~/state/peerLinks";
 import { mintPairingCodeOn } from "~/state/peerPairingCode";
 import { useEnvironmentQuery } from "~/state/query";
+import { relayEnvironmentDiscovery } from "~/state/relay";
 import { serverEnvironment } from "~/state/server";
 import {
   readEnvironmentScope,
@@ -111,8 +111,10 @@ import {
   buildConnectDeviceList,
   canSignOutConnectDevice,
   type ConnectDeviceItem,
+  executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
   resolveConnectStage,
+  resolveOutgoingUnavailableReason,
 } from "./connectDevices.logic";
 
 const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
@@ -136,9 +138,24 @@ export function ConnectSettingsPage() {
   const primaryId = usePrimaryEnvironmentId();
   const primaryEnvironment = usePrimaryEnvironment();
   const { environments, isReady } = useEnvironments();
+  const discovery = useRelayEnvironmentDiscovery();
   const discoveredEnvironments = useRetainedRelayEnvironments();
   const host = useSharingAccess(primaryId, false);
   const account = useSharingAccount();
+  const refreshRelayEnvironments = useAtomCommand(relayEnvironmentDiscovery.refresh, {
+    reportFailure: false,
+  });
+  const refreshAccountComputers = useEffectEvent(() => {
+    if (!discovery.refreshing) {
+      void refreshRelayEnvironments();
+    }
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Populate other computers on the signed-in account when Connect opens or sign-in recovers.
+  useEffect(() => {
+    if (account.signedIn) {
+      refreshAccountComputers();
+    }
+  }, [account.signedIn]);
   const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const updateHostSettings = useUpdateEnvironmentSettings(primaryId);
   const hashTargetId = useLocation({
@@ -492,155 +509,168 @@ export function ConnectSettingsPage() {
   ): Promise<void> => {
     const wantOutgoing = nextDirection === "both" || nextDirection === "outgoing";
     const wantIncoming = nextDirection === "both" || nextDirection === "incoming";
-    let partialCleanupFailed = false;
+    const toStepStatus = (
+      result: AtomCommandResult<unknown, unknown>,
+    ): "ok" | "failed" | "interrupted" =>
+      AsyncResult.isSuccess(result)
+        ? "ok"
+        : isAtomCommandInterrupted(result)
+          ? "interrupted"
+          : "failed";
 
-    // 1. Outgoing computer direction (enable) + idempotent peer-link cleanup (disconnect)
-    if (
-      wantOutgoing &&
-      device.environmentId !== null &&
-      (device.role === "computer" || device.role === "server")
-    ) {
-      const targetEnvId = device.environmentId;
-      if (device.environment) {
-        await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
-          environmentId: targetEnvId,
-          enabled: true,
+    const hasAccountSession = account.signedIn && account.signInStatus === "ready";
+    const outcome = await executeConnectDirectionChange({
+      device,
+      nextDirection,
+      hasAccountSession,
+      canManageHostIncoming:
+        primaryId !== null &&
+        hostConfig !== null &&
+        readEnvironmentScope(primaryId, AuthAccessWriteScope),
+      currentBlocked: hostConfig?.settings.blockedConnectPeers ?? [],
+      currentDisconnected: hostConfig?.settings.disconnectedConnectDevices ?? [],
+      enableOutgoing: async () => {
+        if (device.environmentId === null) return "failed";
+        const targetEnvId = device.environmentId;
+        if (device.environment) {
+          return toStepStatus(
+            await runAtomCommand(
+              appAtomRegistry,
+              environmentCatalog.setEnabled,
+              { environmentId: targetEnvId, enabled: true },
+              { reportFailure: false },
+            ),
+          );
+        }
+        if (device.discovered) {
+          return toStepStatus(
+            await runAtomCommand(
+              appAtomRegistry,
+              environmentCatalog.register,
+              new RelayConnectionRegistration({
+                target: new RelayConnectionTarget({
+                  environmentId: targetEnvId,
+                  label: device.name,
+                }),
+              }),
+              { reportFailure: false },
+            ),
+          );
+        }
+        return "failed";
+      },
+      runDisconnectCleanup: async () => {
+        let disableFailed = false;
+        const disconnectCleanup = await runConnectDisconnectDelegationCleanup({
+          primaryId,
+          hostOffersLinks,
+          canWritePrimaryAccess:
+            primaryId !== null && readEnvironmentScope(primaryId, AuthAccessWriteScope),
+          device: {
+            environmentId: device.environmentId,
+            role: device.role,
+            connected: device.environment?.connection.phase === "connected",
+            hasEnvironmentEntry: device.environment !== null,
+            offersLinks: offersLinkedEnvironments(device.environment?.serverConfig),
+            canWriteAccess:
+              device.environmentId !== null &&
+              readEnvironmentScope(device.environmentId, AuthAccessWriteScope),
+          },
+          wantOutgoing,
+          wantIncoming,
+          hostSessionsLoaded: primaryId !== null && incomingSessionsByHost.has(primaryId),
+          fallbackHostIncomingSessionIds:
+            primaryId !== null && device.environmentId !== null
+              ? (incomingSessionsByHost.get(primaryId)?.get(device.environmentId) ?? [])
+              : [],
+          ...(primaryId !== null && unattributedBotSessionsByHost.has(primaryId)
+            ? { hostUnattributedBotSessionCount: unattributedBotSessionsByHost.get(primaryId)! }
+            : {}),
+          deviceSessionsLoaded:
+            device.environmentId !== null && incomingSessionsByHost.has(device.environmentId),
+          fallbackDeviceIncomingSessionIds:
+            primaryId !== null && device.environmentId !== null
+              ? (incomingSessionsByHost.get(device.environmentId)?.get(primaryId) ?? [])
+              : [],
+          ...(device.environmentId !== null &&
+          unattributedBotSessionsByHost.has(device.environmentId)
+            ? {
+                deviceUnattributedBotSessionCount: unattributedBotSessionsByHost.get(
+                  device.environmentId,
+                )!,
+              }
+            : {}),
+          peerUnlink: runPeerUnlink,
+          revokePeerLinkSessionsOnHost: runRevokePeerLinkSessions,
+          revokeClientSession: runRevokeClientSession,
+          disableOutgoingEntry: async (targetEnvId) => {
+            // Keep reversible local disconnects non-destructive so saved direct/SSH routes, credentials, and caches survive.
+            const disabled = await runAtomCommand(
+              appAtomRegistry,
+              environmentCatalog.setEnabled,
+              { environmentId: targetEnvId, enabled: false },
+              { reportFailure: false },
+            );
+            if (!AsyncResult.isSuccess(disabled) && !isAtomCommandInterrupted(disabled)) {
+              disableFailed = true;
+            }
+          },
         });
-      } else if (device.discovered) {
-        await runAtomCommand(
-          appAtomRegistry,
-          environmentCatalog.register,
-          new RelayConnectionRegistration({
-            target: new RelayConnectionTarget({
-              environmentId: targetEnvId,
-              label: device.name,
-            }),
-          }),
+        return {
+          partialFailure: disconnectCleanup.partialFailure,
+          ...(disableFailed ? { disableFailed: true } : {}),
+        };
+      },
+      saveHostAccessPatch: async (patch) => {
+        if (primaryId === null) return "failed";
+        return toStepStatus(
+          await runAtomCommand(
+            appAtomRegistry,
+            serverEnvironment.updateSettings,
+            { environmentId: primaryId, input: { patch } },
+            { reportFailure: false },
+          ),
         );
-      }
-    }
-
-    const disconnectCleanup = await runConnectDisconnectDelegationCleanup({
-      primaryId,
-      hostOffersLinks,
-      canWritePrimaryAccess:
-        primaryId !== null && readEnvironmentScope(primaryId, AuthAccessWriteScope),
-      device: {
-        environmentId: device.environmentId,
-        role: device.role,
-        connected: device.environment?.connection.phase === "connected",
-        hasEnvironmentEntry: device.environment !== null,
-        offersLinks: offersLinkedEnvironments(device.environment?.serverConfig),
-        canWriteAccess:
-          device.environmentId !== null &&
-          readEnvironmentScope(device.environmentId, AuthAccessWriteScope),
       },
-      wantOutgoing,
-      wantIncoming,
-      hostSessionsLoaded: primaryId !== null && incomingSessionsByHost.has(primaryId),
-      fallbackHostIncomingSessionIds:
-        primaryId !== null && device.environmentId !== null
-          ? (incomingSessionsByHost.get(primaryId)?.get(device.environmentId) ?? [])
-          : [],
-      ...(primaryId !== null && unattributedBotSessionsByHost.has(primaryId)
-        ? { hostUnattributedBotSessionCount: unattributedBotSessionsByHost.get(primaryId)! }
-        : {}),
-      deviceSessionsLoaded:
-        device.environmentId !== null && incomingSessionsByHost.has(device.environmentId),
-      fallbackDeviceIncomingSessionIds:
-        primaryId !== null && device.environmentId !== null
-          ? (incomingSessionsByHost.get(device.environmentId)?.get(primaryId) ?? [])
-          : [],
-      ...(device.environmentId !== null && unattributedBotSessionsByHost.has(device.environmentId)
-        ? {
-            deviceUnattributedBotSessionCount: unattributedBotSessionsByHost.get(
-              device.environmentId,
-            )!,
-          }
-        : {}),
-      peerUnlink: runPeerUnlink,
-      revokePeerLinkSessionsOnHost: runRevokePeerLinkSessions,
-      revokeClientSession: runRevokeClientSession,
-      disableOutgoingEntry: async (targetEnvId) => {
-        // Keep reversible local disconnects non-destructive so saved direct/SSH routes, credentials, and caches survive.
-        await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
-          environmentId: targetEnvId,
-          enabled: false,
-        });
-      },
-    });
-    if (disconnectCleanup.partialFailure) {
-      partialCleanupFailed = true;
-    }
-
-    // 2. Incoming device direction (instant apply, remembered on host)
-    if (
-      primaryId !== null &&
-      hostConfig !== null &&
-      (device.role === "computer" || device.role === "phone" || device.role === "tablet") &&
-      readEnvironmentScope(primaryId, AuthAccessWriteScope)
-    ) {
-      const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
-      const currentBlocked = hostConfig.settings.blockedConnectPeers;
-      const currentDisconnected = hostConfig.settings.disconnectedConnectDevices;
-
-      if (wantIncoming) {
-        let nextBlocked = removeRememberedId(currentBlocked, peerKey);
-        if (device.environmentId) {
-          nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
-        }
-        const nextDisconnected = removeDisconnectedDevice(currentDisconnected, {
-          key: peerKey,
-          ...(device.environmentId ? { environmentId: device.environmentId } : {}),
-        });
-        if (
-          nextBlocked.length !== currentBlocked.length ||
-          nextDisconnected.length !== currentDisconnected.length
-        ) {
-          await updateHostSettings({
-            blockedConnectPeers: [...nextBlocked],
-            disconnectedConnectDevices: [...nextDisconnected],
-          });
-        }
-      } else {
-        let nextBlocked = addRememberedId(currentBlocked, peerKey);
-        if (device.environmentId) {
-          nextBlocked = addRememberedId(nextBlocked, device.environmentId);
-        }
-        const nextDisconnected = upsertDisconnectedDevice(currentDisconnected, {
-          key: peerKey,
-          label: device.name,
-          deviceType:
-            device.role === "phone" ? "mobile" : device.role === "tablet" ? "tablet" : "desktop",
-          ...(device.os ? { os: device.os } : {}),
-          ...(device.environmentId ? { environmentId: device.environmentId } : {}),
-          ...(device.signInId ? { signInId: device.signInId } : {}),
-          disconnectedAt: Date.now(),
-        });
-        await updateHostSettings({
-          blockedConnectPeers: [...nextBlocked],
-          disconnectedConnectDevices: [...nextDisconnected],
-        });
-        // Cut off active incoming sessions right away
-        if (device.incoming) {
-          if (device.incoming.kind === "account") {
-            const revoked = await revokeConnect({
+      revokeIncoming: async () => {
+        if (primaryId === null || !device.incoming) return "ok";
+        if (device.incoming.kind === "account") {
+          return toStepStatus(
+            await revokeConnect({
               environmentId: primaryId,
               input: { proofKeyThumbprint: device.incoming.device.proofKeyThumbprint },
-            });
-            if (!AsyncResult.isSuccess(revoked)) partialCleanupFailed = true;
-          } else {
-            const revoked = await revokeClient({
-              environmentId: primaryId,
-              input: { sessionId: device.incoming.session.sessionId },
-            });
-            if (!AsyncResult.isSuccess(revoked)) partialCleanupFailed = true;
-          }
+            }),
+          );
         }
-      }
+        return toStepStatus(
+          await revokeClient({
+            environmentId: primaryId,
+            input: { sessionId: device.incoming.session.sessionId },
+          }),
+        );
+      },
+    });
+
+    if (outcome.outgoingUnavailable) {
+      toastManager.add({
+        type: "error",
+        title: gt`Can't connect to ${{ device: device.name }}`,
+        description: !account.signedIn
+          ? gt`Sign in to your account on this computer first.`
+          : gt`${{ device: device.name }} isn't available to connect from this computer right now.`,
+      });
+      return;
     }
 
-    if (partialCleanupFailed) {
+    if (outcome.outgoingFailed || outcome.incomingSettingsFailed || outcome.incomingRevokeFailed) {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not update connection for ${{ device: device.name }}`,
+        description: gt`Try again in a moment.`,
+      });
+    }
+
+    if (outcome.delegationPartialFailure) {
       toastManager.add({
         type: "error",
         title: gt`Could not finish revoking agent delegation`,
@@ -1002,6 +1032,26 @@ export function ConnectSettingsPage() {
     return true;
   };
 
+  const hasAccountSession = account.signedIn && account.signInStatus === "ready";
+  const discoveryErrorObj = Option.getOrNull(discovery.error);
+  const discoveryError = discoveryErrorObj
+    ? (thrownErrorMessage(discoveryErrorObj, m) ?? discoveryErrorObj.message)
+    : null;
+  const selectedOutgoingUnavailableReason = selectedDevice
+    ? resolveOutgoingUnavailableReason({
+        device: selectedDevice,
+        signInStatus: account.signInStatus,
+        viewerSignedIn: account.signedIn,
+        viewerUserIdKnown: account.userId !== null,
+        hostLinked: host.account.id !== null,
+        viewerMatchesHost: host.account.viewerMatches,
+        discoveryListed: discovery.listed,
+        discoveryRefreshing: discovery.refreshing,
+        discoveryOffline: discovery.offline,
+        discoveryError,
+      })
+    : null;
+
   const loading =
     !isReady || account.signInStatus === "loading" || (host.account.loading && !account.signedIn);
 
@@ -1107,6 +1157,15 @@ export function ConnectSettingsPage() {
                 updatingState={selectedUpdateState}
                 delegationRows={selectedDelegationRows}
                 layout={viewMode === "list" ? "split" : "stacked"}
+                hasAccountSession={hasAccountSession}
+                outgoingUnavailableReason={selectedOutgoingUnavailableReason}
+                onSignIn={
+                  account.signInStatus === "ready"
+                    ? () => account.activate(!controllerOnly && !account.hostDenial)
+                    : undefined
+                }
+                onRetrySignIn={retryClerkLoad}
+                onRefreshDiscovery={() => void refreshRelayEnvironments()}
                 onSetDirection={handleSetDirection}
                 onSetDelegation={handleSetDelegation}
                 onDisableDelegation={handleDisableDelegation}

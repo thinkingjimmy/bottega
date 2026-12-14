@@ -301,6 +301,7 @@
   "02da35530eecabd3": "Envoi de votre message précédent en cours.",
   "02dfe6c63fd0b8a1": "Ajouter une raison",
   "02e4bada443b9f84": ["Terminer la configuration de ", ["computer"]],
+  "02e9f54e53f2f8a8": ["Vérification de la disponibilité de ", ["device"], "…"],
   "02ec80299165619d": [
     [
       "count",
@@ -1016,6 +1017,7 @@
   "0a85b907cb9dc873": "Terminé",
   "0a8819ea096ec814": ["Recherche de ", ["query"], " dans ", ["target"]],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
+  "0a8c6832c5473486": "Vos autres appareils peuvent toujours accéder à cet ordinateur, mais cette application doit se reconnecter pour accéder à vos autres ordinateurs.",
   "0a8e9faa011e7f80": ["Réinitialiser ", ["title"], " à la valeur par défaut"],
   "0a923bdf389555ac": "Les identifiants de l’environnement n’accordent pas l’accès requis.",
   "0a9329ecdd07ae0d": "Enregistrement...",
@@ -1520,6 +1522,7 @@
   "10380e725279d57a": "Vérification du téléchargement",
   "104218af94c13aa3": [["computer"], " est hors ligne"],
   "1045cbe6ba1ca0f2": "L’ouverture de liens n’est pas disponible.",
+  "105506af8603c729": "La connexion au compte n’est pas disponible ici.",
   "105692901fd804b5": "L'API du presse-papiers est indisponible lors de la copie du SHA du commit.",
   "105b517d6f26eedd": ["Utiliser ", ["label"], " en mode clair"],
   "105c3b2b04dec440": ["Impossible de retirer ", ["names"]],
@@ -2243,6 +2246,7 @@
   "17cac761b50ad02a": "Faute d’orthographe",
   "17cd422cc04c96ad": [["name"], " manque de mémoire"],
   "17d60a07476eb42f": "Relecteurs",
+  "17d92bc7d0d96b75": "Changer de compte",
   "1802ae99e5708939": ["Utiliser ", ["name"], " pour la dictée ?"],
   "1803b485908a2ff4": "Note rapide sur le texte de sortie",
   "18040c4f55f3b533": "Version",
@@ -2876,6 +2880,11 @@
   "1ed74c01ee24f8c4": "Barre latérale masquée",
   "1eda8f0046341481": ["Lecture de ", ["path"]],
   "1edeca56924fd717": ["Installation de ", ["name"]],
+  "1edee293ca986044": [
+    "Connectez-vous à votre compte sur cet ordinateur pour vous connecter à ",
+    ["device"],
+    " ou utiliser les deux sens."
+  ],
   "1ee0928d28ec4af2": "Terminal de connexion du fournisseur",
   "1ee723c0197d6afc": "Chargement des noms de spans...",
   "1eeb84dba92f74c0": "Présentation",
@@ -3062,6 +3071,7 @@
   "20c4328b8a2ecc7e": "Aucun environnement sélectionné",
   "20ca5cb3825b5d89": "Vue 3D",
   "20d38004ec3b981e": "Confirmer l’archivage des fils",
+  "20dc264924bf1df3": "Échec du chargement de la connexion",
   "20dd2220ad0854c9": "Open running devices instantly, or start stopped simulators alongside this one.",
   "20de429f218cecde": [["name"], " est surchargé"],
   "20df453ecfaeffbd": "Afficher le Markdown rendu",
@@ -3213,6 +3223,7 @@
   ],
   "228fbe1ed8abbc08": "Clôt un fil quand sa pull request est fusionnée. Les pull requests fermées sont toujours closes automatiquement.",
   "22a16f432d5a000e": "Aucun simulateur ni émulateur trouvé dans cet environnement.",
+  "22aa21534bcce90b": "Cet ordinateur n’est pas connecté à votre compte",
   "22ab13452c9af08b": [
     "Résolvez une ",
     [
@@ -3811,6 +3822,7 @@
   "286f560cf94d61be": [["environment"], " est enregistré dans ce navigateur."],
   "286fdd2dd3d73246": "Les requêtes vers un environnement hors ligne échouent désormais. Ce qui est déjà conservé est quand même livré.",
   "287615f99d1e3968": "Paramètres de l’application",
+  "2876a68387b5364f": "Impossible de joindre le service de compte",
   "287c3a4af473530e": "Documentation",
   "287e7058664a2a5b": [
     "URL de la ",
@@ -3864,6 +3876,7 @@
   "290697130e4e1406": "Reconnexion",
   "29095c755b4a1320": "Un fichier t3.json existe dans ce checkout mais son analyse échoue, donc toutes les actions et icônes qu’il déclare sont ignorées. Vérifiez la syntaxe JSON et les valeurs des icônes.",
   "2913733011424704": [["reason"], " Démarrez un nouveau fil pour utiliser ce modèle."],
+  "2915405075702165": "Déconnecté sur cet ordinateur",
   "2916e741be39d31d": [["program"], " exécuté"],
   "291741e84bb0c0fd": "Redimensionner les images jointes",
   "2921b05cd53a6a10": "Impossible de lire la clé DPoP.",
@@ -4376,6 +4389,7 @@
       "v": "v"
     }
   ],
+  "2ecf95de8b12f5f8": "Reconnectez vos autres appareils",
   "2ee553cf1dcf3374": [
     "Démarrage de ",
     {
@@ -5605,6 +5619,10 @@
       }
     ]
   ],
+  "3a3ea7d619a855bb": [
+    ["device"],
+    " n’est pas disponible pour une connexion depuis cet ordinateur pour le moment."
+  ],
   "3a467d9d088f83f8": "La liste des appareils Android est peut-être incomplète. Vérifiez l’hôte d’appareils et réessayez.",
   "3a47c1420ef44a91": "Tous les agents",
   "3a5a0fec59ad0d3d": "a référencé ce ticket",
@@ -5715,6 +5733,7 @@
   "3b240ec4e6df5717": "Désactivé",
   "3b27f87b265de32a": "Abandonner une pièce jointe en attente",
   "3b375069485d4d42": "Ouvrir Connexion",
+  "3b3d5a4cae609bff": "Impossible de charger vos autres appareils pour le moment",
   "3b4e21681f58e79f": "Options SSH",
   "3b533ffe8f8e843e": "Annulé",
   "3b547051bce84063": "Aucun dépôt",
@@ -5947,6 +5966,7 @@
   "3d3368a598d9d4a4": "Aucun élément n’a été supprimé.",
   "3d3c54f5aafdcebf": "0 ligne",
   "3d3f9487f6dfe81b": "On another computer: open Bottega and sign in with the same account. It will appear here automatically.",
+  "3d420f63aafbd2b1": "Vous semblez hors ligne. Vérifiez votre connexion et réessayez.",
   "3d486eba4278fe9d": ["Utiliser ", ["label"], " pour le mode clair"],
   "3d505b9c30df37a2": "Téléchargée",
   "3d51a008799623ef": ["L’ID de thème « ", ["id"], " » est réservé."],
@@ -6830,6 +6850,7 @@
       "v": "v"
     }
   ],
+  "45481ffada5ed794": "Compte différent sur cet ordinateur",
   "454bb336dd9f898e": "Retour",
   "455002c606a67b6d": "Sélectionnez un serveur local actif pour l’ouvrir dans cet onglet du navigateur.",
   "455a49ba1fb24aef": "Nouveau terminal",
@@ -7788,6 +7809,10 @@
   "4e75e24839ff0af8": ["Retirer ", ["name"], " du projet"],
   "4e7ae2fa84e3341d": "Sidecar",
   "4e7cdd98c9610cee": "Supprimer",
+  "4e7e509ee5940fe8": [
+    ["device"],
+    " n’est pas disponible pour une connexion depuis cet ordinateur pour le moment."
+  ],
   "4e847c438e6e8535": "Cette feuille est vide.",
   "4e847f9c1811718f": "Heure",
   "4e8cd5d0917d4178": "cet appareil",
@@ -7829,6 +7854,7 @@
     ["environment"],
     "."
   ],
+  "4f23854941695ed0": "Changer le compte connecté à cette application ?",
   "4f24fa4f183c947d": "Intervalle non valide",
   "4f2899c60d2d0e49": ["« ", ["label"], " » a déjà une palette sombre. Choisissez un autre nom."],
   "4f2b9b0bbab3e11d": ["Mettez à jour Bottega sur ", ["environment"]],
@@ -9774,6 +9800,11 @@
   "635dac88b4f0e978": ["Annuler le téléchargement de ", ["name"]],
   "635f510f4af6bde9": ["Afficher/masquer les détails du fil (", ["shortcut"], ")"],
   "636887a1984f3fcf": [["shown"], " sur ", ["count"]],
+  "6369e15ac52be62a": [
+    "Ouvrez Bottega sur cet ordinateur ou dans l’application web pour vous connecter et accéder à ",
+    ["device"],
+    "."
+  ],
   "636bd8a40cf879c5": "Hérite",
   "636c62695431ec29": [
     "Toute personne ayant accès à la dictée sur ",
@@ -10186,6 +10217,7 @@
   "675567eb861d9bf5": "L’action sur le média a échoué.",
   "6756ae8537340415": "Esc annule l'enregistrement",
   "67571d84e5950239": "Restauration...",
+  "675f799f233ee191": "Cela déconnecte uniquement cette application pour vous permettre de vous connecter au compte correspondant. La connexion actuelle de cet ordinateur reste active.",
   "67684646fd3d0740": "Inclut aussi les skills dans le menu de commandes /. Les skills apparaissent toujours quand vous tapez $.",
   "6769d95831ddd2d2": "Base",
   "6776c8c65bce6d94": [
@@ -11198,6 +11230,7 @@
   "6f744f67d3675b25": "Corriger les checks en échec dans ce fil",
   "6f761b53152a16a0": "La tâche démarre à son heure, tant que l’environnement est en marche.",
   "6f7e44be914c0df1": "Aucun fichier ignoré à copier.",
+  "6f86507bdbe538c8": "Ouvrez Connexion pour réessayer",
   "6f873dc5b4143e8a": "Créer votre première application",
   "6f912b1f808787d4": ["Épingler ", ["name"]],
   "6f943acc4c3b13f1": "Réinitialiser les couleurs du diff à la valeur par défaut",
@@ -12886,6 +12919,11 @@
   "7f749da297b2a09d": "Forker ce fil",
   "7f77eca3a806c5db": "Fils associés",
   "7f7d9cafe0ef59ce": "En faire un fil normal",
+  "7f7f4054ae70ade1": [
+    "Cette application est connectée à un autre compte, cet ordinateur ne peut donc pas se connecter à ",
+    ["device"],
+    "."
+  ],
   "7f83c202ed65ec81": "Mettre à jour la vue enregistrée",
   "7f8696ec0b38b0db": "Exécuter dans le worktree du fil quand le fil est clos",
   "7f885e0e9626b3d2": "Aucune limite signalée.",
@@ -13229,6 +13267,7 @@
   "834a3685faed04a4": "Enregistrement",
   "834dced9a4651f60": "Installer sur une organisation",
   "83573caaca81c9e4": "Réduire le plan",
+  "8357fe2723f8b642": "Connecté à un autre compte",
   "835b802a3c6cb7ef": [
     "Télécharger ",
     {
@@ -13304,6 +13343,7 @@
   "84612fadbee54841": "Associée",
   "8467b1a9fce3539f": [["host"], " n’est pas associé à votre compte Bottega Connect"],
   "8467ff4782eb3d00": "Panneau latéral",
+  "846874e7de0f0e5e": "Déconnecter cet ordinateur de son compte actuel ?",
   "847d799e8022d258": "Le fournisseur est installé, mais le serveur n’a pas pu le vérifier entièrement.",
   "847d9f569fae7112": "Copier la demande pour l’administrateur",
   "847dfcd39ed0f9a5": "Connectez un environnement pour inspecter ses outils de gestion de versions et ses intégrations d’hébergement.",
@@ -14904,6 +14944,7 @@
   "95bf8e3208cb4785": "Vu",
   "95cd621651262be3": "Gardez les limites dans les plages indiquées.",
   "95dc8e41958f66ae": [["tool"], " : version inconnue. Afficher les détails"],
+  "95e20303b742e68d": ["Impossible de mettre à jour la connexion pour ", ["device"]],
   "95e2dbc011342486": ["Diminuer ", ["label"]],
   "95e39980462465a6": "android avd émulateur simulateur répertoire dossier chemin ANDROID_AVD_HOME emulator simulator directory folder path",
   "95e434270986b514": "Chargement des tours précédents…",
@@ -15306,6 +15347,7 @@
   "9a4b206f464e2a69": "Rechercher dans la page",
   "9a6aa87fd74563cb": "Polices recommandées",
   "9a7160012020a576": "Mémoire",
+  "9a783b87830e63df": "Vos autres appareils ne peuvent pas joindre cet ordinateur pour le moment. Reconnectez-le pour l’utiliser depuis vos autres appareils.",
   "9a7936bb473834ff": [
     "Sur ",
     {
@@ -15883,6 +15925,7 @@
   "a0e3354bdf2fe7d5": "Épingler",
   "a0eb7688cfcce321": "Modèle de rédaction pour la gestion de versions",
   "a0fc44bac27fef26": "Rechercher",
+  "a104fe7519d2780c": "Cet ordinateur est déconnecté",
   "a10e5816028d73f9": [["who"], " a répondu ", ["choice"]],
   "a111e8475a8d7c76": "Simulateurs locaux",
   "a11352ac52199199": "Désactivé",
@@ -16008,6 +16051,7 @@
   "a21b972592cbd8b3": "typographie texte niveaux de gris anticrénelage macos fin",
   "a21dc78925a16ea3": "L’app de bureau a repris sans installer la mise à jour préparée.",
   "a225a064cdcfc41a": [["target"], " n’a pas encore approuvé cet appareil."],
+  "a230ac50f39731ea": "Vérifiez votre connexion, puis réessayez pour voir et connecter vos autres ordinateurs.",
   "a2311e0445c5d648": "Reporte les fils jusqu’à la réinitialisation de leurs limites d’utilisation. Activez la reprise automatique pour que l’agent continue après la réinitialisation.",
   "a231b4d85b19903b": [["device"], " est hors ligne"],
   "a2351214e370965d": "Bottega va redémarrer et relancer le backend Windows en parallèle de WSL.",
@@ -18160,6 +18204,11 @@
   "b628586cd575faab": ["Fermer ", ["terminal"]],
   "b62fb1454a000d47": "Utilisez le fichier de paramètres des raccourcis de votre bureau. Sous Omarchy, utilisez votre propre fichier de raccourcis, pas celui par défaut.",
   "b6475c221b0fa725": "Changer la couleur d’accent",
+  "b6486e37687526b9": [
+    "Impossible de charger vos autres appareils pour le moment, cet ordinateur ne peut donc pas se connecter à ",
+    ["device"],
+    "."
+  ],
   "b64a095747098ab9": "Impossible de lire le compte Bottega account associé.",
   "b64bad46b0393fcc": "lire l'exécution",
   "b655b62eded46c1a": "Impossible de charger les fils plus anciens. Réessayer",
@@ -18474,6 +18523,7 @@
   "b9fa6a610a905851": "Échec de l’action",
   "b9ffed6cd6a28aed": ["Comptes et jeton ", ["label"]],
   "ba013365eeb16a3c": "Ouvrir un dossier ou cloner un dépôt",
+  "ba0a9d55e0233850": "La connexion au compte n’est pas disponible ici",
   "ba23dd67ab86b83e": ["Action « ", ["name"], " » supprimée"],
   "ba2773577c0b84a6": "Processeur",
   "ba2789c7eafe61e9": "Les cellules sélectionnées n’ont pas pu être copiées.",
@@ -18634,6 +18684,7 @@
   "bbb06b41a032f146": "Sous-agents en cours",
   "bbb158c9f8808458": "Le commentaire n’a pas pu être publié",
   "bbb46141e6b2842e": "ID ou lien",
+  "bbc27126d95bca19": "Cet ordinateur est connecté à un compte différent de celui utilisé ici.",
   "bbc5a6605d82655d": [["status"], " : ", ["title"]],
   "bbc8c49a486ca959": [
     [
@@ -19208,6 +19259,7 @@
   "c167a54bfb678882": "Nom du thème",
   "c168c9fffdde7ad8": "L’environnement n’a pas pu autoriser la connexion.",
   "c16daa997ef15f38": "Fusionner",
+  "c16e3ddaf8fa5cdd": "Déconnecter l’ordinateur",
   "c1700d02d01e7577": "Rechercher dans l’ACP Registry",
   "c173c8bbc749f2b9": ["Lancer le script : ", ["name"]],
   "c186a804cc67f057": "Ouvrir l’approbation",
@@ -19235,6 +19287,13 @@
   "c1ee8b74de0cecc1": "L’agent s’est arrêté",
   "c1f54d3646d691c0": "Recherche des skills de l’espace de travail...",
   "c20153c6e57f0b82": "Bottega n’a pas pu confirmer cet espace de travail.",
+  "c204ecbce19f279b": [
+    "Cet ordinateur est connecté à ",
+    ["linkedAccount"],
+    ", tandis que cette application est connectée en tant que ",
+    ["viewerAccount"],
+    "."
+  ],
   "c20dc0afc7217fec": "pull automatique branche par défaut extraction actuelle fast forward upstream",
   "c2214771bde36125": "Machine associée",
   "c234d189cb320d47": "Jamais exécutée",
@@ -19277,6 +19336,7 @@
   "c28af7f82321f337": "Laisser un commentaire",
   "c28f63d5f6bd956f": "Impossible de reprendre l’exécution",
   "c29302a15d3678f6": "Coût par vitesse",
+  "c2981ba186b9f535": "Ouvrez Connexion pour voir les options",
   "c29d5f2a4c4e6870": "Ajouter un hôte Simlock",
   "c2a156c79373dce9": "Commande de création",
   "c2ab637b0bf64772": "Connexion à votre bureau…",
@@ -19734,6 +19794,7 @@
   "c75066b2c89ad52a": "Replier ces machines",
   "c750bf01fc204e20": "Copier l’instantané",
   "c753ee848199bf13": "Afficher la barre d’outils des appareils",
+  "c75d25db517fd97c": "Ouvrez Bottega sur cet ordinateur ou dans l’application web pour vous connecter et accéder à vos autres ordinateurs.",
   "c763f86666881694": "Référencer…",
   "c76879f05e97c85b": "Position de l’appareil",
   "c769ccb88389d452": "Échec de l’activation du backend.",
@@ -21102,6 +21163,7 @@
   "d4a54e392cc7b9aa": [["server"], " ajouté"],
   "d4b2f7ee5a355f8b": "Espace de travail",
   "d4b8ac8ece50bb06": "Add side-by-side device",
+  "d4ba452dc7838436": "Connectez-vous d’abord à votre compte sur cet ordinateur.",
   "d4c276eefad167a3": "Chaque ligne partant d’ici est une route enregistrée vers un environnement.",
   "d4c2ae84e841347e": ["Cela retire ", ["count"], " entrées de projet regroupées."],
   "d4ccbc96f4d05950": "Modifié",
@@ -21336,6 +21398,7 @@
   "d6bc87fc6d14aa0f": "Hôte et collecte",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
   "d6c43dfe20214413": "Connectez-vous pour approuver",
+  "d6ca66171d122263": "Votre compte a atteint sa limite d’ordinateurs. Déconnectez un ordinateur inutilisé pour ajouter celui-ci.",
   "d6cc08524015978e": "En attente d’approbation",
   "d6d12787718d7a1f": [
     "Ignorez l’installation si vous avez déjà ",
@@ -22652,6 +22715,7 @@
     "."
   ],
   "e3548407052e9e12": "Ajouter un hub CLIProxyAPI",
+  "e36288241fb99765": "Connexion au compte indisponible",
   "e36a9e484510a94c": "Comment nous traitons vos données.",
   "e3738ef0423ddfe7": "Rétablir la valeur par défaut",
   "e37677a15b1dc4dc": "Illustration Dev",
@@ -23460,6 +23524,7 @@
   "eb62502ae9bd9efb": "Compression d’une image collée en cours.",
   "eb630eef24d5c30a": "PID",
   "eb65c5ffc25c85d1": "rapport bug problème envoyer retour agents outils github issue",
+  "eb678200fc1a1fea": "Impossible de charger vos autres appareils",
   "eb6c7d708ea2dece": "Notification push",
   "eb6ece736b73c30b": "Aucun signataire DPoP n’est disponible pour autoriser la requête vers l’environnement.",
   "eb70fb86f07d8766": [["name"], " n’est pas connecté"],
@@ -23467,6 +23532,7 @@
   "eb7f68ec8d2ff50c": "Connectez-vous à Bottega Connect pour connecter cet environnement.",
   "eb8a04a7e7446253": "Affiche les touches et raccourcis pressés dans les nouveaux enregistrements. Les champs de mot de passe sont exclus.",
   "eb8bf593fe7ccea7": [["name"], " a rencontré un problème"],
+  "eb90d8a3e3a0da70": ["Impossible de se connecter à ", ["device"]],
   "eb94b23fe20192fe": "La mise à jour du fournisseur ne s’est pas terminée.",
   "eb9a5eca00ab1289": "Configurer un serveur MCP",
   "eb9af429d782fa00": "For example, Claude Desktop, Cursor, or ChatGPT (MCP).",
@@ -23529,6 +23595,7 @@
     }
   ],
   "ec3eb511c34cda27": "Projet Expo",
+  "ec3f018f07c02bd0": "Les autres ordinateurs de votre compte peuvent ne pas apparaître tant que la liste des appareils n’est pas actualisée.",
   "ec4be2140cc4c76d": "Sign-in did not finish. Try again.",
   "ec4bf0bce12d6b9c": "Association...",
   "ec52df7d53cb74c6": ["Impossible de supprimer ", ["name"]],
@@ -23917,6 +23984,7 @@
   "efa55bbb1d3aa45e": "Vérifier les modifications",
   "efae3b7c2acd13c8": "Aperçu annulé.",
   "efb19324bb4104ae": ["Référence de ", ["label"]],
+  "efb79ca4b2c784f8": "La connexion au compte n’a pas pu se charger",
   "efb98697b6de79a5": "Utiliser Bottega dans une autre app (MCP)",
   "efc2eb36edee473b": "Hériter",
   "efc953843fe6c14c": "Tentative de reconnexion. Vous pouvez consulter les discussions en cache ou réessayer maintenant.",
@@ -24196,6 +24264,7 @@
   "f2d73578c953931c": "Pull request : copier le numéro",
   "f2e0c3c599b75efd": "Reconnexion de l’aperçu…",
   "f2e60853b738f9df": "Lister les simulateurs et émulateurs",
+  "f2f23e07cf6ed0fc": "Changer de compte",
   "f2f55cbe1377dabf": "Passez à Tailscale ou obtenez plus de tunnels en améliorant votre abonnement Bottega account (désolé !)",
   "f2fa64d0e10aef83": "Heure",
   "f2fb5b61a63f3149": "Accepté",
@@ -24829,6 +24898,7 @@
     " » n’a pas de palette claire. Créez un thème du même nom pour en ajouter une."
   ],
   "f9e09253d998c3a3": "Ensuite, choisissez votre raccourci.",
+  "f9e144f33a6843ec": "Reconnectez-vous sur cet ordinateur pour vous connecter à vos autres appareils.",
   "f9e46e77b34f2fff": [
     [
       "status",
@@ -24934,6 +25004,11 @@
   "faf9a54c3da0cfa0": "Hub d’appareils",
   "fafab0bfb3ad9d97": "Personnel",
   "fafb84c35e1cd95d": "Plus récentes d’abord",
+  "fb0734180beab0b9": [
+    "La connexion au compte n’a pas pu se charger. Réessayez pour vous connecter à ",
+    ["device"],
+    "."
+  ],
   "fb0893d6d8c80398": "Rechercher dans les fichiers ignorés",
   "fb08b2687233b3f1": [
     [
@@ -25106,6 +25181,7 @@
   "fcd608ad734737d9": "Échec de la mise à jour de l’icône du projet",
   "fcd997c4fbc229c5": "Commande de mise à jour copiée",
   "fce3c612dd8fcf83": "Aucune association",
+  "fceaf6f6c7175ba9": "Les autres appareils de ce compte ne pourront plus se connecter à cet ordinateur.",
   "fcec2af28d2309e2": [["count"], " en cours"],
   "fcf990eb937638a9": "Initialiser les sous-modules",
   "fd07520a6b097c5e": "Starting another local simulator noticeably increases memory usage. Cloud or remote devices use zero local RAM.",

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and persisted removed environment IDs.
- * [OUTPUT]: Unified Connect stage, deduplicated device list, map coordinates, and role/direction helpers.
- * [POS]: Pure presentation model for the redesigned desktop and web Connect page.
+ * [OUTPUT]: Unified Connect stage, deduplicated device list, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, and role/direction helpers.
+ * [POS]: Pure presentation and orchestration model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -28,10 +28,14 @@ import {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import {
+  addRememberedId,
   genericConnectDeviceName,
   isConnectPeerDisconnected,
   isGenericClientLabel,
+  removeDisconnectedDevice,
+  removeRememberedId,
   resolveConnectDirection,
+  upsertDisconnectedDevice,
   type ConnectDeviceRole,
   type ConnectDeviceStatus,
   type ConnectDirection,
@@ -84,6 +88,334 @@ export function resolveConnectStage(input: {
 }): ConnectStage {
   if (!input.signedIn && !input.hostLinked) return "signed-out";
   return input.peerCount === 0 ? "no-devices" : "connected";
+}
+
+export type ConnectAccountCardNotice =
+  | "sign-in-failed"
+  | "sign-in-unavailable"
+  | "session-signed-out"
+  | "account-mismatch"
+  | "host-unlinked"
+  | "out-of-computers"
+  | "host-error"
+  | "discovery-error";
+
+export function resolveConnectAccountCardNotice(input: {
+  readonly hosted: boolean;
+  readonly controllerOnly: boolean;
+  readonly signInStatus: "unavailable" | "loading" | "failed" | "ready";
+  readonly viewerSignedIn: boolean;
+  readonly viewerUserIdKnown: boolean;
+  readonly hostLinked: boolean;
+  readonly hostActive: boolean;
+  readonly hostLoading: boolean;
+  readonly viewerMatchesHost: boolean;
+  readonly hostDenial: string | null;
+  readonly outOfComputers: boolean;
+  readonly hostError: string | null;
+  readonly discoveryOffline: boolean;
+  readonly discoveryError: string | null;
+  readonly discoveryRefreshing: boolean;
+}): ConnectAccountCardNotice | null {
+  if (input.signInStatus === "failed") {
+    return "sign-in-failed";
+  }
+  if (input.signInStatus === "unavailable" && input.hostLinked) {
+    return "sign-in-unavailable";
+  }
+  if (!input.viewerSignedIn && input.hostLinked && input.signInStatus === "ready") {
+    return "session-signed-out";
+  }
+  if (
+    input.viewerSignedIn &&
+    input.hostLinked &&
+    input.viewerUserIdKnown &&
+    !input.viewerMatchesHost
+  ) {
+    return "account-mismatch";
+  }
+  if (input.outOfComputers) {
+    return "out-of-computers";
+  }
+  if (
+    Boolean(input.hostError) ||
+    (!input.hosted &&
+      !input.hostActive &&
+      !input.controllerOnly &&
+      !input.hostLoading &&
+      Boolean(input.hostDenial))
+  ) {
+    return "host-error";
+  }
+  if (
+    !input.hosted &&
+    !input.controllerOnly &&
+    input.viewerSignedIn &&
+    !input.hostLoading &&
+    !input.hostActive
+  ) {
+    return "host-unlinked";
+  }
+  if (
+    input.viewerSignedIn &&
+    !input.discoveryRefreshing &&
+    (input.discoveryOffline || Boolean(input.discoveryError))
+  ) {
+    return "discovery-error";
+  }
+  return null;
+}
+
+export type SidebarConnectCardMode =
+  | { readonly kind: "loading" }
+  | { readonly kind: "notice"; readonly notice: ConnectAccountCardNotice }
+  | { readonly kind: "signed-in" }
+  | { readonly kind: "signed-out" };
+
+/** Shared status resolver for the settings sidebar Connect card so it matches ConnectAccountCard. */
+export function resolveSidebarConnectCardMode(input: {
+  readonly hosted: boolean;
+  readonly controllerOnly: boolean;
+  readonly signInStatus: "unavailable" | "loading" | "failed" | "ready";
+  readonly viewerSignedIn: boolean;
+  readonly viewerUserIdKnown: boolean;
+  readonly hostLinked: boolean;
+  readonly hostActive: boolean;
+  readonly hostLoading: boolean;
+  readonly viewerMatchesHost: boolean;
+  readonly hostDenial: string | null;
+  readonly hostError: string | null;
+  readonly discoveryOffline: boolean;
+  readonly discoveryError: string | null;
+  readonly discoveryRefreshing: boolean;
+}): SidebarConnectCardMode {
+  if (input.signInStatus === "loading") {
+    return { kind: "loading" };
+  }
+  const notice = resolveConnectAccountCardNotice({
+    ...input,
+    outOfComputers: false,
+  });
+  if (notice !== null) {
+    return { kind: "notice", notice };
+  }
+  return input.viewerSignedIn ? { kind: "signed-in" } : { kind: "signed-out" };
+}
+
+/**
+ * True when this computer has a usable outgoing route to reach the device:
+ * - independent direct/SSH routes always work regardless of Clerk account session
+ * - relay-only catalog entries and discovered account entries require a usable account session
+ */
+export function canConnectOutgoing(
+  device: Pick<ConnectDeviceItem, "role" | "environment" | "discovered" | "relayManaged">,
+  options?: { readonly hasAccountSession?: boolean | undefined },
+): boolean {
+  if (device.role !== "computer" && device.role !== "server") return false;
+  if (device.environment !== null) {
+    const relayOnly = isRelayOnlyConnection(
+      device.environment.entry,
+      device.environment.relayManaged ?? device.relayManaged,
+    );
+    if (!relayOnly) return true;
+    return options?.hasAccountSession !== false;
+  }
+  if (device.discovered !== null) {
+    return options?.hasAccountSession !== false;
+  }
+  return false;
+}
+
+export type ConnectOutgoingUnavailableReason =
+  | "sign-in-failed"
+  | "sign-in-unavailable"
+  | "signed-out"
+  | "account-mismatch"
+  | "discovery-loading"
+  | "discovery-error"
+  | "peer-unavailable";
+
+export function resolveOutgoingUnavailableReason(input: {
+  readonly device: Pick<ConnectDeviceItem, "role" | "environment" | "discovered" | "relayManaged">;
+  readonly signInStatus: "unavailable" | "loading" | "failed" | "ready";
+  readonly viewerSignedIn: boolean;
+  readonly viewerUserIdKnown: boolean;
+  readonly hostLinked: boolean;
+  readonly viewerMatchesHost: boolean;
+  readonly discoveryListed: boolean;
+  readonly discoveryRefreshing: boolean;
+  readonly discoveryOffline: boolean;
+  readonly discoveryError: string | null;
+}): ConnectOutgoingUnavailableReason | null {
+  if (input.device.role !== "computer" && input.device.role !== "server") {
+    return null;
+  }
+  const hasAccountSession = input.viewerSignedIn && input.signInStatus === "ready";
+  if (canConnectOutgoing(input.device, { hasAccountSession })) {
+    return null;
+  }
+  if (input.signInStatus === "failed") {
+    return "sign-in-failed";
+  }
+  if (input.signInStatus === "unavailable") {
+    return "sign-in-unavailable";
+  }
+  if (!input.viewerSignedIn && input.signInStatus === "ready") {
+    return "signed-out";
+  }
+  if (
+    input.viewerSignedIn &&
+    input.hostLinked &&
+    input.viewerUserIdKnown &&
+    !input.viewerMatchesHost
+  ) {
+    return "account-mismatch";
+  }
+  if (input.discoveryRefreshing || input.signInStatus === "loading") {
+    return "discovery-loading";
+  }
+  if (input.discoveryOffline || Boolean(input.discoveryError) || !input.discoveryListed) {
+    return "discovery-error";
+  }
+  return "peer-unavailable";
+}
+
+export type ConnectDirectionStepStatus = "ok" | "failed" | "interrupted";
+
+export interface ConnectDirectionChangeOutcome {
+  readonly ok: boolean;
+  readonly outgoingUnavailable?: boolean;
+  readonly outgoingFailed?: boolean;
+  readonly delegationPartialFailure?: boolean;
+  readonly incomingSettingsFailed?: boolean;
+  readonly incomingRevokeFailed?: boolean;
+}
+
+/**
+ * Sequences outgoing, host incoming persistence, delegation cleanup, and incoming revocation so:
+ * - impossible outgoing switches abort cleanly without revoking incoming access
+ * - failed outgoing enable aborts before changing incoming access
+ * - host incoming block rules finish persisting BEFORE destructive delegation cleanup and session revocation
+ */
+export async function executeConnectDirectionChange(input: {
+  readonly device: ConnectDeviceItem;
+  readonly nextDirection: ConnectDirection;
+  readonly hasAccountSession?: boolean;
+  readonly canManageHostIncoming: boolean;
+  readonly currentBlocked: ReadonlyArray<string>;
+  readonly currentDisconnected: ReadonlyArray<DisconnectedConnectDevice>;
+  readonly nowMs?: number;
+  readonly enableOutgoing: () => Promise<ConnectDirectionStepStatus>;
+  readonly runDisconnectCleanup: () => Promise<{
+    readonly partialFailure: boolean;
+    readonly disableFailed?: boolean;
+  }>;
+  readonly saveHostAccessPatch: (patch: {
+    readonly blockedConnectPeers: Array<string>;
+    readonly disconnectedConnectDevices: Array<DisconnectedConnectDevice>;
+  }) => Promise<ConnectDirectionStepStatus>;
+  readonly revokeIncoming: () => Promise<ConnectDirectionStepStatus>;
+}): Promise<ConnectDirectionChangeOutcome> {
+  const { device, nextDirection } = input;
+  const wantOutgoing = nextDirection === "both" || nextDirection === "outgoing";
+  const wantIncoming = nextDirection === "both" || nextDirection === "incoming";
+  const isComputerOrServer = device.role === "computer" || device.role === "server";
+  const isIncomingCapable =
+    device.role === "computer" || device.role === "phone" || device.role === "tablet";
+
+  if (
+    wantOutgoing &&
+    isComputerOrServer &&
+    (!canConnectOutgoing(device, { hasAccountSession: input.hasAccountSession }) ||
+      device.environmentId === null)
+  ) {
+    return { ok: false, outgoingUnavailable: true };
+  }
+
+  if (wantOutgoing && isComputerOrServer) {
+    const enabled = await input.enableOutgoing();
+    if (enabled !== "ok") {
+      return { ok: false, ...(enabled === "failed" ? { outgoingFailed: true } : {}) };
+    }
+  }
+
+  let incomingSettingsFailed = false;
+  let incomingRevokeFailed = false;
+  let interrupted = false;
+
+  // Persist incoming block rules before destructive delegation/session cleanup so a failed
+  // settings write never tears down active incoming peer-link sessions.
+  if (!wantIncoming && input.canManageHostIncoming && isIncomingCapable) {
+    const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
+    let nextBlocked = addRememberedId(input.currentBlocked, peerKey);
+    if (device.environmentId) {
+      nextBlocked = addRememberedId(nextBlocked, device.environmentId);
+    }
+    const nextDisconnected = upsertDisconnectedDevice(input.currentDisconnected, {
+      key: peerKey,
+      label: device.name,
+      deviceType:
+        device.role === "phone" ? "mobile" : device.role === "tablet" ? "tablet" : "desktop",
+      ...(device.os ? { os: device.os } : {}),
+      ...(device.environmentId ? { environmentId: device.environmentId } : {}),
+      ...(device.signInId ? { signInId: device.signInId } : {}),
+      disconnectedAt: input.nowMs ?? Date.now(),
+    });
+    const saved = await input.saveHostAccessPatch({
+      blockedConnectPeers: [...nextBlocked],
+      disconnectedConnectDevices: [...nextDisconnected],
+    });
+    if (saved !== "ok") {
+      return { ok: false, ...(saved === "failed" ? { incomingSettingsFailed: true } : {}) };
+    }
+  }
+
+  const cleanup = await input.runDisconnectCleanup();
+  const outgoingFailed = !wantOutgoing && cleanup.disableFailed === true;
+  const delegationPartialFailure = cleanup.partialFailure;
+
+  if (input.canManageHostIncoming && isIncomingCapable) {
+    if (wantIncoming) {
+      const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
+      let nextBlocked = removeRememberedId(input.currentBlocked, peerKey);
+      if (device.environmentId) {
+        nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
+      }
+      const nextDisconnected = removeDisconnectedDevice(input.currentDisconnected, {
+        key: peerKey,
+        ...(device.environmentId ? { environmentId: device.environmentId } : {}),
+      });
+      if (
+        nextBlocked.length !== input.currentBlocked.length ||
+        nextDisconnected.length !== input.currentDisconnected.length
+      ) {
+        const saved = await input.saveHostAccessPatch({
+          blockedConnectPeers: [...nextBlocked],
+          disconnectedConnectDevices: [...nextDisconnected],
+        });
+        if (saved === "failed") incomingSettingsFailed = true;
+        if (saved === "interrupted") interrupted = true;
+      }
+    } else if (device.incoming) {
+      const revoked = await input.revokeIncoming();
+      if (revoked === "failed") incomingRevokeFailed = true;
+      if (revoked === "interrupted") interrupted = true;
+    }
+  }
+
+  const ok =
+    !outgoingFailed &&
+    !delegationPartialFailure &&
+    !incomingSettingsFailed &&
+    !incomingRevokeFailed &&
+    !interrupted;
+  return {
+    ok,
+    ...(outgoingFailed ? { outgoingFailed: true } : {}),
+    ...(delegationPartialFailure ? { delegationPartialFailure: true } : {}),
+    ...(incomingSettingsFailed ? { incomingSettingsFailed: true } : {}),
+    ...(incomingRevokeFailed ? { incomingRevokeFailed: true } : {}),
+  };
 }
 
 function formatPlatformOs(os: string | undefined | null): string | null {

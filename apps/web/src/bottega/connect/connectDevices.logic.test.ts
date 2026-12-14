@@ -17,12 +17,19 @@ import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { IncomingDevice } from "~/bottega/access/accessState";
+import { runConnectDisconnectDelegationCleanup } from "./connectDelegation.logic";
 import {
   buildConnectDeviceList,
+  canConnectOutgoing,
   canSignOutConnectDevice,
   computeConnectMapLayout,
+  executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
+  resolveConnectAccountCardNotice,
   resolveConnectStage,
+  resolveOutgoingUnavailableReason,
+  resolveSidebarConnectCardMode,
+  type ConnectDeviceItem,
 } from "./connectDevices.logic";
 
 const envId = (id: string) => EnvironmentId.make(id);
@@ -1027,5 +1034,554 @@ describe("resolveSignOutHostSettingsPatch", () => {
     const mini = result.peers[0];
     expect(mini?.incoming?.kind).toBe("account");
     expect(mini?.proofKeyThumbprint).toBe("jkt-mini");
+  });
+});
+
+describe("Connect signed-out split-brain and outgoing availability", () => {
+  const baseAccountNoticeInput = {
+    hosted: false,
+    controllerOnly: false,
+    signInStatus: "ready" as const,
+    viewerSignedIn: true,
+    viewerUserIdKnown: true,
+    hostLinked: true,
+    hostActive: true,
+    hostLoading: false,
+    viewerMatchesHost: true,
+    hostDenial: null,
+    outOfComputers: false,
+    hostError: null,
+    discoveryOffline: false,
+    discoveryError: null,
+    discoveryRefreshing: false,
+  };
+
+  it("reports every ConnectAccountCard recovery state in priority order without false mismatches", () => {
+    expect(resolveConnectAccountCardNotice(baseAccountNoticeInput)).toBeNull();
+
+    // Host stays linked while client Clerk session signed out (MacBook Pro split-brain).
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("session-signed-out");
+
+    // Clerk failed to load takes precedence over generic signed-out notice.
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        signInStatus: "failed",
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("sign-in-failed");
+
+    // Unavailable Clerk auth on private origins with a linked host surfaces sign-in-unavailable.
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        signInStatus: "unavailable",
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("sign-in-unavailable");
+
+    // Loading Clerk does not prematurely report signed out.
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        signInStatus: "loading",
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBeNull();
+
+    // Different account signed in, only once viewer user ID is hydrated.
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBeNull();
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        viewerUserIdKnown: true,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("account-mismatch");
+
+    // Signed in on desktop while host link is revoked/unlinked OR linked with an inactive tunnel (e.g. publish-only).
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        hostLinked: false,
+        hostActive: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("host-unlinked");
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        hostLinked: true,
+        hostActive: false,
+        viewerMatchesHost: true,
+      }),
+    ).toBe("host-unlinked");
+
+    // Sidebar shares the same rules and distinguishes loading, revoked host, and discovery failures.
+    expect(
+      resolveSidebarConnectCardMode({
+        ...baseAccountNoticeInput,
+        signInStatus: "loading",
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toEqual({ kind: "loading" });
+    expect(
+      resolveSidebarConnectCardMode({
+        ...baseAccountNoticeInput,
+        hostLinked: false,
+        hostActive: false,
+        viewerMatchesHost: false,
+      }),
+    ).toEqual({ kind: "notice", notice: "host-unlinked" });
+    expect(
+      resolveSidebarConnectCardMode({
+        ...baseAccountNoticeInput,
+        discoveryError: "503 Service Unavailable",
+      }),
+    ).toEqual({ kind: "notice", notice: "discovery-error" });
+    expect(
+      resolveSidebarConnectCardMode({
+        ...baseAccountNoticeInput,
+        signInStatus: "unavailable",
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toEqual({ kind: "notice", notice: "sign-in-unavailable" });
+    expect(resolveSidebarConnectCardMode(baseAccountNoticeInput)).toEqual({ kind: "signed-in" });
+    expect(
+      resolveSidebarConnectCardMode({
+        ...baseAccountNoticeInput,
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        hostLinked: false,
+        hostActive: false,
+        viewerMatchesHost: false,
+      }),
+    ).toEqual({ kind: "signed-out" });
+
+    // Controller-only or hosted web never flags host-unlinked.
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        controllerOnly: true,
+        hostLinked: false,
+        hostActive: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBeNull();
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        hosted: true,
+        hostLinked: false,
+        hostActive: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBeNull();
+
+    // Out-of-computers and host errors take precedence over host-unlinked.
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        hostLinked: false,
+        hostActive: false,
+        outOfComputers: true,
+      }),
+    ).toBe("out-of-computers");
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        hostLinked: false,
+        hostActive: false,
+        hostError: "Relay unreachable",
+      }),
+    ).toBe("host-error");
+
+    // Discovery errors surface only when signed in and not actively refreshing.
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        discoveryError: "503 Service Unavailable",
+      }),
+    ).toBe("discovery-error");
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        discoveryOffline: true,
+      }),
+    ).toBe("discovery-error");
+    expect(
+      resolveConnectAccountCardNotice({
+        ...baseAccountNoticeInput,
+        discoveryError: "503 Service Unavailable",
+        discoveryRefreshing: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("distinguishes outgoing-capable computers from incoming-only and relay-only cached entries", () => {
+    const miniId = envId("mini");
+    const incomingOnlyComputer = {
+      role: "computer" as const,
+      environment: null,
+      discovered: null,
+      relayManaged: true,
+    };
+    const relayOnlyCatalogComputer = {
+      role: "computer" as const,
+      environment: {
+        environmentId: miniId,
+        relayManaged: true,
+        entry: {
+          enabled: true,
+          target: { _tag: "RelayConnectionTarget", environmentId: miniId, label: "Mac mini" },
+        },
+      } as unknown as ConnectDeviceItem["environment"],
+      discovered: null,
+      relayManaged: true,
+    };
+    const directRouteComputer = {
+      role: "computer" as const,
+      environment: {
+        environmentId: miniId,
+        relayManaged: false,
+        entry: {
+          enabled: true,
+          target: {
+            _tag: "BearerConnectionTarget",
+            environmentId: miniId,
+            connectionId: "lan-mini",
+            label: "Mac mini",
+          },
+        },
+      } as unknown as ConnectDeviceItem["environment"],
+      discovered: null,
+      relayManaged: false,
+    };
+    const phone = {
+      role: "phone" as const,
+      environment: null,
+      discovered: null,
+      relayManaged: true,
+    };
+
+    expect(canConnectOutgoing(incomingOnlyComputer)).toBe(false);
+    expect(canConnectOutgoing(relayOnlyCatalogComputer, { hasAccountSession: true })).toBe(true);
+    expect(canConnectOutgoing(relayOnlyCatalogComputer, { hasAccountSession: false })).toBe(false);
+    expect(canConnectOutgoing(directRouteComputer, { hasAccountSession: false })).toBe(true);
+    expect(canConnectOutgoing(phone)).toBe(false);
+
+    const baseReasonInput = {
+      device: incomingOnlyComputer,
+      signInStatus: "ready" as const,
+      viewerSignedIn: true,
+      viewerUserIdKnown: true,
+      hostLinked: true,
+      viewerMatchesHost: true,
+      discoveryListed: true,
+      discoveryRefreshing: false,
+      discoveryOffline: false,
+      discoveryError: null,
+    };
+
+    expect(
+      resolveOutgoingUnavailableReason({ ...baseReasonInput, device: relayOnlyCatalogComputer }),
+    ).toBeNull();
+    // Cached relay-only entry is blocked when Clerk failed to load; independent direct route stays available.
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        device: relayOnlyCatalogComputer,
+        signInStatus: "failed",
+        viewerSignedIn: false,
+      }),
+    ).toBe("sign-in-failed");
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        device: directRouteComputer,
+        signInStatus: "failed",
+        viewerSignedIn: false,
+      }),
+    ).toBeNull();
+    expect(resolveOutgoingUnavailableReason({ ...baseReasonInput, device: phone })).toBeNull();
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        signInStatus: "unavailable",
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("sign-in-unavailable");
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        viewerSignedIn: false,
+        viewerUserIdKnown: false,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("signed-out");
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        signInStatus: "failed",
+        viewerSignedIn: false,
+      }),
+    ).toBe("sign-in-failed");
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        viewerMatchesHost: false,
+      }),
+    ).toBe("account-mismatch");
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        discoveryListed: false,
+        discoveryRefreshing: true,
+      }),
+    ).toBe("discovery-loading");
+    // Finished refresh with listed=false and no explicit error (missing relay credentials) offers retry instead of sticking on "Checking".
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        discoveryListed: false,
+        discoveryRefreshing: false,
+        discoveryError: null,
+      }),
+    ).toBe("discovery-error");
+    expect(
+      resolveOutgoingUnavailableReason({
+        ...baseReasonInput,
+        discoveryListed: false,
+        discoveryError: "Network timeout",
+      }),
+    ).toBe("discovery-error");
+    expect(resolveOutgoingUnavailableReason(baseReasonInput)).toBe("peer-unavailable");
+  });
+
+  it("aborts impossible or unauthenticated outgoing switches and persists host blocks before destructive cleanup", async () => {
+    const hostId = envId("host");
+    const miniId = envId("mini");
+    const incomingOnlyMini: ConnectDeviceItem = {
+      id: "jkt-mini",
+      role: "computer",
+      name: "Mac mini",
+      icon: "laptop",
+      os: "macOS",
+      version: null,
+      updateVersion: null,
+      status: "online",
+      direction: "incoming",
+      online: true,
+      compatible: true,
+      incompatibility: null,
+      connectRefusal: null,
+      signInId: "signin-mini",
+      lastSeenAt: 1000,
+      environmentId: miniId,
+      environment: null,
+      discovered: null,
+      incoming: makeIncomingDevice({
+        key: "jkt-mini",
+        label: "Mac mini",
+        deviceType: "desktop",
+        os: "macOS",
+        environmentId: miniId,
+      }),
+      pendingRequest: null,
+      proofKeyThumbprint: "jkt-mini",
+      relayManaged: true,
+      traceId: null,
+      controllerOnly: false,
+    };
+
+    const cachedRelayOnlyMini: ConnectDeviceItem = {
+      ...incomingOnlyMini,
+      environment: {
+        environmentId: miniId,
+        relayManaged: true,
+        entry: {
+          enabled: false,
+          target: { _tag: "RelayConnectionTarget", environmentId: miniId, label: "Mac mini" },
+        },
+        connection: { phase: "disconnected", error: null, traceId: null },
+        serverConfig: null,
+      } as unknown as ConnectDeviceItem["environment"],
+    };
+
+    const calls: string[] = [];
+    for (const candidate of [incomingOnlyMini, cachedRelayOnlyMini]) {
+      const blockedAttempt = await executeConnectDirectionChange({
+        device: candidate,
+        nextDirection: "outgoing",
+        hasAccountSession: false,
+        canManageHostIncoming: true,
+        currentBlocked: [],
+        currentDisconnected: [],
+        nowMs: 5000,
+        enableOutgoing: async () => {
+          calls.push("enableOutgoing");
+          return "ok";
+        },
+        runDisconnectCleanup: async () => {
+          calls.push("cleanup");
+          return { partialFailure: false };
+        },
+        saveHostAccessPatch: async () => {
+          calls.push("savePatch");
+          return "ok";
+        },
+        revokeIncoming: async () => {
+          calls.push("revokeIncoming");
+          return "ok";
+        },
+      });
+      expect(blockedAttempt).toEqual({ ok: false, outgoingUnavailable: true });
+    }
+    expect(calls).toEqual([]);
+
+    // Real delegation cleanup helper: when host settings save fails, incoming peer-link
+    // sessions are NEVER revoked and outgoing catalog entries are NOT disabled.
+    const failedOrder: string[] = [];
+    const failedSave = await executeConnectDirectionChange({
+      device: incomingOnlyMini,
+      nextDirection: "disconnected",
+      canManageHostIncoming: true,
+      currentBlocked: [],
+      currentDisconnected: [],
+      nowMs: 5000,
+      enableOutgoing: async () => "ok",
+      runDisconnectCleanup: async () =>
+        runConnectDisconnectDelegationCleanup({
+          primaryId: hostId,
+          hostOffersLinks: true,
+          canWritePrimaryAccess: true,
+          device: {
+            environmentId: miniId,
+            role: "computer",
+            connected: false,
+            hasEnvironmentEntry: false,
+            offersLinks: false,
+            canWriteAccess: false,
+          },
+          wantOutgoing: false,
+          wantIncoming: false,
+          hostSessionsLoaded: true,
+          fallbackHostIncomingSessionIds: [],
+          deviceSessionsLoaded: false,
+          fallbackDeviceIncomingSessionIds: [],
+          peerUnlink: async () => {
+            failedOrder.push("peerUnlink");
+            return { ok: true, removed: true, endedThere: true };
+          },
+          revokePeerLinkSessionsOnHost: async () => {
+            failedOrder.push("revokePeerLinkSessions");
+            return { ok: true };
+          },
+          revokeClientSession: async () => {
+            failedOrder.push("revokeClientSession");
+            return true;
+          },
+          disableOutgoingEntry: async () => {
+            failedOrder.push("disableOutgoing");
+          },
+        }),
+      saveHostAccessPatch: async () => {
+        failedOrder.push("saveFailed");
+        return "failed";
+      },
+      revokeIncoming: async () => {
+        failedOrder.push("revokeIncoming");
+        return "ok";
+      },
+    });
+    expect(failedSave).toEqual({ ok: false, incomingSettingsFailed: true });
+    expect(failedOrder).toEqual(["saveFailed"]);
+
+    // When host settings save succeeds, persistence completes strictly BEFORE
+    // real delegation cleanup (revokePeerLinkSessionsOnHost) and revokeIncoming.
+    const order: string[] = [];
+    const saveGate = Promise.withResolvers<"ok">();
+    const disconnectPromise = executeConnectDirectionChange({
+      device: incomingOnlyMini,
+      nextDirection: "disconnected",
+      canManageHostIncoming: true,
+      currentBlocked: [],
+      currentDisconnected: [],
+      nowMs: 5000,
+      enableOutgoing: async () => "ok",
+      runDisconnectCleanup: async () =>
+        runConnectDisconnectDelegationCleanup({
+          primaryId: hostId,
+          hostOffersLinks: true,
+          canWritePrimaryAccess: true,
+          device: {
+            environmentId: miniId,
+            role: "computer",
+            connected: false,
+            hasEnvironmentEntry: false,
+            offersLinks: false,
+            canWriteAccess: false,
+          },
+          wantOutgoing: false,
+          wantIncoming: false,
+          hostSessionsLoaded: true,
+          fallbackHostIncomingSessionIds: [],
+          deviceSessionsLoaded: false,
+          fallbackDeviceIncomingSessionIds: [],
+          peerUnlink: async () => ({ ok: true, removed: true, endedThere: true }),
+          revokePeerLinkSessionsOnHost: async () => {
+            order.push("revokePeerLinkSessions");
+            return { ok: true };
+          },
+          revokeClientSession: async () => true,
+          disableOutgoingEntry: async () => {},
+        }),
+      saveHostAccessPatch: async (patch) => {
+        order.push(`saveStart:${patch.blockedConnectPeers.join(",")}`);
+        const res = await saveGate.promise;
+        order.push("saveEnd");
+        return res;
+      },
+      revokeIncoming: async () => {
+        order.push("revokeIncoming");
+        return "ok";
+      },
+    });
+    await Promise.resolve();
+    expect(order).toEqual(["saveStart:jkt-mini,mini"]);
+    saveGate.resolve("ok");
+    const disconnectOutcome = await disconnectPromise;
+    expect(disconnectOutcome).toEqual({ ok: true });
+    expect(order).toEqual([
+      "saveStart:jkt-mini,mini",
+      "saveEnd",
+      "revokePeerLinkSessions",
+      "revokeIncoming",
+    ]);
   });
 });

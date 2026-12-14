@@ -40,13 +40,23 @@ export function availableDirectionsForRole(
   }
 }
 
-/** When this computer only controls others, any incoming option is disabled. */
+/**
+ * Disables direction options that are unavailable on this computer:
+ * - incoming options when this computer only controls others
+ * - outgoing options when this computer has no outgoing route to that device
+ */
 export function isDirectionDisabled(
   direction: ConnectDirection,
   hostControllerOnly: boolean,
+  options?: { readonly outgoingAvailable?: boolean | undefined },
 ): boolean {
-  if (!hostControllerOnly) return false;
-  return direction === "both" || direction === "incoming";
+  if (hostControllerOnly && (direction === "both" || direction === "incoming")) {
+    return true;
+  }
+  if (options?.outgoingAvailable === false && (direction === "both" || direction === "outgoing")) {
+    return true;
+  }
+  return false;
 }
 
 /** Computes the active pair direction from outgoing and incoming states. */
