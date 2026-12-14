@@ -19,7 +19,7 @@ const phoneFixture = (action: "seed" | "cleanup") =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const fixture = yield* path.fromFileUrl(
-        new URL("../../apps/server/integration/fixtures/sharingPhone.ts", import.meta.url),
+        new URL("../../apps/server/benchmarks/fixtures/sharingPhone.ts", import.meta.url),
       );
       return yield* run(yield* HostProcess.ExecutablePath, [fixture, action, T3_HOME, accountId]);
     }),
