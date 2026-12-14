@@ -3324,6 +3324,7 @@
   "3d544795d27b02ee": "Tente copiar novamente.",
   "3d57efc5e941cd4b": "Threads",
   "3d6039f3e56f6448": "Aguardando o estado do host",
+  "3d73d849ff490318": "Ativar ditado",
   "3d7a303d3e2151e2": "Iniciando…",
   "3d7bbc303ccd2dd1": "Mais ações",
   "3d7f0127e2fee356": "Salvando…",
@@ -8830,6 +8831,16 @@
   "9d82ebf35bfb4043": "Nada aconteceu aqui ainda.",
   "9d8419ae066f8832": "Reordenar",
   "9d90749256c2e447": ["Abrir navegador, ", ["title"]],
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar mais ", ["count"]],
+        "other": ["Mostrar mais ", ["count"]]
+      }
+    ]
+  ],
   "9d9c18268cdf1faf": "Conectando",
   "9d9ddc35066f316b": "O conteúdo compartilhado não é suportado pelo editor de mensagens.",
   "9dbe8b76006179c9": "Falha na conexão",
@@ -12806,7 +12817,6 @@
   "e4069c27c3532b77": "Verificações em execução",
   "e414418592c89ec9": "Deixa os submódulos vazios para um script de setup.",
   "e41992e7a0c790d7": ["Não foi possível carregar ", ["document"]],
-  "e42976095384db57": [["label"], ", ", ["summary"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -13193,6 +13203,7 @@
   "eaddaf7b04ab7acf": "Este diff é grande demais para ser mostrado por completo.",
   "eae93c2aa83c3bd6": "ditado",
   "eaea9892f463184a": "Aprovação",
+  "eaf3beb8101eccd9": "Nenhuma opção selecionada",
   "eafabd7f251f7a5b": [
     "Novo dispositivo conectado a ",
     [

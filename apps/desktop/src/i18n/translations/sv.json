@@ -7,6 +7,11 @@
   "0ab7f3c4b5dc0f32": "Återställ det inbyggda gränssnittet",
   "0b59c01867047580": "Klistra in",
   "0b5b18ce5695dd0c": "Gränssnittsserverns identitet har ändrats",
+  "0ce4afa127b42905": [
+    "Vid bytet stängs ",
+    ["runningApp"],
+    ". Kommandon i lokala terminaler stoppas, och agenter som körs kan avbrytas."
+  ],
   "0d4569fb5cff90e0": "Söker efter en nyare version…",
   "0d91c5bf1f88e860": "Arkiv",
   "0db1507e77648110": [
@@ -136,6 +141,8 @@
   "9729883c44cfa502": "Fönster",
   "986a47a9a75b3176": "Använd det medföljande gränssnittet",
   "9a977b37cce7d9ea": "Namnlös lösenordsnyckel",
+  "a1f25b9eb19f653d": ["Det går inte att byta till ", ["requestedApp"]],
+  "a296e790f9a214aa": ["Byt till ", ["requestedApp"], "?"],
   "a348b7ee51f75ab9": ["Du kör Bottega ", ["version"], "."],
   "a452609237b119f3": [
     "Version ",
@@ -156,6 +163,13 @@
   "b98a6454af6f04d4": "Med okrypterad HTTP kan andra se din kod och trafiken vid direktuppdateringar. Använd HTTPS eller Tailscale i delade nätverk.",
   "b99b41c2bbd45a69": "Blockera",
   "bc180ba81f137d59": "Uppdatering tillgänglig",
+  "bc6141a0927f0417": [
+    "Efter det här meddelandet stängs ",
+    ["runningApp"],
+    ". Öppna ",
+    ["requestedApp"],
+    " själv för att fortsätta."
+  ],
   "bcb8f0197370a990": "En annan Bottega-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `bottega update`. Om den äldre startaren inte kan uppdatera kör du `bottega service uninstall` och installerar eventuellt om med `bottega service install` från ett aktuellt CLI. Installera om CLI:t om `bottega` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens Bottega-hemkatalog till varje kommando. Öppna sedan Bottega igen. Du kan också ange en separat BOTTEGA_HOME och parkoppla med servern som körs.",
   "bcc8af7701664bbc": "Gränssnittet och framtida ändringar kan komma åt dina anslutna miljöer och köra kommandon med dina behörigheter.",
   "be924a534cb8ecc5": [
@@ -176,6 +190,7 @@
   "c3e4e91a4676891e": "Använd på egen risk. Bottega har begränsat ansvar.",
   "c4e4ae0b8fe1b147": "Lita på och kom ihåg",
   "c53bda742e62e95f": "Öppna versioner",
+  "ca6445ddae9080f7": ["Byt till ", ["requestedApp"]],
   "cb27bf7770f47446": "Lita på och använd",
   "cb7c384358c99ef5": "Ångra",
   "cc423ba542c74378": "Läs in igen",
@@ -202,6 +217,7 @@
     " igen."
   ],
   "e53efea34895f488": "Uppdatering klar",
+  "e596d72661bcd5cc": "Kontrollera att appen fortfarande är installerad och att du har behörighet att öppna den.",
   "e5f3e8b17be7a70d": "Tillåt Bottega i Systeminställningar › Integritet och säkerhet och starta sedan om Bottega.",
   "e65bbe9fcd576a10": "OK",
   "e6d6d72c6f560e79": ["Bottega ", ["version"], " är tillgänglig."],

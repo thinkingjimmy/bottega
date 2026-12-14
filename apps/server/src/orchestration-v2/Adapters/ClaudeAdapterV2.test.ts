@@ -5185,7 +5185,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           const path = yield* Path.Path;
           const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-chrome-" });
           const cwd = path.join(home, "project");
-          // Claude Code ignores a project's attempt to turn Chrome on, so T3 must not read it.
+          // Claude Code ignores a project's attempt to turn Chrome on, so Bottega must not read it.
           yield* fileSystem.makeDirectory(path.join(cwd, ".claude"), { recursive: true });
           yield* fileSystem.writeFileString(
             path.join(cwd, ".claude/settings.json"),

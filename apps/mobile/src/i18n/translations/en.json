@@ -3285,6 +3285,7 @@
   "3d544795d27b02ee": "Try copying again.",
   "3d57efc5e941cd4b": "Threads",
   "3d6039f3e56f6448": "Waiting for host state",
+  "3d73d849ff490318": "Enable dictation",
   "3d7a303d3e2151e2": "Starting…",
   "3d7bbc303ccd2dd1": "More actions",
   "3d7f0127e2fee356": "Saving…",
@@ -8741,6 +8742,16 @@
   "9d82ebf35bfb4043": "Nothing has happened here yet.",
   "9d8419ae066f8832": "Reorder",
   "9d90749256c2e447": ["Open browser, ", ["title"]],
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " more"],
+        "other": ["Show ", ["count"], " more"]
+      }
+    ]
+  ],
   "9d9c18268cdf1faf": "Connecting",
   "9d9ddc35066f316b": "The shared content is not supported by the composer.",
   "9dbe8b76006179c9": "Connection failed",
@@ -12653,7 +12664,6 @@
   "e4069c27c3532b77": "Checks running",
   "e414418592c89ec9": "Leave submodules empty for a setup script.",
   "e41992e7a0c790d7": ["Couldn't load the ", ["document"]],
-  "e42976095384db57": [["label"], ", ", ["summary"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -13019,6 +13029,7 @@
   "eaddaf7b04ab7acf": "This diff is too large to show in full.",
   "eae93c2aa83c3bd6": "dictation",
   "eaea9892f463184a": "Approval",
+  "eaf3beb8101eccd9": "None selected",
   "eafabd7f251f7a5b": [
     "New device signed in to ",
     [

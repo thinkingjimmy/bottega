@@ -7,6 +7,11 @@
   "0ab7f3c4b5dc0f32": "Mitgeliefertes Frontend wiederherstellen",
   "0b59c01867047580": "Einsetzen",
   "0b5b18ce5695dd0c": "Die Identität des Frontend-Servers hat sich geändert",
+  "0ce4afa127b42905": [
+    "Beim Wechsel wird ",
+    ["runningApp"],
+    " geschlossen. Befehle in lokalen Terminals werden beendet, und laufende Agenten können unterbrochen werden."
+  ],
   "0d4569fb5cff90e0": "Nach einer neueren Version wird gesucht…",
   "0d91c5bf1f88e860": "Datei",
   "0db1507e77648110": [
@@ -134,6 +139,8 @@
   "9729883c44cfa502": "Fenster",
   "986a47a9a75b3176": "Mitgeliefertes Frontend verwenden",
   "9a977b37cce7d9ea": "Unbenannter Passkey",
+  "a1f25b9eb19f653d": ["Wechsel zu ", ["requestedApp"], " nicht möglich"],
+  "a296e790f9a214aa": ["Zu ", ["requestedApp"], " wechseln?"],
   "a348b7ee51f75ab9": ["Du verwendest Bottega ", ["version"], "."],
   "a452609237b119f3": [
     "Version ",
@@ -154,6 +161,13 @@
   "b98a6454af6f04d4": "Über unverschlüsseltes HTTP können andere deinen Code und den Hot-Reload-Datenverkehr mitlesen. Nutze in gemeinsam genutzten Netzwerken HTTPS oder Tailscale.",
   "b99b41c2bbd45a69": "Blockieren",
   "bc180ba81f137d59": "Update verfügbar",
+  "bc6141a0927f0417": [
+    "Nach dieser Meldung wird ",
+    ["runningApp"],
+    " geschlossen. Öffne ",
+    ["requestedApp"],
+    " selbst, um fortzufahren."
+  ],
   "bcb8f0197370a990": "Ein anderer Bottega-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `bottega update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `bottega service uninstall` aus und installiere ihn optional mit `bottega service install` aus einer aktuellen CLI neu. Installiere die CLI neu, wenn `bottega` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem Bottega-Home des Dienstes. Öffne Bottega dann erneut. Du kannst auch ein separates BOTTEGA_HOME setzen und mit dem laufenden Server koppeln.",
   "bcc8af7701664bbc": "Dieses Frontend und künftige Änderungen können auf deine verbundenen Umgebungen zugreifen und Befehle mit deinen Berechtigungen ausführen.",
   "be924a534cb8ecc5": [
@@ -174,6 +188,7 @@
   "c3e4e91a4676891e": "Nutzung auf eigene Gefahr. Die Haftung von Bottega ist beschränkt.",
   "c4e4ae0b8fe1b147": "Vertrauen und merken",
   "c53bda742e62e95f": "Releases öffnen",
+  "ca6445ddae9080f7": ["Zu ", ["requestedApp"], " wechseln"],
   "cb27bf7770f47446": "Vertrauen und verwenden",
   "cb7c384358c99ef5": "Widerrufen",
   "cc423ba542c74378": "Neu laden",
@@ -200,6 +215,7 @@
     " erneut zu versuchen."
   ],
   "e53efea34895f488": "Update bereit",
+  "e596d72661bcd5cc": "Prüfe, ob die App noch installiert ist und du sie öffnen darfst.",
   "e5f3e8b17be7a70d": "Erlaube Bottega unter Systemeinstellungen › Datenschutz & Sicherheit und starte Bottega dann neu.",
   "e65bbe9fcd576a10": "OK",
   "e6d6d72c6f560e79": ["Bottega ", ["version"], " ist verfügbar."],

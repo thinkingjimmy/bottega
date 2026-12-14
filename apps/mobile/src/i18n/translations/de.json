@@ -3325,6 +3325,7 @@
   "3d544795d27b02ee": "Versuch erneut zu kopieren.",
   "3d57efc5e941cd4b": "Threads",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
+  "3d73d849ff490318": "Diktierfunktion aktivieren",
   "3d7a303d3e2151e2": "Wird gestartet…",
   "3d7bbc303ccd2dd1": "Weitere Aktionen",
   "3d7f0127e2fee356": "Wird gespeichert…",
@@ -8837,6 +8838,16 @@
   "9d82ebf35bfb4043": "Hier ist noch nichts passiert.",
   "9d8419ae066f8832": "Neu anordnen",
   "9d90749256c2e447": ["Browser öffnen, ", ["title"]],
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " weitere anzeigen"],
+        "other": [["count"], " weitere anzeigen"]
+      }
+    ]
+  ],
   "9d9c18268cdf1faf": "Verbindet",
   "9d9ddc35066f316b": "Die geteilten Inhalte werden vom Eingabefeld nicht unterstützt.",
   "9dbe8b76006179c9": "Verbindung fehlgeschlagen",
@@ -12856,7 +12867,6 @@
   "e4069c27c3532b77": "Checks laufen",
   "e414418592c89ec9": "Submodule für ein Setup-Skript leer lassen.",
   "e41992e7a0c790d7": [["document"], " konnte nicht geladen werden"],
-  "e42976095384db57": [["label"], ", ", ["summary"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -13239,6 +13249,7 @@
   "eaddaf7b04ab7acf": "Dieser Diff ist zu groß, um ihn vollständig anzuzeigen.",
   "eae93c2aa83c3bd6": "diktieren",
   "eaea9892f463184a": "Genehmigung",
+  "eaf3beb8101eccd9": "Nichts ausgewählt",
   "eafabd7f251f7a5b": [
     "Neues Gerät bei ",
     [

@@ -1940,6 +1940,7 @@
   "14c2106d90e10d76": "Chmura",
   "14cba9a2080ebbc9": "Ten serwer nie obsługuje sprawdzania rejestru. Zaktualizuj go przed przełączeniem torów.",
   "14cd6f85bcc8f391": "Godziny",
+  "14cdb77d7e47de4c": ["Usuń ", ["server"], " z Bottega"],
   "14d579e8d08575cc": "Przesyłanie wiadomości",
   "14d74220c6daf9d9": "lub",
   "14e47f82040ceff1": "Clipboard API jest niedostępne podczas kopiowania polecenia.",
@@ -4758,6 +4759,7 @@
   "30a64b8ca0fa8c6b": "outside agents chatgpt claude codex hosted bot oauth address copy",
   "30a8d66b59ba19f7": "Dół",
   "30a9390efc0600cb": "Nie udało się uzyskać połączenia ze środowiskiem.",
+  "30a9a76e5bc07697": ["Nie udało się uruchomić w ", ["provider"]],
   "30b0370337d33f46": [
     [
       "status",
@@ -4908,6 +4910,7 @@
   "3245c3d5a462059a": ["Edytuj ", ["name"]],
   "324e032b346e5dd0": "Adres URL DPoP jest nieprawidłowy.",
   "3251afd79525a3fd": "Wymagaj podpisu",
+  "32527e6b91db6825": "Agenci w Bottega przestaną wczytywać ten serwer. Oryginalna konfiguracja pozostanie bez zmian. Możesz go ponownie włączyć w sekcji „Znalezione u Twoich agentów”.",
   "32579446d2d58b56": "Pokaż na mapie",
   "325de97987514769": "Przewiń karty w prawo",
   "32659cddbd37d220": "Te uprawnienia dotyczą Twojej aktywnej trasy. Inne trasy mogą mieć inne uprawnienia.",
@@ -8261,7 +8264,6 @@
   "4f8c1ef245d85427": "Podgląd: Przybliż",
   "4f8d09a19e070e44": "Przeglądarka podglądu jest dostępna tylko w aplikacji desktopowej Bottega.",
   "4f8fb2b6c9670148": "MCP tools (deferred)",
-  "4f9386d0bebc066a": ["Więcej dla ", ["server"]],
   "4f9941ad8ed5c541": "Spróbuj ponownie, kiedy się połączy.",
   "4f999b756625e3c9": ["Dostęp tego urządzenia do ", ["host"], " został odwołany"],
   "4f9d7ec0c5b02f83": "Ten model używa jednego stałego języka.",
@@ -10222,6 +10224,18 @@
       }
     ]
   ],
+  "63765670d612e2c0": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " aktywne agenty"],
+        "many": [["count"], " aktywnych agentów"],
+        "one": [["count"], " aktywny agent"],
+        "other": [["count"], " aktywnych agentów"]
+      }
+    ]
+  ],
   "6376ba05eace0f70": ["Szczegóły wątku: włączone ", ["enabled"], " z ", ["total"]],
   "6376c778fad07067": "Wprowadź host backendu i kod parowania.",
   "637c45d691822ab4": "Usuwaj worktree po tylu dniach bezczynności ich wątków. Gałęzie i historia wątków są zachowywane.",
@@ -12130,6 +12144,7 @@
     ["codec"],
     " tego urządzenia."
   ],
+  "734f5602f4de9917": "Bottega wyloguje Cię, chyba że inna konfiguracja korzysta z tego logowania.",
   "735721dc1728e03f": [
     "Szacunek API wyklucza ",
     {
@@ -13064,6 +13079,7 @@
   "7ac55dcd2a5dec3b": "Wystąpił problem podczas przygotowywania lokalnego komponentu. Twoje ustawienie zostało zapisane. Sprawdź ponownie lub poproś agenta o pomoc.",
   "7ac58cc33924cf00": "Copy rules",
   "7ac83c5d3de4625e": [["names"], " i jeszcze ", ["count"]],
+  "7acaee18e3a7470e": ["Wymagane logowanie w ", ["provider"]],
   "7acdb0a46d9d1b5b": "Nie udało się wczytać poleceń układu worktree",
   "7ad1ff3a368cfe88": "Nowy wątek w...",
   "7ad24f3e0577a1ce": ["Wykrywanie urządzeń na hoście ", ["host"], " zgłosiło ostrzeżenie."],
@@ -14335,6 +14351,18 @@
         "many": ["Wygasa za ", ["days"], " dni. Powiąż ponownie, aby odnowić."],
         "one": ["Wygasa za ", ["days"], " dzień. Powiąż ponownie, aby odnowić."],
         "other": ["Wygasa za ", ["days"], " dni. Powiąż ponownie, aby odnowić."]
+      }
+    ]
+  ],
+  "88159ef0732ea254": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " serwer MCP wymaga uwagi"],
+        "other": ["Serwery MCP wymagające uwagi (", ["count"], ")"],
+        "few": [["count"], " serwery MCP wymagają uwagi"],
+        "many": [["count"], " serwerów MCP wymaga uwagi"]
       }
     ]
   ],
@@ -21213,7 +21241,6 @@
   ],
   "c9d86f68f5e2e61f": "Cofnij",
   "c9da72a875e4c67b": "API schowka jest niedostępne podczas kopiowania wersji.",
-  "c9dae0c51c2c360e": "Agenci przestają go dostawać od Bottega, a Bottega się z niego wylogowuje.",
   "c9e7bc311a041f09": "Projekt",
   "c9ecf66bcd100d79": "Dodaj nagłówek",
   "c9f0735ef91f895b": "Projekt jest nadal dostępny. Spróbuj otworzyć szkic ponownie.",
@@ -24717,6 +24744,7 @@
   "eaeb0f39b50b7a3a": "Uruchamiaj agentów na tym komputerze. Wyłącz, aby używać Bottega tylko ze zdalnymi środowiskami.",
   "eaf174bab9eb655f": "Przeczytaj go przed wysłaniem.",
   "eaf25675ae4de1a5": "Current font",
+  "eaf3beb8101eccd9": "Nic nie wybrano",
   "eaf73e1b754b2a78": [
     [
       "count",

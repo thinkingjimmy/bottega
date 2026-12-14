@@ -1855,6 +1855,7 @@
   "14c2106d90e10d76": "Nuvem",
   "14cba9a2080ebbc9": "Este servidor não permite consultas ao registro. Atualize-o antes de trocar de canal.",
   "14cd6f85bcc8f391": "Horas",
+  "14cdb77d7e47de4c": ["Remover ", ["server"], " do Bottega"],
   "14d579e8d08575cc": "Enviando a mensagem",
   "14d74220c6daf9d9": "ou",
   "14e47f82040ceff1": "A API da área de transferência não está disponível ao copiar o comando.",
@@ -4546,6 +4547,7 @@
   "30a64b8ca0fa8c6b": "outside agents chatgpt claude codex hosted bot oauth address copy",
   "30a8d66b59ba19f7": "Base",
   "30a9390efc0600cb": "Não foi possível acessar o ambiente.",
+  "30a9a76e5bc07697": ["Falha ao iniciar em ", ["provider"]],
   "30b0370337d33f46": [
     [
       "status",
@@ -4689,6 +4691,7 @@
   "3245c3d5a462059a": ["Editar ", ["name"]],
   "324e032b346e5dd0": "A URL DPoP é inválida.",
   "3251afd79525a3fd": "Exigir assinatura",
+  "32527e6b91db6825": "Os agentes no Bottega deixarão de carregar este servidor. A configuração original será mantida. Você pode reativá-lo em “Encontrados nos seus agentes”.",
   "32579446d2d58b56": "Mostrar no mapa",
   "325de97987514769": "Rolar abas para a direita",
   "32659cddbd37d220": "Estas permissões valem para sua rota ativa. Outras rotas podem ter permissões diferentes.",
@@ -7812,7 +7815,6 @@
   "4f8c1ef245d85427": "Pré-visualização: aumentar zoom",
   "4f8d09a19e070e44": "As pré-visualizações no navegador só estão disponíveis no app para desktop do Bottega.",
   "4f8fb2b6c9670148": "Ferramentas MCP (adiadas)",
-  "4f9386d0bebc066a": ["Mais opções de ", ["server"]],
   "4f9941ad8ed5c541": "Tente novamente quando ele se conectar.",
   "4f999b756625e3c9": ["O acesso deste dispositivo a ", ["host"], " foi revogado"],
   "4f9d7ec0c5b02f83": "Este modelo usa um idioma fixo.",
@@ -9698,6 +9700,16 @@
       }
     ]
   ],
+  "63765670d612e2c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente ativo"],
+        "other": [["count"], " agentes ativos"]
+      }
+    ]
+  ],
   "6376ba05eace0f70": ["Detalhes da thread: ", ["enabled"], " de ", ["total"], " ativados"],
   "6376c778fad07067": "Informe o host do backend e um código de pareamento.",
   "637c45d691822ab4": "Remove worktrees depois que as threads deles ficam inativas por esta quantidade de dias. Os branches e o histórico das threads são mantidos.",
@@ -11462,6 +11474,7 @@
     ["codec"],
     " deste dispositivo."
   ],
+  "734f5602f4de9917": "O Bottega encerra a sessão, a menos que outra configuração a utilize.",
   "735721dc1728e03f": [
     "A estimativa da API exclui ",
     {
@@ -12334,6 +12347,7 @@
   "7ac55dcd2a5dec3b": "Algo deu errado ao preparar o componente local. Sua preferência foi salva. Verifique novamente ou peça ajuda a um agente.",
   "7ac58cc33924cf00": "Copiar regras",
   "7ac83c5d3de4625e": [["names"], " e mais ", ["count"]],
+  "7acaee18e3a7470e": ["É preciso entrar em ", ["provider"]],
   "7acdb0a46d9d1b5b": "Não foi possível carregar os comandos de layout de worktree",
   "7ad1ff3a368cfe88": "Nova thread em...",
   "7ad24f3e0577a1ce": ["A descoberta de dispositivos em ", ["host"], " relatou um aviso."],
@@ -13548,6 +13562,16 @@
       {
         "one": ["Expira em ", ["days"], " dia. Vincule novamente para renovar."],
         "other": ["Expira em ", ["days"], " dias. Vincule novamente para renovar."]
+      }
+    ]
+  ],
+  "88159ef0732ea254": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " servidor MCP precisa de atenção"],
+        "other": [["count"], " servidores MCP precisam de atenção"]
       }
     ]
   ],
@@ -19939,7 +19963,6 @@
   ],
   "c9d86f68f5e2e61f": "Desfazer",
   "c9da72a875e4c67b": "A API da área de transferência não está disponível ao copiar a versão.",
-  "c9dae0c51c2c360e": "Os agentes deixam de recebê-lo do Bottega, e o Bottega sai da conta nele.",
   "c9e7bc311a041f09": "Projeto",
   "c9ecf66bcd100d79": "Adicionar cabeçalho",
   "c9f0735ef91f895b": "O projeto continua disponível. Tente abrir o rascunho novamente.",
@@ -23244,6 +23267,7 @@
   "eaeb0f39b50b7a3a": "Executa agentes neste computador. Desative para usar o Bottega só com ambientes remotos.",
   "eaf174bab9eb655f": "Leia antes de enviar.",
   "eaf25675ae4de1a5": "Fonte atual",
+  "eaf3beb8101eccd9": "Nenhuma opção selecionada",
   "eaf73e1b754b2a78": [
     [
       "count",

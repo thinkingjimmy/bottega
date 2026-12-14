@@ -3317,6 +3317,7 @@
   "3d544795d27b02ee": "Prueba a copiar de nuevo.",
   "3d57efc5e941cd4b": "Hilos",
   "3d6039f3e56f6448": "Esperando el estado del host",
+  "3d73d849ff490318": "Activar el dictado",
   "3d7a303d3e2151e2": "Iniciando…",
   "3d7bbc303ccd2dd1": "Más acciones",
   "3d7f0127e2fee356": "Guardando…",
@@ -8837,6 +8838,16 @@
   "9d82ebf35bfb4043": "Aquí no ha pasado nada todavía.",
   "9d8419ae066f8832": "Reordenar",
   "9d90749256c2e447": ["Abrir navegador, ", ["title"]],
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar ", ["count"], " más"],
+        "other": ["Mostrar ", ["count"], " más"]
+      }
+    ]
+  ],
   "9d9c18268cdf1faf": "Conectando",
   "9d9ddc35066f316b": "El cuadro de mensaje no admite el contenido compartido.",
   "9dbe8b76006179c9": "Falló la conexión",
@@ -12831,7 +12842,6 @@
   "e4069c27c3532b77": "Comprobaciones en curso",
   "e414418592c89ec9": "Deja los submódulos vacíos para un script de configuración.",
   "e41992e7a0c790d7": ["No se pudo cargar ", ["document"]],
-  "e42976095384db57": [["label"], ", ", ["summary"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -13218,6 +13228,7 @@
   "eaddaf7b04ab7acf": "Este diff es demasiado grande para mostrarlo completo.",
   "eae93c2aa83c3bd6": "dictado",
   "eaea9892f463184a": "Aprobación",
+  "eaf3beb8101eccd9": "Ninguna opción seleccionada",
   "eafabd7f251f7a5b": [
     "Nuevo dispositivo conectado a ",
     [

@@ -3302,6 +3302,7 @@
   "3d544795d27b02ee": "Försök kopiera igen.",
   "3d57efc5e941cd4b": "Trådar",
   "3d6039f3e56f6448": "Väntar på värdens status",
+  "3d73d849ff490318": "Aktivera diktering",
   "3d7a303d3e2151e2": "Startar…",
   "3d7bbc303ccd2dd1": "Fler åtgärder",
   "3d7f0127e2fee356": "Sparar…",
@@ -8778,6 +8779,16 @@
   "9d82ebf35bfb4043": "Inget har hänt här än.",
   "9d8419ae066f8832": "Ändra ordning",
   "9d90749256c2e447": ["Öppna webbläsaren, ", ["title"]],
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Visa ", ["count"], " till"],
+        "other": ["Visa ", ["count"], " till"]
+      }
+    ]
+  ],
   "9d9c18268cdf1faf": "Ansluter",
   "9d9ddc35066f316b": "Det delade innehållet stöds inte av inmatningsfältet.",
   "9dbe8b76006179c9": "Anslutningen misslyckades",
@@ -12702,7 +12713,6 @@
   "e4069c27c3532b77": "Kontrollerna körs",
   "e414418592c89ec9": "Lämna submoduler tomma för ett konfigurationsskript.",
   "e41992e7a0c790d7": ["Kunde inte läsa in ", ["document"]],
-  "e42976095384db57": [["label"], ", ", ["summary"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -13077,6 +13087,7 @@
   "eaddaf7b04ab7acf": "Diffen är för stor för att visas i sin helhet.",
   "eae93c2aa83c3bd6": "diktering",
   "eaea9892f463184a": "Godkännande",
+  "eaf3beb8101eccd9": "Inget valt",
   "eafabd7f251f7a5b": [
     "Ny enhet inloggad på ",
     [

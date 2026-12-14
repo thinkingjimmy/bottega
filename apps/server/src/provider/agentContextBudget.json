@@ -1,6 +1,6 @@
 {
-  "claudeSystemAppendBytes": 6282,
-  "codexAdditionalContextBytes": 8086,
+  "claudeSystemAppendBytes": 6275,
+  "codexAdditionalContextBytes": 8079,
   "mcpInstructionsBytes": 286,
-  "mcpToolListJsonBytes": 71059
+  "mcpToolListJsonBytes": 71061
 }

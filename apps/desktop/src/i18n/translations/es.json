@@ -7,6 +7,11 @@
   "0ab7f3c4b5dc0f32": "Restaurar interfaz incluida",
   "0b59c01867047580": "Pegar",
   "0b5b18ce5695dd0c": "Ha cambiado la identidad del servidor de la interfaz",
+  "0ce4afa127b42905": [
+    "Al cambiar, se cerrará ",
+    ["runningApp"],
+    ". Los comandos de los terminales locales se detendrán y los agentes en ejecución podrían interrumpirse."
+  ],
   "0d4569fb5cff90e0": "Buscando una versión más reciente…",
   "0d91c5bf1f88e860": "Archivo",
   "0db1507e77648110": [
@@ -136,6 +141,8 @@
   "9729883c44cfa502": "Ventana",
   "986a47a9a75b3176": "Usar el frontend incluido",
   "9a977b37cce7d9ea": "Llave de acceso sin nombre",
+  "a1f25b9eb19f653d": ["No se puede cambiar a ", ["requestedApp"]],
+  "a296e790f9a214aa": ["¿Cambiar a ", ["requestedApp"], "?"],
   "a348b7ee51f75ab9": ["Estás usando Bottega ", ["version"], "."],
   "a452609237b119f3": [
     "Versión ",
@@ -156,6 +163,13 @@
   "b98a6454af6f04d4": "Con HTTP sin cifrar, otras personas pueden ver tu código y el tráfico de recarga en caliente. Usa HTTPS o Tailscale en redes compartidas.",
   "b99b41c2bbd45a69": "Bloquear",
   "bc180ba81f137d59": "Actualización disponible",
+  "bc6141a0927f0417": [
+    "Después de este mensaje, se cerrará ",
+    ["runningApp"],
+    ". Abre ",
+    ["requestedApp"],
+    " manualmente para continuar."
+  ],
   "bcb8f0197370a990": "Otro servidor de Bottega, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `bottega update`. Si el lanzador antiguo no puede actualizarse, ejecuta `bottega service uninstall` y, si quieres, reinstálalo con `bottega service install` desde una CLI actual. Reinstala la CLI si falta `bottega` o está desactualizado, y pasa `--base-dir` con el directorio de Bottega del servicio a cada comando. Después vuelve a abrir Bottega. También puedes definir otro BOTTEGA_HOME y emparejarte con el servidor en ejecución.",
   "bcc8af7701664bbc": "Esta interfaz y sus futuras modificaciones pueden acceder a tus entornos conectados y ejecutar comandos con tus permisos.",
   "be924a534cb8ecc5": [
@@ -176,6 +190,7 @@
   "c3e4e91a4676891e": "Úsala bajo tu responsabilidad. La responsabilidad de Bottega es limitada.",
   "c4e4ae0b8fe1b147": "Confiar y recordar",
   "c53bda742e62e95f": "Abrir versiones",
+  "ca6445ddae9080f7": ["Cambiar a ", ["requestedApp"]],
   "cb27bf7770f47446": "Confiar y usar",
   "cb7c384358c99ef5": "Deshacer",
   "cc423ba542c74378": "Recargar",
@@ -202,6 +217,7 @@
     "."
   ],
   "e53efea34895f488": "Actualización lista",
+  "e596d72661bcd5cc": "Comprueba que la aplicación siga instalada y que tengas permiso para abrirla.",
   "e5f3e8b17be7a70d": "Permite Bottega en Ajustes del Sistema › Privacidad y seguridad y, después, reinicia Bottega.",
   "e65bbe9fcd576a10": "Aceptar",
   "e6d6d72c6f560e79": ["Bottega ", ["version"], " está disponible."],

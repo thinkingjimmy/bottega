@@ -3456,6 +3456,7 @@
   "3d544795d27b02ee": "Spróbuj skopiować ponownie.",
   "3d57efc5e941cd4b": "Wątki",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
+  "3d73d849ff490318": "Włącz dyktowanie",
   "3d7a303d3e2151e2": "Uruchamianie…",
   "3d7bbc303ccd2dd1": "Więcej akcji",
   "3d7f0127e2fee356": "Zapisywanie…",
@@ -9450,6 +9451,16 @@
   "9d82ebf35bfb4043": "Nic się tu jeszcze nie wydarzyło.",
   "9d8419ae066f8832": "Zmień kolejność",
   "9d90749256c2e447": ["Otwórz przeglądarkę, ", ["title"]],
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pokaż ", ["count"], " więcej"],
+        "other": ["Pokaż ", ["count"], " więcej"]
+      }
+    ]
+  ],
   "9d9c18268cdf1faf": "Łączenie",
   "9d9ddc35066f316b": "Ta udostępniona treść nie jest obsługiwana przez composera.",
   "9dbe8b76006179c9": "Połączenie nie powiodło się",
@@ -13839,7 +13850,6 @@
   "e4069c27c3532b77": "Kontrole trwają",
   "e414418592c89ec9": "Zostaw podmoduły puste dla skryptu konfiguracji.",
   "e41992e7a0c790d7": ["Nie udało się załadować dokumentu ", ["document"]],
-  "e42976095384db57": [["label"], ", ", ["summary"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -14225,6 +14235,7 @@
   "eaddaf7b04ab7acf": "Ten diff jest za duży, aby pokazać go w całości.",
   "eae93c2aa83c3bd6": "dyktowanie",
   "eaea9892f463184a": "Zatwierdzenie",
+  "eaf3beb8101eccd9": "Nic nie wybrano",
   "eafabd7f251f7a5b": [
     "Nowe urządzenie zalogowało się do ",
     [

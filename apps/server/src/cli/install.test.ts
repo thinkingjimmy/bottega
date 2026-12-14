@@ -188,14 +188,15 @@ it.layer(NodeServices.layer)("bottega install", (it) => {
       assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${executable}" %*`);
       // A PowerShell command for this window; the saved PATH is left to the user.
       assert.equal(windowsInstalled.pathCommand, `$env:Path += ';${path.join(root, "bin")}'`);
-      // A shim written through a junctioned T3 home is still ours.
-      const olderExe = path.join(runtimeDir, "versions/0.0.1/t3.exe");
+      // bottega: Bottega's Windows CLI binary and home directory are named bottega.exe and .bottega.
+      // A shim written through a junctioned Bottega home is still ours.
+      const olderExe = path.join(runtimeDir, "versions/0.0.1/bottega.exe");
       yield* fs.writeFileString(olderExe, "");
       const junction = path.join(root, "junction");
-      yield* fs.symlink(path.join(root, ".t3"), junction);
+      yield* fs.symlink(path.join(root, ".bottega"), junction);
       yield* fs.writeFileString(
         shim,
-        `@echo off\r\n"${path.join(junction, "runtime/versions/0.0.1/t3.exe")}" %*`,
+        `@echo off\r\n"${path.join(junction, "runtime/versions/0.0.1/bottega.exe")}" %*`,
       );
       yield* windows(installCli());
       assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${executable}" %*`);

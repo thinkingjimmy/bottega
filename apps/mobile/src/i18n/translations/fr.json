@@ -3336,6 +3336,7 @@
   "3d544795d27b02ee": "Essayez de copier à nouveau.",
   "3d57efc5e941cd4b": "Conversations",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
+  "3d73d849ff490318": "Activer la dictée",
   "3d7a303d3e2151e2": "Démarrage…",
   "3d7bbc303ccd2dd1": "Plus d’actions",
   "3d7f0127e2fee356": "Enregistrement…",
@@ -8862,6 +8863,16 @@
   "9d82ebf35bfb4043": "Rien ne s’est encore passé ici.",
   "9d8419ae066f8832": "Réordonner",
   "9d90749256c2e447": ["Ouvrir le navigateur, ", ["title"]],
+  "9d9449dceadb1b2c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Afficher ", ["count"], " de plus"],
+        "other": ["Afficher ", ["count"], " de plus"]
+      }
+    ]
+  ],
   "9d9c18268cdf1faf": "Connexion",
   "9d9ddc35066f316b": "Le contenu partagé n’est pas pris en charge par la zone de saisie.",
   "9dbe8b76006179c9": "Échec de la connexion",
@@ -12849,7 +12860,6 @@
   "e4069c27c3532b77": "Vérifications en cours",
   "e414418592c89ec9": "Laisse les sous-modules vides pour un script de configuration.",
   "e41992e7a0c790d7": ["Impossible de charger le document : ", ["document"]],
-  "e42976095384db57": [["label"], ", ", ["summary"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -13236,6 +13246,7 @@
   "eaddaf7b04ab7acf": "Ce diff est trop volumineux pour être affiché en entier.",
   "eae93c2aa83c3bd6": "dictée",
   "eaea9892f463184a": "Approbation",
+  "eaf3beb8101eccd9": "Aucune sélection",
   "eafabd7f251f7a5b": [
     "Nouvel appareil connecté à ",
     [

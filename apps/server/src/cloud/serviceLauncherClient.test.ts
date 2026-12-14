@@ -289,15 +289,16 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
       const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
       const home = path.join(root, "home");
       const alias = path.join(root, "alias");
+      // bottega: Bottega's Windows CLI binary and shim are named bottega.exe and bottega.cmd.
       const exe = (dir: string, version: string) =>
-        path.join(dir, "runtime", "versions", version, "t3.exe");
+        path.join(dir, "runtime", "versions", version, "bottega.exe");
       for (const version of ["1.0.0", "2.0.0"]) {
         const file = exe(home, version);
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "");
       }
       yield* Effect.promise(() => NodeFSP.symlink(home, alias, "junction"));
-      const shim = path.join(root, "t3.cmd");
+      const shim = path.join(root, "bottega.cmd");
       yield* fs.writeFileString(path.join(home, "runtime", "launchers"), `${shim}\r\n`);
       for (const baseDir of [home, alias]) {
         yield* fs.writeFileString(shim, `@echo off\r\n"${exe(home, "1.0.0")}" %*`);

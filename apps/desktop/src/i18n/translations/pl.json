@@ -7,6 +7,11 @@
   "0ab7f3c4b5dc0f32": "Przywróć wbudowany interfejs",
   "0b59c01867047580": "Wklej",
   "0b5b18ce5695dd0c": "Zmieniła się tożsamość serwera interfejsu",
+  "0ce4afa127b42905": [
+    "Przełączenie zamknie ",
+    ["runningApp"],
+    ". Polecenia w lokalnych terminalach zostaną zatrzymane, a uruchomieni agenci mogą zostać przerwani."
+  ],
   "0d4569fb5cff90e0": "Sprawdzanie, czy jest nowsza wersja…",
   "0d91c5bf1f88e860": "Plik",
   "0db1507e77648110": [
@@ -136,6 +141,8 @@
   "9729883c44cfa502": "Okno",
   "986a47a9a75b3176": "Użyj wbudowanego frontendu",
   "9a977b37cce7d9ea": "Klucz dostępu bez nazwy",
+  "a1f25b9eb19f653d": ["Nie można przełączyć na ", ["requestedApp"]],
+  "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
   "a348b7ee51f75ab9": ["Korzystasz z Bottega ", ["version"], "."],
   "a452609237b119f3": [
     "Wersja ",
@@ -156,6 +163,13 @@
   "b98a6454af6f04d4": "Nieszyfrowany protokół HTTP może ujawnić Twój kod i ruch związany z przeładowywaniem na żywo. W sieciach współdzielonych korzystaj z HTTPS lub Tailscale.",
   "b99b41c2bbd45a69": "Zablokuj",
   "bc180ba81f137d59": "Dostępna aktualizacja",
+  "bc6141a0927f0417": [
+    "Po tym komunikacie nastąpi zamknięcie ",
+    ["runningApp"],
+    ". Aby kontynuować, otwórz ",
+    ["requestedApp"],
+    " samodzielnie."
+  ],
   "bcb8f0197370a990": "Another Bottega server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `bottega update`. If the older launcher cannot update, run `bottega service uninstall` and optionally reinstall with `bottega service install` from a current CLI. Reinstall the CLI if `bottega` is missing or outdated, and pass `--base-dir` with the service's Bottega home to each command. Then reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.",
   "bcc8af7701664bbc": "Ten interfejs i jego przyszłe wersje mogą uzyskiwać dostęp do połączonych środowisk i uruchamiać polecenia z Twoimi uprawnieniami.",
   "be924a534cb8ecc5": ["Wersja ", ["version"], " jest dostępna. Może zawierać poprawkę."],
@@ -172,6 +186,7 @@
   "c3e4e91a4676891e": "Use at your own risk. Bottega’s liability is limited.",
   "c4e4ae0b8fe1b147": "Zaufaj i zapamiętaj",
   "c53bda742e62e95f": "Otwórz stronę wydań",
+  "ca6445ddae9080f7": ["Przełącz na ", ["requestedApp"]],
   "cb27bf7770f47446": "Zaufaj i użyj",
   "cb7c384358c99ef5": "Cofnij",
   "cc423ba542c74378": "Odśwież",
@@ -198,6 +213,7 @@
     "."
   ],
   "e53efea34895f488": "Aktualizacja gotowa",
+  "e596d72661bcd5cc": "Sprawdź, czy aplikacja jest nadal zainstalowana i czy masz uprawnienia do jej otwarcia.",
   "e5f3e8b17be7a70d": "Zezwól Bottega w Ustawieniach systemowych › Prywatność i ochrona, a następnie uruchom Bottega ponownie.",
   "e65bbe9fcd576a10": "OK",
   "e6d6d72c6f560e79": ["Dostępny jest Bottega ", ["version"], "."],

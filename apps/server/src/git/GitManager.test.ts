@@ -3795,15 +3795,22 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         });
 
       yield* runGit(cwd, ["push", fetchRemote, `HEAD:refs/heads/nested/${headRef}`]);
-      expect(yield* open().pipe(Effect.flip)).toMatchObject({ cause: { reason: "not-pushed" } });
+      // bottega: GitManagerError omits upstream's analytics `reason` field (refused in 7479caa6bf).
+      expect(yield* open().pipe(Effect.flip)).toMatchObject({
+        cause: { detail: "Current branch has not been pushed. Push before creating a PR." },
+      });
       const localHead = (yield* runGit(cwd, ["rev-parse", "HEAD"])).stdout.trim();
       expect((yield* runGit(cwd, ["ls-remote", pushRemote, headRef])).stdout.trim()).toBe(
         `${localHead}\t${headRef}`,
       );
 
       yield* runGit(cwd, ["push", fetchRemote, `refs/heads/main:${headRef}`]);
+      // bottega: GitManagerError omits upstream's analytics `reason` field (refused in 7479caa6bf).
       expect(yield* open().pipe(Effect.flip)).toMatchObject({
-        cause: { reason: "unpushed-commits" },
+        cause: {
+          detail:
+            "The remote branch points to a different commit. Push before opening the pull request.",
+        },
       });
       expect(created(providerCalls)).toEqual([]);
     }),
