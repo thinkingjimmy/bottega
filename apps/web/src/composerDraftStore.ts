@@ -19,6 +19,7 @@ import {
   hasPendingKeys,
   movePendingKeys,
 } from "./components/chat/pendingKeys";
+import { base64Bytes } from "./lib/base64";
 import { elementContextToPreviewAnnotation } from "./lib/elementContext";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 // bottega: The composer and the host stash persist the same attachment format.
@@ -2856,11 +2857,7 @@ function hydratePersistedComposerImageAttachment(
       rememberComposerImageBytes(textFile, textBytes);
       return textFile;
     }
-    const binary = atob(payload);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) {
-      bytes[index] = binary.charCodeAt(index);
-    }
+    const bytes = base64Bytes(payload);
     const file = new File([bytes], attachment.name, { type: attachment.mimeType });
     rememberComposerImageBytes(file, bytes);
     return file;
