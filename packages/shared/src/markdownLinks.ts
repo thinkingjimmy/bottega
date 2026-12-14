@@ -815,8 +815,8 @@ function visitMarkdownLines(
       const opener = FENCE_OPENER_PATTERN.exec(content)?.[1];
       if (indent >= 4) {
         if (!paragraph && !closedContainer) indentedCode = true;
-        // Inside a paragraph an indented line is text, where only a backtick run opens code (a span).
-        if (opener && (!paragraph || opener[0] === "`")) {
+        // Inside a paragraph, indented backticks are inline delimiters, not a fence.
+        if (opener && !paragraph) {
           fence = { marker: opener, indented: true };
           visit(line, start, true);
         } else {
