@@ -20,6 +20,8 @@ import {
   type BaseDockAction,
   type BaseHeader,
   type BasePinState,
+  type BaseSearchCommand,
+  type BaseSearchState,
   type EnvironmentId,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -64,10 +66,15 @@ export function AppWebView(props: {
     | { readonly seq: number; readonly action: BaseDockAction }
     | null
     | undefined;
+  readonly searchCommandRequest?:
+    | { readonly seq: number; readonly command: BaseSearchCommand }
+    | null
+    | undefined;
   readonly onRoute: (route: string) => void;
   readonly onTask: (threadId: ThreadId) => void;
   readonly onHeader?: ((header: BaseHeader) => void) | undefined;
   readonly onDock?: ((dock: BaseDock | null) => void) | undefined;
+  readonly onSearch?: ((state: BaseSearchState | null) => void) | undefined;
   readonly onTogglePin?: (() => Promise<void> | void) | undefined;
 }) {
   const [active, setActive] = useState({ app: props.app, attempt: 0 });
@@ -75,6 +82,7 @@ export function AppWebView(props: {
   const retry = async () => {
     props.onHeader?.({});
     props.onDock?.(null);
+    props.onSearch?.(null);
     const app = await runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
       environmentId: props.environmentId,
       input: { projectId, appId, embedOrigin: props.origin },
@@ -94,10 +102,12 @@ function AppDocument({
   openMenuSignal = 0,
   backSignal = 0,
   dockActionRequest = null,
+  searchCommandRequest = null,
   onRoute,
   onTask,
   onHeader,
   onDock,
+  onSearch,
   onTogglePin,
   retry,
 }: Parameters<typeof AppWebView>[0] & { retry: () => Promise<void> }) {
@@ -181,12 +191,14 @@ function AppDocument({
     receive.current = undefined;
     onHeader?.({});
     onDock?.(null);
+    onSearch?.(null);
     setStatus(statusRef.current);
   }
 
   const clearBaseChrome = useEffectEvent(() => {
     onHeader?.({});
     onDock?.(null);
+    onSearch?.(null);
   });
 
   const applyBridgeEvent = useEffectEvent((event: MobileAppDocumentEvent) => {
@@ -211,6 +223,9 @@ function AppDocument({
   });
   const handleDock = useEffectEvent((dock: BaseDock | null) => {
     onDock?.(dock);
+  });
+  const handleSearch = useEffectEvent((state: BaseSearchState) => {
+    onSearch?.(state);
   });
   const handleRoute = useEffectEvent((nextRoute: string) => {
     applyBridgeEvent("baseRendered");
@@ -243,6 +258,7 @@ function AppDocument({
       onRoute: handleRoute,
       ...(onHeader ? { onHeader: handleHeader } : {}),
       ...(onDock ? { onDock: handleDock } : {}),
+      ...(onSearch ? { onSearch: handleSearch } : {}),
       ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
       taskStatus: (threadId) =>
         Atom.map(
@@ -310,6 +326,13 @@ function AppDocument({
     lastDockActionSeq.current = dockActionRequest.seq;
     bridge.current?.dockAction(dockActionRequest.action);
   }, [dockActionRequest]);
+  const lastSearchCommandSeq = useRef(searchCommandRequest?.seq ?? 0);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward native record search queries and selections into the Base WebView.
+  useEffect(() => {
+    if (!searchCommandRequest || searchCommandRequest.seq === lastSearchCommandSeq.current) return;
+    lastSearchCommandSeq.current = searchCommandRequest.seq;
+    bridge.current?.searchCommand(searchCommandRequest.command);
+  }, [searchCommandRequest]);
 
   function onMessage(event: WebViewMessageEvent) {
     const incoming = readMobileAppMessage(event.nativeEvent.data, document.nonce);

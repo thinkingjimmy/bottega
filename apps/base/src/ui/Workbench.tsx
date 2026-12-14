@@ -5,10 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { baseRecordToken, maxBaseHeaderTextLength } from "@t3tools/contracts/baseRoutes";
+import {
+  baseRecordToken,
+  maxBaseHeaderTextLength,
+  maxBaseSearchItems,
+  maxBaseSearchTextLength,
+  maxBaseTableNameLength,
+} from "@t3tools/contracts/baseRoutes";
 import { RecordBrowser } from "./records/RecordBrowser";
 import { RecordTarget } from "./records/RecordTarget";
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { formatBaseSearchItems } from "./records/nativeRecordSearch";
+import { Component, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { RowWriteError, type BaseRow, type SqlCell, type SqlRow } from "../core/model/base-values";
 import {
   defaultView,
@@ -20,11 +27,11 @@ import {
 import { tableHasPrimaryKey, type BaseTable } from "../data/catalog";
 import { useResource } from "../data/live";
 import { exportCsv } from "../data/schema/csv";
-import { sdk, type BasePinState } from "../data/sdk";
+import { sdk, type BasePinState, type BaseSearchCommand } from "../data/sdk";
 import { ColumnStats } from "./editors/table/ColumnStats";
 import type { StructureAction } from "../data/schema/structure";
 import { deleteRow, deleteRows, saveView, updateRow, updateSelectOption } from "../data/mutations";
-import { rowCount } from "../data/queries";
+import { pageRows, rowCount } from "../data/queries";
 import type { ColumnActions } from "./chrome/ColumnMenu";
 import { MobileActionDock } from "./chrome/MobileActionDock";
 import { MobileMoreSheet } from "./chrome/MobileMoreSheet";
@@ -77,6 +84,7 @@ export function Workbench({
   mobileLayout = false,
   nativeHeader = false,
   nativeDock = false,
+  nativeSearch = false,
   pin,
   onTogglePin,
   onBackToTables,
@@ -97,6 +105,7 @@ export function Workbench({
   mobileLayout?: boolean;
   nativeHeader?: boolean;
   nativeDock?: boolean;
+  nativeSearch?: boolean;
   pin?: BasePinState | undefined;
   onTogglePin?: (() => void) | undefined;
   onBackToTables?: (() => void) | undefined;
@@ -123,7 +132,25 @@ export function Workbench({
   const [stats, setStats] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [hasOpenOverlay, setHasOpenOverlay] = useState(false);
+  const [nativeSearchOpen, setNativeSearchOpen] = useState(false);
   const [confirmMobileDelete, setConfirmMobileDelete] = useState(false);
+  const nativeSearchLookupRef = useRef<{
+    epoch: number;
+    seq: number;
+    tokenByRowKey: Map<string, string>;
+    rowByToken: Map<string, BaseRow>;
+  }>({
+    epoch: 0,
+    seq: 0,
+    tokenByRowKey: new Map(),
+    rowByToken: new Map(),
+  });
+  const nativeSearchRequestRef = useRef<{
+    readonly requestId: number;
+    readonly query: string;
+    readonly limit: number;
+  } | null>(null);
+  const nativeSearchGenerationRef = useRef(0);
   const writable = canWrite && tableHasPrimaryKey(table);
   const views = table.views.some(({ kind }) => kind === "table")
     ? table.views
@@ -370,9 +397,155 @@ export function Workbench({
         subtitle: rowCountLabel.slice(0, maxBaseHeaderTextLength),
         narrow: true,
         hasOverlay,
+        ...(nativeSearch ? { supportsNativeSearch: true } : {}),
       })
       .catch(() => undefined);
-  }, [mobileLayout, nativeHeader, table.name, rowCountLabel, hasOverlay]);
+  }, [mobileLayout, nativeHeader, nativeSearch, table.name, rowCountLabel, hasOverlay]);
+
+  const runNativeSearchQuery = useEffectEvent(
+    (requestId: number, rawQuery: string, offset: number, limit: number) => {
+      const generation = ++nativeSearchGenerationRef.current;
+      const trimmed = rawQuery.trim().slice(0, maxBaseSearchTextLength);
+      const clampedOffset = Math.max(0, Math.floor(offset));
+      const clampedLimit = Math.min(Math.max(1, Math.floor(limit)), maxBaseSearchItems);
+      const queryOptions = {
+        filter: view.config.filter,
+        sort: "sort" in view.config ? view.config.sort : undefined,
+        search: trimmed,
+      };
+      void pageRows(table, queryOptions, clampedLimit, clampedOffset)
+        .then(({ rows, more }) => {
+          if (generation !== nativeSearchGenerationRef.current) return;
+          const lookup = nativeSearchLookupRef.current;
+          if (clampedOffset === 0) {
+            lookup.epoch += 1;
+            lookup.tokenByRowKey.clear();
+          }
+          const itemIds = rows.map((row, index) => {
+            if (row.key?.length) {
+              const existing = lookup.tokenByRowKey.get(row.id);
+              if (existing) {
+                lookup.rowByToken.set(existing, row);
+                return existing;
+              }
+              const token = `k:${lookup.epoch}:${lookup.seq++}`;
+              lookup.tokenByRowKey.set(row.id, token);
+              lookup.rowByToken.set(token, row);
+              return token;
+            }
+            const token = `r:${lookup.epoch}:${clampedOffset + index}`;
+            lookup.rowByToken.set(token, row);
+            return token;
+          });
+          const items = formatBaseSearchItems(
+            table,
+            rows,
+            itemIds,
+            trimmed,
+            clampedOffset,
+            (number) => t("recordNumber", { number }),
+          );
+          void sdk.ui
+            .setSearch?.({
+              requestId,
+              tableName: table.name.slice(0, maxBaseTableNameLength),
+              query: trimmed,
+              offset: clampedOffset,
+              items,
+              hasMore: more,
+              filtered: Boolean(view.config.filter?.length),
+              canAdd: writable,
+            })
+            .catch(() => undefined);
+        })
+        .catch((cause: unknown) => {
+          if (generation !== nativeSearchGenerationRef.current) return;
+          const message =
+            cause instanceof Error && cause.message ? cause.message : t("viewLoadFailed");
+          void sdk.ui
+            .setSearch?.({
+              requestId,
+              tableName: table.name.slice(0, maxBaseTableNameLength),
+              query: trimmed,
+              offset: clampedOffset,
+              items: [],
+              hasMore: false,
+              filtered: Boolean(view.config.filter?.length),
+              canAdd: writable,
+              error: message.slice(0, maxBaseSearchTextLength),
+            })
+            .catch(() => undefined);
+        });
+    },
+  );
+
+  const handleSearchCommand = useEffectEvent((command: BaseSearchCommand) => {
+    switch (command.kind) {
+      case "query":
+        setMoreOpen(false);
+        setBrowsing(false);
+        setNativeSearchOpen(true);
+        nativeSearchRequestRef.current = {
+          requestId: command.requestId,
+          query: command.query,
+          limit: command.limit,
+        };
+        runNativeSearchQuery(command.requestId, command.query, command.offset, command.limit);
+        break;
+      case "select": {
+        const row = nativeSearchLookupRef.current.rowByToken.get(command.rowId);
+        nativeSearchGenerationRef.current += 1;
+        nativeSearchRequestRef.current = null;
+        setNativeSearchOpen(false);
+        if (row) openRecord(row);
+        break;
+      }
+      case "add":
+        nativeSearchGenerationRef.current += 1;
+        nativeSearchRequestRef.current = null;
+        nativeSearchLookupRef.current.tokenByRowKey.clear();
+        nativeSearchLookupRef.current.rowByToken.clear();
+        setNativeSearchOpen(false);
+        if (writable) setEditing({ kind: "row" });
+        break;
+      case "close":
+        nativeSearchGenerationRef.current += 1;
+        nativeSearchRequestRef.current = null;
+        nativeSearchLookupRef.current.tokenByRowKey.clear();
+        nativeSearchLookupRef.current.rowByToken.clear();
+        setNativeSearchOpen(false);
+        break;
+    }
+  });
+
+  useEffect(() => {
+    if (!mobileLayout || !nativeSearch) return;
+    const unsubscribe = sdk.on("searchcommand", handleSearchCommand);
+    const lookup = nativeSearchLookupRef.current;
+    return () => {
+      unsubscribe();
+      nativeSearchGenerationRef.current += 1;
+      nativeSearchRequestRef.current = null;
+      lookup.tokenByRowKey.clear();
+      lookup.rowByToken.clear();
+    };
+  }, [mobileLayout, nativeSearch]);
+
+  const activeSearchViewKey = JSON.stringify([
+    revision,
+    view.id,
+    view.config.filter ?? [],
+    "sort" in view.config ? (view.config.sort ?? []) : [],
+  ]);
+  const lastSearchRefreshKeyRef = useRef(activeSearchViewKey);
+  useEffect(() => {
+    if (lastSearchRefreshKeyRef.current === activeSearchViewKey) return;
+    lastSearchRefreshKeyRef.current = activeSearchViewKey;
+    if (!mobileLayout || !nativeSearch || !nativeSearchOpen) return;
+    const current = nativeSearchRequestRef.current;
+    if (!current) return;
+    runNativeSearchQuery(current.requestId, current.query, 0, current.limit);
+  }, [activeSearchViewKey, mobileLayout, nativeSearch, nativeSearchOpen]);
 
   useEffect(() => {
     if (!mobileLayout || !nativeHeader) return;
@@ -415,6 +588,7 @@ export function Workbench({
             title={table.name}
             subtitle={rowCountLabel}
             onBack={() => onBackToTables?.()}
+            onFind={() => setBrowsing(true)}
             onMore={() => setMoreOpen(true)}
           />
         )
@@ -564,8 +738,10 @@ export function Workbench({
           savingView={saving}
           writable={writable}
           nativeDock={nativeDock}
+          showFind={nativeHeader && !nativeSearch}
           hasOpenOverlay={
             hasOpenOverlay ||
+            nativeSearchOpen ||
             moreOpen ||
             stats ||
             browsing ||

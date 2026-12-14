@@ -34,7 +34,16 @@ it("hides the native Base dock when disabled, hidden, absent, or behind the keyb
   ).toBeNull();
   expect(
     resolveVisibleBaseDock({ enabled: true, dock: actionsDock, keyboardVisible: false }),
-  ).toEqual(actionsDock);
+  ).toEqual({
+    mode: "actions",
+    items: [
+      { id: "group" },
+      { id: "filter", active: true, count: 2 },
+      { id: "fields", active: true },
+      { id: "select" },
+    ],
+    canAdd: true,
+  });
   expect(
     resolveVisibleBaseDock({
       enabled: true,

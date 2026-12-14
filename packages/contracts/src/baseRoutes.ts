@@ -30,11 +30,48 @@ export type BaseHeader = {
   subtitle?: string | undefined;
   narrow?: boolean | undefined;
   hasOverlay?: boolean | undefined;
+  supportsNativeSearch?: boolean | undefined;
 };
+export type BaseSearchResultItem = {
+  readonly id: string;
+  readonly title: string;
+  readonly subtitle?: string | undefined;
+  readonly meta?: string | undefined;
+};
+export type BaseSearchState = {
+  readonly requestId: number;
+  readonly tableName: string;
+  readonly query: string;
+  readonly offset: number;
+  readonly items: readonly BaseSearchResultItem[];
+  readonly hasMore: boolean;
+  readonly filtered?: boolean | undefined;
+  readonly canAdd?: boolean | undefined;
+  readonly error?: string | undefined;
+};
+export type BaseSearchCommand =
+  | {
+      readonly kind: "query";
+      readonly requestId: number;
+      readonly query: string;
+      readonly offset: number;
+      readonly limit: number;
+    }
+  | {
+      readonly kind: "select";
+      readonly rowId: string;
+    }
+  | {
+      readonly kind: "add";
+    }
+  | {
+      readonly kind: "close";
+    };
 export type BaseChromeCapabilities = {
   setHeader?: true | undefined;
   togglePin?: true | undefined;
   setDock?: true | undefined;
+  setSearch?: true | undefined;
 };
 type Cell = { column: string; storage: string; value: unknown };
 export type BaseRecordField = {
@@ -46,6 +83,9 @@ export type BaseRecordField = {
 export const BOTTEGA_BASE_APP_ID = "bottega.base";
 export const maxBaseRouteLength = 2_000;
 export const maxBaseHeaderTextLength = 200;
+export const maxBaseTableNameLength = 512;
+export const maxBaseSearchTextLength = 200;
+export const maxBaseSearchItems = 100;
 export const baseTableRoute = (table: string) => `table/${encodeURIComponent(table)}`;
 export const baseRecordToken = (key: readonly Cell[]) =>
   JSON.stringify(key.map(({ column, storage, value }) => [column, storage, value]));

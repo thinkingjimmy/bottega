@@ -44,6 +44,7 @@ export function MobileActionDock({
   savingView,
   writable,
   nativeDock = false,
+  showFind = false,
   hasOpenOverlay = false,
   columnActions,
   findRecords,
@@ -58,6 +59,7 @@ export function MobileActionDock({
   savingView: boolean;
   writable: boolean;
   nativeDock?: boolean;
+  showFind?: boolean;
   hasOpenOverlay?: boolean;
   columnActions: ColumnActions;
   findRecords: () => void;
@@ -118,7 +120,7 @@ export function MobileActionDock({
                     } satisfies BaseDockItem,
                   ]
                 : []),
-              { id: "find" } satisfies BaseDockItem,
+              ...(showFind ? [{ id: "find" } satisfies BaseDockItem] : []),
               {
                 id: "filter",
                 ...(filters.length ? { active: true, count: filters.length } : {}),
@@ -276,14 +278,16 @@ export function MobileActionDock({
                     </button>
                   ) : null}
 
-                  <button
-                    type="button"
-                    className="mobile-dock-btn"
-                    aria-label={t("findRecords")}
-                    onClick={findRecords}
-                  >
-                    <Search size={16} aria-hidden />
-                  </button>
+                  {showFind ? (
+                    <button
+                      type="button"
+                      className="mobile-dock-btn"
+                      aria-label={t("findRecords")}
+                      onClick={findRecords}
+                    >
+                      <Search size={16} aria-hidden />
+                    </button>
+                  ) : null}
 
                   <button
                     type="button"

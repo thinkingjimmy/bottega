@@ -18,6 +18,11 @@ export function resolveVisibleBaseDock(input: {
   if (!input.enabled || input.keyboardVisible || !input.dock || input.dock.mode === "hidden") {
     return null;
   }
+  if (input.dock.mode === "actions") {
+    // Search now lives in the top-right header beside More; strip legacy find items from older servers.
+    const items = input.dock.items.filter((item) => item.id !== "find");
+    return items.length === input.dock.items.length ? input.dock : { ...input.dock, items };
+  }
   return input.dock;
 }
 
@@ -39,7 +44,8 @@ export function resolveBaseDockIosIcon(item: BaseDockItem): SFSymbol {
 }
 
 export function resolveBaseDockPillMaxWidth(itemCount: number): number {
-  if (itemCount <= 3) return 200;
-  if (itemCount === 4) return 252;
+  if (itemCount <= 2) return 156;
+  if (itemCount === 3) return 208;
+  if (itemCount === 4) return 256;
   return 304;
 }

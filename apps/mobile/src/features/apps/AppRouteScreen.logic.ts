@@ -52,6 +52,8 @@ export function resolveBaseAppBarState(input: {
     subtitle: useMergedBar ? header.subtitle : undefined,
     canReturnToTableList,
     interceptsBack: Boolean(canReturnToTableList || (useMergedBar && header.hasOverlay)),
+    showsSearchButton: useMergedBar,
+    usesNativeSearch: Boolean(useMergedBar && header.supportsNativeSearch),
     showsMoreButton: useMergedBar,
     showsPinButton: !pendingOrNarrowTable && !unresolvedTarget,
   };

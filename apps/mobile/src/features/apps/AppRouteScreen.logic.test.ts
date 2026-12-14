@@ -63,7 +63,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
       appName: "Base",
       fallbackTitle: "Base",
       activeTable: "Ledger",
-      header: { title: "Ledger", subtitle: "5 rows", narrow: true },
+      header: { title: "Ledger", subtitle: "5 rows", narrow: true, supportsNativeSearch: true },
       visitedTableList: true,
     }),
   ).toEqual({
@@ -72,6 +72,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: "5 rows",
     canReturnToTableList: true,
     interceptsBack: true,
+    showsSearchButton: true,
+    usesNativeSearch: true,
     showsMoreButton: true,
     showsPinButton: false,
   });
@@ -91,6 +93,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: undefined,
     canReturnToTableList: false,
     interceptsBack: false,
+    showsSearchButton: false,
+    usesNativeSearch: false,
     showsMoreButton: false,
     showsPinButton: true,
   });
@@ -110,6 +114,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: undefined,
     canReturnToTableList: false,
     interceptsBack: true,
+    showsSearchButton: true,
+    usesNativeSearch: false,
     showsMoreButton: true,
     showsPinButton: false,
   });
@@ -128,6 +134,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: undefined,
     canReturnToTableList: false,
     interceptsBack: false,
+    showsSearchButton: true,
+    usesNativeSearch: false,
     showsMoreButton: true,
     showsPinButton: false,
   });
@@ -146,6 +154,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: undefined,
     canReturnToTableList: false,
     interceptsBack: false,
+    showsSearchButton: false,
+    usesNativeSearch: false,
     showsMoreButton: false,
     showsPinButton: true,
   });
@@ -166,6 +176,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: undefined,
     canReturnToTableList: false,
     interceptsBack: false,
+    showsSearchButton: false,
+    usesNativeSearch: false,
     showsMoreButton: false,
     showsPinButton: false,
   });
@@ -185,6 +197,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: undefined,
     canReturnToTableList: false,
     interceptsBack: false,
+    showsSearchButton: false,
+    usesNativeSearch: false,
     showsMoreButton: false,
     showsPinButton: false,
   });
@@ -205,6 +219,8 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     subtitle: undefined,
     canReturnToTableList: false,
     interceptsBack: false,
+    showsSearchButton: false,
+    usesNativeSearch: false,
     showsMoreButton: false,
     showsPinButton: false,
   });

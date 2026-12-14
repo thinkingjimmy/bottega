@@ -73,6 +73,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     using _registry = { [Symbol.dispose]: () => registry.dispose() };
     const headers: unknown[] = [];
     const docks: unknown[] = [];
+    const searches: unknown[] = [];
     let pinToggles = 0;
     const bridge = createAppBridge({
       rpc,
@@ -99,6 +100,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onTask: () => {},
       onHeader: (header) => headers.push(header),
       onDock: (dock) => docks.push(dock),
+      onSearch: (state) => searches.push(state),
       onTogglePin: () => {
         pinToggles += 1;
       },
@@ -120,7 +122,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(messages[0]).toMatchObject({
       result:
         appId === BOTTEGA_BASE_APP_ID
-          ? { capabilities: { setHeader: true, setDock: true, togglePin: true } }
+          ? { capabilities: { setHeader: true, setDock: true, setSearch: true, togglePin: true } }
           : { appId },
     });
     if (appId !== BOTTEGA_BASE_APP_ID) {
@@ -186,6 +188,20 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     ).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
+    expect(
+      await call("ui.setSearch", {
+        requestId: 1,
+        tableName: "Expenses",
+        query: "coffee",
+        offset: 0,
+        items: [{ id: "1", title: "Coffee", subtitle: "Food · $5", meta: "#1" }],
+        hasMore: false,
+        filtered: false,
+        canAdd: true,
+      }),
+    ).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
     expect(await call("ui.togglePin", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
@@ -209,6 +225,22 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
           ]
         : [],
     );
+    expect(searches).toEqual(
+      appId === BOTTEGA_BASE_APP_ID
+        ? [
+            {
+              requestId: 1,
+              tableName: "Expenses",
+              query: "coffee",
+              offset: 0,
+              items: [{ id: "1", title: "Coffee", subtitle: "Food · $5", meta: "#1" }],
+              hasMore: false,
+              filtered: false,
+              canAdd: true,
+            },
+          ]
+        : [],
+    );
     expect(pinToggles).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
     bridge.dockAction("filter");
     expect(messages.at(-1)).toEqual({
@@ -216,6 +248,13 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       type: "event",
       event: "dockaction",
       payload: "filter",
+    });
+    bridge.searchCommand({ kind: "query", requestId: 2, query: "tea", offset: 0, limit: 50 });
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "searchcommand",
+      payload: { kind: "query", requestId: 2, query: "tea", offset: 0, limit: 50 },
     });
     bridge.goBack();
     expect(messages.at(-1)).toEqual({
