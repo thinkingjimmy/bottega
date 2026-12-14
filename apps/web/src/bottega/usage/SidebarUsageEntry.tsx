@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Connected environment usage limits, pending usage-access prompts, session permissions, client sidebarUsageStyle preference, and router navigation callback.
- * [OUTPUT]: SidebarUsageEntry (classic button, S2 agent usage rings with adaptive single-card or two-level cascade popover, and P2 pending-access flow opening UsageAccessDialog) and SidebarAgentRingGlyph.
+ * [OUTPUT]: SidebarUsageEntry (classic button, S2 agent usage rings with adaptive single-card or two-level cascade popover opening Level 2 on demand, and P2 pending-access flow opening UsageAccessDialog) and SidebarAgentRingGlyph.
  * [POS]: Sidebar footer usage shortcut mounted inside SidebarChromeFooter and previewed in SidebarPreviewStage.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -359,12 +359,12 @@ function SidebarUsageCascadePanel({
   onViewAll,
 }: {
   readonly entries: readonly SidebarUsageAgentEntry[];
-  readonly activeEntry: SidebarUsageAgentEntry;
+  readonly activeEntry: SidebarUsageAgentEntry | null;
   readonly activeIndex: number;
   readonly pendingCount: number;
   readonly canAnswerPending: boolean;
   readonly now: number;
-  readonly onSelectDriver: (driver: ServerProvider["driver"]) => void;
+  readonly onSelectDriver: (driver: ServerProvider["driver"] | null) => void;
   readonly onAskAccess: () => void;
   readonly onViewAll: () => void;
 }) {
@@ -377,17 +377,50 @@ function SidebarUsageCascadePanel({
       className="flex max-h-(--available-height) max-w-[calc(100vw-1rem)] flex-col-reverse items-stretch gap-1.5 md:flex-row md:items-end"
     >
       {/* Level 1: Unified agent overview list + optional P2 pending strip + quiet "View all" link */}
-      <div className="dropdown-glass flex min-h-0 max-h-[calc((var(--available-height)-0.375rem)/2)] w-[min(19.5rem,calc(100vw-1rem))] shrink-0 flex-col overflow-hidden rounded-lg shadow-dropdown dark:shadow-dropdown-dark md:max-h-[min(24rem,var(--available-height))]">
+      <div
+        className={cn(
+          "dropdown-glass flex min-h-0 w-[min(19.5rem,calc(100vw-1rem))] shrink-0 flex-col overflow-hidden rounded-lg shadow-dropdown dark:shadow-dropdown-dark md:max-h-[min(24rem,var(--available-height))]",
+          activeEntry
+            ? "max-h-[calc((var(--available-height)-0.375rem)/2)]"
+            : "max-h-[min(24rem,var(--available-height))]",
+        )}
+      >
         <div
           role="listbox"
           aria-label={gt`Agent usage`}
           onKeyDown={(event) => {
             if (entries.length <= 1) return;
+            const focusedRow = (event.target as Element | null)?.closest<HTMLElement>(
+              "[data-sidebar-usage-row]",
+            );
+            const focusedDriver = focusedRow?.getAttribute("data-sidebar-usage-row") ?? null;
+            const focusedIndex =
+              focusedDriver === null
+                ? activeIndex
+                : entries.findIndex((entry) => String(entry.driver) === focusedDriver);
+
+            if (event.key === "ArrowRight") {
+              const targetEntry = focusedIndex >= 0 ? entries[focusedIndex] : entries[0];
+              if (!targetEntry) return;
+              event.preventDefault();
+              onSelectDriver(targetEntry.driver);
+              return;
+            }
+            if (event.key === "ArrowLeft") {
+              if (activeEntry === null) return;
+              event.preventDefault();
+              onSelectDriver(null);
+              return;
+            }
+
             let nextIndex: number | null = null;
             if (event.key === "ArrowDown") {
-              nextIndex = (activeIndex + 1) % entries.length;
+              nextIndex = focusedIndex < 0 ? 0 : (focusedIndex + 1) % entries.length;
             } else if (event.key === "ArrowUp") {
-              nextIndex = (activeIndex - 1 + entries.length) % entries.length;
+              nextIndex =
+                focusedIndex < 0
+                  ? entries.length - 1
+                  : (focusedIndex - 1 + entries.length) % entries.length;
             } else if (event.key === "Home") {
               nextIndex = 0;
             } else if (event.key === "End") {
@@ -397,7 +430,9 @@ function SidebarUsageCascadePanel({
             const nextEntry = entries[nextIndex];
             if (!nextEntry) return;
             event.preventDefault();
-            onSelectDriver(nextEntry.driver);
+            if (activeEntry !== null) {
+              onSelectDriver(nextEntry.driver);
+            }
             const nextButton = event.currentTarget.querySelector<HTMLButtonElement>(
               `[data-sidebar-usage-row="${CSS.escape(nextEntry.driver)}"]`,
             );
@@ -407,7 +442,7 @@ function SidebarUsageCascadePanel({
         >
           {entries.map((entry) => {
             const name = resolveAgentName(entry);
-            const selected = entry.driver === activeEntry.driver;
+            const selected = entry.driver === activeEntry?.driver;
             const shortReset =
               entry.primaryResetAt !== null && entry.primaryResetAt > now
                 ? formatDuration(entry.primaryResetAt - now, m)
@@ -420,11 +455,6 @@ function SidebarUsageCascadePanel({
                 aria-selected={selected}
                 data-sidebar-usage-row={entry.driver}
                 onMouseEnter={() => onSelectDriver(entry.driver)}
-                onFocus={(event) => {
-                  if (event.currentTarget.matches(":focus-visible")) {
-                    onSelectDriver(entry.driver);
-                  }
-                }}
                 onClick={() => onSelectDriver(entry.driver)}
                 className={cn(
                   "flex w-full shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
@@ -491,11 +521,13 @@ function SidebarUsageCascadePanel({
       </div>
 
       {/* Level 2: Detached floating cascade detail card measured inside the popup's collision box */}
-      <SidebarUsageDetailCard
-        entry={activeEntry}
-        now={now}
-        className="max-h-[calc((var(--available-height)-0.375rem)/2)] md:max-h-[min(24rem,var(--available-height))]"
-      />
+      {activeEntry ? (
+        <SidebarUsageDetailCard
+          entry={activeEntry}
+          now={now}
+          className="max-h-[calc((var(--available-height)-0.375rem)/2)] md:max-h-[min(24rem,var(--available-height))]"
+        />
+      ) : null}
     </div>
   );
 }
@@ -522,6 +554,7 @@ function SidebarUsageRings({
   const [footerWidth, setFooterWidth] = useState<number | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const openedTriggerDriverRef = useRef<ServerProvider["driver"] | null>(null);
 
   const pendingEnvironments = [
     ...new Set(pendingPrompts.map((prompt) => prompt.environmentId)),
@@ -565,14 +598,15 @@ function SidebarUsageRings({
 
   const visibleLimit = maxVisibleSidebarRings(footerWidth, entries.length);
   const { visible, overflowCount } = partitionSidebarUsageRings(entries, visibleLimit);
-  const activeIndex = Math.max(
-    0,
-    entries.findIndex((entry) => entry.driver === selectedDriver),
-  );
-  const activeEntry = entries[activeIndex] ?? entries[0];
+  const singleEntry = entries.length === 1 ? entries[0] : undefined;
+  const activeIndex =
+    selectedDriver === null ? -1 : entries.findIndex((entry) => entry.driver === selectedDriver);
+  const activeEntry = activeIndex >= 0 ? (entries[activeIndex] ?? null) : null;
   const firstHiddenDriver = entries[visible.length]?.driver ?? entries[0]?.driver;
-  const isSingleAgent = entries.length === 1 && activeEntry !== undefined;
+  const isSingleAgent = singleEntry !== undefined;
   const isAllPending = entries.length === 0 && hasPending;
+  const isOverflowActive =
+    open && activeEntry !== null && !visible.some((entry) => entry.driver === activeEntry.driver);
 
   const driverForTrigger = (trigger: Element | undefined): ServerProvider["driver"] | null => {
     const raw = trigger?.getAttribute("data-sidebar-usage-trigger");
@@ -582,11 +616,15 @@ function SidebarUsageRings({
 
   const handleAskAccess = () => {
     if (!canAnswerPending) return;
+    openedTriggerDriverRef.current = null;
+    setSelectedDriver(null);
     setOpen(false);
     setAskedPromptKeys(new Set(answerablePrompts.map(pendingPromptKey)));
   };
 
   const handleViewAll = () => {
+    openedTriggerDriverRef.current = null;
+    setSelectedDriver(null);
     setOpen(false);
     onNavigate();
   };
@@ -597,21 +635,23 @@ function SidebarUsageRings({
         open={open}
         onOpenChange={(nextOpen, details) => {
           const triggerDriver = driverForTrigger(details.trigger);
-          if (details.reason === "trigger-press" && triggerDriver !== null) {
-            if (open && activeEntry?.driver === triggerDriver) {
+          if (details.reason === "trigger-press") {
+            if (open) {
+              if (nextOpen) {
+                details.cancel();
+              }
+              openedTriggerDriverRef.current = null;
+              setSelectedDriver(null);
               setOpen(false);
               return;
             }
-            if (!nextOpen) {
-              details.cancel();
-            }
-            setSelectedDriver(triggerDriver);
+            openedTriggerDriverRef.current = triggerDriver;
+            setSelectedDriver(null);
             setOpen(true);
             return;
           }
-          if (nextOpen && triggerDriver !== null) {
-            setSelectedDriver(triggerDriver);
-          }
+          openedTriggerDriverRef.current = nextOpen ? triggerDriver : null;
+          setSelectedDriver(null);
           setOpen(nextOpen);
         }}
       >
@@ -653,7 +693,8 @@ function SidebarUsageRings({
             <>
               {visible.map((entry, index) => {
                 const name = resolveAgentName(entry);
-                const isActiveRing = open && activeEntry?.driver === entry.driver;
+                const isActiveRing =
+                  open && (isSingleAgent || activeEntry?.driver === entry.driver);
                 const showPendingDot =
                   hasPending && overflowCount === 0 && index === visible.length - 1;
                 const baseLabel = gt`${{ agent: name }} usage: ${{ left: entry.minRemainingPercent }}% left`;
@@ -725,7 +766,7 @@ function SidebarUsageRings({
                             data-sidebar-usage-trigger={firstHiddenDriver}
                             className={cn(
                               "relative inline-flex h-7 min-w-6 shrink-0 cursor-pointer items-center justify-center rounded-(--control-radius) px-1 text-2xs font-medium tabular-nums text-sidebar-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                              open
+                              isOverflowActive
                                 ? "bg-sidebar-row-selected text-sidebar-foreground"
                                 : "hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
                             )}
@@ -759,10 +800,14 @@ function SidebarUsageRings({
           variant="cascade"
           initialFocus={(openType) => {
             if (openType !== "keyboard") return popupRef.current;
+            const preferredDriver = openedTriggerDriverRef.current;
             return (
-              popupRef.current?.querySelector<HTMLElement>(
-                '[role="option"][aria-selected="true"]',
-              ) ??
+              (preferredDriver
+                ? popupRef.current?.querySelector<HTMLElement>(
+                    `[data-sidebar-usage-row="${CSS.escape(preferredDriver)}"]`,
+                  )
+                : null) ??
+              popupRef.current?.querySelector<HTMLElement>('[role="option"]') ??
               popupRef.current?.querySelector<HTMLElement>('[data-sidebar-usage-allow="true"]') ??
               popupRef.current?.querySelector<HTMLElement>(
                 '[data-sidebar-usage-view-all="true"]',
@@ -788,7 +833,7 @@ function SidebarUsageRings({
           ) : isSingleAgent ? (
             <div data-sidebar-usage-popover="true" data-sidebar-usage-single="true">
               <SidebarUsageDetailCard
-                entry={activeEntry}
+                entry={singleEntry}
                 now={now}
                 className="max-h-[min(24rem,var(--available-height))]"
                 footer={
@@ -805,7 +850,7 @@ function SidebarUsageRings({
                 }
               />
             </div>
-          ) : activeEntry ? (
+          ) : entries.length > 0 ? (
             <SidebarUsageCascadePanel
               entries={entries}
               activeEntry={activeEntry}

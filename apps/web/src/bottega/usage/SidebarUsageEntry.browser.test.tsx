@@ -268,42 +268,83 @@ describe("SidebarUsageEntry", () => {
     await expect.element(codexRing).toBeVisible();
     await expect.element(claudeRing).toBeVisible();
 
-    // Keyboard open via Enter focuses the selected option so arrow keys work immediately.
+    // Keyboard open via Enter opens Level 1 and focuses the trigger's option without auto-opening Level 2.
     codexRing.element().focus();
     await userEvent.keyboard("{Enter}");
-    await expect.element(page.getByRole("listbox", { name: "Agent usage" })).toBeVisible();
+    const listbox = page.getByRole("listbox", { name: "Agent usage" });
+    await expect.element(listbox).toBeVisible();
     await expect.element(page.getByRole("option", { name: /Codex/ })).toHaveFocus();
-    await expect.element(page.getByText("Weekly · 13% left")).toBeVisible();
+    await expect
+      .element(page.getByRole("option", { name: /Codex/ }))
+      .toHaveAttribute("aria-selected", "false");
+    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
+    await expect.element(page.getByText("Weekly · 13% left")).not.toBeInTheDocument();
 
+    // Moving between Level 1 rows keeps Level 2 closed until explicitly opened.
     await userEvent.keyboard("{ArrowDown}");
     await expect.element(page.getByRole("option", { name: /Claude/ })).toHaveFocus();
+    await expect.element(page.getByRole("region", { name: "Claude" })).not.toBeInTheDocument();
+
+    // ArrowRight opens Level 2 for the focused row; arrows then sync Level 2 and ArrowLeft closes it.
+    await userEvent.keyboard("{ArrowRight}");
+    await expect
+      .element(page.getByRole("option", { name: /Claude/ }))
+      .toHaveAttribute("aria-selected", "true");
     await expect.element(page.getByText("Weekly · 66% left")).toBeVisible();
     await expect.element(page.getByText("5h · 82% left")).toBeVisible();
 
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.element(page.getByRole("option", { name: /Codex/ })).toHaveFocus();
+    await expect.element(page.getByText("Weekly · 13% left")).toBeVisible();
+
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
+    await expect.element(listbox).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /Codex/ })).toHaveFocus();
+
     // Escape closes the popover and returns focus to the opener ring trigger.
     await userEvent.keyboard("{Escape}");
-    await expect
-      .element(page.getByRole("listbox", { name: "Agent usage" }))
-      .not.toBeInTheDocument();
+    await expect.element(listbox).not.toBeInTheDocument();
     await expect.element(codexRing).toHaveFocus();
 
-    // Mouse click opens, hover switches agents, clicking active ring closes cleanly.
+    // Mouse click opens Level 1 without Level 2; hover reveals Level 2 without shifting Level 1; clicking a footer ring closes cleanly.
     await userEvent.click(codexRing);
+    await expect.element(listbox).toBeVisible();
+    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
+    const level1Card = listbox.element().parentElement!;
+    const anchorRect = codexRing.element().getBoundingClientRect();
+    await vi.waitFor(() => {
+      const rect = level1Card.getBoundingClientRect();
+      expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
+    });
+
     await userEvent.hover(page.getByRole("option", { name: /Claude/ }));
     await expect.element(page.getByText("5h · 82% left")).toBeVisible();
+    await vi.waitFor(() => {
+      const rect = level1Card.getBoundingClientRect();
+      expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
+    });
+
     await userEvent.click(claudeRing);
-    await expect
-      .element(page.getByRole("listbox", { name: "Agent usage" }))
-      .not.toBeInTheDocument();
+    await expect.element(listbox).not.toBeInTheDocument();
+
+    // Reopening starts with Level 2 closed again, and clicking the opener ring toggles it closed.
+    await userEvent.click(codexRing);
+    await expect.element(listbox).toBeVisible();
+    await expect.element(page.getByRole("region", { name: "Claude" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
+    await userEvent.click(codexRing);
+    await expect.element(listbox).not.toBeInTheDocument();
 
     // Follow the quiet "View all" link to /settings/usage.
     await userEvent.click(claudeRing);
+    await expect.element(page.getByRole("region", { name: "Claude" })).not.toBeInTheDocument();
     await userEvent.click(page.getByRole("link", { name: "View all" }));
     expect(onNavigate).toHaveBeenCalledOnce();
     expect(screen.router?.state.location.pathname).toBe("/settings/usage");
-    await expect
-      .element(page.getByRole("listbox", { name: "Agent usage" }))
-      .not.toBeInTheDocument();
+    await expect.element(listbox).not.toBeInTheDocument();
   });
 
   it("stacks inside narrow viewports, scrolls tall quota lists in short viewports, and omits bogus Reset on untouched full buckets", async () => {
@@ -333,6 +374,8 @@ describe("SidebarUsageEntry", () => {
     await userEvent.click(antigravityRing);
 
     const detail = page.getByRole("region", { name: "Antigravity" });
+    await expect.element(detail).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole("option", { name: /Antigravity/ }));
     await expect.element(detail).toBeVisible();
     await expect.element(page.getByText("Gemini · Weekly · 100% left")).toBeVisible();
     // An untouched full bucket without resetsAt must not display a bogus "Reset" label.
@@ -388,6 +431,7 @@ describe("SidebarUsageEntry", () => {
 
     await userEvent.click(overflowBtn);
     await expect.element(page.getByRole("option", { name: /OpenCode/ })).toBeVisible();
+    await expect.element(page.getByRole("region")).not.toBeInTheDocument();
   });
 
   it("clears popup state when quota data disappears while open so it does not reopen on its own", async () => {

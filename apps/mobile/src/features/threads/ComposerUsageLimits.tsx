@@ -5,7 +5,9 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
-import { AccountLimits, ResetCredits } from "../usage/UsageLimitsSection";
+// bottega: Render flowing-water vertical column gauges in composer usage limits.
+import { LiquidAccountLimits as AccountLimits } from "../apps/usage/LiquidUsageLimitsSection";
+import { ResetCredits } from "../usage/UsageLimitsSection";
 
 export function ComposerUsageLimits({
   report,
