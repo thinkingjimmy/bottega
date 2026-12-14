@@ -178,7 +178,7 @@ export function FloatingPreviewActions({
   readonly layout?: FloatingPreviewCanvasLayout | null;
   readonly recording?: boolean;
   readonly actions?: ReactNode;
-  readonly onOpenInPanel: () => void;
+  readonly onOpenInPanel: (() => void) | undefined;
   readonly onClose: () => void;
   readonly onDragPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
   readonly onDragPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
@@ -222,13 +222,15 @@ export function FloatingPreviewActions({
           </span>
         ) : null}
         {actions}
-        <FloatingPreviewActionButton
-          label={gt`Open preview in right panel`}
-          tooltip={<T>Open in right panel</T>}
-          onClick={onOpenInPanel}
-        >
-          <PanelRightIcon aria-hidden />
-        </FloatingPreviewActionButton>
+        {onOpenInPanel ? (
+          <FloatingPreviewActionButton
+            label={gt`Open preview in right panel`}
+            tooltip={<T>Open in right panel</T>}
+            onClick={onOpenInPanel}
+          >
+            <PanelRightIcon aria-hidden />
+          </FloatingPreviewActionButton>
+        ) : null}
         <FloatingPreviewActionButton
           label={gt`Close floating preview`}
           tooltip={<T>Close floating preview</T>}

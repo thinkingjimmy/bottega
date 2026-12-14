@@ -5258,7 +5258,7 @@ export default function ChatView(props: ChatViewProps) {
                 )
               : null}
 
-            {canReadPreview && activeThreadRef && activeEnvironmentServerBrowser && !embedded ? (
+            {canReadPreview && activeThreadRef && activeEnvironmentServerBrowser ? (
               <PreviewSessionSync threadRef={activeThreadRef} />
             ) : null}
             {activeThreadRef && shownPreviewMiniPlayer && !embedded && !hiddenThread ? (
