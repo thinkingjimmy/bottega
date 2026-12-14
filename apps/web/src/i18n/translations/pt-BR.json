@@ -6551,6 +6551,7 @@
   "4366cec76d6e7174": "Não foi possível parar o subagente",
   "43679dd7aa6c6db3": "Nenhuma máquina disponível",
   "4383f8235fe132bf": "Este ambiente está disponível pelo Bottega Connect.",
+  "438599b5d62a2f50": [["label"], ": ", ["remaining"], "% restante em ", ["accounts"], " contas"],
   "438717cb520d3941": [
     [
       "status",
@@ -14157,6 +14158,7 @@
     ["label"],
     " agora. Isso só salva o canal."
   ],
+  "8e3bdf76bd97ef90": "Contas conectadas",
   "8e3f9a9c986df614": "O status do provedor está indisponível. Abra as configurações de issues e verifique novamente.",
   "8e4277cf7192b12d": "Algo deu errado.",
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
@@ -20026,6 +20028,7 @@
   "ca77d995e6f1d5a0": ["Usar ", ["label"], " em ", ["host"]],
   "ca7beefc67c1d98b": "Adicionar à fila",
   "ca81a81ea1106af9": "Prefixos de Conventional Commits, com títulos e descrições de pull requests curtos.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], "% usado em ", ["accounts"], " contas"],
   "ca8a669ae63d0de0": "Nível de permissão dos agentes",
   "ca8b75a7d7d7ce7e": "Duplicar tema",
   "ca90d2aed2c19d8e": "Redefinir o título da janela para o leitor de tela para o padrão",
@@ -24412,6 +24415,7 @@
   "f65d50129cd76fd7": "Limite o que o cliente pareado pode fazer.",
   "f66c9318201502e0": "Abrir em tela cheia",
   "f66e29b8b0fff02b": "Fazer commit e push, gerenciar branches e repositórios e alterar pull requests.",
+  "f6729ad1815600e9": ["+", ["percent"], "% em ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violeta",
   "f6781685f0d26730": "Adicionar ao grupo…",
   "f679a90b37c71003": "Criação",
@@ -24819,6 +24823,7 @@
   "fad27a16da82f2b0": "Use sua assinatura do ChatGPT.",
   "faddd2cd3785f761": "Nada aguarda você.",
   "faeae1a4eb3f9ca2": "Formato de diff não compatível. Mostrando o patch bruto.",
+  "faee49a94a7f52f7": ["Redefine em ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Não foi possível carregar as alterações",
   "faf75f6f50358378": "Verificando acesso aos arquivos...",
   "faf9a54c3da0cfa0": "Hub de dispositivos",

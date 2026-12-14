@@ -29,8 +29,10 @@ const listenersByKey = new Map<string, Set<() => void>>();
 const versionListeners = new Set<() => void>();
 let collapseVersion = 0;
 
-function storageKey(section: ThreadDetailsCollapsibleSectionId): string {
-  return `${STORAGE_KEY_PREFIX}${section}`;
+function storageKey(section: ThreadDetailsCollapsibleSectionId, scopeKey?: string): string {
+  return scopeKey
+    ? `${STORAGE_KEY_PREFIX}${section}:${scopeKey}`
+    : `${STORAGE_KEY_PREFIX}${section}`;
 }
 
 function browserStorage(): Storage | null {
@@ -137,7 +139,16 @@ export function useThreadDetailsSectionExpanded(
   section: ThreadDetailsCollapsibleSectionId,
   defaultExpanded = true,
 ): readonly [expanded: boolean, toggle: () => void, setExpanded: (expanded: boolean) => void] {
-  const key = storageKey(section);
+  return useThreadDetailsScopedSectionExpanded(section, undefined, defaultExpanded);
+}
+
+/** Returns whether a scoped group inside a thread details section is expanded, persisted across sessions. */
+export function useThreadDetailsScopedSectionExpanded(
+  section: ThreadDetailsCollapsibleSectionId,
+  scopeKey: string | undefined,
+  defaultExpanded = true,
+): readonly [expanded: boolean, toggle: () => void, setExpanded: (expanded: boolean) => void] {
+  const key = storageKey(section, scopeKey);
   const storedCollapsed = useSyncExternalStore(
     (onStoreChange) => subscribeKey(key, onStoreChange),
     () => readStoredValue(key),
