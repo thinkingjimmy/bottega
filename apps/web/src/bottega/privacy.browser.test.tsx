@@ -92,7 +92,7 @@ it("keeps normal Web client traffic on its own host", async () => {
       ["/settings/general", "Display", 2],
       // bottega: /settings/connections redirects to unified Connect (/settings/access).
       ["/settings/connections", "Use this computer from anywhere", 1],
-      ["/settings/labs", "Beta", 2],
+      ["/settings/labs", "Labs features are not stable", 2],
       ["/settings/diffs", "Diffs", 2],
       ["/settings/worktrees", "Branches", 2],
       ["/settings/scheduled-tasks", "Scheduled tasks", 2],

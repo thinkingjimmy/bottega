@@ -205,7 +205,7 @@ describe("HostPressureToastCoordinator", () => {
           <SharedTooltipProvider>
             <SidebarProvider>
               <ToastProvider>
-                <SidebarChromeFooter />
+                <SidebarChromeFooter isElectron={false} />
                 <HostPressureToastCoordinator />
               </ToastProvider>
             </SidebarProvider>

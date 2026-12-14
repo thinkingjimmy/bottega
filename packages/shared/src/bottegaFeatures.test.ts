@@ -58,6 +58,7 @@ it("keeps a feature outside the hidden list visible", () => {
     "scheduled-task-gate-scripts",
     "pr-header-approve",
     "background-compaction",
+    "labs-warning",
   ]) {
     expect(isHidden(feature), feature).toBe(false);
   }

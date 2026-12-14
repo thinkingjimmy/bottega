@@ -108,7 +108,7 @@ describe("DesktopArchitectureToastCoordinator", () => {
       <SharedTooltipProvider>
         <SidebarProvider>
           <ToastProvider>
-            <SidebarChromeFooter />
+            <SidebarChromeFooter isElectron />
             <DesktopArchitectureToastCoordinator />
           </ToastProvider>
         </SidebarProvider>
