@@ -269,7 +269,8 @@ interface ThreadSwipeableProps {
   readonly enabled?: boolean;
   readonly enableTrackpadSwipe?: boolean;
   /** Omitted uses Delete only with the built-in Delete secondary action; otherwise it uses primary. */
-  readonly fullSwipeAction?: "delete" | "primary";
+  // bottega: Allow disabling full-swipe commit when only a tap-only secondary swipe button is active.
+  readonly fullSwipeAction?: "delete" | "primary" | "none";
   readonly fullSwipeWidth: number;
   /** The list animates item layout; collapse in one step so its transition moves siblings once. */
   readonly listAnimatesLayout?: boolean;
@@ -464,7 +465,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
   const commitFullSwipe = useCallback(() => {
     if (!mountedRef.current || contentRef.current !== content) return;
     if (fullSwipeAction === "primary") commitPrimaryAction();
-    else {
+    else if (fullSwipeAction === "delete") {
       swipeableRef.current?.close();
       onDelete();
     }
@@ -473,13 +474,13 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
     (translation: SharedValue<number>, canceled: boolean) => {
       "worklet";
       if (dismissing.value) return true;
-      if (!canceled && -translation.value >= fullSwipeThreshold) {
+      if (fullSwipeAction !== "none" && !canceled && -translation.value >= fullSwipeThreshold) {
         runOnJS(commitFullSwipe)();
         return true;
       }
       return false;
     },
-    [commitFullSwipe, dismissing, fullSwipeThreshold],
+    [commitFullSwipe, dismissing, fullSwipeAction, fullSwipeThreshold],
   );
   const handleFullSwipeArmedChange = useCallback(
     (armed: boolean) => {
@@ -587,7 +588,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
             onSwipeableOpenStartDrag={handleWillOpen}
             onSwipeableWillOpen={handleWillOpen}
             overshootFriction={1}
-            overshootRight
+            overshootRight={fullSwipeAction !== "none"}
             renderRightActions={renderRightActions}
             rightThreshold={actionsWidth * 0.42}
             // Only iPad trackpad pans need rows to swipe while the list scrolls; on Android touch it
@@ -864,7 +865,7 @@ function SwipeActionButton(props: {
 function ThreadSwipeActions(props: {
   readonly backgroundColor: ColorValue;
   readonly compact: boolean;
-  readonly fullSwipeAction?: "delete" | "primary";
+  readonly fullSwipeAction?: "delete" | "primary" | "none";
   readonly fullSwipeThreshold: number;
   readonly onFullSwipeArmedChange: (armed: boolean) => void;
   readonly primaryAction: ThreadSwipeAction;
@@ -872,17 +873,25 @@ function ThreadSwipeActions(props: {
   readonly secondaryAction: ThreadSwipeSecondaryAction | null;
   readonly translation: SharedValue<number>;
 }) {
-  const { fullSwipeThreshold, onFullSwipeArmedChange, secondaryAction, translation } = props;
-  const fullSwipeIsPrimary = props.fullSwipeAction === "primary" || secondaryAction === null;
+  const {
+    fullSwipeAction,
+    fullSwipeThreshold,
+    onFullSwipeArmedChange,
+    secondaryAction,
+    translation,
+  } = props;
+  // bottega: Keep tap-only fallback buttons from stretching or triggering full-swipe haptics.
+  const fullSwipeIsPrimary =
+    fullSwipeAction === "primary" || (fullSwipeAction !== "none" && secondaryAction === null);
   const actionsWidth = swipeActionsWidth(secondaryAction !== null);
   useAnimatedReaction(
-    () => -translation.value >= fullSwipeThreshold,
+    () => fullSwipeAction !== "none" && -translation.value >= fullSwipeThreshold,
     (armed, previous) => {
       if (armed !== previous) {
         runOnJS(onFullSwipeArmedChange)(armed);
       }
     },
-    [fullSwipeThreshold, onFullSwipeArmedChange, translation],
+    [fullSwipeAction, fullSwipeThreshold, onFullSwipeArmedChange, translation],
   );
 
   return (
@@ -897,7 +906,13 @@ function ThreadSwipeActions(props: {
       <SwipeActionButton
         accessibilityLabel={props.primaryAction.accessibilityLabel}
         actionsWidth={actionsWidth}
-        tone={props.primaryAction.destructive === true ? "danger" : "primary"}
+        tone={
+          fullSwipeAction === "none"
+            ? "secondary"
+            : props.primaryAction.destructive === true
+              ? "danger"
+              : "primary"
+        }
         compact={props.compact}
         entryRange={
           secondaryAction === null

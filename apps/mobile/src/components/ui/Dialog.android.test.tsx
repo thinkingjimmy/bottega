@@ -71,3 +71,26 @@ it("keeps presenting dialogs after an older root's Host unmounts", () => {
 
   expect(current.container.textContent).toContain("Saved");
 });
+
+it("presents more than three choices and dismisses when the fourth is selected", () => {
+  const { container } = mountHost();
+  const onPickFourth = vi.fn();
+
+  renderedClicks.length = 0;
+  act(() =>
+    Dialog.choose("Snooze until", [
+      { text: "Option 1" },
+      { text: "Option 2" },
+      { text: "Option 3" },
+      { text: "Option 4", onPress: onPickFourth },
+    ]),
+  );
+
+  // Four choices plus Cancel exceed AlertDialog's three-button alert limit.
+  expect(renderedClicks).toHaveLength(5);
+
+  act(() => renderedClicks[3]?.());
+
+  expect(onPickFourth).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toBe("");
+});

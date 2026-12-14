@@ -40,6 +40,8 @@ import {
   type HomeDockDirectSlots,
   type HomeDockSlotTarget,
 } from "../features/apps/workspace/homeDockSlots.logic";
+// bottega: Persist customizable thread list swipe actions.
+import { ThreadSwipePreferences } from "../features/apps/settings/threadSwipeActions.logic";
 import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
@@ -49,6 +51,8 @@ const PREFERENCES_FALLBACK_KEY = "t3code.preferences.fallback";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export { PullRequestListControls, PullRequestSavedView };
+// bottega: Validate saved thread swipe action preferences on load.
+const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
 const isPullRequestSavedView = Schema.is(PullRequestSavedView);
 
 export const IssueSavedView = Schema.Struct({
@@ -192,6 +196,8 @@ export interface Preferences {
   readonly projectGroupingEnabled?: boolean;
   readonly projectGroupingMode?: SidebarProjectGroupingMode;
   readonly toolCallVisibility?: ToolCallVisibility;
+  // bottega: Persist customizable thread list swipe actions.
+  readonly threadSwipes?: ThreadSwipePreferences;
   readonly workingShelfEnabled?: boolean;
   /** Set once the Labs page's unstable-features warning is accepted. */
   readonly labsWarningAccepted?: boolean;
@@ -305,6 +311,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     projectGroupingEnabled?: boolean;
     projectGroupingMode?: SidebarProjectGroupingMode;
     toolCallVisibility?: ToolCallVisibility;
+    // bottega: Persist customizable thread list swipe actions.
+    threadSwipes?: ThreadSwipePreferences;
     workingShelfEnabled?: boolean;
     labsWarningAccepted?: boolean;
     workflowQuestionKind?: string;
@@ -500,6 +508,10 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (isToolCallVisibility(parsed.toolCallVisibility)) {
     preferences.toolCallVisibility = parsed.toolCallVisibility;
+  }
+  // bottega: Restore valid thread swipe preferences.
+  if (isThreadSwipePreferences(parsed.threadSwipes)) {
+    preferences.threadSwipes = parsed.threadSwipes;
   }
   if (typeof parsed.workingShelfEnabled === "boolean") {
     preferences.workingShelfEnabled = parsed.workingShelfEnabled;

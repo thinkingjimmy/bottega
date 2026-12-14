@@ -1872,7 +1872,9 @@
     ]
   ],
   "21a97e9614826b88": "Logga ut från Bottega Connect och logga in igen.",
+  "21b356f469c39669": "Oläst",
   "21bb835e9417726d": "Lägg till din feedback och kontrollera dina behörigheter innan du skickar.",
+  "21c436fffbc918f6": "Svep hela vägen för att aktivera den första knappen. Väljer du den andra åtgärden byter de plats. Snooza öppnar en tidsväljare.",
   "21c4783f565470ea": "Snabbläge",
   "21e816caa15266ba": "Snoozad",
   "21edb7ff285440e2": "Varje minut",
@@ -2519,6 +2521,7 @@
   "2e463c1f880b8d56": "Commit-meddelande",
   "2e5badbe08105457": "Det gick inte att ta bort den från ditt konto.",
   "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
+  "2e7e31ce49484ffa": ["Öppnar tråden. Svep åt vänster för att visa ", ["actions"], "."],
   "2ea75752b27ee653": ["Öppna olöst diskussion i ", ["path"]],
   "2ed828f101ee52bf": "Filtrera efter etikett",
   "2ee673f4bfdda8d7": [
@@ -4004,6 +4007,7 @@
   "4a026afae5f2ff86": "Inget att återställa just nu.",
   "4a0fe16bbac8d9cf": "Lägg till en reaktion",
   "4a2528bddfc4b083": "Begäran misslyckades.",
+  "4a432449bad5c54a": "svep",
   "4a498d0b15b91d52": "Användarindata krävs",
   "4a5012f148aa9326": [
     [
@@ -4486,6 +4490,7 @@
   "53c4c5ac161a2ca9": "Välj en tråd i sidofältet eller starta en ny uppgift.",
   "53d01f19a9e8e793": "Väljer vilka repon den nya worktreen innehåller",
   "53d86c6c1d6bd54c": "Lägg bara till den om datorn visar den här koden.",
+  "53e02d9eaab60f5a": "Andra knappen",
   "53e6bb4bce806746": "otillgänglig miljö",
   "53f35f1717b3e5fa": [
     [
@@ -4642,6 +4647,13 @@
   "575601234743a0b1": "Värdversion",
   "57625397fb49833e": [["provider"], "-API-nyckel"],
   "5763c826957910cf": "Sidochatten skapades, men den nådde inte den här enheten.",
+  "5765d1ffc7ca2b6d": [
+    "Bytte plats: svep hela vägen är nu ",
+    ["full"],
+    ", andra knappen är ",
+    ["secondary"],
+    "."
+  ],
   "576d1af7592d38b6": "Miljöns server stöder inte omgenerering av titlar än. Uppdatera servern för att generera om trådtitlar.",
   "5775e5e751d0b204": "Ange en sökväg relativt trådens arbetsyta. En fil som redan finns på den sökvägen ersätts.",
   "5776b3425f054285": "Navigera i förhandsvisningswebbläsaren",
@@ -9096,6 +9108,7 @@
   "a23cffd25d5f1c06": "Ange en giltig API-nyckel.",
   "a2412ead2d9184c9": "Kunde inte arkivera tråden",
   "a243612ac78996e2": "Den webbläsaren går inte längre att importera från.",
+  "a244ed9424fae977": "Återställ svepåtgärder",
   "a247e53b9889d3d3": [
     [
       "count",
@@ -9339,6 +9352,7 @@
   "a68b246164e32833": "Namn, t.ex. Jobb",
   "a6932d527b6e3772": "Arbetet väntar på läsningar och skrivningar till disken större delen av tiden, så agenterna går långsamt.",
   "a69a73702723349c": "Kunde inte avregistrera mobil enhet hos reläet.",
+  "a6a0b3a2fd82fcfe": "Svep hela vägen",
   "a6acbdd310cb0a6e": "Länka en dator till den här miljön",
   "a6d75673728ca8b7": [
     [
@@ -11149,6 +11163,7 @@
   "c9e7bc311a041f09": "Projekt",
   "c9fdb65e43b1029c": "Röst",
   "c9fe2820f84e609f": ["Ta bort granskningsbegäran från teamet ", ["login"]],
+  "ca0ce45cb7d82beb": "Andra knappen · Byter plats",
   "ca125bcb6f054c11": "Anslut en miljö för att skapa en schemalagd uppgift.",
   "ca1fe70966326619": "Kunde inte generera DPoP-nyckelparet.",
   "ca2186d929e928bc": ["Ta bort ", ["name"]],
@@ -11406,6 +11421,7 @@
   "cf13d3cec58613fb": "Inget projekt",
   "cf20397fb465d00d": "Välj en funktionsgren",
   "cf2d0f7908e7e145": "Reläet avvisade DPoP-beviset.",
+  "cf4780ee0131c9cd": "Återställ",
   "cf48122cc0de72b7": ["Committa och pusha till ", ["branch"]],
   "cf516cf6181ce51f": "Det finns ingen synlig utdata att bifoga.",
   "cf51cb7aa9346a80": [
@@ -11691,6 +11707,7 @@
   ],
   "d3a4862f72c90c1e": "Appen kan inte visas.",
   "d3beb906c1a1f798": "Inkorg först",
+  "d3ce7a072d357cf3": "Svepåtgärder",
   "d3d4ee48c1a1c271": "Kunde inte avbryta nedladdningen",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Inte kontrollerad"],
   "d3ea21118ce2b4eb": "Att ändra etiketter kräver triage-åtkomst till repot.",
@@ -13934,6 +13951,7 @@
   "fa8574804caba656": ["Sover vid ", ["step"]],
   "fa8c2a354a92a66a": ["Den här tråden fortsätter på ", ["machine"]],
   "fa8fc2599c4baea4": ["Avböjde ", ["program"]],
+  "fa952de86038c853": "Svep hela vägen · Byter plats",
   "fa96493137f6517a": "Det gick inte att uppdatera miljöns inställning för liveaktiviteter.",
   "faa445c38ffaeb3f": "Stäng feedbackmeddelandet",
   "faa750474945192c": [

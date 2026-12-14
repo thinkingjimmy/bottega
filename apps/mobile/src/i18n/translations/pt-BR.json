@@ -1890,7 +1890,9 @@
     ]
   ],
   "21a97e9614826b88": "Saia do Bottega Connect e entre novamente.",
+  "21b356f469c39669": "Não lida",
   "21bb835e9417726d": "Adicione seu feedback e verifique suas permissões antes de enviar.",
+  "21c436fffbc918f6": "Deslizar até o fim aciona o primeiro botão. Escolher a outra ação troca as duas de lugar. Adiar abre o seletor de horário.",
   "21c4783f565470ea": "Modo rápido",
   "21e816caa15266ba": "Adiada",
   "21edb7ff285440e2": "Todo minuto",
@@ -2537,6 +2539,11 @@
   "2e463c1f880b8d56": "Mensagem de commit",
   "2e5badbe08105457": "Não foi possível removê-lo da sua conta.",
   "2e6a07a7d9171845": ["As notificações exigem ", ["product"], " nesta build do app."],
+  "2e7e31ce49484ffa": [
+    "Abre a thread. Deslize para a esquerda para ver as ações ",
+    ["actions"],
+    "."
+  ],
   "2ea75752b27ee653": ["Abrir discussão não resolvida em ", ["path"]],
   "2ed828f101ee52bf": "Filtrar por rótulo",
   "2ee673f4bfdda8d7": [
@@ -4034,6 +4041,7 @@
   "4a026afae5f2ff86": "Nada para redefinir no momento.",
   "4a0fe16bbac8d9cf": "Adicionar uma reação",
   "4a2528bddfc4b083": "A solicitação falhou.",
+  "4a432449bad5c54a": "deslizar",
   "4a498d0b15b91d52": "Resposta do usuário necessária",
   "4a5012f148aa9326": [
     [
@@ -4516,6 +4524,7 @@
   "53c4c5ac161a2ca9": "Escolha uma thread na barra lateral ou inicie uma nova tarefa.",
   "53d01f19a9e8e793": "Escolhe os repositórios que o novo worktree contém",
   "53d86c6c1d6bd54c": "Adicione-a apenas se a máquina mostrar este código.",
+  "53e02d9eaab60f5a": "Segundo botão",
   "53e6bb4bce806746": "ambiente indisponível",
   "53f35f1717b3e5fa": [
     [
@@ -4672,6 +4681,13 @@
   "575601234743a0b1": "Versão do host",
   "57625397fb49833e": ["Chave de API do ", ["provider"]],
   "5763c826957910cf": "O chat paralelo foi criado, mas não chegou a este dispositivo.",
+  "5765d1ffc7ca2b6d": [
+    "Trocadas: deslizar até o fim agora é ",
+    ["full"],
+    ", segundo botão é ",
+    ["secondary"],
+    "."
+  ],
   "576d1af7592d38b6": "O servidor deste ambiente ainda não suporta regenerar títulos. Atualize o servidor para regenerar títulos de threads.",
   "5775e5e751d0b204": "Informe um caminho relativo ao workspace da thread. Um arquivo que já esteja nesse caminho será substituído.",
   "5776b3425f054285": "Navegar no navegador de pré-visualização",
@@ -9149,6 +9165,7 @@
   "a23cffd25d5f1c06": "Informe uma chave de API válida.",
   "a2412ead2d9184c9": "Não foi possível arquivar a thread",
   "a243612ac78996e2": "Esse navegador não está mais disponível para importação.",
+  "a244ed9424fae977": "Redefinir ações ao deslizar",
   "a247e53b9889d3d3": [
     [
       "count",
@@ -9395,6 +9412,7 @@
   "a68b246164e32833": "Nome, ex.: Trabalho",
   "a6932d527b6e3772": "O trabalho espera por leituras e gravações no disco a maior parte do tempo, então os agentes ficam lentos.",
   "a69a73702723349c": "Não foi possível cancelar o registro do dispositivo móvel no relay.",
+  "a6a0b3a2fd82fcfe": "Deslizar até o fim",
   "a6acbdd310cb0a6e": "Vincular uma máquina a este ambiente",
   "a6d75673728ca8b7": [
     [
@@ -11224,6 +11242,7 @@
   "c9e7bc311a041f09": "Projeto",
   "c9fdb65e43b1029c": "Voz",
   "c9fe2820f84e609f": ["Remover a solicitação de revisão da equipe ", ["login"]],
+  "ca0ce45cb7d82beb": "Segundo botão · Troca",
   "ca125bcb6f054c11": "Conecte um ambiente para criar uma tarefa agendada.",
   "ca1fe70966326619": "Não foi possível gerar o par de chaves DPoP.",
   "ca2186d929e928bc": ["Remover ", ["name"]],
@@ -11490,6 +11509,7 @@
   "cf13d3cec58613fb": "Nenhum projeto",
   "cf20397fb465d00d": "Escolha um branch de feature",
   "cf2d0f7908e7e145": "O relay rejeitou a prova DPoP.",
+  "cf4780ee0131c9cd": "Redefinir",
   "cf48122cc0de72b7": ["Commit e push em ", ["branch"]],
   "cf516cf6181ce51f": "Não há saída visível para anexar.",
   "cf51cb7aa9346a80": [
@@ -11775,6 +11795,7 @@
   ],
   "d3a4862f72c90c1e": "Este app não pode ser exibido.",
   "d3beb906c1a1f798": "Caixa de entrada primeiro",
+  "d3ce7a072d357cf3": "Ações ao deslizar",
   "d3d4ee48c1a1c271": "Não foi possível cancelar o download",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Não verificado"],
   "d3ea21118ce2b4eb": "Alterar rótulos exige acesso de triagem neste repositório.",
@@ -14050,6 +14071,7 @@
   "fa8574804caba656": ["Dormindo em ", ["step"]],
   "fa8c2a354a92a66a": ["Esta thread continua em ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " recusado"],
+  "fa952de86038c853": "Deslizar até o fim · Troca",
   "fa96493137f6517a": "Não foi possível atualizar a preferência de Atividades ao Vivo do ambiente.",
   "faa445c38ffaeb3f": "Dispensar aviso de feedback",
   "faa750474945192c": [

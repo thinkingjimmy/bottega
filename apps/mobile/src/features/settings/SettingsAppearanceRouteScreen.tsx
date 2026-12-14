@@ -12,6 +12,8 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SidebarOrganizationSection } from "../apps/workspace/SidebarOrganizationSection";
+// bottega: Inline thread swipe-action preferences inside Appearance without re-exposing Thread rows.
+import { ThreadSwipeActionsSection } from "../apps/settings/ThreadSwipeActionsSection";
 // bottega: Unified mobile-native Typography section replaces preview-heavy Text, Terminal, and Code sections.
 import { TypographyAppearanceSection } from "../apps/settings/TypographyAppearanceSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -41,6 +43,8 @@ export function SettingsAppearanceRouteScreen() {
         <ThemeAppearanceSection />
         {/* bottega: Both thread lists use this device's sidebar choice. */}
         <SidebarOrganizationSection />
+        {/* bottega: Customize thread list swipe actions inline in Appearance. */}
+        <ThreadSwipeActionsSection />
         {/* bottega: Hide Android navigation style selector behind BOTTEGA_HIDDEN_FEATURES. */}
         {Platform.OS === "android" && !isHidden("mobile-android-navigation-style") ? (
           <AndroidNavigationAppearanceSection />

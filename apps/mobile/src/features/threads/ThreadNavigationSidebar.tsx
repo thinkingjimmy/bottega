@@ -65,6 +65,8 @@ import { useAtomValueWhileVisible } from "../home/home-route-visibility";
 import { homeListFilterEnvironments } from "../home/home-list-filter-menu";
 // bottega: Share the unified environment and project filter sheet across Android and fallback iOS sidebars.
 import { ThreadFilterSheet } from "../apps/workspace/ThreadFilterSheet";
+// bottega: Read customized thread swipe preferences for sidebar rows.
+import { useThreadSwipes } from "../apps/settings/useThreadSwipes";
 import {
   buildThreadFilterState,
   nextProjectKeyForEnvironmentChange,
@@ -170,6 +172,8 @@ export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
 
 function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const gt = useGT();
+  // bottega: Subscribe sidebar rows to customized thread swipe preferences.
+  const threadSwipes = useThreadSwipes();
   const messages = useMessages();
   const insets = useSafeAreaInsets();
   // bottega: Share search modal open state across Android and fallback iOS split sidebars.
@@ -513,6 +517,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     rowPermissionsByEnvironmentId,
     threadSearchMatchByKey,
     listedThreadGroups,
+    // bottega: Re-render visible sidebar rows when customized thread swipe actions change.
+    threadSwipes,
   };
   useThreadJumpShortcuts(listItems, handleSelectThread);
   const sidebarItemsAreEqual = (previous: SidebarListItem, item: SidebarListItem): boolean => {
@@ -580,6 +586,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
         return (
           <ThreadListV2Row
+            // bottega: Pass customized swipe actions from Appearance preferences.
+            threadSwipes={threadSwipes}
             onNewThreadOnBranch={props.onNewThreadOnBranch}
             thread={thread}
             variant={item.item.variant}

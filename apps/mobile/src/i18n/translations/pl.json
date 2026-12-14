@@ -1943,7 +1943,9 @@
     ]
   ],
   "21a97e9614826b88": "Wyloguj się z Bottega Connect i zaloguj ponownie.",
+  "21b356f469c39669": "Nieczytane",
   "21bb835e9417726d": "Dodaj swoją opinię i sprawdź swoje uprawnienia przed wysłaniem.",
+  "21c436fffbc918f6": "Przesunięcie do końca uruchamia pierwszy przycisk. Wybranie drugiej akcji zamienia je miejscami. Opcja „Uśpij” otwiera wybór godziny.",
   "21c4783f565470ea": "Tryb szybki",
   "21e816caa15266ba": "Uśpione",
   "21edb7ff285440e2": "Co minutę",
@@ -2617,6 +2619,7 @@
   "2e463c1f880b8d56": "Treść commita",
   "2e5badbe08105457": "Nie udało się usunąć go z Twojego konta.",
   "2e6a07a7d9171845": ["Powiadomienia wymagają ", ["product"], " w tej wersji aplikacji."],
+  "2e7e31ce49484ffa": ["Otwiera wątek. Przesuń w lewo, aby zobaczyć akcje ", ["actions"], "."],
   "2ea75752b27ee653": ["Otwórz nierozwiązaną dyskusję w ", ["path"]],
   "2ed828f101ee52bf": "Filtruj według etykiety",
   "2ee673f4bfdda8d7": [
@@ -4216,6 +4219,7 @@
   "4a026afae5f2ff86": "Nie ma teraz czego resetować.",
   "4a0fe16bbac8d9cf": "Dodaj reakcję",
   "4a2528bddfc4b083": "Żądanie nie powiodło się.",
+  "4a432449bad5c54a": "przesunięcie",
   "4a498d0b15b91d52": "Wymagane dane od użytkownika",
   "4a5012f148aa9326": [
     [
@@ -4720,6 +4724,7 @@
   "53c4c5ac161a2ca9": "Wybierz wątek z paska bocznego albo zacznij nowe zadanie.",
   "53d01f19a9e8e793": "Wybiera repozytoria zawarte w nowym worktree",
   "53d86c6c1d6bd54c": "Dodaj go tylko wtedy, gdy komputer pokazuje ten kod.",
+  "53e02d9eaab60f5a": "Drugi przycisk",
   "53e6bb4bce806746": "niedostępne środowisko",
   "53f35f1717b3e5fa": [
     [
@@ -4886,6 +4891,13 @@
   "575601234743a0b1": "Wersja hosta",
   "57625397fb49833e": ["Klucz API ", ["provider"]],
   "5763c826957910cf": "Czat boczny został utworzony, ale nie dotarł do tego urządzenia.",
+  "5765d1ffc7ca2b6d": [
+    "Zamieniono: pełne przesunięcie to teraz ",
+    ["full"],
+    ", drugi przycisk to ",
+    ["secondary"],
+    "."
+  ],
   "576d1af7592d38b6": "Serwer tego środowiska nie obsługuje jeszcze ponownego generowania tytułów. Zaktualizuj serwer, aby ponownie generować tytuły wątków.",
   "5775e5e751d0b204": "Podaj ścieżkę względną względem obszaru roboczego wątku. Plik istniejący pod tą ścieżką zostanie zastąpiony.",
   "5776b3425f054285": "Nawiguj przeglądarkę podglądu",
@@ -9790,6 +9802,7 @@
   "a23cffd25d5f1c06": "Wprowadź prawidłowy klucz API.",
   "a2412ead2d9184c9": "Nie udało się zarchiwizować wątku",
   "a243612ac78996e2": "Ta przeglądarka nie jest już dostępna do importu.",
+  "a244ed9424fae977": "Przywróć domyślne akcje przesunięcia",
   "a247e53b9889d3d3": [
     [
       "count",
@@ -10044,6 +10057,7 @@
   "a68b246164e32833": "Nazwa, np. Praca",
   "a6932d527b6e3772": "Praca przez większość czasu czeka na odczyty i zapisy dysku, więc agenci działają wolno.",
   "a69a73702723349c": "Nie udało się wyrejestrować urządzenia mobilnego z relaya.",
+  "a6a0b3a2fd82fcfe": "Pełne przesunięcie",
   "a6acbdd310cb0a6e": "Połącz maszynę z tym środowiskiem",
   "a6d75673728ca8b7": [
     [
@@ -12042,6 +12056,7 @@
   "c9e7bc311a041f09": "Projekt",
   "c9fdb65e43b1029c": "Głos",
   "c9fe2820f84e609f": ["Usuń żądanie przeglądu od zespołu ", ["login"]],
+  "ca0ce45cb7d82beb": "Drugi przycisk · Zamień",
   "ca125bcb6f054c11": "Połącz środowisko, aby utworzyć zaplanowane zadanie.",
   "ca1fe70966326619": "Nie udało się wygenerować pary kluczy DPoP.",
   "ca2186d929e928bc": ["Usuń ", ["name"]],
@@ -12320,6 +12335,7 @@
   "cf13d3cec58613fb": "Brak projektu",
   "cf20397fb465d00d": "Wybierz gałąź funkcji",
   "cf2d0f7908e7e145": "Relay odrzucił dowód DPoP.",
+  "cf4780ee0131c9cd": "Resetuj",
   "cf48122cc0de72b7": ["Commit i push na ", ["branch"]],
   "cf516cf6181ce51f": "Brak widocznego wyjścia do załączenia.",
   "cf51cb7aa9346a80": [
@@ -12649,6 +12665,7 @@
   ],
   "d3a4862f72c90c1e": "Tej aplikacji nie można wyświetlić.",
   "d3beb906c1a1f798": "Najpierw skrzynka odbiorcza",
+  "d3ce7a072d357cf3": "Akcje przesunięcia",
   "d3d4ee48c1a1c271": "Nie udało się anulować pobierania",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Nie sprawdzono"],
   "d3ea21118ce2b4eb": "Zmiana etykiet wymaga dostępu do triage w tym repozytorium.",
@@ -15119,6 +15136,7 @@
   "fa8574804caba656": ["Śpi na ", ["step"]],
   "fa8c2a354a92a66a": ["Ten wątek jest kontynuowany na ", ["machine"]],
   "fa8fc2599c4baea4": ["Odrzucone ", ["program"]],
+  "fa952de86038c853": "Pełne przesunięcie · Zamień",
   "fa96493137f6517a": "Nie udało się zaktualizować preferencji Live Activity środowiska.",
   "faa445c38ffaeb3f": "Odrzuć powiadomienie o feedbacku",
   "faa750474945192c": [

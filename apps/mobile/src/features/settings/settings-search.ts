@@ -64,6 +64,11 @@ const SETTINGS_SEARCH_TERMS = {
     msg("Choose how your sidebar organizes work"),
     msg("Inbox first"),
     msg("Project folders"),
+    // bottega: Surface inline thread swipe action settings under Appearance search.
+    msg("Swipe actions"),
+    msg("Full swipe"),
+    msg("Second button"),
+    msg({ context: "settings search keyword" })`swipe`,
     msg("Color scheme"),
     msg({ context: "appearance follows the system" })`System`,
     msg({ context: "settings search keyword" })`show usage consumed`,
