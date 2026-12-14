@@ -847,6 +847,19 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg("speech transcription polish clean provider prompt post-processing"),
     ],
   },
+  // bottega: Gate direct voice-note recording behind hidden feature flag pending product decision.
+  ...(isHidden("voice-model-audio-notes")
+    ? []
+    : [
+        {
+          id: "voice-raw-audio",
+          title: msg("Raw audio"),
+          to: "/settings/voice" as const,
+          searchTerms: [
+            msg("Attach a recording instead of transcribing it when the model supports audio."),
+          ],
+        },
+      ]),
   {
     id: "speech-models",
     title: msg("Transcription models"),

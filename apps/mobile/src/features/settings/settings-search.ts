@@ -117,6 +117,8 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`hardware keyboard`,
   ],
   SettingsVoice: [
+    // bottega: Gate direct voice-note recording behind hidden feature flag pending product decision.
+    ...(isHidden("voice-model-audio-notes") ? [] : [msg("Raw audio")]),
     msg({ context: "settings search keyword" })`microphone`,
     msg({ context: "settings search keyword" })`dictation`,
     msg({ context: "settings search keyword" })`transcription`,

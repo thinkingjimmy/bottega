@@ -18,7 +18,10 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { queuedRunMoves } from "@t3tools/client-runtime/state/thread-workflows";
-import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
+import {
+  resolveUserMessagePresentation,
+  withoutVoiceReferences,
+} from "@t3tools/client-runtime/user-message";
 import {
   AuthOrchestrationOperateScope,
   type ChatAttachment,
@@ -330,7 +333,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
           editBlocked: editBlockedReason !== null || !editable,
           isEditing: editing?.runId === run.id,
           isGuestMessage: context?.guest !== undefined,
-          text,
+          text: withoutVoiceReferences(text, context, attachments),
         });
         const title =
           (feedback ? presentation?.text : controls.displayText) ||

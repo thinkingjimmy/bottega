@@ -94,6 +94,7 @@ import {
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
+  withoutVoiceReferences,
 } from "@t3tools/client-runtime/user-message";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
@@ -396,6 +397,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { serverEnvironment } from "../../state/server";
 import { useModelMentions } from "../../state/model-mentions";
+import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { composerDocumentAttachmentRecord } from "../../lib/composerContext";
 import * as Option from "effect/Option";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -1018,6 +1020,7 @@ function MessageAttachmentFile(props: {
             },
           }}
           sizeBytes={attachment.sizeBytes}
+          voiceDuration={voiceMessageDuration(attachment)}
           onOpen={openAttachment}
           onPlaybackStart={props.onPlaybackStart}
           onLongPress={() => shareFile(sourceIdentifier)}
@@ -2554,9 +2557,17 @@ function renderFeedEntry(
     const presentation = resolveUserMessagePresentation(message, m);
     // bottega: The note and card come from the same verified receipt as the agent prompt.
     const artifactFeedback = presentation.artifactFeedback;
-    const renderedText = presentation.text;
     const styles = isUser ? markdownStyles.user : markdownStyles.assistant;
     const attachments = message.attachments ?? [];
+    const pendingAttachments = entry.pendingMessage?.attachments ?? [];
+    const renderedText =
+      isUser && !artifactFeedback
+        ? withoutVoiceReferences(
+            presentation.text,
+            message.context,
+            attachments.length > 0 ? attachments : pendingAttachments,
+          )
+        : presentation.text;
     const hasReviewCommentContext =
       !artifactFeedback && presentation.text.includes("<review_comment");
     // Android does not reposition children after maxWidth clamps bubbles; definite width prevents wide-block overlap.
@@ -2655,7 +2666,7 @@ function renderFeedEntry(
       const foldExpanded = foldRowId !== null && (props.expandedWorkRows[foldRowId] ?? false);
       const bubbleBodyVisible = foldRowId === null || foldExpanded;
       const referenceIds = new Set(
-        collectComposerContextReferences(message.text).map((reference) => reference.contextId),
+        collectComposerContextReferences(renderedText).map((reference) => reference.contextId),
       );
       const inlineAttachmentIds = new Set(
         message.context?.records.flatMap((record) =>
@@ -2671,7 +2682,6 @@ function renderFeedEntry(
           !(standaloneMedia && isMediaAttachment(attachment)) &&
           (isImageAttachment(attachment) || !inlineAttachmentIds.has(attachment.id)),
       );
-      const pendingAttachments = entry.pendingMessage?.attachments ?? [];
       const pendingMedia = standaloneMedia ? pendingAttachments.filter(isMediaAttachment) : [];
       const pendingBubbleAttachments = standaloneMedia
         ? pendingAttachments.filter(
@@ -2686,10 +2696,15 @@ function renderFeedEntry(
             context: message.context,
           })
         : null;
+      const voiceOnly =
+        standaloneMedia &&
+        !renderedText.trim() &&
+        visibleAttachments.every((attachment) => voiceMessageDuration(attachment) !== null) &&
+        pendingBubbleAttachments.every((attachment) => voiceMessageDuration(attachment) !== null);
       const hasBubble =
         fileCards === null &&
         (foldRowId !== null ||
-          presentation.text.trim().length > 0 ||
+          renderedText.trim().length > 0 ||
           visibleAttachments.length + pendingBubbleAttachments.length > 0);
       const copyText = artifactFeedback?.copyText ?? presentation.text;
       const { color, fontFamily, fontSize, lineHeight } = styles.nativeTextStyle;
@@ -2752,7 +2767,7 @@ function renderFeedEntry(
             <View
               className="min-w-0"
               style={{
-                backgroundColor: userBubbleColor,
+                backgroundColor: voiceOnly ? undefined : userBubbleColor,
                 borderRadius: USER_MESSAGE_BUBBLE.radius,
                 maxWidth: bubbleMaxWidth,
                 ...(!bubbleBodyVisible
@@ -2771,7 +2786,7 @@ function renderFeedEntry(
                   senderThreadId={senderRef?.threadId}
                   {...(message.linkedSender ? { senderTitle: message.linkedSender.title } : {})}
                   summary={composerFileLinksToPlainText(
-                    replaceComposerContextReferences(presentation.text, (ref) => ref.label)
+                    replaceComposerContextReferences(renderedText, (ref) => ref.label)
                       .split(/\r?\n/)
                       .find((line) => line.trim().length > 0)
                       ?.trim() ?? "",
@@ -2784,11 +2799,15 @@ function renderFeedEntry(
               {bubbleBodyVisible ? (
                 <View
                   className="gap-2"
-                  style={{
-                    paddingHorizontal: USER_MESSAGE_BUBBLE.padding,
-                    paddingBottom: USER_MESSAGE_BUBBLE.padding,
-                    paddingTop: foldRowId === null ? USER_MESSAGE_BUBBLE.padding : 0,
-                  }}
+                  style={
+                    voiceOnly
+                      ? undefined
+                      : {
+                          paddingHorizontal: USER_MESSAGE_BUBBLE.padding,
+                          paddingBottom: USER_MESSAGE_BUBBLE.padding,
+                          paddingTop: foldRowId === null ? USER_MESSAGE_BUBBLE.padding : 0,
+                        }
+                  }
                 >
                   {pendingBubbleAttachments.map((attachment) =>
                     attachment.type === "image" && attachment.uploadedAttachmentId ? (
@@ -2823,6 +2842,13 @@ function renderFeedEntry(
                           style={{ width: 180, height: 140, borderRadius: 14 }}
                         />
                       </Pressable>
+                    ) : voiceMessageDuration(attachment) !== null ? (
+                      <ThreadInlineFilePreview
+                        key={attachment.id}
+                        source={{ kind: "document", attachment }}
+                        voiceDuration={voiceMessageDuration(attachment)}
+                        onPlaybackStart={props.onPlaybackStart}
+                      />
                     ) : (
                       <MessageAttachmentUnknown key={attachment.id} name={attachment.name} />
                     ),
@@ -2861,7 +2887,7 @@ function renderFeedEntry(
                       })}
                     </View>
                   ) : null}
-                  {presentation.text.trim().length > 0 ? (
+                  {renderedText.trim().length > 0 ? (
                     <MarkdownImageAvailableWidthContext
                       value={props.userBubbleMaxWidth - USER_MESSAGE_BUBBLE.padding * 2}
                     >
@@ -2956,9 +2982,9 @@ function renderFeedEntry(
                     );
                   })()
                 : null}
-              {copyText.trim().length > 0 ? (
+              {(artifactFeedback ? copyText : renderedText).trim().length > 0 ? (
                 <UserMessageCopyButton
-                  text={copyText}
+                  text={artifactFeedback ? copyText : renderedText}
                   onBeforeCopy={props.onCancelPendingWorkRowCopy}
                   plain={artifactFeedback !== undefined}
                   size={props.replyActionSize}

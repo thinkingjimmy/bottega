@@ -308,6 +308,7 @@ it("tests the selected model after download and preserves its transcript across 
           lastPresented = input.presented;
           return {
             available: true,
+            rawAudio: false,
             status,
             transcriptionEnvironmentId: target.environmentId,
             transcriptionEnvironmentLabel: target.label,

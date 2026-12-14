@@ -83,6 +83,7 @@ import {
   chooseAudioDestination,
   chooseTranscriptCleanup,
   useCleanupGrant,
+  useRawAudioChoice,
 } from "../../speech/voiceConsent";
 import {
   persistClientSettingsUpdate,
@@ -1252,6 +1253,7 @@ function TranscriptionTest(props: {
 }
 
 export function VoiceSettingsPanel() {
+  const [rawAudio, setRawAudio] = useRawAudioChoice();
   const messages = useMessages();
   const setting = useSearchableSetting();
   const gt = useGT();
@@ -1667,6 +1669,21 @@ export function VoiceSettingsPanel() {
             />
           }
         />
+        {/* bottega: Gate direct voice-note recording behind hidden feature flag pending product decision. */}
+        {!isHidden("voice-model-audio-notes") ? (
+          <SettingsRow
+            {...setting("voice-raw-audio")}
+            devicePreference
+            description={gt`Attach a recording instead of transcribing it when the model supports audio.`}
+            control={
+              <Switch
+                aria-label={gt`Raw audio`}
+                checked={rawAudio === true}
+                onCheckedChange={setRawAudio}
+              />
+            }
+          />
+        ) : null}
         <AdvancedSettings targetIds={advancedTargetIds} keepsState>
           <AdvancedGroup id="voice-input" title={gt`Microphone`}>
             {/* bottega: Device selection and the test start on the same settings row. */}

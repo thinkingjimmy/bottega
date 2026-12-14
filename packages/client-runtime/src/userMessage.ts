@@ -27,6 +27,7 @@ import {
 import { filePreviewKind } from "@t3tools/shared/filePreview";
 import { imageMimeType } from "@t3tools/shared/image";
 import { isFileQuoteReviewComment } from "@t3tools/shared/reviewCommentFormat";
+import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { videoMimeType } from "@t3tools/shared/video";
 import { mFallback, msg, plural, part, select } from "gt-i18n";
 import type { M } from "gt-i18n";
@@ -188,6 +189,33 @@ export function artifactFeedbackMoreLabel(count: number, resolve: M) {
   return resolve(
     msg`${plural({ count }, { one: part`${{ count }} more feedback entry`, other: part`${{ count }} more feedback entries` })}`,
   );
+}
+
+/** A recording shown as a player already has a visible attachment. Hide its inline file reference. */
+export function withoutVoiceReferences(
+  text: string,
+  context: OrchestrationMessageContext | undefined,
+  attachments: readonly { readonly id: string }[],
+): string {
+  const ids = context?.records.flatMap((record) =>
+    record.kind === "file" &&
+    "attachmentId" in record &&
+    voiceMessageDuration(record) !== null &&
+    attachments.some((attachment) => attachment.id === record.attachmentId)
+      ? [record.contextId]
+      : [],
+  );
+  if (!ids?.length) return text;
+  let result = "";
+  let cursor = 0;
+  for (const ref of collectComposerContextReferences(text)) {
+    if (!ids.includes(ref.contextId)) continue;
+    result += text.slice(cursor, ref.start);
+    cursor = ref.end;
+    if (text[cursor] === " " && (!result || result.endsWith(" "))) cursor++;
+    if (cursor === text.length && result.endsWith(" ")) result = result.slice(0, -1);
+  }
+  return result + text.slice(cursor);
 }
 
 export function fileQuotePreview(record: ReviewCommentContextRecord) {

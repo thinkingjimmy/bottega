@@ -802,7 +802,12 @@ function ComposerContextReferenceNodeView({ node, editor, getPos, deleteNode }: 
           remove={deleteNode}
         />
       ) : (
-        <ComposerContextReferenceChip kind={kind} contextId={contextId} label={label} />
+        <ComposerContextReferenceChip
+          onRemove={deleteNode}
+          kind={kind}
+          contextId={contextId}
+          label={label}
+        />
       )}
     </NodeViewWrapper>
   );
