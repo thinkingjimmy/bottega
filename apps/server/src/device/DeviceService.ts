@@ -256,6 +256,7 @@ export class DeviceService extends Context.Service<
       context?: DeviceHost.DeviceOpenContext,
     ) => Effect.Effect<DeviceSession, DeviceError>;
     readonly close: (input: DeviceCloseInput) => Effect.Effect<void, DeviceError>;
+    readonly stopLocalHelpers: Effect.Effect<void>;
     readonly shutdown: (input: DeviceShutdownInput) => Effect.Effect<void, DeviceError>;
     // bottega: Permanently delete a local non-physical simulator or emulator.
     readonly delete: (input: DeviceDeleteInput) => Effect.Effect<DeviceDeleteResult, DeviceError>;
@@ -1695,6 +1696,9 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       list,
       open,
       close,
+      stopLocalHelpers: lifecycleLock.withPermit(
+        hosts.get(LOCAL_DEVICE_HOST_ID)?.stop ?? Effect.void,
+      ),
       shutdown,
       // bottega: Expose single-simulator deletion on DeviceService.
       delete: deleteDevice,
