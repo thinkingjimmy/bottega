@@ -358,6 +358,7 @@
     }
   ],
   "03820481d442c134": "No se pudo copiar el ID de traza al portapapeles.",
+  "0385e3e3daecde0e": "Escala las imágenes adjuntas a un máximo de 2000px en el lado más largo. Desactívalo para conservar las dimensiones originales hasta 10 MB; algunos proveedores rechazan imágenes muy grandes en hilos largos. Se guarda en este dispositivo.",
   "03860d65c4052ab5": "Comprobando qué máquinas ya están vinculadas…",
   "0387aace40c65bee": [
     "Dejar de usar tu archivo de ",
@@ -2064,6 +2065,7 @@
   "165a1c9ccc2ccb64": "falló",
   "165c662dfbc7361d": "Hoja de cálculo sin título",
   "165d0cd292eed0c5": "Instala o actualiza el asistente de captura para activar los efectos.",
+  "1665f300c7036112": "Restablecer el redimensionamiento de imágenes adjuntas al valor predeterminado",
   "16686b85fec51704": "Voces del sistema",
   "1669b1e51692bd59": "Cambiar de distro",
   "166b6715f3b3c17d": [
@@ -2921,7 +2923,6 @@
   "1f7eedafdb6423d7": "Enviando mensaje",
   "1f8486f9b5a75976": "No se pudo guardar el acceso al uso",
   "1f8735dafa3ab66d": "Con errores",
-  "1f8bf7d711574275": "Hilo",
   "1fa14cc049b3d8bc": ["No se pudo actualizar ", ["environments"], "."],
   "1fa5fc7da32a345d": "Open VSX devolvió detalles del tema con formato incorrecto.",
   "1fa6718f54a57470": "Esperando respuesta",
@@ -3835,6 +3836,7 @@
   "29095c755b4a1320": "Existe un t3.json en este checkout, pero no se puede analizar, así que se ignoran todas las acciones e iconos que declara. Revisa la sintaxis JSON y los valores de los iconos.",
   "2913733011424704": [["reason"], " Inicia un hilo nuevo para usar este modelo."],
   "2916e741be39d31d": ["Se ejecutó ", ["program"]],
+  "291741e84bb0c0fd": "Redimensionar imágenes adjuntas",
   "2921b05cd53a6a10": "No se pudo leer la clave DPoP.",
   "29228e16987f6c1e": [
     "Inicia sesión en ",
@@ -3877,6 +3879,7 @@
   "2974e73ecd67808c": "Home específico de la cuenta que comparte el estado de Codex de arriba.",
   "2986641f41a54a69": "Desactivar ajuste de palabras",
   "29896686c8f8f380": [["host"], " no respondió durante la configuración de la conexión."],
+  "299583213d216715": "redimensionar escalar reducir 2000px original resolución completa foto captura subir editor",
   "2996e0b92cb5a68f": [
     "Parte de ",
     {
@@ -21822,6 +21825,7 @@
   "dbf65348c52b51c2": [["count"], " máquinas tienen poca memoria"],
   "dbf6f1e77cc2a56c": ["Descartar error de host para ", ["host"]],
   "dbfe853f1c951250": "Añade una pestaña Guía a las pull requests. Un agente explica los cambios y señala las decisiones que requieren revisión.",
+  "dbffeb94bb6f66bb": "Copiar otros",
   "dc06ede61ff5d1cc": "Restaurar los valores predeterminados del dispositivo",
   "dc07aa37cbf0c321": "Agrupación de proyectos",
   "dc0bf5383edd3960": "Ninguna etiqueta coincide.",

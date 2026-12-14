@@ -91,6 +91,7 @@
   "0138afc38349e6f1": ["Tour ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "En attente des autorisations de cette connexion.",
   "015efd07ad28c06c": "Certains environnements doivent être mis à jour",
+  "016a8894ec3445da": "Dissocier les fils",
   "016cc2b3ce29791f": "Aucun projet lié",
   "01717a8c21b9b8f8": [
     "Cette action va pousser les commits locaux sur « ",
@@ -392,6 +393,16 @@
       {
         "one": [["count"], " compte"],
         "other": [["count"], " comptes"]
+      }
+    ]
+  ],
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " fil avec une pull request"],
+        "other": [["shown"], " fils avec une pull request"]
       }
     ]
   ],
@@ -697,6 +708,7 @@
   "0d15db4c81851479": "Les requêtes avec la même clé ne s’exécutent qu’une fois en 7 jours.",
   "0d1ccc6c6b96a0d4": "Toutes",
   "0d2a58ed73700173": "appels d’outils dans la discussion",
+  "0d3c18666db35887": ["Actions du groupe ", ["name"]],
   "0d56a11efaf66ce6": ["Échec du clonage de ", ["name"]],
   "0d58d7191072afa1": "Sélectionnez un fil",
   "0d5c0f55dd5db4fc": [
@@ -811,6 +823,7 @@
   "10205cfa484b5416": "Comprendre pourquoi la barre latérale saute quand on redimensionne la fenêtre en vue partagée",
   "1028ffc693244c23": "Ajouter la connexion par compte",
   "10521545b6e92148": "Le projet sélectionné n’est pas disponible. Reconnectez-vous et réessayez.",
+  "1055bdbfa8f7525f": "Les fils d'un groupe s'affichent ensemble, y compris entre projets et machines.",
   "106be1e8dc6f2be8": "Réorienter",
   "1072a927e7f1d2be": ["↻ +", ["percent"], " % Réinitialisation imminente"],
   "1074b03709914a69": "Recherche d'un lien actif…",
@@ -1522,6 +1535,7 @@
   "1d693f240f41851d": "Citer",
   "1d6d1bc6b624d711": "Copier en Markdown",
   "1d6d80b2f96bbc4e": ["Ouvre une vue en lecture seule du fil de cet agent sur ", ["label"]],
+  "1d712cbfb1c36bc6": "Nom du groupe",
   "1d85c904f3a305fe": [
     [
       "status",
@@ -2022,6 +2036,7 @@
   "24d9cbd49d4a3685": "La connexion a été interrompue avant la fin.",
   "24eea689f67a94a3": "Workflow démarré",
   "24f078c46b1fd531": "Autoriser pour la session",
+  "24f4b84c739c460f": ["Dégrouper ", ["name"], " ?"],
   "2503176a60133888": [
     "Mettez à jour Bottega sur ",
     ["via"],
@@ -2246,6 +2261,7 @@
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Supprimer ", ["title"]],
   "2916e741be39d31d": [["program"], " exécuté"],
+  "291741e84bb0c0fd": "Redimensionner les images jointes",
   "29178d667d6088bb": "Utiliser le crédit",
   "291a1b5125111d07": "Actions sur le fichier",
   "292002bf8db01b02": [
@@ -2458,6 +2474,7 @@
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
   "2cbc00fbd0a5f4eb": "Arrêter le workflow ?",
   "2cbe9321e5d8acd4": "Clore automatiquement les fils inactifs",
+  "2cec26b48868bb17": "Créer",
   "2cf067643b7be5e5": [["target"], " associé"],
   "2d10c9b81f008e9c": ["Enregistrer un fichier depuis ", ["server"], " ?"],
   "2d1a5f9429b12bf0": "Masquer les brouillons",
@@ -2788,6 +2805,7 @@
   ],
   "33568e1ec527ca9b": "Redémarrage et reconnexion…",
   "338147cdb95ab166": "Continuer sur une autre machine",
+  "3399ff8d8652ca56": "Les fils restent dans leurs listes actuelles.",
   "339b42e29c635290": "Créer un système de design",
   "33acdacef7e0371e": "Récupération des dernières modifications",
   "33b3a991b631fde5": ["Ouvrir la discussion annexe ", ["title"]],
@@ -3436,6 +3454,7 @@
   "3e7a22e2a9c7ddf1": "Conserver les requêtes de PR sur cet ordinateur",
   "3e7ac644de5ef747": "Rechercher des fichiers",
   "3e8600bbd366d3b6": "Copier le lien",
+  "3e9a8eef15d24479": "Affiche les fils du groupe.",
   "3ec5fb24a1d31358": "Effacer",
   "3ed6c4abd72e6b31": ["Ouvrir la discussion annexe ", ["title"], ", réponse requise"],
   "3ed9c97f8d57c3ee": "Détails de la conversation",
@@ -3929,6 +3948,16 @@
   "477da4673de3dc5d": "Trop d’éléments de contexte",
   "47918b4364fd4f57": "Terminal",
   "479890264f91101c": "Retirez du contexte du brouillon de ce fil, puis réessayez.",
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " fil"],
+        "other": [["shown"], " fils"]
+      }
+    ]
+  ],
   "47d48991411b7be7": "Garder la session actuelle",
   "47d6ff1f1ce9259b": "Créer le projet",
   "47e42af053fd291e": ["Tour ", ["count"]],
@@ -4060,6 +4089,7 @@
   "4ac409f8bf70ce6e": "Autres",
   "4ade356cf0d939f4": "La visionneuse du navigateur n’a pas pu démarrer. Reconnectez-vous pour réessayer.",
   "4ae4eca99dafb0dc": "Cet appareil attend une approbation sur l’hôte.",
+  "4ae50f4e814f3569": "Garde ensemble dans la liste des fils les fils liés d'une machine, avec des fils d'autres projets et machines. Ses agents peuvent lire et modifier les groupes. Activez-le pour chaque machine. Appuyez longuement sur un fil pour l'ajouter à un groupe, ou sur l'en-tête d'un groupe pour le renommer ou le dégrouper.",
   "4ae5ac137a95b084": "Impossible de mettre à jour l’objectif",
   "4afa63da40a79c24": "Système",
   "4aff4e6968acdaf6": [
@@ -4139,6 +4169,11 @@
       }
     ]
   ],
+  "4c4d9a8e710982ea": [
+    "Votre choix est enregistré, mais cet appareil n’a pas pu joindre ",
+    ["product"],
+    ". Il sera appliqué à la prochaine ouverture de l’app."
+  ],
   "4c6b2d924da2c94d": "Aucun environnement connecté pour l’instant.",
   "4c81b8e758c01f57": "Ready to connect",
   "4c90a3a03d1720a2": "Cette action n’est pas disponible.",
@@ -4207,6 +4242,7 @@
     ],
     " ?"
   ],
+  "4daec1de835dc173": "pièces jointes",
   "4db44b94b0c2ae1c": "Le flux de l’appareil a renvoyé une réponse non valide. Nouvelle tentative…",
   "4dc2eff55b627972": [
     "Segment ",
@@ -4478,7 +4514,6 @@
   "536ceae8c288e98c": "Confirmation",
   "537b13fd9a0e132a": "Reprend automatiquement les fils quand leurs limites d’utilisation sont réinitialisées. Vous pouvez annuler la reprise automatique dans chaque fil.",
   "537d193b2147db20": "Les mainteneurs peuvent pousser sur cette branche. Si votre fork a des workflows, cela peut aussi donner accès à ses secrets.",
-  "537e46319d96bb6d": [["share"], " des tokens · ", ["cost"]],
   "537ec701af9e7cd6": "Copier le contenu",
   "537f2947f6697afd": [
     [
@@ -4627,6 +4662,7 @@
   "56a8ce1ec65b9995": ["Mis à jour vers ", ["version"], "."],
   "56aab9a5adf8bd92": "Impossible de charger les demandes de machines :",
   "56b08973f1be2a25": "Commentaires envoyés à OpenAI",
+  "56b266bf0bdd0a1c": "Ajouter au groupe",
   "56b74515b80d312a": "Rechercher des skills",
   "56bd72aaa2940cfb": "Trop de dossiers",
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
@@ -4705,6 +4741,7 @@
     ]
   ],
   "5867d500a13a9f32": [["share"], " de l’entrée observée"],
+  "5875fe560386f2e8": "redimensionnement d’image",
   "5876a5055aedbd50": "Lier et déplacer",
   "5883004554464d02": "Fermer les environnements",
   "5887433c45d03e78": "Fil copié",
@@ -4813,7 +4850,6 @@
     ]
   ],
   "5acc6ead688684be": "Explorer d’abord des pistes de design",
-  "5adf08393a398d50": "* si facturé au tarif API complet",
   "5adf4a9b90f2f182": ["A travaillé pendant ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -4827,6 +4863,7 @@
     ]
   ],
   "5aecefdf7630f733": "Touchez pour scanner",
+  "5af6e43fb2e80520": "redimensionner les images jointes",
   "5b391681a87cebb2": "accès",
   "5b447cf6a1f6c98e": "Fermer le document légal",
   "5b477f9fe68cfe61": ["Enregistré pour ", ["hosts"], "."],
@@ -4964,6 +5001,7 @@
   "5ddd049321f44c54": "Réduit les fils reportés.",
   "5ddfcfbf50681002": "Branche et worktree",
   "5de16c52eebfced6": "push",
+  "5de57696f3ecc2e5": "Masque les fils du groupe.",
   "5de8bd442d1af980": "Travail",
   "5de9f262f4cd3ffc": "Showing cached threads until you reconnect.",
   "5debd2174f396089": "Les checkouts de projet sélectionnés utilisent des valeurs différentes",
@@ -5030,6 +5068,7 @@
   "6000c9d9d237a5f1": "Saisissez un chemin d’espace de travail",
   "600bed28ef7a4e9a": "Ces fils et tous les fils archivés sont supprimés de Bottega. Les sessions du fournisseur sont conservées.",
   "60170ec8d73e9796": "Vitesse de lecture",
+  "602d54948e55dfc7": "Redimensionne les images jointes à 2000px maximum sur le côté le plus long. Désactivez pour conserver les dimensions d’origine jusqu’à 10 Mo ; certains fournisseurs refusent les images trop grandes dans les longs fils.",
   "60558c23fb38674e": [
     ["environment"],
     " n’a pas de clé d’API ",
@@ -5275,6 +5314,7 @@
   "6523120a122f473a": "Trop de contexte",
   "652b56316179c8ac": "Toutes les semaines",
   "652d49a870f94e28": ["Contexte compacté de ", ["before"], " → ", ["after"], " tokens"],
+  "652e3e4292197762": "Seulement quand un fil a besoin de vous",
   "653692a820450798": [["passed"], " sur ", ["total"], " réussies"],
   "653d4c0672c71cf7": "Annuler l’exécution",
   "6541d45177977a22": "Mise à jour vers le dernier état.",
@@ -6139,6 +6179,7 @@
   "732a89aba392f0e2": "Le relais a accordé des portées inattendues au jeton d’accès DPoP.",
   "732ee0e54c1a3a7a": "autorisations par défaut",
   "7331944dae58b32c": "masquer les appels d’outils",
+  "733b1f24386eec96": "Impossible de mettre à jour les notifications",
   "734725a3b19dae02": "Impossible de trouver la connexion de cet appareil sur un ordinateur connecté.",
   "7347b2bc3f312599": "Coupure des mots dans le code et les diffs",
   "7348d094f5e809cd": ["Ouvrir un lien depuis ", ["server"], " ?"],
@@ -6458,6 +6499,7 @@
   "78ae0b1006dcefe8": "Aucun projet trouvé",
   "78b74c9039fcde9a": "Seuls les environnements bearer enregistrés peuvent être modifiés.",
   "78b926809086135f": "Suppression…",
+  "78b96e6088c4cb45": "Retirer du groupe",
   "78c7ab410041fdc3": "Vous avez arrêté cette réponse",
   "78c9d66abcddae26": "Déconnecté sur l’ordinateur",
   "78d84dfb70888176": "La requête à l’environnement a échoué.",
@@ -6699,7 +6741,6 @@
   "7b7075fbefa09a51": ["Supprimer la route ", ["route"]],
   "7b79d961477d4e6b": "À vérifier",
   "7b8a4f8cd110064f": "L’action git a échoué.",
-  "7b93ae1a94cbf801": "Coût brut des tokens",
   "7bab2b82defa0500": "Vous ne pouvez pas commenter ici.",
   "7baeba88b961ec4c": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
   "7baec0e91cb4ca72": "Lundi prochain",
@@ -9379,6 +9420,7 @@
   "a64bf8a49e0b84ca": "En cours",
   "a64c7bd52cb72534": "Brouillons",
   "a64fc1719e73c34e": "Lire à partir d'ici",
+  "a65290b28738cfdc": "Impossible de mettre à jour le groupe",
   "a66e08aae1c0df14": "Afficher les fichiers consultés",
   "a68b246164e32833": "Nom, ex. Travail",
   "a6932d527b6e3772": "Le travail attend la plupart du temps des lectures et écritures disque, les agents sont donc lents.",
@@ -9555,20 +9597,6 @@
   "a9db3324e786f4a0": "Ouvertes",
   "a9dd431339f45fa6": "Lien invité expiré",
   "a9e030bdffdd83ec": "Un nouvel appareil",
-  "a9f93d88f46da966": [
-    ["share"],
-    " du coût · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
   "a9f9bb45dcc92624": "Enregistrer le plan dans l’espace de travail",
   "a9fc75232c0c5868": [["ms"], " ms"],
   "aa068f21963581f9": ["Impossible de supprimer le catalogue local des connexions : ", ["cause"]],
@@ -9810,7 +9838,6 @@
   "af303641e397a79c": "Désactiver les notifications",
   "af3f008d527296eb": "Arrêter la saisie vocale",
   "af66f8779ab54d0d": "Connexion à votre ordinateur…",
-  "af6b4f3907152a1f": "Garde ensemble dans la liste des fils les fils liés d'une machine, avec des fils d'autres projets et machines. Ses agents peuvent lire et modifier les groupes. Activez-le pour chaque machine. Créez et modifiez les groupes sur le Web ou sur ordinateur.",
   "af8cf253663d2106": "Instructions système",
   "af8f2a96e9672196": [["error"], " Enregistrez le ZIP pour l’ouvrir dans une autre app."],
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
@@ -10348,6 +10375,7 @@
       }
     ]
   ],
+  "b871ee0fa3883270": "2000px",
   "b87311431b699e09": "Installation de la mise à jour…",
   "b880fae146d42b45": "Design sans titre",
   "b88b311fbef74019": "Supervisé",
@@ -10359,6 +10387,7 @@
   "b8bb7c3bbe8631d1": "Onglets de navigation",
   "b8e877bba55ea3a9": "Coût",
   "b8e9427dcf37abec": "Retirez du contexte du brouillon et réessayez.",
+  "b8edb943bfbbf168": [["share"], " du coût"],
   "b8f026420851a65e": "Rechercher dans le contenu des fils",
   "b9048fe222bb7936": "À propos",
   "b90994319a7ac242": "Aucune app de cet appareil ne peut afficher ce format. Enregistrez-le ou partagez-le pour l’ouvrir ailleurs.",
@@ -10840,6 +10869,7 @@
   "c2907381c6545c71": "Impossible de lire ce fichier",
   "c2c58c0234355f79": "Sous-agent",
   "c2c6dc4b52093b02": [["used"], " tokens"],
+  "c2cb29128044e0d2": "Nouveau groupe",
   "c2cd1abeed1da46d": "Compactage du contexte",
   "c2d5baa7f1db1236": "Agrandir le contenu",
   "c2df5bdda884d8bc": "Transférer le fil vers un worktree git",
@@ -10956,6 +10986,7 @@
   "c46f1e1e590be4ff": ["Cet appareil a été déconnecté sur ", ["host"]],
   "c4753af3e09f2b90": "Gérer le relais",
   "c47a7c5b9dbf582f": "Une pièce jointe n’a pas pu être envoyée.",
+  "c484a6192b725afd": "Approbations, questions et échecs. Les tours terminés restent silencieux.",
   "c487d01b5d9e8bf4": ["Envoi de ", ["name"], ", ", ["percent"], " %"],
   "c48d0a86cc82958b": "L’aperçu du fichier dépasse la limite de taille. Les compteurs incluent toutes les modifications.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -11098,6 +11129,7 @@
   "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
   "c73d016420bae71c": "Filtrer par assigné",
   "c74470d26f3f9ce6": "Outils de développement",
+  "c7450e8d6a3fcc4a": [["share"], " des tokens"],
   "c762ca23f1fbabe1": "Une fois",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Le serveur de cet environnement ne permet pas encore de désactiver la clôture automatique par fil. Mettez à jour le serveur pour l’utiliser.",
@@ -11237,6 +11269,16 @@
   "caa740edef55246a": "La recherche de mises à jour a expiré. Réessayez.",
   "caa7d94f4b91f896": "Impossible de mettre à jour la connexion au fournisseur.",
   "caba0d2991f8a230": "Avancé",
+  "caba8b8c1ca63a47": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["tokens"], " token"],
+        "other": [["tokens"], " tokens"]
+      }
+    ]
+  ],
   "cabdf3e44412b144": "Activez-le pour associer automatiquement.",
   "cac83b7a85f67297": "Impossible de lancer l’association à Bottega account :",
   "caca33642c7a381d": "ordre des onglets",
@@ -11475,19 +11517,6 @@
   "cf13d3cec58613fb": "Aucun projet",
   "cf20397fb465d00d": "Choisissez une branche de fonctionnalité",
   "cf2d0f7908e7e145": "Le relais a rejeté la preuve DPoP.",
-  "cf2ff8847f78cd79": [
-    "aucun tarif connu · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
   "cf48122cc0de72b7": ["Commiter et pousser sur ", ["branch"]],
   "cf516cf6181ce51f": "Aucune sortie visible à joindre.",
   "cf51cb7aa9346a80": [
@@ -11841,6 +11870,7 @@
   "d539069ef50b4453": "Gestion de versions et tickets",
   "d541200967925ba0": "Non démarré",
   "d54834c9ff78cc32": "Impossible de désactiver les mises à jour de l’activité des agents.",
+  "d54b1c23533a3a4c": "taille d’origine",
   "d54c1e5dcbd19298": "Filtrer les fichiers du ZIP",
   "d55514f06c3526dd": "Renommer les sections des paramètres",
   "d55b31cfbd775004": "Impossible de démarrer une discussion annexe.",
@@ -12025,6 +12055,7 @@
   "d80ba0b64baf79e6": "Rétrécir le volet",
   "d8118cd3c65e108e": ["Connecter ", ["computer"], " à votre compte"],
   "d818bb7d6e141dec": "Conversations",
+  "d818fe0e2e529c56": "Estimation API",
   "d8253f319a36de54": "Le partage de jetons ChatGPT est actif",
   "d82c798dc86b7efd": "Réussies",
   "d8429a8868b599d8": "Impossible d’accéder au trousseau du système. Vérifiez que le trousseau de votre bureau est lancé et déverrouillé, puis réessayez.",
@@ -12327,6 +12358,7 @@
   "dbf65348c52b51c2": [["count"], " machines manquent de mémoire"],
   "dbfac68a98ec122a": ["Ouvrir la question de ", ["title"]],
   "dc00611d101531f3": "Monter et Descendre réordonnent dans cette section. Les autres actions déplacent entre les sections.",
+  "dc0b6c3b3e9d9c2c": "réduire",
   "dc0e44a1bcde38ca": ["Recherche des fichiers ", ["glob"]],
   "dc16fc958b82f0b8": [
     "Cette connexion ne peut pas modifier les paramètres sur ",
@@ -12521,6 +12553,7 @@
     " a été déconnecté de ce téléphone. Reconnectez-le quand vous voulez."
   ],
   "df3ecd16393d3436": ["Bottega sur ", ["host"], " n’a pas répondu"],
+  "df402692553d8fd4": "Autre sortie",
   "df4264a13829e7f0": "Chargement des messages…",
   "df4fdf30955a7955": "Compactage avant l’expiration du cache…",
   "df5bf028621064e9": "L’URL du relais n’est pas configurée.",
@@ -12877,6 +12910,7 @@
       }
     ]
   ],
+  "e383e5fef833243b": "Renommer le groupe",
   "e38451cf750023a4": [
     "Rythme régulier : ",
     {
@@ -13190,6 +13224,7 @@
       }
     ]
   ],
+  "e94e473de6830d10": "Groupe",
   "e9542bcda54e11dd": "Démarrer un autre shell dans cet espace de travail",
   "e97081b544864b59": "Commiter",
   "e97a2d246812a23c": "Image indisponible",
@@ -13790,9 +13825,11 @@
   "f58539dda26ef3a3": "Fil déplacé",
   "f59949f88261d67a": "Réduit le workflow",
   "f5ab5f07f6647836": ["Le profil de connexion ", ["connectionId"], " n’est pas disponible."],
+  "f5abe37d221769d7": "Nouveau groupe…",
   "f5c3b8f454264ffc": "Ouvrir Connexion",
   "f5d52ecc6e4e824d": ["Connectez-vous à ", ["product"], " pour voir les agents"],
   "f5de81fe9637381f": "nouveaux fils",
+  "f5deed8066f7edd5": "Déplacer vers le groupe",
   "f5e7433b460e2114": "Projet non ajouté",
   "f5e9621a47bd1329": "Ce que les agents peuvent faire",
   "f5fc4bc69775b43d": "L’environnement connecté n’a signalé aucun projet.",
@@ -13884,16 +13921,6 @@
       {
         "one": ["sur ", ["count"], " fichier"],
         "other": ["sur ", ["count"], " fichiers"]
-      }
-    ]
-  ],
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Sur ", ["sessions"], " session"],
-        "other": ["Sur ", ["sessions"], " sessions"]
       }
     ]
   ],
@@ -14075,7 +14102,6 @@
   "fa8c2a354a92a66a": ["Ce fil se poursuit sur ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " refusé"],
   "fa96493137f6517a": "Impossible de mettre à jour la préférence d’activités en direct de l’environnement.",
-  "fa9f7f538b97854d": [["share"], " des tokens · aucun tarif connu"],
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",
   "faa750474945192c": [
     [
@@ -14138,6 +14164,16 @@
   "fb66d39aaa1fec32": ["Ouvrir la discussion annexe ", ["title"], ", approbation requise"],
   "fb761922741fe1c4": "Délai dépassé pour la désinscription de l’appareil mobile du relais.",
   "fb7f161a96a63695": "Chargement du diff…",
+  "fb8d1b27c581abb5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " session"],
+        "other": [["formatted"], " sessions"]
+      }
+    ]
+  ],
   "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
   "fb9c21fffbf9a7a4": ["Ouvrir les agents, ", ["agents"]],
   "fb9cfa823dc71795": "Fil",
@@ -14199,6 +14235,16 @@
   "fd144eb429d8dc15": "Impossible de lancer l’association à Bottega account.",
   "fd1831a838558e1c": "Connectez votre ordinateur",
   "fd18f42dccbb6610": "Supprimer la tâche ?",
+  "fd27cb192580730f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fil n'a pas pu être mis à jour"],
+        "other": [["count"], " fils n'ont pas pu être mis à jour"]
+      }
+    ]
+  ],
   "fd51645cde0e6cce": "section en cours",
   "fd51ab16d2e59566": "commandes modifications recherches",
   "fd52e169100bb009": [
@@ -14364,6 +14410,7 @@
     ]
   ],
   "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
+  "ff76abc4460e9be7": "pleine résolution",
   "ff777cf07fb14a7a": "Champs",
   "ff8499f923b0d7d6": "Fil déplacé depuis",
   "ff8e2084d7537432": [

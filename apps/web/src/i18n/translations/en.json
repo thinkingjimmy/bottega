@@ -367,6 +367,7 @@
     }
   ],
   "03820481d442c134": "Failed to copy trace ID to the clipboard.",
+  "0385e3e3daecde0e": "Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads. Saved on this device.",
   "03860d65c4052ab5": "Checking which machines are already linked…",
   "0387aace40c65bee": ["Stop using your ", ["name"], " file; the file stays on disk"],
   "038b86fd8ba9a6aa": "This task uses a legacy interval below one minute. Saving updates it to at least one minute.",
@@ -2043,6 +2044,7 @@
   "165a1c9ccc2ccb64": "failed",
   "165c662dfbc7361d": "Untitled spreadsheet",
   "165d0cd292eed0c5": "Install or update the capture helper to enable effects.",
+  "1665f300c7036112": "Reset image attachment resizing to default",
   "16686b85fec51704": "System voices",
   "1669b1e51692bd59": "Switch distro",
   "166b6715f3b3c17d": [
@@ -2886,7 +2888,6 @@
   "1f7eedafdb6423d7": "Sending message",
   "1f8486f9b5a75976": "Could not save usage access",
   "1f8735dafa3ab66d": "Failed",
-  "1f8bf7d711574275": "Thread",
   "1fa14cc049b3d8bc": ["Could not update ", ["environments"], "."],
   "1fa5fc7da32a345d": "Open VSX returned malformed theme details.",
   "1fa6718f54a57470": "Awaiting Input",
@@ -3792,6 +3793,7 @@
   "29095c755b4a1320": "A t3.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
   "2913733011424704": [["reason"], " Start a new thread to use this model."],
   "2916e741be39d31d": ["Ran ", ["program"]],
+  "291741e84bb0c0fd": "Resize image attachments",
   "2921b05cd53a6a10": "Could not read DPoP key.",
   "29228e16987f6c1e": ["Sign in to ", ["agent"], " from your own terminal, then check again here."],
   "2926a1b785e6fa61": "The requested path is outside the workspace.",
@@ -3830,6 +3832,7 @@
   "2974e73ecd67808c": "Account-specific home sharing the Codex state above.",
   "2986641f41a54a69": "Disable word wrap",
   "29896686c8f8f380": [["host"], " did not respond during connection setup."],
+  "299583213d216715": "downscale scale 2000px original full resolution photo screenshot upload composer",
   "2996e0b92cb5a68f": [
     "Part of ",
     {
@@ -21545,6 +21548,7 @@
   "dbf65348c52b51c2": [["count"], " machines are low on memory"],
   "dbf6f1e77cc2a56c": ["Dismiss host error for ", ["host"]],
   "dbfe853f1c951250": "Add a Guide tab to pull requests. An agent explains the changes and points out decisions that need review.",
+  "dbffeb94bb6f66bb": "Copy other",
   "dc06ede61ff5d1cc": "Restore device defaults",
   "dc07aa37cbf0c321": "Project grouping",
   "dc0bf5383edd3960": "No label matches that.",

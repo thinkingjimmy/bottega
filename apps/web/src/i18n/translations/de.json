@@ -359,6 +359,7 @@
     }
   ],
   "03820481d442c134": "Die Trace-ID konnte nicht in die Zwischenablage kopiert werden.",
+  "0385e3e3daecde0e": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab. Auf diesem Gerät gespeichert.",
   "03860d65c4052ab5": "Es wird geprüft, welche Rechner bereits verknüpft sind…",
   "0387aace40c65bee": [
     "Deine Datei ",
@@ -2061,6 +2062,7 @@
   "165a1c9ccc2ccb64": "fehlgeschlagen",
   "165c662dfbc7361d": "Tabelle ohne Titel",
   "165d0cd292eed0c5": "Installiere oder aktualisiere das Aufnahme-Hilfsprogramm, um Effekte zu aktivieren.",
+  "1665f300c7036112": "Skalierung von Bildanhängen auf Standard zurücksetzen",
   "16686b85fec51704": "Systemstimmen",
   "1669b1e51692bd59": "Distribution wechseln",
   "166b6715f3b3c17d": [
@@ -2920,7 +2922,6 @@
   "1f7eedafdb6423d7": "Nachricht wird gesendet",
   "1f8486f9b5a75976": "Nutzungszugriff konnte nicht gespeichert werden",
   "1f8735dafa3ab66d": "Fehlgeschlagen",
-  "1f8bf7d711574275": "Thread",
   "1fa14cc049b3d8bc": [["environments"], " konnte nicht aktualisiert werden."],
   "1fa5fc7da32a345d": "Open VSX hat fehlerhafte Design-Details zurückgegeben.",
   "1fa6718f54a57470": "Wartet auf Eingabe",
@@ -3843,6 +3844,7 @@
   "29095c755b4a1320": "In diesem Checkout gibt es eine t3.json, die sich nicht parsen lässt, daher werden alle darin deklarierten Aktionen und Symbole ignoriert. Prüfe die JSON-Syntax und die Symbolwerte.",
   "2913733011424704": [["reason"], " Starte einen neuen Thread, um dieses Modell zu verwenden."],
   "2916e741be39d31d": [["program"], " ausgeführt"],
+  "291741e84bb0c0fd": "Bildanhänge skalieren",
   "2921b05cd53a6a10": "Der DPoP-Schlüssel konnte nicht gelesen werden.",
   "29228e16987f6c1e": [
     "Melde dich in deinem eigenen Terminal bei ",
@@ -3884,6 +3886,7 @@
   "2974e73ecd67808c": "Kontospezifisches Home, das den Codex-Zustand oben teilt.",
   "2986641f41a54a69": "Zeilenumbruch deaktivieren",
   "29896686c8f8f380": [["host"], " hat während der Verbindungseinrichtung nicht geantwortet."],
+  "299583213d216715": "skalieren verkleinern 2000px original volle auflösung foto screenshot upload eingabefeld",
   "2996e0b92cb5a68f": [
     "Teil von ",
     {
@@ -21884,6 +21887,7 @@
   "dbf65348c52b51c2": [["count"], " Rechner haben wenig Arbeitsspeicher"],
   "dbf6f1e77cc2a56c": ["Hostfehler für ", ["host"], " schließen"],
   "dbfe853f1c951250": "Pull Requests einen Leitfaden-Tab hinzufügen. Ein Agent erklärt die Änderungen und weist auf Entscheidungen hin, die ein Review brauchen.",
+  "dbffeb94bb6f66bb": "Anderes kopieren",
   "dc06ede61ff5d1cc": "Gerätestandards wiederherstellen",
   "dc07aa37cbf0c321": "Projektgruppierung",
   "dc0bf5383edd3960": "Kein Label passt dazu.",

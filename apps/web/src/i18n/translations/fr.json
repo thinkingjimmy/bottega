@@ -363,6 +363,7 @@
     }
   ],
   "03820481d442c134": "Impossible de copier l’ID de trace dans le presse-papiers.",
+  "0385e3e3daecde0e": "Redimensionne les images jointes à 2000px maximum sur le côté le plus long. Désactivez pour conserver les dimensions d’origine jusqu’à 10 Mo ; certains fournisseurs refusent les images trop grandes dans les longs fils. Enregistré sur cet appareil.",
   "03860d65c4052ab5": "Vérification des machines déjà associées…",
   "0387aace40c65bee": [
     "Cesser d’utiliser votre fichier ",
@@ -2078,6 +2079,7 @@
   "165a1c9ccc2ccb64": "échec",
   "165c662dfbc7361d": "Feuille de calcul sans titre",
   "165d0cd292eed0c5": "Installez ou mettez à jour l’assistant de capture pour activer les effets.",
+  "1665f300c7036112": "Réinitialiser le redimensionnement des images jointes par défaut",
   "16686b85fec51704": "Voix du système",
   "1669b1e51692bd59": "Changer de distribution",
   "166b6715f3b3c17d": [
@@ -2946,7 +2948,6 @@
   "1f7eedafdb6423d7": "Envoi du message",
   "1f8486f9b5a75976": "Impossible d'enregistrer l'accès à l'utilisation",
   "1f8735dafa3ab66d": "Échec",
-  "1f8bf7d711574275": "Fil",
   "1fa14cc049b3d8bc": ["Impossible de mettre à jour ", ["environments"], "."],
   "1fa5fc7da32a345d": "Open VSX a renvoyé des détails de thème mal formés.",
   "1fa6718f54a57470": "Réponse attendue",
@@ -3864,6 +3865,7 @@
   "29095c755b4a1320": "Un fichier t3.json existe dans ce checkout mais son analyse échoue, donc toutes les actions et icônes qu’il déclare sont ignorées. Vérifiez la syntaxe JSON et les valeurs des icônes.",
   "2913733011424704": [["reason"], " Démarrez un nouveau fil pour utiliser ce modèle."],
   "2916e741be39d31d": [["program"], " exécuté"],
+  "291741e84bb0c0fd": "Redimensionner les images jointes",
   "2921b05cd53a6a10": "Impossible de lire la clé DPoP.",
   "29228e16987f6c1e": [
     "Connectez-vous à ",
@@ -3906,6 +3908,7 @@
   "2974e73ecd67808c": "Dossier home propre au compte, partageant l’état Codex ci-dessus.",
   "2986641f41a54a69": "Désactiver le retour à la ligne",
   "29896686c8f8f380": [["host"], " n’a pas répondu pendant la configuration de la connexion."],
+  "299583213d216715": "redimensionner réduire 2000px original pleine résolution photo capture envoi éditeur",
   "2996e0b92cb5a68f": [
     "Fait partie de ",
     {
@@ -21927,6 +21930,7 @@
   "dbf65348c52b51c2": [["count"], " machines manquent de mémoire"],
   "dbf6f1e77cc2a56c": ["Ignorer l'erreur d'hôte pour ", ["host"]],
   "dbfe853f1c951250": "Ajoute un onglet Guide aux pull requests. Un agent explique les modifications et signale les décisions à relire.",
+  "dbffeb94bb6f66bb": "Copier autre chose",
   "dc06ede61ff5d1cc": "Rétablir les valeurs par défaut de l’appareil",
   "dc07aa37cbf0c321": "Regroupement des projets",
   "dc0bf5383edd3960": "Aucun label ne correspond.",
