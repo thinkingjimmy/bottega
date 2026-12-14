@@ -1,22 +1,21 @@
 /**
  * [INPUT]: A live PR lifecycle, its link and the current checkout's local work.
- * [OUTPUT]: A clickable PR status, its next action and any optional branch update.
+ * [OUTPUT]: A clickable PR status (checks popover or PR details), a trailing action only for write/retry steps, and any optional branch update.
  * [POS]: Shared by linked PRs and the checked-out branch in thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { T, useGT, useMessages } from "gt-react";
 import {
   CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   CircleCheckIcon,
   CircleDashedIcon,
   Clock3Icon,
-  FileTextIcon,
   GitBranchIcon,
   GitCompareIcon,
-  ListChecksIcon,
   LockKeyholeIcon,
   MessageCircleIcon,
-  MessageSquareTextIcon,
   RefreshCwIcon,
   RotateCcwIcon,
   TriangleAlertIcon,
@@ -46,18 +45,7 @@ import { cn } from "~/lib/utils";
 
 import type { PullRequestLifecycle } from "./usePullRequestLifecycle";
 
-type Action =
-  | "ready"
-  | "fix"
-  | "resolve"
-  | "update"
-  | "checks"
-  | "reviews"
-  | "feedback"
-  | "merge"
-  | "retry"
-  | "details"
-  | "reason";
+type Action = "ready" | "fix" | "resolve" | "update" | "merge" | "retry";
 type Open = (event: MouseEvent<HTMLElement>) => void;
 
 function usePresentation(lifecycle: PullRequestLifecycle, fallback: string | undefined) {
@@ -92,33 +80,33 @@ function usePresentation(lifecycle: PullRequestLifecycle, fallback: string | und
   if (detail.state === "closed") return status(gt`Closed`, PullRequestGlyph.closed, muted, null);
   if (actionPending && rowAction === "merge")
     return status(gt`Waiting for the host`, Clock3Icon, muted, "merge");
-  if (!lifecycle.canWrite) return status(gt`Read only`, LockKeyholeIcon, muted, "details");
+  if (!lifecycle.canWrite) return status(gt`Read only`, LockKeyholeIcon, muted, null);
   if (rowAction === "resolve")
     return status(gt`Conflicts with ${{ branch }}`, TriangleAlertIcon, warning, "resolve");
   if (detail.isDraft)
     return rowAction === "ready"
       ? status(gt`Draft`, PullRequestGlyph.draft, muted, "ready")
-      : status(gt`Draft · Read only`, PullRequestGlyph.draft, muted, "details");
+      : status(gt`Draft · Read only`, PullRequestGlyph.draft, muted, null);
   if (checksRollup === "failing" || checksRollup === "pending") {
     const failed = checksRollup === "failing";
     return status(
       pullRequestChecksCountLabel(detail.checks, messages) ?? gt`Checks`,
       failed ? TriangleAlertIcon : Clock3Icon,
       failed ? "text-destructive" : warning,
-      failed ? "fix" : "checks",
+      failed ? "fix" : null,
       true,
     );
   }
   if (detail.reviewDecision === "changes-requested")
-    return status(gt`Changes requested`, MessageCircleIcon, warning, "feedback");
+    return status(gt`Changes requested`, MessageCircleIcon, warning, null);
   if (detail.reviewDecision === "review-required")
-    return status(gt`Awaiting approval`, Clock3Icon, muted, "reviews");
+    return status(gt`Awaiting approval`, Clock3Icon, muted, null);
   if (rowAction === "update")
     return status(gt`Behind ${{ branch }}`, RefreshCwIcon, warning, "update");
   if (rowAction !== "merge")
     return detail.viewerPermissions.actions.includes("merge")
-      ? status(gt`Merge restricted`, LockKeyholeIcon, muted, "reason")
-      : status(gt`No merge permission`, LockKeyholeIcon, muted, "details");
+      ? status(gt`Merge restricted`, LockKeyholeIcon, muted, null)
+      : status(gt`No merge permission`, LockKeyholeIcon, muted, null);
   const passed = checksRollup === "passing";
   const label = !passed
     ? gt`No required checks`
@@ -131,16 +119,14 @@ function usePresentation(lifecycle: PullRequestLifecycle, fallback: string | und
 function PrAction({
   action,
   lifecycle,
-  onOpen,
   inThread,
 }: {
   action: Action;
   lifecycle: PullRequestLifecycle;
-  onOpen: Open;
   inThread: boolean;
 }) {
   const gt = useGT();
-  const { detail, checksRollup, checkingMerge, actionPending, handoff } = lifecycle;
+  const { detail, checkingMerge, actionPending, handoff } = lifecycle;
   const busy = actionPending || handoff !== null;
   const choices = {
     ready: [
@@ -171,16 +157,11 @@ function PrAction({
       lifecycle.updateBranch,
       gt`Merge ${{ base: detail?.baseBranch ?? "" }} into ${{ head: detail?.headBranch ?? "" }} and rerun checks?`,
     ],
-    checks: [ListChecksIcon, gt`View checks`],
-    reviews: [MessageSquareTextIcon, gt`View reviews`],
-    feedback: [MessageCircleIcon, gt`View feedback`],
     merge: [
       PullRequestGlyph.merged,
       busy ? gt`Merging...` : gt({ context: "verb, merges a pull request" })`Merge`,
     ],
     retry: [RotateCcwIcon, gt`Retry`],
-    details: [FileTextIcon, gt`View details`],
-    reason: [FileTextIcon, gt`View reason`],
   } as const;
   const [Icon, label, confirm, description] = choices[action];
   const tone =
@@ -210,18 +191,6 @@ function PrAction({
       aria-busy={busy || checkingMerge || undefined}
     />
   );
-  if (action === "checks" && checksRollup && detail) {
-    return (
-      <PullRequestChecksPopover
-        variant="count"
-        render={trigger}
-        triggerLabel={label}
-        triggerContent={contents}
-        checks={detail.checks}
-        checksState={checksRollup}
-      />
-    );
-  }
   if (confirm)
     return (
       <Popover>
@@ -260,9 +229,7 @@ function PrAction({
       onClick={
         action === "merge"
           ? (event) => lifecycle.openMergeConfirm(event.currentTarget)
-          : action === "retry"
-            ? lifecycle.refresh
-            : onOpen
+          : lifecycle.refresh
       }
     >
       {contents}
@@ -303,6 +270,12 @@ export function ThreadPullRequestStatus({
         }
       : presentation;
   const anchor = useRef<HTMLButtonElement>(null);
+  const remoteOnly = Boolean(
+    hideMerge && action === "merge" && lifecycle.localUnsyncedWarning && detail,
+  );
+  const opensChecks = !remoteOnly && Boolean(checks && checksRollup && detail);
+  const showAction = action !== null && !hideAction && !(hideMerge && action === "merge");
+  const disclosure = showAction ? null : remoteOnly || opensChecks ? "popover" : "detail";
   const contents = (
     <>
       <Icon aria-hidden className={cn("size-3.5", color)} />
@@ -310,10 +283,14 @@ export function ThreadPullRequestStatus({
         render={<span className="min-w-0 truncate">{label}</span>}
         label={label}
       />
+      {disclosure === "popover" ? (
+        <ChevronDownIcon aria-hidden className="size-3 text-muted-foreground/75" />
+      ) : disclosure === "detail" ? (
+        <ChevronRightIcon aria-hidden className="size-3 text-muted-foreground/75 rtl:rotate-180" />
+      ) : null}
     </>
   );
   const status = <ThreadDetailsControl part="status" />;
-  const remoteOnly = hideMerge && action === "merge" && lifecycle.localUnsyncedWarning;
   const showUpdate = !hideAction && lifecycle.canUpdate && lifecycle.rowAction !== "update";
   const rowClass =
     "col-span-full mt-0.5 flex min-w-0 items-center gap-1.5 ps-4 pe-2 text-xs text-muted-foreground @[18rem]/pr:col-span-2 @[18rem]/pr:col-start-2 @[18rem]/pr:ps-0";
@@ -359,7 +336,7 @@ export function ThreadPullRequestStatus({
               </div>
             </PopoverPopup>
           </Popover>
-        ) : checks && checksRollup && detail ? (
+        ) : opensChecks && checksRollup && detail ? (
           <PullRequestChecksPopover
             checksState={checksRollup}
             checks={detail.checks}
@@ -372,21 +349,15 @@ export function ThreadPullRequestStatus({
             {contents}
           </ThreadDetailsControl>
         )}
-        {action && !hideAction && !(hideMerge && action === "merge") ? (
-          <PrAction
-            key={action}
-            action={action}
-            lifecycle={lifecycle}
-            onOpen={onOpen}
-            inThread={inThread}
-          />
+        {showAction ? (
+          <PrAction key={action} action={action} lifecycle={lifecycle} inThread={inThread} />
         ) : null}
       </div>
       {showUpdate && detail ? (
         <div className={rowClass}>
           <GitBranchIcon aria-hidden className="size-3.5 shrink-0" />
           <span className="min-w-0 truncate">{gt`Behind ${{ branch: detail.baseBranch }}`}</span>
-          <PrAction action="update" lifecycle={lifecycle} onOpen={onOpen} inThread={inThread} />
+          <PrAction action="update" lifecycle={lifecycle} inThread={inThread} />
         </div>
       ) : null}
     </>
