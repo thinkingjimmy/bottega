@@ -305,6 +305,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Solicitar alterações",
+  "05244bd9b9908c5b": [["label"], ", ", ["remaining"], "% restante"],
   "052f42fe57914893": "Instalar em uma organização",
   "053322d31afcd8d2": "Abrindo no visualizador de arquivos...",
   "053874d81eaeaa89": "Limites de uso",
@@ -364,6 +365,7 @@
     ]
   ],
   "06c06a503c83530f": "Resuma sua revisão…",
+  "06cad91939afbc1f": "Mostrar contas nesta janela",
   "06cb7c90db590aa7": [["ratio"], "x o custo bruto"],
   "06cd6b2977eca575": "Vale para o editor de mensagens quando um teclado físico está conectado.",
   "06d3ece653f15dc6": "Documentação",
@@ -382,6 +384,16 @@
     ". Inicie o servidor lá e tente novamente."
   ],
   "07701e39324b0099": "Confira se esses dígitos correspondem no seu computador antes de aprovar.",
+  "07937f191225f79b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conta"],
+        "other": [["count"], " contas"]
+      }
+    ]
+  ],
   "07a774f89818bc8f": "Adicionar comentário",
   "07afb7452f7ddb62": "Todas",
   "07b671fbea6d8929": "Esta alteração é grande demais. Tente uma seleção menor.",
@@ -802,6 +814,7 @@
   "10970e64555d9978": "Estado da issue",
   "10a08bee0ec77b65": "Tempo esgotado ao renovar a credencial do ambiente.",
   "10a59a0302bf25bb": "Texto do esboço",
+  "10be04f0deb38648": "Renova agora",
   "10cef7320fb0d0e9": "Desarquivar",
   "10da7d087cc8511f": "Fechar",
   "10dd46df0a211c98": [
@@ -6409,6 +6422,7 @@
   "7923ca876208ea61": "Aviso",
   "792ceb7d959184e5": "Renomear",
   "794853f6ca41f68e": "Uma etapa falhou",
+  "794abb8badf14394": [["label"], ", ", ["used"], "% usado"],
   "794b7e235332ada8": "A desvinculação do Bottega account no relay atingiu o tempo limite.",
   "795a90347cecb382": "Expirado. Vincule novamente com um novo código de pareamento.",
   "795d309da3ee9571": "Branch base do worktree",
@@ -7424,6 +7438,7 @@
   "8a8c007a40e085a1": "Resumo obrigatório para solicitar alterações…",
   "8a8ff278f0e01f14": "Atualizar ambientes na nuvem",
   "8aa55921887920b0": ["Inicia com ", ["triggers"]],
+  "8aa71ee61d42f2ae": ["Acaba em ~", ["duration"]],
   "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
   "8ab0b82371b72126": "Escolha uma página na barra lateral.",
   "8ab769e8d3e8971a": "Dual",

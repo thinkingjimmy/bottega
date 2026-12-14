@@ -389,7 +389,6 @@
   "03ce9bea5f88ddbd": "Cette app ne peut pas confirmer qu’il s’agit de l’une de vos machines. Le code d’appairage que vous collez y est envoyé.",
   "03d3f7ee253e43a3": ["Ouvrir ", ["issue"], " sur ", ["provider"]],
   "03db396549005c5a": "Appareil photo",
-  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], " % utilisé"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Analyser",
   "03f05e395eb0ecad": "proactif ouvrir automatiquement sous-agents agents diff pull request pr panneau de droite agent fin",
@@ -14185,7 +14184,6 @@
     ["label"],
     " pour l’instant. Seul le canal est enregistré."
   ],
-  "8e3bdf76bd97ef90": "Comptes connectés",
   "8e3f9a9c986df614": "Le statut du fournisseur est indisponible. Ouvrez les paramètres des tickets et relancez la détection.",
   "8e4277cf7192b12d": "Une erreur s’est produite.",
   "8e4409d2062d8f3d": "Impossible d’obtenir un code d’appairage là-bas",
@@ -17579,7 +17577,6 @@
     " ",
     "/ 30 s"
   ],
-  "b160873f7d86e789": [["label"], " · ", ["left"], "% restant"],
   "b16e9ed16b50cd1b": "HTTP non chiffré vers une autre machine ; Bottega n'y enverra pas de connexion.",
   "b1757125d041023c": [
     "After you stop, ",
