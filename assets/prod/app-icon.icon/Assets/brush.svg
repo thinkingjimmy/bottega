@@ -1,0 +1,9 @@
+<!--
+  [INPUT]: Production brush foreground path.
+  [OUTPUT]: Back brush layer for the production Icon Composer bundle and flat/Android exporters.
+  [POS]: Foreground brush artwork inside assets/prod/app-icon.icon/Assets.
+  [PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <path fill="#c6c6cc" d="M62.27721 38.832L66.2908 22.20198Q68.30094 19.02345 71.74379 20.34503L73.12092 20.87367L72.01482 29.92943L76.56377 22.19525L82.07231 24.30979Q86.20371 25.89568 83.66493 30.45134L76.04858 44.11832ZM60.95563 42.27483L74.727 47.56117L64.99611 66.73671L55.35616 63.03627Z"/>
+</svg>

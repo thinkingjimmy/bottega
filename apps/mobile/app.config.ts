@@ -44,7 +44,7 @@ const DEVELOPMENT_ASSETS = {
   splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentUniversalIconPng),
   // bottega: Reuse the corresponding Mac icon's layers for Android.
   androidAdaptiveForeground: "./assets/android-icon-foreground-dev.png",
-  androidAdaptiveBackgroundColor: "#0d1b2e",
+  androidAdaptiveBackgroundColor: "#102440",
   androidAdaptiveBackgroundImage: "./assets/android-icon-background-dev.png",
   androidMonochromeIcon: "./assets/android-icon-mark.png",
   androidNotificationIcon: "./assets/android-notification-icon.png",
@@ -58,7 +58,7 @@ const PREVIEW_ASSETS = {
   splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.nightlyLinuxIconPng),
   // bottega: Reuse the corresponding Mac icon's layers for Android.
   androidAdaptiveForeground: "./assets/android-icon-foreground-nightly.png",
-  androidAdaptiveBackgroundColor: "#0f0e1d",
+  androidAdaptiveBackgroundColor: "#16142c",
   androidAdaptiveBackgroundImage: "./assets/android-icon-background-nightly.png",
   androidMonochromeIcon: "./assets/android-icon-mark.png",
   androidNotificationIcon: "./assets/android-notification-icon.png",
@@ -70,9 +70,9 @@ const RELEASE_ASSETS = {
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIconComposerProject),
   // bottega: Use the squircle-masked icon for splash and Web favicon while appIcon stays a full-bleed square.
   splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionLinuxIconPng),
-  // bottega: Use the flat brush on the production background.
+  // bottega: Use the brush mark on the charcoal gradient production background.
   androidAdaptiveForeground: "./assets/android-icon-foreground.png",
-  androidAdaptiveBackgroundColor: "#060607",
+  androidAdaptiveBackgroundColor: "#1a1a1f",
   androidAdaptiveBackgroundImage: "./assets/android-icon-background-prod.png",
   androidMonochromeIcon: "./assets/android-icon-mark.png",
   androidNotificationIcon: "./assets/android-notification-icon.png",
