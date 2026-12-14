@@ -53,7 +53,7 @@ import {
 import { usePullRequestIntentPrefetch } from "./usePullRequestIntentPrefetch";
 import { cn } from "~/lib/utils";
 import { useShortcutModifierState } from "~/shortcutModifierState";
-import { useProjects, useServerConfigs, useThreadShell } from "~/state/entities";
+import { useProjects, useServerConfigs, useQuietThreadShell } from "~/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 // bottega: Aggregate linked pull requests and issues across group members in Multi-column group workspaces.
 import { aggregateGroupLinkedItems } from "~/bottega/panel/multiColumnGroupAdd.logic";
@@ -573,7 +573,7 @@ function EnabledThreadPullRequestsPanel({
 }) {
   const gt = useGT();
   const resolve = useMessages();
-  const thread = useThreadShell(threadRef);
+  const thread = useQuietThreadShell(threadRef);
   // bottega: Aggregate PRs and issues across same-environment group members when provided.
   const aggregatedGroup =
     groupMembers && groupMembers.length > 0
