@@ -256,6 +256,24 @@ describe("composer file attachments", () => {
         expect(imageFiles.get(`${STORED}-${name}`)).toBe(original.base64);
       },
     );
+
+    it("forwards resizeImages to a camera source", async () => {
+      const takePhoto = vi.fn(async (_options?: { readonly resizeImages?: boolean }) => ({
+        canceled: false as const,
+        assets: [{ ...photo, fileName: "photo.jpg", mimeType: "image/jpeg" }],
+      }));
+      imageFiles.set(photo.uri, ONE_PIXEL_PNG);
+
+      const result = await pickComposerMedia({
+        existingCount: 0,
+        source: { takePhoto },
+        resizeImages: false,
+      });
+
+      expect(takePhoto).toHaveBeenCalledWith({ resizeImages: false });
+      expect(result.error).toBeNull();
+      expect(result.attachments).toHaveLength(1);
+    });
   });
 
   describe("photo library videos", () => {

@@ -1,8 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
+import { toggleThreadGroupCollapse } from "@t3tools/client-runtime/state/thread-groups";
 import { AsyncResult } from "effect/reactivity";
+import { useMemo } from "react";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
+import type { ThreadListV2GroupHeading } from "./threadListV2";
 
 export function useThreadListV2ShelfPreferences() {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
@@ -15,6 +18,8 @@ export function useThreadListV2ShelfPreferences() {
   const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
+  const toggledGroups = loaded ? preferencesResult.value.threadListToggledGroups : null;
+  const toggledGroupKeys = useMemo(() => new Set(toggledGroups ?? []), [toggledGroups]);
 
   // Transforms read optimistic state so same-frame presses toggle twice.
   const toggleSnoozedShelf = () => {
@@ -42,6 +47,19 @@ export function useThreadListV2ShelfPreferences() {
     });
   };
 
+  const toggleThreadGroup = ({ section, group }: ThreadListV2GroupHeading) => {
+    if (!loaded) return;
+    void savePreferences({
+      transform: (current) => ({
+        threadListToggledGroups: toggleThreadGroupCollapse(
+          current.threadListToggledGroups ?? [],
+          section,
+          group.id,
+        ),
+      }),
+    });
+  };
+
   return {
     // bottega: Both list surfaces share the layout and folder disclosure state.
     projectFoldersEnabled: loaded && preferencesResult.value.boringSidebarEnabled === true,
@@ -51,6 +69,8 @@ export function useThreadListV2ShelfPreferences() {
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
+    toggledGroupKeys,
+    toggleThreadGroup,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,

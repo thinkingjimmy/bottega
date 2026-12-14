@@ -32,7 +32,7 @@ import { SidebarProvider, SidebarTrigger } from "~/components/ui/sidebar";
 import { toastManager } from "~/components/ui/toast";
 import { confirmDialogsFor } from "~/confirmDialog";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { act, fakeTimers, render } from "../../../../test/render";
+import { act, fakeTimers, render, stubGlobal } from "../../../../test/render";
 import {
   isSidebarUpdateAnchorVisible,
   recordServerUpdateOutcome,
@@ -199,12 +199,14 @@ function acquireFixture(): Disposable {
   setUpdateEverythingRun(() => null);
   appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), { status: "idle" });
   appAtomRegistry.set(serverUpdateStateAtom(REMOTE_ENV), { status: "idle" });
+  window.localStorage.removeItem("t3code:dismissed-manual-update");
   resetSidebarUpdateSurface();
   return {
     [Symbol.dispose]: () => {
       setUpdateEverythingRun(() => null);
       appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), { status: "idle" });
       appAtomRegistry.set(serverUpdateStateAtom(REMOTE_ENV), { status: "idle" });
+      window.localStorage.removeItem("t3code:dismissed-manual-update");
       resetSidebarUpdateSurface();
     },
   };
@@ -689,5 +691,83 @@ describe("UnifiedSidebarUpdateControl", () => {
 
     await userEvent.click(claudeButton);
     expect(mocks.updateOneProvider).toHaveBeenCalledExactlyOnceWith(LOCAL_ENV, claude.instanceId);
+  });
+
+  it("shows manual AppImage download guidance in the hub, opens Bottega releases, and dismisses per version", async () => {
+    using _fixture = acquireFixture();
+    const openExternal = vi.fn<(url: string) => Promise<boolean>>().mockResolvedValue(true);
+    using _bridge = stubGlobal("desktopBridge", {
+      openExternal,
+    } as unknown as Window["desktopBridge"]);
+
+    mocks.desktop = makeDesktop({
+      enabled: false,
+      status: "up-to-date",
+      channel: "latest",
+      availableVersion: null,
+    });
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill />
+        </ul>
+      </RegistryContext.Provider>,
+    );
+
+    // Extracted AppImage without an available manual update hides the idle auto-update anchor.
+    expect(screen.container.querySelector('[data-sidebar-update-anchor="true"]')).toBeNull();
+
+    await act(() => {
+      mocks.desktop = makeDesktop({
+        enabled: false,
+        status: "manual",
+        channel: "latest",
+        availableVersion: "0.1.25",
+      });
+      mocks.notifyDesktop();
+    });
+
+    const anchor = screen.getByRole("button", { name: "Manual update required" });
+    await expect.element(anchor).toBeVisible();
+    await expect.element(anchor).toHaveAttribute("data-update-glyph", "manual");
+    // Manual notice stays quiet on L0 without auto-peeking.
+    expect(document.querySelector("[data-update-auto-peek]")).toBeNull();
+
+    await userEvent.click(anchor);
+    const hub = page.getByText("Update 0.1.25 available");
+    await expect.element(hub).toBeVisible();
+    await expect
+      .element(page.getByText(/This copy can’t install updates\. Run the AppImage directly/))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Manage all updates" }))
+      .not.toBeInTheDocument();
+
+    await userEvent.click(page.getByRole("button", { name: "Open downloads" }));
+    expect(openExternal).toHaveBeenCalledExactlyOnceWith(
+      "https://github.com/thinkingjimmy/bottega/releases",
+    );
+
+    await userEvent.click(page.getByRole("button", { name: "Dismiss Bottega desktop" }));
+    await expect.element(anchor).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("t3code:dismissed-manual-update")).toBe(
+      JSON.stringify("0.1.25"),
+    );
+
+    // A newer release re-surfaces the manual notice automatically.
+    await act(() => {
+      mocks.desktop = makeDesktop({
+        enabled: false,
+        status: "manual",
+        channel: "latest",
+        availableVersion: "0.1.26",
+      });
+      mocks.notifyDesktop();
+    });
+
+    await expect
+      .element(screen.getByRole("button", { name: "Manual update required" }))
+      .toBeVisible();
   });
 });

@@ -97,6 +97,7 @@
   "0138afc38349e6f1": ["Tura ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Oczekiwanie na uprawnienia tego połączenia.",
   "015efd07ad28c06c": "Niektóre środowiska wymagają aktualizacji",
+  "016a8894ec3445da": "Rozgrupuj wątki",
   "016cc2b3ce29791f": "Brak powiązanych projektów",
   "01717a8c21b9b8f8": [
     "Ta akcja wypchnie lokalne commity na „",
@@ -404,6 +405,18 @@
       }
     ]
   ],
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["shown"], " wątki z pull requestem"],
+        "many": [["shown"], " wątków z pull requestem"],
+        "one": [["shown"], " wątek z pull requestem"],
+        "other": [["shown"], " wątku z pull requestem"]
+      }
+    ]
+  ],
   "07a774f89818bc8f": "Dodaj komentarz",
   "07afb7452f7ddb62": "Wszystko",
   "07b671fbea6d8929": "This edit is too large. Try a smaller selection.",
@@ -699,6 +712,7 @@
   "0d15db4c81851479": "Żądania z tym samym kluczem uruchamiają się tylko raz w ciągu 7 dni.",
   "0d1ccc6c6b96a0d4": "Wszystko",
   "0d2a58ed73700173": "wywołania narzędzi w czacie",
+  "0d3c18666db35887": ["Działania dla grupy ", ["name"]],
   "0d56a11efaf66ce6": ["Nie udało się sklonować ", ["name"]],
   "0d58d7191072afa1": "Wybierz wątek",
   "0d5c0f55dd5db4fc": [
@@ -817,6 +831,7 @@
   "10205cfa484b5416": "Sprawdź, dlaczego pasek boczny skacze przy zmianie rozmiaru okna w widoku podzielonym",
   "1028ffc693244c23": "Dodaj połączenie z kontem",
   "10521545b6e92148": "Wybrany projekt jest niedostępny. Połącz się ponownie i spróbuj ponownie.",
+  "1055bdbfa8f7525f": "Wątki z grupy są wyświetlane razem, także z różnych projektów i komputerów.",
   "106be1e8dc6f2be8": "Steruj",
   "1072a927e7f1d2be": ["↻ +", ["percent"], "% resetuje się za chwilę"],
   "1074b03709914a69": "Sprawdzanie aktywnego linku…",
@@ -1547,6 +1562,7 @@
   "1d693f240f41851d": "Cytuj",
   "1d6d1bc6b624d711": "Skopiuj jako Markdown",
   "1d6d80b2f96bbc4e": ["Otwiera widok tylko do odczytu wątku tego agenta na ", ["label"]],
+  "1d712cbfb1c36bc6": "Nazwa grupy",
   "1d85c904f3a305fe": [
     [
       "status",
@@ -2077,6 +2093,7 @@
   "24d9cbd49d4a3685": "Połączenie zerwało się, zanim to się zakończyło.",
   "24eea689f67a94a3": "Workflow uruchomiony",
   "24f078c46b1fd531": "Zezwól na czas sesji",
+  "24f4b84c739c460f": ["Rozgrupować ", ["name"], "?"],
   "2503176a60133888": [
     "Zaktualizuj Bottega na ",
     ["via"],
@@ -2311,6 +2328,7 @@
   "28ebfbaba918eec2": "Commity",
   "2901319785f41e37": ["Porzuć ", ["title"]],
   "2916e741be39d31d": ["Wykonano ", ["program"]],
+  "291741e84bb0c0fd": "Zmieniaj rozmiar załączonych obrazów",
   "29178d667d6088bb": "Użyj kredytu",
   "291a1b5125111d07": "Akcje pliku",
   "292002bf8db01b02": [
@@ -2528,6 +2546,7 @@
   "2cab5cc58b8bf952": "Wersje narzędzi urządzenia nie zostały sprawdzone.",
   "2cbc00fbd0a5f4eb": "Zatrzymać workflow?",
   "2cbe9321e5d8acd4": "Automatycznie dokańczaj nieaktywne wątki",
+  "2cec26b48868bb17": "Utwórz",
   "2cf067643b7be5e5": ["Połączono: ", ["target"]],
   "2d10c9b81f008e9c": ["Zapisać plik z ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Ukryj szkice",
@@ -2882,6 +2901,7 @@
   ],
   "33568e1ec527ca9b": "Ponowne uruchamianie i łączenie…",
   "338147cdb95ab166": "Kontynuuj na innym komputerze",
+  "3399ff8d8652ca56": "Wątki zostaną na swoich obecnych listach.",
   "339b42e29c635290": "Create a design system",
   "33acdacef7e0371e": "Pobieranie najnowszych zmian",
   "33b3a991b631fde5": ["Otwórz czat boczny ", ["title"]],
@@ -3559,6 +3579,7 @@
   "3e7a22e2a9c7ddf1": "Obsługuj żądania PR tylko na tym komputerze",
   "3e7ac644de5ef747": "Szukaj plików",
   "3e8600bbd366d3b6": "Skopiuj link",
+  "3e9a8eef15d24479": "Pokazuje wątki grupy.",
   "3ec5fb24a1d31358": "Wyczyść",
   "3ed6c4abd72e6b31": ["Otwórz czat boczny ", ["title"], ", wymaga danych"],
   "3ed9c97f8d57c3ee": "Thread details",
@@ -4095,6 +4116,18 @@
   "477da4673de3dc5d": "Za dużo elementów kontekstu",
   "47918b4364fd4f57": "Terminal",
   "479890264f91101c": "Usuń trochę kontekstu ze szkicu tego wątku, a następnie spróbuj ponownie.",
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " wątek"],
+        "few": [["shown"], " wątki"],
+        "many": [["shown"], " wątków"],
+        "other": [["shown"], " wątku"]
+      }
+    ]
+  ],
   "47d48991411b7be7": "Zachowaj bieżącą sesję",
   "47d6ff1f1ce9259b": "Utwórz projekt",
   "47e42af053fd291e": ["Tura ", ["count"]],
@@ -4228,6 +4261,7 @@
   "4ac409f8bf70ce6e": "Inne",
   "4ade356cf0d939f4": "Nie udało się uruchomić przeglądarki podglądu. Połącz się ponownie i spróbuj ponownie.",
   "4ae4eca99dafb0dc": "To urządzenie czeka na zatwierdzenie na hoście.",
+  "4ae50f4e814f3569": "Trzymaj powiązane wątki komputera razem na liście wątków, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Przytrzymaj wątek, aby dodać go do grupy, albo nagłówek grupy, aby zmienić jej nazwę lub ją rozgrupować.",
   "4ae5ac137a95b084": "Nie udało się zaktualizować celu",
   "4afa63da40a79c24": "Systemowy",
   "4aff4e6968acdaf6": [
@@ -4309,6 +4343,11 @@
       }
     ]
   ],
+  "4c4d9a8e710982ea": [
+    "Twój wybór został zapisany, ale to urządzenie nie mogło połączyć się z ",
+    ["product"],
+    ". Zostanie zastosowany przy następnym otwarciu aplikacji."
+  ],
   "4c6b2d924da2c94d": "Nie połączono jeszcze żadnych środowisk.",
   "4c81b8e758c01f57": "Ready to connect",
   "4c90a3a03d1720a2": "To działanie jest niedostępne.",
@@ -4379,6 +4418,7 @@
     ],
     "?"
   ],
+  "4daec1de835dc173": "załączniki",
   "4db44b94b0c2ae1c": "Strumień urządzenia zwrócił nieprawidłową odpowiedź. Ponawianie…",
   "4dc2eff55b627972": [
     "Segment ",
@@ -4658,7 +4698,6 @@
   "536ceae8c288e98c": "Potwierdź",
   "537b13fd9a0e132a": "Automatycznie wznawiaj wątki, gdy ich limity użycia się resetują. Możesz anulować automatyczne wznawianie w każdym wątku.",
   "537d193b2147db20": "Maintainerzy mogą pushować do tej gałęzi. Jeśli Twój fork ma workflowy, może to też dać dostęp do jego sekretów.",
-  "537e46319d96bb6d": [["share"], " tokenów · ", ["cost"]],
   "537ec701af9e7cd6": "Skopiuj zawartość",
   "537f2947f6697afd": [
     [
@@ -4815,6 +4854,7 @@
   "56a8ce1ec65b9995": ["Zaktualizowano do ", ["version"], "."],
   "56aab9a5adf8bd92": "Nie udało się wczytać żądań komputerów:",
   "56b08973f1be2a25": "Informacja zwrotna wysłana do OpenAI",
+  "56b266bf0bdd0a1c": "Dodaj do grupy",
   "56b74515b80d312a": "Szukaj umiejętności",
   "56bd72aaa2940cfb": "Za dużo folderów",
   "56bee13ecd65205d": "Przechowywane bezpiecznie, nigdy niewidoczne dla agenta",
@@ -4893,6 +4933,7 @@
     ]
   ],
   "5867d500a13a9f32": [["share"], " zaobserwowanego wejścia"],
+  "5875fe560386f2e8": "zmiana rozmiaru obrazu",
   "5876a5055aedbd50": "Powiąż i przenieś",
   "5883004554464d02": "Zamknij środowiska",
   "5887433c45d03e78": "Skopiowano wątek",
@@ -5007,7 +5048,6 @@
     ]
   ],
   "5acc6ead688684be": "Design options first",
-  "5adf08393a398d50": "* przy rozliczaniu w pełnej stawce API",
   "5adf4a9b90f2f182": ["Pracował przez ", ["duration"]],
   "5adf6b20efd9050f": "Moki",
   "5ae22d360954ed5e": [
@@ -5023,6 +5063,7 @@
     ]
   ],
   "5aecefdf7630f733": "Dotknij, aby zeskanować",
+  "5af6e43fb2e80520": "zmieniaj rozmiar załączonych obrazów",
   "5b391681a87cebb2": "dostęp",
   "5b447cf6a1f6c98e": "Zamknij dokument prawny",
   "5b477f9fe68cfe61": ["Zapisano dla ", ["hosts"], "."],
@@ -5162,6 +5203,7 @@
   "5ddd049321f44c54": "Zwija uśpione wątki.",
   "5ddfcfbf50681002": "Gałąź i worktree",
   "5de16c52eebfced6": "push",
+  "5de57696f3ecc2e5": "Ukrywa wątki grupy.",
   "5de8bd442d1af980": "Praca",
   "5de9f262f4cd3ffc": "Showing cached threads until you reconnect.",
   "5debd2174f396089": "Wybrane checkouty projektu używają różnych wartości",
@@ -5230,6 +5272,7 @@
   "6000c9d9d237a5f1": "Podaj ścieżkę obszaru roboczego",
   "600bed28ef7a4e9a": "Te wątki i wszystkie zarchiwizowane wątki zostają usunięte z Bottega. Sesje dostawców są zachowane.",
   "60170ec8d73e9796": "Szybkość odtwarzania",
+  "602d54948e55dfc7": "Skaluj załączone obrazy do maksymalnie 2000px na dłuższym boku. Wyłącz, aby zachować oryginalne wymiary do 10 MB; niektórzy dostawcy odrzucają zbyt duże obrazy w długich wątkach.",
   "60558c23fb38674e": [
     ["environment"],
     " nie ma klucza API ",
@@ -5495,6 +5538,7 @@
   "6523120a122f473a": "Za dużo kontekstu",
   "652b56316179c8ac": "Co tydzień",
   "652d49a870f94e28": ["Kontekst skompaktowany ", ["before"], " → ", ["after"], " tokenów"],
+  "652e3e4292197762": "Tylko gdy wątek Cię potrzebuje",
   "653692a820450798": [["passed"], " z ", ["total"], " przeszło"],
   "653d4c0672c71cf7": "Anuluj uruchomienie",
   "6541d45177977a22": "Aktualizowanie do najnowszego stanu.",
@@ -6456,6 +6500,7 @@
   "732a89aba392f0e2": "Relay nadał nieoczekiwane zakresy tokena dostępu DPoP.",
   "732ee0e54c1a3a7a": "domyślne uprawnienia",
   "7331944dae58b32c": "ukryj wywołania narzędzi",
+  "733b1f24386eec96": "Nie udało się zaktualizować powiadomień",
   "734725a3b19dae02": "Nie znaleziono logowania tego urządzenia na żadnym połączonym komputerze.",
   "7347b2bc3f312599": "Łamanie słów w kodzie i diffach",
   "7348d094f5e809cd": ["Otworzyć link z ", ["server"], "?"],
@@ -6797,6 +6842,7 @@
   "78ae0b1006dcefe8": "Nie znaleziono projektów",
   "78b74c9039fcde9a": "Edytować można tylko środowiska z zapisanym bearer.",
   "78b926809086135f": "Usuwanie…",
+  "78b96e6088c4cb45": "Usuń z grupy",
   "78c7ab410041fdc3": "Zatrzymałeś tę odpowiedź",
   "78c9d66abcddae26": "Rozłączono na komputerze",
   "78d84dfb70888176": "Żądanie środowiska nie powiodło się.",
@@ -7068,7 +7114,6 @@
   "7b7075fbefa09a51": ["Usuń trasę ", ["route"]],
   "7b79d961477d4e6b": "Uwaga",
   "7b8a4f8cd110064f": "Akcja gita nie powiodła się.",
-  "7b93ae1a94cbf801": "Koszt surowych tokenów",
   "7bab2b82defa0500": "Nie możesz tu komentować.",
   "7baeba88b961ec4c": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "7baec0e91cb4ca72": "W przyszły poniedziałek",
@@ -9994,6 +10039,7 @@
   "a64bf8a49e0b84ca": "Działające",
   "a64c7bd52cb72534": "Szkice",
   "a64fc1719e73c34e": "Czytaj od tego miejsca",
+  "a65290b28738cfdc": "Nie udało się zaktualizować grupy",
   "a66e08aae1c0df14": "Pokaż przejrzane pliki",
   "a68b246164e32833": "Nazwa, np. Praca",
   "a6932d527b6e3772": "Praca przez większość czasu czeka na odczyty i zapisy dysku, więc agenci działają wolno.",
@@ -10192,22 +10238,6 @@
   "a9db3324e786f4a0": "Otwarte",
   "a9dd431339f45fa6": "Link gościa wygasł",
   "a9e030bdffdd83ec": "Nowe urządzenie",
-  "a9f93d88f46da966": [
-    ["share"],
-    " kosztu · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "few": "tokeny",
-        "many": "tokenów",
-        "one": "token",
-        "other": "tokena"
-      }
-    ]
-  ],
   "a9f9bb45dcc92624": "Zapisz plan w obszarze roboczym",
   "a9fc75232c0c5868": [["ms"], "ms"],
   "aa068f21963581f9": ["Nie udało się usunąć lokalnego katalogu połączeń: ", ["cause"]],
@@ -10500,7 +10530,6 @@
   "af303641e397a79c": "Wyłącz powiadomienia",
   "af3f008d527296eb": "Zatrzymaj wejście głosowe",
   "af66f8779ab54d0d": "Łączenie z Twoim komputerem…",
-  "af6b4f3907152a1f": "Trzymaj powiązane wątki komputera razem na liście wątków, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Grupy twórz i edytuj w wersji internetowej lub na komputerze.",
   "af8cf253663d2106": "System prompt",
   "af8f2a96e9672196": [["error"], " Zapisz ZIP, aby otworzyć go w innej aplikacji."],
   "afb937fdab286709": [["label"], " w ", ["elapsed"]],
@@ -11052,6 +11081,7 @@
       }
     ]
   ],
+  "b871ee0fa3883270": "2000px",
   "b87311431b699e09": "Instalowanie aktualizacji…",
   "b880fae146d42b45": "Untitled design",
   "b88b311fbef74019": "Nadzorowany",
@@ -11063,6 +11093,7 @@
   "b8bb7c3bbe8631d1": "Karty nawigacji",
   "b8e877bba55ea3a9": "Koszt",
   "b8e9427dcf37abec": "Usuń część kontekstu ze szkicu i spróbuj ponownie.",
+  "b8edb943bfbbf168": [["share"], " kosztów"],
   "b8f026420851a65e": "Przeszukaj treść wątku",
   "b9048fe222bb7936": "O aplikacji",
   "b90994319a7ac242": "Żadna aplikacja na tym urządzeniu nie potrafi wyświetlić tego formatu. Zapisz go lub udostępnij, aby otworzyć go gdzie indziej.",
@@ -11573,6 +11604,7 @@
   "c2907381c6545c71": "Nie udało się odczytać tego pliku",
   "c2c58c0234355f79": "Subagent",
   "c2c6dc4b52093b02": [["used"], " tokenów"],
+  "c2cb29128044e0d2": "Nowa grupa",
   "c2cd1abeed1da46d": "Kompaktowanie kontekstu",
   "c2d5baa7f1db1236": "Zmaksymalizuj zawartość",
   "c2df5bdda884d8bc": "Przekaż wątek do worktree gita",
@@ -11727,6 +11759,7 @@
   "c46f1e1e590be4ff": ["To urządzenie zostało wylogowane na ", ["host"]],
   "c4753af3e09f2b90": "Zarządzanie relay",
   "c47a7c5b9dbf582f": "Załącznika nie udało się wysłać.",
+  "c484a6192b725afd": "Zatwierdzenia, pytania i niepowodzenia. Zakończone tury nie wysyłają powiadomień.",
   "c487d01b5d9e8bf4": ["Wysyłanie ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "Podgląd pliku przekracza limit rozmiaru. Liczniki obejmują wszystkie zmiany.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -11881,6 +11914,7 @@
   "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
   "c73d016420bae71c": "Filtruj według przydzielonego",
   "c74470d26f3f9ce6": "Developer tools",
+  "c7450e8d6a3fcc4a": [["share"], " tokenów"],
   "c762ca23f1fbabe1": "Jednorazowo",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Serwer tego środowiska nie obsługuje jeszcze wyłączania automatycznego dokańczania dla pojedynczych wątków. Zaktualizuj serwer, aby z tego korzystać.",
@@ -12026,6 +12060,18 @@
   "caa740edef55246a": "Sprawdzanie aktualizacji przekroczyło czas. Spróbuj ponownie.",
   "caa7d94f4b91f896": "Nie udało się zaktualizować logowania dostawcy.",
   "caba0d2991f8a230": "Zaawansowane",
+  "caba8b8c1ca63a47": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["tokens"], " tokeny"],
+        "many": [["tokens"], " tokenów"],
+        "one": [["tokens"], " token"],
+        "other": [["tokens"], " tokena"]
+      }
+    ]
+  ],
   "cabdf3e44412b144": "Włącz, aby powiązać automatycznie.",
   "cac83b7a85f67297": "Could not start Bottega account linking:",
   "caca33642c7a381d": "kolejność kart",
@@ -12274,21 +12320,6 @@
   "cf13d3cec58613fb": "Brak projektu",
   "cf20397fb465d00d": "Wybierz gałąź funkcji",
   "cf2d0f7908e7e145": "Relay odrzucił dowód DPoP.",
-  "cf2ff8847f78cd79": [
-    "brak znanych stawek · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "few": "tokeny",
-        "many": "tokenów",
-        "one": "token",
-        "other": "tokena"
-      }
-    ]
-  ],
   "cf48122cc0de72b7": ["Commit i push na ", ["branch"]],
   "cf516cf6181ce51f": "Brak widocznego wyjścia do załączenia.",
   "cf51cb7aa9346a80": [
@@ -12688,6 +12719,7 @@
   "d539069ef50b4453": "Kontrola wersji i zgłoszenia",
   "d541200967925ba0": "Nie uruchomiono",
   "d54834c9ff78cc32": "Nie udało się wyłączyć aktualizacji aktywności agenta.",
+  "d54b1c23533a3a4c": "oryginalny rozmiar",
   "d54c1e5dcbd19298": "Filtruj pliki w ZIP-ie",
   "d55514f06c3526dd": "Zmień nazwy sekcji ustawień",
   "d55b31cfbd775004": "Nie udało się rozpocząć czatu bocznego.",
@@ -12878,6 +12910,7 @@
   "d80ba0b64baf79e6": "Zwęż panel",
   "d8118cd3c65e108e": ["Połącz ", ["computer"], " ze swoim kontem"],
   "d818bb7d6e141dec": "Wątki",
+  "d818fe0e2e529c56": "Szacunkowy koszt API",
   "d8253f319a36de54": "Udostępnianie tokenu ChatGPT jest aktywne",
   "d82c798dc86b7efd": "Przechodzą",
   "d8429a8868b599d8": "Nie udało się uzyskać dostępu do systemowego magazynu kluczy. Upewnij się, że magazyn kluczy pulpitu działa i jest odblokowany, a potem spróbuj ponownie.",
@@ -13218,6 +13251,7 @@
   ],
   "dbfac68a98ec122a": ["Otwórz pytanie od ", ["title"]],
   "dc00611d101531f3": "Przenieś w górę i Przenieś w dół zmieniają kolejność w tej sekcji. Pozostałe działania przenoszą między sekcjami.",
+  "dc0b6c3b3e9d9c2c": "zmniejszanie",
   "dc0e44a1bcde38ca": ["Przeszukano pliki ", ["glob"]],
   "dc16fc958b82f0b8": [
     "To połączenie nie może zmieniać ustawień na ",
@@ -13419,6 +13453,7 @@
     " z tym telefonem. Możesz połączyć się ponownie w dowolnym momencie."
   ],
   "df3ecd16393d3436": ["Bottega na ", ["host"], " nie odpowiedział"],
+  "df402692553d8fd4": "Pozostałe wyjście",
   "df4264a13829e7f0": "Ładowanie wiadomości…",
   "df4fdf30955a7955": "Kompaktowanie przed wygaśnięciem cache…",
   "df5bf028621064e9": "URL Relay nie jest skonfigurowany.",
@@ -13874,6 +13909,7 @@
       }
     ]
   ],
+  "e383e5fef833243b": "Zmień nazwę grupy",
   "e38451cf750023a4": [
     "Równe tempo: ",
     {
@@ -14181,6 +14217,7 @@
       }
     ]
   ],
+  "e94e473de6830d10": "Grupa",
   "e9542bcda54e11dd": "Uruchom kolejną powłokę w tym obszarze roboczym",
   "e97081b544864b59": "Commit",
   "e97a2d246812a23c": "Obraz niedostępny",
@@ -14797,9 +14834,11 @@
   "f58539dda26ef3a3": "Wątek przeniesiony",
   "f59949f88261d67a": "Zwija workflow",
   "f5ab5f07f6647836": ["Profil połączenia ", ["connectionId"], " jest niedostępny."],
+  "f5abe37d221769d7": "Nowa grupa…",
   "f5c3b8f454264ffc": "Otwórz Połącz",
   "f5d52ecc6e4e824d": ["Zaloguj się do ", ["product"], ", aby zobaczyć agentów"],
   "f5de81fe9637381f": "nowe wątki",
+  "f5deed8066f7edd5": "Przenieś do grupy",
   "f5e7433b460e2114": "Projekt nie został dodany",
   "f5e9621a47bd1329": "Co agenci mogą robić",
   "f5fc4bc69775b43d": "Połączone środowisko nie zgłosiło żadnych projektów.",
@@ -14889,18 +14928,6 @@
         "many": ["przez ", ["count"], " plików"],
         "one": ["przez ", ["count"], " plik"],
         "other": ["przez ", ["count"], " plików"]
-      }
-    ]
-  ],
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["W ", ["sessions"], " sesjach"],
-        "many": ["W ", ["sessions"], " sesjach"],
-        "one": ["W ", ["sessions"], " sesji"],
-        "other": ["W ", ["sessions"], " sesjach"]
       }
     ]
   ],
@@ -15093,7 +15120,6 @@
   "fa8c2a354a92a66a": ["Ten wątek jest kontynuowany na ", ["machine"]],
   "fa8fc2599c4baea4": ["Odrzucone ", ["program"]],
   "fa96493137f6517a": "Nie udało się zaktualizować preferencji Live Activity środowiska.",
-  "fa9f7f538b97854d": [["share"], " tokenów · brak znanych stawek"],
   "faa445c38ffaeb3f": "Odrzuć powiadomienie o feedbacku",
   "faa750474945192c": [
     [
@@ -15158,6 +15184,18 @@
   "fb66d39aaa1fec32": ["Otwórz czat boczny ", ["title"], ", wymaga zatwierdzenia"],
   "fb761922741fe1c4": "Przekroczono limit czasu wyrejestrowania urządzenia mobilnego z relaya.",
   "fb7f161a96a63695": "Wczytywanie diffu…",
+  "fb8d1b27c581abb5": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["formatted"], " sesje"],
+        "many": [["formatted"], " sesji"],
+        "one": [["formatted"], " sesja"],
+        "other": [["formatted"], " sesji"]
+      }
+    ]
+  ],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Otwórz agentów, ", ["agents"]],
   "fb9cfa823dc71795": "Wątek",
@@ -15223,6 +15261,18 @@
   "fd144eb429d8dc15": "Could not start Bottega account linking.",
   "fd1831a838558e1c": "Połącz swój komputer",
   "fd18f42dccbb6610": "Usunąć zadanie?",
+  "fd27cb192580730f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " wątku nie udało się zaktualizować"],
+        "few": [["count"], " wątków nie udało się zaktualizować"],
+        "many": [["count"], " wątków nie udało się zaktualizować"],
+        "other": [["count"], " wątku nie udało się zaktualizować"]
+      }
+    ]
+  ],
   "fd51645cde0e6cce": "sekcja robocza",
   "fd51ab16d2e59566": "polecenia edycje wyszukiwania",
   "fd52e169100bb009": [
@@ -15396,6 +15446,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Uruchamia się jako część innych workflowów",
+  "ff76abc4460e9be7": "pełna rozdzielczość",
   "ff777cf07fb14a7a": "Pola",
   "ff8499f923b0d7d6": "Wątek przeniesiony z",
   "ff8e2084d7537432": [

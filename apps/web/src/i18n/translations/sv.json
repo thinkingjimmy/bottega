@@ -358,6 +358,7 @@
     }
   ],
   "03820481d442c134": "Kunde inte kopiera spårnings-ID:t till urklipp.",
+  "0385e3e3daecde0e": "Skala bifogade bilder till högst 2000px på den längsta sidan. Stäng av för att behålla originalmåtten upp till 10 MB; vissa leverantörer avvisar för stora bilder i långa trådar. Sparas på den här enheten.",
   "03860d65c4052ab5": "Kontrollerar vilka datorer som redan är länkade…",
   "0387aace40c65bee": ["Sluta använda din ", ["name"], "-fil; filen ligger kvar på disken"],
   "038b86fd8ba9a6aa": "Uppgiften använder ett äldre intervall under en minut. När du sparar uppdateras det till minst en minut.",
@@ -2051,6 +2052,7 @@
   "165a1c9ccc2ccb64": "misslyckades",
   "165c662dfbc7361d": "Kalkylblad utan titel",
   "165d0cd292eed0c5": "Installera eller uppdatera fångsthjälpen för att aktivera effekter.",
+  "1665f300c7036112": "Återställ storleksändring av bifogade bilder till standard",
   "16686b85fec51704": "Systemröster",
   "1669b1e51692bd59": "Byt distribution",
   "166b6715f3b3c17d": [
@@ -2908,7 +2910,6 @@
   "1f7eedafdb6423d7": "Skickar meddelande",
   "1f8486f9b5a75976": "Det gick inte att spara användningsåtkomsten",
   "1f8735dafa3ab66d": "Misslyckades",
-  "1f8bf7d711574275": "Tråd",
   "1fa14cc049b3d8bc": ["Kunde inte uppdatera ", ["environments"], "."],
   "1fa5fc7da32a345d": "Open VSX returnerade felformaterad temainformation.",
   "1fa6718f54a57470": "Väntar på input",
@@ -3824,6 +3825,7 @@
   "29095c755b4a1320": "Det finns en t3.json i den här utcheckningen men den kan inte tolkas, så alla åtgärder och ikoner den deklarerar ignoreras. Kontrollera JSON-syntaxen och ikonvärdena.",
   "2913733011424704": [["reason"], " Starta en ny tråd för att använda den här modellen."],
   "2916e741be39d31d": ["Körde ", ["program"]],
+  "291741e84bb0c0fd": "Ändra storlek på bifogade bilder",
   "2921b05cd53a6a10": "Kunde inte läsa DPoP-nyckeln.",
   "29228e16987f6c1e": [
     "Logga in i ",
@@ -3866,6 +3868,7 @@
   "2974e73ecd67808c": "Kontospecifik hemkatalog som delar Codex-tillståndet ovan.",
   "2986641f41a54a69": "Inaktivera radbrytning",
   "29896686c8f8f380": [["host"], " svarade inte när anslutningen konfigurerades."],
+  "299583213d216715": "skala förminska 2000px original full upplösning foto skärmdump uppladdning redigerare",
   "2996e0b92cb5a68f": [
     "Del av ",
     {
@@ -21692,6 +21695,7 @@
   "dbf65348c52b51c2": [["count"], " datorer har ont om minne"],
   "dbf6f1e77cc2a56c": ["Stäng värdfel för ", ["host"]],
   "dbfe853f1c951250": "Lägg till fliken Guide i pull requests. En agent förklarar ändringarna och pekar ut beslut som behöver granskas.",
+  "dbffeb94bb6f66bb": "Kopiera annat",
   "dc06ede61ff5d1cc": "Återställ enhetens standardvärden",
   "dc07aa37cbf0c321": "Projektgruppering",
   "dc0bf5383edd3960": "Ingen etikett matchar det.",

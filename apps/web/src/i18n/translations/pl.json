@@ -396,6 +396,7 @@
     }
   ],
   "03820481d442c134": "Nie udało się skopiować Trace ID do schowka.",
+  "0385e3e3daecde0e": "Skaluj załączone obrazy do maksymalnie 2000px na dłuższym boku. Wyłącz, aby zachować oryginalne wymiary do 10 MB; niektórzy dostawcy odrzucają zbyt duże obrazy w długich wątkach. Zapisane na tym urządzeniu.",
   "03860d65c4052ab5": "Sprawdzanie, które komputery są już powiązane…",
   "0387aace40c65bee": ["Przestań używać swojego pliku ", ["name"], "; plik zostaje na dysku"],
   "038b86fd8ba9a6aa": "To zadanie używa starszego interwału poniżej minuty. Zapisanie zaktualizuje go do co najmniej minuty.",
@@ -2184,6 +2185,7 @@
   "165a1c9ccc2ccb64": "niepowodzenie",
   "165c662dfbc7361d": "Untitled spreadsheet",
   "165d0cd292eed0c5": "Zainstaluj lub zaktualizuj pomocnika przechwytywania, aby włączyć efekty.",
+  "1665f300c7036112": "Przywróć domyślne skalowanie załączonych obrazów",
   "16686b85fec51704": "Głosy systemowe",
   "1669b1e51692bd59": "Przełącz dystrybucję",
   "166b6715f3b3c17d": [
@@ -3074,7 +3076,6 @@
   "1f7eedafdb6423d7": "Wysyłanie wiadomości",
   "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
   "1f8735dafa3ab66d": "Niepowodzenie",
-  "1f8bf7d711574275": "Wątek",
   "1fa14cc049b3d8bc": ["Nie udało się zaktualizować ", ["environments"], "."],
   "1fa5fc7da32a345d": "Open VSX zwróciło nieprawidłowe szczegóły motywu.",
   "1fa6718f54a57470": "Oczekuje na dane",
@@ -4058,6 +4059,7 @@
   "29095c755b4a1320": "W tym checkoucie istnieje t3.json, ale nie daje się sparsować, więc każda zadeklarowana w nim akcja i ikona jest ignorowana. Sprawdź składnię JSON i wartości ikon.",
   "2913733011424704": [["reason"], " Rozpocznij nowy wątek, aby użyć tego modelu."],
   "2916e741be39d31d": ["Uruchomiono ", ["program"]],
+  "291741e84bb0c0fd": "Zmieniaj rozmiar załączonych obrazów",
   "2921b05cd53a6a10": "Nie udało się odczytać klucza DPoP.",
   "29228e16987f6c1e": ["Sign in to ", ["agent"], " from your own terminal, then check again here."],
   "2926a1b785e6fa61": "Żądana ścieżka znajduje się poza obszarem roboczym.",
@@ -4096,6 +4098,7 @@
   "2974e73ecd67808c": "Katalog domowy dla tego konta, współdzielący powyższy stan Codex.",
   "2986641f41a54a69": "Wyłącz zawijanie wierszy",
   "29896686c8f8f380": [["host"], " nie odpowiedział podczas konfigurowania połączenia."],
+  "299583213d216715": "skalowanie zmniejszanie 2000px oryginał pełna rozdzielczość zdjęcie zrzut ekranu przesyłanie edytor",
   "2996e0b92cb5a68f": [
     "Część ",
     {
@@ -23278,6 +23281,7 @@
   ],
   "dbf6f1e77cc2a56c": ["Zamknij błąd hosta ", ["host"]],
   "dbfe853f1c951250": "Dodaje zakładkę Przewodnik do pull requestów. Agent wyjaśnia zmiany i wskazuje decyzje wymagające przeglądu.",
+  "dbffeb94bb6f66bb": "Kopiuj inne",
   "dc06ede61ff5d1cc": "Przywróć ustawienia domyślne urządzenia",
   "dc07aa37cbf0c321": "Grupowanie projektów",
   "dc0bf5383edd3960": "Żadna etykieta nie pasuje.",

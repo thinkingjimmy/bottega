@@ -25,6 +25,7 @@ import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import { makeThreadShellFixture } from "../../../test-fixtures";
 import type { HomeProjectScope } from "../../home/homeThreadList";
 import {
+  buildThreadListV2Items,
   buildThreadListV2ListItems,
   threadListV2ListItemsAreEqual,
   type ProjectFolderListItem,
@@ -81,6 +82,7 @@ function makeThread(
     environmentId: ENV_A,
     projectId: ProjectId.make("proj-a"),
     title: String(overrides.id),
+    modelSelection: { instanceId: PROVIDER_ID, model: "gpt-5.4" },
     lastVisitedAt: "2026-06-01T10:10:00.000Z",
     latestRun: {
       runId: RunId.make(`run-${overrides.id}`),
@@ -477,5 +479,73 @@ describe("buildProjectFolderRows", () => {
       threadListV2ListItemsAreEqual(collapsedHeader, { ...collapsedHeader, hiddenCount: 2 }),
     ).toBe(false);
     expect(threadListV2ListItemsAreEqual(collapsedHeader, { ...collapsedHeader })).toBe(true);
+  });
+
+  it("keeps snoozed and settled members of a pinned group inside their shelves", () => {
+    const group = { id: "grp-1", name: "Release" };
+    const pinnedMember = makeThread({
+      id: ThreadId.make("t-pinned"),
+      group,
+      pinnedAt: "2026-06-01T10:05:00.000Z",
+    });
+    const activeSibling = makeThread({
+      id: ThreadId.make("t-active-sibling"),
+      group,
+    });
+    const snoozedMember = makeThread({
+      id: ThreadId.make("t-snoozed"),
+      group,
+      snoozedUntil: "2026-06-02T10:00:00.000Z",
+    });
+    const settledMember = makeThread({
+      id: ThreadId.make("t-settled"),
+      group,
+      settledOverride: "settled",
+    });
+    const ungroupedActive = makeThread({
+      id: ThreadId.make("t-active"),
+    });
+    const layout = buildThreadListV2Items({
+      threads: [pinnedMember, activeSibling, snoozedMember, settledMember, ungroupedActive],
+      environmentId: null,
+      searchQuery: "",
+      now: "2026-06-01T10:10:00.000Z",
+      sortActiveBySend: true,
+      snoozedShelfExpanded: true,
+      settledShelfExpanded: true,
+      toggledGroupKeys: new Set(["snoozed:grp-1", "settled:grp-1"]),
+    });
+    const items = buildThreadListV2ListItems({
+      items: layout.items,
+      pendingTasks: [],
+      snoozedCount: layout.snoozedCount,
+      snoozedShelfExpanded: true,
+      snoozedShelfHeaderIndex: layout.snoozedShelfHeaderIndex,
+      settledCount: layout.settledCount,
+      settledShelfExpanded: true,
+      settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
+      groupHeadings: layout.groupHeadings,
+    });
+    const rows = buildProjectFolderRows({
+      items,
+      scopes: [scope],
+      collapsedProjectGroups: [],
+      selectedThreadKey: null,
+      selectedPendingKey: null,
+    });
+
+    expect(rows.map((row) => row.key)).toEqual([
+      "v2-group:pinned:grp-1",
+      `v2-thread:${ENV_A}:t-active-sibling`,
+      `v2-thread:${ENV_A}:t-pinned`,
+      "project-folder:repo:app",
+      `v2-thread:${ENV_A}:t-active`,
+      "v2-snoozed-shelf",
+      "v2-group:snoozed:grp-1",
+      `v2-thread:${ENV_A}:t-snoozed`,
+      "v2-settled-shelf",
+      "v2-group:settled:grp-1",
+      `v2-thread:${ENV_A}:t-settled`,
+    ]);
   });
 });

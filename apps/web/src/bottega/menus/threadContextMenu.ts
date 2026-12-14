@@ -107,6 +107,7 @@ export function formatBottegaThreadContextMenu(
     "continue-elsewhere",
     "turn-into-project",
     "new-thread-on-branch",
+    "copy-thread",
     "copy",
     "regenerate-title",
     "share-guest",
@@ -197,6 +198,8 @@ export function formatBottegaThreadContextMenu(
 
   // 3. Utilities & Project (More sits last in the utility group; Project settings stays outside More).
   const utilitySection: ThreadMenuItem[] = [];
+  const copyThreadItem = take("copy-thread");
+  if (copyThreadItem) utilitySection.push(copyThreadItem);
   const copyItem = take("copy");
   if (copyItem) utilitySection.push(copyItem);
 

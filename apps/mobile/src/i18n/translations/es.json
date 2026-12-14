@@ -91,6 +91,7 @@
   "0138afc38349e6f1": ["Turno ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Esperando los permisos de esta conexión.",
   "015efd07ad28c06c": "Algunos entornos necesitan una actualización",
+  "016a8894ec3445da": "Desagrupar hilos",
   "016cc2b3ce29791f": "Sin proyectos vinculados",
   "01717a8c21b9b8f8": [
     "Esta acción hará push de los commits locales en \"",
@@ -386,6 +387,16 @@
       {
         "one": [["count"], " cuenta"],
         "other": [["count"], " cuentas"]
+      }
+    ]
+  ],
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " hilo con pull request"],
+        "other": [["shown"], " hilos con pull request"]
       }
     ]
   ],
@@ -688,6 +699,7 @@
   "0d15db4c81851479": "Las solicitudes con la misma clave solo se ejecutan una vez en 7 días.",
   "0d1ccc6c6b96a0d4": "Todas",
   "0d2a58ed73700173": "llamadas a herramientas en el chat",
+  "0d3c18666db35887": ["Acciones del grupo ", ["name"]],
   "0d56a11efaf66ce6": ["No se pudo clonar ", ["name"]],
   "0d58d7191072afa1": "Selecciona un hilo",
   "0d5c0f55dd5db4fc": [
@@ -798,6 +810,7 @@
   "10205cfa484b5416": "Averiguar por qué la barra lateral salta al cambiar el tamaño de la ventana en vista dividida",
   "1028ffc693244c23": "Agregar conexión de cuenta",
   "10521545b6e92148": "El proyecto seleccionado no está disponible. Vuelve a conectarte e inténtalo de nuevo.",
+  "1055bdbfa8f7525f": "Los hilos de un grupo aparecen juntos, también entre proyectos y máquinas.",
   "106be1e8dc6f2be8": "Redirigir",
   "1072a927e7f1d2be": ["↻ +", ["percent"], " % Se restablece en un momento"],
   "1074b03709914a69": "Comprobando si hay un enlace activo…",
@@ -1505,6 +1518,7 @@
   "1d693f240f41851d": "Citar",
   "1d6d1bc6b624d711": "Copiar como Markdown",
   "1d6d80b2f96bbc4e": ["Abre una vista de solo lectura del hilo de este agente en ", ["label"]],
+  "1d712cbfb1c36bc6": "Nombre del grupo",
   "1d85c904f3a305fe": [
     [
       "status",
@@ -2007,6 +2021,7 @@
   "24d9cbd49d4a3685": "La conexión se cortó antes de que esto terminara.",
   "24eea689f67a94a3": "Flujo de trabajo iniciado",
   "24f078c46b1fd531": "Permitir en la sesión",
+  "24f4b84c739c460f": ["¿Desagrupar ", ["name"], "?"],
   "2503176a60133888": [
     "Actualiza Bottega en ",
     ["via"],
@@ -2231,6 +2246,7 @@
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Descartar ", ["title"]],
   "2916e741be39d31d": ["Se ejecutó ", ["program"]],
+  "291741e84bb0c0fd": "Redimensionar imágenes adjuntas",
   "29178d667d6088bb": "Usar crédito",
   "291a1b5125111d07": "Acciones del archivo",
   "292002bf8db01b02": [
@@ -2443,6 +2459,7 @@
   "2cab5cc58b8bf952": "No se han comprobado las versiones de las herramientas del dispositivo.",
   "2cbc00fbd0a5f4eb": "¿Detener el flujo de trabajo?",
   "2cbe9321e5d8acd4": "Resolver automáticamente los hilos inactivos",
+  "2cec26b48868bb17": "Crear",
   "2cf067643b7be5e5": ["Se vinculó ", ["target"]],
   "2d10c9b81f008e9c": ["¿Guardar un archivo de ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Ocultar borradores",
@@ -2777,6 +2794,7 @@
   ],
   "33568e1ec527ca9b": "Reiniciando y reconectando…",
   "338147cdb95ab166": "Continuar en otra máquina",
+  "3399ff8d8652ca56": "Los hilos se quedan en sus listas actuales.",
   "339b42e29c635290": "Crear un sistema de diseño",
   "33acdacef7e0371e": "Haciendo pull de los últimos cambios",
   "33b3a991b631fde5": ["Abrir el chat lateral ", ["title"]],
@@ -3417,6 +3435,7 @@
   "3e7a22e2a9c7ddf1": "Mantener las solicitudes de PR en este ordenador",
   "3e7ac644de5ef747": "Buscar archivos",
   "3e8600bbd366d3b6": "Copiar enlace",
+  "3e9a8eef15d24479": "Muestra los hilos del grupo.",
   "3ec5fb24a1d31358": "Borrar",
   "3ed6c4abd72e6b31": ["Abrir el chat lateral ", ["title"], ", necesita una respuesta"],
   "3ed9c97f8d57c3ee": "Detalles de la conversación",
@@ -3915,6 +3934,16 @@
   "477da4673de3dc5d": "Demasiados elementos de contexto",
   "47918b4364fd4f57": "Terminal",
   "479890264f91101c": "Quita parte del contexto del borrador de este hilo y vuelve a intentarlo.",
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " hilo"],
+        "other": [["shown"], " hilos"]
+      }
+    ]
+  ],
   "47d48991411b7be7": "Mantener la sesión actual",
   "47d6ff1f1ce9259b": "Crear proyecto",
   "47e42af053fd291e": ["Turno ", ["count"]],
@@ -4046,6 +4075,7 @@
   "4ac409f8bf70ce6e": "Otras",
   "4ade356cf0d939f4": "No se pudo iniciar el visor del navegador. Vuelve a conectarte para intentarlo de nuevo.",
   "4ae4eca99dafb0dc": "Este dispositivo está esperando aprobación en el host.",
+  "4ae50f4e814f3569": "Mantén juntos en la lista de hilos los hilos relacionados de una máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Mantén pulsado un hilo para añadirlo a un grupo, o el encabezado de un grupo para renombrarlo o desagruparlo.",
   "4ae5ac137a95b084": "No se pudo actualizar el objetivo",
   "4afa63da40a79c24": "Sistema",
   "4aff4e6968acdaf6": [
@@ -4117,6 +4147,11 @@
       }
     ]
   ],
+  "4c4d9a8e710982ea": [
+    "Tu elección está guardada, pero este dispositivo no pudo conectar con ",
+    ["product"],
+    ". Se aplicará la próxima vez que abras la app."
+  ],
   "4c6b2d924da2c94d": "Aún no hay entornos conectados.",
   "4c81b8e758c01f57": "Ready to connect",
   "4c90a3a03d1720a2": "Esta acción no está disponible.",
@@ -4185,6 +4220,7 @@
     ],
     "?"
   ],
+  "4daec1de835dc173": "adjuntos",
   "4db44b94b0c2ae1c": "La transmisión del dispositivo devolvió una respuesta no válida. Reintentando…",
   "4dc2eff55b627972": [
     "Segmento ",
@@ -4456,7 +4492,6 @@
   "536ceae8c288e98c": "Confirmar",
   "537b13fd9a0e132a": "Reanuda automáticamente los hilos cuando se restablecen sus límites de uso. Puedes cancelar la reanudación automática en cada hilo.",
   "537d193b2147db20": "Los mantenedores pueden hacer push a esta rama. Si tu fork tiene flujos de trabajo, esto también puede darles acceso a sus secretos.",
-  "537e46319d96bb6d": [["share"], " de los tokens · ", ["cost"]],
   "537ec701af9e7cd6": "Copiar contenido",
   "537f2947f6697afd": [
     [
@@ -4605,6 +4640,7 @@
   "56a8ce1ec65b9995": ["Actualizado a ", ["version"], "."],
   "56aab9a5adf8bd92": "No se pudieron cargar las solicitudes de equipos:",
   "56b08973f1be2a25": "Comentarios enviados a OpenAI",
+  "56b266bf0bdd0a1c": "Añadir al grupo",
   "56b74515b80d312a": "Buscar skills",
   "56bd72aaa2940cfb": "Demasiadas carpetas",
   "56bee13ecd65205d": "Guardado de forma segura, nunca se muestra al agente",
@@ -4683,6 +4719,7 @@
     ]
   ],
   "5867d500a13a9f32": [["share"], " de la entrada observada"],
+  "5875fe560386f2e8": "redimensionamiento de imágenes",
   "5876a5055aedbd50": "Vincular y mover",
   "5883004554464d02": "Cerrar entornos",
   "5887433c45d03e78": "Hilo copiado",
@@ -4791,7 +4828,6 @@
     ]
   ],
   "5acc6ead688684be": "Explorar opciones de diseño primero",
-  "5adf08393a398d50": "* si se facturara a la tarifa completa de la API",
   "5adf4a9b90f2f182": ["Trabajó durante ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -4805,6 +4841,7 @@
     ]
   ],
   "5aecefdf7630f733": "Toca para escanear",
+  "5af6e43fb2e80520": "redimensionar imágenes adjuntas",
   "5b391681a87cebb2": "acceso",
   "5b447cf6a1f6c98e": "Cerrar documento legal",
   "5b477f9fe68cfe61": ["Guardado para ", ["hosts"], "."],
@@ -4942,6 +4979,7 @@
   "5ddd049321f44c54": "Contrae los hilos pospuestos.",
   "5ddfcfbf50681002": "Rama y worktree",
   "5de16c52eebfced6": "push",
+  "5de57696f3ecc2e5": "Oculta los hilos del grupo.",
   "5de8bd442d1af980": "Trabajo",
   "5de9f262f4cd3ffc": "Showing cached threads until you reconnect.",
   "5debd2174f396089": "Los checkouts de proyecto seleccionados usan valores distintos",
@@ -5008,6 +5046,7 @@
   "6000c9d9d237a5f1": "Introduce una ruta del espacio de trabajo",
   "600bed28ef7a4e9a": "Esos hilos y los hilos archivados se eliminan de Bottega. Las sesiones del proveedor se conservan.",
   "60170ec8d73e9796": "Velocidad de reproducción",
+  "602d54948e55dfc7": "Escala las imágenes adjuntas a un máximo de 2000px en el lado más largo. Desactívalo para conservar las dimensiones originales hasta 10 MB; algunos proveedores rechazan imágenes muy grandes en hilos largos.",
   "60558c23fb38674e": [
     ["environment"],
     " no tiene una clave de API de ",
@@ -5255,6 +5294,7 @@
   "6523120a122f473a": "Demasiado contexto",
   "652b56316179c8ac": "Cada semana",
   "652d49a870f94e28": ["Contexto compactado de ", ["before"], " → ", ["after"], " tokens"],
+  "652e3e4292197762": "Solo cuando un hilo te necesita",
   "653692a820450798": [["passed"], " de ", ["total"], " correctas"],
   "653d4c0672c71cf7": "Cancelar ejecución",
   "6541d45177977a22": "Actualizando al estado más reciente.",
@@ -6115,6 +6155,7 @@
   "732a89aba392f0e2": "El relay concedió ámbitos inesperados al token de acceso DPoP.",
   "732ee0e54c1a3a7a": "permisos predeterminados",
   "7331944dae58b32c": "ocultar llamadas a herramientas",
+  "733b1f24386eec96": "No se pudieron actualizar las notificaciones",
   "734725a3b19dae02": "No se encontró el inicio de sesión de este dispositivo en ningún ordenador conectado.",
   "7347b2bc3f312599": "Salto de línea en código y diffs",
   "7348d094f5e809cd": ["¿Abrir un enlace de ", ["server"], "?"],
@@ -6434,6 +6475,7 @@
   "78ae0b1006dcefe8": "No se encontraron proyectos",
   "78b74c9039fcde9a": "Solo se pueden editar los entornos bearer guardados.",
   "78b926809086135f": "Eliminando…",
+  "78b96e6088c4cb45": "Quitar del grupo",
   "78c7ab410041fdc3": "Detuviste esta respuesta",
   "78c9d66abcddae26": "Desconectado en el ordenador",
   "78d84dfb70888176": "Falló la solicitud al entorno.",
@@ -6671,7 +6713,6 @@
   "7b7075fbefa09a51": ["Quitar la ruta ", ["route"]],
   "7b79d961477d4e6b": "Atención",
   "7b8a4f8cd110064f": "Falló la acción de git.",
-  "7b93ae1a94cbf801": "Coste bruto de tokens",
   "7bab2b82defa0500": "No puedes comentar aquí.",
   "7baeba88b961ec4c": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
   "7baec0e91cb4ca72": "El próximo lunes",
@@ -9355,6 +9396,7 @@
   "a64bf8a49e0b84ca": "Trabajando",
   "a64c7bd52cb72534": "Borradores",
   "a64fc1719e73c34e": "Leer desde aquí",
+  "a65290b28738cfdc": "No se pudo actualizar el grupo",
   "a66e08aae1c0df14": "Mostrar archivos vistos",
   "a68b246164e32833": "Nombre, p. ej., Trabajo",
   "a6932d527b6e3772": "El trabajo espera la mayor parte del tiempo a lecturas y escrituras del disco, así que los agentes van lentos.",
@@ -9527,20 +9569,6 @@
   "a9db3324e786f4a0": "Abiertas",
   "a9dd431339f45fa6": "El enlace de invitado caducó",
   "a9e030bdffdd83ec": "Un dispositivo nuevo",
-  "a9f93d88f46da966": [
-    ["share"],
-    " del coste · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
   "a9f9bb45dcc92624": "Guardar el plan en el espacio de trabajo",
   "a9fc75232c0c5868": [["ms"], " ms"],
   "aa068f21963581f9": ["No se pudo eliminar el catálogo de conexiones local: ", ["cause"]],
@@ -9794,7 +9822,6 @@
   "af303641e397a79c": "Desactivar notificaciones",
   "af3f008d527296eb": "Detener la entrada de voz",
   "af66f8779ab54d0d": "Conectando con tu ordenador…",
-  "af6b4f3907152a1f": "Mantén juntos en la lista de hilos los hilos relacionados de una máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Crea y edita los grupos en la web o en el escritorio.",
   "af8cf253663d2106": "Instrucciones del sistema",
   "af8f2a96e9672196": [["error"], " Guarda el ZIP para abrirlo en otra app."],
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
@@ -10332,6 +10359,7 @@
       }
     ]
   ],
+  "b871ee0fa3883270": "2000px",
   "b87311431b699e09": "Instalando la actualización…",
   "b880fae146d42b45": "Diseño sin título",
   "b88b311fbef74019": "Supervisado",
@@ -10343,6 +10371,7 @@
   "b8bb7c3bbe8631d1": "Pestañas de navegación",
   "b8e877bba55ea3a9": "Coste",
   "b8e9427dcf37abec": "Quita parte del contexto del borrador e inténtalo de nuevo.",
+  "b8edb943bfbbf168": [["share"], " del coste"],
   "b8f026420851a65e": "Buscar en el contenido de los hilos",
   "b9048fe222bb7936": "Acerca de",
   "b90994319a7ac242": "Ninguna app de este dispositivo puede mostrar este formato. Guárdalo o compártelo para abrirlo en otro sitio.",
@@ -10830,6 +10859,7 @@
   "c2907381c6545c71": "No se pudo leer este archivo",
   "c2c58c0234355f79": "Subagente",
   "c2c6dc4b52093b02": [["used"], " tokens"],
+  "c2cb29128044e0d2": "Nuevo grupo",
   "c2cd1abeed1da46d": "Compactación del contexto",
   "c2d5baa7f1db1236": "Maximizar contenido",
   "c2df5bdda884d8bc": "Traspasar el hilo a un worktree de git",
@@ -10943,6 +10973,7 @@
   "c46f1e1e590be4ff": ["Se cerró la sesión de este dispositivo en ", ["host"]],
   "c4753af3e09f2b90": "Gestionar relay",
   "c47a7c5b9dbf582f": "No se pudo subir un adjunto.",
+  "c484a6192b725afd": "Aprobaciones, preguntas y fallos. Los turnos terminados no avisan.",
   "c487d01b5d9e8bf4": ["Subiendo ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "La vista previa del archivo supera el límite de tamaño. Los recuentos incluyen todos los cambios.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -11085,6 +11116,7 @@
   "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
   "c73d016420bae71c": "Filtrar por asignado",
   "c74470d26f3f9ce6": "Herramientas de desarrollo",
+  "c7450e8d6a3fcc4a": [["share"], " de los tokens"],
   "c762ca23f1fbabe1": "Una vez",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "El servidor de este entorno aún no permite desactivar la resolución automática por hilo. Actualiza el servidor para usarlo.",
@@ -11224,6 +11256,16 @@
   "caa740edef55246a": "Se agotó el tiempo de búsqueda de actualizaciones. Inténtalo de nuevo.",
   "caa7d94f4b91f896": "No se pudo actualizar el inicio de sesión del proveedor.",
   "caba0d2991f8a230": "Avanzado",
+  "caba8b8c1ca63a47": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["tokens"], " token"],
+        "other": [["tokens"], " tokens"]
+      }
+    ]
+  ],
   "cabdf3e44412b144": "Actívalo para vincular automáticamente.",
   "cac83b7a85f67297": "No se pudo iniciar la vinculación de Bottega account:",
   "caca33642c7a381d": "orden de las pestañas",
@@ -11462,19 +11504,6 @@
   "cf13d3cec58613fb": "Sin proyecto",
   "cf20397fb465d00d": "Elige una rama de funcionalidad",
   "cf2d0f7908e7e145": "El relay rechazó la prueba DPoP.",
-  "cf2ff8847f78cd79": [
-    "sin tarifas conocidas · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
   "cf48122cc0de72b7": ["Commit y push a ", ["branch"]],
   "cf516cf6181ce51f": "No hay salida visible que adjuntar.",
   "cf51cb7aa9346a80": [
@@ -11830,6 +11859,7 @@
   "d539069ef50b4453": "Control de versiones e issues",
   "d541200967925ba0": "Sin iniciar",
   "d54834c9ff78cc32": "No se pudieron desactivar las actualizaciones de actividad de agentes.",
+  "d54b1c23533a3a4c": "tamaño original",
   "d54c1e5dcbd19298": "Filtrar archivos del ZIP",
   "d55514f06c3526dd": "Renombrar las secciones de ajustes",
   "d55b31cfbd775004": "No se pudo iniciar un chat lateral.",
@@ -12010,6 +12040,7 @@
   "d80ba0b64baf79e6": "Estrechar panel",
   "d8118cd3c65e108e": ["Conecta ", ["computer"], " con tu cuenta"],
   "d818bb7d6e141dec": "Hilos",
+  "d818fe0e2e529c56": "Estimación de API",
   "d8253f319a36de54": "El uso compartido de tokens de ChatGPT está activo",
   "d82c798dc86b7efd": "Correctas",
   "d8429a8868b599d8": "No se pudo acceder al llavero del sistema. Asegúrate de que el llavero de tu escritorio está en ejecución y desbloqueado y vuelve a intentarlo.",
@@ -12310,6 +12341,7 @@
   "dbf65348c52b51c2": [["count"], " máquinas tienen poca memoria"],
   "dbfac68a98ec122a": ["Abrir la pregunta de ", ["title"]],
   "dc00611d101531f3": "Subir y Bajar reordenan dentro de esta sección. Las demás acciones mueven entre secciones.",
+  "dc0b6c3b3e9d9c2c": "reducir escala",
   "dc0e44a1bcde38ca": ["Buscó archivos ", ["glob"]],
   "dc16fc958b82f0b8": [
     "Esta conexión no puede cambiar los ajustes de ",
@@ -12504,6 +12536,7 @@
     " se desconectó de este teléfono. Vuelve a conectarla cuando quieras."
   ],
   "df3ecd16393d3436": ["Bottega en ", ["host"], " no respondió"],
+  "df402692553d8fd4": "Otra salida",
   "df4264a13829e7f0": "Cargando mensajes…",
   "df4fdf30955a7955": "Compactando antes de que caduque la caché…",
   "df5bf028621064e9": "La URL del relay no está configurada.",
@@ -12859,6 +12892,7 @@
       }
     ]
   ],
+  "e383e5fef833243b": "Cambiar nombre del grupo",
   "e38451cf750023a4": [
     "Ritmo uniforme: debería haberse usado un ",
     {
@@ -13172,6 +13206,7 @@
       }
     ]
   ],
+  "e94e473de6830d10": "Grupo",
   "e9542bcda54e11dd": "Iniciar otro shell en este espacio de trabajo",
   "e97081b544864b59": "Hacer commit",
   "e97a2d246812a23c": "Imagen no disponible",
@@ -13768,9 +13803,11 @@
   "f58539dda26ef3a3": "Hilo movido",
   "f59949f88261d67a": "Contrae el flujo de trabajo",
   "f5ab5f07f6647836": ["El perfil de conexión ", ["connectionId"], " no está disponible."],
+  "f5abe37d221769d7": "Nuevo grupo…",
   "f5c3b8f454264ffc": "Abrir Conectar",
   "f5d52ecc6e4e824d": ["Inicia sesión en ", ["product"], " para ver los agentes"],
   "f5de81fe9637381f": "nuevos hilos",
+  "f5deed8066f7edd5": "Mover al grupo",
   "f5e7433b460e2114": "No se añadió el proyecto",
   "f5e9621a47bd1329": "Qué pueden hacer los agentes",
   "f5fc4bc69775b43d": "El entorno conectado no informó de ningún proyecto.",
@@ -13862,16 +13899,6 @@
       {
         "one": ["por ", ["count"], " archivo"],
         "other": ["por ", ["count"], " archivos"]
-      }
-    ]
-  ],
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["En ", ["sessions"], " sesión"],
-        "other": ["En ", ["sessions"], " sesiones"]
       }
     ]
   ],
@@ -14053,7 +14080,6 @@
   "fa8c2a354a92a66a": ["Este hilo continúa en ", ["machine"]],
   "fa8fc2599c4baea4": ["Se rechazó ", ["program"]],
   "fa96493137f6517a": "No se pudo actualizar la preferencia de actividades en directo del entorno.",
-  "fa9f7f538b97854d": [["share"], " de los tokens · sin tarifas conocidas"],
   "faa445c38ffaeb3f": "Descartar aviso de comentarios",
   "faa750474945192c": [
     [
@@ -14116,6 +14142,16 @@
   "fb66d39aaa1fec32": ["Abrir el chat lateral ", ["title"], ", necesita aprobación"],
   "fb761922741fe1c4": "Se agotó el tiempo de la baja del dispositivo móvil en el relay.",
   "fb7f161a96a63695": "Cargando el diff…",
+  "fb8d1b27c581abb5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " sesión"],
+        "other": [["formatted"], " sesiones"]
+      }
+    ]
+  ],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Abrir agentes, ", ["agents"]],
   "fb9cfa823dc71795": "Hilo",
@@ -14172,6 +14208,16 @@
   "fd144eb429d8dc15": "No se pudo iniciar la vinculación de Bottega account.",
   "fd1831a838558e1c": "Conecta tu equipo",
   "fd18f42dccbb6610": "¿Eliminar la tarea?",
+  "fd27cb192580730f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hilo no se pudo actualizar"],
+        "other": [["count"], " hilos no se pudieron actualizar"]
+      }
+    ]
+  ],
   "fd51645cde0e6cce": "sección en curso",
   "fd51ab16d2e59566": "comandos ediciones búsquedas",
   "fd52e169100bb009": [
@@ -14333,6 +14379,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Se ejecuta como parte de otros flujos de trabajo",
+  "ff76abc4460e9be7": "resolución completa",
   "ff777cf07fb14a7a": "Campos",
   "ff8499f923b0d7d6": "Hilo movido desde",
   "ff8e2084d7537432": [

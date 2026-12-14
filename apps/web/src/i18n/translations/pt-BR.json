@@ -361,6 +361,7 @@
     }
   ],
   "03820481d442c134": "Falha ao copiar o ID de rastreamento para a área de transferência.",
+  "0385e3e3daecde0e": "Redimensiona imagens anexadas para no máximo 2000px no lado maior. Desative para manter as dimensões originais até 10 MB; alguns provedores rejeitam imagens grandes em threads longas. Salvo neste dispositivo.",
   "03860d65c4052ab5": "Verificando quais máquinas já estão vinculadas…",
   "0387aace40c65bee": ["Parar de usar seu arquivo ", ["name"], "; o arquivo continua no disco"],
   "038b86fd8ba9a6aa": "Esta tarefa usa um intervalo legado abaixo de um minuto. Salvar o atualiza para pelo menos um minuto.",
@@ -2060,6 +2061,7 @@
   "165a1c9ccc2ccb64": "falhou",
   "165c662dfbc7361d": "Planilha sem título",
   "165d0cd292eed0c5": "Instale ou atualize o assistente de captura para ativar os efeitos.",
+  "1665f300c7036112": "Redefinir o redimensionamento de imagens anexadas para o padrão",
   "16686b85fec51704": "Vozes do sistema",
   "1669b1e51692bd59": "Trocar de distro",
   "166b6715f3b3c17d": [
@@ -2921,7 +2923,6 @@
   "1f7eedafdb6423d7": "Enviando mensagem",
   "1f8486f9b5a75976": "Não foi possível salvar o acesso ao uso",
   "1f8735dafa3ab66d": "Falhou",
-  "1f8bf7d711574275": "Thread",
   "1fa14cc049b3d8bc": ["Não foi possível atualizar ", ["environments"], "."],
   "1fa5fc7da32a345d": "O Open VSX retornou detalhes de tema malformados.",
   "1fa6718f54a57470": "Aguardando resposta",
@@ -3843,6 +3844,7 @@
   "29095c755b4a1320": "Existe um t3.json neste checkout, mas ele não pode ser analisado, então todas as ações e ícones que ele declara são ignorados. Verifique a sintaxe JSON e os valores dos ícones.",
   "2913733011424704": [["reason"], " Inicie uma nova thread para usar este modelo."],
   "2916e741be39d31d": ["Executou ", ["program"]],
+  "291741e84bb0c0fd": "Redimensionar imagens anexadas",
   "2921b05cd53a6a10": "Não foi possível ler a chave DPoP.",
   "29228e16987f6c1e": [
     "Entre no ",
@@ -3885,6 +3887,7 @@
   "2974e73ecd67808c": "Home específico da conta que compartilha o estado do Codex acima.",
   "2986641f41a54a69": "Desativar quebra automática",
   "29896686c8f8f380": [["host"], " não respondeu durante a configuração da conexão."],
+  "299583213d216715": "redimensionar reduzir 2000px original resolução total foto captura envio compositor",
   "2996e0b92cb5a68f": [
     "Parte de ",
     {
@@ -21852,6 +21855,7 @@
   "dbf65348c52b51c2": [["count"], " máquinas estão com pouca memória"],
   "dbf6f1e77cc2a56c": ["Dispensar erro de host para ", ["host"]],
   "dbfe853f1c951250": "Adiciona uma aba Guia aos pull requests. Um agente explica as alterações e aponta as decisões que precisam de revisão.",
+  "dbffeb94bb6f66bb": "Copiar outros",
   "dc06ede61ff5d1cc": "Restaurar padrões do dispositivo",
   "dc07aa37cbf0c321": "Agrupamento de projetos",
   "dc0bf5383edd3960": "Nenhum rótulo corresponde.",

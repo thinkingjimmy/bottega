@@ -86,6 +86,7 @@ describe("createThreadRowPermissionsAtom", () => {
       canShareWithGuest: true,
       // bottega: linked-environments is enabled in Bottega Connect while retaining the feature guard.
       canMoveThreads: !isHidden("linked-environments"),
+      canGroupThreads: false,
     });
     expect(granted.get(ENV_A)?.canMoveThreads).toBe(true);
     expect(granted.get(ENV_B)).toBe(previousB);
@@ -98,6 +99,7 @@ describe("createThreadRowPermissionsAtom", () => {
       triageOnly: false,
       canShareWithGuest: false,
       canMoveThreads: false,
+      canGroupThreads: false,
     });
     expect(deniedB.get(ENV_A)).toBe(granted.get(ENV_A));
   });

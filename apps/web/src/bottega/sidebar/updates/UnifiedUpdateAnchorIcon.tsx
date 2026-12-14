@@ -5,7 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { ArrowUpIcon, CheckIcon, ClockIcon, DownloadIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  ArrowUpCircleIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  ClockIcon,
+  DownloadIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import type { AnimationEventHandler } from "react";
 
 import { DesktopUpdateStatusIcon } from "~/components/sidebar/DesktopUpdateStatusIcon";
@@ -47,7 +54,7 @@ export function unifiedUpdateAnchorSurfaceClass({
     );
   }
 
-  if (glyph === "slow" || glyph === "unchanged") {
+  if (glyph === "slow" || glyph === "unchanged" || glyph === "manual") {
     return cn(
       base,
       "border border-warning/30 bg-warning-surface text-warning-foreground",
@@ -258,6 +265,14 @@ export function UnifiedUpdateAnchorIcon({
         ) : (
           <ArrowUpIcon aria-hidden="true" className="relative size-3" />
         )}
+      </span>
+    );
+  }
+
+  if (glyph === "manual") {
+    return (
+      <span data-update-glyph="manual" className="relative grid size-full place-items-center">
+        <ArrowUpCircleIcon aria-hidden="true" className={isTopBar ? "size-3.5" : "size-[15px]"} />
       </span>
     );
   }

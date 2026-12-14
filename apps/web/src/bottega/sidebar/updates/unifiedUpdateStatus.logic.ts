@@ -19,6 +19,7 @@ import { msg, part, plural } from "gt-react";
 
 import {
   getDesktopUpdateDownloadedVersion,
+  manualUpdateGuidance,
   type DesktopUpdateButtonAction,
 } from "~/components/desktopUpdate.logic";
 import {
@@ -48,6 +49,7 @@ export type UnifiedUpdateGlyph =
   | "idle"
   | "checking"
   | "available"
+  | "manual"
   | "everything"
   | "downloaded"
   | "downloading"
@@ -75,6 +77,11 @@ export interface ProviderSettingsTarget {
   readonly instanceId: ProviderInstanceId;
 }
 
+export interface ManualDesktopUpdateNotice {
+  readonly version: string;
+  readonly channel: DesktopUpdateState["channel"];
+}
+
 export type UnifiedHubItemStatus =
   | "countdown"
   | "restarting"
@@ -83,6 +90,7 @@ export type UnifiedHubItemStatus =
   | "slow"
   | "waiting"
   | "ready"
+  | "manual"
   | "failed"
   | "unchanged"
   | "succeeded";
@@ -104,6 +112,7 @@ export interface UnifiedHubItem {
   readonly canPostponeRestart: boolean;
   readonly canRestartNow: boolean;
   readonly providerTarget: ProviderSettingsTarget | null;
+  readonly manualUpdate?: ManualDesktopUpdateNotice | null;
 }
 
 export interface UnifiedHubDeviceGroup {
@@ -182,6 +191,7 @@ export interface UnifiedUpdateMachineInput {
 export interface DeriveUnifiedUpdateModelInput {
   readonly desktopState: DesktopUpdateState | null;
   readonly desktopAction: DesktopUpdateButtonAction;
+  readonly manualUpdate?: ManualDesktopUpdateNotice | null;
   readonly isChecking: boolean;
   readonly showCheckIcon: boolean;
   readonly run: UpdateEverythingRun | null;
@@ -403,6 +413,7 @@ export function deriveUnifiedUpdateModel(
   const {
     desktopState,
     desktopAction,
+    manualUpdate = null,
     isChecking,
     showCheckIcon,
     run,
@@ -606,6 +617,26 @@ export function deriveUnifiedUpdateModel(
       canPostponeRestart: false,
       canRestartNow: true,
       providerTarget: null,
+    });
+  } else if (manualUpdate !== null) {
+    ensureGroup(desktopGroupId).items.push({
+      id: `desktop:manual:${manualUpdate.version}`,
+      dismissKey: `desktop:manual:${manualUpdate.version}`,
+      batchEnvironmentId: null,
+      kind: "desktop",
+      name: resolve(msg("Bottega desktop")),
+      versionLabel: manualUpdate.version,
+      status: "manual",
+      statusText: resolve(msg`Update ${{ version: manualUpdate.version }} available`),
+      detailText: resolve(manualUpdateGuidance),
+      progressPercent: null,
+      elapsedLabel: null,
+      retryAction: null,
+      canDismiss: true,
+      canPostponeRestart: false,
+      canRestartNow: false,
+      providerTarget: null,
+      manualUpdate,
     });
   }
 
@@ -907,6 +938,7 @@ export function deriveUnifiedUpdateModel(
   const allHubItems = deviceGroups.flatMap((group) => group.items);
   const failedItems = allHubItems.filter((item) => item.status === "failed");
   const unchangedItems = allHubItems.filter((item) => item.status === "unchanged");
+  const manualItems = allHubItems.filter((item) => item.status === "manual");
   const slowItems = allHubItems.filter((item) => item.status === "slow");
   const activeItems = allHubItems.filter(
     (item) =>
@@ -938,6 +970,7 @@ export function deriveUnifiedUpdateModel(
     hasActiveWork ||
     failedItems.length > 0 ||
     unchangedItems.length > 0 ||
+    manualItems.length > 0 ||
     run !== null;
 
   const retryAllActions: UnifiedRetryAction[] = failedItems.flatMap((item) =>
@@ -987,6 +1020,8 @@ export function deriveUnifiedUpdateModel(
     glyph = "downloaded";
   } else if (desktopAction === "download") {
     glyph = "available";
+  } else if (manualItems.length > 0) {
+    glyph = "manual";
   } else if (availableUpdates.hasUpdates) {
     glyph = "everything";
   } else {
@@ -1160,14 +1195,15 @@ export function deriveUnifiedUpdateModel(
       ),
     );
   }
-  if (unchangedItems.length > 0) {
+  const actionNeededCount = unchangedItems.length + manualItems.length;
+  if (actionNeededCount > 0) {
     summaryParts.push(
       resolve(
         msg`${plural(
-          { count: unchangedItems.length },
+          { count: actionNeededCount },
           {
-            one: part`${{ count: unchangedItems.length }} needs action`,
-            other: part`${{ count: unchangedItems.length }} need action`,
+            one: part`${{ count: actionNeededCount }} needs action`,
+            other: part`${{ count: actionNeededCount }} need action`,
           },
         )}`,
       ),
@@ -1197,11 +1233,13 @@ export function deriveUnifiedUpdateModel(
               : resolve(msg("Provider still needs an update"))
             : glyph === "success"
               ? successTitle
-              : availableUpdates.hasUpdates
-                ? resolve(msg("Software updates"))
-                : showCheckIcon || isChecking
-                  ? resolve(msg("Checking for updates…"))
-                  : resolve(msg("Check for updates"));
+              : manualItems.length > 0
+                ? resolve(msg("Manual update required"))
+                : availableUpdates.hasUpdates
+                  ? resolve(msg("Software updates"))
+                  : showCheckIcon || isChecking
+                    ? resolve(msg("Checking for updates…"))
+                    : resolve(msg("Check for updates"));
 
   // L1 Hover preview
   let hoverPreview: UnifiedHoverPreview;
@@ -1215,7 +1253,7 @@ export function deriveUnifiedUpdateModel(
           ? ("failed" as const)
           : item.status === "slow"
             ? ("slow" as const)
-            : item.status === "unchanged"
+            : item.status === "unchanged" || item.status === "manual"
               ? ("unchanged" as const)
               : ("default" as const),
       progressPercent: item.progressPercent,

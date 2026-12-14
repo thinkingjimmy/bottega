@@ -770,4 +770,40 @@ describe("sidebarUpdateSurface toast deduplication", () => {
       setUpdateEverythingRun(() => null);
     }
   });
+
+  it("surfaces a manual AppImage update notice quietly on L0 and inside the hub", () => {
+    const model = deriveUnifiedUpdateModel(
+      baseInput({
+        desktopState: null,
+        manualUpdate: { version: "0.1.25", channel: "latest" },
+      }),
+    );
+
+    expect(model.glyph).toBe("manual");
+    expect(model.ariaLabel).toBe("Manual update required");
+    expect(model.hasInteractiveHub).toBe(true);
+    expect(model.hasVisibleStatus).toBe(true);
+    expect(model.peekCandidate).toBeNull();
+    expect(model.hubSummary).toBe("1 needs action");
+    expect(model.hoverPreview).toMatchObject({
+      kind: "status",
+      rows: [
+        {
+          id: "desktop:manual:0.1.25",
+          label: "Bottega desktop 0.1.25",
+          statusText: "Update 0.1.25 available",
+          tone: "unchanged",
+        },
+      ],
+    });
+    expect(model.deviceGroups[0]?.items).toEqual([
+      expect.objectContaining({
+        id: "desktop:manual:0.1.25",
+        status: "manual",
+        versionLabel: "0.1.25",
+        canDismiss: true,
+        manualUpdate: { version: "0.1.25", channel: "latest" },
+      }),
+    ]);
+  });
 });

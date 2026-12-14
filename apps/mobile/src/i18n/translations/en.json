@@ -91,6 +91,7 @@
   "0138afc38349e6f1": ["Turn ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Waiting for this connection's permissions.",
   "015efd07ad28c06c": "Some environments need an update",
+  "016a8894ec3445da": "Ungroup threads",
   "016cc2b3ce29791f": "No projects linked",
   "01717a8c21b9b8f8": [
     "This action will push local commits on \"",
@@ -388,6 +389,16 @@
       }
     ]
   ],
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " thread with a pull request"],
+        "other": [["shown"], " threads with a pull request"]
+      }
+    ]
+  ],
   "07a774f89818bc8f": "Add comment",
   "07afb7452f7ddb62": "All",
   "07b671fbea6d8929": "This edit is too large. Try a smaller selection.",
@@ -680,6 +691,7 @@
   "0d15db4c81851479": "Requests with the same key run only once within 7 days.",
   "0d1ccc6c6b96a0d4": "All",
   "0d2a58ed73700173": "tool calls in chat",
+  "0d3c18666db35887": ["Group actions for ", ["name"]],
   "0d56a11efaf66ce6": ["Failed to clone ", ["name"]],
   "0d58d7191072afa1": "Select a thread",
   "0d5c0f55dd5db4fc": [
@@ -790,6 +802,7 @@
   "10205cfa484b5416": "Find out why the sidebar jumps when the window is resized in split view",
   "1028ffc693244c23": "Add account connection",
   "10521545b6e92148": "The selected project is unavailable. Reconnect and try again.",
+  "1055bdbfa8f7525f": "Threads in a group list together, also across projects and machines.",
   "106be1e8dc6f2be8": "Steer",
   "1072a927e7f1d2be": ["↻ +", ["percent"], "% Resets momentarily"],
   "1074b03709914a69": "Checking for an active link…",
@@ -1493,6 +1506,7 @@
   "1d693f240f41851d": "Quote",
   "1d6d1bc6b624d711": "Copy as Markdown",
   "1d6d80b2f96bbc4e": ["Opens a read-only view of this agent's thread on ", ["label"]],
+  "1d712cbfb1c36bc6": "Group name",
   "1d85c904f3a305fe": [
     [
       "status",
@@ -1991,6 +2005,7 @@
   "24d9cbd49d4a3685": "The connection dropped before this finished.",
   "24eea689f67a94a3": "Workflow started",
   "24f078c46b1fd531": "Allow session",
+  "24f4b84c739c460f": ["Ungroup ", ["name"], "?"],
   "2503176a60133888": [
     "Update Bottega on ",
     ["via"],
@@ -2207,6 +2222,7 @@
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Discard ", ["title"]],
   "2916e741be39d31d": ["Ran ", ["program"]],
+  "291741e84bb0c0fd": "Resize image attachments",
   "29178d667d6088bb": "Use credit",
   "291a1b5125111d07": "File actions",
   "292002bf8db01b02": [
@@ -2418,6 +2434,7 @@
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
   "2cbc00fbd0a5f4eb": "Stop workflow?",
   "2cbe9321e5d8acd4": "Auto-settle inactive threads",
+  "2cec26b48868bb17": "Create",
   "2cf067643b7be5e5": ["Linked ", ["target"]],
   "2d10c9b81f008e9c": ["Save a file from ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Hide drafts",
@@ -2748,6 +2765,7 @@
   ],
   "33568e1ec527ca9b": "Restarting and reconnecting…",
   "338147cdb95ab166": "Continue on another machine",
+  "3399ff8d8652ca56": "Threads stay in their current lists.",
   "339b42e29c635290": "Create a design system",
   "33acdacef7e0371e": "Pulling latest changes",
   "33b3a991b631fde5": ["Open side chat ", ["title"]],
@@ -3384,6 +3402,7 @@
   "3e7a22e2a9c7ddf1": "Keep PR requests on this computer",
   "3e7ac644de5ef747": "Search files",
   "3e8600bbd366d3b6": "Copy link",
+  "3e9a8eef15d24479": "Shows the group's threads.",
   "3ec5fb24a1d31358": "Clear",
   "3ed6c4abd72e6b31": ["Open side chat ", ["title"], ", needs input"],
   "3ed9c97f8d57c3ee": "Thread details",
@@ -3874,6 +3893,16 @@
   "477da4673de3dc5d": "Too many context items",
   "47918b4364fd4f57": "Terminal",
   "479890264f91101c": "Remove some context from this thread's draft, then try again.",
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " thread"],
+        "other": [["shown"], " threads"]
+      }
+    ]
+  ],
   "47d48991411b7be7": "Keep the current session",
   "47d6ff1f1ce9259b": "Create project",
   "47e42af053fd291e": ["Turn ", ["count"]],
@@ -4001,6 +4030,7 @@
   "4ac409f8bf70ce6e": "Other",
   "4ade356cf0d939f4": "Browser viewer could not start. Reconnect to try again.",
   "4ae4eca99dafb0dc": "This device is waiting for approval on the host.",
+  "4ae50f4e814f3569": "Keep a machine's related threads together in the thread list, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. Long press a thread to add it to a group, or a group's heading to rename or ungroup it.",
   "4ae5ac137a95b084": "Could not update goal",
   "4afa63da40a79c24": "System",
   "4aff4e6968acdaf6": [
@@ -4072,6 +4102,11 @@
       }
     ]
   ],
+  "4c4d9a8e710982ea": [
+    "Your choice is saved, but this device could not reach ",
+    ["product"],
+    ". It will apply the next time you open the app."
+  ],
   "4c6b2d924da2c94d": "No environments connected yet.",
   "4c81b8e758c01f57": "Ready to connect",
   "4c90a3a03d1720a2": "This action is unavailable.",
@@ -4140,6 +4175,7 @@
     ],
     "?"
   ],
+  "4daec1de835dc173": "attachments",
   "4db44b94b0c2ae1c": "Device stream returned an invalid answer. Retrying…",
   "4dc2eff55b627972": [
     "Segment ",
@@ -4411,7 +4447,6 @@
   "536ceae8c288e98c": "Confirm",
   "537b13fd9a0e132a": "Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread.",
   "537d193b2147db20": "Maintainers can push to this branch. If your fork has workflows, this can also give access to its secrets.",
-  "537e46319d96bb6d": [["share"], " of tokens · ", ["cost"]],
   "537ec701af9e7cd6": "Copy contents",
   "537f2947f6697afd": [
     [
@@ -4560,6 +4595,7 @@
   "56a8ce1ec65b9995": ["Updated to ", ["version"], "."],
   "56aab9a5adf8bd92": "Could not load machine requests:",
   "56b08973f1be2a25": "Feedback sent to OpenAI",
+  "56b266bf0bdd0a1c": "Add to group",
   "56b74515b80d312a": "Search skills",
   "56bd72aaa2940cfb": "Too many folders",
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
@@ -4633,6 +4669,7 @@
     ]
   ],
   "5867d500a13a9f32": [["share"], " of observed input"],
+  "5875fe560386f2e8": "image resizing",
   "5876a5055aedbd50": "Link and move",
   "5883004554464d02": "Close environments",
   "5887433c45d03e78": "Thread copied",
@@ -4741,7 +4778,6 @@
     ]
   ],
   "5acc6ead688684be": "Design options first",
-  "5adf08393a398d50": "* if billed at full API rate",
   "5adf4a9b90f2f182": ["Worked for ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -4755,6 +4791,7 @@
     ]
   ],
   "5aecefdf7630f733": "Tap to scan",
+  "5af6e43fb2e80520": "resize image attachments",
   "5b391681a87cebb2": "access",
   "5b447cf6a1f6c98e": "Close legal document",
   "5b477f9fe68cfe61": ["Saved for ", ["hosts"], "."],
@@ -4892,6 +4929,7 @@
   "5ddd049321f44c54": "Collapses the snoozed threads.",
   "5ddfcfbf50681002": "Branch and worktree",
   "5de16c52eebfced6": "push",
+  "5de57696f3ecc2e5": "Hides the group's threads.",
   "5de8bd442d1af980": "Work",
   "5de9f262f4cd3ffc": "Showing cached threads until you reconnect.",
   "5debd2174f396089": "Selected project checkouts use different values",
@@ -4958,6 +4996,7 @@
   "6000c9d9d237a5f1": "Enter a workspace path",
   "600bed28ef7a4e9a": "Those threads and any archived threads are deleted from Bottega. Provider sessions are kept.",
   "60170ec8d73e9796": "Playback speed",
+  "602d54948e55dfc7": "Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads.",
   "60558c23fb38674e": [
     ["environment"],
     " has no ",
@@ -5205,6 +5244,7 @@
   "6523120a122f473a": "Too much context",
   "652b56316179c8ac": "Every week",
   "652d49a870f94e28": ["Context compacted ", ["before"], " → ", ["after"], " tokens"],
+  "652e3e4292197762": "Only when a thread needs you",
   "653692a820450798": [["passed"], " of ", ["total"], " passed"],
   "653d4c0672c71cf7": "Cancel run",
   "6541d45177977a22": "Updating to the latest state.",
@@ -6051,6 +6091,7 @@
   "732a89aba392f0e2": "Relay granted unexpected DPoP access token scopes.",
   "732ee0e54c1a3a7a": "default permissions",
   "7331944dae58b32c": "hide tool calls",
+  "733b1f24386eec96": "Couldn't update notifications",
   "734725a3b19dae02": "Could not find this device's sign-in on any connected computer.",
   "7347b2bc3f312599": "Word break in code & diffs",
   "7348d094f5e809cd": ["Open a link from ", ["server"], "?"],
@@ -6361,6 +6402,7 @@
   "78ae0b1006dcefe8": "No projects found",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "78b926809086135f": "Deleting…",
+  "78b96e6088c4cb45": "Remove from group",
   "78c7ab410041fdc3": "You stopped this response",
   "78c9d66abcddae26": "Disconnected on computer",
   "78d84dfb70888176": "The environment request failed.",
@@ -6595,7 +6637,6 @@
   "7b7075fbefa09a51": ["Remove ", ["route"], " route"],
   "7b79d961477d4e6b": "Attention",
   "7b8a4f8cd110064f": "Git action failed.",
-  "7b93ae1a94cbf801": "Raw token cost",
   "7bab2b82defa0500": "You cannot comment here.",
   "7baeba88b961ec4c": "Environment-wide setting. Select All projects to change it.",
   "7baec0e91cb4ca72": "Next Monday",
@@ -9259,6 +9300,7 @@
   "a64bf8a49e0b84ca": "Working",
   "a64c7bd52cb72534": "Drafts",
   "a64fc1719e73c34e": "Read from here",
+  "a65290b28738cfdc": "Could not update group",
   "a66e08aae1c0df14": "Show viewed files",
   "a68b246164e32833": "Name, e.g. Work",
   "a6932d527b6e3772": "Work waits on disk reads and writes most of the time, so agents run slowly.",
@@ -9426,20 +9468,6 @@
   "a9db3324e786f4a0": "Open",
   "a9dd431339f45fa6": "Guest link expired",
   "a9e030bdffdd83ec": "A new device",
-  "a9f93d88f46da966": [
-    ["share"],
-    " of cost · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
   "a9f9bb45dcc92624": "Save plan to workspace",
   "a9fc75232c0c5868": [["ms"], "ms"],
   "aa068f21963581f9": ["Could not delete the local connection catalog: ", ["cause"]],
@@ -9675,7 +9703,6 @@
   "af303641e397a79c": "Disable notifications",
   "af3f008d527296eb": "Stop voice input",
   "af66f8779ab54d0d": "Connecting to your computer…",
-  "af6b4f3907152a1f": "Keep a machine's related threads together in the thread list, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. Create and edit groups on web or desktop.",
   "af8cf253663d2106": "System prompt",
   "af8f2a96e9672196": [["error"], " Save the ZIP to open it in another app."],
   "afb937fdab286709": [["label"], " in ", ["elapsed"]],
@@ -10199,6 +10226,7 @@
       }
     ]
   ],
+  "b871ee0fa3883270": "2000px",
   "b87311431b699e09": "Installing update…",
   "b880fae146d42b45": "Untitled design",
   "b88b311fbef74019": "Supervised",
@@ -10210,6 +10238,7 @@
   "b8bb7c3bbe8631d1": "Navigation tabs",
   "b8e877bba55ea3a9": "Cost",
   "b8e9427dcf37abec": "Remove some context from the draft and try again.",
+  "b8edb943bfbbf168": [["share"], " of cost"],
   "b8f026420851a65e": "Search thread content",
   "b9048fe222bb7936": "About",
   "b90994319a7ac242": "No app on this device can show this format. Save or share it to open it elsewhere.",
@@ -10675,6 +10704,7 @@
   "c2907381c6545c71": "Couldn't read this file",
   "c2c58c0234355f79": "Subagent",
   "c2c6dc4b52093b02": [["used"], " tokens"],
+  "c2cb29128044e0d2": "New group",
   "c2cd1abeed1da46d": "Context compaction",
   "c2d5baa7f1db1236": "Maximize content",
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
@@ -10788,6 +10818,7 @@
   "c46f1e1e590be4ff": ["This device was signed out on ", ["host"]],
   "c4753af3e09f2b90": "Manage relay",
   "c47a7c5b9dbf582f": "An attachment could not upload.",
+  "c484a6192b725afd": "Approvals, questions and failures. Finished turns stay quiet.",
   "c487d01b5d9e8bf4": ["Uploading ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "File preview exceeds the size limit. Counts include all changes.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -10929,6 +10960,7 @@
   "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
   "c73d016420bae71c": "Filter by assignee",
   "c74470d26f3f9ce6": "Developer tools",
+  "c7450e8d6a3fcc4a": [["share"], " of tokens"],
   "c762ca23f1fbabe1": "Once",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "This environment's server does not support turning auto-settle off per thread yet. Update the server to use it.",
@@ -11068,6 +11100,16 @@
   "caa740edef55246a": "Checking for updates timed out. Try again.",
   "caa7d94f4b91f896": "Could not update provider sign-in.",
   "caba0d2991f8a230": "Advanced",
+  "caba8b8c1ca63a47": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["tokens"], " token"],
+        "other": [["tokens"], " tokens"]
+      }
+    ]
+  ],
   "cabdf3e44412b144": "Turn it on to link automatically.",
   "cac83b7a85f67297": "Could not start Bottega account linking:",
   "caca33642c7a381d": "tab order",
@@ -11306,19 +11348,6 @@
   "cf13d3cec58613fb": "No project",
   "cf20397fb465d00d": "Choose a feature branch",
   "cf2d0f7908e7e145": "Relay rejected the DPoP proof.",
-  "cf2ff8847f78cd79": [
-    "no known rates · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
   "cf48122cc0de72b7": ["Commit & push to ", ["branch"]],
   "cf516cf6181ce51f": "There is no visible output to attach.",
   "cf51cb7aa9346a80": [
@@ -11674,6 +11703,7 @@
   "d539069ef50b4453": "Source control & issues",
   "d541200967925ba0": "Not started",
   "d54834c9ff78cc32": "Could not turn off agent activity updates.",
+  "d54b1c23533a3a4c": "original size",
   "d54c1e5dcbd19298": "Filter files in ZIP",
   "d55514f06c3526dd": "Rename the settings sections",
   "d55b31cfbd775004": "Could not start a side chat.",
@@ -11854,6 +11884,7 @@
   "d80ba0b64baf79e6": "Make pane narrower",
   "d8118cd3c65e108e": ["Connect ", ["computer"], " with your account"],
   "d818bb7d6e141dec": "Threads",
+  "d818fe0e2e529c56": "API estimate",
   "d8253f319a36de54": "ChatGPT token sharing is active",
   "d82c798dc86b7efd": "Passing",
   "d8429a8868b599d8": "The system keyring could not be accessed. Make sure your desktop keyring is running and unlocked, then retry.",
@@ -12145,6 +12176,7 @@
   "dbf65348c52b51c2": [["count"], " machines are low on memory"],
   "dbfac68a98ec122a": ["Open question from ", ["title"]],
   "dc00611d101531f3": "Move up and Move down reorder within this section. Other actions move between sections.",
+  "dc0b6c3b3e9d9c2c": "downscale",
   "dc0e44a1bcde38ca": ["Searched files ", ["glob"]],
   "dc16fc958b82f0b8": [
     "This connection can’t change settings on ",
@@ -12331,6 +12363,7 @@
     " was disconnected from this phone. Connect again whenever you're ready."
   ],
   "df3ecd16393d3436": ["Bottega on ", ["host"], " did not answer"],
+  "df402692553d8fd4": "Other output",
   "df4264a13829e7f0": "Loading messages…",
   "df4fdf30955a7955": "Compacting before the cache expires…",
   "df5bf028621064e9": "Relay URL is not configured.",
@@ -12684,6 +12717,7 @@
       }
     ]
   ],
+  "e383e5fef833243b": "Rename group",
   "e38451cf750023a4": [
     "Even pace: ",
     {
@@ -12973,6 +13007,7 @@
       }
     ]
   ],
+  "e94e473de6830d10": "Group",
   "e9542bcda54e11dd": "Start another shell in this workspace",
   "e97081b544864b59": "Commit",
   "e97a2d246812a23c": "Image unavailable",
@@ -13557,9 +13592,11 @@
   "f58539dda26ef3a3": "Thread moved",
   "f59949f88261d67a": "Collapses the workflow",
   "f5ab5f07f6647836": ["Connection profile ", ["connectionId"], " is unavailable."],
+  "f5abe37d221769d7": "New group…",
   "f5c3b8f454264ffc": "Open Connect",
   "f5d52ecc6e4e824d": ["Sign in to ", ["product"], " to see agents"],
   "f5de81fe9637381f": "new threads",
+  "f5deed8066f7edd5": "Move to group",
   "f5e7433b460e2114": "Project not added",
   "f5e9621a47bd1329": "What agents may do",
   "f5fc4bc69775b43d": "The connected environment did not report any projects.",
@@ -13646,16 +13683,6 @@
       {
         "one": ["through ", ["count"], " file"],
         "other": ["through ", ["count"], " files"]
-      }
-    ]
-  ],
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Across ", ["sessions"], " session"],
-        "other": ["Across ", ["sessions"], " sessions"]
       }
     ]
   ],
@@ -13837,7 +13864,6 @@
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
   "fa96493137f6517a": "Could not update the environment's Live Activity preference.",
-  "fa9f7f538b97854d": [["share"], " of tokens · no known rates"],
   "faa445c38ffaeb3f": "Dismiss feedback notice",
   "faa750474945192c": [
     [
@@ -13900,6 +13926,16 @@
   "fb66d39aaa1fec32": ["Open side chat ", ["title"], ", needs approval"],
   "fb761922741fe1c4": "Relay mobile device unregistration timed out.",
   "fb7f161a96a63695": "Loading diff…",
+  "fb8d1b27c581abb5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " session"],
+        "other": [["formatted"], " sessions"]
+      }
+    ]
+  ],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Open agents, ", ["agents"]],
   "fb9cfa823dc71795": "Thread",
@@ -13956,6 +13992,16 @@
   "fd144eb429d8dc15": "Could not start Bottega account linking.",
   "fd1831a838558e1c": "Connect your computer",
   "fd18f42dccbb6610": "Delete task?",
+  "fd27cb192580730f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread could not be updated"],
+        "other": [["count"], " threads could not be updated"]
+      }
+    ]
+  ],
   "fd51645cde0e6cce": "working section",
   "fd51ab16d2e59566": "commands edits searches",
   "fd52e169100bb009": [
@@ -14117,6 +14163,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Runs as part of other workflows",
+  "ff76abc4460e9be7": "full resolution",
   "ff777cf07fb14a7a": "Fields",
   "ff8499f923b0d7d6": "Thread moved from",
   "ff8e2084d7537432": [
