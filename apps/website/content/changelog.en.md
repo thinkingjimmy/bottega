@@ -4,6 +4,22 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-14 — v0.2.1
+
+- If Bottega Connect signs you out, sign back in without unlinking your computer.
+  ![Bottega Connect shows separate Sign in and Disconnect computer buttons and explains which connections still work.](/changelog/v0.2.1/connect.png)
+- On desktop, reopen an earlier side chat from the conversation’s right panel.
+- In Settings → Archive on desktop, search past conversations by title, project, or environment.
+- On desktop, copy a direct link to a conversation from its menu.
+- In Thread details on desktop, hover over a provider’s usage bar to see how much of your allowance remains and when it resets.
+- Turn off Resize image attachments in Settings → Chat to keep the original dimensions of images up to 10 MB.
+- If you run Bottega from an extracted AppImage on Linux, the sidebar now tells you when to download an update.
+- In Settings → Appearance on mobile, choose the actions for a full swipe and the second button on a conversation.
+- On mobile, tap a group heading in the conversation list to collapse or expand the group.
+- Search a Base table from its header on mobile, then open a record and return to the same place in your results.
+- On mobile, filter Usage by environment and provider to compare costs or token counts over a time range.
+- On iPhone and in narrow iPad windows, tapping Chats now takes you back to the conversation list.
+
 ## 2026-12-13 — v0.2.0
 
 - Choose Link and move to continue a conversation on another computer signed in to the same Bottega Connect account.

@@ -2,6 +2,22 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-14 — v0.2.1
+
+- Si se cierra tu sesión de Bottega Connect, puedes volver a iniciarla sin desvincular el ordenador.
+  ![Bottega Connect muestra botones separados para iniciar sesión y desconectar el ordenador e indica qué conexiones siguen funcionando.](/changelog/v0.2.1/connect.png)
+- En el ordenador, vuelve a abrir un chat lateral anterior desde el panel derecho de la conversación.
+- En el ordenador, busca conversaciones por título, proyecto o entorno en Ajustes → Archivados.
+- En el ordenador, copia un enlace directo a la conversación desde su menú.
+- En los detalles del hilo en el ordenador, pasa el cursor sobre la barra de uso de un proveedor para ver cuánta cuota te queda y cuándo se renueva.
+- Desactiva «Redimensionar imágenes adjuntas» en Ajustes → Chat para conservar las dimensiones originales de las imágenes de hasta 10 MB.
+- Si ejecutas Bottega desde una AppImage extraída en Linux, la barra lateral te avisa cuando hay una actualización para descargar.
+- En Ajustes → Apariencia del móvil, elige qué ocurre al deslizar una conversación hasta el final y qué hace el segundo botón.
+- En el móvil, toca el encabezado de un grupo de conversaciones para contraerlo o expandirlo.
+- En el móvil, busca desde la cabecera de una tabla de Base, abre un registro y vuelve al mismo punto de los resultados.
+- En el móvil, filtra el uso por entorno y proveedor para comparar costes o cantidades de tokens durante un periodo.
+- En el iPhone y en las ventanas estrechas del iPad, al tocar «Chats» vuelves a la lista de conversaciones.
+
 ## 2026-12-13 — v0.2.0
 
 - Elige «Vincular y mover» para continuar una conversación en otro ordenador con la misma cuenta de Bottega Connect.

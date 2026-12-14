@@ -2,6 +2,22 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-14 — v0.2.1
+
+- Si votre session Bottega Connect se ferme, vous pouvez vous reconnecter sans dissocier votre ordinateur.
+  ![Bottega Connect distingue le bouton de connexion de celui qui dissocie l’ordinateur et indique quelles connexions restent actives.](/changelog/v0.2.1/connect.png)
+- Sur ordinateur, rouvrez une discussion annexe depuis le panneau de droite de la discussion principale.
+- Sur ordinateur, recherchez une discussion par titre, projet ou environnement dans Paramètres → Archives.
+- Sur ordinateur, copiez un lien direct vers une discussion depuis son menu.
+- Dans les détails du fil sur ordinateur, survolez la barre d’utilisation d’un fournisseur pour voir le quota restant et sa date de renouvellement.
+- Désactivez « Redimensionner les images jointes » dans Paramètres → Discussion pour conserver les dimensions d’origine des images de 10 Mo ou moins.
+- Sous Linux, si vous lancez Bottega depuis une AppImage extraite, la barre latérale vous avertit quand une mise à jour est disponible au téléchargement.
+- Dans Paramètres → Apparence sur mobile, choisissez l’action d’un balayage complet sur une discussion et celle du deuxième bouton.
+- Sur mobile, touchez le titre d’un groupe de discussions pour le réduire ou le développer.
+- Sur mobile, lancez une recherche depuis l’en-tête d’une table Base, ouvrez une fiche et retrouvez votre place dans les résultats à votre retour.
+- Sur mobile, filtrez l’utilisation par environnement et par fournisseur pour comparer les coûts ou le nombre de tokens sur une période.
+- Sur iPhone et dans les fenêtres étroites de l’iPad, touchez « Discussions » pour revenir à la liste des discussions.
+
 ## 2026-12-13 — v0.2.0
 
 - Choisissez « Lier et déplacer » pour poursuivre une discussion sur un autre ordinateur connecté au même compte Bottega Connect.
