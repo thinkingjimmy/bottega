@@ -203,7 +203,6 @@
   "apps/server/src/auth/McpOAuth.test.ts",
   "apps/server/src/bootstrap.test.ts",
   "apps/server/src/bottega/previewTunnelMux.test.ts",
-  "apps/server/src/checkpointing/CheckpointDiffQuery.test.ts",
   "apps/server/src/cli/consoleStdin.test.ts",
   "apps/server/src/cli/deferredImports.test.ts",
   "apps/server/src/cli/doctor.test.ts",
