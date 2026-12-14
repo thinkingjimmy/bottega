@@ -622,7 +622,6 @@
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu maintainerów",
   "0c2ec130fcde3ee4": [["host"], " wysłał niezgodną konfigurację serwera."],
   "0c4be7438a3bdded": "Te funkcje mogą się zmienić lub zniknąć w dowolnej aktualizacji.",
-  "0c581a229e4b9f18": "Przetworzone tokeny dzienne",
   "0c5899baa4bdea45": "Pobierz status delegowanego zadania",
   "0c58dec05c96e4ce": "Tryb",
   "0c642bfe7530bfda": "Gdy zapytasz, widzisz krótki raport i wysyłasz go po zatwierdzeniu.",
@@ -1205,6 +1204,13 @@
   ],
   "182f9f0359f6e72d": [["denial"], " Przełącz tryb tego wątku, aby kontynuować."],
   "18457433acb0b0d5": ["Ponów ", ["host"]],
+  "1845fe0577248211": [
+    "Brak zarejestrowanej aktywności dla ",
+    ["providers"],
+    " (",
+    ["window"],
+    ")."
+  ],
   "18472ab165b6dce3": ["Brak wątków pasujących do „", ["query"], "”."],
   "184c8e3ca6fa77ec": ["w tyle za ", ["branch"]],
   "185e40f146327a75": "Zapisywanie obrazu…",
@@ -2021,6 +2027,7 @@
   ],
   "240d74d5b3cc8755": "Skopiuj adres URL webhooka",
   "2418e32afde270c2": "Collapse",
+  "24313b515b7fdaa2": "Zakres czasu",
   "24356fad345e8d70": "Zliczanie obiektów",
   "24481034b2d9cab7": "This app has no AI functions.",
   "2451a27fb2dd15e8": "Nie ma jeszcze wątków",
@@ -2104,6 +2111,7 @@
   "256409632e6de6bb": "Brak danych w pamięci podręcznej",
   "2578105ff78ad9ec": "Zapisane w pamięci podręcznej dane pozostają dostępne. Podgląd wczyta się, gdy połączenie wróci.",
   "257edec5a125ff6e": "Błąd dostawcy",
+  "2596e597f2179f77": "Żadne użycie nie pasuje do tych filtrów",
   "259ecde6f0782070": "Sortuj zgłoszenia",
   "25aabb11cf5057a7": "Testy",
   "25ac3bfd75b701a9": ["Nowe urządzenie zalogowało się do ", ["environment"]],
@@ -2313,6 +2321,7 @@
   "2916e741be39d31d": ["Wykonano ", ["program"]],
   "29178d667d6088bb": "Użyj kredytu",
   "291a1b5125111d07": "Akcje pliku",
+  "291b3d434592bbe5": ["Usuń filtr ", ["filter"]],
   "292002bf8db01b02": [
     "Zeskanuj kod z ",
     ["command"],
@@ -3728,6 +3737,7 @@
   "40cc96cd32ae8d1d": "Anthropic Console",
   "40dd065b753f5977": "Wykonywanie monitora",
   "40f2237f3d34185f": "Logowanie odmówione",
+  "40f7506e56195e4a": "Filtruj użycie",
   "410d2dafa1c24692": [["hours"], " godz."],
   "411673bbcb749b26": "Use your computer from your phone",
   "411d9136c9e0dae3": "Pokazać użycie agentów?",
@@ -4092,6 +4102,15 @@
   "476fd625ccf17b09": "Brak połączonych środowisk",
   "47719334d5ef34c0": ["Link z ", ["via"], " do ", ["label"], " wygasł"],
   "47767104cca3319b": "Edytowanie plików obszaru roboczego i zapisywanie planów na dysku.",
+  "4776a84811f528e7": [
+    "Brak zarejestrowanej aktywności dla ",
+    ["providers"],
+    " w ",
+    ["environments"],
+    " (",
+    ["window"],
+    ")."
+  ],
   "477da4673de3dc5d": "Za dużo elementów kontekstu",
   "47918b4364fd4f57": "Terminal",
   "479890264f91101c": "Usuń trochę kontekstu ze szkicu tego wątku, a następnie spróbuj ponownie.",
@@ -4175,7 +4194,6 @@
   "49cdf81a7cacba8c": "Informacje prawne",
   "49d1be29d40cbc2f": "Jeszcze niepowiązano",
   "49d1fea9aeb4b81f": "Folder lokalny",
-  "49d64133cd934a93": "Koszt dzienny",
   "49e66eafbd506561": "Token",
   "49e9fd60a80f16b4": ["Stan zgłoszenia, ", ["state"]],
   "49ed6ae6772985df": [["environment"], " · Wymagane logowanie"],
@@ -4398,6 +4416,18 @@
         "many": ["zgromadzono ", ["credits"], " kredytów resetu"],
         "one": ["zgromadzono ", ["credits"], " kredyt resetu"],
         "other": ["zgromadzono ", ["credits"], " kredytów resetu"]
+      }
+    ]
+  ],
+  "4dc585042a46a498": [
+    ["tokens"],
+    " ",
+    [
+      "n",
+      "plural",
+      {
+        "one": "token",
+        "other": "tokenów"
       }
     ]
   ],
@@ -4896,6 +4926,7 @@
   "5876a5055aedbd50": "Powiąż i przenieś",
   "5883004554464d02": "Zamknij środowiska",
   "5887433c45d03e78": "Skopiowano wątek",
+  "58973c03fe59a1a8": ["Zakres czasu: ", ["range"]],
   "589f0207741dde84": "Wyślij odpowiedź",
   "58b82eb1b1c08051": ["Pobrano ", ["fileName"]],
   "58bba35acd5e6ed1": ["Nieobsługiwany typ obrazu dla '", ["name"], "'."],
@@ -5702,7 +5733,6 @@
   ],
   "68cefbce5ffdea09": ["Otwórz ", ["host"]],
   "68e178d0ad5e4929": "Arrow",
-  "68fe54fc4a6d82fb": "Przetworzone tokeny godzinne",
   "69026729d113c6c1": "Wybierz sposób organizacji rozmów na pasku bocznym",
   "6903fa29c0537efd": "Diffy wymian i zmiany worktree",
   "6914a3bab90407f8": "Usuń model synchronizacji słów",
@@ -6883,6 +6913,7 @@
   "79eeb28b12199fd3": "Wg typu",
   "79f104850584367f": "Rozpoczynaj nowe wątki w ostatnim projekcie, którego użyłeś na tym urządzeniu.",
   "79f568585b54bc50": "Context and usage are both in a healthy range.",
+  "79f835f7312865c4": "Edytuj filtry",
   "79ffc779b271fe0b": [
     [
       "count",
@@ -9784,7 +9815,6 @@
   ],
   "a26d0f66795972b4": "Continuation instructions sent to the agent",
   "a26f876cc8f667d8": [["window"], " · pozostało ", ["remaining"], "%"],
-  "a271445be61b4592": "Filtruj środowiska użycia",
   "a2727c6c78833ec4": "Nie udało się zachować wiadomości w kolejce.",
   "a274f39c481a4760": ["Czas, ", ["time"]],
   "a279312cbf1d834e": "Oczekiwanie w oryginalnym wątku",
@@ -10542,6 +10572,7 @@
       }
     ]
   ],
+  "b02a974c5fade816": "Brak aktywności",
   "b02ad7ba26736263": "Ukryj niedostępnych dostawców",
   "b02b6e9e7a51aa97": "Środa",
   "b04636a77e7686a9": "Recommended",
@@ -11059,6 +11090,7 @@
   "b89d7e6572690055": "Open a surface",
   "b8a24f3edd6bceda": "Mieszane. Wpisz instrukcje dla wszystkich wybranych celów.",
   "b8a8a3eef202d4c7": "Najstarsze",
+  "b8a99b84adbbfadc": "Resetuj",
   "b8b564f4038a8c82": [["days"], " dni ", ["hours"], " godz."],
   "b8bb7c3bbe8631d1": "Karty nawigacji",
   "b8e877bba55ea3a9": "Koszt",
@@ -11214,6 +11246,7 @@
   "bc8eac5a8919c85d": "Konserwacja",
   "bc98e8d56c68de29": "Commit i push na domyślną gałąź?",
   "bcac0eb9a240997a": "Ładowanie projektów z zapisanego środowiska.",
+  "bcb01e8b90678001": "Stuknij jednego dostawcę, aby go wyróżnić, lub wybierz kilku do porównania.",
   "bcc89d4ec2759476": ["Załącznik · ", ["size"]],
   "bcd1d2e96d012db8": "Rozwiąż konflikty, aby scalić",
   "bcdbd67c1aa33eca": "Zamknięte",
@@ -12618,6 +12651,7 @@
   ],
   "d3a4862f72c90c1e": "Tej aplikacji nie można wyświetlić.",
   "d3beb906c1a1f798": "Najpierw skrzynka odbiorcza",
+  "d3c088c1cac792e9": "Dostawcy",
   "d3d4ee48c1a1c271": "Nie udało się anulować pobierania",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Nie sprawdzono"],
   "d3ea21118ce2b4eb": "Zmiana etykiet wymaga dostępu do triage w tym repozytorium.",
@@ -14490,6 +14524,18 @@
     " ",
     "temu"
   ],
+  "eefda7ad0893c4fd": [
+    ["share"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["sessions"], " sesja"],
+        "other": [["sessions"], " sesji"]
+      }
+    ]
+  ],
   "ef0966762e0bc8a2": ["Nie można połączyć się z ", ["host"]],
   "ef14eca641b5417e": "Zdalny link",
   "ef18889a17246e0b": "transkrypcja",
@@ -14590,7 +14636,6 @@
   "f1abd049f8980f68": "Sprawdzanie zapisanego przewodnika…",
   "f1ad1d5accee1f1c": "Odczekaj kilka minut. Bottega ponowi próbę sam.",
   "f1b60a28c714227b": "Ta przeglądarka nie potrafi dekodować strumienia Androida (WebCodecs niedostępne).",
-  "f1c45cccbcfd7a51": "Koszt godzinny",
   "f1d1686e9329c118": "Ścieżki względne wymagają aktywnego projektu w tym środowisku.",
   "f1db5aba0c2017ff": [["label"], " nie odpowiada ", ["via"]],
   "f1e708f4bc1674c2": "Scal kontekst wątku",
@@ -14868,6 +14913,11 @@
     ]
   ],
   "f721d8b0131c9d36": [["label"], " · pozostało ", ["count"], " · wygasa za ", ["expires"]],
+  "f734672a5e6b3d78": [
+    "Brak zarejestrowanej aktywności pasującej do tych filtrów (",
+    ["window"],
+    ")."
+  ],
   "f73b12fe86ac3e33": "Allow camera access to scan, or connect manually.",
   "f74bda2f439dc17e": [
     "Dostęp tego urządzenia do ",

@@ -5,15 +5,18 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useLocale } from "gt-react-native";
 import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from "react";
 
 import { AppBar } from "../../../components/ui/AppBar";
 import type { AppBarProps } from "../../../components/ui/AppBar.types";
 import { ScreenHeaderButton } from "../../../components/ui/ScreenHeaderButton";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
+import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import { createSettingsFilterToolbarButton } from "./settingsFilterToolbarButton";
 
 export function SettingsAppBar(props: AppBarProps) {
+  const locale = useLocale();
   const { colors } = useControlTheme();
   const triggerSearch = props.search?.mode === "trigger" ? props.search : undefined;
   const menus = props.menus;
@@ -73,6 +76,9 @@ export function SettingsAppBar(props: AppBarProps) {
   const actions =
     props.actions && props.actions.length > 1 ? [...props.actions].reverse() : props.actions;
 
+  const renderTitleContent =
+    props.titleContent && !props.embedded && !props.sheet ? () => props.titleContent : undefined;
+
   return (
     <>
       <AppBar
@@ -82,6 +88,12 @@ export function SettingsAppBar(props: AppBarProps) {
         menus={nativeMenus}
         trailing={trailing}
       />
+      {renderTitleContent ? (
+        <NativeStackScreenOptions
+          optionsVersion={[props.optionsVersion, locale]}
+          options={{ headerTitle: renderTitleContent }}
+        />
+      ) : null}
       {menuSheets}
     </>
   );

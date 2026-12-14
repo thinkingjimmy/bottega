@@ -9,10 +9,7 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { ChatGptUsageSummary } from "./ChatGptUsageSummary";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { EnvironmentId, USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@t3tools/contracts";
-// bottega: Hide mobile usage provider filter until approved by product owner.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { type RouteProp, useIsFocused, useRoute } from "@react-navigation/native";
-import { toggleUsageProvider } from "@t3tools/client-runtime/state/usage";
 import {
   updatingProvidersLabel,
   usageEnvironmentProgress,
@@ -35,24 +32,13 @@ import {
   makeWindow,
 } from "@t3tools/shared/usageFormat";
 import { formatUsageContractMismatch, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
-import {
-  msg,
-  T,
-  useGT,
-  useLocale,
-  useMessages,
-  Var,
-  plural,
-  part,
-  type Msg,
-} from "gt-react-native";
+import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react-native";
 import { use, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { useReduceMotionEnabled } from "../../lib/appState";
 import { AppText as Text } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
@@ -65,24 +51,18 @@ import { SettingsSection } from "../settings/components/SettingsSection";
 import { usageAxisDayLabel, usageAxisHourLabel } from "./usageAxisLabels";
 import { UsageAccessCard, type UsageAccessPrompt } from "./UsageAccessCard";
 import { UsageDailyChart } from "./UsageDailyChart";
-import { toggleUsageEnvironment } from "./usageEnvironmentSelection";
 import { useRefreshLimits } from "./UsageLimitsSection";
-// bottega: Render flowing-water vertical column gauges for mobile usage limits.
+// bottega: Render flowing-water vertical column gauges for mobile usage limits and Option D usage chrome/filtering.
 import { LiquidUsageLimitsSection as UsageLimitsSection } from "../apps/usage/LiquidUsageLimitsSection";
+import { UsageActiveFilterBar } from "../apps/usage/UsageActiveFilterBar";
+import { UsageCardControls } from "../apps/usage/UsageCardControls";
+import { UsageFilteredEmptyCard } from "../apps/usage/UsageFilteredEmptyCard";
+import { useUsageFilterController } from "../apps/usage/UsageFilterSheet";
+import { UsageHeaderModeTabs, useUsageOptionDSelection } from "../apps/usage/UsageHeaderModeTabs";
+import { UsageMergedProviders } from "../apps/usage/UsageMergedProviders";
+import { shouldShowUsageFilteredEmptyCard } from "../apps/usage/usageFilterSheet.logic";
 import type { UsageChartMetric } from "./usageChartData";
-import {
-  PROVIDER_LABEL,
-  PROVIDER_ORDER,
-  useProviderColors,
-  useUsageMixColors,
-} from "./usageProviders";
-
-type UsageView = UsageChartMetric | "limits";
-const VIEW_OPTIONS = [
-  { value: "cost", label: msg({ context: "usage view tab" })`Cost` },
-  { value: "tokens", label: msg({ context: "usage view tab" })`Tokens` },
-  { value: "limits", label: msg({ context: "usage view tab, subscription limits" })`Limits` },
-] as const satisfies readonly { value: UsageView; label: string | Msg }[];
+import { PROVIDER_LABEL, useProviderColors, useUsageMixColors } from "./usageProviders";
 
 const WINDOW_OPTIONS = [
   {
@@ -121,7 +101,8 @@ export function UsageRouteScreen() {
   const tabParam = route.params?.tab;
   const gt = useGT();
   const m = useMessages();
-  const viewOptions = VIEW_OPTIONS.map((option) => ({ ...option, label: m(option.label) }));
+  // bottega: Track locale so the header-embedded Usage | Limits switcher refreshes when language changes.
+  const locale = useLocale();
   const windowOptions = WINDOW_OPTIONS.map((option) => ({
     ...option,
     label: m(option.label),
@@ -129,15 +110,8 @@ export function UsageRouteScreen() {
   }));
   const insets = useSafeAreaInsets();
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
-  const initialView = tabParam === "usage" ? "cost" : "limits";
-  const [selection, setSelection] = useState<{ params: string | undefined; view: UsageView }>(
-    () => ({ params: tabParam, view: initialView }),
-  );
-  if (selection.params !== tabParam) {
-    setSelection({ params: tabParam, view: initialView });
-  }
-  const { view } = selection;
-  const setView = (view: UsageView) => setSelection({ params: tabParam, view });
+  // bottega: Option D separates header mode (Usage | Limits) from in-card metric (Cost | Tokens) while preserving the last chosen metric.
+  const { view, headerMode, metric, setHeaderMode, setMetric } = useUsageOptionDSelection(tabParam);
   // bottega: The Settings sidebar can take part of the workspace width.
   const [width, setWidth] = useState(0);
   const wide = width >= WIDE_WIDTH;
@@ -194,8 +168,8 @@ export function UsageRouteScreen() {
 
   const [refreshingUsage, setRefreshingUsage] = useState(false);
   const refreshingRef = useRef(false);
-  const showingLimits = view === "limits";
-  const metric: UsageChartMetric = view === "tokens" ? "tokens" : "cost";
+  // bottega: Derive Limits visibility from Option D headerMode rather than view === "limits".
+  const showingLimits = headerMode === "limits";
   const progress = usageProgress(
     selectedEnvironments,
     {
@@ -239,59 +213,56 @@ export function UsageRouteScreen() {
     isPast24Hours,
     timeZone: window.timeZone,
   };
-  const providers = <ProviderSection merged={merged} metric={metric} compact={wide} />;
 
-  const showEnvironmentFilter = environments.length > 0 || selectedEnvironmentIds !== null;
-  const providerGroup = {
-    id: "providers",
-    title: gt`Providers`,
-    items: [null, ...PROVIDER_ORDER].map((provider) => ({
-      id: `provider:${provider ?? "all"}`,
-      title: provider === null ? gt`All providers` : PROVIDER_LABEL[provider],
-      selected: provider === null ? hiddenProviders.size === 0 : !hiddenProviders.has(provider),
-      onPress: () => setHiddenProviders((hidden) => toggleUsageProvider(hidden, provider)),
-    })),
-  };
-  const hideProviderFilter = showingLimits || isHidden("mobile-usage-provider-filter");
-  const filterMenu = {
-    title: hideProviderFilter ? gt`Filter usage environments` : gt`Filters`,
-    icon:
-      selectedEnvironmentIds === null && (hideProviderFilter || hiddenProviders.size === 0)
-        ? ("line.3.horizontal.decrease" as const)
-        : ("line.3.horizontal.decrease.circle.fill" as const),
-    items: [
-      {
-        id: "all",
-        title: gt`All environments`,
-        selected: selectedEnvironmentIds === null,
-        onPress: () => setSelectedEnvironmentIds(null),
-      },
-      ...environments.map((environment) => ({
-        id: `environment:${environment.environmentId}`,
-        title: environment.label,
-        subtitle: usageEnvironmentStatus(environment, refreshingUsage, m),
-        selected:
-          selectedEnvironmentIds === null || selectedEnvironmentIds.has(environment.environmentId),
-        onPress: () =>
-          setSelectedEnvironmentIds((selected) =>
-            toggleUsageEnvironment(selected, environments, environment.environmentId),
-          ),
-      })),
-      ...(hideProviderFilter ? [] : [providerGroup]),
-    ],
-  };
+  // bottega: Align Usage filtering with Home and Settings via UsageFilterSheet, dimension badge, and active chips.
+  const { filterState, filterMenu, openFilterSheet, toggleEnvironment, toggleProvider, resetAll } =
+    useUsageFilterController({
+      environments,
+      formatEnvironmentStatus: (environment) =>
+        usageEnvironmentStatus(environment, refreshingUsage, m),
+      selectedEnvironmentIds,
+      setSelectedEnvironmentIds,
+      hiddenProviders,
+      setHiddenProviders,
+      showingLimits,
+      metric,
+    });
+
+  // bottega: Option D places Cost | Tokens and the time-range dropdown inside the chart card.
+  const activeWindowOption =
+    windowOptions.find((option) => option.value === windowDays) ?? windowOptions[0]!;
+  const cardControls = (
+    <UsageCardControls
+      metric={metric}
+      onSelectMetric={setMetric}
+      windowDays={windowDays}
+      windowOptions={windowOptions}
+      onSelectWindow={selectWindow}
+    />
+  );
 
   return (
     <SettingsScreen
       title={gt({ context: "screen title" })`Usage`}
-      menus={showEnvironmentFilter ? [filterMenu] : undefined}
+      // bottega: Embed Usage | Limits segmented control directly in the header bar (Option D).
+      titleContent={
+        <UsageHeaderModeTabs
+          mode={headerMode}
+          usageLabel={gt({ context: "screen title" })`Usage`}
+          limitsLabel={gt({ context: "usage view tab, subscription limits" })`Limits`}
+          onSelect={setHeaderMode}
+        />
+      }
+      optionsVersion={[headerMode, locale]}
+      menus={[filterMenu]}
     >
       {headerOnly ? null : (
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
           className="flex-1"
-          contentContainerClassName="px-5 pt-4"
+          // bottega: Option D removes the top body tab stack, so tighten top padding and vertical gaps.
+          contentContainerClassName="px-5 pt-2"
           contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
           refreshControl={
@@ -303,41 +274,18 @@ export function UsageRouteScreen() {
             ) : undefined
           }
         >
-          <View className="w-full gap-6 self-center" style={{ maxWidth: MAX_CONTENT_WIDTH }}>
-            {wide ? (
-              <View className="flex-row items-center gap-3">
-                {showingLimits ? (
-                  <View className="flex-1" />
-                ) : (
-                  <SegmentedControl
-                    options={windowOptions}
-                    selected={windowDays}
-                    onSelect={selectWindow}
-                    size="compact"
-                    className="flex-1"
-                  />
-                )}
-                <SegmentedControl
-                  options={viewOptions}
-                  selected={view}
-                  onSelect={setView}
-                  size="compact"
-                  role="tab"
-                  className="flex-1"
-                />
-              </View>
-            ) : (
-              <SegmentedControl
-                options={viewOptions}
-                selected={view}
-                onSelect={setView}
-                role="tab"
-              />
-            )}
+          <View className="w-full gap-4 self-center" style={{ maxWidth: MAX_CONTENT_WIDTH }}>
+            {/* bottega: Surface active environment/provider filter chips with quick Reset above Usage content. */}
+            <UsageActiveFilterBar
+              chips={filterState.activeChips}
+              onRemoveEnvironment={(environmentId) => toggleEnvironment(environmentId)}
+              onRemoveProvider={(provider) => toggleProvider(provider)}
+              onResetAll={resetAll}
+            />
             <Animated.View
               key={showingLimits ? "limits" : "usage"}
               entering={FadeIn.duration(160).reduceMotion(ReduceMotion.System)}
-              className="gap-6"
+              className="gap-5"
             >
               {accessPrompts.length > 0 ? (
                 <UsageAccessCard prompts={accessPrompts} />
@@ -350,17 +298,6 @@ export function UsageRouteScreen() {
                 />
               ) : (
                 <>
-                  {wide ? null : (
-                    <SegmentedControl
-                      options={windowOptions}
-                      selected={windowDays}
-                      onSelect={selectWindow}
-                      size="compact"
-                    />
-                  )}
-                  {hiddenProviders.has("codex") ? null : (
-                    <ChatGptUsageSummary selectedEnvironmentIds={selectedEnvironmentIds} />
-                  )}
                   {merged.duplicateSources.length > 0 ? (
                     <Text className="text-sm text-foreground-muted">
                       <T>
@@ -369,6 +306,14 @@ export function UsageRouteScreen() {
                       </T>
                     </Text>
                   ) : null}
+                  {/* bottega: Surface saved-usage, failed-read, and contract-mismatch notices above both empty and chart branches. */}
+                  {!isPending && canReadDiagnostics
+                    ? filterState.exceptionalEnvironmentNotices.map((notice) => (
+                        <Text key={notice.environmentId} className="text-sm text-foreground-muted">
+                          {notice.message}
+                        </Text>
+                      ))
+                    : null}
                   {isPending ? (
                     <Text className="py-16 text-center text-base text-foreground-muted">
                       <T>Scanning provider transcripts…</T>
@@ -391,13 +336,22 @@ export function UsageRouteScreen() {
                         </Text>
                       ))}
                     </View>
-                  ) : hiddenProviders.size > 0 &&
-                    merged.providers.length === 0 &&
-                    sourceMessages.length === 0 &&
-                    progress.label === null ? (
-                    <Text className="py-16 text-center text-base text-foreground-muted">
-                      <T>No activity matches these filters.</T>
-                    </Text>
+                  ) : shouldShowUsageFilteredEmptyCard({
+                      activeFilterCount: filterState.activeCount,
+                      mergedProviderCount: merged.providers.length,
+                      sourceMessageCount: sourceMessages.length,
+                      progressLabel: progress.label,
+                      selectedEnvironments,
+                    }) ? (
+                    // bottega: Show a clear empty-filter card with direct Reset and Edit filter actions.
+                    <UsageFilteredEmptyCard
+                      controls={cardControls}
+                      providerLabels={filterState.selectedProviderLabels}
+                      environmentLabels={filterState.selectedEnvironmentLabels}
+                      windowLabel={activeWindowOption.accessibilityLabel}
+                      onResetFilters={resetAll}
+                      onEditFilters={openFilterSheet}
+                    />
                   ) : (
                     <>
                       {sourceMessages.map((message) => (
@@ -406,37 +360,13 @@ export function UsageRouteScreen() {
                         </Text>
                       ))}
                       <UsageUpdating dimmed={progress.dimmed} label={progress.label}>
-                        {wide ? (
-                          <View className="flex-row gap-6">
-                            <View className="w-72 gap-6">
-                              <View className="rounded-[24px] border-continuous bg-grouped-card p-4">
-                                <UsageSummary merged={merged} metric={metric} />
-                              </View>
-                              {providers}
-                            </View>
-                            <View className="min-w-0 flex-1">
-                              <ChartCard
-                                {...chart}
-                                height={WIDE_CHART_HEIGHT}
-                                fill
-                                title={
-                                  isPast24Hours
-                                    ? metric === "cost"
-                                      ? gt`Hourly cost`
-                                      : gt`Hourly processed tokens`
-                                    : metric === "cost"
-                                      ? gt`Daily cost`
-                                      : gt`Daily processed tokens`
-                                }
-                              />
-                            </View>
-                          </View>
-                        ) : (
-                          <>
-                            <ChartCard {...chart} height={CHART_HEIGHT} />
-                            {providers}
-                          </>
-                        )}
+                        {/* bottega: Unify compact and wide layouts into one ChartCard with in-card controls and merged provider rows. */}
+                        <ChartCard
+                          {...chart}
+                          controls={cardControls}
+                          mergedProviders={<UsageMergedProviders merged={merged} metric={metric} />}
+                          height={wide ? WIDE_CHART_HEIGHT : CHART_HEIGHT}
+                        />
                         <TotalsSection
                           merged={merged}
                           isPast24Hours={isPast24Hours}
@@ -446,6 +376,10 @@ export function UsageRouteScreen() {
                         <ModelsSection merged={merged} metric={metric} columns={wide ? 2 : 1} />
                       </UsageUpdating>
                     </>
+                  )}
+                  {/* bottega: Keep ChatGPT shared usage reachable below the chart or empty card whenever Codex is not filtered out. */}
+                  {hiddenProviders.has("codex") ? null : (
+                    <ChatGptUsageSummary selectedEnvironmentIds={selectedEnvironmentIds} />
                   )}
                 </>
               )}
@@ -475,17 +409,14 @@ function UsageUpdating({
     transitionDelay: dimmed ? 150 : 0,
   } as const;
 
+  // bottega: Render refresh progress in its own row above the chart card so it never overlaps the in-card time-range pill.
   return (
-    <View>
-      <Animated.View style={dimStyle} className="gap-6" accessibilityState={{ busy: dimmed }}>
-        {children}
-      </Animated.View>
+    <View className="gap-3">
       {label !== null ? (
         <Animated.View
           entering={FadeIn.delay(150).duration(150).reduceMotion(ReduceMotion.System)}
           accessibilityLiveRegion="polite"
-          pointerEvents="none"
-          className="absolute right-4 top-4 h-5 max-w-[55%] flex-row items-center gap-1.5"
+          className="flex-row items-center gap-1.5 px-1"
         >
           <AppActivityIndicator size="small" colorClassName="accent-adaptive-sky-600-400" />
           <Text className="shrink text-sm text-adaptive-sky-600-400" numberOfLines={1}>
@@ -493,6 +424,9 @@ function UsageUpdating({
           </Text>
         </Animated.View>
       ) : null}
+      <Animated.View style={dimStyle} className="gap-6" accessibilityState={{ busy: dimmed }}>
+        {children}
+      </Animated.View>
     </View>
   );
 }
@@ -507,6 +441,9 @@ function ChartCard(props: {
   readonly isPast24Hours: boolean;
   readonly timeZone: string;
   readonly height: number;
+  // bottega: Option D renders in-card metric/range controls and merged provider totals inside the chart card.
+  readonly controls?: ReactNode;
+  readonly mergedProviders?: ReactNode;
   /** Replaces the summary when it sits beside the chart. */
   readonly title?: string;
   /** Grows the chart past `height` to match a taller neighbouring column. */
@@ -532,6 +469,8 @@ function ChartCard(props: {
     <View
       className={`gap-4 rounded-[24px] border-continuous bg-grouped-card p-4${props.fill ? " flex-1" : ""}`}
     >
+      {/* bottega: Render Option D in-card metric/range controls above the headline. */}
+      {props.controls}
       {props.title ? (
         <Text className="text-sm font-t3-medium text-foreground">{props.title}</Text>
       ) : (
@@ -564,20 +503,25 @@ function ChartCard(props: {
               : usageAxisDayLabel(props.untilDay, locale)}
           </Text>
         </View>
-        <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
-          {merged.providers.map((provider) => (
-            <View key={provider.provider} className="flex-row items-center gap-1.5">
-              <View
-                className="size-2 rounded-full"
-                style={{ backgroundColor: colors[provider.provider] }}
-              />
-              <Text className="text-xs text-foreground-muted">
-                {PROVIDER_LABEL[provider.provider]}
-              </Text>
-            </View>
-          ))}
-        </View>
+        {/* bottega: Hide the old compact dot legend when merged provider rows render inside the chart card. */}
+        {props.mergedProviders ? null : (
+          <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
+            {merged.providers.map((provider) => (
+              <View key={provider.provider} className="flex-row items-center gap-1.5">
+                <View
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: colors[provider.provider] }}
+                />
+                <Text className="text-xs text-foreground-muted">
+                  {PROVIDER_LABEL[provider.provider]}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
+      {/* bottega: Render merged provider breakdown rows inside the chart card footer. */}
+      {props.mergedProviders}
     </View>
   );
 }
@@ -611,87 +555,7 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
   );
 }
 
-function ProviderSection(props: {
-  readonly merged: MergedUsage;
-  readonly metric: UsageChartMetric;
-  /** Drops the share bar so the list fits beside the chart. */
-  readonly compact: boolean;
-}) {
-  const { merged, metric } = props;
-  const colors = useProviderColors();
-  const gt = useGT();
-  const locale = useFormattingLocale();
-  if (merged.providers.length === 0) return null;
-
-  // Hermes lacks toSorted.
-  const ordered = [...merged.providers].sort((a, b) =>
-    metric === "cost" ? b.costUsd - a.costUsd : b.totalTokens - a.totalTokens,
-  );
-
-  return (
-    <SettingsSection title={gt`Providers`}>
-      {ordered.map((provider, index) => {
-        const share = metric === "cost" ? provider.costShare : provider.tokenShare;
-        return (
-          <View
-            key={provider.provider}
-            className={cn(
-              props.compact ? "gap-0.5 px-4 py-3" : "gap-2 p-4",
-              index > 0 && "border-t border-border-subtle",
-            )}
-          >
-            <View className="flex-row items-baseline justify-between gap-3">
-              <View className="flex-row items-center gap-2">
-                <View
-                  className="size-2.5 rounded-full"
-                  style={{ backgroundColor: colors[provider.provider] }}
-                />
-                <Text
-                  className={
-                    props.compact ? "text-base text-foreground" : "text-lg text-foreground"
-                  }
-                >
-                  {PROVIDER_LABEL[provider.provider]}
-                </Text>
-              </View>
-              <Text
-                className={
-                  props.compact
-                    ? "text-base tabular-nums text-foreground"
-                    : "text-lg tabular-nums text-foreground"
-                }
-              >
-                {metric === "cost"
-                  ? formatUsd(provider.costUsd, locale)
-                  : formatTokens(provider.totalTokens, locale)}
-              </Text>
-            </View>
-            {props.compact ? null : (
-              <View className="h-1 flex-row overflow-hidden rounded-full bg-subtle">
-                <View
-                  className="h-full rounded-full"
-                  style={{ flex: share, backgroundColor: colors[provider.provider] }}
-                />
-                <View style={{ flex: 1 - share }} />
-              </View>
-            )}
-            <Text className="text-sm text-foreground-muted">
-              {metric === "cost"
-                ? gt`${{ share: formatPercent(share, undefined, locale) }} of cost · ${{ tokens: formatTokens(provider.totalTokens, locale) }} ${plural(
-                    { n: Math.round(provider.totalTokens) },
-                    {
-                      one: "token",
-                      other: "tokens",
-                    },
-                  )}`
-                : gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(provider.costUsd, locale) }}`}
-            </Text>
-          </View>
-        );
-      })}
-    </SettingsSection>
-  );
-}
+// bottega: Compact and wide provider totals render via UsageMergedProviders inside the chart/summary card.
 
 function TotalsSection(props: {
   readonly merged: MergedUsage;
