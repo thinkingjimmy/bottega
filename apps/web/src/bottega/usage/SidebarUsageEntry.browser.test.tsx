@@ -313,19 +313,25 @@ describe("SidebarUsageEntry", () => {
     await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
     const level1Card = listbox.element().parentElement!;
     const anchorRect = codexRing.element().getBoundingClientRect();
-    await vi.waitFor(() => {
-      const rect = level1Card.getBoundingClientRect();
-      expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
-      expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
-    });
+    await vi.waitFor(
+      () => {
+        const rect = level1Card.getBoundingClientRect();
+        expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
+      },
+      { timeout: 3000 },
+    );
 
     await userEvent.hover(page.getByRole("option", { name: /Claude/ }));
     await expect.element(page.getByText("82% left", { exact: true })).toBeVisible();
-    await vi.waitFor(() => {
-      const rect = level1Card.getBoundingClientRect();
-      expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
-      expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
-    });
+    await vi.waitFor(
+      () => {
+        const rect = level1Card.getBoundingClientRect();
+        expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
+      },
+      { timeout: 3000 },
+    );
 
     await userEvent.click(claudeRing);
     await expect.element(listbox).not.toBeInTheDocument();
@@ -399,30 +405,35 @@ describe("SidebarUsageEntry", () => {
     await expect.element(page.getByText("100% left", { exact: true })).toBeVisible();
     const longRowPercent = page.getByText("96% left", { exact: true });
     await expect.element(longRowPercent).toBeVisible();
-    // Long window labels and reset countdowns must never clip the right-aligned percentage.
-    const longPercentEl = longRowPercent.element() as HTMLElement;
-    expect(longPercentEl.scrollWidth).toBeLessThanOrEqual(longPercentEl.clientWidth + 1);
-    const detailRect = detail.element().getBoundingClientRect();
-    expect(longPercentEl.getBoundingClientRect().right).toBeLessThanOrEqual(detailRect.right);
-    const longWindowRow = longPercentEl.closest<HTMLElement>("[data-composer-usage-window]")!;
-    const longRowReset = Array.from(longWindowRow.querySelectorAll("span")).find((el) =>
-      /^Resets in /.test(el.textContent ?? ""),
-    );
-    expect(longRowReset).toBeDefined();
-    expect(longRowReset!.getBoundingClientRect().top).toBeGreaterThan(
-      longPercentEl.getBoundingClientRect().bottom,
-    );
     // Signed-in accounts are the default source and must not repeat "From Signed-in accounts" on every row.
     await expect.element(page.getByText(/Signed-in accounts/)).not.toBeInTheDocument();
     // An untouched full bucket without resetsAt must not display a bogus "Reset" label.
     await expect.element(page.getByText("Reset", { exact: true })).not.toBeInTheDocument();
 
-    expect(detailRect.left).toBeGreaterThanOrEqual(0);
-    expect(detailRect.top).toBeGreaterThanOrEqual(0);
-    expect(detailRect.right).toBeLessThanOrEqual(640);
-    expect(detailRect.bottom).toBeLessThanOrEqual(380);
-    const listScrollContainer = detail.element().lastElementChild as HTMLElement;
-    expect(listScrollContainer.scrollHeight).toBeGreaterThan(listScrollContainer.clientHeight);
+    // Wait for Floating UI to finish repositioning the stacked detail card before checking bounds and row layout.
+    await vi.waitFor(
+      () => {
+        const longPercentEl = longRowPercent.element() as HTMLElement;
+        expect(longPercentEl.scrollWidth).toBeLessThanOrEqual(longPercentEl.clientWidth + 1);
+        const detailRect = detail.element().getBoundingClientRect();
+        expect(detailRect.left).toBeGreaterThanOrEqual(0);
+        expect(detailRect.top).toBeGreaterThanOrEqual(0);
+        expect(detailRect.right).toBeLessThanOrEqual(640);
+        expect(detailRect.bottom).toBeLessThanOrEqual(380);
+        expect(longPercentEl.getBoundingClientRect().right).toBeLessThanOrEqual(detailRect.right);
+        const longWindowRow = longPercentEl.closest<HTMLElement>("[data-composer-usage-window]")!;
+        const longRowReset = Array.from(longWindowRow.querySelectorAll("span")).find((el) =>
+          /^Resets in /.test(el.textContent ?? ""),
+        );
+        expect(longRowReset).toBeDefined();
+        expect(longRowReset!.getBoundingClientRect().top).toBeGreaterThan(
+          longPercentEl.getBoundingClientRect().bottom,
+        );
+        const listScrollContainer = detail.element().lastElementChild as HTMLElement;
+        expect(listScrollContainer.scrollHeight).toBeGreaterThan(listScrollContainer.clientHeight);
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("reduces visible rings on narrow 208px sidebars so Updates stays inside the footer", async () => {
