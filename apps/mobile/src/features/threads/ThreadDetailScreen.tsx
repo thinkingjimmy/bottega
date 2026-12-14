@@ -567,6 +567,9 @@ function ThreadDetailBody(
   const toolCallVisibility = AsyncResult.isSuccess(preferences)
     ? (preferences.value.toolCallVisibility ?? "showAll")
     : "showAll";
+  const openAtLastUserMessage = AsyncResult.isSuccess(preferences)
+    ? preferences.value.openThreadsAtLastUserMessage === true
+    : false;
   const queuedCount = useThreadQueuedCount(props.selectedThreadDetailRef);
   // bottega: Finished Android agents are available from the right panel; inline agents also open the third column on wide screens.
   const hasSubagents = useThreadHasSubagents(props.selectedThreadDetailRef);
@@ -1763,6 +1766,7 @@ function ThreadDetailBody(
                     freeze={freeze}
                     anchorMessageId={anchorMessageId}
                     resumePosition={resumePosition}
+                    openAtLastUserMessage={openAtLastUserMessage}
                     jumpToMessageId={jumpMessageLoaded ? jumpMessageId : null}
                     onJumpedToMessage={() => finishThreadMessageJump(selectedThreadKey)}
                     contentInsetEndAdjustment={combinedContentInsetEndAdjustment}

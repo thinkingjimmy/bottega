@@ -200,6 +200,8 @@ export interface Preferences {
   readonly projectGroupingEnabled?: boolean;
   readonly projectGroupingMode?: SidebarProjectGroupingMode;
   readonly toolCallVisibility?: ToolCallVisibility;
+  /** Unset means off; on, a thread opens at its last user message instead of its end. */
+  readonly openThreadsAtLastUserMessage?: boolean;
   // bottega: Persist customizable thread list swipe actions.
   readonly threadSwipes?: ThreadSwipePreferences;
   readonly workingShelfEnabled?: boolean;
@@ -317,6 +319,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     projectGroupingEnabled?: boolean;
     projectGroupingMode?: SidebarProjectGroupingMode;
     toolCallVisibility?: ToolCallVisibility;
+    openThreadsAtLastUserMessage?: boolean;
     // bottega: Persist customizable thread list swipe actions.
     threadSwipes?: ThreadSwipePreferences;
     workingShelfEnabled?: boolean;
@@ -521,6 +524,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (isToolCallVisibility(parsed.toolCallVisibility)) {
     preferences.toolCallVisibility = parsed.toolCallVisibility;
+  }
+  if (typeof parsed.openThreadsAtLastUserMessage === "boolean") {
+    preferences.openThreadsAtLastUserMessage = parsed.openThreadsAtLastUserMessage;
   }
   // bottega: Restore valid thread swipe preferences.
   if (isThreadSwipePreferences(parsed.threadSwipes)) {

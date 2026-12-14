@@ -1,4 +1,6 @@
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react-native";
+// bottega: Hide upstream Sync 14 features pending product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
@@ -48,6 +50,9 @@ export function SettingsFollowUpRouteScreen() {
   const streamingHapticsEnabled = AsyncResult.isSuccess(preferencesResult)
     ? preferencesResult.value.streamingHapticsEnabled === true
     : false;
+  const openThreadsAtLastUserMessage = AsyncResult.isSuccess(preferencesResult)
+    ? preferencesResult.value.openThreadsAtLastUserMessage === true
+    : false;
   const resizeImageAttachments = AsyncResult.isSuccess(preferencesResult)
     ? resizeImageAttachmentsFromPreferences(preferencesResult.value)
     : true;
@@ -84,6 +89,20 @@ export function SettingsFollowUpRouteScreen() {
           </T>
         </Text>
       </View>
+      {/* bottega: Hide open-thread-at-last-message setting until product decision. */}
+      {!isHidden("open-thread-at-last-message") ? (
+        <SettingsSection title={gt`Opening threads`}>
+          <SettingsSwitchRow
+            label={gt`Open threads at your last message`}
+            subtitle={gt`Show your last message at the top with the reply below it, instead of jumping to the end.`}
+            value={openThreadsAtLastUserMessage}
+            disabled={!preferencesReady}
+            onValueChange={(value) => {
+              void savePreferences({ openThreadsAtLastUserMessage: value });
+            }}
+          />
+        </SettingsSection>
+      ) : null}
       <SettingsSection title={gt`Attachments`}>
         <SettingsSwitchRow
           label={gt`Resize image attachments`}

@@ -50,6 +50,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "thread-popout-windows": "thread-popout-windows",
   "custom-desktop-frontend": "custom-desktop-frontend",
   "background-compaction-beta": "background-compaction",
+  "open-threads-at-last-user-message": "open-thread-at-last-message",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {

@@ -1,6 +1,7 @@
 import { Connection } from "@t3tools/client-runtime/connection";
 // bottega: Use mobile Connect fast-path tuning (shorter LAN head start, direct DPoP WS headers, direct host renewal).
 import { MOBILE_CONNECT_ROUTE_CHECK_HEAD_START_MS } from "@t3tools/client-runtime/bottega/connect-fast-path";
+import { ClientCapabilities } from "@t3tools/client-runtime/platform";
 import { ShellSnapshotLoader } from "@t3tools/client-runtime/state/shell";
 import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
 import {
@@ -28,6 +29,7 @@ const layerSnapshotLoader = Layer.mergeAll(
   BoundedThreadSnapshotLoader.layer,
   ShellSnapshotLoader.layer,
   ThreadHistoryController.layer,
+  Layer.succeed(ClientCapabilities.TimelineHistoryGaps, true),
 );
 
 type ConnectionLayerSource =

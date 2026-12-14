@@ -81,6 +81,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Upstream Sync 14 features waiting for a product decision before exposing entry points.
   "host-pressure-agent-memory",
   "voice-model-audio-notes",
+  "open-thread-at-last-message",
 ]);
 
 export function isHidden(feature: string): boolean {
