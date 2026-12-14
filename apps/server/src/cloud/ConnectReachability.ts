@@ -289,6 +289,18 @@ const lookupAddress = (host: string) =>
     NodeDns.lookup(host, (error, address) => resume(Effect.succeed(error ? null : address)));
   }).pipe(Effect.timeoutOption(EDGE_CONNECT_TIMEOUT), Effect.map(Option.getOrNull));
 
+// bottega: Allow tests to inject deterministic edge address lookups without mocking node:dns.
+export const AddressLookup = Context.Reference<(host: string) => Effect.Effect<string | null>>(
+  "bottega/cloud/ConnectReachability/AddressLookup",
+  { defaultValue: () => lookupAddress },
+);
+
+export const TcpConnector = Context.Reference<
+  (host: string, port: number) => Effect.Effect<boolean>
+>("bottega/cloud/ConnectReachability/TcpConnector", {
+  defaultValue: () => canOpenTcp,
+});
+
 /** Turning Bottega Connect off and on stores the same config again but starts a new connector. */
 export interface CheckedTunnel {
   readonly configured: boolean;
@@ -311,6 +323,8 @@ const make = Effect.gen(function* () {
   const runtime = yield* ManagedEndpointRuntime.CloudManagedEndpointRuntime;
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const httpClient = yield* HttpClient.HttpClient;
+  const openTcp = yield* TcpConnector;
+  const lookupEdgeAddress = yield* AddressLookup;
   // `order` ranks checks by start, so a slow older one cannot replace a newer result.
   const latestRef = yield* Ref.make(
     Option.none<{
@@ -449,16 +463,14 @@ const make = Effect.gen(function* () {
       endpoint?.kind === "timeout" ||
       endpoint?.kind === "network_error" ||
       (endpoint?.kind === "dns_failed" && endpoint.existsPublicly !== false);
-    const probeEdge = Effect.forEach(
-      TUNNEL_EDGE_HOSTS,
-      (host) => canOpenTcp(host, TUNNEL_EDGE_PORT),
-      { concurrency: "unbounded" },
-    ).pipe(Effect.map((results) => results.some(Boolean)));
+    const probeEdge = Effect.forEach(TUNNEL_EDGE_HOSTS, (host) => openTcp(host, TUNNEL_EDGE_PORT), {
+      concurrency: "unbounded",
+    }).pipe(Effect.map((results) => results.some(Boolean)));
     const [edgeReachable, exitNode, edgeAddress] = yield* Effect.all(
       [
         needsEdgeProbe ? probeEdge : Effect.succeed(null),
         endpointUsesExitNode ? readExitNode : Effect.succeed(null),
-        needsEdgeAddress ? lookupAddress(TUNNEL_EDGE_HOSTS[0]!) : Effect.succeed(null),
+        needsEdgeAddress ? lookupEdgeAddress(TUNNEL_EDGE_HOSTS[0]!) : Effect.succeed(null),
       ],
       { concurrency: 3 },
     );
