@@ -428,7 +428,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
           }
         : null,
       label: latestRef.current.input.label ?? null,
-      persistent: !rawAudio && persistent !== null,
+      persistent: persistent !== null,
       open: persistent?.open ?? null,
       waitForSubmission: latestRef.current.input.waitForSubmission,
       waitForDraft: (signal) =>
