@@ -29,6 +29,7 @@ const FEATURES_THE_FORK_HIDES = [
   "mobile-source-control-legacy-rows",
   "connect-host-requests",
   "connect-direct-pairing",
+  "mobile-usage-provider-filter",
 ];
 
 it("reports every feature the fork hides as hidden", () => {
@@ -59,6 +60,7 @@ it("keeps a feature outside the hidden list visible", () => {
     "pr-header-approve",
     "background-compaction",
     "labs-warning",
+    "desktop-manual-update-notice",
   ]) {
     expect(isHidden(feature), feature).toBe(false);
   }
