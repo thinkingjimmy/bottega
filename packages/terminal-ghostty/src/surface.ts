@@ -438,6 +438,8 @@ export function applyTerminalCopyEvent(
   return { preventDefault: true, claimWriteFallback: true };
 }
 
+const isWindowsPlatform = (platform: string): boolean => /^win(dows)?/i.test(platform);
+
 function isTerminalPasteShortcut(
   event: Pick<KeyboardEvent, "altKey" | "code" | "ctrlKey" | "key" | "metaKey" | "shiftKey">,
   platform = navigator.platform,
@@ -450,6 +452,8 @@ function isTerminalPasteShortcut(
   if (isMacPlatform(platform)) {
     return event.metaKey && !event.ctrlKey && (!event.altKey || event.shiftKey);
   }
+  // Windows terminals paste on Ctrl+V; Linux terminals keep it for the shell's ^V.
+  if (isWindowsPlatform(platform)) return event.ctrlKey && !event.altKey && !event.metaKey;
   return event.ctrlKey && event.shiftKey;
 }
 
