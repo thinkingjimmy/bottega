@@ -262,7 +262,7 @@ function PermissionSlider({
     if (!event.isPrimary || event.button !== 0 || !track.hasPointerCapture(event.pointerId)) return;
     const wasDrag = dragStateRef.current.didDrag;
     const inside =
-      wasDrag || track.contains(document.elementFromPoint(event.clientX, event.clientY));
+      wasDrag || track.contains(track.ownerDocument.elementFromPoint(event.clientX, event.clientY));
     if (!inside) {
       setHoveredMode(null);
       applyPreviewMode(null);
@@ -320,7 +320,9 @@ function PermissionSlider({
           const stops = Array.from(
             event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
           );
-          const from = stops.findIndex((stop) => stop === document.activeElement);
+          const from = stops.findIndex(
+            (stop) => stop === event.currentTarget.ownerDocument.activeElement,
+          );
           if (from < 0) return;
           event.preventDefault();
           event.stopPropagation();
