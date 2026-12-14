@@ -284,10 +284,12 @@ it("verifies the merge, then confirms the selected method and the head shown whe
   await rerender();
   await expect.element(confirmation).not.toBeInTheDocument();
   await expect.element(merge).not.toBeInTheDocument();
-  await expect.element(screen.getByRole("button", { name: "View feedback" })).toBeEnabled();
+  await expect.element(screen.getByRole("button", { name: "Changes requested" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "View feedback" }).query()).toBeNull();
   state.reviewDecision = "review-required";
   await rerender();
-  await expect.element(screen.getByRole("button", { name: "View reviews" })).toBeEnabled();
+  await expect.element(screen.getByRole("button", { name: "Awaiting approval" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "View reviews" }).query()).toBeNull();
   state.reviewDecision = null;
   await rerender();
   await merge.click();
@@ -422,15 +424,18 @@ it("opens checks and reviews, then confirms an allowed base update without mergi
         onOpen={open}
       />,
     );
+  // bottega: Pending checks and review states open from the status control without duplicate view buttons.
   state.status = "pending";
   await show();
-  await screen.getByRole("button", { name: "View checks" }).click();
+  expect(screen.getByRole("button", { name: "View checks" }).query()).toBeNull();
+  await screen.getByRole("button", { name: /^Open checks:/ }).click();
   await expect.element(page.getByText("CI-pending")).toBeVisible();
   await userEvent.keyboard("{Escape}");
   state.status = "success";
   state.reviewDecision = "review-required";
   await show();
-  await screen.getByRole("button", { name: "View reviews" }).click();
+  expect(screen.getByRole("button", { name: "View reviews" }).query()).toBeNull();
+  await screen.getByRole("button", { name: "Awaiting approval" }).click();
   expect(open).toHaveBeenCalledOnce();
   state.reviewDecision = null;
   state.behind = true;
@@ -469,8 +474,10 @@ it("keeps the PR readable when a connection cannot perform source control writes
       onOpen={open}
     />,
   );
+  // bottega: Read-only PRs open details from the status control without a duplicate trailing button.
   expect(screen.getByRole("button", { name: "Merge", exact: true }).query()).toBeNull();
-  await screen.getByRole("button", { name: "View details" }).click();
+  expect(screen.getByRole("button", { name: "View details" }).query()).toBeNull();
+  await screen.getByRole("button", { name: "Read only" }).click();
   expect(open).toHaveBeenCalledOnce();
   expect(state.perform).not.toHaveBeenCalled();
 });

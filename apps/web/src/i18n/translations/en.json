@@ -16136,7 +16136,6 @@
       }
     ]
   ],
-  "a6619526c94939c6": "View reviews",
   "a66251fe1217fca8": "Off",
   "a66519f411a1aaa2": [["names"], " could not be read when this prompt was saved."],
   "a6881a37378baf12": [
@@ -21292,7 +21291,6 @@
   "d94420806147a40b": "repository pr pull request merge request change request description structure",
   "d9496b9763a7f3b3": "Adding the machine timed out.",
   "d949cf8ebcd646f0": "Unable to open PDF.",
-  "d94b6643b19808ad": "View details",
   "d94eb9ab3201b641": "Delete",
   "d9507e2ba61f5d8a": "Reset tool calls in chat to default",
   "d951707d893054b2": "View reason",
@@ -21781,7 +21779,6 @@
   "de748d475a22455f": [["count"], " MB"],
   "de77a717df4b04a4": ["Update available: install ", ["version"], "."],
   "de83551dc1d3e27f": "open linked item",
-  "de84e8a5e18fd40f": "View checks",
   "de88ce353a5d340d": [
     "Bottega Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ",
     ["url"]
@@ -24816,7 +24813,6 @@
       }
     ]
   ],
-  "fe710a2583c76462": "View feedback",
   "fe711fc3a5ac72c5": "Could not open your first app project.",
   "fe82450b252e9336": [
     [

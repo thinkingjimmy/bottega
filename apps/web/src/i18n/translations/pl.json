@@ -17318,7 +17318,6 @@
       }
     ]
   ],
-  "a6619526c94939c6": "Zobacz recenzje",
   "a66251fe1217fca8": "Wył.",
   "a66519f411a1aaa2": ["Nie udało się odczytać ", ["names"], " przy zapisie tego promptu."],
   "a6881a37378baf12": [
@@ -23018,7 +23017,6 @@
   "d94420806147a40b": "repozytorium pr pull request merge request change request opis struktura",
   "d9496b9763a7f3b3": "Przekroczono czas dodawania komputera.",
   "d949cf8ebcd646f0": "Nie udało się otworzyć pliku PDF.",
-  "d94b6643b19808ad": "Pokaż szczegóły",
   "d94eb9ab3201b641": "Usuń",
   "d9507e2ba61f5d8a": "Zresetuj wywołania narzędzi w czacie do domyślnych",
   "d951707d893054b2": "Pokaż powód",
@@ -23570,7 +23568,6 @@
   "de748d475a22455f": [["count"], " MB"],
   "de77a717df4b04a4": ["Dostępna aktualizacja: zainstaluj ", ["version"], "."],
   "de83551dc1d3e27f": "otwórz powiązany element",
-  "de84e8a5e18fd40f": "Zobacz kontrole",
   "de88ce353a5d340d": [
     "Bottega Connect jest teraz nieosiągalny, więc hostowany agent będzie mógł użyć tego URL, gdy tunel zostanie przywrócony: ",
     ["url"]
@@ -26790,7 +26787,6 @@
       }
     ]
   ],
-  "fe710a2583c76462": "Pokaż uwagi",
   "fe711fc3a5ac72c5": "Could not open your first app project.",
   "fe82450b252e9336": [
     [
