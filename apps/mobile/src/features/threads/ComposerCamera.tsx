@@ -1,5 +1,4 @@
 import { useIsFocused, useRoute } from "@react-navigation/native";
-import { fitImageAttachmentSize } from "@t3tools/client-runtime/image-attachment-size";
 import { Camera, CameraView, type CameraType } from "expo-camera";
 import type { ImageManipulatorContext, ImageRef } from "expo-image-manipulator";
 import type { ImagePickerResult } from "expo-image-picker";
@@ -12,8 +11,12 @@ import { CameraPanel } from "../../components/ui/CameraPanel";
 import * as Dialog from "../../components/ui/Dialog";
 import { removeTemporaryPhoto } from "../../lib/composerImages";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
+// bottega: Keep Android camera framing and conditional resize logic testable without mocks.
+import { resolveAndroidCameraFramePlan } from "../apps/composer/androidCameraFrame.logic";
 
 type Capture = {
+  // bottega: Honor Settings -> Chat -> Resize image attachments on Android camera capture.
+  readonly resizeImages: boolean;
   resolve: (result: ImagePickerResult | null) => boolean;
   reject: (error: unknown) => void;
 };
@@ -34,10 +37,12 @@ export function useComposerCamera() {
     };
   }, [active]);
 
-  const takePhoto = () => {
+  // bottega: Accept resizeImages so Android camera capture honors Settings -> Chat -> Resize image attachments.
+  const takePhoto = (options?: { readonly resizeImages?: boolean }) => {
     if (!active || pending.current) return Promise.resolve(null);
     const { promise, resolve, reject } = Promise.withResolvers<ImagePickerResult | null>();
     const request: Capture = {
+      resizeImages: options?.resizeImages !== false,
       resolve(result) {
         if (pending.current !== request) return false;
         pending.current = null;
@@ -84,31 +89,29 @@ export function useComposerCamera() {
   return { camera: capture && <ComposerCamera request={capture} />, takePhoto };
 }
 
-async function capturePhoto(camera: CameraView, previewRatio: number) {
+// bottega: Accept resizeImages to honor Settings -> Chat -> Resize image attachments on Android.
+async function capturePhoto(camera: CameraView, previewRatio: number, resizeImages = true) {
   if (Platform.OS !== "android") return camera.takePictureAsync({ quality: 0.9 });
 
   // Expo crops on iOS. Android's CameraX fills the preview but returns the whole sensor frame.
   const screen = Dimensions.get("screen");
-  const landscapeScreen = screen.width > screen.height;
   const photo = await camera.takePictureAsync({ pictureRef: true });
   let edit: ImageManipulatorContext | undefined;
   let framed: ImageRef | undefined;
   try {
     const { ImageManipulator, SaveFormat } = await import("expo-image-manipulator");
-    // CameraX rotates the photo with the phone even when the display is locked.
-    const landscapePhoto = photo.width > photo.height;
-    const ratio = landscapePhoto === landscapeScreen ? previewRatio : 1 / previewRatio;
-    const width = Math.min(photo.width, Math.round(photo.height * ratio));
-    const height = Math.min(photo.height, Math.round(photo.width / ratio));
-    edit = ImageManipulator.manipulate(photo);
-    edit.crop({
-      originX: Math.floor((photo.width - width) / 2),
-      originY: Math.floor((photo.height - height) / 2),
-      width,
-      height,
+    // bottega: Compute crop and conditional 2000px resize via a pure helper honoring resizeImages.
+    const plan = resolveAndroidCameraFramePlan({
+      photoWidth: photo.width,
+      photoHeight: photo.height,
+      screenWidth: screen.width,
+      screenHeight: screen.height,
+      previewRatio,
+      resizeImages,
     });
-    const size = fitImageAttachmentSize({ width, height });
-    if (size) edit.resize(size);
+    edit = ImageManipulator.manipulate(photo);
+    edit.crop(plan.crop);
+    if (plan.resize) edit.resize(plan.resize);
     framed = await edit.renderAsync();
     return await framed.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
   } finally {
@@ -147,7 +150,12 @@ function ComposerCamera({ request }: { request: Capture }) {
       return;
     setPhase("capturing");
     try {
-      const { uri, width, height } = await capturePhoto(camera.current, previewRatio.current);
+      // bottega: Pass the capture's resizeImages preference through to Android framing.
+      const { uri, width, height } = await capturePhoto(
+        camera.current,
+        previewRatio.current,
+        request.resizeImages,
+      );
       const accepted = request.resolve({
         canceled: false,
         assets: [

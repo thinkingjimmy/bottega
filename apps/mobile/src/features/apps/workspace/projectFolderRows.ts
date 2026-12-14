@@ -120,6 +120,7 @@ export function buildProjectFolderRows(input: {
     if (
       (row.type === "v2-group" && row.heading.section === "pinned") ||
       (row.type === "v2-thread" &&
+        row.item.variant === "card" &&
         (row.item.pinned ||
           (row.item.thread.group != null && pinnedGroupIds.has(row.item.thread.group.id))))
     ) {

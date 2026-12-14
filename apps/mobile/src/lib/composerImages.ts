@@ -463,9 +463,14 @@ async function loadImagePicker() {
   }
 }
 
+// bottega: Forward the resize image attachments preference into in-composer camera captures.
 export type ComposerMediaSource =
   | "library"
-  | { readonly takePhoto: () => Promise<ImagePickerResult | null> };
+  | {
+      readonly takePhoto: (options?: {
+        readonly resizeImages?: boolean;
+      }) => Promise<ImagePickerResult | null>;
+    };
 
 export async function removeTemporaryPhoto(uri: string) {
   try {
@@ -518,7 +523,8 @@ export async function pickComposerMedia(input: {
   let result: ImagePickerResult | null;
   try {
     if (source !== "library") {
-      result = await source.takePhoto();
+      // bottega: Forward the resize image attachments preference so Android camera capture honors it.
+      result = await source.takePhoto({ resizeImages: input.resizeImages });
     } else {
       const imagePicker = await loadImagePicker();
       result = await imagePicker.launchImageLibraryAsync({
