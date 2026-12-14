@@ -51,6 +51,9 @@ import {
 } from "../apps/workspace/inspector/threadInspectorIntegration";
 // bottega: Hide the middle-column inspector toggle while the inline third column is open.
 import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
+// bottega: Subtract an open split inspector column from the iOS title menu pane width.
+import { resolveIosThreadHeaderPaneWidth } from "../apps/workspace/iosThreadMenuTitle.logic";
+import { useNativeWorkspaceColumnsSupported } from "../../native/NativeWorkspaceColumns";
 import type { ThreadInspectorMode } from "./thread-inspector-navigation";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -124,7 +127,9 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const inDetailPanel = use(AndroidWorkspaceDetailPanelContext);
   const iconSize = inDetailPanel ? ANDROID_WORKSPACE_HEADER_ICON_SIZE : undefined;
   const goBack = useWorkspaceBackNavigation();
-  const { layout, toggleAuxiliaryPane, togglePrimarySidebar, startNewTask } =
+  // bottega: Read native workspace column mode and inspector width to size the iOS title menu pane.
+  const usesNativeWorkspaceColumns = useNativeWorkspaceColumnsSupported();
+  const { layout, nativeInspectorWidth, toggleAuxiliaryPane, togglePrimarySidebar, startNewTask } =
     useAdaptiveWorkspaceLayout();
   const { panes, sidebarToggleable } = useWorkspacePaneState();
   const environmentId = EnvironmentId.make(String(props.gitControls.environmentId));
@@ -277,7 +282,18 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const header = (
     <AppBar
       title={props.title}
-      titleMenu={{ items: titleMenu, paneWidth: panes.contentPaneWidth }}
+      // bottega: Account for an open inline inspector column when sizing the iOS title menu.
+      titleMenu={{
+        items: titleMenu,
+        paneWidth: resolveIosThreadHeaderPaneWidth({
+          contentPaneWidth: panes.contentPaneWidth,
+          auxiliaryPaneVisible: panes.auxiliaryPaneVisible,
+          supportsAuxiliaryPane: panes.supportsAuxiliaryPane,
+          usesNativeWorkspaceColumns,
+          nativeInspectorWidth,
+          auxiliaryPaneWidth: panes.auxiliaryPaneWidth,
+        }),
+      }}
       subtitle={android ? undefined : props.subtitle}
       subtitleAccent={props.subtitleAccent}
       titleContent={
