@@ -4,6 +4,8 @@
  * [POS]: Coordinates prompt stash recovery across tabs that share browser storage.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { removeInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import type { PromptStashEntry } from "~/promptStashStore";
 
 const waiting = new Set<string>();
@@ -34,8 +36,13 @@ export function recoverStashImages(entry: PromptStashEntry): PromptStashEntry {
   if (!entry.pendingImageCount) {
     return entry.preparing ? { ...entry, pendingQueueMove: true, preparing: false } : entry;
   }
+  let prompt = entry.prompt;
+  for (const { kind, contextId } of collectComposerContextReferences(entry.prompt)) {
+    if (kind === "image") prompt = removeInlineContextReference(prompt, contextId).prompt;
+  }
   return {
     ...entry,
+    prompt,
     pendingImageCount: 0,
     preparing: false,
     unreadableImageNames: [
