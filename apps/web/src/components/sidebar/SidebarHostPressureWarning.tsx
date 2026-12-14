@@ -5,6 +5,7 @@ import {
   type HostPressureHide,
   HostPressureDismissals,
   hideHostPressure,
+  macOSMemoryMessage,
   shownHostPressureKinds,
 } from "@t3tools/client-runtime/host-pressure-dismissals";
 import {
@@ -15,8 +16,9 @@ import {
   type HostPressureKind,
   hostPressureRanking,
 } from "@t3tools/contracts";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT, plural, part } from "gt-react";
+import { T, useGT, useMessages, plural, part } from "gt-react";
 import { TriangleAlertIcon, XIcon } from "lucide-react";
 import { memo } from "react";
 
@@ -36,13 +38,12 @@ type Strained = {
   readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly pressure: HostPressure;
-  /** Severe kinds this device has not hidden, most actionable first. */
+  /** Visible warnings, most actionable first. */
   readonly kinds: ReadonlyArray<HostPressureKind>;
 };
 
 const DISMISSALS_KEY = "t3code:host-pressure-dismissals";
 
-/** Only severe pressure earns a warning: a machine that is merely busy is working as intended. */
 export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarning() {
   const gt = useGT();
   const configs = useServerConfigs();
@@ -193,13 +194,17 @@ function KindExplanations(props: {
   readonly machineName: string | null;
 }) {
   const gt = useGT();
+  const m = useMessages();
   return props.kinds.map((kind, index) => (
     <div key={kind} className={index === 0 ? undefined : "mt-3"}>
       {startsTitleGroup(props.kinds, index) ? (
         <PopoverTitle>{kindTitle(gt, kind, props.machineName)}</PopoverTitle>
       ) : null}
       <p className="mt-1 max-w-64 text-2xs text-muted-foreground">
-        {kindExplanation(gt, kind, props.pressure)}
+        {/* bottega: Gate macOS agent memory detail behind hidden feature flag pending product decision. */}
+        {kind === "memory" && props.pressure?.macOSMemory && !isHidden("host-pressure-agent-memory")
+          ? m(macOSMemoryMessage(props.pressure.macOSMemory, formatBytes))
+          : kindExplanation(gt, kind, props.pressure)}
       </p>
     </div>
   ));
@@ -208,6 +213,7 @@ function KindExplanations(props: {
 /** Each problem is explained once; each machine then lists its own problems and agents. */
 function MachinesDetails(props: { readonly strained: ReadonlyArray<Strained> }) {
   const gt = useGT();
+  const m = useMessages();
   const kinds = HOST_PRESSURE_KINDS.filter((kind) =>
     props.strained.some((entry) => entry.kinds.includes(kind)),
   );
@@ -220,6 +226,14 @@ function MachinesDetails(props: { readonly strained: ReadonlyArray<Strained> }) 
           {kinds.length > 1 ? (
             <p className="mt-0.5 text-2xs text-muted-foreground">
               {[...new Set(entry.kinds.map((kind) => kindTitle(gt, kind, null)))].join(" · ")}
+            </p>
+          ) : null}
+          {/* bottega: Gate macOS agent memory detail behind hidden feature flag pending product decision. */}
+          {entry.kinds.includes("memory") &&
+          entry.pressure.macOSMemory &&
+          !isHidden("host-pressure-agent-memory") ? (
+            <p className="mt-1 text-2xs text-muted-foreground">
+              {m(macOSMemoryMessage(entry.pressure.macOSMemory, formatBytes))}
             </p>
           ) : null}
           <AgentList environmentId={entry.environmentId} pressure={entry.pressure} />
