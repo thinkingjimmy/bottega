@@ -491,12 +491,13 @@ export function showContextMenuFallback<T extends string>(
       inner.style.cssText =
         "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;overflow-x:hidden;overflow-y:auto;padding:0.25rem;";
 
-      // bottega: Share the quick-action bar's insets with the rows below it.
+      // bottega: Share the quick-action bar's compact chrome with its rows and cascading submenus.
       const { listItems, hasLeadingSlot, hasQuickBar } = mountContextMenuQuickActions({
         menu,
         container: inner,
         entries,
         level,
+        hasQuickBarAncestor: level > 0 && menuStack[0]?.dataset.contextMenuQuickBarHost === "true",
         createIcon: createIconElement,
         onHover: () => closeMenusFromLevel(level + 1),
         onActivate: (id) => {
@@ -505,14 +506,14 @@ export function showContextMenuFallback<T extends string>(
         },
       });
 
-      // bottega: Only separate groups of rows. The quick-action bar has its own spacing.
+      // bottega: Align group separators with the quick-action bar's concentric inset.
       for (const [index, item] of listItems.entries()) {
         if (item.separatorBefore === true && index > 0) {
           const separator = document.createElement("div");
           separator.className = "mx-2 my-1 h-px bg-border";
           separator.style.cssText =
             "height:1px;margin:0.25rem 0.5rem;background:var(--contrast-border);";
-          if (hasQuickBar) separator.style.margin = "0.3125rem 1rem";
+          if (hasQuickBar) separator.style.margin = "0.25rem 0.375rem";
           separator.dataset.contextMenuSeparator = "true";
           separator.setAttribute("role", "separator");
           inner.appendChild(separator);

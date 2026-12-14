@@ -99,7 +99,7 @@ function buildQuickActionBar<T extends string>(input: {
   const bar = document.createElement("div");
   bar.dataset.contextMenuQuickBar = "true";
   bar.setAttribute("role", "group");
-  bar.className = "mt-px mb-1.25 grid grid-flow-col auto-cols-[minmax(3.375rem,1fr)] gap-0.5";
+  bar.className = "grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-0.5";
 
   for (const item of input.items) {
     const button = document.createElement("button");
@@ -114,42 +114,36 @@ function buildQuickActionBar<T extends string>(input: {
     button.title = item.label;
     button.dataset.contextMenuQuickAction = "true";
 
-    // Keep equal hit areas. Anchor the outer icons to the list even when the rows are wider.
+    // Equal-width concentric rounded tiles (12px outer - 5px padding = 7px radius).
     button.className = cn(
-      "group grid h-15 min-w-0 grid-cols-[minmax(3.375rem,max-content)] content-center justify-center justify-items-center gap-1 first:justify-start last:justify-end",
-      "select-none rounded-lg text-center font-sans",
+      "group flex h-11.5 min-w-0 flex-col items-center justify-center gap-1",
+      "select-none px-1 text-center font-sans transition-colors",
       "enabled:cursor-pointer disabled:pointer-events-none disabled:opacity-55",
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground/65 hover:focus-visible:outline-none",
-      isDestructive ? "text-destructive-foreground" : "text-foreground",
-      item.checked && "font-medium",
+      "motion-safe:enabled:active:scale-96",
+      isDestructive
+        ? "text-destructive-foreground hover:bg-destructive/10 focus:bg-destructive/10"
+        : item.checked
+          ? "bg-foreground/8 font-medium text-foreground hover:bg-foreground/12 focus:bg-foreground/12"
+          : "text-foreground/72 hover:bg-accent hover:text-foreground focus:bg-accent focus:text-foreground",
     );
+    button.style.borderRadius = "0.4375rem";
 
     if (typeof item.icon === "string") {
       const icon = input.createIcon(item.icon, isDestructive ? "destructive" : "neutral");
       if (icon) {
-        icon.setAttribute("stroke-width", "1.75");
-        icon.setAttribute(
-          "class",
-          cn(
-            "size-8 rounded-full p-1.5 transition-colors motion-safe:group-active:scale-90",
-            item.checked
-              ? "bg-foreground/17 group-hover:bg-foreground/23 group-focus-visible:bg-foreground/23"
-              : "bg-foreground/5 group-hover:bg-foreground/11 group-focus-visible:bg-foreground/11",
-            !isDestructive &&
-              !item.checked &&
-              "text-foreground/84 group-hover:text-foreground group-focus-visible:text-foreground",
-          ),
-        );
+        icon.setAttribute("stroke-width", "1.7");
+        icon.setAttribute("class", "size-[15px] shrink-0");
         button.appendChild(icon);
       }
     }
 
     const label = document.createElement("span");
     label.className = cn(
-      "max-w-full truncate text-2xs leading-3.75 transition-colors",
+      "max-w-full truncate text-2xs leading-none transition-colors",
       !isDestructive &&
         !item.checked &&
-        "text-foreground/74 group-hover:text-foreground group-focus-visible:text-foreground",
+        "text-muted-foreground group-hover:text-foreground group-focus:text-foreground",
     );
     label.textContent = item.shortLabel ?? item.label;
     button.appendChild(label);
@@ -172,13 +166,14 @@ function buildQuickActionBar<T extends string>(input: {
 
 /**
  * Mounts the adaptive top quick-action bar (when at least 2 leading quick actions exist at level 0)
- * and returns the remaining list entries plus whether rows need a shared leading icon gutter.
+ * and returns the remaining list entries plus whether rows share the compact concentric styling.
  */
 export function mountContextMenuQuickActions<T extends string>(input: {
   readonly menu: HTMLDivElement;
   readonly container: HTMLDivElement;
   readonly entries: readonly ContextMenuItem<T>[];
   readonly level: number;
+  readonly hasQuickBarAncestor?: boolean;
   readonly createIcon: ContextMenuIconFactory;
   readonly onHover: () => void;
   readonly onActivate: (id: T) => void;
@@ -193,9 +188,14 @@ export function mountContextMenuQuickActions<T extends string>(input: {
       : { quickItems: [], listItems: input.entries };
 
   const hasQuickBar = quickItems.length > 0;
-  if (hasQuickBar) {
-    input.menu.style.borderRadius = "0.6875rem";
+  const usesCompactChrome = hasQuickBar || input.hasQuickBarAncestor === true;
+  if (usesCompactChrome) {
+    input.menu.style.borderRadius = "0.75rem";
     input.container.style.padding = "0.3125rem";
+  }
+  if (hasQuickBar) {
+    input.menu.dataset.contextMenuQuickBarHost = "true";
+    input.menu.style.minWidth = "14rem";
     input.container.appendChild(
       buildQuickActionBar({
         items: quickItems,
@@ -204,6 +204,15 @@ export function mountContextMenuQuickActions<T extends string>(input: {
         onActivate: input.onActivate,
       }),
     );
+    if (listItems.length > 0) {
+      const separator = document.createElement("div");
+      separator.className = "mx-1.5 my-1 h-px bg-border";
+      separator.style.cssText =
+        "height:1px;margin:0.25rem 0.375rem;background:var(--contrast-border);";
+      separator.dataset.contextMenuSeparator = "true";
+      separator.setAttribute("role", "separator");
+      input.container.appendChild(separator);
+    }
   }
 
   const hasLeadingSlot = listItems.some(
@@ -214,7 +223,7 @@ export function mountContextMenuQuickActions<T extends string>(input: {
         typeof item.icon === "string"),
   );
 
-  return { listItems, hasLeadingSlot, hasQuickBar };
+  return { listItems, hasLeadingSlot, hasQuickBar: usesCompactChrome };
 }
 
 /**
@@ -231,11 +240,15 @@ export function appendContextMenuLeadingSlot<T extends string>(input: {
   const { button, item, isLeafDestructive, hasLeadingSlot, createIcon } = input;
   let appendedLeading = false;
   if (input.hasQuickBar) {
-    // Align the leading icon with the first action and the chevron tip with the last caption.
-    button.style.padding = "0.3125rem 0.875rem 0.3125rem 1.15625rem";
-    button.style.gap = "0.65625rem";
+    // Symmetric 14px padding inset (5px container + 9px row), 13px desktop density, and 7px concentric corners.
+    button.style.minHeight = "1.875rem";
+    button.style.padding = "0 0.5625rem";
+    button.style.gap = "0.5625rem";
+    button.style.borderRadius = "0.4375rem";
+    button.style.fontSize = "0.8125rem";
+    button.style.lineHeight = "1.125rem";
     button.className +=
-      " [&>svg]:stroke-[1.75] [&>[aria-hidden]:first-child]:size-4.25 [&>svg:last-child]:size-3.75";
+      " [&>svg]:stroke-[1.7] [&>[aria-hidden]:first-child]:size-[15px] [&>[data-context-menu-chevron]]:me-0 [&>[data-context-menu-chevron]]:size-3.5 [&>[data-context-menu-chevron]]:opacity-65";
   }
 
   if (typeof item.checked === "boolean") {
@@ -250,7 +263,7 @@ export function appendContextMenuLeadingSlot<T extends string>(input: {
     const image = document.createElement("img");
     image.src = item.iconImage;
     image.alt = "";
-    image.className = "size-4.5 shrink-0 sm:size-4";
+    image.className = input.hasQuickBar ? "size-[15px] shrink-0" : "size-4.5 shrink-0 sm:size-4";
     button.appendChild(image);
     appendedLeading = true;
   } else if (typeof item.icon === "string") {
@@ -263,7 +276,9 @@ export function appendContextMenuLeadingSlot<T extends string>(input: {
 
   if (!appendedLeading && hasLeadingSlot) {
     const spacer = document.createElement("span");
-    spacer.className = "inline-block size-4.5 shrink-0 sm:size-4";
+    spacer.className = input.hasQuickBar
+      ? "inline-block size-[15px] shrink-0"
+      : "inline-block size-4.5 shrink-0 sm:size-4";
     spacer.setAttribute("aria-hidden", "true");
     button.appendChild(spacer);
   }

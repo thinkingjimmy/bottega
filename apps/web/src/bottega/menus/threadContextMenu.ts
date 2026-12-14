@@ -195,10 +195,15 @@ export function formatBottegaThreadContextMenu(
     });
   }
 
-  // 3. Utilities & Project (Project settings sits directly above Archive, not inside More).
+  // 3. Utilities & Project (More sits last in the utility group; Project settings stays outside More).
   const utilitySection: ThreadMenuItem[] = [];
   const copyItem = take("copy");
   if (copyItem) utilitySection.push(copyItem);
+
+  const projectSettingsItem = take("project-settings");
+  if (projectSettingsItem) {
+    utilitySection.push(projectSettingsItem);
+  }
 
   const moreChildren: ThreadMenuItem[] = [];
   const regenItem = take("regenerate-title");
@@ -228,11 +233,6 @@ export function formatBottegaThreadContextMenu(
       disabled: moreChildren.every((child) => child.disabled === true),
       children: moreChildren,
     });
-  }
-
-  const projectSettingsItem = take("project-settings");
-  if (projectSettingsItem) {
-    utilitySection.push(projectSettingsItem);
   }
 
   // 4. Archive & destructive footer.

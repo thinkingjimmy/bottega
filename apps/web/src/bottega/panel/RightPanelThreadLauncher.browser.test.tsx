@@ -19,6 +19,7 @@ import {
   ThreadId,
   TurnItemId,
   type AppSummary,
+  type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -74,6 +75,28 @@ const mockedCatalogAppList = vi.hoisted(() => {
 const mockedTurnItems = vi.hoisted(() => ({
   current: [] as ReadonlyArray<{ readonly item: OrchestrationV2TurnItem }>,
 }));
+
+const mockedArchivedSnapshots = vi.hoisted(() => ({
+  current: [] as ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly snapshot: { readonly threads: ReadonlyArray<OrchestrationV2ThreadShell> };
+  }>,
+}));
+
+vi.mock("~/lib/archivedThreadsState", async (importOriginal) => {
+  const original = await importOriginal<typeof import("~/lib/archivedThreadsState")>();
+  return {
+    ...original,
+    useArchivedThreadSnapshots: (environmentIds: ReadonlyArray<EnvironmentId>) => ({
+      snapshots: mockedArchivedSnapshots.current.filter((entry) =>
+        environmentIds.includes(entry.environmentId),
+      ),
+      error: null,
+      isLoading: false,
+      refresh: () => {},
+    }),
+  };
+});
 
 vi.mock("../apps/appRpc", () => ({
   appList: mockedCatalogAppList,
@@ -175,6 +198,7 @@ function makeData(): ThreadLauncherResourcesData {
     ],
     subagentRows: [subagentRow],
     subagentsTotalCount: 3,
+    sideChats: [],
     devices: [
       {
         key: JSON.stringify(["local", "sim-1"]),
@@ -458,5 +482,122 @@ describe("RightPanelThreadLauncherSections", () => {
         }),
       }),
     );
+  });
+
+  it("renders historical side chats, opens a clicked card in the right panel, and expands inline beyond four", async () => {
+    const sideChats = Array.from({ length: 5 }, (_, index) => ({
+      threadId: ThreadId.make(`side-chat-${index + 1}`),
+      title: `Side chat ${index + 1}`,
+      status: index === 0 ? "running" : "completed",
+      active: index === 0,
+      attention: null,
+    }));
+    const data: ThreadLauncherResourcesData = {
+      ...makeData(),
+      artifacts: [],
+      baseTables: [],
+      subagentRows: [],
+      subagentsTotalCount: 0,
+      sideChats,
+      devices: [],
+    };
+    const noop = () => {};
+    useRightPanelStore.setState({ byThreadKey: {} });
+    using _cleanup = {
+      [Symbol.dispose]() {
+        useRightPanelStore.setState({ byThreadKey: {} });
+      },
+    };
+
+    await using screen = await render(
+      <div className="@container/launcher w-[440px]">
+        <RightPanelThreadLauncherSections
+          target={TARGET}
+          data={data}
+          onAddSubagents={noop}
+          subagentsAvailable
+          onAddDevice={noop}
+          deviceAvailable
+        />
+      </div>,
+    );
+
+    const section = screen.container.querySelector('section[aria-label="Side chats"]')!;
+    expect(section).not.toBeNull();
+    await expect.element(screen.getByRole("button", { name: /Side chat 1/ })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /Side chat 4/ })).toBeVisible();
+    expect(screen.container.textContent).not.toContain("Side chat 5");
+
+    const expandButton = screen.getByRole("button", { name: /All \(5\)/ });
+    await expandButton.click();
+    await expect.element(screen.getByRole("button", { name: /Side chat 5/ })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /Show less/ })).toBeVisible();
+
+    await screen.getByRole("button", { name: /Side chat 5/ }).click();
+    const surfaces = selectThreadRightPanelState(
+      useRightPanelStore.getState().byThreadKey,
+      TARGET.threadRef,
+    ).surfaces;
+    expect(surfaces).toContainEqual(
+      expect.objectContaining({
+        kind: "thread",
+        threadId: ThreadId.make("side-chat-5"),
+      }),
+    );
+  });
+
+  it("loads archived side chats in RightPanelThreadLauncherShell even when the parent thread stays active", async () => {
+    const now = DateTime.makeUnsafe("2026-12-11T00:00:00Z");
+    const archivedSideChatId = ThreadId.make("side-chat-archived-1");
+    mockedArchivedSnapshots.current = [
+      {
+        environmentId: ENV_ID,
+        snapshot: {
+          threads: [
+            {
+              id: archivedSideChatId,
+              title: "Archived font discussion",
+              status: "completed",
+              latestRunId: RunId.make("run-sc-1"),
+              activeRunId: null,
+              activityRunStatus: null,
+              createdAt: now,
+              updatedAt: now,
+              archivedAt: now,
+              lineage: {
+                sideChat: true,
+                parentThreadId: THREAD_ID,
+                relationshipToParent: "fork",
+                rootThreadId: THREAD_ID,
+              },
+              forkedFrom: null,
+              pendingRuntimeRequest: null,
+              pendingBackgroundTasks: [],
+            } as unknown as OrchestrationV2ThreadShell,
+          ],
+        },
+      },
+    ];
+    using _cleanup = {
+      [Symbol.dispose]() {
+        mockedArchivedSnapshots.current = [];
+      },
+    };
+
+    await using screen = await render(
+      <RightPanelThreadLauncherShell
+        target={TARGET}
+        onAddSubagents={() => {}}
+        subagentsAvailable
+        onAddDevice={() => {}}
+        deviceAvailable
+      >
+        <div />
+      </RightPanelThreadLauncherShell>,
+    );
+
+    await expect
+      .element(screen.getByRole("button", { name: /Archived font discussion/ }))
+      .toBeVisible();
   });
 });

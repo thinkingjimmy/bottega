@@ -14,8 +14,10 @@ import {
   ThreadId,
   TurnItemId,
   type DeviceServiceState,
+  type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import type { ThreadSubagentOverviewRow } from "../state/threadSubagents.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { v2Now, v2ThreadId } from "../state/orchestrationV2TestFixtures.ts";
@@ -23,6 +25,7 @@ import {
   deriveThreadArtifacts,
   deriveThreadBaseTables,
   deriveThreadDeviceResources,
+  deriveThreadSideChats,
   indexKnownBaseTables,
   selectLauncherSubagentRows,
 } from "./threadPanelResources.ts";
@@ -407,6 +410,175 @@ describe("threadPanelResources", () => {
       "approval-1",
       "running-1",
       "done-1",
+    ]);
+  });
+
+  it("derives deduplicated side chats ordered by attention, active status, and newest first", () => {
+    const makeShell = (
+      id: string,
+      options: {
+        title?: string;
+        sideChat?: boolean;
+        parentThreadId?: ThreadId | null;
+        forkedFromParent?: ThreadId;
+        status?: OrchestrationV2ThreadShell["status"];
+        activityRunStatus?: OrchestrationV2ThreadShell["activityRunStatus"];
+        createdAt?: string;
+        pendingRuntimeRequestKind?: "command" | "user_input";
+        holdsBackgroundCompletion?: boolean;
+      } = {},
+    ): OrchestrationV2ThreadShell =>
+      ({
+        id: ThreadId.make(id),
+        title: options.title ?? id,
+        status: options.status ?? "completed",
+        latestRunId: runId,
+        activeRunId: null,
+        activityRunStatus: options.activityRunStatus ?? null,
+        createdAt: DateTime.makeUnsafe(options.createdAt ?? "2026-12-11T00:00:00Z"),
+        updatedAt: DateTime.makeUnsafe(options.createdAt ?? "2026-12-11T00:00:00Z"),
+        lineage: {
+          sideChat: options.sideChat ?? true,
+          parentThreadId:
+            options.parentThreadId === undefined ? v2ThreadId : options.parentThreadId,
+        },
+        forkedFrom: options.forkedFromParent
+          ? { type: "run", threadId: options.forkedFromParent, runId }
+          : null,
+        pendingRuntimeRequest: options.pendingRuntimeRequestKind
+          ? { kind: options.pendingRuntimeRequestKind, requestId: "req-1", userOnly: false }
+          : null,
+        pendingBackgroundTasks: options.holdsBackgroundCompletion
+          ? [
+              {
+                id: "bg-1",
+                kind: "command",
+                label: "Waiting on timer",
+                awaited: true,
+                needsUserAction: false,
+                startedAt: DateTime.makeUnsafe("2026-12-11T00:03:00Z"),
+              },
+            ]
+          : [],
+      }) as unknown as OrchestrationV2ThreadShell;
+
+    const result = deriveThreadSideChats({
+      currentThreadId: v2ThreadId,
+      liveShells: [
+        {
+          source: makeShell("sc-older", {
+            title: "  Older side chat ",
+            createdAt: "2026-12-11T00:01:00Z",
+          }),
+          hasPendingApprovals: false,
+          hasPendingUserInput: false,
+          pendingSubagentRequest: null,
+        },
+        {
+          source: makeShell("sc-running", {
+            title: "Running side chat",
+            status: "running",
+            activityRunStatus: "running",
+            createdAt: "2026-12-11T00:02:00Z",
+          }),
+          hasPendingApprovals: false,
+          hasPendingUserInput: false,
+          pendingSubagentRequest: null,
+        },
+        {
+          source: makeShell("sc-parked-bg", {
+            title: "Parked background side chat",
+            status: "waiting",
+            activityRunStatus: "waiting",
+            createdAt: "2026-12-11T00:03:00Z",
+            holdsBackgroundCompletion: true,
+          }),
+          hasPendingApprovals: false,
+          hasPendingUserInput: false,
+          pendingSubagentRequest: null,
+        },
+        {
+          source: makeShell("sc-hidden", {
+            title: "Hidden side chat",
+            createdAt: "2026-12-11T00:05:00Z",
+          }),
+          hasPendingApprovals: false,
+          hasPendingUserInput: false,
+          pendingSubagentRequest: null,
+        },
+        {
+          source: makeShell("sc-not-sidechat", { sideChat: false }),
+          hasPendingApprovals: false,
+          hasPendingUserInput: false,
+          pendingSubagentRequest: null,
+        },
+        {
+          source: makeShell("sc-other-parent", {
+            parentThreadId: ThreadId.make("other-parent"),
+          }),
+          hasPendingApprovals: false,
+          hasPendingUserInput: false,
+          pendingSubagentRequest: null,
+        },
+      ],
+      archivedShells: [
+        // Duplicate of live shell should be ignored in favor of live copy.
+        makeShell("sc-older", {
+          title: "Stale archived copy",
+          createdAt: "2026-12-11T00:09:00Z",
+        }),
+        // Archived side chat linked via forkedFrom with pending command approval should sort first.
+        makeShell("sc-archived-approval", {
+          title: "Archived approval side chat",
+          parentThreadId: null,
+          forkedFromParent: v2ThreadId,
+          createdAt: "2026-12-11T00:00:30Z",
+          pendingRuntimeRequestKind: "command",
+        }),
+        makeShell("sc-newer-done", {
+          title: "Newer completed side chat",
+          createdAt: "2026-12-11T00:04:00Z",
+        }),
+      ],
+      isThreadHidden: (id) => id === ThreadId.make("sc-hidden"),
+    });
+
+    expect(result).toEqual([
+      {
+        threadId: ThreadId.make("sc-archived-approval"),
+        title: "Archived approval side chat",
+        status: "completed",
+        active: false,
+        attention: "approval",
+      },
+      {
+        threadId: ThreadId.make("sc-running"),
+        title: "Running side chat",
+        status: "running",
+        active: true,
+        attention: null,
+      },
+      {
+        threadId: ThreadId.make("sc-newer-done"),
+        title: "Newer completed side chat",
+        status: "completed",
+        active: false,
+        attention: null,
+      },
+      {
+        threadId: ThreadId.make("sc-parked-bg"),
+        title: "Parked background side chat",
+        status: "idle",
+        active: false,
+        attention: null,
+      },
+      {
+        threadId: ThreadId.make("sc-older"),
+        title: "Older side chat",
+        status: "completed",
+        active: false,
+        attention: null,
+      },
     ]);
   });
 });
