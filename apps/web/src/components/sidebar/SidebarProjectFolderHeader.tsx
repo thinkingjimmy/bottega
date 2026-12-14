@@ -9,7 +9,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 // bottega: Use the same new-thread action as the sidebar header.
-import { EllipsisIcon, SquarePenIcon as PlusIcon } from "~/bottega/icons";
+import { EllipsisIcon, PinIcon, SquarePenIcon as PlusIcon } from "~/bottega/icons";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo, useState, type MouseEvent as ReactMouseEvent } from "react";
 
@@ -152,6 +152,13 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         >
           {group.displayName}
         </span>
+        {group.pinned ? (
+          <PinIcon
+            aria-label={gt`Pinned`}
+            role="img"
+            className="size-3 shrink-0 text-sidebar-muted-foreground"
+          />
+        ) : null}
         {collapsed && hiddenThreads.length > 0 ? (
           <span className="flex shrink-0 items-center gap-2.5 group-any-hover/project-folder:sr-only group-has-[:focus-visible]/project-folder:sr-only pointer-coarse:sr-only">
             {dot ? (
