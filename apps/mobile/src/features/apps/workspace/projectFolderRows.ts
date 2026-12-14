@@ -18,10 +18,10 @@ import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import type { HomeProjectScope } from "../../home/homeThreadList";
 import {
   resolveProjectFolderDot,
-  type ThreadListV2ListItem,
-  type ThreadListV2PendingListItem,
-  type ThreadListV2ThreadListItem,
-} from "../../threads/threadListV2";
+  type ThreadListListItem,
+  type ThreadListPendingListItem,
+  type ThreadListThreadListItem,
+} from "../../threads/threadList";
 
 export { resolveProjectFolderDot };
 
@@ -90,13 +90,13 @@ export function resolveProjectFolderNewThreadProject(input: {
 }
 
 export function buildProjectFolderRows(input: {
-  readonly items: readonly ThreadListV2ListItem[];
+  readonly items: readonly ThreadListListItem[];
   readonly scopes: readonly HomeProjectScope[];
   readonly collapsedProjectGroups: readonly string[] | undefined;
   readonly selectedThreadKey: string | null;
   readonly selectedPendingKey: string | null | undefined;
-}): ThreadListV2ListItem[] {
-  type FolderChild = ThreadListV2ThreadListItem | ThreadListV2PendingListItem;
+}): ThreadListListItem[] {
+  type FolderChild = ThreadListThreadListItem | ThreadListPendingListItem;
   const scopes = [
     ...pickableProjectGroups(input.scopes),
     ...input.scopes.filter((scope) => scope.archived),
@@ -111,25 +111,22 @@ export function buildProjectFolderRows(input: {
 
   const pinnedGroupIds = new Set(
     input.items.flatMap((row) =>
-      row.type === "v2-group" && row.heading.section === "pinned" ? [row.heading.group.id] : [],
+      row.type === "group" && row.heading.section === "pinned" ? [row.heading.group.id] : [],
     ),
   );
-  const result: ThreadListV2ListItem[] = [];
-  const shelves: ThreadListV2ListItem[] = [];
+  const result: ThreadListListItem[] = [];
+  const shelves: ThreadListListItem[] = [];
   for (const row of input.items) {
     if (
-      (row.type === "v2-group" && row.heading.section === "pinned") ||
-      (row.type === "v2-thread" &&
+      (row.type === "group" && row.heading.section === "pinned") ||
+      (row.type === "thread" &&
         row.item.variant === "card" &&
         (row.item.pinned ||
           (row.item.thread.group != null && pinnedGroupIds.has(row.item.thread.group.id))))
     ) {
       result.push(row);
-    } else if (
-      row.type === "v2-pending" ||
-      (row.type === "v2-thread" && row.item.variant === "card")
-    ) {
-      const child = row.type === "v2-thread" ? row.item.thread : row.pendingTask;
+    } else if (row.type === "pending" || (row.type === "thread" && row.item.variant === "card")) {
+      const child = row.type === "thread" ? row.item.thread : row.pendingTask;
       const folder = folderByProject.get(scopedProjectKey(child.environmentId, child.projectId));
       // Shells can arrive before their project. Keep the conversation reachable during hydration.
       if (folder) folder.children.push(row);
@@ -147,7 +144,7 @@ export function buildProjectFolderRows(input: {
     const hiddenThreads: EnvironmentThreadShell[] = [];
     let hiddenCount = 0;
     for (const row of children) {
-      if (row.type === "v2-pending") {
+      if (row.type === "pending") {
         if (
           expanded ||
           isSelectedPendingTask(row.pendingTask, input.selectedPendingKey, input.selectedThreadKey)

@@ -28,7 +28,7 @@ import {
 import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
-import { threadTitleActions, threadTitleDeadline, threadTitleSnoozes } from "./threadListV2";
+import { threadTitleActions, threadTitleDeadline, threadTitleSnoozes } from "./threadList";
 import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
 

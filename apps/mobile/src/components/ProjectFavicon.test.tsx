@@ -39,7 +39,7 @@ vi.mock("../state/assets", async () => {
 
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { ProjectFolderRow } from "../features/apps/workspace/ProjectFolderRow";
-import { threadListV2ListItemsAreEqual } from "../features/threads/threadListV2";
+import { threadListListItemsAreEqual } from "../features/threads/threadList";
 
 it("shows a member's favicon in a collapsed project header and refreshes it when the group gets its own icon", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -77,9 +77,7 @@ it("shows a member's favicon in a collapsed project header and refreshes it when
     expanded: false,
   };
   // bottega: Both mobile lists use this comparison to recycle their folder headers.
-  const Header = memo(ProjectFolderRow, (a, b) =>
-    threadListV2ListItemsAreEqual(a.folder, b.folder),
-  );
+  const Header = memo(ProjectFolderRow, (a, b) => threadListListItemsAreEqual(a.folder, b.folder));
   try {
     await act(async () => root.render(<Header folder={folder} />));
     const image = container.querySelector("img")!;

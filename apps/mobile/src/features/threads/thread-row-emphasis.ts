@@ -1,7 +1,7 @@
-import type { ThreadListV2Status } from "./threadListV2";
+import type { ThreadListStatus } from "./threadList";
 
 export function shouldRecedeThreadRow(input: {
-  readonly status: ThreadListV2Status;
+  readonly status: ThreadListStatus;
   readonly selected: boolean;
 }): boolean {
   return !input.selected && (input.status === "working" || input.status === "waiting");

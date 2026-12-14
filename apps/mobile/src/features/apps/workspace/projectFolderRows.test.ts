@@ -25,11 +25,11 @@ import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import { makeThreadShellFixture } from "../../../test-fixtures";
 import type { HomeProjectScope } from "../../home/homeThreadList";
 import {
-  buildThreadListV2Items,
-  buildThreadListV2ListItems,
-  threadListV2ListItemsAreEqual,
+  buildThreadListItems,
+  buildThreadListListItems,
+  threadListListItemsAreEqual,
   type ProjectFolderListItem,
-} from "../../threads/threadListV2";
+} from "../../threads/threadList";
 import {
   buildProjectFolderRows,
   resolvePreferredProjectFolderKey,
@@ -411,7 +411,7 @@ describe("buildProjectFolderRows", () => {
   });
   const draft = makeDraftTask({ key: "draft-task:1", environmentId: ENV_A, projectId: project.id });
 
-  const baseItems = buildThreadListV2ListItems({
+  const baseItems = buildThreadListListItems({
     items: [unreadThread, workingThread].map((thread) => ({
       thread,
       variant: "card" as const,
@@ -471,14 +471,14 @@ describe("buildProjectFolderRows", () => {
     });
 
     // Recycler equality must detect dot and hiddenCount changes.
-    expect(threadListV2ListItemsAreEqual(collapsedHeader, selectedHeader)).toBe(false);
+    expect(threadListListItemsAreEqual(collapsedHeader, selectedHeader)).toBe(false);
     expect(
-      threadListV2ListItemsAreEqual(collapsedHeader, { ...collapsedHeader, dot: "working" }),
+      threadListListItemsAreEqual(collapsedHeader, { ...collapsedHeader, dot: "working" }),
     ).toBe(false);
     expect(
-      threadListV2ListItemsAreEqual(collapsedHeader, { ...collapsedHeader, hiddenCount: 2 }),
+      threadListListItemsAreEqual(collapsedHeader, { ...collapsedHeader, hiddenCount: 2 }),
     ).toBe(false);
-    expect(threadListV2ListItemsAreEqual(collapsedHeader, { ...collapsedHeader })).toBe(true);
+    expect(threadListListItemsAreEqual(collapsedHeader, { ...collapsedHeader })).toBe(true);
   });
 
   it("keeps snoozed and settled members of a pinned group inside their shelves", () => {
@@ -505,7 +505,7 @@ describe("buildProjectFolderRows", () => {
     const ungroupedActive = makeThread({
       id: ThreadId.make("t-active"),
     });
-    const layout = buildThreadListV2Items({
+    const layout = buildThreadListItems({
       threads: [pinnedMember, activeSibling, snoozedMember, settledMember, ungroupedActive],
       environmentId: null,
       searchQuery: "",
@@ -515,7 +515,7 @@ describe("buildProjectFolderRows", () => {
       settledShelfExpanded: true,
       toggledGroupKeys: new Set(["snoozed:grp-1", "settled:grp-1"]),
     });
-    const items = buildThreadListV2ListItems({
+    const items = buildThreadListListItems({
       items: layout.items,
       pendingTasks: [],
       snoozedCount: layout.snoozedCount,
@@ -535,17 +535,17 @@ describe("buildProjectFolderRows", () => {
     });
 
     expect(rows.map((row) => row.key)).toEqual([
-      "v2-group:pinned:grp-1",
-      `v2-thread:${ENV_A}:t-active-sibling`,
-      `v2-thread:${ENV_A}:t-pinned`,
+      "group:pinned:grp-1",
+      `thread:${ENV_A}:t-active-sibling`,
+      `thread:${ENV_A}:t-pinned`,
       "project-folder:repo:app",
-      `v2-thread:${ENV_A}:t-active`,
-      "v2-snoozed-shelf",
-      "v2-group:snoozed:grp-1",
-      `v2-thread:${ENV_A}:t-snoozed`,
-      "v2-settled-shelf",
-      "v2-group:settled:grp-1",
-      `v2-thread:${ENV_A}:t-settled`,
+      `thread:${ENV_A}:t-active`,
+      "snoozed-shelf",
+      "group:snoozed:grp-1",
+      `thread:${ENV_A}:t-snoozed`,
+      "settled-shelf",
+      "group:settled:grp-1",
+      `thread:${ENV_A}:t-settled`,
     ]);
   });
 });

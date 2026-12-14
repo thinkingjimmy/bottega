@@ -20,8 +20,8 @@ import { useAtomCommand } from "../../../state/use-atom-command";
 import {
   PROJECT_FOLDER_HEADER_STYLE,
   PROJECT_FOLDER_ICON_SIZE,
-} from "../../threads/thread-list-v2-row-appearance";
-import type { ProjectFolderDot, ProjectFolderListItem } from "../../threads/threadListV2";
+} from "../../threads/thread-list-row-appearance";
+import type { ProjectFolderDot, ProjectFolderListItem } from "../../threads/threadList";
 
 const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
   attention: "bg-warning-foreground",

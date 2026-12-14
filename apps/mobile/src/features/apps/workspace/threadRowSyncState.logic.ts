@@ -7,13 +7,13 @@
 
 import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 
-import type { ThreadListV2Status } from "../../threads/threadListV2";
+import type { ThreadListStatus } from "../../threads/threadList";
 import type { MobileRowHostIndicator } from "./ThreadRowConnectionIndicator";
 
 export interface ThreadRowSyncStateInput {
   readonly variant: "card" | "slim";
-  /** Row status after resolveThreadListV2RowStatus and normalizeConnectionRowStatus. */
-  readonly baseStatus: ThreadListV2Status;
+  /** Row status after resolveThreadListRowStatus and normalizeConnectionRowStatus. */
+  readonly baseStatus: ThreadListStatus;
   /** Host availability issue (connecting / reconnecting / offline), or undefined when online. */
   readonly environmentAvailability?: EnvironmentListIssue | undefined;
   /** True when the host is waiting for pairing approval and must surface immediately. */
@@ -25,17 +25,17 @@ export interface ThreadRowSyncStateInput {
 }
 
 export interface ThreadRowSyncPresentation {
-  readonly status: ThreadListV2Status;
+  readonly status: ThreadListStatus;
   readonly suppressUnseenCompletion: boolean;
   readonly syncDimmed: boolean;
   readonly environmentIndicator: MobileRowHostIndicator | null;
 }
 
-function isTransientConnectionStatus(status: ThreadListV2Status): boolean {
+function isTransientConnectionStatus(status: ThreadListStatus): boolean {
   return status === "connecting" || status === "reconnecting";
 }
 
-function isStaleRuntimeStatus(status: ThreadListV2Status): boolean {
+function isStaleRuntimeStatus(status: ThreadListStatus): boolean {
   return status === "working" || status === "waiting";
 }
 
@@ -63,7 +63,7 @@ export function resolveThreadRowSyncPresentation(
 
   // Priority 1a: Offline hosts surface immediately and never keep stale working/waiting timers.
   if (isOffline) {
-    const status: ThreadListV2Status =
+    const status: ThreadListStatus =
       isTransientConnectionStatus(input.baseStatus) || isStaleRuntimeStatus(input.baseStatus)
         ? "offline"
         : input.baseStatus;
@@ -78,7 +78,7 @@ export function resolveThreadRowSyncPresentation(
 
   // Priority 1b: Approval-pending hosts surface explicitly as "Waiting for approval" without stale timers or stale Done badges.
   if (input.awaitingApproval === true) {
-    const status: ThreadListV2Status =
+    const status: ThreadListStatus =
       isTransientConnectionStatus(input.baseStatus) || isStaleRuntimeStatus(input.baseStatus)
         ? "ready"
         : input.baseStatus;
@@ -91,7 +91,7 @@ export function resolveThreadRowSyncPresentation(
   }
 
   // Priority 2: Unify initial connect and snapshot-hold syncing into one calm presentation.
-  const status: ThreadListV2Status =
+  const status: ThreadListStatus =
     isTransientConnectionStatus(input.baseStatus) ||
     (input.staleEnvironment && isStaleRuntimeStatus(input.baseStatus))
       ? "ready"

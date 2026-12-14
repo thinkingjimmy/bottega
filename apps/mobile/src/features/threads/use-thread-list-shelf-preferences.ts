@@ -5,9 +5,9 @@ import { useMemo } from "react";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
-import type { ThreadListV2GroupHeading } from "./threadListV2";
+import type { ThreadListGroupHeading } from "./threadList";
 
-export function useThreadListV2ShelfPreferences() {
+export function useThreadListShelfPreferences() {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const loaded = AsyncResult.isSuccess(preferencesResult);
@@ -47,7 +47,7 @@ export function useThreadListV2ShelfPreferences() {
     });
   };
 
-  const toggleThreadGroup = ({ section, group }: ThreadListV2GroupHeading) => {
+  const toggleThreadGroup = ({ section, group }: ThreadListGroupHeading) => {
     if (!loaded) return;
     void savePreferences({
       transform: (current) => ({

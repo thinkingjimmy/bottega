@@ -20,7 +20,7 @@ import {
   type SettingsSearchRow,
   type SettingsSearchSection,
 } from "../../settings/settings-search";
-import type { ThreadListV2ListItem } from "../../threads/threadListV2";
+import type { ThreadListListItem } from "../../threads/threadList";
 
 export type ThreadSearchCategory = "all" | "titles" | "messages" | "settings";
 
@@ -138,14 +138,14 @@ export function threadSearchBottomOffset(input: {
 }
 
 export function buildThreadSearchResults(input: {
-  readonly items: ReadonlyArray<ThreadListV2ListItem>;
+  readonly items: ReadonlyArray<ThreadListListItem>;
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
   readonly projectIconFallbacksByKey?: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
   readonly threadSearchMatchByKey: ReadonlyMap<string, EnvironmentThreadSearchMatch>;
   readonly contentOnlyThreadKeys: ReadonlySet<string>;
 }): ReadonlyArray<ThreadSearchResultItem> {
   return input.items.flatMap((item): ReadonlyArray<ThreadSearchResultItem> => {
-    if (item.type === "v2-pending") {
+    if (item.type === "pending") {
       const { pendingTask } = item;
       const projectKey = scopedProjectKey(pendingTask.environmentId, pendingTask.projectId);
       return [
@@ -161,7 +161,7 @@ export function buildThreadSearchResults(input: {
         },
       ];
     }
-    if (item.type !== "v2-thread") return [];
+    if (item.type !== "thread") return [];
     const { thread } = item.item;
     const key = scopedThreadKey(thread.environmentId, thread.id);
     const projectKey = scopedProjectKey(thread.environmentId, thread.projectId);

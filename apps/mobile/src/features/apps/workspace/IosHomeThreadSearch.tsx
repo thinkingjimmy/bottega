@@ -33,11 +33,11 @@ import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
 } from "../../layout/workspace/WorkspaceTabsContext";
-import { THREAD_LIST_V2_SETTLED_INITIAL_COUNT } from "../../threads/threadListV2";
+import { THREAD_LIST_SETTLED_INITIAL_COUNT } from "../../threads/threadList";
 import { requestThreadMessageJump } from "../../threads/threadMessageJump";
 import { useThreadListNow } from "../../threads/use-thread-list-now";
 import { useThreadListSearchMatches } from "../../threads/useThreadListSearchMatches";
-import { useThreadListV2 } from "../../threads/useThreadListV2";
+import { useThreadList } from "../../threads/useThreadList";
 import { ThreadSearchModal } from "./ThreadSearchModal";
 import { buildThreadSearchResults, formatThreadSearchScope } from "./threadSearchModal.logic";
 
@@ -145,7 +145,7 @@ export function IosHomeThreadSearchContent(
     query,
   });
 
-  const { items, contentOnlyThreadKeys } = useThreadListV2({
+  const { items, contentOnlyThreadKeys } = useThreadList({
     threads,
     pendingTasks: props.pendingTasks,
     environmentId: props.selectedEnvironmentId,
@@ -164,7 +164,7 @@ export function IosHomeThreadSearchContent(
     pinReorderEnvironmentIds,
     activeReorderEnvironmentIds,
     queuedThreadKeys,
-    settledLimit: THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
+    settledLimit: THREAD_LIST_SETTLED_INITIAL_COUNT,
     now,
     pendingOrder,
     shelfPreferencesLoaded: true,

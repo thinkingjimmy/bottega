@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Mobile thread shell, row variant, host availability issue, and environment/thread atoms.
  * [OUTPUT]: Hooks resolving unified sync presentation for thread rows and host indicators for draft/unsent rows.
- * [POS]: Keeps Bottega's sync-state atom subscriptions and rules out of inherited thread-list-v2-items.tsx.
+ * [POS]: Keeps Bottega's sync-state atom subscriptions and rules out of inherited thread-list-items.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -15,7 +15,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 
 import { environmentPresentations } from "../../../state/presentation";
 import { staleThreadRowEnvironmentIdsAtom, threadEnvironment } from "../../../state/threads";
-import { resolveThreadListV2RowStatus } from "../../threads/threadListV2";
+import { resolveThreadListRowStatus } from "../../threads/threadList";
 import type { MobileRowHostIndicator } from "./ThreadRowConnectionIndicator";
 import {
   resolvePendingRowEnvironmentIndicator,
@@ -47,7 +47,7 @@ export function useThreadRowSyncPresentation(input: {
   readonly environmentAvailability?: EnvironmentListIssue | undefined;
 }): ThreadRowSyncState {
   const baseStatus = normalizeConnectionRowStatus(
-    resolveThreadListV2RowStatus(input.thread),
+    resolveThreadListRowStatus(input.thread),
     input.environmentAvailability,
   );
   const staleEnvironment = useAtomValue(staleThreadRowEnvironmentIdsAtom, (ids) =>

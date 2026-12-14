@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Host availability/approval indicator, selection state, pane role, and optional computer/branch metadata.
  * [OUTPUT]: Quiet typographic Offline / Waiting for approval / Connecting / Reconnecting indicators and row subtitle cells.
- * [POS]: Owns host availability presentation for mobile thread rows so thread-list-v2-items stays minimal.
+ * [POS]: Owns host availability presentation for mobile thread rows so thread-list-items stays minimal.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -13,7 +13,7 @@ import { View } from "react-native";
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
-import { selectedThreadRowColors } from "../../threads/thread-list-v2-row-appearance";
+import { selectedThreadRowColors } from "../../threads/thread-list-row-appearance";
 
 export type MobileRowHostIndicator = EnvironmentListIssue | "awaitingApproval";
 

@@ -580,7 +580,7 @@ export function nextSnoozeWakeAfter(
   return next;
 }
 
-export function getThreadListV2OrderedSection(input: {
+export function getThreadListOrderedSection(input: {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly section: "pinned" | "active";
   readonly pendingOrder?: PendingThreadOrder | null;

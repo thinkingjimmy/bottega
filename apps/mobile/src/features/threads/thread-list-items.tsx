@@ -10,14 +10,14 @@ import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
 import {
   PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME,
-  THREAD_LIST_V2_GROUP_INSETS,
-  THREAD_LIST_V2_GROUP_RAIL_LIGHT_OPACITY,
-  THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME,
-  THREAD_LIST_V2_ROW_DIVIDERS,
+  THREAD_LIST_GROUP_INSETS,
+  THREAD_LIST_GROUP_RAIL_LIGHT_OPACITY,
+  THREAD_LIST_ROW_CONTENT_CLASS_NAME,
+  THREAD_LIST_ROW_DIVIDERS,
   selectedThreadRowColors,
-  getThreadListV2NewBranchMenuTitle,
-  getThreadListV2RowAppearance,
-} from "./thread-list-v2-row-appearance";
+  getThreadListNewBranchMenuTitle,
+  getThreadListRowAppearance,
+} from "./thread-list-row-appearance";
 import { RowPressable } from "../../components/ui/RowPressable";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -58,7 +58,7 @@ import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
-import type { ProjectFolderDot, ThreadListV2GroupHeading } from "./threadListV2";
+import type { ProjectFolderDot, ThreadListGroupHeading } from "./threadList";
 import {
   ProviderIcon,
   ProviderInstanceIcon,
@@ -98,18 +98,18 @@ import {
 import { threadCanArchive } from "../home/threadArchive";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import {
-  threadListV2ShowMoreAccessibilityLabel,
-  resolveThreadListV2SnoozeGateExpiryMs,
-  resolveThreadListV2SnoozeMenuSelection,
-  resolveThreadListV2SnoozePresets,
+  threadListShowMoreAccessibilityLabel,
+  resolveThreadListSnoozeGateExpiryMs,
+  resolveThreadListSnoozeMenuSelection,
+  resolveThreadListSnoozePresets,
   threadHasUnseenCompletion,
-  resolveThreadListV2ProviderStack,
-  resolveThreadListV2Status,
-  resolveThreadListV2SwipeActions,
-  layoutThreadListV2RowMenuActions,
-  threadListV2RowAccessibilityLabel,
-  type ThreadListV2Status,
-} from "./threadListV2";
+  resolveThreadListProviderStack,
+  resolveThreadListStatus,
+  resolveThreadListSwipeActions,
+  layoutThreadListRowMenuActions,
+  threadListRowAccessibilityLabel,
+  type ThreadListStatus,
+} from "./threadList";
 import { QueuedMessageIcon } from "./queued-message-icon";
 import { shouldRecedeThreadRow } from "./thread-row-emphasis";
 import { ThreadSearchMatchExcerpt } from "./thread-search-match";
@@ -145,7 +145,7 @@ interface StatusLabel {
   readonly className: string;
   readonly iconTintClassName: string;
 }
-const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListV2Status, StatusLabel>> = {
+const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListStatus, StatusLabel>> = {
   // bottega: Distinguish active connecting and reconnecting states from muted offline status.
   connecting: {
     label: msg({ context: "connection status" })`Connecting`,
@@ -239,7 +239,7 @@ const TABULAR_DURATION_STYLE = {
   fontVariant: ["tabular-nums"],
 } as const;
 
-function ThreadListV2Duration(props: {
+function ThreadListDuration(props: {
   readonly environmentId: EnvironmentId;
   readonly startedAt: string | null;
   readonly leadingSpace: boolean;
@@ -312,7 +312,7 @@ const LEGACY_MENU_ACTIONS: UnresolvedMenuAction[] = [
   },
 ];
 
-function ThreadListV2Section(props: {
+function ThreadListSection(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
   readonly tone?: "default" | "snoozed";
@@ -401,14 +401,14 @@ function ThreadListV2Section(props: {
   );
 }
 
-const ThreadListV2SectionDivider = memo(function ThreadListV2SectionDivider(props: {
+const ThreadListSectionDivider = memo(function ThreadListSectionDivider(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
 }) {
-  return <ThreadListV2Section {...props} />;
+  return <ThreadListSection {...props} />;
 });
 
-type ThreadListV2ShelfHeaderProps = {
+type ThreadListShelfHeaderProps = {
   readonly count: number;
   readonly disabled?: boolean;
   readonly expanded: boolean;
@@ -442,8 +442,8 @@ const SHELF_COPY = {
   },
 } as const;
 
-function ThreadListV2ShelfHeader(
-  props: ThreadListV2ShelfHeaderProps & { readonly kind: keyof typeof SHELF_COPY },
+function ThreadListShelfHeader(
+  props: ThreadListShelfHeaderProps & { readonly kind: keyof typeof SHELF_COPY },
 ) {
   const gt = useGT();
   const m = useMessages();
@@ -453,7 +453,7 @@ function ThreadListV2ShelfHeader(
   // bottega: Show the shelf count in the shared list layout.
   const shelfCount = props.count;
   return (
-    <ThreadListV2Section
+    <ThreadListSection
       label={
         shelfCount !== undefined || props.expanded
           ? label
@@ -473,22 +473,22 @@ function ThreadListV2ShelfHeader(
   );
 }
 
-export const ThreadListV2WorkingShelfHeader = memo(function ThreadListV2WorkingShelfHeader(
-  props: ThreadListV2ShelfHeaderProps,
+export const ThreadListWorkingShelfHeader = memo(function ThreadListWorkingShelfHeader(
+  props: ThreadListShelfHeaderProps,
 ) {
-  return <ThreadListV2ShelfHeader {...props} kind="working" />;
+  return <ThreadListShelfHeader {...props} kind="working" />;
 });
 
-export const ThreadListV2SnoozedShelfHeader = memo(function ThreadListV2SnoozedShelfHeader(
-  props: ThreadListV2ShelfHeaderProps,
+export const ThreadListSnoozedShelfHeader = memo(function ThreadListSnoozedShelfHeader(
+  props: ThreadListShelfHeaderProps,
 ) {
-  return <ThreadListV2ShelfHeader {...props} kind="snoozed" />;
+  return <ThreadListShelfHeader {...props} kind="snoozed" />;
 });
 
-export const ThreadListV2SettledShelfHeader = memo(function ThreadListV2SettledShelfHeader(
-  props: ThreadListV2ShelfHeaderProps,
+export const ThreadListSettledShelfHeader = memo(function ThreadListSettledShelfHeader(
+  props: ThreadListShelfHeaderProps,
 ) {
-  return <ThreadListV2ShelfHeader {...props} kind="settled" />;
+  return <ThreadListShelfHeader {...props} kind="settled" />;
 });
 
 const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
@@ -514,16 +514,16 @@ function ThreadGroupRail(props: {
   const opacity =
     useControlTheme().colorScheme === "dark"
       ? { idle: 0.2, active: 0.4 }
-      : THREAD_LIST_V2_GROUP_RAIL_LIGHT_OPACITY;
+      : THREAD_LIST_GROUP_RAIL_LIGHT_OPACITY;
   return (
     <View
       pointerEvents="none"
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      className={props.sidebarPane ? undefined : THREAD_LIST_V2_GROUP_INSETS.railClassName}
+      className={props.sidebarPane ? undefined : THREAD_LIST_GROUP_INSETS.railClassName}
       style={{
         position: "absolute",
-        ...(props.sidebarPane ? { left: THREAD_LIST_V2_GROUP_INSETS.sidebarPaddingLeft } : {}),
+        ...(props.sidebarPane ? { left: THREAD_LIST_GROUP_INSETS.sidebarPaddingLeft } : {}),
         marginLeft: 6,
         top: 0,
         bottom: 0,
@@ -564,13 +564,13 @@ function ThreadGroupRail(props: {
 const GROUP_MENU_ACTION_IDS = { rename: "group:rename", ungroup: "group:ungroup" } as const;
 
 /** A thread group's heading: toggles its rows, and long press or ⋯ renames or ungroups it. */
-export const ThreadListV2GroupHeader = memo(function ThreadListV2GroupHeader(props: {
-  readonly heading: ThreadListV2GroupHeading;
+export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: {
+  readonly heading: ThreadListGroupHeading;
   readonly sharedWakeLabelText: string | undefined;
   /** Every machine under the heading lets this connection change its threads. */
   readonly canEdit: boolean;
   readonly pane?: "screen" | "sidebar";
-  readonly onToggle: (heading: ThreadListV2GroupHeading) => void;
+  readonly onToggle: (heading: ThreadListGroupHeading) => void;
 }) {
   const gt = useGT();
   const { heading } = props;
@@ -624,13 +624,13 @@ export const ThreadListV2GroupHeader = memo(function ThreadListV2GroupHeader(pro
     <View
       className={cn(
         "mt-1 flex-row items-center pr-1",
-        !sidebarPane && THREAD_LIST_V2_GROUP_INSETS.headingClassName,
+        !sidebarPane && THREAD_LIST_GROUP_INSETS.headingClassName,
       )}
       style={{
         marginLeft: sidebarPane
-          ? THREAD_LIST_V2_GROUP_INSETS.sidebarMarginLeft
-          : THREAD_LIST_V2_GROUP_INSETS.marginLeft,
-        ...(sidebarPane ? { paddingLeft: THREAD_LIST_V2_GROUP_INSETS.sidebarPaddingLeft } : {}),
+          ? THREAD_LIST_GROUP_INSETS.sidebarMarginLeft
+          : THREAD_LIST_GROUP_INSETS.marginLeft,
+        ...(sidebarPane ? { paddingLeft: THREAD_LIST_GROUP_INSETS.sidebarPaddingLeft } : {}),
       }}
     >
       <Menu
@@ -720,7 +720,7 @@ export const ThreadListV2GroupHeader = memo(function ThreadListV2GroupHeader(pro
     </View>
   );
 });
-export const ThreadListV2ShowMoreRow = memo(function ThreadListV2ShowMoreRow(props: {
+export const ThreadListShowMoreRow = memo(function ThreadListShowMoreRow(props: {
   readonly pane?: "screen" | "sidebar";
   readonly hiddenCount: number;
   /** Older settled threads are loading, or their last read failed. */
@@ -740,7 +740,7 @@ export const ThreadListV2ShowMoreRow = memo(function ThreadListV2ShowMoreRow(pro
       accessibilityRole="button"
       accessibilityLabel={
         props.state === undefined
-          ? threadListV2ShowMoreAccessibilityLabel(props.hiddenCount, messages)
+          ? threadListShowMoreAccessibilityLabel(props.hiddenCount, messages)
           : label
       }
       disabled={props.state === "loading"}
@@ -779,7 +779,7 @@ const DRAFT_TASK_MENU_ACTIONS: UnresolvedMenuAction[] = [
   },
 ];
 
-export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props: {
+export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   readonly pendingTask: PendingNewTask;
   // bottega: Drafts use the same compact layout as other conversations in the folder.
   readonly inProjectFolder?: boolean | undefined;
@@ -818,7 +818,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
   const theme = useUniwindTheme();
   const sidebarPane = props.pane === "sidebar";
   const selected = props.selected ?? false;
-  const rowAppearance = getThreadListV2RowAppearance(theme, sidebarPane, selected);
+  const rowAppearance = getThreadListRowAppearance(theme, sidebarPane, selected);
   const gt = useGT();
   const m = useMessages();
   const isDraft = pendingTask.kind === "draft";
@@ -979,7 +979,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
   return (
     <>
       {props.showPendingDivider ? (
-        <ThreadListV2SectionDivider
+        <ThreadListSectionDivider
           label={gt({ context: "section of tasks not yet sent" })`Unsent`}
           pane={props.pane}
         />
@@ -1045,8 +1045,8 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
                 rowContent
               ) : (
                 <View>
-                  <View className={THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}>{rowContent}</View>
-                  {THREAD_LIST_V2_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
+                  <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}>{rowContent}</View>
+                  {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
                     <View className="ml-5 h-px bg-border-subtle" />
                   ) : null}
                 </View>
@@ -1059,7 +1059,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
   );
 });
 
-export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
+export const ThreadListRow = memo(function ThreadListRow(props: {
   readonly outline?: ThreadGroupRow | undefined;
   /** The last row under its group's heading: the connector ends here. */
   readonly groupEnd?: boolean;
@@ -1179,7 +1179,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       candidate.instanceId ===
       (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId),
   )?.iconUrl;
-  const providerStack = resolveThreadListV2ProviderStack(thread, props.providers);
+  const providerStack = resolveThreadListProviderStack(thread, props.providers);
 
   const providerInstance = props.providerInstance;
   const providerNameLabel = providerInstance
@@ -1201,14 +1201,14 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const sidebarPane = props.pane === "sidebar";
   const selected = props.selected === true;
   const grouped = props.outline !== undefined;
-  const rowAppearance = getThreadListV2RowAppearance(theme, sidebarPane, selected);
+  const rowAppearance = getThreadListRowAppearance(theme, sidebarPane, selected);
 
   const swipeContainerStyle =
     grouped && rowAppearance.swipeContainerStyle
       ? { ...rowAppearance.swipeContainerStyle, marginVertical: 0 }
       : rowAppearance.swipeContainerStyle;
 
-  const rawStatus = resolveThreadListV2Status(thread);
+  const rawStatus = resolveThreadListStatus(thread);
   // bottega: Resolve offline/approval, 180ms-delayed syncing, and normal row presentation in one hook.
   const { status, suppressUnseenCompletion, syncDimmed, pendingSync, environmentIndicator } =
     useThreadRowSyncPresentation({
@@ -1239,7 +1239,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const snoozeWakeLabelText =
     props.snoozeWakeLabelText === undefined ? undefined : m(props.snoozeWakeLabelText);
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
-  const baseAccessibilityLabel = threadListV2RowAccessibilityLabel(
+  const baseAccessibilityLabel = threadListRowAccessibilityLabel(
     {
       title: thread.title,
       variant,
@@ -1321,12 +1321,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   // expiry is known without a clock: evaluate at the message's own timestamp.
   // A gate held by runtime status has no expiry, and no clock tick opens it.
   const snoozeGateExpiryMs = props.snoozeSupported
-    ? resolveThreadListV2SnoozeGateExpiryMs(thread, { now: thread.latestUserMessageAt ?? "" })
+    ? resolveThreadListSnoozeGateExpiryMs(thread, { now: thread.latestUserMessageAt ?? "" })
     : null;
   // The window is inclusive, so wake just past it.
   const snoozeGateNowMs = useNowAfter(snoozeGateExpiryMs === null ? null : snoozeGateExpiryMs + 1);
   const snoozeGateNow = new Date(snoozeGateNowMs).toISOString();
-  const swipeActions = resolveThreadListV2SwipeActions({
+  const swipeActions = resolveThreadListSwipeActions({
     variant,
     settlementSupported: props.settlementSupported,
     snoozeSupported: props.snoozeSupported,
@@ -1336,7 +1336,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const snoozePresets =
     swipeActions.secondary === "snooze" && props.snoozePresetMinute && props.resolvedSnoozePresets
       ? props.resolvedSnoozePresets
-      : resolveThreadListV2SnoozePresets(
+      : resolveThreadListSnoozePresets(
           {
             secondary: swipeActions.secondary,
             now: props.snoozePresetMinute ?? snoozeGateNow,
@@ -1515,7 +1515,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         ? [
             {
               id: "new-thread-on-branch",
-              title: getThreadListV2NewBranchMenuTitle(thread.branch, m),
+              title: getThreadListNewBranchMenuTitle(thread.branch, m),
               image: "square.and.pencil",
             },
           ]
@@ -1548,7 +1548,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         : []),
     ];
     if (snoozedRow) {
-      return layoutThreadListV2RowMenuActions(
+      return layoutThreadListRowMenuActions(
         {
           nested,
           direct: [...direct, localized(SNOOZED_MENU_ACTIONS[0]!)],
@@ -1566,7 +1566,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       );
     }
     if (!props.settlementSupported) {
-      return layoutThreadListV2RowMenuActions(
+      return layoutThreadListRowMenuActions(
         {
           nested,
           direct: [...direct, localized(LEGACY_MENU_ACTIONS[0]!)],
@@ -1578,7 +1578,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       );
     }
     if (canUnsettle) {
-      return layoutThreadListV2RowMenuActions(
+      return layoutThreadListRowMenuActions(
         {
           nested,
           direct: [...direct, localized(SLIM_MENU_ACTIONS[0]!)],
@@ -1597,7 +1597,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         m,
       );
     }
-    return layoutThreadListV2RowMenuActions(
+    return layoutThreadListRowMenuActions(
       {
         nested,
         direct: [
@@ -1718,7 +1718,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         setCustomSnoozeThread(thread);
         return;
       }
-      const snoozeSelection = resolveThreadListV2SnoozeMenuSelection({
+      const snoozeSelection = resolveThreadListSnoozeMenuSelection({
         event: nativeEvent.event,
         displayedPresets: snoozePresets,
         now: new Date(),
@@ -1874,13 +1874,13 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           >
             {statusLabel.label}
             {status === "working" ? (
-              <ThreadListV2Duration
+              <ThreadListDuration
                 environmentId={thread.environmentId}
                 startedAt={resolveThreadWorkingStartedAt(thread)}
                 leadingSpace={statusLabel.label !== null}
               />
             ) : status === "waiting" ? (
-              <ThreadListV2Duration
+              <ThreadListDuration
                 environmentId={thread.environmentId}
                 startedAt={thread.latestRun?.completedAt ?? null}
                 leadingSpace={statusLabel.label !== null}
@@ -2173,8 +2173,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           fadedCardContent
         ) : (
           <View>
-            <View className={THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}>{fadedCardContent}</View>
-            {THREAD_LIST_V2_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
+            <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}>{fadedCardContent}</View>
+            {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
               grouped && !props.groupEnd ? (
                 <View className="ml-7">
                   <View className="h-px bg-border-subtle" style={{ marginLeft: projectIconSize }} />
@@ -2209,7 +2209,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       >
         <View
           className={cn(
-            !sidebarPane && THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME,
+            !sidebarPane && THREAD_LIST_ROW_CONTENT_CLASS_NAME,
             !sidebarPane && "min-h-[44px] py-2",
             "flex-row items-center gap-2",
           )}

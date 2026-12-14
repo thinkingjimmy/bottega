@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Thread row metadata, default swipe actions, Appearance swipe preferences, snooze presets, and row callbacks.
  * [OUTPUT]: Resolved swipe buttons, full-swipe mode, reset key suffix, VoiceOver hint, and drag-safe row press handlers.
- * [POS]: Isolates Bottega's swipe customization, Snooze dialog recycling guard, and tap drag guard from inherited ThreadListV2Row.
+ * [POS]: Isolates Bottega's swipe customization, Snooze dialog recycling guard, and tap drag guard from inherited ThreadListRow.
  * [PROTOCOL]: Update this header when making changes.
  */
 

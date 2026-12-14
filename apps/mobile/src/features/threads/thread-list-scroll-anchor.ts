@@ -1,10 +1,10 @@
 import { useRef } from "react";
-import type { ThreadListV2ListItem } from "./threadListV2";
+import type { ThreadListListItem } from "./threadList";
 
 type ScrollAnchorItem =
-  | ThreadListV2ListItem
-  | { readonly type: "v2-shelf-spacer"; readonly key: string }
-  | { readonly type: "v2-show-more"; readonly key: string };
+  | ThreadListListItem
+  | { readonly type: "shelf-spacer"; readonly key: string }
+  | { readonly type: "show-more"; readonly key: string };
 
 interface AnchorSnapshot<ItemT extends ScrollAnchorItem> {
   readonly items: ReadonlyArray<ItemT>;
@@ -26,8 +26,8 @@ export function isSimpleActiveInsertion<ItemT extends ScrollAnchorItem>(
     if (old && old.key === item.key) {
       if (old.type !== item.type) return false;
       if (
-        old.type === "v2-thread" &&
-        item.type === "v2-thread" &&
+        old.type === "thread" &&
+        item.type === "thread" &&
         (old.item.pinned !== item.item.pinned ||
           old.item.variant !== item.item.variant ||
           old.item.snoozed !== item.item.snoozed)
@@ -35,20 +35,20 @@ export function isSimpleActiveInsertion<ItemT extends ScrollAnchorItem>(
         return false;
       }
       if (
-        old.type === "v2-group" &&
-        item.type === "v2-group" &&
+        old.type === "group" &&
+        item.type === "group" &&
         old.heading.collapsed !== item.heading.collapsed
       ) {
         return false;
       }
       if ("expanded" in old && "expanded" in item && old.expanded !== item.expanded) return false;
-      if (item.type !== "v2-thread" && item.type !== "v2-group" && item.type !== "v2-pending") {
+      if (item.type !== "thread" && item.type !== "group" && item.type !== "pending") {
         seenShelf = true;
       }
       i++;
     } else if (
       seenShelf ||
-      item.type !== "v2-thread" ||
+      item.type !== "thread" ||
       item.item.variant !== "card" ||
       item.item.pinned ||
       item.item.snoozed
@@ -78,7 +78,7 @@ export function useThreadListScrollAnchor<ItemT extends ScrollAnchorItem>(
     if (node !== null) committedRef.current = next;
   };
   const shouldRestorePosition = (item: ItemT, _index: number, data: ReadonlyArray<ItemT>) => {
-    if (item.type === "v2-shelf-spacer") return false;
+    if (item.type === "shelf-spacer") return false;
     if (cachedRef.current?.next === next) return cachedRef.current.allowed;
     const prev = committedRef.current;
     const state = getListState();

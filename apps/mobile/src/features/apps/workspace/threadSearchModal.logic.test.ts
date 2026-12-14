@@ -8,7 +8,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import type { PendingDraftTask } from "../../../state/use-pending-new-tasks";
-import type { ThreadListV2ListItem } from "../../threads/threadListV2";
+import type { ThreadListListItem } from "../../threads/threadList";
 import type { SettingsSearchSection } from "../../settings/settings-search";
 import {
   buildThreadSearchResults,
@@ -183,17 +183,17 @@ describe("buildThreadSearchResults", () => {
   it("carries pending drafts and threads while ignoring shelf/header items", () => {
     const draft = makePendingResult("draft:1", "Unsent ledger task");
     if (draft.kind !== "pending") throw new Error("expected pending result");
-    const items: ReadonlyArray<ThreadListV2ListItem> = [
+    const items: ReadonlyArray<ThreadListListItem> = [
       {
-        type: "v2-pending",
+        type: "pending",
         key: draft.key,
         pendingTask: draft.pendingTask,
         showPendingDivider: false,
         showTrailingDivider: false,
       },
       {
-        type: "v2-working-shelf",
-        key: "v2-working-shelf",
+        type: "working-shelf",
+        key: "working-shelf",
         count: 1,
         expanded: false,
         disabled: false,
