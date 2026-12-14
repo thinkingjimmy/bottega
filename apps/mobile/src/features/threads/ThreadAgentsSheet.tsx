@@ -11,15 +11,20 @@ import {
   deriveThreadSubagentsOverview,
   hasAnyThreadSubagents,
   type SubagentThreadTarget,
+  type ThreadSubagentOverviewRow,
   type ThreadSubagentsOverview,
 } from "@t3tools/client-runtime/state/thread-subagents";
-import type {
-  EnvironmentId,
-  OrchestrationV2ThreadProjection,
-  OrchestrationV2ThreadShell,
-  ThreadId,
+import {
+  isOrchestrationV2WorkActive,
+  type EnvironmentId,
+  type OrchestrationV2ThreadProjection,
+  type OrchestrationV2ThreadShell,
+  type ThreadId,
 } from "@t3tools/contracts";
+import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
+import { formatDuration, formatLiveDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
 import * as Haptics from "expo-haptics";
 import { useGT, useMessages } from "gt-react-native";
@@ -37,6 +42,7 @@ import {
 import { PcStyleAgentsList } from "../apps/workspace/inspector/PcStyleAgentsList";
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
+import { useVisibleElapsedClock } from "./use-visible-second-clock";
 import { useOpenLinkedThreadRead } from "./useOpenLinkedThread";
 
 type AgentsTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
@@ -216,4 +222,24 @@ export function ThreadAgentsList(props: {
       onOpen={handleOpen}
     />
   );
+}
+export function useSubagentElapsed(
+  timing: Pick<ThreadSubagentOverviewRow, "status" | "startedAt" | "completedAt">,
+  tickSeconds: boolean,
+): string | null {
+  const running = isOrchestrationV2WorkActive(timing.status);
+  const nowMs = useVisibleElapsedClock(
+    tickSeconds && running && timing.startedAt ? DateTime.toEpochMillis(timing.startedAt) : null,
+  );
+  const messages = useMessages();
+  const elapsedMs = deriveSubagentElapsedMs(
+    {
+      status: timing.status,
+      startedAt: timing.startedAt === null ? null : DateTime.formatIso(timing.startedAt),
+      completedAt: timing.completedAt === null ? null : DateTime.formatIso(timing.completedAt),
+    },
+    nowMs,
+  );
+  if (elapsedMs === null || (!running && elapsedMs === 0)) return null;
+  return running ? formatLiveDuration(elapsedMs, messages) : formatDuration(elapsedMs, messages);
 }
