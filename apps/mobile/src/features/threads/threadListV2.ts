@@ -11,6 +11,7 @@ import {
 import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
+  waitsOnlyOnUserAction,
   type ThreadListRowStatusInput,
 } from "@t3tools/client-runtime/state/thread-status";
 import { msg, plural, part as gtPart } from "gt-react-native";
@@ -104,6 +105,7 @@ export type ThreadListV2Status =
   | "offline"
   | "approval"
   | "input"
+  | "action"
   | "request"
   | "working"
   | "waiting"
@@ -383,13 +385,15 @@ export function resolveThreadListV2Status(
     | "connectionPhase"
     | "pendingBackgroundTasks"
     | "remoteWorking"
-  >,
+  > & {
+    readonly source?: Pick<EnvironmentThreadShell["source"], "pendingRuntimeRequest"> | undefined;
+  },
 ): ThreadListV2Status {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
     return "approval";
   }
   if (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") {
-    return "input";
+    return waitsOnlyOnUserAction(thread) ? "action" : "input";
   }
   // A guest is waiting on the owner; the agent's own requests come first.
   if ((thread.pendingGuestMessageCount ?? 0) > 0) {
@@ -567,6 +571,7 @@ export function resolveProjectFolderDot(
     const status = resolveThreadListRowStatus(thread);
     if (
       status === "input" ||
+      status === "action" ||
       status === "approval" ||
       status === "request" ||
       status === "limited"
