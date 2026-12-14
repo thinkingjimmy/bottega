@@ -300,6 +300,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Solicitar cambios",
+  "05244bd9b9908c5b": [["label"], ", ", ["remaining"], "% restante"],
   "052f42fe57914893": "Instalar en una organización",
   "053322d31afcd8d2": "Abriendo en el visor de archivos...",
   "053874d81eaeaa89": "Límites de uso",
@@ -359,6 +360,7 @@
     ]
   ],
   "06c06a503c83530f": "Resume tu revisión…",
+  "06cad91939afbc1f": "Mostrar cuentas de esta ventana",
   "06cb7c90db590aa7": [["ratio"], "x el coste bruto"],
   "06cd6b2977eca575": "Se aplica al cuadro de mensaje cuando hay un teclado físico conectado.",
   "06d3ece653f15dc6": "Documentación",
@@ -377,6 +379,16 @@
     ". Inicia el servidor allí y vuelve a intentarlo."
   ],
   "07701e39324b0099": "Comprueba que estos dígitos coinciden en tu ordenador antes de aprobar.",
+  "07937f191225f79b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " cuenta"],
+        "other": [["count"], " cuentas"]
+      }
+    ]
+  ],
   "07a774f89818bc8f": "Añadir comentario",
   "07afb7452f7ddb62": "Todas",
   "07b671fbea6d8929": "El cambio es demasiado grande. Prueba con una selección más pequeña.",
@@ -793,6 +805,7 @@
   "10970e64555d9978": "Estado de la issue",
   "10a08bee0ec77b65": "Se agotó el tiempo al renovar la credencial del entorno.",
   "10a59a0302bf25bb": "Texto del boceto",
+  "10be04f0deb38648": "Se restablece ahora",
   "10cef7320fb0d0e9": "Desarchivar",
   "10da7d087cc8511f": "Cerrar",
   "10dd46df0a211c98": [
@@ -6416,6 +6429,7 @@
   "7923ca876208ea61": "Aviso",
   "792ceb7d959184e5": "Renombrar",
   "794853f6ca41f68e": "Falló un paso",
+  "794abb8badf14394": [["label"], ", ", ["used"], "% usado"],
   "794b7e235332ada8": "Se agotó el tiempo al desvincular Bottega account en el relay.",
   "795a90347cecb382": "Caducado. Vuelve a vincularlo con un código de emparejamiento nuevo.",
   "795d309da3ee9571": "Rama base del worktree",
@@ -7437,6 +7451,7 @@
   "8a8c007a40e085a1": "Se requiere un resumen para solicitar cambios…",
   "8a8ff278f0e01f14": "Actualizar entornos en la nube",
   "8aa55921887920b0": ["Se inicia con ", ["triggers"]],
+  "8aa71ee61d42f2ae": ["Se agota en ~", ["duration"]],
   "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
   "8ab0b82371b72126": "Elige una página de la barra lateral.",
   "8ab769e8d3e8971a": "Dual",

@@ -389,7 +389,6 @@
   "03ce9bea5f88ddbd": "This app cannot confirm it is one of your machines. The pairing code you paste is sent there.",
   "03d3f7ee253e43a3": ["Open ", ["issue"], " on ", ["provider"]],
   "03db396549005c5a": "Camera",
-  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], "% used"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Scan",
   "03f05e395eb0ecad": "proactive automatically open subagents agents diff pull request pr right panel agent completion",
@@ -13956,7 +13955,6 @@
   "8e3378b526d615f4": "Link several…",
   "8e373b62a1f163c4": "Border",
   "8e37da8f57090188": ["No machine can switch to ", ["label"], " now. This only saves the track."],
-  "8e3bdf76bd97ef90": "Signed-in accounts",
   "8e3f9a9c986df614": "Provider status unavailable. Open Issue settings and rescan.",
   "8e4277cf7192b12d": "Something went wrong.",
   "8e4409d2062d8f3d": "Could not get a pairing code there",
@@ -17288,7 +17286,6 @@
     " ",
     "/ 30 s"
   ],
-  "b160873f7d86e789": [["label"], " · ", ["left"], "% left"],
   "b16e9ed16b50cd1b": "Plain HTTP to another machine; Bottega won't send it a sign-in.",
   "b1757125d041023c": [
     "After you stop, ",

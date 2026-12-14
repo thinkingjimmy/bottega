@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { READABLE_WIDTH_STYLE } from "../../../components/ui/listMetrics";
-import { AccountLimits } from "../../usage/UsageLimitsSection";
+import { LiquidAccountLimits as AccountLimits } from "../usage/LiquidUsageLimitsSection";
 import { UsageAccessDialog } from "./ComposerUsageRing";
 import { IosAgentSettingRow } from "./IosAgentSettingRow";
 import { useIosAgentSheetSurface } from "./iosAgentSheetTheme";

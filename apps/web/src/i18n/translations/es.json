@@ -384,7 +384,6 @@
   "03ce9bea5f88ddbd": "Esta app no puede confirmar que sea una de tus máquinas. El código de emparejamiento que pegues se envía allí.",
   "03d3f7ee253e43a3": ["Abrir ", ["issue"], " en ", ["provider"]],
   "03db396549005c5a": "Cámara",
-  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], " % usado"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Escanear",
   "03f05e395eb0ecad": "proactivo abrir automáticamente subagentes agentes diff pull request pr panel derecho agente finalización",
@@ -14150,7 +14149,6 @@
     ["label"],
     " ahora. Esto solo guarda el canal."
   ],
-  "8e3bdf76bd97ef90": "Cuentas con sesión iniciada",
   "8e3f9a9c986df614": "El estado del proveedor no está disponible. Abre los ajustes de incidencias y vuelve a escanear.",
   "8e4277cf7192b12d": "Algo salió mal.",
   "8e4409d2062d8f3d": "No se pudo obtener un código de emparejamiento allí",
@@ -17527,7 +17525,6 @@
     " ",
     "/ 30 s"
   ],
-  "b160873f7d86e789": [["label"], " · ", ["left"], "% restante"],
   "b16e9ed16b50cd1b": "HTTP sin cifrar a otra máquina; Bottega no le enviará un inicio de sesión.",
   "b1757125d041023c": [
     "After you stop, ",

@@ -306,6 +306,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Demander des modifications",
+  "05244bd9b9908c5b": [["label"], ", ", ["remaining"], " % restant"],
   "052f42fe57914893": "Installer sur une organisation",
   "053322d31afcd8d2": "Ouverture dans la visionneuse de fichiers...",
   "053874d81eaeaa89": "Limites d’utilisation",
@@ -365,6 +366,7 @@
     ]
   ],
   "06c06a503c83530f": "Résumez votre revue…",
+  "06cad91939afbc1f": "Afficher les comptes de cette fenêtre",
   "06cb7c90db590aa7": [["ratio"], "x le coût brut"],
   "06cd6b2977eca575": "S’applique à la zone de saisie quand un clavier physique est connecté.",
   "06d3ece653f15dc6": "Documentation",
@@ -383,6 +385,16 @@
     ". Démarre le serveur là-bas, puis réessaie."
   ],
   "07701e39324b0099": "Vérifiez que ces chiffres correspondent sur votre ordinateur avant d’approuver.",
+  "07937f191225f79b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " compte"],
+        "other": [["count"], " comptes"]
+      }
+    ]
+  ],
   "07a774f89818bc8f": "Ajouter un commentaire",
   "07afb7452f7ddb62": "Toutes",
   "07b671fbea6d8929": "Cette modification est trop importante. Essayez une sélection plus petite.",
@@ -806,6 +818,7 @@
   "10970e64555d9978": "État du ticket",
   "10a08bee0ec77b65": "Délai dépassé lors du renouvellement des identifiants de l’environnement.",
   "10a59a0302bf25bb": "Texte du croquis",
+  "10be04f0deb38648": "Réinitialisation maintenant",
   "10cef7320fb0d0e9": "Désarchiver",
   "10da7d087cc8511f": "Fermer",
   "10dd46df0a211c98": [
@@ -6440,6 +6453,7 @@
   "7923ca876208ea61": "Info",
   "792ceb7d959184e5": "Renommer",
   "794853f6ca41f68e": "Une étape a échoué",
+  "794abb8badf14394": [["label"], ", ", ["used"], " % utilisé"],
   "794b7e235332ada8": "Délai dépassé pour la dissociation de Bottega account du relais.",
   "795a90347cecb382": "Expirée. Associez-la à nouveau avec un nouveau code d’appairage.",
   "795d309da3ee9571": "Branche de base du worktree",
@@ -7462,6 +7476,7 @@
   "8a8c007a40e085a1": "Résumé requis pour demander des modifications…",
   "8a8ff278f0e01f14": "Actualiser les environnements cloud",
   "8aa55921887920b0": ["Démarre sur ", ["triggers"]],
+  "8aa71ee61d42f2ae": ["Épuisé dans ~", ["duration"]],
   "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement.",
   "8ab0b82371b72126": "Choisissez une page dans la barre latérale.",
   "8ab769e8d3e8971a": "Dual",

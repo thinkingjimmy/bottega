@@ -80,7 +80,8 @@ it("names the agent and keeps Open usage usable when its label does not fit", as
     { container },
   );
   await expect.element(screen.getByText("Usage · Work Codex")).toBeVisible();
-  await expect.element(screen.getByText("Weekly · 63% left")).toBeVisible();
+  await expect.element(screen.getByText("Weekly", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("63% left", { exact: true })).toBeVisible();
   const action = screen.getByRole("link", { name: "Open usage" });
   const label = action.getByText("Open usage", { exact: true });
   const labelFits = () =>
@@ -105,8 +106,8 @@ it("names the agent and keeps Open usage usable when its label does not fit", as
 
   // Collapsing the section hides the rows and reveals the lowest remaining percentage summary.
   await screen.getByRole("button", { name: "Usage · Work Codex" }).click();
-  await expect.element(screen.getByText("Weekly · 63% left")).not.toBeInTheDocument();
-  await expect.element(screen.getByText("63% left")).toBeVisible();
+  await expect.element(screen.getByText("Weekly", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("63% left", { exact: true })).toBeVisible();
 });
 
 it("shows independent quotas while the provider is waiting for usage access", async () => {
@@ -131,7 +132,8 @@ it("shows independent quotas while the provider is waiting for usage access", as
       },
     ]),
   );
-  await expect.element(page.getByText("Team · Monthly · 65% left")).toBeVisible();
+  await expect.element(page.getByText("Team · Monthly", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("65% left", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Needs permission" }).click();
   await expect.element(page.getByRole("dialog")).toBeVisible();
 });

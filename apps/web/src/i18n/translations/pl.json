@@ -418,7 +418,6 @@
   "03ce9bea5f88ddbd": "Ta aplikacja nie może potwierdzić, że to jeden z Twoich komputerów. Wklejany kod parowania jest tam wysyłany.",
   "03d3f7ee253e43a3": ["Otwórz ", ["issue"], " w ", ["provider"]],
   "03db396549005c5a": "Aparat",
-  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], "% used"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Skanuj",
   "03f05e395eb0ecad": "proaktywnie automatycznie otwórz subagenci agenci diff pull request pr prawy panel agent zakończenie",
@@ -14966,7 +14965,6 @@
     ["label"],
     ". To tylko zapisuje ścieżkę."
   ],
-  "8e3bdf76bd97ef90": "Zalogowane konta",
   "8e3f9a9c986df614": "Provider status unavailable. Open Issue settings and rescan.",
   "8e4277cf7192b12d": "Coś poszło nie tak.",
   "8e4409d2062d8f3d": "Nie udało się otrzymać tam kodu parowania",
@@ -18569,7 +18567,6 @@
     " ",
     "/ 30 s"
   ],
-  "b160873f7d86e789": [["label"], " · pozostało ", ["left"], "%"],
   "b16e9ed16b50cd1b": "Nieszyfrowane HTTP do innego komputera; Bottega nie wyśle tam logowania.",
   "b1757125d041023c": [
     "After you stop, ",

@@ -380,7 +380,6 @@
   "03ce9bea5f88ddbd": "Appen kan inte bekräfta att det är en av dina datorer. Parkopplingskoden du klistrar in skickas dit.",
   "03d3f7ee253e43a3": ["Öppna ", ["issue"], " på ", ["provider"]],
   "03db396549005c5a": "Kamera",
-  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], " % använt"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Genomsök",
   "03f05e395eb0ecad": "proaktiv öppna automatiskt subagenter agenter diff pull request pr högerpanel agent slutförd",
@@ -14051,7 +14050,6 @@
   "8e3378b526d615f4": "Länka flera…",
   "8e373b62a1f163c4": "Kantlinje",
   "8e37da8f57090188": ["Ingen dator kan byta till ", ["label"], " nu. Detta sparar bara spåret."],
-  "8e3bdf76bd97ef90": "Inloggade konton",
   "8e3f9a9c986df614": "Leverantörens status är inte tillgänglig. Öppna ärendeinställningarna och sök igen.",
   "8e4277cf7192b12d": "Något gick fel.",
   "8e4409d2062d8f3d": "Kunde inte hämta en parkopplingskod där",
@@ -17396,7 +17394,6 @@
     " ",
     "/ 30 s"
   ],
-  "b160873f7d86e789": [["label"], " · ", ["left"], "% kvar"],
   "b16e9ed16b50cd1b": "Okrypterad HTTP till en annan dator; Bottega skickar ingen inloggning dit.",
   "b1757125d041023c": [
     "After you stop, ",

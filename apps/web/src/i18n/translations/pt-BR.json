@@ -383,7 +383,6 @@
   "03ce9bea5f88ddbd": "Este app não pode confirmar que esta é uma das suas máquinas. O código de pareamento que você colar será enviado para lá.",
   "03d3f7ee253e43a3": ["Abrir ", ["issue"], " no ", ["provider"]],
   "03db396549005c5a": "Câmera",
-  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], "% usado"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Verificar",
   "03f05e395eb0ecad": "proativo abrir automaticamente subagentes agentes diff pull request pr painel direito agente conclusão",
@@ -14159,7 +14158,6 @@
     ["label"],
     " agora. Isso só salva o canal."
   ],
-  "8e3bdf76bd97ef90": "Contas conectadas",
   "8e3f9a9c986df614": "O status do provedor está indisponível. Abra as configurações de issues e verifique novamente.",
   "8e4277cf7192b12d": "Algo deu errado.",
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
@@ -17536,7 +17534,6 @@
     " ",
     "/ 30 s"
   ],
-  "b160873f7d86e789": [["label"], " · ", ["left"], "% restante"],
   "b16e9ed16b50cd1b": "HTTP sem criptografia para outra máquina; o Bottega não envia login para ele.",
   "b1757125d041023c": [
     "After you stop, ",
