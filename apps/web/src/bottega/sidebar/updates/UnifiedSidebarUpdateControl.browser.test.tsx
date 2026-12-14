@@ -1,6 +1,6 @@
 /**
  * [INPUT]: UnifiedSidebarUpdateControl rendered via SidebarUpdatePill with live desktop, batch, server, and provider fixtures.
- * [OUTPUT]: Browser coverage of fixed geometry, L1 hover enter/leave, Auto-Peek dedup, Hub retry confirmation, scoped navigation, and toast fallback.
+ * [OUTPUT]: Browser coverage of fixed geometry, L1 hover enter/leave, Auto-Peek dedup, Hub retry confirmation, inline provider upgrade confirmation, scoped navigation, and toast fallback.
  * [POS]: Browser regression suite for the unified Option C sidebar update experience.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -633,5 +633,61 @@ describe("UnifiedSidebarUpdateControl", () => {
       expect(callOrder).toEqual(["provider", "server"]);
       expect(readUpdateEverythingRun()).toBeNull();
     });
+  });
+
+  it("confirms provider upgrades inline in SoftwareUpdatesDialog without popover, Escape-close, or Enter repeat activation", async () => {
+    using _fixture = acquireFixture();
+    const codex = makeProviderCandidate("codex");
+    const claude = makeProviderCandidate("claudeAgent");
+    mocks.providerMachines = [
+      { environmentId: LOCAL_ENV, label: "MacBook Pro", candidates: [codex, claude] },
+    ];
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill />
+        </ul>
+      </RegistryContext.Provider>,
+    );
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(anchor);
+    const list = page.getByRole("dialog", { name: "Software updates" });
+    await expect.element(list).toBeVisible();
+
+    // An armed action disarms after 3s, and a slow runner can take longer between inputs.
+    using _timers = fakeTimers();
+    const codexButton = list.getByRole("button", { name: /Codex/ });
+    const claudeButton = list.getByRole("button", { name: /Claude/ });
+
+    // Holding Enter must arm once and ignore auto-repeated keydown before keyup.
+    (codexButton.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter>2}{/Enter}");
+    await expect.element(codexButton.getByText("Confirm upgrade?")).toBeVisible();
+    await expect.element(codexButton).toHaveAccessibleName(/Confirm upgrade of Codex/);
+    await expect
+      .element(page.getByRole("button", { name: "Continue upgrade" }))
+      .not.toBeInTheDocument();
+    expect(mocks.updateOneProvider).not.toHaveBeenCalled();
+
+    // Escape disarms the armed button without closing the dialog.
+    await userEvent.keyboard("{Escape}");
+    await expect.element(list).toBeVisible();
+    await expect.element(codexButton.getByText("Confirm upgrade?")).not.toBeInTheDocument();
+    await expect.element(codexButton).toHaveAccessibleName(/Upgrade Codex/);
+    expect(mocks.updateOneProvider).not.toHaveBeenCalled();
+
+    // Arming another provider disarms the previously armed one, and a second click confirms.
+    await userEvent.click(codexButton);
+    await expect.element(codexButton.getByText("Confirm upgrade?")).toBeVisible();
+    await userEvent.click(claudeButton);
+    await expect.element(codexButton.getByText("Confirm upgrade?")).not.toBeInTheDocument();
+    await expect.element(claudeButton.getByText("Confirm upgrade?")).toBeVisible();
+
+    await userEvent.click(claudeButton);
+    expect(mocks.updateOneProvider).toHaveBeenCalledExactlyOnceWith(LOCAL_ENV, claude.instanceId);
   });
 });

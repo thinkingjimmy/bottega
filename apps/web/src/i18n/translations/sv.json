@@ -16234,6 +16234,7 @@
   ],
   "a6eca6c52b605d23": "Den här tråden har inga länkade objekt.",
   "a6f0345697704afa": "Läser in meddelanden om öppen källkod…",
+  "a6f552ee2af3007a": "Bekräfta uppdatering?",
   "a6f85db69fe94dc7": [
     "Den här instansen använder",
     " ",
@@ -20515,7 +20516,6 @@
   "d1447103a033755f": "Skaffa Bottega",
   "d147da2eb1172649": ["Ljusstyrka för ", ["label"]],
   "d147f1131d17866e": "Det gick inte att avarkivera projektet",
-  "d14a0400176c29a7": "Uppdateringen väntar tills pågående arbete är klart. Bottega förblir öppet.",
   "d14a69aabac45068": "Zooma ut",
   "d14bfd1e3c33026c": "Inga etiketter hittades",
   "d14f980a339f2441": "Populära",
@@ -21582,6 +21582,7 @@
   "db4deed9433e0482": "Sidan ber om filer.",
   "db50d2b507e02eee": "Miljöns slutpunkt hittades inte.",
   "db538e2eba4af9d6": "Dev",
+  "db581b3b9a9f0b7d": ["Bekräfta uppdatering av ", ["name"], " på ", ["machine"], "?"],
   "db5c97ba37b447fc": "Visa relä",
   "db677cfa3d1defb8": [
     "Den här anslutningen saknar behörighet att ändra inställningar på ",

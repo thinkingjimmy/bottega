@@ -1,15 +1,17 @@
 /**
  * [INPUT]: Live update groups, check and download progress, and the single-item upgrade action.
- * [OUTPUT]: The sidebar software update dialog and anchored upgrade confirmations.
+ * [OUTPUT]: The sidebar software update dialog, inline provider upgrade confirmations, and anchored restart confirmations.
  * [POS]: Presentation for the sidebar's per-device upgrade list.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { ServerIcon, TriangleAlertIcon } from "lucide-react";
+import { CheckIcon, ServerIcon, TriangleAlertIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useId, useRef } from "react";
 
+import { AnimatedWidth } from "~/components/AnimatedWidth";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
+import { useInlineActionConfirm } from "~/components/pullRequest/useInlineActionConfirm";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import {
@@ -164,8 +166,13 @@ function UpdateRowAction({
       </Button>
     );
   }
-  if (row.status === "upgrade")
-    return <UpgradeConfirmation row={row} onConfirm={() => onAction(row.id)} />;
+  if (row.status === "upgrade") {
+    return row.kind === "provider" ? (
+      <ProviderUpgradeButton row={row} onConfirm={() => onAction(row.id)} />
+    ) : (
+      <UpgradeConfirmation kind={row.kind} row={row} onConfirm={() => onAction(row.id)} />
+    );
+  }
   const status =
     row.status === "waiting"
       ? gt`Waiting for another upgrade`
@@ -186,7 +193,7 @@ function UpdateRowAction({
   );
 }
 
-function UpgradeConfirmation({
+function ProviderUpgradeButton({
   row,
   onConfirm,
 }: {
@@ -194,16 +201,57 @@ function UpgradeConfirmation({
   readonly onConfirm: () => void;
 }) {
   const gt = useGT();
+  const inlineConfirm = useInlineActionConfirm("upgrade");
+  const armed = inlineConfirm.isArmed("upgrade");
+
+  return (
+    <Button
+      size="md"
+      variant={armed ? "default" : "outline"}
+      className="[&_svg]:mx-0"
+      aria-label={
+        armed
+          ? gt`Confirm upgrade of ${{ name: row.name }} on ${{ machine: row.device.label }}?`
+          : gt`Upgrade ${{ name: row.name }} on ${{ machine: row.device.label }}`
+      }
+      onKeyDown={(event) => {
+        if (event.repeat && event.key === "Enter") event.preventDefault();
+      }}
+      {...inlineConfirm.props("upgrade", onConfirm)}
+    >
+      <AnimatedWidth>
+        <span className="grid">
+          <span aria-hidden className="invisible col-start-1 row-start-1">
+            <T>Upgrade</T>
+          </span>
+          <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5">
+            {armed ? <CheckIcon aria-hidden className="size-3.5" /> : null}
+            {armed ? <T>Confirm upgrade?</T> : <T>Upgrade</T>}
+          </span>
+        </span>
+      </AnimatedWidth>
+    </Button>
+  );
+}
+
+function UpgradeConfirmation({
+  kind,
+  row,
+  onConfirm,
+}: {
+  readonly kind: Exclude<SoftwareUpdateRow["kind"], "provider">;
+  readonly row: SoftwareUpdateRow;
+  readonly onConfirm: () => void;
+}) {
+  const gt = useGT();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const descriptionId = useId();
   const description =
-    row.kind === "desktop"
+    kind === "desktop"
       ? gt`Bottega will restart on this computer. Running threads may be interrupted.`
-      : row.kind === "remote-desktop"
+      : kind === "remote-desktop"
         ? gt`Bottega will restart on ${{ machine: row.device.label }}. Running threads there may be interrupted.`
-        : row.kind === "server"
-          ? gt`The Bottega server on ${{ machine: row.device.label }} will restart. Running threads there may be interrupted.`
-          : gt`The upgrade waits for running work to finish. Bottega stays open.`;
+        : gt`The Bottega server on ${{ machine: row.device.label }} will restart. Running threads there may be interrupted.`;
 
   return (
     <Popover modal="trap-focus">
@@ -230,11 +278,9 @@ function UpgradeConfirmation({
         aria-describedby={descriptionId}
       >
         <div className="flex items-start gap-2">
-          {row.kind !== "provider" ? (
-            <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-warning-foreground" />
-          ) : null}
+          <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-warning-foreground" />
           <PopoverTitle className="wrap-anywhere">
-            {row.targetVersion === null || row.kind === "provider"
+            {row.targetVersion === null
               ? gt`Upgrade ${{ name: row.name }}?`
               : gt`Upgrade ${{ name: row.name }} to ${{ version: row.targetVersion }}?`}
           </PopoverTitle>
