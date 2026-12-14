@@ -23,7 +23,11 @@ import { render } from "../../../test/render";
 
 function setup() {
   __resetClientSettingsPersistenceForTests();
-  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, language: "en" });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    language: "en",
+    labsWarningAccepted: true,
+  });
 }
 
 function renderLabs() {
