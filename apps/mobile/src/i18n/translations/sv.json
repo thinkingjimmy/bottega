@@ -614,6 +614,7 @@
   "0c109a1384b0701b": "Fortsätt med Google",
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0c2ec130fcde3ee4": [["host"], " skickade en inkompatibel serverkonfiguration."],
+  "0c4be7438a3bdded": "Funktionerna här kan ändras eller försvinna i vilken uppdatering som helst.",
   "0c581a229e4b9f18": "Bearbetade token per dag",
   "0c5899baa4bdea45": "Hämta status för delegerad uppgift",
   "0c58dec05c96e4ce": "Läge",
@@ -1553,6 +1554,7 @@
     ]
   ],
   "1e214b4c22f50149": "Agentens arbete slutfördes",
+  "1e238b283c385d38": "Slå bara på det du vill prova. Du kan stänga av dem här senare.",
   "1e2bc318e2c6a87e": "Vad som hände",
   "1e4570eef6711d21": [
     [
@@ -2448,6 +2450,7 @@
     ]
   ],
   "2d305326dda2e5da": "Systemstandard",
+  "2d4a87c5a5983b82": "Jag förstår",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -6062,6 +6065,7 @@
   "7347b2bc3f312599": "Radbrytning i kod och diffar",
   "7348d094f5e809cd": ["Öppna en länk från ", ["server"], "?"],
   "734a300760368b8c": ["Den här webbläsaren kan inte avkoda enhetens ", ["codec"], "-ström."],
+  "73620f3c287e81a6": "Fortfarande under utveckling",
   "73672a131f583005": "juridiskt",
   "73697a9ce78c8797": "Källmiljön är inte ansluten.",
   "736e4e2ee18a6b47": ["Committa, pusha och skapa ", ["shortLabel"]],
@@ -6658,6 +6662,7 @@
   "7ce5c72d71db3d27": "Fel",
   "7d03ebf2bcc1e5ed": "Behöver återanslutas",
   "7d0b5223ec4c79e0": "Återanslut för att ta bort grenen.",
+  "7d2f836f6eff012a": "Saker kan gå sönder",
   "7d35634b7d263808": "Tråden har inga färdiga omgångsdiffar och worktree-diffen är tom.",
   "7d3ed21c942e923d": "Hämta en parkopplingskod på en dator: Inställningar → Delning och åtkomst → Lägg till enhet → Låt en annan dator styra → Samma wifi, och klistra in den här.",
   "7d45d006412e4910": ["Stäng av ", ["server"], " för agenter i Bottega"],
@@ -9255,6 +9260,7 @@
   "a59eafca0640e3af": "Åtgärd krävs",
   "a5ab121035166e53": "Fyll i de väntande svaren",
   "a5bbe09b0c89d86c": "Sammanslagning kör den senaste nyttolasten när fönstret från den första leveransen stängs. Tomma nycklar körs som vanligt.",
+  "a5c40a364c408a84": "Vissa påverkar dina trådar och datorer, så räkna med en del skavanker.",
   "a5c7dbc7c3a4452d": "Den försöker igen själv, eller återuppta den nu.",
   "a5d0450a81e31cfa": "Klistra in hemligheten",
   "a5e29a3587e3625c": [["project"], " · Arkiverat"],
@@ -9609,6 +9615,7 @@
   "ae2a38475f21d31b": "Alla avsnitt är dolda",
   "ae2afe28c1d8d481": "Bild-i-bild",
   "ae34c537dfc5679e": "Leverantörshanterad agent",
+  "ae5217891f33d8de": "Agentåtkomst i 24 h",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -11451,6 +11458,7 @@
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
   "d0a56145cb89b208": "Väntar på en subagent",
   "d0a666fc240c218c": "Nästa onsdag",
+  "d0a912f64f4ba86f": "Du bestämmer",
   "d0afd5296ea5b685": ["Misslyckades: ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -11491,6 +11499,7 @@
   "d13800df043a1271": "Använd utan projekt",
   "d148218513d9950a": "Anslut till ett nätverk som den finns på, till exempel dess Tailscale-nätverk, och försök igen. Du kan fortsätta läsa här.",
   "d14a69aabac45068": "Zooma ut",
+  "d168aa43f84324d6": "Kontrollera projekt och basgren",
   "d177d2651b64a130": "Prompten kom från en länk. Läs den innan du skickar.",
   "d179fae673996bf1": "Tar bort projektposten och dess trådar. Filer på disken berörs inte.",
   "d17f0d32825215a6": "Nyaste först",
@@ -12328,6 +12337,7 @@
     " % använt, ",
     ["resetsIn"]
   ],
+  "dea49c81fa97b424": "Labs-funktioner är inte stabila",
   "dea79845757b440c": "Kunde inte ta bort länken till relämiljön.",
   "deb41defe99b5896": "Anslut alla datorer med det här projektet för att ändra detta.",
   "ded43a280aed9f20": "Öppna tråd",
@@ -12654,6 +12664,7 @@
   "e2b627ac127b8f23": ["Servern returnerade status ", ["status"], "."],
   "e2c145d54ad3df58": "Ta bort agentmedförfattare vid merge",
   "e2dd1df33d37f171": "Användningsgränsen för ChatGPT har nåtts",
+  "e2e8254c030c566c": "Dolt för agenten",
   "e2e8d16bb34d30c9": "Extra hög",
   "e2fb20ffcf133b45": "Ändrade filer",
   "e302d19ce54a659b": "Öppna en enhet i enhetspanelen",

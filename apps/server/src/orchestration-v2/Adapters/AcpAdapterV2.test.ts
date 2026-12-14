@@ -2538,9 +2538,9 @@ describe("AcpAdapterV2", () => {
                 rawInput: { variant: "WebFetch", url: "https://t3.codes" },
                 rawOutput: {
                   type: "WebFetch",
-                  Content: { url: "https://t3.codes", content: "T3 Code page" },
+                  Content: { url: "https://t3.codes", content: "Bottega page" },
                 },
-                content: [{ type: "content", content: { type: "text", text: "T3 Code page" } }],
+                content: [{ type: "content", content: { type: "text", text: "Bottega page" } }],
               }),
               u.done("antigravity-shell", {
                 title: "run_command",
@@ -2710,7 +2710,7 @@ describe("AcpAdapterV2", () => {
         (c) => c.type === "web_search" && c.nativeItemRef?.nativeId?.endsWith("grok-web-fetch"),
       );
       assert.deepEqual(fetchItem?.type === "web_search" ? fetchItem.results : null, [
-        { url: "https://t3.codes", snippet: "T3 Code page" },
+        { url: "https://t3.codes", snippet: "Bottega page" },
       ]);
 
       const completedCompaction = items.find(

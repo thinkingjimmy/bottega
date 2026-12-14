@@ -76,7 +76,9 @@
   "48b3cd9af32266c7": "Voz",
   "4a406815f8830c75": "Compara esta huella con la que aparece en el terminal del servidor. Continúa solo si coinciden y confías en la red.",
   "4a68edd86ac8138e": "Servicios",
+  "4b99117c06a10209": ["Versión ", ["version"], ". Registros: ", ["logDir"]],
   "4f12f349194f1c68": "El backend de WSL sigue sin estar disponible",
+  "50423d47fe8e463f": "Esta copia no puede instalar actualizaciones. Ejecuta la AppImage directamente o instala el paquete .deb en Ubuntu o Debian.",
   "505afbec036ae689": [
     "Descargando ",
     ["version"],
@@ -85,14 +87,13 @@
     " %). Bottega se reiniciará cuando termine la descarga."
   ],
   "50f30c68d9047924": [["origin"], " quiere conocer tu ubicación"],
-  "518893f91e445430": ["Descargar ", ["version"]],
   "534feb3050ddeb82": "Este certificado ha caducado o aún no es válido.",
   "541e632f215a3134": "Hay una nueva versión de Bottega disponible.",
+  "542df728e6d87def": "Busca actualizaciones en la página de versiones.",
   "54aa046892677e0e": "Reintentar",
   "5b9857a9cd0e7a6f": "Términos de servicio",
   "5cba23e34a00dd4f": "Alejar",
   "5fc83e63e028cfed": "Vista previa del navegador",
-  "60372d4553a730fd": "Consigue otra versión en la página de versiones.",
   "61f8f325cb6255f0": ["Bottega ", ["version"], " está listo para instalarse."],
   "65b878f79a7dbd5a": "Restaurar interfaz predeterminada",
   "65f3b974446a77d7": "Copiar enlace",
@@ -139,6 +140,7 @@
   "936b24e87270b744": "Nightly",
   "94f7418082f9eaa3": "Bottega se reiniciará para instalarla. Las tareas en ejecución se interrumpirán.",
   "9729883c44cfa502": "Ventana",
+  "9836bb67559ddebc": "Abrir descargas",
   "986a47a9a75b3176": "Usar el frontend incluido",
   "9a977b37cce7d9ea": "Llave de acceso sin nombre",
   "a1f25b9eb19f653d": ["No se puede cambiar a ", ["requestedApp"]],
@@ -179,14 +181,10 @@
   ],
   "be9c862bf6362cf6": "Introduce la ruta completa de una carpeta de compilación que contenga index.html.",
   "bec9cd92b8557fb9": "Configurar Accesibilidad",
-  "bf2b26aeee1552f1": [
-    "La versión ",
-    ["version"],
-    " se inició correctamente en este ordenador. Descárgala e instálala para volver a ella."
-  ],
   "bfea98a52f6d0ffa": "Detener lectura",
   "c1e2673876882605": "Este directorio de Bottega no está disponible",
   "c345d00924a92be1": "Abrir",
+  "c38ec1ad5100c82e": "Se requiere una actualización manual",
   "c3e4e91a4676891e": "Úsala bajo tu responsabilidad. La responsabilidad de Bottega es limitada.",
   "c4e4ae0b8fe1b147": "Confiar y recordar",
   "c53bda742e62e95f": "Abrir versiones",
@@ -236,6 +234,7 @@
   "fae6dfa023d0a4a4": [["origin"], " quiere usar tu cámara"],
   "fafa28a9a0c86ad8": "Este certificado no es para esta dirección.",
   "fd5639b545281ae6": "No se pudo buscar actualizaciones.",
+  "fea56823ee7b741a": "Esta versión de Bottega no admite el historial de migraciones de la base de datos. Usa la compilación que escribió por última vez en la base de datos o instala una actualización compatible.",
   "ff41cfe58808880d": "macOS ha impedido que Bottega use tu cámara y tu micrófono",
   "ff98238d55935e08": "Error al buscar actualizaciones"
 }

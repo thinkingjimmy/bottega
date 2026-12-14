@@ -617,6 +617,7 @@
   "0c109a1384b0701b": "Continuar com o Google",
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0c2ec130fcde3ee4": [["host"], " enviou uma configuração de servidor incompatível."],
+  "0c4be7438a3bdded": "Estes recursos podem mudar ou sumir em qualquer atualização.",
   "0c581a229e4b9f18": "Tokens processados por dia",
   "0c5899baa4bdea45": "Obter o status da tarefa delegada",
   "0c58dec05c96e4ce": "Modo",
@@ -1562,6 +1563,7 @@
     ]
   ],
   "1e214b4c22f50149": "Trabalho do agente concluído",
+  "1e238b283c385d38": "Ative apenas o que você quiser testar. Você pode desativar qualquer um deles aqui depois.",
   "1e2bc318e2c6a87e": "O que aconteceu",
   "1e4570eef6711d21": [
     [
@@ -2466,6 +2468,7 @@
     ]
   ],
   "2d305326dda2e5da": "Padrão do sistema",
+  "2d4a87c5a5983b82": "Entendi",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -6102,6 +6105,7 @@
     ["codec"],
     " deste dispositivo."
   ],
+  "73620f3c287e81a6": "Ainda em desenvolvimento",
   "73672a131f583005": "jurídico",
   "73697a9ce78c8797": "O ambiente de origem não está conectado.",
   "736e4e2ee18a6b47": ["Commit, push e criar ", ["shortLabel"]],
@@ -6698,6 +6702,7 @@
   "7ce5c72d71db3d27": "Erro",
   "7d03ebf2bcc1e5ed": "Precisa reconectar",
   "7d0b5223ec4c79e0": "Reconecte para excluir este branch.",
+  "7d2f836f6eff012a": "Algo pode quebrar",
   "7d35634b7d263808": "Esta thread não tem diffs de turno prontos e o diff do worktree está vazio.",
   "7d3ed21c942e923d": "Pegue um código de pareamento em uma máquina: Configurações → Compartilhamento e acesso → Adicionar dispositivo → Outro computador controla → Mesmo Wi-Fi, e cole aqui.",
   "7d45d006412e4910": ["Desativar ", ["server"], " para os agentes no Bottega"],
@@ -9311,6 +9316,7 @@
   "a59eafca0640e3af": "Ação necessária",
   "a5ab121035166e53": "Preencha as respostas pendentes",
   "a5bbe09b0c89d86c": "O agrupamento executa o payload mais recente quando a janela iniciada pela primeira entrega fecha. Chaves vazias executam normalmente.",
+  "a5c40a364c408a84": "Alguns agem sobre suas threads e máquinas, então espere algumas arestas.",
   "a5c7dbc7c3a4452d": "Ela tenta de novo sozinha, ou retome agora.",
   "a5d0450a81e31cfa": "Cole o segredo",
   "a5e29a3587e3625c": [["project"], " · Arquivado"],
@@ -9690,6 +9696,7 @@
   "ae2a38475f21d31b": "Todas as seções estão ocultas",
   "ae2afe28c1d8d481": "Picture-in-picture",
   "ae34c537dfc5679e": "Agente gerenciado pelo provedor",
+  "ae5217891f33d8de": "Acesso do agente 24 h",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -11551,6 +11558,7 @@
   "d08ccb18ce9f350f": "A conexão HTTP do ambiente não está pronta.",
   "d0a56145cb89b208": "Aguardando um subagente",
   "d0a666fc240c218c": "Na próxima quarta",
+  "d0a912f64f4ba86f": "Você está no controle",
   "d0afd5296ea5b685": [["program"], " falhou"],
   "d0b7b6ce548dcd16": [
     [
@@ -11591,6 +11599,7 @@
   "d13800df043a1271": "Usar sem projeto",
   "d148218513d9950a": "Entre em uma rede em que ele esteja, como a rede Tailscale dele, e tente novamente. Você pode continuar lendo aqui.",
   "d14a69aabac45068": "Diminuir zoom",
+  "d168aa43f84324d6": "Verificar o projeto e a branch base",
   "d177d2651b64a130": "Este prompt veio de um link. Leia antes de enviar.",
   "d179fae673996bf1": "Exclui a entrada do projeto e as threads dela. Os arquivos no disco não são afetados.",
   "d17f0d32825215a6": "Mais recentes primeiro",
@@ -12431,6 +12440,7 @@
     "% usado, ",
     ["resetsIn"]
   ],
+  "dea49c81fa97b424": "Os recursos do Labs não são estáveis",
   "dea79845757b440c": "Não foi possível desvincular o ambiente do relay.",
   "deb41defe99b5896": "Conecte todas as máquinas com este projeto para alterar isso.",
   "ded43a280aed9f20": "Abrir thread",
@@ -12761,6 +12771,7 @@
   "e2b627ac127b8f23": ["O servidor retornou o status ", ["status"], "."],
   "e2c145d54ad3df58": "Remover créditos de agentes ao mesclar",
   "e2dd1df33d37f171": "Limite de uso do ChatGPT atingido",
+  "e2e8254c030c566c": "Oculto para o agente",
   "e2e8d16bb34d30c9": "Muito alto",
   "e2fb20ffcf133b45": "Arquivos alterados",
   "e302d19ce54a659b": "Abrir um dispositivo no painel Dispositivo",

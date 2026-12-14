@@ -710,7 +710,7 @@ describe("CursorAdapterV2", () => {
         told(true, true, true),
       );
 
-      // A team MCP policy blocks T3's server; an outage retry leaves the block to be found next turn.
+      // A team MCP policy blocks Bottega's server; an outage retry leaves the block to be found next turn.
       teamBlocksT3 = true;
       outage = true;
       yield* Effect.flip(send(false, false));

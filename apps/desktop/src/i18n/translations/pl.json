@@ -76,7 +76,9 @@
   "48b3cd9af32266c7": "Mowa",
   "4a406815f8830c75": "Porównaj ten odcisk klucza z widocznym w terminalu serwera. Kontynuuj tylko wtedy, gdy są zgodne i ufasz sieci.",
   "4a68edd86ac8138e": "Usługi",
+  "4b99117c06a10209": ["Wersja ", ["version"], ". Dzienniki: ", ["logDir"]],
   "4f12f349194f1c68": "Backend WSL nadal jest niedostępny",
+  "50423d47fe8e463f": "Ta kopia nie może instalować aktualizacji. Uruchom plik AppImage bezpośrednio lub zainstaluj pakiet .deb w Ubuntu lub Debianie.",
   "505afbec036ae689": [
     "Pobieranie wersji ",
     ["version"],
@@ -85,14 +87,13 @@
     "%). Bottega uruchomi się ponownie po zakończeniu pobierania."
   ],
   "50f30c68d9047924": [["origin"], " chce poznać Twoją lokalizację"],
-  "518893f91e445430": ["Pobierz wersję ", ["version"]],
   "534feb3050ddeb82": "Ten certyfikat wygasł albo jeszcze nie obowiązuje.",
   "541e632f215a3134": "Dostępna jest nowa wersja Bottega.",
+  "542df728e6d87def": "Sprawdź dostępne aktualizacje na stronie wydań.",
   "54aa046892677e0e": "Spróbuj ponownie",
   "5b9857a9cd0e7a6f": "Warunki korzystania z usługi",
   "5cba23e34a00dd4f": "Zmniejsz",
   "5fc83e63e028cfed": "Podgląd w przeglądarce",
-  "60372d4553a730fd": "Inną wersję znajdziesz na stronie wydań.",
   "61f8f325cb6255f0": ["Bottega ", ["version"], " jest gotowy do instalacji."],
   "65b878f79a7dbd5a": "Przywróć domyślny interfejs",
   "65f3b974446a77d7": "Kopiuj link",
@@ -139,6 +140,7 @@
   "936b24e87270b744": "Nightly",
   "94f7418082f9eaa3": "Bottega uruchomi się ponownie, aby ją zainstalować. Wszystkie uruchomione zadania zostaną przerwane.",
   "9729883c44cfa502": "Okno",
+  "9836bb67559ddebc": "Otwórz stronę pobierania",
   "986a47a9a75b3176": "Użyj wbudowanego frontendu",
   "9a977b37cce7d9ea": "Klucz dostępu bez nazwy",
   "a1f25b9eb19f653d": ["Nie można przełączyć na ", ["requestedApp"]],
@@ -175,14 +177,10 @@
   "be924a534cb8ecc5": ["Wersja ", ["version"], " jest dostępna. Może zawierać poprawkę."],
   "be9c862bf6362cf6": "Podaj pełną ścieżkę do folderu kompilacji z plikiem index.html.",
   "bec9cd92b8557fb9": "Skonfiguruj dostępność",
-  "bf2b26aeee1552f1": [
-    "Wersja ",
-    ["version"],
-    " działała poprawnie na tym komputerze. Pobierz ją i zainstaluj, aby przywrócić starszą wersję."
-  ],
   "bfea98a52f6d0ffa": "Zatrzymaj czytanie",
   "c1e2673876882605": "Ten katalog domowy T3 jest niedostępny",
   "c345d00924a92be1": "Otwórz",
+  "c38ec1ad5100c82e": "Wymagana ręczna aktualizacja",
   "c3e4e91a4676891e": "Use at your own risk. Bottega’s liability is limited.",
   "c4e4ae0b8fe1b147": "Zaufaj i zapamiętaj",
   "c53bda742e62e95f": "Otwórz stronę wydań",
@@ -232,6 +230,7 @@
   "fae6dfa023d0a4a4": [["origin"], " chce korzystać z Twojej kamery"],
   "fafa28a9a0c86ad8": "Ten certyfikat nie jest przeznaczony dla tego adresu.",
   "fd5639b545281ae6": "Nie można sprawdzić aktualizacji.",
+  "fea56823ee7b741a": "Ta wersja Bottega nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację.",
   "ff41cfe58808880d": "macOS zablokował Bottega możliwość korzystania z kamery i mikrofonu",
   "ff98238d55935e08": "Nie udało się sprawdzić aktualizacji"
 }

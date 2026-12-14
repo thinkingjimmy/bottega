@@ -621,6 +621,7 @@
   "0c109a1384b0701b": "Kontynuuj z Google",
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu maintainerów",
   "0c2ec130fcde3ee4": [["host"], " wysłał niezgodną konfigurację serwera."],
+  "0c4be7438a3bdded": "Te funkcje mogą się zmienić lub zniknąć w dowolnej aktualizacji.",
   "0c581a229e4b9f18": "Przetworzone tokeny dzienne",
   "0c5899baa4bdea45": "Pobierz status delegowanego zadania",
   "0c58dec05c96e4ce": "Tryb",
@@ -1595,6 +1596,7 @@
     ]
   ],
   "1e214b4c22f50149": "Praca agenta ukończona",
+  "1e238b283c385d38": "Włącz tylko to, co chcesz wypróbować. Każdą z nich możesz później wyłączyć tutaj.",
   "1e2bc318e2c6a87e": "Wystąpiło",
   "1e4570eef6711d21": [
     [
@@ -2542,6 +2544,7 @@
     ]
   ],
   "2d305326dda2e5da": "Domyślne systemowe",
+  "2d4a87c5a5983b82": "Rozumiem",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -6447,6 +6450,7 @@
     ["codec"],
     " tego urządzenia."
   ],
+  "73620f3c287e81a6": "Wciąż w budowie",
   "73672a131f583005": "informacje prawne",
   "73697a9ce78c8797": "Środowisko źródłowe nie jest połączone.",
   "736e4e2ee18a6b47": ["Commit, push i utwórz ", ["shortLabel"]],
@@ -7099,6 +7103,7 @@
   "7ce5c72d71db3d27": "Błąd",
   "7d03ebf2bcc1e5ed": "Wymaga ponownego połączenia",
   "7d0b5223ec4c79e0": "Połącz ponownie, aby usunąć tę gałąź.",
+  "7d2f836f6eff012a": "Coś może nie działać",
   "7d35634b7d263808": "Ten wątek nie ma gotowych diffów tur, a diff worktree jest pusty.",
   "7d3ed21c942e923d": "Pobierz kod parowania na maszynie: Ustawienia → Udostępnianie i dostęp → Dodaj urządzenie → Pozwól innemu komputerowi sterować → Ta sama sieć Wi-Fi, a potem wklej go tutaj.",
   "7d45d006412e4910": ["Wyłącz ", ["server"], " dla agentów w Bottega"],
@@ -9954,6 +9959,7 @@
   "a59eafca0640e3af": "Wymaga działania",
   "a5ab121035166e53": "Wypełnij oczekujące odpowiedzi",
   "a5bbe09b0c89d86c": "Scalanie uruchamia najnowszy ładunek, gdy zamyka się okno od pierwszej dostawy. Puste klucze uruchamiają się normalnie.",
+  "a5c40a364c408a84": "Niektóre działają na Twoich wątkach i maszynach, więc licz się z niedoróbkami.",
   "a5c7dbc7c3a4452d": "Próbuje ponownie samodzielnie, albo wznowić je teraz.",
   "a5d0450a81e31cfa": "Wklej sekret",
   "a5e29a3587e3625c": [["project"], " · Zarchiwizowane"],
@@ -10374,6 +10380,7 @@
   "ae2a38475f21d31b": "Wszystkie sekcje są ukryte",
   "ae2afe28c1d8d481": "Obraz w obrazie",
   "ae34c537dfc5679e": "Agent zarządzany przez dostawcę",
+  "ae5217891f33d8de": "Dostęp agenta 24 h",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -12415,6 +12422,7 @@
   "d08ccb18ce9f350f": "Połączenie HTTP środowiska nie jest gotowe.",
   "d0a56145cb89b208": "Oczekiwanie na subagenta",
   "d0a666fc240c218c": "W przyszłą środę",
+  "d0a912f64f4ba86f": "Ty decydujesz",
   "d0afd5296ea5b685": ["Nieudane ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -12457,6 +12465,7 @@
   "d13800df043a1271": "Użyj bez projektu",
   "d148218513d9950a": "Dołącz do sieci, w której się znajduje, np. jej sieci Tailscale, i spróbuj ponownie. Tutaj możesz dalej czytać.",
   "d14a69aabac45068": "Pomniejsz",
+  "d168aa43f84324d6": "Sprawdź projekt i gałąź bazową",
   "d177d2651b64a130": "Ten prompt pochodzi z linku. Przeczytaj go przed wysłaniem.",
   "d179fae673996bf1": "Usuwa wpis projektu i jego wątki. Pliki na dysku pozostają nietknięte.",
   "d17f0d32825215a6": "Najpierw najnowsze",
@@ -13359,6 +13368,7 @@
     "%, ",
     ["resetsIn"]
   ],
+  "dea49c81fa97b424": "Funkcje Labs nie są stabilne",
   "dea79845757b440c": "Nie udało się odłączyć środowiska relaya.",
   "deb41defe99b5896": "Połącz każdą maszynę z tym projektem, aby to zmienić.",
   "ded43a280aed9f20": "Otwórz wątek",
@@ -13792,6 +13802,7 @@
   "e2b627ac127b8f23": ["Serwer zwrócił status ", ["status"], "."],
   "e2c145d54ad3df58": "Usuwaj informacje o autorstwie agentów przy scalaniu",
   "e2dd1df33d37f171": "Osiągnięto limit użycia ChatGPT",
+  "e2e8254c030c566c": "Ukryte przed agentem",
   "e2e8d16bb34d30c9": "Bardzo wysoki",
   "e2fb20ffcf133b45": "Zmienione pliki",
   "e302d19ce54a659b": "Otwórz urządzenie w panelu Device",

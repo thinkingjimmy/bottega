@@ -191,9 +191,10 @@ describe("pullRequestReferenceHostTarget", () => {
       provider: SourceControlProviderKind.make("github"),
     } as const;
     const pr = { repository: "pingdotgg/t3code", number: 49038 };
-    expect(pullRequestReferenceHostTarget({ ...pr, host: "source.tanstack.com" }, github)).toEqual({
-      provider: "tanstack-source",
-      url: "https://source.tanstack.com/@pingdotgg/t3code/pull/49038",
+    // bottega: Bottega does not include TanStack Source; verify cross-host resolution with GitLab.
+    expect(pullRequestReferenceHostTarget({ ...pr, host: "gitlab.com" }, github)).toEqual({
+      provider: "gitlab",
+      url: "https://gitlab.com/pingdotgg/t3code/-/merge_requests/49038",
     });
     expect(pullRequestReferenceHostTarget(pr, github)).toEqual({
       provider: "github",

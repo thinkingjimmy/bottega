@@ -618,6 +618,7 @@
   "0c109a1384b0701b": "Mit Google fortfahren",
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0c2ec130fcde3ee4": [["host"], " hat eine inkompatible Serverkonfiguration gesendet."],
+  "0c4be7438a3bdded": "Die Funktionen hier können sich mit jedem Update ändern oder verschwinden.",
   "0c581a229e4b9f18": "Verarbeitete Tokens pro Tag",
   "0c5899baa4bdea45": "Status einer delegierten Aufgabe abrufen",
   "0c58dec05c96e4ce": "Modus",
@@ -1564,6 +1565,7 @@
     ]
   ],
   "1e214b4c22f50149": "Agentenarbeit abgeschlossen",
+  "1e238b283c385d38": "Schalte nur ein, was du ausprobieren möchtest. Du kannst alles hier später wieder ausschalten.",
   "1e2bc318e2c6a87e": "Tatsächlich passiert",
   "1e4570eef6711d21": [
     [
@@ -2460,6 +2462,7 @@
     ]
   ],
   "2d305326dda2e5da": "Systemstandard",
+  "2d4a87c5a5983b82": "Verstanden",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -6131,6 +6134,7 @@
     ["codec"],
     "-Stream dieses Geräts nicht decodieren."
   ],
+  "73620f3c287e81a6": "Noch in Arbeit",
   "73672a131f583005": "rechtliches",
   "73697a9ce78c8797": "Die Quellumgebung ist nicht verbunden.",
   "736e4e2ee18a6b47": ["Committen, pushen & ", ["shortLabel"], " erstellen"],
@@ -6731,6 +6735,7 @@
   "7ce5c72d71db3d27": "Fehler",
   "7d03ebf2bcc1e5ed": "Erneutes Verbinden nötig",
   "7d0b5223ec4c79e0": "Verbinde dich erneut, um diesen Branch zu löschen.",
+  "7d2f836f6eff012a": "Es kann etwas kaputtgehen",
   "7d35634b7d263808": "Dieser Thread hat keine fertigen Diffs der Runden und der Worktree-Diff ist leer.",
   "7d3ed21c942e923d": "Hol dir auf einem Rechner einen Kopplungscode: Einstellungen → Freigabe & Zugriff → Gerät hinzufügen → Anderen Computer steuern lassen → Gleiches WLAN, und füge ihn hier ein.",
   "7d45d006412e4910": [["server"], " für Agenten in Bottega deaktivieren"],
@@ -9320,6 +9325,7 @@
   "a59eafca0640e3af": "Aktion erforderlich",
   "a5ab121035166e53": "Fülle die ausstehenden Antworten aus",
   "a5bbe09b0c89d86c": "Beim Zusammenfassen wird die neueste Payload ausgeführt, wenn das Zeitfenster ab der ersten Zustellung endet. Leere Schlüssel werden normal ausgeführt.",
+  "a5c40a364c408a84": "Manche wirken sich auf deine Threads und Rechner aus, also rechne mit Ecken und Kanten.",
   "a5c7dbc7c3a4452d": "Sie versucht es von selbst erneut, oder setze sie jetzt fort.",
   "a5d0450a81e31cfa": "Geheimnis einfügen",
   "a5e29a3587e3625c": [["project"], " · Archiviert"],
@@ -9702,6 +9708,7 @@
   "ae2a38475f21d31b": "Alle Bereiche sind ausgeblendet",
   "ae2afe28c1d8d481": "Bild-in-Bild",
   "ae34c537dfc5679e": "Vom Anbieter verwalteter Agent",
+  "ae5217891f33d8de": "24 Std. Agentenzugriff",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -11582,6 +11589,7 @@
   "d08ccb18ce9f350f": "Die HTTP-Verbindung der Umgebung ist nicht bereit.",
   "d0a56145cb89b208": "Wartet auf einen Subagenten",
   "d0a666fc240c218c": "Nächsten Mittwoch",
+  "d0a912f64f4ba86f": "Du behältst die Kontrolle",
   "d0afd5296ea5b685": [["program"], " fehlgeschlagen"],
   "d0b7b6ce548dcd16": [
     [
@@ -11622,6 +11630,7 @@
   "d13800df043a1271": "Ohne Projekt verwenden",
   "d148218513d9950a": "Tritt einem Netzwerk bei, in dem es sich befindet, etwa seinem Tailscale-Netzwerk, und versuche es erneut. Du kannst hier weiterlesen.",
   "d14a69aabac45068": "Verkleinern",
+  "d168aa43f84324d6": "Projekt und Basisbranch prüfen",
   "d177d2651b64a130": "Dieser Prompt stammt aus einem Link. Lies ihn, bevor du ihn sendest.",
   "d179fae673996bf1": "Löscht den Projekteintrag und seine Threads. Dateien auf der Festplatte bleiben unberührt.",
   "d17f0d32825215a6": "Neueste zuerst",
@@ -12471,6 +12480,7 @@
     " % verbraucht, ",
     ["resetsIn"]
   ],
+  "dea49c81fa97b424": "Labs-Funktionen sind nicht stabil",
   "dea79845757b440c": "Die Verknüpfung der Relay-Umgebung konnte nicht aufgehoben werden.",
   "deb41defe99b5896": "Verbinde jeden Rechner mit diesem Projekt, um das zu ändern.",
   "ded43a280aed9f20": "Thread öffnen",
@@ -12804,6 +12814,7 @@
   "e2b627ac127b8f23": ["Der Server hat Status ", ["status"], " zurückgegeben."],
   "e2c145d54ad3df58": "Agenten-Credits beim Mergen entfernen",
   "e2dd1df33d37f171": "ChatGPT-Nutzungslimit erreicht",
+  "e2e8254c030c566c": "Vor Agent verborgen",
   "e2e8d16bb34d30c9": "Sehr hoch",
   "e2fb20ffcf133b45": "Geänderte Dateien",
   "e302d19ce54a659b": "Gerät im Gerätebereich öffnen",

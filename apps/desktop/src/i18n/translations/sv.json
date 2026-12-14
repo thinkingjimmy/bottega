@@ -76,7 +76,9 @@
   "48b3cd9af32266c7": "Tal",
   "4a406815f8830c75": "Jämför fingeravtrycket med det som visas i serverns terminal. Fortsätt bara om de stämmer överens och du litar på nätverket.",
   "4a68edd86ac8138e": "Tjänster",
+  "4b99117c06a10209": ["Version ", ["version"], ". Loggar: ", ["logDir"]],
   "4f12f349194f1c68": "WSL-backend är fortfarande inte tillgänglig",
+  "50423d47fe8e463f": "Den här kopian kan inte installera uppdateringar. Kör AppImage-filen direkt eller installera .deb-paketet på Ubuntu eller Debian.",
   "505afbec036ae689": [
     "Laddar ner ",
     ["version"],
@@ -85,14 +87,13 @@
     " %). Bottega startar om när nedladdningen är klar."
   ],
   "50f30c68d9047924": [["origin"], " vill veta var du befinner dig"],
-  "518893f91e445430": ["Ladda ner ", ["version"]],
   "534feb3050ddeb82": "Det här certifikatet har gått ut eller är inte giltigt än.",
   "541e632f215a3134": "En ny version av Bottega är tillgänglig.",
+  "542df728e6d87def": "Sök efter uppdateringar på versionssidan.",
   "54aa046892677e0e": "Försök igen",
   "5b9857a9cd0e7a6f": "Användarvillkor",
   "5cba23e34a00dd4f": "Zooma ut",
   "5fc83e63e028cfed": "Förhandsvisning i webbläsaren",
-  "60372d4553a730fd": "Hämta en annan version från versionssidan.",
   "61f8f325cb6255f0": ["Bottega ", ["version"], " är redo att installeras."],
   "65b878f79a7dbd5a": "Återställ standardgränssnittet",
   "65f3b974446a77d7": "Kopiera länk",
@@ -139,6 +140,7 @@
   "936b24e87270b744": "Nightly",
   "94f7418082f9eaa3": "Bottega startar om för att installera den. Uppgifter som körs avbryts.",
   "9729883c44cfa502": "Fönster",
+  "9836bb67559ddebc": "Öppna nedladdningssidan",
   "986a47a9a75b3176": "Använd det medföljande gränssnittet",
   "9a977b37cce7d9ea": "Namnlös lösenordsnyckel",
   "a1f25b9eb19f653d": ["Det går inte att byta till ", ["requestedApp"]],
@@ -179,14 +181,10 @@
   ],
   "be9c862bf6362cf6": "Ange hela sökvägen till en byggmapp med index.html.",
   "bec9cd92b8557fb9": "Konfigurera hjälpmedel",
-  "bf2b26aeee1552f1": [
-    "Version ",
-    ["version"],
-    " startade korrekt på den här datorn. Ladda ner och installera den för att gå tillbaka."
-  ],
   "bfea98a52f6d0ffa": "Sluta tala",
   "c1e2673876882605": "Den här Bottega-hemkatalogen är inte tillgänglig",
   "c345d00924a92be1": "Öppna",
+  "c38ec1ad5100c82e": "Manuell uppdatering krävs",
   "c3e4e91a4676891e": "Använd på egen risk. Bottega har begränsat ansvar.",
   "c4e4ae0b8fe1b147": "Lita på och kom ihåg",
   "c53bda742e62e95f": "Öppna versioner",
@@ -236,6 +234,7 @@
   "fae6dfa023d0a4a4": [["origin"], " vill använda din kamera"],
   "fafa28a9a0c86ad8": "Det här certifikatet gäller inte den här adressen.",
   "fd5639b545281ae6": "Kunde inte söka efter uppdateringar.",
+  "fea56823ee7b741a": "Den här versionen av Bottega stöder inte databasens migreringshistorik. Använd den version som senast skrev till databasen eller installera en kompatibel uppdatering.",
   "ff41cfe58808880d": "macOS har blockerat Bottega från att använda din kamera och mikrofon",
   "ff98238d55935e08": "Sökningen efter uppdateringar misslyckades"
 }

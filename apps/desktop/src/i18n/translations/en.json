@@ -76,7 +76,9 @@
   "48b3cd9af32266c7": "Speech",
   "4a406815f8830c75": "Compare this fingerprint with the one printed in the server terminal. Only continue if they match and you trust the network.",
   "4a68edd86ac8138e": "Services",
+  "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "4f12f349194f1c68": "WSL backend is still unavailable",
+  "50423d47fe8e463f": "This copy can’t install updates. Run the AppImage directly or install the .deb on Ubuntu or Debian.",
   "505afbec036ae689": [
     "Downloading ",
     ["version"],
@@ -85,14 +87,13 @@
     "%). Bottega restarts when the download is done."
   ],
   "50f30c68d9047924": [["origin"], " wants to know your location"],
-  "518893f91e445430": ["Download ", ["version"]],
   "534feb3050ddeb82": "This certificate has expired or is not valid yet.",
   "541e632f215a3134": "A new version of Bottega is available.",
+  "542df728e6d87def": "Check the releases page for updates.",
   "54aa046892677e0e": "Try again",
   "5b9857a9cd0e7a6f": "Terms of Service",
   "5cba23e34a00dd4f": "Zoom Out",
   "5fc83e63e028cfed": "Browser preview",
-  "60372d4553a730fd": "Get a different version from the releases page.",
   "61f8f325cb6255f0": ["Bottega ", ["version"], " is ready to install."],
   "65b878f79a7dbd5a": "Restore Default Frontend",
   "65f3b974446a77d7": "Copy Link",
@@ -139,6 +140,7 @@
   "936b24e87270b744": "Nightly",
   "94f7418082f9eaa3": "Bottega will restart to install it. Any running tasks will be interrupted.",
   "9729883c44cfa502": "Window",
+  "9836bb67559ddebc": "Open downloads",
   "986a47a9a75b3176": "Use bundled frontend",
   "9a977b37cce7d9ea": "Unnamed passkey",
   "a1f25b9eb19f653d": ["Can't switch to ", ["requestedApp"]],
@@ -174,14 +176,10 @@
   "be924a534cb8ecc5": ["Version ", ["version"], " is available. It can contain a fix."],
   "be9c862bf6362cf6": "Enter the full path to a build folder containing index.html.",
   "bec9cd92b8557fb9": "Set up Accessibility",
-  "bf2b26aeee1552f1": [
-    "Version ",
-    ["version"],
-    " started correctly on this computer. Download it and install it to go back."
-  ],
   "bfea98a52f6d0ffa": "Stop Speaking",
   "c1e2673876882605": "This Bottega home is unavailable",
   "c345d00924a92be1": "Open",
+  "c38ec1ad5100c82e": "Manual update required",
   "c3e4e91a4676891e": "Use at your own risk. Bottega’s liability is limited.",
   "c4e4ae0b8fe1b147": "Trust and Remember",
   "c53bda742e62e95f": "Open releases",
@@ -231,6 +229,7 @@
   "fae6dfa023d0a4a4": [["origin"], " wants to use your camera"],
   "fafa28a9a0c86ad8": "This certificate is not for this address.",
   "fd5639b545281ae6": "Could not check for updates.",
+  "fea56823ee7b741a": "This version of Bottega does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
   "ff41cfe58808880d": "macOS blocked Bottega from using your camera and microphone",
   "ff98238d55935e08": "Update check failed"
 }

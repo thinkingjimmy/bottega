@@ -621,6 +621,7 @@
   "0c109a1384b0701b": "Continuer avec Google",
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0c2ec130fcde3ee4": [["host"], " a envoyé une configuration de serveur incompatible."],
+  "0c4be7438a3bdded": "Ces fonctionnalités peuvent changer ou disparaître à chaque mise à jour.",
   "0c581a229e4b9f18": "Tokens traités par jour",
   "0c5899baa4bdea45": "Récupérer le statut d’une tâche déléguée",
   "0c58dec05c96e4ce": "Mode",
@@ -1568,6 +1569,7 @@
     ]
   ],
   "1e214b4c22f50149": "Travail de l’agent terminé",
+  "1e238b283c385d38": "N’activez que ce que vous voulez essayer. Vous pourrez les désactiver ici plus tard.",
   "1e2bc318e2c6a87e": "Résultat obtenu",
   "1e4570eef6711d21": [
     [
@@ -2470,6 +2472,7 @@
     ]
   ],
   "2d305326dda2e5da": "Par défaut du système",
+  "2d4a87c5a5983b82": "J’ai compris",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -6132,6 +6135,7 @@
     ["codec"],
     " de cet appareil."
   ],
+  "73620f3c287e81a6": "Encore en développement",
   "73672a131f583005": "mentions légales",
   "73697a9ce78c8797": "L’environnement source n’est pas connecté.",
   "736e4e2ee18a6b47": ["Commiter, pousser et créer ", ["shortLabel"]],
@@ -6732,6 +6736,7 @@
   "7ce5c72d71db3d27": "Erreur",
   "7d03ebf2bcc1e5ed": "Reconnexion nécessaire",
   "7d0b5223ec4c79e0": "Reconnectez-vous pour supprimer cette branche.",
+  "7d2f836f6eff012a": "Des choses peuvent casser",
   "7d35634b7d263808": "Ce fil n’a aucun diff de tour prêt et le diff du worktree est vide.",
   "7d3ed21c942e923d": "Obtenez un code d’appairage sur une machine : Paramètres → Partage et accès → Ajouter un appareil → Laisser un autre ordinateur contrôler → Même Wi-Fi, puis collez-le ici.",
   "7d45d006412e4910": ["Désactiver ", ["server"], " pour les agents dans Bottega"],
@@ -9341,6 +9346,7 @@
   "a59eafca0640e3af": "Action requise",
   "a5ab121035166e53": "Complétez les réponses en attente",
   "a5bbe09b0c89d86c": "Le regroupement exécute la dernière charge utile quand la fenêtre ouverte par la première livraison se ferme. Les clés vides s’exécutent normalement.",
+  "a5c40a364c408a84": "Certaines agissent sur vos fils et vos machines : attendez-vous à quelques imperfections.",
   "a5c7dbc7c3a4452d": "Elle réessaie d’elle-même, ou reprenez-la maintenant.",
   "a5d0450a81e31cfa": "Collez le secret",
   "a5e29a3587e3625c": [["project"], " · Archivé"],
@@ -9712,6 +9718,7 @@
   "ae2a38475f21d31b": "Toutes les sections sont masquées",
   "ae2afe28c1d8d481": "Image dans l’image",
   "ae34c537dfc5679e": "Agent géré par le fournisseur",
+  "ae5217891f33d8de": "Accès agent 24 h",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -11576,6 +11583,7 @@
   "d08ccb18ce9f350f": "La connexion HTTP de l’environnement n’est pas prête.",
   "d0a56145cb89b208": "En attente d’un sous-agent",
   "d0a666fc240c218c": "Mercredi prochain",
+  "d0a912f64f4ba86f": "Vous gardez la main",
   "d0afd5296ea5b685": ["Échec de ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -11616,6 +11624,7 @@
   "d13800df043a1271": "Utiliser sans projet",
   "d148218513d9950a": "Rejoignez un réseau sur lequel il se trouve, comme son réseau Tailscale, puis réessayez. Vous pouvez continuer à lire ici.",
   "d14a69aabac45068": "Zoom arrière",
+  "d168aa43f84324d6": "Vérifier le projet et la branche de base",
   "d177d2651b64a130": "Ce prompt provient d’un lien. Lisez-le avant de l’envoyer.",
   "d179fae673996bf1": "Supprime l’entrée du projet et ses fils. Les fichiers sur le disque ne sont pas touchés.",
   "d17f0d32825215a6": "Plus récentes d’abord",
@@ -12464,6 +12473,7 @@
     " % utilisé, ",
     ["resetsIn"]
   ],
+  "dea49c81fa97b424": "Les fonctionnalités Labs ne sont pas stables",
   "dea79845757b440c": "Impossible de dissocier l’environnement du relais.",
   "deb41defe99b5896": "Connectez chaque machine qui a ce projet pour modifier ce paramètre.",
   "ded43a280aed9f20": "Ouvrir le fil",
@@ -12797,6 +12807,7 @@
   "e2b627ac127b8f23": ["Le serveur a renvoyé le statut ", ["status"], "."],
   "e2c145d54ad3df58": "Retirer les crédits d’agent lors de la fusion",
   "e2dd1df33d37f171": "Limite d’utilisation ChatGPT atteinte",
+  "e2e8254c030c566c": "Masqué pour l’agent",
   "e2e8d16bb34d30c9": "Très élevé",
   "e2fb20ffcf133b45": "Fichiers modifiés",
   "e302d19ce54a659b": "Ouvrir un appareil dans le panneau Appareil",

@@ -1498,7 +1498,8 @@ describe("extractMcpToolCallIdentity", () => {
         }),
       ),
     ).toEqual({
-      server: "t3-code",
+      // bottega: Bottega normalizes proxy calls to its own MCP server name.
+      server: "bottega",
       tool: "html_render",
       input: htmlArgs,
     });

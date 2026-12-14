@@ -610,6 +610,7 @@
   "0c109a1384b0701b": "Continue with Google",
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0c2ec130fcde3ee4": [["host"], " sent an incompatible server configuration."],
+  "0c4be7438a3bdded": "Features here can change or go away in any update.",
   "0c581a229e4b9f18": "Daily processed tokens",
   "0c5899baa4bdea45": "Get delegated task status",
   "0c58dec05c96e4ce": "Mode",
@@ -1539,6 +1540,7 @@
     ]
   ],
   "1e214b4c22f50149": "Agent work completed",
+  "1e238b283c385d38": "Turn on only what you want to try. You can turn any of them off here later.",
   "1e2bc318e2c6a87e": "Happened",
   "1e4570eef6711d21": [
     [
@@ -2430,6 +2432,7 @@
     ]
   ],
   "2d305326dda2e5da": "System default",
+  "2d4a87c5a5983b82": "I understand",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -6040,6 +6043,7 @@
   "7347b2bc3f312599": "Word break in code & diffs",
   "7348d094f5e809cd": ["Open a link from ", ["server"], "?"],
   "734a300760368b8c": ["This browser cannot decode this device's ", ["codec"], " stream."],
+  "73620f3c287e81a6": "Still being built",
   "73672a131f583005": "legal",
   "73697a9ce78c8797": "The source environment is not connected.",
   "736e4e2ee18a6b47": ["Commit, push & create ", ["shortLabel"]],
@@ -6628,6 +6632,7 @@
   "7ce5c72d71db3d27": "Error",
   "7d03ebf2bcc1e5ed": "Needs reconnect",
   "7d0b5223ec4c79e0": "Reconnect to delete this branch.",
+  "7d2f836f6eff012a": "Things can break",
   "7d35634b7d263808": "This thread has no ready turn diffs and the worktree diff is empty.",
   "7d3ed21c942e923d": "Get a pairing code on a machine: Settings → Sharing & access → Add device → Let another computer control → Same Wi-Fi, then paste it here.",
   "7d45d006412e4910": ["Turn off ", ["server"], " for agents in Bottega"],
@@ -9221,6 +9226,7 @@
   "a59eafca0640e3af": "Action required",
   "a5ab121035166e53": "Fill in the pending answers",
   "a5bbe09b0c89d86c": "Coalescing runs the latest payload when the window from the first delivery closes. Empty keys run normally.",
+  "a5c40a364c408a84": "Some act on your threads and machines, so expect rough edges.",
   "a5c7dbc7c3a4452d": "It tries again by itself, or resume it now.",
   "a5d0450a81e31cfa": "Paste the secret",
   "a5e29a3587e3625c": [["project"], " · Archived"],
@@ -9583,6 +9589,7 @@
   "ae2a38475f21d31b": "All sections are hidden",
   "ae2afe28c1d8d481": "Picture in picture",
   "ae34c537dfc5679e": "Provider-managed agent",
+  "ae5217891f33d8de": "Agent access for 24h",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -11409,6 +11416,7 @@
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "d0a56145cb89b208": "Waiting on a subagent",
   "d0a666fc240c218c": "Next Wednesday",
+  "d0a912f64f4ba86f": "You stay in control",
   "d0afd5296ea5b685": ["Failed ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -11449,6 +11457,7 @@
   "d13800df043a1271": "Use without project",
   "d148218513d9950a": "Join a network it is on, such as its Tailscale network, and try again. You can keep reading here.",
   "d14a69aabac45068": "Zoom out",
+  "d168aa43f84324d6": "Check project and base branch",
   "d177d2651b64a130": "This prompt came from a link. Read it before you send.",
   "d179fae673996bf1": "Deletes the project entry and its threads. Files on disk are not touched.",
   "d17f0d32825215a6": "Newest first",
@@ -12274,6 +12283,7 @@
     "% used, ",
     ["resetsIn"]
   ],
+  "dea49c81fa97b424": "Labs features are not stable",
   "dea79845757b440c": "Could not unlink relay environment.",
   "deb41defe99b5896": "Connect every machine with this project to change this.",
   "ded43a280aed9f20": "Open thread",
@@ -12608,6 +12618,7 @@
   "e2b627ac127b8f23": ["The server returned status ", ["status"], "."],
   "e2c145d54ad3df58": "Remove agent credits when merging",
   "e2dd1df33d37f171": "ChatGPT usage limit reached",
+  "e2e8254c030c566c": "Hidden from agent",
   "e2e8d16bb34d30c9": "Extra High",
   "e2fb20ffcf133b45": "Changed files",
   "e302d19ce54a659b": "Open a device in the Device panel",

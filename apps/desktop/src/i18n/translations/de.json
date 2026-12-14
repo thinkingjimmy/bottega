@@ -76,7 +76,9 @@
   "48b3cd9af32266c7": "Sprachausgabe",
   "4a406815f8830c75": "Vergleiche diesen Fingerabdruck mit der Ausgabe im Serverterminal. Fahre nur fort, wenn beide übereinstimmen und du dem Netzwerk vertraust.",
   "4a68edd86ac8138e": "Dienste",
+  "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "4f12f349194f1c68": "Das WSL-Backend ist weiterhin nicht verfügbar",
+  "50423d47fe8e463f": "Diese Kopie kann keine Updates installieren. Starte das AppImage direkt oder installiere unter Ubuntu oder Debian das .deb-Paket.",
   "505afbec036ae689": [
     ["version"],
     " wird heruntergeladen (",
@@ -84,14 +86,13 @@
     " %). Bottega startet neu, wenn der Download fertig ist."
   ],
   "50f30c68d9047924": [["origin"], " möchte deinen Standort erfahren"],
-  "518893f91e445430": [["version"], " herunterladen"],
   "534feb3050ddeb82": "Dieses Zertifikat ist abgelaufen oder noch nicht gültig.",
   "541e632f215a3134": "Eine neue Version von Bottega ist verfügbar.",
+  "542df728e6d87def": "Auf der Releases-Seite findest du Updates.",
   "54aa046892677e0e": "Erneut versuchen",
   "5b9857a9cd0e7a6f": "Nutzungsbedingungen",
   "5cba23e34a00dd4f": "Verkleinern",
   "5fc83e63e028cfed": "Browservorschau",
-  "60372d4553a730fd": "Hol dir eine andere Version von der Release-Seite.",
   "61f8f325cb6255f0": ["Bottega ", ["version"], " ist bereit zur Installation."],
   "65b878f79a7dbd5a": "Standard-Frontend wiederherstellen",
   "65f3b974446a77d7": "Link kopieren",
@@ -137,6 +138,7 @@
   "936b24e87270b744": "Nightly",
   "94f7418082f9eaa3": "Bottega startet zur Installation neu. Laufende Aufgaben werden unterbrochen.",
   "9729883c44cfa502": "Fenster",
+  "9836bb67559ddebc": "Downloads öffnen",
   "986a47a9a75b3176": "Mitgeliefertes Frontend verwenden",
   "9a977b37cce7d9ea": "Unbenannter Passkey",
   "a1f25b9eb19f653d": ["Wechsel zu ", ["requestedApp"], " nicht möglich"],
@@ -177,14 +179,10 @@
   ],
   "be9c862bf6362cf6": "Gib den vollständigen Pfad zu einem Build-Ordner mit index.html ein.",
   "bec9cd92b8557fb9": "Bedienungshilfen einrichten",
-  "bf2b26aeee1552f1": [
-    "Version ",
-    ["version"],
-    " lief auf diesem Computer korrekt. Lade sie herunter und installiere sie, um zurückzuwechseln."
-  ],
   "bfea98a52f6d0ffa": "Sprachausgabe stoppen",
   "c1e2673876882605": "Dieses Bottega-Home ist nicht verfügbar",
   "c345d00924a92be1": "Öffnen",
+  "c38ec1ad5100c82e": "Manuelles Update erforderlich",
   "c3e4e91a4676891e": "Nutzung auf eigene Gefahr. Die Haftung von Bottega ist beschränkt.",
   "c4e4ae0b8fe1b147": "Vertrauen und merken",
   "c53bda742e62e95f": "Releases öffnen",
@@ -234,6 +232,7 @@
   "fae6dfa023d0a4a4": [["origin"], " möchte deine Kamera verwenden"],
   "fafa28a9a0c86ad8": "Dieses Zertifikat gilt nicht für diese Adresse.",
   "fd5639b545281ae6": "Es konnte nicht nach Updates gesucht werden.",
+  "fea56823ee7b741a": "Diese Version von Bottega unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update.",
   "ff41cfe58808880d": "macOS hat Bottega den Zugriff auf deine Kamera und dein Mikrofon verweigert",
   "ff98238d55935e08": "Suche nach Updates fehlgeschlagen"
 }

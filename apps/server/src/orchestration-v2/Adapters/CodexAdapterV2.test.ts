@@ -278,7 +278,7 @@ describe("CodexAdapterV2 runtime policy", () => {
       });
       assert.deepEqual((yield* build("approval-required")).sandboxPolicy, { type: "readOnly" });
       assert.deepEqual((yield* build("full-access")).sandboxPolicy, { type: "dangerFullAccess" });
-      // The folder list reaches the model without T3 Code's MCP tools.
+      // The folder list reaches the model without Bottega's MCP tools.
       assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["t3_code_workspace"]);
       assert.include(
         autoAcceptEdits.additionalContext?.["t3_code_workspace"]?.value,
@@ -793,7 +793,7 @@ describe("CodexAdapterV2 session lifecycle & initialize", () => {
         scenario: "broken-version",
         ensureThread: false,
         client: {
-          userAgent: "T3 Code/0.144.3 (Mac OS 15.5.0; x86_64) unknown (T3 Code; 0.1.5)",
+          userAgent: "Bottega/0.144.3 (Mac OS 15.5.0; x86_64) unknown (Bottega; 0.1.5)",
         },
         compatibility: (version) =>
           Effect.succeed(
@@ -989,7 +989,7 @@ describe("CodexAdapterV2 model, approvals, MCP & steering", () => {
         const ownAsked = asked
           ? yield* sessions.recordApprovalRequest(harness.defaultThreadId, { message, pushHooks })
           : undefined;
-        // Another call's request answered while this one waits leaves this one T3 Code's own.
+        // Another call's request answered while this one waits leaves this one Bottega's own.
         const unrelated = yield* sessions.recordApprovalRequest(harness.defaultThreadId, {
           message: "Push docs and run this repository's hook file .husky/pre-push?",
         });
@@ -2068,10 +2068,10 @@ describe("CodexAdapterV2 model, approvals, MCP & steering", () => {
 
 describe("CodexAdapterV2 compaction, hooks, audio, effort & thread resume", () => {
   it.effect.each([
-    { userAgent: "T3 Code/0.156.1", restores: true },
-    { userAgent: "T3 Code/0.171.0", restores: false },
+    { userAgent: "Bottega/0.156.1", restores: true },
+    { userAgent: "Bottega/0.171.0", restores: false },
   ])(
-    "handles T3 context restoration after compaction on $userAgent (restores=$restores)",
+    "handles Bottega context restoration after compaction on $userAgent (restores=$restores)",
     ({ userAgent, restores }) =>
       Effect.gen(function* () {
         const wireOrder: Array<string> = [];
@@ -2220,7 +2220,7 @@ describe("CodexAdapterV2 compaction, hooks, audio, effort & thread resume", () =
                 const mk = (id: string) => ({
                   type: itemType,
                   id,
-                  ...(itemType === "webSearch" ? { query: "T3 Code", action: null } : {}),
+                  ...(itemType === "webSearch" ? { query: "Bottega", action: null } : {}),
                 });
                 yield* controller.emitItem({
                   phase: "started",
@@ -4230,7 +4230,8 @@ describe("CodexAdapterV2 background commands, Stop containment & MCP apps", () =
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
-  it.effect.each([true, "still_running", "thread_unloaded"] as const)(
+  // bottega: A command whose process id arrives late is identified through the terminal list.
+  it.effect.each([true, "still_running", "thread_unloaded", "listed"] as const)(
     "stops a command after root completion when termination returns %s",
     (mode) =>
       Effect.gen(function* () {
@@ -4246,14 +4247,21 @@ describe("CodexAdapterV2 background commands, Stop containment & MCP apps", () =
                     turnId,
                     id: "bg-cmd",
                     command: BG_COMMAND,
-                    processId: "4242",
+                    processId: mode === "listed" ? null : "4242",
                     status: "inProgress",
                   });
                   yield* controller.completeTurn({ threadId, turnId, status: "completed" });
                 }),
               onRequest: (method, params, _ctrl, fallback) => {
                 if (method === "thread/backgroundTerminals/list") {
-                  return Effect.succeed({ data: [{ processId: "4242" }], nextCursor: null });
+                  return Effect.succeed({
+                    data: [
+                      mode === "listed"
+                        ? { itemId: "bg-cmd", processId: "4242" }
+                        : { processId: "4242" },
+                    ],
+                    nextCursor: null,
+                  });
                 }
                 if (method === "thread/backgroundTerminals/terminate") {
                   terminateCalls += 1;
@@ -5606,7 +5614,7 @@ describe("CodexAdapterV2 native goals", () => {
             ),
         );
 
-        // If Codex blocks the goal while the first turn starts, T3 must not overwrite it back to active.
+        // If Codex blocks the goal while the first turn starts, Bottega must not overwrite it back to active.
         const blocked = yield* openCodexHarness({
           scenario: "goal-blocked-during-start",
           client: {
