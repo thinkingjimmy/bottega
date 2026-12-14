@@ -27,7 +27,7 @@ import { PreviewMenuTarget } from "~/bottega/panel/PreviewControlMenu";
 // bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
 import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
-// bottega: Expand thread-associated Artifacts, Base tables, Subagents, and Devices in the empty right panel.
+// bottega: Expand thread-associated Artifacts, Base tables, Subagents, Side chats, and Devices in the empty right panel.
 import { RightPanelThreadLauncherShell } from "~/bottega/panel/RightPanelThreadLauncher";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -645,7 +645,7 @@ function RightPanelEmptyState(props: {
         "pb-(--workspace-topbar-height)",
       )}
     >
-      {/* bottega: Expand thread-associated Artifacts, Base tables, Subagents, and Devices above the native launcher list. */}
+      {/* bottega: Expand thread-associated Artifacts, Base tables, Subagents, Side chats, and Devices above the native launcher list. */}
       <RightPanelThreadLauncherShell
         target={props.appTarget}
         onAddSubagents={props.onAddSubagents}

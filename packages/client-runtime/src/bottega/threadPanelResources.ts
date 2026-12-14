@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Visible turn items for a thread, message resolver, project App summaries (with Base catalog), and device service state.
- * [OUTPUT]: Deduplicated thread-associated Artifacts, verified Base tables, active Devices, and capped Subagent rows for panel launchers.
+ * [INPUT]: Visible turn items for a thread, message resolver, project App summaries (with Base catalog), side chat shells, and device service state.
+ * [OUTPUT]: Deduplicated thread-associated Artifacts, verified Base tables, Side chats, active Devices, and capped Subagent rows for panel launchers.
  * [POS]: Shared projection logic consumed by both PC RightPanelTabs and Mobile inspector launchers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import {
   type AppSummary,
   type DeviceServiceState,
   type OpenArtifactTypeId,
+  type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItem,
   type ProjectId,
   type ThreadId,
@@ -19,6 +20,12 @@ import {
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import * as DateTime from "effect/DateTime";
+import {
+  shellRuntime,
+  threadRuntimeIsActive,
+  type EnvironmentThreadShell,
+} from "../state/models.ts";
 import type { ThreadSubagentOverviewRow } from "../state/threadSubagents.ts";
 import { subagentRequest } from "../state/threads.ts";
 import { artifactCardTitle } from "../userMessage.ts";
@@ -47,6 +54,28 @@ export interface ThreadDeviceResource {
   readonly name: string;
   readonly version: string | null;
   readonly hostLabel: string | null;
+}
+
+export type ThreadSideChatAttention = "approval" | "user_input";
+
+export interface ThreadSideChatResource {
+  readonly threadId: ThreadId;
+  readonly title: string;
+  readonly status: string | null;
+  readonly active: boolean;
+  readonly attention: ThreadSideChatAttention | null;
+}
+
+export interface DeriveThreadSideChatsInput {
+  readonly currentThreadId: ThreadId;
+  readonly liveShells: ReadonlyArray<
+    Pick<
+      EnvironmentThreadShell,
+      "source" | "hasPendingApprovals" | "hasPendingUserInput" | "pendingSubagentRequest"
+    >
+  >;
+  readonly archivedShells?: ReadonlyArray<OrchestrationV2ThreadShell> | undefined;
+  readonly isThreadHidden?: ((threadId: ThreadId) => boolean) | undefined;
 }
 
 type TurnItemRow = { readonly item: OrchestrationV2TurnItem };
@@ -303,6 +332,111 @@ export function deriveThreadDeviceResources(
 }
 
 const DEFAULT_MAX_LAUNCHER_SUBAGENTS = 4;
+export const DEFAULT_MAX_LAUNCHER_SIDE_CHATS = 4;
+
+function sideChatParentThreadId(
+  thread: Pick<OrchestrationV2ThreadShell, "forkedFrom" | "lineage">,
+): ThreadId | null {
+  return thread.forkedFrom?.type === "run"
+    ? thread.forkedFrom.threadId
+    : thread.lineage.parentThreadId;
+}
+
+function liveSideChatAttention(
+  shell: DeriveThreadSideChatsInput["liveShells"][number],
+): ThreadSideChatAttention | null {
+  if (shell.hasPendingApprovals || shell.pendingSubagentRequest === "approval") {
+    return "approval";
+  }
+  if (shell.hasPendingUserInput || shell.pendingSubagentRequest === "user_input") {
+    return "user_input";
+  }
+  return null;
+}
+
+function archivedSideChatAttention(
+  thread: OrchestrationV2ThreadShell,
+): ThreadSideChatAttention | null {
+  const kind = thread.pendingRuntimeRequest?.kind;
+  if (kind !== undefined && kind !== "user_input" && kind !== "auth_refresh") {
+    return "approval";
+  }
+  if (
+    kind === "user_input" ||
+    (thread.pendingBackgroundTasks ?? []).some((task) => task.needsUserAction === true)
+  ) {
+    return "user_input";
+  }
+  return null;
+}
+
+/**
+ * Returns deduplicated side chats belonging to `currentThreadId`.
+ * Live shells take precedence over archived copies; attention-needing and active rows sort first,
+ * followed by newest-created-first ordering within each group.
+ */
+export function deriveThreadSideChats(
+  input: DeriveThreadSideChatsInput,
+): ReadonlyArray<ThreadSideChatResource> {
+  const seen = new Set<ThreadId>();
+  const entries: Array<{
+    readonly resource: ThreadSideChatResource;
+    readonly createdAt: number;
+  }> = [];
+
+  const append = (
+    thread: OrchestrationV2ThreadShell,
+    attention: ThreadSideChatAttention | null,
+  ) => {
+    if (seen.has(thread.id)) return;
+    if (thread.lineage.sideChat !== true) return;
+    if (thread.id === input.currentThreadId) return;
+    if (sideChatParentThreadId(thread) !== input.currentThreadId) return;
+    if (input.isThreadHidden?.(thread.id) === true) return;
+    seen.add(thread.id);
+
+    const runtime = shellRuntime(thread);
+    const status = runtime?.status ?? thread.status ?? null;
+    entries.push({
+      resource: {
+        threadId: thread.id,
+        title: thread.title.trim(),
+        status,
+        active: threadRuntimeIsActive(runtime),
+        attention,
+      },
+      createdAt: DateTime.toEpochMillis(thread.createdAt),
+    });
+  };
+
+  for (const shell of input.liveShells) {
+    append(shell.source, liveSideChatAttention(shell));
+  }
+  for (const thread of input.archivedShells ?? []) {
+    append(thread, archivedSideChatAttention(thread));
+  }
+
+  const priorityRank = (resource: ThreadSideChatResource): number => {
+    if (resource.attention !== null) return 0;
+    if (resource.active) return 1;
+    return 2;
+  };
+
+  return [...entries]
+    .sort((left, right) => {
+      const rankDelta = priorityRank(left.resource) - priorityRank(right.resource);
+      if (rankDelta !== 0) return rankDelta;
+      if (left.createdAt !== right.createdAt) {
+        return right.createdAt - left.createdAt;
+      }
+      return left.resource.threadId < right.resource.threadId
+        ? -1
+        : left.resource.threadId > right.resource.threadId
+          ? 1
+          : 0;
+    })
+    .map((entry) => entry.resource);
+}
 
 /**
  * Picks up to `maxCount` top-level subagent rows for quick access in surface launchers.

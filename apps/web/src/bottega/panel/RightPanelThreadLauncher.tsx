@@ -1,22 +1,31 @@
 /**
- * [INPUT]: Current thread AppPanelTarget, thread turn items, subagents overview, active devices, and panel callbacks.
- * [OUTPUT]: Expanded thread-associated resource cards (Artifacts with visual preview, Base tables, Subagents, Devices) for the right panel empty launcher.
+ * [INPUT]: Current thread AppPanelTarget, thread turn items, subagents overview, side chats, active devices, and panel callbacks.
+ * [OUTPUT]: Expanded thread-associated resource cards (Artifacts with visual preview, Base tables, Subagents, Side chats, Devices) for the right panel empty launcher.
  * [POS]: Bottega's context-aware top section inside RightPanelEmptyState, adapting between 2 columns (wide) and 1 column (narrow).
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAtomValue } from "@effect/atom-react";
 import {
+  DEFAULT_MAX_LAUNCHER_SIDE_CHATS,
   deriveThreadArtifacts,
   deriveThreadBaseTables,
   deriveThreadDeviceResources,
+  deriveThreadSideChats,
   indexKnownBaseTables,
   selectLauncherSubagentRows,
   type ThreadArtifactResource,
   type ThreadBaseTableResource,
   type ThreadDeviceResource,
+  type ThreadSideChatResource,
 } from "@t3tools/client-runtime/bottega/thread-panel-resources";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  arrayElementsEqual,
+  parseThreadKey,
+  threadKey,
+} from "@t3tools/client-runtime/state/entities";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import { promptTitle } from "@t3tools/client-runtime/state/subagentRuntime";
 import {
@@ -34,14 +43,16 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
+import { Atom } from "effect/reactivity";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { BotIcon, BoxesIcon, ChevronRight, Table2Icon } from "lucide-react";
-import type { ReactNode } from "react";
+import { BotIcon, BoxesIcon, ChevronRight, MessagesSquareIcon, Table2Icon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
+import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 import { AndroidIcon, AppleIcon } from "~/components/Icons";
 import { threadRelationshipStatusLabel } from "~/components/chat/ThreadRelationshipIcon";
 import { EnvironmentSubagentAvatar } from "~/components/chat/V2LifecycleRow";
-import { buildThreadRouteParams } from "~/threadRoutes";
+import { useArchivedThreadSnapshots } from "~/lib/archivedThreadsState";
 import { openSideThread } from "~/lib/sideChatPane";
 import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
@@ -57,6 +68,8 @@ import { useEnvironmentProviders } from "~/state/environments";
 import { useLinkedThreadOpener } from "~/state/linkedThreadView";
 import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentScope } from "~/state/session";
+import { environmentThreadShells } from "~/state/threads";
+import { buildThreadRouteParams } from "~/threadRoutes";
 
 import type { AppPanelTarget } from "../apps/appNavigation";
 import { appList } from "../apps/appRpc";
@@ -68,6 +81,7 @@ export interface ThreadLauncherResourcesData {
   readonly baseTables: ReadonlyArray<ThreadBaseTableResource>;
   readonly subagentRows: ReadonlyArray<ThreadSubagentOverviewRow>;
   readonly subagentsTotalCount: number;
+  readonly sideChats: ReadonlyArray<ThreadSideChatResource>;
   readonly devices: ReadonlyArray<ThreadDeviceResource>;
   readonly providers: ReadonlyArray<ServerProvider> | undefined;
   readonly providersByEnvironment: ReadonlyMap<string, ReadonlyArray<ServerProvider>>;
@@ -79,11 +93,48 @@ const EMPTY_LAUNCHER_DATA: ThreadLauncherResourcesData = {
   baseTables: [],
   subagentRows: [],
   subagentsTotalCount: 0,
+  sideChats: [],
   devices: [],
   providers: undefined,
   providersByEnvironment: new Map(),
   hasAny: false,
 };
+
+const EMPTY_SIDE_CHAT_SHELLS: ReadonlyArray<EnvironmentThreadShell> = [];
+const EMPTY_SIDE_CHAT_SHELLS_ATOM = Atom.make(EMPTY_SIDE_CHAT_SHELLS);
+
+const quietSideChatShellsAtomFamily = Atom.family((key: string) => {
+  const ref = parseThreadKey(key);
+  let previous: ReadonlyArray<EnvironmentThreadShell> = EMPTY_SIDE_CHAT_SHELLS;
+  return Atom.make((get) => {
+    const sideChats = get(environmentThreadShells.sideChatsAtom(ref));
+    if (sideChats.length === 0) {
+      previous = EMPTY_SIDE_CHAT_SHELLS;
+      return previous;
+    }
+    const next: EnvironmentThreadShell[] = [];
+    for (const sideChat of sideChats) {
+      const quiet = get(
+        environmentThreadShells.quietThreadShellAtom({
+          environmentId: ref.environmentId,
+          threadId: sideChat.id,
+        }),
+      );
+      if (quiet !== null) next.push(quiet);
+    }
+    if (arrayElementsEqual(previous, next)) return previous;
+    previous = next;
+    return next;
+  }).pipe(Atom.withLabel(`bottega-quiet-side-chat-shells:${key}`));
+});
+
+function useQuietSideChatShells(
+  ref: ScopedThreadRef | null,
+): ReadonlyArray<EnvironmentThreadShell> {
+  return useAtomValue(
+    ref === null ? EMPTY_SIDE_CHAT_SHELLS_ATOM : quietSideChatShellsAtomFamily(threadKey(ref)),
+  );
+}
 
 function nonEmptyTitle(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -110,6 +161,8 @@ function useThreadLauncherResources(
   );
   const projection = useQuietThreadProjection(threadRef)?.projection ?? null;
   const descendantShells = useDescendantSubagentShells(threadRef);
+  const liveSideChatShells = useQuietSideChatShells(threadRef);
+  const archived = useArchivedThreadSnapshots(threadRef !== null ? [threadRef.environmentId] : []);
   const hiddenKeys = useHiddenThreadKeys();
   const reopenedRemoteTasks = useReopenedRemoteTasks(threadRef);
   const providersByEnvironment = useEnvironmentProviders();
@@ -135,6 +188,17 @@ function useThreadLauncherResources(
     resolve: messages,
   });
   const subagentRows = selectLauncherSubagentRows(overview.rows);
+  const archivedShells = archived.snapshots.find((entry) => entry.environmentId === environmentId)
+    ?.snapshot.threads;
+  const sideChats = isVisiblePanelLauncherAction("side-chat")
+    ? deriveThreadSideChats({
+        currentThreadId: threadId,
+        liveShells: liveSideChatShells,
+        archivedShells,
+        isThreadHidden: (targetId) =>
+          hiddenKeys.has(threadKey({ environmentId, threadId: targetId })),
+      })
+    : [];
   const devices = deriveThreadDeviceResources(deviceState, threadId);
 
   return {
@@ -142,6 +206,7 @@ function useThreadLauncherResources(
     baseTables,
     subagentRows,
     subagentsTotalCount: overview.totalCount,
+    sideChats,
     devices,
     providers: providersByEnvironment.get(environmentId),
     providersByEnvironment,
@@ -149,6 +214,7 @@ function useThreadLauncherResources(
       artifacts.length > 0 ||
       baseTables.length > 0 ||
       subagentRows.length > 0 ||
+      sideChats.length > 0 ||
       devices.length > 0,
   };
 }
@@ -454,6 +520,69 @@ function LauncherSubagentCard(props: {
   );
 }
 
+function sideChatStatusDotClass(sideChat: ThreadSideChatResource): string {
+  if (sideChat.attention !== null) return "bg-warning";
+  if (sideChat.status === "failed" || sideChat.status === "error") return "bg-destructive";
+  if (sideChat.active) return "bg-info";
+  if (sideChat.status === "completed") return "bg-success";
+  return "bg-muted-foreground/50";
+}
+
+function LauncherSideChatCard(props: {
+  readonly sideChat: ThreadSideChatResource;
+  readonly onOpenThread: (sideChatThreadId: ThreadId) => void;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const { sideChat } = props;
+  const title = nonEmptyTitle(sideChat.title) ?? gt`Side chat`;
+  const attentionLabel =
+    sideChat.attention === "approval"
+      ? gt`Needs approval`
+      : sideChat.attention === "user_input"
+        ? gt`Needs input`
+        : null;
+  const statusLabel = attentionLabel ?? threadRelationshipStatusLabel(sideChat.status, messages);
+
+  return (
+    <button
+      type="button"
+      onClick={() => props.onOpenThread(sideChat.threadId)}
+      className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl bg-muted/65 px-3 py-2.5 text-left transition-colors hover:bg-muted"
+    >
+      <span
+        aria-hidden
+        className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground"
+      >
+        <MessagesSquareIcon className="size-3.5" />
+        <span
+          className={cn(
+            "absolute -right-px -bottom-px size-2 rounded-full ring-2 ring-background",
+            sideChatStatusDotClass(sideChat),
+          )}
+        />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-xs font-medium text-foreground">{title}</span>
+        <span
+          className={cn(
+            "truncate text-2xs",
+            attentionLabel !== null
+              ? "text-warning-foreground"
+              : sideChat.status === "failed" || sideChat.status === "error"
+                ? "text-destructive"
+                : sideChat.active
+                  ? "text-info"
+                  : "text-muted-foreground",
+          )}
+        >
+          {statusLabel}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 export function RightPanelThreadLauncherSections(props: {
   readonly target: AppPanelTarget;
   readonly data: ThreadLauncherResourcesData;
@@ -465,7 +594,15 @@ export function RightPanelThreadLauncherSections(props: {
   const gt = useGT();
   const navigate = useNavigate();
   const openArtifact = useOpenArtifact(props.target.threadRef);
-  const { artifacts, baseTables, subagentRows, subagentsTotalCount, devices } = props.data;
+  const [expandedSideChatsKey, setExpandedSideChatsKey] = useState<string | null>(null);
+  const { artifacts, baseTables, subagentRows, subagentsTotalCount, sideChats, devices } =
+    props.data;
+  const threadScopeKey = scopedThreadKey(props.target.threadRef);
+  const sideChatsExpanded = expandedSideChatsKey === threadScopeKey;
+  const visibleSideChats = sideChatsExpanded
+    ? sideChats
+    : sideChats.slice(0, DEFAULT_MAX_LAUNCHER_SIDE_CHATS);
+  const hasMoreSideChats = sideChats.length > DEFAULT_MAX_LAUNCHER_SIDE_CHATS;
 
   const openBaseTable = (table: ThreadBaseTableResource) => {
     useRightPanelStore.getState().openApp(props.target.threadRef, {
@@ -476,7 +613,7 @@ export function RightPanelThreadLauncherSections(props: {
     });
   };
 
-  const openSubagentThread = (childThreadId: ThreadId) => {
+  const openChildThread = (childThreadId: ThreadId) => {
     openSideThread({
       threadRef: scopeThreadRef(props.target.threadRef.environmentId, childThreadId),
       panelRef: props.target.threadRef,
@@ -590,8 +727,49 @@ export function RightPanelThreadLauncherSections(props: {
                 row={row}
                 providers={props.data.providers}
                 providersByEnvironment={props.data.providersByEnvironment}
-                onOpenThread={openSubagentThread}
+                onOpenThread={openChildThread}
                 onFallbackOpenAll={props.onAddSubagents}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Side chats — concise flat tiles matching Subagents, expandable inline when > 4 exist */}
+      {sideChats.length > 0 ? (
+        <section aria-label={gt`Side chats`} className="flex flex-col gap-2">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-2xs font-medium text-muted-foreground">{gt`Side chats`}</span>
+            {hasMoreSideChats ? (
+              <button
+                type="button"
+                aria-expanded={sideChatsExpanded}
+                onClick={() => setExpandedSideChatsKey(sideChatsExpanded ? null : threadScopeKey)}
+                className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 text-2xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {sideChatsExpanded ? (
+                  <span>
+                    <T>Show less</T>
+                  </span>
+                ) : (
+                  <>
+                    <span>
+                      <T>
+                        All (<Var>{sideChats.length}</Var>)
+                      </T>
+                    </span>
+                    <ChevronRight className="size-3" />
+                  </>
+                )}
+              </button>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-1 gap-2 @[340px]/launcher:grid-cols-2">
+            {visibleSideChats.map((sideChat) => (
+              <LauncherSideChatCard
+                key={sideChat.threadId}
+                sideChat={sideChat}
+                onOpenThread={openChildThread}
               />
             ))}
           </div>
