@@ -1141,6 +1141,40 @@
   "0c2beb684fd0c722": [["label"], " did not answer"],
   "0c2ec130fcde3ee4": [["host"], " sent an incompatible server configuration."],
   "0c3df6a672267e1c": "Tools update automatically on this host when needed.",
+  "0c48e9d021669ff5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " ",
+          [
+            "term",
+            "select",
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
+          ]
+        ],
+        "other": [
+          ["count"],
+          " ",
+          [
+            "term",
+            "select",
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
+          ]
+        ]
+      }
+    ]
+  ],
   "0c4d2d7a98d21e38": "ask before thread second click inline action",
   "0c4dbea074aef39c": "Linked thread",
   "0c4ec0d50bf9f420": ["Approve ", ["level"]],
@@ -7138,7 +7172,6 @@
   "49be54dbb30869ff": [["hours"], "h ", ["seconds"], "s"],
   "49bebc42afdc9546": "This folder's name ends in whitespace, which project paths cannot keep. Rename the folder, then choose it again.",
   "49c4cd88ca4d260a": "No activity in this window.",
-  "49c4ec00e1d9271b": "Attach a pull request to this thread by its URL, or by its number for this thread's repository.",
   "49c58ff64bf64d07": "This repository has more people with access than are listed here. Search to find them.",
   "49c842ce00271970": "Path to the Kiro CLI binary.",
   "49c88c3463114ac9": "Expo access token",
@@ -7524,6 +7557,7 @@
   "4d61476f04edf4a9": "Open VSX returned an unexpectedly large response.",
   "4d6851557ad60082": "Uncommitted changes",
   "4d6e99a8f2d89906": "Open provider settings",
+  "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d88bf4222a02fd6": "Remove this image from the message?\nIt is referenced in your text; removing it also removes every reference.",
   "4d8e39af5dac3ee2": "All languages",
@@ -8478,7 +8512,6 @@
   ],
   "56e440e355fc998b": "Stack merge request completed",
   "56f2dbd498ad43c7": "Couldn't reach it to check for a sign-in.",
-  "56f37ff8ca568059": "stack",
   "56f4a07d3a111330": "Retry",
   "56f4cf580fe3fccc": "Higher accuracy with a longer reference processing budget for your selected languages.",
   "5703a3b19899551e": "Not ready yet. Finish the step above.",
@@ -8882,6 +8915,16 @@
   "5b1864c865a7a4ff": "Account computer limit reached",
   "5b1c5de444b1e917": "Could not download file",
   "5b2287f7b10cfa2f": "Offline",
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
+  ],
   "5b2d286c615193ef": "Linked item",
   "5b30ae788fdc4fd0": "Sending…",
   "5b3ca38fdf0cb7d6": ["Keep using ", ["computer"], " from your phone"],
@@ -10056,7 +10099,6 @@
   "6824eba4ad58e35a": "Cancel word timing download",
   "6826ad7049c1da32": "Waiting",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
-  "6831e9a46cbd8939": "chain",
   "68338de7b323ae9d": "Disconnected there",
   "6836bff6bce71512": "browser preview clicks buttons drag overlay capture",
   "6837963e9a802a65": "Current folder",
@@ -10999,25 +11041,6 @@
   "707775b217e0ff0b": "Send shortcut",
   "70786730f2978aea": "This environment was removed from Bottega Connect. Turn it on to link it again.",
   "707881616f159f66": ["This theme file uses an unsupported version. Expected ", ["version"], "."],
-  "7079fde621bea037": [
-    [
-      "openCount",
-      "plural",
-      {
-        "one": [["openCount"], " open"],
-        "other": [["openCount"], " open"]
-      }
-    ],
-    " · ",
-    [
-      "linkCount",
-      "plural",
-      {
-        "one": [["linkCount"], " linked"],
-        "other": [["linkCount"], " linked"]
-      }
-    ]
-  ],
   "707b6166d96ab097": "Drop on a machine to link",
   "70821a606b7a7b4f": "Stop entire workflow",
   "708c65c108a697e9": "Merge requested",
@@ -15855,6 +15878,14 @@
   "a3bbbf319e38df99": "Choose an option above",
   "a3bcedcc70a86ee9": "Usage: Cost",
   "a3bf0c85c10be78d": "Side chats cannot start side chats.",
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a3de7be51efc0bf0": "Its cookies and logins are deleted. Desktop tabs already open in this profile stay open until you close them; server browser tabs close now.",
   "a3eda37e8d337ebb": "Say a sentence. Cleanup is skipped, so you see exactly what the model heard.",
   "a3edb5a4f8bb2dce": "Dismiss voice input error",
@@ -20443,6 +20474,16 @@
   "d253b9898166cedc": "Change",
   "d256f9f183698353": "The expanded document is too large to preview safely.",
   "d2579ef5c9a5da83": "This connection can view keybindings but cannot change them.",
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
+  ],
   "d26940b4c84bc412": "Could not pair directly",
   "d270fb0473096c24": "Reset quit shortcut behavior to default",
   "d27b1db7f856ec3a": "This host keeps no shared record of which files you have read, so these ticks are kept by this environment. They follow you between the apps connected to it, but the host's own web UI will not show them.",
@@ -20830,6 +20871,17 @@
   "d619bbb1d51bb16b": "Use devices",
   "d61bde17529b8cf1": "Into",
   "d62145682f19ece0": "Open source conversation",
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "d625821545e3ae43": "Native sessions",
   "d62626684b0158f0": "Linked both ways",
   "d62deebbf56a21aa": "Past 24h",

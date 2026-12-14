@@ -32,6 +32,8 @@ import { useHasWorkspaceAppBar, WorkspaceAppBar } from "./WorkspaceAppBar.androi
 // bottega: Keep inspector leading action ordering (Maximize before Back) in Bottega's module.
 import { composeAndroidAppBarLeading } from "../../features/apps/workspace/androidInspectorBar";
 
+export const listSearchMode = "collapsible";
+
 function selectMenuItem(items: ReadonlyArray<AppBarMenuItem>, id: string) {
   const action = findAppBarMenuItem(items, id);
   if (action && !action.disabled) action.onPress();

@@ -1136,6 +1136,40 @@
   "0c2beb684fd0c722": [["label"], " svarade inte"],
   "0c2ec130fcde3ee4": [["host"], " skickade en inkompatibel serverkonfiguration."],
   "0c3df6a672267e1c": "Verktygen uppdateras automatiskt på den här värden vid behov.",
+  "0c48e9d021669ff5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " ",
+          [
+            "term",
+            "select",
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
+          ]
+        ],
+        "other": [
+          ["count"],
+          " ",
+          [
+            "term",
+            "select",
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
+          ]
+        ]
+      }
+    ]
+  ],
   "0c4d2d7a98d21e38": "fråga före tråd andra klick inline-åtgärd",
   "0c4dbea074aef39c": "Länkad tråd",
   "0c4ec0d50bf9f420": ["Godkänn ", ["level"]],
@@ -7181,7 +7215,6 @@
   "49be54dbb30869ff": [["hours"], " h ", ["seconds"], " s"],
   "49bebc42afdc9546": "Mappnamnet slutar med ett blanktecken som inte kan bevaras i en projektsökväg. Byt namn på mappen och välj den igen.",
   "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
-  "49c4ec00e1d9271b": "Koppla en pull request till den här tråden med dess URL, eller med dess nummer för trådens repo.",
   "49c58ff64bf64d07": "Fler personer har åtkomst till det här repot än som listas här. Sök för att hitta dem.",
   "49c842ce00271970": "Sökväg till Kiro CLI-binären.",
   "49c88c3463114ac9": "Expo-åtkomsttoken",
@@ -7567,6 +7600,7 @@
   "4d61476f04edf4a9": "Open VSX returnerade ett oväntat stort svar.",
   "4d6851557ad60082": "Ej committade ändringar",
   "4d6e99a8f2d89906": "Öppna leverantörsinställningar",
+  "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d88bf4222a02fd6": "Ta bort den här bilden från meddelandet?\nDen refereras i din text; om du tar bort den tas även alla referenser bort.",
   "4d8e39af5dac3ee2": "Alla språk",
@@ -8526,7 +8560,6 @@
   ],
   "56e440e355fc998b": "Merge-begäran för stacken slutfördes",
   "56f2dbd498ad43c7": "Kunde inte nå den för att kontrollera inloggning.",
-  "56f37ff8ca568059": "stack",
   "56f4a07d3a111330": "Försök igen",
   "56f4cf580fe3fccc": "Högre noggrannhet med längre bearbetningstid i referenstestet för dina valda språk.",
   "5703a3b19899551e": "Inte klart än. Slutför steget ovan.",
@@ -8943,6 +8976,16 @@
   "5b1864c865a7a4ff": "Account computer limit reached",
   "5b1c5de444b1e917": "Det gick inte att ladda ned filen",
   "5b2287f7b10cfa2f": "Offline",
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
+  ],
   "5b2d286c615193ef": "Länkat objekt",
   "5b30ae788fdc4fd0": "Skickar…",
   "5b3ca38fdf0cb7d6": ["Fortsätt använda ", ["computer"], " från telefonen"],
@@ -10117,7 +10160,6 @@
   "6824eba4ad58e35a": "Avbryt nedladdningen av ordsynkronisering",
   "6826ad7049c1da32": "Väntar",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
-  "6831e9a46cbd8939": "kedja",
   "68338de7b323ae9d": "Frånkopplad där",
   "6836bff6bce71512": "webbläsare förhandsvisning klick knappar dra överlägg inspelning",
   "6837963e9a802a65": "Nuvarande mapp",
@@ -11078,25 +11120,6 @@
     "Den här temafilen använder en version som inte stöds. Förväntade ",
     ["version"],
     "."
-  ],
-  "7079fde621bea037": [
-    [
-      "openCount",
-      "plural",
-      {
-        "one": [["openCount"], " öppen"],
-        "other": [["openCount"], " öppna"]
-      }
-    ],
-    " · ",
-    [
-      "linkCount",
-      "plural",
-      {
-        "one": [["linkCount"], " länkad"],
-        "other": [["linkCount"], " länkade"]
-      }
-    ]
   ],
   "707b6166d96ab097": "Släpp på en maskin för att länka",
   "70821a606b7a7b4f": "Stoppa hela arbetsflödet",
@@ -15962,6 +15985,14 @@
   "a3bbbf319e38df99": "Välj ett alternativ ovan",
   "a3bcedcc70a86ee9": "Användning: kostnad",
   "a3bf0c85c10be78d": "Sidochattar kan inte starta sidochattar.",
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a3de7be51efc0bf0": "Dess cookies och inloggningar tas bort. Skrivbordsflikar som redan är öppna i profilen förblir öppna tills du stänger dem; serverns webbläsarflikar stängs nu.",
   "a3eda37e8d337ebb": "Säg en mening. Rensningen hoppas över, så du ser exakt vad modellen hörde.",
   "a3edb5a4f8bb2dce": "Stäng felet för röstinmatning",
@@ -20580,6 +20611,16 @@
   "d253b9898166cedc": "Change",
   "d256f9f183698353": "Det uppackade dokumentet är för stort för att förhandsvisas säkert.",
   "d2579ef5c9a5da83": "Den här anslutningen kan visa kortkommandon men inte ändra dem.",
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
+  ],
   "d26940b4c84bc412": "Det gick inte att parkoppla direkt",
   "d270fb0473096c24": "Återställ beteende för kortkommandot Avsluta till standard",
   "d27b1db7f856ec3a": "Den här värden sparar ingen delad uppgift om vilka filer du har läst, så de här bockarna sparas av den här miljön. De följer med dig mellan apparna som är anslutna till den, men värdens eget webbgränssnitt visar dem inte.",
@@ -20971,6 +21012,17 @@
   "d619bbb1d51bb16b": "Använd enheter",
   "d61bde17529b8cf1": "Till",
   "d62145682f19ece0": "Öppna källkonversation",
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "d625821545e3ae43": "Inbyggda sessioner",
   "d62626684b0158f0": "Länkad åt båda håll",
   "d62deebbf56a21aa": "Senaste 24 h",

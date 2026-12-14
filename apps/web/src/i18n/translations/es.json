@@ -1149,6 +1149,40 @@
   "0c2beb684fd0c722": [["label"], " no respondió"],
   "0c2ec130fcde3ee4": [["host"], " envió una configuración del servidor incompatible."],
   "0c3df6a672267e1c": "Las herramientas se actualizan automáticamente en este host cuando hace falta.",
+  "0c48e9d021669ff5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " ",
+          [
+            "term",
+            "select",
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
+          ]
+        ],
+        "other": [
+          ["count"],
+          " ",
+          [
+            "term",
+            "select",
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
+          ]
+        ]
+      }
+    ]
+  ],
   "0c4d2d7a98d21e38": "preguntar antes hilo segundo clic acción en línea",
   "0c4dbea074aef39c": "Hilo vinculado",
   "0c4ec0d50bf9f420": ["Aprobar ", ["level"]],
@@ -7224,7 +7258,6 @@
   "49be54dbb30869ff": [["hours"], " h ", ["seconds"], " s"],
   "49bebc42afdc9546": "El nombre de esta carpeta termina con un espacio en blanco, que las rutas de proyecto no pueden conservar. Cambia el nombre de la carpeta y vuelve a seleccionarla.",
   "49c4cd88ca4d260a": "No hay actividad en esta ventana.",
-  "49c4ec00e1d9271b": "Adjunta una pull request a este hilo por su URL, o por su número para el repositorio de este hilo.",
   "49c58ff64bf64d07": "Este repositorio tiene más personas con acceso de las que aparecen aquí. Busca para encontrarlas.",
   "49c842ce00271970": "Ruta al binario de la CLI de Kiro.",
   "49c88c3463114ac9": "Token de acceso de Expo",
@@ -7610,6 +7643,7 @@
   "4d61476f04edf4a9": "Open VSX devolvió una respuesta inesperadamente grande.",
   "4d6851557ad60082": "Cambios sin commit",
   "4d6e99a8f2d89906": "Abrir ajustes del proveedor",
+  "4d6f7abb7c73b034": "Pila",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d88bf4222a02fd6": "¿Quitar esta imagen del mensaje?\nSe menciona en tu texto; al quitarla también se quitan todas las referencias.",
   "4d8e39af5dac3ee2": "Todos los idiomas",
@@ -8578,7 +8612,6 @@
   ],
   "56e440e355fc998b": "Solicitud de fusión de la pila completada",
   "56f2dbd498ad43c7": "No se pudo contactar con él para comprobar si requiere inicio de sesión.",
-  "56f37ff8ca568059": "pila",
   "56f4a07d3a111330": "Reintentar",
   "56f4cf580fe3fccc": "Mayor precisión con un tiempo de procesamiento de referencia más largo para los idiomas seleccionados.",
   "5703a3b19899551e": "Aún no está listo. Termina el paso de arriba.",
@@ -8999,6 +9032,16 @@
   "5b1864c865a7a4ff": "Account computer limit reached",
   "5b1c5de444b1e917": "No se pudo descargar el archivo",
   "5b2287f7b10cfa2f": "Sin conexión",
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
+  ],
   "5b2d286c615193ef": "Elemento vinculado",
   "5b30ae788fdc4fd0": "Enviando…",
   "5b3ca38fdf0cb7d6": ["Sigue usando ", ["computer"], " desde tu teléfono"],
@@ -10179,7 +10222,6 @@
   "6824eba4ad58e35a": "Cancelar la descarga de la sincronización de palabras",
   "6826ad7049c1da32": "Esperando",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
-  "6831e9a46cbd8939": "cadena",
   "68338de7b323ae9d": "Desconectado allí",
   "6836bff6bce71512": "navegador vista previa clics botones arrastrar superposición captura",
   "6837963e9a802a65": "Carpeta actual",
@@ -11152,25 +11194,6 @@
     "Este archivo de tema usa una versión no compatible. Se esperaba ",
     ["version"],
     "."
-  ],
-  "7079fde621bea037": [
-    [
-      "openCount",
-      "plural",
-      {
-        "one": [["openCount"], " abierta"],
-        "other": [["openCount"], " abiertas"]
-      }
-    ],
-    " · ",
-    [
-      "linkCount",
-      "plural",
-      {
-        "one": [["linkCount"], " vinculada"],
-        "other": [["linkCount"], " vinculadas"]
-      }
-    ]
   ],
   "707b6166d96ab097": "Suelta sobre una máquina para vincular",
   "70821a606b7a7b4f": "Detener todo el flujo de trabajo",
@@ -16065,6 +16088,14 @@
   "a3bbbf319e38df99": "Elige una opción de arriba",
   "a3bcedcc70a86ee9": "Uso: coste",
   "a3bf0c85c10be78d": "Los chats laterales no pueden iniciar chats laterales.",
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a3de7be51efc0bf0": "Se eliminan sus cookies e inicios de sesión. Las pestañas de escritorio ya abiertas en este perfil siguen abiertas hasta que las cierres; las pestañas del navegador del servidor se cierran ahora.",
   "a3eda37e8d337ebb": "Di una frase. Se omite la limpieza, así que ves exactamente lo que oyó el modelo.",
   "a3edb5a4f8bb2dce": "Descartar el error de entrada de voz",
@@ -20720,6 +20751,16 @@
   "d253b9898166cedc": "Change",
   "d256f9f183698353": "El documento descomprimido es demasiado grande para previsualizarlo con seguridad.",
   "d2579ef5c9a5da83": "Esta conexión puede ver los atajos de teclado, pero no cambiarlos.",
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
+  ],
   "d26940b4c84bc412": "No se pudo emparejar directamente",
   "d270fb0473096c24": "Restablecer el comportamiento del atajo para salir al valor predeterminado",
   "d27b1db7f856ec3a": "Este host no guarda un registro compartido de los archivos que has leído, así que estas marcas las guarda este entorno. Te siguen entre las apps conectadas a él, pero la interfaz web del propio host no las mostrará.",
@@ -21106,6 +21147,17 @@
   "d619bbb1d51bb16b": "Usar dispositivos",
   "d61bde17529b8cf1": "A",
   "d62145682f19ece0": "Abrir la conversación original",
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "d625821545e3ae43": "Sesiones nativas",
   "d62626684b0158f0": "Vinculada en ambos sentidos",
   "d62deebbf56a21aa": "Últimas 24 h",
