@@ -278,7 +278,7 @@ describe("SidebarUsageEntry", () => {
       .element(page.getByRole("option", { name: /Codex/ }))
       .toHaveAttribute("aria-selected", "false");
     await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
-    await expect.element(page.getByText("Weekly · 13% left")).not.toBeInTheDocument();
+    await expect.element(page.getByText("13% left", { exact: true })).not.toBeInTheDocument();
 
     // Moving between Level 1 rows keeps Level 2 closed until explicitly opened.
     await userEvent.keyboard("{ArrowDown}");
@@ -290,12 +290,12 @@ describe("SidebarUsageEntry", () => {
     await expect
       .element(page.getByRole("option", { name: /Claude/ }))
       .toHaveAttribute("aria-selected", "true");
-    await expect.element(page.getByText("Weekly · 66% left")).toBeVisible();
-    await expect.element(page.getByText("5h · 82% left")).toBeVisible();
+    await expect.element(page.getByText("66% left", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("82% left", { exact: true })).toBeVisible();
 
     await userEvent.keyboard("{ArrowUp}");
     await expect.element(page.getByRole("option", { name: /Codex/ })).toHaveFocus();
-    await expect.element(page.getByText("Weekly · 13% left")).toBeVisible();
+    await expect.element(page.getByText("13% left", { exact: true })).toBeVisible();
 
     await userEvent.keyboard("{ArrowLeft}");
     await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
@@ -320,7 +320,7 @@ describe("SidebarUsageEntry", () => {
     });
 
     await userEvent.hover(page.getByRole("option", { name: /Claude/ }));
-    await expect.element(page.getByText("5h · 82% left")).toBeVisible();
+    await expect.element(page.getByText("82% left", { exact: true })).toBeVisible();
     await vi.waitFor(() => {
       const rect = level1Card.getBoundingClientRect();
       expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
@@ -347,7 +347,7 @@ describe("SidebarUsageEntry", () => {
     await expect.element(listbox).not.toBeInTheDocument();
   });
 
-  it("stacks inside narrow viewports, scrolls tall quota lists in short viewports, and omits bogus Reset on untouched full buckets", async () => {
+  it("stacks inside narrow viewports, scrolls tall quota lists in short viewports, keeps percentages unclipped on long labels, and omits signed-in source and bogus Reset", async () => {
     setProviders([
       ...SAMPLE_PROVIDERS,
       makeProvider({
@@ -355,10 +355,28 @@ describe("SidebarUsageEntry", () => {
         driver: "antigravity",
         displayName: "Antigravity",
         windows: [
-          { id: "gemini-weekly", kind: "weekly", label: "Gemini · Weekly", usedPercent: 0 },
-          { id: "gemini-5h", kind: "session", label: "Gemini · 5h", usedPercent: 10 },
-          { id: "3p-weekly", kind: "weekly", label: "Claude/GPT · Weekly", usedPercent: 25 },
-          { id: "3p-5h", kind: "session", label: "Claude/GPT · 5h", usedPercent: 40 },
+          { id: "gemini-weekly", kind: "weekly", label: "Gemini Models · Weekly", usedPercent: 0 },
+          {
+            id: "gemini-5h",
+            kind: "session",
+            label: "Gemini Models · 5-hour",
+            usedPercent: 4,
+            resetsAt: "2099-01-01T05:00:00.000Z",
+          },
+          {
+            id: "3p-weekly",
+            kind: "weekly",
+            label: "Claude and GPT models · Weekly",
+            usedPercent: 25,
+            resetsAt: "2099-01-05T00:00:00.000Z",
+          },
+          {
+            id: "3p-5h",
+            kind: "session",
+            label: "Claude and GPT models · 5-hour",
+            usedPercent: 40,
+            resetsAt: "2099-01-01T05:00:00.000Z",
+          },
         ],
       }),
     ]);
@@ -377,11 +395,28 @@ describe("SidebarUsageEntry", () => {
     await expect.element(detail).not.toBeInTheDocument();
     await userEvent.click(page.getByRole("option", { name: /Antigravity/ }));
     await expect.element(detail).toBeVisible();
-    await expect.element(page.getByText("Gemini · Weekly · 100% left")).toBeVisible();
+    await expect.element(page.getByText("Gemini Models · Weekly", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("100% left", { exact: true })).toBeVisible();
+    const longRowPercent = page.getByText("96% left", { exact: true });
+    await expect.element(longRowPercent).toBeVisible();
+    // Long window labels and reset countdowns must never clip the right-aligned percentage.
+    const longPercentEl = longRowPercent.element() as HTMLElement;
+    expect(longPercentEl.scrollWidth).toBeLessThanOrEqual(longPercentEl.clientWidth + 1);
+    const detailRect = detail.element().getBoundingClientRect();
+    expect(longPercentEl.getBoundingClientRect().right).toBeLessThanOrEqual(detailRect.right);
+    const longWindowRow = longPercentEl.closest<HTMLElement>("[data-composer-usage-window]")!;
+    const longRowReset = Array.from(longWindowRow.querySelectorAll("span")).find((el) =>
+      /^Resets in /.test(el.textContent ?? ""),
+    );
+    expect(longRowReset).toBeDefined();
+    expect(longRowReset!.getBoundingClientRect().top).toBeGreaterThan(
+      longPercentEl.getBoundingClientRect().bottom,
+    );
+    // Signed-in accounts are the default source and must not repeat "From Signed-in accounts" on every row.
+    await expect.element(page.getByText(/Signed-in accounts/)).not.toBeInTheDocument();
     // An untouched full bucket without resetsAt must not display a bogus "Reset" label.
     await expect.element(page.getByText("Reset", { exact: true })).not.toBeInTheDocument();
 
-    const detailRect = detail.element().getBoundingClientRect();
     expect(detailRect.left).toBeGreaterThanOrEqual(0);
     expect(detailRect.top).toBeGreaterThanOrEqual(0);
     expect(detailRect.right).toBeLessThanOrEqual(640);
@@ -486,7 +521,8 @@ describe("SidebarUsageEntry", () => {
     await expect
       .element(page.getByRole("listbox", { name: "Agent usage" }))
       .not.toBeInTheDocument();
-    await expect.element(page.getByText("Weekly · 13% left")).toBeVisible();
+    await expect.element(page.getByText("Weekly", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("13% left", { exact: true })).toBeVisible();
     await expect.element(page.getByRole("link", { name: "View all" })).toHaveFocus();
 
     // Escape closes the flat card and returns focus to the ring button.

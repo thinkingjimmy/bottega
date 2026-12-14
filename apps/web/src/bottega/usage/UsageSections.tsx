@@ -276,7 +276,9 @@ export function MeterRow({
   tick = null,
   barClassName,
   titleClassName = "text-foreground",
+  asideClassName = "text-muted-foreground",
   notes,
+  notesAside = null,
   ...props
 }: {
   readonly title: string;
@@ -286,14 +288,16 @@ export function MeterRow({
   readonly tick?: number | null;
   readonly barClassName: string;
   readonly titleClassName?: string;
+  readonly asideClassName?: string;
   readonly notes: string | null;
+  readonly notesAside?: string | null;
 } & { readonly [data: `data-${string}`]: string }) {
   return (
     <div className="flex flex-col gap-1.5" {...props}>
       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
         <span className={cn("min-w-0 truncate font-medium", titleClassName)}>{title}</span>
         {aside ? (
-          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{aside}</span>
+          <span className={cn("shrink-0 whitespace-nowrap", asideClassName)}>{aside}</span>
         ) : null}
       </div>
       <span className="relative h-1 w-full rounded-full bg-muted-foreground/15 forced-colors:outline">
@@ -314,12 +318,17 @@ export function MeterRow({
           />
         ) : null}
       </span>
-      {notes ? <span className="text-2xs text-muted-foreground">{notes}</span> : null}
+      {notes || notesAside ? (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-2xs tabular-nums text-muted-foreground">
+          {notes ? <span>{notes}</span> : null}
+          {notesAside ? <span>{notesAside}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** One limit window: its room left and next reset above a full-width bar, notes below. */
+/** One limit window: its label and room left above a full-width bar, reset and notes below. */
 function UsageWindowRow({
   label,
   left,
@@ -340,17 +349,14 @@ function UsageWindowRow({
   return (
     <MeterRow
       data-composer-usage-window="true"
-      title={
-        showUsed
-          ? gt`${{ label }} · ${{ used: displayed }}% used`
-          : gt`${{ label }} · ${{ left }}% left`
-      }
-      titleClassName={usageValueToneClass(tone)}
-      aside={reset}
+      title={label}
+      aside={showUsed ? gt`${{ used: displayed }}% used` : gt`${{ remaining: left }}% left`}
+      asideClassName={cn("font-medium", usageValueToneClass(tone))}
       fill={displayed}
       tick={tick === null ? null : usageLimitDisplayPercent(tick, showUsed)}
       barClassName={usageBarToneClass(tone)}
-      notes={notes}
+      notes={reset}
+      notesAside={notes}
     />
   );
 }
@@ -400,11 +406,10 @@ export function PoolWindowItem({
   const accounts = window.members.length;
   const next = nextPoolReset(window, now);
   const from = poolSources(window);
-  const sourceLabels = [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])];
   const duration = next ? formatDuration(next.at - now, m) : null;
   const notes = [
     ...(window.pace ? [m(PACE_LABEL[window.pace])] : []),
-    ...(sourceLabels.length > 0 ? [gt`From ${{ sources: sourceLabels.join(", ") }}`] : []),
+    ...(from.hubs.length > 0 ? [gt`From ${{ sources: from.hubs.join(", ") }}`] : []),
   ];
   return (
     <UsageWindowRow

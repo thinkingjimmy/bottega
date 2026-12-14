@@ -385,7 +385,6 @@
   "03ce9bea5f88ddbd": "Diese App kann nicht bestätigen, dass es einer deiner Rechner ist. Der eingefügte Kopplungscode wird dorthin gesendet.",
   "03d3f7ee253e43a3": [["issue"], " auf ", ["provider"], " öffnen"],
   "03db396549005c5a": "Kamera",
-  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], " % genutzt"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Scannen",
   "03f05e395eb0ecad": "proaktiv automatisch öffnen subagenten agenten diff pull request pr rechter bereich agent abschluss",
@@ -14155,7 +14154,6 @@
     ["label"],
     " wechseln. Es wird nur der Kanal gespeichert."
   ],
-  "8e3bdf76bd97ef90": "Angemeldete Konten",
   "8e3f9a9c986df614": "Der Anbieterstatus ist nicht verfügbar. Öffne die Issue-Einstellungen und scanne erneut.",
   "8e4277cf7192b12d": "Etwas ist schiefgelaufen.",
   "8e4409d2062d8f3d": "Dort konnte kein Kopplungscode erstellt werden",
@@ -17550,7 +17548,6 @@
     " ",
     "/ 30 s"
   ],
-  "b160873f7d86e789": [["label"], " · ", ["left"], "% übrig"],
   "b16e9ed16b50cd1b": "Unverschlüsseltes HTTP zu einem anderen Rechner; Bottega sendet keine Anmeldung dorthin.",
   "b1757125d041023c": [
     "After you stop, ",
