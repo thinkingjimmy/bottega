@@ -204,6 +204,10 @@ export interface Preferences {
   readonly openThreadsAtLastUserMessage?: boolean;
   // bottega: Persist customizable thread list swipe actions.
   readonly threadSwipes?: ThreadSwipePreferences;
+  /** Thread list card layout, stored like the web client's `sidebarRowLayout`. */
+  readonly threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
+  /** When `threadRowLayout` was last set here or by an agent; only newer agent sets apply. */
+  readonly threadRowLayoutSetAt?: string;
   readonly workingShelfEnabled?: boolean;
   /** Set once the Labs page's unstable-features warning is accepted. */
   readonly labsWarningAccepted?: boolean;
@@ -322,6 +326,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     openThreadsAtLastUserMessage?: boolean;
     // bottega: Persist customizable thread list swipe actions.
     threadSwipes?: ThreadSwipePreferences;
+    threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
+    threadRowLayoutSetAt?: string;
     workingShelfEnabled?: boolean;
     labsWarningAccepted?: boolean;
     workflowQuestionKind?: string;
@@ -531,6 +537,16 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   // bottega: Restore valid thread swipe preferences.
   if (isThreadSwipePreferences(parsed.threadSwipes)) {
     preferences.threadSwipes = parsed.threadSwipes;
+  }
+  if (typeof parsed.threadRowLayout === "object" && parsed.threadRowLayout !== null) {
+    preferences.threadRowLayout = Object.fromEntries(
+      Object.entries(parsed.threadRowLayout).flatMap(([line, ids]) =>
+        Array.isArray(ids) ? [[line, ids.filter((id) => typeof id === "string")]] : [],
+      ),
+    );
+  }
+  if (typeof parsed.threadRowLayoutSetAt === "string") {
+    preferences.threadRowLayoutSetAt = parsed.threadRowLayoutSetAt;
   }
   if (typeof parsed.workingShelfEnabled === "boolean") {
     preferences.workingShelfEnabled = parsed.workingShelfEnabled;

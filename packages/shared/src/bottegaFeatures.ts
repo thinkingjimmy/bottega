@@ -82,6 +82,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "host-pressure-agent-memory",
   "voice-model-audio-notes",
   "open-thread-at-last-message",
+  "agent-sidebar-row-layout",
 ]);
 
 export function isHidden(feature: string): boolean {
