@@ -1894,7 +1894,9 @@
     ]
   ],
   "21a97e9614826b88": "Déconnectez-vous de Bottega Connect, puis reconnectez-vous.",
+  "21b356f469c39669": "Non lu",
   "21bb835e9417726d": "Ajoutez votre retour et vérifiez vos autorisations avant d’envoyer.",
+  "21c436fffbc918f6": "Un balayage complet active le premier bouton. Choisir l’autre action les échange. Reporter ouvre le sélecteur d’heure.",
   "21c4783f565470ea": "Mode rapide",
   "21e816caa15266ba": "Reporté",
   "21edb7ff285440e2": "Toutes les minutes",
@@ -2544,6 +2546,11 @@
   "2e463c1f880b8d56": "Message de commit",
   "2e5badbe08105457": "Impossible de le retirer de votre compte.",
   "2e6a07a7d9171845": ["Les notifications nécessitent ", ["product"], " dans ce build de l’app."],
+  "2e7e31ce49484ffa": [
+    "Ouvre le fil. Balayez vers la gauche pour afficher les actions ",
+    ["actions"],
+    "."
+  ],
   "2ea75752b27ee653": ["Ouvrir la discussion non résolue dans ", ["path"]],
   "2ed828f101ee52bf": "Filtrer par libellé",
   "2ee673f4bfdda8d7": [
@@ -4054,6 +4061,7 @@
   "4a026afae5f2ff86": "Rien à réinitialiser pour le moment.",
   "4a0fe16bbac8d9cf": "Ajouter une réaction",
   "4a2528bddfc4b083": "La requête a échoué.",
+  "4a432449bad5c54a": "balayer",
   "4a498d0b15b91d52": "Réponse requise",
   "4a5012f148aa9326": [
     [
@@ -4548,6 +4556,7 @@
   "53c4c5ac161a2ca9": "Choisissez un fil dans la barre latérale ou démarrez une nouvelle tâche.",
   "53d01f19a9e8e793": "Choisit les dépôts que contient le nouveau worktree",
   "53d86c6c1d6bd54c": "Ajoutez-la uniquement si la machine affiche ce code.",
+  "53e02d9eaab60f5a": "Deuxième bouton",
   "53e6bb4bce806746": "environnement indisponible",
   "53f35f1717b3e5fa": [
     [
@@ -4704,6 +4713,13 @@
   "575601234743a0b1": "Version de l’hôte",
   "57625397fb49833e": ["Clé d’API ", ["provider"]],
   "5763c826957910cf": "La discussion annexe a été créée, mais elle n’est pas parvenue sur cet appareil.",
+  "5765d1ffc7ca2b6d": [
+    "Échangées : balayage complet sur ",
+    ["full"],
+    ", deuxième bouton sur ",
+    ["secondary"],
+    "."
+  ],
   "576d1af7592d38b6": "Le serveur de cet environnement ne prend pas encore en charge la régénération des titres. Mettez à jour le serveur pour régénérer les titres des fils.",
   "5775e5e751d0b204": "Saisissez un chemin relatif à l’espace de travail du fil. Un fichier existant à ce chemin sera remplacé.",
   "5776b3425f054285": "Naviguer dans le navigateur d’aperçu",
@@ -9193,6 +9209,7 @@
   "a23cffd25d5f1c06": "Saisissez une clé d’API valide.",
   "a2412ead2d9184c9": "Impossible d’archiver le fil",
   "a243612ac78996e2": "Ce navigateur n’est plus disponible pour l’import.",
+  "a244ed9424fae977": "Réinitialiser les actions de balayage",
   "a247e53b9889d3d3": [
     [
       "count",
@@ -9437,6 +9454,7 @@
   "a68b246164e32833": "Nom, ex. Travail",
   "a6932d527b6e3772": "Le travail attend la plupart du temps des lectures et écritures disque, les agents sont donc lents.",
   "a69a73702723349c": "Impossible de désinscrire l’appareil mobile du relais.",
+  "a6a0b3a2fd82fcfe": "Balayage complet",
   "a6acbdd310cb0a6e": "Associer une machine à cet environnement",
   "a6d75673728ca8b7": [
     [
@@ -11266,6 +11284,7 @@
   "c9e7bc311a041f09": "Projet",
   "c9fdb65e43b1029c": "Voix",
   "c9fe2820f84e609f": ["Retirer la demande de revue à l’équipe ", ["login"]],
+  "ca0ce45cb7d82beb": "Deuxième bouton · Échange",
   "ca125bcb6f054c11": "Connectez un environnement pour créer une tâche planifiée.",
   "ca1fe70966326619": "Impossible de générer la paire de clés DPoP.",
   "ca2186d929e928bc": ["Retirer ", ["name"]],
@@ -11532,6 +11551,7 @@
   "cf13d3cec58613fb": "Aucun projet",
   "cf20397fb465d00d": "Choisissez une branche de fonctionnalité",
   "cf2d0f7908e7e145": "Le relais a rejeté la preuve DPoP.",
+  "cf4780ee0131c9cd": "Réinitialiser",
   "cf48122cc0de72b7": ["Commiter et pousser sur ", ["branch"]],
   "cf516cf6181ce51f": "Aucune sortie visible à joindre.",
   "cf51cb7aa9346a80": [
@@ -11816,6 +11836,7 @@
   "d3a4862f72c90c1e": "Cette app ne peut pas être affichée.",
   "d3beb906c1a1f798": "Boîte de réception d’abord",
   "d3c088c1cac792e9": "Fournisseurs",
+  "d3ce7a072d357cf3": "Actions de balayage",
   "d3d4ee48c1a1c271": "Impossible d’annuler le téléchargement",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Non vérifié"],
   "d3ea21118ce2b4eb": "La modification des libellés nécessite un accès de triage sur ce dépôt.",
@@ -14121,6 +14142,7 @@
   "fa8574804caba656": ["En veille à ", ["step"]],
   "fa8c2a354a92a66a": ["Ce fil se poursuit sur ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " refusé"],
+  "fa952de86038c853": "Balayage complet · Échange",
   "fa96493137f6517a": "Impossible de mettre à jour la préférence d’activités en direct de l’environnement.",
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",
   "faa750474945192c": [

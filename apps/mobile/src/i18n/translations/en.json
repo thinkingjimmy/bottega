@@ -1863,7 +1863,9 @@
     ]
   ],
   "21a97e9614826b88": "Sign out of Bottega Connect and sign in again.",
+  "21b356f469c39669": "Unread",
   "21bb835e9417726d": "Add your feedback and check your permissions before submitting.",
+  "21c436fffbc918f6": "A full swipe runs the first button. Choosing the other action swaps them. Snooze opens a time picker.",
   "21c4783f565470ea": "Fast Mode",
   "21e816caa15266ba": "Snoozed",
   "21edb7ff285440e2": "Every minute",
@@ -2504,6 +2506,7 @@
   "2e463c1f880b8d56": "Commit message",
   "2e5badbe08105457": "Could not remove it from your account.",
   "2e6a07a7d9171845": ["Notifications require ", ["product"], " in this app build."],
+  "2e7e31ce49484ffa": ["Opens the thread. Swipe left for ", ["actions"], "."],
   "2ea75752b27ee653": ["Open unresolved discussion in ", ["path"]],
   "2ed828f101ee52bf": "Filter by label",
   "2ee673f4bfdda8d7": [
@@ -3999,6 +4002,7 @@
   "4a026afae5f2ff86": "Nothing to reset right now.",
   "4a0fe16bbac8d9cf": "Add a reaction",
   "4a2528bddfc4b083": "The request failed.",
+  "4a432449bad5c54a": "swipe",
   "4a498d0b15b91d52": "User input needed",
   "4a5012f148aa9326": [
     [
@@ -4481,6 +4485,7 @@
   "53c4c5ac161a2ca9": "Choose a thread from the sidebar or start a new task.",
   "53d01f19a9e8e793": "Chooses the repositories the new worktree holds",
   "53d86c6c1d6bd54c": "Add it only if the machine shows this code.",
+  "53e02d9eaab60f5a": "Second button",
   "53e6bb4bce806746": "unavailable environment",
   "53f35f1717b3e5fa": [
     [
@@ -4636,6 +4641,13 @@
   "575601234743a0b1": "Host version",
   "57625397fb49833e": [["provider"], " API key"],
   "5763c826957910cf": "The side chat was created, but it did not reach this device.",
+  "5765d1ffc7ca2b6d": [
+    "Swapped: full swipe is now ",
+    ["full"],
+    ", second button is ",
+    ["secondary"],
+    "."
+  ],
   "576d1af7592d38b6": "This environment's server does not support title regeneration yet. Update the server to regenerate thread titles.",
   "5775e5e751d0b204": "Enter a path relative to the thread's workspace. A file already at that path is replaced.",
   "5776b3425f054285": "Navigate the preview browser",
@@ -9072,6 +9084,7 @@
   "a23cffd25d5f1c06": "Enter a valid API key.",
   "a2412ead2d9184c9": "Could not archive thread",
   "a243612ac78996e2": "That browser is no longer available to import from.",
+  "a244ed9424fae977": "Reset swipe actions",
   "a247e53b9889d3d3": [
     [
       "count",
@@ -9317,6 +9330,7 @@
   "a68b246164e32833": "Name, e.g. Work",
   "a6932d527b6e3772": "Work waits on disk reads and writes most of the time, so agents run slowly.",
   "a69a73702723349c": "Could not unregister relay mobile device.",
+  "a6a0b3a2fd82fcfe": "Full swipe",
   "a6acbdd310cb0a6e": "Link a machine to this environment",
   "a6d75673728ca8b7": [
     [
@@ -11097,6 +11111,7 @@
   "c9e7bc311a041f09": "Project",
   "c9fdb65e43b1029c": "Voice",
   "c9fe2820f84e609f": ["Remove review request from ", ["login"], " team"],
+  "ca0ce45cb7d82beb": "Second button · Swaps",
   "ca125bcb6f054c11": "Connect an environment to create a scheduled task.",
   "ca1fe70966326619": "Could not generate the DPoP key pair.",
   "ca2186d929e928bc": ["Remove ", ["name"]],
@@ -11363,6 +11378,7 @@
   "cf13d3cec58613fb": "No project",
   "cf20397fb465d00d": "Choose a feature branch",
   "cf2d0f7908e7e145": "Relay rejected the DPoP proof.",
+  "cf4780ee0131c9cd": "Reset",
   "cf48122cc0de72b7": ["Commit & push to ", ["branch"]],
   "cf516cf6181ce51f": "There is no visible output to attach.",
   "cf51cb7aa9346a80": [
@@ -11649,6 +11665,7 @@
   "d3a4862f72c90c1e": "This app cannot be shown.",
   "d3beb906c1a1f798": "Inbox first",
   "d3c088c1cac792e9": "Providers",
+  "d3ce7a072d357cf3": "Swipe actions",
   "d3d4ee48c1a1c271": "Could not cancel the download",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Not checked"],
   "d3ea21118ce2b4eb": "Changing labels needs triage access on this repository.",
@@ -13879,6 +13896,7 @@
   "fa8574804caba656": ["Sleeping at ", ["step"]],
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
+  "fa952de86038c853": "Full swipe · Swaps",
   "fa96493137f6517a": "Could not update the environment's Live Activity preference.",
   "faa445c38ffaeb3f": "Dismiss feedback notice",
   "faa750474945192c": [

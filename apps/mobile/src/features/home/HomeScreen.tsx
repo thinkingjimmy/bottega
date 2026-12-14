@@ -100,6 +100,8 @@ import {
 import { useThreadListScrollAnchor } from "../threads/thread-list-scroll-anchor";
 import { useThreadListV2ShelfPreferences } from "../threads/use-thread-list-v2-shelf-preferences";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
+// bottega: Read customized thread swipe preferences for Home rows.
+import { useThreadSwipes } from "../apps/settings/useThreadSwipes";
 import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
 // bottega: Share project folder '+' target lookup and press handling across mobile lists.
 import { useProjectFolderHeader } from "../apps/workspace/useProjectFolderHeader";
@@ -230,6 +232,8 @@ function renderHomeScrollView(props: ScrollViewProps) {
 
 export function HomeScreen(props: HomeScreenProps) {
   const gt = useGT();
+  // bottega: Subscribe Home rows to customized thread swipe preferences.
+  const threadSwipes = useThreadSwipes();
   const m = useMessages();
   const usesNativeWorkspaceColumns = useNativeWorkspaceColumnsSupported();
   const workspace = useWorkspaceTabControls();
@@ -646,6 +650,8 @@ export function HomeScreen(props: HomeScreenProps) {
       rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
     return (
       <ThreadListV2Row
+        // bottega: Pass customized swipe actions from Appearance preferences.
+        threadSwipes={threadSwipes}
         pane={sidebarSurface ? "sidebar" : "screen"}
         selected={scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey}
         fullSwipeWidth={fullSwipeWidth}
@@ -759,6 +765,8 @@ export function HomeScreen(props: HomeScreenProps) {
     // bottega: Re-render visible headers and rows when transitioning between compact and sidebar panes.
     sidebarSurface,
     threadSearchMatchByKey,
+    // bottega: Re-render visible rows when customized thread swipe actions change.
+    threadSwipes,
   };
 
   const hasAnyThreads =
