@@ -487,7 +487,7 @@ export const make = Effect.gen(function* () {
           )
       : false;
 
-  // bottega: Match Bottega's own GitHub releases and hide extracted-AppImage manual notices until approved.
+  // bottega: Match Bottega's own GitHub releases and gate extracted-AppImage manual notices via BOTTEGA_HIDDEN_FEATURES.
   const officialFeed = Option.exists(
     appUpdateYmlConfig,
     (feed) => feed.provider === "github" && `${feed.owner}/${feed.repo}` === BOTTEGA_REPOSITORY,

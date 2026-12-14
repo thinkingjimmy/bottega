@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Unified update Auto-Peek, L1 hover preview, and L2 per-device hub models plus action callbacks.
+ * [INPUT]: Unified update Auto-Peek, L1 hover preview, and L2 per-device hub models (including manual desktop updates) plus action callbacks.
  * [OUTPUT]: Renderers for Auto-Peek compact cards, L1 hover summaries/release notes, and the L2 Unified Update Hub.
  * [POS]: Floating popover presentation layers for the unified sidebar and top-bar update anchor.
  * [PROTOCOL]: Update this header when making changes.
@@ -291,22 +291,26 @@ export function UnifiedUpdateHubContent({
   hubSummary,
   deviceGroups,
   retryAllActions,
+  showManageAllUpdates = true,
   onPostponeRestart,
   onRestartNow,
   onRetryItem,
   onRetryAll,
   onDismissItem,
+  onOpenManualDownload,
   onOpenProviderSettings,
   onOpenSoftwareUpdates,
 }: {
   readonly hubSummary: string | null;
   readonly deviceGroups: ReadonlyArray<UnifiedHubDeviceGroup>;
   readonly retryAllActions: ReadonlyArray<UnifiedRetryAction>;
+  readonly showManageAllUpdates?: boolean;
   readonly onPostponeRestart: () => void;
   readonly onRestartNow: () => void;
   readonly onRetryItem: (action: UnifiedRetryAction) => void;
   readonly onRetryAll: (actions: ReadonlyArray<UnifiedRetryAction>) => void;
   readonly onDismissItem: (item: UnifiedHubItem) => void;
+  readonly onOpenManualDownload?: (channel: DesktopUpdateState["channel"]) => void;
   readonly onOpenProviderSettings: (target: ProviderSettingsTarget | null) => void;
   readonly onOpenSoftwareUpdates: () => void;
 }) {
@@ -363,7 +367,9 @@ export function UnifiedUpdateHubContent({
                           <span
                             className={cn(
                               "text-2xs tabular-nums",
-                              item.status === "slow" || item.status === "unchanged"
+                              item.status === "slow" ||
+                                item.status === "unchanged" ||
+                                item.status === "manual"
                                 ? "font-medium text-warning-foreground"
                                 : "text-muted-foreground",
                             )}
@@ -402,7 +408,7 @@ export function UnifiedUpdateHubContent({
                             <T>Details</T>
                           </Button>
                         ) : null}
-                        {item.canDismiss ? (
+                        {item.canDismiss && item.status !== "manual" ? (
                           <Button
                             size="xs"
                             variant="ghost-muted"
@@ -430,6 +436,28 @@ export function UnifiedUpdateHubContent({
                       </p>
                     ) : null}
 
+                    {item.status === "manual" && item.manualUpdate ? (
+                      <div className="mt-1 flex justify-end gap-1.5">
+                        {item.canDismiss ? (
+                          <Button
+                            size="xs"
+                            variant="ghost-muted"
+                            aria-label={gt`Dismiss ${{ name: item.name }}`}
+                            onClick={() => onDismissItem(item)}
+                          >
+                            <T>Dismiss</T>
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="xs"
+                          variant="warning-outline"
+                          onClick={() => onOpenManualDownload?.(item.manualUpdate!.channel)}
+                        >
+                          <T>Open downloads</T>
+                        </Button>
+                      </div>
+                    ) : null}
+
                     {item.status === "downloading" && item.progressPercent !== null ? (
                       <div
                         aria-hidden="true"
@@ -451,27 +479,33 @@ export function UnifiedUpdateHubContent({
         </div>
       </ScrollArea>
 
-      <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 px-3.5 py-2">
-        <button
-          type="button"
-          onClick={onOpenSoftwareUpdates}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-2xs font-medium text-foreground outline-none transition-colors hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
-          <span>
-            <T>Manage all updates</T>
-          </span>
-          <ArrowUpRightIcon aria-hidden="true" className="size-3" />
-        </button>
-        {retryAllActions.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => onRetryAll(retryAllActions)}
-            className="cursor-pointer rounded-sm text-2xs font-medium text-destructive outline-none transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          >
-            {retryAllActions.length > 1 ? <T>Retry all</T> : <T>Retry</T>}
-          </button>
-        ) : null}
-      </footer>
+      {showManageAllUpdates || retryAllActions.length > 0 ? (
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 px-3.5 py-2">
+          {showManageAllUpdates ? (
+            <button
+              type="button"
+              onClick={onOpenSoftwareUpdates}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-2xs font-medium text-foreground outline-none transition-colors hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <span>
+                <T>Manage all updates</T>
+              </span>
+              <ArrowUpRightIcon aria-hidden="true" className="size-3" />
+            </button>
+          ) : (
+            <span />
+          )}
+          {retryAllActions.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => onRetryAll(retryAllActions)}
+              className="cursor-pointer rounded-sm text-2xs font-medium text-destructive outline-none transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              {retryAllActions.length > 1 ? <T>Retry all</T> : <T>Retry</T>}
+            </button>
+          ) : null}
+        </footer>
+      ) : null}
     </div>
   );
 }

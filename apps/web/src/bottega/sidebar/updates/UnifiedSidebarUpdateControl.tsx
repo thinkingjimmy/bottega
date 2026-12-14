@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Desktop updater state, active batch runs, per-environment provider snapshots, recent server outcomes, and sidebar visibility.
- * [OUTPUT]: Unified Option C update anchor button, Auto-Peek card, L1 hover preview, L2 per-device hub, and SoftwareUpdatesDialog wiring.
+ * [INPUT]: Desktop updater state (including manual extracted-AppImage notices), active batch runs, per-environment provider snapshots, recent server outcomes, and sidebar visibility.
+ * [OUTPUT]: Unified Option C update anchor button, Auto-Peek card, L1 hover preview, L2 per-device hub, manual download/dismiss interactions, and SoftwareUpdatesDialog wiring.
  * [POS]: Single unified update control rendered in both the sidebar footer (32x32) and TopTabBar (28x28).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,8 +8,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import type { DesktopUpdateState, EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { desktopDownloadPage } from "@t3tools/shared/cliRelease";
 import { useNavigate } from "@tanstack/react-router";
+import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react";
 import {
   type ComponentProps,
@@ -62,8 +65,10 @@ import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { requestConfirmDialog } from "~/confirmDialog";
 import { isElectron } from "~/env";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { m } from "~/i18n/messages";
+import { ensureLocalApi } from "~/localApi";
 import { useDesktopUpdateState } from "~/state/desktopUpdate";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { useEnvironmentProviders } from "~/state/environments";
@@ -158,9 +163,22 @@ export function UnifiedSidebarUpdateControl({
   const navigate = useNavigate();
   const updateState = useDesktopUpdateState();
   const updatesDenial = managedUpdatesDenial(usePrimaryManagedPolicy(), messages);
-  const state =
+  const rawState =
     isElectron && getDesktopUpdateDisabledReason(updateState, updatesDenial, messages) === null
       ? updateState
+      : null;
+  const state = rawState?.enabled === true ? rawState : null;
+  const [dismissedManualVersion, setDismissedManualVersion] = useLocalStorage(
+    "t3code:dismissed-manual-update",
+    "",
+    Schema.String,
+  );
+  const manualUpdate =
+    !isHidden("desktop-manual-update-notice") &&
+    rawState?.status === "manual" &&
+    rawState.availableVersion &&
+    dismissedManualVersion !== rawState.availableVersion
+      ? { version: rawState.availableVersion, channel: rawState.channel }
       : null;
 
   const [isManualCheckPending, setIsManualCheckPending] = useState(false);
@@ -299,6 +317,7 @@ export function UnifiedSidebarUpdateControl({
   const model = deriveUnifiedUpdateModel({
     desktopState: state,
     desktopAction: action,
+    manualUpdate,
     isChecking,
     showCheckIcon,
     run,
@@ -556,6 +575,10 @@ export function UnifiedSidebarUpdateControl({
   };
 
   const handleDismissItem = (item: UnifiedHubItem) => {
+    if (item.manualUpdate) {
+      setDismissedManualVersion(item.manualUpdate.version);
+      return;
+    }
     if (item.dismissKey) {
       setDismissedKeys((previous) => new Set([...previous, item.dismissKey!]));
       if (item.kind === "server") {
@@ -565,6 +588,10 @@ export function UnifiedSidebarUpdateControl({
     if (item.batchEnvironmentId !== null) {
       dismissSettledUpdateRunMachine(item.batchEnvironmentId);
     }
+  };
+
+  const handleOpenManualDownload = (channel: DesktopUpdateState["channel"]) => {
+    void ensureLocalApi().shell.openExternal(desktopDownloadPage(channel));
   };
 
   const handleDismissPeek = (
@@ -783,11 +810,13 @@ export function UnifiedSidebarUpdateControl({
           hubSummary={model.hubSummary}
           deviceGroups={model.deviceGroups}
           retryAllActions={model.retryAllActions}
+          showManageAllUpdates={state !== null || updates.available}
           onPostponeRestart={handlePostponeRestart}
           onRestartNow={handleRestartNow}
           onRetryItem={handleRetryItem}
           onRetryAll={handleRetryAll}
           onDismissItem={handleDismissItem}
+          onOpenManualDownload={handleOpenManualDownload}
           onOpenProviderSettings={handleOpenProviderSettings}
           onOpenSoftwareUpdates={handleOpenSoftwareUpdates}
         />
