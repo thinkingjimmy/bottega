@@ -6,7 +6,6 @@
  */
 
 import { useGT, useLocale, useMessages } from "gt-react-native";
-import { iosThreadMenuTitle } from "@t3tools/client-runtime/mobile-thread-title";
 
 import { Toolbar } from "./Toolbar";
 import { AppActivityIndicator } from "./AppActivityIndicator";
@@ -44,6 +43,9 @@ import { useIosAppBarCompose } from "../../features/apps/workspace/useIosWorkspa
 // bottega: Sync controlled search text when iOS 27's integrated close button skips UISearchBarDelegate callbacks.
 import { NativeSearchDismissObserver } from "../../features/apps/workspace/NativeSearchDismissObserver";
 import { resolveAppBarSearchDismissAction } from "../../features/apps/workspace/iosSearchDismiss.logic";
+// bottega: Size iOS title-menu truncation to Bottega's native title font, bar margins, and live button counts.
+import { formatIosAppBarTitleMenu } from "../../features/apps/workspace/iosThreadMenuTitle.logic";
+import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 
 export const listSearchMode = "inline";
 
@@ -206,14 +208,30 @@ export function AppBar(props: AppBarProps) {
     NATIVE_MAIL_SEARCH_TOOLBAR_SUPPORTED &&
     isDuoDevice(deviceType);
   if (props.embedded || props.sheet) return null;
+  // bottega: Size iOS title-menu truncation to Bottega's native title font, bar margins, and live button counts.
   const { title, subtitle } =
     props.titleMenu?.items.length && !groupTrailing
-      ? iosThreadMenuTitle(
-          props.title,
-          props.subtitle ?? "",
-          props.titleMenu.paneWidth,
-          actions.length + visibleMenus.length,
-        )
+      ? formatIosAppBarTitleMenu({
+          title: props.title,
+          subtitle: props.subtitle ?? "",
+          paneWidth: props.titleMenu.paneWidth,
+          subtitleAccent: props.subtitleAccent,
+          nativeSubtitleSupported: NATIVE_LIQUID_GLASS_SUPPORTED,
+          hasClose: props.onClose !== undefined,
+          hasLeadingAction: props.leadingAction !== undefined,
+          hasRootBack: rootBack !== null,
+          hasSplitBack: splitBack !== null,
+          hasSidebarToggle: sidebarToggle !== null,
+          hasCompose: compose !== undefined,
+          hasOpenInspectorOverview: openInspectorOverview !== null,
+          listBeside,
+          guardBack: Boolean(props.guardBack && props.onBack),
+          canGoBack: navigation?.canGoBack() !== false,
+          hasCloseInspector: closeInspector !== null,
+          actionCount: actions.length,
+          menuCount: visibleMenus.length,
+          hasConfirm: props.confirm !== undefined,
+        })
       : props;
   return (
     <>

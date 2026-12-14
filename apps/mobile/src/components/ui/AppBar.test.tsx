@@ -48,7 +48,10 @@ vi.mock("../../features/layout/inspector-bar-store", () => ({
   // bottega: AppBar reads InspectorOverviewContext for split-inspector overview navigation.
   InspectorOverviewContext: createContext(null),
 }));
-// bottega: Mock Bottega iOS workspace dock/search helpers imported by AppBar.tsx.
+// bottega: Mock Bottega iOS workspace dock/search helpers and native-glass capability imported by AppBar.tsx.
+vi.mock("../../native/native-glass", () => ({
+  NATIVE_LIQUID_GLASS_SUPPORTED: true,
+}));
 vi.mock("../../features/apps/workspace/useIosWorkspaceTabBar", () => ({
   useIosAppBarCompose: () => null,
 }));
