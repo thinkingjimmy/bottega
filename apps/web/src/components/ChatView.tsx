@@ -2169,6 +2169,9 @@ export default function ChatView(props: ChatViewProps) {
     routeThreadKey,
   );
   const turnDiffSummaries = useThreadCheckpointSummaries(routeThreadDetailRef);
+  // The revert dialog reads only checkpoints, which keep their identity through tool updates.
+  const checkpoints = serverProjection?.checkpoints;
+  const checkpointScopes = serverProjection?.checkpointScopes;
   const availableRevertTurnCounts = deriveAvailableRevertTurnCounts(serverProjection);
   const threadStartCheckpointAvailable = useThreadStructureValue(
     routeThreadDetailRef,
@@ -5461,7 +5464,7 @@ export default function ChatView(props: ChatViewProps) {
           handle={messageEditPopover}
           environmentId={environmentId}
           taskFolderPath={activeThreadWorktreePath}
-          projection={serverProjection}
+          projection={checkpoints && checkpointScopes ? { checkpoints, checkpointScopes } : null}
           worktreePath={activeThread?.worktreePath ?? null}
           onEdit={(target, restoreFiles) => void onEditMessage(target, restoreFiles)}
         />
