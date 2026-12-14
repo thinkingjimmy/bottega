@@ -84,7 +84,6 @@ import {
 import { EnvironmentRequestInvalidError } from "@t3tools/contracts/environmentHttp";
 import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts/ipc";
 import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
-import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   EnvironmentConnectionPresentation,
@@ -596,7 +595,6 @@ export interface ChatComposerProps {
   pendingApprovals: PendingApproval[];
   onHeldRequestIdsChange: (requestIds: ReadonlySet<string>) => void;
   pendingUserInputs: PendingUserInput[];
-  questionProvider?: ProviderDriverKind | undefined;
   activePendingIsResponding: boolean;
   respondingRequestIds: RuntimeRequestId[];
 
@@ -813,7 +811,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     pendingApprovals,
     onHeldRequestIdsChange,
     pendingUserInputs: incomingPendingUserInputs,
-    questionProvider,
     activePendingIsResponding: incomingPendingIsResponding,
     respondingRequestIds,
     runtimeMode,
@@ -5389,11 +5386,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   onToggleOption={onSelectActivePendingUserInputOption}
                   onAdvance={onAdvanceActivePendingUserInput}
                   onDismiss={onDismissActivePendingUserInput}
-                  providerLabel={
-                    questionProvider && questionProvider !== "acpRegistry"
-                      ? (PROVIDER_DISPLAY_NAMES[questionProvider] ?? null)
-                      : null
-                  }
                 />
               </ComposerQuestionFrame>
             ) : null}

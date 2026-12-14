@@ -85,7 +85,6 @@ export const MailPlusIcon = lineIcon("mail-plus");
 export const MarkUnreadIcon = lineIcon("mail-unread");
 export const MaximizeIcon = lineIcon("maximize");
 export const MessageCircleIcon = lineIcon("message-circle");
-export const MessageCircleQuestionIcon = lineIcon("message-circle-question");
 export const MessagesSquareIcon = lineIcon("messages-square");
 export const MicIcon = lineIcon("mic");
 export const MinimizeIcon = lineIcon("minimize");
