@@ -101,6 +101,7 @@ interface SharingAccount {
   ) => Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }>;
   readonly retryLink: () => Promise<void>;
   readonly signOut: () => Promise<boolean>;
+  readonly signOutClient: () => Promise<boolean>;
   readonly revokeDeviceSignIn: (signInId: string) => Promise<ClerkSessionRevocationResult>;
   readonly updatePreferences: (patch: {
     publish?: boolean;
@@ -131,6 +132,7 @@ const SharingAccountContext = createContext<SharingAccount>({
   verifyEmailSignIn: async () => ({ ok: false, error: "" }),
   retryLink: async () => {},
   signOut: async () => false,
+  signOutClient: async () => false,
   revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
 });
@@ -163,7 +165,7 @@ function ConfiguredSharingAccount({
   readonly children: ReactNode;
 }) {
   const gt = useGT();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { signIn, setActive } = useSignIn();
   const { signUp } = useSignUp();
   const { user } = useUser();
@@ -421,6 +423,21 @@ function ConfiguredSharingAccount({
     return signedOut;
   };
 
+  const signOutClient = async () => {
+    prepareAccountChange(false);
+    setOAuthBusy(false);
+    setMutating(true);
+    let signedOut = false;
+    try {
+      await clerk.signOut();
+      signedOut = true;
+    } catch {
+      setMutationError(gt`Could not sign out.`);
+    }
+    setMutating(false);
+    return signedOut;
+  };
+
   const revokeDeviceSignIn: SharingAccount["revokeDeviceSignIn"] = (targetSignInId) =>
     revokeClerkSignInSession({
       clerk: clerk as unknown as ClerkLikeForSignOut,
@@ -494,6 +511,7 @@ function ConfiguredSharingAccount({
         verifyEmailSignIn,
         retryLink,
         signOut,
+        signOutClient,
         revokeDeviceSignIn,
         updatePreferences,
       }}

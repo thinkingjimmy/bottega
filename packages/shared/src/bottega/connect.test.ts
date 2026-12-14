@@ -52,6 +52,19 @@ describe("pair direction rules", () => {
     expect(isDirectionDisabled("both", false)).toBe(false);
   });
 
+  it("disables outgoing options when this computer has no outgoing route to the device", () => {
+    expect(isDirectionDisabled("both", false, { outgoingAvailable: false })).toBe(true);
+    expect(isDirectionDisabled("outgoing", false, { outgoingAvailable: false })).toBe(true);
+    expect(isDirectionDisabled("incoming", false, { outgoingAvailable: false })).toBe(false);
+    expect(isDirectionDisabled("disconnected", false, { outgoingAvailable: false })).toBe(false);
+    expect(isDirectionDisabled("both", false, { outgoingAvailable: true })).toBe(false);
+    expect(isDirectionDisabled("outgoing", false, { outgoingAvailable: true })).toBe(false);
+    expect(isDirectionDisabled("both", true, { outgoingAvailable: false })).toBe(true);
+    expect(isDirectionDisabled("outgoing", true, { outgoingAvailable: false })).toBe(true);
+    expect(isDirectionDisabled("incoming", true, { outgoingAvailable: false })).toBe(true);
+    expect(isDirectionDisabled("disconnected", true, { outgoingAvailable: false })).toBe(false);
+  });
+
   it("resolves effective direction across roles and controller-only mode", () => {
     expect(
       resolveConnectDirection({

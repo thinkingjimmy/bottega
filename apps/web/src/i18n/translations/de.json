@@ -298,6 +298,7 @@
   "02da35530eecabd3": "Deine vorherige Nachricht wird noch gesendet.",
   "02dfe6c63fd0b8a1": "Begründung hinzufügen",
   "02e4bada443b9f84": ["Einrichtung von ", ["computer"], " abschließen"],
+  "02e9f54e53f2f8a8": ["Prüfe, ob ", ["device"], " für eine Verbindung verfügbar ist…"],
   "02ec80299165619d": [
     [
       "count",
@@ -1005,6 +1006,7 @@
   "0a85b907cb9dc873": "Fertig",
   "0a8819ea096ec814": [["query"], " in ", ["target"], " gesucht"],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
+  "0a8c6832c5473486": "Andere Geräte können diesen Computer weiterhin erreichen, aber diese App muss sich erneut anmelden, um eine Verbindung zu deinen anderen Computern herzustellen.",
   "0a8e9faa011e7f80": [["title"], " auf Standard zurücksetzen"],
   "0a923bdf389555ac": "Die Zugangsdaten der Umgebung gewähren nicht den erforderlichen Zugriff.",
   "0a9329ecdd07ae0d": "Wird gespeichert...",
@@ -1504,6 +1506,7 @@
   "10380e725279d57a": "Download wird überprüft",
   "104218af94c13aa3": [["computer"], " ist offline"],
   "1045cbe6ba1ca0f2": "Links können nicht geöffnet werden.",
+  "105506af8603c729": "Die Konto-Anmeldung ist hier nicht verfügbar.",
   "105692901fd804b5": "Die Zwischenablage-API ist beim Kopieren des Commit-SHA nicht verfügbar.",
   "105b517d6f26eedd": ["Hellen Modus von ", ["label"], " verwenden"],
   "105c3b2b04dec440": [["names"], " konnte nicht entfernt werden"],
@@ -2227,6 +2230,7 @@
   "17cac761b50ad02a": "Falschschreibung",
   "17cd422cc04c96ad": [["name"], " hat wenig Arbeitsspeicher"],
   "17d60a07476eb42f": "Reviewer",
+  "17d92bc7d0d96b75": "Konto wechseln",
   "1802ae99e5708939": [["name"], " für Diktat verwenden?"],
   "1803b485908a2ff4": "Kurze Notiz zu den Release-Texten",
   "18040c4f55f3b533": "Version",
@@ -2850,6 +2854,11 @@
   "1ed74c01ee24f8c4": "Seitenleiste ausgeblendet",
   "1eda8f0046341481": [["path"], " gelesen"],
   "1edeca56924fd717": [["name"], " wird installiert"],
+  "1edee293ca986044": [
+    "Melde dich auf diesem Computer in deinem Konto an, um dich mit ",
+    ["device"],
+    " zu verbinden oder beide Richtungen zu nutzen."
+  ],
   "1ee0928d28ec4af2": "Anmeldeterminal des Anbieters",
   "1ee723c0197d6afc": "Span-Namen werden geladen...",
   "1eeb84dba92f74c0": "Präsentation",
@@ -3036,6 +3045,7 @@
   "20c4328b8a2ecc7e": "Keine Umgebung ausgewählt",
   "20ca5cb3825b5d89": "3D-Ansicht",
   "20d38004ec3b981e": "Archivieren von Threads bestätigen",
+  "20dc264924bf1df3": "Anmeldung nicht geladen",
   "20dd2220ad0854c9": "Open running devices instantly, or start stopped simulators alongside this one.",
   "20de429f218cecde": [["name"], " ist überlastet"],
   "20df453ecfaeffbd": "Gerendertes Markdown anzeigen",
@@ -3187,6 +3197,7 @@
   ],
   "228fbe1ed8abbc08": "Einen Thread erledigen, wenn sein Pull Request gemergt wird. Geschlossene Pull Requests werden weiterhin automatisch erledigt.",
   "22a16f432d5a000e": "In dieser Umgebung wurden keine Simulatoren oder Emulatoren gefunden.",
+  "22aa21534bcce90b": "Dieser Computer ist nicht mit deinem Konto verbunden",
   "22ab13452c9af08b": [
     [
       "term",
@@ -3793,6 +3804,7 @@
   "286f560cf94d61be": [["environment"], " ist in diesem Browser gespeichert."],
   "286fdd2dd3d73246": "Anfragen an eine Offline-Umgebung schlagen jetzt fehl. Bereits zurückgehaltene Anfragen werden trotzdem zugestellt.",
   "287615f99d1e3968": "App-Einstellungen",
+  "2876a68387b5364f": "Kontodienst nicht erreichbar",
   "287c3a4af473530e": "Doku",
   "287e7058664a2a5b": [
     [
@@ -3843,6 +3855,7 @@
   "290697130e4e1406": "Verbindung wird wiederhergestellt",
   "29095c755b4a1320": "In diesem Checkout gibt es eine t3.json, die sich nicht parsen lässt, daher werden alle darin deklarierten Aktionen und Symbole ignoriert. Prüfe die JSON-Syntax und die Symbolwerte.",
   "2913733011424704": [["reason"], " Starte einen neuen Thread, um dieses Modell zu verwenden."],
+  "2915405075702165": "Auf diesem Computer abgemeldet",
   "2916e741be39d31d": [["program"], " ausgeführt"],
   "291741e84bb0c0fd": "Bildanhänge skalieren",
   "2921b05cd53a6a10": "Der DPoP-Schlüssel konnte nicht gelesen werden.",
@@ -4350,6 +4363,7 @@
     },
     " fehlgeschlagen"
   ],
+  "2ecf95de8b12f5f8": "Andere Geräte wieder verbinden",
   "2ee553cf1dcf3374": [
     {
       "i": 1,
@@ -5578,6 +5592,10 @@
       }
     ]
   ],
+  "3a3ea7d619a855bb": [
+    ["device"],
+    " ist für diesen Computer derzeit nicht zum Verbinden verfügbar."
+  ],
   "3a467d9d088f83f8": "Die Android-Geräteliste ist möglicherweise unvollständig. Prüfe den Geräte-Host und versuche es erneut.",
   "3a47c1420ef44a91": "Alle Agenten",
   "3a5a0fec59ad0d3d": "hat hierauf verwiesen",
@@ -5686,6 +5704,7 @@
   "3b240ec4e6df5717": "Aus",
   "3b27f87b265de32a": "Ausstehenden Anhang verwerfen",
   "3b375069485d4d42": "Verbinden öffnen",
+  "3b3d5a4cae609bff": "Deine anderen Geräte können derzeit nicht geladen werden",
   "3b4e21681f58e79f": "SSH-Optionen",
   "3b533ffe8f8e843e": "Zurückgesetzt",
   "3b547051bce84063": "Keine Repositorys",
@@ -5917,6 +5936,7 @@
   "3d3368a598d9d4a4": "Es wurden keine Elemente entfernt.",
   "3d3c54f5aafdcebf": "0 Zeilen",
   "3d3f9487f6dfe81b": "On another computer: open Bottega and sign in with the same account. It will appear here automatically.",
+  "3d420f63aafbd2b1": "Du scheinst offline zu sein. Prüfe deine Verbindung und versuche es erneut.",
   "3d486eba4278fe9d": [["label"], " für hellen Modus verwenden"],
   "3d505b9c30df37a2": "Heruntergeladen",
   "3d51a008799623ef": ["Die Design-ID „", ["id"], "“ ist reserviert."],
@@ -6818,6 +6838,7 @@
     },
     " kann nicht geladen werden"
   ],
+  "45481ffada5ed794": "Anderes Konto auf diesem Computer",
   "454bb336dd9f898e": "Zurück",
   "455002c606a67b6d": "Wähle einen laufenden lokalen Server, um ihn in diesem Browser-Tab zu öffnen.",
   "455a49ba1fb24aef": "Neues Terminal",
@@ -7765,6 +7786,7 @@
   "4e75e24839ff0af8": [["name"], " aus dem Projekt entfernen"],
   "4e7ae2fa84e3341d": "Sidecar",
   "4e7cdd98c9610cee": "Entfernen",
+  "4e7e509ee5940fe8": [["device"], " ist von diesem Computer aus derzeit nicht verbindbar."],
   "4e847c438e6e8535": "Dieses Tabellenblatt ist leer.",
   "4e847f9c1811718f": "Uhrzeit",
   "4e8cd5d0917d4178": "dieses Gerät",
@@ -7810,6 +7832,7 @@
     ["environment"],
     " zu erreichen."
   ],
+  "4f23854941695ed0": "Angemeldetes Konto in dieser App wechseln?",
   "4f24fa4f183c947d": "Ungültiges Intervall",
   "4f2899c60d2d0e49": [
     "„",
@@ -9746,6 +9769,11 @@
   "635dac88b4f0e978": ["Download von ", ["name"], " abbrechen"],
   "635f510f4af6bde9": ["Thread-Details umschalten (", ["shortcut"], ")"],
   "636887a1984f3fcf": [["shown"], " von ", ["count"]],
+  "6369e15ac52be62a": [
+    "Öffne Bottega auf diesem Computer oder in der Web-App, um dich anzumelden und mit ",
+    ["device"],
+    " zu verbinden."
+  ],
   "636bd8a40cf879c5": "Übernimmt",
   "636c62695431ec29": [
     "Alle mit Diktat-Zugriff auf ",
@@ -10150,6 +10178,7 @@
   "675567eb861d9bf5": "Die Medienaktion ist fehlgeschlagen.",
   "6756ae8537340415": "Esc verwirft die Aufnahme",
   "67571d84e5950239": "Wird wiederhergestellt...",
+  "675f799f233ee191": "Dadurch wirst du nur aus dieser App abgemeldet, damit du dich mit dem passenden Konto anmelden kannst. Die aktuelle Kontoverbindung dieses Computers bleibt aktiv.",
   "67684646fd3d0740": "Skills auch im /-Befehlsmenü anzeigen. Skills erscheinen immer, wenn du $ tippst.",
   "6769d95831ddd2d2": "Basis",
   "6776c8c65bce6d94": [
@@ -11176,6 +11205,7 @@
   "6f744f67d3675b25": "Die fehlgeschlagenen Checks in diesem Thread beheben",
   "6f761b53152a16a0": "Die Aufgabe startet zu ihrer Zeit, solange die Umgebung läuft.",
   "6f7e44be914c0df1": "Keine ignorierten Dateien zum Kopieren.",
+  "6f86507bdbe538c8": "Öffne „Verbinden“, um es erneut zu versuchen",
   "6f873dc5b4143e8a": "Erstelle deine erste App",
   "6f912b1f808787d4": [["name"], " anheften"],
   "6f943acc4c3b13f1": "Diff-Farben auf Standard zurücksetzen",
@@ -12850,6 +12880,11 @@
   "7f749da297b2a09d": "Diesen Thread forken",
   "7f77eca3a806c5db": "Verknüpfte Threads",
   "7f7d9cafe0ef59ce": "Zu normalem Thread machen",
+  "7f7f4054ae70ade1": [
+    "Diese App ist mit einem anderen Konto angemeldet, daher kann sich dieser Computer nicht mit ",
+    ["device"],
+    " verbinden."
+  ],
   "7f83c202ed65ec81": "Gespeicherte Ansicht aktualisieren",
   "7f8696ec0b38b0db": "Im Worktree des Threads ausführen, wenn der Thread erledigt wird",
   "7f885e0e9626b3d2": "Keine Limits gemeldet.",
@@ -13189,6 +13224,7 @@
   "834a3685faed04a4": "Wird gespeichert",
   "834dced9a4651f60": "In einer Organisation installieren",
   "83573caaca81c9e4": "Plan einklappen",
+  "8357fe2723f8b642": "Mit einem anderen Konto angemeldet",
   "835b802a3c6cb7ef": [
     {
       "i": 1,
@@ -13264,6 +13300,7 @@
   "84612fadbee54841": "Verknüpft",
   "8467b1a9fce3539f": [["host"], " ist nicht mit deinem Bottega-Connect-Konto verknüpft"],
   "8467ff4782eb3d00": "Seitenleiste",
+  "846874e7de0f0e5e": "Diesen Computer vom aktuellen Konto trennen?",
   "847d799e8022d258": "Der Anbieter ist installiert, aber der Server konnte ihn nicht vollständig verifizieren.",
   "847d9f569fae7112": "Anfrage für Admin kopieren",
   "847dfcd39ed0f9a5": "Verbinde eine Umgebung, um ihre Versionskontroll-Tools und Hosting-Integrationen zu untersuchen.",
@@ -14862,6 +14899,7 @@
   "95bf8e3208cb4785": "Angesehen",
   "95cd621651262be3": "Halte die Limits innerhalb der angezeigten Bereiche.",
   "95dc8e41958f66ae": [["tool"], ": Version unbekannt. Details anzeigen"],
+  "95e20303b742e68d": ["Verbindung für ", ["device"], " konnte nicht aktualisiert werden"],
   "95e2dbc011342486": [["label"], " verringern"],
   "95e39980462465a6": "android avd emulator simulator verzeichnis ordner pfad ANDROID_AVD_HOME directory folder path",
   "95e434270986b514": "Frühere Runden werden geladen…",
@@ -15262,6 +15300,7 @@
   "9a4b206f464e2a69": "Auf der Seite suchen",
   "9a6aa87fd74563cb": "Empfohlene Schriften",
   "9a7160012020a576": "Arbeitsspeicher",
+  "9a783b87830e63df": "Andere Geräte können diesen Computer derzeit nicht erreichen. Verbinde ihn erneut, um ihn von deinen anderen Geräten aus zu nutzen.",
   "9a7936bb473834ff": [
     "Öffne auf ",
     {
@@ -15836,6 +15875,7 @@
   "a0e3354bdf2fe7d5": "Anheften",
   "a0eb7688cfcce321": "Modell für Versionskontrolltexte",
   "a0fc44bac27fef26": "Suchen",
+  "a104fe7519d2780c": "Dieser Computer ist getrennt",
   "a10e5816028d73f9": [["who"], " hat ", ["choice"], " gesagt"],
   "a111e8475a8d7c76": "Lokale Simulatoren",
   "a11352ac52199199": "Aus",
@@ -15955,6 +15995,7 @@
   "a21b972592cbd8b3": "typografie text graustufen kantenglättung macos dünn",
   "a21dc78925a16ea3": "Die Desktop-App wurde fortgesetzt, ohne das vorbereitete Update zu installieren.",
   "a225a064cdcfc41a": [["target"], " hat dieses Gerät noch nicht genehmigt."],
+  "a230ac50f39731ea": "Prüfe deine Verbindung und versuche es erneut, um deine anderen Computer zu sehen und zu verbinden.",
   "a2311e0445c5d648": "Threads zurückstellen, bis ihre Nutzungslimits zurückgesetzt werden. Aktiviere automatisches Fortsetzen, damit der Agent nach dem Zurücksetzen weiterarbeitet.",
   "a231b4d85b19903b": [["device"], " ist offline"],
   "a2351214e370965d": "Bottega startet neu und bringt das Windows-Backend neben WSL wieder hoch.",
@@ -18114,6 +18155,11 @@
   "b628586cd575faab": [["terminal"], " schließen"],
   "b62fb1454a000d47": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Unter Omarchy verwende deine eigene Bindings-Datei, nicht die Standarddatei.",
   "b6475c221b0fa725": "Akzentfarbe ändern",
+  "b6486e37687526b9": [
+    "Deine anderen Geräte können derzeit nicht geladen werden, daher kann sich dieser Computer nicht mit ",
+    ["device"],
+    " verbinden."
+  ],
   "b64a095747098ab9": "Das verknüpfte Bottega-Chat-Konto konnte nicht gelesen werden.",
   "b64bad46b0393fcc": "Lauf lesen",
   "b655b62eded46c1a": "Ältere Threads konnten nicht geladen werden. Erneut versuchen",
@@ -18427,6 +18473,7 @@
   "b9fa6a610a905851": "Aktion fehlgeschlagen",
   "b9ffed6cd6a28aed": [["label"], "-Konten und -Token"],
   "ba013365eeb16a3c": "Einen Ordner öffnen oder ein Repository klonen",
+  "ba0a9d55e0233850": "Die Konto-Anmeldung ist hier nicht verfügbar",
   "ba23dd67ab86b83e": ["Aktion „", ["name"], "“ gelöscht"],
   "ba2773577c0b84a6": "CPU",
   "ba2789c7eafe61e9": "Die ausgewählten Zellen konnten nicht kopiert werden.",
@@ -18593,6 +18640,7 @@
   "bbb06b41a032f146": "Laufende Subagenten",
   "bbb158c9f8808458": "Der Kommentar konnte nicht gepostet werden",
   "bbb46141e6b2842e": "ID oder Link",
+  "bbc27126d95bca19": "Dieser Computer ist mit einem anderen Konto verbunden als dem hier angemeldeten.",
   "bbc5a6605d82655d": [["status"], ": ", ["title"]],
   "bbc8c49a486ca959": [
     [
@@ -19171,6 +19219,7 @@
   "c167a54bfb678882": "Name des Designs",
   "c168c9fffdde7ad8": "Die Umgebung konnte die Verbindung nicht autorisieren.",
   "c16daa997ef15f38": "Mergen",
+  "c16e3ddaf8fa5cdd": "Computer trennen",
   "c1700d02d01e7577": "ACP Registry durchsuchen",
   "c173c8bbc749f2b9": ["Skript ausführen: ", ["name"]],
   "c186a804cc67f057": "Genehmigung öffnen",
@@ -19198,6 +19247,13 @@
   "c1ee8b74de0cecc1": "Der Agent wurde angehalten",
   "c1f54d3646d691c0": "Skills im Arbeitsbereich werden durchsucht...",
   "c20153c6e57f0b82": "Bottega konnte diesen Arbeitsbereich nicht bestätigen.",
+  "c204ecbce19f279b": [
+    "Dieser Computer ist mit ",
+    ["linkedAccount"],
+    " verbunden, während diese App als ",
+    ["viewerAccount"],
+    " angemeldet ist."
+  ],
   "c20dc0afc7217fec": "automatisch pullen standard-branch aktueller checkout fast forward upstream",
   "c2214771bde36125": "Rechner verknüpft",
   "c234d189cb320d47": "Nie ausgeführt",
@@ -19240,6 +19296,7 @@
   "c28af7f82321f337": "Kommentar hinterlassen",
   "c28f63d5f6bd956f": "Die Ausführung konnte nicht fortgesetzt werden",
   "c29302a15d3678f6": "Kosten nach Geschwindigkeit",
+  "c2981ba186b9f535": "Öffne „Verbinden“ für Optionen",
   "c29d5f2a4c4e6870": "Simlock-Host hinzufügen",
   "c2a156c79373dce9": "Befehl zum Erstellen",
   "c2ab637b0bf64772": "Verbindung mit deinem Desktop…",
@@ -19695,6 +19752,7 @@
   "c75066b2c89ad52a": "Diese Rechner einklappen",
   "c750bf01fc204e20": "Snapshot kopieren",
   "c753ee848199bf13": "Gerätesymbolleiste anzeigen",
+  "c75d25db517fd97c": "Öffne Bottega auf diesem Computer oder in der Web-App, um dich anzumelden und mit deinen anderen Computern zu verbinden.",
   "c763f86666881694": "Referenzieren…",
   "c76879f05e97c85b": "Gerätehaltung",
   "c769ccb88389d452": "Das Backend konnte nicht eingeschaltet werden.",
@@ -21050,6 +21108,7 @@
   "d4a54e392cc7b9aa": [["server"], " hinzugefügt"],
   "d4b2f7ee5a355f8b": "Arbeitsbereich",
   "d4b8ac8ece50bb06": "Add side-by-side device",
+  "d4ba452dc7838436": "Melde dich zuerst auf diesem Computer in deinem Konto an.",
   "d4c276eefad167a3": "Jede Linie von hier ist eine gespeicherte Route zu einer Umgebung.",
   "d4c2ae84e841347e": ["Dadurch werden ", ["count"], " gruppierte Projekteinträge entfernt."],
   "d4ccbc96f4d05950": "Geändert",
@@ -21284,6 +21343,7 @@
   "d6bc87fc6d14aa0f": "Host & Erfassung",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
   "d6c43dfe20214413": "Zum Genehmigen anmelden",
+  "d6ca66171d122263": "Dein Konto hat das Computer-Limit erreicht. Melde einen ungenutzten Computer ab, um diesen hinzuzufügen.",
   "d6cc08524015978e": "Wartet auf Genehmigung",
   "d6d12787718d7a1f": [
     "Überspringe die Installation, wenn du ",
@@ -22613,6 +22673,7 @@
     "-Anmeldung."
   ],
   "e3548407052e9e12": "CLIProxyAPI-Hub hinzufügen",
+  "e36288241fb99765": "Konto-Anmeldung nicht verfügbar",
   "e36a9e484510a94c": "Wie wir mit deinen Daten umgehen.",
   "e3738ef0423ddfe7": "Auf Standard zurücksetzen",
   "e37677a15b1dc4dc": "Dev-Artwork",
@@ -23414,6 +23475,7 @@
   "eb62502ae9bd9efb": "Ein eingefügtes Bild wird noch komprimiert.",
   "eb630eef24d5c30a": "PID",
   "eb65c5ffc25c85d1": "bericht fehler problem senden feedback agenten tools github issue",
+  "eb678200fc1a1fea": "Andere Geräte können nicht geladen werden",
   "eb6c7d708ea2dece": "Push-Benachrichtigung",
   "eb6ece736b73c30b": "Kein DPoP-Signierer verfügbar, um die Anfrage an die Umgebung zu autorisieren.",
   "eb70fb86f07d8766": [["name"], " ist nicht verbunden"],
@@ -23421,6 +23483,7 @@
   "eb7f68ec8d2ff50c": "Melde dich bei Bottega Connect an, um diese Umgebung zu verbinden.",
   "eb8a04a7e7446253": "Gedrückte Tasten und Tastenkürzel in neuen Aufnahmen anzeigen. Passwortfelder sind ausgenommen.",
   "eb8bf593fe7ccea7": [["name"], " hat ein Problem"],
+  "eb90d8a3e3a0da70": ["Verbindung zu ", ["device"], " nicht möglich"],
   "eb94b23fe20192fe": "Anbieter-Update wurde nicht abgeschlossen.",
   "eb9a5eca00ab1289": "MCP-Server einrichten",
   "eb9af429d782fa00": "For example, Claude Desktop, Cursor, or ChatGPT (MCP).",
@@ -23483,6 +23546,7 @@
     }
   ],
   "ec3eb511c34cda27": "Expo-Projekt",
+  "ec3f018f07c02bd0": "Andere Computer deines Kontos erscheinen möglicherweise erst, wenn die Geräteliste aktualisiert wurde.",
   "ec4be2140cc4c76d": "Sign-in did not finish. Try again.",
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "ec52df7d53cb74c6": [["name"], " konnte nicht gelöscht werden"],
@@ -23851,6 +23915,7 @@
   "efa55bbb1d3aa45e": "Änderungen prüfen",
   "efae3b7c2acd13c8": "Vorschau abgebrochen.",
   "efb19324bb4104ae": ["Referenz für ", ["label"]],
+  "efb79ca4b2c784f8": "Konto-Anmeldung wurde nicht geladen",
   "efb98697b6de79a5": "Bottega in einer anderen App verwenden (MCP)",
   "efc2eb36edee473b": "Übernehmen",
   "efc953843fe6c14c": "Verbindung wird wiederhergestellt. Du kannst zwischengespeicherte Chats ansehen oder es jetzt erneut versuchen.",
@@ -24124,6 +24189,7 @@
   "f2d73578c953931c": "Pull Request: Nummer kopieren",
   "f2e0c3c599b75efd": "Vorschau wird neu verbunden…",
   "f2e60853b738f9df": "Simulatoren und Emulatoren auflisten",
+  "f2f23e07cf6ed0fc": "Konto wechseln",
   "f2f55cbe1377dabf": "Wechsle zu Tailscale oder hol dir mehr Tunnel mit einem Upgrade deines Bottega-Chat-Abos (sorry!)",
   "f2fa64d0e10aef83": "Uhrzeit",
   "f2fb5b61a63f3149": "Angenommen",
@@ -24758,6 +24824,7 @@
     "“ hat keine helle Palette. Erstelle ein Design mit demselben Namen, um eine hinzuzufügen."
   ],
   "f9e09253d998c3a3": "Wähle als Nächstes dein Tastenkürzel.",
+  "f9e144f33a6843ec": "Melde dich auf diesem Computer erneut an, um dich mit deinen anderen Geräten zu verbinden.",
   "f9e46e77b34f2fff": [
     [
       "status",
@@ -24863,6 +24930,11 @@
   "faf9a54c3da0cfa0": "Geräte-Hub",
   "fafab0bfb3ad9d97": "Persönlich",
   "fafb84c35e1cd95d": "Neueste zuerst",
+  "fb0734180beab0b9": [
+    "Konto-Anmeldung wurde nicht geladen. Versuche es erneut, um dich mit ",
+    ["device"],
+    " zu verbinden."
+  ],
   "fb0893d6d8c80398": "Ignorierte Dateien durchsuchen",
   "fb08b2687233b3f1": [
     [
@@ -25036,6 +25108,7 @@
   "fcd608ad734737d9": "Projektsymbol konnte nicht aktualisiert werden",
   "fcd997c4fbc229c5": "Update-Befehl kopiert",
   "fce3c612dd8fcf83": "Keine Verknüpfungen",
+  "fceaf6f6c7175ba9": "Andere Geräte in diesem Konto können sich nicht mehr mit diesem Computer verbinden.",
   "fcec2af28d2309e2": [["count"], " laufen"],
   "fcf990eb937638a9": "Submodule initialisieren",
   "fd07520a6b097c5e": "Starting another local simulator noticeably increases memory usage. Cloud or remote devices use zero local RAM.",

@@ -53,12 +53,14 @@ const accountMock = vi.hoisted(() => ({
   publish: false,
   holdWebhooks: false,
   canChangePreferences: true,
+  activate: vi.fn(),
   updatePreferences: vi.fn(async () => {}),
   signInWith: vi.fn(async () => {}),
   startEmailSignIn: vi.fn(async () => ({ ok: true as const, flow: "sign-in" as const })),
   verifyEmailSignIn: vi.fn(async () => ({ ok: true as const })),
   retryLink: vi.fn(async () => {}),
   signOut: vi.fn(async () => true),
+  signOutClient: vi.fn(async () => true),
   revokeDeviceSignIn: vi.fn(async () => "revoked" as const),
 }));
 
@@ -608,16 +610,149 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
       expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
     }
   });
+
+  it("disables outgoing directions and shows a sign-in recovery prompt for an incoming-only computer while signed out", async () => {
+    const onSignIn = vi.fn();
+    const onSetDirection = vi.fn(async () => {});
+    const incomingOnlyMini: ConnectDeviceItem = {
+      ...macMiniDevice,
+      id: "jkt-mini",
+      direction: "incoming",
+      version: null,
+      updateVersion: null,
+      environment: null,
+      discovered: null,
+      incoming: {
+        key: "jkt-mini",
+        kind: "account",
+        method: "connect",
+        connected: true,
+        current: false,
+        lastActivity: 1_000,
+        permission: "standard",
+        metadata: {
+          label: "Mac mini",
+          deviceType: "desktop",
+          os: "macOS",
+          environmentId: EnvironmentId.make("mini"),
+        },
+        device: {
+          proofKeyThumbprint: "jkt-mini",
+          verificationCode: "ABCD-1234",
+          approvedAt: DateTime.makeUnsafe(1_000),
+          client: {
+            label: "Mac mini",
+            deviceType: "desktop",
+            os: "macOS",
+            environmentId: EnvironmentId.make("mini"),
+          },
+        },
+      },
+    };
+
+    await using screen = await render(
+      <ConnectDeviceDetailPanel
+        device={incomingOnlyMini}
+        host={hostDevice}
+        hostConfig={null}
+        hostControllerOnly={false}
+        mcpUrl={null}
+        updatingState={null}
+        outgoingUnavailableReason="signed-out"
+        onSignIn={onSignIn}
+        onSetDirection={onSetDirection}
+        onRetryDevice={vi.fn(async () => {})}
+        onSaveIdentity={vi.fn(async () => {})}
+        onApprovePending={vi.fn(async () => {})}
+        onDenyPending={vi.fn(async () => {})}
+        onCopyMcpUrl={vi.fn()}
+        onCopyDiagnosticId={vi.fn()}
+        onSignOutDevice={vi.fn(async () => true)}
+        onToggleControllerOnly={vi.fn(async () => true)}
+      />,
+    );
+
+    await expect.element(screen.getByRole("radio", { name: "Both ways" })).toBeDisabled();
+    await expect
+      .element(screen.getByRole("radio", { name: "Only this computer uses it" }))
+      .toBeDisabled();
+    await expect
+      .element(screen.getByRole("radio", { name: "Only it uses this computer" }))
+      .toBeEnabled();
+    await expect.element(screen.getByRole("radio", { name: "Disconnect" })).toBeEnabled();
+
+    const signInButton = screen.getByRole("button", { name: "Sign in" });
+    await expect.element(signInButton).toBeVisible();
+    await signInButton.click();
+    expect(onSignIn).toHaveBeenCalledOnce();
+    expect(onSetDirection).not.toHaveBeenCalled();
+    expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+
+    // An enabled cached relay-only computer that is offline/reconnecting when auth fails
+    // shows authentication recovery instead of a futile "Retry now" button.
+    const onRetrySignIn = vi.fn();
+    const cachedOfflineRelayMini: ConnectDeviceItem = {
+      ...macMiniDevice,
+      status: "reconnecting",
+      online: false,
+      direction: "both",
+      environment: {
+        ...macMiniDevice.environment!,
+        entry: {
+          enabled: true,
+          target: {
+            _tag: "RelayConnectionTarget",
+            environmentId: EnvironmentId.make("mini"),
+            label: "Mac mini",
+          },
+        },
+        connection: { phase: "reconnecting", error: "Missing session", traceId: null },
+      } as never,
+    };
+    await screen.rerender(
+      <ConnectDeviceDetailPanel
+        device={cachedOfflineRelayMini}
+        host={hostDevice}
+        hostConfig={null}
+        hostControllerOnly={false}
+        mcpUrl={null}
+        updatingState={null}
+        hasAccountSession={false}
+        outgoingUnavailableReason="sign-in-failed"
+        onRetrySignIn={onRetrySignIn}
+        onSetDirection={onSetDirection}
+        onRetryDevice={vi.fn(async () => {})}
+        onSaveIdentity={vi.fn(async () => {})}
+        onApprovePending={vi.fn(async () => {})}
+        onDenyPending={vi.fn(async () => {})}
+        onCopyMcpUrl={vi.fn()}
+        onCopyDiagnosticId={vi.fn()}
+        onSignOutDevice={vi.fn(async () => true)}
+        onToggleControllerOnly={vi.fn(async () => true)}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Retry now" }).query()).toBeNull();
+    const retrySignInButton = screen.getByRole("button", { name: "Try again" });
+    await expect.element(retrySignInButton).toBeVisible();
+    await retrySignInButton.click();
+    expect(onRetrySignIn).toHaveBeenCalledOnce();
+    expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+  });
 });
 
 describe("ConnectAccountCard", () => {
   it("shows the account username ahead of email and renders the user avatar", async () => {
     const avatarDataUrl =
       "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Ccircle cx='17' cy='17' r='17' fill='%23000'/%3E%3C/svg%3E";
+    accountMock.signInStatus = "ready";
     accountMock.signedIn = true;
+    accountMock.userId = "user_1";
     accountMock.name = "Alex Rivera";
     accountMock.email = "alex@example.com";
     accountMock.avatar = avatarDataUrl;
+    accountMock.error = null;
+    accountMock.hostDenial = null;
+    accountMock.outOfComputers = false;
 
     const host = {
       environmentId: EnvironmentId.make("host"),
@@ -641,6 +776,72 @@ describe("ConnectAccountCard", () => {
     expect(document.body.textContent).not.toContain("alex@example.com");
     const img = document.querySelector<HTMLImageElement>("img");
     expect(img?.getAttribute("src")).toBe(avatarDataUrl);
+  });
+
+  it("wires Sign in, client-only Switch account, and host Disconnect computer separately while surfacing unlink errors", async () => {
+    accountMock.signInStatus = "ready";
+    accountMock.signedIn = false;
+    accountMock.userId = null;
+    accountMock.name = null;
+    accountMock.email = null;
+    accountMock.avatar = null;
+    accountMock.error = null;
+    accountMock.hostDenial = null;
+    accountMock.outOfComputers = false;
+    accountMock.activate.mockClear();
+    accountMock.signOutClient.mockClear();
+
+    const hostSignOut = vi.fn(async () => false);
+    const makeHost = (error: string | null) =>
+      ({
+        environmentId: EnvironmentId.make("host"),
+        environment: { connection: { traceId: null } },
+        account: {
+          id: "user_alex",
+          label: "Alex Rivera",
+          active: true,
+          viewerMatches: false,
+          canSignOut: true,
+          loading: false,
+          busy: false,
+          error,
+          signOut: hostSignOut,
+        },
+      }) as unknown as SharingHost;
+
+    // 1. Signed-out split-brain: Sign in recovers client session; Disconnect computer unlinks host and shows errors.
+    {
+      await using screen = await render(
+        <ConnectAccountCard host={makeHost(null)} controllerOnly={false} />,
+      );
+      await screen.getByRole("button", { name: "Sign in" }).click();
+      expect(accountMock.activate).toHaveBeenCalledWith(true);
+
+      await screen.getByRole("button", { name: "Disconnect computer" }).click();
+      await screen.getByRole("button", { name: "Disconnect", exact: true }).click();
+      expect(hostSignOut).toHaveBeenCalledOnce();
+      await screen.rerender(
+        <ConnectAccountCard host={makeHost("Could not sign out.")} controllerOnly={false} />,
+      );
+      await expect.element(screen.getByRole("alert")).toHaveTextContent("Could not sign out.");
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+    }
+
+    // 2. Account mismatch: Switch account signs out only the client, preserving the host link.
+    accountMock.signedIn = true;
+    accountMock.userId = "user_other";
+    accountMock.name = "Other User";
+    hostSignOut.mockClear();
+    {
+      await using screen = await render(
+        <ConnectAccountCard host={makeHost(null)} controllerOnly={false} />,
+      );
+      await screen.getByRole("button", { name: "Switch account" }).click();
+      await screen.getByRole("alertdialog").getByRole("button", { name: "Switch account" }).click();
+      expect(accountMock.signOutClient).toHaveBeenCalledOnce();
+      expect(hostSignOut).not.toHaveBeenCalled();
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+    }
   });
 });
 

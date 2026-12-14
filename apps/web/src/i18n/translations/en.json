@@ -294,6 +294,7 @@
   "02da35530eecabd3": "Still sending your previous message.",
   "02dfe6c63fd0b8a1": "Add a reason",
   "02e4bada443b9f84": ["Finish setting up ", ["computer"]],
+  "02e9f54e53f2f8a8": ["Checking whether ", ["device"], " is available to connect…"],
   "02ec80299165619d": [
     [
       "count",
@@ -1006,6 +1007,7 @@
   "0a85b907cb9dc873": "Done",
   "0a8819ea096ec814": ["Searched ", ["query"], " in ", ["target"]],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
+  "0a8c6832c5473486": "Other devices can still reach this computer, but this app needs to sign in again to connect to your other computers.",
   "0a8e9faa011e7f80": ["Reset ", ["title"], " to default"],
   "0a923bdf389555ac": "The environment credential does not grant the required access.",
   "0a9329ecdd07ae0d": "Saving...",
@@ -1491,6 +1493,7 @@
   "10380e725279d57a": "Verifying download",
   "104218af94c13aa3": [["computer"], " is offline"],
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
+  "105506af8603c729": "Account sign-in is unavailable here.",
   "105692901fd804b5": "Clipboard API is unavailable while copying commit SHA.",
   "105b517d6f26eedd": ["Use ", ["label"], " light mode"],
   "105c3b2b04dec440": ["Could not take ", ["names"], " off"],
@@ -2205,6 +2208,7 @@
   "17cac761b50ad02a": "Misspelling",
   "17cd422cc04c96ad": [["name"], " is low on memory"],
   "17d60a07476eb42f": "Reviewers",
+  "17d92bc7d0d96b75": "Switch account",
   "1802ae99e5708939": ["Use ", ["name"], " for dictation?"],
   "1803b485908a2ff4": "Quick note on release copy",
   "18040c4f55f3b533": "Version",
@@ -2816,6 +2820,11 @@
   "1ed74c01ee24f8c4": "Sidebar hidden",
   "1eda8f0046341481": ["Read ", ["path"]],
   "1edeca56924fd717": ["Installing ", ["name"]],
+  "1edee293ca986044": [
+    "Sign in to your account on this computer to connect to ",
+    ["device"],
+    " or use both ways."
+  ],
   "1ee0928d28ec4af2": "Provider sign-in terminal",
   "1ee723c0197d6afc": "Loading span names...",
   "1eeb84dba92f74c0": "Slides",
@@ -3004,6 +3013,7 @@
   "20c4328b8a2ecc7e": "No environment selected",
   "20ca5cb3825b5d89": "3D view",
   "20d38004ec3b981e": "Confirm thread archiving",
+  "20dc264924bf1df3": "Sign in did not load",
   "20dd2220ad0854c9": "Open running devices instantly, or start stopped simulators alongside this one.",
   "20de429f218cecde": [["name"], " is overloaded"],
   "20df453ecfaeffbd": "Show rendered markdown",
@@ -3155,6 +3165,7 @@
   ],
   "228fbe1ed8abbc08": "Settle a thread when its pull request merges. Closed pull requests still settle automatically.",
   "22a16f432d5a000e": "No simulators or emulators were found on this environment.",
+  "22aa21534bcce90b": "This computer is not connected to your account",
   "22ab13452c9af08b": [
     "Resolve a ",
     ["provider"],
@@ -3740,6 +3751,7 @@
   "286f560cf94d61be": [["environment"], " is saved in this browser."],
   "286fdd2dd3d73246": "Requests to an offline environment now fail. Anything already held is still delivered.",
   "287615f99d1e3968": "App settings",
+  "2876a68387b5364f": "Can't reach the account service",
   "287c3a4af473530e": "Docs",
   "287e7058664a2a5b": [
     [
@@ -3792,6 +3804,7 @@
   "290697130e4e1406": "Reconnecting",
   "29095c755b4a1320": "A t3.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
   "2913733011424704": [["reason"], " Start a new thread to use this model."],
+  "2915405075702165": "Signed out on this computer",
   "2916e741be39d31d": ["Ran ", ["program"]],
   "291741e84bb0c0fd": "Resize image attachments",
   "2921b05cd53a6a10": "Could not read DPoP key.",
@@ -4293,6 +4306,7 @@
       "v": "v"
     }
   ],
+  "2ecf95de8b12f5f8": "Reconnect your other devices",
   "2ee553cf1dcf3374": [
     "Starting ",
     {
@@ -5507,6 +5521,7 @@
       }
     ]
   ],
+  "3a3ea7d619a855bb": [["device"], " isn't available for this computer to connect to right now."],
   "3a467d9d088f83f8": "The Android device list may be incomplete. Check the device host and try again.",
   "3a47c1420ef44a91": "All agents",
   "3a5a0fec59ad0d3d": "referenced this",
@@ -5617,6 +5632,7 @@
   "3b240ec4e6df5717": "Off",
   "3b27f87b265de32a": "Discard a pending attachment",
   "3b375069485d4d42": "Open Connect",
+  "3b3d5a4cae609bff": "Can't load your other devices right now",
   "3b4e21681f58e79f": "SSH options",
   "3b533ffe8f8e843e": "Reverted",
   "3b547051bce84063": "No repositories",
@@ -5843,6 +5859,7 @@
   "3d3368a598d9d4a4": "No items were removed.",
   "3d3c54f5aafdcebf": "0 rows",
   "3d3f9487f6dfe81b": "On another computer: open Bottega and sign in with the same account. It will appear here automatically.",
+  "3d420f63aafbd2b1": "You appear to be offline. Check your connection and try again.",
   "3d486eba4278fe9d": ["Use ", ["label"], " for light mode"],
   "3d505b9c30df37a2": "Downloaded",
   "3d51a008799623ef": ["The theme id \"", ["id"], "\" is reserved."],
@@ -6705,6 +6722,7 @@
     },
     " app"
   ],
+  "45481ffada5ed794": "Different account on this computer",
   "454bb336dd9f898e": "Go back",
   "455002c606a67b6d": "Select a live local server to open it in this browser tab.",
   "455a49ba1fb24aef": "New Terminal",
@@ -7643,6 +7661,7 @@
   "4e75e24839ff0af8": ["Remove ", ["name"], " from the project"],
   "4e7ae2fa84e3341d": "Sidecar",
   "4e7cdd98c9610cee": "Remove",
+  "4e7e509ee5940fe8": [["device"], " isn't available to connect from this computer right now."],
   "4e847c438e6e8535": "This sheet is empty.",
   "4e847f9c1811718f": "Time",
   "4e8cd5d0917d4178": "this device",
@@ -7684,6 +7703,7 @@
     ["environment"],
     "."
   ],
+  "4f23854941695ed0": "Switch the account signed in to this app?",
   "4f24fa4f183c947d": "Invalid interval",
   "4f2899c60d2d0e49": ["“", ["label"], "” already has a dark palette. Pick another name."],
   "4f2b9b0bbab3e11d": ["Update Bottega on ", ["environment"]],
@@ -9587,6 +9607,11 @@
   "635dac88b4f0e978": ["Cancel ", ["name"], " download"],
   "635f510f4af6bde9": ["Toggle thread details (", ["shortcut"], ")"],
   "636887a1984f3fcf": [["shown"], " of ", ["count"]],
+  "6369e15ac52be62a": [
+    "Open Bottega on this computer or in the web app to sign in and connect to ",
+    ["device"],
+    "."
+  ],
   "636bd8a40cf879c5": "Inherits",
   "636c62695431ec29": [
     "Anyone with dictation access to ",
@@ -9996,6 +10021,7 @@
   "675567eb861d9bf5": "The media action failed.",
   "6756ae8537340415": "Esc discards the recording",
   "67571d84e5950239": "Restoring...",
+  "675f799f233ee191": "This signs this app out so you can sign in to the matching account. This computer's current account connection stays active.",
   "67684646fd3d0740": "Also include skills in the / command menu. Skills always appear when you type $.",
   "6769d95831ddd2d2": "Base",
   "6776c8c65bce6d94": [
@@ -10988,6 +11014,7 @@
   "6f744f67d3675b25": "Fix the failing checks in this thread",
   "6f761b53152a16a0": "The task starts at its time as long as the environment is running.",
   "6f7e44be914c0df1": "No ignored files to copy.",
+  "6f86507bdbe538c8": "Open Connect to try again",
   "6f873dc5b4143e8a": "Make your first app",
   "6f912b1f808787d4": ["Pin ", ["name"]],
   "6f943acc4c3b13f1": "Reset diff colors to default",
@@ -12643,6 +12670,11 @@
   "7f749da297b2a09d": "Fork this thread",
   "7f77eca3a806c5db": "Linked threads",
   "7f7d9cafe0ef59ce": "Make it a normal thread",
+  "7f7f4054ae70ade1": [
+    "This app is signed in to a different account, so this computer can't connect to ",
+    ["device"],
+    "."
+  ],
   "7f83c202ed65ec81": "Update saved view",
   "7f8696ec0b38b0db": "Run in the thread's worktree when the thread settles",
   "7f885e0e9626b3d2": "No limits reported.",
@@ -12982,6 +13014,7 @@
   "834a3685faed04a4": "Saving",
   "834dced9a4651f60": "Install on an organization",
   "83573caaca81c9e4": "Collapse plan",
+  "8357fe2723f8b642": "Signed in to a different account",
   "835b802a3c6cb7ef": [
     "Download ",
     {
@@ -13057,6 +13090,7 @@
   "84612fadbee54841": "Linked",
   "8467b1a9fce3539f": [["host"], " is not linked to your Bottega Connect account"],
   "8467ff4782eb3d00": "Side panel",
+  "846874e7de0f0e5e": "Disconnect this computer from its current account?",
   "847d799e8022d258": "The provider is installed, but the server could not fully verify it.",
   "847d9f569fae7112": "Copy request for admin",
   "847dfcd39ed0f9a5": "Connect an environment to inspect its version control tools and hosting integrations.",
@@ -14629,6 +14663,7 @@
   "95bf8e3208cb4785": "Viewed",
   "95cd621651262be3": "Keep the limits within the ranges shown.",
   "95dc8e41958f66ae": [["tool"], ": version unknown. Show details"],
+  "95e20303b742e68d": ["Could not update connection for ", ["device"]],
   "95e2dbc011342486": ["Decrease ", ["label"]],
   "95e39980462465a6": "android avd emulator simulator directory folder path ANDROID_AVD_HOME",
   "95e434270986b514": "Loading earlier turns…",
@@ -15030,6 +15065,7 @@
   "9a4b206f464e2a69": "Find on page",
   "9a6aa87fd74563cb": "Recommended fonts",
   "9a7160012020a576": "Memory",
+  "9a783b87830e63df": "Other devices can't reach this computer right now. Reconnect it to use this computer from your other devices.",
   "9a7936bb473834ff": [
     "On ",
     {
@@ -15595,6 +15631,7 @@
   "a0e3354bdf2fe7d5": "Pin",
   "a0eb7688cfcce321": "Source control writer model",
   "a0fc44bac27fef26": "Search",
+  "a104fe7519d2780c": "This computer is disconnected",
   "a10e5816028d73f9": [["who"], " said ", ["choice"]],
   "a111e8475a8d7c76": "Local simulators",
   "a11352ac52199199": "Off",
@@ -15720,6 +15757,7 @@
   "a21b972592cbd8b3": "typography text grayscale anti aliasing macos thin",
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
   "a225a064cdcfc41a": [["target"], " has not approved this device yet."],
+  "a230ac50f39731ea": "Check your connection, then try again to see and connect to your other computers.",
   "a2311e0445c5d648": "Snooze threads until their usage limits reset. Enable auto-resume to continue the agent after the reset.",
   "a231b4d85b19903b": [["device"], " is offline"],
   "a2351214e370965d": "Bottega will restart and bring the Windows backend back up alongside WSL.",
@@ -17828,6 +17866,11 @@
   "b628586cd575faab": ["Close ", ["terminal"]],
   "b62fb1454a000d47": "Use your desktop's shortcut settings file. On Omarchy, use your own bindings file, not its defaults.",
   "b6475c221b0fa725": "Change accent color",
+  "b6486e37687526b9": [
+    "Can't load your other devices right now, so this computer can't connect to ",
+    ["device"],
+    "."
+  ],
   "b64a095747098ab9": "Could not read linked Bottega account account.",
   "b64bad46b0393fcc": "read the run",
   "b655b62eded46c1a": "Could not load older threads. Retry",
@@ -18138,6 +18181,7 @@
   "b9fa6a610a905851": "Action failed",
   "b9ffed6cd6a28aed": [["label"], " accounts and token"],
   "ba013365eeb16a3c": "Open a folder or clone a repository",
+  "ba0a9d55e0233850": "Account sign-in is unavailable here",
   "ba23dd67ab86b83e": ["Deleted action \"", ["name"], "\""],
   "ba2773577c0b84a6": "CPU",
   "ba2789c7eafe61e9": "The selected cells could not be copied.",
@@ -18294,6 +18338,7 @@
   "bbb06b41a032f146": "Running subagents",
   "bbb158c9f8808458": "The comment could not be posted",
   "bbb46141e6b2842e": "ID or link",
+  "bbc27126d95bca19": "This computer is connected to a different account than the one signed in here.",
   "bbc5a6605d82655d": [["status"], ": ", ["title"]],
   "bbc8c49a486ca959": [
     [
@@ -18854,6 +18899,7 @@
   "c167a54bfb678882": "Theme name",
   "c168c9fffdde7ad8": "The environment could not authorize the connection.",
   "c16daa997ef15f38": "Merge",
+  "c16e3ddaf8fa5cdd": "Disconnect computer",
   "c1700d02d01e7577": "Search ACP Registry",
   "c173c8bbc749f2b9": ["Run Script: ", ["name"]],
   "c186a804cc67f057": "Open approval",
@@ -18881,6 +18927,13 @@
   "c1ee8b74de0cecc1": "The agent stopped",
   "c1f54d3646d691c0": "Searching workspace skills...",
   "c20153c6e57f0b82": "Bottega could not confirm this workspace.",
+  "c204ecbce19f279b": [
+    "This computer is connected to ",
+    ["linkedAccount"],
+    ", while this app is signed in as ",
+    ["viewerAccount"],
+    "."
+  ],
   "c20dc0afc7217fec": "auto pull default branch current checkout fast forward upstream",
   "c2214771bde36125": "Linked a machine",
   "c234d189cb320d47": "Never run",
@@ -18923,6 +18976,7 @@
   "c28af7f82321f337": "Leave a comment",
   "c28f63d5f6bd956f": "Could not resume the run",
   "c29302a15d3678f6": "Cost by speed",
+  "c2981ba186b9f535": "Open Connect for options",
   "c29d5f2a4c4e6870": "Add Simlock host",
   "c2a156c79373dce9": "Create command",
   "c2ab637b0bf64772": "Connecting to your desktop…",
@@ -19378,6 +19432,7 @@
   "c75066b2c89ad52a": "Collapse these machines",
   "c750bf01fc204e20": "Copy snapshot",
   "c753ee848199bf13": "Show device toolbar",
+  "c75d25db517fd97c": "Open Bottega on this computer or in the web app to sign in and connect to your other computers.",
   "c763f86666881694": "Reference…",
   "c76879f05e97c85b": "Device stance",
   "c769ccb88389d452": "Failed to switch the backend on.",
@@ -20721,6 +20776,7 @@
   "d4a54e392cc7b9aa": ["Added ", ["server"]],
   "d4b2f7ee5a355f8b": "Workspace",
   "d4b8ac8ece50bb06": "Add side-by-side device",
+  "d4ba452dc7838436": "Sign in to your account on this computer first.",
   "d4c276eefad167a3": "Each line from here is a saved route to an environment.",
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
   "d4ccbc96f4d05950": "Changed",
@@ -20956,6 +21012,7 @@
   "d6bc87fc6d14aa0f": "Host & collection",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
   "d6c43dfe20214413": "Sign in to approve",
+  "d6ca66171d122263": "Your account has reached its computer limit. Sign out an unused computer to add this one.",
   "d6cc08524015978e": "Waiting for approval",
   "d6d12787718d7a1f": [
     "Skip the install if you already have ",
@@ -22250,6 +22307,7 @@
     " login."
   ],
   "e3548407052e9e12": "Add a CLIProxyAPI hub",
+  "e36288241fb99765": "Account sign-in unavailable",
   "e36a9e484510a94c": "How we handle your data.",
   "e3738ef0423ddfe7": "Reset to default",
   "e37677a15b1dc4dc": "Dev artwork",
@@ -23047,6 +23105,7 @@
   "eb62502ae9bd9efb": "Still compressing a pasted image.",
   "eb630eef24d5c30a": "PID",
   "eb65c5ffc25c85d1": "report bug problem send feedback agents tools github issue",
+  "eb678200fc1a1fea": "Can't load your other devices",
   "eb6c7d708ea2dece": "Push notification",
   "eb6ece736b73c30b": "No DPoP signer is available to authorize the environment request.",
   "eb70fb86f07d8766": [["name"], " is not connected"],
@@ -23054,6 +23113,7 @@
   "eb7f68ec8d2ff50c": "Sign in to Bottega Connect to connect this environment.",
   "eb8a04a7e7446253": "Show pressed keys and shortcuts in new recordings. Password fields are excluded.",
   "eb8bf593fe7ccea7": [["name"], " ran into a problem"],
+  "eb90d8a3e3a0da70": ["Can't connect to ", ["device"]],
   "eb94b23fe20192fe": "Provider update did not finish.",
   "eb9a5eca00ab1289": "Set up an MCP server",
   "eb9af429d782fa00": "For example, Claude Desktop, Cursor, or ChatGPT (MCP).",
@@ -23118,6 +23178,7 @@
     }
   ],
   "ec3eb511c34cda27": "Expo project",
+  "ec3f018f07c02bd0": "Other computers on your account may not appear until the device list refreshes.",
   "ec4be2140cc4c76d": "Sign-in did not finish. Try again.",
   "ec4bf0bce12d6b9c": "Linking...",
   "ec52df7d53cb74c6": ["Couldn't delete ", ["name"]],
@@ -23497,6 +23558,7 @@
   "efa55bbb1d3aa45e": "Review changes",
   "efae3b7c2acd13c8": "Preview cancelled.",
   "efb19324bb4104ae": [["label"], " reference"],
+  "efb79ca4b2c784f8": "Account sign-in did not load",
   "efb98697b6de79a5": "Use Bottega in another app (MCP)",
   "efc2eb36edee473b": "Inherit",
   "efc953843fe6c14c": "Trying to reconnect. You can browse cached chats while it connects, or retry now.",
@@ -23770,6 +23832,7 @@
   "f2d73578c953931c": "Pull Request: Copy Number",
   "f2e0c3c599b75efd": "Reconnecting preview…",
   "f2e60853b738f9df": "List simulators and emulators",
+  "f2f23e07cf6ed0fc": "Switch account",
   "f2f55cbe1377dabf": "Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)",
   "f2fa64d0e10aef83": "Time",
   "f2fb5b61a63f3149": "Accepted",
@@ -24378,6 +24441,7 @@
     "” has no light palette. Create a theme with the same name to add one."
   ],
   "f9e09253d998c3a3": "Next, choose your shortcut.",
+  "f9e144f33a6843ec": "Sign in again on this computer to connect to your other devices.",
   "f9e46e77b34f2fff": [
     [
       "status",
@@ -24483,6 +24547,7 @@
   "faf9a54c3da0cfa0": "Device hub",
   "fafab0bfb3ad9d97": "Personal",
   "fafb84c35e1cd95d": "Newest first",
+  "fb0734180beab0b9": ["Account sign-in did not load. Try again to connect to ", ["device"], "."],
   "fb0893d6d8c80398": "Search ignored files",
   "fb08b2687233b3f1": [
     [
@@ -24655,6 +24720,7 @@
   "fcd608ad734737d9": "Failed to update project icon",
   "fcd997c4fbc229c5": "Update command copied",
   "fce3c612dd8fcf83": "No links",
+  "fceaf6f6c7175ba9": "Other devices on that account will no longer connect to this computer.",
   "fcec2af28d2309e2": [["count"], " running"],
   "fcf990eb937638a9": "Init submodules",
   "fd07520a6b097c5e": "Starting another local simulator noticeably increases memory usage. Cloud or remote devices use zero local RAM.",

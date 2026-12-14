@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, delegation state, and direction/delegation/retry/rename/update/kick callbacks.
- * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list (Option D direction cards, cross-computer agent delegation controls, calm offline/connecting recovery strip, and incompatible notice).
+ * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, delegation state, outgoing availability reason, and direction/delegation/retry/sign-in/rename/update/kick callbacks.
+ * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list (Option D direction cards with outgoing-unavailable guard & recovery notice, cross-computer agent delegation controls, calm offline/connecting recovery strip, and incompatible notice).
  * [POS]: Lower half of the finalized 14px Connect container (straight 1px seam, no inner divider, no close button, borderless ghost "...").
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,7 +23,7 @@ import {
   type EnvironmentMachineKind,
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, EllipsisIcon, PencilIcon } from "lucide-react";
+import { ChevronDownIcon, EllipsisIcon, ExternalLinkIcon, PencilIcon } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
@@ -36,6 +36,7 @@ import { ServerUpdateAction, ServerUpdateProgress } from "~/components/ServerUpd
 import { Button } from "~/components/ui/button";
 import { RadioGroup } from "~/components/ui/radio-group";
 import { Switch } from "~/components/ui/switch";
+import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { cn } from "~/lib/utils";
 import type { EnvironmentPresentation } from "~/state/environments";
@@ -44,9 +45,11 @@ import { ConnectDelegationSection } from "./ConnectDelegationSection";
 import type { ConnectDelegationRow } from "./connectDelegation.logic";
 import { ConnectDeviceGlyph, type ConnectGlyphKind } from "./ConnectDeviceIcons";
 import {
+  canConnectOutgoing,
   canSignOutConnectDevice,
   CONNECT_PICKABLE_ICONS,
   type ConnectDeviceItem,
+  type ConnectOutgoingUnavailableReason,
 } from "./connectDevices.logic";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 
@@ -327,6 +330,11 @@ export function ConnectDeviceDetailPanel({
   updatingState,
   delegationRows = [],
   layout = "stacked",
+  hasAccountSession = true,
+  outgoingUnavailableReason = null,
+  onSignIn,
+  onRetrySignIn,
+  onRefreshDiscovery,
   onSetDirection,
   onSetDelegation,
   onDisableDelegation,
@@ -347,6 +355,11 @@ export function ConnectDeviceDetailPanel({
   readonly updatingState: ServerUpdateState | null;
   readonly delegationRows?: ReadonlyArray<ConnectDelegationRow>;
   readonly layout?: "stacked" | "split";
+  readonly hasAccountSession?: boolean;
+  readonly outgoingUnavailableReason?: ConnectOutgoingUnavailableReason | null;
+  readonly onSignIn?: (() => void) | undefined;
+  readonly onRetrySignIn?: (() => void) | undefined;
+  readonly onRefreshDiscovery?: (() => void) | undefined;
   readonly onSetDirection: (
     device: ConnectDeviceItem,
     direction: ConnectDirection,
@@ -537,11 +550,22 @@ export function ConnectDeviceDetailPanel({
   };
 
   const isComputerOrServer = device.role === "computer" || device.role === "server";
+  const outgoingAvailable = canConnectOutgoing(device, { hasAccountSession });
   const outgoingActive = device.direction === "both" || device.direction === "outgoing";
+  const authBlockedOutgoing =
+    isComputerOrServer &&
+    device.compatible &&
+    device.status !== "pending-approval" &&
+    !outgoingAvailable &&
+    (outgoingUnavailableReason === "signed-out" ||
+      outgoingUnavailableReason === "sign-in-failed" ||
+      outgoingUnavailableReason === "sign-in-unavailable" ||
+      outgoingUnavailableReason === "account-mismatch");
   const showOfflineRecoveryStrip =
     isComputerOrServer &&
     device.compatible &&
     outgoingActive &&
+    !authBlockedOutgoing &&
     (device.connectRefusal != null ||
       device.status === "offline" ||
       device.status === "connecting" ||
@@ -551,6 +575,71 @@ export function ConnectDeviceDetailPanel({
     device.compatible &&
     device.status !== "pending-approval" &&
     (!showOfflineRecoveryStrip || device.status === "online");
+  const hostedStatic = isHostedStaticApp();
+  const outgoingUnavailableNotice = (() => {
+    if (
+      (!showDirectionGrid && !authBlockedOutgoing) ||
+      !isComputerOrServer ||
+      outgoingAvailable ||
+      !outgoingUnavailableReason
+    ) {
+      return null;
+    }
+    switch (outgoingUnavailableReason) {
+      case "signed-out":
+        return {
+          message: gt`Sign in to your account on this computer to connect to ${{ device: device.name }} or use both ways.`,
+          action: onSignIn
+            ? { label: gt`Sign in`, variant: "default" as const, onClick: onSignIn }
+            : null,
+          externalUrl: null,
+        };
+      case "sign-in-failed":
+        return {
+          message: gt`Account sign-in did not load. Try again to connect to ${{ device: device.name }}.`,
+          action: onRetrySignIn
+            ? { label: gt`Try again`, variant: "default" as const, onClick: onRetrySignIn }
+            : null,
+          externalUrl: null,
+        };
+      case "sign-in-unavailable":
+        return {
+          message: hostedStatic
+            ? gt`Account sign-in is unavailable here.`
+            : gt`Open Bottega on this computer or in the web app to sign in and connect to ${{ device: device.name }}.`,
+          action: null,
+          externalUrl: hostedStatic ? null : configuredHostedAppUrl(),
+        };
+      case "account-mismatch":
+        return {
+          message: gt`This app is signed in to a different account, so this computer can't connect to ${{ device: device.name }}.`,
+          action: null,
+          externalUrl: null,
+        };
+      case "discovery-loading":
+        return {
+          message: gt`Checking whether ${{ device: device.name }} is available to connect…`,
+          action: null,
+          externalUrl: null,
+        };
+      case "discovery-error":
+        return {
+          message: gt`Can't load your other devices right now, so this computer can't connect to ${{ device: device.name }}.`,
+          action: onRefreshDiscovery
+            ? { label: gt`Retry`, variant: "outline" as const, onClick: onRefreshDiscovery }
+            : null,
+          externalUrl: null,
+        };
+      case "peer-unavailable":
+        return {
+          message: gt`${{ device: device.name }} isn't available for this computer to connect to right now.`,
+          action: onRefreshDiscovery
+            ? { label: gt`Retry`, variant: "outline" as const, onClick: onRefreshDiscovery }
+            : null,
+          externalUrl: null,
+        };
+    }
+  })();
 
   const triggerDirectionChange = (dir: ConnectDirection) => {
     if (busyDirection || device.direction === dir) return;
@@ -826,6 +915,45 @@ export function ConnectDeviceDetailPanel({
         </div>
       ) : null}
 
+      {/* Outgoing unavailable / authentication recovery notice (independent of direction grid) */}
+      {outgoingUnavailableNotice ? (
+        <div
+          className={cn(
+            "mx-4 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border bg-muted/35 px-3 py-2.5",
+            showDirectionGrid ? "mt-0.5 mb-3" : "mb-4",
+          )}
+        >
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+            {outgoingUnavailableNotice.message}
+          </p>
+          {outgoingUnavailableNotice.action ? (
+            <Button
+              type="button"
+              size="xs"
+              variant={outgoingUnavailableNotice.action.variant}
+              onClick={outgoingUnavailableNotice.action.onClick}
+            >
+              {outgoingUnavailableNotice.action.label}
+            </Button>
+          ) : outgoingUnavailableNotice.externalUrl ? (
+            <Button
+              size="xs"
+              variant="outline"
+              render={
+                <a
+                  href={outgoingUnavailableNotice.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              <T>Open web app</T>
+              <ExternalLinkIcon aria-hidden="true" />
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Option D Direction Selector Body (Unified 2-column RadioGroup with full keyboard navigation) */}
       {showDirectionGrid ? (
         <div className="px-4 pt-0.5 pb-4">
@@ -850,7 +978,10 @@ export function ConnectDeviceDetailPanel({
                 key={dir}
                 direction={dir}
                 active={device.direction === dir}
-                disabled={busyDirection || isDirectionDisabled(dir, hostControllerOnly)}
+                disabled={
+                  busyDirection ||
+                  isDirectionDisabled(dir, hostControllerOnly, { outgoingAvailable })
+                }
                 hostIcon={host?.icon ?? "laptop"}
                 peerIcon={device.icon}
                 peerFirst={device.role === "phone" || device.role === "tablet"}
