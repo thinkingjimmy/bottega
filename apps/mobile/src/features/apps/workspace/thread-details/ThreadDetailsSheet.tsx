@@ -12,7 +12,7 @@ import { EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT, useMessages } from "gt-react-native";
 import { useCallback, useState, type ReactNode } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path, Polyline } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
@@ -24,6 +24,7 @@ import { ListSection } from "../../../../components/ui/ListSection";
 import { RowPressable } from "../../../../components/ui/RowPressable";
 import { Sheet } from "../../../../components/ui/Sheet";
 import { cn } from "../../../../lib/cn";
+import { NativeScrollView } from "../../../../native/NativeScrollViewMarker";
 import { serverEnvironment } from "../../../../state/server";
 import { PullRequestGlyph } from "../../../pull-requests/pullRequestGlyphs";
 import { useAppearancePreferences } from "../../../settings/appearance/AppearancePreferencesProvider";
@@ -504,8 +505,9 @@ export function ThreadDetailsSheet(props: {
       onClose={handleClosed}
     >
       <IosSettingsStyleContext value>
-        <ScrollView
+        <NativeScrollView
           testID="thread-details-sheet"
+          className="flex-1"
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -547,7 +549,7 @@ export function ThreadDetailsSheet(props: {
               ))}
             </ListSection>
           ) : null}
-        </ScrollView>
+        </NativeScrollView>
       </IosSettingsStyleContext>
     </Sheet>
   );

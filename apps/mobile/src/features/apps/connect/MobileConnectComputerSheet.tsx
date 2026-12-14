@@ -9,7 +9,7 @@ import { connectionErrorText } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
@@ -21,6 +21,7 @@ import { ListActionRow } from "../../../components/ui/ListActionRow";
 import { ListRowLayout } from "../../../components/ui/ListRowLayout";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { Sheet } from "../../../components/ui/Sheet";
+import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import type { EnvironmentPresentation } from "../../../state/environments";
 import {
   ConnectionDiagnosisDetails,
@@ -223,7 +224,7 @@ export function MobileConnectComputerSheet({
       dismissDisabled={busy}
     >
       <IosSettingsStyleContext value>
-        <ScrollView
+        <NativeScrollView
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -467,7 +468,7 @@ export function MobileConnectComputerSheet({
               onPress={handleSignOutPress}
             />
           </SettingsSection>
-        </ScrollView>
+        </NativeScrollView>
       </IosSettingsStyleContext>
     </Sheet>
   );

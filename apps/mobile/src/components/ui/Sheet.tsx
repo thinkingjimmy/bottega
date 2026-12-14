@@ -7,7 +7,8 @@ import { useResolveClassNames } from "uniwind";
 import { nativeHeaderScrollEdgeEffects } from "../../native/StackHeader";
 import { formSheetDetents } from "../../native/sheet-surface";
 import { NativeHeader, NativeScreen } from "../../native/ThemedScreenStack";
-// bottega: Support opt-in iOS Inset Grouped canvas color matching IosAgentSheet.
+// bottega: Support opt-in iOS Inset Grouped canvas color and V5 Stack.Host chrome for centered-close sheets.
+import { IosCenteredSheet } from "../../features/apps/workspace/IosSheetStack";
 import { useIosAgentSheetSurface } from "../../features/apps/workspace/iosAgentSheetTheme";
 import { SheetOpenContext } from "./SheetOpenContext";
 
@@ -18,6 +19,12 @@ import type { SheetProps } from "./Sheet.types";
 
 /** Native presentation. Scrollable children use automatic insets beneath the iOS header. */
 export function Sheet(props: SheetProps) {
+  // bottega: Use V5 Stack.Host chrome for centered-close sheets so iOS 26+ scroll-to-expand works while inherited callers keep NativeScreen.
+  if (props.headerStyle === "centered-close") return <IosCenteredSheet {...props} />;
+  return <InheritedSheet {...props} />;
+}
+
+function InheritedSheet(props: SheetProps) {
   const gt = useGT();
   const defaultContainerStyle = useResolveClassNames("bg-sheet");
   // bottega: Use the shared iOS grouped canvas color when surfaceTone="grouped".

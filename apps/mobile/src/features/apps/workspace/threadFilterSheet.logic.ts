@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Workspace environments, sorted project scopes, thread shells, pending tasks, and active filter selections.
- * [OUTPUT]: Environment rows, scoped project rows with thread counts, badge value, and reconciliation helpers.
+ * [OUTPUT]: Environment rows, scoped project rows with thread counts, badge value, shared initial sheet detent, and reconciliation helpers.
  * [POS]: Pure projection behind the mobile ThreadFilterSheet dual grouped sections and header filter button.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -66,6 +66,9 @@ export function isEnvironmentOnline(connectionState: EnvironmentConnectionPhase)
 export function threadFilterBadgeValue(activeCount: number): string | undefined {
   return activeCount > 0 ? String(activeCount) : undefined;
 }
+
+/** Shared initial detent for Environment + Project filter sheets, leaving room to expand on scroll. */
+export const FILTER_SHEET_INITIAL_DETENT = 0.72;
 
 /** Keeps the chosen project when it exists in the newly selected environment; otherwise resets to all projects. */
 export function nextProjectKeyForEnvironmentChange(
