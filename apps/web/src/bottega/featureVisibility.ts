@@ -120,7 +120,11 @@ export function isVisibleShortcut(command: string): boolean {
       isHidden("custom-themes") &&
       (command === "theme.select" || command === "themeEditor.toggle")
     ) &&
-    !(isHidden("send-and-next-thread") && command === "composer.sendAndNextThread")
+    !(isHidden("send-and-next-thread") && command === "composer.sendAndNextThread") &&
+    !(
+      isHidden("recent-thread-switcher") &&
+      (command === "thread.recent.next" || command === "thread.recent.previous")
+    )
   );
 }
 
