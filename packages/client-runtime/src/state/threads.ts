@@ -132,7 +132,6 @@ function formatHistoryError(error: unknown): string {
   }
   return HISTORY_LOAD_ERROR;
 }
-
 function historyMetaFromSnapshot(snapshot: OrchestrationV2ThreadDetailSnapshot): ThreadHistoryMeta {
   const historyCursor = snapshot.historyCursor ?? null;
   const hasMoreHistory = snapshot.hasMoreHistory ?? false;
