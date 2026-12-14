@@ -11,6 +11,7 @@ import { FileDiffIcon } from "lucide-react";
 
 import { PullRequestChangeBreakdownRows } from "~/components/pullRequest/PullRequestChangeBreakdownStat";
 import { PullRequestDiffStat } from "~/components/pullRequest/pullRequestPresentation";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 export function ThreadPullRequestChanges({
   environmentId,
@@ -22,6 +23,7 @@ export function ThreadPullRequestChanges({
   detail: Pick<PullRequestDetail, "changedFiles" | "additions" | "deletions">;
 }) {
   const gt = useGT();
+  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const { changedFiles, additions, deletions } = detail;
   return (
     <div className="flex min-w-0 items-start gap-2 text-foreground/75">
@@ -31,18 +33,20 @@ export function ThreadPullRequestChanges({
           {gt`${plural(
             { count: changedFiles },
             {
-              one: gtPart`${{ formatted: changedFiles.toLocaleString() }} file`,
-              other: gtPart`${{ formatted: changedFiles.toLocaleString() }} files`,
+              one: gtPart`${{ formatted: formatCount(changedFiles) }} file`,
+              other: gtPart`${{ formatted: formatCount(changedFiles) }} files`,
             },
           )}`}
         </span>
         <PullRequestDiffStat
+          formatCount={formatCount}
           additions={additions}
           deletions={deletions}
           className="contents text-right font-medium whitespace-nowrap"
         />
         {reference !== null && (additions > 0 || deletions > 0) ? (
           <PullRequestChangeBreakdownRows
+            formatCount={formatCount}
             environmentId={environmentId}
             reference={reference}
             className="contents"

@@ -69,10 +69,12 @@ export function PullRequestChangeBreakdownStat({
  * details card. It reads on mount, so it costs the host a request only once the card opens.
  */
 export function PullRequestChangeBreakdownRows({
+  formatCount,
   environmentId,
   reference,
   className,
 }: {
+  formatCount: (count: number) => string;
   environmentId: EnvironmentId;
   reference: PullRequestRef;
   className: string;
@@ -82,5 +84,7 @@ export function PullRequestChangeBreakdownRows({
   );
   if (!query.data) return null;
   // bottega: Apply the layout to the grid itself so its rows can share the summary's columns.
-  return <ChangeBreakdownGrid breakdown={query.data} className={className} />;
+  return (
+    <ChangeBreakdownGrid formatCount={formatCount} breakdown={query.data} className={className} />
+  );
 }
