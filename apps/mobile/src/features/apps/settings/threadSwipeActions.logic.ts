@@ -12,10 +12,12 @@ import {
 import * as Schema from "effect/Schema";
 import { msg, type Msg } from "gt-react-native";
 
-import type {
-  resolveThreadListV2SwipeActions,
-  ThreadListV2SwipeAction,
-} from "../../threads/threadListV2";
+type DefaultThreadSwipePrimary = "archive" | "settle" | "unsettle" | "unsnooze";
+
+interface DefaultThreadSwipeActions {
+  readonly primary: DefaultThreadSwipePrimary;
+  readonly secondary: "snooze" | null;
+}
 
 export const THREAD_SWIPE_ACTIONS = [
   "settle",
@@ -102,7 +104,7 @@ export function buildThreadSwipeMenuChoices(
 }
 
 export type ResolvedThreadSwipeButton =
-  | Exclude<ThreadListV2SwipeAction, "snooze">
+  | DefaultThreadSwipePrimary
   | "snooze"
   | "pin"
   | "unpin"
@@ -110,7 +112,7 @@ export type ResolvedThreadSwipeButton =
   | "mark-unread";
 
 export function resolveThreadSwipeButtons(
-  defaults: ReturnType<typeof resolveThreadListV2SwipeActions>,
+  defaults: DefaultThreadSwipeActions,
   preferences: ThreadSwipePreferences = DEFAULT_THREAD_SWIPES,
   thread: Pick<EnvironmentThreadShell, "pinnedAt" | "latestRun" | "runtime">,
   canOperate: boolean,
@@ -190,7 +192,7 @@ export function usesDefaultThreadSwipeHint(
     readonly primary: ResolvedThreadSwipeButton | null;
     readonly secondary: ResolvedThreadSwipeButton | null;
   },
-  defaultPrimary: Exclude<ThreadListV2SwipeAction, "snooze">,
+  defaultPrimary: DefaultThreadSwipePrimary,
 ): boolean {
   return (
     buttons.primary !== null &&
