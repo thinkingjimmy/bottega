@@ -40,7 +40,8 @@ if (
 const DEVELOPMENT_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentIconComposerProject),
-  splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentIosIconPng),
+  // bottega: Use the squircle-masked icon for splash and Web favicon while appIcon stays a full-bleed square.
+  splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.developmentUniversalIconPng),
   // bottega: Reuse the corresponding Mac icon's layers for Android.
   androidAdaptiveForeground: "./assets/android-icon-foreground-dev.png",
   androidAdaptiveBackgroundColor: "#0d1b2e",
@@ -53,7 +54,8 @@ const DEVELOPMENT_ASSETS = {
 const PREVIEW_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.nightlyIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.nightlyIconComposerProject),
-  splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.nightlyIosIconPng),
+  // bottega: Use the squircle-masked icon for splash and Web favicon while appIcon stays a full-bleed square.
+  splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.nightlyLinuxIconPng),
   // bottega: Reuse the corresponding Mac icon's layers for Android.
   androidAdaptiveForeground: "./assets/android-icon-foreground-nightly.png",
   androidAdaptiveBackgroundColor: "#0f0e1d",
@@ -66,7 +68,8 @@ const PREVIEW_ASSETS = {
 const RELEASE_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIconComposerProject),
-  splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIosIconPng),
+  // bottega: Use the squircle-masked icon for splash and Web favicon while appIcon stays a full-bleed square.
+  splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionLinuxIconPng),
   // bottega: Use the flat brush on the production background.
   androidAdaptiveForeground: "./assets/android-icon-foreground.png",
   androidAdaptiveBackgroundColor: "#060607",
@@ -325,7 +328,8 @@ const config: ExpoConfig = {
     ],
   },
   web: {
-    favicon: variant.assets.appIcon,
+    // bottega: Keep the squircle-masked icon for Expo Web's favicon.
+    favicon: variant.assets.splashIcon,
   },
   plugins: [
     "expo-asset",
