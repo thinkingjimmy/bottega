@@ -12,7 +12,7 @@ import {
   type TimelineMinimapItem,
   type TimelineMinimapMarker,
 } from "./timelineMinimapItems";
-import { useRef, useState } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { T, useGT, useLocale, plural, part } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Button } from "../ui/button";
@@ -44,10 +44,9 @@ function onMouseButtonsReleased(onRelease: () => void): () => void {
 }
 
 export function TimelineMinimap({
+  ref,
   hasPersistentGutter,
   hitStrip: { left: hitStripLeft, width: hitStripWidth },
-  currentIndex,
-  atEnd,
   items,
   markers,
   stripMap,
@@ -58,8 +57,11 @@ export function TimelineMinimap({
 }: {
   hasPersistentGutter: boolean;
   hitStrip: { left: number; width: number };
-  currentIndex: number | null;
-  atEnd: boolean;
+  ref: Ref<{
+    setCurrentIndex(index: number | null): void;
+    setAtEnd(atEnd: boolean): void;
+    step(direction: "previous" | "next"): boolean;
+  }>;
   items: ReadonlyArray<TimelineMinimapItem>;
   markers: ReadonlyArray<TimelineMinimapMarker>;
   stripMap: Map<string, HTMLSpanElement>;
@@ -72,6 +74,9 @@ export function TimelineMinimap({
   const locale = useLocale();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  // Owned here, not by the timeline, so scroll and streaming re-render only the minimap.
+  const [currentIndex, setCurrentIndex] = useState<number | null>(null);
+  const [atEnd, setAtEnd] = useState(false);
   const wheelTargetRef = (node: HTMLDivElement | null) => {
     if (!node) return;
     node.addEventListener("wheel", onWheel, { passive: false });
@@ -95,6 +100,15 @@ export function TimelineMinimap({
     resolvedCurrentIndex === null ? null : (items[resolvedCurrentIndex - 1] ?? null);
   const nextItem =
     resolvedCurrentIndex === null || atEnd ? null : (items[resolvedCurrentIndex + 1] ?? null);
+  useImperativeHandle(ref, () => ({
+    setCurrentIndex,
+    setAtEnd,
+    step: (direction) => {
+      const item = direction === "previous" ? previousItem : nextItem;
+      if (item) onSelect(item);
+      return item !== null;
+    },
+  }));
   const currentMarkerIndex =
     resolvedCurrentIndex === null
       ? 0

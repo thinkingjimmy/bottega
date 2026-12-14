@@ -91,6 +91,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
   type Ref,
   type SyntheticEvent,
@@ -1052,9 +1053,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
           ...(alwaysRenderKeys.length === 0 ? {} : { keys: alwaysRenderKeys }),
         };
   const [minimapHitStrip, setMinimapHitStrip] = useState({ left: 0, width: 0 });
-  const [minimapCurrentIndex, setMinimapCurrentIndex] = useState<number | null>(null);
-  const [minimapAtEnd, setMinimapAtEnd] = useState(false);
-  // bottega: Wire turn-jump shortcuts onto Bottega's timeline-owned minimap state.
+  // bottega: Wire turn-jump shortcuts onto Bottega's minimap handle without timeline re-renders.
+  const minimapRef = useRef<ComponentRef<typeof TimelineMinimap>>(null);
   const scrollToMinimapRow = (rowIndex: number) => {
     navigateTimeline();
     void listRef.current?.scrollToIndex({
@@ -1064,24 +1064,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     });
   };
   useImperativeHandle(turnNavigationRef, () => ({
-    step: (direction) => {
-      const resolvedCurrentIndex =
-        minimapCurrentIndex !== null &&
-        minimapCurrentIndex >= 0 &&
-        minimapCurrentIndex < minimapItems.length
-          ? minimapCurrentIndex
-          : null;
-      const item =
-        direction === "previous"
-          ? resolvedCurrentIndex === null
-            ? null
-            : (minimapItems[resolvedCurrentIndex - 1] ?? null)
-          : resolvedCurrentIndex === null || minimapAtEnd
-            ? null
-            : (minimapItems[resolvedCurrentIndex + 1] ?? null);
-      if (item) scrollToMinimapRow(item.rowIndex);
-      return item !== null;
-    },
+    step: (direction) => minimapRef.current?.step(direction) ?? false,
   }));
   const handleAnchorReady = (info: { anchorIndex: number | undefined }) => {
     if (anchorMessageId !== null && info.anchorIndex !== undefined) {
@@ -1162,11 +1145,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
       visibleEnd: currentRange.end,
       rowIndices: minimapRowIndices,
     });
-    setMinimapCurrentIndex((current) =>
-      current === nextCurrentIndex ? current : nextCurrentIndex,
-    );
+    minimapRef.current?.setCurrentIndex(nextCurrentIndex);
     // The exact bottom, not the follow re-arm zone: Next can still scroll inside that zone.
-    setMinimapAtEnd(
+    minimapRef.current?.setAtEnd(
       viewport !== undefined &&
         viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 1,
     );
@@ -2026,12 +2007,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
             />
             <TimelineMinimap
               key={listIdentityKey}
+              ref={minimapRef}
               items={minimapItems}
               markers={minimapMarkers}
               hasPersistentGutter={minimapHasPersistentGutter}
               hitStrip={minimapHitStrip}
-              currentIndex={minimapCurrentIndex}
-              atEnd={minimapAtEnd}
               stripMap={minimapStripMap}
               // bottega: Pass user timestamp format for single-turn minimap previews.
               timestampFormat={timestampFormat}
