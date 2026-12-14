@@ -76,8 +76,6 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Standalone provider update bar and legacy expanding capsule are unified into the sidebar update anchor and popover hub.
   "sidebar-provider-update-pill",
   "sidebar-legacy-update-pill",
-  // Upstream Sync 13 features waiting for a product decision before exposing entry points.
-  "mobile-usage-provider-filter",
   // Compact single-column iOS layouts always open the home thread list when switching to Chats.
   "mobile-ios-chats-tab-return-to-chat",
 ]);

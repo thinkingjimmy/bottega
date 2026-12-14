@@ -38,7 +38,17 @@ export { SettingsScreenContent };
 export function SettingsScreen(
   props: Pick<
     AppBarProps,
-    "title" | "actions" | "refresh" | "trailing" | "search" | "menus" | "guardBack" | "onBack"
+    | "title"
+    // bottega: Allow Settings screens like Usage (Option D) to embed an interactive segmented control in the header title slot.
+    | "titleContent"
+    | "optionsVersion"
+    | "actions"
+    | "refresh"
+    | "trailing"
+    | "search"
+    | "menus"
+    | "guardBack"
+    | "onBack"
   > & {
     readonly children: ReactNode;
     readonly workspaceRoot?: boolean;
@@ -86,6 +96,9 @@ export function SettingsScreen(
       <View collapsable={false} className={`flex-1 ${screenLayout.surfaceClassName}`}>
         <SettingsAppBar
           title={props.title}
+          // bottega: Forward custom header title content and its options version to iOS and Android Settings bars.
+          titleContent={props.titleContent}
+          optionsVersion={props.optionsVersion}
           actions={props.actions}
           refresh={props.refresh}
           search={props.search}

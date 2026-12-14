@@ -6487,6 +6487,7 @@
   "4366cec76d6e7174": "Could not stop subagent",
   "43679dd7aa6c6db3": "No machine available",
   "4383f8235fe132bf": "This environment is available through Bottega Connect.",
+  "438599b5d62a2f50": [["label"], ": ", ["remaining"], "% left across ", ["accounts"], " accounts"],
   "438717cb520d3941": [
     [
       "status",
@@ -13959,6 +13960,7 @@
   "8e3378b526d615f4": "Link several…",
   "8e373b62a1f163c4": "Border",
   "8e37da8f57090188": ["No machine can switch to ", ["label"], " now. This only saves the track."],
+  "8e3bdf76bd97ef90": "Signed-in accounts",
   "8e3f9a9c986df614": "Provider status unavailable. Open Issue settings and rescan.",
   "8e4277cf7192b12d": "Something went wrong.",
   "8e4409d2062d8f3d": "Could not get a pairing code there",
@@ -16134,7 +16136,6 @@
       }
     ]
   ],
-  "a6619526c94939c6": "View reviews",
   "a66251fe1217fca8": "Off",
   "a66519f411a1aaa2": [["names"], " could not be read when this prompt was saved."],
   "a6881a37378baf12": [
@@ -19748,6 +19749,7 @@
   "ca77d995e6f1d5a0": ["Use ", ["label"], " on ", ["host"]],
   "ca7beefc67c1d98b": "Add to queue",
   "ca81a81ea1106af9": "Conventional Commit prefixes, with short pull request titles and descriptions.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], "% used across ", ["accounts"], " accounts"],
   "ca8a669ae63d0de0": "Agent permission level",
   "ca8b75a7d7d7ce7e": "Duplicate theme",
   "ca90d2aed2c19d8e": "Reset screen reader window title to default",
@@ -21289,7 +21291,6 @@
   "d94420806147a40b": "repository pr pull request merge request change request description structure",
   "d9496b9763a7f3b3": "Adding the machine timed out.",
   "d949cf8ebcd646f0": "Unable to open PDF.",
-  "d94b6643b19808ad": "View details",
   "d94eb9ab3201b641": "Delete",
   "d9507e2ba61f5d8a": "Reset tool calls in chat to default",
   "d951707d893054b2": "View reason",
@@ -21778,7 +21779,6 @@
   "de748d475a22455f": [["count"], " MB"],
   "de77a717df4b04a4": ["Update available: install ", ["version"], "."],
   "de83551dc1d3e27f": "open linked item",
-  "de84e8a5e18fd40f": "View checks",
   "de88ce353a5d340d": [
     "Bottega Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ",
     ["url"]
@@ -24079,6 +24079,7 @@
   "f65d50129cd76fd7": "Limit what the paired client can do.",
   "f66c9318201502e0": "Open full screen",
   "f66e29b8b0fff02b": "Commit, push, manage branches and repositories, and change pull requests.",
+  "f6729ad1815600e9": ["+", ["percent"], "% in ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violet",
   "f6781685f0d26730": "Add to group…",
   "f679a90b37c71003": "Creation",
@@ -24476,6 +24477,7 @@
   "fad27a16da82f2b0": "Use your ChatGPT subscription.",
   "faddd2cd3785f761": "Nothing waits on you.",
   "faeae1a4eb3f9ca2": "Unsupported diff format. Showing raw patch.",
+  "faee49a94a7f52f7": ["Resets in ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Couldn't load the changes",
   "faf75f6f50358378": "Checking file access...",
   "faf9a54c3da0cfa0": "Device hub",
@@ -24811,7 +24813,6 @@
       }
     ]
   ],
-  "fe710a2583c76462": "View feedback",
   "fe711fc3a5ac72c5": "Could not open your first app project.",
   "fe82450b252e9336": [
     [

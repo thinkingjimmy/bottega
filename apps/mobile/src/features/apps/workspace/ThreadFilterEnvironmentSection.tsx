@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Available environment filter rows, selected scope, and change callback.
- * [OUTPUT]: A unified vertical Inset Grouped environment list with matching connection status dots/labels and a shared checkmark accessory.
+ * [OUTPUT]: A unified vertical Inset Grouped environment list with matching connection status dots/labels, reusable EnvironmentPhaseDot, and shared checkmark accessory.
  * [POS]: Replaces horizontal environment pills inside ThreadFilterSheet across iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -46,7 +46,7 @@ export interface ThreadFilterEnvironmentSectionProps {
   readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
 }
 
-function EnvironmentPhaseDot(props: { readonly phase: EnvironmentConnectionPhase }) {
+export function EnvironmentPhaseDot(props: { readonly phase: EnvironmentConnectionPhase }) {
   if (props.phase === "connecting" || props.phase === "reconnecting") {
     return (
       <View

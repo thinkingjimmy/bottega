@@ -6599,6 +6599,14 @@
   "4366cec76d6e7174": "Impossible d’arrêter le sous-agent",
   "43679dd7aa6c6db3": "Aucune machine disponible",
   "4383f8235fe132bf": "Cet environnement est disponible via Bottega Connect.",
+  "438599b5d62a2f50": [
+    ["label"],
+    " : ",
+    ["remaining"],
+    " % restant sur ",
+    ["accounts"],
+    " comptes"
+  ],
   "438717cb520d3941": [
     [
       "status",
@@ -14213,6 +14221,7 @@
     ["label"],
     " pour l’instant. Seul le canal est enregistré."
   ],
+  "8e3bdf76bd97ef90": "Comptes connectés",
   "8e3f9a9c986df614": "Le statut du fournisseur est indisponible. Ouvrez les paramètres des tickets et relancez la détection.",
   "8e4277cf7192b12d": "Une erreur s’est produite.",
   "8e4409d2062d8f3d": "Impossible d’obtenir un code d’appairage là-bas",
@@ -16413,7 +16422,6 @@
       }
     ]
   ],
-  "a6619526c94939c6": "Voir les revues",
   "a66251fe1217fca8": "Désactivé",
   "a66519f411a1aaa2": [["names"], " n’a pas pu être lu lors de l’enregistrement de ce prompt."],
   "a6881a37378baf12": [
@@ -20103,6 +20111,7 @@
   "ca77d995e6f1d5a0": ["Utiliser ", ["label"], " sur ", ["host"]],
   "ca7beefc67c1d98b": "Ajouter à la file",
   "ca81a81ea1106af9": "Préfixes Conventional Commits, avec des titres et descriptions de pull request courts.",
+  "ca834f7ebabb9f37": [["label"], " : ", ["used"], " % utilisé sur ", ["accounts"], " comptes"],
   "ca8a669ae63d0de0": "Niveau d’autorisation des agents",
   "ca8b75a7d7d7ce7e": "Dupliquer le thème",
   "ca90d2aed2c19d8e": "Réinitialiser le titre de fenêtre pour le lecteur d’écran à la valeur par défaut",
@@ -21666,7 +21675,6 @@
   "d94420806147a40b": "dépôt pr pull request merge request demande de modification description structure",
   "d9496b9763a7f3b3": "L'ajout de la machine a expiré.",
   "d949cf8ebcd646f0": "Impossible d’ouvrir le PDF.",
-  "d94b6643b19808ad": "Voir les détails",
   "d94eb9ab3201b641": "Supprimer",
   "d9507e2ba61f5d8a": "Réinitialiser les appels d’outils dans la discussion à la valeur par défaut",
   "d951707d893054b2": "Voir le motif",
@@ -22166,7 +22174,6 @@
   "de748d475a22455f": [["count"], " Mo"],
   "de77a717df4b04a4": ["Mise à jour disponible : installez ", ["version"], "."],
   "de83551dc1d3e27f": "ouvrir l'élément lié",
-  "de84e8a5e18fd40f": "Voir les contrôles",
   "de88ce353a5d340d": [
     "Bottega Connect est actuellement inaccessible. Un agent hébergé pourra utiliser cette URL après le rétablissement du tunnel : ",
     ["url"]
@@ -24513,6 +24520,7 @@
   "f65d50129cd76fd7": "Limitez ce que le client appairé peut faire.",
   "f66c9318201502e0": "Ouvrir en plein écran",
   "f66e29b8b0fff02b": "Commiter, pousser, gérer les branches et les dépôts, et modifier les pull requests.",
+  "f6729ad1815600e9": ["+", ["percent"], "% dans ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violet",
   "f6781685f0d26730": "Ajouter à un groupe…",
   "f679a90b37c71003": "Création",
@@ -24920,6 +24928,7 @@
   "fad27a16da82f2b0": "Utilisez votre abonnement ChatGPT.",
   "faddd2cd3785f761": "Rien n’attend votre réponse.",
   "faeae1a4eb3f9ca2": "Format de diff non pris en charge. Affichage du patch brut.",
+  "faee49a94a7f52f7": ["Réinitialisation dans ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Impossible de charger les modifications",
   "faf75f6f50358378": "Vérification de l’accès aux fichiers...",
   "faf9a54c3da0cfa0": "Hub d’appareils",
@@ -25255,7 +25264,6 @@
       }
     ]
   ],
-  "fe710a2583c76462": "Voir les retours",
   "fe711fc3a5ac72c5": "Impossible d’ouvrir le projet de votre première application.",
   "fe82450b252e9336": [
     [

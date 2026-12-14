@@ -489,7 +489,7 @@ function SettingsAppBarView(props: AppBarProps & { readonly searchState?: Search
           </View>
           {!isSidebar && (props.titleContent || props.title) ? (
             <View
-              pointerEvents="none"
+              pointerEvents={props.titleContent ? "box-none" : "none"}
               className="absolute inset-y-0 items-center justify-center"
               style={{ left: sideInset + 16, right: sideInset + 16 }}
             >

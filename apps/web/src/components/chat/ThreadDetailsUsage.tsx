@@ -14,7 +14,7 @@ import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/stat
 import { useState } from "react";
 import { normalizeUsageDisplay } from "~/bottega/usage/contextUsageRing.logic";
 // bottega: Delegate the collapsible Usage header, summary, and quota rows to Bottega's module.
-import { ThreadDetailsUsageSection } from "~/bottega/usage/UsageSections";
+import { ThreadDetailsUsageSection } from "~/bottega/usage/ThreadDetailsUsageLimits";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
@@ -65,6 +65,8 @@ export function ThreadDetailsUsage({
       limits={limits}
       quotas={quotas}
       agentName={provider ? resolveProviderInstanceDisplayName(provider) : null}
+      provider={provider}
+      providerInstanceId={providerInstanceId}
       now={now}
       environmentId={environmentId}
       onAskAccess={() => setAskingAccess(true)}

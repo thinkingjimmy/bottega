@@ -63,6 +63,9 @@ export function resolveThreadHttpQuotas(
           account.providerInstanceId === providerInstanceId
             ? account.windows.map((window) => ({
                 key: JSON.stringify([source.id, account.id, window.id]),
+                // bottega: Keep stable source and account IDs for quota grouping and collapse keys.
+                sourceId: source.id,
+                accountId: account.id,
                 accountLabel: account.label,
                 window,
               }))

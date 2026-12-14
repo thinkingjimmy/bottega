@@ -6594,6 +6594,7 @@
   "4366cec76d6e7174": "Subagent konnte nicht gestoppt werden",
   "43679dd7aa6c6db3": "Kein Rechner verfügbar",
   "4383f8235fe132bf": "Diese Umgebung ist über Bottega Connect verfügbar.",
+  "438599b5d62a2f50": [["label"], ": ", ["remaining"], " % übrig über ", ["accounts"], " Konten"],
   "438717cb520d3941": [
     [
       "status",
@@ -14179,6 +14180,7 @@
     ["label"],
     " wechseln. Es wird nur der Kanal gespeichert."
   ],
+  "8e3bdf76bd97ef90": "Angemeldete Konten",
   "8e3f9a9c986df614": "Der Anbieterstatus ist nicht verfügbar. Öffne die Issue-Einstellungen und scanne erneut.",
   "8e4277cf7192b12d": "Etwas ist schiefgelaufen.",
   "8e4409d2062d8f3d": "Dort konnte kein Kopplungscode erstellt werden",
@@ -16373,7 +16375,6 @@
       }
     ]
   ],
-  "a6619526c94939c6": "Reviews ansehen",
   "a66251fe1217fca8": "Aus",
   "a66519f411a1aaa2": [["names"], " konnte beim Speichern dieses Prompts nicht gelesen werden."],
   "a6881a37378baf12": [
@@ -20067,6 +20068,7 @@
   "ca77d995e6f1d5a0": [["label"], " auf ", ["host"], " verwenden"],
   "ca7beefc67c1d98b": "Zur Warteschlange hinzufügen",
   "ca81a81ea1106af9": "Conventional-Commit-Präfixe, mit kurzen Titeln und Beschreibungen für Pull Requests.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % verwendet über ", ["accounts"], " Konten"],
   "ca8a669ae63d0de0": "Berechtigungsstufe für Agenten",
   "ca8b75a7d7d7ce7e": "Design duplizieren",
   "ca90d2aed2c19d8e": "Fenstertitel für Screenreader auf Standard zurücksetzen",
@@ -21620,7 +21622,6 @@
   "d94420806147a40b": "repository pr pull request merge request änderungsanfrage beschreibung struktur",
   "d9496b9763a7f3b3": "Zeitüberschreitung beim Hinzufügen des Rechners.",
   "d949cf8ebcd646f0": "PDF kann nicht geöffnet werden.",
-  "d94b6643b19808ad": "Details ansehen",
   "d94eb9ab3201b641": "Löschen",
   "d9507e2ba61f5d8a": "Tool-Aufrufe im Chat auf Standard zurücksetzen",
   "d951707d893054b2": "Grund anzeigen",
@@ -22123,7 +22124,6 @@
   "de748d475a22455f": [["count"], " MB"],
   "de77a717df4b04a4": ["Update verfügbar: installiere ", ["version"], "."],
   "de83551dc1d3e27f": "verknüpftes Element öffnen",
-  "de84e8a5e18fd40f": "Prüfungen ansehen",
   "de88ce353a5d340d": [
     "Bottega Connect ist derzeit nicht erreichbar. Ein gehosteter Agent kann diese URL verwenden, sobald der Tunnel wieder funktioniert: ",
     ["url"]
@@ -24448,6 +24448,7 @@
   "f65d50129cd76fd7": "Einschränken, was der gekoppelte Client tun darf.",
   "f66c9318201502e0": "Vollbild öffnen",
   "f66e29b8b0fff02b": "Committen, pushen, Branches und Repositorys verwalten und Pull Requests ändern.",
+  "f6729ad1815600e9": ["+", ["percent"], "% in ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violett",
   "f6781685f0d26730": "Zur Gruppe hinzufügen…",
   "f679a90b37c71003": "Erstellung",
@@ -24856,6 +24857,7 @@
   "fad27a16da82f2b0": "Verwende dein ChatGPT-Abo.",
   "faddd2cd3785f761": "Nichts wartet auf dich.",
   "faeae1a4eb3f9ca2": "Nicht unterstütztes Diff-Format. Roher Patch wird angezeigt.",
+  "faee49a94a7f52f7": ["Zurücksetzen in ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Die Änderungen konnten nicht geladen werden",
   "faf75f6f50358378": "Dateizugriff wird geprüft...",
   "faf9a54c3da0cfa0": "Geräte-Hub",
@@ -25194,7 +25196,6 @@
       }
     ]
   ],
-  "fe710a2583c76462": "Feedback ansehen",
   "fe711fc3a5ac72c5": "Das Projekt für deine erste App konnte nicht geöffnet werden.",
   "fe82450b252e9336": [
     [
