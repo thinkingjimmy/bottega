@@ -6594,6 +6594,7 @@
   "4366cec76d6e7174": "Subagent konnte nicht gestoppt werden",
   "43679dd7aa6c6db3": "Kein Rechner verfügbar",
   "4383f8235fe132bf": "Diese Umgebung ist über Bottega Connect verfügbar.",
+  "438599b5d62a2f50": [["label"], ": ", ["remaining"], " % übrig über ", ["accounts"], " Konten"],
   "438717cb520d3941": [
     [
       "status",
@@ -14179,6 +14180,7 @@
     ["label"],
     " wechseln. Es wird nur der Kanal gespeichert."
   ],
+  "8e3bdf76bd97ef90": "Angemeldete Konten",
   "8e3f9a9c986df614": "Der Anbieterstatus ist nicht verfügbar. Öffne die Issue-Einstellungen und scanne erneut.",
   "8e4277cf7192b12d": "Etwas ist schiefgelaufen.",
   "8e4409d2062d8f3d": "Dort konnte kein Kopplungscode erstellt werden",
@@ -20067,6 +20069,7 @@
   "ca77d995e6f1d5a0": [["label"], " auf ", ["host"], " verwenden"],
   "ca7beefc67c1d98b": "Zur Warteschlange hinzufügen",
   "ca81a81ea1106af9": "Conventional-Commit-Präfixe, mit kurzen Titeln und Beschreibungen für Pull Requests.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % verwendet über ", ["accounts"], " Konten"],
   "ca8a669ae63d0de0": "Berechtigungsstufe für Agenten",
   "ca8b75a7d7d7ce7e": "Design duplizieren",
   "ca90d2aed2c19d8e": "Fenstertitel für Screenreader auf Standard zurücksetzen",
@@ -24448,6 +24451,7 @@
   "f65d50129cd76fd7": "Einschränken, was der gekoppelte Client tun darf.",
   "f66c9318201502e0": "Vollbild öffnen",
   "f66e29b8b0fff02b": "Committen, pushen, Branches und Repositorys verwalten und Pull Requests ändern.",
+  "f6729ad1815600e9": ["+", ["percent"], "% in ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violett",
   "f6781685f0d26730": "Zur Gruppe hinzufügen…",
   "f679a90b37c71003": "Erstellung",
@@ -24856,6 +24860,7 @@
   "fad27a16da82f2b0": "Verwende dein ChatGPT-Abo.",
   "faddd2cd3785f761": "Nichts wartet auf dich.",
   "faeae1a4eb3f9ca2": "Nicht unterstütztes Diff-Format. Roher Patch wird angezeigt.",
+  "faee49a94a7f52f7": ["Zurücksetzen in ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Die Änderungen konnten nicht geladen werden",
   "faf75f6f50358378": "Dateizugriff wird geprüft...",
   "faf9a54c3da0cfa0": "Geräte-Hub",

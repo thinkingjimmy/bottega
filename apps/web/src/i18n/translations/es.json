@@ -6565,6 +6565,14 @@
   "4366cec76d6e7174": "No se pudo detener el subagente",
   "43679dd7aa6c6db3": "No hay ninguna máquina disponible",
   "4383f8235fe132bf": "Este entorno está disponible a través de Bottega Connect.",
+  "438599b5d62a2f50": [
+    ["label"],
+    ": queda un ",
+    ["remaining"],
+    "% entre ",
+    ["accounts"],
+    " cuentas"
+  ],
   "438717cb520d3941": [
     [
       "status",
@@ -14153,6 +14161,7 @@
     ["label"],
     " ahora. Esto solo guarda el canal."
   ],
+  "8e3bdf76bd97ef90": "Cuentas conectadas",
   "8e3f9a9c986df614": "El estado del proveedor no está disponible. Abre los ajustes de incidencias y vuelve a escanear.",
   "8e4277cf7192b12d": "Algo salió mal.",
   "8e4409d2062d8f3d": "No se pudo obtener un código de emparejamiento allí",
@@ -20017,6 +20026,7 @@
   "ca77d995e6f1d5a0": ["Usar ", ["label"], " en ", ["host"]],
   "ca7beefc67c1d98b": "Añadir a la cola",
   "ca81a81ea1106af9": "Prefijos de Conventional Commits, con títulos y descripciones de pull requests breves.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], "% usado entre ", ["accounts"], " cuentas"],
   "ca8a669ae63d0de0": "Nivel de permisos del agente",
   "ca8b75a7d7d7ce7e": "Duplicar tema",
   "ca90d2aed2c19d8e": "Restablecer el título de ventana para el lector de pantalla al valor predeterminado",
@@ -24395,6 +24405,7 @@
   "f65d50129cd76fd7": "Limita lo que puede hacer el cliente emparejado.",
   "f66c9318201502e0": "Abrir a pantalla completa",
   "f66e29b8b0fff02b": "Hacer commit y push, gestionar ramas y repositorios y modificar pull requests.",
+  "f6729ad1815600e9": ["+", ["percent"], "% en ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violeta",
   "f6781685f0d26730": "Añadir a un grupo…",
   "f679a90b37c71003": "Creación",
@@ -24798,6 +24809,7 @@
   "fad27a16da82f2b0": "Usa tu suscripción de ChatGPT.",
   "faddd2cd3785f761": "Nada espera tu respuesta.",
   "faeae1a4eb3f9ca2": "Formato de diff no compatible. Se muestra el parche sin procesar.",
+  "faee49a94a7f52f7": ["Se restablece en ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "No se pudieron cargar los cambios",
   "faf75f6f50358378": "Comprobando el acceso a los archivos...",
   "faf9a54c3da0cfa0": "Device hub",

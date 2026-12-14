@@ -7,8 +7,8 @@
 import { ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import {
   THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
@@ -56,6 +56,9 @@ export function ThreadDetailsCollapsibleHeader({
   onToggle,
   ariaLabel,
   bodyId,
+  tooltip,
+  tooltipSide = "left",
+  tooltipSideOffset = 16,
   className,
 }: {
   readonly headingId?: string | undefined;
@@ -71,40 +74,12 @@ export function ThreadDetailsCollapsibleHeader({
   readonly onToggle: () => void;
   readonly ariaLabel?: string | undefined;
   readonly bodyId?: string | undefined;
+  readonly tooltip?: ReactNode | undefined;
+  readonly tooltipSide?: "top" | "bottom" | "left" | "right" | undefined;
+  readonly tooltipSideOffset?: number | undefined;
   readonly className?: string | undefined;
 }) {
-  if (!actions && !trailingAction) {
-    return (
-      <div className={cn("flex min-w-0 items-center", className)}>
-        <h3 id={headingId} aria-label={accessibleTitle} className="m-0 min-w-0 flex-auto">
-          <ThreadDetailsControl
-            part="row"
-            aria-expanded={expanded}
-            aria-controls={expanded ? bodyId : undefined}
-            aria-label={ariaLabel}
-            onClick={onToggle}
-            className="active:scale-100"
-          >
-            <span
-              aria-hidden
-              className="relative inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-[15px]"
-            >
-              {icon}
-            </span>
-            <span className={cn("min-w-0 flex-1 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
-              {title}
-            </span>
-            {summary ? (
-              <span className="flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-                {summary}
-              </span>
-            ) : null}
-            <ThreadDetailsDisclosureChevron expanded={expanded} />
-          </ThreadDetailsControl>
-        </h3>
-      </div>
-    );
-  }
+  const hasSiblingActions = Boolean(actions || trailingAction);
 
   return (
     <div
@@ -120,18 +95,27 @@ export function ThreadDetailsCollapsibleHeader({
       <h3
         id={headingId}
         aria-label={accessibleTitle}
-        className="m-0 flex min-w-0 shrink items-center"
+        className={cn("m-0 flex min-w-0 items-center", hasSiblingActions ? "shrink" : "flex-1")}
       >
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={expanded ? bodyId : undefined}
-          aria-label={ariaLabel}
-          onClick={onToggle}
-          className={cn(
-            "inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-2.5 whitespace-nowrap text-left outline-none before:absolute before:inset-0 before:rounded-lg",
-            THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
-          )}
+        <SharedTooltipTrigger
+          side={tooltipSide}
+          sideOffset={tooltipSideOffset}
+          label={tooltip}
+          disabled={!tooltip}
+          render={
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={expanded ? bodyId : undefined}
+              aria-label={ariaLabel}
+              onClick={onToggle}
+              className={cn(
+                "inline-flex h-8 min-w-0 cursor-pointer items-center gap-2.5 whitespace-nowrap text-left outline-none before:absolute before:inset-0 before:rounded-lg",
+                hasSiblingActions ? "max-w-full" : "w-full",
+                THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
+              )}
+            />
+          }
         >
           <span
             aria-hidden
@@ -139,8 +123,22 @@ export function ThreadDetailsCollapsibleHeader({
           >
             {icon}
           </span>
-          <span className={cn("min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>{title}</span>
-        </button>
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              !hasSiblingActions && "flex-1",
+              THREAD_DETAILS_PANEL_LABEL_CLASS,
+            )}
+          >
+            {title}
+          </span>
+          {!hasSiblingActions && summary ? (
+            <span className="relative flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
+              {summary}
+            </span>
+          ) : null}
+          {!hasSiblingActions ? <ThreadDetailsDisclosureChevron expanded={expanded} /> : null}
+        </SharedTooltipTrigger>
       </h3>
       {actions ? (
         <div
@@ -150,27 +148,31 @@ export function ThreadDetailsCollapsibleHeader({
           {actions}
         </div>
       ) : null}
-      <span aria-hidden className="pointer-events-none flex-1" />
-      <span className="flex shrink-0 items-center gap-2.5">
-        {trailingAction || summary ? (
-          <span className="flex shrink-0 items-center gap-1">
-            {trailingAction ? (
-              <span
-                data-header-trailing-action=""
-                className="relative z-10 inline-flex shrink-0 items-center opacity-45 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 focus-within:opacity-100 has-[[data-active='true']]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
-              >
-                {trailingAction}
+      {hasSiblingActions ? (
+        <>
+          <span aria-hidden className="pointer-events-none flex-1" />
+          <span className="flex shrink-0 items-center gap-2.5">
+            {trailingAction || summary ? (
+              <span className="flex shrink-0 items-center gap-1">
+                {trailingAction ? (
+                  <span
+                    data-header-trailing-action=""
+                    className="relative z-10 inline-flex shrink-0 items-center opacity-45 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 focus-within:opacity-100 has-[[data-active='true']]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
+                  >
+                    {trailingAction}
+                  </span>
+                ) : null}
+                {summary ? (
+                  <span className="pointer-events-none flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
+                    {summary}
+                  </span>
+                ) : null}
               </span>
             ) : null}
-            {summary ? (
-              <span className="pointer-events-none flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-                {summary}
-              </span>
-            ) : null}
+            <ThreadDetailsDisclosureChevron expanded={expanded} className="pointer-events-none" />
           </span>
-        ) : null}
-        <ThreadDetailsDisclosureChevron expanded={expanded} className="pointer-events-none" />
-      </span>
+        </>
+      ) : null}
     </div>
   );
 }

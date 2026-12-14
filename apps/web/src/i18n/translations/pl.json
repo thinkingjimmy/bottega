@@ -6909,6 +6909,14 @@
   "4366cec76d6e7174": "Nie udało się zatrzymać subagenta",
   "43679dd7aa6c6db3": "Brak dostępnego komputera",
   "4383f8235fe132bf": "To środowisko jest dostępne przez Bottega Connect.",
+  "438599b5d62a2f50": [
+    ["label"],
+    ": zostało ",
+    ["remaining"],
+    "% łącznie dla ",
+    ["accounts"],
+    " kont"
+  ],
   "438717cb520d3941": [
     [
       "status",
@@ -14994,6 +15002,7 @@
     ["label"],
     ". To tylko zapisuje ścieżkę."
   ],
+  "8e3bdf76bd97ef90": "Zalogowane konta",
   "8e3f9a9c986df614": "Provider status unavailable. Open Issue settings and rescan.",
   "8e4277cf7192b12d": "Coś poszło nie tak.",
   "8e4409d2062d8f3d": "Nie udało się otrzymać tam kodu parowania",
@@ -21338,6 +21347,14 @@
   "ca77d995e6f1d5a0": ["Użyj ", ["label"], " na ", ["host"]],
   "ca7beefc67c1d98b": "Add to queue",
   "ca81a81ea1106af9": "Prefiksy Conventional Commits, z krótkimi tytułami i opisami pull requestów.",
+  "ca834f7ebabb9f37": [
+    ["label"],
+    ": wykorzystano ",
+    ["used"],
+    "% łącznie dla ",
+    ["accounts"],
+    " kont"
+  ],
   "ca8a669ae63d0de0": "Poziom uprawnień agenta",
   "ca8b75a7d7d7ce7e": "Duplikuj motyw",
   "ca90d2aed2c19d8e": "Zresetuj tytuł okna czytnika ekranu do domyślnego",
@@ -25974,6 +25991,7 @@
   "f65d50129cd76fd7": "Ogranicz, co sparowany klient może robić.",
   "f66c9318201502e0": "Otwórz na pełnym ekranie",
   "f66e29b8b0fff02b": "Commitowanie, wypychanie, zarządzanie gałęziami i repozytoriami oraz zmienianie pull requestów.",
+  "f6729ad1815600e9": ["+", ["percent"], "% za ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Fioletowy",
   "f6781685f0d26730": "Dodaj do grupy…",
   "f679a90b37c71003": "Tworzenie",
@@ -26388,6 +26406,7 @@
   "fad27a16da82f2b0": "Skorzystaj ze swojej subskrypcji ChatGPT.",
   "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
   "faeae1a4eb3f9ca2": "Nieobsługiwany format diff. Wyświetlanie surowej łatki.",
+  "faee49a94a7f52f7": ["Reset za ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Nie udało się wczytać zmian",
   "faf75f6f50358378": "Sprawdzanie dostępu do pliku...",
   "faf9a54c3da0cfa0": "Hub urządzeń",
