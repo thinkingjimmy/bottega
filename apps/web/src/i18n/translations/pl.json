@@ -17285,6 +17285,7 @@
   ],
   "a6eca6c52b605d23": "Ten wątek nie ma powiązanych elementów.",
   "a6f0345697704afa": "Wczytywanie uwag open source…",
+  "a6f552ee2af3007a": "Potwierdzić aktualizację?",
   "a6f85db69fe94dc7": [
     "Ta instancja używa",
     " ",
@@ -22034,7 +22035,6 @@
   "d1447103a033755f": "Pobierz Bottega",
   "d147da2eb1172649": ["Jasność: ", ["label"]],
   "d147f1131d17866e": "Nie udało się przywrócić projektu z archiwum",
-  "d14a0400176c29a7": "The upgrade waits for running work to finish. Bottega stays open.",
   "d14a69aabac45068": "Pomniejsz",
   "d14bfd1e3c33026c": "Nie znaleziono etykiet",
   "d14f980a339f2441": "Popularne",
@@ -23127,6 +23127,7 @@
   "db4deed9433e0482": "Strona prosi o pliki.",
   "db50d2b507e02eee": "Nie udało się znaleźć punktu końcowego środowiska.",
   "db538e2eba4af9d6": "Dev",
+  "db581b3b9a9f0b7d": ["Potwierdzić aktualizację ", ["name"], " na ", ["machine"], "?"],
   "db5c97ba37b447fc": "Wyświetlanie Relay",
   "db677cfa3d1defb8": [
     "To połączenie nie ma uprawnienia do zmiany ustawień w ",

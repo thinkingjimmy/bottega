@@ -16375,6 +16375,7 @@
   ],
   "a6eca6c52b605d23": "Dieser Thread hat keine verknüpften Elemente.",
   "a6f0345697704afa": "Open-Source-Hinweise werden geladen…",
+  "a6f552ee2af3007a": "Aktualisierung bestätigen?",
   "a6f85db69fe94dc7": [
     "Diese Instanz verwendet",
     " ",
@@ -20704,7 +20705,6 @@
   "d1447103a033755f": "Bottega holen",
   "d147da2eb1172649": ["Helligkeit von ", ["label"]],
   "d147f1131d17866e": "Projekt konnte nicht aus dem Archiv geholt werden",
-  "d14a0400176c29a7": "Das Update wartet, bis laufende Aufgaben abgeschlossen sind. Bottega bleibt geöffnet.",
   "d14a69aabac45068": "Verkleinern",
   "d14bfd1e3c33026c": "Keine Labels gefunden",
   "d14f980a339f2441": "Beliebt",
@@ -21778,6 +21778,7 @@
   "db4deed9433e0482": "Die Seite fordert Dateien an.",
   "db50d2b507e02eee": "Der Endpunkt der Umgebung wurde nicht gefunden.",
   "db538e2eba4af9d6": "Dev",
+  "db581b3b9a9f0b7d": ["Aktualisierung von ", ["name"], " auf ", ["machine"], " bestätigen?"],
   "db5c97ba37b447fc": "Relay ansehen",
   "db677cfa3d1defb8": [
     "Dieser Verbindung fehlt die Berechtigung, Einstellungen auf ",

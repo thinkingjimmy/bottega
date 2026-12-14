@@ -16411,6 +16411,7 @@
   ],
   "a6eca6c52b605d23": "Ce fil n’a aucun élément associé.",
   "a6f0345697704afa": "Chargement des mentions open source…",
+  "a6f552ee2af3007a": "Confirmer la mise à jour ?",
   "a6f85db69fe94dc7": [
     "Cette instance utilise",
     " ",
@@ -20743,7 +20744,6 @@
   "d1447103a033755f": "Obtenir Bottega",
   "d147da2eb1172649": ["Luminosité de ", ["label"]],
   "d147f1131d17866e": "Échec du désarchivage du projet",
-  "d14a0400176c29a7": "La mise à jour attend la fin des tâches en cours. Bottega reste ouvert.",
   "d14a69aabac45068": "Zoom arrière",
   "d14bfd1e3c33026c": "Aucun label trouvé",
   "d14f980a339f2441": "Populaires",
@@ -21817,6 +21817,7 @@
   "db4deed9433e0482": "La page demande des fichiers.",
   "db50d2b507e02eee": "Le point de terminaison de l’environnement est introuvable.",
   "db538e2eba4af9d6": "Dev",
+  "db581b3b9a9f0b7d": ["Confirmer la mise à jour de ", ["name"], " sur ", ["machine"], " ?"],
   "db5c97ba37b447fc": "Voir le relais",
   "db677cfa3d1defb8": [
     "Cette connexion n’a pas l’autorisation de modifier les paramètres sur ",

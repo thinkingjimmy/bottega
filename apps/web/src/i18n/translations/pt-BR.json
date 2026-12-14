@@ -16360,6 +16360,7 @@
   ],
   "a6eca6c52b605d23": "Esta thread não tem itens vinculados.",
   "a6f0345697704afa": "Carregando avisos de código aberto…",
+  "a6f552ee2af3007a": "Confirmar atualização?",
   "a6f85db69fe94dc7": [
     "Esta instância usa",
     " ",
@@ -20672,7 +20673,6 @@
   "d1447103a033755f": "Obter o Bottega",
   "d147da2eb1172649": ["Brilho de ", ["label"]],
   "d147f1131d17866e": "Falha ao desarquivar o projeto",
-  "d14a0400176c29a7": "A atualização espera as tarefas em andamento terminarem. O Bottega permanece aberto.",
   "d14a69aabac45068": "Diminuir zoom",
   "d14bfd1e3c33026c": "Nenhum rótulo encontrado",
   "d14f980a339f2441": "Populares",
@@ -21742,6 +21742,7 @@
   "db4deed9433e0482": "A página está pedindo arquivos.",
   "db50d2b507e02eee": "Não foi possível encontrar o endpoint do ambiente.",
   "db538e2eba4af9d6": "Dev",
+  "db581b3b9a9f0b7d": ["Confirmar atualização de ", ["name"], " em ", ["machine"], "?"],
   "db5c97ba37b447fc": "Ver relay",
   "db677cfa3d1defb8": [
     "Esta conexão não tem permissão para alterar configurações em ",

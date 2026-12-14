@@ -16337,6 +16337,7 @@
   ],
   "a6eca6c52b605d23": "Este hilo no tiene elementos vinculados.",
   "a6f0345697704afa": "Cargando avisos de código abierto…",
+  "a6f552ee2af3007a": "¿Confirmar actualización?",
   "a6f85db69fe94dc7": [
     "Esta instancia usa",
     " ",
@@ -20655,7 +20656,6 @@
   "d1447103a033755f": "Obtener Bottega",
   "d147da2eb1172649": ["Brillo de ", ["label"]],
   "d147f1131d17866e": "No se pudo desarchivar el proyecto",
-  "d14a0400176c29a7": "La actualización espera a que terminen las tareas en curso. Bottega permanece abierto.",
   "d14a69aabac45068": "Alejar",
   "d14bfd1e3c33026c": "No se encontraron etiquetas",
   "d14f980a339f2441": "Populares",
@@ -21712,6 +21712,7 @@
   "db4deed9433e0482": "La página pide archivos.",
   "db50d2b507e02eee": "No se encontró el endpoint del entorno.",
   "db538e2eba4af9d6": "Dev",
+  "db581b3b9a9f0b7d": ["¿Confirmar la actualización de ", ["name"], " en ", ["machine"], "?"],
   "db5c97ba37b447fc": "Ver relay",
   "db677cfa3d1defb8": [
     "Esta conexión no tiene permiso para cambiar los ajustes en ",

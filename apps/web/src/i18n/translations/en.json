@@ -16132,6 +16132,7 @@
   ],
   "a6eca6c52b605d23": "This thread has no linked items.",
   "a6f0345697704afa": "Loading open-source notices…",
+  "a6f552ee2af3007a": "Confirm upgrade?",
   "a6f85db69fe94dc7": [
     "This instance uses",
     " ",
@@ -20378,7 +20379,6 @@
   "d1447103a033755f": "Get Bottega",
   "d147da2eb1172649": [["label"], " brightness"],
   "d147f1131d17866e": "Failed to unarchive project",
-  "d14a0400176c29a7": "The upgrade waits for running work to finish. Bottega stays open.",
   "d14a69aabac45068": "Zoom out",
   "d14bfd1e3c33026c": "No labels found",
   "d14f980a339f2441": "Popular",
@@ -21435,6 +21435,7 @@
   "db4deed9433e0482": "The page asks for files.",
   "db50d2b507e02eee": "The environment endpoint could not be found.",
   "db538e2eba4af9d6": "Dev",
+  "db581b3b9a9f0b7d": ["Confirm upgrade of ", ["name"], " on ", ["machine"], "?"],
   "db5c97ba37b447fc": "View relay",
   "db677cfa3d1defb8": [
     "This connection lacks permission to change settings on ",
