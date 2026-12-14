@@ -1,5 +1,5 @@
 /**
- * [INPUT]: createOnboardingSky, renderLaneRowLines, SidebarStatusText, ProviderInstanceIcon, SidebarAgentRingGlyph, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
+ * [INPUT]: createOnboardingSky, laneRowTitleFlexClassName, renderLaneRowLines, SidebarStatusText, ProviderInstanceIcon, SidebarAgentRingGlyph, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
  * [OUTPUT]: SidebarPreviewStage — lane-faithful Bottega sidebar preview with live footer usage display, FLIP reorganization, and Z1 whole-sidebar smooth camera zoom in Level 2.
  * [POS]: Right-hand live preview pane inside apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
  * [PROTOCOL]: Update this header when making changes.
@@ -34,7 +34,10 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { renderLaneRowLines } from "~/bottega/sidebar/rows/LaneRowContent";
+import {
+  laneRowTitleFlexClassName,
+  renderLaneRowLines,
+} from "~/bottega/sidebar/rows/LaneRowContent";
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 import { SidebarGridIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
@@ -704,7 +707,12 @@ export function SidebarPreviewStage({
         <span className="flex min-h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
           <span
             className={cn(
-              "min-w-0 flex-1 text-xs font-medium leading-snug text-sidebar-foreground",
+              "min-w-0 text-xs font-medium leading-snug text-sidebar-foreground",
+              laneRowTitleFlexClassName({
+                variant: "folder-multiline",
+                hasLaneLayout: true,
+                titleWraps,
+              }),
               titleWraps ? "line-clamp-2" : "truncate",
             )}
           >

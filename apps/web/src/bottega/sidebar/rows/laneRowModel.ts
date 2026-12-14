@@ -1,5 +1,5 @@
 /**
- * [INPUT]: @t3tools/client-runtime/thread-row-layout's layout engine; components/sidebar/sidebarRowLayout's flex classes.
+ * [INPUT]: @t3tools/client-runtime/thread-row-layout's layout engine.
  * [OUTPUT]: LaneRowItemNodes type, laneRowItemNode, laneRowTitleLine, resolveLaneRowLines.
  * [POS]: Pure model of bottega/sidebar/rows: maps layout tokens to the row's item nodes and folds or merges lines as upstream does.
  * [PROTOCOL]: Update this header when making changes.
@@ -77,6 +77,23 @@ function withoutStraySpacers(
   return tokens.slice(start, end);
 }
 
+/**
+ * Drops trailing spacers (and absent items behind them) so a line ending before an `ml-auto`
+ * status slot or empty right edge never lets a leftover spacer steal flex width or gap.
+ */
+function withoutTrailingVisibleSpacers(
+  tokens: ReadonlyArray<SidebarRowToken>,
+  hasContent: (token: SidebarRowToken) => boolean,
+): ReadonlyArray<SidebarRowToken> {
+  let lastVisible = tokens.length - 1;
+  while (lastVisible >= 0) {
+    const token = tokens[lastVisible]!;
+    if (token.id !== "spacer" && hasContent(token)) break;
+    lastVisible--;
+  }
+  return tokens.slice(0, lastVisible + 1);
+}
+
 const VISIBLE_LINES = ["top", "middle", "bottom"] as const;
 
 /** The line the title sits on; middle when a broken layout has none. */
@@ -138,10 +155,31 @@ export function resolveLaneRowLines(
           hasContent,
         },
   );
+  const trimLine = (
+    tokens: ReadonlyArray<SidebarRowToken> | null,
+    allowEmpty: boolean,
+  ): ReadonlyArray<SidebarRowToken> | null => {
+    if (tokens === null) return null;
+    const trimmed = withoutTrailingVisibleSpacers(tokens, hasContent);
+    // Preserve intentional spacer-only blank lines on cards.
+    if (!allowEmpty && trimmed.length === 0) return tokens;
+    return trimmed;
+  };
   const slotTime = layout.top.at(-1)?.id === "time" ? layout.top.at(-1) : undefined;
   const statusInSlot = slotTime !== undefined || layout.hidden.some((token) => token.id === "time");
+  const topTokens =
+    inFolderVariant || resolved.top === null
+      ? resolved.top
+      : trimLine(
+          resolved.top.filter((token) => token !== slotTime),
+          true,
+        );
   return {
-    lines: resolved,
+    lines: {
+      top: topTokens,
+      middle: trimLine(resolved.middle, inFolderVariant),
+      bottom: trimLine(resolved.bottom, false),
+    },
     titleLine: inFolderVariant ? "middle" : titleLine,
     slotTime,
     statusInSlot,

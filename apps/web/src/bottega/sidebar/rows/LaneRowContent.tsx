@@ -1,6 +1,6 @@
 /**
  * [INPUT]: ./laneRowModel's line resolution, components/sidebar/sidebarRowLayout's flex classes, react.
- * [OUTPUT]: LaneRowContentResult type, renderLaneRowLines, LANE_LINE_CLASS_NAME.
+ * [OUTPUT]: LaneRowContentResult type, renderLaneRowLines, laneRowTitleFlexClassName, LANE_LINE_CLASS_NAME.
  * [POS]: Renderer of bottega/sidebar/rows: arranges the item nodes SidebarThreadRow builds into the layout's lines.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -57,7 +57,8 @@ export function renderLaneRowLines(props: {
     return builtNodes.get(token.key) ?? null;
   };
 
-  const resolved = resolveLaneRowLines(layout, variant, (token) => nodeFor(token) !== null);
+  const hasContent = (token: SidebarRowToken) => nodeFor(token) !== null;
+  const resolved = resolveLaneRowLines(layout, variant, hasContent);
   const tokensFor = (line: "top" | "middle" | "bottom") => resolved.lines[line] ?? [];
   // Text items split a crowded line by their flex class; badges keep their natural size.
   const flexed = (token: SidebarRowToken) =>
@@ -75,7 +76,7 @@ export function renderLaneRowLines(props: {
             className={cn(
               sidebarRowItemFlexClassName(item.token, titleStretches),
               // An empty spacer still adds a gap, which would cut a truncated title short.
-              variant === "card" && "-ms-(--sidebar-control-gap)",
+              "-ms-(--sidebar-control-gap)",
             )}
           />
         ) : flexed(item.token) ? (
@@ -96,7 +97,7 @@ export function renderLaneRowLines(props: {
   const middleFolds = resolved.lines.middle === null;
   const bottomFolds = resolved.lines.bottom === null;
   return {
-    topItems: itemsFor(tokensFor("top").filter((token) => token !== resolved.slotTime)),
+    topItems: itemsFor(tokensFor("top")),
     middleItems: middleFolds ? null : itemsFor(tokensFor("middle")),
     bottomItems: bottomFolds ? null : itemsFor(tokensFor("bottom")),
     slotContent: resolved.statusInSlot ? items.time : null,
@@ -106,6 +107,27 @@ export function renderLaneRowLines(props: {
     titleGrows: titleWraps && titleLine !== "top" && layout.keepLines.length === 0,
     titleLine: resolved.titleLine,
   };
+}
+
+/**
+ * Flex classes for the row-owned title when it sits directly beside lane items on outline/folder
+ * rows. Keeps `min-w-0` so narrow rows with badges do not push the status slot past the edge.
+ */
+export function laneRowTitleFlexClassName(props: {
+  readonly variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
+  readonly hasLaneLayout: boolean;
+  readonly titleWraps: boolean;
+}): string {
+  if (
+    props.hasLaneLayout &&
+    (props.variant === "folder-multiline" || props.variant === "outline")
+  ) {
+    return cn(
+      sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, props.titleWraps),
+      "min-w-0",
+    );
+  }
+  return "min-w-0 flex-1";
 }
 
 /** Text items of a lane line share this text size, gap and clipping. */
