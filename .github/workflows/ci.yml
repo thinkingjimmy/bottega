@@ -291,7 +291,7 @@ jobs:
       needs.changes.outputs.docs_only != 'true' &&
       needs.changes.outputs.test_server != 'false'
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 13
+    timeout-minutes: 9
     strategy:
       fail-fast: false
       # bottega: The shards carry equal loads, and each runs three test files side by side:
@@ -321,7 +321,7 @@ jobs:
       - name: Setup Chromium
         timeout-minutes: 4
         uses: ./.github/actions/setup-chromium
-      - timeout-minutes: 10
+      - timeout-minutes: 6
         run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --fileParallelism --maxWorkers=3
 
   acceptance:
