@@ -58,7 +58,7 @@ const details = (provider: ServerProvider, sources: UsageLimitSourceSnapshots = 
   </RegistryContext.Provider>
 );
 
-it("names the agent and keeps Open usage usable when its label does not fit", async () => {
+it("shows provider branding, collapses Open usage label on narrow widths, and folds to dotted summary with hover details", async () => {
   using _collapse = cleanCollapseState();
   const container = document.createElement("div");
   container.style.width = "320px";
@@ -67,6 +67,13 @@ it("names the agent and keeps Open usage usable when its label does not fit", as
       codex({
         checkedAt: "2026-12-01T00:00:00.000Z",
         windows: [
+          {
+            id: "session",
+            kind: "session",
+            label: "Session",
+            usedPercent: 48,
+            resetsAt: "2099-01-01T00:00:00.000Z",
+          },
           {
             id: "weekly",
             kind: "weekly",
@@ -79,9 +86,12 @@ it("names the agent and keeps Open usage usable when its label does not fit", as
     ),
     { container },
   );
-  await expect.element(screen.getByText("Usage · Work Codex")).toBeVisible();
+  await expect.element(screen.getByText("Work Codex", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("Session", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("Weekly", { exact: true })).toBeVisible();
-  await expect.element(screen.getByText("63% left", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("52%", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("63%", { exact: true })).toBeVisible();
+
   const action = screen.getByRole("link", { name: "Open usage" });
   const label = action.getByText("Open usage", { exact: true });
   const labelFits = () =>
@@ -97,17 +107,45 @@ it("names the agent and keeps Open usage usable when its label does not fit", as
   await userEvent.unhover(action);
   await vi.waitFor(() => expect(tooltipText()).toBeUndefined());
 
-  // First Tab focuses the collapsible Usage header; second Tab reaches Open usage.
+  // First Tab focuses the collapsible provider header; keyboard toggles keep focus on the same button.
   await userEvent.keyboard("{Tab}");
-  await expect.element(screen.getByRole("button", { name: "Usage · Work Codex" })).toHaveFocus();
+  const headerButton = screen.getByRole("button", { name: /^Work Codex/ });
+  const initialButtonNode = headerButton.element();
+  await expect.element(headerButton).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(screen.getByRole("link", { name: /^Weekly:/ })).not.toBeInTheDocument();
+  expect(headerButton.element()).toBe(initialButtonNode);
+  await expect.element(headerButton).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(screen.getByRole("link", { name: /^Weekly:/ })).toBeVisible();
+  expect(headerButton.element()).toBe(initialButtonNode);
+  await expect.element(headerButton).toHaveFocus();
+
+  // Second Tab reaches Open usage and shows its tooltip.
   await userEvent.keyboard("{Tab}");
   await expect.element(action).toHaveFocus();
   await vi.waitFor(() => expect(tooltipText()).toBe("Open usage"));
 
-  // Collapsing the section hides the rows and reveals the lowest remaining percentage summary.
-  await screen.getByRole("button", { name: "Usage · Work Codex" }).click();
-  await expect.element(screen.getByText("Weekly", { exact: true })).not.toBeInTheDocument();
-  await expect.element(screen.getByText("63% left", { exact: true })).toBeVisible();
+  // Collapsing hides the window rows and reveals both percentages in the header summary.
+  container.style.width = "280px";
+  await headerButton.click();
+  await expect.element(screen.getByRole("link", { name: /^Weekly:/ })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Session 52%", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("Weekly 63%", { exact: true })).toBeVisible();
+
+  // Hovering the collapsed header opens the multi-window breakdown tooltip.
+  await userEvent.unhover(headerButton);
+  await userEvent.hover(headerButton);
+  await vi.waitFor(
+    () => {
+      const text = tooltipText() ?? "";
+      expect(text).toContain("Session");
+      expect(text).toContain("52% left");
+      expect(text).toContain("Weekly");
+      expect(text).toContain("63% left");
+    },
+    { timeout: 3000 },
+  );
 });
 
 it("shows independent quotas while the provider is waiting for usage access", async () => {
@@ -132,8 +170,8 @@ it("shows independent quotas while the provider is waiting for usage access", as
       },
     ]),
   );
-  await expect.element(page.getByText("Team · Monthly", { exact: true })).toBeVisible();
-  await expect.element(page.getByText("65% left", { exact: true })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: /Team/ })).toBeVisible();
+  await expect.element(page.getByRole("link", { name: /^Monthly: 65% left/ })).toBeVisible();
   await page.getByRole("button", { name: "Needs permission" }).click();
   await expect.element(page.getByRole("dialog")).toBeVisible();
 });

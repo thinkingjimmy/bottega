@@ -6524,6 +6524,7 @@
   "4366cec76d6e7174": "Kunde inte stoppa subagenten",
   "43679dd7aa6c6db3": "Ingen dator tillgänglig",
   "4383f8235fe132bf": "Miljön är tillgänglig via Bottega Connect.",
+  "438599b5d62a2f50": [["label"], ": ", ["remaining"], " % kvar över ", ["accounts"], " konton"],
   "438717cb520d3941": [
     [
       "status",
@@ -14054,6 +14055,7 @@
   "8e3378b526d615f4": "Länka flera…",
   "8e373b62a1f163c4": "Kantlinje",
   "8e37da8f57090188": ["Ingen dator kan byta till ", ["label"], " nu. Detta sparar bara spåret."],
+  "8e3bdf76bd97ef90": "Inloggade konton",
   "8e3f9a9c986df614": "Leverantörens status är inte tillgänglig. Öppna ärendeinställningarna och sök igen.",
   "8e4277cf7192b12d": "Något gick fel.",
   "8e4409d2062d8f3d": "Kunde inte hämta en parkopplingskod där",
@@ -16236,7 +16238,6 @@
       }
     ]
   ],
-  "a6619526c94939c6": "Visa granskningar",
   "a66251fe1217fca8": "Av",
   "a66519f411a1aaa2": [["names"], " kunde inte läsas när prompten sparades."],
   "a6881a37378baf12": [
@@ -19881,6 +19882,7 @@
   "ca77d995e6f1d5a0": ["Använd ", ["label"], " på ", ["host"]],
   "ca7beefc67c1d98b": "Lägg i kö",
   "ca81a81ea1106af9": "Prefix enligt Conventional Commits, med korta titlar och beskrivningar för pull requests.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % använt över ", ["accounts"], " konton"],
   "ca8a669ae63d0de0": "Behörighetsnivå för agenter",
   "ca8b75a7d7d7ce7e": "Duplicera tema",
   "ca90d2aed2c19d8e": "Återställ fönstertitel för skärmläsare till standard",
@@ -21431,7 +21433,6 @@
   "d94420806147a40b": "repo pr pull request merge request ändringsbegäran beskrivning struktur mall",
   "d9496b9763a7f3b3": "Tidsgränsen nåddes när datorn lades till.",
   "d949cf8ebcd646f0": "Det gick inte att öppna PDF:en.",
-  "d94b6643b19808ad": "Visa detaljer",
   "d94eb9ab3201b641": "Ta bort",
   "d9507e2ba61f5d8a": "Återställ verktygsanrop i chatten till standard",
   "d951707d893054b2": "Visa orsak",
@@ -21930,7 +21931,6 @@
   "de748d475a22455f": [["count"], " MB"],
   "de77a717df4b04a4": ["Uppdatering tillgänglig: installera ", ["version"], "."],
   "de83551dc1d3e27f": "öppna länkat objekt",
-  "de84e8a5e18fd40f": "Visa kontroller",
   "de88ce353a5d340d": [
     "Bottega Connect kan inte nås just nu. En molnbaserad agent kan använda denna URL när tunneln fungerar igen: ",
     ["url"]
@@ -24235,6 +24235,7 @@
   "f65d50129cd76fd7": "Begränsa vad den parkopplade klienten kan göra.",
   "f66c9318201502e0": "Öppna i helskärm",
   "f66e29b8b0fff02b": "Committa, pusha, hantera grenar och repon och ändra pull requests.",
+  "f6729ad1815600e9": ["+", ["percent"], "% om ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violett",
   "f6781685f0d26730": "Lägg till i grupp…",
   "f679a90b37c71003": "Skapande",
@@ -24638,6 +24639,7 @@
   "fad27a16da82f2b0": "Använd ditt ChatGPT-abonnemang.",
   "faddd2cd3785f761": "Inget väntar på dig.",
   "faeae1a4eb3f9ca2": "Diff-formatet stöds inte. Visar rå patch.",
+  "faee49a94a7f52f7": ["Återställs om ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Kunde inte läsa in ändringarna",
   "faf75f6f50358378": "Kontrollerar filåtkomst...",
   "faf9a54c3da0cfa0": "Enhetshubb",
@@ -24974,7 +24976,6 @@
       }
     ]
   ],
-  "fe710a2583c76462": "Visa feedback",
   "fe711fc3a5ac72c5": "Det gick inte att öppna projektet för din första app.",
   "fe82450b252e9336": [
     [

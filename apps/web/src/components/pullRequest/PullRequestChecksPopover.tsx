@@ -152,9 +152,8 @@ export function PullRequestChecksPopover({
   variant = "icon",
   className,
   render,
-  // bottega: Both the status and the action can open the same checks.
+  // bottega: Allow the thread PR status row to render its own trigger content.
   triggerContent,
-  triggerLabel,
 }: {
   checksState: PullRequestChecksState;
   checks?: ReadonlyArray<PullRequestCheck>;
@@ -167,7 +166,6 @@ export function PullRequestChecksPopover({
   render?: React.ReactElement;
   // bottega: Keep the default presentation for other checks triggers.
   triggerContent?: React.ReactNode;
-  triggerLabel?: string;
 }) {
   const gt = useGT();
   const resolve = useMessages();
@@ -179,12 +177,10 @@ export function PullRequestChecksPopover({
     <Popover>
       <PopoverTrigger
         nativeButton={variant === "count"}
-        // bottega: Use the action's accessible name for a custom trigger.
         aria-label={
-          triggerLabel ??
-          (variant === "count"
+          variant === "count"
             ? gt`Open checks: ${{ summary: summary ?? presentation.label }}`
-            : gt`Checks: ${{ summary: presentation.label }}`)
+            : gt`Checks: ${{ summary: presentation.label }}`
         }
         render={
           variant === "count" ? (
