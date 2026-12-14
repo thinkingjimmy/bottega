@@ -1148,6 +1148,36 @@
   "0c2beb684fd0c722": [["label"], " hat nicht geantwortet"],
   "0c2ec130fcde3ee4": [["host"], " hat eine inkompatible Serverkonfiguration gesendet."],
   "0c3df6a672267e1c": "Tools werden auf diesem Host bei Bedarf automatisch aktualisiert.",
+  "0c48e9d021669ff5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "term",
+            "select",
+            {
+              "cr": [["count"], " Änderungsanfrage"],
+              "mr": [["count"], " Merge Request"],
+              "other": [["count"], " Pull Request"]
+            }
+          ]
+        ],
+        "other": [
+          [
+            "term",
+            "select",
+            {
+              "cr": [["count"], " Änderungsanfragen"],
+              "mr": [["count"], " Merge Requests"],
+              "other": [["count"], " Pull Requests"]
+            }
+          ]
+        ]
+      }
+    ]
+  ],
   "0c4d2d7a98d21e38": "vorher fragen thread zweiter klick inline aktion",
   "0c4dbea074aef39c": "Verknüpfter Thread",
   "0c4ec0d50bf9f420": [["level"], " genehmigen"],
@@ -7260,7 +7290,6 @@
   "49be54dbb30869ff": [["hours"], " Std. ", ["seconds"], " s"],
   "49bebc42afdc9546": "Der Ordnername endet mit einem Leerzeichen oder einem anderen Leerraumzeichen. Projektpfade können diese Zeichen am Ende nicht beibehalten. Benenne den Ordner um und wähle ihn erneut aus.",
   "49c4cd88ca4d260a": "Keine Aktivität in diesem Zeitraum.",
-  "49c4ec00e1d9271b": "Hänge einen Pull Request über seine URL an diesen Thread an oder über seine Nummer im Repository dieses Threads.",
   "49c58ff64bf64d07": "Dieses Repository hat mehr Personen mit Zugriff, als hier aufgelistet sind. Suche, um sie zu finden.",
   "49c842ce00271970": "Pfad zur Kiro-CLI-Binärdatei.",
   "49c88c3463114ac9": "Expo-Zugriffstoken",
@@ -7644,6 +7673,7 @@
   "4d61476f04edf4a9": "Open VSX hat eine unerwartet große Antwort zurückgegeben.",
   "4d6851557ad60082": "Nicht committete Änderungen",
   "4d6e99a8f2d89906": "Anbietereinstellungen öffnen",
+  "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d88bf4222a02fd6": "Dieses Bild aus der Nachricht entfernen?\nEs wird in deinem Text referenziert; beim Entfernen werden auch alle Referenzen entfernt.",
   "4d8e39af5dac3ee2": "Alle Sprachen",
@@ -8620,7 +8650,6 @@
   ],
   "56e440e355fc998b": "Merge-Anfrage für den Stack abgeschlossen",
   "56f2dbd498ad43c7": "Konnte ihn nicht erreichen, um eine Anmeldung zu prüfen.",
-  "56f37ff8ca568059": "Stack",
   "56f4a07d3a111330": "Wiederholen",
   "56f4cf580fe3fccc": "Höhere Genauigkeit bei längerer Referenz-Verarbeitungszeit für deine ausgewählten Sprachen.",
   "5703a3b19899551e": "Noch nicht bereit. Schließe den Schritt oben ab.",
@@ -9039,6 +9068,16 @@
   "5b1864c865a7a4ff": "Account computer limit reached",
   "5b1c5de444b1e917": "Datei konnte nicht heruntergeladen werden",
   "5b2287f7b10cfa2f": "Offline",
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
+  ],
   "5b2d286c615193ef": "Verknüpftes Element",
   "5b30ae788fdc4fd0": "Wird gesendet…",
   "5b3ca38fdf0cb7d6": [["computer"], " vom Smartphone aus weiter nutzen"],
@@ -10211,7 +10250,6 @@
   "6824eba4ad58e35a": "Download des Wort-Timings abbrechen",
   "6826ad7049c1da32": "Wartet",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
-  "6831e9a46cbd8939": "Kette",
   "68338de7b323ae9d": "Dort getrennt",
   "6836bff6bce71512": "browser vorschau klicks schaltflächen ziehen overlay aufnahme",
   "6837963e9a802a65": "Aktueller Ordner",
@@ -11198,25 +11236,6 @@
     "Diese Design-Datei verwendet eine nicht unterstützte Version. Erwartet: ",
     ["version"],
     "."
-  ],
-  "7079fde621bea037": [
-    [
-      "openCount",
-      "plural",
-      {
-        "one": [["openCount"], " offen"],
-        "other": [["openCount"], " offen"]
-      }
-    ],
-    " · ",
-    [
-      "linkCount",
-      "plural",
-      {
-        "one": [["linkCount"], " verknüpft"],
-        "other": [["linkCount"], " verknüpft"]
-      }
-    ]
   ],
   "707b6166d96ab097": "Zum Verknüpfen auf einem Rechner ablegen",
   "70821a606b7a7b4f": "Gesamten Workflow stoppen",
@@ -16097,6 +16116,14 @@
   "a3bbbf319e38df99": "Wähle oben eine Option",
   "a3bcedcc70a86ee9": "Nutzung: Kosten",
   "a3bf0c85c10be78d": "Nebenchats können keine Nebenchats starten.",
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "a3de7be51efc0bf0": "Seine Cookies und Anmeldungen werden gelöscht. Bereits geöffnete Desktop-Tabs in diesem Profil bleiben offen, bis du sie schließt; Server-Browser-Tabs werden sofort geschlossen.",
   "a3eda37e8d337ebb": "Sprich einen Satz. Die Bereinigung wird übersprungen, damit du genau siehst, was das Modell gehört hat.",
   "a3edb5a4f8bb2dce": "Fehler der Spracheingabe schließen",
@@ -20769,6 +20796,16 @@
   "d253b9898166cedc": "Change",
   "d256f9f183698353": "Das entpackte Dokument ist zu groß für eine sichere Vorschau.",
   "d2579ef5c9a5da83": "Diese Verbindung kann Tastenkürzel anzeigen, aber nicht ändern.",
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
+  ],
   "d26940b4c84bc412": "Direkte Kopplung fehlgeschlagen",
   "d270fb0473096c24": "Beenden per Tastenkürzel auf Standard zurücksetzen",
   "d27b1db7f856ec3a": "Dieser Host speichert nicht zentral, welche Dateien du gelesen hast, daher werden diese Häkchen von dieser Umgebung gespeichert. Sie folgen dir zwischen den damit verbundenen Apps, aber die eigene Weboberfläche des Hosts zeigt sie nicht an.",
@@ -21162,6 +21199,17 @@
   "d619bbb1d51bb16b": "Geräte nutzen",
   "d61bde17529b8cf1": "Nach",
   "d62145682f19ece0": "Quellunterhaltung öffnen",
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "d625821545e3ae43": "Native Sitzungen",
   "d62626684b0158f0": "In beide Richtungen verknüpft",
   "d62deebbf56a21aa": "Letzte 24 Std.",
