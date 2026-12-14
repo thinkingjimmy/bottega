@@ -18,11 +18,7 @@ import { lazy, Suspense, useState } from "react";
 import { create } from "zustand";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import {
-  readEnvironmentThreadGroupsEnabled,
-  useThreadShells,
-  useDelegatedUnderParent,
-} from "../state/entities";
+import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../state/entities";
 import { environmentThreadShells } from "../state/threads";
 import { textDirection } from "../textDirection";
 import { Button } from "./ui/button";
@@ -92,24 +88,47 @@ export function joinableGroups(threads: readonly Thread[]): ThreadGroup[] | null
 // bottega: Keep the existing menu entry point for group edits.
 export { useSetThreadGroups };
 
-const searchableGroupsAtom = Atom.make((get) =>
+type SearchableThreadGroup = ReturnType<typeof searchableThreadGroups>[number];
+
+const EMPTY_SEARCHABLE_GROUPS_ATOM: Atom.Atom<readonly SearchableThreadGroup[]> = Atom.make<
+  readonly SearchableThreadGroup[]
+>(Object.freeze([]));
+const ZERO_MEMBER_COUNT_ATOM = Atom.make(0);
+
+const visibleThreadsAtom = Atom.make((get) =>
+  filterVisibleThreadListThreads(get(environmentThreadShells.threadShellsAtom), {
+    delegatedUnderParent: get(environmentThreadShells.delegatedUnderParentAtom),
+  }),
+);
+
+const searchableGroupsAtom: Atom.Atom<readonly SearchableThreadGroup[]> = Atom.make((get) =>
   searchableThreadGroups(get(environmentThreadShells.listedThreadGroupsAtom)),
+);
+
+const visibleGroupMemberCountAtom = Atom.family((groupId: string) =>
+  Atom.make(
+    (get) => get(visibleThreadsAtom).filter((thread) => thread.group?.id === groupId).length,
+  ),
 );
 
 function ThreadGroupDialog({ request, close }: { request: Request; close: () => void }) {
   const gt = useGT();
-  const shells = useThreadShells();
-  const all = filterVisibleThreadListThreads(shells, {
-    delegatedUnderParent: useDelegatedUnderParent(),
-  });
-  const listedGroups = useAtomValue(searchableGroupsAtom);
+  const listedGroups = useAtomValue(
+    request.kind === "add" ? searchableGroupsAtom : EMPTY_SEARCHABLE_GROUPS_ATOM,
+  );
+  const memberCount = useAtomValue(
+    request.kind === "rename"
+      ? visibleGroupMemberCountAtom(request.group.id)
+      : ZERO_MEMBER_COUNT_ATOM,
+  );
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");
   // The heading may miss the icon when a filter hides the member that holds it.
-  const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(
+  const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(() =>
     request.kind === "rename"
       ? (request.group.icon ??
-          shells.find((thread) => thread.group?.id === request.group.id && thread.group.icon)?.group
-            ?.icon)
+        readThreadShells().find(
+          (thread) => thread.group?.id === request.group.id && thread.group.icon,
+        )?.group?.icon)
       : undefined,
   );
   const [busy, setBusy] = useState(false);
@@ -131,7 +150,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
     const targets =
       request.kind === "add"
         ? request.threads
-        : shells.filter((thread) => thread.group?.id === request.group.id);
+        : readThreadShells().filter((thread) => thread.group?.id === request.group.id);
     await setGroups(targets.map((thread) => ({ thread, group: target })));
     close();
   };
@@ -201,7 +220,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                   fallbackName={request.group.name}
                   icon={icon}
                   onIconChange={setIcon}
-                  count={all.filter((thread) => thread.group?.id === request.group.id).length}
+                  count={memberCount}
                 />
               </Suspense>
             ) : removing ? null : (
