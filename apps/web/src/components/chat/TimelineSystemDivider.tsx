@@ -17,6 +17,7 @@ export function TimelineSystemDivider(props: {
   // bottega: Model switches include an icon beside each label.
   readonly label: ReactNode;
   readonly detail?: ReactNode | null;
+  readonly centerDetail?: boolean;
   readonly tone?: "neutral" | "danger";
   readonly icon?: LucideIcon;
   readonly actionLabel?: string;
@@ -39,7 +40,8 @@ export function TimelineSystemDivider(props: {
   const label = (
     <span
       className={cn(
-        "flex min-w-0 flex-wrap items-baseline gap-1.5",
+        "flex min-w-0 flex-wrap gap-1.5",
+        props.centerDetail ? "items-center" : "items-baseline",
         danger && "text-destructive",
         props.onAction && !danger && "group-hover/timeline-row:text-foreground",
       )}
