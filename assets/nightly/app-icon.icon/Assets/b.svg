@@ -1,0 +1,9 @@
+<!--
+  [INPUT]: Nightly lowercase b foreground path.
+  [OUTPUT]: Front letter layer for the nightly Icon Composer bundle and flat/Android exporters.
+  [POS]: Foreground letter artwork inside assets/nightly/app-icon.icon/Assets.
+  [PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <path fill="#f7f5ff" fill-rule="evenodd" d="M37.44797 38.52493L52.93665 35.57471L52.93665 59.91408C55.88688 55.48873 61.04977 53.27607 66.95023 53.27607C80.22624 53.27607 90.55203 63.60187 90.55203 79.45933C90.55203 95.83308 79.6362 106.38014 64 106.38014S37.44797 96.05434 37.44797 79.8281ZM64 66.55208C57.06697 66.55208 52.93665 71.71498 52.93665 79.8281S57.06697 93.10411 64 93.10411S75.06335 87.94122 75.06335 79.8281S70.93303 66.55208 64 66.55208Z"/>
+</svg>

@@ -26,7 +26,7 @@ import { androidForeground, androidSilhouette } from "./lib/bottega-icons.ts";
 type IconVariant = "dev" | "nightly" | "prod";
 
 const ADAPTIVE_CANVAS = 432;
-// bottega: Match the Mac icon's proportions (~62% mark height, ~44dp) in Android's central 72dp viewport.
+// bottega: Keep Material You monochrome at ~44dp while adaptive foreground renders the ~67.5% (~48.6dp) mark in the 72dp viewport.
 const ADAPTIVE_VIEWPORT = 288;
 const LAUNCHER_MARK_HEIGHT = ADAPTIVE_VIEWPORT * 0.645;
 const NOTIFICATION_MARK_HEIGHT = 72;
@@ -65,11 +65,15 @@ const renderForeground = Effect.fn("androidIcons.renderForeground")(function* (
   repositoryRoot: string,
   variant: IconVariant,
 ) {
-  const text = yield* readLayerSource(repositoryRoot, variant, "text.svg");
-  // bottega: Fit all foreground layers in the launcher viewport.
+  const brush = yield* readLayerSource(repositoryRoot, variant, "brush.svg");
+  const letter = yield* readLayerSource(repositoryRoot, variant, "b.svg");
+  // bottega: Fit all foreground layers in the launcher viewport with subtle ambient depth.
   return yield* rasterize(
     `${variant}-foreground`,
-    canvasSvg(ADAPTIVE_CANVAS, androidForeground(text, ADAPTIVE_CANVAS, ADAPTIVE_VIEWPORT)),
+    canvasSvg(
+      ADAPTIVE_CANVAS,
+      androidForeground(brush, letter, ADAPTIVE_CANVAS, ADAPTIVE_VIEWPORT),
+    ),
     ADAPTIVE_CANVAS,
   );
 });
@@ -79,7 +83,7 @@ function renderMonochrome(size: number, height: number) {
   return rasterize("monochrome", canvasSvg(size, androidSilhouette(size, height)), size);
 }
 
-// bottega: The solid channel background fills the whole adaptive canvas.
+// bottega: The channel gradient background fills the whole adaptive canvas.
 const renderBackground = Effect.fn("androidIcons.renderBackground")(function* (
   repositoryRoot: string,
   variant: IconVariant,
