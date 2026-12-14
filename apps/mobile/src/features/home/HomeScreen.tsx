@@ -500,6 +500,7 @@ export function HomeScreen(props: HomeScreenProps) {
     items: threadListItems,
     contentOnlyThreadKeys,
     olderSettledShelf,
+    olderSettledFailed,
   } = useThreadList({
     threads: props.threads,
     pendingTasks: props.pendingTasks,
@@ -1030,10 +1031,16 @@ export function HomeScreen(props: HomeScreenProps) {
                         hiddenCount={threadListLayout.hiddenSettledCount}
                         {...(olderSettledShelf.loading
                           ? { state: "loading" as const }
-                          : olderSettledShelf.failed
+                          : olderSettledFailed
                             ? { state: "failed" as const }
                             : {})}
-                        onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
+                        onPress={() =>
+                          showMoreOlderSettled(
+                            olderSettledShelf,
+                            olderSettledFailed,
+                            showMoreSettled,
+                          )
+                        }
                       />
                     ) : null
                   }
