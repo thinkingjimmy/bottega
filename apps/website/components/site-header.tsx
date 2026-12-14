@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses the current locale, site copy, feature links, repository URL, and the App icon.
- * [OUTPUT]: Exports the shared header with navigation, GitHub button with icon, and download control.
- * [POS]: Persistent navigation at the top of every website page.
+ * [INPUT]: Uses the current locale, site copy (with optional download copy), feature links, repository URL, and the App icon.
+ * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with navigation, GitHub link, and optional download control.
+ * [POS]: Persistent navigation at the top of every website page, including utility routes that omit the download action.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -17,14 +17,16 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { REPO } from "@/lib/release";
 
+export type SiteHeaderFeature = Pick<FeatureRecord, "slug" | "icon" | "label" | "menuCopy">;
+
 export function SiteHeader({
   locale,
   catalog,
   features,
 }: {
   locale: Locale;
-  catalog: Pick<SiteCatalog, "nav" | "download">;
-  features: FeatureRecord[];
+  catalog: Pick<SiteCatalog, "nav"> & Partial<Pick<SiteCatalog, "download">>;
+  features: readonly SiteHeaderFeature[];
 }) {
   return (
     <header className="site-header">
@@ -80,7 +82,7 @@ export function SiteHeader({
           <Glyph d={D.github} size={15} />
           <span>GitHub</span>
         </a>
-        <DownloadButton copy={catalog.download} variant="nav" />
+        {catalog.download ? <DownloadButton copy={catalog.download} variant="nav" /> : null}
       </div>
     </header>
   );

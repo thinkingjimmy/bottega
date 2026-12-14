@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * [INPUT]: Uses current locale/copy, shared language navigation, locale paths, and Disclosure
+ * [INPUT]: Uses current locale/copy, shared language navigation, locale paths, optional in-place locale callback, and Disclosure
  * [OUTPUT]: Exports the footer language menu.
- * [POS]: Footer control for route-preserving locale navigation.
+ * [POS]: Footer control for route-preserving or in-place locale switching.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -17,10 +17,12 @@ export function LanguageSwitcher({
   locale,
   copy,
   logicalPath,
+  onSelectLocale,
 }: {
   locale: Locale;
   copy: SiteCatalog["language"];
   logicalPath: string;
+  onSelectLocale?: (locale: Locale) => void;
 }) {
   return (
     <Disclosure className="language-menu">
@@ -39,7 +41,7 @@ export function LanguageSwitcher({
                   href={href}
                   hrefLang={option.value}
                   aria-current={selected ? "true" : undefined}
-                  onClick={languageLinkClick(logicalPath, option.value)}
+                  onClick={languageLinkClick(logicalPath, option.value, onSelectLocale)}
                 >
                   <span className="language-mark" aria-hidden="true">
                     {languageMark(option.value)}
