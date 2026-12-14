@@ -94,7 +94,7 @@ describe("formatBottegaThreadContextMenu", () => {
     expect(singleFallback[0]?.id).toBe("settle");
   });
 
-  it("places Project settings directly above Archive outside More, and keeps Organize/More compact", () => {
+  it("places Project settings before More outside More, and keeps Organize/More compact", () => {
     const formatted = formatBottegaThreadContextMenu(buildThreadActionMenuItems(baseState));
     const topIds = formatted.map((item) => item.id);
     expect(topIds).toEqual([
@@ -106,8 +106,8 @@ describe("formatBottegaThreadContextMenu", () => {
       "rename",
       "organize",
       "copy",
-      "more",
       "project-settings",
+      "more",
       "archive",
       "delete",
     ]);
