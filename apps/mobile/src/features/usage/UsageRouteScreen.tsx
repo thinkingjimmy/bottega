@@ -39,6 +39,7 @@ import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ProviderIcon } from "../../components/ProviderIcon";
 import { useReduceMotionEnabled } from "../../lib/appState";
 import { AppText as Text } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
@@ -59,7 +60,6 @@ import { UsageCardControls } from "../apps/usage/UsageCardControls";
 import { UsageFilteredEmptyCard } from "../apps/usage/UsageFilteredEmptyCard";
 import { useUsageFilterController } from "../apps/usage/UsageFilterSheet";
 import { UsageHeaderModeTabs, useUsageOptionDSelection } from "../apps/usage/UsageHeaderModeTabs";
-import { UsageMergedProviders } from "../apps/usage/UsageMergedProviders";
 import { shouldShowUsageFilteredEmptyCard } from "../apps/usage/usageFilterSheet.logic";
 import type { UsageChartMetric } from "./usageChartData";
 import { PROVIDER_LABEL, useProviderColors, useUsageMixColors } from "./usageProviders";
@@ -87,7 +87,7 @@ const WINDOW_OPTIONS = [
   },
 ] as const;
 
-const CHART_HEIGHT = 180;
+const CHART_HEIGHT = 156;
 const WIDE_CHART_HEIGHT = 260;
 // Below this the page keeps the phone's single column.
 const WIDE_WIDTH = 600;
@@ -285,7 +285,7 @@ export function UsageRouteScreen() {
             <Animated.View
               key={showingLimits ? "limits" : "usage"}
               entering={FadeIn.duration(160).reduceMotion(ReduceMotion.System)}
-              className="gap-5"
+              className="gap-4"
             >
               {accessPrompts.length > 0 ? (
                 <UsageAccessCard prompts={accessPrompts} />
@@ -364,7 +364,6 @@ export function UsageRouteScreen() {
                         <ChartCard
                           {...chart}
                           controls={cardControls}
-                          mergedProviders={<UsageMergedProviders merged={merged} metric={metric} />}
                           height={wide ? WIDE_CHART_HEIGHT : CHART_HEIGHT}
                         />
                         <TotalsSection
@@ -372,8 +371,18 @@ export function UsageRouteScreen() {
                           isPast24Hours={isPast24Hours}
                           columns={width >= 900 ? 6 : wide ? 3 : 2}
                         />
-                        <CostSection merged={merged} wide={wide} />
-                        <ModelsSection merged={merged} metric={metric} columns={wide ? 2 : 1} />
+                        <BreakdownSection merged={merged} metric={metric} wide={wide} />
+                        {merged.models.length > 0 ? (
+                          <SettingsSection title={gt`By model`}>
+                            <View className="p-4">
+                              <UsageRows
+                                entries={merged.models}
+                                metric={metric}
+                                columns={wide ? 2 : 1}
+                              />
+                            </View>
+                          </SettingsSection>
+                        ) : null}
                       </UsageUpdating>
                     </>
                   )}
@@ -441,16 +450,14 @@ function ChartCard(props: {
   readonly isPast24Hours: boolean;
   readonly timeZone: string;
   readonly height: number;
-  // bottega: Option D renders in-card metric/range controls and merged provider totals inside the chart card.
+  // bottega: Option D renders in-card metric/range controls inside the chart card.
   readonly controls?: ReactNode;
-  readonly mergedProviders?: ReactNode;
   /** Replaces the summary when it sits beside the chart. */
   readonly title?: string;
   /** Grows the chart past `height` to match a taller neighbouring column. */
   readonly fill?: boolean;
 }) {
   const { merged, metric } = props;
-  const colors = useProviderColors();
   const locale = useLocale();
   const hasActivity = props.daily.some((period) => period.totalTokens > 0);
   const [fillHeight, setFillHeight] = useState(0);
@@ -490,72 +497,165 @@ function ChartCard(props: {
         chart
       )}
 
-      <View className="gap-2">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-xs text-foreground-tertiary">
-            {props.isPast24Hours
-              ? usageAxisHourLabel(props.days[0] ?? "", locale, props.timeZone)
-              : usageAxisDayLabel(props.sinceDay, locale)}
-          </Text>
-          <Text className="text-xs text-foreground-tertiary">
-            {props.isPast24Hours
-              ? usageAxisHourLabel(props.days[props.days.length - 1] ?? "", locale, props.timeZone)
-              : usageAxisDayLabel(props.untilDay, locale)}
-          </Text>
-        </View>
-        {/* bottega: Hide the old compact dot legend when merged provider rows render inside the chart card. */}
-        {props.mergedProviders ? null : (
-          <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
-            {merged.providers.map((provider) => (
-              <View key={provider.provider} className="flex-row items-center gap-1.5">
-                <View
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: colors[provider.provider] }}
-                />
-                <Text className="text-xs text-foreground-muted">
-                  {PROVIDER_LABEL[provider.provider]}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
+      <View className="flex-row items-center justify-between">
+        <Text className="text-xs text-foreground-tertiary">
+          {props.isPast24Hours
+            ? usageAxisHourLabel(props.days[0] ?? "", locale, props.timeZone)
+            : usageAxisDayLabel(props.sinceDay, locale)}
+        </Text>
+        <Text className="text-xs text-foreground-tertiary">
+          {props.isPast24Hours
+            ? usageAxisHourLabel(props.days[props.days.length - 1] ?? "", locale, props.timeZone)
+            : usageAxisDayLabel(props.untilDay, locale)}
+        </Text>
       </View>
-      {/* bottega: Render merged provider breakdown rows inside the chart card footer. */}
-      {props.mergedProviders}
+      {props.title ? null : <UsageRows entries={merged.providers} metric={metric} />}
     </View>
   );
 }
 
-function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: UsageChartMetric }) {
-  const { merged, metric } = props;
+function sessionLabel(count: number, locale: string, resolve: MessageResolver) {
+  const formatted = formatCount(count, locale);
+  return resolve(
+    msg`${plural({ count }, { one: part`${{ formatted }} session`, other: part`${{ formatted }} sessions` })}`,
+  );
+}
+
+function tokenLabel(count: number, tokens: string, resolve: MessageResolver) {
+  return resolve(
+    msg`${plural({ count }, { one: part`${{ tokens }} token`, other: part`${{ tokens }} tokens` })}`,
+  );
+}
+
+function UsageSummary({
+  merged,
+  metric,
+}: {
+  readonly merged: MergedUsage;
+  readonly metric: UsageChartMetric;
+}) {
+  const m = useMessages();
   const gt = useGT();
   const locale = useFormattingLocale();
+  const sessions = sessionLabel(merged.sessions, locale, m);
   return (
-    <View className="gap-0.5">
-      <Text className="text-sm text-foreground-muted">
-        {metric === "cost" ? gt`Raw token cost` : gt`Processed tokens`}
-      </Text>
-      <Text className="text-4xl font-t3-bold tabular-nums text-foreground">
+    <View
+      accessible
+      accessibilityLabel={
+        metric === "tokens"
+          ? `${tokenLabel(merged.totalTokens, formatCount(merged.totalTokens, locale), m)}, ${sessions}`
+          : undefined
+      }
+      className="gap-0.5"
+    >
+      <Text
+        className="text-4xl font-t3-bold tabular-nums text-foreground"
+        adjustsFontSizeToFit
+        numberOfLines={1}
+      >
         {metric === "cost"
-          ? `${formatUsd(merged.costUsd, locale)}*`
+          ? formatUsd(merged.costUsd, locale)
           : formatTokens(merged.totalTokens, locale)}
       </Text>
       <Text className="text-sm text-foreground-muted">
-        {metric === "cost"
-          ? gt`* if billed at full API rate`
-          : gt`${plural(
-              { count: merged.sessions },
-              {
-                one: part`Across ${{ sessions: formatCount(merged.sessions, locale) }} session`,
-                other: part`Across ${{ sessions: formatCount(merged.sessions, locale) }} sessions`,
-              },
-            )}`}
+        {sessions}
+        {metric === "cost" ? ` · ${gt`API estimate`}` : null}
       </Text>
     </View>
   );
 }
 
-// bottega: Compact and wide provider totals render via UsageMergedProviders inside the chart/summary card.
+function UsageRows({
+  entries,
+  metric,
+  columns = 1,
+}: {
+  readonly entries: MergedUsage["providers"] | MergedUsage["models"];
+  readonly metric: UsageChartMetric;
+  readonly columns?: 1 | 2;
+}) {
+  const colors = useProviderColors();
+  const gt = useGT();
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  if (entries.length === 0) return null;
+  const cost = metric === "cost";
+  // Hermes lacks toSorted.
+  const ordered = [...entries].sort((a, b) =>
+    cost
+      ? b.costUsd - a.costUsd || b.totalTokens - a.totalTokens
+      : b.totalTokens - a.totalTokens || b.costUsd - a.costUsd,
+  );
+  return (
+    <View className="flex-row flex-wrap gap-y-4">
+      {ordered.map((entry, index) => {
+        const { provider } = entry;
+        const model = "model" in entry;
+        const unpriced = model && isModelCostUnknown(entry);
+        const amount = unpriced
+          ? gt({ context: "model with no known price" })`Unpriced`
+          : formatUsd(entry.costUsd, locale);
+        const tokens = formatTokens(entry.totalTokens, locale);
+        const share =
+          cost && unpriced
+            ? null
+            : formatPercent(cost ? entry.costShare : entry.tokenShare, undefined, locale);
+        const name = model ? entry.model : PROVIDER_LABEL[provider];
+        const detail = model ? PROVIDER_LABEL[provider] : sessionLabel(entry.sessions, locale, m);
+        const spokenTokens = tokenLabel(
+          entry.totalTokens,
+          formatCount(entry.totalTokens, locale),
+          m,
+        );
+        return (
+          <View
+            key={model ? `${provider}:${entry.model}` : provider}
+            accessible
+            accessibilityLabel={[
+              name,
+              detail,
+              cost ? amount : spokenTokens,
+              share && (cost ? gt`${{ share }} of cost` : gt`${{ share }} of tokens`),
+              cost ? spokenTokens : amount,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            className={cn(
+              "flex-row items-center gap-3",
+              columns === 1 ? "w-full" : index % 2 === 0 ? "w-1/2 pr-4" : "w-1/2 pl-4",
+            )}
+          >
+            <ProviderIcon provider={provider === "claude" ? "claudeAgent" : provider} size={20} />
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="text-base font-t3-medium text-foreground" numberOfLines={2}>
+                {name}
+              </Text>
+              <View className="flex-row items-center gap-1.5">
+                {model ? null : (
+                  <View
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: colors[provider] }}
+                  />
+                )}
+                <Text className="shrink text-sm tabular-nums text-foreground-muted">
+                  {[share, detail].filter(Boolean).join(" · ")}
+                </Text>
+              </View>
+            </View>
+            <View className="max-w-[46%] items-end gap-0.5">
+              <Text className="text-base font-t3-medium tabular-nums text-foreground">
+                {cost ? amount : tokens}
+              </Text>
+              <Text className="text-sm tabular-nums text-foreground-muted">
+                {cost ? tokenLabel(entry.totalTokens, tokens, m) : amount}
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 function TotalsSection(props: {
   readonly merged: MergedUsage;
@@ -575,7 +675,7 @@ function TotalsSection(props: {
 
   return (
     <SettingsSection title={gt`Totals`}>
-      <View className="flex-row flex-wrap">
+      <View className="flex-row flex-wrap gap-y-5 px-2 py-4">
         <MetricCell
           columns={props.columns}
           label={gt`Processed tokens`}
@@ -642,29 +742,48 @@ function TotalsSection(props: {
   );
 }
 
-function CostSection(props: { readonly merged: MergedUsage; readonly wide: boolean }) {
+function BreakdownSection(props: {
+  readonly merged: MergedUsage;
+  readonly metric: UsageChartMetric;
+  readonly wide: boolean;
+}) {
+  const tokens = props.metric === "tokens";
   const { categoryCost, speedCost } = props.merged;
+  const { thinking, otherOutput } = splitOutputTokens(props.merged);
   const colors = useUsageMixColors();
   const gt = useGT();
   const locale = useFormattingLocale();
   const byType = [
     {
       label: gt({ context: "input tokens" })`Input`,
-      value: categoryCost.input,
+      value: tokens ? props.merged.uncachedInputTokens : categoryCost.input,
       color: colors.input,
     },
-    { label: gt`Cache read`, value: categoryCost.cacheRead, color: colors.cacheRead },
-    { label: gt`Cache write`, value: categoryCost.cacheWrite, color: colors.cacheWrite },
     {
-      label: gt({ context: "output tokens" })`Output`,
-      value: categoryCost.output,
+      label: gt`Cache read`,
+      value: tokens ? props.merged.cachedInputTokens : categoryCost.cacheRead,
+      color: colors.cacheRead,
+    },
+    {
+      label: gt`Cache write`,
+      value: tokens ? props.merged.cacheCreationTokens : categoryCost.cacheWrite,
+      color: colors.cacheWrite,
+    },
+    {
+      label: gt`Thinking`,
+      value: tokens ? thinking : 0,
+      color: colors.other,
+    },
+    {
+      label: tokens && thinking > 0 ? gt`Other output` : gt({ context: "output tokens" })`Output`,
+      value: tokens ? otherOutput : categoryCost.output,
       color: colors.output,
     },
     // Reported cost with no rates to split it, or from older servers. Below a
     // cent it is rounding, not usage.
     {
       label: gt({ context: "cost category" })`Other`,
-      value: categoryCost.unsplit >= 0.005 ? categoryCost.unsplit : 0,
+      value: !tokens && categoryCost.unsplit >= 0.005 ? categoryCost.unsplit : 0,
       color: colors.other,
     },
   ];
@@ -685,15 +804,21 @@ function CostSection(props: { readonly merged: MergedUsage; readonly wide: boole
       color: colors.ultrafast,
     },
   ];
-  if (props.merged.costUsd <= 0) return null;
+  if (tokens ? props.merged.totalTokens <= 0 : props.merged.costUsd <= 0) return null;
 
   return (
-    <SettingsSection title={gt({ context: "section heading" })`Cost`}>
+    <SettingsSection
+      title={
+        tokens
+          ? gt({ context: "usage view tab" })`Tokens`
+          : gt({ context: "section heading" })`Cost`
+      }
+    >
       <View className={props.wide ? "flex-row" : undefined}>
         <View className={props.wide ? "min-w-0 flex-1" : undefined}>
-          <ShareBar label={gt`By type`} segments={byType} />
+          <ShareBar label={gt`By type`} segments={byType} metric={props.metric} />
         </View>
-        {speedCost.fast + speedCost.ultrafast > 0 ? (
+        {!tokens && speedCost.fast + speedCost.ultrafast > 0 ? (
           <View
             className={
               props.wide
@@ -704,6 +829,7 @@ function CostSection(props: { readonly merged: MergedUsage; readonly wide: boole
             <ShareBar
               label={gt`By speed`}
               segments={bySpeed}
+              metric="cost"
               aside={gt`${{ cost: formatUsd(speedCost.premium, locale) }} premium`}
             />
           </View>
@@ -714,6 +840,7 @@ function CostSection(props: { readonly merged: MergedUsage; readonly wide: boole
 }
 
 function ShareBar(props: {
+  readonly metric: UsageChartMetric;
   readonly label: string;
   readonly segments: readonly { label: string; value: number; color: string }[];
   readonly aside?: string;
@@ -747,7 +874,9 @@ function ShareBar(props: {
             <View className="size-2 rounded-sm" style={{ backgroundColor: segment.color }} />
             <Text className="text-sm text-foreground-muted">{segment.label}</Text>
             <Text className="text-sm tabular-nums text-foreground">
-              {formatUsd(segment.value, locale)}
+              {props.metric === "tokens"
+                ? formatTokens(segment.value, locale)
+                : formatUsd(segment.value, locale)}
             </Text>
           </View>
         ))}
@@ -763,88 +892,13 @@ function MetricCell(props: {
   readonly columns: number;
 }) {
   return (
-    <View className="gap-0.5 p-4" style={{ width: `${100 / props.columns}%` }}>
+    <View accessible className="gap-0.5 px-2" style={{ width: `${100 / props.columns}%` }}>
       <Text className="text-sm text-foreground-muted">{props.label}</Text>
       <Text className="text-xl font-t3-medium tabular-nums text-foreground">{props.value}</Text>
       {props.detail ? (
         <Text className="text-xs text-foreground-tertiary">{props.detail}</Text>
       ) : null}
     </View>
-  );
-}
-
-function ModelsSection(props: {
-  readonly merged: MergedUsage;
-  readonly metric: UsageChartMetric;
-  readonly columns: 1 | 2;
-}) {
-  const { merged, metric } = props;
-  const colors = useProviderColors();
-  const gt = useGT();
-  const locale = useFormattingLocale();
-  if (merged.models.length === 0) return null;
-
-  // Hermes lacks toSorted.
-  const ordered = [...merged.models].sort((a, b) =>
-    metric === "cost"
-      ? b.costUsd - a.costUsd || b.totalTokens - a.totalTokens
-      : b.totalTokens - a.totalTokens || b.costUsd - a.costUsd,
-  );
-
-  return (
-    <SettingsSection title={gt`By model`}>
-      <View className="flex-row flex-wrap">
-        {ordered.map((model, index) => (
-          <View
-            key={`${model.provider}:${model.model}`}
-            className={cn(
-              "flex-row items-center gap-3 p-4",
-              index >= props.columns && "border-t border-border-subtle",
-              index % props.columns === 1 && "border-l border-border-subtle",
-            )}
-            style={{ width: `${100 / props.columns}%` }}
-          >
-            <View
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: colors[model.provider] }}
-            />
-            <View className="min-w-0 flex-1 gap-0.5">
-              <Text className="text-base text-foreground" numberOfLines={1}>
-                {model.model}
-              </Text>
-              <Text className="text-sm text-foreground-muted">
-                {metric === "tokens"
-                  ? isModelCostUnknown(model)
-                    ? gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · no known rates`
-                    : gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · ${{ cost: formatUsd(model.costUsd, locale) }}`
-                  : isModelCostUnknown(model)
-                    ? gt`no known rates · ${{ tokens: formatTokens(model.totalTokens, locale) }} ${plural(
-                        { n: Math.round(model.totalTokens) },
-                        {
-                          one: "token",
-                          other: "tokens",
-                        },
-                      )}`
-                    : gt`${{ share: formatPercent(model.costShare, undefined, locale) }} of cost · ${{ tokens: formatTokens(model.totalTokens, locale) }} ${plural(
-                        { n: Math.round(model.totalTokens) },
-                        {
-                          one: "token",
-                          other: "tokens",
-                        },
-                      )}`}
-              </Text>
-            </View>
-            <Text className="text-base tabular-nums text-foreground">
-              {metric === "tokens"
-                ? formatTokens(model.totalTokens, locale)
-                : isModelCostUnknown(model)
-                  ? gt({ context: "model with no known price" })`Unpriced`
-                  : formatUsd(model.costUsd, locale)}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </SettingsSection>
   );
 }
 

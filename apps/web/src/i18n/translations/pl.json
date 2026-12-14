@@ -396,6 +396,7 @@
     }
   ],
   "03820481d442c134": "Nie udało się skopiować Trace ID do schowka.",
+  "0385e3e3daecde0e": "Skaluj załączone obrazy do maksymalnie 2000px na dłuższym boku. Wyłącz, aby zachować oryginalne wymiary do 10 MB; niektórzy dostawcy odrzucają zbyt duże obrazy w długich wątkach. Zapisane na tym urządzeniu.",
   "03860d65c4052ab5": "Sprawdzanie, które komputery są już powiązane…",
   "0387aace40c65bee": ["Przestań używać swojego pliku ", ["name"], "; plik zostaje na dysku"],
   "038b86fd8ba9a6aa": "To zadanie używa starszego interwału poniżej minuty. Zapisanie zaktualizuje go do co najmniej minuty.",
@@ -2184,6 +2185,7 @@
   "165a1c9ccc2ccb64": "niepowodzenie",
   "165c662dfbc7361d": "Untitled spreadsheet",
   "165d0cd292eed0c5": "Zainstaluj lub zaktualizuj pomocnika przechwytywania, aby włączyć efekty.",
+  "1665f300c7036112": "Przywróć domyślne skalowanie załączonych obrazów",
   "16686b85fec51704": "Głosy systemowe",
   "1669b1e51692bd59": "Przełącz dystrybucję",
   "166b6715f3b3c17d": [
@@ -2324,6 +2326,7 @@
   "173bb3a942561a0e": "Nowa sesja",
   "173fdc5b4643db9d": "Nie zainstalowano na tym komputerze.",
   "1740c3938dd7faa9": "Ile pominiętych uruchomień każdy workflow przechowuje w swojej historii. Starsze pominięte uruchomienia są usuwane, a uruchomienia, które coś zrobiły, są zawsze przechowywane.",
+  "17465962a6b31078": "Brak pasujących zarchiwizowanych wątków",
   "1751980789931c79": "Pokaż wyodrębniony tekst",
   "1751d18a38fa7550": "Nie udało się połączyć z tym urządzeniem",
   "1764defd1d3b1deb": "Urządzenie",
@@ -3073,7 +3076,6 @@
   "1f7eedafdb6423d7": "Wysyłanie wiadomości",
   "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
   "1f8735dafa3ab66d": "Niepowodzenie",
-  "1f8bf7d711574275": "Wątek",
   "1fa14cc049b3d8bc": ["Nie udało się zaktualizować ", ["environments"], "."],
   "1fa5fc7da32a345d": "Open VSX zwróciło nieprawidłowe szczegóły motywu.",
   "1fa6718f54a57470": "Oczekuje na dane",
@@ -4057,6 +4059,7 @@
   "29095c755b4a1320": "W tym checkoucie istnieje t3.json, ale nie daje się sparsować, więc każda zadeklarowana w nim akcja i ikona jest ignorowana. Sprawdź składnię JSON i wartości ikon.",
   "2913733011424704": [["reason"], " Rozpocznij nowy wątek, aby użyć tego modelu."],
   "2916e741be39d31d": ["Uruchomiono ", ["program"]],
+  "291741e84bb0c0fd": "Zmieniaj rozmiar załączonych obrazów",
   "2921b05cd53a6a10": "Nie udało się odczytać klucza DPoP.",
   "29228e16987f6c1e": ["Sign in to ", ["agent"], " from your own terminal, then check again here."],
   "2926a1b785e6fa61": "Żądana ścieżka znajduje się poza obszarem roboczym.",
@@ -4095,6 +4098,7 @@
   "2974e73ecd67808c": "Katalog domowy dla tego konta, współdzielący powyższy stan Codex.",
   "2986641f41a54a69": "Wyłącz zawijanie wierszy",
   "29896686c8f8f380": [["host"], " nie odpowiedział podczas konfigurowania połączenia."],
+  "299583213d216715": "skalowanie zmniejszanie 2000px oryginał pełna rozdzielczość zdjęcie zrzut ekranu przesyłanie edytor",
   "2996e0b92cb5a68f": [
     "Część ",
     {
@@ -6905,6 +6909,14 @@
   "4366cec76d6e7174": "Nie udało się zatrzymać subagenta",
   "43679dd7aa6c6db3": "Brak dostępnego komputera",
   "4383f8235fe132bf": "To środowisko jest dostępne przez Bottega Connect.",
+  "438599b5d62a2f50": [
+    ["label"],
+    ": zostało ",
+    ["remaining"],
+    "% łącznie dla ",
+    ["accounts"],
+    " kont"
+  ],
   "438717cb520d3941": [
     [
       "status",
@@ -7324,6 +7336,7 @@
   ],
   "465f0a0a3fb6f95c": "Wyślij załączniki",
   "465febf92b6bed6c": "Odświeżanie diff…",
+  "4664bc74668eba7f": "Pytanie",
   "46694a7bc1cbc864": ["Wszystkie (", ["count"], ")"],
   "466fedece1f482ae": "Model",
   "467875da50db85b7": "nowy wątek projekt dostawca wnioskowanie wysiłek",
@@ -7618,6 +7631,7 @@
   "4951ced799fd3053": "Dodaj działanie projektu…",
   "4959f93cc44b0b17": "Ścieżki w stylu Windows są obsługiwane tylko w środowiskach Windows.",
   "495adccdce09ec07": "Nie udało się unieważnić urządzenia",
+  "495fcf43280549d1": [["provider"], " potrzebuje odpowiedzi"],
   "4963c6955bddfb92": "Wczytywanie wątku…",
   "496930dfc50ced50": "Brak pasujących plików.",
   "496bff2884345755": [
@@ -14988,6 +15002,7 @@
     ["label"],
     ". To tylko zapisuje ścieżkę."
   ],
+  "8e3bdf76bd97ef90": "Zalogowane konta",
   "8e3f9a9c986df614": "Provider status unavailable. Open Issue settings and rescan.",
   "8e4277cf7192b12d": "Coś poszło nie tak.",
   "8e4409d2062d8f3d": "Nie udało się otrzymać tam kodu parowania",
@@ -16831,6 +16846,7 @@
     ]
   ],
   "a1cdf339b1317c22": "Używaj szablonu pull requestów repozytorium, jeśli go ma.",
+  "a1cf50ddc345b7f3": "Przeszukaj zarchiwizowane wątki",
   "a1d31348fd8e97d0": "Używaj tylko w trybie ciemnym",
   "a1d3d22f1b82fd12": "Użyj klucza API Gemini",
   "a1dbcb6bfbe48af8": ["Nie udało się wysłać opinii do OpenAI.\n\n", ["errorMessage"]],
@@ -20132,6 +20148,7 @@
   ],
   "bf3283f05a785a2d": "Folder",
   "bf3820a32b27b806": "W Claude otwórz Customize, a następnie Connectors.",
+  "bf48d23c0e9359d6": "Spróbuj innego tytułu, projektu albo środowiska.",
   "bf51e139bf7b5f36": "Nie udało się pobrać aktualizacji",
   "bf587ec07350b1ba": "Zawsze zezwalaj w tej sesji",
   "bf5ef5a44a36a059": "Uruchomić backend WSL obok Windows, czy zatrzymać backend Windows i używać tylko WSL? Możesz to później zmienić w Ustawieniach.",
@@ -21330,6 +21347,14 @@
   "ca77d995e6f1d5a0": ["Użyj ", ["label"], " na ", ["host"]],
   "ca7beefc67c1d98b": "Add to queue",
   "ca81a81ea1106af9": "Prefiksy Conventional Commits, z krótkimi tytułami i opisami pull requestów.",
+  "ca834f7ebabb9f37": [
+    ["label"],
+    ": wykorzystano ",
+    ["used"],
+    "% łącznie dla ",
+    ["accounts"],
+    " kont"
+  ],
   "ca8a669ae63d0de0": "Poziom uprawnień agenta",
   "ca8b75a7d7d7ce7e": "Duplikuj motyw",
   "ca90d2aed2c19d8e": "Zresetuj tytuł okna czytnika ekranu do domyślnego",
@@ -23273,6 +23298,7 @@
   ],
   "dbf6f1e77cc2a56c": ["Zamknij błąd hosta ", ["host"]],
   "dbfe853f1c951250": "Dodaje zakładkę Przewodnik do pull requestów. Agent wyjaśnia zmiany i wskazuje decyzje wymagające przeglądu.",
+  "dbffeb94bb6f66bb": "Kopiuj inne",
   "dc06ede61ff5d1cc": "Przywróć ustawienia domyślne urządzenia",
   "dc07aa37cbf0c321": "Grupowanie projektów",
   "dc0bf5383edd3960": "Żadna etykieta nie pasuje.",
@@ -25601,6 +25627,7 @@
   "f23678ed61f02362": "Twój pulpit może poprosić o uprawnienie przy pierwszym przechwyceniu.",
   "f2400365e53495c3": "Inne sposoby połączenia",
   "f2450e56e5c042ec": "Format znacznika czasu",
+  "f2491d1cd8ba6272": "Agent potrzebuje odpowiedzi",
   "f24a9891c7178b0b": "Zmień motyw",
   "f25b6d65dd158045": "Komputer, do którego dodać projekt",
   "f25f86888fdd2484": "Pokaż JSON dostępności",
@@ -25964,6 +25991,7 @@
   "f65d50129cd76fd7": "Ogranicz, co sparowany klient może robić.",
   "f66c9318201502e0": "Otwórz na pełnym ekranie",
   "f66e29b8b0fff02b": "Commitowanie, wypychanie, zarządzanie gałęziami i repozytoriami oraz zmienianie pull requestów.",
+  "f6729ad1815600e9": ["+", ["percent"], "% za ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Fioletowy",
   "f6781685f0d26730": "Dodaj do grupy…",
   "f679a90b37c71003": "Tworzenie",
@@ -26378,6 +26406,7 @@
   "fad27a16da82f2b0": "Skorzystaj ze swojej subskrypcji ChatGPT.",
   "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
   "faeae1a4eb3f9ca2": "Nieobsługiwany format diff. Wyświetlanie surowej łatki.",
+  "faee49a94a7f52f7": ["Reset za ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Nie udało się wczytać zmian",
   "faf75f6f50358378": "Sprawdzanie dostępu do pliku...",
   "faf9a54c3da0cfa0": "Hub urządzeń",

@@ -90,7 +90,7 @@ import {
   type BackgroundWorkStopRequest,
   isBackgroundWorkStopPending,
   backgroundCommandStopIds,
-  limitRecoveryOwnsSnooze,
+  threadLimitRecoveryOwnsSnooze,
   compactBackgroundWorkLabels,
   presentPendingBackgroundWork,
   presentProviderGoal,
@@ -679,7 +679,6 @@ function ThreadDetailBody(
     props.environmentId,
     AuthOrchestrationOperateScope,
   );
-  const updateMetadata = useAtomCommand(threadEnvironment.updateMetadata, { reportFailure: false });
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const anyRunStop = useAtomValue(
     props.selectedThreadDetailRef === null
@@ -751,18 +750,7 @@ function ThreadDetailBody(
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Re-arm if timer clamping fires before the wake time.
   }, [snoozed, snoozedUntil, lifecycleNow]);
   // The usage-limit recovery card shows this snooze and its Wake now.
-  const lifecycleSnoozed =
-    snoozed &&
-    !limitRecoveryOwnsSnooze({
-      runId:
-        props.selectedThread.runtime?.status === "failed" &&
-        props.selectedThread.runtime.lastErrorClass === "usage_limit"
-          ? props.selectedThread.latestRun?.runId
-          : null,
-      resetAt: props.selectedThread.runtime?.usageLimitResetAt,
-      recovery: props.selectedThread.limitRecovery,
-      snoozedUntil,
-    });
+  const lifecycleSnoozed = snoozed && !threadLimitRecoveryOwnsSnooze(props.selectedThread);
   const settled = configLoaded && props.selectedThread.settledOverride === "settled";
   const wokeAt = configLoaded ? threadWokeAt(props.selectedThread, { now: lifecycleNow }) : null;
   const woke = isThreadWokeUnseen({
@@ -785,12 +773,6 @@ function ThreadDetailBody(
       environmentId: props.environmentId,
       input: { threadId: props.selectedThread.id },
     };
-    const recovery = props.selectedThread.limitRecovery;
-    const recoveryOwnsSnooze =
-      recovery?.snooze === true &&
-      recovery.runId === props.selectedThread.latestRun?.runId &&
-      snoozedUntil !== null &&
-      Date.parse(snoozedUntil) === Date.parse(recovery.resetAt);
     const result =
       action === "stop"
         ? commandIds
@@ -803,19 +785,7 @@ function ThreadDetailBody(
               input: { ...target.input, backgroundOnly: true },
             })
         : action === "wake"
-          ? recoveryOwnsSnooze
-            ? await updateMetadata({
-                ...target,
-                input: {
-                  ...target.input,
-                  limitRecovery: {
-                    runId: recovery.runId,
-                    resetAt: recovery.resetAt,
-                    snooze: false,
-                  },
-                },
-              })
-            : await unsnoozeThread({ ...target, input: { ...target.input, reason: "user" } })
+          ? await unsnoozeThread({ ...target, input: { ...target.input, reason: "user" } })
           : action === "unsettle"
             ? await unsettleThread({ ...target, input: { ...target.input, reason: "user" } })
             : await visitThread({

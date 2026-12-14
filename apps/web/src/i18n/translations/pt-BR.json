@@ -361,6 +361,7 @@
     }
   ],
   "03820481d442c134": "Falha ao copiar o ID de rastreamento para a área de transferência.",
+  "0385e3e3daecde0e": "Redimensiona imagens anexadas para no máximo 2000px no lado maior. Desative para manter as dimensões originais até 10 MB; alguns provedores rejeitam imagens grandes em threads longas. Salvo neste dispositivo.",
   "03860d65c4052ab5": "Verificando quais máquinas já estão vinculadas…",
   "0387aace40c65bee": ["Parar de usar seu arquivo ", ["name"], "; o arquivo continua no disco"],
   "038b86fd8ba9a6aa": "Esta tarefa usa um intervalo legado abaixo de um minuto. Salvar o atualiza para pelo menos um minuto.",
@@ -2060,6 +2061,7 @@
   "165a1c9ccc2ccb64": "falhou",
   "165c662dfbc7361d": "Planilha sem título",
   "165d0cd292eed0c5": "Instale ou atualize o assistente de captura para ativar os efeitos.",
+  "1665f300c7036112": "Redefinir o redimensionamento de imagens anexadas para o padrão",
   "16686b85fec51704": "Vozes do sistema",
   "1669b1e51692bd59": "Trocar de distro",
   "166b6715f3b3c17d": [
@@ -2190,6 +2192,7 @@
   "173bb3a942561a0e": "Nova sessão",
   "173fdc5b4643db9d": "Não instalado nesta máquina.",
   "1740c3938dd7faa9": "Quantas execuções ignoradas cada workflow mantém no histórico. Execuções ignoradas mais antigas são excluídas; execuções que fizeram algo são sempre mantidas.",
+  "17465962a6b31078": "Nenhuma thread arquivada correspondente",
   "1751980789931c79": "Mostrar texto extraído",
   "1751d18a38fa7550": "Não foi possível conectar a este dispositivo",
   "1764defd1d3b1deb": "Dispositivo",
@@ -2920,7 +2923,6 @@
   "1f7eedafdb6423d7": "Enviando mensagem",
   "1f8486f9b5a75976": "Não foi possível salvar o acesso ao uso",
   "1f8735dafa3ab66d": "Falhou",
-  "1f8bf7d711574275": "Thread",
   "1fa14cc049b3d8bc": ["Não foi possível atualizar ", ["environments"], "."],
   "1fa5fc7da32a345d": "O Open VSX retornou detalhes de tema malformados.",
   "1fa6718f54a57470": "Aguardando resposta",
@@ -3842,6 +3844,7 @@
   "29095c755b4a1320": "Existe um t3.json neste checkout, mas ele não pode ser analisado, então todas as ações e ícones que ele declara são ignorados. Verifique a sintaxe JSON e os valores dos ícones.",
   "2913733011424704": [["reason"], " Inicie uma nova thread para usar este modelo."],
   "2916e741be39d31d": ["Executou ", ["program"]],
+  "291741e84bb0c0fd": "Redimensionar imagens anexadas",
   "2921b05cd53a6a10": "Não foi possível ler a chave DPoP.",
   "29228e16987f6c1e": [
     "Entre no ",
@@ -3884,6 +3887,7 @@
   "2974e73ecd67808c": "Home específico da conta que compartilha o estado do Codex acima.",
   "2986641f41a54a69": "Desativar quebra automática",
   "29896686c8f8f380": [["host"], " não respondeu durante a configuração da conexão."],
+  "299583213d216715": "redimensionar reduzir 2000px original resolução total foto captura envio compositor",
   "2996e0b92cb5a68f": [
     "Parte de ",
     {
@@ -6551,6 +6555,7 @@
   "4366cec76d6e7174": "Não foi possível parar o subagente",
   "43679dd7aa6c6db3": "Nenhuma máquina disponível",
   "4383f8235fe132bf": "Este ambiente está disponível pelo Bottega Connect.",
+  "438599b5d62a2f50": [["label"], ": ", ["remaining"], "% restante em ", ["accounts"], " contas"],
   "438717cb520d3941": [
     [
       "status",
@@ -6920,6 +6925,7 @@
   ],
   "465f0a0a3fb6f95c": "Enviar anexos",
   "465febf92b6bed6c": "Atualizando o diff…",
+  "4664bc74668eba7f": "Pergunta",
   "46694a7bc1cbc864": ["Todos (", ["count"], ")"],
   "466fedece1f482ae": "Modelo",
   "467875da50db85b7": "nova thread projeto provedor esforço de raciocínio",
@@ -7198,6 +7204,7 @@
   "4951ced799fd3053": "Adicionar ação do projeto…",
   "4959f93cc44b0b17": "Caminhos no estilo Windows só são compatíveis com ambientes Windows.",
   "495adccdce09ec07": "Não foi possível revogar o dispositivo",
+  "495fcf43280549d1": [["provider"], " precisa de uma resposta"],
   "4963c6955bddfb92": "Carregando a thread…",
   "496930dfc50ced50": "Nenhum arquivo correspondente.",
   "496bff2884345755": [
@@ -14157,6 +14164,7 @@
     ["label"],
     " agora. Isso só salva o canal."
   ],
+  "8e3bdf76bd97ef90": "Contas conectadas",
   "8e3f9a9c986df614": "O status do provedor está indisponível. Abra as configurações de issues e verifique novamente.",
   "8e4277cf7192b12d": "Algo deu errado.",
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
@@ -15902,6 +15910,7 @@
     ]
   ],
   "a1cdf339b1317c22": "Usa o template de pull request do repositório quando houver um.",
+  "a1cf50ddc345b7f3": "Pesquisar threads arquivadas",
   "a1d31348fd8e97d0": "Usar só no modo escuro",
   "a1d3d22f1b82fd12": "Usar chave de API do Gemini",
   "a1dbcb6bfbe48af8": ["Não foi possível enviar o feedback para a OpenAI.\n\n", ["errorMessage"]],
@@ -18941,6 +18950,7 @@
   ],
   "bf3283f05a785a2d": "Pasta",
   "bf3820a32b27b806": "No Claude, abra Customize e depois Connectors.",
+  "bf48d23c0e9359d6": "Tente outro título, projeto ou ambiente.",
   "bf51e139bf7b5f36": "Não foi possível baixar a atualização",
   "bf587ec07350b1ba": "Sempre permitir nesta sessão",
   "bf5ef5a44a36a059": "Executar o backend do WSL junto com o do Windows ou parar o backend do Windows e usar só o WSL? Você pode mudar isso depois nas Configurações.",
@@ -20026,6 +20036,7 @@
   "ca77d995e6f1d5a0": ["Usar ", ["label"], " em ", ["host"]],
   "ca7beefc67c1d98b": "Adicionar à fila",
   "ca81a81ea1106af9": "Prefixos de Conventional Commits, com títulos e descrições de pull requests curtos.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], "% usado em ", ["accounts"], " contas"],
   "ca8a669ae63d0de0": "Nível de permissão dos agentes",
   "ca8b75a7d7d7ce7e": "Duplicar tema",
   "ca90d2aed2c19d8e": "Redefinir o título da janela para o leitor de tela para o padrão",
@@ -21847,6 +21858,7 @@
   "dbf65348c52b51c2": [["count"], " máquinas estão com pouca memória"],
   "dbf6f1e77cc2a56c": ["Dispensar erro de host para ", ["host"]],
   "dbfe853f1c951250": "Adiciona uma aba Guia aos pull requests. Um agente explica as alterações e aponta as decisões que precisam de revisão.",
+  "dbffeb94bb6f66bb": "Copiar outros",
   "dc06ede61ff5d1cc": "Restaurar padrões do dispositivo",
   "dc07aa37cbf0c321": "Agrupamento de projetos",
   "dc0bf5383edd3960": "Nenhum rótulo corresponde.",
@@ -24064,6 +24076,7 @@
   "f23678ed61f02362": "Seu desktop pode pedir permissão na primeira captura.",
   "f2400365e53495c3": "Outras formas de conectar",
   "f2450e56e5c042ec": "Formato de horário",
+  "f2491d1cd8ba6272": "O agente precisa de uma resposta",
   "f24a9891c7178b0b": "Mudar tema",
   "f25b6d65dd158045": "Máquina onde adicionar o projeto",
   "f25f86888fdd2484": "Mostrar JSON de acessibilidade",
@@ -24412,6 +24425,7 @@
   "f65d50129cd76fd7": "Limite o que o cliente pareado pode fazer.",
   "f66c9318201502e0": "Abrir em tela cheia",
   "f66e29b8b0fff02b": "Fazer commit e push, gerenciar branches e repositórios e alterar pull requests.",
+  "f6729ad1815600e9": ["+", ["percent"], "% em ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violeta",
   "f6781685f0d26730": "Adicionar ao grupo…",
   "f679a90b37c71003": "Criação",
@@ -24819,6 +24833,7 @@
   "fad27a16da82f2b0": "Use sua assinatura do ChatGPT.",
   "faddd2cd3785f761": "Nada aguarda você.",
   "faeae1a4eb3f9ca2": "Formato de diff não compatível. Mostrando o patch bruto.",
+  "faee49a94a7f52f7": ["Redefine em ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Não foi possível carregar as alterações",
   "faf75f6f50358378": "Verificando acesso aos arquivos...",
   "faf9a54c3da0cfa0": "Hub de dispositivos",

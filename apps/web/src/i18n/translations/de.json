@@ -359,6 +359,7 @@
     }
   ],
   "03820481d442c134": "Die Trace-ID konnte nicht in die Zwischenablage kopiert werden.",
+  "0385e3e3daecde0e": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab. Auf diesem Gerät gespeichert.",
   "03860d65c4052ab5": "Es wird geprüft, welche Rechner bereits verknüpft sind…",
   "0387aace40c65bee": [
     "Deine Datei ",
@@ -2061,6 +2062,7 @@
   "165a1c9ccc2ccb64": "fehlgeschlagen",
   "165c662dfbc7361d": "Tabelle ohne Titel",
   "165d0cd292eed0c5": "Installiere oder aktualisiere das Aufnahme-Hilfsprogramm, um Effekte zu aktivieren.",
+  "1665f300c7036112": "Skalierung von Bildanhängen auf Standard zurücksetzen",
   "16686b85fec51704": "Systemstimmen",
   "1669b1e51692bd59": "Distribution wechseln",
   "166b6715f3b3c17d": [
@@ -2193,6 +2195,7 @@
   "173bb3a942561a0e": "Neue Sitzung",
   "173fdc5b4643db9d": "Auf diesem Rechner nicht installiert.",
   "1740c3938dd7faa9": "Wie viele übersprungene Läufe jeder Workflow in seinem Verlauf behält. Ältere übersprungene Läufe werden gelöscht; Läufe, die etwas getan haben, bleiben immer erhalten.",
+  "17465962a6b31078": "Keine passenden archivierten Threads",
   "1751980789931c79": "Extrahierten Text anzeigen",
   "1751d18a38fa7550": "Verbindung zu diesem Gerät nicht möglich",
   "1764defd1d3b1deb": "Gerät",
@@ -2919,7 +2922,6 @@
   "1f7eedafdb6423d7": "Nachricht wird gesendet",
   "1f8486f9b5a75976": "Nutzungszugriff konnte nicht gespeichert werden",
   "1f8735dafa3ab66d": "Fehlgeschlagen",
-  "1f8bf7d711574275": "Thread",
   "1fa14cc049b3d8bc": [["environments"], " konnte nicht aktualisiert werden."],
   "1fa5fc7da32a345d": "Open VSX hat fehlerhafte Design-Details zurückgegeben.",
   "1fa6718f54a57470": "Wartet auf Eingabe",
@@ -3842,6 +3844,7 @@
   "29095c755b4a1320": "In diesem Checkout gibt es eine t3.json, die sich nicht parsen lässt, daher werden alle darin deklarierten Aktionen und Symbole ignoriert. Prüfe die JSON-Syntax und die Symbolwerte.",
   "2913733011424704": [["reason"], " Starte einen neuen Thread, um dieses Modell zu verwenden."],
   "2916e741be39d31d": [["program"], " ausgeführt"],
+  "291741e84bb0c0fd": "Bildanhänge skalieren",
   "2921b05cd53a6a10": "Der DPoP-Schlüssel konnte nicht gelesen werden.",
   "29228e16987f6c1e": [
     "Melde dich in deinem eigenen Terminal bei ",
@@ -3883,6 +3886,7 @@
   "2974e73ecd67808c": "Kontospezifisches Home, das den Codex-Zustand oben teilt.",
   "2986641f41a54a69": "Zeilenumbruch deaktivieren",
   "29896686c8f8f380": [["host"], " hat während der Verbindungseinrichtung nicht geantwortet."],
+  "299583213d216715": "skalieren verkleinern 2000px original volle auflösung foto screenshot upload eingabefeld",
   "2996e0b92cb5a68f": [
     "Teil von ",
     {
@@ -6590,6 +6594,7 @@
   "4366cec76d6e7174": "Subagent konnte nicht gestoppt werden",
   "43679dd7aa6c6db3": "Kein Rechner verfügbar",
   "4383f8235fe132bf": "Diese Umgebung ist über Bottega Connect verfügbar.",
+  "438599b5d62a2f50": [["label"], ": ", ["remaining"], " % übrig über ", ["accounts"], " Konten"],
   "438717cb520d3941": [
     [
       "status",
@@ -6960,6 +6965,7 @@
   ],
   "465f0a0a3fb6f95c": "Anhänge senden",
   "465febf92b6bed6c": "Diff wird aktualisiert…",
+  "4664bc74668eba7f": "Frage",
   "46694a7bc1cbc864": ["Alle (", ["count"], ")"],
   "466fedece1f482ae": "Modell",
   "467875da50db85b7": "neuer thread projekt anbieter reasoning aufwand",
@@ -7237,6 +7243,7 @@
   "4951ced799fd3053": "Projektaktion hinzufügen…",
   "4959f93cc44b0b17": "Windows-Pfade werden nur in Windows-Umgebungen unterstützt.",
   "495adccdce09ec07": "Das Gerät konnte nicht widerrufen werden",
+  "495fcf43280549d1": [["provider"], " braucht eine Antwort"],
   "4963c6955bddfb92": "Thread wird geladen…",
   "496930dfc50ced50": "Keine passenden Dateien.",
   "496bff2884345755": [
@@ -14173,6 +14180,7 @@
     ["label"],
     " wechseln. Es wird nur der Kanal gespeichert."
   ],
+  "8e3bdf76bd97ef90": "Angemeldete Konten",
   "8e3f9a9c986df614": "Der Anbieterstatus ist nicht verfügbar. Öffne die Issue-Einstellungen und scanne erneut.",
   "8e4277cf7192b12d": "Etwas ist schiefgelaufen.",
   "8e4409d2062d8f3d": "Dort konnte kein Kopplungscode erstellt werden",
@@ -15913,6 +15921,7 @@
     ]
   ],
   "a1cdf339b1317c22": "Die Pull-Request-Vorlage des Repositorys verwenden, wenn es eine gibt.",
+  "a1cf50ddc345b7f3": "Archivierte Threads durchsuchen",
   "a1d31348fd8e97d0": "Nur für dunklen Modus verwenden",
   "a1d3d22f1b82fd12": "Gemini-API-Schlüssel verwenden",
   "a1dbcb6bfbe48af8": ["Feedback konnte nicht an OpenAI gesendet werden.\n\n", ["errorMessage"]],
@@ -18974,6 +18983,7 @@
   ],
   "bf3283f05a785a2d": "Ordner",
   "bf3820a32b27b806": "Öffne in Claude „Customize“ und dann „Connectors“.",
+  "bf48d23c0e9359d6": "Versuch einen anderen Titel, ein anderes Projekt oder eine andere Umgebung.",
   "bf51e139bf7b5f36": "Update konnte nicht heruntergeladen werden",
   "bf587ec07350b1ba": "In dieser Sitzung immer erlauben",
   "bf5ef5a44a36a059": "Das WSL-Backend neben dem Windows-Backend ausführen oder das Windows-Backend stoppen und nur WSL verwenden? Du kannst das später in den Einstellungen ändern.",
@@ -20059,6 +20069,7 @@
   "ca77d995e6f1d5a0": [["label"], " auf ", ["host"], " verwenden"],
   "ca7beefc67c1d98b": "Zur Warteschlange hinzufügen",
   "ca81a81ea1106af9": "Conventional-Commit-Präfixe, mit kurzen Titeln und Beschreibungen für Pull Requests.",
+  "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % verwendet über ", ["accounts"], " Konten"],
   "ca8a669ae63d0de0": "Berechtigungsstufe für Agenten",
   "ca8b75a7d7d7ce7e": "Design duplizieren",
   "ca90d2aed2c19d8e": "Fenstertitel für Screenreader auf Standard zurücksetzen",
@@ -21879,6 +21890,7 @@
   "dbf65348c52b51c2": [["count"], " Rechner haben wenig Arbeitsspeicher"],
   "dbf6f1e77cc2a56c": ["Hostfehler für ", ["host"], " schließen"],
   "dbfe853f1c951250": "Pull Requests einen Leitfaden-Tab hinzufügen. Ein Agent erklärt die Änderungen und weist auf Entscheidungen hin, die ein Review brauchen.",
+  "dbffeb94bb6f66bb": "Anderes kopieren",
   "dc06ede61ff5d1cc": "Gerätestandards wiederherstellen",
   "dc07aa37cbf0c321": "Projektgruppierung",
   "dc0bf5383edd3960": "Kein Label passt dazu.",
@@ -24090,6 +24102,7 @@
   "f23678ed61f02362": "Dein Desktop fragt bei der ersten Aufnahme möglicherweise nach einer Berechtigung.",
   "f2400365e53495c3": "Andere Verbindungswege",
   "f2450e56e5c042ec": "Zeitstempelformat",
+  "f2491d1cd8ba6272": "Der Agent braucht eine Antwort",
   "f24a9891c7178b0b": "Design ändern",
   "f25b6d65dd158045": "Rechner, dem das Projekt hinzugefügt wird",
   "f25f86888fdd2484": "Barrierefreiheits-JSON anzeigen",
@@ -24438,6 +24451,7 @@
   "f65d50129cd76fd7": "Einschränken, was der gekoppelte Client tun darf.",
   "f66c9318201502e0": "Vollbild öffnen",
   "f66e29b8b0fff02b": "Committen, pushen, Branches und Repositorys verwalten und Pull Requests ändern.",
+  "f6729ad1815600e9": ["+", ["percent"], "% in ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violett",
   "f6781685f0d26730": "Zur Gruppe hinzufügen…",
   "f679a90b37c71003": "Erstellung",
@@ -24846,6 +24860,7 @@
   "fad27a16da82f2b0": "Verwende dein ChatGPT-Abo.",
   "faddd2cd3785f761": "Nichts wartet auf dich.",
   "faeae1a4eb3f9ca2": "Nicht unterstütztes Diff-Format. Roher Patch wird angezeigt.",
+  "faee49a94a7f52f7": ["Zurücksetzen in ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Die Änderungen konnten nicht geladen werden",
   "faf75f6f50358378": "Dateizugriff wird geprüft...",
   "faf9a54c3da0cfa0": "Geräte-Hub",

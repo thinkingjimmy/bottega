@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Context metrics, compaction, normalized usage limits, independent quota rows, and the usage access request.
- * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, PoolWindowItem, MeterRow, usage tone helpers, ThreadContextWindow, and ThreadDetailsUsageSection.
+ * [INPUT]: Context metrics, compaction, normalized usage limits, and the usage access request.
+ * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, SectionAction, PoolWindowItem, MeterRow, usage tone helpers, and ThreadContextWindow.
  * [POS]: The context and usage sections shared by the composer ring popover, sidebar usage popover, and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,6 @@ import {
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  GaugeIcon,
   LayersIcon,
   LoaderCircleIcon,
   Minimize2Icon,
@@ -74,7 +73,7 @@ export function usageValueToneClass(tone: UsageRingTone): string {
   return "text-foreground";
 }
 
-function SectionAction({
+export function SectionAction({
   label,
   icon,
   render,
@@ -620,126 +619,6 @@ export function ThreadContextWindow({
         expanded={expanded}
         onToggle={onToggle}
       />
-    </ThreadDetailsCollapsibleSection>
-  );
-}
-
-interface ThreadUsageQuotaWindow {
-  readonly key: string;
-  readonly accountLabel: string | null;
-  readonly window: ServerProviderUsageWindow;
-}
-
-function lowestRemainingPercent(
-  limits: ComposerUsageLimitsDisplay,
-  quotas: ReadonlyArray<ThreadUsageQuotaWindow>,
-): number | null {
-  const remainingPercents = [
-    ...(limits.kind === "pool"
-      ? limits.windows.map((window) => window.remainingPercent)
-      : limits.kind === "instance"
-        ? limits.windows.map((window) => remainingPercent(window))
-        : []),
-    ...quotas.map(({ window }) => remainingPercent(window)),
-  ];
-  return remainingPercents.length > 0 ? Math.min(...remainingPercents) : null;
-}
-
-/** Unified collapsible Usage section for ThreadDetailsPanel, keeping header/summary logic in Bottega. */
-export function ThreadDetailsUsageSection({
-  limits,
-  quotas,
-  agentName,
-  now,
-  environmentId,
-  onAskAccess,
-  accessDialog,
-}: {
-  readonly limits: ComposerUsageLimitsDisplay;
-  readonly quotas: ReadonlyArray<ThreadUsageQuotaWindow>;
-  readonly agentName: string | null;
-  readonly now: number;
-  readonly environmentId: EnvironmentId;
-  readonly onAskAccess: () => void;
-  readonly accessDialog: ReactNode;
-}) {
-  const gt = useGT();
-  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
-  const [expanded, toggleExpanded] = useThreadDetailsSectionExpanded("usage", true);
-  const lowestRemaining = lowestRemainingPercent(limits, quotas);
-  const quotaRows = quotas.map(({ key, accountLabel, window }) => (
-    <InstanceWindowItem
-      key={key}
-      window={window}
-      now={now}
-      label={accountLabel ? `${accountLabel} · ${window.label}` : window.label}
-    />
-  ));
-  const title =
-    limits.kind === "access"
-      ? gt`Usage`
-      : agentName
-        ? gt`Usage · ${{ agent: agentName }}`
-        : gt`Usage`;
-  const summary =
-    limits.kind === "access" ? (
-      <span className="inline-flex items-center gap-1.5 font-medium text-info-foreground">
-        <span aria-hidden className="size-1.5 rounded-full bg-info" />
-        {gt`Needs permission`}
-      </span>
-    ) : !expanded && lowestRemaining !== null ? (
-      <span>
-        {showUsed
-          ? gt`${{ used: usageLimitDisplayPercent(lowestRemaining, true) }}% used`
-          : gt`${{ remaining: lowestRemaining }}% left`}
-      </span>
-    ) : null;
-  const openUsageAction =
-    limits.kind !== "access" ? (
-      <SectionAction
-        label={gt`Open usage`}
-        icon={<ArrowUpRightIcon />}
-        render={(props) => <Link to={USAGE_SETTINGS_PATH} {...props} />}
-      />
-    ) : null;
-
-  return (
-    <ThreadDetailsCollapsibleSection
-      headingId="thread-details-usage-heading"
-      bodyId="thread-details-usage-body"
-      title={title}
-      accessibleTitle={gt`Usage limits`}
-      icon={<GaugeIcon aria-hidden />}
-      summary={summary}
-      actions={openUsageAction}
-      expanded={expanded}
-      onToggle={toggleExpanded}
-      data-thread-details-compact-rows
-    >
-      {limits.kind === "access" ? (
-        <>
-          {/* Bound HTTP sources can report quotas before this provider has usage access. */}
-          <UsageAccessSection
-            className={DETAILS_FRAME}
-            variant="details"
-            environmentId={environmentId}
-            onAsk={onAskAccess}
-          >
-            {quotaRows.length > 0 ? quotaRows : null}
-          </UsageAccessSection>
-          {accessDialog}
-        </>
-      ) : (
-        <UsageLimitsSection
-          className={DETAILS_FRAME}
-          showHeader={false}
-          display={limits}
-          agentName={agentName}
-          now={now}
-        >
-          {quotaRows}
-        </UsageLimitsSection>
-      )}
     </ThreadDetailsCollapsibleSection>
   );
 }

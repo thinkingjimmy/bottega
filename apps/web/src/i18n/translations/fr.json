@@ -363,6 +363,7 @@
     }
   ],
   "03820481d442c134": "Impossible de copier l’ID de trace dans le presse-papiers.",
+  "0385e3e3daecde0e": "Redimensionne les images jointes à 2000px maximum sur le côté le plus long. Désactivez pour conserver les dimensions d’origine jusqu’à 10 Mo ; certains fournisseurs refusent les images trop grandes dans les longs fils. Enregistré sur cet appareil.",
   "03860d65c4052ab5": "Vérification des machines déjà associées…",
   "0387aace40c65bee": [
     "Cesser d’utiliser votre fichier ",
@@ -2078,6 +2079,7 @@
   "165a1c9ccc2ccb64": "échec",
   "165c662dfbc7361d": "Feuille de calcul sans titre",
   "165d0cd292eed0c5": "Installez ou mettez à jour l’assistant de capture pour activer les effets.",
+  "1665f300c7036112": "Réinitialiser le redimensionnement des images jointes par défaut",
   "16686b85fec51704": "Voix du système",
   "1669b1e51692bd59": "Changer de distribution",
   "166b6715f3b3c17d": [
@@ -2209,6 +2211,7 @@
   "173bb3a942561a0e": "Nouvelle session",
   "173fdc5b4643db9d": "Non installé sur cette machine.",
   "1740c3938dd7faa9": "Nombre d’exécutions ignorées que chaque workflow conserve dans son historique. Les exécutions ignorées plus anciennes sont supprimées ; celles qui ont fait quelque chose sont toujours conservées.",
+  "17465962a6b31078": "Aucun fil archivé correspondant",
   "1751980789931c79": "Afficher le texte extrait",
   "1751d18a38fa7550": "Impossible de se connecter à cet appareil",
   "1764defd1d3b1deb": "Appareil",
@@ -2945,7 +2948,6 @@
   "1f7eedafdb6423d7": "Envoi du message",
   "1f8486f9b5a75976": "Impossible d'enregistrer l'accès à l'utilisation",
   "1f8735dafa3ab66d": "Échec",
-  "1f8bf7d711574275": "Fil",
   "1fa14cc049b3d8bc": ["Impossible de mettre à jour ", ["environments"], "."],
   "1fa5fc7da32a345d": "Open VSX a renvoyé des détails de thème mal formés.",
   "1fa6718f54a57470": "Réponse attendue",
@@ -3863,6 +3865,7 @@
   "29095c755b4a1320": "Un fichier t3.json existe dans ce checkout mais son analyse échoue, donc toutes les actions et icônes qu’il déclare sont ignorées. Vérifiez la syntaxe JSON et les valeurs des icônes.",
   "2913733011424704": [["reason"], " Démarrez un nouveau fil pour utiliser ce modèle."],
   "2916e741be39d31d": [["program"], " exécuté"],
+  "291741e84bb0c0fd": "Redimensionner les images jointes",
   "2921b05cd53a6a10": "Impossible de lire la clé DPoP.",
   "29228e16987f6c1e": [
     "Connectez-vous à ",
@@ -3905,6 +3908,7 @@
   "2974e73ecd67808c": "Dossier home propre au compte, partageant l’état Codex ci-dessus.",
   "2986641f41a54a69": "Désactiver le retour à la ligne",
   "29896686c8f8f380": [["host"], " n’a pas répondu pendant la configuration de la connexion."],
+  "299583213d216715": "redimensionner réduire 2000px original pleine résolution photo capture envoi éditeur",
   "2996e0b92cb5a68f": [
     "Fait partie de ",
     {
@@ -6595,6 +6599,14 @@
   "4366cec76d6e7174": "Impossible d’arrêter le sous-agent",
   "43679dd7aa6c6db3": "Aucune machine disponible",
   "4383f8235fe132bf": "Cet environnement est disponible via Bottega Connect.",
+  "438599b5d62a2f50": [
+    ["label"],
+    " : ",
+    ["remaining"],
+    " % restant sur ",
+    ["accounts"],
+    " comptes"
+  ],
   "438717cb520d3941": [
     [
       "status",
@@ -6965,6 +6977,7 @@
   ],
   "465f0a0a3fb6f95c": "Envoyer des pièces jointes",
   "465febf92b6bed6c": "Actualisation du diff…",
+  "4664bc74668eba7f": "Question",
   "46694a7bc1cbc864": ["Tous (", ["count"], ")"],
   "466fedece1f482ae": "Modèle",
   "467875da50db85b7": "nouveau fil projet fournisseur effort de raisonnement",
@@ -7243,6 +7256,7 @@
   "4951ced799fd3053": "Ajouter une action de projet…",
   "4959f93cc44b0b17": "Les chemins de style Windows ne sont pris en charge que dans les environnements Windows.",
   "495adccdce09ec07": "Impossible de révoquer l’appareil",
+  "495fcf43280549d1": [["provider"], " attend une réponse"],
   "4963c6955bddfb92": "Chargement du fil…",
   "496930dfc50ced50": "Aucun fichier correspondant.",
   "496bff2884345755": [
@@ -14207,6 +14221,7 @@
     ["label"],
     " pour l’instant. Seul le canal est enregistré."
   ],
+  "8e3bdf76bd97ef90": "Comptes connectés",
   "8e3f9a9c986df614": "Le statut du fournisseur est indisponible. Ouvrez les paramètres des tickets et relancez la détection.",
   "8e4277cf7192b12d": "Une erreur s’est produite.",
   "8e4409d2062d8f3d": "Impossible d’obtenir un code d’appairage là-bas",
@@ -15955,6 +15970,7 @@
     ]
   ],
   "a1cdf339b1317c22": "Utilise le modèle de pull request du dépôt quand il en a un.",
+  "a1cf50ddc345b7f3": "Rechercher dans les fils archivés",
   "a1d31348fd8e97d0": "Utiliser uniquement pour le mode sombre",
   "a1d3d22f1b82fd12": "Utiliser une clé API Gemini",
   "a1dbcb6bfbe48af8": ["Impossible d’envoyer les commentaires à OpenAI.\n\n", ["errorMessage"]],
@@ -19008,6 +19024,7 @@
   ],
   "bf3283f05a785a2d": "Dossier",
   "bf3820a32b27b806": "Dans Claude, ouvrez Customize, puis Connectors.",
+  "bf48d23c0e9359d6": "Essayez un autre titre, projet ou environnement.",
   "bf51e139bf7b5f36": "Impossible de télécharger la mise à jour",
   "bf587ec07350b1ba": "Toujours autoriser pour cette session",
   "bf5ef5a44a36a059": "Exécuter le backend WSL en parallèle du backend Windows, ou arrêter le backend Windows et utiliser uniquement WSL ? Vous pourrez changer cela plus tard dans les Paramètres.",
@@ -20095,6 +20112,7 @@
   "ca77d995e6f1d5a0": ["Utiliser ", ["label"], " sur ", ["host"]],
   "ca7beefc67c1d98b": "Ajouter à la file",
   "ca81a81ea1106af9": "Préfixes Conventional Commits, avec des titres et descriptions de pull request courts.",
+  "ca834f7ebabb9f37": [["label"], " : ", ["used"], " % utilisé sur ", ["accounts"], " comptes"],
   "ca8a669ae63d0de0": "Niveau d’autorisation des agents",
   "ca8b75a7d7d7ce7e": "Dupliquer le thème",
   "ca90d2aed2c19d8e": "Réinitialiser le titre de fenêtre pour le lecteur d’écran à la valeur par défaut",
@@ -21922,6 +21940,7 @@
   "dbf65348c52b51c2": [["count"], " machines manquent de mémoire"],
   "dbf6f1e77cc2a56c": ["Ignorer l'erreur d'hôte pour ", ["host"]],
   "dbfe853f1c951250": "Ajoute un onglet Guide aux pull requests. Un agent explique les modifications et signale les décisions à relire.",
+  "dbffeb94bb6f66bb": "Copier autre chose",
   "dc06ede61ff5d1cc": "Rétablir les valeurs par défaut de l’appareil",
   "dc07aa37cbf0c321": "Regroupement des projets",
   "dc0bf5383edd3960": "Aucun label ne correspond.",
@@ -24155,6 +24174,7 @@
   "f23678ed61f02362": "Votre bureau peut demander une autorisation lors de votre première capture.",
   "f2400365e53495c3": "Autres moyens de connexion",
   "f2450e56e5c042ec": "Format de l’horodatage",
+  "f2491d1cd8ba6272": "L’agent attend une réponse",
   "f24a9891c7178b0b": "Changer de thème",
   "f25b6d65dd158045": "Machine à laquelle ajouter le projet",
   "f25f86888fdd2484": "Afficher le JSON d’accessibilité",
@@ -24503,6 +24523,7 @@
   "f65d50129cd76fd7": "Limitez ce que le client appairé peut faire.",
   "f66c9318201502e0": "Ouvrir en plein écran",
   "f66e29b8b0fff02b": "Commiter, pousser, gérer les branches et les dépôts, et modifier les pull requests.",
+  "f6729ad1815600e9": ["+", ["percent"], "% dans ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violet",
   "f6781685f0d26730": "Ajouter à un groupe…",
   "f679a90b37c71003": "Création",
@@ -24910,6 +24931,7 @@
   "fad27a16da82f2b0": "Utilisez votre abonnement ChatGPT.",
   "faddd2cd3785f761": "Rien n’attend votre réponse.",
   "faeae1a4eb3f9ca2": "Format de diff non pris en charge. Affichage du patch brut.",
+  "faee49a94a7f52f7": ["Réinitialisation dans ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Impossible de charger les modifications",
   "faf75f6f50358378": "Vérification de l’accès aux fichiers...",
   "faf9a54c3da0cfa0": "Hub d’appareils",
