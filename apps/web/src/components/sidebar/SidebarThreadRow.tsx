@@ -83,15 +83,12 @@ import {
   BotIcon,
   FolderGit2Icon,
   GitBranchIcon,
-  MessageCircleQuestionIcon,
   PinIcon,
   PinOffIcon,
-  ShieldQuestionIcon,
   SquarePenIcon,
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
-  UserRoundIcon,
 } from "lucide-react";
 import {
   memo,
@@ -126,6 +123,15 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import {
+  AlarmClockFilledIcon,
+  CircleAlertFilledIcon,
+  CircleCheckFilledIcon,
+  CircleHelpFilledIcon,
+  ShieldAlertFilledIcon,
+  UserAlertFilledIcon,
+  UserFilledIcon,
+} from "../Icons";
 // bottega: Surface connecting, reconnecting, and offline computer badges in sidebar rows and hover cards.
 import {
   normalizeConnectionRowStatus,
@@ -193,7 +199,6 @@ import { MiddleTruncate } from "../ui/middle-truncate";
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
-import { UserExclamationIcon } from "../UserExclamationIcon";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -533,8 +538,10 @@ function SnoozeMenuButton(props: {
   onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
   timestampFormat: TimestampFormat;
   environmentId: EnvironmentId;
+  /** Set while the thread shows Woke: the button turns into the Woke alarm and the menu leads with Dismiss. */
+  onDismissWoke: (() => void) | null;
 }) {
-  const { open, onOpenChange, onSnooze, timestampFormat, environmentId } = props;
+  const { open, onOpenChange, onSnooze, timestampFormat, environmentId, onDismissWoke } = props;
   const gt = useGT();
   const messages = useMessages();
   const presets = open
@@ -551,7 +558,7 @@ function SnoozeMenuButton(props: {
                 <Button
                   size="icon-micro"
                   variant="ghost-muted"
-                  aria-label={gt`Snooze thread`}
+                  aria-label={onDismissWoke ? gt`Woke from snooze` : gt`Snooze thread`}
                   onClick={(event) => event.stopPropagation()}
                   onDoubleClick={(event) => event.stopPropagation()}
                 />
@@ -559,14 +566,29 @@ function SnoozeMenuButton(props: {
             />
           }
         >
-          <ClockIcon aria-hidden />
+          {onDismissWoke ? (
+            <AlarmClockFilledIcon aria-hidden className="text-info-foreground" />
+          ) : (
+            <ClockIcon aria-hidden />
+          )}
         </TooltipTrigger>
-        <TooltipPopup>
-          <T>Snooze thread</T>
-        </TooltipPopup>
+        <TooltipPopup>{onDismissWoke ? gt`Woke from snooze` : <T>Snooze thread</T>}</TooltipPopup>
       </Tooltip>
       {/* bottega: Align the picker below the button's start edge. */}
       <MenuPopup side="bottom" align="start">
+        {onDismissWoke ? (
+          <>
+            <MenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onDismissWoke();
+              }}
+            >
+              <T>Dismiss Woke notification</T>
+            </MenuItem>
+            <MenuSeparator />
+          </>
+        ) : null}
         {presets.map((preset) => (
           <MenuItem
             key={preset.id}
@@ -704,15 +726,15 @@ const TOP_STATUS_ICONS = {
   connection: UnplugIcon,
   working: CircleDashedIcon,
   waiting: CircleDotDashedIcon,
-  input: MessageCircleQuestionIcon,
-  action: UserExclamationIcon,
-  request: UserRoundIcon,
-  approval: ShieldQuestionIcon,
-  failed: CircleAlertIcon,
-  done: CircleCheckIcon,
+  input: CircleHelpFilledIcon,
+  action: UserAlertFilledIcon,
+  request: UserFilledIcon,
+  approval: ShieldAlertFilledIcon,
+  failed: CircleAlertFilledIcon,
+  done: CircleCheckFilledIcon,
   draft: SquarePenIcon,
-  // bottega: Match the clock in the timeline and the other sidebar layouts.
-  woke: SnoozeStatusIcon,
+  // bottega: Keep the filled Woke alarm icon across sidebar layouts.
+  woke: AlarmClockFilledIcon,
 } as const;
 
 export function TopStatusIcon(props: {
@@ -726,7 +748,8 @@ export function TopStatusIcon(props: {
     return <SidebarEnvironmentStatusDot availability={props.connectionAvailability} />;
   }
   const Icon = TOP_STATUS_ICONS[props.icon];
-  return <Icon aria-hidden className={cn("shrink-0", props.className)} />;
+  // Icons center on the line box; Inter's caps sit half a pixel above its middle.
+  return <Icon aria-hidden className={cn("shrink-0 -translate-y-[0.5px]", props.className)} />;
 }
 
 // bottega: Drafts use the same icon and text layout as other thread statuses.
@@ -752,7 +775,7 @@ export function SidebarStatusLabel(props: {
     >
       <TopStatusIcon
         icon={props.icon}
-        className="size-4"
+        className="size-3.5"
         connectionAvailability={props.connectionAvailability}
       />
       <SidebarStatusText>{props.children}</SidebarStatusText>
@@ -839,7 +862,7 @@ export function resolveThreadStatusPresentation(
                     ? {
                         label: gt({ context: "thread status: woke from snooze" })`Woke`,
                         icon: "woke" as const,
-                        className: "text-warning-foreground",
+                        className: "text-info-foreground",
                       }
                     : input.unread
                       ? {
@@ -992,6 +1015,7 @@ type SidebarThreadRowProps = {
   onSnooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
   onUnsnooze: (threadRef: ScopedThreadRef) => void;
   onUnpin: (threadRef: ScopedThreadRef) => void;
+  onAcknowledgeWoke?: ((threadRef: ScopedThreadRef, wokeAt: string) => void) | undefined;
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
 };
 
@@ -1060,6 +1084,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     onUnsettle,
     onUnsnooze,
     onUnpin,
+    onAcknowledgeWoke,
     readOpensPullRequestsInRightPanel,
     renamingTitle,
     thread,
@@ -1147,6 +1172,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
+  const wokeAt = isWoke ? props.wokeAt : null;
+  const handleDismissWoke =
+    wokeAt === null || !onAcknowledgeWoke ? null : () => onAcknowledgeWoke(threadRef, wokeAt);
   const shouldRecede = shouldRecedeThreadListRow({
     status,
     isUnread,
@@ -2084,6 +2112,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           onSnooze={handleSnoozePreset}
                           timestampFormat={props.timestampFormat}
                           environmentId={thread.environmentId}
+                          onDismissWoke={handleDismissWoke}
                         />
                       ) : null}
                       {primaryAction}
@@ -2228,6 +2257,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           onSnooze={handleSnoozePreset}
                           timestampFormat={props.timestampFormat}
                           environmentId={thread.environmentId}
+                          onDismissWoke={handleDismissWoke}
                         />
                       ) : null}
                       {settlementButton}

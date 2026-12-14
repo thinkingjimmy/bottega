@@ -856,29 +856,41 @@ describe("sidebar thread card layout", () => {
 
   it("replaces the wake status with row actions on hover and keyboard focus", async () => {
     vi.mocked(useNowMinute).mockReturnValue("2026-01-01T10:01");
+    const { lastVisitedAt: _ignored, ...baseThread } = layoutThread();
     const thread = {
-      ...layoutThread(),
+      ...baseThread,
       settledOverride: "active" as const,
-      lastVisitedAt: "2026-01-01T08:00:00.000Z",
       snoozedAt: "2026-01-01T09:00:00.000Z",
       snoozedUntil: "2026-01-01T10:00:00.000Z",
     };
-    await using rendered = await renderCardWithLayout({}, thread);
-    const card = rendered.screen.getByTestId("sidebar-row-card");
-    const woke = card.getByText("Woke", { exact: true });
-    const snooze = card.getByRole("button", { name: "Snooze thread" });
-    const isWokeVisible = () => woke.element().checkVisibility({ opacityProperty: true });
-    expect(isWokeVisible()).toBe(true);
-    await userEvent.hover(card);
-    expect(snooze.element().checkVisibility({ opacityProperty: true })).toBe(true);
-    expect(isWokeVisible()).toBe(false);
-    await commands.resetPointer();
-    expect(isWokeVisible()).toBe(true);
-    expect(woke.element().closest("button")).toBeNull();
-    (card.element() as HTMLElement).focus();
-    await userEvent.tab();
-    await expect.element(snooze).toHaveFocus();
-    expect(isWokeVisible()).toBe(false);
+    const previousVisits = useUiStateStore.getState().threadLastVisitedAtById;
+    useUiStateStore.setState({ threadLastVisitedAtById: {} });
+    try {
+      await using rendered = await renderCardWithLayout({}, thread);
+      const card = rendered.screen.getByTestId("sidebar-row-card");
+      const woke = card.getByText("Woke", { exact: true });
+      const snooze = card.getByRole("button", { name: "Woke from snooze" });
+      const isWokeVisible = () => woke.element().checkVisibility({ opacityProperty: true });
+      expect(isWokeVisible()).toBe(true);
+      await userEvent.hover(card);
+      expect(snooze.element().checkVisibility({ opacityProperty: true })).toBe(true);
+      expect(isWokeVisible()).toBe(false);
+      await commands.resetPointer();
+      expect(isWokeVisible()).toBe(true);
+      expect(woke.element().closest("button")).toBeNull();
+      (card.element() as HTMLElement).focus();
+      await userEvent.tab();
+      await expect.element(snooze).toHaveFocus();
+      expect(isWokeVisible()).toBe(false);
+      // Opening the Woke alarm menu offers Dismiss Woke notification first and clears Woke.
+      await userEvent.click(snooze);
+      const dismissWoke = page.getByRole("menuitem", { name: "Dismiss Woke notification" });
+      await expect.element(dismissWoke).toBeVisible();
+      await userEvent.click(dismissWoke);
+      await expect.element(card.getByText("Woke", { exact: true })).not.toBeInTheDocument();
+    } finally {
+      useUiStateStore.setState({ threadLastVisitedAtById: previousVisits });
+    }
   });
 
   it("a customized layout hides and moves items", async () => {
