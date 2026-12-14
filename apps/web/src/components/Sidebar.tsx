@@ -1104,6 +1104,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   });
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const manualProjectOrder = useClientSettings(
+    (settings) => settings.sidebarProjectSortOrder === "manual",
+  );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const sidebarThreadGroupTint = useClientSettings((settings) => settings.sidebarThreadGroupTint);
   // bottega: Keep thread group background tint hidden for a calm sidebar while icon and color stay open.
@@ -1375,6 +1378,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
   const { canPinProjectGroup: canPinProject, setProjectGroupPinned } = useProjectPin();
+  const [draggedProjectKey, setDraggedProjectKey] = useState<string | null>(null);
+  const draggedProject =
+    draggedProjectKey === null
+      ? undefined
+      : projectGroups.find((group) => group.projectKey === draggedProjectKey);
+  const dropProject = useStableCallback((target: SidebarProjectSnapshot) => {
+    if (!draggedProject) return;
+    useUiStateStore
+      .getState()
+      .reorderProjects(
+        projectGroups,
+        projectGroups.indexOf(draggedProject),
+        projectGroups.indexOf(target),
+      );
+    setDraggedProjectKey(null);
+  });
   const startThreadInProjectFolder = useStableCallback((group: SidebarProjectSnapshot) => {
     if (isMobile) setOpenMobile(false);
     const [entry] = buildSidebarProjectPickerEntries({
@@ -4365,6 +4384,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               bindings={multiColumnGroupBindings}
                               folderRowsMultiline={folderRowsMultiline}
                               revealRowClassName={REVEAL_ROW_CLASS_NAME}
+                              onDragProject={manualProjectOrder ? setDraggedProjectKey : undefined}
+                              draggedProject={draggedProject}
+                              onDropProject={dropProject}
                               onToggleFolder={toggleProjectFolder}
                               onNewThreadInFolder={startThreadInProjectFolder}
                               onFolderContextMenu={handleProjectFolderContextMenu}
@@ -4384,6 +4406,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 group={folder.group}
                                 collapsed={folder.collapsed}
                                 hiddenThreads={folder.hiddenThreads}
+                                onDragProject={
+                                  manualProjectOrder ? setDraggedProjectKey : undefined
+                                }
+                                draggedProject={draggedProject}
+                                onDropProject={dropProject}
                                 onToggle={toggleProjectFolder}
                                 onNewThread={startThreadInProjectFolder}
                                 onContextMenu={handleProjectFolderContextMenu}
