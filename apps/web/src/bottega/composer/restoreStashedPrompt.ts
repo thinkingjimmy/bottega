@@ -5,9 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentId, PersistedComposerFileAttachment } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { type M, msg, useMessages } from "gt-react";
 import { toastManager } from "~/components/ui/toast";
-import { m } from "~/i18n/messages";
 import {
   awaitAttachmentUploads,
   clearUploadState,
@@ -28,9 +27,10 @@ type PreparedFile =
   | { status: "failed"; reason: string };
 
 export function useTakeStashedPrompt(environmentId: EnvironmentId) {
+  const m = useMessages();
   const download = useDownloadComposerAttachment();
   return (entry: PromptStashEntry, canRestore: () => boolean) =>
-    takeStashedPrompt(entry, environmentId, download, canRestore);
+    takeStashedPrompt(entry, environmentId, download, canRestore, m);
 }
 
 async function takeStashedPrompt(
@@ -38,6 +38,7 @@ async function takeStashedPrompt(
   environmentId: EnvironmentId,
   download: ReturnType<typeof useDownloadComposerAttachment>,
   canRestore: () => boolean,
+  m: M,
 ) {
   async function prepare(file: PersistedComposerFileAttachment): Promise<PreparedFile> {
     if (file.environmentId === environmentId) {

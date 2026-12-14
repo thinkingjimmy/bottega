@@ -6,7 +6,7 @@
  */
 
 import { isListedThreadLineage, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
-import { mFallback, msg, type M, type Msg } from "gt-i18n";
+import { mSource, msg, type M, type Msg } from "gt-i18n";
 
 import { composerSlashGroupLabel, type ComposerSlashGroupId } from "./composerSlashMenu.ts";
 import type {
@@ -95,7 +95,7 @@ const MENTION_ONLY_CATEGORY_LABELS: Record<
 export function composerTriggerCategoryLabel(
   category: ComposerTriggerCategoryId,
   providerName: string | undefined,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   switch (category) {
     case "create":
@@ -122,7 +122,7 @@ const MENTION_KIND_LABELS = {
 
 export function composerMentionItemKindLabel(
   item: ComposerTriggerMenuItemLike,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   if (item.type === "path") {
     if (item.id.startsWith("project:")) return resolve(MENTION_KIND_LABELS.project);
@@ -379,7 +379,7 @@ export function browseComposerThreadItems(
     readonly excludeThreadId: ThreadId | null;
     readonly limit?: number;
   },
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ComposerThreadItem[] {
   const limit = input.limit ?? 15;
   const isOwnSideChat = (shell: ComposerThreadCandidate) =>
@@ -431,7 +431,7 @@ export function browseComposerEnvironmentItems(
     readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
     readonly environmentId: EnvironmentId;
   },
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ComposerEnvironmentItem[] {
   const paired = new Set(input.environments.map((environment) => environment.environmentId));
   const linkedOnly = Array.from(input.linkedEnvironments, ([environmentId, label]) => ({

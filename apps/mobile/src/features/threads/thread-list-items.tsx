@@ -573,6 +573,7 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
   readonly onToggle: (heading: ThreadListGroupHeading) => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const { heading } = props;
   const { fontScale } = useWindowDimensions();
   const titleTypography = useScaledTextRole("body");
@@ -605,8 +606,8 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
     },
   ];
   const onMenuAction = ({ nativeEvent }: { readonly nativeEvent: { readonly event: string } }) => {
-    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.rename) renameThreadGroup(heading.group);
-    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.ungroup) ungroupThreadGroup(heading.group);
+    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.rename) renameThreadGroup(heading.group, m);
+    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.ungroup) ungroupThreadGroup(heading.group, m);
   };
   const accessibilityLabel = [
     heading.group.name,
@@ -1653,12 +1654,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       // bottega: Open the thread's pull request sheet from slim row menus.
       if (nativeEvent.event === "open-pull-requests") handleOpenPullRequests();
       if (nativeEvent.event === "new-thread-on-branch") onNewThreadOnBranch(thread);
-      if (nativeEvent.event === "group:new") addThreadToNewGroup(thread);
-      if (nativeEvent.event === "group:remove") removeThreadFromGroup(thread);
+      if (nativeEvent.event === "group:new") addThreadToNewGroup(thread, m);
+      if (nativeEvent.event === "group:remove") removeThreadFromGroup(thread, m);
       if (nativeEvent.event.startsWith("group:join:")) {
         const id = nativeEvent.event.slice("group:join:".length);
         const group = props.threadGroups?.find((candidate) => candidate.id === id);
-        if (group) joinThreadGroup(thread, group);
+        if (group) joinThreadGroup(thread, group, m);
       }
       if (nativeEvent.event === "settle") handleSettle();
       if (nativeEvent.event === "unsettle") handleUnsettle();
@@ -1718,12 +1719,15 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         setCustomSnoozeThread(thread);
         return;
       }
-      const snoozeSelection = resolveThreadListSnoozeMenuSelection({
-        event: nativeEvent.event,
-        displayedPresets: snoozePresets,
-        now: new Date(),
-        presets: props.snoozePresets,
-      });
+      const snoozeSelection = resolveThreadListSnoozeMenuSelection(
+        {
+          event: nativeEvent.event,
+          displayedPresets: snoozePresets,
+          now: new Date(),
+          presets: props.snoozePresets,
+        },
+        m,
+      );
       if (snoozeSelection._tag === "selected") {
         handleSnooze(snoozeSelection.preset.snoozedUntil);
       } else if (snoozeSelection._tag === "expired") {
@@ -2070,7 +2074,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
                     ? PullRequestGlyph.stack
                     : pr.state === null
                       ? PullRequestGlyph.pullRequest
-                      : pullRequestStatus({ state: pr.state, isDraft: pr.isDraft }).icon
+                      : pullRequestStatus({ state: pr.state, isDraft: pr.isDraft }, m).icon
                 }
                 size={12}
                 tintColorClassName={

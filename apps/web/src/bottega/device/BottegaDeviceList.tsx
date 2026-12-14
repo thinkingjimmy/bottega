@@ -11,7 +11,7 @@ import type {
   EnvironmentId,
   ScopedProjectRef,
 } from "@t3tools/contracts";
-import { T, useGT, Var } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
 import {
   ArrowUpRightIcon,
   MoreHorizontalIcon,
@@ -82,6 +82,7 @@ export interface BottegaDeviceListProps {
 
 export function BottegaDeviceList(props: BottegaDeviceListProps) {
   const gt = useGT();
+  const m = useMessages();
   const deleteCommand = useAtomCommand(deviceEnvironment.delete, { reportFailure: false });
   const { activeThread, activeDraftThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
@@ -175,7 +176,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
         if (result._tag === "Failure") {
           setDeleteError({
             deviceName: device.name,
-            message: formatEnvironmentQueryError(result.cause),
+            message: formatEnvironmentQueryError(result.cause, m),
           });
         }
         setConfirmDeleteTarget(null);

@@ -8,14 +8,14 @@ import { isAssetAttachmentNotFoundFailure } from "@t3tools/client-runtime/state/
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
-import { m } from "~/i18n/messages";
 import { assetEnvironment } from "~/state/assets";
 import { readPreparedConnection } from "~/state/session";
 import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 
 export function useDownloadComposerAttachment() {
+  const m = useMessages();
   const createAssetUrl = useAtomQueryRunner(assetEnvironment.createUrl, {
     refresh: true,
     reportFailure: false,

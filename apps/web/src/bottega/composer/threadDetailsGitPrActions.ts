@@ -6,10 +6,10 @@
  */
 import { changeRequestTerminologyFor } from "@t3tools/client-runtime/state/vcs";
 import type { GitActionProgressPhase, GitStackedAction, VcsStatusResult } from "@t3tools/contracts";
-import { msg, select, plural, part } from "gt-react";
+import { mSource, msg, select, plural, part } from "gt-react";
 
 import { changeRequestTermKind } from "~/components/pullRequest/changeRequestTerm";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 export interface RepoPrWorkflow {
   readonly openPr: { readonly number: number } | null;
@@ -47,7 +47,7 @@ export function resolveThreadGitActions(
     readonly failedPhase?: GitActionProgressPhase | null;
     readonly error?: string | null;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ThreadGitActions {
   if (error) return { hint: error, primary: { action: "retry", label: resolve(msg`Retry`) } };
   if (!status) return { hint: resolve(msg`Loading...`) };

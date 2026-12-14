@@ -4,7 +4,7 @@ import { ComposerContextId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { T, useGT, plural, part } from "gt-react-native";
+import { useMessages, T, useGT, plural, part } from "gt-react-native";
 import { useEffect, useState } from "react";
 // bottega: Include ProjectId for Design ./DESIGN.md probing.
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
@@ -58,7 +58,6 @@ import {
   composerMentionPath,
   type ComposerDocumentAttachment,
 } from "../lib/composerContext";
-import { m } from "../i18n/messages";
 
 export type ComposerEditorProps = NativeComposerEditorProps & {
   readonly draftKey?: string | null;
@@ -86,6 +85,7 @@ export function ComposerEditor({
   onInertChipPress,
   ...props
 }: ComposerEditorProps) {
+  const m = useMessages();
   const gt = useGT();
   const draft = useComposerDraft(draftKey ?? null);
   const readResetGeneration = useComposerDraftResetGeneration(draftKey ?? null);

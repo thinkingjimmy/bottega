@@ -7,6 +7,7 @@
 
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { mSource, type M } from "gt-react";
 
 import { popOutThread } from "~/threadPopoutActions";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "~/threadPopoutStore";
@@ -28,9 +29,10 @@ export function toggleThreadPopout(
   threadRef: ScopedThreadRef,
   wasPoppedOut: boolean,
   onReturn?: () => void,
+  m: M = mSource,
 ): void {
   if (!wasPoppedOut) {
-    popOutThread(threadRef);
+    popOutThread(threadRef, m);
     return;
   }
   closeThreadPopout(threadRef);

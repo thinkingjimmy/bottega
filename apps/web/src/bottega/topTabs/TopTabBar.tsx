@@ -90,7 +90,6 @@ import { useShownThreadRouteTarget } from "~/hooks/useShownThreadRouteTarget";
 import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useThreadActions } from "~/hooks/useThreadActions";
-import { m } from "~/i18n/messages";
 import {
   resolveShortcutCommand,
   shortcutLabelForCommand,
@@ -265,6 +264,7 @@ function TopTabDraftChips({
 
 export function TopTabBar() {
   const gt = useGT();
+  const m = useMessages();
   const router = useRouter();
   const closeSettings = useCloseAppModal();
   const pathname = useLocation({ select: (location) => location.pathname });

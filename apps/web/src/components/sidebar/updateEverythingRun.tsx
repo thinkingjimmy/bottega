@@ -12,11 +12,10 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { msg } from "gt-react";
+import { type M, mSource, msg } from "gt-react";
 
 import { APP_VERSION } from "~/branding";
 import { environmentCatalog } from "~/connection/catalog";
-import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { desktopUpdateStateAtom } from "~/state/desktopUpdate";
 import { serverEnvironment } from "~/state/server";
@@ -95,6 +94,7 @@ export function retryFailedUpdateRunServers(
     options: { readonly quiet: boolean },
   ) => Promise<ServerUpdateOutcome>,
   restored: ReadonlyMap<EnvironmentId, RestoredRetry> = new Map(),
+  m: M = mSource,
   // bottega: Allow per-row Retry in the unified hub to retry one device without affecting other failed rows.
   onlyEnvironmentId?: EnvironmentId,
 ): void {
@@ -351,13 +351,14 @@ function takeSavedUpdateEverythingResult(): typeof SavedResult.Type | null {
 
 export function showUpdateEverythingResult(
   result: UpdateEverythingResult,
+  m: M = mSource,
   // bottega: Deduplicate represented in-session batch toasts when the sidebar anchor is visible, while keeping post-restart and restored-server toasts.
   {
     suppressIfSidebarVisible = false,
     localFailuresCount = 0,
   }: { readonly suppressIfSidebarVisible?: boolean; readonly localFailuresCount?: number } = {},
 ): void {
-  const view = getUpdateEverythingToastView(result, APP_VERSION);
+  const view = getUpdateEverythingToastView(result, APP_VERSION, m);
   if (!view) return;
   const failedRunRowCount =
     appAtomRegistry
@@ -386,6 +387,7 @@ export function showUpdateEverythingResult(
 function followHandedOffServers(
   servers: ReadonlyArray<HandedOffServer>,
   trackSwitch: boolean,
+  m: M,
 ): void {
   if (servers.length === 0) return;
   setUpdateEverythingRun(() => ({
@@ -439,13 +441,16 @@ function followHandedOffServers(
       else failures.push(m(msg`${{ machine: server.label }}: ${{ failure }}`));
       remaining -= 1;
       if (remaining === 0) {
-        showUpdateEverythingResult({
-          localVersion: null,
-          updatedServers,
-          updatedProviders: 0,
-          failures,
-          restarting: [],
-        });
+        showUpdateEverythingResult(
+          {
+            localVersion: null,
+            updatedServers,
+            updatedProviders: 0,
+            failures,
+            restarting: [],
+          },
+          m,
+        );
       }
     };
     const timer = setTimeout(
@@ -500,12 +505,15 @@ function followHandedOffServers(
 }
 
 /** Reports, once per launch, how the update run that restarted the app ended. */
-export function startDesktopUpdateLaunchNotice(): () => void {
+export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
   const saved = takeSavedUpdateEverythingResult();
   if (saved) {
     const handedOff = saved.handedOff ?? [];
-    showUpdateEverythingResult({ ...saved, restarting: handedOff.map((server) => server.label) });
-    followHandedOffServers(handedOff, saved.trackSwitch === true);
+    showUpdateEverythingResult(
+      { ...saved, restarting: handedOff.map((server) => server.label) },
+      m,
+    );
+    followHandedOffServers(handedOff, saved.trackSwitch === true, m);
   }
 
   let notifiedNotAppliedVersion: string | null = null;

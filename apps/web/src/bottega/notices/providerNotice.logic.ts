@@ -5,10 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ServerProvider } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
 import { formatProviderDriverKindLabel } from "../../providerModels";
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 export type NoticeTone = "error" | "warning" | "info";
 
@@ -54,7 +54,7 @@ const CARET = new RegExp(`^\\^${VERSION}$`);
 const EXACT = new RegExp(`^=?${VERSION}$`);
 
 /** Says a semver range in words when it can; any other range stays as written. */
-export function readableVersionRange(range: string, resolve: MessageResolver = m): string {
+export function readableVersionRange(range: string, resolve: MessageResolver = mSource): string {
   const value = range.trim();
   const atLeast = AT_LEAST.exec(value)?.[1];
   if (atLeast) return resolve(msg`${{ version: atLeast }} or later`);
@@ -75,7 +75,7 @@ const INLINE_LIMIT = 100;
 /** A detail line short enough for a row, and the raw text when the line shortens it. */
 export function summarizeProviderDetail(
   text: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): { readonly summary: string; readonly details: string | null } {
   const raw = text.trim();
   if (MISSING_FILE.test(raw)) {
@@ -100,7 +100,7 @@ const HOMEBREW_COMMAND = "brew update";
 
 export function providerNotice(
   status: ServerProvider,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ProviderNotice | null {
   if (status.status === "disabled") return null;
   const provider = status.displayName?.trim() || formatProviderDriverKindLabel(status.driver);

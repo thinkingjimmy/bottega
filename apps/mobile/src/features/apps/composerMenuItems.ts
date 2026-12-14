@@ -39,9 +39,9 @@ import type {
 import { isTriggerAtPromptStart, type ComposerTrigger } from "@t3tools/shared/composerTrigger";
 import { insertRankedSearchResult, normalizeSearchQuery } from "@t3tools/shared/searchRanking";
 import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
-import { msg } from "gt-react-native";
+import { mSource, msg } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import type { ModelOption } from "../../lib/modelOptions";
 import type { ComposerCommandItem } from "../threads/composerCommandItem";
 import {
@@ -62,7 +62,7 @@ export function buildComposerSlashCommandItems(
     readonly groupSideChatAliases?: boolean;
     readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ComposerCommandItem[] {
   const query = input.query.toLowerCase();
   const items: ComposerCommandItem[] = "model".includes(query)

@@ -67,7 +67,6 @@ import { requestConfirmDialog } from "~/confirmDialog";
 import { isElectron } from "~/env";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
-import { m } from "~/i18n/messages";
 import { ensureLocalApi } from "~/localApi";
 import { useDesktopUpdateState } from "~/state/desktopUpdate";
 import { environmentIdsKey } from "~/state/environmentAtomList";
@@ -510,7 +509,12 @@ export function UnifiedSidebarUpdateControl({
       ) {
         return false;
       }
-      retryFailedUpdateRunServers(updateServer, restoredBatchRetriesMap(), retry.environmentId);
+      retryFailedUpdateRunServers(
+        updateServer,
+        restoredBatchRetriesMap(),
+        messages,
+        retry.environmentId,
+      );
       return true;
     }
     if (retry.kind === "server") {
@@ -566,7 +570,12 @@ export function UnifiedSidebarUpdateControl({
       }
       for (const retry of batchTargets) {
         if (hasLiveActiveProviderUpdate(retry.environmentId)) continue;
-        retryFailedUpdateRunServers(updateServer, restoredBatchRetriesMap(), retry.environmentId);
+        retryFailedUpdateRunServers(
+          updateServer,
+          restoredBatchRetriesMap(),
+          messages,
+          retry.environmentId,
+        );
       }
       for (const retry of otherTargets) {
         await runRetryAction(retry);
@@ -690,7 +699,7 @@ export function UnifiedSidebarUpdateControl({
           stackedThreadToast({
             type: "error",
             title: gt`Could not check for updates`,
-            description: thrownErrorMessage(error, m) ?? gt`Update check failed.`,
+            description: thrownErrorMessage(error, messages) ?? gt`Update check failed.`,
           }),
         );
       });

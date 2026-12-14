@@ -5,10 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextMenuItem } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
 import type { ThreadActionMenuId } from "~/components/threadActionMenu.logic";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 type ThreadMenuItem = ContextMenuItem<ThreadActionMenuId>;
 
@@ -80,7 +80,7 @@ function withFirstSeparator(
 /** Reorganizes flat thread actions into an adaptive quick-action bar, Organize/More submenus, and Project settings above Archive. */
 export function formatBottegaThreadContextMenu(
   items: ReadonlyArray<ThreadMenuItem>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ThreadMenuItem> {
   const byId = new Map<ThreadActionMenuId, ThreadMenuItem>();
   const extraItems: ThreadMenuItem[] = [];

@@ -11,7 +11,7 @@ import type {
   UserInputAttachmentAnswerPayload,
 } from "@t3tools/contracts";
 import { composerContextProviderTextForDisplay } from "@t3tools/shared/composerContextReferences";
-import { mFallback, msg, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 // bottega: Match saved answers against original question options in expanded history.
 import { resolvePendingUserInputOptionValue } from "../state/pendingUserInput.ts";
 
@@ -57,7 +57,7 @@ export function getQuestionAnswerText(
 export function getQuestionAnswerHistory(
   answer: UserInputAttachmentAnswerPayload,
   questions: ReturnType<typeof userInputRequestQuestions>,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   const ids = new Set([
     ...Object.keys(answer.questionTextById ?? {}),
@@ -90,7 +90,7 @@ export function getQuestionAnswerHistory(
 export function getBottegaQuestionAnswerHistory(
   answer: UserInputAttachmentAnswerPayload,
   questions: ReadonlyArray<OrchestrationV2UserInputQuestion> = [],
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   const questionsById = new Map(questions.map((question) => [question.id, question]));
   const questionIds = new Set([

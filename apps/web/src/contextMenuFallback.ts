@@ -5,9 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextMenuItem, ContextMenuOptions, ContextMenuSource } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { type M, mSource, msg } from "gt-react";
 
-import { m } from "./i18n/messages";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 // bottega: Delegate missing icons, quick-action bar layout, and aligned leading slots to Bottega's menu module.
 import {
@@ -295,6 +294,7 @@ export function showContextMenuFallback<T extends string>(
   position?: { x: number; y: number },
   source?: ContextMenuSource,
   options?: ContextMenuOptions,
+  m: M = mSource,
 ): Promise<T | null> {
   dismissContextMenu();
   return new Promise<T | null>((resolve) => {

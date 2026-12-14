@@ -12,7 +12,8 @@ import {
   resolveDesktopUpdateButtonAction,
   shouldShowArm64IntelBuildWarning,
 } from "~/components/desktopUpdate.logic";
-import { m, type MessageResolver } from "~/i18n/messages";
+import { mSource } from "gt-react";
+import type { MessageResolver } from "~/i18n/messages";
 
 export const ARM64_INTEL_WARNING_DISMISSED_VERSION_KEY =
   "bottega:arm64-intel-warning-dismissed-version";
@@ -45,7 +46,7 @@ export function resolveDesktopArchitectureToastModel(input: {
     return null;
   }
 
-  const resolve = input.resolve ?? m;
+  const resolve = input.resolve ?? mSource;
   const description = getArm64IntelBuildWarningDescription(state, resolve);
   const buttonAction = resolveDesktopUpdateButtonAction(state);
   const actionKind: DesktopArchitectureToastActionKind =

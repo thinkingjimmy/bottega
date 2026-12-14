@@ -4,10 +4,10 @@
  * [POS]: Connects timeline actions to the thread's orchestration commands.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { msg } from "gt-react";
+import { useMessages, msg } from "gt-react";
 import { readUserArtifactFeedback } from "@t3tools/client-runtime/user-message";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { m } from "~/i18n/messages";
+
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { useRef } from "react";
 import type { DraftId } from "../../composerDraftStore";
@@ -66,6 +66,7 @@ interface TimelineRewindInput {
 }
 
 export function useTimelineRewind(input: TimelineRewindInput) {
+  const m = useMessages();
   const {
     environmentId,
     routeThreadRef,

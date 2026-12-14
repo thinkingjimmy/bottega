@@ -68,7 +68,6 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../com
 import { Spinner } from "../../components/ui/spinner";
 import { useCopyToClipboard, writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { m } from "../../i18n/messages";
 import { ensureLocalApi } from "../../localApi";
 import { cn } from "../../lib/utils";
 import { useEnvironmentQuery } from "../../state/query";
@@ -380,7 +379,7 @@ function GuidedAgentSetupContent({
         const failure = squashAtomCommandFailure(result);
         setError(
           failure instanceof Error
-            ? (thrownErrorMessage(failure, m) ?? failure.message)
+            ? (thrownErrorMessage(failure, messages) ?? failure.message)
             : fallbackError,
         );
       }

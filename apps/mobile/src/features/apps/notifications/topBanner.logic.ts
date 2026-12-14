@@ -7,9 +7,9 @@
 
 import { resolveSteadyShellAlwaysOn } from "@t3tools/client-runtime/bottega/steady-shell-always-on";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { msg } from "gt-react-native";
+import { mSource, msg } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../../i18n/messages";
+import type { MessageResolver } from "../../../i18n/messages";
 import type {
   ServerConfigByEnvironmentId,
   WorkspaceEnvironment,
@@ -75,7 +75,7 @@ export const SYNC_BANNER_MIN_VISIBLE_MS = 600;
 export function deriveWorkspaceConnectionBanner(
   state: WorkspaceState,
   environments: ReadonlyArray<WorkspaceEnvironment> = [],
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): WorkspaceConnectionBanner | null {
   if (state.isLoadingConnections || !state.hasConnections) return null;
 
@@ -133,7 +133,7 @@ export interface DeriveWorkspaceSyncBannerInput {
  */
 export function deriveWorkspaceSyncBanner(
   input: DeriveWorkspaceSyncBannerInput,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): WorkspaceSyncBanner | null {
   if (
     input.state.isLoadingConnections ||

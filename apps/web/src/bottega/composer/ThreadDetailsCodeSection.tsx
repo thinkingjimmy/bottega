@@ -49,7 +49,6 @@ import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "~/compone
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import type { ComposerThreadTarget, DraftId } from "~/composerDraftStore";
 import { useDiffPanelStore } from "~/diffPanelStore";
-import { m } from "~/i18n/messages";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
@@ -542,6 +541,7 @@ export function ThreadDetailsCodeSection({
   onOpenChanges,
 }: ThreadDetailsCodeSectionProps) {
   const gt = useGT();
+  const m = useMessages();
   const [codeExpanded, toggleCode] = useThreadDetailsSectionExpanded("code", true);
   const pin = useThreadRepositoryPinsStore((store) => store.pin);
   const unpin = useThreadRepositoryPinsStore((store) => store.unpin);

@@ -7,7 +7,7 @@
 
 import type { ConnectPeerRefusalReason } from "@t3tools/contracts";
 import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";
-import { mFallback, msg, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 
 import type { RemoteEnvironmentAuthError } from "../authorization/remote.ts";
 import type { ConnectionCatalogEntry } from "../connection/catalog.ts";
@@ -114,7 +114,7 @@ export function connectRefusalFromState(
 export function connectRefusalDiagnosisHeadline(
   cause: ConnectionFailureCause | "offline" | "session_pending" | "outdated" | "released" | null,
   host: string,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   if (cause === "device_signed_out") {
     return resolve(msg`This device was signed out on ${{ host }}`);
@@ -129,7 +129,7 @@ export function connectRefusalDiagnosisHeadline(
 export function connectRefusalDiagnosisSteps(
   cause: ConnectionFailureCause | "offline" | "session_pending" | "outdated" | "released" | null,
   host: string,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string[] | null {
   if (cause === "device_signed_out") {
     return [

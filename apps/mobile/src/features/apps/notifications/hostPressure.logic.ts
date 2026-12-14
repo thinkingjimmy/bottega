@@ -7,9 +7,9 @@
 
 import type { EnvironmentId, HostPressure, HostPressureKind } from "@t3tools/contracts";
 import { formatBytes } from "@t3tools/shared/formatBytes";
-import { msg } from "gt-react-native";
+import { mSource, msg } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../../i18n/messages";
+import type { MessageResolver } from "../../../i18n/messages";
 
 export interface StrainedHost {
   readonly environmentId: EnvironmentId;
@@ -38,7 +38,7 @@ export function hostPressureStartsTitleGroup(
 
 export function hostPressureMachinesTitle(
   strained: ReadonlyArray<StrainedHost>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const count = strained.length;
   const groups = new Set(strained.map((entry) => titleGroup(entry.kinds[0]!)));
@@ -56,7 +56,7 @@ export function hostPressureMachinesTitle(
 export function hostPressureKindTitle(
   kind: HostPressureKind,
   name: string | null,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   switch (kind) {
     case "memory":
@@ -78,7 +78,7 @@ export function hostPressureKindTitle(
 export function hostPressureKindBadge(
   kind: HostPressureKind,
   pressure: HostPressure,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   switch (kind) {
     case "memory":
@@ -97,7 +97,7 @@ export function hostPressureKindBadge(
 export function hostPressureKindExplanation(
   kind: HostPressureKind,
   pressure: HostPressure | null,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   switch (kind) {
     case "memory":
@@ -146,7 +146,7 @@ function hostPressureShortSubtitle(
 
 export function hostPressureBannerSummary(
   strained: ReadonlyArray<StrainedHost>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): HostPressureBannerSummary | null {
   if (strained.length === 0) return null;
   if (strained.length === 1) {
@@ -167,7 +167,7 @@ export function hostPressureBannerSummary(
 
 export function hostPressureSheetTitle(
   strained: ReadonlyArray<StrainedHost>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (strained.length <= 1) return resolve(msg("Device load alert"));
   return hostPressureMachinesTitle(strained, resolve);

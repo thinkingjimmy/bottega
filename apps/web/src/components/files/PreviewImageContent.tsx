@@ -1,4 +1,4 @@
-import { useGT } from "gt-react";
+import { useMessages, useGT } from "gt-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { InfoIcon, MaximizeIcon, MinusIcon, PlusIcon, ScanIcon } from "lucide-react";
 import { COMPOSER_SURFACE_COLORS_CLASS_NAME } from "~/components/chat/ComposerSurface";
@@ -89,6 +89,7 @@ export default function PreviewImageContent(props: {
   readonly onError?: (message: string) => void;
   readonly isLocalFile?: boolean;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const sizeFormat = new Intl.NumberFormat(useFormattingLocale());
   const [error, setError] = useState<string | null>(null);
@@ -263,7 +264,7 @@ export default function PreviewImageContent(props: {
                 }}
                 onDecodeError={(cause) => {
                   const tooLarge = previewDownloadFailure(cause);
-                  const message = previewErrorText(cause, gt`Unable to load image.`);
+                  const message = previewErrorText(cause, gt`Unable to load image.`, m);
                   setDownloadTooLarge(tooLarge);
                   setError(message);
                   if (!tooLarge) props.onError?.(message);

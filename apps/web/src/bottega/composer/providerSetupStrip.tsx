@@ -16,7 +16,7 @@ import {
   type ProviderInstanceId,
   type ServerProvider,
 } from "@t3tools/contracts";
-import { msg, useGT, useMessages } from "gt-react";
+import { mSource, msg, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 
 import type { ComposerBannerStackItem } from "../../components/chat/ComposerBannerStack";
@@ -33,7 +33,7 @@ import {
 } from "../../components/settings/CodexSetupSection.logic";
 import { Button } from "../../components/ui/button";
 import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import { resolveOnboardingProviderLoginCommand } from "../../onboarding/providerReadiness.logic";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -125,7 +125,7 @@ function providerSetupComposerBannerItem(
     readonly onSetup: () => void;
     readonly onDismiss: () => void;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ComposerBannerStackItem {
   const providerName =
     input.status.displayName?.trim() || formatProviderDriverKindLabel(input.status.driver);
@@ -263,6 +263,7 @@ function ChatProviderSetupDialog({
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const providers =
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));

@@ -458,6 +458,7 @@ describe("UnifiedSidebarUpdateControl", () => {
           failures: [],
           restarting: [],
         },
+        undefined,
         { suppressIfSidebarVisible: true },
       );
     });
@@ -488,6 +489,7 @@ describe("UnifiedSidebarUpdateControl", () => {
           failures: [],
           restarting: [],
         },
+        undefined,
         { suppressIfSidebarVisible: true },
       );
     });

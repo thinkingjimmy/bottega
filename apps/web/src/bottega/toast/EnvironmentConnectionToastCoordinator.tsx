@@ -7,7 +7,7 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { msg, part, plural } from "gt-react";
+import { type M, msg, part, plural, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { toastManager } from "~/components/ui/toast";
@@ -16,7 +16,6 @@ import { useComposerDraftStore } from "~/composerDraftStore";
 import { environmentCatalog } from "~/connection/catalog";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
-import { m } from "~/i18n/messages";
 import { useEnvironmentAvailabilityById, useEnvironments } from "~/state/environments";
 import { useAtomCommand } from "~/state/use-atom-command";
 
@@ -44,8 +43,9 @@ function buildBackgroundConnectionToastOptions(input: {
   readonly notice: BackgroundConnectionToastNotice;
   readonly onReconnect: (environmentIds: ReadonlyArray<EnvironmentId>) => void;
   readonly onOpenConnect: () => void;
+  readonly m: M;
 }) {
-  const { notice, onReconnect, onOpenConnect } = input;
+  const { notice, onReconnect, onOpenConnect, m } = input;
   const count = notice.hosts.length;
   const firstLabel = notice.hosts[0]?.label ?? "";
   const joinedLabels = notice.hosts.map((host) => host.label).join(", ");
@@ -112,6 +112,8 @@ function buildBackgroundConnectionToastOptions(input: {
 }
 
 export function EnvironmentConnectionToastCoordinator() {
+  const m = useMessages();
+  const readMessages = useEffectEvent(() => m);
   const { isReady, environments } = useEnvironments();
   const availabilityById = useEnvironmentAvailabilityById();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -232,6 +234,7 @@ export function EnvironmentConnectionToastCoordinator() {
       notice: activeNotice,
       onReconnect: handleReconnect,
       onOpenConnect: handleOpenConnect,
+      m: readMessages(),
     });
 
     if (shownRef.current) {

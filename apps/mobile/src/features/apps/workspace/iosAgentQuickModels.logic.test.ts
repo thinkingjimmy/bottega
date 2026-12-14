@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import { ProviderInstanceId, type ProviderOptionDescriptor } from "@t3tools/contracts";
-import { mFallback, type M } from "gt-react-native";
+import { mSource, type M } from "gt-react-native";
 
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 import {
@@ -164,7 +164,7 @@ describe("selectIosAgentQuickModels", () => {
 });
 
 describe("localizeIosAgentOptionLabel", () => {
-  const taggedResolve = ((message, values) => `[i18n:${mFallback(message, values)}]`) as M;
+  const taggedResolve = ((message, values) => `[i18n:${mSource(message, values)}]`) as M;
 
   it("unifies reasoning titles across Codex, Claude, and ACP thought-level descriptors", () => {
     const codexReasoning: ProviderOptionDescriptor = {
@@ -237,7 +237,7 @@ describe("localizeIosAgentOptionLabel", () => {
 });
 
 describe("localizeIosAgentOptionChoiceLabel", () => {
-  const taggedResolve = ((message, values) => `[i18n:${mFallback(message, values)}]`) as M;
+  const taggedResolve = ((message, values) => `[i18n:${mSource(message, values)}]`) as M;
 
   it("localizes standard reasoning and speed choice tokens while preserving custom labels", () => {
     const reasoning: ProviderOptionDescriptor = {

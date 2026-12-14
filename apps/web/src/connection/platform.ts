@@ -1,4 +1,4 @@
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 import {
   ClientCapabilities,
   PlatformConnectionSource,
@@ -67,7 +67,7 @@ import {
 import * as ConnectionStorage from "./storage";
 import { browserThreadTriageOutboxStore } from "./threadTriageOutboxStore";
 import { clientPresentationMetadata } from "./clientMetadata";
-import { m } from "../i18n/messages";
+import { translatableDetail } from "@t3tools/client-runtime/errors";
 
 // bottega: Remember this desktop's local host identity so outgoing Connect handshakes carry it.
 let localDesktopHostIdentity: {
@@ -226,7 +226,7 @@ function sshPreparationError(cause: unknown) {
   }
   return new ConnectionTransientError({
     reason: "remote-unavailable",
-    detail: m(msg`Could not prepare the SSH environment: ${{ message }}`),
+    ...translatableDetail(msg`Could not prepare the SSH environment: ${{ message }}`),
   });
 }
 
@@ -319,6 +319,7 @@ const authenticateDesktopSshEnvironment = Effect.fn(
   bootstrap: DesktopSshEnvironmentBootstrap,
   expectedEnvironmentId: EnvironmentId | undefined,
 ) {
+  const m = yield* Effect.promise(() => getMessages());
   const pairingToken = bootstrap.pairingToken;
   if (pairingToken === null) {
     return yield* new ConnectionBlockedError({
@@ -377,6 +378,7 @@ export const prepareDesktopSshEnvironment = Effect.fn("web.connectionPlatform.ss
       readonly bearerToken?: string;
     },
   ) {
+    const m = yield* Effect.promise(() => getMessages());
     const bearerToken = input.bearerToken;
     if (bearerToken !== undefined) {
       const bootstrap = yield* Effect.tryPromise({
@@ -433,6 +435,7 @@ const layerCapabilities = Layer.effectContext(
       // bottega: The sign-in id goes only to the Connect exchange, never to paired servers.
       signInId: Effect.sync(() => Option.fromNullishOr(connectSignIn.current())),
       clerkToken: Effect.gen(function* () {
+        const m = yield* Effect.promise(() => getMessages());
         const session = appAtomRegistry.get(managedRelaySessionAtom);
         if (session === null) {
           return yield* new ConnectionBlockedError({
@@ -467,7 +470,7 @@ const layerCapabilities = Layer.effectContext(
         catch: (cause) =>
           new ConnectionTransientError({
             reason: "remote-unavailable",
-            detail: m(
+            ...translatableDetail(
               msg`Could not load the desktop primary credential: ${{ cause: String(cause) }}`,
             ),
           }),
@@ -476,6 +479,7 @@ const layerCapabilities = Layer.effectContext(
     const ssh = ClientCapabilities.SshEnvironmentGateway.of({
       provision: Effect.fn("web.connectionPlatform.ssh.provision")(
         function* (target, expectedEnvironmentId) {
+          const m = yield* Effect.promise(() => getMessages());
           const bridge = window.desktopBridge;
           if (bridge === undefined) {
             return yield* new ConnectionBlockedError({
@@ -487,6 +491,7 @@ const layerCapabilities = Layer.effectContext(
         },
       ),
       prepare: Effect.fn("web.connectionPlatform.ssh.prepare")(function* (input) {
+        const m = yield* Effect.promise(() => getMessages());
         const bridge = window.desktopBridge;
         if (bridge === undefined) {
           return yield* new ConnectionBlockedError({
@@ -504,6 +509,7 @@ const layerCapabilities = Layer.effectContext(
         return yield* prepareDesktopSshEnvironment(bridge, input);
       }),
       disconnect: Effect.fn("web.connectionPlatform.ssh.disconnect")(function* (target) {
+        const m = yield* Effect.promise(() => getMessages());
         const bridge = window.desktopBridge;
         if (bridge === undefined) {
           return;
@@ -559,6 +565,7 @@ const loadPrimaryConnectionRegistration = Effect.fn(
 const loadSecondaryConnectionRegistration = Effect.fn(
   "web.connectionPlatform.loadSecondaryConnectionRegistration",
 )(function* (entry: DesktopEnvironmentBootstrap) {
+  const m = yield* Effect.promise(() => getMessages());
   if (
     entry.httpBaseUrl === null ||
     entry.wsBaseUrl === null ||

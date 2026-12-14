@@ -29,7 +29,7 @@ import { imageMimeType } from "@t3tools/shared/image";
 import { isFileQuoteReviewComment } from "@t3tools/shared/reviewCommentFormat";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { videoMimeType } from "@t3tools/shared/video";
-import { mFallback, msg, plural, part, select } from "gt-i18n";
+import { mSource, msg, plural, part, select } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 /** The working row while T3 Code's own compaction runs. */
@@ -290,7 +290,7 @@ export function resolveUserMessageFileCards(message: {
 
 export function resolveUserMessagePresentation(
   message: UserMessagePresentationSource,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): {
   readonly text: string;
   readonly attribution: "automation" | "agent" | "t3code" | "guest" | null;

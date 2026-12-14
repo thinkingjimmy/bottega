@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { msg, useMessages } from "gt-react";
+import { getMessages, msg, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionErrorText } from "@t3tools/client-runtime/connection";
 import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
@@ -206,7 +206,7 @@ export function useUpdateEverything(
           updateProviders: async () => {
             const runs = await providers.updateAll({ quiet: true });
             const outcomes = runs.map((run) => {
-              const runOutcome = getProviderUpdateRunOutcome(run);
+              const runOutcome = getProviderUpdateRunOutcome(run, resolve);
               if (runOutcome.status !== "updated") {
                 providerFailures.set(
                   run.environmentId,
@@ -286,12 +286,15 @@ export function useUpdateEverything(
           },
         });
         const result = (finished: ReadonlyArray<{ label: string; outcome: ServerUpdateOutcome }>) =>
-          collectUpdateEverythingResult({
-            localVersion: null,
-            localFailures,
-            servers: finished,
-            providers: outcome.providers,
-          });
+          collectUpdateEverythingResult(
+            {
+              localVersion: null,
+              localFailures,
+              servers: finished,
+              providers: outcome.providers,
+            },
+            resolve,
+          );
         if (outcome.localReady && installLocal) {
           if (await waitForUpdateRestart(UPDATE_RESTART_DELAY_MS)) {
             setUpdateEverythingRun(
@@ -313,10 +316,14 @@ export function useUpdateEverything(
             }),
         );
         // bottega: Suppress duplicate in-session batch toast only when the expanded sidebar anchor displays all outcomes.
-        showUpdateEverythingResult(result(await Promise.all(outcome.servers)), {
-          suppressIfSidebarVisible: true,
-          localFailuresCount: localFailures.length,
-        });
+        showUpdateEverythingResult(
+          result(await Promise.all(outcome.servers)),
+          await getMessages(),
+          {
+            suppressIfSidebarVisible: true,
+            localFailuresCount: localFailures.length,
+          },
+        );
       } catch (error) {
         setUpdateEverythingRun(() => null);
         throw error;

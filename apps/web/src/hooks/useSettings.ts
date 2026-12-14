@@ -51,8 +51,7 @@ import { primaryServerSettingsAtom, serverEnvironment } from "~/state/server";
 import { useEnvironments, usePrimaryEnvironment } from "~/state/environments";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useTheme } from "./useTheme";
-import { msg } from "gt-react";
-import { m } from "~/i18n/messages";
+import { type M, useMessages, msg } from "gt-react";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 
@@ -446,6 +445,7 @@ export async function prepareModelPreferencesPatch(
 }
 
 export function useUpdateEnvironmentModelPreferences(environmentId: EnvironmentId | null) {
+  const m = useMessages();
   const settings = useAtomValue(
     environmentId ? serverEnvironment.settingsValueAtom(environmentId) : noEnvironmentSettingsAtom,
   );
@@ -469,6 +469,7 @@ export function useUpdateEnvironmentModelPreferences(environmentId: EnvironmentI
 
 /** Send the desired state so two clients adding a favorite do not cancel each other. */
 export function useToggleEnvironmentModelFavorite(environmentId: EnvironmentId | null) {
+  const m = useMessages();
   const registry = use(RegistryContext);
   const pendingFavorites = useRef(
     new Map<string, { favorite: boolean; settings: ServerSettings; pending: boolean }>(),
@@ -576,7 +577,7 @@ export function usePrimarySettingsAvailable(): boolean {
   return primaryEnvironment !== null || !isHostedStaticApp();
 }
 
-function deniedSettingsDescription(environmentLabel: string | null | undefined): string {
+function deniedSettingsDescription(environmentLabel: string | null | undefined, m: M): string {
   return environmentLabel == null
     ? m(msg("This connection lacks permission to change settings on the selected environment."))
     : m(
@@ -585,6 +586,7 @@ function deniedSettingsDescription(environmentLabel: string | null | undefined):
 }
 
 function useUpdateSettingsTarget(environmentId: EnvironmentId | null) {
+  const m = useMessages();
   useEnvironmentScope(environmentId, AuthSettingsWriteScope);
   const persist = useAtomCommand(serverEnvironment.updateSettings, {
     label: "server settings update",
@@ -634,6 +636,7 @@ function useUpdateSettingsTarget(environmentId: EnvironmentId | null) {
         title: m(msg("Setting not saved")),
         description: deniedSettingsDescription(
           environments.find((target) => target.environmentId === environmentId)?.label,
+          m,
         ),
       });
     }

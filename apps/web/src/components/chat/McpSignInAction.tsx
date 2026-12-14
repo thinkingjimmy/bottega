@@ -17,7 +17,7 @@ import { writeAgentMcpServerOff } from "@t3tools/client-runtime/state/server";
 import { isAgentMcpServerOff, isT3McpServer } from "@t3tools/shared/agentTools";
 // bottega: Hide turning off an agent's MCP server from the sign-in notice until approved.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { T, useGT } from "gt-react";
+import { getMessages, T, useGT } from "gt-react";
 
 import { formatEnvironmentQueryError } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
@@ -134,13 +134,19 @@ export function McpSessionSignIn({
           start: async () => {
             const result = await start({ environmentId, input });
             return result._tag === "Failure"
-              ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
+              ? {
+                  ok: false,
+                  message: formatEnvironmentQueryError(result.cause, await getMessages()),
+                }
               : { ok: true, value: result.value.authorizationUrl };
           },
           complete: async (callbackUrl) => {
             const result = await complete({ environmentId, input: { ...input, callbackUrl } });
             return result._tag === "Failure"
-              ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
+              ? {
+                  ok: false,
+                  message: formatEnvironmentQueryError(result.cause, await getMessages()),
+                }
               : { ok: true, value: result.value };
           },
         }

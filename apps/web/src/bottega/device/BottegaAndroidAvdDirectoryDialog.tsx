@@ -21,9 +21,9 @@ import type {
 } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Cause from "effect/Cause";
-import { T, Var, part, plural, useGT } from "gt-react";
+import { type M, T, Var, part, plural, useGT, useMessages } from "gt-react";
 import { CheckIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { getEnvironmentBrowsePlatform } from "~/components/CommandPalette.logic";
 import { Button } from "~/components/ui/button";
@@ -37,7 +37,6 @@ import {
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
-import { m as resolveNow } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { deviceEnvironment } from "~/state/device";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
@@ -186,11 +185,9 @@ export function BottegaAndroidAvdDirectoryDialog(props: BottegaAndroidAvdDirecto
   );
 }
 
-const commandFailureText = (cause: Cause.Cause<unknown>, fallback: string) => {
+const commandFailureText = (cause: Cause.Cause<unknown>, fallback: string, m: M) => {
   const error = Cause.squash(cause);
-  return error instanceof Error
-    ? (thrownErrorMessage(error, resolveNow) ?? error.message)
-    : fallback;
+  return error instanceof Error ? (thrownErrorMessage(error, m) ?? error.message) : fallback;
 };
 
 function BottegaAndroidAvdDirectoryForm(props: {
@@ -201,6 +198,8 @@ function BottegaAndroidAvdDirectoryForm(props: {
   readonly onSave: (nextDirectory: string) => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
+  const readMessages = useEffectEvent(() => m);
   const inspectCommand = useAtomCommand(deviceEnvironment.inspectAndroidAvdDirectory, {
     reportFailure: false,
   });
@@ -242,7 +241,11 @@ function BottegaAndroidAvdDirectoryForm(props: {
       setLoadedChoices(true);
       if (result._tag !== "Success") {
         setChoicesError(
-          commandFailureText(result.cause, "Could not inspect Android AVD directories."),
+          commandFailureText(
+            result.cause,
+            "Could not inspect Android AVD directories.",
+            readMessages(),
+          ),
         );
         return;
       }
@@ -296,7 +299,7 @@ function BottegaAndroidAvdDirectoryForm(props: {
         } else {
           setCustomInspection(undefined);
           setCustomInspectError(
-            commandFailureText(result.cause, "Could not inspect this directory."),
+            commandFailureText(result.cause, "Could not inspect this directory.", readMessages()),
           );
         }
       });

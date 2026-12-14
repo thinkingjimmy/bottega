@@ -15,9 +15,9 @@ import type {
   HostPressureAgent,
   HostPressureKind,
 } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { formatBytes } from "~/lib/formatBytes";
 
 export const HOST_PRESSURE_DISMISSALS_KEY = "t3code:host-pressure-dismissals";
@@ -175,7 +175,7 @@ export function resolveHostPressureToastModel(input: {
     return null;
   }
 
-  const resolve = input.resolve ?? m;
+  const resolve = input.resolve ?? mSource;
   const only = strained.length === 1 ? strained[0]! : null;
   const title =
     only === null

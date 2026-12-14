@@ -40,8 +40,7 @@ import {
 import symbolsFontUrl from "./fonts/SymbolsNerdFontMono-Regular.woff2?url";
 import { isMonospaceFamily } from "../../appearanceFonts";
 import { observeResize } from "../../lib/observeResize";
-import { msg, onCurrentMessagesChange } from "gt-react";
-import { m } from "../../i18n/messages";
+import { getLocale, getMessages, msg, onLocaleChange } from "gt-react";
 
 const DEFAULT_TERMINAL_FONT_SIZE = 12;
 const MIN_TERMINAL_FONT_SIZE = 6;
@@ -781,19 +780,24 @@ export class GhosttyTerminalSurface {
     scrollbarThumb.className =
       "absolute inset-x-px top-0 rounded-[3px] bg-(--app-scrollbar-thumb) forced-colors:bg-[ButtonText] forced-colors:forced-color-adjust-none";
     scrollbar.append(scrollbarThumb);
-    const updateAccessibleNames = () => {
+    const updateAccessibleNames = async () => {
+      const locale = getLocale();
+      const m = await getMessages();
+      if (locale !== getLocale()) return;
       input.setAttribute("aria-label", m(msg("Terminal input")));
       scrollbar.setAttribute("aria-label", m(msg("Terminal scrollback")));
     };
-    updateAccessibleNames();
     mount.replaceChildren(canvas, input, scrollbar);
 
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("Canvas 2D is unavailable");
     context.fillStyle = `rgb(${options.theme.background.r}, ${options.theme.background.g}, ${options.theme.background.b})`;
     context.fillRect(0, 0, canvas.width, canvas.height);
-    const stopObservingI18n = onCurrentMessagesChange(updateAccessibleNames);
+    const stopObservingI18n = onLocaleChange(() => {
+      void updateAccessibleNames();
+    });
     try {
+      await updateAccessibleNames();
       const fontSize = terminalFontSize(options.font?.size);
       try {
         // Load bundled fonts before measuring; fallback metrics would size the wrong grid.

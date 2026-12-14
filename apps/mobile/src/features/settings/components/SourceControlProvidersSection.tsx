@@ -16,7 +16,7 @@ import type { EnvironmentId, SettingsSecretValue } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Option from "effect/Option";
 import { useNavigation } from "@react-navigation/native";
-import { msg, useGT, useMessages } from "gt-react-native";
+import { type M, msg, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import { tryOpenExternalUrl } from "../../../lib/openExternalUrl";
@@ -24,7 +24,6 @@ import { tryOpenExternalUrl } from "../../../lib/openExternalUrl";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
 import { SecretTextInput } from "../../../components/ui/SecretTextInput";
-import { m } from "../../../i18n/messages";
 import { useEnvironmentQuery } from "../../../state/query";
 import { serverEnvironment } from "../../../state/server";
 import { sourceControlEnvironment } from "../../../state/sourceControl";
@@ -37,7 +36,7 @@ import type { SettingsTarget } from "../settings-environment-filter";
 import { SettingsProviderRow } from "./SettingsProviderRow";
 import { SettingsSection } from "./SettingsSection";
 
-const saveFailure = (result: Parameters<typeof squashAtomCommandFailure>[0]) => {
+const saveFailure = (result: Parameters<typeof squashAtomCommandFailure>[0], m: M) => {
   const error = squashAtomCommandFailure(result);
   return error instanceof Error ? error.message : m(msg("The settings could not be saved."));
 };
@@ -156,6 +155,7 @@ export function SourceControlTokenForm(props: {
   readonly disabled: boolean;
   readonly onSaved: () => void;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const { definition, credentials } = props;
   const { environmentId } = props.environment;
@@ -197,7 +197,7 @@ export function SourceControlTokenForm(props: {
     });
     setSaving(false);
     if (result._tag !== "Success") {
-      setFailure(saveFailure(result));
+      setFailure(saveFailure(result, m));
       return;
     }
     setDraft("");
@@ -287,6 +287,7 @@ export function SourceControlHostFieldsForm(props: {
   readonly disabled: boolean;
   readonly onSaved: () => void;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const { definition } = props;
   const { environmentId } = props.environment;
@@ -315,7 +316,7 @@ export function SourceControlHostFieldsForm(props: {
     });
     setSaving(false);
     if (result._tag !== "Success") {
-      setFailure(saveFailure(result));
+      setFailure(saveFailure(result, m));
       return;
     }
     setDrafts({});

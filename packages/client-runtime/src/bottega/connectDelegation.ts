@@ -15,7 +15,7 @@ import type {
 } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Result from "effect/Result";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import { handoffLinkCandidates } from "../handoffRequest.ts";
@@ -108,7 +108,7 @@ export function shouldFallbackToManualCodeAfterMintFailure(): boolean {
  * Translates link / mint errors for Connect-only clients so transient or permission mint failures
  * surface Connect-specific recovery instructions instead of asking users to paste pairing codes.
  */
-export function connectLinkFailureMessage(failure: unknown, resolve: M = mFallback): string {
+export function connectLinkFailureMessage(failure: unknown, resolve: M = mSource): string {
   if (isHidden("non-account-pairing") && hasPairingCodeErrorReason(failure)) {
     return failure.reason === "not_allowed"
       ? resolve(
@@ -135,7 +135,7 @@ export function resolveConnectLinkedThreadRejectedFailure(input: {
   readonly retryable: boolean;
   readonly resolve?: M;
 }): LinkedThreadFailure {
-  const resolve = input.resolve ?? mFallback;
+  const resolve = input.resolve ?? mSource;
   const { label, serverMessage, retryable } = input;
   if (!isHidden("environments-page")) {
     return {

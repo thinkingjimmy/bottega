@@ -1,7 +1,6 @@
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
-import { msg } from "gt-react-native";
+import { type M, msg } from "gt-react-native";
 
-import { m } from "../../i18n/messages";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -46,6 +45,7 @@ export function buildShowcaseAgentActivity(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   projects: ReadonlyArray<EnvironmentProject>,
   now: number,
+  m: M,
 ): AgentActivityProps | null {
   const rows: AgentActivityRowProps[] = [];
   for (const definition of SHOWCASE_AGENT_ACTIVITY_ROWS) {

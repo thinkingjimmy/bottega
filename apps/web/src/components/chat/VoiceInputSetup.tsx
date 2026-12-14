@@ -4,9 +4,8 @@
  * [POS]: The voice onboarding flow launched from the composer.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { T, Var, msg, useGT, useLocale } from "gt-react";
+import { useMessages, T, Var, msg, useGT, useLocale } from "gt-react";
 import { MicrophonePicker } from "~/bottega/speech/MicrophonePicker";
-import { m } from "~/i18n/messages";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import {
   listBrowserMicrophones,
@@ -49,6 +48,7 @@ export function VoiceInputSetup(props: {
   onCancelDownload(): void;
   onStartRecording(): void;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const locale = useLocale();
   const navigate = useNavigate();

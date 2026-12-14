@@ -7,7 +7,6 @@
 
 // bottega: Hover ordinary chat links to preview the destination.
 import { WebsiteHoverLink } from "../bottega/linkPreview/LinkHoverPreview";
-import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
@@ -743,7 +742,7 @@ function useChatMarkdownState(
       (error: unknown) => {
         if (mediaRequestId.current !== requestId) return;
         let description =
-          thrownErrorMessage(error, m) ??
+          thrownErrorMessage(error, messages) ??
           gt`The file could not be loaded. It may have been moved or deleted.`;
         if (
           isAssetNotFoundError(error) &&
@@ -860,7 +859,7 @@ function useChatMarkdownState(
         stackedThreadToast({
           type: "error",
           title: gt`Unable to open in browser`,
-          description: thrownErrorMessage(cause, m) ?? gt`An error occurred.`,
+          description: thrownErrorMessage(cause, messages) ?? gt`An error occurred.`,
         }),
       );
     });
@@ -1465,6 +1464,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   a: function MarkdownAnchor({ node, href, children, title: _title, ...props }) {
+    const m = useMessages();
     const gt = useGT();
     const {
       canOperateHost,

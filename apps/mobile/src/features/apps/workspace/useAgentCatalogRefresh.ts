@@ -6,7 +6,7 @@
  */
 import { RegistryContext } from "@effect/atom-react";
 import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { use, useEffect, useEffectEvent, useState } from "react";
 import * as Dialog from "../../../components/ui/Dialog";
 import { environmentServerConfigsAtom, serverEnvironment } from "../../../state/server";
@@ -22,6 +22,7 @@ export function useAgentCatalogRefresh(input: {
   readonly refreshOnMount?: boolean;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const registry = use(RegistryContext);
   const refreshProvidersCommand = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
@@ -58,7 +59,7 @@ export function useAgentCatalogRefresh(input: {
       })
       .then((result) => {
         setIsRefreshing(false);
-        const error = providerCatalogRefreshError(result);
+        const error = providerCatalogRefreshError(result, m);
         if (error) Dialog.alert(gt`Could not refresh models`, error);
       });
   };

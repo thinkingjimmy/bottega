@@ -28,7 +28,8 @@ import {
   makeThreadCacheWriteOrder,
 } from "@t3tools/client-runtime/platform";
 import { TokenStore } from "@t3tools/client-runtime/authorization";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
+import { translatableDetail, translatableMessage } from "@t3tools/client-runtime/errors";
 import {
   ConnectionTransientError,
   ConnectionBlockedError,
@@ -57,7 +58,6 @@ import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
-import { m } from "../i18n/messages";
 import { projectFaviconCache } from "../assets/projectFaviconCache";
 // bottega: Load only the connection selected by an independent App window.
 import { appWindowEnvironment, isAppWindowPath } from "../bottega/apps/routes/appWindowPath";
@@ -137,7 +137,19 @@ const CATALOG_FAILURE = {
 function catalogError(operation: keyof typeof CATALOG_FAILURE, cause: unknown) {
   return new ConnectionTransientError({
     reason: "remote-unavailable",
-    detail: m(CATALOG_FAILURE[operation]({ cause: String(cause) })),
+    ...translatableDetail(CATALOG_FAILURE[operation]({ cause: String(cause) })),
+  });
+}
+
+function catalogFailure(
+  operation: keyof typeof CATALOG_FAILURE,
+  cause: DOMException | null,
+  fallback: string,
+) {
+  if (cause !== null) return Effect.fail(catalogError(operation, cause));
+  return Effect.gen(function* () {
+    const m = yield* Effect.promise(() => getMessages());
+    return yield* catalogError(operation, m(fallback));
   });
 }
 
@@ -173,7 +185,7 @@ const PERSISTENCE_FAILURE = {
 function persistenceError(operation: keyof typeof PERSISTENCE_FAILURE, cause: unknown) {
   return new Persistence.ConnectionPersistenceError({
     operation,
-    message: m(PERSISTENCE_FAILURE[operation]({ cause: String(cause) })),
+    ...translatableMessage(PERSISTENCE_FAILURE[operation]({ cause: String(cause) })),
   });
 }
 
@@ -181,9 +193,7 @@ const openDatabase = Effect.fn("web.connectionStorage.openDatabase")(function* (
   return yield* Effect.callback<IDBDatabase, ConnectionTransientError>((resume) => {
     if (typeof indexedDB === "undefined") {
       resume(
-        Effect.fail(
-          catalogError("open", m(msg("IndexedDB is unavailable in this browser context."))),
-        ),
+        catalogFailure("open", null, msg("IndexedDB is unavailable in this browser context.")),
       );
       return;
     }
@@ -212,9 +222,7 @@ const openDatabase = Effect.fn("web.connectionStorage.openDatabase")(function* (
         }
       });
       request.addEventListener("error", () => {
-        resume(
-          Effect.fail(catalogError("open", request.error ?? m(msg("Unknown IndexedDB error")))),
-        );
+        resume(catalogFailure("open", request.error, msg("Unknown IndexedDB error")));
       });
       request.addEventListener("success", () => {
         resume(Effect.succeed(request.result));
@@ -298,11 +306,7 @@ function readDatabaseValueOnConnection(database: IDBDatabase, storeName: string,
     try {
       const request = database.transaction(storeName, "readonly").objectStore(storeName).get(key);
       request.addEventListener("error", () => {
-        resume(
-          Effect.fail(
-            catalogError("read", request.error ?? m(msg("Unknown IndexedDB read error"))),
-          ),
-        );
+        resume(catalogFailure("read", request.error, msg("Unknown IndexedDB read error")));
       });
       request.addEventListener("success", () => {
         resume(Effect.succeed(request.result));
@@ -324,11 +328,7 @@ function writeDatabaseValueOnConnection(
       const transaction = database.transaction(storeName, "readwrite");
       // Commit failures can fire abort without error; every failed write fires abort.
       transaction.addEventListener("abort", () => {
-        resume(
-          Effect.fail(
-            catalogError("write", transaction.error ?? m(msg("Unknown IndexedDB write error"))),
-          ),
-        );
+        resume(catalogFailure("write", transaction.error, msg("Unknown IndexedDB write error")));
       });
       transaction.addEventListener("complete", () => {
         resume(Effect.void);
@@ -349,11 +349,7 @@ function removeDatabaseValueOnConnection(
     try {
       const transaction = database.transaction(storeName, "readwrite");
       transaction.addEventListener("abort", () => {
-        resume(
-          Effect.fail(
-            catalogError("remove", transaction.error ?? m(msg("Unknown IndexedDB remove error"))),
-          ),
-        );
+        resume(catalogFailure("remove", transaction.error, msg("Unknown IndexedDB remove error")));
       });
       transaction.addEventListener("complete", () => {
         resume(Effect.void);
@@ -374,22 +370,14 @@ function removeDatabaseValuesInRangeOnConnection(
     try {
       const transaction = database.transaction(storeName, "readwrite");
       transaction.addEventListener("abort", () => {
-        resume(
-          Effect.fail(
-            catalogError("remove", transaction.error ?? m(msg("Unknown IndexedDB cursor error"))),
-          ),
-        );
+        resume(catalogFailure("remove", transaction.error, msg("Unknown IndexedDB cursor error")));
       });
       transaction.addEventListener("complete", () => {
         resume(Effect.void);
       });
       const request = transaction.objectStore(storeName).openCursor(range);
       request.addEventListener("error", () => {
-        resume(
-          Effect.fail(
-            catalogError("remove", request.error ?? m(msg("Unknown IndexedDB cursor error"))),
-          ),
-        );
+        resume(catalogFailure("remove", request.error, msg("Unknown IndexedDB cursor error")));
       });
       request.addEventListener("success", () => {
         const cursor = request.result;
@@ -422,11 +410,7 @@ function saveQueryOnConnection(
       const bytes = new TextEncoder().encode(payload).length;
       const transaction = database.transaction(QUERY_STORE_NAME, "readwrite");
       transaction.addEventListener("abort", () => {
-        resume(
-          Effect.fail(
-            catalogError("write", transaction.error ?? m(msg("Unknown IndexedDB write error"))),
-          ),
-        );
+        resume(catalogFailure("write", transaction.error, msg("Unknown IndexedDB write error")));
       });
       transaction.addEventListener("complete", () => {
         resume(Effect.void);
@@ -550,9 +534,6 @@ export interface CatalogBackend {
   readonly quarantine?: (raw: string) => Effect.Effect<void, ConnectionTransientError>;
 }
 
-const secureStorageUnavailable = () =>
-  catalogError("save", m(msg("Desktop secure storage is unavailable in this system context.")));
-
 function makeCatalogBackend(database: DatabaseHandle): CatalogBackend {
   const bridge = window.desktopBridge;
   if (bridge !== undefined) {
@@ -567,7 +548,13 @@ function makeCatalogBackend(database: DatabaseHandle): CatalogBackend {
           catch: (cause) => catalogError("save", cause),
         }).pipe(
           Effect.flatMap((stored) =>
-            stored ? Effect.void : Effect.fail(secureStorageUnavailable()),
+            stored
+              ? Effect.void
+              : catalogFailure(
+                  "save",
+                  null,
+                  msg("Desktop secure storage is unavailable in this system context."),
+                ),
           ),
         ),
     };
@@ -681,7 +668,12 @@ export const makeCatalogStore = Effect.fn("web.connectionStorage.makeCatalogStor
       yield* lock.withPermits(1)(
         Effect.gen(function* () {
           const current = yield* loadUnlocked(true);
-          if (current === false) return yield* secureStorageUnavailable();
+          if (current === false)
+            return yield* catalogFailure(
+              "save",
+              null,
+              msg("Desktop secure storage is unavailable in this system context."),
+            );
           const next = transform(current);
           yield* backend.write(yield* encodeCatalog(next), sshTunnelClaim);
           yield* Ref.set(state, Option.some(next));
@@ -778,7 +770,7 @@ export function makeBrowserPullRequestRoutingPermissions(
       if (connectionKey === null)
         return yield* new ConnectionBlockedError({
           reason: "configuration",
-          detail: m(msg("This environment does not have a saved connection endpoint.")),
+          ...translatableDetail(msg("This environment does not have a saved connection endpoint.")),
         });
       return yield* write(
         entry.target.environmentId,

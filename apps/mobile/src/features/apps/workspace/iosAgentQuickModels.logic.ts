@@ -6,9 +6,9 @@
  */
 import { isReasoningControl, isReasoningSelect } from "@t3tools/client-runtime/model-traits";
 import type { ProviderOptionDescriptor } from "@t3tools/contracts";
-import { msg } from "gt-react-native";
+import { mSource, msg } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../../i18n/messages";
+import type { MessageResolver } from "../../../i18n/messages";
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 
 export const IOS_AGENT_QUICK_MODEL_LIMIT = 6;
@@ -148,7 +148,7 @@ function normalizeOptionToken(value: string): string {
  */
 export function localizeIosAgentOptionLabel(
   descriptor: ProviderOptionDescriptor,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (isReasoningSelect(descriptor)) {
     return resolve(msg`Reasoning strength`);
@@ -178,7 +178,7 @@ export function localizeIosAgentOptionLabel(
 export function localizeIosAgentOptionChoiceLabel(
   descriptor: ProviderOptionDescriptor,
   choice: { readonly id: string; readonly label: string },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const token = normalizeOptionToken(choice.label);
   if (isReasoningSelect(descriptor)) {

@@ -15,7 +15,7 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
-import { msg, part, plural } from "gt-react";
+import { mSource, msg, part, plural } from "gt-react";
 
 import {
   getDesktopUpdateDownloadedVersion,
@@ -34,7 +34,7 @@ import {
   type UpdateRunLocalState,
   type UpdateRunMachineView,
 } from "~/components/sidebar/updateEverything.logic";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import {
   hasActionableDesktopError,
   type RecentBatchUpdateSuccess,
@@ -409,7 +409,7 @@ function buildAvailableTooltipSubtitle(
 export function deriveUnifiedUpdateModel(
   input: DeriveUnifiedUpdateModelInput,
 ): UnifiedUpdateAnchorModel {
-  const resolve = input.resolve ?? m;
+  const resolve = input.resolve ?? mSource;
   const {
     desktopState,
     desktopAction,

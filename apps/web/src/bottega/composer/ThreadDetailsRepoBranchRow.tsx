@@ -117,7 +117,7 @@ export function ThreadDetailsRepoBranchRow({
           stackedThreadToast({
             type: "error",
             title: gt`Could not switch branch`,
-            description: toBranchActionErrorMessage(error),
+            description: toBranchActionErrorMessage(error, messages),
             data: { threadRef },
           }),
         );

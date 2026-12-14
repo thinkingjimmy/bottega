@@ -220,7 +220,7 @@ export function AppearanceSettingsPanel() {
                 <SettingResetButton
                   ariaLabel={gt`Reset color scheme to default`}
                   onClick={() => {
-                    if (!setAppearanceMode("system")) notifyThemeSaveFailure();
+                    if (!setAppearanceMode("system")) notifyThemeSaveFailure(m);
                   }}
                 />
               ) : null
@@ -231,7 +231,7 @@ export function AppearanceSettingsPanel() {
                   value={appearanceMode}
                   onValueChange={(value) => {
                     const option = APPEARANCE_OPTIONS.find(({ mode }) => mode === value);
-                    if (option && !setAppearanceMode(option.mode)) notifyThemeSaveFailure();
+                    if (option && !setAppearanceMode(option.mode)) notifyThemeSaveFailure(m);
                   }}
                 >
                   <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Color scheme`}>

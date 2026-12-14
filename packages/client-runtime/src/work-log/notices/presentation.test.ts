@@ -1,16 +1,16 @@
 /**
- * [INPUT]: Fixture notice items and the mFallback message resolver.
+ * [INPUT]: Fixture notice items and the mSource message resolver.
  * [OUTPUT]: Checks the notice presentation branches for MCP startup and shutdown notices.
  * [POS]: Unit tests for the work-log notice presentation rules.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { expect, it } from "vite-plus/test";
-import { mFallback } from "gt-i18n";
+import { mSource } from "gt-i18n";
 
 import { presentWorkLogNotice, type WorkLogNoticeItem } from "./presentation.js";
 
 const resolve = (encoded: unknown, options?: unknown) =>
-  mFallback(encoded as never, options as never) as unknown as string;
+  mSource(encoded as never, options as never) as unknown as string;
 
 function systemNotice(overrides: Record<string, unknown>): WorkLogNoticeItem {
   return { type: "system_notice", title: "", message: "", level: "warning", ...overrides } as never;

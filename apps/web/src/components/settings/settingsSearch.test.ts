@@ -1,6 +1,6 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it } from "vite-plus/test";
-import { mFallback } from "gt-react";
+import { mSource, type Msg } from "gt-react";
 
 // bottega: Verify Tools settings visibility when an agent MCP server is turned off while the gateway is off.
 import { hasVisibleToolsEnvironment } from "~/bottega/featureVisibility";
@@ -60,8 +60,8 @@ describe("searchSettings", () => {
     ]);
     expect(searchSettings("claude", ITEMS).map((item) => item.id)).toEqual(["providers"]);
     expect(searchSettings("long lines", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
-    const spanish = (message: string | import("gt-react").Msg) =>
-      message === "Word wrap" ? "Ajuste de línea" : mFallback(message);
+    const spanish = (message: string | Msg) =>
+      message === "Word wrap" ? "Ajuste de línea" : mSource(message);
     expect(searchSettings("ajuste", ITEMS, spanish).map((item) => item.id)).toEqual(["word-wrap"]);
     const accessItems: ReadonlyArray<SettingsSearchItem> = [
       { id: "connections-environment", title: "My devices", to: "/settings/access" },
@@ -75,7 +75,7 @@ describe("searchSettings", () => {
           ? nav
           : message === SETTINGS_SECTION_LABELS["/settings/access"]
             ? section
-            : mFallback(message);
+            : mSource(message);
       for (const query of [section, nav]) {
         expect(
           searchSettings(query, accessItems, translate).map((item) => item.id),

@@ -1,5 +1,4 @@
-import { msg } from "gt-react";
-import { m } from "~/i18n/messages";
+import { useMessages, msg } from "gt-react";
 // bottega: Clipboard and stash restores use the same source attachment download and Design skill helpers.
 import { useDownloadComposerAttachment } from "~/bottega/composer/downloadComposerAttachment";
 import { applyRestoredDesignOptions } from "~/bottega/skills/composerSkills";
@@ -103,6 +102,7 @@ export function useComposerContextImport(input: {
   readonly removedQueuedAttachments?: ReadonlyArray<QueuedAttachmentContextBinding> | undefined;
   readonly onRestoreQueuedAttachment?: ((attachment: ChatAttachment) => void) | undefined;
 }) {
+  const m = useStableCallback(useMessages());
   const {
     environmentId,
     linkedEnvironments,

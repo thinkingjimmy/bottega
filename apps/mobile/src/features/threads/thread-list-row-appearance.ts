@@ -5,10 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { msg } from "gt-react-native";
+import { mSource, msg } from "gt-react-native";
 import type { ViewStyle } from "react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import type { MobileThemeVariables } from "../../lib/mobileTheme";
 import { THREAD_SIDEBAR_INSET } from "../../lib/designTokens";
 
@@ -64,7 +64,10 @@ export const selectedThreadRowColors = {
   mutedIconTintClassName: "accent-thread-selected-foreground-muted",
 };
 
-export function getThreadListNewBranchMenuTitle(branch: string, resolve: MessageResolver = m) {
+export function getThreadListNewBranchMenuTitle(
+  branch: string,
+  resolve: MessageResolver = mSource,
+) {
   return resolve(msg`New thread on ${{ branch }}`);
 }
 

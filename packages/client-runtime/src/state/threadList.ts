@@ -4,7 +4,7 @@ import {
   type EnvironmentId,
   type ThreadId,
 } from "@t3tools/contracts";
-import { mFallback, msg, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 
 import { scopeThreadRef, scopedThreadKey } from "../environment/scoped.ts";
@@ -538,7 +538,7 @@ export function relativeTime(
   input: string,
   // oxlint-disable-next-line effecttsgo/global-date -- compact relative time uses wall clock outside Effect
   nowMs: number = Date.now(),
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   const underAMinute = () =>
     resolve(msg({ context: "compact elapsed time, under one minute" })`<1m`);

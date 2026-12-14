@@ -12,7 +12,8 @@ import type {
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
 import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/shared/paletteSearch";
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
-import { m, type MessageResolver } from "../../../i18n/messages";
+import { mSource } from "gt-react-native";
+import type { MessageResolver } from "../../../i18n/messages";
 import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
 import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import {
@@ -85,7 +86,7 @@ export function filterThreadSearchResults(
 export function filterSettingsSearchResults(
   sections: ReadonlyArray<SettingsSearchSection<SettingsSearchResultItem>>,
   query: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<SettingsSearchResultItem> {
   if (query.trim().length === 0 || sections.length === 0) return [];
   return filterSettingsSections(sections, query, resolve).flatMap((section) =>

@@ -6,12 +6,12 @@
  */
 import { getClientSettings, updateClientSettings } from "../hooks/useSettings";
 import { isSystemDefaultDeviceId, preferredMicrophoneId } from "./microphoneOrder";
-import { msg } from "gt-react";
-import { m } from "../i18n/messages";
+import { getMessages, msg } from "gt-react";
 
 export type BrowserMicrophone = Pick<MediaDeviceInfo, "deviceId" | "label">;
 
 export async function listBrowserMicrophones(): Promise<BrowserMicrophone[]> {
+  const m = await getMessages();
   const devices = await navigator.mediaDevices.enumerateDevices();
   return devices
     .filter(({ kind, deviceId }) => kind === "audioinput" && !isSystemDefaultDeviceId(deviceId))

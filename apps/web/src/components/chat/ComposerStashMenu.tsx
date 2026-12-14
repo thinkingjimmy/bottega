@@ -4,7 +4,7 @@
  * [POS]: ChatComposer mounts this popup and routes Stash keyboard navigation through it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { memo, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
 import {
@@ -14,7 +14,7 @@ import {
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 
 import { ComposerStashRow } from "~/bottega/composer/ComposerStashRow";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { type PromptStashEntry } from "../../promptStashStore";
 
@@ -49,7 +49,7 @@ function missingImageCount(entry: PromptStashEntry): number {
   return entry.droppedImageNames.length + (entry.unreadableImageNames?.length ?? 0);
 }
 
-function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = m): string {
+function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = mSource): string {
   // bottega: The row already presents its saved images and files below the excerpt.
   const attachmentIds = new Set([
     ...entry.attachments.map((image) => toKindScopedComposerContextId("image", image.id)),

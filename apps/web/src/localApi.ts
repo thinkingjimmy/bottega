@@ -5,13 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ConfirmDialogOptions, LocalApi } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 
 import { isWebUrl } from "./browser/webUrl";
 import { requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
 import { readBrowserClientSettings, writeBrowserClientSettings } from "./clientPersistenceStorage";
-import { m } from "./i18n/messages";
 
 let cachedApi: LocalApi | undefined;
 
@@ -28,6 +27,7 @@ export function createLocalApi(): LocalApi {
     },
     shell: {
       openExternal: async (url) => {
+        const m = await getMessages();
         if (window.desktopBridge) {
           const opened = await window.desktopBridge.openExternal(url);
           if (!opened) {
@@ -49,6 +49,7 @@ export function createLocalApi(): LocalApi {
         link.click();
       },
       openSystemSettings: async (pane) => {
+        const m = await getMessages();
         if (!window.desktopBridge) {
           throw new Error(m(msg("Unable to open System Settings.")));
         }
@@ -60,8 +61,10 @@ export function createLocalApi(): LocalApi {
     },
     contextMenu: {
       // bottega: Desktop uses the in-app menu too, so right-click menus match the app's own menus.
-      show: async (items, position, source, options) =>
-        showContextMenuFallback(items, position, source, options),
+      show: async (items, position, source, options) => {
+        const m = await getMessages();
+        return showContextMenuFallback(items, position, source, options, m);
+      },
       // Unlike native menus, the DOM fallback needs dismissal when underlying state disappears.
       close: async () => {
         dismissContextMenu();

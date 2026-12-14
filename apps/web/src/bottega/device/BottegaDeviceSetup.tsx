@@ -11,7 +11,7 @@ import {
   type ScopedProjectRef,
 } from "@t3tools/contracts";
 import { useAtomMount } from "@effect/atom-react";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import {
   BotIcon,
   CheckIcon,
@@ -54,6 +54,7 @@ export interface BottegaDeviceSetupProps {
 
 export function BottegaDeviceSetup(props: BottegaDeviceSetupProps) {
   const gt = useGT();
+  const m = useMessages();
   const canConfigure = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const configure = useAtomCommand(deviceEnvironment.configure, { reportFailure: false });
   const list = useAtomCommand(deviceEnvironment.list, { reportFailure: false });
@@ -121,7 +122,7 @@ export function BottegaDeviceSetup(props: BottegaDeviceSetupProps) {
     });
     setPending(null);
     if (completed._tag === "Failure") {
-      setCommandError(formatEnvironmentQueryError(completed.cause));
+      setCommandError(formatEnvironmentQueryError(completed.cause, m));
       return;
     }
     props.onComplete?.();
@@ -144,7 +145,7 @@ export function BottegaDeviceSetup(props: BottegaDeviceSetupProps) {
       },
     });
     if (result._tag === "Failure") {
-      setCommandError(formatEnvironmentQueryError(result.cause));
+      setCommandError(formatEnvironmentQueryError(result.cause, m));
       setPending(null);
       return;
     }
@@ -176,7 +177,7 @@ export function BottegaDeviceSetup(props: BottegaDeviceSetupProps) {
         input: { retryHostId: error.hostId },
       });
       if (result._tag === "Failure") {
-        setCommandError(formatEnvironmentQueryError(result.cause));
+        setCommandError(formatEnvironmentQueryError(result.cause, m));
         setPending(null);
         return;
       }

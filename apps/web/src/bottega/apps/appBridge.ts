@@ -12,8 +12,7 @@ import {
 } from "@t3tools/client-runtime/bottega/app-bridge";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { Atom } from "effect/reactivity";
-import { msg } from "gt-react";
-import { m } from "../../i18n/messages";
+import { mSource, msg, type M } from "gt-react";
 import { environmentThreadDetails } from "../../state/threads";
 import { bridgeRpc } from "./appRpc";
 
@@ -23,8 +22,10 @@ export function attachAppBridge(
   input: Omit<AppBridgeOptions, "rpc" | "messages" | "taskStatus"> & {
     frame: HTMLIFrameElement;
     session: string;
+    resolve?: M;
   },
 ) {
+  const m = input.resolve ?? mSource;
   const bridge = createAppBridge({
     ...input,
     rpc: bridgeRpc,

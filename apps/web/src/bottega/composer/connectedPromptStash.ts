@@ -18,11 +18,10 @@ import {
 } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Stream from "effect/Stream";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 
 import { toastManager } from "~/components/ui/toast";
 import { connectionAtomRuntime } from "~/connection/runtime";
-import { m } from "~/i18n/messages";
 import { randomUUID } from "~/lib/utils";
 import {
   claimLocalStashForHost,
@@ -159,12 +158,13 @@ export function startPromptStashSync() {
           inFlight.delete(entry.id);
           continue;
         }
-        void saveToHost(owner, claimed).then((result) => {
+        void saveToHost(owner, claimed).then(async (result) => {
           inFlight.delete(entry.id);
           if (result._tag !== "Success") return;
           if (result.value !== "full") finishUpload(entry.id, owner);
           if (result.value === "full" && !warnedFull.has(entry.id)) {
             warnedFull.add(entry.id);
+            const m = await getMessages();
             toastManager.add({
               type: "warning",
               title: m(msg("Stash is full")),
@@ -181,6 +181,7 @@ export function startPromptStashSync() {
 }
 
 export async function takeConnectedStashEntry(entry: PromptStashEntry, canRestore?: () => boolean) {
+  const m = await getMessages();
   const local = readLocalStashEntry(entry.id);
   const { hosts, primary } = appAtomRegistry.get(sourcesAtom);
   const destinationId = destination(entry, primary);

@@ -16,7 +16,7 @@ import type {
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { T, useGT, Var } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
 import { Columns2Icon, Maximize2Icon, PlusIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -24,7 +24,6 @@ import { createPortal } from "react-dom";
 import { DeviceStreamView } from "~/components/device/DeviceStreamView";
 import { useDeviceControls } from "~/components/device/useDeviceControls";
 import { useClientSettings } from "~/hooks/useSettings";
-import { m } from "~/i18n/messages";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
@@ -64,6 +63,7 @@ export function BottegaDeviceWorkspace(props: {
   readonly onPowerOffPrimary: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const { environmentId, threadId } = props.threadRef;
   const openDevice = useAtomCommand(deviceEnvironment.open, { reportFailure: false });
   const closeDevice = useAtomCommand(deviceEnvironment.close, { reportFailure: false });
@@ -197,7 +197,7 @@ export function BottegaDeviceWorkspace(props: {
         hostId: device.hostId,
         deviceId: device.id,
       });
-      setAddError(formatEnvironmentQueryError(result.cause));
+      setAddError(formatEnvironmentQueryError(result.cause, m));
       return;
     }
     if (result.value.hostId !== device.hostId || result.value.deviceId !== device.id) {

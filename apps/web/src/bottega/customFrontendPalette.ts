@@ -6,14 +6,14 @@
  */
 
 import type { DesktopBridge } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 import type { ReactNode } from "react";
 
 import type {
   CommandPaletteActionItem,
   CommandPaletteSubmenuItem,
 } from "~/components/CommandPalette.logic";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 // Cache per bridge object so sync IPC runs once per window while fresh test stubs stay isolated.
 const runningCustomFrontendByBridge = new WeakMap<DesktopBridge, boolean>();
@@ -54,7 +54,7 @@ export function buildCustomFrontendPaletteItem(
   const runningCustomFrontend = isRunningCustomFrontendBridge(desktopBridge);
   if (!labsEnabled && !runningCustomFrontend) return null;
 
-  const resolve = input.resolve ?? m;
+  const resolve = input.resolve ?? mSource;
   const customFrontendLabel = resolve(msg("Custom frontend"));
   const restoreItem: CommandPaletteActionItem = {
     kind: "action",

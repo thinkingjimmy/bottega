@@ -1,6 +1,5 @@
 // bottega: Name Bottega on the lock-screen player without tripping the untranslated-copy lint.
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
-import { m } from "../../i18n/messages";
 import {
   createEnvironmentReadAloud,
   createReadAloudController,
@@ -10,7 +9,7 @@ import {
 import { speakSpeechMath } from "@t3tools/client-runtime/voice-input";
 import { markdownMathRanges } from "@t3tools/shared/markdownMath";
 import { spokenWordAt, type SpeakMath } from "@t3tools/shared/read-aloud";
-import { getLocale } from "gt-react-native";
+import { getLocale, getMessages } from "gt-react-native";
 import { AsyncResult } from "effect/reactivity";
 import { createAudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
@@ -261,6 +260,6 @@ export const readAloudController = createReadAloudController(
       levels: (listener) => timedWords().followLevels(listener),
     };
   },
-  m,
+  getMessages,
   prepareReadAloudMath,
 );

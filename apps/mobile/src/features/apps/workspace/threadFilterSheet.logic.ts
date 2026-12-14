@@ -18,7 +18,9 @@ import {
   type SidebarProjectGroupingMode,
 } from "@t3tools/contracts";
 
-import { m, type MessageResolver } from "../../../i18n/messages";
+import { mSource } from "gt-react-native";
+
+import type { MessageResolver } from "../../../i18n/messages";
 import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
 import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import {
@@ -78,7 +80,7 @@ export function nextProjectKeyForEnvironmentChange(
     readonly selectedProjectKey: string | null;
     readonly projectGroupingMode: SidebarProjectGroupingMode;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (input.selectedProjectKey === null) return null;
   const nextScopes = buildHomeProjectScopes(

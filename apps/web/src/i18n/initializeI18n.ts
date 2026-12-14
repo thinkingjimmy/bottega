@@ -1,28 +1,24 @@
 import { initializeGT } from "gt-react";
 
+// bottega: Read locales from gt.config.json rather than ./locales so importing this in
+// test setup never pulls bottegaFeatures into the module graph before browser tests mock it.
 import gtConfig from "../../gt.config.json";
+import { loadOptionalChunk } from "../lib/chunkReloadGuard";
 
 const DEFAULT_LOCALE = gtConfig.defaultLocale;
+const ALL_LOCALES = [DEFAULT_LOCALE, ...gtConfig.locales];
 
 // English is the source text, so it never loads a chunk.
 async function loadTranslations(locale: string): Promise<unknown> {
   if (locale === DEFAULT_LOCALE) return {};
-  const module: { default: unknown } = await import(`./translations/${locale}.json`);
+  const module: { default: unknown } = await loadOptionalChunk(
+    () => import(`./translations/${locale}.json`),
+  );
   return module.default;
 }
 
-/**
- * Sets up GT's singletons. `<I18nProvider>` names the locale and GT loads its catalog.
- * `locales` stays a parameter — importing the filtered list from ./locales would pull
- * bottegaFeatures into the test setup module graph, where browser tests can no longer mock it.
- * The app passes its visible locales; tests omit the parameter and get every catalog.
- */
-export function initializeI18n(
-  locales: ReadonlyArray<string> = [gtConfig.defaultLocale, ...gtConfig.locales],
-): void {
-  initializeGT({
-    defaultLocale: DEFAULT_LOCALE,
-    locales: [...locales],
-    loadTranslations,
-  });
-}
+initializeGT({
+  defaultLocale: DEFAULT_LOCALE,
+  locales: ALL_LOCALES,
+  loadTranslations,
+});
