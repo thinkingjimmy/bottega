@@ -1,5 +1,3 @@
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- observes the children the launcher spawns with Node built-ins.
-import type * as NodeChildProcess from "node:child_process";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- the free-space probe is a plain Promise callback.
 import * as NodeFS from "node:fs";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- models the service manager reading disk through the launcher's Promise callback.
@@ -25,7 +23,6 @@ import {
   Launcher,
   main,
   readServiceEnvironment,
-  type BackupSpaceProbe,
   readServiceState,
   registerServiceTask,
   serviceLauncherIsRunning,
@@ -41,26 +38,6 @@ import {
   SERVICE_LAUNCHER_PROTOCOL,
   SERVICE_STOP_MARKER_FILE,
 } from "./cloud/serviceProtocol.ts";
-
-const spawnedChildren = vi.hoisted((): Array<NodeChildProcess.ChildProcess> => []);
-const spawnHook = vi.hoisted(() => ({
-  current: undefined as ((child: NodeChildProcess.ChildProcess) => void) | undefined,
-}));
-
-vi.mock("node:fs/promises", async (importOriginal) => ({
-  ...(await importOriginal<typeof NodeFSP>()),
-}));
-
-vi.mock("node:child_process", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeChildProcess>();
-  const spawn = (...args: Parameters<typeof actual.spawn>) => {
-    const child = actual.spawn(...args);
-    spawnedChildren.push(child);
-    spawnHook.current?.(child);
-    return child;
-  };
-  return { ...actual, spawn: spawn as typeof actual.spawn };
-});
 
 const writeSparseFile = (filePath: string, size: number) =>
   Effect.gen(function* () {
@@ -80,10 +57,10 @@ it("orders exact semantic versions without treating build metadata as precedence
 });
 
 const unitPlan = (root: string, version: string) => ({
-  program: [`${root}/runtime/versions/${version}/bottega`, "__service-launcher"],
+  program: [`${root}/runtime/versions/${version}/t3`, "__service-launcher"],
   baseDir: root,
   logPath: `${root}/logs/boot-service.log`,
-  unitPath: `${root}/unit/bottega.service`,
+  unitPath: `${root}/unit/t3code.service`,
 });
 
 const writeFakeRuntime = (
@@ -93,7 +70,7 @@ const writeFakeRuntime = (
   childSource: string,
 ) =>
   Effect.gen(function* () {
-    const entryPath = path.join(versionDir, "bottega");
+    const entryPath = path.join(versionDir, "t3");
     yield* fs.makeDirectory(versionDir, { recursive: true });
     yield* fs.writeFileString(entryPath, `#!${process.execPath}\n${childSource}`);
     yield* fs.chmod(entryPath, 0o755);
@@ -105,7 +82,7 @@ const writeFakeRuntime = (
   });
 
 const runLauncher = async (root: string) => {
-  vi.stubEnv("BOTTEGA_HOME", root);
+  vi.stubEnv("T3CODE_HOME", root);
   try {
     await main();
   } finally {
@@ -169,7 +146,7 @@ it.layer(NodeServices.layer)("service state persistence", (it) => {
       yield* fs.writeFileString(databasePath, "before trial");
       const childSource = `
 const fs = require("node:fs");
-const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   if (context.childVersion !== context.update.targetVersion) throw new Error("wrong trial version");
   if (fs.readFileSync(${JSON.stringify(path.dirname(backupPath))} + "/" + context.update.id + "/database", "utf8") !== "before trial") {
@@ -233,14 +210,21 @@ setInterval(() => {}, 1_000);
       const ready = Promise.withResolvers<void>();
       const probing = Promise.withResolvers<void>();
       const capacityResult = Promise.withResolvers<void>();
-      const actualStatfs = NodeFSP.statfs;
-      const stats = yield* Effect.promise(() => actualStatfs(root));
       yield* Effect.acquireRelease(
         Effect.sync(() => {
           vi.useFakeTimers({
             toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"],
           });
-          const capacity = vi.spyOn(NodeFSP, "statfs").mockImplementation(async (directory) => {
+        }),
+        () => Effect.sync(() => vi.useRealTimers()),
+      );
+      let spawnCount = 0;
+      const launcher = new Launcher(
+        root,
+        yield* Effect.promise(() => readServiceState(statePath)),
+        {
+          backupSpaceProbe: { readFreeBytes: () => Promise.resolve(1024 ** 4) },
+          readStartFreeBytes: async (directory) => {
             if (scenario === "stop" && directory === root) {
               probing.resolve();
               await capacityResult.promise;
@@ -251,20 +235,21 @@ setInterval(() => {}, 1_000);
             ) {
               throw new Error("statfs unavailable");
             }
-            if (scenario === "failed trial start" && !recovered && NodeFS.existsSync(backupPath))
+            if (scenario === "failed trial start" && !recovered && NodeFS.existsSync(backupPath)) {
               low = true;
-            return { ...stats, bavail: low ? 0 : 1024 ** 4, bsize: 1 };
-          });
-          const log = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-            if (String(chunk).includes("Waiting for free space")) {
+            }
+            return low ? 0 : 1024 ** 4;
+          },
+          writeLog: (line) => {
+            if (line.includes("Waiting for free space")) {
               blocked.resolve();
               if (scenario === "log write fails") {
                 throw Object.assign(new Error("no space left"), { code: "ENOSPC" });
               }
             }
-            return true;
-          });
-          spawnHook.current = (child) =>
+          },
+          onChildSpawn: (child) => {
+            spawnCount += 1;
             child.on("message", (message) => {
               if (message === "ready") ready.resolve();
               if (message === "migrated" || message === "exiting") {
@@ -272,18 +257,9 @@ setInterval(() => {}, 1_000);
                 child.send("exit");
               }
             });
-          return { capacity, log };
-        }),
-        ({ capacity, log }) =>
-          Effect.sync(() => {
-            capacity.mockRestore();
-            log.mockRestore();
-            spawnHook.current = undefined;
-            vi.useRealTimers();
-          }),
+          },
+        },
       );
-      const beforeSpawns = spawnedChildren.length;
-      const launcher = new Launcher(root, yield* Effect.promise(() => readServiceState(statePath)));
       const running = launcher.run();
       yield* Effect.addFinalizer(() =>
         Effect.promise(async () => {
@@ -297,15 +273,12 @@ setInterval(() => {}, 1_000);
         capacityResult.resolve();
         yield* Effect.promise(() => stopping);
         yield* Effect.promise(() => running);
-        assert.equal(spawnedChildren.length, beforeSpawns);
+        assert.equal(spawnCount, 0);
         assert.equal(vi.getTimerCount(), 0);
         return;
       }
       yield* Effect.promise(() => Promise.race([blocked.promise, ready.promise, running]));
-      assert.equal(
-        spawnedChildren.length - beforeSpawns,
-        ["trial exit", "update handoff"].includes(scenario) ? 1 : 0,
-      );
+      assert.equal(spawnCount, ["trial exit", "update handoff"].includes(scenario) ? 1 : 0);
       if (scenario === "update handoff") {
         const state = yield* Effect.promise(() => readServiceState(statePath));
         backupPath = path.join(root, "runtime", "db-backup", state.update!.id);
@@ -357,9 +330,9 @@ setInterval(() => {}, 1_000);
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-env-" });
         const inherited = Object.freeze({
           PATH: "inherited-path",
-          BOTTEGA_HOME: root,
-          BOTTEGA_BOOT_SERVICE_UNIT: "managed-unit",
-          BOTTEGA_SERVICE_LAUNCHER_CONTEXT: "managed-context",
+          T3CODE_HOME: root,
+          T3_BOOT_SERVICE_UNIT: "managed-unit",
+          T3_SERVICE_LAUNCHER_CONTEXT: "managed-context",
           T3CODE_PORT: "ambient",
         });
         assert.deepEqual(
@@ -376,12 +349,12 @@ setInterval(() => {}, 1_000);
             "EMPTY=",
             "PATH=/bad",
             "Path=/bad",
-            "BOTTEGA_HOME=/bad",
-            "bottega_home=/bad",
-            "BOTTEGA_BOOT_SERVICE_UNIT=bad",
-            "bottega_boot_service_unit=bad",
-            "BOTTEGA_SERVICE_LAUNCHER_CONTEXT=bad",
-            "bottega_service_launcher_context=bad",
+            "T3CODE_HOME=/bad",
+            "t3code_home=/bad",
+            "T3_BOOT_SERVICE_UNIT=bad",
+            "t3_boot_service_unit=bad",
+            "T3_SERVICE_LAUNCHER_CONTEXT=bad",
+            "t3_service_launcher_context=bad",
           ].join("\n"),
         );
         assert.deepEqual(yield* Effect.promise(() => readServiceEnvironment(root, inherited)), {
@@ -399,7 +372,7 @@ setInterval(() => {}, 1_000);
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-task-" });
-      const unitPath = path.join(root, "bottega-task.xml");
+      const unitPath = path.join(root, "t3code-task.xml");
       const unit = renderBootServiceTask(unitPlan(root, "1.1.0"), {
         userId: "PC\\theo",
         homeDir: "C:\\Users\\theo",
@@ -413,12 +386,12 @@ setInterval(() => {}, 1_000);
         return { stdout: task };
       };
 
-      yield* Effect.promise(() => registerServiceTask(unitPath, "bottega-PC-theo", schtasks));
+      yield* Effect.promise(() => registerServiceTask(unitPath, "t3code-PC-theo", schtasks));
       assert.equal(task, disabledServiceTask(unit));
-      assert.deepEqual(yield* fs.readDirectory(root), ["bottega-task.xml"]);
+      assert.deepEqual(yield* fs.readDirectory(root), ["t3code-task.xml"]);
 
       task = unit.replace("1.1.0", "1.0.0");
-      yield* Effect.promise(() => registerServiceTask(unitPath, "bottega-PC-theo", schtasks));
+      yield* Effect.promise(() => registerServiceTask(unitPath, "t3code-PC-theo", schtasks));
       assert.equal(task, unit);
     }),
   );
@@ -432,7 +405,7 @@ setInterval(() => {}, 1_000);
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-xdg-" });
         const home = path.join(root, "home");
         const managerUnitDir = path.join(home, ".config", "systemd", "user");
-        const unitPath = path.join(managerUnitDir, "bottega.service");
+        const unitPath = path.join(managerUnitDir, "t3code.service");
         const render = (version: string) =>
           renderBootServiceUnit({ ...unitPlan(root, version), unitPath });
         yield* fs.makeDirectory(managerUnitDir, { recursive: true });
@@ -476,7 +449,7 @@ setInterval(() => {}, 1_000);
         vi.stubEnv("HOME", home);
         // environment.d changes what services inherit, not where the manager reads units.
         vi.stubEnv("XDG_CONFIG_HOME", path.join(home, "service-config"));
-        vi.stubEnv("BOTTEGA_BOOT_SERVICE_UNIT", "bottega.service");
+        vi.stubEnv("T3_BOOT_SERVICE_UNIT", "t3code.service");
 
         yield* Effect.promise(() =>
           expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
@@ -525,46 +498,23 @@ process.exit(0);
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-no-state-" });
-      const versionDir = (version: string) => path.join(root, "runtime", "versions", version);
-      for (const version of ["1.0.0", "1.1.0"]) {
-        yield* writeFakeRuntime(
-          fs,
-          path,
-          versionDir(version),
-          `
+      const versionDir = path.join(root, "runtime", "versions", "1.0.0");
+      yield* writeFakeRuntime(
+        fs,
+        path,
+        versionDir,
+        `
 import { writeFileSync } from "node:fs";
 writeFileSync(new URL("./started", import.meta.url), "");
 process.exit(0);
 `,
-        );
-      }
-      // The launch agent runs the fixed launcher copy; 1.1.0 is only staged.
-      const plistPath = path.join(root, "Library", "LaunchAgents", "t3code.plist");
-      yield* fs.makeDirectory(path.dirname(plistPath), { recursive: true });
-      yield* fs.writeFileString(
-        plistPath,
-        renderBootServicePlist(
-          {
-            ...unitPlan(root, "1.0.0"),
-            program: [`${root}/runtime/launcher/t3`, "__service-launcher"],
-          },
-          { homeDir: root, environmentPath: "/usr/bin" },
-        ),
       );
-      yield* fs.makeDirectory(path.join(root, "runtime", "launcher"), { recursive: true });
-      yield* fs.writeFileString(
-        path.join(root, "runtime", "launcher", ".install-complete"),
-        "1.0.0\n",
-      );
-      vi.stubEnv("HOME", root);
-      vi.stubEnv("T3_BOOT_SERVICE_UNIT", "t3code.plist");
 
       yield* Effect.promise(() =>
         expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
       );
 
-      assert.isTrue(yield* fs.exists(path.join(versionDir("1.0.0"), "started")));
-      assert.isFalse(yield* fs.exists(path.join(versionDir("1.1.0"), "started")));
+      assert.isTrue(yield* fs.exists(path.join(versionDir, "started")));
     }),
   );
 
@@ -574,14 +524,18 @@ process.exit(0);
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-reject-" });
       const statePath = path.join(root, "runtime", "service-state.json");
+      const versionDir = path.join(root, "runtime", "versions", "1.0.0");
       yield* writeFakeRuntime(
         fs,
         path,
-        path.join(root, "runtime", "versions", "1.0.0"),
-        "process.exit(0);\n",
+        versionDir,
+        `
+import { writeFileSync } from "node:fs";
+writeFileSync(new URL("./started", import.meta.url), "");
+process.exit(0);
+`,
       );
       const legacy = { protocol: 2, activeVersion: "1.0.0" };
-      const childCount = spawnedChildren.length;
       for (const contents of [
         JSON.stringify({
           ...legacy,
@@ -605,14 +559,14 @@ process.exit(0);
           expect(runLauncher(root)).rejects.toThrow("Service state is invalid or unsupported."),
         );
         assert.equal(yield* fs.readFileString(statePath), contents);
-        assert.equal(spawnedChildren.length, childCount);
+        assert.isFalse(yield* fs.exists(path.join(versionDir, "started")));
       }
     }),
   );
 
-  it.effect.each([{ unitVersion: "1.0.0", replacement: "an intentional downgrade" }])(
-    "recovers a rolled-back update with unit $unitVersion and preserves $replacement",
-    ({ unitVersion, replacement }) =>
+  it.effect(
+    "recovers a rolled-back update with unit 1.0.0 and preserves an intentional downgrade",
+    () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -636,10 +590,8 @@ process.exit(0);
             },
           }),
         );
-        const unit = yield* fakeServiceUnit(fs, path, root, unitVersion);
-        const expected = renderBootServiceUnit(
-          unitPlan(root, unitVersion === "1.0.0" ? "1.1.0" : unitVersion),
-        );
+        const unit = yield* fakeServiceUnit(fs, path, root, "1.0.0");
+        const expected = renderBootServiceUnit(unitPlan(root, "1.1.0"));
         const createLauncher = Effect.gen(function* () {
           return new Launcher(root, yield* Effect.promise(() => readServiceState(statePath)), {
             serviceUnit: unit,
@@ -673,36 +625,28 @@ process.exit(0);
           }),
         );
         const staleLauncher = yield* createLauncher;
-        // A local install can replace the selection or service owner without stopping this launcher.
-        const selectedRoot =
-          replacement === "another Bottega home" ? path.join(root, "other-home") : root;
+        // A local install can replace the selection without stopping this launcher.
         yield* writeFakeRuntime(
           fs,
           path,
-          path.join(selectedRoot, "runtime", "versions", "1.0.0"),
+          path.join(root, "runtime", "versions", "1.0.0"),
           "setInterval(() => {}, 1_000);\n",
         );
-        const selectedStatePath = path.join(selectedRoot, "runtime", "service-state.json");
         yield* Effect.promise(() =>
-          writeServiceState(selectedStatePath, {
+          writeServiceState(statePath, {
             protocol: SERVICE_LAUNCHER_PROTOCOL,
             activeVersion: "1.0.0",
           }),
         );
-        const selectedUnit = renderBootServiceUnit({
-          ...unitPlan(selectedRoot, "1.0.0"),
-          unitPath: unit.path,
-        });
+        const selectedUnit = renderBootServiceUnit(unitPlan(root, "1.0.0"));
         yield* fs.writeFileString(unit.path, selectedUnit);
         yield* Effect.promise(() => unit.reload());
-        const oldHomeState = yield* fs.readFileString(statePath);
-        const selectedState = yield* fs.readFileString(selectedStatePath);
+        const selectedState = yield* fs.readFileString(statePath);
 
         yield* run(staleLauncher);
-        assert.equal(yield* fs.readFileString(statePath), oldHomeState);
-        assert.equal(yield* fs.readFileString(selectedStatePath), selectedState);
-        assert.equal(yield* fs.readFileString(unit.path), selectedUnit, replacement);
-        assert.equal(unit.loadedContents, selectedUnit, replacement);
+        assert.equal(yield* fs.readFileString(statePath), selectedState);
+        assert.equal(yield* fs.readFileString(unit.path), selectedUnit);
+        assert.equal(unit.loadedContents, selectedUnit);
       }),
   );
 
@@ -738,29 +682,20 @@ process.exit(0);
         otherOwner.exec("BEGIN EXCLUSIVE;");
         const refused = Promise.withResolvers<void>();
         const owned = Promise.withResolvers<void>();
-        yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-              if (String(chunk).includes("owns this Bottega home")) refused.resolve();
-              return true;
-            }),
-          ),
-          (spy) => Effect.sync(() => spy.mockRestore()),
-        );
-        yield* Effect.acquireRelease(
-          Effect.sync(() => {
-            spawnHook.current = (child) => child.once("message", () => owned.resolve());
-          }),
-          () =>
-            Effect.sync(() => {
-              spawnHook.current = undefined;
-            }),
-        );
-        const spawnsBefore = spawnedChildren.length;
+        let spawnCount = 0;
         const launcher = new Launcher(
           root,
           yield* Effect.promise(() => readServiceState(statePath)),
-          { stateDirOwnerPollMs: 10 },
+          {
+            stateDirOwnerPollMs: 10,
+            writeLog: (line) => {
+              if (line.includes("owns this Bottega home")) refused.resolve();
+            },
+            onChildSpawn: (child) => {
+              spawnCount += 1;
+              child.once("message", () => owned.resolve());
+            },
+          },
         );
         let completed = false;
         const running = launcher.run().finally(() => {
@@ -775,7 +710,7 @@ process.exit(0);
         assert.isTrue(yield* Effect.promise(() => serviceLauncherIsServing(root)));
         yield* Effect.promise(() => launcher.stop("SIGTERM"));
         yield* Effect.promise(() => running);
-        assert.strictEqual(spawnedChildren.length - spawnsBefore, 2);
+        assert.strictEqual(spawnCount, 2);
       }),
   );
 
@@ -803,7 +738,7 @@ process.exit(0);
               `const db = new (require("node:sqlite").DatabaseSync)(${JSON.stringify(ownerPath)});`,
               `try { db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE;"); }`,
               `catch { process.exit(${SERVER_EXIT_CODE_STATE_DIR_OWNED}); }`,
-              "const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);",
+              "const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);",
               `require("node:fs").appendFileSync(${JSON.stringify(startsPath)}, context.childVersion + "\\n");`,
               'if (context.update?.status === "pending") {',
               `  require("node:fs").writeFileSync(${JSON.stringify(databasePath)}, "migrated by failed trial");`,
@@ -831,45 +766,36 @@ process.exit(0);
         otherOwner.exec("BEGIN EXCLUSIVE;");
         const refused = Promise.withResolvers<void>();
         const active = Promise.withResolvers<void>();
-        yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-              if (String(chunk).includes("owns this Bottega home")) refused.resolve();
-              return true;
-            }),
-          ),
-          (spy) => Effect.sync(() => spy.mockRestore()),
-        );
-        yield* Effect.acquireRelease(
-          Effect.sync(() => {
-            spawnHook.current = (child) =>
-              child.on("message", (message) => message === "active" && active.resolve());
-          }),
-          () =>
-            Effect.sync(() => {
-              spawnHook.current = undefined;
-            }),
-        );
+        let interruptCleanup = true;
         const launcher = new Launcher(
           root,
           yield* Effect.promise(() => readServiceState(statePath)),
-          { stateDirOwnerPollMs: 10 },
+          {
+            stateDirOwnerPollMs: 10,
+            writeLog: (line) => {
+              if (line.includes("owns this Bottega home")) refused.resolve();
+            },
+            onChildSpawn: (child) => {
+              child.on("message", (message) => {
+                if (message === "active") active.resolve();
+              });
+            },
+            // Interrupt recursive cleanup after it has removed only the main database.
+            removeBackupStaging: async (stagingDir) => {
+              if (interruptCleanup) {
+                const main = path.join(stagingDir, "database");
+                if (NodeFS.existsSync(main)) {
+                  await NodeFSP.rm(main);
+                  throw new Error("Interrupted backup cleanup");
+                }
+              }
+              await NodeFSP.rm(stagingDir, { recursive: true, force: true });
+            },
+          },
         );
-        // Interrupt recursive cleanup after it has removed only the main database.
-        const rm = NodeFSP.rm;
-        using cleanup = vi.spyOn(NodeFSP, "rm").mockImplementation(async (target, options) => {
-          if (options?.recursive && typeof target === "string" && target.startsWith(backupDir)) {
-            const main = path.join(target, "database");
-            if (NodeFS.existsSync(main)) {
-              await rm(main);
-              throw new Error("Interrupted backup cleanup");
-            }
-          }
-          return rm(target, options);
-        });
         const running = launcher.run();
         yield* Effect.promise(() => refused.promise);
-        cleanup.mockRestore();
+        interruptCleanup = false;
         const idle = yield* Effect.promise(() => readServiceState(statePath));
         const backupPublished = yield* fs.exists(backupDir);
         const stagedWal = yield* fs.exists(path.join(`${backupDir}.staging`, "database-wal"));
@@ -913,7 +839,7 @@ process.exit(0);
       const childSource = `
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 assert.equal(context.protocol, ${SERVICE_LAUNCHER_PROTOCOL});
 if (context.update?.status === "pending") {
   const state = JSON.parse(readFileSync(${JSON.stringify(statePath)}, "utf8"));
@@ -999,6 +925,15 @@ if (context.update?.status === "pending") {
       legacyInstall: true,
     },
     {
+      name: "launchd",
+      legacyInstall: false,
+      render: (plan: Parameters<typeof renderBootServicePlist>[0]) =>
+        renderBootServicePlist(plan, {
+          homeDir: "/Users/test & <user>",
+          environmentPath: "/usr/bin:/custom/runtime/versions/1.0.0",
+        }),
+    },
+    {
       name: "Task Scheduler",
       legacyInstall: false,
       render: (plan: Parameters<typeof renderBootServiceTask>[0]) =>
@@ -1017,54 +952,6 @@ if (context.update?.status === "pending") {
         assert.equal(unit.loadedContents, expected);
         assert.equal(unit.reloads, 1);
       }),
-  );
-
-  // regression: #17225 a remote update moves a versioned launch agent onto the fixed launcher once
-  it.effect("moves a versioned launch agent onto the fixed launcher when it commits", () =>
-    Effect.gen(function* () {
-      const render = (plan: Parameters<typeof renderBootServicePlist>[0]) =>
-        renderBootServicePlist(plan, {
-          homeDir: "/Users/test & <user>",
-          environmentPath: "/usr/bin:/custom/runtime/versions/1.0.0",
-        });
-      const { fs, root, unit, recover } = yield* commitUpdate(render);
-      const expected = render({
-        ...unitPlan(root, "1.1.0"),
-        program: [`${root}/runtime/launcher/t3`, "__service-launcher"],
-      });
-      assert.equal(yield* fs.readFileString(unit.path), expected);
-      assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/t3`),
-        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/t3`),
-      );
-      assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/.install-complete`),
-        "1.1.0\n",
-      );
-      yield* recover();
-      assert.equal(yield* fs.readFileString(unit.path), expected);
-    }),
-  );
-
-  // regression: #17225 the launch agent's program path must outlive a remote update
-  it.effect("moves the launch agent's fixed launcher to the committed runtime", () =>
-    Effect.gen(function* () {
-      const render = (plan: Parameters<typeof renderBootServicePlist>[0]) =>
-        renderBootServicePlist(
-          { ...plan, program: [`${plan.baseDir}/runtime/launcher/t3`, "__service-launcher"] },
-          { homeDir: "/Users/test", environmentPath: "/usr/bin" },
-        );
-      const { fs, root, unit } = yield* commitUpdate(render);
-      assert.equal(yield* fs.readFileString(unit.path), render(unitPlan(root, "1.0.0")));
-      assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/t3`),
-        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/t3`),
-      );
-      assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/.install-complete`),
-        "1.1.0\n",
-      );
-    }),
   );
 
   it.effect(
@@ -1101,7 +988,7 @@ if (context.update?.status === "pending") {
       const observationsPath = path.join(root, "environment-observations.jsonl");
       const envPath = path.join(root, SERVICE_ENV_FILE);
       yield* fs.writeFileString(envPath, "T3CODE_TEST_SERVICE_TOKEN=initial\n");
-      vi.stubEnv("BOTTEGA_HOME", root);
+      vi.stubEnv("T3CODE_HOME", root);
       vi.stubEnv("T3CODE_TEST_SERVICE_TOKEN", "inherited");
       yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
       yield* fs.makeDirectory(path.dirname(databasePath), { recursive: true });
@@ -1109,7 +996,7 @@ if (context.update?.status === "pending") {
       const encodedDatabasePath = JSON.stringify(databasePath);
       const childSource = `
 import { appendFileSync, writeFileSync } from "node:fs";
-const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 appendFileSync(${JSON.stringify(observationsPath)}, JSON.stringify({
   token: process.env.T3CODE_TEST_SERVICE_TOKEN,
   update: context.update?.status ?? "active",
@@ -1206,7 +1093,7 @@ if (context.update?.status === "pending") {
         const encodedDatabasePath = JSON.stringify(databasePath);
         const childSource = `
 import { realpathSync, unlinkSync, writeFileSync } from "node:fs";
-const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   writeFileSync(context.update.dbPath, "database after migration");
   writeFileSync(context.update.dbPath + "-wal", "trial wal");
@@ -1295,7 +1182,7 @@ if (context.update?.status === "pending") {
 import { readdirSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 const paths = ${encoded};
-const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   writeFileSync(paths.observationsPath + ".trial", JSON.stringify(
     readdirSync(paths.root + "/runtime/db-backup/" + context.update.id).sort(),
@@ -1398,7 +1285,7 @@ if (context.update?.status === "pending") {
       }),
   );
 
-  const requestRejectedUpdate = (backupSpaceProbe: Partial<BackupSpaceProbe>) =>
+  it.effect("refuses a backup that cannot fit and leaves the server running", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -1413,7 +1300,7 @@ if (context.update?.status === "pending") {
       const childSource = `
 import { writeFileSync } from "node:fs";
 const paths = ${encoded};
-const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   writeFileSync(paths.trialMarker, "started");
   process.exit(1);
@@ -1448,7 +1335,12 @@ if (context.update?.status === "pending") {
       const launcher = new Launcher(
         root,
         yield* Effect.promise(() => readServiceState(statePath)),
-        { backupSpaceProbe },
+        {
+          backupSpaceProbe: {
+            readFreeBytes: () => Promise.resolve(0),
+            canClone: () => Promise.resolve(true),
+          },
+        },
       );
       yield* Effect.promise(() =>
         launcher.run().then(
@@ -1457,23 +1349,11 @@ if (context.update?.status === "pending") {
         ),
       );
 
-      return {
-        reason: yield* fs.readFileString(replyPath),
-        trialStarted: yield* fs.exists(trialMarker),
-        state: yield* Effect.promise(() => readServiceState(statePath)),
-      };
-    });
-
-  it.effect("refuses a backup that cannot fit and leaves the server running", () =>
-    Effect.gen(function* () {
-      const { reason, trialStarted, state } = yield* requestRejectedUpdate({
-        readFreeBytes: () => Promise.resolve(0),
-        canClone: () => Promise.resolve(true),
-      });
-
+      const reason = yield* fs.readFileString(replyPath);
+      const state = yield* Effect.promise(() => readServiceState(statePath));
       assert.include(reason, "Not enough free disk space");
       assert.include(reason, "The server was not stopped");
-      assert.isFalse(trialStarted);
+      assert.isFalse(yield* fs.exists(trialMarker));
       assert.equal(state.activeVersion, "1.0.0");
       assert.isUndefined(state.update);
     }),
@@ -1524,20 +1404,17 @@ setInterval(() => {}, 1_000);
         }),
       );
       const replied = Promise.withResolvers<void>();
-      yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          spawnHook.current = (child) =>
+      const launcher = new Launcher(
+        root,
+        yield* Effect.promise(() => readServiceState(statePath)),
+        {
+          onChildSpawn: (child) => {
             child.on("message", (message) => {
               if (message === "replied") replied.resolve();
             });
-        }),
-        () =>
-          Effect.sync(() => {
-            spawnHook.current = undefined;
-          }),
+          },
+        },
       );
-
-      const launcher = new Launcher(root, yield* Effect.promise(() => readServiceState(statePath)));
       const running = launcher.run();
       yield* Effect.promise(() => replied.promise);
       yield* Effect.promise(() => launcher.stop("SIGTERM"));
@@ -1647,8 +1524,12 @@ process.send({ type: "request-update", targetVersion: "1.1.0", dbPath: paths.dat
         },
       } as const;
       yield* Effect.promise(() => writeServiceState(statePath, pending));
-      const childCount = spawnedChildren.length;
-      const launcher = new Launcher(root, pending);
+      const spawned: Array<string> = [];
+      const launcher = new Launcher(root, pending, {
+        onChildSpawn: (child) => {
+          spawned.push(child.spawnargs.join(" "));
+        },
+      });
 
       // Recovery is already queued, so this stop lands while the backup runs.
       const running = launcher.run();
@@ -1656,10 +1537,7 @@ process.send({ type: "request-update", targetVersion: "1.1.0", dbPath: paths.dat
       yield* Effect.promise(() => running);
 
       // A trial started here arms its 30-minute prepared timer, which keeps the stopped launcher alive.
-      assert.deepEqual(
-        spawnedChildren.slice(childCount).map((child) => child.spawnargs.join(" ")),
-        [],
-      );
+      assert.deepEqual(spawned, []);
       assert.deepEqual(yield* Effect.promise(() => readServiceState(statePath)), pending);
       const backupDir = path.join(root, "runtime", "db-backup", "update-1");
       assert.isFalse(yield* fs.exists(backupDir));
