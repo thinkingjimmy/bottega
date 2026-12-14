@@ -29,6 +29,7 @@ const FEATURES_THE_FORK_HIDES = [
   "mobile-source-control-legacy-rows",
   "connect-host-requests",
   "connect-direct-pairing",
+  "mobile-ios-chats-tab-return-to-chat",
 ];
 
 it("reports every feature the fork hides as hidden", () => {

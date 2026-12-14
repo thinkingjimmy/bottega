@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Skip storing compact chat return scroll positions while compact Chats tab stays on Home.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { NavigationState } from "@react-navigation/native";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Linking from "expo-linking";
@@ -179,6 +181,8 @@ let leftPosition:
 
 /** Whether a closing chat screen is the remembered chat of a window without columns. */
 export function workspaceThreadKeepsPosition(environmentId: EnvironmentId, threadId: ThreadId) {
+  // bottega: Skip storing compact chat return scroll positions while compact Chats tab stays on Home.
+  if (isHidden("mobile-ios-chats-tab-return-to-chat")) return false;
   return (
     REMEMBERS &&
     selections.threads !== undefined &&

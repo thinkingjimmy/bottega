@@ -48,7 +48,10 @@ vi.mock("../../../native/NativeWorkspaceColumns", () => ({
   NATIVE_METRICS_TIMEOUT_MS: 0,
   nativeWorkspaceColumnsSupportedFor: () => true,
 }));
-vi.mock("../../../lib/layout", () => ({ deriveLayout: () => ({ usesSplitView: true }) }));
+const layoutState = vi.hoisted(() => ({ usesSplitView: true }));
+vi.mock("../../../lib/layout", () => ({
+  deriveLayout: () => ({ usesSplitView: layoutState.usesSplitView }),
+}));
 // The environment catalog has not loaded yet, as on a cold start.
 vi.mock("../../../connection/catalog", () => ({
   environmentCatalog: { catalogValueAtom: { isReady: false } },
@@ -66,9 +69,15 @@ vi.mock("../../../state/threads", () => ({
   startOpeningEnvironmentThread: vi.fn(),
 }));
 
-import { launchWorkspaceURL } from "./workspace-selection-store";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import {
+  launchWorkspaceURL,
+  recordWorkspaceSelections,
+  workspaceThreadKeepsPosition,
+} from "./workspace-selection-store";
 
 it("reopens a remembered chat whose id has reserved characters at that same chat", async () => {
+  layoutState.usesSplitView = true;
   const url = await launchWorkspaceURL();
   expect(url).not.toBeNull();
 
@@ -80,4 +89,28 @@ it("reopens a remembered chat whose id has reserved characters at that same chat
     name: "Thread",
     params: { environmentId: ENVIRONMENT_ID, threadId: MCP_THREAD_ID },
   });
+});
+
+// bottega: Compact single-column iOS layouts always return to Home on Chats, so closing a chat stores no return anchor.
+it("does not retain compact chat return scroll positions", () => {
+  layoutState.usesSplitView = false;
+  recordWorkspaceSelections({
+    key: "root",
+    type: "stack",
+    stale: false,
+    index: 1,
+    routeNames: ["Home", "Thread"],
+    routes: [
+      { key: "home", name: "Home" },
+      {
+        key: "thread-1",
+        name: "Thread",
+        params: { environmentId: ENVIRONMENT_ID, threadId: MCP_THREAD_ID },
+      },
+    ],
+  });
+
+  expect(
+    workspaceThreadKeepsPosition(EnvironmentId.make(ENVIRONMENT_ID), ThreadId.make(MCP_THREAD_ID)),
+  ).toBe(false);
 });
