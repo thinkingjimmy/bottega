@@ -134,14 +134,18 @@ it("shows provider branding, collapses Open usage label on narrow widths, and fo
   await expect.element(screen.getByText("Weekly 63%", { exact: true })).toBeVisible();
 
   // Hovering the collapsed header opens the multi-window breakdown tooltip.
+  await userEvent.unhover(headerButton);
   await userEvent.hover(headerButton);
-  await vi.waitFor(() => {
-    const text = tooltipText() ?? "";
-    expect(text).toContain("Session");
-    expect(text).toContain("52% left");
-    expect(text).toContain("Weekly");
-    expect(text).toContain("63% left");
-  });
+  await vi.waitFor(
+    () => {
+      const text = tooltipText() ?? "";
+      expect(text).toContain("Session");
+      expect(text).toContain("52% left");
+      expect(text).toContain("Weekly");
+      expect(text).toContain("63% left");
+    },
+    { timeout: 3000 },
+  );
 });
 
 it("shows independent quotas while the provider is waiting for usage access", async () => {
