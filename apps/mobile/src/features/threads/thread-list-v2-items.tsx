@@ -49,23 +49,8 @@ import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react-native";
-import {
-  memo,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-} from "react";
-import {
-  Platform,
-  Pressable,
-  Text as RNText,
-  useWindowDimensions,
-  View,
-  type GestureResponderEvent,
-} from "react-native";
+import { memo, useCallback, useMemo, useState, type ComponentProps } from "react";
+import { Platform, Pressable, Text as RNText, useWindowDimensions, View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import type { ThreadListProvider } from "../../state/thread-list-environments";
@@ -138,13 +123,11 @@ import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 // bottega: Surface offline and approval-pending computer indicators and unified sync state on thread list rows.
 import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
-// bottega: Resolve customized swipe actions, descriptors, and hints for thread list rows.
+// bottega: Resolve customized swipe actions, VoiceOver hints, and drag-safe row presses.
 import {
-  describeCustomThreadSwipeAction,
-  resolveThreadSwipeButtons,
-  usesDefaultThreadSwipeHint,
+  useThreadRowSwipeActions,
   type ThreadSwipePreferences,
-} from "../apps/settings/threadSwipeActions.logic";
+} from "../apps/settings/useThreadRowSwipeActions";
 import {
   ThreadRowConnectionIndicator,
   ThreadRowEnvironmentSubtitle,
@@ -1314,15 +1297,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const [customSnoozeThread, setCustomSnoozeThread] = useState<EnvironmentThreadShell | null>(null);
   // Recycling changes identity without remounting; clear local UI directly because equality may skip the render closure.
   const rowIdentity = `${thread.environmentId}:${thread.id}`;
-  // bottega: Guard async imperative Dialog.choose callbacks against row recycling or unmount.
-  const rowIdentityRef = useRef<string | null>(rowIdentity);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks the mounted row's thread identity for imperative native Dialog.choose callbacks that can fire after list recycling or unmount
-  useLayoutEffect(() => {
-    rowIdentityRef.current = rowIdentity;
-    return () => {
-      rowIdentityRef.current = null;
-    };
-  }, [rowIdentity]);
   const [boundIdentity, setBoundIdentity] = useState(rowIdentity);
   if (boundIdentity !== rowIdentity) {
     setBoundIdentity(rowIdentity);
@@ -1835,61 +1809,22 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     swipeActions.primary,
     thread.title,
   ]);
-  // bottega: Resolve user-selected full-swipe and second-button actions for this row.
-  const buttons = resolveThreadSwipeButtons(
-    swipeActions,
-    props.threadSwipes,
-    thread,
-    canOperateThread,
-    props.pinningSupported,
-  );
-  function swipeButton(id: typeof buttons.primary) {
-    if (id === null) return null;
-    if (id === swipeActions.primary) return defaultAction;
-    if (id === "snooze") {
-      const title = gt`Snooze until`;
-      const originIdentity = rowIdentity;
-      return {
-        accessibilityLabel: gt`Choose when to snooze ${{ title: thread.title }}`,
-        icon: "clock" as const,
-        label: gt({ context: "verb, thread action" })`Snooze`,
-        menu: { actions: snoozePresetActions, onPressAction: handleMenuAction, title },
-        onPress: () =>
-          Dialog.choose(
-            title,
-            snoozePresetActions.map((item) => ({
-              text: [item.title, item.subtitle].filter(Boolean).join(" · "),
-              // bottega: Reject stale dialog selections if the row was recycled or unmounted.
-              onPress: () => {
-                if (rowIdentityRef.current !== originIdentity) return;
-                handleMenuAction({ nativeEvent: { event: item.id } });
-              },
-            })),
-          ),
-      };
-    }
-    const descriptor = describeCustomThreadSwipeAction(id);
-    if (!descriptor) return null;
-    return {
-      label: m(descriptor.label),
-      icon: descriptor.icon,
-      accessibilityLabel: `${m(descriptor.accessibleName)}, ${thread.title}`,
-      onPress: () => handleMenuAction({ nativeEvent: { event: id } }),
-    };
-  }
-  const primaryAction = swipeButton(buttons.primary ?? buttons.secondary);
-  const secondaryAction = buttons.primary === null ? null : swipeButton(buttons.secondary);
   const canUseMenu =
     canOperateThread || (triageOnly && TRIAGE_MENU_ACTION_IDS.has(swipeActions.primary));
-  // bottega: Only use full-swipe default hints when the primary full-swipe slot is active.
-  const swipeAccessibilityHint =
-    !canUseMenu || !primaryAction
-      ? gt`Opens the thread`
-      : usesDefaultThreadSwipeHint(buttons, swipeActions.primary)
-        ? secondaryAction === null
-          ? defaultAction.swipeHint
-          : defaultAction.swipeSnoozeHint
-        : gt`Opens the thread. Swipe left for ${{ actions: [primaryAction.label, secondaryAction?.label].filter(Boolean).join(", ") }}.`;
+  // bottega: Resolve customized swipe buttons, VoiceOver hint, and drag-safe press handlers.
+  const swipe = useThreadRowSwipeActions({
+    canOperateThread,
+    canUseMenu,
+    defaultAction,
+    onMenuAction: handleMenuAction,
+    onSelectThread: selectThread,
+    pinningSupported: props.pinningSupported,
+    rowIdentity,
+    snoozePresetActions,
+    swipeActions,
+    thread,
+    threadSwipes: props.threadSwipes,
+  });
 
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
   // bottega: Android lists the project and status above the thread title and provider.
@@ -2196,27 +2131,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     cardContent
   );
 
-  // bottega: Without a swipeable, Pressable treats a horizontal drag across the row as a tap.
-  const pressStartX = useRef<number | null>(null);
-  const rowPress = (close: () => void) => ({
-    onPressIn:
-      primaryAction === null
-        ? (event: GestureResponderEvent) => {
-            pressStartX.current = event.nativeEvent.pageX;
-          }
-        : undefined,
-    onPress: (event: GestureResponderEvent) => {
-      if (
-        primaryAction === null &&
-        pressStartX.current !== null &&
-        Math.abs(event.nativeEvent.pageX - pressStartX.current) > 8
-      )
-        return;
-      close();
-      selectThread();
-    },
-  });
-
   const rowContent = (close: () => void) =>
     // bottega: Settled and snoozed threads use the same slim row layout across phone and sidebar panes.
     variant !== "slim" || Boolean(props.outline) ? (
@@ -2228,7 +2142,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           rowAppearance.className,
           grouped && "min-h-[44px] justify-center android:min-h-[48px]",
         )}
-        accessibilityHint={swipeAccessibilityHint}
+        accessibilityHint={swipe.accessibilityHint}
         accessibilityLabel={rowAccessibilityLabel}
         accessibilityRole="button"
         accessibilityState={{ selected }}
@@ -2239,7 +2153,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             showThreadHostPressureNote(hostPressure);
           }
         }}
-        {...rowPress(close)}
+        {...swipe.rowPress(close)}
         style={folderRow ? rowAppearance.style : rowAppearance.cardStyle}
       >
         {grouped ? (
@@ -2279,7 +2193,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         key={`${thread.environmentId}:${thread.id}`}
         interactionClassName={rowAppearance.interactionClassName}
         interactionOpacity={rowAppearance.interactionOpacity}
-        accessibilityHint={swipeAccessibilityHint}
+        accessibilityHint={swipe.accessibilityHint}
         accessibilityLabel={rowAccessibilityLabel}
         accessibilityRole="button"
         accessibilityState={{ selected }}
@@ -2292,7 +2206,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           }
         }}
         className={rowAppearance.className}
-        {...rowPress(close)}
+        {...swipe.rowPress(close)}
         style={rowAppearance.style}
       >
         <View
@@ -2409,7 +2323,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           onSnooze={(snoozedUntil) => onSnoozeThread(customSnoozeThread, snoozedUntil)}
         />
       )}
-      {!primaryAction ? (
+      {!swipe.primaryAction ? (
         <View style={swipeContainerStyle}>{withMenu(() => {})}</View>
       ) : (
         <ThreadSwipeable
@@ -2419,15 +2333,15 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           compactActions={variant === "slim"}
           containerStyle={swipeContainerStyle}
           enableTrackpadSwipe
-          fullSwipeAction={buttons.primary === null ? "none" : "primary"}
+          fullSwipeAction={swipe.fullSwipeAction}
           fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}
           listAnimatesLayout
           onDelete={handleDelete}
           onSwipeableClose={props.onSwipeableClose}
           onSwipeableWillOpen={props.onSwipeableWillOpen}
-          primaryAction={primaryAction}
-          secondaryAction={secondaryAction}
-          resetKey={`${thread.environmentId}:${thread.id}:${variant}:${snoozedRow}:${thread.settledAt}:${thread.unsettledAt}:${thread.snoozedUntil}:${thread.pinnedAt}:${buttons.primary}:${buttons.secondary}`}
+          primaryAction={swipe.primaryAction}
+          secondaryAction={swipe.secondaryAction}
+          resetKey={`${thread.environmentId}:${thread.id}:${variant}:${snoozedRow}:${thread.settledAt}:${thread.unsettledAt}:${thread.snoozedUntil}:${thread.pinnedAt}:${swipe.resetKeySuffix}`}
           simultaneousWith={props.simultaneousSwipeGesture}
           threadTitle={thread.title}
         >
