@@ -2,6 +2,7 @@
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { MAX_STASH_ENTRIES } from "@t3tools/contracts/bottega";
 import { StashedPrompt } from "@t3tools/contracts/composerContext";
+import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 
@@ -11,6 +12,7 @@ import {
   recoverStashImages,
 } from "./bottega/composer/stashImagePreparation";
 import type { PersistedComposerImageAttachment } from "@t3tools/contracts/bottega";
+import { removeInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { createMemoryStorage, type StateStorage } from "./lib/storage";
 
 export const PROMPT_STASH_STORAGE_KEY = "t3code:prompt-stash:v2";
@@ -165,6 +167,7 @@ interface PromptStashStoreState {
   finalizeEntryImages: (
     entryId: string,
     images: {
+      sourceImageIds: ReadonlyArray<string>;
       attachments: ReadonlyArray<PersistedComposerImageAttachment>;
       droppedImageNames: ReadonlyArray<string>;
       unreadableImageNames: ReadonlyArray<string>;
@@ -202,15 +205,36 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
   // bottega: A confirmed queue cancellation and a completed image encode are independent milestones.
   finishQueueMove: (entryId) => updatePreparingEntry(entryId, { pendingQueueMove: false }),
   finalizeEntryImages: (entryId, images) =>
-    updatePreparingEntry(entryId, { ...images, pendingImageCount: 0 }),
+    updatePreparingEntry(entryId, (existing) => {
+      const keptImageIds = new Set(images.attachments.map((image) => image.id));
+      let prompt = existing.prompt;
+      for (const id of images.sourceImageIds) {
+        if (keptImageIds.has(id)) continue;
+        prompt = removeInlineContextReference(
+          prompt,
+          toKindScopedComposerContextId("image", id),
+        ).prompt;
+      }
+      return {
+        prompt,
+        attachments: images.attachments,
+        droppedImageNames: images.droppedImageNames,
+        unreadableImageNames: images.unreadableImageNames,
+        pendingImageCount: 0,
+      };
+    }),
 }));
 
-function updatePreparingEntry(entryId: string, update: Partial<PromptStashEntry>) {
+function updatePreparingEntry(
+  entryId: string,
+  update: Partial<PromptStashEntry> | ((existing: PromptStashEntry) => Partial<PromptStashEntry>),
+) {
   const entries = latestEntries(usePromptStashStore.getState().entries);
   const index = entries.findIndex((entry) => entry.id === entryId);
   if (index === -1) return { attached: false, durable: true };
+  const existing = entries[index]!;
   const next = [...entries];
-  next[index] = { ...entries[index]!, ...update };
+  next[index] = { ...existing, ...(typeof update === "function" ? update(existing) : update) };
   const { written, durable } = persistEntries(next);
   if (!written) unpersistedFinalizedEntryIds.add(entryId);
   usePromptStashStore.setState({ entries: next });
