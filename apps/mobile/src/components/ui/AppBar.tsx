@@ -40,6 +40,8 @@ import { useIosAppBarCompose } from "../../features/apps/workspace/useIosWorkspa
 import { NativeSearchDismissObserver } from "../../features/apps/workspace/NativeSearchDismissObserver";
 import { resolveAppBarSearchDismissAction } from "../../features/apps/workspace/iosSearchDismiss.logic";
 
+export const listSearchMode = "inline";
+
 function iosIcon(icon: AppSymbolName) {
   return typeof icon === "string" ? icon : icon.ios;
 }
