@@ -18,13 +18,15 @@ import {
   type BaseDock,
   type BaseDockAction,
   type BaseHeader,
+  type BaseSearchCommand,
+  type BaseSearchState,
   type ModelSelection,
 } from "@t3tools/contracts";
 import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
@@ -45,6 +47,19 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { resolveAppShortcutPin, resolveBaseAppBarState } from "./AppRouteScreen.logic";
 import { AppWebView } from "./AppWebView";
 import { BaseNativeDockHost } from "./BaseNativeDock";
+import {
+  applyBaseSearchResult,
+  BASE_SEARCH_PAGE_SIZE,
+  beginBaseSearchLoadMore,
+  beginBaseSearchQuery,
+  createClosedBaseSearchSession,
+  normalizeBaseSearchQuery,
+  openBaseSearchSession,
+  suspendBaseSearchForRecord,
+  syncBaseSearchRecordOverlay,
+  type BaseRecordSearchSession,
+} from "./baseRecordSearch.logic";
+import { BaseRecordSearchSheet } from "./BaseRecordSearchSheet";
 import { mobileApps } from "./mobileApps";
 import { SettingsAppBar } from "./settings/SettingsAppBar";
 
@@ -112,6 +127,14 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     readonly seq: number;
     readonly action: BaseDockAction;
   } | null>(null);
+  const [searchCommandRequest, setSearchCommandRequest] = useState<{
+    readonly seq: number;
+    readonly command: BaseSearchCommand;
+  } | null>(null);
+  const [baseSearchState, setBaseSearchState] = useState<{
+    readonly key: string | null;
+    readonly session: BaseRecordSearchSession;
+  }>(() => ({ key: null, session: createClosedBaseSearchSession() }));
   const allowEdit = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const app = detail.data;
   const editable = app && !app.builtIn && allowEdit;
@@ -136,10 +159,21 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     header: baseHeader,
     visitedTableList,
   });
-  const updateBaseHeader = (key: string, header: BaseHeader) =>
+  const updateBaseHeader = (key: string, header: BaseHeader) => {
     setBaseHeaderState((current) =>
       current.key === key || Object.keys(header).length > 0 ? { key, value: header } : current,
     );
+    if (header.hasOverlay !== undefined) {
+      setBaseSearchState((current) => {
+        if (current.key !== key || current.session.resumeStage === "none") return current;
+        const nextSession = syncBaseSearchRecordOverlay(
+          current.session,
+          header.hasOverlay === true,
+        );
+        return nextSession === current.session ? current : { key, session: nextSession };
+      });
+    }
+  };
   const updateBaseDock = (key: string, dock: BaseDock | null) =>
     setBaseDockState((current) =>
       current.key === key || dock !== null ? { key, value: dock } : current,
@@ -150,6 +184,137 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   const triggerBaseDockAction = (action: BaseDockAction) => {
     setDockActionRequest((current) => ({ seq: (current?.seq ?? 0) + 1, action }));
   };
+  const sendBaseSearchCommand = (command: BaseSearchCommand) => {
+    setSearchCommandRequest((current) => ({ seq: (current?.seq ?? 0) + 1, command }));
+  };
+
+  const baseSearch =
+    isBase &&
+    !settingsOpen &&
+    documentKey !== null &&
+    baseSearchState.key === documentKey &&
+    baseSearchState.session.open &&
+    baseBar.usesNativeSearch &&
+    (!activeTable || baseSearchState.session.tableName === activeTable)
+      ? baseSearchState.session
+      : null;
+
+  const activeSearchQueryId =
+    baseSearch && baseSearch.loading && !baseSearch.loadingMore ? baseSearch.activeRequestId : null;
+  const activeSearchQueryText = baseSearch ? normalizeBaseSearchQuery(baseSearch.query) : "";
+  const activeSearchQueryLimit = baseSearch?.refreshLimit ?? BASE_SEARCH_PAGE_SIZE;
+  const isImmediateSearchRefresh = Boolean(
+    baseSearch &&
+    (activeSearchQueryText.length === 0 ||
+      (baseSearch.items.length > 0 && activeSearchQueryText === baseSearch.matchedQuery)),
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Debounces native Base record search queries before forwarding them across the WebView bridge.
+  useEffect(() => {
+    if (activeSearchQueryId === null) return;
+    const delayMs = isImmediateSearchRefresh ? 0 : 150;
+    const timer = setTimeout(() => {
+      setSearchCommandRequest((current) => ({
+        seq: (current?.seq ?? 0) + 1,
+        command: {
+          kind: "query",
+          requestId: activeSearchQueryId,
+          query: activeSearchQueryText,
+          offset: 0,
+          limit: activeSearchQueryLimit,
+        },
+      }));
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [
+    activeSearchQueryId,
+    activeSearchQueryText,
+    activeSearchQueryLimit,
+    isImmediateSearchRefresh,
+  ]);
+
+  const openBaseSearch = () => {
+    if (!baseBar.usesNativeSearch || documentKey === null) {
+      triggerBaseDockAction("find");
+      return;
+    }
+    const tableName = activeTable ?? baseBar.title;
+    setBaseSearchState((current) => ({
+      key: documentKey,
+      session: openBaseSearchSession(
+        current.key === documentKey ? current.session : createClosedBaseSearchSession(),
+        tableName,
+      ),
+    }));
+  };
+
+  const changeBaseSearchQuery = (nextQuery: string) => {
+    if (documentKey === null) return;
+    setBaseSearchState((current) =>
+      current.key === documentKey
+        ? { key: documentKey, session: beginBaseSearchQuery(current.session, nextQuery) }
+        : current,
+    );
+  };
+
+  const loadMoreBaseSearch = () => {
+    if (documentKey === null || !baseSearch) return;
+    const next = beginBaseSearchLoadMore(baseSearch);
+    if (!next) return;
+    setBaseSearchState({ key: documentKey, session: next });
+    sendBaseSearchCommand({
+      kind: "query",
+      requestId: next.activeRequestId,
+      query: normalizeBaseSearchQuery(baseSearch.query),
+      offset: baseSearch.nextOffset,
+      limit: BASE_SEARCH_PAGE_SIZE,
+    });
+  };
+
+  const retryBaseSearch = () => {
+    if (documentKey === null || !baseSearch) return;
+    setBaseSearchState((current) =>
+      current.key === documentKey
+        ? {
+            key: documentKey,
+            session: beginBaseSearchQuery(current.session, current.session.query),
+          }
+        : current,
+    );
+  };
+
+  const closeBaseSearch = () => {
+    setBaseSearchState({ key: documentKey, session: createClosedBaseSearchSession() });
+    sendBaseSearchCommand({ kind: "close" });
+  };
+
+  const selectBaseSearchRow = (rowId: string, scrollOffset: number) => {
+    setBaseSearchState((current) =>
+      current.key === documentKey
+        ? { key: documentKey, session: suspendBaseSearchForRecord(current.session, scrollOffset) }
+        : current,
+    );
+    sendBaseSearchCommand({ kind: "select", rowId });
+  };
+
+  const addBaseSearchRow = () => {
+    setBaseSearchState({ key: documentKey, session: createClosedBaseSearchSession() });
+    sendBaseSearchCommand({ kind: "add" });
+  };
+
+  const handleBaseSearchResult = (key: string, result: BaseSearchState | null) => {
+    if (result === null) {
+      setBaseSearchState((current) =>
+        current.key === key ? { key, session: createClosedBaseSearchSession() } : current,
+      );
+      return;
+    }
+    setBaseSearchState((current) =>
+      current.key === key
+        ? { key, session: applyBaseSearchResult(current.session, result) }
+        : current,
+    );
+  };
+
   const useNativeBaseDock = isBase && baseBar.useMergedBar && !settingsOpen;
   // On iOS, screen-level safe area includes the visible UIToolbar and shifts when it hides.
   const windowBottomInset =
@@ -159,11 +324,21 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     triggerBaseBack();
     return true;
   });
+  const baseSearchAction: AppBarAction | null =
+    isBase && baseBar.showsSearchButton
+      ? {
+          icon: "magnifyingglass",
+          accessibilityLabel: gt`Find records`,
+          separateBackground: false,
+          onPress: openBaseSearch,
+        }
+      : null;
   const baseMoreAction: AppBarAction | null =
     isBase && baseBar.showsMoreButton
       ? {
           icon: "ellipsis",
           accessibilityLabel: gt`More actions`,
+          separateBackground: false,
           onPress: () => setOpenMenuSignal((count) => count + 1),
         }
       : null;
@@ -193,8 +368,10 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
         openMenuSignal={isBase ? openMenuSignal : 0}
         backSignal={isBase ? backSignal : 0}
         dockActionRequest={isBase ? dockActionRequest : null}
+        searchCommandRequest={isBase ? searchCommandRequest : null}
         onHeader={isBase ? (header) => updateBaseHeader(documentKey, header) : undefined}
         onDock={isBase ? (dock) => updateBaseDock(documentKey, dock) : undefined}
+        onSearch={isBase ? (state) => handleBaseSearchResult(documentKey, state) : undefined}
         onTogglePin={isBase ? () => shortcutState.toggle?.() : undefined}
         onRoute={(nextRoute) => {
           setCurrentRoute(nextRoute);
@@ -203,6 +380,9 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
             setVisitedTableList(true);
             updateBaseHeader(documentKey, {});
             updateBaseDock(documentKey, null);
+            handleBaseSearchResult(documentKey, null);
+          } else if (isBase && nextTarget.table && nextTarget.table !== activeTable) {
+            handleBaseSearchResult(documentKey, null);
           }
         }}
         onTask={(threadId) =>
@@ -224,7 +404,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           onBack={() => (baseBar.interceptsBack ? triggerBaseBack() : navigation.goBack())}
           actions={
             baseMoreAction
-              ? [baseMoreAction]
+              ? [...(baseSearchAction ? [baseSearchAction] : []), baseMoreAction]
               : baseBar.showsPinButton && shortcutState.action
                 ? [shortcutState.action]
                 : []
@@ -273,6 +453,18 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           <AppActivityIndicator />
         </View>
       )}
+      {baseSearch ? (
+        <BaseRecordSearchSheet
+          session={baseSearch}
+          onChangeQuery={changeBaseSearchQuery}
+          onSelectRow={selectBaseSearchRow}
+          onLoadMore={loadMoreBaseSearch}
+          onRetry={retryBaseSearch}
+          onRetryPage={loadMoreBaseSearch}
+          onAddRow={addBaseSearchRow}
+          onClose={closeBaseSearch}
+        />
+      ) : null}
       {settingsOpen && app ? <AppSettings app={app} environmentId={environmentId} /> : null}
     </View>
   );

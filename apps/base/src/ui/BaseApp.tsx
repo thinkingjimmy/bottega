@@ -46,6 +46,7 @@ export function BaseApp() {
   const [bottomInset, setBottomInset] = useState(sdk.context.bottomInset);
   const nativeHeader = Boolean(sdk.ui.setHeader);
   const nativeDock = Boolean(sdk.ui.setDock);
+  const nativeSearch = Boolean(sdk.ui.setSearch);
   const catalog = useCatalog();
   const usesTablePages = useSyncExternalStore(
     subscribeToNarrowTouch,
@@ -211,6 +212,7 @@ export function BaseApp() {
             mobileLayout={usesTablePages}
             nativeHeader={nativeHeader}
             nativeDock={nativeDock}
+            nativeSearch={nativeSearch}
             pin={pin}
             onTogglePin={
               sdk.ui.togglePin ? () => void sdk.ui.togglePin!().catch(() => undefined) : undefined

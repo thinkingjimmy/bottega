@@ -249,6 +249,9 @@ it("selects rows through mobile Workbench, clears selection across view switches
     await initBaseLocale("en");
   });
 
+  // Native host headers without native search keep Find in the dock so narrow web retains search.
+  await expect.element(screen.getByRole("button", { name: "Find records" })).toBeVisible();
+
   // Enter selection mode from the real dock, select a real row, and verify Back exits selection even while the checkbox has focus.
   await userEvent.click(screen.getByRole("button", { name: "Select rows" }));
   const rowCheckboxes = container.querySelectorAll<HTMLInputElement>(
@@ -298,25 +301,33 @@ it("selects rows through mobile Workbench, clears selection across view switches
 });
 
 it("delegates the mobile action dock to the native host when nativeDock is enabled", async () => {
-  const rows = [
+  const longKey = `key  ${"a".repeat(220)}  end`;
+  let activeRows: SqlRow[] = [
     { id: 1, title: "Coffee", __base_storage: "it" },
     { id: 2, title: "Lunch", __base_storage: "it" },
   ];
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
   const docks: unknown[] = [];
+  const headers: unknown[] = [];
+  const searches: unknown[] = [];
   const mockQuery = async <Row extends SqlRow>(sql: string) => {
     if (sql.includes("COUNT(*)")) {
-      return { rows: [{ count: rows.length }] as unknown as Row[], hasMore: false };
+      return { rows: [{ count: activeRows.length }] as unknown as Row[], hasMore: false };
     }
-    return { rows: rows as unknown as Row[], hasMore: false, tableVersion: "v1" };
+    return { rows: activeRows as unknown as Row[], hasMore: false, tableVersion: "v1" };
   };
   const stubSdk = {
     context: { locale: "en", theme: "light", route: "", canWrite: true },
     ui: {
       routeChanged: async () => {},
-      setHeader: async () => {},
+      setHeader: async (header: unknown) => {
+        headers.push(header);
+      },
       setDock: async (dock: unknown) => {
         docks.push(dock);
+      },
+      setSearch: async (state: unknown) => {
+        searches.push(state);
       },
       togglePin: async () => {},
     },
@@ -343,20 +354,36 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
     sdk !== (stubSdk as unknown)
       ? vi.spyOn(sdk, "on").mockImplementation(stubSdk.on as typeof sdk.on)
       : null;
+  const hadSetHeader = Object.hasOwn(sdk.ui, "setHeader");
+  const previousSetHeader = sdk.ui.setHeader;
   const hadSetDock = Object.hasOwn(sdk.ui, "setDock");
   const previousSetDock = sdk.ui.setDock;
+  const hadSetSearch = Object.hasOwn(sdk.ui, "setSearch");
+  const previousSetSearch = sdk.ui.setSearch;
   if (sdk !== (stubSdk as unknown)) {
+    (sdk.ui as { setHeader?: (header: unknown) => Promise<void> }).setHeader = stubSdk.ui.setHeader;
     (sdk.ui as { setDock?: (dock: unknown) => Promise<void> }).setDock = stubSdk.ui.setDock;
+    (sdk.ui as { setSearch?: (state: unknown) => Promise<void> }).setSearch = stubSdk.ui.setSearch;
   }
   using _cleanup = {
     [Symbol.dispose]() {
       querySpy?.mockRestore();
       onSpy?.mockRestore();
       if (sdk !== (stubSdk as unknown)) {
+        if (hadSetHeader) {
+          (sdk.ui as { setHeader?: unknown }).setHeader = previousSetHeader;
+        } else {
+          delete (sdk.ui as { setHeader?: unknown }).setHeader;
+        }
         if (hadSetDock) {
           (sdk.ui as { setDock?: unknown }).setDock = previousSetDock;
         } else {
           delete (sdk.ui as { setDock?: unknown }).setDock;
+        }
+        if (hadSetSearch) {
+          (sdk.ui as { setSearch?: unknown }).setSearch = previousSetSearch;
+        } else {
+          delete (sdk.ui as { setSearch?: unknown }).setSearch;
         }
       }
     },
@@ -373,14 +400,15 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
   });
   const noop = () => {};
 
-  await using screen = await render(
+  const renderNativeWorkbench = (nextTable: BaseTable, withNativeSearch: boolean) => (
     <BaseLocaleProvider>
       <TooltipProvider>
         <Workbench
-          table={table}
+          table={nextTable}
           mobileLayout
           nativeHeader
           nativeDock
+          nativeSearch={withNativeSearch}
           pin={{ canToggle: true, pinned: false }}
           onTogglePin={noop}
           onBackToTables={noop}
@@ -397,9 +425,11 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
           theme="light"
         />
       </TooltipProvider>
-    </BaseLocaleProvider>,
-    { container },
+    </BaseLocaleProvider>
   );
+
+  // Older mobile hosts (nativeHeader + nativeDock, no nativeSearch) keep Find in the native dock.
+  await using screen = await render(renderNativeWorkbench(table, false), { container });
 
   await expect.element(screen.getByText("Coffee")).toBeVisible();
   expect(container.querySelector(".mobile-dock-wrap")).toBeNull();
@@ -409,6 +439,123 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
     items: [{ id: "group" }, { id: "find" }, { id: "filter" }, { id: "fields" }, { id: "select" }],
     canAdd: true,
   });
+
+  // Hosts with nativeSearch move search to the header and omit Find from the native dock.
+  await screen.rerender(renderNativeWorkbench(table, true));
+  expect(headers.at(-1)).toMatchObject({ narrow: true, supportsNativeSearch: true });
+  expect(docks.at(-1)).toEqual({
+    mode: "actions",
+    items: [{ id: "group" }, { id: "filter" }, { id: "fields" }, { id: "select" }],
+    canAdd: true,
+  });
+
+  // Native search commands query matching rows over the bridge, hide the dock, and open selected rows.
+  await act(() => {
+    emit("searchcommand", { kind: "query", requestId: 1, query: "cof", offset: 0, limit: 50 });
+  });
+  await vi.waitFor(() => {
+    expect(searches.at(-1)).toMatchObject({
+      requestId: 1,
+      tableName: table.name,
+      query: "cof",
+      offset: 0,
+      hasMore: false,
+      canAdd: true,
+    });
+  });
+  expect(docks.at(-1)).toEqual({ mode: "hidden" });
+  const firstItem = (searches.at(-1) as { items: Array<{ id: string; title: string }> }).items[0]!;
+  expect(firstItem.title).toBe("Coffee");
+  await act(() => {
+    emit("searchcommand", { kind: "select", rowId: firstItem.id });
+  });
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  await act(() => {
+    emit("back");
+  });
+  expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull();
+  expect(docks.at(-1)).toMatchObject({ mode: "actions", canAdd: true });
+
+  // Long primary keys with repeated spaces round-trip through opaque search tokens.
+  const textKeyTable: BaseTable = {
+    ...table,
+    name: "Notes",
+    columns: [
+      { ...table.columns[0]!, id: "slug", name: "slug", type: "text", sqlType: "TEXT" },
+      table.columns[1]!,
+    ],
+  };
+  activeRows = [{ slug: longKey, title: "Long Key Row", __base_storage: "tt" }];
+  await screen.rerender(renderNativeWorkbench(textKeyTable, true));
+  await act(() => {
+    emit("searchcommand", { kind: "query", requestId: 2, query: "long", offset: 0, limit: 50 });
+  });
+  await vi.waitFor(() => {
+    expect(searches.at(-1)).toMatchObject({ requestId: 2, tableName: "Notes" });
+  });
+  const longKeyItem = (searches.at(-1) as { items: Array<{ id: string; title: string }> })
+    .items[0]!;
+  expect(longKeyItem.id.length).toBeLessThan(32);
+  await act(() => {
+    emit("searchcommand", { kind: "select", rowId: longKeyItem.id });
+  });
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  const longKeyDialog = page.getByRole("dialog").element();
+  const longKeyInputs = Array.from(
+    longKeyDialog.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"),
+    (field) => field.value,
+  );
+  expect(longKeyInputs).toContain("Long Key Row");
+  await act(() => {
+    emit("back");
+  });
+
+  // On keyless tables, a replacement first page arriving before select must still open the tapped row.
+  const keylessTable: BaseTable = {
+    ...table,
+    name: "Keyless",
+    columns: [{ ...table.columns[1]!, primaryKey: false }],
+  };
+  activeRows = [{ title: "Alpha Keyless", __base_storage: "t" }];
+  await screen.rerender(renderNativeWorkbench(keylessTable, true));
+  await act(() => {
+    emit("searchcommand", { kind: "query", requestId: 3, query: "a", offset: 0, limit: 50 });
+  });
+  await vi.waitFor(() => {
+    expect(searches.at(-1)).toMatchObject({ requestId: 3, tableName: "Keyless" });
+  });
+  const alphaItem = (searches.at(-1) as { items: Array<{ id: string; title: string }> }).items[0]!;
+  activeRows = [{ title: "Beta Replacement", __base_storage: "t" }];
+  await act(() => {
+    emit("searchcommand", { kind: "query", requestId: 4, query: "b", offset: 0, limit: 50 });
+  });
+  await vi.waitFor(() => {
+    expect(searches.at(-1)).toMatchObject({ requestId: 4, tableName: "Keyless" });
+  });
+  await act(() => {
+    emit("searchcommand", { kind: "select", rowId: alphaItem.id });
+  });
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  const keylessDialog = page.getByRole("dialog").element();
+  const keylessText = [
+    keylessDialog.textContent ?? "",
+    ...Array.from(
+      keylessDialog.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"),
+      (field) => field.value,
+    ),
+  ].join(" ");
+  expect(keylessText).toContain("Alpha Keyless");
+  expect(keylessText).not.toContain("Beta Replacement");
+  await act(() => {
+    emit("back");
+  });
+
+  // Restore original table for rapid dock-action checks.
+  activeRows = [
+    { id: 1, title: "Coffee", __base_storage: "it" },
+    { id: 2, title: "Lunch", __base_storage: "it" },
+  ];
+  await screen.rerender(renderNativeWorkbench(table, true));
 
   // Two rapid dock actions arriving before React commits must not stack two dialogs.
   await act(() => {

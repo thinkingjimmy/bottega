@@ -1242,6 +1242,12 @@ th[aria-sort] .sort-column {
   min-width: 0;
   gap: 1px;
 }
+.mobile-bar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
 .mobile-bar-heading h1 {
   max-width: 100%;
   overflow: hidden;

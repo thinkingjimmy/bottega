@@ -10,6 +10,9 @@ import type {
   BaseDockAction,
   BaseHeader,
   BasePinState,
+  BaseSearchCommand,
+  BaseSearchResultItem,
+  BaseSearchState,
 } from "@t3tools/contracts/baseRoutes";
 import type { SqlRow, SqlValue } from "../core/model/base-values";
 
@@ -25,7 +28,15 @@ export type ColumnInfo = {
 type TableInfo = { name: string; description: string; groupLabel?: string };
 export type TableSchema = TableInfo & { columns: ColumnInfo[]; rowCount: number; strict?: boolean };
 export type Change = { tables: string[]; schemaChanged: boolean };
-export type { BaseDock, BaseDockAction, BaseHeader, BasePinState };
+export type {
+  BaseDock,
+  BaseDockAction,
+  BaseHeader,
+  BasePinState,
+  BaseSearchCommand,
+  BaseSearchResultItem,
+  BaseSearchState,
+};
 type Context = {
   locale: string;
   theme: "dark" | "light";
@@ -44,6 +55,7 @@ type Events = {
   back: undefined;
   pinchange: BasePinState;
   dockaction: BaseDockAction;
+  searchcommand: BaseSearchCommand;
   bottominsetchange: number;
 };
 type WriteGuard =
@@ -58,6 +70,7 @@ type Sdk = {
     shareCsv?(name: string, text: string): Promise<void>;
     setHeader?(header: BaseHeader): Promise<void>;
     setDock?(dock: BaseDock): Promise<void>;
+    setSearch?(state: BaseSearchState): Promise<void>;
     togglePin?(): Promise<void>;
   };
   db: {

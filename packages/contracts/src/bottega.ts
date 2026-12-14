@@ -6,7 +6,12 @@
  */
 
 import * as Schema from "effect/Schema";
-import { maxBaseHeaderTextLength } from "./baseRoutes.ts";
+import {
+  maxBaseHeaderTextLength,
+  maxBaseSearchItems,
+  maxBaseSearchTextLength,
+  maxBaseTableNameLength,
+} from "./baseRoutes.ts";
 import { PastedTextAttachmentSource, SnapShotSource } from "./chatAttachment.ts";
 import {
   EnvironmentId,
@@ -521,12 +526,33 @@ export {
   type BaseDockItem,
   type BaseHeader,
   type BasePinState,
+  type BaseSearchCommand,
+  type BaseSearchResultItem,
+  type BaseSearchState,
 } from "./baseRoutes.ts";
 export const BaseHeaderPayload = Schema.Struct({
   title: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(maxBaseHeaderTextLength))),
   subtitle: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(maxBaseHeaderTextLength))),
   narrow: Schema.optionalKey(Schema.Boolean),
   hasOverlay: Schema.optionalKey(Schema.Boolean),
+  supportsNativeSearch: Schema.optionalKey(Schema.Boolean),
+});
+export const BaseSearchResultItemPayload = Schema.Struct({
+  id: Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength)),
+  title: Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength)),
+  subtitle: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength))),
+  meta: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength))),
+});
+export const BaseSearchStatePayload = Schema.Struct({
+  requestId: NonNegativeInt,
+  tableName: Schema.String.check(Schema.isMaxLength(maxBaseTableNameLength)),
+  query: Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength)),
+  offset: NonNegativeInt,
+  items: Schema.Array(BaseSearchResultItemPayload).check(Schema.isMaxLength(maxBaseSearchItems)),
+  hasMore: Schema.Boolean,
+  filtered: Schema.optionalKey(Schema.Boolean),
+  canAdd: Schema.optionalKey(Schema.Boolean),
+  error: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength))),
 });
 export const BaseDockActionIdPayload = Schema.Literals([
   "group",

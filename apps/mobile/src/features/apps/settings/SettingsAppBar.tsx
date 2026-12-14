@@ -68,11 +68,16 @@ export function SettingsAppBar(props: AppBarProps) {
     });
   }
   const trailing = trailingItems.length > 0 ? trailingItems : props.trailing;
+  // UIKit renders rightBarButtonItems[0] at the trailing edge, so reverse multi-action arrays
+  // passed in visual left-to-right order (matching SettingsAppBar.android.tsx).
+  const actions =
+    props.actions && props.actions.length > 1 ? [...props.actions].reverse() : props.actions;
 
   return (
     <>
       <AppBar
         {...props}
+        actions={actions}
         search={triggerSearch ? undefined : props.search}
         menus={nativeMenus}
         trailing={trailing}
