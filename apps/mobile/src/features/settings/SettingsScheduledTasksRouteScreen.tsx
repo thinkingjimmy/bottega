@@ -70,6 +70,10 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 // bottega: Use the shared iOS inset hairline separator inside scheduled task sections.
 import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
+import {
+  SCHEDULED_TASK_SEND_MODE_COPY,
+  SCHEDULED_TASK_SEND_MODES,
+} from "@t3tools/client-runtime/scheduled-task-send-mode";
 import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { usePreparedConnection } from "../../state/session";
 import { buildModelOptions } from "../../lib/modelOptions";
@@ -888,6 +892,7 @@ function TaskForm({
       threadId: draft.threadId,
       ...(draft.threadId === null && draft.task?.threadId != null ? { unbindThread: true } : {}),
       ...(offersThreadModes ? { threadMode: draft.threadMode } : {}),
+      ...(draft.sendMode === (draft.task?.sendMode ?? "queue") ? {} : { sendMode: draft.sendMode }),
       workspaceStrategy:
         draft.workspace === "root"
           ? { type: "root" }
@@ -1082,6 +1087,32 @@ function TaskForm({
                 }
               />
             ) : null}
+          </SettingsSection>
+        ) : null}
+
+        {draft.threadMode === "continue" &&
+        config?.environment.capabilities.scheduledTaskSendMode === true ? (
+          <SettingsSection
+            title={gt`Thread`}
+            footer={m(SCHEDULED_TASK_SEND_MODE_COPY[draft.sendMode].description)}
+          >
+            <SelectRow
+              label={gt({ context: "how a scheduled task sends its prompt" })`Delivery`}
+              value={m(SCHEDULED_TASK_SEND_MODE_COPY[draft.sendMode].label)}
+              actions={
+                saving || dictationPending
+                  ? []
+                  : SCHEDULED_TASK_SEND_MODES.map((mode) => ({
+                      id: mode,
+                      title: m(SCHEDULED_TASK_SEND_MODE_COPY[mode].label),
+                      state: mode === draft.sendMode ? "on" : undefined,
+                    }))
+              }
+              onSelect={(id) => {
+                const mode = SCHEDULED_TASK_SEND_MODES.find((candidate) => candidate === id);
+                if (mode) setDraft((current) => ({ ...current, sendMode: mode }));
+              }}
+            />
           </SettingsSection>
         ) : null}
 
