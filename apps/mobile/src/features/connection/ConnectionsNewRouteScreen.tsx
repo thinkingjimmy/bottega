@@ -34,6 +34,7 @@ import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
 import { splitEnvironmentSections } from "./environmentSections";
 import { leaveSettingsPage } from "../settings/settings-navigation";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
+import { openAccount } from "../layout/account-presentation";
 
 type ConnectionsNewRouteParams = {
   readonly mode?: string;
@@ -392,7 +393,6 @@ function PairingScanCard(props: {
 function T3ConnectSection() {
   const gt = useGT();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const navigation = useNavigation();
   const { connectedEnvironments, onSetEnvironmentEnabled, onRemoveEnvironmentPress } =
     useRemoteConnections();
   const { connectedCloudEnvironments } = splitEnvironmentSections({
@@ -417,7 +417,7 @@ function T3ConnectSection() {
           label={gt`Sign in to ${{ product: "Bottega Connect" }}`}
           description={gt`Reach your machines from anywhere, no network setup.`}
           disabled={!isLoaded}
-          onPress={() => navigation.navigate("SettingsAuth")}
+          onPress={openAccount}
         />
       )}
     </View>

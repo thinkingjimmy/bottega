@@ -27,6 +27,7 @@ import {
 import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import type { SettingsPageTarget } from "../../settings/components/settings-page-targets";
 import { useSettingsEnvironmentFilter } from "../../settings/settings-environment-filter";
+import { openAccount } from "../../layout/account-presentation";
 import { openSettings } from "../../settings/settings-navigation";
 import type { SettingsSearchSection } from "../../settings/settings-search";
 import type { SettingsSearchResultItem } from "./threadSearchModal.logic";
@@ -191,7 +192,7 @@ export function useWorkspaceSettingsSearchSections(): ReadonlyArray<
       ? {
           value: "",
           disabled: false,
-          onPress: () => navigation.navigate("SettingsAuth"),
+          onPress: openAccount,
         }
       : undefined,
   });

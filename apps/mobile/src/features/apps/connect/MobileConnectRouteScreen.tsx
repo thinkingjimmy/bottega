@@ -8,7 +8,6 @@
 import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { useAuth, useClerk, useUser } from "@clerk/expo";
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import { useNavigation } from "@react-navigation/native";
 import {
   isUnsupportedConnectSignOutEndpointError,
   revokeClerkSignInSession,
@@ -48,6 +47,7 @@ import { Button } from "../../../components/ui/Button";
 import * as Dialog from "../../../components/ui/Dialog";
 import { RefreshControl } from "../../../components/ui/RefreshControl";
 import { ScreenScrollView as ScrollView } from "../../../components/ui/ScreenScrollView";
+import { openAccount } from "../../layout/account-presentation";
 import { environmentCatalog } from "../../../connection/catalog";
 import { authEnvironment } from "../../../state/auth";
 import { useEnvironments } from "../../../state/environments";
@@ -124,7 +124,6 @@ function ConfiguredMobileConnectRouteScreen() {
   const gt = useGT();
   const messages = useMessages();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { themeAppearance } = useAppearancePreferences();
   const isDark = themeAppearance === "dark";
   const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
@@ -476,7 +475,7 @@ function ConfiguredMobileConnectRouteScreen() {
                 tone="contrast"
                 fullWidth
                 disabled={!isLoaded}
-                onPress={() => navigation.navigate("SettingsAuth")}
+                onPress={openAccount}
               />
             </View>
           </SettingsSection>
