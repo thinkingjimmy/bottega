@@ -102,7 +102,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
         ) : null}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      {/* bottega: Keep stars aligned across numbered shortcuts. */}
+      <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
         <SharedTooltipTrigger
           render={
             <Button
