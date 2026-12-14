@@ -15,6 +15,7 @@ import {
   OpenArtifactId,
   type OpenArtifactTypeId,
 } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -27,6 +28,18 @@ import { makeThumbnailCapture } from "./ThumbnailCapture.ts";
 import { makeThumbnailReader } from "./ThumbnailReader.ts";
 
 const testLayer = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
+
+// The CI runners cannot start the sandbox of the installed headless shell. The capture then
+// falls back to Google Chrome, whose first start on a runner can take longer than it waits.
+const withoutBrowserSandbox = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(HostProcess.Environment, (env) =>
+    effect.pipe(
+      Effect.provideService(HostProcess.Environment, {
+        ...env,
+        T3CODE_SERVER_BROWSER_SANDBOX: "0",
+      }),
+    ),
+  );
 
 function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
@@ -296,7 +309,7 @@ it.live("loads only local artwork and read-only editor requests for a Space thum
       );
       const address = server.address();
       if (!address || typeof address === "string") throw new Error("Missing editor port");
-      const capture = yield* makeThumbnailCapture();
+      const capture = yield* withoutBrowserSandbox(makeThumbnailCapture());
       const mount = new URL(`http://127.0.0.1:${address.port}/board/`);
       yield* capture(mount, "data");
       expect(requests.toSorted()).toEqual([
@@ -620,8 +633,8 @@ it.live(
         expect(readReference.error).toBeUndefined();
         expect(readReference.content).toContain("canvas.json");
 
-        const thumbnail = yield* makeThumbnailReader(Effect.succeed(daemon), () =>
-          Effect.succeed(true),
+        const thumbnail = yield* withoutBrowserSandbox(
+          makeThumbnailReader(Effect.succeed(daemon), () => Effect.succeed(true)),
         );
         const publishAndBoot = (type: OpenArtifactTypeId, title: string) =>
           Effect.gen(function* () {
