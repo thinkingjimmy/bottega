@@ -343,7 +343,7 @@ import { PlayIcon } from "lucide-react";
 // bottega: Use the composer icon set.
 import { ArrowRightIcon, BuildingIcon, ReplyIcon, SendIcon } from "~/bottega/icons";
 import { useNavigate } from "@tanstack/react-router";
-import { openAssistantCitation } from "../../lib/assistantCitationNavigation";
+import { openAssistantCitation, sideChatParentId } from "../../lib/assistantCitationNavigation";
 import { Button } from "../ui/button";
 import { closeOpenPopups } from "../ui/open-popups";
 import { Spinner } from "../ui/spinner";
@@ -3708,7 +3708,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 const source = readThreadShell(
                   scopeThreadRef(citation.environmentId, citation.threadId),
                 );
-                openAssistantCitation(navigate, citation, source);
+                openAssistantCitation(navigate, citation, sideChatParentId(source));
               }}
             >
               {replyTo.citation.comment?.trim() || replyTo.citation.text}
