@@ -9,6 +9,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type {
   DesktopPreviewArtifactBridgeConfig,
   DesktopPreviewArtifactBridgeEvent,
+  DesktopPreviewSpaceToolbarDragRegion,
   OpenArtifactChanged,
   OpenArtifactThreadState,
   PreviewSessionSnapshot,
@@ -40,6 +41,12 @@ export interface SpaceDesktopToolbarActionDetail {
   readonly artifactId: string;
   readonly tabId: string;
   readonly action: SpaceArtifactToolbarAction;
+}
+
+export interface SpaceDesktopToolbarDragRegionDetail {
+  readonly artifactId: string;
+  readonly tabId: string;
+  readonly dragRegion: DesktopPreviewSpaceToolbarDragRegion | null;
 }
 
 export interface SpaceArtifactBridgeState {
@@ -241,6 +248,13 @@ export function useArtifactWebviewBridge({
           action: event.kind,
         };
         window.dispatchEvent(new CustomEvent("bottega:space-toolbar-action", { detail }));
+      } else if (event.kind === "space_toolbar_drag_region" && event.artifactId) {
+        const detail: SpaceDesktopToolbarDragRegionDetail = {
+          artifactId: event.artifactId,
+          tabId,
+          dragRegion: event.dragRegion ?? null,
+        };
+        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-drag-region", { detail }));
       }
     });
   }, [gt, isArtifactTab, runtimeTabId, tabId]);

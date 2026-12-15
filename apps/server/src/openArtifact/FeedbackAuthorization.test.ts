@@ -712,10 +712,100 @@ it.live(
           moreHidden: true,
         });
 
-        // Clearing the toolbar from the server owner hides Back and More without removing React children.
-        yield* Effect.promise(() =>
-          spacePage.evaluate(buildSpaceArtifactToolbarUpdateScript(null)),
+        // Registering a Desktop drag-region listener on a server-owned toolbar measures the blank middle gap
+        // between left controls and right controls without disturbing server ownership, clears on narrow layouts
+        // and toolbar removal, and keeps all interactive controls outside the draggable span.
+        const dragRegions: Array<{ leftRatio: number; widthRatio: number } | null> = [];
+        yield* Effect.promise(async () => {
+          await spacePage.exposeBinding(
+            "__testDragRegion",
+            (_source, region: { leftRatio: number; widthRatio: number } | null) => {
+              dragRegions.push(region);
+            },
+          );
+          await spacePage.evaluate(buildSpaceArtifactToolbarUpdateScript(spaceToolbarFixture));
+          await spacePage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            h.style.display = "flex";
+            h.style.alignItems = "center";
+            h.style.gap = "8px";
+            h.style.width = "1000px";
+            h.style.boxSizing = "border-box";
+            const left = h.querySelector(".left");
+            left.style.flex = "1";
+            left.style.minWidth = "0";
+            const right = h.querySelector(".right");
+            right.style.display = "inline-flex";
+            right.style.flexShrink = "0";
+            right.style.gap = "4px";
+            const ctrl = globalThis[Symbol.for("__bottegaSpaceToolbar")];
+            ctrl.setDragRegionListener((region) => globalThis.__testDragRegion(region));
+          })()`);
+          await spacePage.waitForTimeout(40);
+        });
+        const toolbarBounds = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `(() => {
+                const h = document.querySelector("header[data-bottega-toolbar]").getBoundingClientRect();
+                const title = document.querySelector("[data-bottega-artifact-title]").getBoundingClientRect();
+                const more = document.querySelector("[data-bottega-space-more]").getBoundingClientRect();
+                return {
+                  headerLeft: h.left,
+                  headerWidth: h.width,
+                  titleRight: title.right,
+                  moreLeft: more.left,
+                };
+              })()`,
+            ) as Promise<{
+              headerLeft: number;
+              headerWidth: number;
+              titleRight: number;
+              moreLeft: number;
+            }>,
         );
+        const wideDragRegion = dragRegions.at(-1);
+        expect(wideDragRegion).not.toBeNull();
+        expect(wideDragRegion).toBeDefined();
+        const dragStartPx =
+          toolbarBounds.headerLeft + wideDragRegion!.leftRatio * toolbarBounds.headerWidth;
+        const dragEndPx = dragStartPx + wideDragRegion!.widthRatio * toolbarBounds.headerWidth;
+        expect(dragStartPx).toBeGreaterThanOrEqual(toolbarBounds.titleRight + 4);
+        expect(dragEndPx).toBeLessThanOrEqual(toolbarBounds.moreLeft - 4);
+        expect(dragEndPx - dragStartPx).toBeGreaterThan(400);
+
+        // Server ownership remains intact: clicking Back still routes to server __bottegaSpaceToolbarAction.
+        const beforeBackCount = spaceToolbarActions.length;
+        yield* Effect.promise(() => spacePage.click("[data-bottega-space-back]"));
+        expect(spaceToolbarActions.length).toBe(beforeBackCount + 1);
+        expect(spaceToolbarActions.at(-1)).toBe("space_back");
+
+        // Shrinking the header until no 24px gap remains emits null so no button is ever overlapped.
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            h.style.width = "260px";
+          })()`);
+          await spacePage.waitForTimeout(40);
+        });
+        expect(dragRegions.at(-1)).toBeNull();
+
+        // Restoring width restores the drag region, then clearing the toolbar from the server owner emits null.
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            h.style.width = "1000px";
+          })()`);
+          await spacePage.waitForTimeout(40);
+        });
+        expect(dragRegions.at(-1)).not.toBeNull();
+
+        // Clearing the toolbar from the server owner hides Back and More without removing React children.
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(buildSpaceArtifactToolbarUpdateScript(null));
+          await spacePage.waitForTimeout(20);
+        });
+        expect(dragRegions.at(-1)).toBeNull();
         const hiddenAfterClear = yield* Effect.promise(
           () =>
             spacePage.evaluate(
