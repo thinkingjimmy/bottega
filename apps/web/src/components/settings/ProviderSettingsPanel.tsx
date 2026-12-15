@@ -6,6 +6,8 @@
  */
 
 import { SettingsGroup } from "./SettingsGroup";
+// bottega: Gate unapproved upstream settings behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
   AuthSettingsWriteScope,
@@ -103,6 +105,7 @@ import {
   EmptyTitle,
 } from "../ui/empty";
 import { ScrollArea } from "../ui/scroll-area";
+import { Switch } from "../ui/switch";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -401,6 +404,7 @@ function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
     if (
       !target.scoped &&
       (searchTargetId === searchableSetting("provider-health-check-interval").id ||
+        searchTargetId === searchableSetting("provider-auto-update").id ||
         searchTargetId === searchableSetting("usage-providers").id) &&
       !selectedEnvironmentCanRenderSettings &&
       searchableEnvironmentId !== undefined
@@ -602,6 +606,7 @@ export function EnvironmentProviderSettings({
   const canAddProvider =
     !readOnly && managedPolicy?.limits?.providers?.allowedDrivers?.length !== 0;
   const canWriteSettings = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const canRefreshProviders = useEnvironmentScope(environmentId, AuthOrchestrationReadScope);
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
   const updateModelPreferences = useUpdateEnvironmentModelPreferences(environmentId);
@@ -1261,9 +1266,31 @@ export function EnvironmentProviderSettings({
       {/* bottega: Use General's heading disclosure and open it from either search result. */}
       <AdvancedSettings
         variant="heading"
-        targetIds={[healthCheckIntervalSetting.id, "compact-idle-threads"]}
+        targetIds={[
+          healthCheckIntervalSetting.id,
+          ...(!isHidden("provider-auto-update") ? ["provider-auto-update"] : []),
+          "compact-idle-threads",
+        ]}
       >
         <SettingsGroup>
+          {/* bottega: Hide automatic CLI update opt-in pending product decision. */}
+          {!isHidden("provider-auto-update") ? (
+            <SettingsRow
+              {...searchableSetting("provider-auto-update")}
+              settingKeys={["autoUpdateProviders"]}
+              description={gt`Install newer provider CLIs when no agent is working. Needs provider update checks; pinned or manually installed CLIs are left alone.`}
+              control={
+                <Switch
+                  checked={settings.autoUpdateProviders}
+                  disabled={readOnly || !canManageProviders}
+                  onCheckedChange={(checked) =>
+                    updateSettings({ autoUpdateProviders: Boolean(checked) })
+                  }
+                  aria-label={gt`Automatically update provider CLIs`}
+                />
+              }
+            />
+          ) : null}
           <SettingsRow
             id={healthCheckIntervalSetting.id}
             title={
