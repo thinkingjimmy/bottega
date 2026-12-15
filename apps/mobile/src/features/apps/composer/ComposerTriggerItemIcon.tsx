@@ -51,6 +51,7 @@ const CREATION_SYMBOL: Record<BottegaComposerSkillId, AppSymbolName> = {
   "open-artifact-create-design-system": "paintpalette",
   "open-artifact-create-motion": "film",
   "use-base": "internaldrive",
+  "ui-review": "eye",
 };
 
 function composerTriggerItemSymbol(item: ComposerCommandItem): AppSymbolName | null {

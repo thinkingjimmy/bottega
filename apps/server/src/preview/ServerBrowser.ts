@@ -100,6 +100,8 @@ import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
 // bottega: Design feedback is a conversation mutation.
 import * as SessionStore from "../auth/SessionStore.ts";
+// bottega: Reveal offline UI review pages in the Browser panel.
+import { isUiReviewPreviewUrl } from "../bottega/uiReview/UiReviewAssets.ts";
 import * as FeedbackAuthorization from "../openArtifact/FeedbackAuthorization.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
@@ -3131,6 +3133,10 @@ const make = Effect.gen(function* () {
                 ...(profileId === undefined ? {} : { profileId }),
                 runtime: "server",
                 reveal: false,
+                // bottega: Reveal UI review tabs in the Browser panel even when floating previews are off.
+                ...(open.open !== false && isUiReviewPreviewUrl(url, config)
+                  ? { revealInPanel: true as const }
+                  : {}),
                 automationOwner: request.agentSessionId,
               },
               { reclaimIdleSlot: true },

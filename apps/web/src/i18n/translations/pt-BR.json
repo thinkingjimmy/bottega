@@ -12883,6 +12883,7 @@
   "7fd6e543b3d475d1": [["value"], " h"],
   "7fd704ecd22e0262": "Falha ao limpar o objetivo.",
   "7fe127faedc0decb": "Usado por todos que ditam neste ambiente.",
+  "7fe69cdb2f4e4608": "Revisão de UI",
   "7fe7519ff2e6ca4a": "O upload atingiu o tempo limite",
   "7fe7fec69caaf769": ["Conectando ", ["agent"]],
   "7fecb313008b2173": [
@@ -22317,6 +22318,7 @@
   "e02e5f476042e71b": ["Limpar ", ["field"]],
   "e02e6b3a3a16efd4": "Aguardando o outro computador entrar. Avança sozinho.",
   "e037b5138d879a2a": "O agente não verá as mensagens anteriores desta thread.",
+  "e04265ce26a13b75": "Revisar UI",
   "e0481a08ad44c426": ["Não foi possível abrir o catálogo de conexões local: ", ["cause"]],
   "e051bdc6c63a0b4b": "Nenhum ambiente conectado.",
   "e059497cb4d3306a": ["Thread em ", ["machine"]],

@@ -1105,11 +1105,12 @@ create-app/
 
 对话 `+` 提供以下内置 skill。
 
-| `skillId`        | `+` 菜单里的名称 | 用途                                      |
-| ---------------- | ---------------- | ----------------------------------------- |
-| `create-app`     | 创建 App         | 新建或修改 App                            |
-| `use-base`       | 用 Base 记录     | 把数据写入项目数据库，并创建合适的视图    |
-| `design-options` | 先出设计方案     | 用 Open Artifact 的 Design 类型出多个方案 |
+| `skillId`        | `+` 菜单里的名称 | 用途                                                     |
+| ---------------- | ---------------- | -------------------------------------------------------- |
+| `create-app`     | 创建 App         | 新建或修改 App                                           |
+| `use-base`       | 用 Base 记录     | 把数据写入项目数据库，并创建合适的视图                   |
+| `design-options` | 先出设计方案     | 用 Open Artifact 的 Design 类型出多个方案                |
+| `ui-review`      | 评审 UI          | 驱动 Browser/Device 面板采集真实截图并生成交互式 UI 旅程 |
 
 其余七种制品的标签以 `open-artifact-create-<type>` 保存选择。服务端使用同一份 `open-artifact-create/SKILL.md` 正文，将该选择映射为 `open-artifact://type/<type>`，让 agent 先读取对应说明。打开菜单或插入标签时只修改草稿，发送后才会请求创建。
 

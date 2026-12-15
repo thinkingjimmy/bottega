@@ -94,6 +94,11 @@ const buildCmd = Command.make(
 
       // bottega: Keep the provider instructions beside the built server, outside public Web assets.
       yield* fs.copy(path.join(serverDir, "skills"), path.join(serverDir, "dist/skills"));
+      // bottega: Ship the offline UI Journey viewer assets beside the built server.
+      yield* fs.copy(
+        path.join(serverDir, "src/bottega/uiReview/viewer"),
+        path.join(serverDir, "dist/ui-review-viewer"),
+      );
       const webDist = path.join(repoRoot, "apps/web/dist");
       const clientTarget = path.join(serverDir, "dist/client");
 

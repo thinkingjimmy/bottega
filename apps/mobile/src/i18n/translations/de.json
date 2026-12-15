@@ -6952,6 +6952,7 @@
   "7fc9b5db11995463": "Nach der Runde",
   "7fcd2323ff2d0db8": "Sie ist möglicherweise unvollständig oder beschädigt. Speichere die ZIP-Datei, um sie in einer anderen App zu öffnen.",
   "7fd64dbb5d3ef423": "Cloud-Anbieter",
+  "7fe69cdb2f4e4608": "UI-Prüfung",
   "7fecb313008b2173": [
     [
       "count",
@@ -12772,6 +12773,7 @@
   "e0080dcb2944e8cd": [["shortLabel"], " anzeigen ist derzeit nicht verfügbar."],
   "e0148ba13fb4142d": "Kommentieren",
   "e0296e22375fb2af": "Die Sprachtranskription ist für diese Sprache nicht verfügbar.",
+  "e04265ce26a13b75": "UI prüfen",
   "e04eefc825d3fb91": ["'", ["name"], "' überschreitet das Anhanglimit von 10 MB."],
   "e059497cb4d3306a": ["Thread auf ", ["machine"]],
   "e05efae41456075d": "Nur Aktivitätsveröffentlichung",

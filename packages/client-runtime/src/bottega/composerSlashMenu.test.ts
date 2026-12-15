@@ -5,9 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import {
+  formatComposerContextReference,
+  toKindScopedComposerContextId,
+} from "@t3tools/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
-import { composerSlashMenuView, stepComposerSlashCategory } from "./composerSlashMenu.js";
+import {
+  buildComposerSlashActions,
+  composerSlashMenuView,
+  stepComposerSlashCategory,
+} from "./composerSlashMenu.js";
 
 const items = [
   { id: "skill", type: "skill" },
@@ -55,5 +63,31 @@ describe("stepComposerSlashCategory", () => {
     ["skills", 1, "add"],
   ] as const)("moves from %s by %i to %s", (current, step, next) => {
     expect(stepComposerSlashCategory(groups, current, step)).toBe(next);
+  });
+});
+
+describe("buildComposerSlashActions", () => {
+  const resolve = ((message: unknown) =>
+    typeof message === "string" ? message : String(message)) as Parameters<
+    typeof buildComposerSlashActions
+  >[1];
+
+  it("includes /review-ui and omits it once already attached to the draft", () => {
+    const initial = buildComposerSlashActions(
+      { prompt: "", canAttach: false, canSketch: false, canCreate: true },
+      resolve,
+    );
+    expect(initial.some((item) => item.command === "review-ui")).toBe(true);
+
+    const ref = formatComposerContextReference({
+      kind: "bottega-skill",
+      contextId: toKindScopedComposerContextId("bottega-skill", "ui-review"),
+      label: "Review UI",
+    });
+    const afterSelect = buildComposerSlashActions(
+      { prompt: `${ref} inspect settings`, canAttach: false, canSketch: false, canCreate: true },
+      resolve,
+    );
+    expect(afterSelect.some((item) => item.command === "review-ui")).toBe(false);
   });
 });

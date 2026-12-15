@@ -190,6 +190,38 @@ export const BOTTEGA_OPEN_ARTIFACT_TOOLS = {
   comments: "bottega_open_artifact_comments",
 } as const;
 
+export const UI_REVIEW_ROUTE_PREFIX = "/api/ui-reviews";
+export const UI_REVIEW_GRANT_TTL_MS = 24 * 60 * 60 * 1_000;
+
+export const BOTTEGA_UI_REVIEW_TOOLS = {
+  build: "bottega_ui_review_build",
+} as const;
+
+export const UiReviewTheme = Schema.Literals(["light", "dark"]);
+export type UiReviewTheme = typeof UiReviewTheme.Type;
+
+export const UiReviewBuildInput = Schema.Struct({
+  inputPath: TrimmedNonEmptyString.check(Schema.isMaxLength(1_024)),
+  outputDir: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(1_024))),
+  spineGap: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 60, maximum: 800 }))),
+  maxBranchCols: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 6 }))),
+});
+export type UiReviewBuildInput = typeof UiReviewBuildInput.Type;
+
+export const UiReviewBuildResult = Schema.Struct({
+  id: Schema.String,
+  outputDir: Schema.String,
+  indexPath: Schema.String,
+  journeyPath: Schema.optionalKey(Schema.String),
+  relativeUrl: Schema.String,
+  previewUrl: Schema.optionalKey(Schema.String),
+  screenshots: NonNegativeInt,
+  themes: Schema.Array(UiReviewTheme),
+  defaultTheme: UiReviewTheme,
+  expiresAt: Schema.Int,
+});
+export type UiReviewBuildResult = typeof UiReviewBuildResult.Type;
+
 export const SqlValue = Schema.Union([Schema.String, Schema.Finite, Schema.Null, Schema.Boolean]);
 export const ProjectDbQueryOptions = Schema.Struct({
   sql: Schema.String,

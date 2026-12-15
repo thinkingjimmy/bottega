@@ -11,6 +11,7 @@ import {
   BOTTEGA_APP_TOOLS as app,
   BOTTEGA_BASE_TOOLS as base,
   BOTTEGA_OPEN_ARTIFACT_TOOLS as artifact,
+  BOTTEGA_UI_REVIEW_TOOLS as uiReview,
   EnvironmentId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -19,8 +20,10 @@ import * as Layer from "effect/Layer";
 import { McpSchema, McpServer } from "effect/ai";
 import { AppRegistry } from "../../apps/AppRegistry.ts";
 import { AppCheck } from "../../apps/check/AppCheck.ts";
+import { UiReviewService } from "../../bottega/uiReview/UiReviewService.ts";
 import { OpenArtifact } from "../../openArtifact/Adapter.ts";
 import { ThreadManagementService } from "../../orchestration-v2/ThreadManagementService.ts";
+import { ProjectService } from "../../project/ProjectService.ts";
 import { ProjectDb } from "../../projectDb/ProjectDb.ts";
 import { layerInProcessMcpServer, toolkitRegistration } from "../McpHttpServer.ts";
 import { McpInvocationContext } from "../McpInvocationContext.ts";
@@ -31,6 +34,8 @@ import * as BaseHandlers from "./base/handlers.ts";
 import { BaseToolkit } from "./base/tools.ts";
 import * as ArtifactHandlers from "./openArtifact/handlers.ts";
 import { OpenArtifactToolkit } from "./openArtifact/tools.ts";
+import * as UiReviewHandlers from "./uiReview/handlers.ts";
+import { UiReviewToolkit } from "./uiReview/tools.ts";
 
 const thread = liveThreadShell(ThreadId.make("bottega-tool-caller"));
 const plan = liveThreadShell(ThreadId.make("bottega-tool-plan"), { interactionMode: "plan" });
@@ -52,6 +57,7 @@ const layer = Layer.mergeAll(
   toolkitRegistration(BaseToolkit, BaseHandlers.layer),
   toolkitRegistration(AppToolkit, AppHandlers.layer),
   toolkitRegistration(OpenArtifactToolkit, ArtifactHandlers.layer),
+  toolkitRegistration(UiReviewToolkit, UiReviewHandlers.layer),
 ).pipe(
   Layer.provideMerge(layerInProcessMcpServer),
   Layer.provide(NodeCrypto.layer),
@@ -60,6 +66,29 @@ const layer = Layer.mergeAll(
       Layer.mock(ThreadManagementService)({
         getThreadShell: (id) =>
           Effect.succeed([thread, plan].find((caller) => caller.id === id) ?? null),
+      }),
+      Layer.mock(ProjectService)({
+        getById: (projectId) =>
+          Effect.succeedSome({
+            id: projectId,
+            workspaceRoot: "/workspace",
+          } as never),
+      }),
+      Layer.mock(UiReviewService)({
+        buildForWorkspace: (input) =>
+          Effect.succeed({
+            id: "checkout-review",
+            outputDir: `${input.workspaceRoot}/.bottega/ui-reviews/demo/site`,
+            indexPath: `${input.workspaceRoot}/.bottega/ui-reviews/demo/site/index.html`,
+            relativeUrl: "/api/ui-reviews/~grant.sig/index.html",
+            ...(input.origin
+              ? { previewUrl: `${input.origin}/api/ui-reviews/~grant.sig/index.html` }
+              : {}),
+            screenshots: 2,
+            themes: ["light"],
+            defaultTheme: "light",
+            expiresAt: 100_000,
+          }),
       }),
       Layer.mock(ProjectDb)({
         tables: () => Effect.succeed([]),
@@ -173,6 +202,24 @@ const cases = [
     valid: { action: "read", url },
     result: { owner: thread.id, tool: "ArtifactComments" },
     invalid: { action: "delete", url },
+  },
+  {
+    name: uiReview.build,
+    valid: { inputPath: ".bottega/ui-reviews/demo/spec.json" },
+    result: {
+      id: "checkout-review",
+      relativeUrl: "/api/ui-reviews/~grant.sig/index.html",
+      themes: ["light"],
+      defaultTheme: "light",
+    },
+    invalid: { inputPath: ".bottega/ui-reviews/demo/spec.json" },
+    caller: plan,
+  },
+  {
+    name: uiReview.build,
+    valid: { inputPath: ".bottega/ui-reviews/demo/spec.json" },
+    result: { id: "checkout-review", screenshots: 2 },
+    invalid: { inputPath: "" },
   },
 ];
 

@@ -32,6 +32,7 @@ export const composerCreationCommands = {
     label: msg({ context: "animated artifact type" })`Motion`,
   },
   "use-base": { command: "base", label: msg("Base record") },
+  "ui-review": { command: "review-ui", label: msg("UI review") },
 } satisfies Record<BottegaComposerSkillId, { command: string; label: string | Msg }>;
 
 type ComposerSlashAction =

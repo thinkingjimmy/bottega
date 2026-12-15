@@ -259,6 +259,8 @@ export type BottegaComposerSkillId =
   | "create-app"
   | "design-options"
   | "use-base"
+  // bottega: Built-in UI journey review workflow (/review-ui).
+  | "ui-review"
   | `${typeof OPEN_ARTIFACT_CREATE_PREFIX}${Exclude<OpenArtifactTypeId, "design">}`;
 
 export const BOTTEGA_COMPOSER_SKILLS: ReadonlyArray<BottegaComposerSkillId> = [
@@ -267,6 +269,8 @@ export const BOTTEGA_COMPOSER_SKILLS: ReadonlyArray<BottegaComposerSkillId> = [
     type === "design" ? "design-options" : openArtifactCreationKey(type),
   ),
   "use-base",
+  // bottega: Built-in UI journey review workflow (/review-ui).
+  "ui-review",
 ];
 
 export function openArtifactTypeForComposerSkill(skillId: string): OpenArtifactTypeId | undefined {

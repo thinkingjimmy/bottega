@@ -238,6 +238,39 @@
           ]
         }
       ]
+    },
+    {
+      "bundles": ["assets", "desktop", "web"],
+      "license": "MIT",
+      "name": "ui-journey-review",
+      "version": "0.1.7",
+      "sourceUrl": "https://github.com/BIAsia/ui-journey-review",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) 2026 BIAsia"],
+          "preamble": [
+            "Embedded pure-Node UI Journey layout, validation, static builder, and interactive viewer runtime in apps/server/src/bottega/uiReview/, adapted for Bottega with single-theme support and offline sandboxed Browser panel delivery."
+          ]
+        }
+      ]
+    },
+    {
+      "bundles": ["assets", "desktop", "web"],
+      "license": "OFL-1.1",
+      "name": "Mona Sans",
+      "sourceUrl": "https://github.com/github/mona-sans",
+      "generatedNotices": [
+        {
+          "licenseId": "OFL-1.1",
+          "copyrights": [
+            "Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans)"
+          ],
+          "preamble": [
+            "Bundled unmodified as mona-sans.woff2 for the offline UI Journey review viewer (apps/server/src/bottega/uiReview/viewer/mona-sans.woff2). Reserved Font Name: Mona Sans."
+          ]
+        }
+      ]
     }
   ],
   "packageOverrides": [

@@ -12705,6 +12705,7 @@
   "7fd6e543b3d475d1": [["value"], "h"],
   "7fd704ecd22e0262": "Failed to clear goal.",
   "7fe127faedc0decb": "Used by everyone who dictates on this environment.",
+  "7fe69cdb2f4e4608": "UI review",
   "7fe7519ff2e6ca4a": "Upload timed out",
   "7fe7fec69caaf769": ["Connecting ", ["agent"]],
   "7fecb313008b2173": [
@@ -22002,6 +22003,7 @@
   "e02e5f476042e71b": ["Clear ", ["field"]],
   "e02e6b3a3a16efd4": "Waiting for the other computer to sign in. This moves on by itself.",
   "e037b5138d879a2a": "The agent won't see earlier messages in this thread.",
+  "e04265ce26a13b75": "Review UI",
   "e0481a08ad44c426": ["Could not open the local connection catalog: ", ["cause"]],
   "e051bdc6c63a0b4b": "No environments connected.",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],

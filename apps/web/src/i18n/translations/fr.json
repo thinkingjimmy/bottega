@@ -12954,6 +12954,7 @@
   "7fd6e543b3d475d1": [["value"], " h"],
   "7fd704ecd22e0262": "Échec de l’effacement de l’objectif.",
   "7fe127faedc0decb": "Utilisé par tous ceux qui dictent dans cet environnement.",
+  "7fe69cdb2f4e4608": "Revue UI",
   "7fe7519ff2e6ca4a": "Délai d’envoi dépassé",
   "7fe7fec69caaf769": ["Connexion à ", ["agent"]],
   "7fecb313008b2173": [
@@ -22402,6 +22403,7 @@
   "e02e5f476042e71b": ["Effacer ", ["field"]],
   "e02e6b3a3a16efd4": "En attente de la connexion de l’autre ordinateur. La suite se fait automatiquement.",
   "e037b5138d879a2a": "L’agent ne verra pas les messages précédents de ce fil.",
+  "e04265ce26a13b75": "Vérifier l’UI",
   "e0481a08ad44c426": ["Impossible d’ouvrir le catalogue de connexions local : ", ["cause"]],
   "e051bdc6c63a0b4b": "Aucun environnement connecté.",
   "e059497cb4d3306a": ["Fil sur ", ["machine"]],

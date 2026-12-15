@@ -3628,31 +3628,59 @@ it.effect(
     ).pipe(Effect.provide(layer)),
 );
 
-it.effect("preview_open reports a tab it shows as visible once the client attaches", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const browser = yield* ServerBrowser.ServerBrowser;
-      const broker = yield* Broker.PreviewAutomationBroker;
-      const manager = yield* Manager.PreviewManager;
-      const events = yield* manager.subscribeEvents;
-      yield* Effect.yieldNow;
-      // Like a real client, the stream attaches asynchronously after the reveal request arrives.
-      yield* Effect.gen(function* () {
-        let event;
-        do event = yield* PubSub.take(events);
-        while (event.type !== "navigated" || !event.snapshot.revealRequest);
-        yield* browser.attachViewer(viewerInput(event.tabId, false)).pipe(Effect.forkScoped);
-      }).pipe(Effect.forkScoped);
+// bottega: Parameterized to also verify UI review URLs on this server set revealInPanel while external hosts do not.
+it.effect.each([
+  {
+    name: "ordinary URL",
+    makeUrl: () => undefined,
+    expectedRevealInPanel: undefined,
+  },
+  {
+    name: "server UI review URL",
+    makeUrl: (port: number) => `http://127.0.0.1:${port}/api/ui-reviews/~grant.sig/index.html`,
+    expectedRevealInPanel: true,
+  },
+  {
+    name: "external URL with review path",
+    makeUrl: () => "https://example.com/api/ui-reviews/~grant.sig/index.html",
+    expectedRevealInPanel: undefined,
+  },
+] as const)(
+  "preview_open reports a tab it shows as visible once the client attaches ($name)",
+  ({ makeUrl, expectedRevealInPanel }) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const config = yield* ServerConfig.ServerConfig;
+        const browser = yield* ServerBrowser.ServerBrowser;
+        const broker = yield* Broker.PreviewAutomationBroker;
+        const manager = yield* Manager.PreviewManager;
+        const events = yield* manager.subscribeEvents;
+        yield* Effect.yieldNow;
+        // Like a real client, the stream attaches asynchronously after the reveal request arrives.
+        yield* Effect.gen(function* () {
+          let event;
+          do event = yield* PubSub.take(events);
+          while (event.type !== "navigated" || !event.snapshot.revealRequest);
+          yield* browser.attachViewer(viewerInput(event.tabId, false)).pipe(Effect.forkScoped);
+        }).pipe(Effect.forkScoped);
 
-      const opened = yield* broker.invoke<PreviewAutomationStatus>({
-        scope,
-        operation: "open",
-        input: { reuseExistingTab: false, open: true },
-      });
+        const url = makeUrl(config.port);
+        const opened = yield* broker.invoke<PreviewAutomationStatus>({
+          scope,
+          operation: "open",
+          input: {
+            ...(url === undefined ? {} : { url }),
+            reuseExistingTab: false,
+            open: true,
+          },
+        });
 
-      expect(opened.visible).toBe(true);
-    }),
-  ).pipe(Effect.provide(layer)),
+        expect(opened.visible).toBe(true);
+        const { sessions } = yield* manager.list({ threadId: scope.thread.threadId });
+        const openedSession = sessions.find((session) => session.tabId === opened.tabId);
+        expect(openedSession?.revealInPanel).toBe(expectedRevealInPanel);
+      }),
+    ).pipe(Effect.provide(layer)),
 );
 
 it.effect("browser automation stays available without an open tab", () =>

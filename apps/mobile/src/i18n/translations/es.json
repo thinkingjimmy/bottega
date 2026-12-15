@@ -6922,6 +6922,7 @@
   "7fc9b5db11995463": "Al terminar el turno",
   "7fcd2323ff2d0db8": "Puede estar incompleto o dañado. Guarda el ZIP para abrirlo en otra app.",
   "7fd64dbb5d3ef423": "Proveedor en la nube",
+  "7fe69cdb2f4e4608": "Revisión de UI",
   "7fecb313008b2173": [
     [
       "count",
@@ -12741,6 +12742,7 @@
   "e0080dcb2944e8cd": ["Ver ", ["shortLabel"], " no está disponible en este momento."],
   "e0148ba13fb4142d": "Comentar",
   "e0296e22375fb2af": "La transcripción de voz no está disponible para este idioma.",
+  "e04265ce26a13b75": "Revisar UI",
   "e04eefc825d3fb91": ["«", ["name"], "» supera el límite de 10 MB por adjunto."],
   "e059497cb4d3306a": ["Hilo en ", ["machine"]],
   "e05efae41456075d": "Solo publicación de actividad",
