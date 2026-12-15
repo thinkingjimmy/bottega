@@ -9,12 +9,16 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   let onNavigationChange = EventDispatcher()
   let onLoadError = EventDispatcher()
   let onPageScroll = EventDispatcher()
+  // bottega: Emit messages posted from injected scripts via window.webkit.messageHandlers.bottegaBridge.
+  let onPageMessage = EventDispatcher()
 
   private var webView: WKWebView?
   private var proxyPort: UInt16?
   private var environmentId: String?
   // bottega: Delegate session pooling, batched prop deferral, and live handoff state to BottegaTunnelWebViewHost.
   private let bottegaHost = BottegaTunnelWebViewHost()
+  // bottega: Delegate multi-frame script injection and message bridging to BottegaTunnelPageBridge.
+  private let bottegaBridge = BottegaTunnelPageBridge()
   private var pendingUrl: String?
   private var requestedUrl: URL?
   /// A link that failed before its page committed leaves the old page current, so retry it.
@@ -37,12 +41,22 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     }
   }
 
-  // bottega: Forward sessionKey and batched prop commit into BottegaTunnelWebViewHost.
+  // bottega: Forward sessionKey, bridge config, and batched prop commit into Bottega helpers.
   func setSessionKey(_ sessionKey: String?) { bottegaHost.setSessionKey(sessionKey) }
+  func setInjectedJavaScript(_ script: String?) {
+    bottegaBridge.setInjectedJavaScript(script, on: webView)
+  }
+  func setBridgeAllowedOrigin(_ origin: String?) {
+    bottegaBridge.setAllowedOrigin(origin, on: webView)
+  }
+  func evaluateBridgeJavaScript(_ script: String) {
+    bottegaBridge.evaluateJavaScript(script, on: webView)
+  }
   func commitProps() { if let envId = bottegaHost.commitProps() { setEnvironment(envId) } }
 
   // bottega: Detach this host when another host acquires the shared pooled WKWebView.
   func detachPooledWebViewForHandoff() {
+    bottegaBridge.detach()
     observations = []
     webView?.navigationDelegate = nil
     webView = nil
@@ -81,6 +95,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
       failedUrl = acquired.failedUrl
       pendingUrl = nil
       installObservations(on: webView)
+      // bottega: Rebind page bridge handler and apply latest injected script after pooled handoff.
+      bottegaBridge.attach(to: webView) { [weak self] data in self?.onPageMessage(["data": data]) }
       reportNavigation()
       return
     }
@@ -109,6 +125,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
       owner: self
     )
     installObservations(on: webView)
+    // bottega: Attach multi-frame script injection and page message bridge to the new WKWebView.
+    bottegaBridge.attach(to: webView) { [weak self] data in self?.onPageMessage(["data": data]) }
     if let targetUrl { load(targetUrl) }
   }
 
@@ -293,6 +311,11 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     failedUrl = nil
     // bottega: Clear pooled failedUrl once navigation commits.
     bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
+  }
+
+  // bottega: Re-apply injected collaboration script after navigation finishes.
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    bottegaBridge.didFinishNavigation(on: webView)
   }
 
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

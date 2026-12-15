@@ -55,6 +55,8 @@ const reactTests = [
   "src/features/settings/SettingsRouteScreen.test.tsx",
   // bottega: Exercise SettingsAppBar trailing buttons against NativeHeaderToolbar.
   "src/features/apps/settings/SettingsAppBar.test.tsx",
+  // bottega: Exercise mobile Open Artifact WebView collaboration bridge script in jsdom.
+  "src/features/apps/artifacts/artifactWebViewBridge.logic.test.ts",
   "src/features/settings/SettingsScheduledTasksRouteScreen.test.tsx",
   "src/features/settings/components/BranchNamingSettings.test.tsx",
   "src/features/threads/ThreadMarkdownImage.test.tsx",

@@ -662,7 +662,7 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
   );
 }
 
-function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route">) {
+function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route" | "openedFrom">) {
   const gt = useGT();
   const messages = useMessages();
   const providers = useEnvironmentServerConfig(environmentId)?.providers ?? [];

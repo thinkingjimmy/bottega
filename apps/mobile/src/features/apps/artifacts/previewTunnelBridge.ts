@@ -10,6 +10,7 @@ import * as Expo from "expo";
 
 import { appAtomRegistry } from "../../../state/atom-registry";
 import { serverEnvironment } from "../../../state/server";
+import { clearArtifactBridgeToken } from "./artifactWebViewBridge.logic";
 
 interface NativePreviewTunnelModule {
   resolveAccess(requestId: string, url: string | null): void;
@@ -79,5 +80,6 @@ export function prewarmPreviewTunnel(environmentId: EnvironmentId): void {
 /** Immediately destroys a pooled native WebView session when explicitly closed by the user. */
 export function disposePreviewTunnelSession(sessionKey: string | undefined): void {
   if (!sessionKey) return;
+  clearArtifactBridgeToken(sessionKey);
   nativeModule()?.disposeSession?.(sessionKey);
 }

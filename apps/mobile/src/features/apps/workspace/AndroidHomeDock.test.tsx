@@ -238,6 +238,8 @@ vi.mock("./useHomeDockSlots", () => ({
       issues: "Issues",
       settings: "Settings",
       base: "Base",
+      space: "Space",
+      apps: "Apps",
     };
     const dock = resolveHomeDockSlots({
       enabledTabs: options.enabledTabs,
@@ -444,12 +446,14 @@ it("opens Slot 4 E2 switcher and Slot 2 pure replacement popover on long-press",
     ),
   );
 
-  // Long-press Slot 4 -> opens E2 switcher with pinned Base + Settings.
+  // Long-press Slot 4 -> opens E2 switcher with Space, Apps, pinned Base, and Settings.
   const slot4 = host.querySelector<HTMLButtonElement>('[data-testid="android-home-settings"]');
   expect(slot4).not.toBeNull();
   await act(async () => {
     slot4!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   });
+  expect(host.querySelector('[data-testid="home-dock-menu-item-screen:space"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="home-dock-menu-item-screen:apps"]')).not.toBeNull();
   const baseMenuItem = host.querySelector<HTMLButtonElement>(
     `[data-testid="home-dock-menu-item-${BASE_PINNED.key}"]`,
   );

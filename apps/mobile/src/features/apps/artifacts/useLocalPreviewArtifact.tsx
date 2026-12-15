@@ -10,7 +10,7 @@ import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navi
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import type { LayoutChangeEvent } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import { BrowserBarControl } from "../workspace/BrowserBarButton";
 import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.logic";
 import * as Dialog from "../../../components/ui/Dialog";
@@ -18,21 +18,36 @@ import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
+import { closeSpaceArtifactPreviewTab, openSpaceArtifactStreamed } from "../space/spaceAdapter";
+import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
   artifactPreviewSessionKey,
   artifactRefForBrowserTab,
   shouldAutoFallbackArtifactToStreamedBrowser,
   type LocalPreviewArtifactRef,
 } from "./artifactOpenMode.logic";
+import {
+  buildArtifactWebViewBridgeScript,
+  buildResolveHeldArtifactRequestScript,
+  getOrCreateArtifactBridgeToken,
+  parseArtifactWebViewBridgeMessage,
+  resolveArtifactBridgeAllowedTarget,
+  resolveArtifactWebViewBridgeConfig,
+} from "./artifactWebViewBridge.logic";
+import { useArtifactCollaboration } from "./useArtifactCollaboration";
 
 const UNUSED_THREAD_ID = ThreadId.make("_");
 
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
+  readonly url: string;
+  readonly sessionKey?: string | undefined;
   readonly artifact: LocalPreviewArtifactRef | undefined;
+  readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
   readonly inPane: boolean;
   readonly canGoBack: boolean;
   readonly onBack: () => void;
+  readonly onEvaluateJavaScript?: (script: string) => void;
   readonly tunnelOff: boolean;
   readonly unsupported: boolean;
   readonly outdated: boolean;
@@ -53,6 +68,11 @@ export function useLocalPreviewArtifact(props: {
   const route = useRoute();
   const focused = useIsFocused();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
+  // Keep one token per pooled WebView sessionKey so pane maximize/collapse handoffs keep Shell and editor in sync.
+  const [fallbackToken] = useState(() => getOrCreateArtifactBridgeToken(undefined));
+  const bridgeToken = props.sessionKey
+    ? getOrCreateArtifactBridgeToken(props.sessionKey)
+    : fallbackToken;
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const panelThreadId = props.artifact ? ThreadId.make(props.artifact.panelThreadId) : null;
   const { tabs } = useThreadServerBrowserTabs({
@@ -66,7 +86,9 @@ export function useLocalPreviewArtifact(props: {
   const generationRef = useRef(0);
   const targetKey = props.artifact
     ? `${props.environmentId}:${props.artifact.panelThreadId}:${props.artifact.artifactThreadId}:${props.artifact.artifactItemId}`
-    : null;
+    : props.spaceArtifact
+      ? `space:${props.environmentId}:${props.spaceArtifact.artifact.artifactId}`
+      : null;
   const unavailable = shouldAutoFallbackArtifactToStreamedBrowser({
     tunnelOff: props.tunnelOff,
     unsupported: props.unsupported,
@@ -86,8 +108,15 @@ export function useLocalPreviewArtifact(props: {
     };
   }, [focused, targetKey]);
 
-  const openStreamedTab = (threadId: ThreadId, tabId: string) => {
-    if (props.onOpenBrowserTab) {
+  const openStreamedTab = (
+    threadId: ThreadId,
+    tabId: string,
+    spaceOptions?: {
+      readonly spaceArtifact: LocalPreviewSpaceArtifact;
+      readonly closeTabOnExit: boolean;
+    },
+  ) => {
+    if (props.onOpenBrowserTab && !spaceOptions) {
       props.onOpenBrowserTab({ threadId, tabId });
     } else {
       navigation.dispatch({
@@ -95,6 +124,12 @@ export function useLocalPreviewArtifact(props: {
           environmentId: props.environmentId,
           threadId,
           tabId,
+          ...(spaceOptions
+            ? {
+                spaceArtifact: spaceOptions.spaceArtifact,
+                closeTabOnExit: spaceOptions.closeTabOnExit,
+              }
+            : {}),
         }),
         source: route.key,
       });
@@ -103,8 +138,9 @@ export function useLocalPreviewArtifact(props: {
 
   const openInStreamedBrowser = async (silentOnFailure: boolean) => {
     const artifact = props.artifact;
+    const spaceArtifact = props.spaceArtifact;
     if (
-      !artifact ||
+      (!artifact && !spaceArtifact) ||
       !targetKey ||
       inFlightGenerationRef.current !== null ||
       activeTargetRef.current !== targetKey
@@ -113,25 +149,52 @@ export function useLocalPreviewArtifact(props: {
     }
     const requestGeneration = generationRef.current;
     inFlightGenerationRef.current = requestGeneration;
-    const threadId = ThreadId.make(artifact.panelThreadId);
-    const result = await open({
-      environmentId: props.environmentId,
-      input: {
-        threadId,
-        artifactThreadId: ThreadId.make(artifact.artifactThreadId),
-        artifactItemId: TurnItemId.make(artifact.artifactItemId),
-        runtime: "server",
-      },
-    }).catch(() => null);
-    if (inFlightGenerationRef.current === requestGeneration) {
-      inFlightGenerationRef.current = null;
-    }
-    if (activeTargetRef.current !== targetKey || generationRef.current !== requestGeneration) {
-      return;
-    }
-    if (result?._tag === "Success") {
-      openStreamedTab(threadId, result.value.tabId);
-      return;
+    if (artifact) {
+      const threadId = ThreadId.make(artifact.panelThreadId);
+      const result = await open({
+        environmentId: props.environmentId,
+        input: {
+          threadId,
+          artifactThreadId: ThreadId.make(artifact.artifactThreadId),
+          artifactItemId: TurnItemId.make(artifact.artifactItemId),
+          runtime: "server",
+        },
+      }).catch(() => null);
+      if (inFlightGenerationRef.current === requestGeneration) {
+        inFlightGenerationRef.current = null;
+      }
+      if (activeTargetRef.current !== targetKey || generationRef.current !== requestGeneration) {
+        return;
+      }
+      if (result?._tag === "Success") {
+        openStreamedTab(threadId, result.value.tabId);
+        return;
+      }
+    } else if (spaceArtifact) {
+      const result = await openSpaceArtifactStreamed({
+        environmentId: props.environmentId,
+        artifactId: spaceArtifact.artifact.artifactId,
+      }).catch(() => null);
+      if (inFlightGenerationRef.current === requestGeneration) {
+        inFlightGenerationRef.current = null;
+      }
+      if (activeTargetRef.current !== targetKey || generationRef.current !== requestGeneration) {
+        if (result?.ok) {
+          closeSpaceArtifactPreviewTab({
+            environmentId: props.environmentId,
+            threadId: result.value.threadId,
+            tabId: result.value.tabId,
+          });
+        }
+        return;
+      }
+      if (result?.ok) {
+        openStreamedTab(result.value.threadId, result.value.tabId, {
+          spaceArtifact,
+          closeTabOnExit: true,
+        });
+        return;
+      }
     }
     if (!silentOnFailure) {
       Dialog.alert(
@@ -154,19 +217,73 @@ export function useLocalPreviewArtifact(props: {
     triggerAutoFallback();
   }, [focused, targetKey, unavailable]);
 
+  const collaboration = useArtifactCollaboration({
+    environmentId: props.environmentId,
+    threadArtifact: props.artifact,
+    spaceArtifact: props.spaceArtifact,
+    onResolveHeldRequest: (replayId, action) => {
+      props.onEvaluateJavaScript?.(
+        buildResolveHeldArtifactRequestScript(replayId, action, bridgeToken),
+      );
+    },
+  });
+
+  const allowedTarget = resolveArtifactBridgeAllowedTarget(props.url);
+  const webViewBridgeScript =
+    allowedTarget !== undefined
+      ? (buildArtifactWebViewBridgeScript(
+          resolveArtifactWebViewBridgeConfig({
+            origin: collaboration.origin,
+            threadState: collaboration.threadState,
+            shellOrigin: allowedTarget.origin,
+            shellPath: allowedTarget.shellPath,
+            bridgeToken,
+          }),
+        ) ?? undefined)
+      : undefined;
+  const bridgeAllowedOrigin =
+    webViewBridgeScript !== undefined ? allowedTarget?.allowedUrl : undefined;
+
+  const onPageMessage =
+    collaboration.origin !== null
+      ? (raw: string) => {
+          const message = parseArtifactWebViewBridgeMessage(raw);
+          if (!message) return;
+          if (message.type === "send-to-agent") {
+            collaboration.onSendToAgent(message.replayId);
+            return;
+          }
+          if (message.type === "ask-agent") {
+            collaboration.onAskAgent();
+          }
+        }
+      : undefined;
+
   const { showInlineBack, foldBackIntoMenu } = resolveLocalPreviewBackPlacement({
-    hasArtifact: props.artifact !== undefined,
+    hasArtifact: props.artifact !== undefined || props.spaceArtifact !== undefined,
     inPane: props.inPane,
     paneWidth,
     canGoBack: props.canGoBack,
   });
 
+  const label = gt`Open in streamed browser`;
+
   if (!props.artifact || panelThreadId === null) {
     return {
       onLayout: undefined,
       showInlineBack,
-      trailing: undefined,
-      fallbackAction: undefined,
+      trailing: collaboration.askAgentButton ?? undefined,
+      overlay: collaboration.overlay,
+      injectedJavaScript: webViewBridgeScript,
+      bridgeAllowedOrigin,
+      onPageMessage,
+      onSendToAgent: collaboration.onSendToAgent,
+      fallbackAction: props.spaceArtifact
+        ? {
+            actionLabel: label,
+            onAction: () => void openInStreamedBrowser(false),
+          }
+        : undefined,
     };
   }
 
@@ -206,7 +323,6 @@ export function useLocalPreviewArtifact(props: {
         if (nextWidth !== paneWidth) setPaneWidth(nextWidth);
       }
     : undefined;
-  const label = gt`Open in streamed browser`;
   const actions: MenuAction[] = [
     ...(foldBackIntoMenu && props.canGoBack
       ? [
@@ -238,32 +354,46 @@ export function useLocalPreviewArtifact(props: {
       : []),
     { id: "open-in-streamed-browser", title: label, image: "globe" },
   ];
+  const optionsMenu = (
+    <Menu
+      accessible
+      accessibilityLabel={gt`Artifact preview options`}
+      accessibilityRole="button"
+      actions={actions}
+      onPressAction={({ nativeEvent }) => {
+        if (nativeEvent.event === "pane:back") {
+          props.onBack();
+          return;
+        }
+        if (nativeEvent.event === "open-in-streamed-browser") {
+          void openInStreamedBrowser(false);
+          return;
+        }
+        if (nativeEvent.event.startsWith("tab:")) {
+          selectTab(nativeEvent.event.slice("tab:".length));
+        }
+      }}
+    >
+      <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
+    </Menu>
+  );
+
   return {
     onLayout,
     showInlineBack,
-    trailing: (
-      <Menu
-        accessible
-        accessibilityLabel={gt`Artifact preview options`}
-        accessibilityRole="button"
-        actions={actions}
-        onPressAction={({ nativeEvent }) => {
-          if (nativeEvent.event === "pane:back") {
-            props.onBack();
-            return;
-          }
-          if (nativeEvent.event === "open-in-streamed-browser") {
-            void openInStreamedBrowser(false);
-            return;
-          }
-          if (nativeEvent.event.startsWith("tab:")) {
-            selectTab(nativeEvent.event.slice("tab:".length));
-          }
-        }}
-      >
-        <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
-      </Menu>
+    trailing: collaboration.askAgentButton ? (
+      <View className="flex-row items-center gap-1.5">
+        {collaboration.askAgentButton}
+        {optionsMenu}
+      </View>
+    ) : (
+      optionsMenu
     ),
+    overlay: collaboration.overlay,
+    injectedJavaScript: webViewBridgeScript,
+    bridgeAllowedOrigin,
+    onPageMessage,
+    onSendToAgent: collaboration.onSendToAgent,
     fallbackAction: {
       actionLabel: label,
       onAction: () => void openInStreamedBrowser(false),

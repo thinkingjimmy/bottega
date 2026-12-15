@@ -36,6 +36,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
   private val onNavigationChange by EventDispatcher()
   private val onLoadError by EventDispatcher()
   private val onPageScroll by EventDispatcher()
+  // bottega: Emit messages posted from injected scripts via window.__bottegaBridge.postMessage.
+  private val onPageMessage by EventDispatcher()
   private val main = Handler(Looper.getMainLooper())
   private var webView: WebView? = null
   // bottega: Read on Chromium's IO thread by shouldInterceptRequest while suspended behind another environment.
@@ -46,15 +48,22 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
   private var reportedScrollY = 0f
   // bottega: Delegate session pooling, batched prop deferral, and live handoff state to BottegaTunnelWebViewHost.
   private val bottegaHost = BottegaTunnelWebViewHost()
+  // bottega: Delegate script injection and JS message bridging to BottegaTunnelPageBridge.
+  private val bottegaBridge = BottegaTunnelPageBridge()
 
-  // bottega: Forward sessionKey and batched prop commit into BottegaTunnelWebViewHost.
+  // bottega: Forward sessionKey, bridge config, and batched prop commit into Bottega helpers.
   fun setSessionKey(sessionKey: String?) = bottegaHost.setSessionKey(sessionKey)
+  fun setInjectedJavaScript(script: String?) = bottegaBridge.setInjectedJavaScript(script, webView)
+  fun setBridgeAllowedOrigin(origin: String?) = bottegaBridge.setAllowedOrigin(origin, webView)
+  fun evaluateBridgeJavaScript(script: String) =
+    main.post { bottegaBridge.evaluateJavaScript(script, webView) }
   fun commitProps() { bottegaHost.commitProps()?.let { setEnvironment(it) } }
   internal fun dispatchAccessRequest(requestId: String) =
     onAccessRequest(mapOf("requestId" to requestId))
 
   // bottega: Suspend and guard pooled WebView before detaching from this host (handoff or grace park).
   internal fun detachPooledWebViewForHandoff(stopInFlight: Boolean = true) {
+    bottegaBridge.detach()
     val current = webView ?: return
     BottegaAndroidEnvironmentProxy.parkWebView(current, stopInFlight = stopInFlight)
     current.webChromeClient = null
@@ -88,6 +97,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
       this.webView = acquired.webView
       this.loading = acquired.loading
       this.pendingUrl = null
+      // bottega: Rebind JS message bridge and apply latest injected script after pooled handoff.
+      bottegaBridge.attach(acquired.webView) { data -> onPageMessage(mapOf("data" to data)) }
       report(null)
       return
     }
@@ -103,6 +114,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
     installClients(webView)
     addView(webView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     this.webView = webView
+    // bottega: Attach document-start/post-load script injector and JS message bridge.
+    bottegaBridge.attach(webView) { data -> onPageMessage(mapOf("data" to data)) }
     val targetUrl = pendingUrl ?: bottegaHost.lastPropUrl
     bottegaHost.registerNew(environmentId, webView, targetUrl, this)
     targetUrl?.let { loadUrl(it) }
@@ -123,7 +136,11 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
 
       override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = report(true)
 
-      override fun onPageFinished(view: WebView, url: String?) = report(false)
+      override fun onPageFinished(view: WebView, url: String?) {
+        // bottega: Re-apply injected collaboration script once the page finishes loading.
+        bottegaBridge.onPageFinished(view)
+        report(false)
+      }
 
       override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) =
         report(null)
@@ -226,6 +243,7 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
   fun destroyWebView() {
     // bottega: Defer destruction for pooled WebViews during the handoff grace window.
     if (bottegaHost.handleDestroy(this, environmentId)) return
+    bottegaBridge.detach()
     webView?.let {
       removeView(it)
       it.destroy()
