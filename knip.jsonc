@@ -180,6 +180,7 @@
         // bottega: Wrangler loads the census Worker through connect-census.wrangler.jsonc.
         "scripts/connect-census-worker.ts!",
       ],
+      "vitest": { "entry": ["{src,stories}/**/*.{test,story}.ts"] },
     },
     "packages/*": {
       // These workspace packages are private to this monorepo.
