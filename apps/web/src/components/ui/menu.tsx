@@ -15,6 +15,8 @@ import { Input, type InputProps } from "./input";
 import { Spinner } from "./spinner";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
 import { usePortalContainer } from "./portal-container";
+// bottega: Keep opaque menu surface styling in a Bottega helper outside the inherited primitive.
+import { menuPopupSurfaceClassName, type MenuPopupSurface } from "~/bottega/menus/menuPopupSurface";
 
 function Menu<Payload>(props: MenuPrimitive.Root.Props<Payload>) {
   const actionsRef = usePopupActionsRef(props.actionsRef);
@@ -46,6 +48,8 @@ function MenuPopup({
   shadow = true,
   width = "default",
   variant = "default",
+  // bottega: Allow menus over colorful artwork surfaces (such as Space) to use an opaque popover background.
+  surface = "glass",
   ...props
 }: MenuPrimitive.Popup.Props & {
   align?: MenuPrimitive.Positioner.Props["align"];
@@ -58,6 +62,8 @@ function MenuPopup({
   shadow?: boolean;
   width?: "default" | "content";
   variant?: "default" | "card";
+  // bottega: Accept opaque surface option on MenuPopup.
+  surface?: MenuPopupSurface | undefined;
 }) {
   return (
     <MenuPrimitive.Portal container={usePortalContainer()} keepMounted={keepMounted}>
@@ -80,7 +86,8 @@ function MenuPopup({
             // bottega: Cards own their internal spacing, opaque reading surface, and soft directional enter/exit motion.
             variant === "card"
               ? "rounded-xl border border-border bg-popover transition-[opacity,scale,translate] duration-150 ease-drawer motion-reduce:transition-none data-ending-style:pointer-events-none data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=top]:data-starting-style:translate-y-1"
-              : "dropdown-glass rounded-lg",
+              : // bottega: Delegate glass vs opaque surface selection to Bottega's helper.
+                menuPopupSurfaceClassName(surface),
             // bottega: Share soft height-independent elevation across floating dropdowns.
             shadow && "shadow-dropdown dark:shadow-dropdown-dark",
             // Electron drag hit-testing ignores z-index; opt portaled menus out to keep overlapping rows
@@ -414,6 +421,8 @@ function MenuSubPopup({
   align?: MenuPrimitive.Positioner.Props["align"];
   sideOffset?: MenuPrimitive.Positioner.Props["sideOffset"];
   alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
+  // bottega: Accept opaque surface option and pass through via ...props.
+  surface?: MenuPopupSurface | undefined;
 }) {
   const defaultAlignOffset = align !== "center" ? -5 : undefined;
 

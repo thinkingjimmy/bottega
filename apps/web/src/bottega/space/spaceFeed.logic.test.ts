@@ -169,6 +169,17 @@ it("collects unique project filter options and counts active filters", () => {
     spaceProjectFilterKey(envLocal, projRocket),
     "personal",
   ]);
+  expect(
+    collectSpaceProjectOptions(
+      items.map((item) => ({ ...item, environmentLabel: "MacBook Pro" })),
+      true,
+    )[0],
+  ).toEqual({
+    key: spaceProjectFilterKey(envLocal, projBottega),
+    label: "bottega · MacBook Pro",
+    name: "bottega",
+    environmentLabel: "MacBook Pro",
+  });
   expect(countActiveSpaceFilters(DEFAULT_SPACE_FILTERS)).toBe(0);
   expect(
     countActiveSpaceFilters({

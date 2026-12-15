@@ -1189,7 +1189,6 @@
   "0c4d2d7a98d21e38": "preguntar antes hilo segundo clic acción en línea",
   "0c4dbea074aef39c": "Hilo vinculado",
   "0c4ec0d50bf9f420": ["Aprobar ", ["level"]],
-  "0c510f85d4f369e4": ["Filtros · ", ["count"]],
   "0c53d0b57b217d4b": [["value"], " min"],
   "0c581a229e4b9f18": "Tokens procesados por día",
   "0c5899baa4bdea45": "Obtener el estado de la tarea delegada",
@@ -21342,7 +21341,6 @@
       }
     ]
   ],
-  "d6d6b7ee3691a8fc": "Ordenar y filtrar",
   "d6d84e82fcee7616": [
     "No se pudo preparar el checkout de la ",
     [

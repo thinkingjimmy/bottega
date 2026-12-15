@@ -75,7 +75,7 @@ export function SpaceCreateMenu({ projectKey, onCreated }: SpaceCreateProps) {
             className="size-3.5 opacity-80 group-aria-expanded:rotate-180"
           />
         </MenuTrigger>
-        <MenuPopup align="end" sideOffset={6} className="min-w-44">
+        <MenuPopup surface="solid" align="end" sideOffset={6} className="min-w-44">
           {SPACE_CREATION_GROUPS.map((group, index) => (
             <Fragment key={group[0]}>
               {index > 0 ? <MenuSeparator /> : null}

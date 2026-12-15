@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Aggregated Space catalog, signed artwork previews, creation/rename dialogs, filter logic, and Base/Open Artifact commands.
- * [OUTPUT]: The Space (/apps/space) workspace with a New menu, unified sort/filter popover, and aggregated gallery/list feed.
+ * [INPUT]: Aggregated Space catalog, signed artwork previews, creation/rename dialogs, filter menu, and Base/Open Artifact commands.
+ * [OUTPUT]: The Space (/apps/space) workspace with a New menu, cascading sort/filter menu, and aggregated gallery/list feed.
  * [POS]: Main creation workspace replacing Base as the primary workspace surface in Bottega.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,7 +13,6 @@ import { T, part, plural, useGT, useLocale, useMessages } from "gt-react";
 import {
   EllipsisIcon,
   LayoutGridIcon,
-  ListFilterIcon,
   ListIcon,
   PencilIcon,
   PinIcon,
@@ -26,7 +25,6 @@ import { useContext, useState } from "react";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
-import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
@@ -48,6 +46,7 @@ import {
 } from "../apps/appRpc";
 import { RenameItemDialog } from "./RenameItemDialog";
 import { SpaceCreateMenu } from "./SpaceCreateMenu";
+import { SpaceSortFilterMenu, useSpaceOpenedWindowOptions } from "./SpaceSortFilterMenu";
 import {
   collectSpaceProjectOptions,
   countActiveSpaceFilters,
@@ -56,21 +55,11 @@ import {
   type SpaceFilterState,
   type SpaceItem,
   type SpaceOpenTarget,
-  type SpaceOpenedWindow,
-  type SpaceSortId,
-  type SpaceTypeFilter,
 } from "./spaceFeed.logic";
-import { SPACE_CREATION_GROUPS, SPACE_TYPE_META, SpaceTypeIcon } from "./spaceTypes";
+import { SPACE_TYPE_META, SpaceTypeIcon } from "./spaceTypes";
 import { recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
 
 const SpaceLayoutSchema = Schema.Literals(["grid", "list"]);
-
-const FILTER_CHIP_BASE =
-  "inline-flex h-7 items-center rounded-md border px-2.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset";
-const FILTER_CHIP_ACTIVE =
-  "border-space-accent bg-space-surface font-semibold text-space-foreground";
-const FILTER_CHIP_INACTIVE =
-  "border-border bg-muted/40 font-normal text-muted-foreground hover:bg-muted/80 hover:text-foreground";
 
 function formatRelativeTime(iso: string | null | undefined, locale: string): string | null {
   if (!iso) return null;
@@ -198,7 +187,7 @@ function SpaceItemMenu({
       >
         <EllipsisIcon className="size-4" />
       </MenuTrigger>
-      <MenuPopup align="end">
+      <MenuPopup surface="solid" align="end">
         <MenuItem
           onClick={(event) => {
             event.stopPropagation();
@@ -241,7 +230,6 @@ export function SpacePage() {
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const { items, multiEnvironment, pending, failed, connected } = useSpaceCatalog();
   const [filters, setFilters] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTERS);
-  const [filterOpen, setFilterOpen] = useState(false);
   const [layout, setLayout] = useLocalStorage("bottega.space.layout", "grid", SpaceLayoutSchema);
   const [renamingItem, setRenamingItem] = useState<SpaceItem | null>(null);
   const [nowMs] = useState(() => Date.now());
@@ -250,38 +238,16 @@ export function SpacePage() {
   const visibleItems = filterAndSortSpaceItems(items, filters, nowMs);
   const activeFilterCount = countActiveSpaceFilters(filters);
 
-  const sortOptions: ReadonlyArray<{ readonly id: SpaceSortId; readonly label: string }> = [
-    { id: "opened", label: gt`Recently opened` },
-    { id: "updated", label: gt`Recently modified` },
-    { id: "created", label: gt`Date created` },
-    { id: "name", label: gt`Name` },
-  ];
-
-  const openedWindowOptions: ReadonlyArray<{
-    readonly id: SpaceOpenedWindow;
-    readonly label: string;
-  }> = [
-    { id: "all", label: gt`Any time` },
-    { id: "today", label: gt`Today` },
-    { id: "7d", label: gt`Last 7 days` },
-    { id: "30d", label: gt`Last 30 days` },
-  ];
-
-  const typeOptions: ReadonlyArray<{ readonly id: SpaceTypeFilter; readonly label: string }> = [
-    { id: "all", label: gt`All` },
-    ...SPACE_CREATION_GROUPS.flat().map((id) => ({
-      id,
-      label: translate(SPACE_TYPE_META[id].label),
-    })),
-  ];
+  const openedWindowOptions = useSpaceOpenedWindowOptions();
 
   const activeSummaryParts: string[] = [];
   if (filters.projectKey !== "all") {
     const projectLabel =
       filters.projectKey === "personal"
         ? gt`Personal drafts`
-        : (projectOptions.find((option) => option.key === filters.projectKey)?.label ?? "");
-    if (projectLabel) activeSummaryParts.push(projectLabel);
+        : (projectOptions.find((option) => option.key === filters.projectKey)?.label ??
+          gt({ context: "filter option" })`Unavailable`);
+    activeSummaryParts.push(projectLabel);
   }
   if (filters.type !== "all") {
     activeSummaryParts.push(translate(SPACE_TYPE_META[filters.type].label));
@@ -512,199 +478,13 @@ export function SpacePage() {
                   ) : null}
                 </div>
 
-                {/* Unified Sort & Filter Popover anchored below the All Creations row */}
-                <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-                  <PopoverTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label={gt`Sort and filter`}
-                        className={cn(
-                          "inline-flex h-7.5 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
-                          activeFilterCount > 0 || filterOpen
-                            ? FILTER_CHIP_ACTIVE
-                            : "border-border bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                        )}
-                      />
-                    }
-                  >
-                    <ListFilterIcon aria-hidden className="size-3.5" />
-                    <span>
-                      {activeFilterCount > 0
-                        ? gt`Filters · ${{ count: activeFilterCount }}`
-                        : gt`Sort & filter`}
-                    </span>
-                  </PopoverTrigger>
-                  <PopoverPopup
-                    side="bottom"
-                    align="end"
-                    sideOffset={6}
-                    width="lg"
-                    padding="compact"
-                    collisionAvoidance={{ side: "none", align: "shift" }}
-                  >
-                    <div
-                      data-space-filter-content=""
-                      className="flex max-h-[min(calc(var(--available-height)-24px),28rem)] flex-col gap-2 overflow-y-auto py-0.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground">
-                          <T>Sort & filter</T>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setFilterOpen(false)}
-                          className="h-6 rounded-md bg-muted px-2 text-2xs text-muted-foreground hover:text-foreground"
-                        >
-                          <T>Close</T>
-                        </button>
-                      </div>
-
-                      {/* 1. Sort */}
-                      <div className="flex flex-col gap-1">
-                        <span className="text-2xs text-muted-foreground">
-                          <T>Sort by</T>
-                        </span>
-                        <div className="grid grid-cols-2 gap-1">
-                          {sortOptions.map((option) => (
-                            <button
-                              key={option.id}
-                              type="button"
-                              aria-pressed={filters.sort === option.id}
-                              onClick={() => setFilters((prev) => ({ ...prev, sort: option.id }))}
-                              className={cn(
-                                FILTER_CHIP_BASE,
-                                "justify-start",
-                                filters.sort === option.id
-                                  ? FILTER_CHIP_ACTIVE
-                                  : FILTER_CHIP_INACTIVE,
-                              )}
-                            >
-                              {option.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* 2. Project */}
-                      <div className="flex flex-col gap-1">
-                        <span className="text-2xs text-muted-foreground">
-                          <T>Project</T>
-                        </span>
-                        <div className="flex flex-wrap gap-1">
-                          <button
-                            type="button"
-                            aria-pressed={filters.projectKey === "all"}
-                            onClick={() => setFilters((prev) => ({ ...prev, projectKey: "all" }))}
-                            className={cn(
-                              FILTER_CHIP_BASE,
-                              filters.projectKey === "all"
-                                ? FILTER_CHIP_ACTIVE
-                                : FILTER_CHIP_INACTIVE,
-                            )}
-                          >
-                            <T>All projects</T>
-                          </button>
-                          {projectOptions.map((option) => (
-                            <button
-                              key={option.key}
-                              type="button"
-                              aria-pressed={filters.projectKey === option.key}
-                              onClick={() =>
-                                setFilters((prev) => ({ ...prev, projectKey: option.key }))
-                              }
-                              className={cn(
-                                FILTER_CHIP_BASE,
-                                "max-w-full truncate",
-                                filters.projectKey === option.key
-                                  ? FILTER_CHIP_ACTIVE
-                                  : FILTER_CHIP_INACTIVE,
-                              )}
-                            >
-                              {option.key === "personal" ? gt`Personal drafts` : option.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* 3. Type */}
-                      <div className="flex flex-col gap-1">
-                        <span className="text-2xs text-muted-foreground">
-                          <T>Type</T>
-                        </span>
-                        <div className="flex flex-wrap gap-1">
-                          {typeOptions.map((option) => (
-                            <button
-                              key={option.id}
-                              type="button"
-                              aria-pressed={filters.type === option.id}
-                              onClick={() => setFilters((prev) => ({ ...prev, type: option.id }))}
-                              className={cn(
-                                FILTER_CHIP_BASE,
-                                filters.type === option.id
-                                  ? FILTER_CHIP_ACTIVE
-                                  : FILTER_CHIP_INACTIVE,
-                              )}
-                            >
-                              {option.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* 4. Opened time */}
-                      <div className="flex flex-col gap-1">
-                        <span className="text-2xs text-muted-foreground">
-                          <T>Opened</T>
-                        </span>
-                        <div className="flex flex-wrap gap-1">
-                          {openedWindowOptions.map((option) => (
-                            <button
-                              key={option.id}
-                              type="button"
-                              aria-pressed={filters.openedWindow === option.id}
-                              onClick={() =>
-                                setFilters((prev) => ({ ...prev, openedWindow: option.id }))
-                              }
-                              className={cn(
-                                FILTER_CHIP_BASE,
-                                filters.openedWindow === option.id
-                                  ? FILTER_CHIP_ACTIVE
-                                  : FILTER_CHIP_INACTIVE,
-                              )}
-                            >
-                              {option.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* 5. Pinned only + Clear */}
-                      <div className="flex items-center justify-between border-t border-border pt-2">
-                        <button
-                          type="button"
-                          aria-pressed={filters.pinnedOnly}
-                          onClick={() =>
-                            setFilters((prev) => ({ ...prev, pinnedOnly: !prev.pinnedOnly }))
-                          }
-                          className={cn(
-                            FILTER_CHIP_BASE,
-                            filters.pinnedOnly ? FILTER_CHIP_ACTIVE : FILTER_CHIP_INACTIVE,
-                          )}
-                        >
-                          <T>Pinned only</T>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={clearFilters}
-                          className="h-7 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                          <T>Clear filters</T>
-                        </button>
-                      </div>
-                    </div>
-                  </PopoverPopup>
-                </Popover>
+                <SpaceSortFilterMenu
+                  filters={filters}
+                  activeFilterCount={activeFilterCount}
+                  projectOptions={projectOptions}
+                  onFiltersChange={setFilters}
+                  onClearFilters={clearFilters}
+                />
 
                 <button
                   type="button"
