@@ -286,6 +286,8 @@ function SubagentAvatar({
       className={cn(
         "relative inline-flex size-6 shrink-0 items-center justify-center",
         !plain && "rounded-full border border-border/70 bg-muted ring-2 ring-background",
+        // Room for the account tab, so the next stacked avatar does not cover it.
+        driver && showBadge && "mr-5",
       )}
     >
       {driver ? (
@@ -295,6 +297,7 @@ function SubagentAvatar({
           accentColor={accentColor}
           acpRegistryIconUrl={iconUrl}
           showBadge={showBadge}
+          badgePlacement="corner"
           size="compact"
           className="z-auto"
           iconClassName={plain ? "size-4" : "size-3.5"}
