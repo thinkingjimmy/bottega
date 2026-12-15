@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Canonical thread action menu items from buildThreadActionMenuItems and a message resolver.
- * [OUTPUT]: Grouped thread actions with compact labels and state-aware icons for the quick-action bar.
+ * [OUTPUT]: Grouped thread actions with compact labels and action icons for the quick-action bar.
  * [POS]: Presentation layer for thread right-click and header overflow menus (Sidebar, TopTabBar, ChatHeader).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,25 +29,21 @@ function stripSeparator(item: ThreadMenuItem): ThreadMenuItem {
 function quickActionPresentation(
   item: ThreadMenuItem,
   resolve: MessageResolver,
-): Pick<ThreadMenuItem, "shortLabel" | "icon" | "checked"> {
+): Pick<ThreadMenuItem, "shortLabel" | "icon"> {
   switch (item.id) {
     case "pin":
       return {
-        icon: "pin-tilted",
         shortLabel: resolve(msg({ context: "quick action tile: pin thread" })`Pin`),
       };
     case "unpin":
       return {
-        icon: "pin-tilted-filled",
-        checked: true,
         shortLabel: resolve(msg({ context: "quick action tile: unpin thread" })`Unpin`),
       };
     case "settle":
       return { shortLabel: resolve(msg({ context: "quick action tile: settle thread" })`Settle`) };
     case "unsettle":
       return {
-        icon: "circle-check-filled",
-        checked: true,
+        icon: "undo-2",
         shortLabel: resolve(msg({ context: "quick action tile: unsettle thread" })`Unsettle`),
       };
     case "mark-unread":
@@ -58,7 +54,6 @@ function quickActionPresentation(
     case "popout":
       return item.icon === "square-arrow-down-left"
         ? {
-            checked: true,
             shortLabel: resolve(
               msg({ context: "quick action tile: return thread to main window" })`Return`,
             ),
