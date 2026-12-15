@@ -373,6 +373,7 @@ function RemoteSubagentRow(props: {
             <span
               data-lineage-row-title=""
               className="block truncate text-left font-medium leading-4 text-foreground/85"
+              dir={textDirection(title)}
             >
               {title}
             </span>
@@ -484,7 +485,10 @@ function DelegatedFromRow(props: {
           />
           <span className="min-w-0 flex-1">
             {/* bottega: Inherit the panel row's 13px font size to match the inspector scale. */}
-            <span className="block truncate text-left font-medium leading-4 text-foreground/85">
+            <span
+              className="block truncate text-left font-medium leading-4 text-foreground/85"
+              dir={textDirection(title)}
+            >
               {title}
             </span>
           </span>
