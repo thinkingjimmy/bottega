@@ -24,3 +24,17 @@ it("skips the footnotes label that only screen readers get", () => {
   expect(count("[^1]\n\n[^1]: Detail here.", "Footnotes", { footnotes: "only" })).toBe(0);
   expect(count("[^1]\n\n[^1]: Detail here.", "Detail", { footnotes: "only" })).toBe(1);
 });
+
+it.each([
+  { windowsDrivePaths: false, text: "See C:\\ci\\src\\app.ts, c:\\x\\app.ts and app.ts." },
+  { windowsDrivePaths: true, text: "See app.ts · ci/src, app.ts · c:/x and app.ts · repo/src." },
+])("keeps inline drive paths as code when windowsDrivePaths is $windowsDrivePaths", (row) => {
+  const markdown = "See `C:\\ci\\src\\app.ts`, `c:\\x\\app.ts` and `src/app.ts`.";
+  expect(
+    renderedMarkdownText(markdown, false, {
+      cwd: "/repo",
+      dir: "/repo",
+      windowsDrivePaths: row.windowsDrivePaths,
+    }),
+  ).toBe(row.text);
+});
