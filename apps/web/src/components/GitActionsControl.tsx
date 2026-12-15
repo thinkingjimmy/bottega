@@ -59,6 +59,7 @@ import {
   resolveThreadBranchMetadataPatch,
   resolveThreadBranchUpdate,
 } from "./GitActionsControl.logic";
+import { toBranchActionErrorMessage } from "./BranchToolbar.logic";
 import { WizardPopup, WizardHeader, WizardSteps, WizardPanel, WizardFooter } from "./ui/wizard";
 import { StartTruncatedPath } from "./StartTruncatedPath";
 import { Button } from "~/components/ui/button";
@@ -1278,7 +1279,7 @@ function CheckoutGitActionsControl({
       const error = squashAtomCommandFailure(result);
       const errorToastTiming = resolveGitActionResultToastTiming("error");
       // bottega: Keep the reason available after the toast times out.
-      const reason = thrownErrorMessage(error, messages) ?? gt`An error occurred.`;
+      const reason = toBranchActionErrorMessage(error, messages);
       attempt.fail(reason);
       requestVcsStatusRefresh(refreshVcsStatus, activeEnvironmentId, gitCwd);
       toastManager.add(
@@ -1371,7 +1372,7 @@ function CheckoutGitActionsControl({
           stackedThreadToast({
             type: "error",
             title: gt`Pull failed`,
-            description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
+            description: toBranchActionErrorMessage(error, messages),
             timeout: errorToastTiming.timeout,
             ...(threadToastData !== undefined ? { data: threadToastData } : {}),
           }),
