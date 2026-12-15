@@ -85,10 +85,10 @@ import {
   type EnvironmentPresentation,
 } from "../../state/environments";
 import {
+  useDestinationThreadShells,
   useProjects,
   useQuietThreadShell,
   useThreadShell,
-  useVisibleThreadShells,
 } from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -1488,7 +1488,7 @@ function ScheduledTaskDestination({
       : threadMode === "new_thread"
         ? gt`New thread each run`
         : gt`Started by the first run`;
-  const shells = useVisibleThreadShells(open);
+  const shells = useDestinationThreadShells(open);
   // Mounts older settled threads matching the query, which shells may leave out.
   useThreadSearch(open && projectId ? [environmentId] : [], query, {
     titlesOnly: true,
