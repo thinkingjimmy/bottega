@@ -13,7 +13,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import { dockAccessDenied } from "./homeDockPinCache";
 import {
+  HOME_DOCK_APPS_TARGET,
+  HOME_DOCK_SPACE_TARGET,
   collectPinnedDockApps,
+  collectPinnedDockArtifacts,
   homeDockTargetKey,
   reconcileHostDockCatalog,
   replaceDirectSlot,
@@ -23,9 +26,11 @@ import {
   sanitizeHomeDockDirectSlots,
   sanitizeHomeDockSlotTarget,
   type HomeDockAppTarget,
+  type HomeDockArtifactTarget,
   type HomeDockLabels,
 } from "./homeDockSlots.logic";
 import { iosTabIdForSlot, toIosNativeTabDescriptors } from "./iosHomeDockDescriptors";
+import type { SpaceArtifactItem } from "../space/spaceTypes";
 
 const ENV = EnvironmentId.make("env-1");
 const PROJECT = ProjectId.make("proj-1");
@@ -36,6 +41,8 @@ const LABELS: HomeDockLabels = {
   issues: "Issues",
   settings: "Settings",
   base: "Base",
+  space: "Space",
+  apps: "Apps",
 };
 
 const BASE_SUMMARY: AppSummary = {
@@ -286,6 +293,8 @@ describe("resolveHomeDockSlots & menus", () => {
     } as const;
     const switcher = resolveOverflowSwitcherOptions(choices);
     expect(switcher.items.map((item) => [item.label, item.isSelected])).toEqual([
+      ["Space", false],
+      ["Apps", false],
       ["Tasks", false],
       ["Expense Log", true],
       ["Issues", false],
@@ -294,7 +303,7 @@ describe("resolveHomeDockSlots & menus", () => {
     expect(switcher.settingsItem.isSelected).toBe(false);
     // A saved selection alone cannot establish that the app is still pinned.
     const empty = resolveOverflowSwitcherOptions({ ...choices, pinnedApps: [] });
-    expect(empty.items.map((item) => item.label)).toEqual(["Issues"]);
+    expect(empty.items.map((item) => item.label)).toEqual(["Space", "Apps", "Issues"]);
   });
 
   it("backfills unpinned direct slots, falls Slot 4 back to Settings, and validates catalog readiness per host", () => {
@@ -395,6 +404,8 @@ describe("resolveHomeDockSlots & menus", () => {
     // Pull requests is in Slot 3 so it must NOT appear in Slot 2's replacement choices.
     expect(slot0Choices.map((item) => [item.label, item.isSelected])).toEqual([
       ["Base", true],
+      ["Space", false],
+      ["Apps", false],
       ["Tasks", false],
       ["Expense Log", false],
       ["Issues", false],
@@ -432,6 +443,104 @@ describe("resolveHomeDockSlots & menus", () => {
       null,
     ]);
     expect(homeDockTargetKey(appTarget)).toBe(homeDockTargetKey({ ...appTarget, label: "Other" }));
+
+    // Screen (Space / Apps) and Artifact targets sanitize cleanly.
+    expect(sanitizeHomeDockSlotTarget(HOME_DOCK_SPACE_TARGET)).toEqual(HOME_DOCK_SPACE_TARGET);
+    expect(sanitizeHomeDockSlotTarget(HOME_DOCK_APPS_TARGET)).toEqual(HOME_DOCK_APPS_TARGET);
+    expect(sanitizeHomeDockSlotTarget({ kind: "screen", screen: "unknown" })).toBeNull();
+
+    const artifactTarget: HomeDockArtifactTarget = {
+      kind: "artifact",
+      environmentId: ENV,
+      projectId: PROJECT,
+      artifactId: "art_abcdefghij",
+      artifactType: "design",
+      label: "Space UX",
+    };
+    expect(sanitizeHomeDockSlotTarget(artifactTarget)).toEqual(artifactTarget);
+    expect(
+      sanitizeHomeDockSlotTarget({ ...artifactTarget, artifactType: "invalid-type" }),
+    ).toBeNull();
+  });
+
+  it("supports Space, Apps, and pinned Open Artifacts in dock menus while keeping strictly 4 left-pill buttons", () => {
+    const pinnedArtifacts: SpaceArtifactItem[] = [
+      {
+        key: `artifact:${ENV}:art_design12345`,
+        kind: "artifact",
+        creationKind: "design",
+        environmentId: ENV,
+        projectId: PROJECT,
+        projectKey: `${ENV}:${PROJECT}`,
+        projectName: "bottega",
+        artifactId: "art_design12345",
+        artifactType: "design",
+        title: "Space UX",
+        pinned: true,
+        openedAt: 100,
+        updatedAt: 100,
+        createdAt: 100,
+      },
+      {
+        key: `artifact:${ENV}:art_unpinned999`,
+        kind: "artifact",
+        creationKind: "docs",
+        environmentId: ENV,
+        projectId: PROJECT,
+        projectKey: `${ENV}:${PROJECT}`,
+        projectName: "bottega",
+        artifactId: "art_unpinned999",
+        artifactType: "docs",
+        title: "Draft",
+        pinned: false,
+        openedAt: 90,
+        updatedAt: 90,
+        createdAt: 90,
+      },
+    ];
+    const collectedArtifacts = collectPinnedDockArtifacts(pinnedArtifacts);
+    expect(collectedArtifacts.map((item) => [item.name, item.icon])).toEqual([
+      ["Space UX", "paintpalette"],
+    ]);
+
+    const state = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "threads",
+      settingsOpen: false,
+      directSlots: [HOME_DOCK_SPACE_TARGET, { kind: "tab", tab: "issues" }],
+      overflowSelection: HOME_DOCK_APPS_TARGET,
+      pinnedApps: collectedArtifacts,
+      readyEnvironmentIds: new Set([ENV]),
+      labels: LABELS,
+    });
+
+    // Strictly 4 buttons on left pill.
+    expect(state.slots).toHaveLength(4);
+    expect(state.slots.map((slot) => [slot.slotRole, slot.key, slot.label])).toEqual([
+      ["chats", "tab:threads", "Chats"],
+      ["direct-0", "screen:space", "Space"],
+      ["direct-1", "tab:issues", "Issues"],
+      ["overflow", "screen:apps", "Apps"],
+    ]);
+
+    // iOS native descriptors treat Space and Apps as transient selections.
+    const descriptors = toIosNativeTabDescriptors(state.slots);
+    expect(descriptors[1]?.transientSelection).toBe(true);
+    expect(descriptors[3]?.transientSelection).toBe(true);
+
+    // Overflow switcher excludes Space (already in Slot 2) and highlights Apps.
+    const overflow = resolveOverflowSwitcherOptions({
+      direct: state.direct,
+      remembered: state.remembered,
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      pinnedApps: collectedArtifacts,
+      labels: LABELS,
+    });
+    expect(overflow.items.map((item) => [item.label, item.isSelected])).toEqual([
+      ["Apps", true],
+      ["Space UX", false],
+      ["Pull requests", false],
+    ]);
   });
 
   it("maps resolved slots to iOS native descriptors preserving built-in ids and Slot 4 chevron", () => {

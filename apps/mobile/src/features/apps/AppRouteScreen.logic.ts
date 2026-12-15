@@ -31,6 +31,8 @@ export function resolveAppShortcutPin(
   };
 }
 
+export type AppRouteOrigin = "space" | "pinned";
+
 export function resolveBaseAppBarState(input: {
   readonly appName: string | undefined;
   readonly fallbackTitle: string;
@@ -38,19 +40,31 @@ export function resolveBaseAppBarState(input: {
   readonly unresolvedTarget?: boolean | undefined;
   readonly header: BaseHeader;
   readonly visitedTableList: boolean;
+  readonly openedFrom?: AppRouteOrigin | undefined;
 }) {
-  const { appName, fallbackTitle, activeTable, unresolvedTarget, header, visitedTableList } = input;
+  const {
+    appName,
+    fallbackTitle,
+    activeTable,
+    unresolvedTarget,
+    header,
+    visitedTableList,
+    openedFrom,
+  } = input;
   const hasTableHeader = Boolean(
     header.narrow === true && (header.title !== undefined || header.hasOverlay !== undefined),
   );
   const useMergedBar = Boolean(activeTable && hasTableHeader);
   const pendingOrNarrowTable = Boolean(activeTable && header.narrow !== false);
   const canReturnToTableList = Boolean(useMergedBar && visitedTableList);
+  // Opening from Space returns to Space on Back; pinned shortcuts from Dock/Sidebar stay independent with no Back-to-Space chrome.
+  const returnsToSpace = openedFrom === "space" && !canReturnToTableList;
   return {
     useMergedBar,
     title: pendingOrNarrowTable ? header.title || activeTable! : (appName ?? fallbackTitle),
     subtitle: useMergedBar ? header.subtitle : undefined,
     canReturnToTableList,
+    returnsToSpace,
     interceptsBack: Boolean(canReturnToTableList || (useMergedBar && header.hasOverlay)),
     showsSearchButton: useMergedBar,
     usesNativeSearch: Boolean(useMergedBar && header.supportsNativeSearch),

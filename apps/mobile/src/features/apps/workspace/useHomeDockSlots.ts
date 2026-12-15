@@ -25,14 +25,17 @@ import { useAtomCommand } from "../../../state/use-atom-command";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { mobileApps } from "../mobileApps";
 import { dockAccessDenied, syncHomeDockPins } from "./homeDockPinCache";
+import { openSpaceArtifact, spaceArtifactsAtom } from "../space/spaceAdapter";
 import {
   collectPinnedDockApps,
+  collectPinnedDockArtifacts,
   reconcileHostDockCatalog,
   replaceDirectSlot,
   resolveHomeDockSlots,
   resolveOverflowSwitcherOptions,
   resolveSlotReplaceOptions,
   type HomeDockAppTarget,
+  type HomeDockArtifactTarget,
   type HomeDockDirectSlots,
   type HomeDockSlotTarget,
   type HostDockCatalogInput,
@@ -116,6 +119,7 @@ export function useHomeDockSlots(options: {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const hostAppsSnapshot = useAtomValue(hostAppsSnapshotAtom);
+  const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
 
   const preferences = AsyncResult.isSuccess(preferencesResult) ? preferencesResult.value : {};
   const labels = {
@@ -124,8 +128,13 @@ export function useHomeDockSlots(options: {
     issues: gt({ context: "navigation tab, issues from an issue tracker" })`Issues`,
     settings: gt`Settings`,
     base: gt`Base`,
+    space: gt`Space`,
+    apps: gt`Apps`,
   };
-  const pinnedApps = collectPinnedDockApps(hostAppsSnapshot.entries, labels.base);
+  const pinnedApps = [
+    ...collectPinnedDockApps(hostAppsSnapshot.entries, labels.base),
+    ...collectPinnedDockArtifacts(spaceArtifacts),
+  ];
 
   const dock = resolveHomeDockSlots({
     enabledTabs: options.enabledTabs,
@@ -146,6 +155,59 @@ export function useHomeDockSlots(options: {
       projectId: target.projectId,
       appId: target.appId,
       ...(target.route ? { route: target.route } : {}),
+      openedFrom: "pinned",
+    });
+  };
+
+  const openArtifactTarget = (target: HomeDockArtifactTarget) => {
+    const liveArtifact = spaceArtifacts.find(
+      (entry) =>
+        entry.environmentId === target.environmentId && entry.artifactId === target.artifactId,
+    );
+    const fallbackUrl = liveArtifact?.url ?? target.url;
+    void openSpaceArtifact({
+      environmentId: target.environmentId,
+      artifactId: target.artifactId,
+    }).then((result) => {
+      if (result.ok) {
+        navigation.navigate("ThreadLocalPreview", {
+          environmentId: target.environmentId,
+          url: result.value.url,
+          sessionKey: `artifact:${target.environmentId}:${target.artifactId}`,
+          spaceArtifact: { artifact: result.value.artifact, openedFrom: "pinned" },
+        });
+        return;
+      }
+      if (fallbackUrl) {
+        const artifact = liveArtifact ?? {
+          key: `artifact:${target.environmentId}:${target.artifactId}`,
+          kind: "artifact" as const,
+          creationKind: target.artifactType,
+          environmentId: target.environmentId,
+          ...(target.projectId ? { projectId: target.projectId } : {}),
+          projectKey: target.projectId ? `${target.environmentId}:${target.projectId}` : "all",
+          projectName: target.projectName ?? "",
+          artifactId: target.artifactId,
+          artifactType: target.artifactType,
+          title: target.label ?? target.artifactId,
+          url: fallbackUrl,
+          pinned: true,
+          ...(target.threadId ? { threadId: target.threadId } : {}),
+          ...(target.threadState ? { threadState: target.threadState } : {}),
+          ...(target.threadTitle !== undefined ? { threadTitle: target.threadTitle } : {}),
+          openedAt: 0,
+          updatedAt: 0,
+          createdAt: 0,
+        };
+        navigation.navigate("ThreadLocalPreview", {
+          environmentId: target.environmentId,
+          url: fallbackUrl,
+          sessionKey: `artifact:${target.environmentId}:${target.artifactId}`,
+          spaceArtifact: { artifact, openedFrom: "pinned" },
+        });
+        return;
+      }
+      navigation.navigate("BottegaSpace");
     });
   };
 
@@ -154,6 +216,14 @@ export function useHomeDockSlots(options: {
   ) => {
     if (target.kind === "tab") {
       options.onSelectTab(target.tab);
+      return;
+    }
+    if (target.kind === "screen") {
+      navigation.navigate(target.screen === "space" ? "BottegaSpace" : "BottegaApps");
+      return;
+    }
+    if (target.kind === "artifact") {
+      openArtifactTarget(target);
       return;
     }
     openAppTarget(target);

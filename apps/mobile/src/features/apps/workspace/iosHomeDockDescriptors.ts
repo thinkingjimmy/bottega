@@ -51,7 +51,7 @@ export function toIosNativeTabDescriptors(
       ...(slot.customIcon ? { customIcon: slot.customIcon } : {}),
       showSwitcherChevron: slot.showSwitcherChevron,
       longPressEnabled: slot.slotRole !== "chats",
-      transientSelection: slot.target.kind === "app",
+      transientSelection: slot.target.kind !== "tab",
     };
   });
 }

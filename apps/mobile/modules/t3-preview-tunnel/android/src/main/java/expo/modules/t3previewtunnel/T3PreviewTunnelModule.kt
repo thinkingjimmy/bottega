@@ -33,7 +33,8 @@ class T3PreviewTunnelModule : Module() {
     }
 
     View(T3TunnelWebView::class) {
-      Events("onAccessRequest", "onNavigationChange", "onLoadError", "onPageScroll")
+      // bottega: Expose onPageMessage so injected scripts can forward Open Artifact actions to React Native.
+      Events("onAccessRequest", "onNavigationChange", "onLoadError", "onPageScroll", "onPageMessage")
 
       OnViewDestroys { view: T3TunnelWebView -> view.destroyWebView() }
 
@@ -43,6 +44,10 @@ class T3PreviewTunnelModule : Module() {
       // bottega: Share a live WebView across split-column and fullscreen hosts using sessionKey.
       Prop("sessionKey") { view: T3TunnelWebView, sessionKey: String? ->
         view.setSessionKey(sessionKey)
+      }
+      // bottega: Inject collaboration scripts for Open Artifact previews.
+      Prop("injectedJavaScript") { view: T3TunnelWebView, script: String? ->
+        view.setInjectedJavaScript(script)
       }
       // bottega: Skip reload when url prop matches a reparented pooled session.
       Prop("url") { view: T3TunnelWebView, url: String -> view.setPropUrl(url) }

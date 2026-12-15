@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import {
   AuthOrchestrationReadScope,
@@ -15,6 +16,7 @@ import {
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
@@ -27,6 +29,7 @@ import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { useBarOverlap } from "../../components/ui/useBarInset";
 import { uuidv4 } from "../../lib/uuid";
 import { useProjects } from "../../state/entities";
+import { mobilePreferencesAtom } from "../../state/preferences";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
 import { useWorkspaceState } from "../../state/workspace";
@@ -56,6 +59,10 @@ export function WorkspaceProjects({
   const projects = useProjects();
   const workspace = useWorkspaceTabs();
   const { state } = useWorkspaceState();
+  const preferencesResult = useAtomValue(mobilePreferencesAtom);
+  const spacePinned = AsyncResult.isSuccess(preferencesResult)
+    ? preferencesResult.value.spacePinned === true
+    : false;
   const headerOverlap = useBarOverlap();
   const insets = useSafeAreaInsets();
   const [localCatalogOpen, setLocalCatalogOpen] = useState(!threadsFirst);
@@ -114,6 +121,11 @@ export function WorkspaceProjects({
                 {gt`Projects and Apps`}
               </AppText>
               <View className="flex-row flex-wrap gap-2">
+                <Button
+                  label={gt`Apps`}
+                  size="compact"
+                  onPress={() => navigation.navigate("BottegaApps")}
+                />
                 <Button label={gt`Threads`} size="compact" onPress={() => setCatalogOpen(false)} />
                 <Button
                   label={gt`Connections`}
@@ -123,6 +135,15 @@ export function WorkspaceProjects({
                 />
               </View>
             </View>
+            {spacePinned ? (
+              <AppRow
+                testID="workspace-pinned-space"
+                label={gt`Space`}
+                builtIn
+                pinned
+                onPress={() => navigation.navigate("BottegaSpace")}
+              />
+            ) : null}
             {projects.length ? (
               Array.from(projectsByHost, ([environmentId, hostProjects]) => (
                 <HostApps
@@ -213,12 +234,13 @@ function ProjectApps({
   const selectDetail = useSelectWorkspaceDetail();
   const [catalogOpen, setCatalogOpen] = useState(false);
   const { environmentId, id } = project;
-  const open = (appId: string, route?: string) =>
+  const open = (appId: string, route?: string, openedFrom?: "space" | "pinned") =>
     navigation.navigate("BottegaApp", {
       environmentId,
       projectId: id,
       appId,
       ...(route ? { route } : {}),
+      ...(openedFrom ? { openedFrom } : {}),
     });
   const baseApp = apps.find((app) => app.appId === BOTTEGA_BASE_APP_ID);
   const pinnedTables = baseApp?.baseTablePins;
@@ -259,7 +281,7 @@ function ProjectApps({
               label={table}
               builtIn
               pinned
-              onPress={() => open(BOTTEGA_BASE_APP_ID, baseTableRoute(table))}
+              onPress={() => open(BOTTEGA_BASE_APP_ID, baseTableRoute(table), "pinned")}
             />
           ))}
           {projectApps

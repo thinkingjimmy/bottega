@@ -67,6 +67,7 @@ const RouteParams = Schema.Struct({
   environmentId: EnvironmentId,
   ...AppRef.fields,
   route: Schema.optionalKey(Schema.String),
+  openedFrom: Schema.optionalKey(Schema.Literals(["space", "pinned"])),
 });
 const isAppRoute = Schema.is(RouteParams);
 type Params = typeof RouteParams.Type;
@@ -90,7 +91,14 @@ export function AppRouteScreen({ route }: StaticScreenProps<Params>) {
   return <AppPage {...route.params} top={top} />;
 }
 
-function AppPage({ environmentId, projectId, appId, route, top }: Params & { top: number }) {
+function AppPage({
+  environmentId,
+  projectId,
+  appId,
+  route,
+  openedFrom,
+  top,
+}: Params & { top: number }) {
   const gt = useGT();
   const insets = useSafeAreaInsets();
   const windowMetrics = useNativeLayoutMetrics();
@@ -158,6 +166,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     unresolvedTarget,
     header: baseHeader,
     visitedTableList,
+    openedFrom,
   });
   const updateBaseHeader = (key: string, header: BaseHeader) => {
     setBaseHeaderState((current) =>
@@ -662,7 +671,7 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
   );
 }
 
-function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route">) {
+function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route" | "openedFrom">) {
   const gt = useGT();
   const messages = useMessages();
   const providers = useEnvironmentServerConfig(environmentId)?.providers ?? [];

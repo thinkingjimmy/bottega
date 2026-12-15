@@ -33,7 +33,8 @@ public final class T3PreviewTunnelModule: Module {
     }
 
     View(T3TunnelWebView.self) {
-      Events("onAccessRequest", "onNavigationChange", "onLoadError", "onPageScroll")
+      // bottega: Expose onPageMessage so injected scripts can forward Open Artifact actions to React Native.
+      Events("onAccessRequest", "onNavigationChange", "onLoadError", "onPageScroll", "onPageMessage")
 
       Prop("environmentId") { (view: T3TunnelWebView, environmentId: String) in
         view.setEnvironment(environmentId)
@@ -46,6 +47,11 @@ public final class T3PreviewTunnelModule: Module {
 
       Prop("topInset") { (view: T3TunnelWebView, inset: Double) in
         view.setTopInset(CGFloat(inset))
+      }
+
+      // bottega: Inject multi-frame collaboration scripts for Open Artifact previews.
+      Prop("injectedJavaScript") { (view: T3TunnelWebView, script: String?) in
+        view.setInjectedJavaScript(script)
       }
 
       Prop("url") { (view: T3TunnelWebView, url: String) in

@@ -71,6 +71,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Ledger",
     subtitle: "5 rows",
     canReturnToTableList: true,
+    returnsToSpace: false,
     interceptsBack: true,
     showsSearchButton: true,
     usesNativeSearch: true,
@@ -92,6 +93,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Base",
     subtitle: undefined,
     canReturnToTableList: false,
+    returnsToSpace: false,
     interceptsBack: false,
     showsSearchButton: false,
     usesNativeSearch: false,
@@ -113,6 +115,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Ledger",
     subtitle: undefined,
     canReturnToTableList: false,
+    returnsToSpace: false,
     interceptsBack: true,
     showsSearchButton: true,
     usesNativeSearch: false,
@@ -133,6 +136,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Ledger",
     subtitle: undefined,
     canReturnToTableList: false,
+    returnsToSpace: false,
     interceptsBack: false,
     showsSearchButton: true,
     usesNativeSearch: false,
@@ -153,6 +157,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Base",
     subtitle: undefined,
     canReturnToTableList: false,
+    returnsToSpace: false,
     interceptsBack: false,
     showsSearchButton: false,
     usesNativeSearch: false,
@@ -175,6 +180,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Ledger",
     subtitle: undefined,
     canReturnToTableList: false,
+    returnsToSpace: false,
     interceptsBack: false,
     showsSearchButton: false,
     usesNativeSearch: false,
@@ -196,6 +202,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Ledger",
     subtitle: undefined,
     canReturnToTableList: false,
+    returnsToSpace: false,
     interceptsBack: false,
     showsSearchButton: false,
     usesNativeSearch: false,
@@ -218,10 +225,41 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     title: "Base",
     subtitle: undefined,
     canReturnToTableList: false,
+    returnsToSpace: false,
     interceptsBack: false,
     showsSearchButton: false,
     usesNativeSearch: false,
     showsMoreButton: false,
     showsPinButton: false,
+  });
+});
+
+it("returns to Space when opened from Space and keeps independent return for pinned Dock/Sidebar entries", () => {
+  expect(
+    resolveBaseAppBarState({
+      appName: "Base",
+      fallbackTitle: "Base",
+      activeTable: "Roadmap",
+      header: { title: "Roadmap", narrow: true, hasOverlay: false },
+      visitedTableList: false,
+      openedFrom: "space",
+    }),
+  ).toMatchObject({
+    returnsToSpace: true,
+    interceptsBack: false,
+  });
+
+  expect(
+    resolveBaseAppBarState({
+      appName: "Base",
+      fallbackTitle: "Base",
+      activeTable: "Roadmap",
+      header: { title: "Roadmap", narrow: true, hasOverlay: false },
+      visitedTableList: false,
+      openedFrom: "pinned",
+    }),
+  ).toMatchObject({
+    returnsToSpace: false,
+    interceptsBack: false,
   });
 });

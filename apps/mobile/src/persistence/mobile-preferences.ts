@@ -149,6 +149,8 @@ export interface Preferences {
   // bottega: Configurable direct slots (2 & 3) and E2 remembered Slot 4 destination for the home dock.
   readonly homeDockDirectSlots?: HomeDockDirectSlots;
   readonly homeDockOverflowSelection?: HomeDockSlotTarget;
+  // bottega: Persist manual pin state for Space from its App detail page.
+  readonly spacePinned?: boolean;
   readonly pullRequestHideTestFiles?: boolean;
   readonly pullRequestHideViewedFiles?: boolean;
   /** Which hidden-by-default PR activity is shown: bot comments and resolved or dismissed ones. */
@@ -272,6 +274,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     sharedSlotTab?: "pullRequests" | "issues";
     homeDockDirectSlots?: HomeDockDirectSlots;
     homeDockOverflowSelection?: HomeDockSlotTarget;
+    spacePinned?: boolean;
     pullRequestHideTestFiles?: boolean;
     pullRequestHideViewedFiles?: boolean;
     pullRequestActivityVisibility?: PullRequestActivityVisibility;
@@ -356,6 +359,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   const homeDockOverflowSelection = sanitizeHomeDockSlotTarget(parsed.homeDockOverflowSelection);
   if (homeDockOverflowSelection) {
     preferences.homeDockOverflowSelection = homeDockOverflowSelection;
+  }
+  if (typeof parsed.spacePinned === "boolean") {
+    preferences.spacePinned = parsed.spacePinned;
   }
 
   if (typeof parsed.pullRequestHideTestFiles === "boolean") {

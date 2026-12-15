@@ -17,7 +17,8 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import { useReportInspectorSelection } from "../apps/workspace/inspector/inspectorLiveSelection";
 // bottega: Dismiss the inline third column directly when closing a browser hosted in it.
 import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
-// bottega: Offer streamed-browser switch, tab switching, pooled session disposal, and automatic fallback when LocalPreview opens an Open Artifact card.
+// bottega: Offer streamed-browser switch, tab switching, pooled session disposal, Ask agent collaboration, and automatic fallback when LocalPreview opens an Open Artifact.
+import type { LocalPreviewSpaceArtifact } from "../apps/artifacts/artifactCollaboration.logic";
 import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
 import { disposePreviewTunnelSession } from "../apps/artifacts/previewTunnelBridge";
 import { useLocalPreviewArtifact } from "../apps/artifacts/useLocalPreviewArtifact";
@@ -30,6 +31,8 @@ type LocalPreviewRouteScreenProps = StaticScreenProps<{
   readonly url: string;
   // bottega: Present when opened from an Open Artifact message button or unified tab entry.
   readonly artifact?: LocalPreviewArtifactRef;
+  // bottega: Present when opened from Space, pinned sidebar, or Home Dock for Ask agent collaboration.
+  readonly spaceArtifact?: LocalPreviewSpaceArtifact;
   // bottega: Shared native WebView session key for zero-reload maximize and collapse handoff.
   readonly sessionKey?: string;
 }>;
@@ -41,6 +44,7 @@ export function LocalPreviewRouteScreen({ route }: LocalPreviewRouteScreenProps)
       environmentId={EnvironmentId.make(route.params.environmentId)}
       url={route.params.url}
       artifact={route.params.artifact}
+      spaceArtifact={route.params.spaceArtifact}
       sessionKey={route.params.sessionKey}
       onClose={() => navigation.goBack()}
     />
@@ -56,8 +60,9 @@ export function LocalPreviewScreen(props: {
   readonly url: string;
   readonly onClose: () => void;
   readonly onMaximize?: (url: string) => void;
-  // bottega: Open Artifact card ref, reparenting sessionKey, and in-pane tab/browser switchers.
+  // bottega: Open Artifact card ref, Space collaboration context, reparenting sessionKey, and in-pane tab/browser switchers.
   readonly artifact?: LocalPreviewArtifactRef;
+  readonly spaceArtifact?: LocalPreviewSpaceArtifact;
   readonly sessionKey?: string;
   readonly onSelectLocalPreview?: (target: {
     readonly url: string;
@@ -120,10 +125,11 @@ export function LocalPreviewScreen(props: {
   const back = () => void webView.current?.goBack();
   const canGoBack = page?.canGoBack ?? false;
   const pageColor = failed || tunnelOff || unsupported !== null ? null : page?.pageColor || null;
-  // bottega: Provide streamed-browser switch, tab switching, narrow-pane Back folding, and fallback for Open Artifact cards.
+  // bottega: Provide streamed-browser switch, tab switching, Ask agent collaboration, narrow-pane Back folding, and fallback for Open Artifact previews.
   const artifactControls = useLocalPreviewArtifact({
     environmentId,
     artifact: props.artifact,
+    spaceArtifact: props.spaceArtifact,
     inPane: onMaximize !== undefined,
     canGoBack,
     onBack: back,
@@ -174,6 +180,9 @@ export function LocalPreviewScreen(props: {
               environmentId={environmentId}
               url={initialUrl}
               sessionKey={props.sessionKey}
+              // bottega: Hide duplicate canvas Ask UI and bridge Send to agent / Ask agent actions to native collaboration flows.
+              injectedJavaScript={artifactControls.injectedJavaScript}
+              onPageMessage={artifactControls.onPageMessage}
               topInset={topInset}
               onNavigationChange={(next) => {
                 if (next.loading) setFailed(false);
@@ -268,6 +277,8 @@ export function LocalPreviewScreen(props: {
           </>
         )}
       </BrowserChrome>
+      {/* bottega: Render Space/Dock Ask agent collaboration sheet overlay when active. */}
+      {artifactControls.overlay}
     </SafeAreaView>
   );
 }

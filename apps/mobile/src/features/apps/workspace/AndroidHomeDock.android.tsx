@@ -378,7 +378,11 @@ function AndroidHomeDockSurface(props: {
                         ? "android-home-pull-requests"
                         : slot.target.kind === "tab" && slot.target.tab === "issues"
                           ? "android-home-issues"
-                          : `android-home-${slot.slotRole}`;
+                          : slot.target.kind === "screen" && slot.target.screen === "space"
+                            ? "android-home-space"
+                            : slot.target.kind === "screen" && slot.target.screen === "apps"
+                              ? "android-home-apps"
+                              : `android-home-${slot.slotRole}`;
                 const isReplacingThisSlot =
                   replaceState !== null &&
                   ((slot.slotRole === "direct-0" && replaceState.slotIndex === 0) ||

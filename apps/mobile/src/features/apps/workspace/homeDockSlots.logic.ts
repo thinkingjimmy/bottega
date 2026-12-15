@@ -5,17 +5,39 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, OpenArtifactTypeId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
+import { isOpenArtifactTypeId } from "@t3tools/contracts/openArtifactTypes";
 
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import type { DockAppSummary } from "./homeDockPinCache";
+import type { SpaceArtifactItem, SpaceArtifactThreadState } from "../space/spaceTypes";
 
 export type HomeDockDirectTab = "pullRequests" | "issues";
 export type HomeDockBuiltInTab = HomeDockDirectTab | "settings";
-export type HomeDockAppKind = "base" | "table" | "app";
+export type HomeDockScreen = "space" | "apps";
+export type HomeDockAppKind = "base" | "table" | "app" | "artifact";
+
+export interface HomeDockScreenTarget {
+  readonly kind: "screen";
+  readonly screen: HomeDockScreen;
+}
+
+export interface HomeDockArtifactTarget {
+  readonly kind: "artifact";
+  readonly environmentId: EnvironmentId;
+  readonly projectId?: ProjectId;
+  readonly projectName?: string;
+  readonly artifactId: string;
+  readonly artifactType: OpenArtifactTypeId;
+  readonly label?: string;
+  readonly url?: string;
+  readonly threadId?: ThreadId;
+  readonly threadState?: SpaceArtifactThreadState;
+  readonly threadTitle?: string | null;
+}
 
 export interface HomeDockAppTarget {
   readonly kind: "app";
@@ -24,7 +46,7 @@ export interface HomeDockAppTarget {
   readonly appId: string;
   readonly route?: string;
   readonly label?: string;
-  readonly appKind?: HomeDockAppKind;
+  readonly appKind?: Exclude<HomeDockAppKind, "artifact">;
 }
 
 export interface HomeDockTabTarget {
@@ -32,12 +54,16 @@ export interface HomeDockTabTarget {
   readonly tab: HomeDockBuiltInTab;
 }
 
-export type HomeDockSlotTarget = HomeDockTabTarget | HomeDockAppTarget;
+export type HomeDockSlotTarget =
+  | HomeDockTabTarget
+  | HomeDockScreenTarget
+  | HomeDockAppTarget
+  | HomeDockArtifactTarget;
 export type HomeDockDirectSlots = readonly [HomeDockSlotTarget | null, HomeDockSlotTarget | null];
 
 export interface HomeDockPinnedApp {
   readonly key: string;
-  readonly target: HomeDockAppTarget;
+  readonly target: HomeDockAppTarget | HomeDockArtifactTarget;
   readonly name: string;
   readonly subtitle: string;
   readonly appKind: HomeDockAppKind;
@@ -75,6 +101,8 @@ export interface HomeDockLabels {
   readonly issues: string;
   readonly settings: string;
   readonly base: string;
+  readonly space?: string;
+  readonly apps?: string;
 }
 
 export interface ResolvedHomeDockState {
@@ -87,8 +115,18 @@ export interface ResolvedHomeDockState {
 }
 
 export const DEFAULT_OVERFLOW_TARGET: HomeDockTabTarget = { kind: "tab", tab: "settings" };
+export const HOME_DOCK_SPACE_TARGET: HomeDockScreenTarget = { kind: "screen", screen: "space" };
+export const HOME_DOCK_APPS_TARGET: HomeDockScreenTarget = { kind: "screen", screen: "apps" };
 
-function isHomeDockAppKind(value: unknown): value is HomeDockAppKind {
+function isHomeDockScreen(value: unknown): value is HomeDockScreen {
+  return value === "space" || value === "apps";
+}
+
+function isSpaceArtifactThreadState(value: unknown): value is SpaceArtifactThreadState {
+  return value === "active" || value === "settled" || value === "archived" || value === "none";
+}
+
+function isHomeDockAppKind(value: unknown): value is Exclude<HomeDockAppKind, "artifact"> {
   return value === "base" || value === "table" || value === "app";
 }
 
@@ -100,10 +138,33 @@ export function isHomeDockDirectTab(value: unknown): value is HomeDockDirectTab 
   return value === "pullRequests" || value === "issues";
 }
 
+export function iconForOpenArtifactType(artifactType: OpenArtifactTypeId): AppSymbolName {
+  switch (artifactType) {
+    case "docs":
+      return "doc.text";
+    case "slides":
+      return "display";
+    case "sheets":
+      return "tablecells";
+    case "design":
+      return "paintpalette";
+    case "data":
+      return "chart.bar.xaxis";
+    case "whiteboard":
+      return "paintbrush.pointed";
+    case "motion":
+      return "film";
+    case "design-system":
+      return "cube";
+  }
+}
+
 export function homeDockTargetKey(
   target: HomeDockSlotTarget | { readonly kind: "tab"; readonly tab: "threads" },
 ): string {
   if (target.kind === "tab") return `tab:${target.tab}`;
+  if (target.kind === "screen") return `screen:${target.screen}`;
+  if (target.kind === "artifact") return `artifact:${target.environmentId}:${target.artifactId}`;
   return `app:${target.environmentId}:${target.projectId}:${target.appId}:${target.route ?? ""}`;
 }
 
@@ -125,6 +186,59 @@ export function sanitizeHomeDockSlotTarget(
     if (!isHomeDockBuiltInTab(record.tab)) return null;
     if (record.tab === "settings" && options?.allowSettings === false) return null;
     return { kind: "tab", tab: record.tab };
+  }
+  if (record.kind === "screen") {
+    if (!isHomeDockScreen(record.screen)) return null;
+    return { kind: "screen", screen: record.screen };
+  }
+  if (record.kind === "artifact") {
+    if (
+      typeof record.environmentId !== "string" ||
+      record.environmentId.trim().length === 0 ||
+      typeof record.artifactId !== "string" ||
+      record.artifactId.trim().length === 0 ||
+      !isOpenArtifactTypeId(record.artifactType)
+    ) {
+      return null;
+    }
+    const projectId =
+      typeof record.projectId === "string" && record.projectId.trim().length > 0
+        ? (record.projectId as ProjectId)
+        : undefined;
+    const projectName =
+      typeof record.projectName === "string" && record.projectName.trim().length > 0
+        ? record.projectName
+        : undefined;
+    const label =
+      typeof record.label === "string" && record.label.trim().length > 0 ? record.label : undefined;
+    const url =
+      typeof record.url === "string" && record.url.trim().length > 0 ? record.url : undefined;
+    const threadId =
+      typeof record.threadId === "string" && record.threadId.trim().length > 0
+        ? (record.threadId as ThreadId)
+        : undefined;
+    const threadState = isSpaceArtifactThreadState(record.threadState)
+      ? record.threadState
+      : undefined;
+    const threadTitle =
+      typeof record.threadTitle === "string"
+        ? record.threadTitle
+        : record.threadTitle === null
+          ? null
+          : undefined;
+    return {
+      kind: "artifact",
+      environmentId: record.environmentId as EnvironmentId,
+      artifactId: record.artifactId,
+      artifactType: record.artifactType,
+      ...(projectId !== undefined ? { projectId } : {}),
+      ...(projectName !== undefined ? { projectName } : {}),
+      ...(label !== undefined ? { label } : {}),
+      ...(url !== undefined ? { url } : {}),
+      ...(threadId !== undefined ? { threadId } : {}),
+      ...(threadState !== undefined ? { threadState } : {}),
+      ...(threadTitle !== undefined ? { threadTitle } : {}),
+    };
   }
   if (record.kind === "app") {
     if (
@@ -170,7 +284,43 @@ export function sanitizeHomeDockDirectSlots(value: unknown): HomeDockDirectSlots
 export function iconForHomeDockAppKind(appKind: HomeDockAppKind): AppSymbolName {
   if (appKind === "base") return "square.grid.2x2";
   if (appKind === "table") return "tablecells";
+  if (appKind === "artifact") return "doc.text";
   return "macwindow";
+}
+
+export function collectPinnedDockArtifacts(
+  artifacts: ReadonlyArray<SpaceArtifactItem>,
+): readonly HomeDockPinnedApp[] {
+  const results: HomeDockPinnedApp[] = [];
+  const seen = new Set<string>();
+  for (const artifact of artifacts) {
+    if (!artifact.pinned) continue;
+    const target: HomeDockArtifactTarget = {
+      kind: "artifact",
+      environmentId: artifact.environmentId,
+      ...(artifact.projectId ? { projectId: artifact.projectId } : {}),
+      ...(artifact.projectName ? { projectName: artifact.projectName } : {}),
+      artifactId: artifact.artifactId,
+      artifactType: artifact.artifactType,
+      label: artifact.title,
+      ...(artifact.url ? { url: artifact.url } : {}),
+      ...(artifact.threadId ? { threadId: artifact.threadId } : {}),
+      ...(artifact.threadState ? { threadState: artifact.threadState } : {}),
+      ...(artifact.threadTitle !== undefined ? { threadTitle: artifact.threadTitle } : {}),
+    };
+    const key = homeDockTargetKey(target);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    results.push({
+      key,
+      target,
+      name: artifact.title,
+      subtitle: artifact.projectName,
+      appKind: "artifact",
+      icon: iconForOpenArtifactType(artifact.artifactType),
+    });
+  }
+  return results;
 }
 
 function resolveAppKind(target: HomeDockAppTarget): HomeDockAppKind {
@@ -387,6 +537,31 @@ function resolveTargetPresentation(
     };
   }
 
+  if (target.kind === "screen") {
+    if (target.screen === "space") {
+      return {
+        icon: "rectangle.3.group",
+        selectedIcon: "rectangle.3.group",
+        label: labels.space ?? "",
+      };
+    }
+    return {
+      icon: "square.grid.2x2",
+      selectedIcon: "square.grid.2x2",
+      label: labels.apps ?? "",
+    };
+  }
+
+  if (target.kind === "artifact") {
+    const live = pinnedByKey.get(homeDockTargetKey(target));
+    const icon = live?.icon ?? iconForOpenArtifactType(target.artifactType);
+    return {
+      icon,
+      selectedIcon: icon,
+      label: live?.name ?? target.label ?? target.artifactId,
+    };
+  }
+
   const live = pinnedByKey.get(homeDockTargetKey(target));
   const appKind = live?.appKind ?? resolveAppKind(target);
   const icon = live?.icon ?? iconForHomeDockAppKind(appKind);
@@ -409,13 +584,16 @@ function isTargetAvailable(
   if (target.kind === "tab") {
     return target.tab === "settings" || enabledTabs.includes(target.tab);
   }
+  if (target.kind === "screen") {
+    return true;
+  }
   const key = homeDockTargetKey(target);
   if (pinnedByKey.has(key)) return true;
   if (unavailableEnvironmentIds?.has(target.environmentId)) return false;
   if (knownEnvironmentIds !== undefined && !knownEnvironmentIds.has(target.environmentId)) {
     return false;
   }
-  // Preserve saved App slots only while that specific host's catalog is still loading or offline.
+  // Preserve saved App/Artifact slots only while that specific host's catalog is still loading or offline.
   return readyEnvironmentIds !== undefined && !readyEnvironmentIds.has(target.environmentId);
 }
 
@@ -595,6 +773,9 @@ export function resolveSlotReplaceOptions(options: {
     pushTarget(current, live?.subtitle);
   }
 
+  pushTarget(HOME_DOCK_SPACE_TARGET);
+  pushTarget(HOME_DOCK_APPS_TARGET);
+
   for (const app of pinnedApps) {
     pushTarget(app.target, app.subtitle);
   }
@@ -639,6 +820,9 @@ export function resolveOverflowSwitcherOptions(options: {
       isSelected: isHomeDockTargetEqual(target, remembered),
     });
   };
+
+  pushTarget(HOME_DOCK_SPACE_TARGET);
+  pushTarget(HOME_DOCK_APPS_TARGET);
 
   for (const app of pinnedApps) {
     pushTarget(app.target, app.subtitle);

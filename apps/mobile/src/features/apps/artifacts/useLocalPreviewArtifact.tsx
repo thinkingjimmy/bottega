@@ -10,7 +10,7 @@ import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navi
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import type { LayoutChangeEvent } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import { BrowserBarControl } from "../workspace/BrowserBarButton";
 import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.logic";
 import * as Dialog from "../../../components/ui/Dialog";
@@ -18,18 +18,26 @@ import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
+import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
   artifactPreviewSessionKey,
   artifactRefForBrowserTab,
   shouldAutoFallbackArtifactToStreamedBrowser,
   type LocalPreviewArtifactRef,
 } from "./artifactOpenMode.logic";
+import {
+  buildArtifactWebViewBridgeScript,
+  parseArtifactWebViewBridgeMessage,
+  resolveArtifactWebViewBridgeConfig,
+} from "./artifactWebViewBridge.logic";
+import { useArtifactCollaboration } from "./useArtifactCollaboration";
 
 const UNUSED_THREAD_ID = ThreadId.make("_");
 
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
   readonly artifact: LocalPreviewArtifactRef | undefined;
+  readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
   readonly inPane: boolean;
   readonly canGoBack: boolean;
   readonly onBack: () => void;
@@ -154,8 +162,37 @@ export function useLocalPreviewArtifact(props: {
     triggerAutoFallback();
   }, [focused, targetKey, unavailable]);
 
+  const collaboration = useArtifactCollaboration({
+    environmentId: props.environmentId,
+    threadArtifact: props.artifact,
+    spaceArtifact: props.spaceArtifact,
+  });
+
+  const webViewBridgeScript =
+    buildArtifactWebViewBridgeScript(
+      resolveArtifactWebViewBridgeConfig({
+        origin: collaboration.origin,
+        threadState: collaboration.threadState,
+      }),
+    ) ?? undefined;
+
+  const onPageMessage =
+    collaboration.origin !== null
+      ? (raw: string) => {
+          const message = parseArtifactWebViewBridgeMessage(raw);
+          if (!message) return;
+          if (message.type === "send-to-agent") {
+            collaboration.onSendToAgent();
+            return;
+          }
+          if (message.type === "ask-agent") {
+            collaboration.onAskAgent();
+          }
+        }
+      : undefined;
+
   const { showInlineBack, foldBackIntoMenu } = resolveLocalPreviewBackPlacement({
-    hasArtifact: props.artifact !== undefined,
+    hasArtifact: props.artifact !== undefined || props.spaceArtifact !== undefined,
     inPane: props.inPane,
     paneWidth,
     canGoBack: props.canGoBack,
@@ -165,7 +202,11 @@ export function useLocalPreviewArtifact(props: {
     return {
       onLayout: undefined,
       showInlineBack,
-      trailing: undefined,
+      trailing: collaboration.askAgentButton ?? undefined,
+      overlay: collaboration.overlay,
+      injectedJavaScript: webViewBridgeScript,
+      onPageMessage,
+      onSendToAgent: collaboration.onSendToAgent,
       fallbackAction: undefined,
     };
   }
@@ -238,32 +279,45 @@ export function useLocalPreviewArtifact(props: {
       : []),
     { id: "open-in-streamed-browser", title: label, image: "globe" },
   ];
+  const optionsMenu = (
+    <Menu
+      accessible
+      accessibilityLabel={gt`Artifact preview options`}
+      accessibilityRole="button"
+      actions={actions}
+      onPressAction={({ nativeEvent }) => {
+        if (nativeEvent.event === "pane:back") {
+          props.onBack();
+          return;
+        }
+        if (nativeEvent.event === "open-in-streamed-browser") {
+          void openInStreamedBrowser(false);
+          return;
+        }
+        if (nativeEvent.event.startsWith("tab:")) {
+          selectTab(nativeEvent.event.slice("tab:".length));
+        }
+      }}
+    >
+      <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
+    </Menu>
+  );
+
   return {
     onLayout,
     showInlineBack,
-    trailing: (
-      <Menu
-        accessible
-        accessibilityLabel={gt`Artifact preview options`}
-        accessibilityRole="button"
-        actions={actions}
-        onPressAction={({ nativeEvent }) => {
-          if (nativeEvent.event === "pane:back") {
-            props.onBack();
-            return;
-          }
-          if (nativeEvent.event === "open-in-streamed-browser") {
-            void openInStreamedBrowser(false);
-            return;
-          }
-          if (nativeEvent.event.startsWith("tab:")) {
-            selectTab(nativeEvent.event.slice("tab:".length));
-          }
-        }}
-      >
-        <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
-      </Menu>
+    trailing: collaboration.askAgentButton ? (
+      <View className="flex-row items-center gap-1.5">
+        {collaboration.askAgentButton}
+        {optionsMenu}
+      </View>
+    ) : (
+      optionsMenu
     ),
+    overlay: collaboration.overlay,
+    injectedJavaScript: webViewBridgeScript,
+    onPageMessage,
+    onSendToAgent: collaboration.onSendToAgent,
     fallbackAction: {
       actionLabel: label,
       onAction: () => void openInStreamedBrowser(false),
