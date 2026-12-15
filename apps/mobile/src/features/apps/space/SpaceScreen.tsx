@@ -10,6 +10,7 @@ import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import {
+  AuthOrchestrationOperateScope,
   openArtifactTypeForComposerSkill,
   type EnvironmentId,
   type OpenArtifactTypeId,
@@ -35,7 +36,7 @@ import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { uuidv4 } from "../../../lib/uuid";
 import { useProjects } from "../../../state/entities";
-import { usePreparedConnection } from "../../../state/session";
+import { useEnvironmentsWithScope, usePreparedConnection } from "../../../state/session";
 import { createNewTaskDraft } from "../../../state/use-composer-drafts";
 import { insertAppSkill, mobileComposerSkills } from "../composerSkills";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
@@ -314,8 +315,14 @@ export function SpaceScreen() {
     return parts.join(" · ");
   })();
 
+  const operableEnvironments = useEnvironmentsWithScope(
+    projectOptions,
+    AuthOrchestrationOperateScope,
+  );
   const preferredProject: SpaceProjectOption | undefined =
-    projectOptions.find((p) => p.key === filter.projectKey) ?? projectOptions[0];
+    projectOptions.find((p) => p.key === filter.projectKey) ??
+    projectOptions.find((p) => operableEnvironments.has(p.environmentId)) ??
+    projectOptions[0];
 
   const openBaseTable = (input: {
     readonly environmentId: EnvironmentId;
@@ -1097,7 +1104,7 @@ export function SpaceScreen() {
         key={createBaseOpen ? "create-base-open" : "create-base-closed"}
         open={createBaseOpen}
         projects={projectOptions}
-        initialProjectKey={filter.projectKey !== ALL_PROJECTS_KEY ? filter.projectKey : undefined}
+        initialProjectKey={preferredProject?.key}
         submitting={creatingBase}
         error={createBaseError}
         onClose={() => setCreateBaseOpen(false)}
