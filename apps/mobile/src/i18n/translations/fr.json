@@ -10374,6 +10374,7 @@
   ],
   "b67b773912cc66c3": ["Limite d’utilisation atteinte. Reprise le ", ["date"], "."],
   "b68080a68e1a8229": "Retour aux fournisseurs",
+  "b6817d920f8ce6e6": "La conversation s’est ouverte, mais votre commentaire n’a pas pu être transmis. Veuillez le renvoyer.",
   "b68af0dcf56ec1c2": [["count"], " en échec"],
   "b6b3beb705eea636": "Pointez la caméra vers le code QR d’association affiché sur votre ordinateur.",
   "b6bcd5a674924f68": "Pull requests",
@@ -13031,6 +13032,7 @@
     " % utilisé à ce stade"
   ],
   "e38f5bfa11caa024": "Les agents d’ici pourront alors lancer des fils, leur écrire et les attendre sur chaque machine choisie. Chacune apparaît dans Partage et accès → Appareils connectés sur cette machine, où on peut la retirer.",
+  "e392c8cec10b082e": "Impossible d’envoyer le commentaire",
   "e395a22746810e5d": "Cette connexion OpenRouter a expiré. Reconnectez-vous.",
   "e3a01750ea5d09a5": ["Saisissez ", ["code"]],
   "e3bd74271920fc48": ["Développer les détails de ", ["environment"]],

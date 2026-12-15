@@ -426,12 +426,14 @@ interface OptimisticTrashEntry {
   readonly environmentId: EnvironmentId;
 }
 
-const optimisticTrashEntriesAtom = Atom.make<ReadonlyMap<string, OptimisticTrashEntry>>(new Map());
+const optimisticTrashEntriesAtom = Atom.make<ReadonlyMap<string, OptimisticTrashEntry>>(
+  new Map(),
+).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:optimistic-trash-entries"));
 
 /** Keys temporarily hidden after trash until the host catalog confirms removal. */
 export const spaceOptimisticTrashedKeysAtom = Atom.make(
   (get): ReadonlySet<string> => new Set(get(optimisticTrashEntriesAtom).keys()),
-);
+).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:optimistic-trashed-keys"));
 
 let unsubscribeBaseTrashWatch: (() => void) | null = null;
 let unsubscribeArtifactTrashWatch: (() => void) | null = null;
@@ -599,9 +601,34 @@ export async function restoreSpaceArtifact(input: {
   }
 }
 
+export function closeSpaceArtifactPreviewTab(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly tabId: string;
+}): void {
+  void runAtomCommand(
+    appAtomRegistry,
+    previewEnvironment.close,
+    {
+      environmentId: input.environmentId,
+      input: {
+        threadId: input.threadId,
+        tabId: input.tabId,
+      },
+    },
+    { reportFailure: false, reportDefect: false },
+  ).catch(() => undefined);
+}
+
 export async function adoptSpaceArtifactToNewThread(
   artifact: SpaceArtifactItem,
-): Promise<SpaceAdapterActionResult<{ readonly threadId: ThreadId }>> {
+  options?: { readonly pendingRequestId?: string | undefined },
+): Promise<
+  SpaceAdapterActionResult<{
+    readonly threadId: ThreadId;
+    readonly pendingFeedbackDelivered?: boolean | undefined;
+  }>
+> {
   try {
     const resolved = await runAppCommand(appAtomRegistry, mobileApps.resolveOpenArtifactChat, {
       environmentId: artifact.environmentId,
@@ -609,10 +636,19 @@ export async function adoptSpaceArtifactToNewThread(
         id: OpenArtifactId.make(artifact.artifactId),
         mode: "new",
         ...(artifact.projectId ? { projectId: artifact.projectId } : {}),
+        ...(options?.pendingRequestId ? { pendingRequestId: options.pendingRequestId } : {}),
       },
     });
     refreshArtifactCatalog(artifact.environmentId);
-    return { ok: true, value: { threadId: resolved.threadId } };
+    return {
+      ok: true,
+      value: {
+        threadId: resolved.threadId,
+        ...(resolved.pendingFeedbackDelivered !== undefined
+          ? { pendingFeedbackDelivered: resolved.pendingFeedbackDelivered }
+          : {}),
+      },
+    };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };
   }
@@ -620,17 +656,32 @@ export async function adoptSpaceArtifactToNewThread(
 
 export async function reopenSpaceArtifactOwnerThread(
   artifact: SpaceArtifactItem,
-): Promise<SpaceAdapterActionResult<{ readonly threadId: ThreadId }>> {
+  options?: { readonly pendingRequestId?: string | undefined },
+): Promise<
+  SpaceAdapterActionResult<{
+    readonly threadId: ThreadId;
+    readonly pendingFeedbackDelivered?: boolean | undefined;
+  }>
+> {
   try {
     const resolved = await runAppCommand(appAtomRegistry, mobileApps.resolveOpenArtifactChat, {
       environmentId: artifact.environmentId,
       input: {
         id: OpenArtifactId.make(artifact.artifactId),
         mode: "reopen",
+        ...(options?.pendingRequestId ? { pendingRequestId: options.pendingRequestId } : {}),
       },
     });
     refreshArtifactCatalog(artifact.environmentId);
-    return { ok: true, value: { threadId: resolved.threadId } };
+    return {
+      ok: true,
+      value: {
+        threadId: resolved.threadId,
+        ...(resolved.pendingFeedbackDelivered !== undefined
+          ? { pendingFeedbackDelivered: resolved.pendingFeedbackDelivered }
+          : {}),
+      },
+    };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };
   }

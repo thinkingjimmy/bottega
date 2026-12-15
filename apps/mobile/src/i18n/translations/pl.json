@@ -11080,6 +11080,7 @@
   ],
   "b67b773912cc66c3": ["Osiągnięto limit użycia. Wznawia się ", ["date"], "."],
   "b68080a68e1a8229": "Wróć do dostawców",
+  "b6817d920f8ce6e6": "Rozmowa została otwarta, ale nie udało się dostarczyć Twojego komentarza. Wyślij go ponownie.",
   "b68af0dcf56ec1c2": [["count"], " nieudane"],
   "b6b3beb705eea636": "Point your camera at the pairing QR code on your computer.",
   "b6bcd5a674924f68": "Pull requesty",
@@ -14032,6 +14033,7 @@
     "% wykorzystano do tej pory"
   ],
   "e38f5bfa11caa024": "Agenci stąd będą mogli uruchamiać wątki, wysyłać do nich wiadomości i czekać na nie na każdej wybranej maszynie. Każda z nich pojawi się w sekcji Połączone urządzenia w Udostępnianiu i dostępie tamtej maszyny, gdzie można ją usunąć.",
+  "e392c8cec10b082e": "Nie udało się wysłać uwag",
   "e395a22746810e5d": "To logowanie przez OpenRouter wygasło. Zaloguj się ponownie.",
   "e3a01750ea5d09a5": ["Wpisz ", ["code"]],
   "e3bd74271920fc48": ["Rozwiń szczegóły ", ["environment"]],

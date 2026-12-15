@@ -120,6 +120,7 @@ vi.mock("../apps/space/spaceAdapter", () => ({
   adoptSpaceArtifactToNewThread: vi.fn().mockResolvedValue({ ok: false, reason: "unsupported" }),
   reopenSpaceArtifactOwnerThread: (...args: unknown[]) => reopenOwnerThreadMock(...args),
   openSpaceArtifactStreamed: (...args: unknown[]) => openSpaceArtifactStreamedMock(...args),
+  closeSpaceArtifactPreviewTab: vi.fn(),
 }));
 vi.mock("../apps/workspace/BrowserBarButton", () => ({
   BrowserBarControl: () => null,
@@ -535,6 +536,8 @@ it("injects the Open Artifact bridge script, replays held Space feedback, and su
           environmentId: "env-1",
           threadId: "space-artifact-art_2",
           tabId: "tab-space-streamed",
+          spaceArtifact: spaceArtifactParam,
+          closeTabOnExit: true,
         },
       },
       source: "local-preview-route-1",

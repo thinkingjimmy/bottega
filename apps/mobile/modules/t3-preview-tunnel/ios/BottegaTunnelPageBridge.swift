@@ -1,5 +1,5 @@
-// [INPUT]: WKWebView instances, verified artifact origin, dynamic injected JavaScript, and page-to-native message callbacks.
-// [OUTPUT]: Origin- and frame-verified WKScriptMessageHandler proxy and multi-frame WKUserScript + live evaluation controller for TunnelWebView.
+// [INPUT]: WKWebView instances, verified artifact shell origin, dynamic injected JavaScript, and page-to-native message callbacks.
+// [OUTPUT]: Main-frame origin- and path-verified WKScriptMessageHandler proxy and multi-frame WKUserScript + live evaluation controller for TunnelWebView.
 // [POS]: Encapsulates iOS script injection and verified bidirectional page messaging so inherited T3TunnelWebView.swift stays minimal.
 // [PROTOCOL]: Update this header when making changes.
 
@@ -9,9 +9,6 @@ import WebKit
 private enum BottegaArtifactOriginGuard {
   private static let shellPathRegex = try? NSRegularExpression(
     pattern: "^/a/art_[0-9a-z]{10,40}/?$"
-  )
-  private static let editorPathRegex = try? NSRegularExpression(
-    pattern: "^/(?:docs|slides|sheets|design|data|whiteboard|motion|design-system)/[a-f0-9]{32}(?:/|$)"
   )
 
   private static func isLoopbackOrStandIn(_ host: String) -> Bool {
@@ -48,12 +45,14 @@ private enum BottegaArtifactOriginGuard {
     return effectivePort(url) == effectivePort(allowed)
   }
 
-  static func isAllowedArtifactFramePath(_ path: String?) -> Bool {
+  static func isAllowedShellPath(_ path: String?) -> Bool {
     guard let path, !path.isEmpty else { return false }
     let range = NSRange(path.startIndex..<path.endIndex, in: path)
-    if shellPathRegex?.firstMatch(in: path, range: range) != nil { return true }
-    if editorPathRegex?.firstMatch(in: path, range: range) != nil { return true }
-    return false
+    return shellPathRegex?.firstMatch(in: path, range: range) != nil
+  }
+
+  static func isAllowedShellUrl(_ url: URL?, allowed: URL?) -> Bool {
+    matchesOrigin(url, allowed: allowed) && isAllowedShellPath(url?.path)
   }
 }
 
@@ -69,7 +68,9 @@ private final class BottegaScriptMessageProxy: NSObject, WKScriptMessageHandler 
 }
 
 /// Manages document-start multi-frame `WKUserScript` injection, live `evaluateJavaScript` updates,
-/// and origin-/frame-verified `window.webkit.messageHandlers.bottegaBridge` messages across pooled handoffs.
+/// and main-frame origin-/path-verified `window.webkit.messageHandlers.bottegaBridge` messages
+/// across pooled handoffs. Cross-port child editor iframes communicate with the verified Shell via
+/// token-authenticated `postMessage`, and only the Shell main frame talks to native.
 @MainActor
 final class BottegaTunnelPageBridge {
   static let handlerName = "bottegaBridge"
@@ -105,14 +106,13 @@ final class BottegaTunnelPageBridge {
       guard let self, let attached = self.attachedWebView, message.webView === attached else {
         return
       }
+      guard message.frameInfo.isMainFrame else { return }
       guard let allowed = self.allowedOrigin else { return }
-      guard BottegaArtifactOriginGuard.matchesOrigin(attached.url, allowed: allowed) else {
+      guard BottegaArtifactOriginGuard.isAllowedShellUrl(attached.url, allowed: allowed) else {
         return
       }
       let frameUrl = message.frameInfo.request.url
-      guard BottegaArtifactOriginGuard.matchesOrigin(frameUrl, allowed: allowed),
-        BottegaArtifactOriginGuard.isAllowedArtifactFramePath(frameUrl?.path)
-      else {
+      guard BottegaArtifactOriginGuard.isAllowedShellUrl(frameUrl, allowed: allowed) else {
         return
       }
       if let text = message.body as? String {
@@ -148,7 +148,7 @@ final class BottegaTunnelPageBridge {
 
   func evaluateJavaScript(_ script: String, on webView: WKWebView?) {
     guard let webView, webView === attachedWebView,
-      BottegaArtifactOriginGuard.matchesOrigin(webView.url, allowed: allowedOrigin)
+      BottegaArtifactOriginGuard.isAllowedShellUrl(webView.url, allowed: allowedOrigin)
     else { return }
     webView.evaluateJavaScript(script, completionHandler: nil)
   }
@@ -170,7 +170,7 @@ final class BottegaTunnelPageBridge {
 
   private func evaluateCurrentScript(on webView: WKWebView) {
     guard let script = injectedJavaScript,
-      BottegaArtifactOriginGuard.matchesOrigin(webView.url, allowed: allowedOrigin)
+      BottegaArtifactOriginGuard.isAllowedShellUrl(webView.url, allowed: allowedOrigin)
     else { return }
     webView.evaluateJavaScript(script, completionHandler: nil)
   }

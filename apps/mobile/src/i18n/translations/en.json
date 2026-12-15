@@ -10221,6 +10221,7 @@
   ],
   "b67b773912cc66c3": ["Usage limit reached. Resumes ", ["date"], "."],
   "b68080a68e1a8229": "Back to providers",
+  "b6817d920f8ce6e6": "The conversation opened, but your comment could not be delivered. Please send it again.",
   "b68af0dcf56ec1c2": [["count"], " failed"],
   "b6b3beb705eea636": "Point your camera at the pairing QR code on your computer.",
   "b6bcd5a674924f68": "Pull requests",
@@ -12834,6 +12835,7 @@
     "% used by now"
   ],
   "e38f5bfa11caa024": "Agents here can then launch, message and wait on threads on each machine you pick. Each appears under Connected devices in that machine's Sharing & access, where it can be removed.",
+  "e392c8cec10b082e": "Could not deliver feedback",
   "e395a22746810e5d": "This OpenRouter sign-in expired. Sign in again.",
   "e3a01750ea5d09a5": ["Enter ", ["code"]],
   "e3bd74271920fc48": ["Expand details for ", ["environment"]],

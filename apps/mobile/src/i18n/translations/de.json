@@ -10363,6 +10363,7 @@
   ],
   "b67b773912cc66c3": ["Nutzungslimit erreicht. Wird am ", ["date"], " fortgesetzt."],
   "b68080a68e1a8229": "Zurück zu den Anbietern",
+  "b6817d920f8ce6e6": "Der Thread wurde geöffnet, aber dein Kommentar konnte nicht zugestellt werden. Bitte sende ihn erneut.",
   "b68af0dcf56ec1c2": [["count"], " fehlgeschlagen"],
   "b6b3beb705eea636": "Richte deine Kamera auf den Kopplungs-QR-Code auf deinem Computer.",
   "b6bcd5a674924f68": "Pull Requests",
@@ -13040,6 +13041,7 @@
     " % sollten jetzt verbraucht sein"
   ],
   "e38f5bfa11caa024": "Agenten hier können dann auf jedem ausgewählten Rechner Threads starten, Nachrichten senden und auf sie warten. Jeder erscheint auf dem jeweiligen Rechner unter Freigabe & Zugriff → Verbundene Geräte und kann dort entfernt werden.",
+  "e392c8cec10b082e": "Feedback konnte nicht gesendet werden",
   "e395a22746810e5d": "Diese OpenRouter-Anmeldung ist abgelaufen. Melde dich erneut an.",
   "e3a01750ea5d09a5": [["code"], " eingeben"],
   "e3bd74271920fc48": ["Details für ", ["environment"], " ausklappen"],

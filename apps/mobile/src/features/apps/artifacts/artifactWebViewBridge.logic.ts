@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Open Artifact preview entry origin, resolved thread state, and raw WebView bridge payloads.
- * [OUTPUT]: Pure WebView bridge configuration, idempotent multi-frame injected JS (with feedback hold/replay and Sheets refresh passthrough), and message parser.
- * [POS]: Bridges TunnelWebView canvas Ask Agent / Send to agent actions with native mobile collaboration flows.
+ * [INPUT]: Open Artifact preview entry origin, resolved thread state, verified shell origin/token, and raw WebView bridge payloads.
+ * [OUTPUT]: Pure WebView bridge configuration, cross-port shell/editor injected JS (with token-authenticated postMessage relay, feedback hold/replay, and Sheets refresh passthrough), and message parser.
+ * [POS]: Bridges TunnelWebView Shell and sibling-port editor iframes with native mobile collaboration flows without exposing the native bridge to untrusted frames.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -18,6 +18,10 @@ export interface ArtifactWebViewBridgeConfig {
   readonly holdSendToAgent: boolean;
   /** Forward _api/{comments,agent,sheet}/send attempts to native onSendToAgent(). */
   readonly notifySendToAgent: boolean;
+  /** Verified artifact shell origin (`http://127.0.0.1:<shellPort>`) used for frame & postMessage verification. */
+  readonly shellOrigin?: string | undefined;
+  /** Per-session secret kept in script closure to authenticate Shell <-> cross-port editor postMessage relays. */
+  readonly bridgeToken?: string | undefined;
 }
 
 export type ArtifactWebViewBridgeMessage =
@@ -30,6 +34,16 @@ export type ArtifactWebViewBridgeMessage =
 
 export const ARTIFACT_BRIDGE_MESSAGE_ASK_AGENT = "bottega:ask-agent";
 export const ARTIFACT_BRIDGE_MESSAGE_SEND_TO_AGENT = "bottega:send-to-agent";
+
+export function createArtifactBridgeToken(): string {
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    cryptoObj.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return `tok_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+}
 
 export function resolveArtifactBridgeAllowedOrigin(
   url: string | null | undefined,
@@ -47,8 +61,15 @@ export function resolveArtifactBridgeAllowedOrigin(
 export function resolveArtifactWebViewBridgeConfig(input: {
   readonly origin: ArtifactPreviewEntryOrigin | null;
   readonly threadState: SpaceArtifactThreadState;
+  readonly shellOrigin?: string | undefined;
+  readonly bridgeToken?: string | undefined;
 }): ArtifactWebViewBridgeConfig | null {
   if (input.origin === null) return null;
+
+  const shared = {
+    ...(input.shellOrigin ? { shellOrigin: input.shellOrigin } : {}),
+    ...(input.bridgeToken ? { bridgeToken: input.bridgeToken } : {}),
+  };
 
   if (input.origin === "thread") {
     const isSettled = input.threadState === "settled";
@@ -58,6 +79,7 @@ export function resolveArtifactWebViewBridgeConfig(input: {
       blockSendToAgent: isSettled,
       holdSendToAgent: false,
       notifySendToAgent: isSettled,
+      ...shared,
     };
   }
 
@@ -71,6 +93,7 @@ export function resolveArtifactWebViewBridgeConfig(input: {
     blockSendToAgent: !isActive,
     holdSendToAgent: !isActive,
     notifySendToAgent: true,
+    ...shared,
   };
 }
 
@@ -105,26 +128,18 @@ export function parseArtifactWebViewBridgeMessage(
 export function buildResolveHeldArtifactRequestScript(
   replayId: string,
   action: "replay" | "discard",
+  bridgeToken?: string,
 ): string {
   const idJson = JSON.stringify(replayId);
   const actionJson = JSON.stringify(action);
+  const tokenJson = JSON.stringify(bridgeToken ?? "");
   return `(() => {
-  function resolveInWindow(win) {
-    if (!win) return false;
-    try {
-      if (typeof win.__bottegaResolveHeldRequest === "function") {
-        if (win.__bottegaResolveHeldRequest(${idJson}, ${actionJson})) return true;
-      }
-      const iframes = win.document ? win.document.querySelectorAll("iframe") : [];
-      for (let i = 0; i < iframes.length; i++) {
-        try {
-          if (iframes[i].contentWindow && resolveInWindow(iframes[i].contentWindow)) return true;
-        } catch {}
-      }
-    } catch {}
-    return false;
-  }
-  resolveInWindow(globalThis);
+  try {
+    const resolver = globalThis.__bottegaResolveHeldRequest;
+    if (typeof resolver === "function") {
+      resolver(${idJson}, ${actionJson}, ${tokenJson});
+    }
+  } catch {}
 })();`;
 }
 
@@ -142,56 +157,202 @@ const HIDE_CANVAS_ASK_CSS =
   ].join(", ") + " { display: none !important; }";
 
 /**
- * Generates an idempotent JavaScript snippet injected into both the Open Artifact shell main frame
- * and same-origin editor iframes. Re-evaluating with a new config updates behavior live without reload.
+ * Generates an idempotent JavaScript snippet injected at document-start into both the Open Artifact
+ * Shell main frame and cross-port loopback editor iframes. Only the verified Shell main frame posts
+ * to native; child editor iframes relay events and receive replay/config updates through
+ * token-authenticated `window.postMessage`.
  */
 export function buildArtifactWebViewBridgeScript(
   config: ArtifactWebViewBridgeConfig | null,
 ): string | null {
   if (!config) return null;
-  const serializedConfig = JSON.stringify(config);
+  const publicConfig = {
+    origin: config.origin,
+    hideCanvasAskUi: config.hideCanvasAskUi,
+    blockSendToAgent: config.blockSendToAgent,
+    holdSendToAgent: config.holdSendToAgent,
+    notifySendToAgent: config.notifySendToAgent,
+  };
+  const serializedConfig = JSON.stringify(publicConfig);
+  const serializedShellOrigin = JSON.stringify(config.shellOrigin ?? "");
+  const serializedToken = JSON.stringify(config.bridgeToken ?? "");
   const serializedCss = JSON.stringify(HIDE_CANVAS_ASK_CSS);
 
   // oxlint-disable-next-line t3code/no-untranslated-copy -- injected WebView JavaScript source, not user-facing copy
   return `(() => {
   const CFG = ${serializedConfig};
+  const SHELL_ORIGIN = ${serializedShellOrigin};
+  const BRIDGE_TOKEN = ${serializedToken};
   const HIDE_CSS = ${serializedCss};
   const STYLE_ID = "__bottega-mobile-artifact-style";
+  const SHELL_PATH_RE = /^\\/a\\/art_[0-9a-z]{10,40}\\/?$/;
+  const EDITOR_MOUNT_RE =
+    /^(\\/(docs|slides|sheets|design|data|whiteboard|motion|design-system)\\/[a-f0-9]{32})(?:\\/|$)/;
   const EDITOR_SEND_PATH_RE =
-    /^\\/(docs|slides|sheets|design|data|whiteboard|motion|design-system)\\/[a-f0-9]{32}\\/(_api\\/(?:comments\\/send|agent\\/send|sheet\\/send))$/;
+    /^(\\/(docs|slides|sheets|design|data|whiteboard|motion|design-system)\\/[a-f0-9]{32}\\/)(_api\\/(?:comments\\/send|agent\\/send|sheet\\/send))$/;
   const ASK_LABEL_RE = /^ask\\s+agent$/i;
   const INLINE_ASK_PLACEHOLDER_RE = /ask\\s+agent\\s+to\\s+write\\s+or\\s+edit/i;
+  const STATE_SYMBOL = Symbol.for("__bottegaMobileArtifactBridgeState");
 
-  function postToNative(payload) {
+  function isLoopbackHost(host) {
+    if (!host) return false;
+    const lower = String(host).toLowerCase();
+    return (
+      lower === "127.0.0.1" ||
+      lower === "localhost" ||
+      lower === "::1" ||
+      lower === "[::1]" ||
+      lower === "t3lo.test" ||
+      lower.endsWith(".t3lo.test")
+    );
+  }
+
+  function effectivePort(url) {
+    if (url.port) return url.port;
+    return url.protocol === "https:" ? "443" : "80";
+  }
+
+  function parseHttpUrl(raw, base) {
+    if (!raw) return null;
+    try {
+      const parsed = base ? new URL(raw, base) : new URL(raw);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  function matchesLoopbackOrigin(rawA, rawB) {
+    const a = parseHttpUrl(rawA);
+    const b = parseHttpUrl(rawB);
+    if (!a || !b) return false;
+    if (a.protocol !== b.protocol) return false;
+    if (effectivePort(a) !== effectivePort(b)) return false;
+    const hostA = a.hostname.toLowerCase();
+    const hostB = b.hostname.toLowerCase();
+    if (hostA === hostB) return true;
+    return isLoopbackHost(hostA) && isLoopbackHost(hostB);
+  }
+
+  function isLoopbackEditorUrl(rawUrl, base) {
+    const parsed = parseHttpUrl(rawUrl, base);
+    if (!parsed || parsed.protocol !== "http:" || !parsed.port) return null;
+    if (!isLoopbackHost(parsed.hostname)) return null;
+    const match = EDITOR_MOUNT_RE.exec(parsed.pathname);
+    if (!match) return null;
+    return {
+      url: parsed,
+      origin: parsed.origin,
+      mountPrefix: match[1] + "/",
+      editorType: match[2],
+    };
+  }
+
+  function isTopWindow(win) {
+    try {
+      return !win.top || win.top === win;
+    } catch {
+      return false;
+    }
+  }
+
+  function isFrameAuthorized(win) {
+    if (!SHELL_ORIGIN) return true;
+    const href = win.location && win.location.href ? win.location.href : "";
+    const top = isTopWindow(win);
+    if (top) {
+      const parsed = parseHttpUrl(href);
+      if (!parsed) return false;
+      return (
+        matchesLoopbackOrigin(parsed.origin, SHELL_ORIGIN) && SHELL_PATH_RE.test(parsed.pathname)
+      );
+    }
+    return isLoopbackEditorUrl(href) !== null;
+  }
+
+  function resolveTopShellTargetOrigin(win) {
+    if (!SHELL_ORIGIN) {
+      try {
+        if (win.document && win.document.referrer) {
+          const ref = parseHttpUrl(win.document.referrer);
+          if (ref) return ref.origin;
+        }
+      } catch {}
+      return "*";
+    }
+    try {
+      if (win.document && win.document.referrer) {
+        const ref = parseHttpUrl(win.document.referrer);
+        if (ref && matchesLoopbackOrigin(ref.origin, SHELL_ORIGIN)) {
+          return ref.origin;
+        }
+      }
+    } catch {}
+    const parsedShell = parseHttpUrl(SHELL_ORIGIN);
+    const current = parseHttpUrl(win.location && win.location.href ? win.location.href : "");
+    if (
+      parsedShell &&
+      current &&
+      isLoopbackHost(parsedShell.hostname) &&
+      isLoopbackHost(current.hostname)
+    ) {
+      const portPart = parsedShell.port ? ":" + parsedShell.port : "";
+      return parsedShell.protocol + "//" + current.hostname + portPart;
+    }
+    return SHELL_ORIGIN;
+  }
+
+  function findVerifiedEditorIframes(doc, baseHref) {
+    const results = [];
+    if (!doc || typeof doc.querySelectorAll !== "function") return results;
+    const iframes = doc.querySelectorAll("iframe");
+    for (let i = 0; i < iframes.length; i++) {
+      const iframe = iframes[i];
+      const src = iframe.getAttribute("src") || iframe.src || "";
+      const info = isLoopbackEditorUrl(src, baseHref);
+      if (info) {
+        results.push({ iframe, info });
+      }
+    }
+    return results;
+  }
+
+  function postDirectlyToNative(win, payload) {
     try {
       const json = JSON.stringify(payload);
       const webkitHandler =
-        globalThis.webkit &&
-        globalThis.webkit.messageHandlers &&
-        globalThis.webkit.messageHandlers.bottegaBridge;
+        win.webkit &&
+        win.webkit.messageHandlers &&
+        win.webkit.messageHandlers.bottegaBridge;
       if (webkitHandler && typeof webkitHandler.postMessage === "function") {
         webkitHandler.postMessage(json);
         return true;
       }
-      const androidBridge = globalThis.__bottegaBridge;
+      const androidBridge = win.__bottegaBridge;
       if (androidBridge && typeof androidBridge.postMessage === "function") {
         androidBridge.postMessage(json);
         return true;
       }
-      if (globalThis.top && globalThis.top !== globalThis) {
-        const topWebkit =
-          globalThis.top.webkit &&
-          globalThis.top.webkit.messageHandlers &&
-          globalThis.top.webkit.messageHandlers.bottegaBridge;
-        if (topWebkit && typeof topWebkit.postMessage === "function") {
-          topWebkit.postMessage(json);
-          return true;
-        }
-        const topAndroid = globalThis.top.__bottegaBridge;
-        if (topAndroid && typeof topAndroid.postMessage === "function") {
-          topAndroid.postMessage(json);
-          return true;
-        }
+    } catch {}
+    return false;
+  }
+
+  function postBridgeEvent(win, token, payload) {
+    if (isTopWindow(win)) {
+      return postDirectlyToNative(win, payload);
+    }
+    try {
+      if (win.top && typeof win.top.postMessage === "function") {
+        win.top.postMessage(
+          {
+            __bottegaArtifactChildEvent: true,
+            token,
+            payload,
+          },
+          resolveTopShellTargetOrigin(win),
+        );
+        return true;
       }
     } catch {}
     return false;
@@ -218,20 +379,44 @@ export function buildArtifactWebViewBridgeScript(
     }
   }
 
-  function matchVerifiedFeedbackTarget(win, rawUrl, method) {
+  function matchVerifiedFeedbackTarget(win, doc, rawUrl, method) {
     if (method !== "POST" || !rawUrl) return null;
     try {
       const base = win.location && win.location.href ? win.location.href : "http://127.0.0.1";
       const parsed = new URL(rawUrl, base);
-      if (win.location && win.location.origin && win.location.origin !== "null") {
-        if (parsed.origin !== win.location.origin) return null;
-      }
       const match = EDITOR_SEND_PATH_RE.exec(parsed.pathname);
       if (!match) return null;
-      const editorType = match[1];
-      const action = match[2];
+      const mountPrefix = match[1];
+      const editorType = match[2];
+      const action = match[3];
       if (action === "_api/sheet/send" && editorType !== "sheets") return null;
-      return { editorType, action, url: parsed.href };
+
+      const winOrigin =
+        win.location && win.location.origin && win.location.origin !== "null"
+          ? win.location.origin
+          : null;
+      if (winOrigin && parsed.origin === winOrigin) {
+        return { editorType, action, url: parsed.href };
+      }
+
+      // Shell main frame may POST directly to its verified sibling-port editor iframe.
+      if (isTopWindow(win)) {
+        const editors = findVerifiedEditorIframes(doc, base);
+        for (let i = 0; i < editors.length; i++) {
+          const info = editors[i].info;
+          if (
+            matchesLoopbackOrigin(parsed.origin, info.origin) &&
+            mountPrefix === info.mountPrefix
+          ) {
+            return { editorType, action, url: parsed.href };
+          }
+        }
+      }
+
+      if (!winOrigin) {
+        return { editorType, action, url: parsed.href };
+      }
+      return null;
     } catch {
       return null;
     }
@@ -242,7 +427,9 @@ export function buildArtifactWebViewBridgeScript(
       const body = init && init.body;
       if (typeof body !== "string" || body.length === 0) return false;
       const parsed = JSON.parse(body);
-      return Boolean(parsed && typeof parsed === "object" && parsed.kind === "refreshConnectedTable");
+      return Boolean(
+        parsed && typeof parsed === "object" && parsed.kind === "refreshConnectedTable",
+      );
     } catch {
       return false;
     }
@@ -269,7 +456,7 @@ export function buildArtifactWebViewBridgeScript(
   }
 
   function applyToWindow(win, cfg) {
-    if (!win) return;
+    if (!win || !isFrameAuthorized(win)) return;
     let doc;
     try {
       doc = win.document;
@@ -278,13 +465,43 @@ export function buildArtifactWebViewBridgeScript(
     }
     if (!doc) return;
 
-    win.__bottegaArtifactBridgeConfig = cfg;
+    const existing = win[STATE_SYMBOL];
+    const state = existing || {
+      config: cfg,
+      shellOrigin: SHELL_ORIGIN,
+      heldRequests: new Map(),
+      nextReplaySeq: 1,
+      installed: false,
+      emitEvent: (payload) => postBridgeEvent(win, BRIDGE_TOKEN, payload),
+      verifyToken: (candidate) => !BRIDGE_TOKEN || candidate === BRIDGE_TOKEN,
+      postToEditor: (iframe, origin, body) => {
+        if (iframe.contentWindow && typeof iframe.contentWindow.postMessage === "function") {
+          iframe.contentWindow.postMessage({ ...body, token: BRIDGE_TOKEN }, origin);
+          return true;
+        }
+        return false;
+      },
+    };
+    state.config = cfg;
+    if (SHELL_ORIGIN) state.shellOrigin = SHELL_ORIGIN;
+    if (BRIDGE_TOKEN) {
+      state.emitEvent = (payload) => postBridgeEvent(win, BRIDGE_TOKEN, payload);
+      state.verifyToken = (candidate) => candidate === BRIDGE_TOKEN;
+      state.postToEditor = (iframe, origin, body) => {
+        if (iframe.contentWindow && typeof iframe.contentWindow.postMessage === "function") {
+          iframe.contentWindow.postMessage({ ...body, token: BRIDGE_TOKEN }, origin);
+          return true;
+        }
+        return false;
+      };
+    }
+    win[STATE_SYMBOL] = state;
 
     function syncStyle() {
       const root = doc.head || doc.documentElement;
       if (!root) return;
       let style = doc.getElementById(STYLE_ID);
-      if (cfg.hideCanvasAskUi) {
+      if (state.config.hideCanvasAskUi) {
         if (!style) {
           style = doc.createElement("style");
           style.id = STYLE_ID;
@@ -299,8 +516,7 @@ export function buildArtifactWebViewBridgeScript(
     }
 
     function sweepDom() {
-      const current = win.__bottegaArtifactBridgeConfig || cfg;
-      if (!current.hideCanvasAskUi) return;
+      if (!state.config.hideCanvasAskUi) return;
       try {
         const menuItems = doc.querySelectorAll('[role="menuitem"]');
         for (let i = 0; i < menuItems.length; i++) {
@@ -322,82 +538,161 @@ export function buildArtifactWebViewBridgeScript(
       } catch {}
     }
 
-    function syncIframes() {
-      const current = win.__bottegaArtifactBridgeConfig || cfg;
-      try {
-        const iframes = doc.querySelectorAll("iframe");
-        for (let i = 0; i < iframes.length; i++) {
-          const iframe = iframes[i];
-          if (!iframe.__bottegaBridgeLoadBound) {
-            iframe.__bottegaBridgeLoadBound = true;
-            iframe.addEventListener("load", () => {
-              try {
-                applyToWindow(iframe.contentWindow, win.__bottegaArtifactBridgeConfig || current);
-              } catch {}
-            });
-          }
-          try {
-            if (iframe.contentWindow) {
-              applyToWindow(iframe.contentWindow, current);
-            }
-          } catch {}
+    function pushConfigToVerifiedEditors() {
+      if (!isTopWindow(win)) return;
+      const baseHref = win.location && win.location.href ? win.location.href : "";
+      const editors = findVerifiedEditorIframes(doc, baseHref);
+      for (let i = 0; i < editors.length; i++) {
+        const { iframe, info } = editors[i];
+        if (!iframe.__bottegaBridgeLoadBound) {
+          iframe.__bottegaBridgeLoadBound = true;
+          iframe.addEventListener("load", () => {
+            try {
+              state.postToEditor(iframe, info.origin, {
+                __bottegaArtifactConfigUpdate: true,
+                config: state.config,
+              });
+            } catch {}
+          });
         }
-      } catch {}
+        try {
+          state.postToEditor(iframe, info.origin, {
+            __bottegaArtifactConfigUpdate: true,
+            config: state.config,
+          });
+        } catch {}
+      }
+    }
+
+    function resolveLocalHeldRequest(replayId, action) {
+      const entry = state.heldRequests.get(replayId);
+      if (!entry) return false;
+      state.heldRequests.delete(replayId);
+      if (action === "replay") {
+        Promise.resolve(entry.origFetch(entry.input, entry.init)).then(
+          entry.resolve,
+          entry.reject,
+        );
+      } else {
+        entry.resolve(makeBlockedResponse(win));
+      }
+      return true;
     }
 
     syncStyle();
     sweepDom();
-    syncIframes();
+    pushConfigToVerifiedEditors();
 
-    if (!win.__bottegaArtifactBridgeInstalled) {
-      win.__bottegaArtifactBridgeInstalled = true;
-      const heldRequests = new Map();
-      let nextReplaySeq = 1;
+    if (!state.installed) {
+      state.installed = true;
 
-      win.__bottegaResolveHeldRequest = function bottegaResolveHeldRequest(replayId, action) {
-        const entry = heldRequests.get(replayId);
-        if (!entry) return false;
-        heldRequests.delete(replayId);
-        if (action === "replay") {
-          Promise.resolve(entry.origFetch(entry.input, entry.init)).then(
-            entry.resolve,
-            entry.reject,
-          );
-        } else {
-          entry.resolve(makeBlockedResponse(win));
-        }
-        return true;
-      };
+      if (isTopWindow(win)) {
+        win.__bottegaResolveHeldRequest = function bottegaResolveHeldRequest(
+          replayId,
+          action,
+          expectedToken,
+        ) {
+          if (!state.verifyToken(expectedToken)) return false;
+          if (resolveLocalHeldRequest(replayId, action)) return true;
+          const baseHref = win.location && win.location.href ? win.location.href : "";
+          const editors = findVerifiedEditorIframes(doc, baseHref);
+          let relayed = false;
+          for (let i = 0; i < editors.length; i++) {
+            const { iframe, info } = editors[i];
+            try {
+              if (
+                state.postToEditor(iframe, info.origin, {
+                  __bottegaArtifactResolveHeld: true,
+                  replayId,
+                  action,
+                })
+              ) {
+                relayed = true;
+              }
+            } catch {}
+          }
+          return relayed;
+        };
+
+        win.addEventListener("message", (event) => {
+          const data = event.data;
+          if (!data || data.__bottegaArtifactChildEvent !== true) return;
+          if (!state.verifyToken(data.token)) return;
+          const baseHref = win.location && win.location.href ? win.location.href : "";
+          const editors = findVerifiedEditorIframes(doc, baseHref);
+          let verifiedSource = false;
+          for (let i = 0; i < editors.length; i++) {
+            const { iframe, info } = editors[i];
+            if (
+              iframe.contentWindow === event.source &&
+              matchesLoopbackOrigin(event.origin, info.origin)
+            ) {
+              verifiedSource = true;
+              break;
+            }
+          }
+          if (!verifiedSource || !data.payload || typeof data.payload !== "object") return;
+          postDirectlyToNative(win, data.payload);
+        });
+      } else {
+        win.addEventListener("message", (event) => {
+          const data = event.data;
+          if (!data || typeof data !== "object") return;
+          if (event.source !== win.top) return;
+          if (state.shellOrigin && !matchesLoopbackOrigin(event.origin, state.shellOrigin)) return;
+          if (!state.verifyToken(data.token)) return;
+          if (data.__bottegaArtifactResolveHeld === true && typeof data.replayId === "string") {
+            resolveLocalHeldRequest(
+              data.replayId,
+              data.action === "replay" ? "replay" : "discard",
+            );
+            return;
+          }
+          if (data.__bottegaArtifactConfigUpdate === true && data.config) {
+            state.config = data.config;
+            syncStyle();
+            sweepDom();
+          }
+        });
+      }
 
       if (typeof win.fetch === "function") {
         const origFetch = win.fetch.bind(win);
         win.fetch = function bottegaWrappedFetch(input, init) {
-          const current = win.__bottegaArtifactBridgeConfig;
+          const current = state.config;
           const rawUrl = requestUrlOf(input);
           const method = requestMethodOf(input, init);
-          const target = current ? matchVerifiedFeedbackTarget(win, rawUrl, method) : null;
+          const target = current ? matchVerifiedFeedbackTarget(win, doc, rawUrl, method) : null;
           if (
             current &&
             target &&
             !(target.action === "_api/sheet/send" && isSheetConnectedTableRefresh(init))
           ) {
             if (current.blockSendToAgent && current.holdSendToAgent) {
-              const replayId = "replay_" + Date.now() + "_" + nextReplaySeq++;
+              const replayId = "replay_" + Date.now() + "_" + state.nextReplaySeq++;
+              const heldInput =
+                input && typeof input.clone === "function" ? input.clone() : input;
               return new Promise((resolve, reject) => {
-                heldRequests.set(replayId, { input, init, origFetch, resolve, reject });
-                const delivered = postToNative({
+                state.heldRequests.set(replayId, {
+                  input: heldInput,
+                  init,
+                  origFetch,
+                  resolve,
+                  reject,
+                });
+                const delivered = state.emitEvent({
                   type: ${JSON.stringify(ARTIFACT_BRIDGE_MESSAGE_SEND_TO_AGENT)},
                   endpoint: target.url,
                   replayId,
                 });
                 if (!delivered) {
-                  heldRequests.delete(replayId);
+                  state.heldRequests.delete(replayId);
                   resolve(makeBlockedResponse(win));
                 }
               });
             }
             if (current.notifySendToAgent) {
-              postToNative({
+              state.emitEvent({
                 type: ${JSON.stringify(ARTIFACT_BRIDGE_MESSAGE_SEND_TO_AGENT)},
                 endpoint: target.url,
               });
@@ -413,7 +708,7 @@ export function buildArtifactWebViewBridgeScript(
       doc.addEventListener(
         "click",
         (event) => {
-          const current = win.__bottegaArtifactBridgeConfig;
+          const current = state.config;
           if (!current || !current.hideCanvasAskUi) return;
           const target = event.target;
           if (!target || typeof target.closest !== "function") return;
@@ -430,7 +725,9 @@ export function buildArtifactWebViewBridgeScript(
           event.preventDefault();
           event.stopImmediatePropagation();
           if (current.origin === "space" || current.origin === "pinned") {
-            postToNative({ type: ${JSON.stringify(ARTIFACT_BRIDGE_MESSAGE_ASK_AGENT)} });
+            state.emitEvent({
+              type: ${JSON.stringify(ARTIFACT_BRIDGE_MESSAGE_ASK_AGENT)},
+            });
           }
         },
         true,
@@ -439,12 +736,12 @@ export function buildArtifactWebViewBridgeScript(
       const startObserver = () => {
         syncStyle();
         sweepDom();
-        syncIframes();
+        pushConfigToVerifiedEditors();
         if (typeof win.MutationObserver === "function" && doc.documentElement) {
           const observer = new win.MutationObserver(() => {
             syncStyle();
             sweepDom();
-            syncIframes();
+            pushConfigToVerifiedEditors();
           });
           observer.observe(doc.documentElement, { childList: true, subtree: true });
         }

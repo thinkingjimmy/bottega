@@ -33,6 +33,9 @@ import { useBrowserPaneMenu } from "../apps/workspace/inspector/browserPaneMenu"
 import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
 // bottega: Route Open Artifact tab selections back to on-device LocalPreview.
 import { useSelectBrowserPreviewTab } from "../apps/artifacts/useOpenThreadBrowserTab";
+// bottega: Support Space Open Artifact streamed fallback collaboration and host tab cleanup.
+import type { LocalPreviewSpaceArtifact } from "../apps/artifacts/artifactCollaboration.logic";
+import { useStreamedSpaceArtifact } from "../apps/artifacts/useStreamedSpaceArtifact";
 import { BrowserChrome } from "./BrowserBar";
 import { BrowserTabMenu } from "./BrowserTabMenu";
 import { browserTabTitle, browserTabUrl, latestBrowserTab } from "./browserTabs";
@@ -48,6 +51,9 @@ type BrowserPreviewRouteScreenProps = StaticScreenProps<{
   readonly environmentId: string;
   readonly threadId: string;
   readonly tabId?: string;
+  // bottega: Optional Space artifact collaboration context and host-session cleanup flag for streamed fallbacks.
+  readonly spaceArtifact?: LocalPreviewSpaceArtifact;
+  readonly closeTabOnExit?: boolean;
 }>;
 
 export function BrowserPreviewRouteScreen({ route }: BrowserPreviewRouteScreenProps) {
@@ -62,6 +68,8 @@ export function BrowserPreviewRouteScreen({ route }: BrowserPreviewRouteScreenPr
       environmentId={EnvironmentId.make(environmentId)}
       threadId={ThreadId.make(threadId)}
       initialTabId={route.params.tabId ?? null}
+      spaceArtifact={route.params.spaceArtifact}
+      closeTabOnExit={route.params.closeTabOnExit}
       onClose={onClose}
     />
   );
@@ -89,12 +97,17 @@ export function BrowserPreviewScreen({
   environmentId,
   threadId,
   initialTabId,
+  spaceArtifact,
+  closeTabOnExit,
   onClose,
   onMaximize,
 }: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly initialTabId: string | null;
+  // bottega: Optional Space artifact context and exit-cleanup flag for streamed fallback sessions.
+  readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
+  readonly closeTabOnExit?: boolean | undefined;
   readonly onClose: () => void;
   // bottega: Align pane chrome and offer fullscreen maximize when hosted in the wide third column.
   readonly onMaximize?: (tabId: string | null) => void;
@@ -112,13 +125,23 @@ export function BrowserPreviewScreen({
   const [canControl, setCanControl] = useState(false);
   const inPane = onMaximize !== undefined;
   // bottega: Close the inline third column directly while preserving sheet and route close behavior.
-  const handleClose = useInlineInspectorClose(onClose);
+  const baseHandleClose = useInlineInspectorClose(onClose);
   const streamRef = useRef<PreviewStreamRef>(null);
   const { tabs, loaded } = useThreadServerBrowserTabs({ environmentId, threadId, enabled: true });
   const tab = tabs.find((entry) => entry.tabId === selectedTabId) ?? latestBrowserTab(tabs);
   const pdfUri =
     tab?.navStatus._tag === "Success" ? previewPdfAssetUrl(tab.navStatus.url, httpBaseUrl) : null;
   const tabId = tab?.tabId ?? null;
+  // bottega: Bridge streamed Space Open Artifact collaboration events and close dedicated host sessions on exit.
+  const streamedSpace = useStreamedSpaceArtifact({
+    environmentId,
+    threadId,
+    tabId: tabId ?? initialTabId,
+    spaceArtifact,
+    closeTabOnExit,
+    onClose: baseHandleClose,
+  });
+  const handleClose = streamedSpace.handleClose;
   if (tabId !== null && tabId !== selectedTabId) {
     setPictureInPicture(NO_PICTURE_IN_PICTURE);
     setSelectedTabId(tabId);
@@ -204,6 +227,8 @@ export function BrowserPreviewScreen({
           onMaximize: onMaximize ? () => onMaximize(tabId) : undefined,
           trailing: (
             <>
+              {/* bottega: Surface unified Ask agent action for streamed Space Open Artifact fallbacks. */}
+              {streamedSpace.askAgentButton}
               {/* bottega: Render PiP and Tabs with the unified BrowserBar button chrome. */}
               {!inPane && showPictureInPicture ? (
                 <BrowserBarControl
@@ -280,6 +305,8 @@ export function BrowserPreviewScreen({
           )
         }
       </BrowserChrome>
+      {/* bottega: Render settled/archived thread-choice sheet for streamed Space Open Artifact fallbacks. */}
+      {streamedSpace.overlay}
     </SafeAreaView>
   );
 }

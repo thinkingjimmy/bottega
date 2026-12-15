@@ -10273,6 +10273,7 @@
   ],
   "b67b773912cc66c3": ["Användningsgränsen har nåtts. Återupptas ", ["date"], "."],
   "b68080a68e1a8229": "Tillbaka till leverantörer",
+  "b6817d920f8ce6e6": "Konversationen öppnades, men din kommentar kunde inte levereras. Skicka den igen.",
   "b68af0dcf56ec1c2": [["count"], " misslyckades"],
   "b6b3beb705eea636": "Rikta kameran mot QR-koden för parkoppling på datorn.",
   "b6bcd5a674924f68": "Pull requests",
@@ -12896,6 +12897,7 @@
     " % använt vid det här laget"
   ],
   "e38f5bfa11caa024": "Agenter här kan sedan starta trådar, skicka meddelanden och vänta på dem på varje dator du väljer. Var och en visas under Delning och åtkomst → Anslutna enheter på den datorn, där den kan tas bort.",
+  "e392c8cec10b082e": "Kunde inte skicka feedback",
   "e395a22746810e5d": "Den här OpenRouter-inloggningen har gått ut. Logga in igen.",
   "e3a01750ea5d09a5": ["Ange ", ["code"]],
   "e3bd74271920fc48": ["Fäll ut detaljer för ", ["environment"]],

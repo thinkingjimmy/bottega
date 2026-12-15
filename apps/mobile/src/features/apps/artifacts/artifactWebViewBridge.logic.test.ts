@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Open Artifact bridge configs, jsdom shell + iframe DOM fixtures, mocked fetch, and native bridge handlers.
- * [OUTPUT]: Tests verifying canvas Ask UI hiding, Sheets refresh passthrough, settled blocking, and Space feedback hold-and-replay.
- * [POS]: Exercises the injected WebView collaboration script end-to-end inside jsdom.
+ * [INPUT]: Open Artifact bridge configs, jsdom shell + cross-port editor iframe fixtures, mocked fetch, and native bridge handlers.
+ * [OUTPUT]: Tests verifying canvas Ask UI hiding, Sheets refresh passthrough, settled blocking, cross-port editor relay + hold-and-replay, and shell-to-editor interception.
+ * [POS]: Exercises the injected WebView collaboration script end-to-end across Shell and sibling-port editor frames inside jsdom.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -19,10 +19,16 @@ import {
 
 const DOCS_MOUNT = "/docs/0123456789abcdef0123456789abcdef";
 const SHEETS_MOUNT = "/sheets/0123456789abcdef0123456789abcdef";
+const STATE_SYMBOL = Symbol.for("__bottegaMobileArtifactBridgeState");
 
 function evaluateBridgeScript(script: string) {
   const fn = new Function(script);
   fn();
+}
+
+function evaluateBridgeScriptInWindow(targetWindow: Record<string, unknown>, script: string) {
+  const fn = new Function("globalThis", "window", "document", script);
+  fn(targetWindow, targetWindow, targetWindow.document);
 }
 
 describe("artifactWebViewBridge.logic", () => {
@@ -62,12 +68,21 @@ describe("artifactWebViewBridge.logic", () => {
       notifySendToAgent: true,
     });
 
-    expect(resolveArtifactWebViewBridgeConfig({ origin: "pinned", threadState: "none" })).toEqual({
+    expect(
+      resolveArtifactWebViewBridgeConfig({
+        origin: "pinned",
+        threadState: "none",
+        shellOrigin: "http://127.0.0.1:4100",
+        bridgeToken: "tok_1",
+      }),
+    ).toEqual({
       origin: "pinned",
       hideCanvasAskUi: true,
       blockSendToAgent: true,
       holdSendToAgent: true,
       notifySendToAgent: true,
+      shellOrigin: "http://127.0.0.1:4100",
+      bridgeToken: "tok_1",
     });
   });
 
@@ -102,7 +117,7 @@ describe("artifactWebViewBridge.logic", () => {
     });
 
     const originalFetch = globalThis.fetch;
-    const g = globalThis as Record<string, unknown>;
+    const g = globalThis as Record<PropertyKey, unknown>;
     g.fetch = upstreamFetch;
     g.webkit = {
       messageHandlers: {
@@ -111,8 +126,8 @@ describe("artifactWebViewBridge.logic", () => {
         },
       },
     };
-    delete g.__bottegaArtifactBridgeInstalled;
-    delete g.__bottegaArtifactBridgeConfig;
+    delete g[STATE_SYMBOL];
+    delete g.__bottegaResolveHeldRequest;
 
     document.head.innerHTML = "";
     document.body.innerHTML = `
@@ -124,20 +139,11 @@ describe("artifactWebViewBridge.logic", () => {
         <textarea placeholder="Ask Agent to write or edit here"></textarea>
       </div>
       <button data-testid="doc-foot-ask">Ask Agent</button>
-      <iframe id="editor-frame"></iframe>
-    `;
-
-    const iframe = document.getElementById("editor-frame") as HTMLIFrameElement;
-    const iframeDoc = iframe.contentDocument!;
-    iframeDoc.body.innerHTML = `
-      <div data-testid="ask-prompt"><textarea placeholder="Ask Agent to write or edit here"></textarea></div>
-      <button data-testid="doc-foot-ask">Ask Agent</button>
     `;
 
     const origin = window.location.origin;
 
     try {
-      // 1) Thread + settled: hides canvas Ask UI, lets local comments & Sheets refresh through, blocks feedback POSTs.
       evaluateBridgeScript(
         buildArtifactWebViewBridgeScript(
           resolveArtifactWebViewBridgeConfig({ origin: "thread", threadState: "settled" }),
@@ -147,7 +153,6 @@ describe("artifactWebViewBridge.logic", () => {
       const styleEl = document.getElementById("__bottega-mobile-artifact-style");
       expect(styleEl?.textContent).toContain("[data-bottega-ask]");
       expect(styleEl?.textContent).toContain('[data-testid="ask-dock"]');
-      expect(iframeDoc.getElementById("__bottega-mobile-artifact-style")).not.toBeNull();
 
       const menuItems = document.querySelectorAll('[role="menuitem"]');
       expect(menuItems[0]?.getAttribute("data-bottega-mobile-hidden")).toBe("1");
@@ -185,7 +190,7 @@ describe("artifactWebViewBridge.logic", () => {
         endpoint: `${origin}${DOCS_MOUNT}/_api/comments/send`,
       });
 
-      // 2) Space + settled: holds the feedback request until native chooses a thread, then replays the original POST once.
+      // Space + settled: holds the feedback request until native chooses a thread, then replays once.
       posted.length = 0;
       evaluateBridgeScript(
         buildArtifactWebViewBridgeScript(
@@ -205,9 +210,9 @@ describe("artifactWebViewBridge.logic", () => {
         type: "send-to-agent",
         endpoint: `${origin}${DOCS_MOUNT}/_api/comments/send`,
       });
-      expect(heldMsg?.type === "send-to-agent" ? heldMsg.replayId : undefined).toBeTruthy();
+      const replayId = heldMsg?.type === "send-to-agent" ? (heldMsg.replayId ?? "") : "";
+      expect(replayId).toBeTruthy();
 
-      const replayId = heldMsg?.type === "send-to-agent" ? heldMsg.replayId! : "";
       evaluateBridgeScript(buildResolveHeldArtifactRequestScript(replayId, "replay"));
       const replayedRes = (await heldPromise) as unknown as {
         readonly status: number;
@@ -217,20 +222,20 @@ describe("artifactWebViewBridge.logic", () => {
       expect(replayedRes.body).toBe(feedbackPayload);
       expect(upstreamFetch).toHaveBeenCalledTimes(5);
 
-      // 3) Discarding a held request resolves cleanly with 409 without hitting upstream.
+      // Discarding a held request resolves cleanly with 409 without hitting upstream.
       posted.length = 0;
       const discardPromise = globalThis.fetch(`${origin}${DOCS_MOUNT}/_api/comments/send`, {
         method: "POST",
         body: JSON.stringify({ text: "Cancelled" }),
       });
       const discardMsg = parseArtifactWebViewBridgeMessage(posted[0]!);
-      const discardId = discardMsg?.type === "send-to-agent" ? discardMsg.replayId! : "";
+      const discardId = discardMsg?.type === "send-to-agent" ? (discardMsg.replayId ?? "") : "";
       evaluateBridgeScript(buildResolveHeldArtifactRequestScript(discardId, "discard"));
       const discardedRes = await discardPromise;
       expect(discardedRes.status).toBe(409);
       expect(upstreamFetch).toHaveBeenCalledTimes(5);
 
-      // 4) Clicking an Ask Agent trigger in Space cancels in-canvas popup and notifies native ask-agent.
+      // Clicking an Ask Agent trigger in Space cancels in-canvas popup and notifies native ask-agent.
       posted.length = 0;
       const clickSpy = vi.fn();
       const askTool = document.querySelector<HTMLButtonElement>("[data-bottega-ask-tool]")!;
@@ -243,11 +248,206 @@ describe("artifactWebViewBridge.logic", () => {
     } finally {
       g.fetch = originalFetch;
       delete g.webkit;
-      delete g.__bottegaArtifactBridgeInstalled;
-      delete g.__bottegaArtifactBridgeConfig;
+      delete g[STATE_SYMBOL];
       delete g.__bottegaResolveHeldRequest;
       document.head.innerHTML = "";
       document.body.innerHTML = "";
     }
+  });
+
+  it("relays cross-port editor iframe hold/replay via authenticated postMessage and intercepts shell-to-editor POSTs", async () => {
+    const shellOrigin = "http://127.0.0.1:4100";
+    const editorOrigin = "http://127.0.0.1:4200";
+    const bridgeToken = "session-secret-token";
+    const postedToNative: string[] = [];
+
+    const shellListeners: Array<
+      (event: { data: unknown; origin: string; source: unknown }) => void
+    > = [];
+    const editorListeners: Array<
+      (event: { data: unknown; origin: string; source: unknown }) => void
+    > = [];
+
+    const shellDoc = document.implementation.createHTMLDocument("shell");
+    const editorDoc = document.implementation.createHTMLDocument("editor");
+    shellDoc.body.innerHTML = `<iframe sandbox="allow-scripts" src="${editorOrigin}${DOCS_MOUNT}/index.html"></iframe>`;
+    const editorIframeEl = shellDoc.querySelector("iframe")!;
+
+    const shellUpstreamFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      url: String(input),
+      body: init?.body,
+    }));
+    const editorUpstreamFetch = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => ({
+        ok: true,
+        status: 200,
+        url: String(input),
+        body: init?.body,
+      }),
+    );
+
+    const shellWin: Record<PropertyKey, unknown> = {
+      location: new URL(`${shellOrigin}/a/art_doc0000001`),
+      document: shellDoc,
+      fetch: shellUpstreamFetch,
+      Response,
+      __bottegaBridge: {
+        postMessage: (msg: string) => postedToNative.push(msg),
+      },
+      addEventListener: (
+        type: string,
+        fn: (event: { data: unknown; origin: string; source: unknown }) => void,
+      ) => {
+        if (type === "message") shellListeners.push(fn);
+      },
+      postMessage: (data: unknown, targetOrigin: string) => {
+        if (targetOrigin !== shellOrigin) {
+          throw new Error(`Unexpected shell targetOrigin: ${targetOrigin}`);
+        }
+        for (const fn of shellListeners) {
+          fn({ data, origin: editorOrigin, source: editorWin });
+        }
+      },
+    };
+    shellWin.top = shellWin;
+
+    const editorWin: Record<PropertyKey, unknown> = {
+      location: new URL(`${editorOrigin}${DOCS_MOUNT}/index.html`),
+      document: editorDoc,
+      top: shellWin,
+      fetch: editorUpstreamFetch,
+      Response,
+      addEventListener: (
+        type: string,
+        fn: (event: { data: unknown; origin: string; source: unknown }) => void,
+      ) => {
+        if (type === "message") editorListeners.push(fn);
+      },
+      postMessage: (data: unknown, targetOrigin: string) => {
+        if (targetOrigin !== editorOrigin) {
+          throw new Error(`Unexpected editor targetOrigin: ${targetOrigin}`);
+        }
+        for (const fn of editorListeners) {
+          fn({ data, origin: shellOrigin, source: shellWin });
+        }
+      },
+    };
+
+    Object.defineProperty(editorIframeEl, "contentWindow", { value: editorWin });
+
+    const script = buildArtifactWebViewBridgeScript(
+      resolveArtifactWebViewBridgeConfig({
+        origin: "space",
+        threadState: "settled",
+        shellOrigin,
+        bridgeToken,
+      }),
+    )!;
+
+    // Inject the same document-start script into both Shell and sibling-port Editor iframe.
+    evaluateBridgeScriptInWindow(shellWin, script);
+    evaluateBridgeScriptInWindow(editorWin, script);
+
+    // Bridge token must never be exposed on shared state.
+    expect((shellWin[STATE_SYMBOL] as Record<string, unknown>).token).toBeUndefined();
+    expect((editorWin[STATE_SYMBOL] as Record<string, unknown>).token).toBeUndefined();
+
+    // 1) Untrusted third-party iframe message or forged token is rejected by Shell.
+    for (const fn of shellListeners) {
+      fn({
+        data: {
+          __bottegaArtifactChildEvent: true,
+          token: "wrong-token",
+          payload: { type: ARTIFACT_BRIDGE_MESSAGE_ASK_AGENT },
+        },
+        origin: editorOrigin,
+        source: editorWin,
+      });
+      fn({
+        data: {
+          __bottegaArtifactChildEvent: true,
+          token: bridgeToken,
+          payload: { type: ARTIFACT_BRIDGE_MESSAGE_ASK_AGENT },
+        },
+        origin: "https://evil.example",
+        source: {},
+      });
+    }
+    expect(postedToNative).toHaveLength(0);
+
+    // 2) Editor iframe feedback POST is held in the child frame, relayed to Shell -> native, and replayed from Shell.
+    const editorBody = JSON.stringify({ text: "Editor iframe feedback" });
+    const editorFetch = editorWin.fetch as (
+      input: string,
+      init?: RequestInit,
+    ) => Promise<{ status: number; body: string }>;
+    const heldChildPromise = editorFetch(`${editorOrigin}${DOCS_MOUNT}/_api/comments/send`, {
+      method: "POST",
+      body: editorBody,
+    });
+    expect(editorUpstreamFetch).not.toHaveBeenCalled();
+    expect(postedToNative).toHaveLength(1);
+
+    const childMsg = parseArtifactWebViewBridgeMessage(postedToNative[0]!);
+    expect(childMsg).toMatchObject({
+      type: "send-to-agent",
+      endpoint: `${editorOrigin}${DOCS_MOUNT}/_api/comments/send`,
+    });
+    const childReplayId = childMsg?.type === "send-to-agent" ? (childMsg.replayId ?? "") : "";
+    expect(childReplayId).toBeTruthy();
+
+    // Wrong token cannot resolve held request.
+    evaluateBridgeScriptInWindow(
+      shellWin,
+      buildResolveHeldArtifactRequestScript(childReplayId, "replay", "wrong-token"),
+    );
+    expect(editorUpstreamFetch).not.toHaveBeenCalled();
+
+    // Valid token relays replay from Shell -> Editor iframe and delivers original POST.
+    evaluateBridgeScriptInWindow(
+      shellWin,
+      buildResolveHeldArtifactRequestScript(childReplayId, "replay", bridgeToken),
+    );
+    const replayedChildRes = await heldChildPromise;
+    expect(replayedChildRes.status).toBe(200);
+    expect(replayedChildRes.body).toBe(editorBody);
+    expect(editorUpstreamFetch).toHaveBeenCalledTimes(1);
+
+    // 3) Shell posting directly to its active sibling-port editor (F5) is also held and replayed.
+    postedToNative.length = 0;
+    const shellBody = JSON.stringify({ text: "Shell-originated feedback" });
+    const shellFetch = shellWin.fetch as (
+      input: string,
+      init?: RequestInit,
+    ) => Promise<{ status: number; body: string }>;
+    const heldShellPromise = shellFetch(`${editorOrigin}${DOCS_MOUNT}/_api/comments/send`, {
+      method: "POST",
+      body: shellBody,
+    });
+    expect(shellUpstreamFetch).not.toHaveBeenCalled();
+    expect(postedToNative).toHaveLength(1);
+    const shellMsg = parseArtifactWebViewBridgeMessage(postedToNative[0]!);
+    const shellReplayId = shellMsg?.type === "send-to-agent" ? (shellMsg.replayId ?? "") : "";
+    expect(shellReplayId).toBeTruthy();
+
+    evaluateBridgeScriptInWindow(
+      shellWin,
+      buildResolveHeldArtifactRequestScript(shellReplayId, "replay", bridgeToken),
+    );
+    const replayedShellRes = await heldShellPromise;
+    expect(replayedShellRes.status).toBe(200);
+    expect(replayedShellRes.body).toBe(shellBody);
+    expect(shellUpstreamFetch).toHaveBeenCalledTimes(1);
+
+    // Shell posting to an unrelated port/mount is NOT intercepted.
+    postedToNative.length = 0;
+    await shellFetch(`http://127.0.0.1:4999${DOCS_MOUNT}/_api/comments/send`, {
+      method: "POST",
+      body: JSON.stringify({ text: "Wrong port" }),
+    });
+    expect(shellUpstreamFetch).toHaveBeenCalledTimes(2);
+    expect(postedToNative).toHaveLength(0);
   });
 });

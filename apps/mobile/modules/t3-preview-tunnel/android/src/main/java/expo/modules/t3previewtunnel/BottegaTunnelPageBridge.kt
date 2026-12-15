@@ -1,15 +1,11 @@
-// [INPUT]: Android WebView instances, verified artifact origin, dynamic injected JavaScript, and page-to-native message callbacks.
-// [OUTPUT]: Origin-verified WebMessageListener (with guarded fallback) and document-start / post-load script injector across pooled WebView handoffs.
+// [INPUT]: Android WebView instances, verified artifact shell origin, dynamic injected JavaScript, and page-to-native message callbacks.
+// [OUTPUT]: Main-frame origin-verified WebMessageListener and shell/editor document-start + post-load script injector across pooled WebView handoffs.
 // [POS]: Encapsulates Android script injection and verified bidirectional page messaging so inherited T3TunnelWebView.kt stays minimal.
 // [PROTOCOL]: Update this header when making changes.
 
 package expo.modules.t3previewtunnel
 
-import android.annotation.SuppressLint
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
@@ -17,37 +13,25 @@ import androidx.webkit.WebViewFeature
 import java.util.WeakHashMap
 
 /**
- * Manages origin-scoped `window.__bottegaBridge.postMessage(json)` via AndroidX
- * `WebMessageListener` (restricting sender origins at the Chromium boundary) plus document-start
- * and post-load `evaluateJavascript` injection across pooled `WebView` handoffs.
+ * Manages main-frame origin-verified `window.__bottegaBridge.postMessage(json)` via AndroidX
+ * `WebMessageListener` (rejecting any bridge without Chromium sender-origin verification) plus
+ * document-start injection for the verified Shell and loopback editor iframes across pooled handoffs.
  */
 internal class BottegaTunnelPageBridge {
   private data class ParsedOrigin(
     val scheme: String,
     val host: String,
     val port: Int,
-    val rules: Set<String>
+    val shellRules: Set<String>,
+    val documentStartRules: Set<String>
   )
 
-  private class WebViewSlot(val usesWebMessageListener: Boolean) {
+  private class WebViewSlot {
     @Volatile var owner: BottegaTunnelPageBridge? = null
     @Volatile var onMessage: ((String) -> Unit)? = null
     @Volatile var allowedOrigin: ParsedOrigin? = null
     var scriptHandler: ScriptHandler? = null
     var webMessageListenerBoundRules: Set<String> = emptySet()
-    val fallbackJsInterface = object {
-      @JavascriptInterface
-      fun postMessage(payload: String?) {
-        val text = payload ?: return
-        main.post {
-          val bridge = owner ?: return@post
-          val webView = bridge.attachedWebView ?: return@post
-          val origin = allowedOrigin ?: return@post
-          if (!matchesOrigin(webView.url, origin) || !isAllowedShellPath(webView.url)) return@post
-          onMessage?.invoke(text)
-        }
-      }
-    }
   }
 
   private var injectedJavaScript: String? = null
@@ -72,20 +56,8 @@ internal class BottegaTunnelPageBridge {
     evaluateCurrentScript(target)
   }
 
-  @SuppressLint("JavascriptInterface")
   fun attach(webView: WebView, onMessage: (String) -> Unit) {
-    val supportsWebMessage = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
-    val existing = slots[webView]
-    val slot = if (existing != null) {
-      existing
-    } else {
-      WebViewSlot(usesWebMessageListener = supportsWebMessage).also {
-        if (!supportsWebMessage) {
-          webView.addJavascriptInterface(it.fallbackJsInterface, INTERFACE_NAME)
-        }
-        slots[webView] = it
-      }
-    }
+    val slot = slots.getOrPut(webView) { WebViewSlot() }
     slot.owner = this
     slot.onMessage = onMessage
     slot.allowedOrigin = allowedOrigin
@@ -114,7 +86,8 @@ internal class BottegaTunnelPageBridge {
   fun evaluateJavaScript(script: String, webView: WebView?) {
     val target = webView ?: return
     val origin = allowedOrigin ?: return
-    if (target !== attachedWebView || !matchesOrigin(target.url, origin)) return
+    if (target !== attachedWebView) return
+    if (!matchesOrigin(target.url, origin) || !isAllowedShellPath(target.url)) return
     target.evaluateJavascript(script, null)
   }
 
@@ -127,8 +100,9 @@ internal class BottegaTunnelPageBridge {
   }
 
   private fun syncWebMessageListener(webView: WebView, slot: WebViewSlot) {
-    if (!slot.usesWebMessageListener) return
-    val nextRules = allowedOrigin?.rules ?: emptySet()
+    // Never fall back to addJavascriptInterface: only WebMessageListener exposes the sender frame origin.
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+    val nextRules = allowedOrigin?.shellRules ?: emptySet()
     if (nextRules == slot.webMessageListenerBoundRules) return
     removeWebMessageListener(webView, slot)
     if (nextRules.isEmpty()) return
@@ -137,13 +111,16 @@ internal class BottegaTunnelPageBridge {
         webView,
         INTERFACE_NAME,
         nextRules
-      ) { view, message, sourceOrigin, _, _ ->
+      ) { view, message, sourceOrigin, isMainFrame, _ ->
+        if (!isMainFrame) return@addWebMessageListener
         val text = message.data ?: return@addWebMessageListener
         val currentOwner = slot.owner ?: return@addWebMessageListener
         val currentOrigin = slot.allowedOrigin ?: return@addWebMessageListener
         if (currentOwner !== this || view !== attachedWebView) return@addWebMessageListener
         if (!matchesOrigin(sourceOrigin, currentOrigin)) return@addWebMessageListener
-        if (!matchesOrigin(view.url, currentOrigin)) return@addWebMessageListener
+        if (!matchesOrigin(view.url, currentOrigin) || !isAllowedShellPath(view.url)) {
+          return@addWebMessageListener
+        }
         slot.onMessage?.invoke(text)
       }
       slot.webMessageListenerBoundRules = nextRules
@@ -151,7 +128,7 @@ internal class BottegaTunnelPageBridge {
   }
 
   private fun removeWebMessageListener(webView: WebView, slot: WebViewSlot) {
-    if (!slot.usesWebMessageListener || slot.webMessageListenerBoundRules.isEmpty()) return
+    if (slot.webMessageListenerBoundRules.isEmpty()) return
     runCatching { WebViewCompat.removeWebMessageListener(webView, INTERFACE_NAME) }
     slot.webMessageListenerBoundRules = emptySet()
   }
@@ -159,7 +136,7 @@ internal class BottegaTunnelPageBridge {
   private fun syncDocumentStartScript(webView: WebView, slot: WebViewSlot) {
     removeDocumentStartScript(slot)
     val script = injectedJavaScript ?: return
-    val rules = allowedOrigin?.rules ?: return
+    val rules = allowedOrigin?.documentStartRules ?: return
     if (rules.isEmpty()) return
     if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
       slot.scriptHandler = runCatching {
@@ -176,14 +153,13 @@ internal class BottegaTunnelPageBridge {
   private fun evaluateCurrentScript(webView: WebView) {
     val script = injectedJavaScript ?: return
     val origin = allowedOrigin ?: return
-    if (!matchesOrigin(webView.url, origin)) return
+    if (!matchesOrigin(webView.url, origin) || !isAllowedShellPath(webView.url)) return
     webView.evaluateJavascript(script, null)
   }
 
   private companion object {
     const val INTERFACE_NAME = "__bottegaBridge"
     val SHELL_PATH_REGEX = Regex("^/a/art_[0-9a-z]{10,40}/?$")
-    val main = Handler(Looper.getMainLooper())
     val slots = WeakHashMap<WebView, WebViewSlot>()
 
     fun effectivePort(scheme: String, port: Int): Int =
@@ -204,12 +180,26 @@ internal class BottegaTunnelPageBridge {
       } else {
         ":$port"
       }
-      val rules = if (isLoopbackHost(host)) {
+      val shellRules = if (isLoopbackHost(host)) {
         setOf("$scheme://127.0.0.1$portSuffix", "$scheme://localhost$portSuffix")
       } else {
         setOf("$scheme://$host$portSuffix")
       }
-      return ParsedOrigin(scheme = scheme, host = host, port = port, rules = rules)
+      // Editor iframes run on a sibling loopback port; the injected script self-verifies the
+      // Shell or verified editor mount path before activating, while native messages remain
+      // locked to the exact Shell main frame.
+      val documentStartRules = if (isLoopbackHost(host)) {
+        shellRules + setOf("http://127.0.0.1:*", "http://localhost:*")
+      } else {
+        shellRules
+      }
+      return ParsedOrigin(
+        scheme = scheme,
+        host = host,
+        port = port,
+        shellRules = shellRules,
+        documentStartRules = documentStartRules
+      )
     }
 
     fun matchesOrigin(rawUrl: String?, allowed: ParsedOrigin): Boolean {

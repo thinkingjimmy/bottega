@@ -10354,6 +10354,7 @@
   ],
   "b67b773912cc66c3": ["Se alcanzó el límite de uso. Se reanuda ", ["date"], "."],
   "b68080a68e1a8229": "Volver a los proveedores",
+  "b6817d920f8ce6e6": "Se abrió la conversación, pero tu comentario no pudo entregarse. Intenta enviarlo de nuevo.",
   "b68af0dcf56ec1c2": [["count"], " fallidos"],
   "b6b3beb705eea636": "Apunta la cámara al código QR de vinculación que aparece en tu equipo.",
   "b6bcd5a674924f68": "Pull requests",
@@ -13009,6 +13010,7 @@
     "% a estas alturas"
   ],
   "e38f5bfa11caa024": "Los agentes de aquí podrán iniciar hilos, enviarles mensajes y esperarlos en cada máquina que elijas. Cada una aparece en Compartir y acceso → Dispositivos conectados de esa máquina, donde se puede quitar.",
+  "e392c8cec10b082e": "No se pudieron enviar los comentarios",
   "e395a22746810e5d": "Este inicio de sesión de OpenRouter caducó. Vuelve a iniciar sesión.",
   "e3a01750ea5d09a5": ["Introduce ", ["code"]],
   "e3bd74271920fc48": ["Expandir los detalles de ", ["environment"]],

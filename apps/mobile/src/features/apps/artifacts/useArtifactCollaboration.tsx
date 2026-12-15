@@ -45,12 +45,23 @@ export function useArtifactCollaboration(props: {
   readonly overlay: ReactNode;
   readonly onAskAgent: () => void;
   readonly onSendToAgent: (replayId?: string) => boolean;
+  readonly onServerCommentNeedsChat: (input: {
+    readonly pendingRequestId?: string | undefined;
+    readonly threadState?: SpaceArtifactThreadState | undefined;
+    readonly threadTitle?: string | null | undefined;
+  }) => void;
+  readonly onServerCommentSent: (threadId: ThreadId) => void;
 } {
   const gt = useGT();
   const navigation = useNavigation();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOverride, setSheetOverride] = useState<{
+    readonly threadState?: SpaceArtifactThreadState | undefined;
+    readonly threadTitle?: string | null | undefined;
+  } | null>(null);
   const [busyAction, setBusyAction] = useState<"adopt" | "reopen" | null>(null);
   const pendingReplayIdRef = useRef<string | null>(null);
+  const pendingServerRequestIdRef = useRef<string | null>(null);
 
   const origin = resolveArtifactPreviewEntryOrigin({
     hasThreadArtifact: props.threadArtifact !== undefined,
@@ -131,16 +142,28 @@ export function useArtifactCollaboration(props: {
       if (explicitReplayId) consumeReplay("discard", explicitReplayId);
       return;
     }
+    const serverRequestId = pendingServerRequestIdRef.current ?? undefined;
+    pendingServerRequestIdRef.current = null;
     setBusyAction("adopt");
-    const result = await adoptSpaceArtifactToNewThread(artifact).catch(() => ({
+    const result = await adoptSpaceArtifactToNewThread(
+      artifact,
+      serverRequestId ? { pendingRequestId: serverRequestId } : undefined,
+    ).catch(() => ({
       ok: false as const,
       reason: "failed" as const,
       message: undefined,
     }));
     setBusyAction(null);
     setSheetOpen(false);
+    setSheetOverride(null);
     if (result.ok) {
       consumeReplay("replay", explicitReplayId);
+      if (result.value.pendingFeedbackDelivered === false) {
+        Dialog.alert(
+          gt`Could not deliver feedback`,
+          gt`The conversation opened, but your comment could not be delivered. Please send it again.`,
+        );
+      }
       navigateToThread(result.value.threadId);
       return;
     }
@@ -161,16 +184,28 @@ export function useArtifactCollaboration(props: {
   const handleReopenOriginalThread = async () => {
     const artifact = liveArtifact;
     if (!artifact || busyAction !== null) return;
+    const serverRequestId = pendingServerRequestIdRef.current ?? undefined;
+    pendingServerRequestIdRef.current = null;
     setBusyAction("reopen");
-    const result = await reopenSpaceArtifactOwnerThread(artifact).catch(() => ({
+    const result = await reopenSpaceArtifactOwnerThread(
+      artifact,
+      serverRequestId ? { pendingRequestId: serverRequestId } : undefined,
+    ).catch(() => ({
       ok: false as const,
       reason: "failed" as const,
       message: undefined,
     }));
     setBusyAction(null);
     setSheetOpen(false);
+    setSheetOverride(null);
     if (result.ok) {
       consumeReplay("replay");
+      if (result.value.pendingFeedbackDelivered === false) {
+        Dialog.alert(
+          gt`Could not deliver feedback`,
+          gt`The conversation opened, but your comment could not be delivered. Please send it again.`,
+        );
+      }
       navigateToThread(result.value.threadId);
       return;
     }
@@ -239,18 +274,42 @@ export function useArtifactCollaboration(props: {
 
   const onSendToAgent = (replayId?: string) => dispatchCollaboration("send-to-agent", replayId);
 
+  const onServerCommentNeedsChat = (input: {
+    readonly pendingRequestId?: string | undefined;
+    readonly threadState?: SpaceArtifactThreadState | undefined;
+    readonly threadTitle?: string | null | undefined;
+  }) => {
+    if (!showAskAgent) return;
+    pendingServerRequestIdRef.current = input.pendingRequestId ?? null;
+    setSheetOverride({
+      ...(input.threadState ? { threadState: input.threadState } : {}),
+      ...(input.threadTitle !== undefined ? { threadTitle: input.threadTitle } : {}),
+    });
+    setSheetOpen(true);
+  };
+
+  const onServerCommentSent = (threadId: ThreadId) => {
+    if (!showAskAgent) return;
+    navigateToThread(threadId);
+  };
+
   const askAgentButton = showAskAgent ? (
     <BrowserBarAskAgentButton loading={busyAction !== null && !sheetOpen} onPress={onAskAgent} />
   ) : null;
 
-  const sheetThreadState = resolvedThread.threadState === "archived" ? "archived" : "settled";
+  const effectiveSheetState = sheetOverride?.threadState ?? resolvedThread.threadState;
+  const sheetThreadState = effectiveSheetState === "archived" ? "archived" : "settled";
+  const effectiveSheetTitle =
+    sheetOverride?.threadTitle !== undefined
+      ? sheetOverride.threadTitle
+      : resolvedThread.threadTitle;
 
   const overlay =
     showAskAgent && sheetOpen ? (
       <ArtifactAskAgentSheet
         open={sheetOpen}
         threadState={sheetThreadState}
-        threadTitle={resolvedThread.threadTitle}
+        threadTitle={effectiveSheetTitle}
         busyAction={busyAction}
         onAdoptNewThread={() => {
           void handleAdoptNewThread();
@@ -260,6 +319,8 @@ export function useArtifactCollaboration(props: {
         }}
         onClose={() => {
           setSheetOpen(false);
+          setSheetOverride(null);
+          pendingServerRequestIdRef.current = null;
           discardPendingReplay();
         }}
       />
@@ -273,5 +334,7 @@ export function useArtifactCollaboration(props: {
     overlay,
     onAskAgent,
     onSendToAgent,
+    onServerCommentNeedsChat,
+    onServerCommentSent,
   };
 }

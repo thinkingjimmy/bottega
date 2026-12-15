@@ -10342,6 +10342,7 @@
   ],
   "b67b773912cc66c3": ["Limite de uso atingido. Retoma ", ["date"], "."],
   "b68080a68e1a8229": "Voltar aos provedores",
+  "b6817d920f8ce6e6": "A conversa foi aberta, mas seu comentário não pôde ser entregue. Envie-o novamente.",
   "b68af0dcf56ec1c2": [["count"], " com falha"],
   "b6b3beb705eea636": "Aponte a câmera para o código QR de pareamento no computador.",
   "b6bcd5a674924f68": "Pull requests",
@@ -12991,6 +12992,7 @@
     "% usado até agora"
   ],
   "e38f5bfa11caa024": "Os agentes daqui poderão iniciar threads, enviar mensagens e aguardá-las em cada máquina escolhida. Cada uma aparece em Compartilhamento e acesso → Dispositivos conectados daquela máquina, onde pode ser removida.",
+  "e392c8cec10b082e": "Não foi possível enviar o feedback",
   "e395a22746810e5d": "Este login do OpenRouter expirou. Entre novamente.",
   "e3a01750ea5d09a5": ["Digite ", ["code"]],
   "e3bd74271920fc48": ["Expandir detalhes de ", ["environment"]],

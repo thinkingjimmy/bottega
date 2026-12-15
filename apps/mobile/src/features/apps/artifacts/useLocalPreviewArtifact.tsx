@@ -18,7 +18,7 @@ import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
-import { openSpaceArtifactStreamed } from "../space/spaceAdapter";
+import { closeSpaceArtifactPreviewTab, openSpaceArtifactStreamed } from "../space/spaceAdapter";
 import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
   artifactPreviewSessionKey,
@@ -29,6 +29,7 @@ import {
 import {
   buildArtifactWebViewBridgeScript,
   buildResolveHeldArtifactRequestScript,
+  createArtifactBridgeToken,
   parseArtifactWebViewBridgeMessage,
   resolveArtifactBridgeAllowedOrigin,
   resolveArtifactWebViewBridgeConfig,
@@ -66,6 +67,7 @@ export function useLocalPreviewArtifact(props: {
   const route = useRoute();
   const focused = useIsFocused();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
+  const [bridgeToken] = useState(() => createArtifactBridgeToken());
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const panelThreadId = props.artifact ? ThreadId.make(props.artifact.panelThreadId) : null;
   const { tabs } = useThreadServerBrowserTabs({
@@ -101,8 +103,15 @@ export function useLocalPreviewArtifact(props: {
     };
   }, [focused, targetKey]);
 
-  const openStreamedTab = (threadId: ThreadId, tabId: string) => {
-    if (props.onOpenBrowserTab) {
+  const openStreamedTab = (
+    threadId: ThreadId,
+    tabId: string,
+    spaceOptions?: {
+      readonly spaceArtifact: LocalPreviewSpaceArtifact;
+      readonly closeTabOnExit: boolean;
+    },
+  ) => {
+    if (props.onOpenBrowserTab && !spaceOptions) {
       props.onOpenBrowserTab({ threadId, tabId });
     } else {
       navigation.dispatch({
@@ -110,6 +119,12 @@ export function useLocalPreviewArtifact(props: {
           environmentId: props.environmentId,
           threadId,
           tabId,
+          ...(spaceOptions
+            ? {
+                spaceArtifact: spaceOptions.spaceArtifact,
+                closeTabOnExit: spaceOptions.closeTabOnExit,
+              }
+            : {}),
         }),
         source: route.key,
       });
@@ -159,10 +174,20 @@ export function useLocalPreviewArtifact(props: {
         inFlightGenerationRef.current = null;
       }
       if (activeTargetRef.current !== targetKey || generationRef.current !== requestGeneration) {
+        if (result?.ok) {
+          closeSpaceArtifactPreviewTab({
+            environmentId: props.environmentId,
+            threadId: result.value.threadId,
+            tabId: result.value.tabId,
+          });
+        }
         return;
       }
       if (result?.ok) {
-        openStreamedTab(result.value.threadId, result.value.tabId);
+        openStreamedTab(result.value.threadId, result.value.tabId, {
+          spaceArtifact,
+          closeTabOnExit: true,
+        });
         return;
       }
     }
@@ -192,19 +217,23 @@ export function useLocalPreviewArtifact(props: {
     threadArtifact: props.artifact,
     spaceArtifact: props.spaceArtifact,
     onResolveHeldRequest: (replayId, action) => {
-      props.onEvaluateJavaScript?.(buildResolveHeldArtifactRequestScript(replayId, action));
+      props.onEvaluateJavaScript?.(
+        buildResolveHeldArtifactRequestScript(replayId, action, bridgeToken),
+      );
     },
   });
 
+  const resolvedAllowedOrigin = resolveArtifactBridgeAllowedOrigin(props.url);
   const webViewBridgeScript =
     buildArtifactWebViewBridgeScript(
       resolveArtifactWebViewBridgeConfig({
         origin: collaboration.origin,
         threadState: collaboration.threadState,
+        shellOrigin: resolvedAllowedOrigin,
+        bridgeToken,
       }),
     ) ?? undefined;
-  const bridgeAllowedOrigin =
-    webViewBridgeScript !== undefined ? resolveArtifactBridgeAllowedOrigin(props.url) : undefined;
+  const bridgeAllowedOrigin = webViewBridgeScript !== undefined ? resolvedAllowedOrigin : undefined;
 
   const onPageMessage =
     collaboration.origin !== null
