@@ -785,7 +785,6 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
                       <LinkedThreads params={params} host={detail.host} />
                       {!isHidden("workflows") ? (
                         <WorkflowRunsAbout
-                          environmentId={issueTarget(params).environmentId}
                           item={{
                             subject: detail.url,
                             issue: {

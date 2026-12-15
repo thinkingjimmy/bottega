@@ -826,7 +826,6 @@ export function IssueDetailPanel({
 
           {!isHidden("workflows") ? (
             <WorkflowRunsAbout
-              environmentId={environmentId}
               item={{
                 subject: detail.url,
                 issue: { ...reference, host: reference.host ?? detail.host },

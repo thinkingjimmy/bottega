@@ -399,7 +399,6 @@ function PullRequestOverview(props: {
       </Animated.View>
       {!isHidden("workflows") ? (
         <WorkflowRunsAbout
-          environmentId={EnvironmentId.make(props.params.environmentId)}
           item={{
             subject: pr.url,
             pullRequest: {
