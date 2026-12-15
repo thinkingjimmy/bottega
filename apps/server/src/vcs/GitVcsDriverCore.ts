@@ -4665,6 +4665,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       ...(isUnbornHead ? { isUnbornHead } : {}),
       isDefaultBranch,
       branch: refName,
+      ...(headOid ? { headSha: headOid } : {}),
       upstreamRef,
       hasWorkingTreeChanges,
       workingTree: {
