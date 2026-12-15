@@ -2046,6 +2046,7 @@ const SPACE_TOOLBAR_EVENT_KINDS = new Set([
   "space_toggle_pin",
   "space_rename",
   "space_delete",
+  "space_toolbar_drag_region",
 ]);
 window.addEventListener("message", (event) => {
   const originUrl = URL.parse(event.origin);

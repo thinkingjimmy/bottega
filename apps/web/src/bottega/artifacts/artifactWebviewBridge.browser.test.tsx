@@ -13,13 +13,18 @@ import {
   ThreadId,
   TurnItemId,
   type DesktopPreviewArtifactBridgeConfig,
+  type DesktopPreviewArtifactBridgeEvent,
 } from "@t3tools/contracts";
 import { useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { applyPreviewServerSnapshot, resetPreviewStateForTests } from "~/previewStateStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { render, stubGlobal } from "../../../test/render";
-import { setSpaceArtifactBridgeState, useArtifactWebviewBridge } from "./artifactWebviewBridge";
+import {
+  setSpaceArtifactBridgeState,
+  useArtifactWebviewBridge,
+  type SpaceDesktopToolbarDragRegionDetail,
+} from "./artifactWebviewBridge";
 
 const envId = EnvironmentId.make("env-bridge-1");
 const artifactId = OpenArtifactId.make("art_bridge1234567");
@@ -185,4 +190,90 @@ it("omits spaceToolbar from Desktop bridge config for server-owned preview tabs"
   const config = setArtifactBridge.mock.calls[0]?.[1];
   expect(config).toBeDefined();
   expect("spaceToolbar" in (config ?? {})).toBe(false);
+});
+
+it("forwards space_toolbar_drag_region bridge events for both desktop- and server-owned Electron webviews", async () => {
+  let bridgeListener: ((event: DesktopPreviewArtifactBridgeEvent) => void) | null = null;
+  using _desktopBridge = stubGlobal("desktopBridge", {
+    preview: {
+      setArtifactBridge: vi.fn(async () => {}),
+      onArtifactBridgeEvent: (listener: (event: DesktopPreviewArtifactBridgeEvent) => void) => {
+        bridgeListener = listener;
+        return () => {
+          bridgeListener = null;
+        };
+      },
+    },
+  });
+  using _cleanup = {
+    [Symbol.dispose]() {
+      setSpaceArtifactBridgeState(artifactId, null);
+      resetPreviewStateForTests();
+    },
+  };
+
+  applyPreviewServerSnapshot(threadRef, {
+    threadId: threadRef.threadId,
+    tabId,
+    navStatus: {
+      _tag: "Success",
+      url: `http://127.0.0.1:41234/a/${artifactId}`,
+      title: "Deck",
+    },
+    canGoBack: false,
+    canGoForward: false,
+    viewport: { _tag: "fill" },
+    runtime: "server",
+    headless: false,
+    reveal: false,
+    artifactItemId: TurnItemId.make(`space-artifact-${artifactId}`),
+    updatedAt: "2026-12-15T00:00:00.000Z",
+  });
+
+  const received: SpaceDesktopToolbarDragRegionDetail[] = [];
+  const onDragRegion = (event: Event) => {
+    received.push((event as CustomEvent<SpaceDesktopToolbarDragRegionDetail>).detail);
+  };
+  window.addEventListener("bottega:space-toolbar-drag-region", onDragRegion);
+  using _removeListener = {
+    [Symbol.dispose]() {
+      window.removeEventListener("bottega:space-toolbar-drag-region", onDragRegion);
+    },
+  };
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <BridgeHarness />
+    </RegistryContext.Provider>,
+  );
+
+  await vi.waitFor(() => {
+    expect(bridgeListener).not.toBeNull();
+  });
+
+  bridgeListener!({
+    tabId: runtimeTabId,
+    kind: "space_toolbar_drag_region",
+    artifactId,
+    dragRegion: { leftRatio: 0.3, widthRatio: 0.48 },
+  });
+  bridgeListener!({
+    tabId: runtimeTabId,
+    kind: "space_toolbar_drag_region",
+    artifactId,
+    dragRegion: null,
+  });
+
+  expect(received).toEqual([
+    {
+      artifactId,
+      tabId,
+      dragRegion: { leftRatio: 0.3, widthRatio: 0.48 },
+    },
+    {
+      artifactId,
+      tabId,
+      dragRegion: null,
+    },
+  ]);
 });

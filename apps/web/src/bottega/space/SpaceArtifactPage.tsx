@@ -14,6 +14,7 @@ import {
   AuthPreviewOperateScope,
   BOTTEGA_BASE_APP_ID,
   ThreadId,
+  type DesktopPreviewSpaceToolbarDragRegion,
   type EnvironmentId,
   type OpenArtifactChanged,
   type OpenArtifactId,
@@ -76,6 +77,7 @@ import {
   setSpaceArtifactBridgeState,
   type SpaceDesktopCommentNeedsChatDetail,
   type SpaceDesktopToolbarActionDetail,
+  type SpaceDesktopToolbarDragRegionDetail,
 } from "../artifacts/artifactWebviewBridge";
 import { artifactPreviewRuntime } from "../artifacts/openArtifactPreview";
 import { RenameItemDialog } from "./RenameItemDialog";
@@ -374,6 +376,10 @@ function SpaceArtifactWorkbench({
   const [toolbarMetrics, setToolbarMetrics] = useState<SpaceToolbarMetrics>(
     DEFAULT_SPACE_TOOLBAR_METRICS,
   );
+  const [toolbarDragRegion, setToolbarDragRegion] = useState<{
+    readonly key: string;
+    readonly region: DesktopPreviewSpaceToolbarDragRegion;
+  } | null>(null);
   const toolbarProbeRef = useRef<HTMLDivElement | null>(null);
   const syncedUrlArtifactIdRef = useRef<typeof OpenArtifactId.Type>(artifactId);
   const lastSentServerToolbarRef = useRef<Map<string, string>>(new Map());
@@ -501,6 +507,21 @@ function SpaceArtifactWorkbench({
     previewAvailable &&
     canOpenArtifact,
   );
+  const isFillViewport =
+    !activePreviewSession?.viewport || activePreviewSession.viewport._tag === "fill";
+  const activeZoomFactor = activePreviewDesktopOverlay?.zoomFactor ?? 1;
+  const toolbarDragHeight =
+    activeZoomFactor > 0 && activeZoomFactor < 1
+      ? `calc(var(--workspace-topbar-height) * ${activeZoomFactor})`
+      : undefined;
+  const activeToolbarDragRegionKey =
+    useMergedShellToolbar && isElectron && isFillViewport && activeArtifactTab?.previewTabId
+      ? `${activeArtifactTab.artifactId}:${activeArtifactTab.previewTabId}`
+      : null;
+  const activeToolbarDragRegion =
+    activeToolbarDragRegionKey !== null && toolbarDragRegion?.key === activeToolbarDragRegionKey
+      ? toolbarDragRegion.region
+      : null;
   const buildSpaceToolbarConfig = (
     pinned: boolean,
     title: string | null,
@@ -934,6 +955,30 @@ function SpaceArtifactWorkbench({
     runSpaceToolbarAction(detail.action);
   });
 
+  const handleDesktopToolbarDragRegionEvent = useEffectEvent((event: Event) => {
+    const detail = (event as CustomEvent<SpaceDesktopToolbarDragRegionDetail>).detail;
+    if (
+      !activeArtifactTab ||
+      detail?.artifactId !== activeArtifactTab.artifactId ||
+      detail.tabId !== activeArtifactTab.previewTabId
+    ) {
+      return;
+    }
+    const key = `${detail.artifactId}:${detail.tabId}`;
+    if (detail.dragRegion === null) {
+      setToolbarDragRegion((previous) => (previous?.key === key ? null : previous));
+      return;
+    }
+    const nextRegion = detail.dragRegion;
+    setToolbarDragRegion((previous) =>
+      previous?.key === key &&
+      previous.region.leftRatio === nextRegion.leftRatio &&
+      previous.region.widthRatio === nextRegion.widthRatio
+        ? previous
+        : { key, region: nextRegion },
+    );
+  });
+
   const handleDesktopAskEvent = useEffectEvent((event: Event) => {
     const detail = (event as CustomEvent<{ readonly artifactId?: string }>).detail;
     if (!activeArtifactTab || detail?.artifactId !== activeArtifactTab.artifactId) return;
@@ -973,6 +1018,10 @@ function SpaceArtifactWorkbench({
     window.addEventListener("bottega:space-comment-sent", handleDesktopCommentSentEvent);
     window.addEventListener("bottega:space-comment-needs-chat", handleDesktopCommentNeedsChatEvent);
     window.addEventListener("bottega:space-toolbar-action", handleDesktopToolbarActionEvent);
+    window.addEventListener(
+      "bottega:space-toolbar-drag-region",
+      handleDesktopToolbarDragRegionEvent,
+    );
     return () => {
       window.removeEventListener("bottega:space-ask-agent", handleDesktopAskEvent);
       window.removeEventListener("bottega:space-comment-sent", handleDesktopCommentSentEvent);
@@ -981,6 +1030,10 @@ function SpaceArtifactWorkbench({
         handleDesktopCommentNeedsChatEvent,
       );
       window.removeEventListener("bottega:space-toolbar-action", handleDesktopToolbarActionEvent);
+      window.removeEventListener(
+        "bottega:space-toolbar-drag-region",
+        handleDesktopToolbarDragRegionEvent,
+      );
     };
   }, []);
 
@@ -1067,14 +1120,26 @@ function SpaceArtifactWorkbench({
                 {toolbarMetrics.insetLeft > 0 ? (
                   <div
                     aria-hidden="true"
-                    className="drag-region absolute top-0 left-0 z-40 h-[var(--workspace-topbar-height)]"
+                    className="drag-region absolute top-0 left-0 z-[35] h-[var(--workspace-topbar-height)]"
                     style={{ width: toolbarMetrics.insetLeft }}
+                  />
+                ) : null}
+                {activeToolbarDragRegion ? (
+                  <div
+                    aria-hidden="true"
+                    data-space-toolbar-drag-region=""
+                    className="drag-region absolute top-0 z-[35] h-[var(--workspace-topbar-height)]"
+                    style={{
+                      left: `${activeToolbarDragRegion.leftRatio * 100}%`,
+                      width: `${activeToolbarDragRegion.widthRatio * 100}%`,
+                      ...(toolbarDragHeight !== undefined ? { height: toolbarDragHeight } : {}),
+                    }}
                   />
                 ) : null}
                 {toolbarMetrics.insetRight > 0 ? (
                   <div
                     aria-hidden="true"
-                    className="drag-region absolute top-0 right-0 z-40 h-[var(--workspace-topbar-height)]"
+                    className="drag-region absolute top-0 right-0 z-[35] h-[var(--workspace-topbar-height)]"
                     style={{ width: toolbarMetrics.insetRight }}
                   />
                 ) : null}

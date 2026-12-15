@@ -1095,6 +1095,11 @@ export const DesktopPreviewArtifactRequestActionInputSchema = Schema.Struct({
 export type DesktopPreviewArtifactRequestActionInput =
   typeof DesktopPreviewArtifactRequestActionInputSchema.Type;
 
+export interface DesktopPreviewSpaceToolbarDragRegion {
+  readonly leftRatio: number;
+  readonly widthRatio: number;
+}
+
 export interface DesktopPreviewArtifactBridgeEvent {
   readonly tabId: string;
   readonly kind:
@@ -1102,9 +1107,11 @@ export interface DesktopPreviewArtifactBridgeEvent {
     | "comment_sent"
     | "comment_needs_chat"
     | "settled_send_blocked"
-    | SpaceArtifactToolbarAction;
+    | SpaceArtifactToolbarAction
+    | "space_toolbar_drag_region";
   readonly artifactId: string | null;
   readonly replayId?: string | undefined;
+  readonly dragRegion?: DesktopPreviewSpaceToolbarDragRegion | null | undefined;
 }
 
 export const DesktopPreviewSetZoomFactorInputSchema = Schema.Struct({

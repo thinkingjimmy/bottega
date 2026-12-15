@@ -89,6 +89,8 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 
+vi.mock("~/env", () => ({ isElectron: true }));
+
 vi.mock("../../state/primaryEnvironment", async () => {
   const actual = await vi.importActual<typeof import("../../state/primaryEnvironment")>(
     "../../state/primaryEnvironment",
@@ -939,4 +941,105 @@ it("shows a settled-thread toast when a Thread preview blocks Send to agent", as
   await expect
     .element(page.getByText("This conversation is settled. Unsettle it to send to agent."))
     .toBeVisible();
+});
+
+it("renders a blank-area Electron drag-region overlay for the merged Shell toolbar even when sidebar insets are zero", async () => {
+  resetMocks();
+  using _cleanup = {
+    [Symbol.dispose]() {
+      resetPreviewStateForTests();
+    },
+  };
+  mocks.runAppCommand.mockImplementation(async (_registry, command: { id: string }) => {
+    if (command.id === "openOpenArtifact") {
+      return {
+        artifact: makeSummary(),
+        preview: makePreview("tab-drag"),
+      };
+    }
+    return undefined;
+  });
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByTestId("preview-tab-drag")).toBeVisible();
+  expect(document.querySelector("[data-space-toolbar-drag-region]")).toBeNull();
+
+  // Mismatched tabId events are ignored.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-drag-region", {
+      detail: {
+        artifactId: primaryArtifactId,
+        tabId: "tab-stale",
+        dragRegion: { leftRatio: 0.25, widthRatio: 0.5 },
+      },
+    }),
+  );
+  expect(document.querySelector("[data-space-toolbar-drag-region]")).toBeNull();
+
+  // Matching tabId renders the drag-region overlay sized to the reported blank toolbar gap.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-drag-region", {
+      detail: {
+        artifactId: primaryArtifactId,
+        tabId: "tab-drag",
+        dragRegion: { leftRatio: 0.28, widthRatio: 0.44 },
+      },
+    }),
+  );
+  await expect
+    .poll(() => document.querySelector<HTMLElement>("[data-space-toolbar-drag-region]"))
+    .not.toBeNull();
+  const dragEl = document.querySelector<HTMLElement>("[data-space-toolbar-drag-region]")!;
+  expect(dragEl.classList.contains("drag-region")).toBe(true);
+  expect(dragEl.style.left).toBe("28%");
+  expect(dragEl.style.width).toBe("44%");
+
+  // Null dragRegion removes the overlay (e.g., narrow toolbar with no safe blank gap).
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-drag-region", {
+      detail: {
+        artifactId: primaryArtifactId,
+        tabId: "tab-drag",
+        dragRegion: null,
+      },
+    }),
+  );
+  await expect.poll(() => document.querySelector("[data-space-toolbar-drag-region]")).toBeNull();
+
+  // Re-establish drag region, then verify Shell load failure immediately removes the overlay and restores WorkspacePageHeader.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-drag-region", {
+      detail: {
+        artifactId: primaryArtifactId,
+        tabId: "tab-drag",
+        dragRegion: { leftRatio: 0.28, widthRatio: 0.44 },
+      },
+    }),
+  );
+  await expect
+    .poll(() => document.querySelector("[data-space-toolbar-drag-region]"))
+    .not.toBeNull();
+
+  const spaceRef = scopeThreadRef(envId, ThreadId.make(`space-artifact-${primaryArtifactId}`));
+  applyPreviewServerSnapshot(spaceRef, {
+    ...makePreview("tab-drag"),
+    navStatus: {
+      _tag: "LoadFailed",
+      url: `http://127.0.0.1:9100/a/${primaryArtifactId}`,
+      title: "",
+      code: -102,
+      description: "ERR_CONNECTION_REFUSED",
+    },
+  });
+  await expect.poll(() => document.querySelector("[data-space-toolbar-drag-region]")).toBeNull();
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
 });

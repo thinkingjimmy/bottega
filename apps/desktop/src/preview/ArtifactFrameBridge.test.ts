@@ -239,7 +239,8 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
   expect(editorFrame.executeJavaScript).toHaveBeenCalledTimes(3);
   expect(injectedScripts[2]).toContain(`resolveRequest("replay-42", "replay", "${validToken}")`);
 
-  // Toolbar actions are rejected while no Desktop Space toolbar is active on the tab (e.g., server-owned or multi-tab).
+  // Toolbar actions are rejected while no Desktop Space toolbar is active on the tab (e.g., server-owned or multi-tab),
+  // whereas Space drag-region updates still forward for server-owned local Electron webviews (spaceToolbar === undefined).
   hostSent.length = 0;
   ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
     __bottegaArtifactBridgeEvent: true,
@@ -248,6 +249,60 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
     artifactId: "art_0123456789ab",
   });
   expect(hostSent).toHaveLength(0);
+
+  // Invalid drag-region bounds and child-frame senders are rejected.
+  ipcHandler!({ senderFrame: editorFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_drag_region",
+    artifactId: "art_0123456789ab",
+    dragRegion: { leftRatio: 0.25, widthRatio: 0.5 },
+  });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_drag_region",
+    artifactId: "art_0123456789ab",
+    dragRegion: { leftRatio: 0.7, widthRatio: 0.5 },
+  });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_drag_region",
+    artifactId: "art_0123456789ab",
+  });
+  expect(hostSent).toHaveLength(0);
+
+  // Valid drag-region updates (and null clear) forward on server-owned local Electron Space tabs.
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_drag_region",
+    artifactId: "art_0123456789ab",
+    dragRegion: { leftRatio: 0.25, widthRatio: 0.5 },
+  });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_drag_region",
+    artifactId: "art_0123456789ab",
+    dragRegion: null,
+  });
+  expect(hostSent.map((entry) => entry.payload)).toEqual([
+    {
+      tabId: "tab-1",
+      kind: "space_toolbar_drag_region",
+      artifactId: "art_0123456789ab",
+      dragRegion: { leftRatio: 0.25, widthRatio: 0.5 },
+    },
+    {
+      tabId: "tab-1",
+      kind: "space_toolbar_drag_region",
+      artifactId: "art_0123456789ab",
+      dragRegion: null,
+    },
+  ]);
+  hostSent.length = 0;
 
   // Enable a Desktop-owned Space toolbar with Back and More active.
   controller.setConfig(
@@ -301,5 +356,26 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
     { tabId: "tab-1", kind: "space_rename", artifactId: "art_0123456789ab" },
     { tabId: "tab-1", kind: "space_delete", artifactId: "art_0123456789ab" },
   ]);
+
+  // Thread-mode tabs reject Space drag-region messages.
+  hostSent.length = 0;
+  controller.setConfig(
+    "tab-1",
+    {
+      mode: "thread",
+      artifactId: "art_0123456789ab",
+      threadState: "active",
+      shellOrigin: "http://127.0.0.1:9180",
+    },
+    wc,
+  );
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_drag_region",
+    artifactId: "art_0123456789ab",
+    dragRegion: { leftRatio: 0.25, widthRatio: 0.5 },
+  });
+  expect(hostSent).toHaveLength(0);
   detach();
 });

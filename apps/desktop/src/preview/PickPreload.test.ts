@@ -237,7 +237,7 @@ it("forwards Space toolbar bridge messages only from the top window while allowi
   const childIframeWindow = {} as Window;
   const origin = "http://127.0.0.1:9180";
 
-  // Child iframe cannot forge toolbar actions through the main preload message relay.
+  // Child iframe cannot forge toolbar actions or drag regions through the main preload message relay.
   window.dispatchEvent(
     new MessageEvent("message", {
       origin,
@@ -247,6 +247,19 @@ it("forwards Space toolbar bridge messages only from the top window while allowi
         token: "a".repeat(64),
         kind: "space_delete",
         artifactId: "art_0123456789ab",
+      },
+    }),
+  );
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: childIframeWindow,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_toolbar_drag_region",
+        artifactId: "art_0123456789ab",
+        dragRegion: { leftRatio: 0.2, widthRatio: 0.5 },
       },
     }),
   );
@@ -268,7 +281,7 @@ it("forwards Space toolbar bridge messages only from the top window while allowi
   expect(ipcSend.calls).toHaveLength(1);
   expect(ipcSend.calls[0]?.[0]).toBe(ARTIFACT_BRIDGE_EVENT_CHANNEL);
 
-  // Top-window toolbar actions forward cleanly.
+  // Top-window toolbar actions and drag regions forward cleanly.
   window.dispatchEvent(
     new MessageEvent("message", {
       origin,
@@ -281,9 +294,29 @@ it("forwards Space toolbar bridge messages only from the top window while allowi
       },
     }),
   );
-  expect(ipcSend.calls).toHaveLength(2);
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: window,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_toolbar_drag_region",
+        artifactId: "art_0123456789ab",
+        dragRegion: { leftRatio: 0.25, widthRatio: 0.45 },
+      },
+    }),
+  );
+  expect(ipcSend.calls).toHaveLength(3);
   expect(ipcSend.calls[1]).toEqual([
     ARTIFACT_BRIDGE_EVENT_CHANNEL,
     expect.objectContaining({ kind: "space_back" }),
+  ]);
+  expect(ipcSend.calls[2]).toEqual([
+    ARTIFACT_BRIDGE_EVENT_CHANNEL,
+    expect.objectContaining({
+      kind: "space_toolbar_drag_region",
+      dragRegion: { leftRatio: 0.25, widthRatio: 0.45 },
+    }),
   ]);
 });

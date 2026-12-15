@@ -12,6 +12,7 @@ import {
   OpenArtifactId,
   type DesktopPreviewArtifactBridgeConfig,
   type DesktopPreviewArtifactBridgeEvent,
+  type DesktopPreviewSpaceToolbarDragRegion,
 } from "@t3tools/contracts";
 import { buildSpaceArtifactToolbarRuntimeHelper } from "@t3tools/shared/bottega/spaceArtifactToolbarScript";
 import type { IpcMainEvent, WebContents, WebFrameMain } from "electron";
@@ -120,7 +121,7 @@ function buildDesktopArtifactFrameScript(
     };
     sharedState.config = { mode, artifactId, threadState, spaceToolbar };
     sharedState.shellOrigin = shellOrigin;
-    sharedState.emitHostEvent = (kind, resolvedId, replayId) => {
+    sharedState.emitHostEvent = (kind, resolvedId, replayId, dragRegion) => {
       try {
         const targetWindow = window.top || window;
         targetWindow.postMessage(
@@ -130,6 +131,7 @@ function buildDesktopArtifactFrameScript(
             kind,
             artifactId: resolvedId || null,
             ...(replayId ? { replayId } : {}),
+            ...(dragRegion !== undefined ? { dragRegion } : {}),
           },
           sharedState.shellOrigin,
         );
@@ -210,6 +212,21 @@ function buildDesktopArtifactFrameScript(
     }
     ${buildSpaceArtifactToolbarRuntimeHelper()}
     const spaceToolbarController = window === window.top ? ensureSpaceToolbarController() : null;
+    if (spaceToolbarController && typeof spaceToolbarController.setDragRegionListener === "function") {
+      if (sharedState.config.mode === "space") {
+        spaceToolbarController.setDragRegionListener((dragRegion) => {
+          const cfg = sharedState.config;
+          const resolvedId =
+            cfg.artifactId ||
+            (location.pathname.startsWith("/a/") ? location.pathname.slice("/a/".length) : "");
+          if (resolvedId) {
+            sharedState.emitHostEvent("space_toolbar_drag_region", resolvedId, undefined, dragRegion);
+          }
+        });
+      } else {
+        spaceToolbarController.setDragRegionListener(null);
+      }
+    }
     const syncSpaceToolbar = (configChanged) => {
       if (!spaceToolbarController) return;
       const cfg = sharedState.config;
@@ -411,11 +428,38 @@ export function applyDesktopArtifactBridgeToWebContents(
   }
 }
 
+function parseDragRegion(raw: unknown): DesktopPreviewSpaceToolbarDragRegion | null | undefined {
+  if (raw === null) return null;
+  if (typeof raw !== "object" || raw === undefined) return undefined;
+  const candidate = raw as Record<string, unknown>;
+  const leftRatio = candidate.leftRatio;
+  const widthRatio = candidate.widthRatio;
+  if (
+    typeof leftRatio !== "number" ||
+    !Number.isFinite(leftRatio) ||
+    typeof widthRatio !== "number" ||
+    !Number.isFinite(widthRatio)
+  ) {
+    return undefined;
+  }
+  if (leftRatio < 0 || leftRatio > 1 || widthRatio <= 0 || widthRatio > 1) {
+    return undefined;
+  }
+  if (leftRatio + widthRatio > 1.001) {
+    return undefined;
+  }
+  return {
+    leftRatio,
+    widthRatio: Math.min(widthRatio, 1 - leftRatio),
+  };
+}
+
 function parseBridgeEventPayload(raw: unknown): {
   readonly token: string;
   readonly kind: DesktopPreviewArtifactBridgeEvent["kind"];
   readonly artifactId: string | null;
   readonly replayId?: string | undefined;
+  readonly dragRegion?: DesktopPreviewSpaceToolbarDragRegion | null | undefined;
 } | null {
   if (typeof raw !== "object" || raw === null) return null;
   const candidate = raw as Record<string, unknown>;
@@ -430,8 +474,14 @@ function parseBridgeEventPayload(raw: unknown): {
     kind !== "space_back" &&
     kind !== "space_toggle_pin" &&
     kind !== "space_rename" &&
-    kind !== "space_delete"
+    kind !== "space_delete" &&
+    kind !== "space_toolbar_drag_region"
   ) {
+    return null;
+  }
+  const dragRegion =
+    kind === "space_toolbar_drag_region" ? parseDragRegion(candidate.dragRegion) : undefined;
+  if (kind === "space_toolbar_drag_region" && dragRegion === undefined) {
     return null;
   }
   const artifactId =
@@ -451,6 +501,7 @@ function parseBridgeEventPayload(raw: unknown): {
     kind,
     artifactId,
     ...(replayId !== undefined ? { replayId } : {}),
+    ...(dragRegion !== undefined ? { dragRegion } : {}),
   };
 }
 
@@ -493,6 +544,8 @@ export function createDesktopArtifactBridgeController() {
           const toolbar = state.config.mode === "space" ? state.config.spaceToolbar : null;
           if (!toolbar) return;
           if (parsed.kind === "space_back" ? !toolbar.showBack : !toolbar.showMore) return;
+        } else if (parsed.kind === "space_toolbar_drag_region") {
+          if (state.config.mode !== "space") return;
         }
         if (
           state.config.artifactId &&
@@ -508,6 +561,7 @@ export function createDesktopArtifactBridgeController() {
           kind: parsed.kind,
           artifactId: state.config.artifactId ?? parsed.artifactId,
           ...(parsed.replayId !== undefined ? { replayId: parsed.replayId } : {}),
+          ...(parsed.dragRegion !== undefined ? { dragRegion: parsed.dragRegion } : {}),
         };
         host.send(PREVIEW_ARTIFACT_BRIDGE_EVENT_CHANNEL, outbound);
       };

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SpaceArtifactToolbarConfig for an active Space Open Artifact workbench tab.
- * [OUTPUT]: Self-contained, XSS-safe DOM script helpers that inject Back and More controls into the Open Artifact Shell toolbar.
+ * [OUTPUT]: Self-contained, XSS-safe DOM script helpers that inject Back and More controls into the Open Artifact Shell toolbar and measure its blank draggable span.
  * [POS]: Shared between Electron Desktop webview bridging and Playwright Server Browser stream bridging.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -234,10 +234,217 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
         owner: null,
         config: null,
         onAction: () => {},
+        onDragRegion: null,
+        hasEmittedDragRegion: false,
+        lastDragRegion: null,
+        dragResizeObserver: null,
+        dragObservedElements: new Set(),
+        dragMeasureRaf: 0,
         menuOpen: false,
         listenersBound: false,
         menuEl: null,
         moreBtnEl: null,
+      };
+
+      const INTERACTIVE_SELECTOR =
+        'button, a, input, select, textarea, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [tabindex]';
+      const LEAF_VISUAL_TAGS = new Set(["SVG", "IMG", "CANVAS", "VIDEO", "HR"]);
+      const DRAG_MARGIN_PX = 6;
+      const MIN_DRAG_WIDTH_PX = 24;
+
+      const isElementHidden = (el) => {
+        if (!(el instanceof HTMLElement || el instanceof SVGElement)) return true;
+        if ("hidden" in el && el.hidden) return true;
+        const style = getComputedStyle(el);
+        return style.display === "none" || style.visibility === "hidden";
+      };
+
+      const collectOccupiedSpans = (node, headerRect, spans) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (!node.textContent || !node.textContent.trim()) return;
+          try {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const rect = range.getBoundingClientRect();
+            if (
+              rect.width > 0 &&
+              rect.height > 0 &&
+              rect.bottom > headerRect.top &&
+              rect.top < headerRect.bottom
+            ) {
+              spans.push([rect.left, rect.right]);
+            }
+          } catch {}
+          return;
+        }
+        if (!(node instanceof Element)) return;
+        if (isElementHidden(node)) return;
+        const rect = node.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        if (rect.bottom <= headerRect.top || rect.top >= headerRect.bottom) return;
+        if (node.matches(INTERACTIVE_SELECTOR) || LEAF_VISUAL_TAGS.has(node.tagName.toUpperCase())) {
+          spans.push([rect.left, rect.right]);
+          return;
+        }
+        if (node.childNodes.length === 0) {
+          if (rect.width <= 16) {
+            spans.push([rect.left, rect.right]);
+          }
+          return;
+        }
+        for (const child of Array.from(node.childNodes)) {
+          collectOccupiedSpans(child, headerRect, spans);
+        }
+      };
+
+      const computeDragRegion = (header) => {
+        if (!state.config || !header || !header.isConnected) return null;
+        const headerRect = header.getBoundingClientRect();
+        if (headerRect.width <= 0 || headerRect.height <= 0) return null;
+        const headerStyle = getComputedStyle(header);
+        const padLeft = Math.max(0, Number.parseFloat(headerStyle.paddingLeft) || 0);
+        const padRight = Math.max(0, Number.parseFloat(headerStyle.paddingRight) || 0);
+        const innerLeft = headerRect.left + padLeft;
+        const innerRight = headerRect.right - padRight;
+        if (innerRight - innerLeft < MIN_DRAG_WIDTH_PX) return null;
+
+        const rawSpans = [];
+        for (const child of Array.from(header.children)) {
+          collectOccupiedSpans(child, headerRect, rawSpans);
+        }
+        const clamped = [];
+        for (const [start, end] of rawSpans) {
+          const s = Math.max(innerLeft, start);
+          const e = Math.min(innerRight, end);
+          if (e > s) clamped.push([s, e]);
+        }
+        clamped.sort((a, b) => a[0] - b[0]);
+        const merged = [];
+        for (const span of clamped) {
+          const last = merged[merged.length - 1];
+          if (last && span[0] <= last[1]) {
+            if (span[1] > last[1]) last[1] = span[1];
+          } else {
+            merged.push([span[0], span[1]]);
+          }
+        }
+
+        let bestLeft = 0;
+        let bestWidth = 0;
+        let cursor = innerLeft;
+        const considerGap = (start, end, hasLeftNeighbor, hasRightNeighbor) => {
+          const gStart = hasLeftNeighbor ? start + DRAG_MARGIN_PX : start;
+          const gEnd = hasRightNeighbor ? end - DRAG_MARGIN_PX : end;
+          const gWidth = gEnd - gStart;
+          if (gWidth >= MIN_DRAG_WIDTH_PX && gWidth > bestWidth) {
+            bestLeft = gStart;
+            bestWidth = gWidth;
+          }
+        };
+        for (let i = 0; i < merged.length; i += 1) {
+          const [occStart, occEnd] = merged[i];
+          considerGap(cursor, occStart, i > 0, true);
+          if (occEnd > cursor) cursor = occEnd;
+        }
+        considerGap(cursor, innerRight, merged.length > 0, false);
+
+        if (bestWidth < MIN_DRAG_WIDTH_PX) return null;
+        const leftRatio = Math.max(0, Math.min(1, (bestLeft - headerRect.left) / headerRect.width));
+        const maxWidthRatio = Math.max(0, 1 - leftRatio);
+        const widthRatio = Math.max(0, Math.min(maxWidthRatio, bestWidth / headerRect.width));
+        if (widthRatio <= 0) return null;
+        return {
+          leftRatio: Math.round(leftRatio * 10000) / 10000,
+          widthRatio: Math.round(widthRatio * 10000) / 10000,
+        };
+      };
+
+      const emitDragRegion = (next) => {
+        if (typeof state.onDragRegion !== "function") return;
+        const prev = state.lastDragRegion;
+        if (state.hasEmittedDragRegion) {
+          if (next === null && prev === null) return;
+          if (
+            next !== null &&
+            prev !== null &&
+            Math.abs(next.leftRatio - prev.leftRatio) < 0.002 &&
+            Math.abs(next.widthRatio - prev.widthRatio) < 0.002
+          ) {
+            return;
+          }
+        }
+        state.lastDragRegion = next;
+        state.hasEmittedDragRegion = true;
+        try {
+          state.onDragRegion(next);
+        } catch {}
+      };
+
+      const teardownDragRegionObserver = () => {
+        if (state.dragMeasureRaf && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(state.dragMeasureRaf);
+        }
+        state.dragMeasureRaf = 0;
+        if (state.dragResizeObserver) {
+          state.dragResizeObserver.disconnect();
+          state.dragResizeObserver = null;
+        }
+        state.dragObservedElements.clear();
+      };
+
+      const measureNow = () => {
+        if (typeof state.onDragRegion !== "function") return;
+        const header = document.querySelector("header[data-bottega-toolbar]");
+        emitDragRegion(computeDragRegion(header));
+      };
+
+      const scheduleDragRegionMeasure = () => {
+        if (typeof state.onDragRegion !== "function") return;
+        measureNow();
+        if (typeof requestAnimationFrame === "function") {
+          if (state.dragMeasureRaf && typeof cancelAnimationFrame === "function") {
+            cancelAnimationFrame(state.dragMeasureRaf);
+          }
+          state.dragMeasureRaf = requestAnimationFrame(() => {
+            state.dragMeasureRaf = 0;
+            measureNow();
+          });
+        }
+      };
+
+      const syncDragRegionObserver = (header) => {
+        if (typeof state.onDragRegion !== "function" || !state.config || !header) {
+          teardownDragRegionObserver();
+          return;
+        }
+        if (typeof ResizeObserver !== "function") return;
+        if (!state.dragResizeObserver) {
+          state.dragResizeObserver = new ResizeObserver(() => {
+            scheduleDragRegionMeasure();
+          });
+        }
+        const targets = new Set([header]);
+        for (const child of Array.from(header.children)) {
+          targets.add(child);
+          for (const grandChild of Array.from(child.children)) {
+            targets.add(grandChild);
+          }
+        }
+        for (const control of Array.from(header.querySelectorAll(INTERACTIVE_SELECTOR))) {
+          targets.add(control);
+        }
+        for (const prev of Array.from(state.dragObservedElements)) {
+          if (!targets.has(prev) || !prev.isConnected) {
+            state.dragResizeObserver.unobserve(prev);
+            state.dragObservedElements.delete(prev);
+          }
+        }
+        for (const next of targets) {
+          if (!state.dragObservedElements.has(next)) {
+            state.dragResizeObserver.observe(next);
+            state.dragObservedElements.add(next);
+          }
+        }
       };
 
       const ensureStyle = () => {
@@ -412,7 +619,10 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           true,
         );
         window.addEventListener("blur", () => closeMenu(false));
-        window.addEventListener("resize", () => closeMenu(false));
+        window.addEventListener("resize", () => {
+          closeMenu(false);
+          scheduleDragRegionMeasure();
+        });
       };
 
       const hasVisibleRightButtons = (rightGroup) => {
@@ -446,6 +656,8 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           header.style.removeProperty("--bottega-space-toolbar-height");
           if (backWrap) backWrap.hidden = true;
           if (moreWrap) moreWrap.hidden = true;
+          teardownDragRegionObserver();
+          emitDragRegion(null);
           return;
         }
 
@@ -556,6 +768,10 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           rebuildMenuItems();
           positionMenu();
         }
+        if (typeof state.onDragRegion === "function") {
+          syncDragRegionObserver(header);
+          scheduleDragRegionMeasure();
+        }
       };
 
       const canWriteOwner = (owner) => !(owner === "desktop" && state.owner === "server");
@@ -574,6 +790,25 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           state.config = config || null;
           if (typeof onAction === "function") state.onAction = onAction;
           apply(true);
+        },
+        setDragRegionListener(listener) {
+          const nextListener = typeof listener === "function" ? listener : null;
+          if (nextListener === state.onDragRegion) return;
+          state.onDragRegion = nextListener;
+          state.hasEmittedDragRegion = false;
+          state.lastDragRegion = null;
+          if (!nextListener) {
+            teardownDragRegionObserver();
+            return;
+          }
+          bindGlobalListeners();
+          const header = document.querySelector("header[data-bottega-toolbar]");
+          if (header && state.config) {
+            syncDragRegionObserver(header);
+          } else {
+            teardownDragRegionObserver();
+          }
+          scheduleDragRegionMeasure();
         },
         reapply() {
           apply(false);
