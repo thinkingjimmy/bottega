@@ -19,6 +19,8 @@ export const RECORDED_SPAN_ATTRIBUTES: ReadonlySet<string> = new Set([
   "http.response.status_code",
   "http.route",
   "url.scheme",
+  "cloudflare.script_version.id",
+  "cloudflare.script_version.tag",
   "error.type",
   "db.system.name",
   "db.operation.name",

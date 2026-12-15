@@ -8,7 +8,9 @@ import * as Layer from "effect/Layer";
 import * as Planetscale from "@alchemy.run/planetscale";
 
 import { PublishClientConfig } from "./src/clientConfig.ts";
+import { AnnotateDeploy } from "./src/deployAnnotation.ts";
 import * as RelayDb from "./src/db.ts";
+import { configuredRelayObservability } from "./src/observability.ts";
 import { isPreviewStage } from "./src/previewStages.ts";
 import { PreviewTunnelSweep, PreviewTunnelSweepProvider } from "./src/previewTunnelSweep.ts";
 import { ManagedEndpointZone, RelayApiZone, RelayDeploymentConfig } from "./src/zone.ts";
@@ -39,6 +41,15 @@ export default Alchemy.Stack(
         stage,
         tunnelZoneName: managedEndpointZoneName,
         workerName: api.workerName,
+      });
+    }
+    // bottega: Only annotate Axiom deploys when relay observability is enabled.
+    const observability = yield* configuredRelayObservability;
+    if (observability) {
+      yield* AnnotateDeploy({
+        stage,
+        versionId: api.versionId,
+        datasets: [observability.traces.name],
       });
     }
     yield* PublishClientConfig({ url: api.url });
