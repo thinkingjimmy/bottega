@@ -61,8 +61,8 @@ function DesktopArchitectureToastCoordinatorContent() {
 
   const handleInstall = useEffectEvent((expectedVersion: string | null) => {
     const bridge = typeof window !== "undefined" ? window.desktopBridge : undefined;
-    if (!bridge) return;
-    void installLocalUpdate(bridge, undefined, expectedVersion ?? undefined);
+    if (!bridge || !expectedVersion) return;
+    void installLocalUpdate(bridge, expectedVersion);
   });
 
   const handleToastClosed = useEffectEvent((toastId: string, version: string) => {

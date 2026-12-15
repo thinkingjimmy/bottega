@@ -19,6 +19,7 @@ import { shouldSuppressDesktopActionErrorToast } from "~/bottega/sidebar/updates
 import { UnifiedSidebarUpdateControl } from "~/bottega/sidebar/updates/UnifiedSidebarUpdateControl";
 import { useSoftwareUpdates } from "~/bottega/sidebar/updates/useSoftwareUpdates";
 import { isElectron } from "../../env";
+import { ensureLocalApi } from "../../localApi";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/utils";
 import { useDesktopUpdateState } from "../../state/desktopUpdate";
@@ -30,10 +31,10 @@ import {
   getDesktopUpdateActionError,
   getDesktopUpdateDisabledReason,
   getDesktopUpdateDownloadedVersion,
+  getDesktopUpdateInstallConfirmationMessage,
   installDesktopUpdate,
   resolveDesktopUpdateButtonAction,
   shouldShowArm64IntelBuildWarning,
-  shouldToastDesktopUpdateActionResult,
 } from "../desktopUpdate.logic";
 import { showDesktopUpdateDownloadedToast } from "../desktopUpdate.toast";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
@@ -157,50 +158,46 @@ export async function downloadLocalUpdate(
     notifyDownloaded,
     reportError = toastUpdateError,
   }: { readonly notifyDownloaded: boolean; readonly reportError?: ReportLocalUpdateError },
-): Promise<boolean> {
+): Promise<string | null> {
   try {
     const result = await bridge.downloadUpdate();
     if (result.completed && notifyDownloaded) {
       showDesktopUpdateDownloadedToast(bridge, result.state, await getMessages());
     }
-    const actionError = shouldToastDesktopUpdateActionResult(result)
-      ? getDesktopUpdateActionError(result)
-      : null;
+    const actionError = getDesktopUpdateActionError(result);
     if (actionError)
       reportError((await getMessages())(msg("Could not download update")), actionError);
-    return result.completed;
+    return result.completed ? getDesktopUpdateDownloadedVersion(result.state) : null;
   } catch (error) {
     const m = await getMessages();
     reportError(
       m(msg("Could not start update download")),
       thrownErrorMessage(error, m) ?? m(msg("An unexpected error occurred.")),
     );
-    return false;
+    return null;
   }
 }
 
 export async function installLocalUpdate(
   bridge: DesktopBridge,
+  expectedVersion: string,
   reportError: ReportLocalUpdateError = toastUpdateError,
-  expectedVersion?: string,
 ): Promise<boolean> {
   try {
     const result = await installDesktopUpdate(bridge, expectedVersion);
-    if (!result.accepted) {
-      showDesktopUpdateDownloadedToast(bridge, result.state, await getMessages());
+    if (result.completed && result.accepted) return true;
+    const m = await getMessages();
+    const actionError = getDesktopUpdateActionError(result, expectedVersion, m);
+    if (actionError) {
+      reportError(m(msg("Could not install update")), actionError);
       return false;
     }
-    const actionError = shouldToastDesktopUpdateActionResult(result)
-      ? getDesktopUpdateActionError(result)
-      : null;
-    if (!actionError) return true;
-    reportError((await getMessages())(msg("Could not install update")), actionError);
-    return false;
+    return result.accepted;
   } catch (error) {
     const m = await getMessages();
     reportError(
       m(msg("Could not install update")),
-      thrownErrorMessage(error, m) ?? m(msg("An unexpected error occurred.")),
+      thrownErrorMessage(error, m) ?? m(msg("Install failed.")),
     );
     return false;
   }
@@ -215,10 +212,12 @@ const reportLocalUpdateErrorIfUnhandled: ReportLocalUpdateError = (title, descri
 async function downloadSidebarLocalUpdate(): Promise<boolean> {
   const bridge = window.desktopBridge;
   return bridge
-    ? downloadLocalUpdate(bridge, {
-        notifyDownloaded: false,
-        reportError: reportLocalUpdateErrorIfUnhandled,
-      })
+    ? Boolean(
+        await downloadLocalUpdate(bridge, {
+          notifyDownloaded: false,
+          reportError: reportLocalUpdateErrorIfUnhandled,
+        }),
+      )
     : false;
 }
 
@@ -233,9 +232,32 @@ async function restartLocalUpdate(version: string): Promise<boolean> {
     failures: [],
     restarting: [],
   });
-  if (await installLocalUpdate(bridge, reportLocalUpdateErrorIfUnhandled, version)) return true;
+  if (await installLocalUpdate(bridge, version, reportLocalUpdateErrorIfUnhandled)) return true;
   clearSavedUpdateEverythingResult();
   return false;
+}
+
+export async function confirmAndInstallLocalUpdate(
+  bridge: DesktopBridge,
+  state: DesktopUpdateState,
+) {
+  const version = state.downloadedVersion;
+  if (!version) return;
+  const m = await getMessages();
+  try {
+    const confirmed = await ensureLocalApi().dialogs.confirm(
+      getDesktopUpdateInstallConfirmationMessage(state, m),
+      { initialFocus: "confirm" },
+    );
+    if (!confirmed) return;
+  } catch (error) {
+    toastUpdateError(
+      m(msg("Could not confirm update")),
+      thrownErrorMessage(error, m) ?? m(msg("Update confirmation failed.")),
+    );
+    return;
+  }
+  await installLocalUpdate(bridge, version);
 }
 
 // bottega: Allow TopTabBar to place the update button at the far right with top-bar sizing and downward popups.
@@ -311,7 +333,9 @@ function SidebarUpdateControl({ placement }: { readonly placement: "sidebar" | "
     {
       download: async () => {
         const bridge = window.desktopBridge;
-        return bridge ? downloadLocalUpdate(bridge, { notifyDownloaded: false }) : false;
+        return bridge
+          ? Boolean(await downloadLocalUpdate(bridge, { notifyDownloaded: false }))
+          : false;
       },
       upgrade: restartLocalUpdate,
     },
