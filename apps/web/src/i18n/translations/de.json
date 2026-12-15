@@ -1184,7 +1184,6 @@
   "0c4d2d7a98d21e38": "vorher fragen thread zweiter klick inline aktion",
   "0c4dbea074aef39c": "Verknüpfter Thread",
   "0c4ec0d50bf9f420": [["level"], " genehmigen"],
-  "0c510f85d4f369e4": ["Filter · ", ["count"]],
   "0c53d0b57b217d4b": [["value"], " Min."],
   "0c581a229e4b9f18": "Verarbeitete Tokens pro Tag",
   "0c5899baa4bdea45": "Status einer delegierten Aufgabe abrufen",
@@ -21383,7 +21382,6 @@
       }
     ]
   ],
-  "d6d6b7ee3691a8fc": "Sortieren & filtern",
   "d6d84e82fcee7616": [
     [
       "term",

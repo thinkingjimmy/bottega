@@ -1181,7 +1181,6 @@
   "0c4d2d7a98d21e38": "ask before thread second click inline action",
   "0c4dbea074aef39c": "Linked thread",
   "0c4ec0d50bf9f420": ["Approve ", ["level"]],
-  "0c510f85d4f369e4": ["Filters · ", ["count"]],
   "0c53d0b57b217d4b": [["value"], "m"],
   "0c581a229e4b9f18": "Daily processed tokens",
   "0c5899baa4bdea45": "Get delegated task status",
@@ -21053,7 +21052,6 @@
       }
     ]
   ],
-  "d6d6b7ee3691a8fc": "Sort & filter",
   "d6d84e82fcee7616": [
     "Could not prepare the ",
     [

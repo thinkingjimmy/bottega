@@ -92,7 +92,7 @@ vi.mock("../../state/session", async (importOriginal) => ({
 
 vi.mock("./useSpaceCatalog", () => ({
   useSpaceCatalog: () => ({
-    items: mocks.items,
+    items: use(CatalogItems) ?? mocks.items,
     multiEnvironment: false,
     pending: false,
     failed: false,
@@ -170,13 +170,16 @@ const sampleItems: SpaceItem[] = [
 ];
 
 const RemoteConnection = createContext("connected");
+const CatalogItems = createContext<SpaceItem[] | null>(null);
 
-function SpaceHarness({ offline = false }: { offline?: boolean }) {
+function SpaceHarness({ offline = false, items }: { offline?: boolean; items?: SpaceItem[] }) {
   return (
     <ToastProvider>
       <SidebarProvider defaultOpen>
         <RemoteConnection value={offline ? "disconnected" : "connected"}>
-          <SpacePage />
+          <CatalogItems value={items ?? null}>
+            <SpacePage />
+          </CatalogItems>
         </RemoteConnection>
       </SidebarProvider>
     </ToastProvider>
@@ -274,16 +277,16 @@ it("creates a Base table, filters creations, and restores a deleted table via Un
     );
   });
 
-  // Unified Sort & filter popover fits within 1280x800 without bottom clipping, filters by Pinned only, and renders singular "1 item".
+  // Cascading Sort & filter menu fits in the viewport, filters by Type submenu & Pinned only, and renders singular "1 item".
   await userEvent.click(screen.getByRole("button", { name: "Sort and filter" }));
-  const pinnedOnlyButton = page.getByRole("button", { name: "Pinned only" });
-  const clearFiltersButton = page.getByRole("button", { name: "Clear filters" });
-  await expect.element(pinnedOnlyButton).toBeVisible();
-  await expect.element(clearFiltersButton).toBeVisible();
-  const clearRect = (await clearFiltersButton.element()).getBoundingClientRect();
-  expect(clearRect.bottom).toBeLessThanOrEqual(800);
-  await userEvent.click(pinnedOnlyButton);
-  await userEvent.click(page.getByRole("button", { name: "Close" }));
+  const pinnedOnlyItem = page.getByRole("menuitemcheckbox", { name: "Pinned only" });
+  await expect.element(pinnedOnlyItem).toBeVisible();
+  const pinnedRect = (await pinnedOnlyItem.element()).getBoundingClientRect();
+  expect(pinnedRect.bottom).toBeLessThanOrEqual(800);
+
+  await userEvent.click(pinnedOnlyItem);
+  await expect.element(page.getByRole("menuitem", { name: /Clear filters/ })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
 
   await expect.element(screen.getByText("1 item")).toBeVisible();
   await expect.element(screen.getByText("expenses")).toBeVisible();
@@ -291,6 +294,18 @@ it("creates a Base table, filters creations, and restores a deleted table via Un
 
   await userEvent.click(screen.getByRole("button", { name: "Clear" }));
   await expect.element(screen.getByText("Q4 Launch Deck").first()).toBeVisible();
+
+  // Type cascading submenu filters creations and Clear filters inside the menu resets it.
+  await userEvent.click(screen.getByRole("button", { name: "Sort and filter" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /^Type/ }));
+  const slidesTypeItem = page.getByRole("menuitemradio", { name: "Slides" });
+  await expect.element(slidesTypeItem).toBeVisible();
+  await userEvent.click(slidesTypeItem);
+  await expect.element(screen.getByText("1 item")).toBeVisible();
+  await expect.element(screen.getByText("expenses")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Sort and filter" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /Clear filters/ }));
+  await expect.element(screen.getByText("2 items")).toBeVisible();
 
   // Deleting a Base table moves it to trash and shows an Undo toast that restores it.
   await userEvent.click(screen.getByRole("button", { name: "More options for expenses" }));
@@ -320,8 +335,8 @@ it("preselects the filtered project and keeps a changed destination and name on 
   const project = page.getByRole("combobox", { name: "Project" });
 
   await userEvent.click(screen.getByRole("button", { name: "Sort and filter" }));
-  await userEvent.click(page.getByRole("button", { name: "Bottega", exact: true }));
-  await userEvent.click(page.getByRole("button", { name: "Close" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /^Project/ }));
+  await userEvent.click(page.getByRole("menuitemradio", { name: "Bottega" }));
 
   // A project with no creations yet is also a valid destination.
   await userEvent.click(newButton);
@@ -357,4 +372,113 @@ it("preselects the filtered project and keeps a changed destination and name on 
       }),
     );
   });
+});
+
+function makeProjectArtifact(index: number, projectName: string): SpaceItem {
+  const projectId = ProjectId.make(`proj-${index}`);
+  return {
+    id: `artifact:env-1:art-${index}`,
+    kind: "artifact",
+    environmentId: envId,
+    environmentLabel: "Local",
+    artifactId: OpenArtifactId.make(`art_01234567890${index}`),
+    type: "docs",
+    title: `${projectName} Brief`,
+    projectId,
+    projectName,
+    projectKey: `env-1:${projectId}`,
+    pinned: false,
+    threadId: null,
+    thumbnailUrl: null,
+    createdAt: `2026-12-0${index}T10:00:00.000Z`,
+    updatedAt: `2026-12-10T1${index}:00:00.000Z`,
+    openedAt: `2026-12-11T0${index}:00:00.000Z`,
+  };
+}
+
+it("supports keyboard project search, keeps search clearable if projects drop below threshold, and marks removed project selections unavailable", async () => {
+  setup();
+  const sixProjectItems = [
+    makeProjectArtifact(1, "Alpha"),
+    makeProjectArtifact(2, "Beta"),
+    makeProjectArtifact(3, "Gamma"),
+    makeProjectArtifact(4, "Delta"),
+    makeProjectArtifact(5, "Epsilon"),
+    makeProjectArtifact(6, "Zeta"),
+  ];
+  await page.viewport(1280, 800);
+  await using screen = await render(<SpaceHarness items={sixProjectItems} />);
+
+  const sortFilterButton = screen.getByRole("button", { name: "Sort and filter" });
+  (await sortFilterButton.element()).focus();
+  await userEvent.keyboard("{Enter}");
+  const projectSubTrigger = page.getByRole("menuitem", { name: /^Project/ });
+  await expect.element(projectSubTrigger).toBeVisible();
+  // Move from the first Sort item down to the Project submenu trigger, then open it by keyboard.
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+  await expect.element(projectSubTrigger).toHaveFocus();
+  await userEvent.keyboard("{ArrowRight}");
+
+  const projectSearch = page.getByRole("searchbox", { name: "Search projects" });
+  await expect.element(projectSearch).toBeVisible();
+  await expect.element(projectSearch).toHaveFocus();
+
+  await userEvent.keyboard("Zeta");
+  await expect.element(page.getByRole("menuitemradio", { name: "Zeta" })).toBeVisible();
+  await expect.element(page.getByRole("menuitemradio", { name: "Alpha" })).not.toBeInTheDocument();
+
+  // If a host disconnects and drops the project count from 6 to 5 while a query is active,
+  // keep the search field visible so the user can clear it instead of stranding an empty submenu.
+  await screen.rerender(<SpaceHarness items={sixProjectItems.slice(0, 5)} />);
+  await expect.element(page.getByRole("menuitem", { name: "No projects found" })).toBeVisible();
+  await expect.element(projectSearch).toBeVisible();
+  await expect.element(projectSearch).toHaveValue("Zeta");
+
+  await userEvent.clear(projectSearch);
+  await userEvent.keyboard("Gamma");
+  const gammaItem = page.getByRole("menuitemradio", { name: "Gamma" });
+  await expect.element(gammaItem).toBeVisible();
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+
+  await expect.element(screen.getByText("1 item")).toBeVisible();
+  await expect.element(screen.getByText("Gamma Brief").first()).toBeVisible();
+  await expect.element(screen.getByText("Alpha Brief")).not.toBeInTheDocument();
+
+  // Removing the selected project's last creation keeps the filter active and reports Unavailable instead of All.
+  await screen.rerender(
+    <SpaceHarness items={sixProjectItems.filter((item) => item.projectName !== "Gamma")} />,
+  );
+  await expect.element(screen.getByText("No creations match your current filters.")).toBeVisible();
+  await expect.element(screen.getByText("Unavailable")).toBeVisible();
+
+  await userEvent.click(sortFilterButton);
+  const unavailableProjectTrigger = page.getByRole("menuitem", { name: "Project Unavailable" });
+  await expect.element(unavailableProjectTrigger).toBeVisible();
+  await expect.element(page.getByRole("menuitem", { name: "Project All" })).not.toBeInTheDocument();
+  await userEvent.click(unavailableProjectTrigger);
+  const unavailableOption = page.getByRole("menuitemradio", { name: "Unavailable" });
+  await expect.element(unavailableOption).toBeVisible();
+  await expect.element(unavailableOption).toHaveAttribute("aria-checked", "true");
+
+  await userEvent.click(page.getByRole("menuitemradio", { name: "All projects" }));
+  await expect.element(screen.getByText("5 items")).toBeVisible();
+  await expect.element(screen.getByText("Alpha Brief").first()).toBeVisible();
+
+  // Growing from 5 to 6 projects while the non-searchable submenu is open keeps the submenu open and focused.
+  (await sortFilterButton.element()).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(projectSubTrigger).toBeVisible();
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+  await expect.element(projectSubTrigger).toHaveFocus();
+  await userEvent.keyboard("{ArrowRight}");
+  const allProjectsOption = page.getByRole("menuitemradio", { name: "All projects" });
+  await expect.element(allProjectsOption).toBeVisible();
+  await expect.element(allProjectsOption).toHaveFocus();
+  await expect.element(projectSearch).not.toBeInTheDocument();
+
+  await screen.rerender(<SpaceHarness items={sixProjectItems} />);
+  await expect.element(allProjectsOption).toBeVisible();
+  await expect.element(allProjectsOption).toHaveFocus();
+  await expect.element(page.getByRole("menuitemradio", { name: "Gamma" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
 });

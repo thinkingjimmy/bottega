@@ -1270,7 +1270,6 @@
   "0c4d2d7a98d21e38": "pytaj przed wątkiem drugie kliknięcie akcja w wierszu",
   "0c4dbea074aef39c": "Wątek powiązany",
   "0c4ec0d50bf9f420": ["Zatwierdź ", ["level"]],
-  "0c510f85d4f369e4": ["Filtry · ", ["count"]],
   "0c53d0b57b217d4b": [["value"], "m"],
   "0c581a229e4b9f18": "Dziennie przetworzone tokeny",
   "0c5899baa4bdea45": "Pobierz stan zadania oddelegowanego",
@@ -22771,7 +22770,6 @@
       }
     ]
   ],
-  "d6d6b7ee3691a8fc": "Sortuj i filtruj",
   "d6d84e82fcee7616": [
     "Nie udało się przygotować checkoutu ",
     [

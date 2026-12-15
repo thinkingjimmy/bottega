@@ -84,6 +84,8 @@ export const DEFAULT_SPACE_FILTERS: SpaceFilterState = {
 export interface SpaceProjectOption {
   readonly key: string;
   readonly label: string;
+  readonly name?: string;
+  readonly environmentLabel?: string;
 }
 
 export function spaceProjectFilterKey(
@@ -177,11 +179,16 @@ export function collectSpaceProjectOptions(
       continue;
     }
     if (!seen.has(item.projectKey)) {
-      const label =
-        multiEnvironment && item.environmentLabel
-          ? `${item.projectName ?? item.projectId} · ${item.environmentLabel}`
-          : (item.projectName ?? item.projectId);
-      seen.set(item.projectKey, { key: item.projectKey, label });
+      const name = item.projectName ?? item.projectId;
+      const environmentLabel =
+        multiEnvironment && item.environmentLabel ? item.environmentLabel : undefined;
+      const label = environmentLabel ? `${name} · ${environmentLabel}` : name;
+      seen.set(item.projectKey, {
+        key: item.projectKey,
+        label,
+        name,
+        ...(environmentLabel ? { environmentLabel } : {}),
+      });
     }
   }
   const list = [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));

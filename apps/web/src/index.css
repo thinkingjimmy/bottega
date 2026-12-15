@@ -584,6 +584,20 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
+/* bottega: Opaque dropdown surface over colorful artwork cards, normalizing any translucent --popover alpha. */
+@utility dropdown-solid {
+  background: var(--popover);
+  @supports (color: oklch(from white l c h / 1)) {
+    background: oklch(from var(--popover) l c h / 1);
+  }
+  border: 1px solid
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--contrast-foreground) 10%, transparent),
+      var(--foreground) var(--appearance-contrast-border-boost)
+    );
+}
+
 /* bottega: Toasts are a dark island on every theme, so they stand out from the page. Children
    read the island's own palette (island-* in tokens.css) through the usual tokens. */
 @utility toast-solid {

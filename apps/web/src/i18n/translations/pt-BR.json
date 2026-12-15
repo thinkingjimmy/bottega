@@ -1181,7 +1181,6 @@
   "0c4d2d7a98d21e38": "perguntar antes thread segundo clique ação inline",
   "0c4dbea074aef39c": "Thread vinculada",
   "0c4ec0d50bf9f420": ["Aprovar ", ["level"]],
-  "0c510f85d4f369e4": ["Filtros · ", ["count"]],
   "0c53d0b57b217d4b": [["value"], "min"],
   "0c581a229e4b9f18": "Tokens processados por dia",
   "0c5899baa4bdea45": "Obter o status da tarefa delegada",
@@ -21358,7 +21357,6 @@
       }
     ]
   ],
-  "d6d6b7ee3691a8fc": "Ordenar e filtrar",
   "d6d84e82fcee7616": [
     "Não foi possível preparar o checkout ",
     [

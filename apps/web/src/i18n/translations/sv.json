@@ -1176,7 +1176,6 @@
   "0c4d2d7a98d21e38": "fråga före tråd andra klick inline-åtgärd",
   "0c4dbea074aef39c": "Länkad tråd",
   "0c4ec0d50bf9f420": ["Godkänn ", ["level"]],
-  "0c510f85d4f369e4": ["Filter · ", ["count"]],
   "0c53d0b57b217d4b": [["value"], " min"],
   "0c581a229e4b9f18": "Bearbetade token per dag",
   "0c5899baa4bdea45": "Hämta status för delegerad uppgift",
@@ -21200,7 +21199,6 @@
       }
     ]
   ],
-  "d6d6b7ee3691a8fc": "Sortera & filtrera",
   "d6d84e82fcee7616": [
     "Kunde inte förbereda utcheckning av ",
     [
