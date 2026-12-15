@@ -29,6 +29,7 @@ export const {
   restoreTable,
   openArtifactChanges,
   openArtifactList,
+  projectDesign,
   createOpenArtifact,
   updateOpenArtifact,
   deleteOpenArtifact,

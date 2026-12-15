@@ -54,6 +54,8 @@ import {
   type ScopedProjectRef,
   type ScopedThreadRef,
   type ThreadContextRecord,
+  // bottega: Snapshot per-draft Design mode/style selection so failed sends restore it.
+  type BottegaDesignOptions,
   type EnvironmentContextRecord,
   type ResponseContextRecord,
   type ThreadId,
@@ -1452,6 +1454,8 @@ export interface ComposerSendContents {
   readonly environmentContexts: ReadonlyArray<EnvironmentContextRecord>;
   /** The response the message replies to. `prompt` already leads with its reference. */
   readonly replyTo: ResponseContextRecord | null;
+  // bottega: Design mode/style selection captured at send time.
+  readonly designOptions?: BottegaDesignOptions | null;
 }
 
 /**
@@ -1482,6 +1486,8 @@ export function snapshotComposerSend(contents: ComposerSendContents) {
     threadContexts: [...contents.threadContexts],
     environmentContexts: [...contents.environmentContexts],
     replyTo: contents.replyTo,
+    // bottega: Snapshot Design options alongside composer send contents.
+    designOptions: contents.designOptions ?? null,
     messageText,
     /** What a failed send puts back in the composer: the reply returns above it, not in the text. */
     draftText: contents.replyTo

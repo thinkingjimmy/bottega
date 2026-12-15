@@ -221,6 +221,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.projectDbSubscribe]: AuthOrchestrationReadScope,
   // bottega: Open Artifact library follows read, operate, and preview scopes.
   [WS_METHODS.openArtifactsList]: AuthOrchestrationReadScope,
+  [WS_METHODS.openArtifactsProjectDesign]: AuthOrchestrationReadScope,
   [WS_METHODS.openArtifactsCreate]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsUpdate]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsDelete]: AuthOrchestrationOperateScope,

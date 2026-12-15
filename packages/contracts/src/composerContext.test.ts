@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { OpenArtifactId } from "./bottega.ts";
 import {
   COMPOSER_CONTEXT_KINDS,
   ComposerContextRecord,
@@ -188,5 +189,50 @@ describe("ReviewCommentContextRecord", () => {
       filePath,
     });
     expect(Option.getOrThrow(decoded)).toMatchObject({ kind: "review-comment", filePath });
+  });
+});
+
+describe("BottegaSkillContextRecord designOptions", () => {
+  it("decodes legacy and configured design-options records while rejecting invalid values", () => {
+    expect(Option.getOrThrow(decodeRecord(knownRecords["bottega-skill"]))).toEqual(
+      knownRecords["bottega-skill"],
+    );
+
+    const artifactId = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f1");
+    const configured = decodeRecord({
+      ...knownRecords["bottega-skill"],
+      label: "Design",
+      designOptions: { mode: "ui-journey", style: "linear", artifactId },
+    });
+    expect(Option.getOrThrow(configured)).toMatchObject({
+      kind: "bottega-skill",
+      skillId: "design-options",
+      designOptions: { mode: "ui-journey", style: "linear", artifactId },
+    });
+
+    expect(
+      Option.isNone(
+        decodeRecord({
+          ...knownRecords["bottega-skill"],
+          designOptions: { mode: "wireframe" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      Option.isNone(
+        decodeRecord({
+          ...knownRecords["bottega-skill"],
+          designOptions: { style: "brutalist" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      Option.isNone(
+        decodeRecord({
+          ...knownRecords["bottega-skill"],
+          designOptions: { artifactId: "not-an-artifact" },
+        }),
+      ),
+    ).toBe(true);
   });
 });

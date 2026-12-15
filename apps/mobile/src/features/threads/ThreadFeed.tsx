@@ -84,6 +84,8 @@ import { KeyboardController } from "react-native-keyboard-controller";
 import { useViewabilityAmount, type LegendListRef } from "@legendapp/list/react-native";
 // bottega: Base replies open the workspace directly from the conversation.
 import { BaseReplyButton } from "../apps/BaseReplyButton";
+// bottega: Format Design skill chips in sent messages with their chosen mode and style.
+import { formatMobileDesignSkillChipLabel } from "../apps/composerSkills";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
 import {
@@ -3175,6 +3177,9 @@ function UserMessageContent(props: UserMessageContentProps) {
   const threadIcons = useThreadChipIcons(props.environmentId, liveText, props.context?.records);
   const displayLabel = (label: string, contextId: string) => {
     const record = props.context?.records.find((item) => item.contextId === contextId);
+    // bottega: Show non-default Design mode and style on sent message chips.
+    const designLabel = formatMobileDesignSkillChipLabel(record, undefined, messages);
+    if (designLabel !== null) return designLabel;
     return record?.kind === "review-comment" && "rangeLabel" in record
       ? reviewCommentChipLabel(label, record.rangeLabel, messages)
       : label;

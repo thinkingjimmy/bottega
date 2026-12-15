@@ -3088,6 +3088,7 @@
       }
     ]
   ],
+  "364129bd8b51b457": "Styl",
   "3643c52a8a8c82e8": "Odczyt diagnostyki procesów, historii zasobów i sum użycia.",
   "366f45c9a43941f7": "Otwiera wątek tego agenta. Przytrzymaj, aby skopiować.",
   "3676d2dcea905d5c": "W środowisku",
@@ -3241,6 +3242,7 @@
     " zarządzanych tuneli. Odłącz środowisko, aby zwolnić miejsce."
   ],
   "394673f8222519ae": "lub wklej klucz API",
+  "394a06ac8dbb6004": "Warianty obok siebie · Wybór komentarzem",
   "394b8854a9fa8262": "Błędna dokumentacja",
   "39521aab44a1af98": "Przejrzyj pull requesta",
   "3961708dd5257576": "Usuń widok",
@@ -4861,6 +4863,7 @@
   ],
   "561e086ad1cd4960": "zawijanie wierszy",
   "561f8e3097bf9636": ["Zwiń szczegóły ", ["environment"]],
+  "561fad3d033344d7": "Dowolny",
   "5622387b1ada1068": "ostatni projekt",
   "562eeedc0de805fe": "Brak innych repozytoriów",
   "56388d93abb92245": "Ten wątek nie ma jeszcze głównego katalogu obszaru roboczego, więc nie ma gdzie otworzyć powłoki.",
@@ -4969,6 +4972,7 @@
   "5887433c45d03e78": "Skopiowano wątek",
   "58973c03fe59a1a8": ["Zakres czasu: ", ["range"]],
   "589f0207741dde84": "Wyślij odpowiedź",
+  "58a0c7c744c4c7e2": "Główna ścieżka + prototyp rozgałęzień i stanów brzegowych",
   "58b82eb1b1c08051": ["Pobrano ", ["fileName"]],
   "58bba35acd5e6ed1": ["Nieobsługiwany typ obrazu dla '", ["name"], "'."],
   "58ca2fa0558f5710": "Gotowe",
@@ -5078,7 +5082,6 @@
       }
     ]
   ],
-  "5acc6ead688684be": "Design options first",
   "5adf4a9b90f2f182": ["Pracował przez ", ["duration"]],
   "5adf6b20efd9050f": "Moki",
   "5ae22d360954ed5e": [
@@ -5274,6 +5277,7 @@
   "5f26aef235acd5f7": "tryb jasny",
   "5f452876d6f22e93": "Nie udało się utworzyć dowodu DPoP tokena relaya.",
   "5f4b5c713e83e97f": "Uruchomione terminale",
+  "5f57f3ac58f21b31": "Tryb",
   "5f6a1e43c1257d01": "Wysyłaj ukończone nagrania do tego środowiska.",
   "5f8a3e7eb86b1879": "Zamknij wyszukiwanie",
   "5f8eaa146e285169": "Wylogować się?",
@@ -5831,6 +5835,7 @@
   "69ab232e17f6e4b2": "Wyrejestruj",
   "69b2b255571329bf": "Nie udało się obudzić wątku",
   "69b4919df47f81df": "Sprawdź połączenie i spróbuj ponownie.",
+  "69ba1deb3531b2fc": "Przepływy jako podróż · Pojedynczy ekran jako 3 warianty",
   "69cb2e4ce24a942c": "Sklonuj repozytorium",
   "69d9229628160937": ["Nie ma go już na Twoim koncie ", ["connect"], "."],
   "69da2e5010a95425": "Praca agenta w toku",
@@ -6935,6 +6940,7 @@
     ["host"],
     " wysłał aktualizację konfiguracji serwera, której ten klient nie potrafi odczytać."
   ],
+  "79b7c6cb7b5ba6e9": "3 warianty",
   "79b89bde5872dc29": "Sign in to Bottega Connect before adding or rejecting a machine.",
   "79be67c8885af022": "Połącz ponownie",
   "79c1175191d93fb9": "Praca przez większość czasu czeka na wolny procesor, więc agenci i kompilacje działają wolno.",
@@ -7073,7 +7079,6 @@
   "7ac271fd763812bc": "Wiadomość w kolejce",
   "7ac83c5d3de4625e": [["names"], " i ", ["count"], " więcej"],
   "7acc2ac75f054354": "Szczegóły połączenia",
-  "7ad1d2ae5351e708": "Design options",
   "7ad36fe589384935": "Zachowuje pełną historię",
   "7ad97e99a67c320a": "przywróć",
   "7ada7a6638c1a35e": "Scan a pairing QR code from Bottega on your computer.",
@@ -7239,6 +7244,7 @@
   "7e37fce6a8b4eb6f": "Logowanie nie zostało ukończone. Spróbuj ponownie lub kontynuuj z e-mailem.",
   "7e3fe38a53ce718a": ["Wprowadź pełne minuty od 1 do ", ["max"], " albo zostaw puste."],
   "7e412765fa4a470d": "Wklejony obraz przekracza limit załączników 10 MB.",
+  "7e42ba5a68cca2de": "Nie znaleziono",
   "7e59fcb08a09e02e": ["Powiązane środowiska są wyłączone na ", ["via"]],
   "7e5e2d5fb7782e28": ["Weryfikowanie ", ["model"], "…"],
   "7e6a42242727cb0a": ["Nieobsługiwany typ pliku dla '", ["name"], "'."],
@@ -7385,6 +7391,7 @@
   "809a44f7d19a7a67": "Zarządzaj użyciem",
   "809ad4bcb44ffae0": "Przepisz przewodnik",
   "809d0e3585ae77f9": "Wątki subagenta nie mogą rozpoczynać czatów bocznych.",
+  "80a405cece3f5468": "Podróż UI",
   "80aef62df7099103": "Wyświetl podgląd strony HTML",
   "80b18b870e99f87f": "Dodaj ich na trackerze, aby użyć ich tutaj.",
   "80b2d0995e0674a7": "Nie udało się połączyć ze środowiskiem relaya.",
@@ -9369,6 +9376,7 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Obudź",
+  "9a598edc765bd02b": "Ustawienie projektu",
   "9a5caf3922e3c49e": [
     "Ten komputer używa starszej wersji Bottega (",
     ["version"],
@@ -11176,6 +11184,7 @@
   "ba013365eeb16a3c": "Otwórz folder albo sklonuj repozytorium",
   "ba2b444c4aebc6ec": "To połączenie nie może zaktualizować gałęzi wątku.",
   "ba2f91d150210d07": "Odtwarzanie w tle",
+  "ba30007427030d21": "Brak",
   "ba3fa151a0d1cbad": "Wczytaj starsze komentarze",
   "ba513bd51a61d626": "Uwierzytelniono",
   "ba5546045af86fc2": "Rozmiar czcionki",
@@ -12118,6 +12127,7 @@
   "cae675e4fe1f0bae": ["resetuje się za ", ["duration"]],
   "caf3f25b645c4205": "Cel ukończony",
   "caf735e5a127b2cf": "Usuń klucz ze środowiska",
+  "caf9568007bac953": "Wbudowane style",
   "cafc2ce42bda1f8e": [
     [
       "status",
@@ -13234,6 +13244,7 @@
   "db714e2e3e4ef7a4": ["Nie udało się wczytać środowisk ", ["product"]],
   "db75c621532c2eac": "Stan",
   "db921bb452fb64db": "Gotowy do konfiguracji",
+  "dba6aca151bdb6df": "Konfiguruj opcje Design",
   "dba9c00ab2c89e1a": "Nieznany autor",
   "dbad2ceec7c05bac": [
     [

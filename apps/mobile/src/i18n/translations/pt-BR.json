@@ -2973,6 +2973,7 @@
   "36372bd5ec7f80c7": "Modelo do Google Docs",
   "363ac2c20d8ab7c3": "Usar o navegador de pré-visualização",
   "363c45212a7c270b": [["count"], " máquinas estão sobrecarregadas"],
+  "364129bd8b51b457": "Estilo",
   "3643c52a8a8c82e8": "Ler diagnóstico de processos, histórico de recursos e totais de uso.",
   "366f45c9a43941f7": "Abre a thread deste agente. Mantenha pressionado para copiar.",
   "3676d2dcea905d5c": "Em um ambiente",
@@ -3120,6 +3121,7 @@
     " túneis gerenciados. Desvincule um ambiente para liberar um."
   ],
   "394673f8222519ae": "ou cole uma chave de API",
+  "394a06ac8dbb6004": "Direções lado a lado · Comente para escolher",
   "394b8854a9fa8262": "Documentação incorreta",
   "39521aab44a1af98": "Revisar um pull request",
   "3961708dd5257576": "Excluir visualização",
@@ -4647,6 +4649,7 @@
   ],
   "561e086ad1cd4960": "quebra de palavras",
   "561f8e3097bf9636": ["Recolher detalhes de ", ["environment"]],
+  "561fad3d033344d7": "Livre",
   "5622387b1ada1068": "último projeto",
   "562eeedc0de805fe": "Nenhum outro repositório",
   "56388d93abb92245": "Esta thread ainda não tem uma raiz de workspace, então não há onde abrir um shell.",
@@ -4755,6 +4758,7 @@
   "5887433c45d03e78": "Thread copiada",
   "58973c03fe59a1a8": ["Período: ", ["range"]],
   "589f0207741dde84": "Enviar resposta",
+  "58a0c7c744c4c7e2": "Fluxo principal + protótipo de ramificações e estados extremos",
   "58b82eb1b1c08051": [["fileName"], " baixado"],
   "58bba35acd5e6ed1": ["Tipo de imagem não suportado para '", ["name"], "'."],
   "58ca2fa0558f5710": "Concluído",
@@ -4858,7 +4862,6 @@
       }
     ]
   ],
-  "5acc6ead688684be": "Explorar opções de design primeiro",
   "5adf4a9b90f2f182": ["Trabalhou por ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -5048,6 +5051,7 @@
   "5f26aef235acd5f7": "modo claro",
   "5f452876d6f22e93": "Não foi possível criar a prova DPoP do token do relay.",
   "5f4b5c713e83e97f": "Terminais em execução",
+  "5f57f3ac58f21b31": "Modo",
   "5f6a1e43c1257d01": "Envia as gravações concluídas a este ambiente.",
   "5f8a3e7eb86b1879": "Fechar pesquisa",
   "5f8eaa146e285169": "Sair?",
@@ -5576,6 +5580,7 @@
   "69ab232e17f6e4b2": "Cancelar registro",
   "69b2b255571329bf": "Não foi possível despertar a thread",
   "69b4919df47f81df": "Verifique a conexão e tente novamente.",
+  "69ba1deb3531b2fc": "Fluxos como jornada · Tela única em 3 opções",
   "69cb2e4ce24a942c": "Clonar um repositório",
   "69d9229628160937": ["Ele não está mais na sua conta ", ["connect"], "."],
   "69da2e5010a95425": "Trabalho de agentes em andamento",
@@ -6558,6 +6563,7 @@
     ["host"],
     " enviou uma atualização da configuração do servidor que este cliente não conseguiu ler."
   ],
+  "79b7c6cb7b5ba6e9": "3 opções",
   "79b89bde5872dc29": "Entre no Bottega Connect antes de adicionar ou recusar uma máquina.",
   "79be67c8885af022": "Reconectar",
   "79c1175191d93fb9": "O trabalho espera por uma CPU livre a maior parte do tempo, então agentes e builds ficam lentos.",
@@ -6666,7 +6672,6 @@
   "7ac271fd763812bc": "Mensagem na fila",
   "7ac83c5d3de4625e": [["names"], " e mais ", ["count"]],
   "7acc2ac75f054354": "Detalhes da conexão",
-  "7ad1d2ae5351e708": "Opções de design",
   "7ad36fe589384935": "Mantém o histórico completo",
   "7ad97e99a67c320a": "restaurar",
   "7ada7a6638c1a35e": "Escaneie um código QR de pareamento do Bottega no computador.",
@@ -6828,6 +6833,7 @@
   "7e37fce6a8b4eb6f": "O login não foi concluído. Tente novamente ou continue com e-mail.",
   "7e3fe38a53ce718a": ["Informe minutos inteiros de 1 a ", ["max"], " ou deixe em branco."],
   "7e412765fa4a470d": "Uma imagem colada excede o limite de 10 MB por anexo.",
+  "7e42ba5a68cca2de": "Não encontrado",
   "7e59fcb08a09e02e": ["Ambientes vinculados está desativado em ", ["via"]],
   "7e5e2d5fb7782e28": ["Verificando ", ["model"], "…"],
   "7e6a42242727cb0a": ["Tipo de arquivo sem suporte para '", ["name"], "'."],
@@ -6953,6 +6959,7 @@
   "809a44f7d19a7a67": "Gerenciar uso",
   "809ad4bcb44ffae0": "Reescrever guia",
   "809d0e3585ae77f9": "Threads de subagentes não podem iniciar chats paralelos.",
+  "80a405cece3f5468": "Jornada de UI",
   "80aef62df7099103": "Pré-visualizar uma página HTML",
   "80b18b870e99f87f": "Adicione-os no rastreador para usá-los aqui.",
   "80b2d0995e0674a7": "Não foi possível conectar o ambiente do relay.",
@@ -8745,6 +8752,7 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Despertar",
+  "9a598edc765bd02b": "Predefinição do projeto",
   "9a5caf3922e3c49e": [
     "Este computador está executando uma versão antiga do Bottega (",
     ["version"],
@@ -10434,6 +10442,7 @@
   "ba013365eeb16a3c": "Abra uma pasta ou clone um repositório",
   "ba2b444c4aebc6ec": "Esta conexão não pode atualizar o branch da thread.",
   "ba2f91d150210d07": "Reprodução em segundo plano",
+  "ba30007427030d21": "Nenhum",
   "ba3fa151a0d1cbad": "Carregar comentários mais antigos",
   "ba513bd51a61d626": "Autenticado",
   "ba5546045af86fc2": "Tamanho da fonte",
@@ -11296,6 +11305,7 @@
   "cae675e4fe1f0bae": ["renova em ", ["duration"]],
   "caf3f25b645c4205": "Objetivo concluído",
   "caf735e5a127b2cf": "Remover chave do ambiente",
+  "caf9568007bac953": "Predefinições integradas",
   "cafc2ce42bda1f8e": [
     [
       "status",
@@ -12323,6 +12333,7 @@
   "db714e2e3e4ef7a4": ["Não foi possível carregar os ambientes do ", ["product"]],
   "db75c621532c2eac": "Estado",
   "db921bb452fb64db": "Pronto para configurar",
+  "dba6aca151bdb6df": "Configurar opções de Design",
   "dba9c00ab2c89e1a": "Autor desconhecido",
   "dbad2ceec7c05bac": [
     [

@@ -6,7 +6,8 @@ import { AsyncResult } from "effect/reactivity";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, plural, part } from "gt-react-native";
 import { useEffect, useState } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+// bottega: Include ProjectId for Design ./DESIGN.md probing.
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import {
@@ -42,6 +43,13 @@ import { mobilePreferencesAtom } from "../state/preferences";
 import { useOpenThreadLink } from "../features/threads/useOpenThreadLink";
 import { useLinkedEnvironments } from "../state/peerLinks";
 import { ComposerContextSheet } from "./ComposerContextSheet";
+// bottega: Open native Design mode/style Bottom Sheet when tapping an editable Design chip.
+import {
+  isDesignOptionsSkillRecord,
+  updateComposerDesignOptions,
+} from "../features/apps/composerSkills";
+import { DesignOptionsSheet } from "../features/apps/composer/DesignOptionsSheet";
+import { useMobileProjectDesignFile } from "../features/apps/composer/useMobileProjectDesignFile";
 import { AppText as Text } from "./ui/AppText";
 import {
   assistantCitationDraftWithinLimit,
@@ -55,6 +63,9 @@ export type ComposerEditorProps = NativeComposerEditorProps & {
   readonly draftKey?: string | null;
   readonly hidden?: boolean;
   readonly environmentId?: EnvironmentId;
+  // bottega: Active project and worktree for probing ./DESIGN.md when the Design chip is active.
+  readonly projectId?: ProjectId;
+  readonly worktreePath?: string | null;
   readonly onOpenMention?: (path: string) => void;
   readonly onOpenAttachment?: (attachment: ComposerDocumentAttachment) => void;
   readonly chipsInert?: boolean;
@@ -65,6 +76,9 @@ export function ComposerEditor({
   draftKey,
   hidden,
   environmentId,
+  // bottega: Pass active project/worktree for Design ./DESIGN.md probe.
+  projectId,
+  worktreePath,
   onOpenMention,
   onOpenAttachment,
   chipsInert,
@@ -96,7 +110,18 @@ export function ComposerEditor({
     null,
   );
   const linkedEnvironments = useLinkedEnvironments(environmentId ?? null);
-  const models = useModelMentions(environmentId ?? draft.project?.environmentId, props.value);
+  const resolvedEnvironmentId = environmentId ?? draft.project?.environmentId;
+  const resolvedProjectId = projectId ?? draft.project?.projectId;
+  const resolvedWorktreePath = worktreePath ?? draft.workspaceSelection?.worktreePath ?? null;
+  // bottega: Probe ./DESIGN.md on demand when the draft contains a Design skill chip.
+  const hasDesignSkill = draft.context?.records.some(isDesignOptionsSkillRecord) ?? false;
+  const hasProjectDesignFile = useMobileProjectDesignFile(
+    resolvedEnvironmentId,
+    resolvedProjectId,
+    resolvedWorktreePath,
+    hasDesignSkill,
+  );
+  const models = useModelMentions(resolvedEnvironmentId, props.value);
   const contextImports = useAtomValue(composerContextImportsAtom);
   const importing = draftKey ? contextImports[draftKey] === true : false;
   const pasteContext = async (
@@ -212,6 +237,15 @@ export function ComposerEditor({
   const record = draft.context?.records.find(
     (entry) => entry.contextId === selectedReference?.contextId,
   );
+  // bottega: Editable Design skill chips open the mode & style Bottom Sheet instead of the generic context sheet.
+  const selectedDesignSkill =
+    selected &&
+    draftKey &&
+    !props.readOnly &&
+    props.editable !== false &&
+    isDesignOptionsSkillRecord(record)
+      ? record
+      : undefined;
   const removeSelected =
     props.readOnly || props.editable === false
       ? undefined
@@ -260,6 +294,8 @@ export function ComposerEditor({
         clipboardFragment={clipboardFragment ?? undefined}
         onPasteContext={(clipboard) => void pasteContext(clipboard)}
         context={draft.context}
+        // bottega: Pass live ./DESIGN.md state so the inline Design chip reflects custom overrides.
+        hasProjectDesignFile={hasDesignSkill ? hasProjectDesignFile : undefined}
         onContextPress={(selection) => {
           if (chipsInert) {
             onInertChipPress?.();
@@ -317,7 +353,18 @@ export function ComposerEditor({
           }
         />
       ) : null}
-      {selected && (selectedReference || selectedSkill) ? (
+      {/* bottega: Open Design options sheet when tapping the Design skill chip. */}
+      {selectedDesignSkill && draftKey ? (
+        <DesignOptionsSheet
+          designOptions={selectedDesignSkill.designOptions}
+          hasProjectDesignFile={hasProjectDesignFile}
+          onChangeDesignOptions={(next) =>
+            updateComposerDesignOptions(draftKey, selectedDesignSkill.contextId, next)
+          }
+          onClose={() => setSelected(null)}
+          onRemove={removeSelected}
+        />
+      ) : selected && (selectedReference || selectedSkill) ? (
         <ComposerContextSheet
           label={
             selectedReference?.label ??
@@ -350,8 +397,9 @@ export function ComposerEditor({
             setSelected(null);
             openThreadLink(thread);
           }}
-          environmentId={environmentId ?? draft.project?.environmentId}
-          projectId={draft.project?.projectId}
+          // bottega: Reuse resolved project scope for ComposerContextSheet.
+          environmentId={resolvedEnvironmentId}
+          projectId={resolvedProjectId}
           records={draft.context?.records}
           attachments={draft.attachments}
           onClose={() => setSelected(null)}

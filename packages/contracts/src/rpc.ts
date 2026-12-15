@@ -583,6 +583,7 @@ export const WS_METHODS = {
   projectDbSubscribe: "projectDb.subscribe",
   // bottega: Open Artifact library operations shared by Space, sidebar, and MCP.
   openArtifactsList: "openArtifacts.list",
+  openArtifactsProjectDesign: "openArtifacts.projectDesign",
   openArtifactsCreate: "openArtifacts.create",
   openArtifactsUpdate: "openArtifacts.update",
   openArtifactsDelete: "openArtifacts.delete",
@@ -2096,6 +2097,12 @@ const WsOpenArtifactsListRpc = Rpc.make(WS_METHODS.openArtifactsList, {
   success: Apps.OpenArtifactListResult,
   error: openArtifactLibraryRpcError,
 });
+// bottega: Probe whether a project's workspace root contains ./DESIGN.md.
+const WsOpenArtifactsProjectDesignRpc = Rpc.make(WS_METHODS.openArtifactsProjectDesign, {
+  payload: Apps.OpenArtifactProjectDesignInput,
+  success: Apps.OpenArtifactProjectDesignResult,
+  error: openArtifactLibraryRpcError,
+});
 const WsOpenArtifactsCreateRpc = Rpc.make(WS_METHODS.openArtifactsCreate, {
   payload: Apps.OpenArtifactCreateInput,
   success: Apps.OpenArtifactSummary,
@@ -3232,6 +3239,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectDbSubscribeRpc,
   // bottega: Register the Open Artifact library methods and change stream.
   WsOpenArtifactsListRpc,
+  WsOpenArtifactsProjectDesignRpc,
   WsOpenArtifactsCreateRpc,
   WsOpenArtifactsUpdateRpc,
   WsOpenArtifactsDeleteRpc,

@@ -14,6 +14,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { SidebarProvider } from "../../components/ui/sidebar";
 import { ToastProvider } from "../../components/ui/toast";
+import { consumePendingSpaceDesignOptions } from "./spaceDesignDefaults";
 import { SpacePage } from "./SpacePage";
 import type { SpaceItem } from "./spaceFeed.logic";
 
@@ -102,7 +103,7 @@ vi.mock("./useSpaceCatalog", () => ({
 }));
 
 vi.mock("../apps/appRpc", async () => {
-  const { Atom } = await import("effect/reactivity");
+  const { AsyncResult, Atom } = await import("effect/reactivity");
   const cmd = (id: string) => ({ id, permissionAtom: () => Atom.make(true) });
   return {
     runAppCommand: mocks.runAppCommand,
@@ -115,6 +116,8 @@ vi.mock("../apps/appRpc", async () => {
     updateOpenArtifact: cmd("updateOpenArtifact"),
     deleteOpenArtifact: cmd("deleteOpenArtifact"),
     restoreOpenArtifact: cmd("restoreOpenArtifact"),
+    projectDesign: ({ input }: { input: { projectId: string } }) =>
+      Atom.make(AsyncResult.success({ hasDesignFile: input.projectId === "proj-1" })),
   };
 });
 
@@ -481,4 +484,114 @@ it("supports keyboard project search, keeps search clearable if projects drop be
   await expect.element(allProjectsOption).toHaveFocus();
   await expect.element(page.getByRole("menuitemradio", { name: "Gamma" })).toBeVisible();
   await userEvent.keyboard("{Escape}");
+});
+
+it("links New Design mode and style defaults with the selected project's ./DESIGN.md and saves custom choices for first chat", async () => {
+  mocks.navigate.mockReset();
+  mocks.runAppCommand.mockReset();
+  const createdId = OpenArtifactId.make("art_designcustom01");
+  mocks.runAppCommand.mockResolvedValueOnce({ id: createdId });
+
+  await using screen = await render(<SpaceHarness items={sampleItems} />);
+
+  await userEvent.click(screen.getByRole("button", { name: "New" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
+
+  const dialog = page.getByRole("dialog");
+  await expect.element(dialog).toBeVisible();
+  await expect.element(dialog.getByText("Mode")).toBeVisible();
+  await expect.element(dialog.getByText("Style")).toBeVisible();
+
+  // Personal drafts has no project directory, so Style defaults to None.
+  const styleSelect = dialog.getByRole("combobox", { name: "Style" });
+  await expect.element(styleSelect.getByText(/None/)).toBeVisible();
+
+  // Switch destination to Bottega (proj-1, which has ./DESIGN.md) -> Style switches to Project preset.
+  const projectSelect = dialog.getByRole("combobox", { name: "Project" });
+  await userEvent.click(projectSelect);
+  await userEvent.click(page.getByRole("option", { name: "Bottega · Local" }));
+  await expect.element(styleSelect.getByText(/Project preset/)).toBeVisible();
+
+  // Switch destination to Studio (proj-2, no ./DESIGN.md) -> Style falls back to None.
+  await userEvent.click(projectSelect);
+  await userEvent.click(page.getByRole("option", { name: "Studio · Remote" }));
+  await expect.element(styleSelect.getByText(/None/)).toBeVisible();
+
+  // Pick UI Journey + Apple and create the Design artifact.
+  await userEvent.click(dialog.getByRole("radio", { name: "UI Journey" }));
+  await userEvent.click(styleSelect);
+  await userEvent.click(page.getByRole("option", { name: "Apple" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Create" }));
+
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(mocks.runAppCommand).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ id: "createOpenArtifact" }),
+    expect.objectContaining({
+      environmentId: "env-2",
+      input: expect.objectContaining({
+        type: "design",
+        projectId: "proj-2",
+        designOptions: { mode: "ui-journey", style: "apple" },
+      }),
+    }),
+  );
+
+  // Pending custom Design options carry the created artifact ID for the first chat.
+  expect(consumePendingSpaceDesignOptions(EnvironmentId.make("env-2"), createdId)).toEqual({
+    mode: "ui-journey",
+    style: "apple",
+    artifactId: createdId,
+  });
+
+  // Creating a Design with default Auto + Project preset still seeds the first chat's Design chip with artifactId.
+  const defaultCreatedId = OpenArtifactId.make("art_designdefault1");
+  mocks.runAppCommand.mockResolvedValueOnce({ id: defaultCreatedId });
+  await userEvent.click(screen.getByRole("button", { name: "New" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
+  const secondDialog = page.getByRole("dialog");
+  await expect.element(secondDialog).toBeVisible();
+  await userEvent.click(secondDialog.getByRole("combobox", { name: "Project" }));
+  await userEvent.click(page.getByRole("option", { name: "Bottega · Local" }));
+  await expect
+    .element(secondDialog.getByRole("combobox", { name: "Style" }).getByText(/Project preset/))
+    .toBeVisible();
+  await userEvent.click(secondDialog.getByRole("button", { name: "Create" }));
+  await expect.element(secondDialog).not.toBeInTheDocument();
+  expect(consumePendingSpaceDesignOptions(EnvironmentId.make("env-1"), defaultCreatedId)).toEqual({
+    artifactId: defaultCreatedId,
+  });
+
+  // Selecting Apple -> None on a project without a ready ./DESIGN.md probe still serializes explicit { style: "none" }.
+  const explicitNoneId = OpenArtifactId.make("art_designnone0001");
+  mocks.runAppCommand.mockResolvedValueOnce({ id: explicitNoneId });
+  await userEvent.click(screen.getByRole("button", { name: "New" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
+  const thirdDialog = page.getByRole("dialog");
+  await expect.element(thirdDialog).toBeVisible();
+  await userEvent.click(thirdDialog.getByRole("combobox", { name: "Project" }));
+  await userEvent.click(page.getByRole("option", { name: "Studio · Remote" }));
+  const thirdStyleSelect = thirdDialog.getByRole("combobox", { name: "Style" });
+  await userEvent.click(thirdStyleSelect);
+  await userEvent.click(page.getByRole("option", { name: "Apple" }));
+  await userEvent.click(thirdStyleSelect);
+  await userEvent.click(page.getByRole("option", { name: /None/ }));
+  await userEvent.click(thirdDialog.getByRole("button", { name: "Create" }));
+  await expect.element(thirdDialog).not.toBeInTheDocument();
+  expect(mocks.runAppCommand).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({ id: "createOpenArtifact" }),
+    expect.objectContaining({
+      environmentId: "env-2",
+      input: expect.objectContaining({
+        type: "design",
+        projectId: "proj-2",
+        designOptions: { style: "none" },
+      }),
+    }),
+  );
+  expect(consumePendingSpaceDesignOptions(EnvironmentId.make("env-2"), explicitNoneId)).toEqual({
+    style: "none",
+    artifactId: explicitNoneId,
+  });
 });

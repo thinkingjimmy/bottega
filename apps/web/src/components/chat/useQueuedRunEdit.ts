@@ -19,6 +19,8 @@ import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  // bottega: Preserve Design mode/style overrides while editing queued messages.
+  type BottegaDesignOptions,
   type ChatAttachment,
   type ComposerContextRecord,
   type EnvironmentContextRecord,
@@ -60,6 +62,8 @@ import {
 } from "../../lib/attachmentUploadQueue";
 import { collectComposerPromptInlineTokens } from "../../composer-editor-mentions";
 import { buildMessageContext, isResponseContextRecord } from "../../lib/composerContextRecords";
+// bottega: Extract saved Design mode/style options from queued message context records.
+import { extractDesignOptionsFromRecords } from "~/bottega/skills/composerSkills";
 import {
   collectInlineContextIds,
   removeInlineContextReference,
@@ -105,6 +109,8 @@ interface EditingQueuedRun {
   readonly existingAttachments: ReadonlyArray<ChatAttachment>;
   readonly context?: OrchestrationMessageContext | undefined;
   readonly originalReplyContextId?: ResponseContextRecord["contextId"] | undefined;
+  // bottega: Preserve original Design mode/style options to detect option-only edits during recovery.
+  readonly originalDesignOptions?: BottegaDesignOptions | null;
 }
 
 // Keyed by the route thread, so an edit survives navigating away and back.
@@ -124,6 +130,8 @@ interface QueuedRunEditContent {
   readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
   readonly environmentContexts: ReadonlyArray<EnvironmentContextRecord>;
   readonly replyTo?: ResponseContextRecord | null;
+  // bottega: Design mode/style configuration active in the queued edit draft.
+  readonly designOptions?: BottegaDesignOptions | null;
 }
 
 // bottega: Rebuild skill selections from the edited text and its original records.
@@ -189,6 +197,8 @@ async function submitQueuedRunEdit(input: {
         text: content.prompt,
         project: input.project,
         originalContext: editing.context,
+        // bottega: Serialize edited Design options when saving a queued message edit.
+        designOptions: content.designOptions ?? null,
         terminalContexts: content.terminalContexts.filter(
           (context) => context.text.trim().length > 0,
         ),
@@ -376,6 +386,11 @@ export function useQueuedRunEdit(input: {
       records.filter((record): record is EnvironmentContextRecord => record.kind === "environment"),
     );
     if (reply) store.setReplyTo(target, reply);
+    // bottega: Hydrate any saved Design mode/style configuration into the queued edit draft.
+    const originalDesignOptions = extractDesignOptionsFromRecords(records);
+    if (originalDesignOptions) {
+      store.setDesignOptions(target, originalDesignOptions);
+    }
     const threadRef = { environmentId, threadId: activeThreadId };
     queuedRunEdits.begin(
       editKey,
@@ -390,6 +405,8 @@ export function useQueuedRunEdit(input: {
         existingAttachments: request.attachments,
         context,
         originalReplyContextId: reply?.contextId,
+        // bottega: Track original Design options so option-only edits are detected on recovery.
+        originalDesignOptions,
       },
       {
         runs: makeQueuedRunsAtom({
@@ -414,6 +431,8 @@ export function useQueuedRunEdit(input: {
               ? { originalModelSelection: edit.originalModelSelection }
               : {}),
             originalReplyTo: reply ?? null,
+            // bottega: Treat mode-only or style-only Design changes as real edits when recovering.
+            originalDesignOptions: edit.originalDesignOptions ?? null,
             removedExistingAttachment:
               edit.existingAttachments.length < edit.originalAttachments.length,
             existingAttachmentContextIds: (edit.context?.records ?? []).flatMap((record) =>

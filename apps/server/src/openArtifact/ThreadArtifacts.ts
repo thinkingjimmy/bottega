@@ -15,6 +15,8 @@ import {
   OpenArtifactId,
   OpenArtifactSelectionSnapshot,
   OpenArtifactUnavailableError,
+  type BottegaDesignOptions,
+  type BottegaSkillContextRecord,
   type OpenArtifactTypeId,
   ThreadId,
   TurnItemId,
@@ -22,6 +24,7 @@ import {
   type PreviewOpenInput,
   type PreviewResolveArtifactInput,
 } from "@t3tools/contracts";
+import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -142,7 +145,17 @@ function feedbackEntries(source: typeof wakeSource.Type): ReadonlyArray<OpenArti
   return fallback.length > 0 ? fallback : [legacyFeedback];
 }
 
-export const make = Effect.fn("ThreadArtifacts.make")(function* () {
+export interface PendingDesignOptionsStore {
+  readonly peek: (
+    id: typeof OpenArtifactId.Type,
+    threadId: ThreadId,
+  ) => BottegaDesignOptions | undefined;
+  readonly consume: (id: typeof OpenArtifactId.Type) => void;
+}
+
+export const make = Effect.fn("ThreadArtifacts.make")(function* (
+  pendingDesign?: PendingDesignOptionsStore,
+) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const events = yield* EventSink.EventSinkV2;
   const ids = yield* IdAllocator.IdAllocatorV2;
@@ -316,6 +329,24 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* () {
         entries: feedbackEntries(source),
       };
     }
+    let pendingDesignRecord: BottegaSkillContextRecord | undefined;
+    if (ownerFeedback) {
+      const savedDesign = pendingDesign?.peek(id, threadId);
+      if (savedDesign !== undefined) {
+        if (thread.latestRunId != null || thread.activeRunId != null) {
+          pendingDesign?.consume(id);
+        } else {
+          pendingDesignRecord = {
+            version: 1,
+            kind: "bottega-skill",
+            contextId: toKindScopedComposerContextId("bottega-skill", "design-options"),
+            label: "Design",
+            skillId: "design-options",
+            designOptions: { ...savedDesign, artifactId: id },
+          };
+        }
+      }
+    }
     const { delivery } = yield* threads.sendToThread({
       threadId,
       projectId: thread.projectId,
@@ -326,10 +357,19 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* () {
       attachments: [],
       ...(feedback === undefined
         ? {}
-        : { context: { version: 1, records: [], artifactFeedback: feedback } }),
+        : {
+            context: {
+              version: 1,
+              records: pendingDesignRecord ? [pendingDesignRecord] : [],
+              artifactFeedback: feedback,
+            },
+          }),
       createdBy: task ? "agent" : "user",
       creationSource: "server",
     });
+    if (pendingDesignRecord !== undefined) {
+      pendingDesign?.consume(id);
+    }
     return { status: delivery === "queued" ? "queued" : "resumed" };
   });
 

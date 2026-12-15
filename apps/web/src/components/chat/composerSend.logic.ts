@@ -23,7 +23,9 @@ export function composerDraftContentChanged(
     before.reviewComments !== after.reviewComments ||
     before.threadContexts !== after.threadContexts ||
     before.environmentContexts !== after.environmentContexts ||
-    before.replyTo !== after.replyTo
+    before.replyTo !== after.replyTo ||
+    // bottega: Track Design option changes during draft send handoff.
+    before.designOptions !== after.designOptions
   );
 }
 

@@ -5,6 +5,14 @@
   "type": "module",
   "exports": {
     "./bottega/contextBreakdown": "./src/bottega/contextBreakdown.ts",
+    "./bottega/designOptions": {
+      "types": "./src/bottega/designOptions.ts",
+      "import": "./src/bottega/designOptions.ts"
+    },
+    "./bottega/designOptionsCopy": {
+      "types": "./src/bottega/designOptionsCopy.ts",
+      "import": "./src/bottega/designOptionsCopy.ts"
+    },
     "./bottega/sketch": "./src/bottega/sketch/png.ts",
     "./bottega/sketch-labels": "./src/bottega/sketch/labels.ts",
     "./bottega/brand": {

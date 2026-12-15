@@ -49,6 +49,13 @@ import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { isContextMenuOpen } from "../../contextMenuFallback";
 import { pendingDraftWork } from "./pendingDraftWork";
 import { countPreparingComposerImages } from "./preparingComposerImages";
+// bottega: Preserve design-options skill config across prompt stash save/restore.
+import {
+  applyRestoredDesignOptions,
+  designSkillStashRecords,
+  extractDesignOptionsFromRecords,
+  hasDesignSkillChipInPrompt,
+} from "~/bottega/skills/composerSkills";
 import {
   asKnownContextRecord,
   isResponseContextRecord,
@@ -183,6 +190,8 @@ export function useComposerStash(input: {
   const getComposerDraft = useComposerDraftStore((store) => store.getComposerDraft);
   const setComposerDraftPrompt = useComposerDraftStore((store) => store.setPrompt);
   const setComposerDraftReplyTo = useComposerDraftStore((store) => store.setReplyTo);
+  // bottega: Store action to update/clear draft Design options during stash save/restore.
+  const setComposerDraftDesignOptions = useComposerDraftStore((store) => store.setDesignOptions);
   const addComposerDraftImages = useComposerDraftStore((store) => store.addImages);
   const addComposerDraftFiles = useComposerDraftStore((store) => store.addFiles);
   const removeComposerDraftPreviewAnnotation = useComposerDraftStore(
@@ -321,6 +330,15 @@ export function useComposerStash(input: {
     ) {
       setComposerDraftReplyTo(composerDraftTarget, stashedReply);
     }
+    // bottega: Restore stashed Design mode/style options (or clear stale options on default chip restore).
+    applyRestoredDesignOptions({
+      target: composerDraftTarget,
+      incomingHasDesignChip: hasDesignSkillChipInPrompt(entry.prompt),
+      incomingOptions: extractDesignOptionsFromRecords(entry.records),
+      currentPrompt: promptRef.current,
+      currentOptions: getComposerDraft(composerDraftTarget)?.designOptions,
+      setDesignOptions: setComposerDraftDesignOptions,
+    });
     const restoredPrompt = replaceComposerContextReferences(entry.prompt, (reference) => {
       const contextId = rewrittenContextIds.get(reference.contextId);
       return contextId
@@ -623,6 +641,8 @@ export function useComposerStash(input: {
       return;
     }
     const replyTo = getComposerDraft(composerDraftTarget)?.replyTo;
+    // bottega: Snapshot current draft Design options before stashing and clearing.
+    const designOptions = getComposerDraft(composerDraftTarget)?.designOptions ?? null;
     // Leading whitespace can be code indentation, so only trailing whitespace is dropped.
     const trimmedPrompt = promptRef.current.trimEnd();
     // A trailing chip only parses with whitespace after it, so keep one space to restore it.
@@ -631,6 +651,8 @@ export function useComposerStash(input: {
     const images = [...attachmentDraft.images];
     const files = [...attachmentDraft.files];
     const stashedRecords: ComposerContextRecord[] = [
+      // bottega: Preserve Design mode/style configuration in stashed prompts.
+      ...designSkillStashRecords(prompt, designOptions),
       ...(replyTo ? [replyTo] : []),
       ...composerThreadContexts,
       ...(getComposerDraft(composerDraftTarget)?.environmentContexts ?? []),
@@ -785,6 +807,8 @@ export function useComposerStash(input: {
         setComposerDraftThreadContexts(stashTarget, []);
         setComposerDraftEnvironmentContexts(stashTarget, []);
         setComposerDraftReplyTo(stashTarget, null);
+        // bottega: Clear draft Design mode/style options when stashing empties the composer.
+        setComposerDraftDesignOptions(stashTarget, null);
         for (const comment of composerReviewComments) {
           removeComposerDraftReviewComment(stashTarget, comment.id);
         }

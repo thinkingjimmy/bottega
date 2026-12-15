@@ -117,6 +117,11 @@ vi.mock("./ui/Dialog", () => ({ alert: vi.fn() }));
 vi.mock("./ui/AppText", () => ({ AppText: ({ children }: { children?: ReactNode }) => children }));
 vi.mock("./ComposerContextSheet", () => ({ ComposerContextSheet: () => null }));
 vi.mock("./AssistantCitationSheet", () => ({ AssistantCitationSheet: () => null }));
+// bottega: Stub the Design options Bottom Sheet and ./DESIGN.md probe in this isolated iOS editor test.
+vi.mock("../features/apps/composer/DesignOptionsSheet", () => ({ DesignOptionsSheet: () => null }));
+vi.mock("../features/apps/composer/useMobileProjectDesignFile", () => ({
+  useMobileProjectDesignFile: () => false,
+}));
 vi.mock("../features/threads/useOpenThreadLink", () => ({ useOpenThreadLink: () => vi.fn() }));
 vi.mock("../state/peerLinks", () => ({ useLinkedEnvironments: () => [] }));
 vi.mock("../state/model-mentions", () => ({ useModelMentions: () => [] }));

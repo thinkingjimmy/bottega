@@ -60,6 +60,8 @@ function setup() {
   let settledAt: typeof when | null = null;
   let settledOverride: "settled" | "unsettled" | null = null;
   let deletedAt: typeof when | null = null;
+  let activeRunId: RunId | null = RunId.make("artifact-run");
+  let latestRunId: RunId | null = null;
   let cardOwner = owner;
   let cardPresent = true;
   let cardType: OpenArtifactTypeId | undefined;
@@ -69,7 +71,8 @@ function setup() {
         Effect.succeed({
           id: threadId,
           projectId: ProjectId.make("artifact-project"),
-          activeRunId: RunId.make("artifact-run"),
+          activeRunId,
+          latestRunId,
           archivedAt: threadId === owner ? archivedAt : null,
           settledAt: threadId === owner ? settledAt : null,
           settledOverride: threadId === owner ? settledOverride : null,
@@ -160,6 +163,10 @@ function setup() {
     },
     useForeignCard: () => {
       cardOwner = caller;
+    },
+    setRuns: (active: RunId | null, latest: RunId | null) => {
+      activeRunId = active;
+      latestRunId = latest;
     },
   };
 }
@@ -499,6 +506,63 @@ it.effect(
       fixture.deleteOwner();
       expect(yield* host.deliver(params)).toEqual({ status: "discarded" });
       expect(fixture.sent).toHaveLength(1);
+    }).pipe(Effect.provide(fixture.services));
+  },
+);
+
+it.effect(
+  "attaches pending Space Design options and existing artifactId to the first feedback message and consumes only after delivery",
+  () => {
+    const fixture = setup();
+    return Effect.gen(function* () {
+      let pending:
+        | { readonly mode: "ui-journey"; readonly style: "stripe"; readonly threadId: ThreadId }
+        | undefined = {
+        mode: "ui-journey",
+        style: "stripe",
+        threadId: owner,
+      };
+      const host = yield* ThreadArtifacts.make({
+        peek: (artifact, targetThreadId) => {
+          if (artifact !== id || !pending) return undefined;
+          if (pending.threadId !== targetThreadId) {
+            pending = undefined;
+            return undefined;
+          }
+          return { mode: pending.mode, style: pending.style };
+        },
+        consume: (artifact) => {
+          if (artifact === id) pending = undefined;
+        },
+      });
+      const params = { ...wake, source: { ...source, reason: "request", from: { kind: "owner" } } };
+
+      fixture.setRuns(null, null);
+      fixture.archive(when);
+      expect(yield* host.deliver(params)).toEqual({ status: "failed" });
+      expect(pending).toEqual({ mode: "ui-journey", style: "stripe", threadId: owner });
+
+      fixture.archive(null);
+      expect(yield* host.deliver(params)).toEqual({ status: "queued" });
+      expect(pending).toBeUndefined();
+      expect(fixture.sent[0]?.context?.records).toEqual([
+        expect.objectContaining({
+          kind: "bottega-skill",
+          skillId: "design-options",
+          designOptions: { mode: "ui-journey", style: "stripe", artifactId: id },
+        }),
+      ]);
+
+      // Pending options bound to an earlier thread are invalidated when ownership moves to a new thread.
+      pending = { mode: "ui-journey", style: "stripe", threadId: ThreadId.make("old-owner") };
+      expect(
+        yield* host.deliver({
+          ...params,
+          receipt: "99f6bc9f-f265-43f0-8049-80fd85d40001",
+        }),
+      ).toEqual({ status: "queued" });
+      expect(pending).toBeUndefined();
+      expect(fixture.sent[1]?.context?.records).toEqual([]);
     }).pipe(Effect.provide(fixture.services));
   },
 );

@@ -1758,6 +1758,8 @@ export const layer: Layer.Layer<
         manualResume,
         supportsReceipts: session.supportsRestartSteerReceipts?.() === true,
         primaryMessageText: messageText,
+        // bottega: Pass the active thread so carried steers resolve project-scoped skills.
+        thread: projection.thread,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
       const userText =

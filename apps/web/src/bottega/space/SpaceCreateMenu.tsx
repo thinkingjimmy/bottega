@@ -7,9 +7,29 @@
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  type BottegaDesignOptions,
+  type BottegaDesignStyle,
+} from "@t3tools/contracts";
+import {
+  BOTTEGA_DESIGN_PRESET_LIST,
+  BOTTEGA_DESIGN_PRESET_META,
+  PROJECT_DESIGN_FILENAME,
+  isBottegaDesignBuiltinStyle,
+  resolveBottegaDesignOptions,
+  serializeBottegaDesignOptions,
+  updateBottegaDesignMode,
+  updateBottegaDesignStyle,
+} from "@t3tools/shared/bottega/designOptions";
+import {
+  BOTTEGA_DESIGN_COPY,
+  BOTTEGA_DESIGN_MODE_LIST,
+  BOTTEGA_DESIGN_MODE_META,
+  formatBottegaDesignModeLabel,
+} from "@t3tools/shared/bottega/designOptionsCopy";
 import { T, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import { Fragment, useContext, useRef, useState, type RefObject } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -26,6 +46,8 @@ import { Label } from "~/components/ui/label";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import {
   Select,
+  SelectGroup,
+  SelectGroupLabel,
   SelectItem,
   SelectPopup,
   SelectTrigger,
@@ -38,6 +60,9 @@ import { useEnvironments } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { useEnvironmentsWithScope } from "~/state/session";
 import { createBlankTable, createOpenArtifact, runAppCommand } from "../apps/appRpc";
+import { DesignStyleSwatch } from "../skills/DesignStyleSwatch";
+import { useProjectDesignFile } from "../skills/useProjectDesignFile";
+import { savePendingSpaceDesignOptions } from "./spaceDesignDefaults";
 import { spaceProjectFilterKey, type SpaceOpenTarget } from "./spaceFeed.logic";
 import {
   SPACE_CREATION_GROUPS,
@@ -169,9 +194,17 @@ function CreateSpaceItemDialog({
   const nameInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [pinToSidebar, setPinToSidebar] = useState(false);
+  const [designOptions, setDesignOptions] = useState<BottegaDesignOptions | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isBase = type === "base";
+  const isDesign = type === "design";
+  const { hasProjectDesignFile } = useProjectDesignFile({
+    environmentId: selected?.environmentId,
+    projectId: selected?.projectId,
+    enabled: isDesign && selected !== undefined && selected.projectId !== null,
+  });
+  const resolvedDesign = resolveBottegaDesignOptions(designOptions, hasProjectDesignFile);
   const defaultName = isBase
     ? ""
     : artifactCardTitle({ openArtifactType: type, message: "" }, translate);
@@ -186,10 +219,31 @@ function CreateSpaceItemDialog({
     setError(null);
     try {
       if (type !== "base") {
+        const designOptionsForCreate = isDesign
+          ? (serializeBottegaDesignOptions({
+              ...designOptions,
+              ...(designOptions?.style === undefined && projectId === null
+                ? { style: "none" }
+                : {}),
+            }) ?? {})
+          : undefined;
         const artifact = await runAppCommand(registry, createOpenArtifact, {
           environmentId,
-          input: { type, title, ...(projectId === null ? {} : { projectId }) },
+          input: {
+            type,
+            title,
+            ...(projectId === null ? {} : { projectId }),
+            ...(designOptionsForCreate !== undefined
+              ? { designOptions: designOptionsForCreate }
+              : {}),
+          },
         });
+        if (isDesign && designOptionsForCreate !== undefined) {
+          savePendingSpaceDesignOptions(environmentId, artifact.id, {
+            ...designOptionsForCreate,
+            artifactId: artifact.id,
+          });
+        }
         onCreated({ kind: "artifact", environmentId, artifactId: artifact.id });
       } else if (projectId !== null) {
         const table = await runAppCommand(registry, createBlankTable, {
@@ -276,6 +330,11 @@ function CreateSpaceItemDialog({
                     return;
                   }
                   setSelectedKey(key);
+                  setDesignOptions((current) => {
+                    if (current?.style !== "project" && current?.style !== "none") return current;
+                    const { style: _style, ...rest } = current;
+                    return serializeBottegaDesignOptions(rest);
+                  });
                 }}
                 disabled={destinations.length === 0 || submitting}
               >
@@ -299,6 +358,149 @@ function CreateSpaceItemDialog({
                 </SelectPopup>
               </Select>
             </div>
+            {isDesign ? (
+              <>
+                <div className="space-y-1.5">
+                  <Label id="space-create-design-mode-label">
+                    {translate(BOTTEGA_DESIGN_COPY.modeHeading)}
+                  </Label>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="space-create-design-mode-label"
+                    className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-muted/45 p-1"
+                  >
+                    {BOTTEGA_DESIGN_MODE_LIST.map((mode) => {
+                      const active = resolvedDesign.mode === mode.id;
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          disabled={submitting}
+                          data-space-design-mode={mode.id}
+                          onClick={() =>
+                            setDesignOptions((current) =>
+                              updateBottegaDesignMode(current, mode.id, hasProjectDesignFile),
+                            )
+                          }
+                          className={cn(
+                            "h-7 rounded-md px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
+                            active
+                              ? "bg-background text-foreground shadow-xs"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          <span className="block truncate">
+                            {formatBottegaDesignModeLabel(mode.id, translate)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-2xs leading-snug text-muted-foreground">
+                    {translate(BOTTEGA_DESIGN_MODE_META[resolvedDesign.mode].subtitle)}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="space-create-design-style">
+                    {translate(BOTTEGA_DESIGN_COPY.styleHeading)}
+                  </Label>
+                  <Select
+                    value={resolvedDesign.style}
+                    onValueChange={(next) => {
+                      if (!next) return;
+                      const style = next as BottegaDesignStyle;
+                      if (style === "project" && !hasProjectDesignFile) return;
+                      setDesignOptions((current) =>
+                        updateBottegaDesignStyle(current, style, hasProjectDesignFile),
+                      );
+                    }}
+                    disabled={submitting}
+                  >
+                    <SelectTrigger
+                      id="space-create-design-style"
+                      data-space-design-style-trigger=""
+                    >
+                      <SelectValue>
+                        {() => (
+                          <span className="flex min-w-0 items-center gap-2">
+                            <DesignStyleSwatch designStyle={resolvedDesign.style} />
+                            <span className="min-w-0 truncate">
+                              {resolvedDesign.style === "project"
+                                ? `${translate(BOTTEGA_DESIGN_COPY.projectPresetLabel)} (${PROJECT_DESIGN_FILENAME})`
+                                : resolvedDesign.style === "none"
+                                  ? `${translate(BOTTEGA_DESIGN_COPY.noneLabel)} (${translate(BOTTEGA_DESIGN_COPY.noneSubtitle)})`
+                                  : isBottegaDesignBuiltinStyle(resolvedDesign.style)
+                                    ? BOTTEGA_DESIGN_PRESET_META[resolvedDesign.style].label
+                                    : resolvedDesign.style}
+                            </span>
+                          </span>
+                        )}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup alignItemWithTrigger={false}>
+                      <SelectItem
+                        value="project"
+                        disabled={!hasProjectDesignFile}
+                        data-space-design-style="project"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <DesignStyleSwatch designStyle="project" />
+                          <span className="min-w-0 flex-1 truncate">
+                            {translate(BOTTEGA_DESIGN_COPY.projectPresetLabel)}
+                          </span>
+                          <span className="shrink-0 text-2xs text-muted-foreground">
+                            {hasProjectDesignFile
+                              ? PROJECT_DESIGN_FILENAME
+                              : translate(BOTTEGA_DESIGN_COPY.projectPresetNotFound)}
+                          </span>
+                          {resolvedDesign.style === "project" ? (
+                            <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                          ) : null}
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="none" data-space-design-style="none">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <DesignStyleSwatch designStyle="none" />
+                          <span className="min-w-0 flex-1 truncate">
+                            {translate(BOTTEGA_DESIGN_COPY.noneLabel)}
+                          </span>
+                          <span className="shrink-0 text-2xs text-muted-foreground">
+                            {translate(BOTTEGA_DESIGN_COPY.noneSubtitle)}
+                          </span>
+                          {resolvedDesign.style === "none" ? (
+                            <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                          ) : null}
+                        </span>
+                      </SelectItem>
+                      <div role="separator" className="mx-1.5 my-1 h-px bg-border" />
+                      <SelectGroup>
+                        <SelectGroupLabel>
+                          {translate(BOTTEGA_DESIGN_COPY.builtinPresetsHeading)}
+                        </SelectGroupLabel>
+                        {BOTTEGA_DESIGN_PRESET_LIST.map((preset) => (
+                          <SelectItem
+                            key={preset.id}
+                            value={preset.id}
+                            data-space-design-style={preset.id}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <DesignStyleSwatch designStyle={preset.id} />
+                              <span className="min-w-0 flex-1 truncate">{preset.label}</span>
+                              {resolvedDesign.style === preset.id ? (
+                                <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                              ) : null}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectPopup>
+                  </Select>
+                </div>
+              </>
+            ) : null}
             {error ? (
               <p role="alert" className="text-xs text-destructive-foreground">
                 {error}

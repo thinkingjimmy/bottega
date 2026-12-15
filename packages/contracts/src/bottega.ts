@@ -853,10 +853,50 @@ export const OpenArtifactListResult = Schema.Struct({
 });
 export type OpenArtifactListResult = typeof OpenArtifactListResult.Type;
 
+const BOTTEGA_DESIGN_MODES = ["auto", "ui-journey", "options"] as const;
+export const BottegaDesignMode = Schema.Literals(BOTTEGA_DESIGN_MODES);
+export type BottegaDesignMode = typeof BottegaDesignMode.Type;
+
+export const BOTTEGA_DESIGN_BUILTIN_STYLES = [
+  "linear",
+  "apple",
+  "stripe",
+  "claude",
+  "notion",
+  "airbnb",
+] as const;
+export const BottegaDesignBuiltinStyle = Schema.Literals(BOTTEGA_DESIGN_BUILTIN_STYLES);
+export type BottegaDesignBuiltinStyle = typeof BottegaDesignBuiltinStyle.Type;
+
+const BOTTEGA_DESIGN_STYLES = ["project", "none", ...BOTTEGA_DESIGN_BUILTIN_STYLES] as const;
+export const BottegaDesignStyle = Schema.Literals(BOTTEGA_DESIGN_STYLES);
+export type BottegaDesignStyle = typeof BottegaDesignStyle.Type;
+
+export const BottegaDesignOptions = Schema.Struct({
+  mode: Schema.optionalKey(BottegaDesignMode),
+  style: Schema.optionalKey(BottegaDesignStyle),
+  artifactId: Schema.optionalKey(OpenArtifactId),
+});
+export type BottegaDesignOptions = typeof BottegaDesignOptions.Type;
+
+export const OpenArtifactProjectDesignInput = Schema.Struct({
+  projectId: ProjectId,
+  worktreePath: Schema.optionalKey(
+    Schema.NullOr(TrimmedNonEmptyString.check(Schema.isMaxLength(4_096))),
+  ),
+});
+export type OpenArtifactProjectDesignInput = typeof OpenArtifactProjectDesignInput.Type;
+
+export const OpenArtifactProjectDesignResult = Schema.Struct({
+  hasDesignFile: Schema.Boolean,
+});
+export type OpenArtifactProjectDesignResult = typeof OpenArtifactProjectDesignResult.Type;
+
 export const OpenArtifactCreateInput = Schema.Struct({
   type: OpenArtifactTypeIdSchema,
   title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
   projectId: Schema.optionalKey(ProjectId),
+  designOptions: Schema.optionalKey(BottegaDesignOptions),
 });
 export type OpenArtifactCreateInput = typeof OpenArtifactCreateInput.Type;
 

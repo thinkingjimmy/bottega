@@ -63,6 +63,8 @@ import {
 } from "../lib/composerAttachmentPreviewRetention";
 import type { DraftComposerAttachment, FileBackedComposerAttachment } from "../lib/composerImages";
 import { SerializedAsyncQueue } from "../lib/serialized-async-queue";
+// bottega: Reset project-relative Design style overrides when retargeting a new-task draft.
+import { resetProjectRelativeDesignStyleInContext } from "../features/apps/composer/designSkill.logic";
 import { appAtomRegistry } from "./atom-registry";
 import {
   abortComposerDraftOperations,
@@ -2162,12 +2164,14 @@ export function retargetNewTaskDraft(
       return current;
     }
     const { workspaceSelection, ...retained } = normalizeDraft(existing);
-    // bottega: The same App ID can refer to different Apps in different projects.
+    // bottega: The same App ID can refer to different Apps in different projects, and project-relative Design style overrides reset when switching projects.
     const appEditIds = new Set(
       retained.context?.records
         .filter((record) => record.kind === "bottega-skill" && "target" in record && record.target)
         .map((record) => record.contextId),
     );
+    // bottega: Clear project-relative Design style overrides when switching the draft's target project.
+    const normalizedRetainedContext = resetProjectRelativeDesignStyleInContext(retained.context);
     const text =
       appEditIds.size === 0
         ? retained.text
@@ -2202,10 +2206,12 @@ export function retargetNewTaskDraft(
       ...current,
       [draftKey]: {
         ...retained,
+        // bottega: Persist normalized Design context after project retargeting.
+        ...(normalizedRetainedContext ? { context: normalizedRetainedContext } : {}),
         ...(resetComposer
           ? {
               text: text.trim() ? text : "",
-              context: referencedComposerContext(text, retained.context),
+              context: referencedComposerContext(text, normalizedRetainedContext),
             }
           : {}),
         ...(keptWorkspaceSelection ? { workspaceSelection: keptWorkspaceSelection } : {}),

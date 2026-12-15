@@ -2946,6 +2946,7 @@
   "36372bd5ec7f80c7": "Mall för Google Docs",
   "363ac2c20d8ab7c3": "Använd förhandsvisningswebbläsaren",
   "363c45212a7c270b": [["count"], " datorer är överbelastade"],
+  "364129bd8b51b457": "Stil",
   "3643c52a8a8c82e8": "Läsa processdiagnostik, resurshistorik och användningstotaler.",
   "366f45c9a43941f7": "Öppnar agentens tråd. Tryck länge för att kopiera.",
   "3676d2dcea905d5c": "På en miljö",
@@ -3094,6 +3095,7 @@
     " hanterade tunnlar. Ta bort länken till en miljö för att frigöra en."
   ],
   "394673f8222519ae": "eller klistra in en API-nyckel",
+  "394a06ac8dbb6004": "Riktningar sida vid sida · Kommentera för att välja",
   "394b8854a9fa8262": "Fel i dokumentationen",
   "39521aab44a1af98": "Granska en pull request",
   "3961708dd5257576": "Ta bort vy",
@@ -4613,6 +4615,7 @@
   ],
   "561e086ad1cd4960": "radbrytning",
   "561f8e3097bf9636": ["Fäll ihop detaljer för ", ["environment"]],
+  "561fad3d033344d7": "Fri form",
   "5622387b1ada1068": "senaste projekt",
   "562eeedc0de805fe": "Inga andra repon",
   "56388d93abb92245": "Tråden har ingen arbetsyterot än, så det finns ingenstans att öppna ett skal.",
@@ -4721,6 +4724,7 @@
   "5887433c45d03e78": "Tråden kopierades",
   "58973c03fe59a1a8": ["Tidsintervall: ", ["range"]],
   "589f0207741dde84": "Skicka svar",
+  "58a0c7c744c4c7e2": "Huvudflöde + prototyp för förgreningar och kantfall",
   "58b82eb1b1c08051": ["Laddade ned ", ["fileName"]],
   "58bba35acd5e6ed1": ["Bildtypen för ”", ["name"], "” stöds inte."],
   "58ca2fa0558f5710": "Klar",
@@ -4824,7 +4828,6 @@
       }
     ]
   ],
-  "5acc6ead688684be": "Ta fram designförslag först",
   "5adf4a9b90f2f182": ["Arbetade i ", ["duration"]],
   "5adf6b20efd9050f": "Mockar",
   "5ae22d360954ed5e": [
@@ -5013,6 +5016,7 @@
   "5f26aef235acd5f7": "ljust läge",
   "5f452876d6f22e93": "Kunde inte skapa DPoP-bevis för relätoken.",
   "5f4b5c713e83e97f": "Körande terminaler",
+  "5f57f3ac58f21b31": "Läge",
   "5f6a1e43c1257d01": "Skicka färdiga inspelningar till den här miljön.",
   "5f8a3e7eb86b1879": "Stäng sökning",
   "5f8eaa146e285169": "Logga ut?",
@@ -5530,6 +5534,7 @@
   "69ab232e17f6e4b2": "Avregistrera",
   "69b2b255571329bf": "Kunde inte väcka tråden",
   "69b4919df47f81df": "Kontrollera anslutningen och försök igen.",
+  "69ba1deb3531b2fc": "Flöden som resa · Enskild vy som 3 alternativ",
   "69cb2e4ce24a942c": "Klona ett repo",
   "69d9229628160937": ["Den finns inte längre på ditt ", ["connect"], "-konto."],
   "69da2e5010a95425": "Agentarbete pågår",
@@ -6514,6 +6519,7 @@
     ["host"],
     " skickade en uppdatering av serverkonfigurationen som den här klienten inte kunde läsa."
   ],
+  "79b7c6cb7b5ba6e9": "3 alternativ",
   "79b89bde5872dc29": "Logga in på Bottega Connect innan du lägger till eller nekar en dator.",
   "79be67c8885af022": "Återanslut",
   "79c1175191d93fb9": "Arbetet väntar på en ledig processor större delen av tiden, så agenter och byggen går långsamt.",
@@ -6622,7 +6628,6 @@
   "7ac271fd763812bc": "Köat meddelande",
   "7ac83c5d3de4625e": [["names"], " och ", ["count"], " till"],
   "7acc2ac75f054354": "Anslutningsdetaljer",
-  "7ad1d2ae5351e708": "Designförslag",
   "7ad36fe589384935": "Behåller hela historiken",
   "7ad97e99a67c320a": "återställ",
   "7ada7a6638c1a35e": "Skanna en QR-kod för parkoppling från Bottega på datorn.",
@@ -6784,6 +6789,7 @@
   "7e37fce6a8b4eb6f": "Inloggningen slutfördes inte. Försök igen eller fortsätt med e-post.",
   "7e3fe38a53ce718a": ["Ange hela minuter från 1 till ", ["max"], ", eller lämna tomt."],
   "7e412765fa4a470d": "En inklistrad bild överskrider gränsen på 10 MB för bilagor.",
+  "7e42ba5a68cca2de": "Hittades inte",
   "7e59fcb08a09e02e": ["Länkade miljöer är avstängt på ", ["via"]],
   "7e5e2d5fb7782e28": ["Verifierar ", ["model"], "…"],
   "7e6a42242727cb0a": ["Filtypen stöds inte för '", ["name"], "'."],
@@ -6905,6 +6911,7 @@
   "809a44f7d19a7a67": "Hantera användning",
   "809ad4bcb44ffae0": "Skriv om guide",
   "809d0e3585ae77f9": "Subagenttrådar kan inte starta sidochattar.",
+  "80a405cece3f5468": "UI-resa",
   "80aef62df7099103": "Förhandsvisa en HTML-sida",
   "80b18b870e99f87f": "Lägg till dem i ärendehanteraren för att använda dem här.",
   "80b2d0995e0674a7": "Kunde inte ansluta relämiljön.",
@@ -8689,6 +8696,7 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Väck",
+  "9a598edc765bd02b": "Projektförval",
   "9a5caf3922e3c49e": [
     "Den här datorn kör en äldre version av Bottega (",
     ["version"],
@@ -10365,6 +10373,7 @@
   "ba013365eeb16a3c": "Öppna en mapp eller klona ett repo",
   "ba2b444c4aebc6ec": "Den här anslutningen kan inte uppdatera trådens gren.",
   "ba2f91d150210d07": "Uppspelning i bakgrunden",
+  "ba30007427030d21": "Ingen",
   "ba3fa151a0d1cbad": "Läs in äldre kommentarer",
   "ba513bd51a61d626": "Autentiserad",
   "ba5546045af86fc2": "Teckenstorlek",
@@ -11208,6 +11217,7 @@
   "cae675e4fe1f0bae": ["återställs om ", ["duration"]],
   "caf3f25b645c4205": "Målet slutfört",
   "caf735e5a127b2cf": "Ta bort nyckeln från miljön",
+  "caf9568007bac953": "Inbyggda förval",
   "cafc2ce42bda1f8e": [
     [
       "status",
@@ -12235,6 +12245,7 @@
   "db714e2e3e4ef7a4": ["Kunde inte läsa in ", ["product"], "-miljöer"],
   "db75c621532c2eac": "Tillstånd",
   "db921bb452fb64db": "Redo att konfigurera",
+  "dba6aca151bdb6df": "Konfigurera Design-alternativ",
   "dba9c00ab2c89e1a": "Okänd författare",
   "dbad2ceec7c05bac": [
     [

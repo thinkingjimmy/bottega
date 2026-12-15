@@ -9,7 +9,15 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useComposerSketch } from "~/bottega/sketch/host/useComposerSketch";
 // bottega: Slash actions reuse the attachment and creation controls.
 import { composerSlashProviderName } from "@t3tools/client-runtime/bottega/composer-slash-menu";
-import { visibleComposerSkills } from "~/bottega/skills/composerSkills";
+// bottega: Design chip cascading menu context and ./DESIGN.md probe.
+import { BottegaDesignChipContext } from "~/bottega/skills/DesignOptionsMenu";
+import { useProjectDesignFile } from "~/bottega/skills/useProjectDesignFile";
+import {
+  DESIGN_SKILL_CONTEXT_ID,
+  designSkillClipboardRecord,
+  hasDesignSkillChipInPrompt,
+  visibleComposerSkills,
+} from "~/bottega/skills/composerSkills";
 import { copySnapshot } from "./copySnapshot";
 import { MessageEditHeader } from "~/bottega/messageEdit/MessageEditHeader";
 import { VoiceInputSetup } from "./VoiceInputSetup";
@@ -940,6 +948,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const composerReviewComments = composerDraft.reviewComments;
   const composerThreadContexts = attachmentDraft.threadContexts;
   const composerEnvironmentContexts = composerDraft.environmentContexts;
+  // bottega: Track per-draft Design mode/style selection and probe ./DESIGN.md only while the Design chip is active.
+  const composerDesignOptions = composerDraft.designOptions ?? null;
+  const setComposerDraftDesignOptions = useComposerDraftStore((store) => store.setDesignOptions);
+  const hasDesignSkillChip = hasDesignSkillChipInPrompt(prompt);
+  const resetDesignOptionsIfFresh = (contextId: string) => {
+    if (contextId === DESIGN_SKILL_CONTEXT_ID && !hasDesignSkillChip) {
+      setComposerDraftDesignOptions(composerDraftTarget, null);
+    }
+  };
+  const { hasProjectDesignFile } = useProjectDesignFile({
+    environmentId,
+    projectId: activeProjectId,
+    worktreePath: activeThread?.worktreePath ?? null,
+    enabled: hasDesignSkillChip && !activePendingProgress,
+  });
   const {
     pendingSnapShotAnimations,
     pendingSnapShotIds,
@@ -1679,7 +1702,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         wanted.add(toKindScopedComposerContextId("image", annotation.id));
       }
     }
+    // bottega: Carry configured Design mode/style options when copying a Design chip.
+    const copiedDesignSkill = designSkillClipboardRecord({
+      wanted,
+      designOptions: composerDesignOptions,
+      label: gt`Design`,
+    });
     const records: ComposerContextRecord[] = [
+      ...(copiedDesignSkill ? [copiedDesignSkill] : []),
       ...composerTerminalContexts
         .filter((c) => wanted.has(terminalContextReference(c).contextId))
         .map(terminalContextRecord),
@@ -2527,6 +2557,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       if (action.kind === "create") {
         const skill = visibleComposerSkills.find(({ skillId }) => skillId === action.skillId);
         if (!skill) return;
+        // bottega: Start fresh Design options when inserting a Design chip into a prompt that has none.
+        resetDesignOptionsIfFresh(skill.contextId);
         const { start, end, text } = inlineContextReferenceReplacement(
           snapshot.value,
           { start: trigger.rangeStart, end: trigger.rangeEnd },
@@ -4603,6 +4635,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 onSketch: sketchEnabled ? sketch.create : undefined,
                 onMention: openMentionTriggerStable,
                 select: (skill) => {
+                  // bottega: Start fresh Design options when inserting a Design chip into a prompt that has none.
+                  resetDesignOptionsIfFresh(skill.contextId);
                   insertAttachmentReferences([skill]);
                 },
               },
@@ -4991,105 +5025,121 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     dictationCoversDraft && "opacity-0",
                   )}
                 >
-                  <ComposerContextActionsContext value={composerContextActions}>
-                    <ComposerPromptEditor
-                      draftKey={composerDraftTargetKey}
-                      answeringQuestion={activePendingProgress !== null}
-                      // bottega: Distinguish the inline editor from the visible bottom input.
-                      ariaLabel={
-                        onCancelMessageEdit
-                          ? gt`Edit message`
-                          : activeThread
-                            ? gt`Message ${{ title: activeThread.title }}`
-                            : gt({ context: "noun, label of the message input" })`Message`
-                      }
-                      suggestionListId={composerSuggestionListId}
-                      activeSuggestionId={
-                        composerSuggestionListVisible && activeComposerMenuEntry
-                          ? composerSuggestionOptionId(
-                              composerSuggestionListId,
-                              activeComposerMenuEntry.id,
-                            )
-                          : undefined
-                      }
-                      editorRef={composerEditorRef}
-                      richTextEnabled={settings.composerRichTextEnabled}
-                      literalText={isLiteralPendingAnswer}
-                      isPathQueryActive={isPathQueryActiveStable}
-                      value={activePendingProgress ? activePendingProgress.customAnswer : prompt}
-                      cursor={composerCursor}
-                      contextRecords={composerContextRecords}
-                      buildContextClipboardFragment={buildContextClipboardFragmentStable}
-                      importContextFragment={importContextFragmentStable}
-                      skills={selectedProviderSkills}
-                      containerClassName="min-w-0 flex-1"
-                      className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
-                      onChange={onPromptChangeStable}
-                      onCommandKeyDown={onComposerCommandKeyStable}
-                      onPageScrollKeyDown={onPageScrollKeyDown}
-                      onPageScrollKeyUp={onPageScrollKeyUp}
-                      onPageScrollRelease={onPageScrollRelease}
-                      onCitationSubmitAndSend={submitCitationAndSendStable}
-                      onCitationDraftSave={saveCitationDraftToPromptStable}
-                      citationVoiceDraft={citationVoiceDraft}
-                      onPaste={onComposerPasteStable}
-                      placeholder={
-                        isComposerApprovalState
-                          ? activePendingApproval?.supportsFeedback
-                            ? gt`Send feedback to decline this request`
-                            : gt`Send a message to decline and redirect the agent`
-                          : activePendingProgress
-                            ? isChoiceOnlyPendingQuestion
-                              ? gt`Choose an option above`
-                              : activePendingProgress.activeQuestion?.options.length === 0
-                                ? gt`Type your answer`
-                                : gt`Type your own answer, or leave this blank to use the selected option`
-                            : projectSelectionRequired
-                              ? gt`Choose a project above to start a thread`
-                              : showProviderUnavailable
-                                ? gt`Enable a provider in Settings to send a message`
-                                : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
-                      }
-                      placeholderSuffix={
-                        offeredPromptSuggestion !== null ? (
-                          // The placeholder ignores pointer events so clicks reach the editor; only this hint opts back in.
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            aria-label={gt`Use suggested prompt`}
-                            className="pointer-events-auto relative ms-2 inline-flex cursor-pointer rounded align-[1px] pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 [&:hover_kbd]:text-foreground"
-                            onPointerDown={(event) => event.preventDefault()}
-                            onClick={() => {
-                              const accepted = promptSuggestionToAccept(
-                                offeredPromptSuggestion,
-                                promptRef.current,
-                              );
-                              if (accepted !== null) applyPromptReplacementStable(0, 0, accepted);
-                            }}
-                          >
-                            <span className="pointer-coarse:hidden">
-                              <Kbd dir="ltr" variant="outline">
-                                ⇥ Tab
-                              </Kbd>
-                            </span>
-                            <span
-                              aria-hidden="true"
-                              className="hidden h-5 items-center justify-center rounded-full border border-foreground/15 px-1.5 text-muted-foreground pointer-coarse:inline-flex"
+                  <BottegaDesignChipContext
+                    value={{
+                      editable:
+                        !activePendingProgress &&
+                        !projectSelectionRequired &&
+                        !isChoiceOnlyPendingQuestion &&
+                        !activePendingIsResponding &&
+                        !speechInput.freezesEditor,
+                      designOptions: composerDesignOptions,
+                      hasProjectDesignFile,
+                      onChangeDesignOptions: (next) => {
+                        setComposerDraftDesignOptions(composerDraftTarget, next);
+                      },
+                    }}
+                  >
+                    <ComposerContextActionsContext value={composerContextActions}>
+                      <ComposerPromptEditor
+                        draftKey={composerDraftTargetKey}
+                        answeringQuestion={activePendingProgress !== null}
+                        // bottega: Distinguish the inline editor from the visible bottom input.
+                        ariaLabel={
+                          onCancelMessageEdit
+                            ? gt`Edit message`
+                            : activeThread
+                              ? gt`Message ${{ title: activeThread.title }}`
+                              : gt({ context: "noun, label of the message input" })`Message`
+                        }
+                        suggestionListId={composerSuggestionListId}
+                        activeSuggestionId={
+                          composerSuggestionListVisible && activeComposerMenuEntry
+                            ? composerSuggestionOptionId(
+                                composerSuggestionListId,
+                                activeComposerMenuEntry.id,
+                              )
+                            : undefined
+                        }
+                        editorRef={composerEditorRef}
+                        richTextEnabled={settings.composerRichTextEnabled}
+                        literalText={isLiteralPendingAnswer}
+                        isPathQueryActive={isPathQueryActiveStable}
+                        value={activePendingProgress ? activePendingProgress.customAnswer : prompt}
+                        cursor={composerCursor}
+                        contextRecords={composerContextRecords}
+                        buildContextClipboardFragment={buildContextClipboardFragmentStable}
+                        importContextFragment={importContextFragmentStable}
+                        skills={selectedProviderSkills}
+                        containerClassName="min-w-0 flex-1"
+                        className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
+                        onChange={onPromptChangeStable}
+                        onCommandKeyDown={onComposerCommandKeyStable}
+                        onPageScrollKeyDown={onPageScrollKeyDown}
+                        onPageScrollKeyUp={onPageScrollKeyUp}
+                        onPageScrollRelease={onPageScrollRelease}
+                        onCitationSubmitAndSend={submitCitationAndSendStable}
+                        onCitationDraftSave={saveCitationDraftToPromptStable}
+                        citationVoiceDraft={citationVoiceDraft}
+                        onPaste={onComposerPasteStable}
+                        placeholder={
+                          isComposerApprovalState
+                            ? activePendingApproval?.supportsFeedback
+                              ? gt`Send feedback to decline this request`
+                              : gt`Send a message to decline and redirect the agent`
+                            : activePendingProgress
+                              ? isChoiceOnlyPendingQuestion
+                                ? gt`Choose an option above`
+                                : activePendingProgress.activeQuestion?.options.length === 0
+                                  ? gt`Type your answer`
+                                  : gt`Type your own answer, or leave this blank to use the selected option`
+                              : projectSelectionRequired
+                                ? gt`Choose a project above to start a thread`
+                                : showProviderUnavailable
+                                  ? gt`Enable a provider in Settings to send a message`
+                                  : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                        }
+                        placeholderSuffix={
+                          offeredPromptSuggestion !== null ? (
+                            // The placeholder ignores pointer events so clicks reach the editor; only this hint opts back in.
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              aria-label={gt`Use suggested prompt`}
+                              className="pointer-events-auto relative ms-2 inline-flex cursor-pointer rounded align-[1px] pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 [&:hover_kbd]:text-foreground"
+                              onPointerDown={(event) => event.preventDefault()}
+                              onClick={() => {
+                                const accepted = promptSuggestionToAccept(
+                                  offeredPromptSuggestion,
+                                  promptRef.current,
+                                );
+                                if (accepted !== null) applyPromptReplacementStable(0, 0, accepted);
+                              }}
                             >
-                              <ArrowRightIcon className="size-3.5" />
-                            </span>
-                          </button>
-                        ) : undefined
-                      }
-                      disabled={
-                        projectSelectionRequired ||
-                        isChoiceOnlyPendingQuestion ||
-                        activePendingIsResponding ||
-                        speechInput.freezesEditor
-                      }
-                      workspaceUnavailable={isChoiceOnlyPendingQuestion}
-                    />
-                  </ComposerContextActionsContext>
+                              <span className="pointer-coarse:hidden">
+                                <Kbd dir="ltr" variant="outline">
+                                  ⇥ Tab
+                                </Kbd>
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className="hidden h-5 items-center justify-center rounded-full border border-foreground/15 px-1.5 text-muted-foreground pointer-coarse:inline-flex"
+                              >
+                                <ArrowRightIcon className="size-3.5" />
+                              </span>
+                            </button>
+                          ) : undefined
+                        }
+                        disabled={
+                          projectSelectionRequired ||
+                          isChoiceOnlyPendingQuestion ||
+                          activePendingIsResponding ||
+                          speechInput.freezesEditor
+                        }
+                        workspaceUnavailable={isChoiceOnlyPendingQuestion}
+                      />
+                    </ComposerContextActionsContext>
+                  </BottegaDesignChipContext>
                   {!showCollapsedMobilePromptRow && stashBadge ? (
                     <div className="-mt-0.5 shrink-0">{stashBadge}</div>
                   ) : null}

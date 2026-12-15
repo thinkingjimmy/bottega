@@ -24,6 +24,7 @@ import { Atom, AtomRegistry } from "effect/reactivity";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
+import { useComposerDraftStore } from "~/composerDraftStore";
 import { applyPreviewServerSnapshot, resetPreviewStateForTests } from "~/previewStateStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { render } from "../../../test/render";
@@ -32,6 +33,10 @@ import { ToastProvider } from "../../components/ui/toast";
 import { useThreadArtifactSettledNotice } from "../artifacts/artifactWebviewBridge";
 import { ArtifactCard } from "../artifacts/ArtifactCard";
 import { BaseTableCard } from "../base/BaseToolAction";
+import {
+  consumePendingSpaceDesignOptions,
+  savePendingSpaceDesignOptions,
+} from "./spaceDesignDefaults";
 import { SpaceArtifactPage } from "./SpaceArtifactPage";
 
 const envId = EnvironmentId.make("env-1");
@@ -833,6 +838,15 @@ it("hides mutation More actions for read-only preview viewers without orchestrat
 
 it("auto-creates a conversation when canvas Ask agent is triggered on an unowned blank Space artifact", async () => {
   resetMocks();
+  const adoptedThreadRef = scopeThreadRef(envId, adoptedThreadId);
+  useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
+  savePendingSpaceDesignOptions(envId, primaryArtifactId, {});
+  using _cleanup = {
+    [Symbol.dispose]() {
+      useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
+      consumePendingSpaceDesignOptions(envId, primaryArtifactId);
+    },
+  };
   const registry = AtomRegistry.make();
   mocks.runAppCommand.mockImplementation(async (_registry, command: { id: string }) => {
     if (command.id === "openOpenArtifact") {
@@ -890,6 +904,22 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
       input: { id: primaryArtifactId, mode: "new" },
     }),
   );
+  const seededDraft = useComposerDraftStore.getState().getComposerDraft(adoptedThreadRef);
+  expect(seededDraft?.prompt).toContain("t3-context://v1/bottega-skill/");
+  expect(seededDraft?.designOptions).toEqual({ artifactId: primaryArtifactId });
+  expect(consumePendingSpaceDesignOptions(envId, primaryArtifactId)).toBeNull();
+
+  // Desktop comment_sent consumes pending Space Design options so they cannot seed another conversation later.
+  savePendingSpaceDesignOptions(envId, primaryArtifactId, {
+    style: "apple",
+    artifactId: primaryArtifactId,
+  });
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-comment-sent", {
+      detail: { artifactId: primaryArtifactId },
+    }),
+  );
+  expect(consumePendingSpaceDesignOptions(envId, primaryArtifactId)).toBeNull();
 });
 
 function SettledNoticeHarness() {

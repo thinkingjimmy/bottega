@@ -1,11 +1,13 @@
 import {
+  type OrchestrationV2AppThread,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2RunAttempt,
   withMessageSenderNote,
 } from "@t3tools/contracts";
-import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import * as Effect from "effect/Effect";
 
+// bottega: Project carried steers through ComposerSkills so built-in skill bodies and Design presets survive steering restarts.
+import * as ComposerSkills from "../skills/ComposerSkills.ts";
 import { isSlashCommandMessage } from "./ContextHandoffDelivery.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { isProviderCommand } from "./runOutput.ts";
@@ -17,8 +19,9 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
     readonly providerMessage: OrchestrationV2ConversationMessage;
     readonly manualResume: boolean;
     readonly supportsReceipts: boolean;
-    // bottega: Keep Bottega's projected primary message text (including restored skills).
+    // bottega: Keep Bottega's projected primary message text (including restored skills) and thread workspace scope for carried steers.
     readonly primaryMessageText?: string;
+    readonly thread?: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined;
   }) {
     const { attempt, providerMessage } = input;
     const store = yield* ProjectionStore.ProjectionStoreV2;
@@ -54,23 +57,21 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
             .toSorted((a, b) => a.ordinal - b.ordinal)
         : [];
     const promptMessages = [...carriedSteers, providerMessage];
-    const promptText = promptMessages
-      .map((part, index) => {
-        const text =
-          part === providerMessage && input.primaryMessageText !== undefined
-            ? input.primaryMessageText
-            : withMessageSenderNote(
-                part,
-                projectComposerContextForProvider({
-                  text: part.text,
-                  records: part.context?.records ?? [],
-                }),
-              );
-        return part.createdBy === "user" && promptMessages[index - 1]?.createdBy === "agent"
+    // bottega: Project carried steers through ComposerSkills so Design steers receive workspace context on restart.
+    const promptParts: string[] = [];
+    for (let index = 0; index < promptMessages.length; index += 1) {
+      const part = promptMessages[index]!;
+      const text =
+        part === providerMessage && input.primaryMessageText !== undefined
+          ? input.primaryMessageText
+          : withMessageSenderNote(part, yield* ComposerSkills.projectMessage(part, input.thread));
+      promptParts.push(
+        part.createdBy === "user" && promptMessages[index - 1]?.createdBy === "agent"
           ? `User message:\n${text}`
-          : text;
-      })
-      .join("\n\n");
+          : text,
+      );
+    }
+    const promptText = promptParts.join("\n\n");
     const promptAttachments = promptMessages.flatMap((part) => part.attachments);
     return {
       promptText,

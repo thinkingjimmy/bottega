@@ -240,6 +240,10 @@ export function restoreComposerDraft(
     current?.prompt.trim() ? `${current.prompt}\n\n${snapshot.draftText}` : snapshot.draftText,
   );
   store.setReplyTo(draftTarget, current?.replyTo ?? snapshot.replyTo);
+  // bottega: Restore Design mode/style selection if the composer was not edited after send.
+  if (snapshot.designOptions && !current?.designOptions) {
+    store.setDesignOptions(draftTarget, snapshot.designOptions);
+  }
   store.addImages(draftTarget, images);
   store.addFiles(draftTarget, snapshot.files);
   store.setTerminalContexts(

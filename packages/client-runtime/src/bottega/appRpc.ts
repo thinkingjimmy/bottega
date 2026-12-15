@@ -235,6 +235,11 @@ export function createAppRpc<R, E>(
     refreshIntervalMs: APP_ASSET_GRANT_TTL_MS - 5 * 60_000,
     refreshTrigger: ({ environmentId }) => openArtifactListTrigger(environmentId),
   });
+  const projectDesign = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:open-artifacts:project-design",
+    tag: WS_METHODS.openArtifactsProjectDesign,
+    idleTtlMs: 30_000,
+  });
   const createOpenArtifact = createEnvironmentRpcCommand(runtime, {
     label: "bottega:open-artifacts:create",
     tag: WS_METHODS.openArtifactsCreate,
@@ -291,6 +296,7 @@ export function createAppRpc<R, E>(
     restoreTable,
     openArtifactChanges,
     openArtifactList,
+    projectDesign,
     createOpenArtifact,
     updateOpenArtifact,
     deleteOpenArtifact,

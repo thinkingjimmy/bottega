@@ -5,6 +5,8 @@ import { markdownMathRanges } from "@t3tools/shared/markdownMath";
 import { fileDisplayName } from "@t3tools/shared/path";
 import { composerContextEditorTokens, composerSkillLabels } from "../lib/composerContext";
 import { DEFAULT_COMPOSER_ENTER_BEHAVIOR } from "../lib/composerEnterBehavior";
+// bottega: Format live Design chip labels with compact mode/style summaries.
+import { formatMobileDesignSkillChipLabel } from "../features/apps/composerSkills";
 import { useComposerModelTokens } from "./useComposerModelTokens";
 import { requireNativeView } from "expo";
 import { useMessages } from "gt-react-native";
@@ -144,6 +146,8 @@ export function ComposerEditor({
   onContentSizeChange,
   onSubmit,
   contentInsetVertical = 0,
+  // bottega: Pass project ./DESIGN.md probe state to Design chip label formatting.
+  hasProjectDesignFile,
   ...props
 }: ComposerEditorProps) {
   const messages = useMessages();
@@ -220,7 +224,9 @@ export function ComposerEditor({
               : model
                 ? model.label
                 : token.type === "context"
-                  ? contextChipLabel(token.label, record !== undefined, messages)
+                  ? // bottega: Show Design chip summary when mode or style differs from project default.
+                    (formatMobileDesignSkillChipLabel(record, hasProjectDesignFile, messages) ??
+                    contextChipLabel(token.label, record !== undefined, messages))
                   : token.type === "citation"
                     ? token.value
                     : fileDisplayName(token.value),
@@ -234,6 +240,8 @@ export function ComposerEditor({
     props.value,
     tokens,
     props.context,
+    // bottega: Pass project ./DESIGN.md probe state to Design chip label formatting.
+    hasProjectDesignFile,
     skillLabels,
     modelsBySource,
     modelTokens,

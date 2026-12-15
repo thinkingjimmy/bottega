@@ -1,5 +1,7 @@
 import { resolveQueuedEditExit } from "@t3tools/client-runtime/queued-run-edit";
 import type {
+  // bottega: Compare Design mode/style overrides when deciding whether a queued edit changed.
+  BottegaDesignOptions,
   ChatAttachment,
   ChatFileAttachment,
   ChatImageAttachment,
@@ -95,6 +97,8 @@ export function recoverQueuedMessageEdit(input: {
   readonly originalText: string;
   readonly originalModelSelection?: ModelSelection;
   readonly originalReplyTo: ResponseContextRecord | null;
+  // bottega: Original Design mode/style options from the queued message being edited.
+  readonly originalDesignOptions?: BottegaDesignOptions | null;
   readonly removedExistingAttachment?: boolean;
   readonly existingAttachmentContextIds?: ReadonlyArray<string>;
 }): "kept" | "discarded" | "clean" {
@@ -121,6 +125,8 @@ export function recoverQueuedMessageEdit(input: {
       modelChanged ||
       input.removedExistingAttachment === true ||
       !Equal.equals(draft?.replyTo ?? null, input.originalReplyTo) ||
+      // bottega: Keep mode-only or style-only Design edits when the queued run leaves elsewhere.
+      !Equal.equals(draft?.designOptions ?? null, input.originalDesignOptions ?? null) ||
       (draft !== null &&
         (draft.prompt !== input.originalText || draft.images.length > 0 || draft.files.length > 0)),
     // A cleared edit has nothing to put back, so it can only be discarded.
