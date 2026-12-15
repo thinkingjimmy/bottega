@@ -34,6 +34,7 @@ export const {
   deleteOpenArtifact,
   restoreOpenArtifact,
   openOpenArtifact,
+  setOpenArtifactToolbar,
   resolveOpenArtifactChat,
   bridgeRpc,
 } = createAppRpc(connectionAtomRuntime, environmentProjects.projectsAtom);

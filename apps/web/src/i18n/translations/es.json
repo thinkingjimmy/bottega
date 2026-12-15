@@ -3690,6 +3690,7 @@
   "2769938afa6ea521": "El ID de instancia debe tener 64 caracteres o menos.",
   "2769ade1e5eccf30": "Nuevo",
   "276c164b589875ce": "Entorno",
+  "276e6a16e9c1b37e": "Volver a Espacio",
   "276e88c62073914f": "Volver a abrir el navegador",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Ninguna",
@@ -14083,6 +14084,7 @@
   "8c9cb890056dbc1b": "Mover el hilo a un proyecto",
   "8cab6609659bf27c": "Línea",
   "8cab6f88570418eb": "El almacenamiento del navegador rechazó la actualización, así que esta entrada podría seguir ahí tras recargar.",
+  "8cd4c2e8c355312a": "Añadir a la barra lateral",
   "8cd610fb84e1ef86": [
     [
       "status",
@@ -24903,6 +24905,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Conectado o ya disponible localmente en cada entorno seleccionado.",
   "fb333d76045b519b": "Este dispositivo ya no está disponible. Ábrelo de nuevo para continuar.",
+  "fb3a186ff945c604": "Quitar de la barra lateral",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

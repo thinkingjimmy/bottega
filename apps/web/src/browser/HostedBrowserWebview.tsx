@@ -152,7 +152,14 @@ export function HostedBrowserWebview(props: {
 
   const [webviewGeneration, setWebviewGeneration] = useState(0);
   // bottega: Align Desktop Electron webview Open Artifact toolbars with Thread/Space interaction rules.
-  useArtifactWebviewBridge({ webviewRef, threadRef, tabId, runtimeTabId, webviewGeneration });
+  useArtifactWebviewBridge({
+    webviewRef,
+    webviewReady: clientSettingsHydrated && config !== null,
+    threadRef,
+    tabId,
+    runtimeTabId,
+    webviewGeneration,
+  });
   const [recoverySrc, setRecoverySrc] = useState(initialSrc);
   const active = presentation.visible && presentation.rect !== null;
   const shown = active || pictureInPicture;

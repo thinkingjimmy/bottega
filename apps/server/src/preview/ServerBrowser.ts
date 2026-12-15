@@ -1528,11 +1528,15 @@ const make = Effect.gen(function* () {
       const shell = URL.parse(snapshot.navStatus.url);
       if (shell) {
         const isSpaceSurface = tab.threadId.startsWith("space-artifact-");
-        const resolveAuthorizedSession = async (): Promise<string | null> => {
+        const resolveSessionForScopes = async (
+          requireOrchestrationOperate: boolean,
+        ): Promise<string | null> => {
           const controller = tab.control.controller;
           if (controller !== null) {
             const activeViewer = [...tab.viewers].find(
-              (viewer) => viewer.id === controller && viewer.canSendArtifactFeedback,
+              (viewer) =>
+                viewer.id === controller &&
+                (requireOrchestrationOperate ? viewer.canSendArtifactFeedback : viewer.canOperate),
             );
             return activeViewer ? (activeViewer.authSessionId ?? "local") : null;
           }
@@ -1546,7 +1550,8 @@ const make = Effect.gen(function* () {
                   session.method === "bearer-access-token" &&
                   session.connected &&
                   session.scopes.includes(AuthPreviewOperateScope) &&
-                  session.scopes.includes(AuthOrchestrationOperateScope),
+                  (!requireOrchestrationOperate ||
+                    session.scopes.includes(AuthOrchestrationOperateScope)),
               );
               if (!matched) return null;
               const attached = yield* desktopChannel.isAttached({
@@ -1563,13 +1568,17 @@ const make = Effect.gen(function* () {
             ? desktopSessionId
             : null;
         };
+        const resolveAuthorizedSession = () => resolveSessionForScopes(true);
+        const resolveNavigationSession = () => resolveSessionForScopes(false);
         await artifactFeedback.guardStream(
           page,
           shell,
           async () => (await resolveAuthorizedSession()) !== null,
           {
             mode: isSpaceSurface ? "space" : "thread",
+            tabId: tab.tabId,
             resolveSessionId: resolveAuthorizedSession,
+            resolveNavigationSessionId: resolveNavigationSession,
             ...(snapshot.artifactThreadId !== undefined
               ? { sourceThreadId: snapshot.artifactThreadId }
               : isSpaceSurface

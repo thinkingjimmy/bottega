@@ -3679,6 +3679,7 @@
   "2769938afa6ea521": "Instans-ID får vara högst 64 tecken.",
   "2769ade1e5eccf30": "Nytt",
   "276c164b589875ce": "Miljö",
+  "276e6a16e9c1b37e": "Tillbaka till Space",
   "276e88c62073914f": "Öppna webbläsaren igen",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Inga",
@@ -13981,6 +13982,7 @@
   "8c9cb890056dbc1b": "Flytta tråden till ett projekt",
   "8cab6609659bf27c": "Linje",
   "8cab6f88570418eb": "Webbläsarens lagring avvisade uppdateringen, så posten kan finnas kvar efter en omladdning.",
+  "8cd4c2e8c355312a": "Lägg till i sidofältet",
   "8cd610fb84e1ef86": [
     [
       "status",
@@ -24736,6 +24738,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Ansluten eller redan tillgänglig lokalt i varje vald miljö.",
   "fb333d76045b519b": "Den här enheten är inte längre tillgänglig. Öppna den igen för att fortsätta.",
+  "fb3a186ff945c604": "Ta bort från sidofältet",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

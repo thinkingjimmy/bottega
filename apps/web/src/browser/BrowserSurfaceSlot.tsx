@@ -10,14 +10,19 @@ import { useReturnToMainWindow } from "../threadPopoutActions";
 import {
   acquireBrowserSurface,
   browserSurfaceElementId,
+  type BrowserSurfaceCornerRadius,
   useBrowserSurfaceStore,
 } from "./browserSurfaceStore";
 import { observeResize } from "../lib/observeResize";
+// bottega: Compute per-corner workspace inset clipping for unframed full-page webviews.
+import { resolveInsetCornerRadius } from "../bottega/panel/browserSurfaceInsetRadius";
 
 interface BrowserSurfaceSlotProps {
   readonly tabId: string;
   readonly visible: boolean;
-  readonly cornerRadius?: number;
+  readonly cornerRadius?: BrowserSurfaceCornerRadius;
+  // bottega: Clip an unframed full-page webview to its enclosing workspace card's rounded corners.
+  readonly clipToInset?: boolean;
   readonly zIndex?: number;
   readonly layoutVersion?: string | number;
   readonly className?: string;
@@ -62,13 +67,14 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
     tabId,
     visible,
     cornerRadius = 0,
+    clipToInset = false,
     zIndex = 30,
     layoutVersion,
     className,
     fitSourceContent = false,
     children,
   } = props;
-  const presentationRef = useRef({ visible, cornerRadius, zIndex });
+  const presentationRef = useRef({ visible, cornerRadius, clipToInset, zIndex });
   const updateRef = useRef<(() => void) | null>(null);
   const [lifted, setLifted] = useState<{ zIndex: number; container: Element } | null>(null);
   const liftedRect = useBrowserSurfaceStore((state) =>
@@ -88,6 +94,10 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
     const update = () => {
       const rect = element.getBoundingClientRect();
       const presentation = presentationRef.current;
+      // bottega: Clip unframed full-page webviews to the enclosing workspace inset's rounded corners.
+      const resolvedCornerRadius = presentation.clipToInset
+        ? resolveInsetCornerRadius(element, rect)
+        : presentation.cornerRadius;
       const zIndex = Math.max(presentation.zIndex, minZIndex);
       const presented = lease.present(
         {
@@ -97,7 +107,7 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
           height: Math.max(1, Math.round(rect.height)),
         },
         presentation.visible && rect.width > 0 && rect.height > 0,
-        presentation.cornerRadius,
+        resolvedCornerRadius,
         zIndex,
       );
       if (presentation.visible && !presented) {
@@ -111,7 +121,7 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
             height: Math.max(1, Math.round(rect.height)),
           },
           rect.width > 0 && rect.height > 0,
-          presentation.cornerRadius,
+          resolvedCornerRadius,
           zIndex,
         );
       }
@@ -122,6 +132,11 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
     // Inline shells animate without resizing the slot, so observe the shell too.
     const panel = element.closest('[data-preview-panel-mode="inline"]');
     if (panel) observed.push(panel);
+    // bottega: Full-page unframed webviews clip to their enclosing workspace card, so observe it only when enabled.
+    if (clipToInset) {
+      const inset = element.closest('[data-slot="sidebar-inset"]');
+      if (inset) observed.push(inset);
+    }
     // Sidebar width changes move the slot without changing its size or column offset.
     observed.push(...document.querySelectorAll('[data-slot="sidebar-gap"]'));
     const stopObserving = observeResize(observed, update);
@@ -141,9 +156,10 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes visibility, radius and stacking to the desktop browser surface after layout
   useLayoutEffect(() => {
-    presentationRef.current = { visible, cornerRadius, zIndex };
+    presentationRef.current = { visible, cornerRadius, clipToInset, zIndex };
     updateRef.current?.();
   }, [
+    clipToInset,
     cornerRadius,
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A layoutVersion bump means the slot moved without resizing, so it re-presents at the new position.
     layoutVersion,

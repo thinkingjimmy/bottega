@@ -3719,6 +3719,7 @@
   "2769938afa6ea521": "L’ID d’instance doit faire 64 caractères maximum.",
   "2769ade1e5eccf30": "Nouveau",
   "276c164b589875ce": "Environnement",
+  "276e6a16e9c1b37e": "Retour à Espace",
   "276e88c62073914f": "Rouvrir le navigateur",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Aucune",
@@ -14143,6 +14144,7 @@
   "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
   "8cab6609659bf27c": "Ligne",
   "8cab6f88570418eb": "Le stockage du navigateur a refusé la mise à jour ; cette entrée pourrait donc encore être là après un rechargement.",
+  "8cd4c2e8c355312a": "Ajouter à la barre latérale",
   "8cd610fb84e1ef86": [
     [
       "status",
@@ -25025,6 +25027,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Connecté ou déjà disponible localement dans chaque environnement sélectionné.",
   "fb333d76045b519b": "Cet appareil n’est plus disponible. Rouvrez-le pour continuer.",
+  "fb3a186ff945c604": "Retirer de la barre latérale",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

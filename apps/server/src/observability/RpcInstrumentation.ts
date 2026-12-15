@@ -241,6 +241,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.openArtifactsDelete]: "openArtifacts",
   [WS_METHODS.openArtifactsRestore]: "openArtifacts",
   [WS_METHODS.openArtifactsOpen]: "openArtifacts",
+  [WS_METHODS.openArtifactsSetToolbar]: "openArtifacts",
   [WS_METHODS.openArtifactsResolveChat]: "openArtifacts",
   [WS_METHODS.openArtifactsSubscribe]: "openArtifacts",
   // bottega: Group App runtime traffic separately from project database traffic.

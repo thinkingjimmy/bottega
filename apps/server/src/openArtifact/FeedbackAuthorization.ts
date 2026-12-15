@@ -24,12 +24,20 @@ import type { Frame, Page, Request } from "playwright-core";
 import {
   isOpenArtifactTypeId,
   OpenArtifactId,
+  OpenArtifactLibraryError,
   type OpenArtifactTypeId,
   OpenArtifactTypeIdSchema,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
+  SpaceArtifactToolbarActionSchema,
+  type SpaceArtifactToolbarAction,
+  type SpaceArtifactToolbarConfig,
   type ThreadId,
 } from "@t3tools/contracts";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
+import {
+  buildSpaceArtifactToolbarRuntimeHelper,
+  buildSpaceArtifactToolbarUpdateScript,
+} from "@t3tools/shared/bottega/spaceArtifactToolbarScript";
 import * as Schema from "effect/Schema";
 import * as ServerConfig from "../config.ts";
 
@@ -45,6 +53,7 @@ const editorMountPath = /^\/([a-z-]+)\/[a-f0-9]{32}\//;
 const heldFeedbackTtlMs = 10 * 60 * 1_000;
 const heldFeedbackMaxEntries = 64;
 const isArtifactId = Schema.is(OpenArtifactId);
+const isSpaceToolbarAction = Schema.is(SpaceArtifactToolbarActionSchema);
 const decodeEditorSession = Schema.decodeUnknownOption(
   Schema.Struct({
     artifact: Schema.Struct({ id: OpenArtifactId, type: OpenArtifactTypeIdSchema }),
@@ -162,6 +171,12 @@ export interface ArtifactInteractionBridge {
     readonly artifactId: typeof OpenArtifactId.Type;
     readonly sessionId: string | null;
   }) => void;
+  readonly onToolbarAction?: (input: {
+    readonly artifactId: typeof OpenArtifactId.Type;
+    readonly tabId?: string | undefined;
+    readonly action: SpaceArtifactToolbarAction;
+    readonly sessionId: string | null;
+  }) => void;
   readonly inspectSend: (input: {
     readonly artifactId: typeof OpenArtifactId.Type;
     readonly mode: ArtifactPreviewSurfaceMode;
@@ -171,13 +186,17 @@ export interface ArtifactInteractionBridge {
   }) => Promise<ArtifactSendDecision>;
 }
 
-export function artifactShellBridgeScript(mode: ArtifactPreviewSurfaceMode): string {
+export function artifactShellBridgeScript(
+  mode: ArtifactPreviewSurfaceMode,
+  initialSpaceToolbar: SpaceArtifactToolbarConfig | null = null,
+): string {
   const styleRule =
     mode === "thread"
       ? '[data-bottega-ask-tool], [data-bottega-ask], [data-testid="ask-dock"], [data-testid="doc-foot-ask"], [data-bottega-hidden-ask], [data-bottega-hidden-inline-ask] { display: none !important; }'
       : '[data-bottega-ask], [data-testid="ask-dock"], [data-bottega-hidden-inline-ask] { display: none !important; }';
   return `(() => {
     const mode = ${JSON.stringify(mode)};
+    const initialSpaceToolbar = ${JSON.stringify(mode === "space" ? initialSpaceToolbar : null)};
     const styleRule = ${JSON.stringify(styleRule)};
     const askLabelRe = /^(?:ask\\s+agent|询问\\s*agent|问\\s*agent)$/i;
     const isAskButton = (el) => {
@@ -250,7 +269,10 @@ export function artifactShellBridgeScript(mode: ArtifactPreviewSurfaceMode): str
         }
       }
     };
-    if (mode === "space") {
+    const bridgeInstalledSymbol = Symbol.for("__bottegaArtifactServerBridgeInstalled");
+    const alreadyInstalled = Boolean(globalThis[bridgeInstalledSymbol]);
+    globalThis[bridgeInstalledSymbol] = true;
+    if (mode === "space" && !alreadyInstalled) {
       // Space / pinned full-page mode: keep the canvas toolbar Ask agent button visible and route clicks to Bottega's 3rd-column Chat flow.
       document.addEventListener(
         "click",
@@ -270,21 +292,43 @@ export function artifactShellBridgeScript(mode: ArtifactPreviewSurfaceMode): str
         true,
       );
     }
+    ${buildSpaceArtifactToolbarRuntimeHelper()}
+    const spaceToolbarController =
+      mode === "space" && window === window.top ? ensureSpaceToolbarController() : null;
     const applyDomRules = (root) => {
       try {
         ensureStyle();
         hideInlineAsk(root);
         if (mode === "thread") hideAskButtons(root);
+        if (spaceToolbarController) spaceToolbarController.reapply();
       } catch {}
     };
     const start = () => {
+      if (spaceToolbarController) {
+        spaceToolbarController.sync(
+          initialSpaceToolbar,
+          (action) => {
+            const trigger = globalThis.__bottegaSpaceToolbarAction;
+            if (typeof trigger === "function") void trigger(action);
+          },
+          "server",
+        );
+      }
       applyDomRules(document);
+      if (alreadyInstalled) return;
       const observeTarget = document.body || document.documentElement;
       if (!observeTarget) return;
       new MutationObserver((records) => {
         for (const record of records) {
           for (const added of record.addedNodes) {
-            if (added instanceof Element) applyDomRules(added);
+            if (
+              added instanceof Element &&
+              !added.hasAttribute("data-bottega-space-back-wrap") &&
+              !added.hasAttribute("data-bottega-space-more-wrap") &&
+              !added.hasAttribute("data-bottega-space-more-menu")
+            ) {
+              applyDomRules(added);
+            }
           }
         }
       }).observe(observeTarget, { childList: true, subtree: true });
@@ -308,14 +352,30 @@ export class FeedbackAuthorization extends Context.Service<
       readonly artifactId: typeof OpenArtifactId.Type;
       readonly sessionId?: string | undefined;
     }) => Effect.Effect<boolean>;
+    readonly registerSpaceToolbar: (input: {
+      readonly artifactId: typeof OpenArtifactId.Type;
+      readonly tabId: string;
+      readonly spaceToolbar: SpaceArtifactToolbarConfig | null;
+    }) => void;
+    readonly clearSpaceToolbar: (input: {
+      readonly artifactId: typeof OpenArtifactId.Type;
+      readonly tabId: string;
+    }) => void;
+    readonly setSpaceToolbar: (input: {
+      readonly artifactId: typeof OpenArtifactId.Type;
+      readonly tabId: string;
+      readonly spaceToolbar: SpaceArtifactToolbarConfig | null;
+    }) => Effect.Effect<void, OpenArtifactLibraryError>;
     readonly guardStream: (
       page: Page,
       shell: URL,
       canSend: () => boolean | Promise<boolean>,
       options?: {
         readonly mode: ArtifactPreviewSurfaceMode;
+        readonly tabId?: string | undefined;
         readonly sourceThreadId?: ThreadId | undefined;
         readonly resolveSessionId?: () => Promise<string | null> | string | null;
+        readonly resolveNavigationSessionId?: () => Promise<string | null> | string | null;
       },
     ) => Promise<void>;
     readonly tunnelSocket: (port: number, timeout: Duration.Input) => Effect.Effect<Socket.Socket>;
@@ -344,6 +404,49 @@ const make = Effect.gen(function* () {
     }
   >();
   let bridge: ArtifactInteractionBridge | null = null;
+  const spaceToolbars = new Map<
+    string,
+    {
+      page?: Page | undefined;
+      shell?: URL | undefined;
+      toolbar: SpaceArtifactToolbarConfig | null;
+    }
+  >();
+  const spacePageKey = (artifactId: string, tabId: string) => `${artifactId}:${tabId}`;
+  const pushToolbarToPage = async (
+    page: Page,
+    shell: URL,
+    toolbar: SpaceArtifactToolbarConfig | null,
+    strict: boolean,
+  ): Promise<void> => {
+    if (typeof page.isClosed === "function" && page.isClosed()) {
+      if (strict) throw new Error("Preview page is closed.");
+      return;
+    }
+    const active = URL.parse(page.url());
+    if (active?.origin !== shell.origin || active.pathname !== shell.pathname) {
+      return;
+    }
+    const mainFrame = typeof page.mainFrame === "function" ? page.mainFrame() : null;
+    if (!mainFrame || typeof mainFrame.evaluate !== "function") {
+      if (strict) throw new Error("Preview main frame is unavailable.");
+      return;
+    }
+    const updateAndCheck = `(() => {
+      if (window !== window.top) return true;
+      if (!globalThis[Symbol.for("__bottegaSpaceToolbar")]) return false;
+      ${buildSpaceArtifactToolbarUpdateScript(toolbar)}
+      return true;
+    })()`;
+    try {
+      const updated = await mainFrame.evaluate(updateAndCheck);
+      if (updated === false) {
+        await mainFrame.evaluate(artifactShellBridgeScript("space", toolbar));
+      }
+    } catch (error) {
+      if (strict) throw error;
+    }
+  };
   const pruneHeldRequests = (now: number) => {
     for (const [id, entry] of heldRequests) {
       if (now - entry.createdAt > heldFeedbackTtlMs) {
@@ -510,6 +613,44 @@ const make = Effect.gen(function* () {
     setBridge(nextBridge) {
       bridge = nextBridge;
     },
+    registerSpaceToolbar({ artifactId, tabId, spaceToolbar }) {
+      const key = spacePageKey(artifactId, tabId);
+      const existing = spaceToolbars.get(key);
+      if (existing) {
+        existing.toolbar = spaceToolbar;
+      } else {
+        spaceToolbars.set(key, { toolbar: spaceToolbar });
+      }
+    },
+    clearSpaceToolbar({ artifactId, tabId }) {
+      spaceToolbars.delete(spacePageKey(artifactId, tabId));
+    },
+    setSpaceToolbar({ artifactId, tabId, spaceToolbar }) {
+      const key = spacePageKey(artifactId, tabId);
+      const existing = spaceToolbars.get(key);
+      if (!existing) {
+        return Effect.fail(
+          new OpenArtifactLibraryError({
+            code: "not_found",
+            message: "Artifact preview session is not active.",
+          }),
+        );
+      }
+      existing.toolbar = spaceToolbar;
+      if (!existing.page || !existing.shell) {
+        return Effect.void;
+      }
+      const targetPage = existing.page;
+      const targetShell = existing.shell;
+      return Effect.tryPromise({
+        try: () => pushToolbarToPage(targetPage, targetShell, spaceToolbar, true),
+        catch: () =>
+          new OpenArtifactLibraryError({
+            code: "unavailable",
+            message: "Could not update the artifact toolbar.",
+          }),
+      });
+    },
     replayPendingRequest,
     async guardStream(page, shell, canSend, options) {
       const artifactId = shell.pathname.slice("/a/".length);
@@ -560,6 +701,45 @@ const make = Effect.gen(function* () {
           .catch(() => undefined);
         return URL.parse(state?.url ?? "")?.origin === frameUrl.origin;
       };
+      const resolveNavigationShell = async (): Promise<{
+        readonly sessionId: string | null;
+      } | null> => {
+        const resolver = options?.resolveNavigationSessionId ?? options?.resolveSessionId;
+        let sessionId: string | null = null;
+        if (resolver) {
+          sessionId = await resolver();
+          if (sessionId === null) return null;
+        } else if (!(await canSend())) {
+          return null;
+        }
+        const active = URL.parse(page.url());
+        if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return null;
+        return { sessionId };
+      };
+      const spaceKey =
+        mode === "space" && options?.tabId ? spacePageKey(artifactId, options.tabId) : null;
+      const existingEntry = spaceKey ? spaceToolbars.get(spaceKey) : undefined;
+      const initialSpaceToolbar = mode === "space" ? (existingEntry?.toolbar ?? null) : null;
+      if (spaceKey) {
+        const entry = existingEntry ?? { toolbar: initialSpaceToolbar };
+        entry.page = page;
+        entry.shell = shell;
+        spaceToolbars.set(spaceKey, entry);
+        if (typeof page.on === "function") {
+          page.on("domcontentloaded", () => {
+            void pushToolbarToPage(page, shell, entry.toolbar, false);
+          });
+        }
+        if (typeof page.once === "function") {
+          page.once("close", () => {
+            const current = spaceToolbars.get(spaceKey);
+            if (current && current.page === page) {
+              current.page = undefined;
+              current.shell = undefined;
+            }
+          });
+        }
+      }
       if (typeof page.addInitScript === "function") {
         if (mode === "space" && typeof page.exposeBinding === "function") {
           await page
@@ -570,8 +750,53 @@ const make = Effect.gen(function* () {
               bridge?.onAskAgent({ artifactId, sessionId: authorized.sessionId });
             })
             .catch(constVoid);
+          await page
+            .exposeBinding("__bottegaSpaceToolbarAction", async (source, rawAction: unknown) => {
+              if (!isSpaceToolbarAction(rawAction)) return;
+              if (source?.frame !== page.mainFrame()) return;
+              const toolbar = spaceKey ? (spaceToolbars.get(spaceKey)?.toolbar ?? null) : null;
+              if (spaceKey) {
+                if (!toolbar) return;
+                if (rawAction === "space_back" ? !toolbar.showBack : !toolbar.showMore) return;
+              }
+              const authorized =
+                rawAction === "space_back"
+                  ? await resolveNavigationShell()
+                  : await resolveAuthorizedShell();
+              if (!authorized) return;
+              bridge?.onToolbarAction?.({
+                artifactId,
+                ...(options?.tabId ? { tabId: options.tabId } : {}),
+                action: rawAction,
+                sessionId: authorized.sessionId,
+              });
+            })
+            .catch(constVoid);
         }
-        await page.addInitScript(artifactShellBridgeScript(mode)).catch(constVoid);
+        await page
+          .addInitScript(artifactShellBridgeScript(mode, initialSpaceToolbar))
+          .catch(constVoid);
+        // An already-loaded server-owned Electron page missed future addInitScript/domcontentloaded hooks,
+        // so initialize the current verified Shell document immediately and idempotently.
+        const activeOnAttach = URL.parse(page.url());
+        if (
+          activeOnAttach?.origin === shell.origin &&
+          activeOnAttach.pathname === shell.pathname &&
+          !(typeof page.isClosed === "function" && page.isClosed())
+        ) {
+          const mainFrame = typeof page.mainFrame === "function" ? page.mainFrame() : null;
+          if (mainFrame && typeof mainFrame.evaluate === "function") {
+            const latestToolbar =
+              mode === "space"
+                ? spaceKey
+                  ? (spaceToolbars.get(spaceKey)?.toolbar ?? initialSpaceToolbar)
+                  : initialSpaceToolbar
+                : null;
+            await mainFrame
+              .evaluate(artifactShellBridgeScript(mode, latestToolbar))
+              .catch(constVoid);
+          }
+        }
       }
       const canSendFromShell = async () => (await resolveAuthorizedShell()) !== null;
       const shellAsk = (destination: URL) =>

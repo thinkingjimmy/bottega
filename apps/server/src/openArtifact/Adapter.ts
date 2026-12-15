@@ -16,6 +16,7 @@ import {
   OpenArtifactLibraryError,
   OpenArtifactTypeIdSchema,
   OpenArtifactUnavailableError,
+  PreviewTabId,
   ProviderInstanceId,
   ThreadId,
   TurnItemId,
@@ -33,6 +34,7 @@ import {
   type OpenArtifactResolveChatInput,
   type OpenArtifactResolveChatResult,
   type OpenArtifactRestoreInput,
+  type OpenArtifactSetToolbarInput,
   type OpenArtifactSummary,
   type OpenArtifactTypeId,
   type OpenArtifactUpdateInput,
@@ -180,6 +182,9 @@ export class OpenArtifact extends Context.Service<
     readonly openArtifact: (
       input: OpenArtifactOpenInput,
     ) => Effect.Effect<OpenArtifactOpenResult, OpenArtifactLibraryError>;
+    readonly setToolbar: (
+      input: OpenArtifactSetToolbarInput,
+    ) => Effect.Effect<Record<string, never>, OpenArtifactLibraryError>;
     readonly resolveChat: (
       input: OpenArtifactResolveChatInput,
       callerSessionId?: string,
@@ -925,6 +930,10 @@ const make = Effect.gen(function* () {
     const spaceThreadId = ThreadId.make(`space-artifact-${input.id}`);
     const artifactItemId = TurnItemId.make(`space-artifact-${input.id}`);
     const runtime = input.runtime ?? "server";
+    const initialSpaceToolbar =
+      runtime === "server" && input.spaceToolbar !== undefined
+        ? { ...input.spaceToolbar, pinned: artifact.pinned }
+        : null;
     // Allocate a dedicated preview session per Space pane so closing one client's tab never closes another client's preview.
     const session = yield* preview
       .open({
@@ -933,12 +942,33 @@ const make = Effect.gen(function* () {
         url: viewUrl.href,
         runtime,
         reveal: false,
+        ...(runtime === "server"
+          ? {
+              beforePublish: (snapshot) =>
+                authorization.registerSpaceToolbar({
+                  artifactId: input.id,
+                  tabId: snapshot.tabId,
+                  spaceToolbar: initialSpaceToolbar,
+                }),
+            }
+          : {}),
       })
       .pipe(Effect.mapError(() => libraryUnavailable("Could not open the artifact preview.")));
     yield* warmLocalhostShell(viewUrl.href);
     notifyLibrary(artifact.id);
     return { artifact, preview: session };
   });
+
+  const setToolbar: OpenArtifact["Service"]["setToolbar"] = Effect.fn("OpenArtifact.setToolbar")(
+    function* (input) {
+      yield* authorization.setSpaceToolbar({
+        artifactId: input.id,
+        tabId: input.tabId,
+        spaceToolbar: input.spaceToolbar,
+      });
+      return {};
+    },
+  );
 
   const resolveNewThreadDefaults = Effect.fn("OpenArtifact.resolveNewThreadDefaults")(function* (
     project: ProjectStore.ProjectRow,
@@ -1257,7 +1287,30 @@ const make = Effect.gen(function* () {
     return { current, summary };
   });
 
+  const isArtifactId = Schema.is(OpenArtifactId);
+  yield* preview.registerBeforeClose((snapshots) =>
+    Effect.sync(() => {
+      for (const snapshot of snapshots) {
+        if (!snapshot.threadId.startsWith("space-artifact-")) continue;
+        const id = snapshot.threadId.slice("space-artifact-".length);
+        if (isArtifactId(id)) {
+          authorization.clearSpaceToolbar({ artifactId: id, tabId: snapshot.tabId });
+        }
+      }
+    }),
+  );
+
   authorization.setBridge({
+    onToolbarAction({ artifactId, tabId, action, sessionId }) {
+      publishChange(
+        {
+          id: artifactId,
+          reason: action,
+          ...(tabId !== undefined ? { tabId: PreviewTabId.make(tabId) } : {}),
+        },
+        sessionId,
+      );
+    },
     onAskAgent({ artifactId, sessionId }) {
       void run(
         inspectArtifactSummary(artifactId).pipe(
@@ -1453,6 +1506,7 @@ const make = Effect.gen(function* () {
     deleteArtifact,
     restoreArtifact,
     openArtifact,
+    setToolbar,
     resolveChat,
     getThumbnail,
     subscribeLibrary,

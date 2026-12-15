@@ -15,6 +15,7 @@ import {
   type OpenArtifactOpenInput,
   type OpenArtifactResolveChatInput,
   type OpenArtifactRestoreInput,
+  type OpenArtifactSetToolbarInput,
   type OpenArtifactUpdateInput,
   type ProjectDbCreateBlankTableInput,
   type ProjectDbRenameTableInput,
@@ -71,6 +72,8 @@ export function makeSpaceWsHandlers(deps: {
       artifacts?.restoreArtifact(input) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsOpen]: (input: OpenArtifactOpenInput) =>
       artifacts?.openArtifact(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsSetToolbar]: (input: OpenArtifactSetToolbarInput) =>
+      artifacts?.setToolbar(input) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsResolveChat]: (input: OpenArtifactResolveChatInput) =>
       artifacts?.resolveChat(input, currentSessionId) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsSubscribe]: () =>

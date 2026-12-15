@@ -27,7 +27,12 @@ import {
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
-import { PREVIEW_URL_MAX_LENGTH, PreviewRuntime, PreviewSessionSnapshot } from "./preview.ts";
+import {
+  PREVIEW_URL_MAX_LENGTH,
+  PreviewRuntime,
+  PreviewSessionSnapshot,
+  PreviewTabId,
+} from "./preview.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
@@ -845,11 +850,56 @@ export const OpenArtifactRestoreInput = Schema.Struct({
 });
 export type OpenArtifactRestoreInput = typeof OpenArtifactRestoreInput.Type;
 
+export const SpaceArtifactToolbarLabelsSchema = Schema.Struct({
+  back: Schema.String.check(Schema.isMaxLength(80)),
+  backAriaLabel: Schema.String.check(Schema.isMaxLength(120)),
+  more: Schema.String.check(Schema.isMaxLength(300)),
+  addToSidebar: Schema.String.check(Schema.isMaxLength(80)),
+  removeFromSidebar: Schema.String.check(Schema.isMaxLength(80)),
+  rename: Schema.String.check(Schema.isMaxLength(80)),
+  delete: Schema.String.check(Schema.isMaxLength(80)),
+});
+export type SpaceArtifactToolbarLabels = typeof SpaceArtifactToolbarLabelsSchema.Type;
+
+export const SpaceArtifactToolbarConfigSchema = Schema.Struct({
+  showBack: Schema.Boolean,
+  showMore: Schema.Boolean,
+  pinned: Schema.Boolean,
+  insetLeft: Schema.Number.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(600)),
+  insetRight: Schema.Number.check(
+    Schema.isGreaterThanOrEqualTo(0),
+    Schema.isLessThanOrEqualTo(600),
+  ),
+  toolbarHeight: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Number.check(Schema.isGreaterThanOrEqualTo(32), Schema.isLessThanOrEqualTo(80)),
+    ),
+  ),
+  labels: SpaceArtifactToolbarLabelsSchema,
+});
+export type SpaceArtifactToolbarConfig = typeof SpaceArtifactToolbarConfigSchema.Type;
+
+export const SpaceArtifactToolbarActionSchema = Schema.Literals([
+  "space_back",
+  "space_toggle_pin",
+  "space_rename",
+  "space_delete",
+]);
+export type SpaceArtifactToolbarAction = typeof SpaceArtifactToolbarActionSchema.Type;
+
 export const OpenArtifactOpenInput = Schema.Struct({
   id: OpenArtifactId,
   runtime: Schema.optionalKey(PreviewRuntime),
+  spaceToolbar: Schema.optionalKey(SpaceArtifactToolbarConfigSchema),
 });
 export type OpenArtifactOpenInput = typeof OpenArtifactOpenInput.Type;
+
+export const OpenArtifactSetToolbarInput = Schema.Struct({
+  id: OpenArtifactId,
+  tabId: PreviewTabId,
+  spaceToolbar: Schema.NullOr(SpaceArtifactToolbarConfigSchema),
+});
+export type OpenArtifactSetToolbarInput = typeof OpenArtifactSetToolbarInput.Type;
 
 export const OpenArtifactOpenResult = Schema.Struct({
   artifact: OpenArtifactSummary,
@@ -882,11 +932,16 @@ export const OpenArtifactChanged = Schema.Struct({
     "comment_sent",
     "comment_needs_chat",
     "settled_send_blocked",
+    "space_back",
+    "space_toggle_pin",
+    "space_rename",
+    "space_delete",
   ]),
   threadId: Schema.optionalKey(Schema.NullOr(ThreadId)),
   threadState: Schema.optionalKey(OpenArtifactThreadState),
   threadTitle: Schema.optionalKey(Schema.NullOr(Schema.String)),
   pendingRequestId: Schema.optionalKey(Schema.String),
+  tabId: Schema.optionalKey(PreviewTabId),
 });
 export type OpenArtifactChanged = typeof OpenArtifactChanged.Type;
 

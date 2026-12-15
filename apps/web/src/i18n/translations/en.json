@@ -3652,6 +3652,7 @@
   "2769938afa6ea521": "Instance ID must be 64 characters or fewer.",
   "2769ade1e5eccf30": "New",
   "276c164b589875ce": "Environment",
+  "276e6a16e9c1b37e": "Back to Space",
   "276e88c62073914f": "Reopen browser",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "None",
@@ -13880,6 +13881,7 @@
   "8c9cb890056dbc1b": "Move thread to project",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Browser storage rejected the update, so this entry could still be there after a reload.",
+  "8cd4c2e8c355312a": "Add to sidebar",
   "8cd610fb84e1ef86": [
     [
       "status",
@@ -24563,6 +24565,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Connected or already available locally on each selected environment.",
   "fb333d76045b519b": "This device is no longer available. Open it again to continue.",
+  "fb3a186ff945c604": "Remove from sidebar",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

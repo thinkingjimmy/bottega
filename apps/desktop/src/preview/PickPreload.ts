@@ -2041,6 +2041,12 @@ ipcRenderer.on(ANNOTATION_THEME_CHANNEL, (_event, theme: DesktopPreviewAnnotatio
 ipcRenderer.on(CANCEL_PICK_CHANNEL, () => activeSession?.teardown(false));
 
 // bottega: Forward loopback Open Artifact bridge messages from main/direct-child frames to main process for token verification.
+const SPACE_TOOLBAR_EVENT_KINDS = new Set([
+  "space_back",
+  "space_toggle_pin",
+  "space_rename",
+  "space_delete",
+]);
 window.addEventListener("message", (event) => {
   const originUrl = URL.parse(event.origin);
   if (
@@ -2058,6 +2064,10 @@ window.addEventListener("message", (event) => {
     !("__bottegaArtifactBridgeEvent" in data) ||
     data.__bottegaArtifactBridgeEvent !== true
   ) {
+    return;
+  }
+  const kind = "kind" in data && typeof data.kind === "string" ? data.kind : "";
+  if (SPACE_TOOLBAR_EVENT_KINDS.has(kind) && event.source !== window) {
     return;
   }
   ipcRenderer.send(ARTIFACT_BRIDGE_EVENT_CHANNEL, data);

@@ -9,8 +9,10 @@ import "~/index.css";
 
 import { RegistryContext } from "@effect/atom-react";
 import {
+  AuthOrchestrationOperateScope,
   EnvironmentId,
   OpenArtifactId,
+  PreviewTabId,
   ProjectId,
   ThreadId,
   TurnItemId,
@@ -22,6 +24,8 @@ import { Atom, AtomRegistry } from "effect/reactivity";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
+import { applyPreviewServerSnapshot, resetPreviewStateForTests } from "~/previewStateStore";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { render } from "../../../test/render";
 import { SidebarProvider } from "../../components/ui/sidebar";
 import { ToastProvider } from "../../components/ui/toast";
@@ -44,6 +48,7 @@ const mocks = vi.hoisted(() => ({
   runAppCommand: vi.fn(),
   runAtomCommand: vi.fn(async () => ({ _tag: "Success" as const, value: undefined })),
   canOperatePreview: true,
+  canMutateArtifact: true,
   changeAtom: null as Atom.Writable<
     AsyncResult.AsyncResult<OpenArtifactChanged, never>,
     AsyncResult.AsyncResult<OpenArtifactChanged, never>
@@ -114,8 +119,12 @@ vi.mock("../../state/session", async () => {
   const actual = await vi.importActual<typeof import("../../state/session")>("../../state/session");
   return {
     ...actual,
-    useEnvironmentScope: () => mocks.canOperatePreview,
-    useEnvironmentScopeDenied: () => !mocks.canOperatePreview,
+    useEnvironmentScope: (_environmentId: unknown, scope: string) =>
+      scope === AuthOrchestrationOperateScope ? mocks.canMutateArtifact : mocks.canOperatePreview,
+    useEnvironmentScopeDenied: (_environmentId: unknown, scope: string) =>
+      !(scope === AuthOrchestrationOperateScope
+        ? mocks.canMutateArtifact
+        : mocks.canOperatePreview),
   };
 });
 
@@ -185,6 +194,7 @@ vi.mock("../apps/appRpc", async () => {
   return {
     runAppCommand: mocks.runAppCommand,
     openOpenArtifact: cmd("openOpenArtifact"),
+    setOpenArtifactToolbar: cmd("setOpenArtifactToolbar"),
     resolveOpenArtifactChat: cmd("resolveOpenArtifactChat"),
     updateOpenArtifact: cmd("updateOpenArtifact"),
     deleteOpenArtifact: cmd("deleteOpenArtifact"),
@@ -238,6 +248,7 @@ function resetMocks() {
   mocks.runAppCommand.mockReset();
   mocks.runAtomCommand.mockClear();
   mocks.canOperatePreview = true;
+  mocks.canMutateArtifact = true;
   mocks.shells = {
     [activeThreadId]: {
       id: activeThreadId,
@@ -316,12 +327,28 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
     </RegistryContext.Provider>,
   );
 
-  await expect.element(page.getByText("Primary Mockup")).toBeVisible();
-  // Single tab hides the multi-tab bar, shows Space back link when fromSpace=true, and omits duplicate Ask agent / Back to chat buttons in header.
+  await expect.element(page.getByTestId("preview-tab-primary")).toBeVisible();
+  // Single-tab loaded view hides the outer Space header (Back and More merge into the Shell toolbar), omits duplicate Ask agent / Back to chat controls, and passes showBack/showMore via toolbar sync.
+  expect(document.querySelector("header")).toBeNull();
   expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
-  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
   expect(document.body.textContent).not.toContain("Back to chat");
   expect(document.body.textContent).not.toContain("Ask agent");
+  expect(mocks.runAppCommand).toHaveBeenCalledWith(
+    registry,
+    expect.objectContaining({ id: "setOpenArtifactToolbar" }),
+    expect.objectContaining({
+      environmentId: envId,
+      input: expect.objectContaining({
+        id: primaryArtifactId,
+        tabId: "tab-primary",
+        spaceToolbar: expect.objectContaining({
+          showBack: true,
+          showMore: true,
+          pinned: false,
+        }),
+      }),
+    }),
+  );
 
   // Triggering canvas Ask agent on an active thread synchronously opens the 3rd-column Chat pane without an "Open full conversation" link.
   registry.set(
@@ -344,13 +371,26 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
   await userEvent.click(page.getByRole("button", { name: "Open artifact Primary Mockup" }));
   expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
 
-  // Clicking another artifact card opens a 2nd middle tab and shows the tab bar while keeping 3rd-column Chat on thread-active.
+  // Clicking another artifact card opens a 2nd middle tab, restores the outer tab bar + < Space back link, and clears the merged Shell toolbar.
   await userEvent.click(page.getByRole("button", { name: "Open artifact Secondary Deck" }));
   await expect.element(page.getByRole("tablist", { name: "Open creations" })).toBeVisible();
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
   await expect
     .element(page.getByRole("tab", { name: "Secondary Deck" }))
     .toHaveAttribute("aria-selected", "true");
   await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
+  expect(mocks.runAppCommand).toHaveBeenCalledWith(
+    registry,
+    expect.objectContaining({ id: "setOpenArtifactToolbar" }),
+    expect.objectContaining({
+      environmentId: envId,
+      input: {
+        id: primaryArtifactId,
+        tabId: "tab-primary",
+        spaceToolbar: null,
+      },
+    }),
+  );
 
   // Clicking a Base table card opens a Base tab in the middle area without disturbing the right Chat.
   await userEvent.click(page.getByRole("button", { name: "Open roadmap" }));
@@ -471,8 +511,25 @@ it("renders exactly one Popover without console errors when pinned, omits < Spac
   );
 
   await expect.element(page.getByTestId("preview-tab-settled")).toBeVisible();
-  // Opened from pinned sidebar (fromSpace=false): < Space link must not appear even if header is shown on narrow/collapsed screens.
+  // Opened from pinned sidebar (fromSpace=false): outer header is hidden and Shell toolbar omits Back while keeping More.
   expect(document.querySelector('a[href="/apps/space"]')).toBeNull();
+  expect(document.querySelector("header")).toBeNull();
+  expect(mocks.runAppCommand).toHaveBeenCalledWith(
+    registry,
+    expect.objectContaining({ id: "setOpenArtifactToolbar" }),
+    expect.objectContaining({
+      environmentId: envId,
+      input: expect.objectContaining({
+        id: primaryArtifactId,
+        tabId: "tab-settled",
+        spaceToolbar: expect.objectContaining({
+          showBack: false,
+          showMore: true,
+          pinned: true,
+        }),
+      }),
+    }),
+  );
 
   // Desktop custom Ask event must read liveThreadState ("settled") rather than stale summary ("active") and open exactly ONE popover.
   window.dispatchEvent(
@@ -538,7 +595,238 @@ it("gates openOpenArtifact on preview:operate and renders the unavailable state 
   await expect
     .element(page.getByText("This preview is not available in this session."))
     .toBeVisible();
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
   expect(mocks.runAppCommand).not.toHaveBeenCalled();
+});
+
+it("routes merged Shell toolbar Back, Pin, Rename, and Delete actions from desktop and server events", async () => {
+  await page.viewport(1280, 800);
+  resetMocks();
+  const registry = AtomRegistry.make();
+  let pinned = false;
+  mocks.runAppCommand.mockImplementation(
+    async (
+      _registry,
+      command: { id: string },
+      args: { input: { id?: string; pinned?: boolean; title?: string } },
+    ) => {
+      if (command.id === "openOpenArtifact") {
+        return {
+          artifact: makeSummary({ pinned }),
+          preview: makePreview("tab-toolbar"),
+        };
+      }
+      if (command.id === "updateOpenArtifact") {
+        if (args.input.pinned !== undefined) pinned = args.input.pinned;
+        return makeSummary({
+          pinned,
+          title: args.input.title ?? "Primary Mockup",
+        });
+      }
+      if (command.id === "deleteOpenArtifact") {
+        return { deleted: primaryArtifactId };
+      }
+      return undefined;
+    },
+  );
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByTestId("preview-tab-toolbar")).toBeVisible();
+
+  // Desktop toolbar Back event navigates to Space only when tabId matches.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-action", {
+      detail: { artifactId: primaryArtifactId, tabId: "tab-stale", action: "space_back" },
+    }),
+  );
+  expect(mocks.navigate).not.toHaveBeenCalled();
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-action", {
+      detail: { artifactId: primaryArtifactId, tabId: "tab-toolbar", action: "space_back" },
+    }),
+  );
+  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/apps/space" });
+
+  // Server toolbar Pin event toggles pin and syncs updated pinned=true to the Shell toolbar.
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-toolbar-pin",
+      id: primaryArtifactId,
+      tabId: PreviewTabId.make("tab-toolbar"),
+      reason: "space_toggle_pin",
+    }),
+  );
+  await expect
+    .poll(() =>
+      mocks.runAppCommand.mock.calls.some(
+        ([, cmd, args]) =>
+          (cmd as { id: string }).id === "setOpenArtifactToolbar" &&
+          (args as { input: { spaceToolbar?: { pinned?: boolean } | null } }).input.spaceToolbar
+            ?.pinned === true,
+      ),
+    )
+    .toBe(true);
+
+  // Desktop toolbar Rename event opens RenameItemDialog.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-action", {
+      detail: { artifactId: primaryArtifactId, tabId: "tab-toolbar", action: "space_rename" },
+    }),
+  );
+  await expect.element(page.getByRole("heading", { name: "Rename" })).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+
+  // Server toolbar Delete event deletes the artifact and navigates back to Space.
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-toolbar-delete",
+      id: primaryArtifactId,
+      tabId: PreviewTabId.make("tab-toolbar"),
+      reason: "space_delete",
+    }),
+  );
+  await expect
+    .poll(() =>
+      mocks.runAppCommand.mock.calls.some(
+        ([, cmd]) => (cmd as { id: string }).id === "deleteOpenArtifact",
+      ),
+    )
+    .toBe(true);
+  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/apps/space", replace: true });
+});
+
+it("ignores stale space_back from a shared subscription on reopen and restores fallback header when Shell fails or leaves", async () => {
+  resetMocks();
+  using _cleanup = {
+    [Symbol.dispose]() {
+      mocks.canMutateArtifact = true;
+      resetPreviewStateForTests();
+    },
+  };
+  let openCount = 0;
+  mocks.runAppCommand.mockImplementation(async (_registry, command: { id: string }) => {
+    if (command.id === "openOpenArtifact") {
+      openCount += 1;
+      return {
+        artifact: makeSummary(),
+        preview: makePreview(`tab-reopen-${openCount}`),
+      };
+    }
+    return undefined;
+  });
+
+  // Keep the shared openArtifactChanges atom mounted with the previous tab's space_back event.
+  {
+    await using _firstScreen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ToastProvider>
+          <SidebarProvider>
+            <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+          </SidebarProvider>
+        </ToastProvider>
+      </RegistryContext.Provider>,
+    );
+    await expect.element(page.getByTestId("preview-tab-reopen-1")).toBeVisible();
+    appAtomRegistry.set(
+      mocks.changeAtom!,
+      AsyncResult.success<OpenArtifactChanged>({
+        eventId: "evt-stale-back",
+        id: primaryArtifactId,
+        tabId: PreviewTabId.make("tab-reopen-1"),
+        reason: "space_back",
+      }),
+    );
+    await expect.poll(() => mocks.navigate.mock.calls.length).toBe(1);
+  }
+  mocks.navigate.mockClear();
+
+  // Reopen the same artifact while the shared atom still holds evt-stale-back: must NOT bounce back.
+  await using _reopened = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+  await expect.element(page.getByTestId("preview-tab-reopen-2")).toBeVisible();
+  expect(mocks.navigate).not.toHaveBeenCalled();
+  expect(document.querySelector("header")).toBeNull();
+
+  // If the preview fails to load or leaves the Shell, the fallback header with Back & More reappears.
+  const spaceRef = scopeThreadRef(envId, ThreadId.make(`space-artifact-${primaryArtifactId}`));
+  applyPreviewServerSnapshot(spaceRef, {
+    ...makePreview("tab-reopen-2"),
+    navStatus: {
+      _tag: "LoadFailed",
+      url: `http://127.0.0.1:9100/a/${primaryArtifactId}`,
+      title: "",
+      code: -102,
+      description: "ERR_CONNECTION_REFUSED",
+    },
+  });
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "More options for Primary Mockup" }))
+    .toBeVisible();
+});
+
+it("hides mutation More actions for read-only preview viewers without orchestration operate scope", async () => {
+  resetMocks();
+  mocks.canMutateArtifact = false;
+  using _cleanup = {
+    [Symbol.dispose]() {
+      mocks.canMutateArtifact = true;
+      resetPreviewStateForTests();
+    },
+  };
+  const registry = AtomRegistry.make();
+  mocks.runAppCommand.mockImplementation(async (_registry, command: { id: string }) => {
+    if (command.id === "openOpenArtifact") {
+      return {
+        artifact: makeSummary(),
+        preview: makePreview("tab-readonly"),
+      };
+    }
+    return undefined;
+  });
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByTestId("preview-tab-readonly")).toBeVisible();
+  expect(mocks.runAppCommand).toHaveBeenCalledWith(
+    registry,
+    expect.objectContaining({ id: "setOpenArtifactToolbar" }),
+    expect.objectContaining({
+      input: expect.objectContaining({
+        tabId: "tab-readonly",
+        spaceToolbar: expect.objectContaining({
+          showBack: true,
+          showMore: false,
+        }),
+      }),
+    }),
+  );
 });
 
 it("auto-creates a conversation when canvas Ask agent is triggered on an unowned blank Space artifact", async () => {
