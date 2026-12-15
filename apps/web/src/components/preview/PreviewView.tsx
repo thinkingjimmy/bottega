@@ -143,6 +143,8 @@ interface Props {
   tabId?: string | null;
   configuredUrls?: ReadonlyArray<string> | undefined;
   visible: boolean;
+  // bottega: Full-page Space artifact views render edge-to-edge without the right-panel card wrapper.
+  framed?: boolean;
   onSendAnnotation?: (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -208,6 +210,7 @@ export function PreviewView({
   tabId: requestedTabId,
   configuredUrls,
   visible,
+  framed = true,
   onSendAnnotation,
 }: Props) {
   const gt = useGT();
@@ -1119,8 +1122,8 @@ export function PreviewView({
         ref={serverBodyRef}
         className={cn(
           "relative min-h-0 flex-1 overflow-hidden",
-          // bottega: Frame the whole artifact, including its own title bar.
-          INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
+          // bottega: Frame the whole artifact, including its own title bar, only inside panel surfaces.
+          framed && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
         )}
       >
         {runtimeTabId && snapshot && isServerTab ? (
@@ -1180,7 +1183,8 @@ export function PreviewView({
                 key={runtimeTabId}
                 tabId={runtimeTabId}
                 visible={visible && !isUnreachable}
-                cornerRadius={INSET_RIGHT_PANEL_CONTENT_RADIUS}
+                cornerRadius={framed ? INSET_RIGHT_PANEL_CONTENT_RADIUS : 0}
+                clipToInset={!framed}
                 className="absolute inset-0 h-full w-full"
               >
                 {pageOverlays}

@@ -13,6 +13,8 @@ import type {
   OpenArtifactThreadState,
   PreviewSessionSnapshot,
   ScopedThreadRef,
+  SpaceArtifactToolbarAction,
+  SpaceArtifactToolbarConfig,
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -34,20 +36,46 @@ export interface SpaceDesktopCommentNeedsChatDetail {
   readonly replayId?: string | undefined;
 }
 
-const spaceArtifactThreadStates = new Map<string, OpenArtifactThreadState>();
+export interface SpaceDesktopToolbarActionDetail {
+  readonly artifactId: string;
+  readonly tabId: string;
+  readonly action: SpaceArtifactToolbarAction;
+}
+
+export interface SpaceArtifactBridgeState {
+  readonly threadState: OpenArtifactThreadState;
+  readonly spaceToolbar: SpaceArtifactToolbarConfig | null;
+}
+
+const DEFAULT_SPACE_ARTIFACT_BRIDGE_STATE: SpaceArtifactBridgeState = {
+  threadState: "none",
+  spaceToolbar: null,
+};
+
+const spaceArtifactBridgeStates = new Map<
+  string,
+  { readonly state: SpaceArtifactBridgeState; readonly toolbarKey: string }
+>();
 const spaceArtifactStateListeners = new Set<() => void>();
 
-export function setSpaceArtifactBridgeThreadState(
+export function setSpaceArtifactBridgeState(
   artifactId: string,
-  threadState: OpenArtifactThreadState | null,
+  state: SpaceArtifactBridgeState | null,
 ): void {
-  const previous = spaceArtifactThreadStates.get(artifactId);
-  if (threadState === null) {
-    if (!spaceArtifactThreadStates.has(artifactId)) return;
-    spaceArtifactThreadStates.delete(artifactId);
+  const previous = spaceArtifactBridgeStates.get(artifactId);
+  if (state === null) {
+    if (!previous) return;
+    spaceArtifactBridgeStates.delete(artifactId);
   } else {
-    if (previous === threadState) return;
-    spaceArtifactThreadStates.set(artifactId, threadState);
+    const toolbarKey = JSON.stringify(state.spaceToolbar);
+    if (
+      previous &&
+      previous.state.threadState === state.threadState &&
+      previous.toolbarKey === toolbarKey
+    ) {
+      return;
+    }
+    spaceArtifactBridgeStates.set(artifactId, { state, toolbarKey });
   }
   for (const listener of spaceArtifactStateListeners) listener();
 }
@@ -69,11 +97,14 @@ function subscribeSpaceArtifactBridgeState(listener: () => void): () => void {
   };
 }
 
-function useSpaceArtifactBridgeThreadState(artifactId: string | null): OpenArtifactThreadState {
+function useSpaceArtifactBridgeState(artifactId: string | null): SpaceArtifactBridgeState {
   return useSyncExternalStore(
     subscribeSpaceArtifactBridgeState,
-    () => (artifactId ? (spaceArtifactThreadStates.get(artifactId) ?? "none") : "none"),
-    () => "none",
+    () =>
+      artifactId
+        ? (spaceArtifactBridgeStates.get(artifactId)?.state ?? DEFAULT_SPACE_ARTIFACT_BRIDGE_STATE)
+        : DEFAULT_SPACE_ARTIFACT_BRIDGE_STATE,
+    () => DEFAULT_SPACE_ARTIFACT_BRIDGE_STATE,
   );
 }
 
@@ -116,12 +147,14 @@ export function useThreadArtifactSettledNotice({
 
 export function useArtifactWebviewBridge({
   webviewRef,
+  webviewReady = true,
   threadRef,
   tabId,
   runtimeTabId,
   webviewGeneration,
 }: {
   readonly webviewRef: RefObject<HTMLElement | null>;
+  readonly webviewReady?: boolean;
   readonly threadRef: ScopedThreadRef;
   readonly tabId: string;
   readonly runtimeTabId: string;
@@ -139,11 +172,11 @@ export function useArtifactWebviewBridge({
     ? threadRef.threadId.slice("space-artifact-".length)
     : null;
   const shell = useQuietThreadShell(isArtifactTab && !isSpaceSurface ? threadRef : null);
-  const spaceThreadState = useSpaceArtifactBridgeThreadState(
+  const spaceBridgeState = useSpaceArtifactBridgeState(
     isArtifactTab && isSpaceSurface ? spaceArtifactId : null,
   );
   const threadState: OpenArtifactThreadState = isSpaceSurface
-    ? spaceThreadState
+    ? spaceBridgeState.threadState
     : !shell || shell.deletedAt != null
       ? "none"
       : shell.archivedAt != null
@@ -151,6 +184,8 @@ export function useArtifactWebviewBridge({
         : shell.settledAt != null || shell.settledOverride === "settled"
           ? "settled"
           : "active";
+  const ownsSpaceToolbar = isSpaceSurface && snapshot?.runtime === "desktop";
+  const spaceToolbar = ownsSpaceToolbar ? spaceBridgeState.spaceToolbar : undefined;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clears desktop main-process bridge state only when the artifact tab unmounts or switches tabs.
   useEffect(() => {
@@ -193,41 +228,58 @@ export function useArtifactWebviewBridge({
           ...(event.replayId !== undefined ? { replayId: event.replayId } : {}),
         };
         window.dispatchEvent(new CustomEvent("bottega:space-comment-needs-chat", { detail }));
+      } else if (
+        (event.kind === "space_back" ||
+          event.kind === "space_toggle_pin" ||
+          event.kind === "space_rename" ||
+          event.kind === "space_delete") &&
+        event.artifactId
+      ) {
+        const detail: SpaceDesktopToolbarActionDetail = {
+          artifactId: event.artifactId,
+          tabId,
+          action: event.kind,
+        };
+        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-action", { detail }));
       }
     });
-  }, [gt, isArtifactTab, runtimeTabId]);
+  }, [gt, isArtifactTab, runtimeTabId, tabId]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Pushes updated Thread/Space Open Artifact rules to Electron main process without resetting pending replay state.
   useEffect(() => {
     if (!isArtifactTab || !shellOrigin || webviewGeneration < 0) return;
-    const webview = webviewRef.current;
     const previewApi = window.desktopBridge?.preview;
-    if (!webview || !previewApi?.setArtifactBridge) return;
+    if (!previewApi?.setArtifactBridge) return;
 
     const config: DesktopPreviewArtifactBridgeConfig = {
       mode: isSpaceSurface ? "space" : "thread",
       artifactId: spaceArtifactId,
       threadState,
       shellOrigin,
+      ...(ownsSpaceToolbar ? { spaceToolbar: spaceToolbar ?? null } : {}),
     };
 
     const syncBridge = () => {
       withDesktopTab(runtimeTabId, () => previewApi.setArtifactBridge!(runtimeTabId, config));
     };
 
-    webview.addEventListener("dom-ready", syncBridge);
+    const webview = webviewReady ? webviewRef.current : null;
+    webview?.addEventListener("dom-ready", syncBridge);
     syncBridge();
     return () => {
-      webview.removeEventListener("dom-ready", syncBridge);
+      webview?.removeEventListener("dom-ready", syncBridge);
     };
   }, [
     isArtifactTab,
     isSpaceSurface,
+    ownsSpaceToolbar,
     runtimeTabId,
     shellOrigin,
     spaceArtifactId,
+    spaceToolbar,
     threadState,
     webviewGeneration,
+    webviewReady,
     webviewRef,
   ]);
 }

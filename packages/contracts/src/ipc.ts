@@ -17,6 +17,8 @@ import type {
   BrowserImportSourceId,
 } from "./browserImport.ts";
 import { AuthAccessTokenResult, AuthSessionState } from "./auth.ts";
+// bottega: Space Open Artifact toolbar config and actions shared with Electron main process.
+import { SpaceArtifactToolbarConfigSchema, type SpaceArtifactToolbarAction } from "./bottega.ts";
 import { AdvertisedEndpoint } from "./remoteAccess.ts";
 import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import { type ClientSettings, type QuitConfirmationMode, SnapShotShortcut } from "./settings.ts";
@@ -1075,6 +1077,7 @@ export const DesktopPreviewArtifactBridgeConfigSchema = Schema.Struct({
   artifactId: Schema.NullOr(Schema.String),
   threadState: Schema.Literals(["active", "settled", "archived", "none"]),
   shellOrigin: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  spaceToolbar: Schema.optionalKey(Schema.NullOr(SpaceArtifactToolbarConfigSchema)),
 });
 export type DesktopPreviewArtifactBridgeConfig =
   typeof DesktopPreviewArtifactBridgeConfigSchema.Type;
@@ -1094,7 +1097,12 @@ export type DesktopPreviewArtifactRequestActionInput =
 
 export interface DesktopPreviewArtifactBridgeEvent {
   readonly tabId: string;
-  readonly kind: "ask_agent" | "comment_sent" | "comment_needs_chat" | "settled_send_blocked";
+  readonly kind:
+    | "ask_agent"
+    | "comment_sent"
+    | "comment_needs_chat"
+    | "settled_send_blocked"
+    | SpaceArtifactToolbarAction;
   readonly artifactId: string | null;
   readonly replayId?: string | undefined;
 }

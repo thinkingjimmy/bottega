@@ -40,6 +40,10 @@
       "types": "./src/bottega/connectSignIn.ts",
       "import": "./src/bottega/connectSignIn.ts"
     },
+    "./bottega/spaceArtifactToolbarScript": {
+      "types": "./src/bottega/spaceArtifactToolbarScript.ts",
+      "import": "./src/bottega/spaceArtifactToolbarScript.ts"
+    },
     "./bottega/tokens.css": "./src/bottega/tokens.css",
     "./bottegaFeatures": {
       "types": "./src/bottegaFeatures.ts",

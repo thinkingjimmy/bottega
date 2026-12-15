@@ -2,6 +2,7 @@ import type { PreviewAnnotationPayload } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 import {
+  ARTIFACT_BRIDGE_EVENT_CHANNEL,
   CANCEL_PICK_CHANNEL,
   ELEMENT_PICKED_CHANNEL,
   START_PICK_CHANNEL,
@@ -229,4 +230,60 @@ it("keeps the hover outline on the element under the pointer when the page scrol
   expect(outline.style.transform).toBe("translate(10px, 80px)");
   for (const listener of ipcListeners.get(CANCEL_PICK_CHANNEL) ?? []) listener({});
   element.remove();
+});
+
+it("forwards Space toolbar bridge messages only from the top window while allowing child-frame Ask agent", () => {
+  ipcSend.calls.length = 0;
+  const childIframeWindow = {} as Window;
+  const origin = "http://127.0.0.1:9180";
+
+  // Child iframe cannot forge toolbar actions through the main preload message relay.
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: childIframeWindow,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_delete",
+        artifactId: "art_0123456789ab",
+      },
+    }),
+  );
+  expect(ipcSend.calls).toHaveLength(0);
+
+  // Child iframe Ask agent messages still forward for main-process token verification.
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: childIframeWindow,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "ask_agent",
+        artifactId: "art_0123456789ab",
+      },
+    }),
+  );
+  expect(ipcSend.calls).toHaveLength(1);
+  expect(ipcSend.calls[0]?.[0]).toBe(ARTIFACT_BRIDGE_EVENT_CHANNEL);
+
+  // Top-window toolbar actions forward cleanly.
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: window,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_back",
+        artifactId: "art_0123456789ab",
+      },
+    }),
+  );
+  expect(ipcSend.calls).toHaveLength(2);
+  expect(ipcSend.calls[1]).toEqual([
+    ARTIFACT_BRIDGE_EVENT_CHANNEL,
+    expect.objectContaining({ kind: "space_back" }),
+  ]);
 });

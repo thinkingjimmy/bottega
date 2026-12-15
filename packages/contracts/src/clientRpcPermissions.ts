@@ -85,6 +85,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.openArtifactsDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsRestore]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsOpen]: AuthPreviewOperateScope,
+  [WS_METHODS.openArtifactsSetToolbar]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsResolveChat]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsPin]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsRemove]: AuthOrchestrationOperateScope,

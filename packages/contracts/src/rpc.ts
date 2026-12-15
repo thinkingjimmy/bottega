@@ -588,6 +588,7 @@ export const WS_METHODS = {
   openArtifactsDelete: "openArtifacts.delete",
   openArtifactsRestore: "openArtifacts.restore",
   openArtifactsOpen: "openArtifacts.open",
+  openArtifactsSetToolbar: "openArtifacts.setToolbar",
   openArtifactsResolveChat: "openArtifacts.resolveChat",
   openArtifactsSubscribe: "openArtifacts.subscribe",
   appsList: "apps.list",
@@ -2120,6 +2121,11 @@ const WsOpenArtifactsOpenRpc = Rpc.make(WS_METHODS.openArtifactsOpen, {
   success: Apps.OpenArtifactOpenResult,
   error: openArtifactLibraryRpcError,
 });
+const WsOpenArtifactsSetToolbarRpc = Rpc.make(WS_METHODS.openArtifactsSetToolbar, {
+  payload: Apps.OpenArtifactSetToolbarInput,
+  success: Schema.Struct({}),
+  error: openArtifactLibraryRpcError,
+});
 const WsOpenArtifactsResolveChatRpc = Rpc.make(WS_METHODS.openArtifactsResolveChat, {
   payload: Apps.OpenArtifactResolveChatInput,
   success: Apps.OpenArtifactResolveChatResult,
@@ -3231,6 +3237,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOpenArtifactsDeleteRpc,
   WsOpenArtifactsRestoreRpc,
   WsOpenArtifactsOpenRpc,
+  WsOpenArtifactsSetToolbarRpc,
   WsOpenArtifactsResolveChatRpc,
   WsOpenArtifactsSubscribeRpc,
   WsAppsListRpc,

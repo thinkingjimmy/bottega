@@ -3700,6 +3700,7 @@
   "2769938afa6ea521": "Die Instanz-ID darf höchstens 64 Zeichen lang sein.",
   "2769ade1e5eccf30": "Neu",
   "276c164b589875ce": "Umgebung",
+  "276e6a16e9c1b37e": "Zurück zu Space",
   "276e88c62073914f": "Browser erneut öffnen",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Keine",
@@ -14099,6 +14100,7 @@
   "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
   "8cab6609659bf27c": "Linie",
   "8cab6f88570418eb": "Der Browserspeicher hat die Aktualisierung abgelehnt, daher könnte dieser Eintrag nach dem Neuladen noch da sein.",
+  "8cd4c2e8c355312a": "Zur Seitenleiste hinzufügen",
   "8cd610fb84e1ef86": [
     [
       "status",
@@ -24949,6 +24951,7 @@
   "fb1c3394deeeedd6": "Alias /btw",
   "fb297f2e39e7f83f": "In jeder ausgewählten Umgebung verbunden oder lokal bereits verfügbar.",
   "fb333d76045b519b": "Dieses Gerät ist nicht mehr verfügbar. Öffne es erneut, um fortzufahren.",
+  "fb3a186ff945c604": "Aus der Seitenleiste entfernen",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

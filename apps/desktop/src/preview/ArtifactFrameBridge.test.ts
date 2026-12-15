@@ -230,11 +230,76 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
   const updatedTokenMatch = /const bridgeToken = "([a-f0-9]{64})";/.exec(injectedScripts[1] ?? "");
   expect(updatedTokenMatch?.[1]).toBe(validToken);
   expect(injectedScripts[1]).toContain('Symbol.for("__bottegaArtifactBridgeState")');
+  // Omitted spaceToolbar (e.g., server-owned tab) must stay undefined so Desktop skips toolbar sync.
+  expect(injectedScripts[1]).toContain("const spaceToolbar = undefined;");
 
   // Replaying executes a token-checked resolveRequest call on Shell and direct child editor frame.
   controller.resolveRequest("tab-1", "replay-42", "replay", wc);
   expect(mainFrame.executeJavaScript).toHaveBeenCalledTimes(3);
   expect(editorFrame.executeJavaScript).toHaveBeenCalledTimes(3);
   expect(injectedScripts[2]).toContain(`resolveRequest("replay-42", "replay", "${validToken}")`);
+
+  // Toolbar actions are rejected while no Desktop Space toolbar is active on the tab (e.g., server-owned or multi-tab).
+  hostSent.length = 0;
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_back",
+    artifactId: "art_0123456789ab",
+  });
+  expect(hostSent).toHaveLength(0);
+
+  // Enable a Desktop-owned Space toolbar with Back and More active.
+  controller.setConfig(
+    "tab-1",
+    {
+      mode: "space",
+      artifactId: "art_0123456789ab",
+      threadState: "active",
+      shellOrigin: "http://127.0.0.1:9180",
+      spaceToolbar: {
+        showBack: true,
+        showMore: true,
+        pinned: false,
+        insetLeft: 0,
+        insetRight: 0,
+        toolbarHeight: 42,
+        labels: {
+          back: "Space",
+          backAriaLabel: "Back to Space",
+          more: "More options",
+          addToSidebar: "Add to sidebar",
+          removeFromSidebar: "Remove from sidebar",
+          rename: "Rename",
+          delete: "Delete",
+        },
+      },
+    },
+    wc,
+  );
+
+  // Verified Space toolbar actions from the main Shell frame forward to host, while editor frame actions are rejected.
+  ipcHandler!({ senderFrame: editorFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_back",
+    artifactId: "art_0123456789ab",
+  });
+  expect(hostSent).toHaveLength(0);
+
+  for (const kind of ["space_back", "space_toggle_pin", "space_rename", "space_delete"] as const) {
+    ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+      __bottegaArtifactBridgeEvent: true,
+      token: validToken,
+      kind,
+      artifactId: "art_0123456789ab",
+    });
+  }
+  expect(hostSent.map((entry) => entry.payload)).toEqual([
+    { tabId: "tab-1", kind: "space_back", artifactId: "art_0123456789ab" },
+    { tabId: "tab-1", kind: "space_toggle_pin", artifactId: "art_0123456789ab" },
+    { tabId: "tab-1", kind: "space_rename", artifactId: "art_0123456789ab" },
+    { tabId: "tab-1", kind: "space_delete", artifactId: "art_0123456789ab" },
+  ]);
   detach();
 });

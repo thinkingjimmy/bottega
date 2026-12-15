@@ -13,6 +13,7 @@ import {
   type DesktopPreviewArtifactBridgeConfig,
   type DesktopPreviewArtifactBridgeEvent,
 } from "@t3tools/contracts";
+import { buildSpaceArtifactToolbarRuntimeHelper } from "@t3tools/shared/bottega/spaceArtifactToolbarScript";
 import type { IpcMainEvent, WebContents, WebFrameMain } from "electron";
 import * as Schema from "effect/Schema";
 import { PREVIEW_ARTIFACT_BRIDGE_EVENT_CHANNEL } from "../ipc/channels.ts";
@@ -100,6 +101,7 @@ function buildDesktopArtifactFrameScript(
     const mode = ${JSON.stringify(config.mode)};
     const artifactId = ${JSON.stringify(config.artifactId)};
     const threadState = ${JSON.stringify(config.threadState)};
+    const spaceToolbar = ${config.spaceToolbar === undefined ? "undefined" : JSON.stringify(config.spaceToolbar)};
     const bridgeToken = ${JSON.stringify(auth.token)};
     const shellOrigin = ${JSON.stringify(auth.shellOrigin)};
     // Keep one stable per-frame bridge state so config updates preserve pendingRequests,
@@ -107,7 +109,7 @@ function buildDesktopArtifactFrameScript(
     const stateSymbol = Symbol.for("__bottegaArtifactBridgeState");
     const existing = globalThis[stateSymbol];
     const sharedState = existing || {
-      config: { mode, artifactId, threadState },
+      config: { mode, artifactId, threadState, spaceToolbar },
       shellOrigin,
       pendingRequests: new Map(),
       observer: null,
@@ -116,7 +118,7 @@ function buildDesktopArtifactFrameScript(
       emitHostEvent: () => {},
       resolveRequest: null,
     };
-    sharedState.config = { mode, artifactId, threadState };
+    sharedState.config = { mode, artifactId, threadState, spaceToolbar };
     sharedState.shellOrigin = shellOrigin;
     sharedState.emitHostEvent = (kind, resolvedId, replayId) => {
       try {
@@ -206,16 +208,46 @@ function buildDesktopArtifactFrameScript(
           ? '[data-bottega-ask-tool], [data-bottega-ask], [data-testid="ask-dock"], [data-testid="doc-foot-ask"], [data-bottega-hidden-ask], [data-bottega-hidden-inline-ask] { display: none !important; }'
           : '[data-bottega-ask], [data-testid="ask-dock"], [data-bottega-hidden-inline-ask] { display: none !important; }';
     }
+    ${buildSpaceArtifactToolbarRuntimeHelper()}
+    const spaceToolbarController = window === window.top ? ensureSpaceToolbarController() : null;
+    const syncSpaceToolbar = (configChanged) => {
+      if (!spaceToolbarController) return;
+      const cfg = sharedState.config;
+      if (cfg.spaceToolbar === undefined) return;
+      const resolvedId =
+        cfg.artifactId ||
+        (location.pathname.startsWith("/a/") ? location.pathname.slice("/a/".length) : "");
+      if (configChanged) {
+        spaceToolbarController.sync(
+          cfg.mode === "space" ? cfg.spaceToolbar : null,
+          (action) => {
+            if (resolvedId) sharedState.emitHostEvent(action, resolvedId);
+          },
+          "desktop",
+        );
+      } else {
+        spaceToolbarController.reapply();
+      }
+    };
     const applyDomRules = (root) => {
       hideInlineAsk(root);
       if (sharedState.config.mode === "thread") hideAskButtons(root);
+      syncSpaceToolbar(false);
     };
     applyDomRules(document);
+    syncSpaceToolbar(true);
     if (!sharedState.observer && document.body) {
       sharedState.observer = new MutationObserver((records) => {
         for (const record of records) {
           for (const added of record.addedNodes) {
-            if (added instanceof Element) applyDomRules(added);
+            if (
+              added instanceof Element &&
+              !added.hasAttribute("data-bottega-space-back-wrap") &&
+              !added.hasAttribute("data-bottega-space-more-wrap") &&
+              !added.hasAttribute("data-bottega-space-more-menu")
+            ) {
+              applyDomRules(added);
+            }
           }
         }
       });
@@ -394,7 +426,11 @@ function parseBridgeEventPayload(raw: unknown): {
     kind !== "ask_agent" &&
     kind !== "comment_sent" &&
     kind !== "comment_needs_chat" &&
-    kind !== "settled_send_blocked"
+    kind !== "settled_send_blocked" &&
+    kind !== "space_back" &&
+    kind !== "space_toggle_pin" &&
+    kind !== "space_rename" &&
+    kind !== "space_delete"
   ) {
     return null;
   }
@@ -449,6 +485,16 @@ export function createDesktopArtifactBridgeController() {
         const parsed = parseBridgeEventPayload(rawPayload);
         if (!parsed || !tokensEqual(parsed.token, state.token)) return;
         if (
+          parsed.kind === "space_back" ||
+          parsed.kind === "space_toggle_pin" ||
+          parsed.kind === "space_rename" ||
+          parsed.kind === "space_delete"
+        ) {
+          const toolbar = state.config.mode === "space" ? state.config.spaceToolbar : null;
+          if (!toolbar) return;
+          if (parsed.kind === "space_back" ? !toolbar.showBack : !toolbar.showMore) return;
+        }
+        if (
           state.config.artifactId &&
           parsed.artifactId !== null &&
           parsed.artifactId !== state.config.artifactId
@@ -466,11 +512,13 @@ export function createDesktopArtifactBridgeController() {
         host.send(PREVIEW_ARTIFACT_BRIDGE_EVENT_CHANNEL, outbound);
       };
 
+      wc.on("dom-ready", onFrameLoad);
       wc.on("did-frame-finish-load", onFrameLoad);
       wc.ipc.on(ARTIFACT_BRIDGE_EVENT_CHANNEL, onBridgeEvent);
       applyToTab(tabId, wc);
 
       return () => {
+        wc.off("dom-ready", onFrameLoad);
         wc.off("did-frame-finish-load", onFrameLoad);
         wc.ipc.off(ARTIFACT_BRIDGE_EVENT_CHANNEL, onBridgeEvent);
       };

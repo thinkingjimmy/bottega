@@ -7,6 +7,8 @@
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import type { SpaceArtifactToolbarAction, SpaceArtifactToolbarConfig } from "@t3tools/contracts";
+import { buildSpaceArtifactToolbarUpdateScript } from "@t3tools/shared/bottega/spaceArtifactToolbarScript";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -262,20 +264,42 @@ it.live(
         );
 
         const askCalls: Array<{ artifactId: string; sessionId: string | null }> = [];
+        const toolbarActionCalls: Array<{
+          artifactId: string;
+          tabId?: string | undefined;
+          action: SpaceArtifactToolbarAction;
+          sessionId: string | null;
+        }> = [];
         authorization.setBridge({
           onAskAgent(input) {
             askCalls.push(input);
+          },
+          onToolbarAction(input) {
+            toolbarActionCalls.push(input);
           },
           inspectSend: async () => ({ action: "forward" }),
         });
 
         let activeUrl = shell.href;
-        let canSend = true;
+        const canSend = true;
         let activeSessionId: string | null = "session-alpha";
+        let navSessionId: string | null = "session-alpha";
         let boundAsk: ((source: { frame: Frame }) => Promise<void>) | undefined;
+        let boundToolbarAction:
+          | ((source: { frame: Frame }, rawAction: unknown) => Promise<void>)
+          | undefined;
+        const pageCloseListeners: Array<() => void> = [];
+        const initScripts: string[] = [];
+        const evaluatedScripts: string[] = [];
+        let failEvaluate = false;
         const mainFrame = {
           url: () => shell.href,
           parentFrame: () => null,
+          evaluate: async (script: string) => {
+            evaluatedScripts.push(script);
+            if (failEvaluate) throw new Error("evaluation failed");
+            return true;
+          },
         } as unknown as Frame;
         const verifiedEditorFrame = {
           url: () => `${editorOrigin}${editorMount}`,
@@ -288,45 +312,162 @@ it.live(
         const page = {
           url: () => activeUrl,
           mainFrame: () => mainFrame,
-          addInitScript: async () => {},
+          addInitScript: async (script: string) => {
+            initScripts.push(script);
+          },
+          once: (event: string, listener: () => void) => {
+            if (event === "close") pageCloseListeners.push(listener);
+          },
           exposeBinding: async (
             name: string,
-            handler: (source: { frame: Frame }) => Promise<void>,
+            handler: (source: { frame: Frame }, arg?: unknown) => Promise<void>,
           ) => {
             if (name === "__bottegaSpaceAskAgent") boundAsk = handler;
+            if (name === "__bottegaSpaceToolbarAction") boundToolbarAction = handler;
           },
           route: async () => {},
         } as unknown as Page;
 
+        const spaceToolbarFixture: SpaceArtifactToolbarConfig = {
+          showBack: true,
+          showMore: true,
+          pinned: false,
+          insetLeft: 0,
+          insetRight: 0,
+          toolbarHeight: 42,
+          labels: {
+            back: "Space",
+            backAriaLabel: "Back to Space",
+            more: "More options for Demo Deck",
+            addToSidebar: "Add to sidebar",
+            removeFromSidebar: "Remove from sidebar",
+            rename: "Rename",
+            delete: "Delete",
+          },
+        };
+        const artifactIdTyped = artifact as typeof import("@t3tools/contracts").OpenArtifactId.Type;
+        authorization.registerSpaceToolbar({
+          artifactId: artifactIdTyped,
+          tabId: "tab-space-1",
+          spaceToolbar: spaceToolbarFixture,
+        });
+        authorization.registerSpaceToolbar({
+          artifactId: artifactIdTyped,
+          tabId: "tab-space-2",
+          spaceToolbar: { ...spaceToolbarFixture, showBack: false },
+        });
+
         yield* Effect.promise(() =>
           authorization.guardStream(page, shell, () => canSend, {
             mode: "space",
+            tabId: "tab-space-1",
             resolveSessionId: () => activeSessionId,
+            resolveNavigationSessionId: () => navSessionId,
           }),
         );
         expect(boundAsk).toBeDefined();
+        expect(boundToolbarAction).toBeDefined();
+        // Already-loaded Shell page gets immediate idempotent initialization on attach (F12).
+        expect(evaluatedScripts.length).toBeGreaterThanOrEqual(1);
+        expect(evaluatedScripts[0]).toContain('"showBack":true');
+        // Tab-scoped registration keeps concurrent tabs isolated and survives page close/crash reopen until clearSpaceToolbar.
+        expect(initScripts[0]).toContain('"showBack":true');
+        for (const listener of pageCloseListeners.splice(0)) listener();
+        yield* Effect.promise(() =>
+          authorization.guardStream(page, shell, () => canSend, {
+            mode: "space",
+            tabId: "tab-space-1",
+            resolveSessionId: () => activeSessionId,
+            resolveNavigationSessionId: () => navSessionId,
+          }),
+        );
+        expect(initScripts[1]).toContain('"showBack":true');
+
+        // Injection failures propagate from setSpaceToolbar so the client can restore its fallback header (F5).
+        failEvaluate = true;
+        const failedSync = yield* authorization
+          .setSpaceToolbar({
+            artifactId: artifactIdTyped,
+            tabId: "tab-space-1",
+            spaceToolbar: spaceToolbarFixture,
+          })
+          .pipe(Effect.flip);
+        expect(failedSync.code).toBe("unavailable");
+        failEvaluate = false;
 
         // Unauthorized controller (null session), navigated-away page, and nested untrusted frames are ignored.
         activeSessionId = null;
+        navSessionId = null;
         yield* Effect.promise(() => boundAsk!({ frame: mainFrame }));
+        yield* Effect.promise(() => boundToolbarAction!({ frame: mainFrame }, "space_back"));
         expect(askCalls).toHaveLength(0);
+        expect(toolbarActionCalls).toHaveLength(0);
+
+        // Read-only preview viewer (preview operate without orchestration operate) can navigate Back but cannot run mutations.
+        navSessionId = "session-readonly";
+        yield* Effect.promise(() => boundToolbarAction!({ frame: mainFrame }, "space_back"));
+        yield* Effect.promise(() => boundToolbarAction!({ frame: mainFrame }, "space_delete"));
+        expect(toolbarActionCalls).toEqual([
+          {
+            artifactId: artifact,
+            tabId: "tab-space-1",
+            action: "space_back",
+            sessionId: "session-readonly",
+          },
+        ]);
+        toolbarActionCalls.length = 0;
 
         activeSessionId = "session-alpha";
+        navSessionId = "session-alpha";
         activeUrl = `${shell.origin}/a/art_9999999999`;
         yield* Effect.promise(() => boundAsk!({ frame: mainFrame }));
+        yield* Effect.promise(() => boundToolbarAction!({ frame: mainFrame }, "space_back"));
         expect(askCalls).toHaveLength(0);
+        expect(toolbarActionCalls).toHaveLength(0);
 
         activeUrl = shell.href;
         yield* Effect.promise(() => boundAsk!({ frame: nestedUntrustedFrame }));
+        yield* Effect.promise(() =>
+          boundToolbarAction!({ frame: verifiedEditorFrame }, "space_back"),
+        );
+        yield* Effect.promise(() => boundToolbarAction!({ frame: mainFrame }, "invalid_action"));
         expect(askCalls).toHaveLength(0);
+        expect(toolbarActionCalls).toHaveLength(0);
 
-        // Authorized main frame and verified direct child editor frame succeed with session scoping.
+        // Authorized main frame and verified direct child editor frame succeed with session & tab scoping.
         yield* Effect.promise(() => boundAsk!({ frame: mainFrame }));
         yield* Effect.promise(() => boundAsk!({ frame: verifiedEditorFrame }));
+        yield* Effect.promise(() => boundToolbarAction!({ frame: mainFrame }, "space_back"));
+        yield* Effect.promise(() => boundToolbarAction!({ frame: mainFrame }, "space_toggle_pin"));
         expect(askCalls).toEqual([
           { artifactId: artifact, sessionId: "session-alpha" },
           { artifactId: artifact, sessionId: "session-alpha" },
         ]);
+        expect(toolbarActionCalls).toEqual([
+          {
+            artifactId: artifact,
+            tabId: "tab-space-1",
+            action: "space_back",
+            sessionId: "session-alpha",
+          },
+          {
+            artifactId: artifact,
+            tabId: "tab-space-1",
+            action: "space_toggle_pin",
+            sessionId: "session-alpha",
+          },
+        ]);
+        authorization.clearSpaceToolbar({ artifactId: artifactIdTyped, tabId: "tab-space-1" });
+        authorization.clearSpaceToolbar({ artifactId: artifactIdTyped, tabId: "tab-space-2" });
+        // Late updates for cleared/unregistered tabs fail instead of recreating leaked entries (F3).
+        const staleSync = yield* authorization
+          .setSpaceToolbar({
+            artifactId: artifactIdTyped,
+            tabId: "tab-space-1",
+            spaceToolbar: spaceToolbarFixture,
+          })
+          .pipe(Effect.flip);
+        expect(staleSync.code).toBe("not_found");
 
         // Verify real DOM behavior in headless Chromium for both thread and space scripts.
         const browser = yield* Effect.acquireRelease(
@@ -334,6 +475,10 @@ it.live(
           (instance) => Effect.promise(() => instance.close()),
         );
         const fixtureHtml = `<!doctype html><html><body>
+          <header data-bottega-toolbar="" class="flex h-12 items-center gap-2">
+            <div class="left"><button data-bottega-artifact-title="">Demo Deck</button></div>
+            <div class="right"><button id="history-btn">History</button><button id="comments-btn">Comments</button></div>
+          </header>
           <button id="toolbar-ask" data-bottega-ask-tool>Ask agent</button>
           <button id="doc-foot-ask" data-testid="doc-foot-ask">Ask Agent</button>
           <div id="inline-dock" data-testid="ask-dock"><input placeholder="Ask Agent to write" /></div>
@@ -345,12 +490,16 @@ it.live(
         );
         yield* Effect.promise(async () => {
           await threadPage.setContent(fixtureHtml);
-          await threadPage.addScriptTag({ content: artifactShellBridgeScript("thread") });
+          await threadPage.addScriptTag({
+            content: artifactShellBridgeScript("thread", spaceToolbarFixture),
+          });
         });
         const readDisplayScript = `(() => ({
           toolbar: getComputedStyle(document.getElementById("toolbar-ask")).display,
           footAsk: getComputedStyle(document.getElementById("doc-foot-ask")).display,
           inlineDock: getComputedStyle(document.getElementById("inline-dock")).display,
+          hasSpaceBack: document.querySelector("[data-bottega-space-back]") !== null,
+          hasSpaceMore: document.querySelector("[data-bottega-space-more]") !== null,
         }))()`;
         const threadDisplay = yield* Effect.promise(
           () =>
@@ -358,12 +507,16 @@ it.live(
               toolbar: string;
               footAsk: string;
               inlineDock: string;
+              hasSpaceBack: boolean;
+              hasSpaceMore: boolean;
             }>,
         );
         expect(threadDisplay).toEqual({
           toolbar: "none",
           footAsk: "none",
           inlineDock: "none",
+          hasSpaceBack: false,
+          hasSpaceMore: false,
         });
 
         const spacePage = yield* Effect.acquireRelease(
@@ -371,12 +524,21 @@ it.live(
           (p) => Effect.promise(() => p.close()),
         );
         let spaceClicks = 0;
+        const spaceToolbarActions: string[] = [];
         yield* Effect.promise(async () => {
           await spacePage.exposeBinding("__bottegaSpaceAskAgent", () => {
             spaceClicks += 1;
           });
+          await spacePage.exposeBinding(
+            "__bottegaSpaceToolbarAction",
+            (_source, action: string) => {
+              spaceToolbarActions.push(action);
+            },
+          );
           await spacePage.setContent(fixtureHtml);
-          await spacePage.addScriptTag({ content: artifactShellBridgeScript("space") });
+          await spacePage.addScriptTag({
+            content: artifactShellBridgeScript("space", spaceToolbarFixture),
+          });
         });
         const spaceDisplay = yield* Effect.promise(
           () =>
@@ -384,13 +546,186 @@ it.live(
               toolbar: string;
               footAsk: string;
               inlineDock: string;
+              hasSpaceBack: boolean;
+              hasSpaceMore: boolean;
             }>,
         );
         expect(spaceDisplay.inlineDock).toBe("none");
         expect(spaceDisplay.toolbar).not.toBe("none");
         expect(spaceDisplay.footAsk).not.toBe("none");
-        yield* Effect.promise(() => spacePage.click("#toolbar-ask"));
+        expect(spaceDisplay.hasSpaceBack).toBe(true);
+        expect(spaceDisplay.hasSpaceMore).toBe(true);
+
+        // Verify exact DOM placement: Back precedes left title group, More sits immediately before right buttons.
+        const order = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `Array.from(document.querySelector("header[data-bottega-toolbar]").children).map((el) =>
+                el.hasAttribute("data-bottega-space-back-wrap")
+                  ? "back"
+                  : el.hasAttribute("data-bottega-space-more-wrap")
+                    ? "more"
+                    : el.className,
+              )`,
+            ) as Promise<ReadonlyArray<string>>,
+        );
+        expect(order).toEqual(["back", "left", "more", "right"]);
+
+        // Clicking Back and More menu items emits the expected toolbar actions and reflects live pinned updates.
+        yield* Effect.promise(async () => {
+          await spacePage.click("#toolbar-ask");
+          await spacePage.click("[data-bottega-space-back]");
+          await spacePage.click("[data-bottega-space-more]");
+          await spacePage.click('[data-bottega-space-more-item="space_toggle_pin"]');
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({ ...spaceToolbarFixture, pinned: true }),
+          );
+          await spacePage.click("[data-bottega-space-more]");
+        });
+        const pinLabelAfterUpdate = yield* Effect.promise(() =>
+          spacePage.textContent('[data-bottega-space-more-item="space_toggle_pin"]'),
+        );
+        expect(pinLabelAfterUpdate).toBe("Remove from sidebar");
+        yield* Effect.promise(async () => {
+          await spacePage.click('[data-bottega-space-more-item="space_rename"]');
+          await spacePage.click("[data-bottega-space-more]");
+          await spacePage.click('[data-bottega-space-more-item="space_delete"]');
+        });
         expect(spaceClicks).toBe(1);
+        expect(spaceToolbarActions).toEqual([
+          "space_back",
+          "space_toggle_pin",
+          "space_rename",
+          "space_delete",
+        ]);
+
+        // Keyboard navigation: Enter/ArrowDown focuses the first menu item, Escape restores focus to More, and Tab closes on focus departure.
+        yield* Effect.promise(async () => {
+          await spacePage.focus("[data-bottega-space-more]");
+          await spacePage.keyboard.press("Enter");
+        });
+        const kbStateAfterOpen = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                activeItem: document.activeElement?.getAttribute("data-bottega-space-more-item") ?? null,
+                menuHidden: document.querySelector("[data-bottega-space-more-menu]").hidden,
+              })`,
+            ) as Promise<{ activeItem: string | null; menuHidden: boolean }>,
+        );
+        expect(kbStateAfterOpen).toEqual({ activeItem: "space_toggle_pin", menuHidden: false });
+
+        yield* Effect.promise(async () => {
+          await spacePage.keyboard.press("ArrowDown");
+        });
+        const secondFocused = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `document.activeElement?.getAttribute("data-bottega-space-more-item") ?? null`,
+            ) as Promise<string | null>,
+        );
+        expect(secondFocused).toBe("space_rename");
+
+        yield* Effect.promise(async () => {
+          await spacePage.keyboard.press("Escape");
+        });
+        const kbStateAfterEsc = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                onMore: document.activeElement?.hasAttribute("data-bottega-space-more") ?? false,
+                menuHidden: document.querySelector("[data-bottega-space-more-menu]").hidden,
+              })`,
+            ) as Promise<{ onMore: boolean; menuHidden: boolean }>,
+        );
+        expect(kbStateAfterEsc).toEqual({ onMore: true, menuHidden: true });
+
+        yield* Effect.promise(async () => {
+          await spacePage.keyboard.press("ArrowDown");
+          await spacePage.focus("#history-btn");
+        });
+        const menuHiddenAfterFocusMove = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `document.querySelector("[data-bottega-space-more-menu]").hidden`,
+            ) as Promise<boolean>,
+        );
+        expect(menuHiddenAfterFocusMove).toBe(true);
+
+        // A desktop-owned sync cannot overwrite or hijack a server-owned Space toolbar controller.
+        let desktopHijackCalls = 0;
+        yield* Effect.promise(async () => {
+          await spacePage.exposeBinding("__testDesktopHijack", () => {
+            desktopHijackCalls += 1;
+          });
+          await spacePage.evaluate(`(() => {
+            const ctrl = globalThis[Symbol.for("__bottegaSpaceToolbar")];
+            ctrl.sync(null, () => globalThis.__testDesktopHijack(), "desktop");
+          })()`);
+          await spacePage.click("[data-bottega-space-back]");
+        });
+        expect(desktopHijackCalls).toBe(0);
+        expect(spaceToolbarActions.at(-1)).toBe("space_back");
+
+        // Read-only pinned view (both Back and More hidden) still preserves toolbar layout insets & height (F13).
+        yield* Effect.promise(() =>
+          spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 44,
+              insetRight: 12,
+              toolbarHeight: 42,
+            }),
+          ),
+        );
+        const readOnlyPinnedState = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `(() => {
+                const h = document.querySelector("header[data-bottega-toolbar]");
+                return {
+                  activeAttr: h.getAttribute("data-bottega-space-toolbar"),
+                  insetLeft: h.style.getPropertyValue("--bottega-space-inset-left"),
+                  insetRight: h.style.getPropertyValue("--bottega-space-inset-right"),
+                  height: h.style.getPropertyValue("--bottega-space-toolbar-height"),
+                  backHidden: document.querySelector("[data-bottega-space-back-wrap]").hidden,
+                  moreHidden: document.querySelector("[data-bottega-space-more-wrap]").hidden,
+                };
+              })()`,
+            ) as Promise<{
+              activeAttr: string | null;
+              insetLeft: string;
+              insetRight: string;
+              height: string;
+              backHidden: boolean;
+              moreHidden: boolean;
+            }>,
+        );
+        expect(readOnlyPinnedState).toEqual({
+          activeAttr: "active",
+          insetLeft: "44px",
+          insetRight: "12px",
+          height: "42px",
+          backHidden: true,
+          moreHidden: true,
+        });
+
+        // Clearing the toolbar from the server owner hides Back and More without removing React children.
+        yield* Effect.promise(() =>
+          spacePage.evaluate(buildSpaceArtifactToolbarUpdateScript(null)),
+        );
+        const hiddenAfterClear = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                backHidden: document.querySelector("[data-bottega-space-back-wrap]").hidden,
+                moreHidden: document.querySelector("[data-bottega-space-more-wrap]").hidden,
+              })`,
+            ) as Promise<{ backHidden: boolean; moreHidden: boolean }>,
+        );
+        expect(hiddenAfterClear).toEqual({ backHidden: true, moreHidden: true });
       }),
     ).pipe(
       Effect.provide(

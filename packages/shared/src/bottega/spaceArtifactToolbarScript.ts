@@ -1,0 +1,601 @@
+/**
+ * [INPUT]: SpaceArtifactToolbarConfig for an active Space Open Artifact workbench tab.
+ * [OUTPUT]: Self-contained, XSS-safe DOM script helpers that inject Back and More controls into the Open Artifact Shell toolbar.
+ * [POS]: Shared between Electron Desktop webview bridging and Playwright Server Browser stream bridging.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { SpaceArtifactToolbarConfig } from "@t3tools/contracts";
+
+const SPACE_TOOLBAR_STYLES = `
+header[data-bottega-toolbar][data-bottega-space-toolbar="active"] {
+  height: var(--bottega-space-toolbar-height, 3rem) !important;
+  padding-left: calc(10px + var(--bottega-space-inset-left, 0px)) !important;
+  padding-right: calc(8px + var(--bottega-space-inset-right, 0px)) !important;
+}
+@media (max-width: 639px) {
+  header[data-bottega-toolbar][data-bottega-space-toolbar="active"] {
+    padding-left: calc(6px + var(--bottega-space-inset-left, 0px)) !important;
+    padding-right: calc(6px + var(--bottega-space-inset-right, 0px)) !important;
+  }
+}
+[data-bottega-space-back-wrap] {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+[data-bottega-space-back-wrap][hidden],
+[data-bottega-space-more-wrap][hidden] {
+  display: none !important;
+}
+[data-bottega-space-back] {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--radius-control, 6px);
+  background: transparent;
+  color: var(--open-artifacts-fg-muted, currentColor);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(.4, 0, .2, 1), color 150ms cubic-bezier(.4, 0, .2, 1);
+}
+[data-bottega-space-back]:hover {
+  background: var(--open-artifacts-hover, rgba(0, 0, 0, 0.05));
+  color: var(--open-artifacts-fg, currentColor);
+}
+[data-bottega-space-back]:focus-visible,
+[data-bottega-space-more]:focus-visible {
+  outline: 2px solid var(--open-artifacts-accent, currentColor);
+  outline-offset: 1px;
+}
+[data-bottega-space-back] svg,
+[data-bottega-space-more] svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+[data-bottega-space-back-sep] {
+  width: 1px;
+  height: 14px;
+  margin-left: 4px;
+  margin-right: -2px;
+  flex-shrink: 0;
+  background: var(--open-artifacts-line, rgba(0, 0, 0, 0.12));
+}
+@media (max-width: 520px) {
+  [data-bottega-space-back] {
+    width: 32px;
+    justify-content: center;
+    padding: 0;
+  }
+  [data-bottega-space-back-label] {
+    display: none;
+  }
+  [data-bottega-space-back-sep] {
+    margin-left: 2px;
+  }
+}
+[data-bottega-space-more-wrap] {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+[data-bottega-space-more-wrap][data-has-siblings="true"] {
+  margin-right: -2px;
+}
+@media (max-width: 639px) {
+  [data-bottega-space-more-wrap][data-has-siblings="true"] {
+    margin-right: 0;
+  }
+}
+[data-bottega-space-more] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control, 6px);
+  background: transparent;
+  color: var(--open-artifacts-fg-muted, currentColor);
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(.4, 0, .2, 1), color 150ms cubic-bezier(.4, 0, .2, 1);
+}
+[data-bottega-space-more]:hover,
+[data-bottega-space-more][data-popup-open] {
+  background: var(--open-artifacts-hover, rgba(0, 0, 0, 0.05));
+  color: var(--open-artifacts-fg, currentColor);
+}
+[data-bottega-space-more-menu] {
+  position: fixed;
+  z-index: 9999;
+  min-width: 168px;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: var(--radius-control, 8px);
+  background: var(--open-artifacts-surface, #ffffff);
+  color: var(--open-artifacts-fg, #111111);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--open-artifacts-line, rgba(0, 0, 0, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: var(--default-font-family, system-ui, -apple-system, sans-serif);
+}
+[data-bottega-space-more-menu][hidden] {
+  display: none !important;
+}
+[data-bottega-space-more-item] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: calc(var(--radius-control, 6px) - 2px);
+  background: transparent;
+  color: var(--open-artifacts-fg, currentColor);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+[data-bottega-space-more-item]:hover,
+[data-bottega-space-more-item]:focus-visible {
+  background: var(--open-artifacts-hover, rgba(0, 0, 0, 0.06));
+}
+[data-bottega-space-more-item] svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--open-artifacts-fg-muted, currentColor);
+  opacity: 0.85;
+}
+[data-bottega-space-more-item][data-variant="destructive"] {
+  color: var(--open-artifacts-danger, #dc2626);
+}
+[data-bottega-space-more-item][data-variant="destructive"] svg {
+  color: currentColor;
+  opacity: 0.9;
+}
+`;
+
+/**
+ * Returns a JS snippet installing `globalThis[Symbol.for("__bottegaSpaceToolbar")]` with `sync`/`reapply`.
+ * Strictly a no-op outside `window === window.top` so child editor iframes are never touched.
+ */
+export function buildSpaceArtifactToolbarRuntimeHelper(): string {
+  return `
+    const spaceToolbarSymbol = Symbol.for("__bottegaSpaceToolbar");
+    const ensureSpaceToolbarController = () => {
+      if (globalThis[spaceToolbarSymbol]) return globalThis[spaceToolbarSymbol];
+      const svgNs = "http://www.w3.org/2000/svg";
+      const makeIcon = (kind) => {
+        const svg = document.createElementNS(svgNs, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+        const add = (tag, attrs) => {
+          const el = document.createElementNS(svgNs, tag);
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+          svg.appendChild(el);
+        };
+        if (kind === "chevron-left") {
+          add("path", { d: "m15 18-6-6 6-6" });
+        } else if (kind === "ellipsis") {
+          add("circle", { cx: "12", cy: "12", r: "1" });
+          add("circle", { cx: "19", cy: "12", r: "1" });
+          add("circle", { cx: "5", cy: "12", r: "1" });
+        } else if (kind === "pin") {
+          add("path", { d: "M12 17v5" });
+          add("path", {
+            d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+          });
+        } else if (kind === "pin-off") {
+          add("path", { d: "M12 17v5" });
+          add("path", { d: "M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89" });
+          add("path", { d: "m2 2 20 20" });
+          add("path", {
+            d: "M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11",
+          });
+        } else if (kind === "pencil") {
+          add("path", {
+            d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+          });
+          add("path", { d: "m15 5 4 4" });
+        } else if (kind === "trash") {
+          add("path", { d: "M10 11v6" });
+          add("path", { d: "M14 11v6" });
+          add("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" });
+          add("path", { d: "M3 6h18" });
+          add("path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" });
+        }
+        return svg;
+      };
+
+      const state = {
+        owner: null,
+        config: null,
+        onAction: () => {},
+        menuOpen: false,
+        listenersBound: false,
+        menuEl: null,
+        moreBtnEl: null,
+      };
+
+      const ensureStyle = () => {
+        const host = document.head || document.documentElement;
+        if (!host) return;
+        let styleEl = document.querySelector("style[data-bottega-space-toolbar-style]");
+        if (!styleEl) {
+          styleEl = document.createElement("style");
+          styleEl.setAttribute("data-bottega-space-toolbar-style", "");
+          styleEl.textContent = ${JSON.stringify(SPACE_TOOLBAR_STYLES)};
+          host.appendChild(styleEl);
+        }
+      };
+
+      const closeMenu = (restoreFocus) => {
+        if (!state.menuOpen) return;
+        state.menuOpen = false;
+        if (state.menuEl) state.menuEl.hidden = true;
+        if (state.moreBtnEl) {
+          state.moreBtnEl.setAttribute("aria-expanded", "false");
+          state.moreBtnEl.removeAttribute("data-popup-open");
+          if (restoreFocus) state.moreBtnEl.focus();
+        }
+      };
+
+      const positionMenu = () => {
+        if (!state.menuEl || !state.moreBtnEl) return;
+        const rect = state.moreBtnEl.getBoundingClientRect();
+        const right = Math.max(8, Math.round(window.innerWidth - rect.right));
+        const top = Math.max(8, Math.round(rect.bottom + 4));
+        state.menuEl.style.top = top + "px";
+        state.menuEl.style.right = right + "px";
+        state.menuEl.style.left = "auto";
+      };
+
+      const rebuildMenuItems = () => {
+        const cfg = state.config;
+        const menu = state.menuEl;
+        if (!cfg || !menu) return;
+        while (menu.firstChild) menu.removeChild(menu.firstChild);
+        const items = [
+          {
+            action: "space_toggle_pin",
+            icon: cfg.pinned ? "pin-off" : "pin",
+            label: cfg.pinned ? cfg.labels.removeFromSidebar : cfg.labels.addToSidebar,
+            destructive: false,
+          },
+          {
+            action: "space_rename",
+            icon: "pencil",
+            label: cfg.labels.rename,
+            destructive: false,
+          },
+          {
+            action: "space_delete",
+            icon: "trash",
+            label: cfg.labels.delete,
+            destructive: true,
+          },
+        ];
+        for (const item of items) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("role", "menuitem");
+          btn.setAttribute("data-bottega-space-more-item", item.action);
+          if (item.destructive) btn.setAttribute("data-variant", "destructive");
+          btn.appendChild(makeIcon(item.icon));
+          const span = document.createElement("span");
+          span.textContent = item.label;
+          btn.appendChild(span);
+          btn.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu(false);
+            state.onAction(item.action);
+          });
+          menu.appendChild(btn);
+        }
+      };
+
+      const openMenu = (focusTarget) => {
+        if (!state.config || !state.config.showMore || !state.moreBtnEl || !document.body) return;
+        if (!state.menuEl || !state.menuEl.isConnected) {
+          const menu = document.createElement("div");
+          menu.setAttribute("role", "menu");
+          menu.setAttribute("data-bottega-space-more-menu", "");
+          menu.hidden = true;
+          menu.addEventListener("keydown", (event) => {
+            const buttons = Array.from(menu.querySelectorAll('button[role="menuitem"]'));
+            if (buttons.length === 0) return;
+            const currentIndex = buttons.indexOf(document.activeElement);
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              closeMenu(true);
+            } else if (event.key === "Tab") {
+              closeMenu(false);
+            } else if (event.key === "ArrowDown") {
+              event.preventDefault();
+              buttons[(currentIndex + 1 + buttons.length) % buttons.length]?.focus();
+            } else if (event.key === "ArrowUp") {
+              event.preventDefault();
+              buttons[(currentIndex - 1 + buttons.length) % buttons.length]?.focus();
+            } else if (event.key === "Home") {
+              event.preventDefault();
+              buttons[0]?.focus();
+            } else if (event.key === "End") {
+              event.preventDefault();
+              buttons[buttons.length - 1]?.focus();
+            }
+          });
+          document.body.appendChild(menu);
+          state.menuEl = menu;
+        }
+        rebuildMenuItems();
+        positionMenu();
+        state.menuOpen = true;
+        state.menuEl.hidden = false;
+        state.moreBtnEl.setAttribute("aria-expanded", "true");
+        state.moreBtnEl.setAttribute("data-popup-open", "");
+        if (focusTarget === "first" || focusTarget === "last") {
+          const buttons = Array.from(state.menuEl.querySelectorAll('button[role="menuitem"]'));
+          const next = focusTarget === "last" ? buttons[buttons.length - 1] : buttons[0];
+          next?.focus();
+        }
+      };
+
+      const bindGlobalListeners = () => {
+        if (state.listenersBound) return;
+        state.listenersBound = true;
+        document.addEventListener(
+          "pointerdown",
+          (event) => {
+            if (!state.menuOpen) return;
+            const target = event.target;
+            if (
+              target instanceof Node &&
+              ((state.menuEl && state.menuEl.contains(target)) ||
+                (state.moreBtnEl && state.moreBtnEl.contains(target)))
+            ) {
+              return;
+            }
+            closeMenu(false);
+          },
+          true,
+        );
+        document.addEventListener(
+          "focusin",
+          (event) => {
+            if (!state.menuOpen) return;
+            const target = event.target;
+            if (
+              target instanceof Node &&
+              ((state.menuEl && state.menuEl.contains(target)) ||
+                (state.moreBtnEl && state.moreBtnEl.contains(target)))
+            ) {
+              return;
+            }
+            closeMenu(false);
+          },
+          true,
+        );
+        document.addEventListener(
+          "keydown",
+          (event) => {
+            if (state.menuOpen && event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              closeMenu(true);
+            }
+          },
+          true,
+        );
+        window.addEventListener("blur", () => closeMenu(false));
+        window.addEventListener("resize", () => closeMenu(false));
+      };
+
+      const hasVisibleRightButtons = (rightGroup) => {
+        if (!rightGroup) return false;
+        for (const child of Array.from(rightGroup.children)) {
+          if (!(child instanceof HTMLElement)) continue;
+          if (child.hidden) continue;
+          const style = getComputedStyle(child);
+          if (style.display === "none" || style.visibility === "hidden") continue;
+          return true;
+        }
+        return false;
+      };
+
+      const apply = (configChanged) => {
+        if (window !== window.top) return;
+        const header = document.querySelector("header[data-bottega-toolbar]");
+        if (!header) return;
+        ensureStyle();
+        bindGlobalListeners();
+
+        const cfg = state.config;
+        let backWrap = header.querySelector("[data-bottega-space-back-wrap]");
+        let moreWrap = header.querySelector("[data-bottega-space-more-wrap]");
+
+        if (!cfg) {
+          closeMenu(false);
+          header.removeAttribute("data-bottega-space-toolbar");
+          header.style.removeProperty("--bottega-space-inset-left");
+          header.style.removeProperty("--bottega-space-inset-right");
+          header.style.removeProperty("--bottega-space-toolbar-height");
+          if (backWrap) backWrap.hidden = true;
+          if (moreWrap) moreWrap.hidden = true;
+          return;
+        }
+
+        header.setAttribute("data-bottega-space-toolbar", "active");
+        header.style.setProperty("--bottega-space-inset-left", Math.max(0, Math.round(cfg.insetLeft || 0)) + "px");
+        header.style.setProperty("--bottega-space-inset-right", Math.max(0, Math.round(cfg.insetRight || 0)) + "px");
+        if (typeof cfg.toolbarHeight === "number" && Number.isFinite(cfg.toolbarHeight)) {
+          header.style.setProperty("--bottega-space-toolbar-height", Math.round(cfg.toolbarHeight) + "px");
+        } else {
+          header.style.removeProperty("--bottega-space-toolbar-height");
+        }
+
+        const reactChildren = Array.from(header.children).filter(
+          (el) =>
+            !el.hasAttribute("data-bottega-space-back-wrap") &&
+            !el.hasAttribute("data-bottega-space-more-wrap"),
+        );
+        const leftGroup = reactChildren[0] || null;
+        const rightGroup = reactChildren.length > 1 ? reactChildren[reactChildren.length - 1] : null;
+
+        if (!backWrap) {
+          backWrap = document.createElement("div");
+          backWrap.setAttribute("data-bottega-space-back-wrap", "");
+          const backBtn = document.createElement("button");
+          backBtn.type = "button";
+          backBtn.setAttribute("data-bottega-space-back", "");
+          backBtn.appendChild(makeIcon("chevron-left"));
+          const labelSpan = document.createElement("span");
+          labelSpan.setAttribute("data-bottega-space-back-label", "");
+          backBtn.appendChild(labelSpan);
+          backBtn.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu(false);
+            state.onAction("space_back");
+          });
+          const sep = document.createElement("span");
+          sep.setAttribute("data-bottega-space-back-sep", "");
+          sep.setAttribute("aria-hidden", "true");
+          backWrap.appendChild(backBtn);
+          backWrap.appendChild(sep);
+        }
+        if (leftGroup && backWrap.nextElementSibling !== leftGroup) {
+          header.insertBefore(backWrap, leftGroup);
+        } else if (!leftGroup && !backWrap.isConnected) {
+          header.prepend(backWrap);
+        }
+        backWrap.hidden = !cfg.showBack;
+        const backBtn = backWrap.querySelector("[data-bottega-space-back]");
+        const backLabel = backWrap.querySelector("[data-bottega-space-back-label]");
+        if (backBtn) {
+          backBtn.setAttribute("aria-label", cfg.labels.backAriaLabel || cfg.labels.back);
+          backBtn.setAttribute("title", cfg.labels.backAriaLabel || cfg.labels.back);
+        }
+        if (backLabel && backLabel.textContent !== cfg.labels.back) {
+          backLabel.textContent = cfg.labels.back;
+        }
+
+        if (!moreWrap) {
+          moreWrap = document.createElement("div");
+          moreWrap.setAttribute("data-bottega-space-more-wrap", "");
+          const moreBtn = document.createElement("button");
+          moreBtn.type = "button";
+          moreBtn.setAttribute("data-bottega-space-more", "");
+          moreBtn.setAttribute("aria-haspopup", "menu");
+          moreBtn.setAttribute("aria-expanded", "false");
+          moreBtn.appendChild(makeIcon("ellipsis"));
+          moreBtn.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (state.menuOpen) closeMenu(false);
+            else openMenu(event.detail === 0 ? "first" : false);
+          });
+          moreBtn.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              event.stopPropagation();
+              const focusTarget = event.key === "ArrowUp" ? "last" : "first";
+              if (!state.menuOpen) {
+                openMenu(focusTarget);
+              } else if (state.menuEl) {
+                const buttons = Array.from(state.menuEl.querySelectorAll('button[role="menuitem"]'));
+                const next = focusTarget === "last" ? buttons[buttons.length - 1] : buttons[0];
+                next?.focus();
+              }
+            }
+          });
+          moreWrap.appendChild(moreBtn);
+          state.moreBtnEl = moreBtn;
+        } else {
+          state.moreBtnEl = moreWrap.querySelector("[data-bottega-space-more]");
+        }
+        if (rightGroup && moreWrap.nextElementSibling !== rightGroup) {
+          header.insertBefore(moreWrap, rightGroup);
+        } else if (!rightGroup && !moreWrap.isConnected) {
+          header.appendChild(moreWrap);
+        }
+        moreWrap.hidden = !cfg.showMore;
+        moreWrap.setAttribute("data-has-siblings", hasVisibleRightButtons(rightGroup) ? "true" : "false");
+        if (!cfg.showMore) {
+          closeMenu(false);
+        }
+        if (state.moreBtnEl) {
+          state.moreBtnEl.setAttribute("aria-label", cfg.labels.more);
+          state.moreBtnEl.setAttribute("title", cfg.labels.more);
+        }
+        if (state.menuOpen && configChanged) {
+          rebuildMenuItems();
+          positionMenu();
+        }
+      };
+
+      const canWriteOwner = (owner) => !(owner === "desktop" && state.owner === "server");
+
+      const controller = {
+        sync(config, onAction, owner) {
+          if (!canWriteOwner(owner)) return;
+          if (owner) state.owner = owner;
+          state.config = config || null;
+          if (typeof onAction === "function") state.onAction = onAction;
+          apply(true);
+        },
+        setConfig(config, owner, onAction) {
+          if (!canWriteOwner(owner)) return;
+          if (owner) state.owner = owner;
+          state.config = config || null;
+          if (typeof onAction === "function") state.onAction = onAction;
+          apply(true);
+        },
+        reapply() {
+          apply(false);
+        },
+      };
+      globalThis[spaceToolbarSymbol] = controller;
+      return controller;
+    };
+  `;
+}
+
+export function buildSpaceArtifactToolbarUpdateScript(
+  config: SpaceArtifactToolbarConfig | null,
+): string {
+  return `(() => {
+    if (window !== window.top) return;
+    const ctrl = globalThis[Symbol.for("__bottegaSpaceToolbar")];
+    if (ctrl && typeof ctrl.setConfig === "function") {
+      ctrl.setConfig(${JSON.stringify(config)}, "server", (action) => {
+        const trigger = globalThis.__bottegaSpaceToolbarAction;
+        if (typeof trigger === "function") void trigger(action);
+      });
+    }
+  })();`;
+}

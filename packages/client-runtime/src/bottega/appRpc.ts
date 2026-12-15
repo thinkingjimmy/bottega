@@ -255,6 +255,10 @@ export function createAppRpc<R, E>(
     label: "bottega:open-artifacts:open",
     tag: WS_METHODS.openArtifactsOpen,
   });
+  const setOpenArtifactToolbar = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:set-toolbar",
+    tag: WS_METHODS.openArtifactsSetToolbar,
+  });
   const resolveOpenArtifactChat = createEnvironmentRpcCommand(runtime, {
     label: "bottega:open-artifacts:resolve-chat",
     tag: WS_METHODS.openArtifactsResolveChat,
@@ -292,6 +296,7 @@ export function createAppRpc<R, E>(
     deleteOpenArtifact,
     restoreOpenArtifact,
     openOpenArtifact,
+    setOpenArtifactToolbar,
     resolveOpenArtifactChat,
     bridgeRpc: {
       reportAppError,

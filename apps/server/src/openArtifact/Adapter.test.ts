@@ -144,10 +144,15 @@ it.effect(
               Option.fromNullishOr(projectRows.find((project) => project.projectId === projectId)),
             ),
         }),
-        Layer.mock(PreviewManager)({}),
+        Layer.mock(PreviewManager)({
+          registerBeforeClose: () => Effect.void,
+        }),
         Layer.mock(FeedbackAuthorization)({
           daemonEnv: {},
           setBridge: () => {},
+          registerSpaceToolbar: () => {},
+          clearSpaceToolbar: () => {},
+          setSpaceToolbar: () => Effect.void,
           replayPendingRequest: () => Effect.succeed(false),
           guardStream: async () => {},
         }),
@@ -543,12 +548,17 @@ it.effect(
                   : Option.none(),
             ),
         }),
-        Layer.mock(PreviewManager)({}),
+        Layer.mock(PreviewManager)({
+          registerBeforeClose: () => Effect.void,
+        }),
         Layer.mock(FeedbackAuthorization)({
           daemonEnv: {},
           setBridge: (next) => {
             registeredBridge = next;
           },
+          registerSpaceToolbar: () => {},
+          clearSpaceToolbar: () => {},
+          setSpaceToolbar: () => Effect.void,
           replayPendingRequest: (input) =>
             Effect.sync(() => {
               replayedRequests.push(input);

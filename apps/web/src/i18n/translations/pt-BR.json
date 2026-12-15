@@ -3698,6 +3698,7 @@
   "2769938afa6ea521": "O ID da instância precisa ter até 64 caracteres.",
   "2769ade1e5eccf30": "Novo",
   "276c164b589875ce": "Ambiente",
+  "276e6a16e9c1b37e": "Voltar para o Espaço",
   "276e88c62073914f": "Reabrir navegador",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Nenhuma",
@@ -14082,6 +14083,7 @@
   "8c9cb890056dbc1b": "Mover conversa para projeto",
   "8cab6609659bf27c": "Linha",
   "8cab6f88570418eb": "O armazenamento do navegador rejeitou a atualização, então este item ainda pode estar lá após recarregar.",
+  "8cd4c2e8c355312a": "Adicionar à barra lateral",
   "8cd610fb84e1ef86": [
     [
       "status",
@@ -24922,6 +24924,7 @@
   "fb1c3394deeeedd6": "atalho /btw",
   "fb297f2e39e7f83f": "Conectado ou já disponível localmente em cada ambiente selecionado.",
   "fb333d76045b519b": "Este dispositivo não está mais disponível. Abra-o novamente para continuar.",
+  "fb3a186ff945c604": "Remover da barra lateral",
   "fb3d7fe2ca54e8d6": [
     [
       "status",
