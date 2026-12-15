@@ -629,9 +629,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             : toneIconClassName,
   );
   const headingClass = showWarningIndicator
-    ? "font-medium text-warning"
+    ? "font-medium text-warning-foreground"
     : showDestructiveRowStyle
-      ? "font-medium text-destructive"
+      ? "font-medium text-destructive-foreground"
       : workEntry.itemType === "command_execution"
         ? "font-mono text-xs"
         : undefined;
