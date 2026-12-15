@@ -450,3 +450,52 @@ export function isValidBaseTableName(value: string): boolean {
     !/^(?:sqlite_|_bottega_|_base_)/i.test(name)
   );
 }
+
+export interface SpaceOpenGuard {
+  /** Updates focus/mount activity and invalidates any in-flight open/create navigation. */
+  setActive(active: boolean): void;
+  /** Invalidates any in-flight open/create navigation without changing focus activity. */
+  invalidate(): void;
+  /**
+   * Starts a tracked open/create request while active. Returns null if inactive or if the exact
+   * same `dedupeKey` is already in flight.
+   */
+  begin(dedupeKey?: string): number | null;
+  /** Returns true only while the screen is still active and `generation` is the latest request. */
+  isCurrent(generation: number): boolean;
+  /** Finishes `generation` if it is still the active request, returning whether it was current. */
+  finish(generation: number): boolean;
+}
+
+export function createSpaceOpenGuard(initialActive = false): SpaceOpenGuard {
+  let active = initialActive;
+  let generation = 0;
+  let inFlightKey: string | null = null;
+
+  return {
+    setActive(nextActive) {
+      active = nextActive;
+      generation += 1;
+      inFlightKey = null;
+    },
+    invalidate() {
+      generation += 1;
+      inFlightKey = null;
+    },
+    begin(dedupeKey) {
+      if (!active) return null;
+      if (dedupeKey !== undefined && inFlightKey === dedupeKey) return null;
+      generation += 1;
+      inFlightKey = dedupeKey ?? null;
+      return generation;
+    },
+    isCurrent(token) {
+      return active && token === generation;
+    },
+    finish(token) {
+      if (!active || token !== generation) return false;
+      inFlightKey = null;
+      return true;
+    },
+  };
+}

@@ -28,6 +28,7 @@ import {
   clearSpaceFilters,
   collectSpaceProjectOptions,
   countActiveSpaceFilters,
+  createSpaceOpenGuard,
   filterAndSortSpaceItems,
   isValidBaseTableName,
   mapOpenArtifactSummary,
@@ -300,6 +301,40 @@ describe("spaceScreen.logic", () => {
         settledOverride: "settled",
       }),
     ).toBe("archived");
+  });
+
+  it("ignores stale async Space opens after leaving Space or tapping a different artifact", () => {
+    const guard = createSpaceOpenGuard(false);
+
+    // Inactive/blurred screens refuse new opens.
+    expect(guard.begin("artifact:a")).toBeNull();
+
+    guard.setActive(true);
+    const first = guard.begin("artifact:a");
+    expect(first).not.toBeNull();
+
+    // Tapping the same artifact while it is already opening is deduplicated.
+    expect(guard.begin("artifact:a")).toBeNull();
+    expect(guard.isCurrent(first!)).toBe(true);
+
+    // Tapping a different artifact invalidates the earlier request so the older response cannot win.
+    const second = guard.begin("artifact:b");
+    expect(second).not.toBeNull();
+    expect(guard.isCurrent(first!)).toBe(false);
+    expect(guard.finish(first!)).toBe(false);
+    expect(guard.isCurrent(second!)).toBe(true);
+
+    // Leaving Space (blur/unmount) invalidates the pending request too.
+    guard.setActive(false);
+    expect(guard.isCurrent(second!)).toBe(false);
+    expect(guard.finish(second!)).toBe(false);
+
+    // Returning to Space allows opening again cleanly.
+    guard.setActive(true);
+    const third = guard.begin("artifact:b");
+    expect(third).not.toBeNull();
+    expect(guard.finish(third!)).toBe(true);
+    expect(guard.begin("artifact:b")).not.toBeNull();
   });
 });
 

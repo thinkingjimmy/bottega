@@ -7,7 +7,7 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
-import { StackActions, useNavigation } from "@react-navigation/native";
+import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import {
   AuthOrchestrationOperateScope,
@@ -19,7 +19,7 @@ import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRout
 import * as Option from "effect/Option";
 import * as Haptics from "expo-haptics";
 import { useGT, useMessages } from "gt-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Image, Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
@@ -69,6 +69,7 @@ import {
   clearSpaceFilters,
   collectSpaceProjectOptions,
   countActiveSpaceFilters,
+  createSpaceOpenGuard,
   filterAndSortSpaceItems,
   mergeSpaceItems,
   spaceTilePalette,
@@ -253,6 +254,7 @@ export function SpaceScreen() {
   const gt = useGT();
   const resolveMessage = useMessages();
   const navigation = useNavigation();
+  const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const top = useBarOverlap();
   const { colorScheme, colors } = useControlTheme();
@@ -274,14 +276,23 @@ export function SpaceScreen() {
   const [createBaseOpen, setCreateBaseOpen] = useState(false);
   const [creatingBase, setCreatingBase] = useState(false);
   const [createBaseError, setCreateBaseError] = useState<string | null>(null);
-  const [openingArtifactKey, setOpeningArtifactKey] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<SpaceItem | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [pendingTrash, setPendingTrash] = useState<SpacePendingTrashEntry | null>(null);
+  const openGuardRef = useRef(createSpaceOpenGuard(false));
   const trashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingTrashRef = useRef<SpacePendingTrashEntry | null>(null);
   const searchInputRef = useRef<TextInputInstance>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronously tracks screen focus/mount so stale async open or create responses cannot navigate after leaving Space
+  useLayoutEffect(() => {
+    const guard = openGuardRef.current;
+    guard.setActive(focused);
+    return () => {
+      guard.setActive(false);
+    };
+  }, [focused]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears any active trash-undo dismissal timer on unmount
   useEffect(() => {
@@ -330,6 +341,7 @@ export function SpaceScreen() {
     readonly tableName: string;
     readonly itemKey?: string;
   }) => {
+    openGuardRef.current.invalidate();
     if (input.itemKey) recordSpaceItemOpened(input.itemKey);
     navigation.navigate("BottegaApp", {
       environmentId: input.environmentId,
@@ -345,13 +357,14 @@ export function SpaceScreen() {
     readonly artifactId: string;
     readonly fallbackArtifact?: Extract<SpaceItem, { readonly kind: "artifact" }>;
   }) => {
-    if (openingArtifactKey === item.key) return;
-    setOpeningArtifactKey(item.key);
+    const guard = openGuardRef.current;
+    const requestToken = guard.begin(item.key);
+    if (requestToken === null) return;
     const result = await openSpaceArtifact({
       environmentId: item.environmentId,
       artifactId: item.artifactId,
     });
-    setOpeningArtifactKey(null);
+    if (!guard.finish(requestToken)) return;
     if (result.ok) {
       navigation.navigate("ThreadLocalPreview", {
         environmentId: item.environmentId,
@@ -437,11 +450,15 @@ export function SpaceScreen() {
       Dialog.alert(gt`No project connected`, gt`Connect a host with a project first.`);
       return;
     }
+    const guard = openGuardRef.current;
+    const createToken = guard.begin(`create:${kind}`);
+    if (createToken === null) return;
     void createSpaceArtifact({
       environmentId: preferredProject.environmentId,
       projectId: preferredProject.projectId,
       artifactType: kind,
     }).then((result) => {
+      if (!guard.finish(createToken)) return;
       if (result.ok) {
         void launchArtifactPreview({
           key: result.value.key,
@@ -472,6 +489,9 @@ export function SpaceScreen() {
     readonly tableName: string;
     readonly pin: boolean;
   }) => {
+    const guard = openGuardRef.current;
+    const createToken = guard.begin(`create-base:${input.project.key}:${input.tableName.trim()}`);
+    if (createToken === null) return;
     setCreatingBase(true);
     setCreateBaseError(null);
     const result = await createSpaceBaseTable({
@@ -481,6 +501,7 @@ export function SpaceScreen() {
       pin: input.pin,
     });
     setCreatingBase(false);
+    if (!guard.finish(createToken)) return;
     if (!result.ok) {
       setCreateBaseError(result.message ?? gt`Could not create the table. Please try again.`);
       return;
