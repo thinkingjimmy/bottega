@@ -17,7 +17,7 @@ import { AppText } from "../../../components/ui/AppText";
 import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
 import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
+import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
 import {
@@ -33,7 +33,7 @@ export function MobileAppsDirectoryScreen() {
   const insets = useSafeAreaInsets();
   const top = useBarOverlap();
   const { colorScheme } = useControlTheme();
-  const { openWorkspaceTab } = useAdaptiveWorkspaceLayout();
+  const selectWorkspaceTab = useSelectWorkspaceTab();
   const catalogState = useAtomValue(spaceBaseCatalogAtom);
   const isDark = colorScheme === "dark";
 
@@ -44,10 +44,7 @@ export function MobileAppsDirectoryScreen() {
   const spaceCoverBorder = isDark ? "rgba(84, 132, 238, 0.30)" : "rgba(45, 85, 178, 0.18)";
 
   const openDeveloperTab = (tab: "pullRequests" | "issues") => {
-    openWorkspaceTab(tab);
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-    }
+    selectWorkspaceTab(tab);
   };
 
   return (

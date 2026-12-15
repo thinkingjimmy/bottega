@@ -33,6 +33,8 @@ export interface TunnelWebViewRef {
   readonly goBack: () => Promise<void>;
   readonly goForward: () => Promise<void>;
   readonly reload: () => Promise<void>;
+  // bottega: Evaluate origin-verified bridge JavaScript (e.g. replaying held Open Artifact feedback).
+  readonly evaluateJavaScript?: (script: string) => Promise<void>;
 }
 
 const NativeTunnelWebView = requireNativeView<
@@ -42,8 +44,9 @@ const NativeTunnelWebView = requireNativeView<
     readonly url: string;
     // bottega: Shared session key for zero-reload native WebView reparenting across pane and fullscreen.
     readonly sessionKey?: string;
-    // bottega: Multi-frame injected script and page-to-native message bridge for Open Artifact collaboration.
+    // bottega: Multi-frame injected script, verified origin, and page-to-native message bridge for Open Artifact collaboration.
     readonly injectedJavaScript?: string;
+    readonly bridgeAllowedOrigin?: string;
     readonly topInset?: number;
     readonly onAccessRequest: (event: NativeSyntheticEvent<{ requestId: string }>) => void;
     readonly onNavigationChange: (event: NativeSyntheticEvent<TunnelNavigation>) => void;
@@ -57,6 +60,7 @@ const NativeTunnelWebView = requireNativeView<
       }>,
     ) => void;
     readonly onPageScroll: (event: NativeSyntheticEvent<{ y: number }>) => void;
+    // bottega: Forward messages posted from verified Open Artifact frames to React Native.
     readonly onPageMessage?: (event: NativeSyntheticEvent<{ data: string }>) => void;
   }
 >("T3PreviewTunnel");
@@ -67,6 +71,7 @@ export function TunnelWebView({
   url,
   sessionKey,
   injectedJavaScript,
+  bridgeAllowedOrigin,
   ref,
   onNavigationChange,
   onLoadError,
@@ -80,8 +85,9 @@ export function TunnelWebView({
   readonly url: string;
   // bottega: Shared session key for zero-reload native WebView reparenting across pane and fullscreen.
   readonly sessionKey?: string;
-  // bottega: Multi-frame injected script and page-to-native message callback for Open Artifact collaboration.
+  // bottega: Multi-frame injected script, verified origin, and page-to-native message callback for Open Artifact collaboration.
   readonly injectedJavaScript?: string;
+  readonly bridgeAllowedOrigin?: string;
   readonly ref?: Ref<TunnelWebViewRef>;
   readonly onNavigationChange: (navigation: TunnelNavigation) => void;
   /**
@@ -123,12 +129,15 @@ export function TunnelWebView({
         environmentId={environmentId}
         url={url}
         {...(sessionKey ? { sessionKey } : {})}
+        // bottega: Scope Open Artifact bridge script injection and message forwarding to the verified origin.
         {...(injectedJavaScript ? { injectedJavaScript } : {})}
+        {...(bridgeAllowedOrigin ? { bridgeAllowedOrigin } : {})}
         {...(Platform.OS === "ios" ? { topInset: topInset ?? 0 } : {})}
         onAccessRequest={({ nativeEvent }) => {
           void resolvePreviewTunnelAccessRequest(environmentId, nativeEvent.requestId, onAccess);
         }}
         onNavigationChange={({ nativeEvent }) => onNavigationChange(nativeEvent)}
+        // bottega: Forward verified page bridge messages from native WebView to React Native.
         {...(onPageMessage
           ? { onPageMessage: ({ nativeEvent }) => onPageMessage(nativeEvent.data) }
           : {})}

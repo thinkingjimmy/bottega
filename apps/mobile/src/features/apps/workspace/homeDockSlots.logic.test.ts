@@ -541,6 +541,36 @@ describe("resolveHomeDockSlots & menus", () => {
       ["Space UX", false],
       ["Pull requests", false],
     ]);
+
+    // Artifact slot readiness is tracked independently from App catalog readiness:
+    // when the App list loads before the artifact list, a saved artifact slot stays preserved.
+    const savedArtifactTarget = collectedArtifacts[0]!.target;
+    const appReadyArtifactsLoading = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "threads",
+      settingsOpen: false,
+      directSlots: [savedArtifactTarget, { kind: "tab", tab: "issues" }],
+      pinnedApps: [],
+      readyEnvironmentIds: new Set([ENV]),
+      artifactReadyEnvironmentIds: new Set(),
+      knownEnvironmentIds: new Set([ENV]),
+      labels: LABELS,
+    });
+    expect(appReadyArtifactsLoading.slots[1]?.key).toBe(homeDockTargetKey(savedArtifactTarget));
+
+    // Once the artifact catalog IS ready and no longer lists that artifact as pinned, it falls back.
+    const artifactsReadyUnpinned = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "threads",
+      settingsOpen: false,
+      directSlots: [savedArtifactTarget, { kind: "tab", tab: "issues" }],
+      pinnedApps: [],
+      readyEnvironmentIds: new Set([ENV]),
+      artifactReadyEnvironmentIds: new Set([ENV]),
+      knownEnvironmentIds: new Set([ENV]),
+      labels: LABELS,
+    });
+    expect(artifactsReadyUnpinned.slots[1]?.key).toBe("tab:pullRequests");
   });
 
   it("maps resolved slots to iOS native descriptors preserving built-in ids and Slot 4 chevron", () => {

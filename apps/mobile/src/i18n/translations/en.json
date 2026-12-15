@@ -591,7 +591,6 @@
     ["host"],
     " did not accept this device's sign-in. Retry, or sign out of Bottega Connect and sign in again."
   ],
-  "0bafabc56c57d3b2": "Create a new whiteboard artifact: ",
   "0bb229440fb631b5": "New task",
   "0bb31efa69b62247": "View environment",
   "0bb45e49433354bd": "That message already started, so the edit was discarded.",
@@ -770,7 +769,6 @@
   "0f31682a17c49180": [["used"], "% used"],
   "0f383e3376d7de0b": ["Checking access on ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " on ", ["environment"]],
-  "0f3e227b6c779600": "Create a new document artifact: ",
   "0f504cbe523e5f00": "Until it clears",
   "0f76020eb2fe072e": ["Sign in to ", ["provider"]],
   "0f8f21eb6c71c604": "Clearing caches never removes environment connections, credentials, account data, or appearance preferences.",
@@ -2711,7 +2709,6 @@
   "31e04598b19a2d2d": "Address",
   "31e290fc869d43cb": "Git action failed",
   "31ebba28e80eed20": "Webhook path",
-  "31f8831ae5f468ec": "Create a new data visualization artifact: ",
   "31f9b9adac633168": "No reset credit left.",
   "32021d835fb856bd": "Font",
   "323911d52a848a99": "New scheduled task",
@@ -5215,7 +5212,6 @@
   ],
   "6330cbfbd6aade9b": "Switch running device",
   "635dac88b4f0e978": ["Cancel ", ["name"], " download"],
-  "63689b2fde5e54cf": "Create a new design canvas artifact: ",
   "6371c4980ed6d89a": [["provider"], " token"],
   "63765670d612e2c0": [
     [
@@ -6847,7 +6843,6 @@
   "7f700cec3baf64a3": [["via"], " may need an update before it can read linked threads."],
   "7f749da297b2a09d": "Fork this thread",
   "7f75c7b4869e90d2": "A guest link is active. A new link ends the current one.",
-  "7f783568f394616a": "Create a new slide deck artifact: ",
   "7f7d9cafe0ef59ce": "Make it a normal thread",
   "7f82a2bdd249e4f9": "Use defaults",
   "7f885e0e9626b3d2": "No limits reported.",
@@ -8750,7 +8745,6 @@
   "9b51a3499fc09585": "Custom…",
   "9b5fb6b0463a9e37": "Environment",
   "9b6270295aed9be3": ["Version ", ["version"], " is available."],
-  "9b636d9e17808cbc": "Create a new spreadsheet artifact: ",
   "9b65a664cac0ff3b": "Default config folder",
   "9b670a4e1fb62e4a": "Remove some text or an attachment, then paste again.",
   "9b718218125680d9": "Share model reference",
@@ -10529,7 +10523,6 @@
     ]
   ],
   "be370e07948a1bd6": ["Open on ", ["machine"]],
-  "be47b59d73e1a3eb": "Create a new design system artifact: ",
   "be53fcb88a74fd09": "Edit",
   "be5dcef1ec279e2a": ["Screenshot capture failed (", ["status"], "). Try again."],
   "be656bbfc4ac900d": [
@@ -11815,7 +11808,6 @@
   "d54c1e5dcbd19298": "Filter files in ZIP",
   "d55514f06c3526dd": "Rename the settings sections",
   "d55b31cfbd775004": "Could not start a side chat.",
-  "d56c36fc8382a020": "Create a new motion graphic artifact: ",
   "d56ee365797fccd0": "Views",
   "d5719344a523fceb": "Whiteboard",
   "d58cd2a76b084587": "Deletes the selected machine's checkout entries and their threads. Other machines and files on disk are not touched.",

@@ -9,11 +9,15 @@ import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
-import type { EnvironmentId, OpenArtifactTypeId } from "@t3tools/contracts";
+import {
+  openArtifactTypeForComposerSkill,
+  type EnvironmentId,
+  type OpenArtifactTypeId,
+} from "@t3tools/contracts";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import * as Option from "effect/Option";
 import * as Haptics from "expo-haptics";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,6 +36,8 @@ import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { uuidv4 } from "../../../lib/uuid";
 import { useProjects } from "../../../state/entities";
 import { usePreparedConnection } from "../../../state/session";
+import { createNewTaskDraft } from "../../../state/use-composer-drafts";
+import { insertAppSkill, mobileComposerSkills } from "../composerSkills";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
 import { SpaceCreationIcon, SpaceCreationTileArtwork, SpaceMoreTileArtwork } from "./SpaceArtwork";
 import { SpaceCreateBaseSheet } from "./SpaceCreateBaseSheet";
@@ -40,7 +46,6 @@ import { SpaceFilterSheet } from "./SpaceFilterSheet";
 import { useSpaceLabels } from "./SpaceLabels";
 import { SpaceRenameSheet } from "./SpaceRenameSheet";
 import {
-  artifactPromptHintForType,
   createSpaceArtifact,
   createSpaceBaseTable,
   openSpaceArtifact,
@@ -51,6 +56,7 @@ import {
   spaceArtifactsCatalogAtom,
   spaceBaseCatalogAtom,
   spaceOpenedAtAtom,
+  spaceOptimisticTrashedKeysAtom,
   toggleSpaceItemPin,
   trashSpaceArtifact,
   trashSpaceBaseTable,
@@ -244,6 +250,7 @@ function SpaceCardThumbnail(props: {
 
 export function SpaceScreen() {
   const gt = useGT();
+  const resolveMessage = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const top = useBarOverlap();
@@ -256,6 +263,7 @@ export function SpaceScreen() {
   const artifactCatalogState = useAtomValue(spaceArtifactsCatalogAtom);
   const artifactItems = artifactCatalogState.items;
   const openedAtByKey = useAtomValue(spaceOpenedAtAtom);
+  const trashedKeys = useAtomValue(spaceOptimisticTrashedKeysAtom);
 
   const [filter, setFilter] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTER_STATE);
   const [viewMode, setViewMode] = useState<SpaceViewMode>("grid");
@@ -270,7 +278,6 @@ export function SpaceScreen() {
   const [renaming, setRenaming] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [pendingTrash, setPendingTrash] = useState<SpacePendingTrashEntry | null>(null);
-  const [trashedKeys, setTrashedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const trashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingTrashRef = useRef<SpacePendingTrashEntry | null>(null);
   const searchInputRef = useRef<TextInputInstance>(null);
@@ -322,7 +329,6 @@ export function SpaceScreen() {
       projectId: input.projectId,
       appId: BOTTEGA_BASE_APP_ID,
       route: baseTableRoute(input.tableName),
-      openedFrom: "space",
     });
   };
 
@@ -387,14 +393,28 @@ export function SpaceScreen() {
       Dialog.alert(gt`No project connected`, gt`Connect a host with a project to start a chat.`);
       return;
     }
+    const draftId = createNewTaskDraft({
+      environmentId: preferredProject.environmentId,
+      projectId: preferredProject.projectId,
+    });
+    const skill = mobileComposerSkills.find(
+      (entry) => openArtifactTypeForComposerSkill(entry.skillId) === kind,
+    );
+    if (skill) {
+      insertAppSkill(draftId, skill.skillId, resolveMessage(skill.title), {
+        project: {
+          environmentId: preferredProject.environmentId,
+          projectId: preferredProject.projectId,
+        },
+      });
+    }
     navigation.dispatch(
       StackActions.push("Thread", {
         draft: {
-          requestId: uuidv4(),
           environmentId: String(preferredProject.environmentId),
           projectId: String(preferredProject.projectId),
+          draftId,
           title: preferredProject.title,
-          prompt: artifactPromptHintForType(kind),
         },
       }),
     );
@@ -538,11 +558,6 @@ export function SpaceScreen() {
     };
     pendingTrashRef.current = entry;
     setPendingTrash(entry);
-    setTrashedKeys((current) => {
-      const next = new Set(current);
-      next.add(item.key);
-      return next;
-    });
     trashTimerRef.current = setTimeout(() => {
       dismissTrashToast();
     }, TRASH_UNDO_DURATION_MS);
@@ -552,17 +567,13 @@ export function SpaceScreen() {
     const entry = pendingTrashRef.current;
     if (!entry) return;
     dismissTrashToast();
-    setTrashedKeys((current) => {
-      const next = new Set(current);
-      next.delete(entry.item.key);
-      return next;
-    });
     if (entry.item.kind === "base") {
       if (entry.trashId) {
         const result = await restoreSpaceBaseTable({
           environmentId: entry.item.environmentId,
           projectId: entry.item.projectId,
           trashId: entry.trashId,
+          tableName: entry.item.tableName,
         });
         if (!result.ok) {
           Dialog.alert(

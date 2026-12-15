@@ -4,49 +4,72 @@ import { createRoot } from "react-dom/client";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 
-const { Children, loaded, sessionKeys, injectedScripts, dispatch, alertMock, openCommand, state } =
-  vi.hoisted(() => ({
-    Children: ({ children }: { children?: ReactNode }) => <>{children}</>,
-    loaded: [] as string[],
-    sessionKeys: [] as Array<string | undefined>,
-    injectedScripts: [] as Array<string | undefined>,
-    dispatch: vi.fn(),
-    alertMock: vi.fn(),
-    openCommand: vi.fn(),
-    state: {
-      focused: true,
-      liveThreadShell: null as {
-        readonly title: string | null;
-        readonly archivedAt: string | null;
-        readonly settledAt: string | null;
-        readonly settledOverride: "settled" | "active" | null;
-      } | null,
-      tabs: [] as ReadonlyArray<{
-        readonly threadId: string;
-        readonly tabId: string;
-        readonly navStatus: {
-          readonly _tag: "Success";
+const {
+  Children,
+  loaded,
+  sessionKeys,
+  injectedScripts,
+  allowedOrigins,
+  evaluatedScripts,
+  dispatch,
+  alertMock,
+  openCommand,
+  openSpaceArtifactStreamedMock,
+  reopenOwnerThreadMock,
+  state,
+} = vi.hoisted(() => ({
+  Children: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  loaded: [] as string[],
+  sessionKeys: [] as Array<string | undefined>,
+  injectedScripts: [] as Array<string | undefined>,
+  allowedOrigins: [] as Array<string | undefined>,
+  evaluatedScripts: [] as string[],
+  dispatch: vi.fn(),
+  alertMock: vi.fn(),
+  openCommand: vi.fn(),
+  openSpaceArtifactStreamedMock: vi.fn().mockResolvedValue({
+    ok: true,
+    value: { threadId: "space-artifact-art_2", tabId: "tab-space-streamed" },
+  }),
+  reopenOwnerThreadMock: vi.fn().mockResolvedValue({
+    ok: true,
+    value: { threadId: "thread-archived" },
+  }),
+  state: {
+    focused: true,
+    tunnelOff: false,
+    liveThreadShell: null as {
+      readonly title: string | null;
+      readonly archivedAt: string | null;
+      readonly settledAt: string | null;
+      readonly settledOverride: "settled" | "active" | null;
+    } | null,
+    tabs: [] as ReadonlyArray<{
+      readonly threadId: string;
+      readonly tabId: string;
+      readonly navStatus: {
+        readonly _tag: "Success";
+        readonly url: string;
+        readonly title: string;
+      };
+      readonly canGoBack: boolean;
+      readonly canGoForward: boolean;
+      readonly updatedAt: string;
+      readonly artifactItemId?: string;
+      readonly artifactThreadId?: string;
+    }>,
+    onLoadError: null as
+      | ((failure: {
           readonly url: string;
-          readonly title: string;
-        };
-        readonly canGoBack: boolean;
-        readonly canGoForward: boolean;
-        readonly updatedAt: string;
-        readonly artifactItemId?: string;
-        readonly artifactThreadId?: string;
-      }>,
-      onLoadError: null as
-        | ((failure: {
-            readonly url: string;
-            readonly unsupported: boolean;
-            readonly description: string;
-            readonly cause?: "environment" | "port" | "outdated";
-          }) => void)
-        | null,
-      onPageMessage: null as ((data: string) => void) | null,
-      onMenuAction: null as ((event: { nativeEvent: { event: string } }) => void) | null,
-    },
-  }));
+          readonly unsupported: boolean;
+          readonly description: string;
+          readonly cause?: "environment" | "port" | "outdated";
+        }) => void)
+      | null,
+    onPageMessage: null as ((data: string) => void) | null,
+    onMenuAction: null as ((event: { nativeEvent: { event: string } }) => void) | null,
+  },
+}));
 
 vi.mock("react-native", () => ({
   View: Children,
@@ -89,9 +112,14 @@ vi.mock("../../components/ui/Sheet", () => ({
 vi.mock("../../components/ui/useControlTheme", () => ({
   useControlTheme: () => ({ colorScheme: "light", colors: {} }),
 }));
+vi.mock("@effect/atom-react", () => ({
+  useAtomValue: () => [],
+}));
 vi.mock("../apps/space/spaceAdapter", () => ({
+  spaceArtifactsAtom: { __mock: "spaceArtifacts" },
   adoptSpaceArtifactToNewThread: vi.fn().mockResolvedValue({ ok: false, reason: "unsupported" }),
-  reopenSpaceArtifactOwnerThread: vi.fn().mockResolvedValue({ ok: false, reason: "unsupported" }),
+  reopenSpaceArtifactOwnerThread: (...args: unknown[]) => reopenOwnerThreadMock(...args),
+  openSpaceArtifactStreamed: (...args: unknown[]) => openSpaceArtifactStreamedMock(...args),
 }));
 vi.mock("../apps/workspace/BrowserBarButton", () => ({
   BrowserBarControl: () => null,
@@ -111,7 +139,7 @@ vi.mock("../../components/ui/Menu", () => ({
   },
 }));
 vi.mock("../../state/entities", () => ({
-  useEnvironmentPreviewTunnelOff: () => false,
+  useEnvironmentPreviewTunnelOff: () => state.tunnelOff,
   useThreadShell: () => state.liveThreadShell,
 }));
 vi.mock("../../state/environments", () => ({
@@ -145,9 +173,13 @@ vi.mock("./BrowserBar", () => ({
 }));
 vi.mock("./TunnelWebView", () => ({
   TunnelWebView: (props: {
+    readonly ref?: {
+      current: { readonly evaluateJavaScript: (script: string) => Promise<void> } | null;
+    };
     readonly url: string;
     readonly sessionKey?: string;
     readonly injectedJavaScript?: string;
+    readonly bridgeAllowedOrigin?: string;
     readonly onPageMessage?: (data: string) => void;
     readonly onLoadError?: (failure: {
       readonly url: string;
@@ -159,6 +191,14 @@ vi.mock("./TunnelWebView", () => ({
     loaded.push(props.url);
     sessionKeys.push(props.sessionKey);
     injectedScripts.push(props.injectedJavaScript);
+    allowedOrigins.push(props.bridgeAllowedOrigin);
+    if (props.ref && typeof props.ref === "object") {
+      props.ref.current = {
+        evaluateJavaScript: async (script: string) => {
+          evaluatedScripts.push(script);
+        },
+      };
+    }
     state.onPageMessage = props.onPageMessage ?? null;
     state.onLoadError = props.onLoadError ?? null;
     return null;
@@ -339,12 +379,18 @@ it("falls back to streamed browser on tunnel errors and ignores late responses a
   }
 });
 
-// bottega: Verify LocalPreviewRouteScreen injects Open Artifact bridge scripts and routes onPageMessage to onSendToAgent / onAskAgent.
-it("injects the Open Artifact bridge script and forwards WebView Send to agent / Ask agent messages", () => {
+// bottega: Verify LocalPreviewRouteScreen injects origin-scoped bridge scripts, replays held Space feedback, and falls back to streamed browser when tunnel is off.
+it("injects the Open Artifact bridge script, replays held Space feedback, and supports Space streamed fallback", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   alertMock.mockReset();
+  dispatch.mockReset();
   injectedScripts.length = 0;
+  allowedOrigins.length = 0;
+  evaluatedScripts.length = 0;
+  openSpaceArtifactStreamedMock.mockClear();
+  reopenOwnerThreadMock.mockClear();
   state.onPageMessage = null;
+  state.tunnelOff = false;
   state.liveThreadShell = {
     title: "Settled thread",
     archivedAt: null,
@@ -364,16 +410,17 @@ it("injects the Open Artifact bridge script and forwards WebView Send to agent /
       ),
     );
     expect(injectedScripts.at(-1)).toBeUndefined();
+    expect(allowedOrigins.at(-1)).toBeUndefined();
     expect(state.onPageMessage).toBeNull();
 
-    // Thread preview of a settled thread injects bridge script and alerts on Send to agent.
+    // Thread preview of a settled thread injects origin-scoped bridge script and alerts on Send to agent.
     act(() =>
       root.render(
         <LocalPreviewRouteScreen
           route={{
             params: {
               environmentId: "env-1",
-              url: "http://127.0.0.1:41234/a/art_1",
+              url: "http://127.0.0.1:41234/a/art_1234567890",
               artifact: {
                 panelThreadId: "thread-settled",
                 artifactThreadId: "thread-settled",
@@ -386,6 +433,7 @@ it("injects the Open Artifact bridge script and forwards WebView Send to agent /
     );
     expect(injectedScripts.at(-1)).toContain('"blockSendToAgent":true');
     expect(injectedScripts.at(-1)).toContain('"hideCanvasAskUi":true');
+    expect(allowedOrigins.at(-1)).toBe("http://127.0.0.1:41234");
     expect(host.querySelector('[data-testid="artifact-preview-ask-agent"]')).toBeNull();
 
     act(() => {
@@ -396,58 +444,104 @@ it("injects the Open Artifact bridge script and forwards WebView Send to agent /
       "This thread is settled. Unsettle it to send feedback.",
     );
 
-    // Space preview of an archived artifact exposes one native Ask agent button and opens the sheet on bridge message.
+    // Space preview of an archived artifact exposes one native Ask agent button, holds & replays feedback after reopen.
     alertMock.mockReset();
     state.liveThreadShell = null;
+    const spaceArtifactParam = {
+      openedFrom: "space" as const,
+      artifact: {
+        key: "artifact:env-1:art_2234567890",
+        kind: "artifact" as const,
+        creationKind: "docs" as const,
+        environmentId: "env-1" as never,
+        projectId: "proj-1" as never,
+        projectKey: "env-1:proj-1",
+        projectName: "bottega",
+        artifactId: "art_2234567890",
+        artifactType: "docs" as const,
+        title: "Spec",
+        pinned: false,
+        threadId: "thread-archived" as never,
+        threadState: "archived" as const,
+        threadTitle: "Old Spec Chat",
+        openedAt: 1,
+        updatedAt: 1,
+        createdAt: 1,
+      },
+    };
     act(() =>
       root.render(
         <LocalPreviewRouteScreen
           route={{
             params: {
               environmentId: "env-1",
-              url: "http://127.0.0.1:41234/a/art_2",
-              spaceArtifact: {
-                openedFrom: "space",
-                artifact: {
-                  key: "artifact:env-1:art_2",
-                  kind: "artifact",
-                  creationKind: "docs",
-                  environmentId: "env-1" as never,
-                  projectId: "proj-1" as never,
-                  projectKey: "env-1:proj-1",
-                  projectName: "bottega",
-                  artifactId: "art_2",
-                  artifactType: "docs",
-                  title: "Spec",
-                  url: "http://127.0.0.1:41234/a/art_2",
-                  pinned: false,
-                  threadId: "thread-archived" as never,
-                  threadState: "archived",
-                  threadTitle: "Old Spec Chat",
-                  openedAt: 1,
-                  updatedAt: 1,
-                  createdAt: 1,
-                },
-              },
+              url: "http://127.0.0.1:41234/a/art_2234567890",
+              spaceArtifact: spaceArtifactParam,
             },
           }}
         />,
       ),
     );
-    expect(injectedScripts.at(-1)).toContain('"hideCanvasAskUi":true');
-    expect(injectedScripts.at(-1)).toContain('"blockSendToAgent":true');
+    expect(injectedScripts.at(-1)).toContain('"holdSendToAgent":true');
+    expect(allowedOrigins.at(-1)).toBe("http://127.0.0.1:41234");
     expect(host.querySelector('[data-testid="artifact-preview-ask-agent"]')?.textContent).toBe(
       "Ask agent",
     );
 
     act(() => {
-      state.onPageMessage?.(JSON.stringify({ type: "bottega:send-to-agent" }));
+      state.onPageMessage?.(
+        JSON.stringify({ type: "bottega:send-to-agent", replayId: "replay_42" }),
+      );
     });
-    expect(
-      host.querySelector('[data-testid="artifact-ask-agent-reopen-thread"]')?.textContent,
-    ).toContain('Reopen original thread "Old Spec Chat"');
+    const reopenBtn = host.querySelector<HTMLButtonElement>(
+      '[data-testid="artifact-ask-agent-reopen-thread"]',
+    );
+    expect(reopenBtn?.textContent).toContain('Reopen original thread "Old Spec Chat"');
+
+    await act(async () => {
+      reopenBtn!.click();
+      await Promise.resolve();
+    });
+    expect(reopenOwnerThreadMock).toHaveBeenCalledTimes(1);
+    expect(evaluatedScripts.at(-1)).toContain('"replay_42"');
+    expect(evaluatedScripts.at(-1)).toContain('"replay"');
+
+    // With host preview tunnel disabled, Space preview automatically falls back to streamed browser via openSpaceArtifactStreamed.
+    dispatch.mockClear();
+    state.tunnelOff = true;
+    await act(async () => {
+      root.render(
+        <LocalPreviewRouteScreen
+          route={{
+            params: {
+              environmentId: "env-1",
+              url: "http://127.0.0.1:41234/a/art_2234567890",
+              spaceArtifact: spaceArtifactParam,
+            },
+          }}
+        />,
+      );
+      await Promise.resolve();
+    });
+    expect(openSpaceArtifactStreamedMock).toHaveBeenCalledWith({
+      environmentId: "env-1",
+      artifactId: "art_2234567890",
+    });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "REPLACE",
+      payload: {
+        name: "ThreadBrowserPreview",
+        params: {
+          environmentId: "env-1",
+          threadId: "space-artifact-art_2",
+          tabId: "tab-space-streamed",
+        },
+      },
+      source: "local-preview-route-1",
+    });
   } finally {
     state.liveThreadShell = null;
+    state.tunnelOff = false;
     act(() => root.unmount());
   }
 });

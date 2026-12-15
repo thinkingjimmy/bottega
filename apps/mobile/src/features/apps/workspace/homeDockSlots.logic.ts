@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, OpenArtifactTypeId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, OpenArtifactTypeId, ProjectId } from "@t3tools/contracts";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import { isOpenArtifactTypeId } from "@t3tools/contracts/openArtifactTypes";
 
@@ -13,7 +13,7 @@ import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import type { DockAppSummary } from "./homeDockPinCache";
-import type { SpaceArtifactItem, SpaceArtifactThreadState } from "../space/spaceTypes";
+import type { SpaceArtifactItem } from "../space/spaceTypes";
 
 export type HomeDockDirectTab = "pullRequests" | "issues";
 export type HomeDockBuiltInTab = HomeDockDirectTab | "settings";
@@ -29,14 +29,9 @@ export interface HomeDockArtifactTarget {
   readonly kind: "artifact";
   readonly environmentId: EnvironmentId;
   readonly projectId?: ProjectId;
-  readonly projectName?: string;
   readonly artifactId: string;
   readonly artifactType: OpenArtifactTypeId;
   readonly label?: string;
-  readonly url?: string;
-  readonly threadId?: ThreadId;
-  readonly threadState?: SpaceArtifactThreadState;
-  readonly threadTitle?: string | null;
 }
 
 export interface HomeDockAppTarget {
@@ -122,8 +117,8 @@ function isHomeDockScreen(value: unknown): value is HomeDockScreen {
   return value === "space" || value === "apps";
 }
 
-function isSpaceArtifactThreadState(value: unknown): value is SpaceArtifactThreadState {
-  return value === "active" || value === "settled" || value === "archived" || value === "none";
+export function sanitizeSpacePinnedPreference(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
 }
 
 function isHomeDockAppKind(value: unknown): value is Exclude<HomeDockAppKind, "artifact"> {
@@ -205,39 +200,15 @@ export function sanitizeHomeDockSlotTarget(
       typeof record.projectId === "string" && record.projectId.trim().length > 0
         ? (record.projectId as ProjectId)
         : undefined;
-    const projectName =
-      typeof record.projectName === "string" && record.projectName.trim().length > 0
-        ? record.projectName
-        : undefined;
     const label =
       typeof record.label === "string" && record.label.trim().length > 0 ? record.label : undefined;
-    const url =
-      typeof record.url === "string" && record.url.trim().length > 0 ? record.url : undefined;
-    const threadId =
-      typeof record.threadId === "string" && record.threadId.trim().length > 0
-        ? (record.threadId as ThreadId)
-        : undefined;
-    const threadState = isSpaceArtifactThreadState(record.threadState)
-      ? record.threadState
-      : undefined;
-    const threadTitle =
-      typeof record.threadTitle === "string"
-        ? record.threadTitle
-        : record.threadTitle === null
-          ? null
-          : undefined;
     return {
       kind: "artifact",
       environmentId: record.environmentId as EnvironmentId,
       artifactId: record.artifactId,
       artifactType: record.artifactType,
       ...(projectId !== undefined ? { projectId } : {}),
-      ...(projectName !== undefined ? { projectName } : {}),
       ...(label !== undefined ? { label } : {}),
-      ...(url !== undefined ? { url } : {}),
-      ...(threadId !== undefined ? { threadId } : {}),
-      ...(threadState !== undefined ? { threadState } : {}),
-      ...(threadTitle !== undefined ? { threadTitle } : {}),
     };
   }
   if (record.kind === "app") {
@@ -299,14 +270,9 @@ export function collectPinnedDockArtifacts(
       kind: "artifact",
       environmentId: artifact.environmentId,
       ...(artifact.projectId ? { projectId: artifact.projectId } : {}),
-      ...(artifact.projectName ? { projectName: artifact.projectName } : {}),
       artifactId: artifact.artifactId,
       artifactType: artifact.artifactType,
       label: artifact.title,
-      ...(artifact.url ? { url: artifact.url } : {}),
-      ...(artifact.threadId ? { threadId: artifact.threadId } : {}),
-      ...(artifact.threadState ? { threadState: artifact.threadState } : {}),
-      ...(artifact.threadTitle !== undefined ? { threadTitle: artifact.threadTitle } : {}),
     };
     const key = homeDockTargetKey(target);
     if (seen.has(key)) continue;
@@ -578,6 +544,7 @@ function isTargetAvailable(
   enabledTabs: readonly NavigationTab[],
   pinnedByKey: ReadonlyMap<string, HomeDockPinnedApp>,
   readyEnvironmentIds?: ReadonlySet<EnvironmentId>,
+  artifactReadyEnvironmentIds?: ReadonlySet<EnvironmentId>,
   unavailableEnvironmentIds?: ReadonlySet<EnvironmentId>,
   knownEnvironmentIds?: ReadonlySet<EnvironmentId>,
 ): boolean {
@@ -593,8 +560,12 @@ function isTargetAvailable(
   if (knownEnvironmentIds !== undefined && !knownEnvironmentIds.has(target.environmentId)) {
     return false;
   }
-  // Preserve saved App/Artifact slots only while that specific host's catalog is still loading or offline.
-  return readyEnvironmentIds !== undefined && !readyEnvironmentIds.has(target.environmentId);
+  // Preserve saved App/Artifact slots while their respective host catalog is still loading or offline.
+  const effectiveReadyIds =
+    target.kind === "artifact" && artifactReadyEnvironmentIds !== undefined
+      ? artifactReadyEnvironmentIds
+      : readyEnvironmentIds;
+  return effectiveReadyIds !== undefined && !effectiveReadyIds.has(target.environmentId);
 }
 
 export function resolveHomeDockSlots(options: {
@@ -605,6 +576,7 @@ export function resolveHomeDockSlots(options: {
   readonly overflowSelection?: HomeDockSlotTarget | undefined;
   readonly pinnedApps: readonly HomeDockPinnedApp[];
   readonly readyEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
+  readonly artifactReadyEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
   readonly unavailableEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
   readonly knownEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
   readonly labels: HomeDockLabels;
@@ -615,6 +587,7 @@ export function resolveHomeDockSlots(options: {
     labels,
     settingsOpen,
     readyEnvironmentIds,
+    artifactReadyEnvironmentIds,
     unavailableEnvironmentIds,
     knownEnvironmentIds,
   } = options;
@@ -631,6 +604,7 @@ export function resolveHomeDockSlots(options: {
       enabledTabs,
       pinnedByKey,
       readyEnvironmentIds,
+      artifactReadyEnvironmentIds,
       unavailableEnvironmentIds,
       knownEnvironmentIds,
     )
@@ -662,6 +636,7 @@ export function resolveHomeDockSlots(options: {
       enabledTabs,
       pinnedByKey,
       readyEnvironmentIds,
+      artifactReadyEnvironmentIds,
       unavailableEnvironmentIds,
       knownEnvironmentIds,
     ) &&

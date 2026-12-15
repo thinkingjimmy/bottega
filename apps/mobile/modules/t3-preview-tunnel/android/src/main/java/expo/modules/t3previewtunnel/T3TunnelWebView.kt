@@ -51,9 +51,12 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
   // bottega: Delegate script injection and JS message bridging to BottegaTunnelPageBridge.
   private val bottegaBridge = BottegaTunnelPageBridge()
 
-  // bottega: Forward sessionKey, injectedJavaScript, and batched prop commit into Bottega helpers.
+  // bottega: Forward sessionKey, bridge config, and batched prop commit into Bottega helpers.
   fun setSessionKey(sessionKey: String?) = bottegaHost.setSessionKey(sessionKey)
   fun setInjectedJavaScript(script: String?) = bottegaBridge.setInjectedJavaScript(script, webView)
+  fun setBridgeAllowedOrigin(origin: String?) = bottegaBridge.setAllowedOrigin(origin, webView)
+  fun evaluateBridgeJavaScript(script: String) =
+    main.post { bottegaBridge.evaluateJavaScript(script, webView) }
   fun commitProps() { bottegaHost.commitProps()?.let { setEnvironment(it) } }
   internal fun dispatchAccessRequest(requestId: String) =
     onAccessRequest(mapOf("requestId" to requestId))

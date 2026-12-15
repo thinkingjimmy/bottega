@@ -1,22 +1,25 @@
 /**
- * [INPUT]: Environment ID, optional Thread artifact ref or Space/pinned artifact context, and live thread shell state.
- * [OUTPUT]: Ask agent button, settled/archived two-option BottomSheet overlay, and Send to agent guard/dispatcher.
+ * [INPUT]: Environment ID, optional Thread artifact ref or Space/pinned artifact context, live artifact & thread shell state, and held-request resolver.
+ * [OUTPUT]: Ask agent button, settled/archived two-option BottomSheet overlay, and Send to agent guard/dispatcher with feedback replay.
  * [POS]: Coordinates mobile Open Artifact collaboration across Thread, Space, pinned sidebar, and Home Dock entries.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { ThreadId, type EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
-import { useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import * as Dialog from "../../../components/ui/Dialog";
 import { useThreadShell } from "../../../state/entities";
 import {
   adoptSpaceArtifactToNewThread,
   reopenSpaceArtifactOwnerThread,
+  spaceArtifactsAtom,
 } from "../space/spaceAdapter";
+import type { SpaceArtifactThreadState } from "../space/spaceTypes";
 import { ArtifactAskAgentSheet, BrowserBarAskAgentButton } from "./ArtifactAskAgentSheet";
 import {
   resolveArtifactCollaborationDecision,
@@ -28,12 +31,12 @@ import {
   type LocalPreviewSpaceArtifact,
 } from "./artifactCollaboration.logic";
 import type { LocalPreviewArtifactRef } from "./artifactOpenMode.logic";
-import type { SpaceArtifactThreadState } from "../space/spaceTypes";
 
 export function useArtifactCollaboration(props: {
   readonly environmentId: EnvironmentId;
   readonly threadArtifact?: LocalPreviewArtifactRef | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
+  readonly onResolveHeldRequest?: (replayId: string, action: "replay" | "discard") => void;
 }): {
   readonly origin: ArtifactPreviewEntryOrigin | null;
   readonly threadState: SpaceArtifactThreadState;
@@ -41,20 +44,32 @@ export function useArtifactCollaboration(props: {
   readonly askAgentButton: ReactNode;
   readonly overlay: ReactNode;
   readonly onAskAgent: () => void;
-  readonly onSendToAgent: () => boolean;
+  readonly onSendToAgent: (replayId?: string) => boolean;
 } {
   const gt = useGT();
   const navigation = useNavigation();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<"adopt" | "reopen" | null>(null);
+  const pendingReplayIdRef = useRef<string | null>(null);
 
   const origin = resolveArtifactPreviewEntryOrigin({
     hasThreadArtifact: props.threadArtifact !== undefined,
     spaceArtifact: props.spaceArtifact,
   });
 
+  // Read live artifact summary so owner thread changes persist when returning from Thread to this preview.
+  const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
+  const routeArtifact = props.spaceArtifact?.artifact;
+  const liveArtifact = routeArtifact
+    ? (spaceArtifacts.find(
+        (entry) =>
+          entry.environmentId === props.environmentId &&
+          entry.artifactId === routeArtifact.artifactId,
+      ) ?? routeArtifact)
+    : undefined;
+
   const lookupThreadId =
-    props.spaceArtifact?.artifact.threadId ??
+    liveArtifact?.threadId ??
     (props.threadArtifact ? ThreadId.make(props.threadArtifact.panelThreadId) : undefined);
 
   const liveShell = useThreadShell(
@@ -62,7 +77,7 @@ export function useArtifactCollaboration(props: {
   );
 
   const resolvedThread = resolveArtifactCollaborationThread({
-    artifact: props.spaceArtifact?.artifact,
+    artifact: liveArtifact,
     fallbackThreadId: props.threadArtifact
       ? ThreadId.make(props.threadArtifact.panelThreadId)
       : undefined,
@@ -78,6 +93,29 @@ export function useArtifactCollaboration(props: {
 
   const showAskAgent = shouldShowAskAgentButton(origin);
 
+  const discardPendingReplay = useEffectEvent(() => {
+    const replayId = pendingReplayIdRef.current;
+    if (!replayId) return;
+    pendingReplayIdRef.current = null;
+    props.onResolveHeldRequest?.(replayId, "discard");
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases any held feedback request if the preview unmounts before the user chooses a thread
+  useEffect(() => {
+    return () => {
+      discardPendingReplay();
+    };
+  }, []);
+
+  const consumeReplay = (action: "replay" | "discard", explicitReplayId?: string) => {
+    const replayId = explicitReplayId ?? pendingReplayIdRef.current;
+    if (!replayId) return;
+    if (pendingReplayIdRef.current === replayId) {
+      pendingReplayIdRef.current = null;
+    }
+    props.onResolveHeldRequest?.(replayId, action);
+  };
+
   const navigateToThread = (threadId: ThreadId) => {
     navigation.dispatch(
       StackActions.push("Thread", {
@@ -87,9 +125,12 @@ export function useArtifactCollaboration(props: {
     );
   };
 
-  const handleAdoptNewThread = async () => {
-    const artifact = props.spaceArtifact?.artifact;
-    if (!artifact || busyAction !== null) return;
+  const handleAdoptNewThread = async (explicitReplayId?: string) => {
+    const artifact = liveArtifact;
+    if (!artifact || busyAction !== null) {
+      if (explicitReplayId) consumeReplay("discard", explicitReplayId);
+      return;
+    }
     setBusyAction("adopt");
     const result = await adoptSpaceArtifactToNewThread(artifact).catch(() => ({
       ok: false as const,
@@ -99,9 +140,11 @@ export function useArtifactCollaboration(props: {
     setBusyAction(null);
     setSheetOpen(false);
     if (result.ok) {
+      consumeReplay("replay", explicitReplayId);
       navigateToThread(result.value.threadId);
       return;
     }
+    consumeReplay("discard", explicitReplayId);
     if (result.reason === "unsupported") {
       Dialog.alert(
         gt`Update Bottega host`,
@@ -116,7 +159,7 @@ export function useArtifactCollaboration(props: {
   };
 
   const handleReopenOriginalThread = async () => {
-    const artifact = props.spaceArtifact?.artifact;
+    const artifact = liveArtifact;
     if (!artifact || busyAction !== null) return;
     setBusyAction("reopen");
     const result = await reopenSpaceArtifactOwnerThread(artifact).catch(() => ({
@@ -127,9 +170,11 @@ export function useArtifactCollaboration(props: {
     setBusyAction(null);
     setSheetOpen(false);
     if (result.ok) {
+      consumeReplay("replay");
       navigateToThread(result.value.threadId);
       return;
     }
+    consumeReplay("discard");
     if (result.reason === "unsupported") {
       Dialog.alert(
         gt`Update Bottega host`,
@@ -143,7 +188,10 @@ export function useArtifactCollaboration(props: {
     );
   };
 
-  const dispatchCollaboration = (trigger: ArtifactCollaborationTrigger): boolean => {
+  const dispatchCollaboration = (
+    trigger: ArtifactCollaborationTrigger,
+    replayId?: string,
+  ): boolean => {
     const decision = resolveArtifactCollaborationDecision({
       origin,
       trigger,
@@ -154,22 +202,32 @@ export function useArtifactCollaboration(props: {
 
     switch (decision.kind) {
       case "noop":
+        if (replayId) consumeReplay("discard", replayId);
         return false;
       case "allow-thread-send":
+        if (replayId) consumeReplay("replay", replayId);
         return true;
       case "blocked-settled-thread":
+        if (replayId) consumeReplay("discard", replayId);
         Dialog.alert(
           gt`Thread is settled`,
           gt`This thread is settled. Unsettle it to send feedback.`,
         );
         return false;
       case "navigate-thread":
+        if (replayId) consumeReplay("replay", replayId);
         navigateToThread(decision.threadId);
         return false;
       case "adopt-new-thread":
-        void handleAdoptNewThread();
+        void handleAdoptNewThread(replayId);
         return false;
       case "prompt-reopen-or-adopt":
+        if (pendingReplayIdRef.current && pendingReplayIdRef.current !== replayId) {
+          discardPendingReplay();
+        }
+        if (replayId) {
+          pendingReplayIdRef.current = replayId;
+        }
         setSheetOpen(true);
         return false;
     }
@@ -179,7 +237,7 @@ export function useArtifactCollaboration(props: {
     dispatchCollaboration("ask-agent");
   };
 
-  const onSendToAgent = () => dispatchCollaboration("send-to-agent");
+  const onSendToAgent = (replayId?: string) => dispatchCollaboration("send-to-agent", replayId);
 
   const askAgentButton = showAskAgent ? (
     <BrowserBarAskAgentButton loading={busyAction !== null && !sheetOpen} onPress={onAskAgent} />
@@ -200,7 +258,10 @@ export function useArtifactCollaboration(props: {
         onReopenOriginalThread={() => {
           void handleReopenOriginalThread();
         }}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          discardPendingReplay();
+        }}
       />
     ) : null;
 

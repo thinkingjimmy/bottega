@@ -18,6 +18,7 @@ import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
+import { openSpaceArtifactStreamed } from "../space/spaceAdapter";
 import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
   artifactPreviewSessionKey,
@@ -27,7 +28,9 @@ import {
 } from "./artifactOpenMode.logic";
 import {
   buildArtifactWebViewBridgeScript,
+  buildResolveHeldArtifactRequestScript,
   parseArtifactWebViewBridgeMessage,
+  resolveArtifactBridgeAllowedOrigin,
   resolveArtifactWebViewBridgeConfig,
 } from "./artifactWebViewBridge.logic";
 import { useArtifactCollaboration } from "./useArtifactCollaboration";
@@ -36,11 +39,13 @@ const UNUSED_THREAD_ID = ThreadId.make("_");
 
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
+  readonly url: string;
   readonly artifact: LocalPreviewArtifactRef | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
   readonly inPane: boolean;
   readonly canGoBack: boolean;
   readonly onBack: () => void;
+  readonly onEvaluateJavaScript?: (script: string) => void;
   readonly tunnelOff: boolean;
   readonly unsupported: boolean;
   readonly outdated: boolean;
@@ -74,7 +79,9 @@ export function useLocalPreviewArtifact(props: {
   const generationRef = useRef(0);
   const targetKey = props.artifact
     ? `${props.environmentId}:${props.artifact.panelThreadId}:${props.artifact.artifactThreadId}:${props.artifact.artifactItemId}`
-    : null;
+    : props.spaceArtifact
+      ? `space:${props.environmentId}:${props.spaceArtifact.artifact.artifactId}`
+      : null;
   const unavailable = shouldAutoFallbackArtifactToStreamedBrowser({
     tunnelOff: props.tunnelOff,
     unsupported: props.unsupported,
@@ -111,8 +118,9 @@ export function useLocalPreviewArtifact(props: {
 
   const openInStreamedBrowser = async (silentOnFailure: boolean) => {
     const artifact = props.artifact;
+    const spaceArtifact = props.spaceArtifact;
     if (
-      !artifact ||
+      (!artifact && !spaceArtifact) ||
       !targetKey ||
       inFlightGenerationRef.current !== null ||
       activeTargetRef.current !== targetKey
@@ -121,25 +129,42 @@ export function useLocalPreviewArtifact(props: {
     }
     const requestGeneration = generationRef.current;
     inFlightGenerationRef.current = requestGeneration;
-    const threadId = ThreadId.make(artifact.panelThreadId);
-    const result = await open({
-      environmentId: props.environmentId,
-      input: {
-        threadId,
-        artifactThreadId: ThreadId.make(artifact.artifactThreadId),
-        artifactItemId: TurnItemId.make(artifact.artifactItemId),
-        runtime: "server",
-      },
-    }).catch(() => null);
-    if (inFlightGenerationRef.current === requestGeneration) {
-      inFlightGenerationRef.current = null;
-    }
-    if (activeTargetRef.current !== targetKey || generationRef.current !== requestGeneration) {
-      return;
-    }
-    if (result?._tag === "Success") {
-      openStreamedTab(threadId, result.value.tabId);
-      return;
+    if (artifact) {
+      const threadId = ThreadId.make(artifact.panelThreadId);
+      const result = await open({
+        environmentId: props.environmentId,
+        input: {
+          threadId,
+          artifactThreadId: ThreadId.make(artifact.artifactThreadId),
+          artifactItemId: TurnItemId.make(artifact.artifactItemId),
+          runtime: "server",
+        },
+      }).catch(() => null);
+      if (inFlightGenerationRef.current === requestGeneration) {
+        inFlightGenerationRef.current = null;
+      }
+      if (activeTargetRef.current !== targetKey || generationRef.current !== requestGeneration) {
+        return;
+      }
+      if (result?._tag === "Success") {
+        openStreamedTab(threadId, result.value.tabId);
+        return;
+      }
+    } else if (spaceArtifact) {
+      const result = await openSpaceArtifactStreamed({
+        environmentId: props.environmentId,
+        artifactId: spaceArtifact.artifact.artifactId,
+      }).catch(() => null);
+      if (inFlightGenerationRef.current === requestGeneration) {
+        inFlightGenerationRef.current = null;
+      }
+      if (activeTargetRef.current !== targetKey || generationRef.current !== requestGeneration) {
+        return;
+      }
+      if (result?.ok) {
+        openStreamedTab(result.value.threadId, result.value.tabId);
+        return;
+      }
     }
     if (!silentOnFailure) {
       Dialog.alert(
@@ -166,6 +191,9 @@ export function useLocalPreviewArtifact(props: {
     environmentId: props.environmentId,
     threadArtifact: props.artifact,
     spaceArtifact: props.spaceArtifact,
+    onResolveHeldRequest: (replayId, action) => {
+      props.onEvaluateJavaScript?.(buildResolveHeldArtifactRequestScript(replayId, action));
+    },
   });
 
   const webViewBridgeScript =
@@ -175,6 +203,8 @@ export function useLocalPreviewArtifact(props: {
         threadState: collaboration.threadState,
       }),
     ) ?? undefined;
+  const bridgeAllowedOrigin =
+    webViewBridgeScript !== undefined ? resolveArtifactBridgeAllowedOrigin(props.url) : undefined;
 
   const onPageMessage =
     collaboration.origin !== null
@@ -182,7 +212,7 @@ export function useLocalPreviewArtifact(props: {
           const message = parseArtifactWebViewBridgeMessage(raw);
           if (!message) return;
           if (message.type === "send-to-agent") {
-            collaboration.onSendToAgent();
+            collaboration.onSendToAgent(message.replayId);
             return;
           }
           if (message.type === "ask-agent") {
@@ -198,6 +228,8 @@ export function useLocalPreviewArtifact(props: {
     canGoBack: props.canGoBack,
   });
 
+  const label = gt`Open in streamed browser`;
+
   if (!props.artifact || panelThreadId === null) {
     return {
       onLayout: undefined,
@@ -205,9 +237,15 @@ export function useLocalPreviewArtifact(props: {
       trailing: collaboration.askAgentButton ?? undefined,
       overlay: collaboration.overlay,
       injectedJavaScript: webViewBridgeScript,
+      bridgeAllowedOrigin,
       onPageMessage,
       onSendToAgent: collaboration.onSendToAgent,
-      fallbackAction: undefined,
+      fallbackAction: props.spaceArtifact
+        ? {
+            actionLabel: label,
+            onAction: () => void openInStreamedBrowser(false),
+          }
+        : undefined,
     };
   }
 
@@ -247,7 +285,6 @@ export function useLocalPreviewArtifact(props: {
         if (nextWidth !== paneWidth) setPaneWidth(nextWidth);
       }
     : undefined;
-  const label = gt`Open in streamed browser`;
   const actions: MenuAction[] = [
     ...(foldBackIntoMenu && props.canGoBack
       ? [
@@ -316,6 +353,7 @@ export function useLocalPreviewArtifact(props: {
     ),
     overlay: collaboration.overlay,
     injectedJavaScript: webViewBridgeScript,
+    bridgeAllowedOrigin,
     onPageMessage,
     onSendToAgent: collaboration.onSendToAgent,
     fallbackAction: {

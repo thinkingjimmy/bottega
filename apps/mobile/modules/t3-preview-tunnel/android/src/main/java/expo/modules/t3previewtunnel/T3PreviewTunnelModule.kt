@@ -45,9 +45,12 @@ class T3PreviewTunnelModule : Module() {
       Prop("sessionKey") { view: T3TunnelWebView, sessionKey: String? ->
         view.setSessionKey(sessionKey)
       }
-      // bottega: Inject collaboration scripts for Open Artifact previews.
+      // bottega: Inject collaboration scripts scoped to a verified Open Artifact origin.
       Prop("injectedJavaScript") { view: T3TunnelWebView, script: String? ->
         view.setInjectedJavaScript(script)
+      }
+      Prop("bridgeAllowedOrigin") { view: T3TunnelWebView, origin: String? ->
+        view.setBridgeAllowedOrigin(origin)
       }
       // bottega: Skip reload when url prop matches a reparented pooled session.
       Prop("url") { view: T3TunnelWebView, url: String -> view.setPropUrl(url) }
@@ -62,6 +65,10 @@ class T3PreviewTunnelModule : Module() {
       AsyncFunction("goBack") { view: T3TunnelWebView -> view.goBack() }
       AsyncFunction("goForward") { view: T3TunnelWebView -> view.goForward() }
       AsyncFunction("reload") { view: T3TunnelWebView -> view.reload() }
+      // bottega: Run origin-verified JavaScript commands (e.g. replaying held artifact feedback).
+      AsyncFunction("evaluateJavaScript") { view: T3TunnelWebView, script: String ->
+        view.evaluateBridgeJavaScript(script)
+      }
     }
   }
 }

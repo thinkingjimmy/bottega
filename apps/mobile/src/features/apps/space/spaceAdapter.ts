@@ -18,15 +18,12 @@ import {
   type AppSummary,
   type EnvironmentId,
   type OpenArtifactSummary,
-  type OpenArtifactTypeId,
   type ProjectId,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { msg } from "gt-react-native";
 
 import { environmentCatalog } from "../../../connection/catalog";
-import { m, type MessageResolver } from "../../../i18n/messages";
 import { appAtomRegistry } from "../../../state/atom-registry";
 import { previewEnvironment } from "../../../state/preview";
 import { environmentProjects } from "../../../state/projects";
@@ -34,8 +31,10 @@ import { environmentSession, sessionHasScope } from "../../../state/session";
 import { prewarmPreviewTunnel } from "../artifacts/previewTunnelBridge";
 import { mobileApps } from "../mobileApps";
 import {
+  buildBaseSpaceItems,
   isValidBaseTableName,
   mapOpenArtifactSummary,
+  spaceArtifactItemKey,
   spaceBaseItemKey,
   type HostBaseCatalogSnapshot,
 } from "./spaceScreen.logic";
@@ -57,6 +56,7 @@ export interface SpaceBaseCatalogState {
 export interface SpaceArtifactsCatalogState {
   readonly items: readonly SpaceArtifactItem[];
   readonly byEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<OpenArtifactSummary>>;
+  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly isPending: boolean;
 }
 
@@ -69,6 +69,7 @@ const EMPTY_BASE_CATALOG_STATE: SpaceBaseCatalogState = {
 const EMPTY_ARTIFACTS_CATALOG_STATE: SpaceArtifactsCatalogState = {
   items: [],
   byEnvironment: new Map(),
+  readyEnvironmentIds: new Set(),
   isPending: false,
 };
 
@@ -155,25 +156,33 @@ export const spaceArtifactsCatalogAtom = Atom.make((get): SpaceArtifactsCatalogS
   const openedAtByKey = get(spaceOpenedAtAtom);
   const items: SpaceArtifactItem[] = [];
   const byEnvironment = new Map<EnvironmentId, ReadonlyArray<OpenArtifactSummary>>();
+  const readyEnvironmentIds = new Set<EnvironmentId>();
   let isPending = false;
 
   for (const environmentId of envIds) {
     if (!canReadEnvironment(get, environmentId)) continue;
     const result = get(mobileApps.openArtifactList({ environmentId, input: {} }));
-    if (result.waiting || AsyncResult.isInitial(result)) isPending = true;
+    if (result.waiting || AsyncResult.isInitial(result)) {
+      isPending = true;
+    } else if (AsyncResult.isSuccess(result)) {
+      readyEnvironmentIds.add(environmentId);
+    }
     const list =
       AsyncResult.getOrElse(result, () => null)?.artifacts ??
       previous.byEnvironment.get(environmentId) ??
       null;
     if (list) {
       byEnvironment.set(environmentId, list);
+      if (!AsyncResult.isInitial(result) && !result.waiting) {
+        readyEnvironmentIds.add(environmentId);
+      }
       for (const summary of list) {
         items.push(mapOpenArtifactSummary(environmentId, summary, openedAtByKey));
       }
     }
   }
 
-  return { items, byEnvironment, isPending };
+  return { items, byEnvironment, readyEnvironmentIds, isPending };
 }).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:artifacts-catalog"));
 
 /** Flat reactive list of Open Artifact items shared by SpaceScreen and Home Dock pinned menus. */
@@ -228,7 +237,9 @@ export async function createSpaceBaseTable(
         ...(input.pin ? { pinToSidebar: true } : {}),
       },
     });
-    recordSpaceItemOpened(spaceBaseItemKey(input.environmentId, input.projectId, created.name));
+    const createdKey = spaceBaseItemKey(input.environmentId, input.projectId, created.name);
+    clearOptimisticallyTrashed(createdKey);
+    recordSpaceItemOpened(createdKey);
     refreshBaseCatalog(input.environmentId);
     return { ok: true, value: { tableName: created.name, route: created.route } };
   } catch (error) {
@@ -313,6 +324,34 @@ export async function openSpaceArtifact(input: {
   }
 }
 
+/**
+ * Opens an Open Artifact in the host's streamed server browser (`runtime: "server"`) so Space and
+ * Home Dock previews can fall back cleanly when the device preview tunnel is disabled or unavailable.
+ */
+export async function openSpaceArtifactStreamed(input: {
+  readonly environmentId: EnvironmentId;
+  readonly artifactId: string;
+}): Promise<SpaceAdapterActionResult<{ readonly threadId: ThreadId; readonly tabId: string }>> {
+  try {
+    const opened = await runAppCommand(appAtomRegistry, mobileApps.openOpenArtifact, {
+      environmentId: input.environmentId,
+      input: {
+        id: OpenArtifactId.make(input.artifactId),
+        runtime: "server",
+      },
+    });
+    return {
+      ok: true,
+      value: {
+        threadId: ThreadId.make(opened.preview.threadId),
+        tabId: opened.preview.tabId,
+      },
+    };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
 export async function toggleSpaceItemPin(
   item: SpaceItem,
 ): Promise<SpaceAdapterActionResult<{ readonly pinned: boolean }>> {
@@ -381,6 +420,96 @@ export async function renameSpaceItem(
   }
 }
 
+interface OptimisticTrashEntry {
+  readonly key: string;
+  readonly kind: "base" | "artifact";
+  readonly environmentId: EnvironmentId;
+}
+
+const optimisticTrashEntriesAtom = Atom.make<ReadonlyMap<string, OptimisticTrashEntry>>(new Map());
+
+/** Keys temporarily hidden after trash until the host catalog confirms removal. */
+export const spaceOptimisticTrashedKeysAtom = Atom.make(
+  (get): ReadonlySet<string> => new Set(get(optimisticTrashEntriesAtom).keys()),
+);
+
+let unsubscribeBaseTrashWatch: (() => void) | null = null;
+let unsubscribeArtifactTrashWatch: (() => void) | null = null;
+
+function stopUnusedTrashWatchers(entries: ReadonlyMap<string, OptimisticTrashEntry>): void {
+  let hasBase = false;
+  let hasArtifact = false;
+  for (const entry of entries.values()) {
+    if (entry.kind === "base") hasBase = true;
+    else hasArtifact = true;
+  }
+  if (!hasBase && unsubscribeBaseTrashWatch) {
+    unsubscribeBaseTrashWatch();
+    unsubscribeBaseTrashWatch = null;
+  }
+  if (!hasArtifact && unsubscribeArtifactTrashWatch) {
+    unsubscribeArtifactTrashWatch();
+    unsubscribeArtifactTrashWatch = null;
+  }
+}
+
+function reconcileOptimisticTrashKind(
+  kind: "base" | "artifact",
+  readyEnvIds: ReadonlySet<EnvironmentId>,
+  presentKeys: ReadonlySet<string>,
+): void {
+  const current = appAtomRegistry.get(optimisticTrashEntriesAtom);
+  if (current.size === 0) {
+    stopUnusedTrashWatchers(current);
+    return;
+  }
+  let changed = false;
+  const next = new Map(current);
+  for (const [key, entry] of current) {
+    if (entry.kind !== kind) continue;
+    if (readyEnvIds.has(entry.environmentId) && !presentKeys.has(key)) {
+      next.delete(key);
+      changed = true;
+    }
+  }
+  if (changed) {
+    appAtomRegistry.set(optimisticTrashEntriesAtom, next);
+  }
+  stopUnusedTrashWatchers(changed ? next : current);
+}
+
+function markOptimisticallyTrashed(entry: OptimisticTrashEntry): void {
+  const current = appAtomRegistry.get(optimisticTrashEntriesAtom);
+  const next = new Map(current);
+  next.set(entry.key, entry);
+  appAtomRegistry.set(optimisticTrashEntriesAtom, next);
+
+  if (entry.kind === "base" && !unsubscribeBaseTrashWatch) {
+    unsubscribeBaseTrashWatch = appAtomRegistry.subscribe(spaceBaseCatalogAtom, (state) => {
+      const readyEnvIds = new Set<EnvironmentId>(state.byEnvironment.keys());
+      const presentKeys = new Set(buildBaseSpaceItems(state.catalogs).map((item) => item.key));
+      reconcileOptimisticTrashKind("base", readyEnvIds, presentKeys);
+    });
+  } else if (entry.kind === "artifact" && !unsubscribeArtifactTrashWatch) {
+    unsubscribeArtifactTrashWatch = appAtomRegistry.subscribe(
+      spaceArtifactsCatalogAtom,
+      (state) => {
+        const presentKeys = new Set(state.items.map((item) => item.key));
+        reconcileOptimisticTrashKind("artifact", state.readyEnvironmentIds, presentKeys);
+      },
+    );
+  }
+}
+
+function clearOptimisticallyTrashed(key: string): void {
+  const current = appAtomRegistry.get(optimisticTrashEntriesAtom);
+  if (!current.has(key)) return;
+  const next = new Map(current);
+  next.delete(key);
+  appAtomRegistry.set(optimisticTrashEntriesAtom, next);
+  stopUnusedTrashWatchers(next);
+}
+
 export async function trashSpaceBaseTable(input: {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
@@ -394,6 +523,11 @@ export async function trashSpaceBaseTable(input: {
         name: input.tableName,
       },
     });
+    markOptimisticallyTrashed({
+      key: spaceBaseItemKey(input.environmentId, input.projectId, input.tableName),
+      kind: "base",
+      environmentId: input.environmentId,
+    });
     refreshBaseCatalog(input.environmentId);
     return { ok: true, value: { trashId: trashed.trashId } };
   } catch (error) {
@@ -405,6 +539,7 @@ export async function restoreSpaceBaseTable(input: {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
   readonly trashId: string;
+  readonly tableName?: string;
 }): Promise<SpaceAdapterActionResult> {
   try {
     await runAppCommand(appAtomRegistry, mobileApps.restoreTable, {
@@ -414,6 +549,11 @@ export async function restoreSpaceBaseTable(input: {
         trashId: input.trashId,
       },
     });
+    if (input.tableName) {
+      clearOptimisticallyTrashed(
+        spaceBaseItemKey(input.environmentId, input.projectId, input.tableName),
+      );
+    }
     refreshBaseCatalog(input.environmentId);
     return { ok: true, value: undefined };
   } catch (error) {
@@ -429,6 +569,11 @@ export async function trashSpaceArtifact(input: {
     await runAppCommand(appAtomRegistry, mobileApps.deleteOpenArtifact, {
       environmentId: input.environmentId,
       input: { id: OpenArtifactId.make(input.artifactId) },
+    });
+    markOptimisticallyTrashed({
+      key: spaceArtifactItemKey(input.environmentId, input.artifactId),
+      kind: "artifact",
+      environmentId: input.environmentId,
     });
     refreshArtifactCatalog(input.environmentId);
     return { ok: true, value: undefined };
@@ -446,6 +591,7 @@ export async function restoreSpaceArtifact(input: {
       environmentId: input.environmentId,
       input: { id: OpenArtifactId.make(input.artifactId) },
     });
+    clearOptimisticallyTrashed(spaceArtifactItemKey(input.environmentId, input.artifactId));
     refreshArtifactCatalog(input.environmentId);
     return { ok: true, value: undefined };
   } catch (error) {
@@ -487,29 +633,5 @@ export async function reopenSpaceArtifactOwnerThread(
     return { ok: true, value: { threadId: resolved.threadId } };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };
-  }
-}
-
-export function artifactPromptHintForType(
-  type: OpenArtifactTypeId,
-  resolve: MessageResolver = m,
-): string {
-  switch (type) {
-    case "docs":
-      return resolve(msg("Create a new document artifact: "));
-    case "slides":
-      return resolve(msg("Create a new slide deck artifact: "));
-    case "sheets":
-      return resolve(msg("Create a new spreadsheet artifact: "));
-    case "design":
-      return resolve(msg("Create a new design canvas artifact: "));
-    case "data":
-      return resolve(msg("Create a new data visualization artifact: "));
-    case "whiteboard":
-      return resolve(msg("Create a new whiteboard artifact: "));
-    case "motion":
-      return resolve(msg("Create a new motion graphic artifact: "));
-    case "design-system":
-      return resolve(msg("Create a new design system artifact: "));
   }
 }

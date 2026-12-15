@@ -41,10 +41,16 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     }
   }
 
-  // bottega: Forward sessionKey, injectedJavaScript, and batched prop commit into Bottega helpers.
+  // bottega: Forward sessionKey, bridge config, and batched prop commit into Bottega helpers.
   func setSessionKey(_ sessionKey: String?) { bottegaHost.setSessionKey(sessionKey) }
   func setInjectedJavaScript(_ script: String?) {
     bottegaBridge.setInjectedJavaScript(script, on: webView)
+  }
+  func setBridgeAllowedOrigin(_ origin: String?) {
+    bottegaBridge.setAllowedOrigin(origin, on: webView)
+  }
+  func evaluateBridgeJavaScript(_ script: String) {
+    bottegaBridge.evaluateJavaScript(script, on: webView)
   }
   func commitProps() { if let envId = bottegaHost.commitProps() { setEnvironment(envId) } }
 

@@ -128,11 +128,13 @@ export function LocalPreviewScreen(props: {
   // bottega: Provide streamed-browser switch, tab switching, Ask agent collaboration, narrow-pane Back folding, and fallback for Open Artifact previews.
   const artifactControls = useLocalPreviewArtifact({
     environmentId,
+    url: initialUrl,
     artifact: props.artifact,
     spaceArtifact: props.spaceArtifact,
     inPane: onMaximize !== undefined,
     canGoBack,
     onBack: back,
+    onEvaluateJavaScript: (script) => void webView.current?.evaluateJavaScript?.(script),
     tunnelOff,
     unsupported: unsupported !== null,
     outdated: failed && outdated,
@@ -182,6 +184,7 @@ export function LocalPreviewScreen(props: {
               sessionKey={props.sessionKey}
               // bottega: Hide duplicate canvas Ask UI and bridge Send to agent / Ask agent actions to native collaboration flows.
               injectedJavaScript={artifactControls.injectedJavaScript}
+              bridgeAllowedOrigin={artifactControls.bridgeAllowedOrigin}
               onPageMessage={artifactControls.onPageMessage}
               topInset={topInset}
               onNavigationChange={(next) => {

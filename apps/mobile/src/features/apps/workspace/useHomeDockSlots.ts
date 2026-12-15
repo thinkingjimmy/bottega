@@ -17,6 +17,7 @@ import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 
+import * as Dialog from "../../../components/ui/Dialog";
 import { environmentCatalog } from "../../../connection/catalog";
 import { connectionAtomRuntime } from "../../../connection/runtime";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
@@ -25,7 +26,7 @@ import { useAtomCommand } from "../../../state/use-atom-command";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { mobileApps } from "../mobileApps";
 import { dockAccessDenied, syncHomeDockPins } from "./homeDockPinCache";
-import { openSpaceArtifact, spaceArtifactsAtom } from "../space/spaceAdapter";
+import { openSpaceArtifact, spaceArtifactsCatalogAtom } from "../space/spaceAdapter";
 import {
   collectPinnedDockApps,
   collectPinnedDockArtifacts,
@@ -119,7 +120,8 @@ export function useHomeDockSlots(options: {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const hostAppsSnapshot = useAtomValue(hostAppsSnapshotAtom);
-  const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
+  const spaceArtifactsCatalog = useAtomValue(spaceArtifactsCatalogAtom);
+  const spaceArtifacts = spaceArtifactsCatalog.items;
 
   const preferences = AsyncResult.isSuccess(preferencesResult) ? preferencesResult.value : {};
   const labels = {
@@ -144,6 +146,7 @@ export function useHomeDockSlots(options: {
     overflowSelection: preferences.homeDockOverflowSelection,
     pinnedApps,
     readyEnvironmentIds: hostAppsSnapshot.readyEnvironmentIds,
+    artifactReadyEnvironmentIds: spaceArtifactsCatalog.readyEnvironmentIds,
     unavailableEnvironmentIds: hostAppsSnapshot.unavailableEnvironmentIds,
     knownEnvironmentIds: hostAppsSnapshot.knownEnvironmentIds,
     labels,
@@ -155,16 +158,10 @@ export function useHomeDockSlots(options: {
       projectId: target.projectId,
       appId: target.appId,
       ...(target.route ? { route: target.route } : {}),
-      openedFrom: "pinned",
     });
   };
 
   const openArtifactTarget = (target: HomeDockArtifactTarget) => {
-    const liveArtifact = spaceArtifacts.find(
-      (entry) =>
-        entry.environmentId === target.environmentId && entry.artifactId === target.artifactId,
-    );
-    const fallbackUrl = liveArtifact?.url ?? target.url;
     void openSpaceArtifact({
       environmentId: target.environmentId,
       artifactId: target.artifactId,
@@ -178,36 +175,10 @@ export function useHomeDockSlots(options: {
         });
         return;
       }
-      if (fallbackUrl) {
-        const artifact = liveArtifact ?? {
-          key: `artifact:${target.environmentId}:${target.artifactId}`,
-          kind: "artifact" as const,
-          creationKind: target.artifactType,
-          environmentId: target.environmentId,
-          ...(target.projectId ? { projectId: target.projectId } : {}),
-          projectKey: target.projectId ? `${target.environmentId}:${target.projectId}` : "all",
-          projectName: target.projectName ?? "",
-          artifactId: target.artifactId,
-          artifactType: target.artifactType,
-          title: target.label ?? target.artifactId,
-          url: fallbackUrl,
-          pinned: true,
-          ...(target.threadId ? { threadId: target.threadId } : {}),
-          ...(target.threadState ? { threadState: target.threadState } : {}),
-          ...(target.threadTitle !== undefined ? { threadTitle: target.threadTitle } : {}),
-          openedAt: 0,
-          updatedAt: 0,
-          createdAt: 0,
-        };
-        navigation.navigate("ThreadLocalPreview", {
-          environmentId: target.environmentId,
-          url: fallbackUrl,
-          sessionKey: `artifact:${target.environmentId}:${target.artifactId}`,
-          spaceArtifact: { artifact, openedFrom: "pinned" },
-        });
-        return;
-      }
-      navigation.navigate("BottegaSpace");
+      Dialog.alert(
+        gt`Could not open artifact`,
+        result.message ?? gt`Please check the host connection and try again.`,
+      );
     });
   };
 

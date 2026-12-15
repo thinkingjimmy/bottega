@@ -37,6 +37,7 @@ import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../l
 import {
   sanitizeHomeDockDirectSlots,
   sanitizeHomeDockSlotTarget,
+  sanitizeSpacePinnedPreference,
   type HomeDockDirectSlots,
   type HomeDockSlotTarget,
 } from "../features/apps/workspace/homeDockSlots.logic";
@@ -351,7 +352,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.sharedSlotTab = parsed.sharedSlotTab;
   }
 
-  // bottega: Sanitize persisted home dock direct slots and E2 overflow selection.
+  // bottega: Sanitize persisted home dock direct slots, E2 overflow selection, and Space sidebar pin state.
   const homeDockDirectSlots = sanitizeHomeDockDirectSlots(parsed.homeDockDirectSlots);
   if (homeDockDirectSlots) {
     preferences.homeDockDirectSlots = homeDockDirectSlots;
@@ -360,8 +361,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (homeDockOverflowSelection) {
     preferences.homeDockOverflowSelection = homeDockOverflowSelection;
   }
-  if (typeof parsed.spacePinned === "boolean") {
-    preferences.spacePinned = parsed.spacePinned;
+  const spacePinned = sanitizeSpacePinnedPreference(parsed.spacePinned);
+  if (spacePinned !== undefined) {
+    preferences.spacePinned = spacePinned;
   }
 
   if (typeof parsed.pullRequestHideTestFiles === "boolean") {
