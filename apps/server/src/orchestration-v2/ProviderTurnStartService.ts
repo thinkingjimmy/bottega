@@ -1,5 +1,8 @@
 import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
-import { classifyCodexManagedError } from "../provider/CodexManagedErrors.ts";
+import {
+  classifyCodexManagedError,
+  isCodexRejectedAudioInput,
+} from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 // bottega: Resolve built-in skill instructions immediately before provider dispatch.
 import * as ComposerSkills from "../skills/ComposerSkills.ts";
@@ -2543,7 +2546,8 @@ export const layer: Layer.Layer<
               item.nodeId === previous.rootNodeId &&
               (item.failure.code === "invalid_encrypted_content" ||
                 classifyCodexManagedError(item.failure.message)?.code ===
-                  "invalid_encrypted_content"),
+                  "invalid_encrypted_content" ||
+                isCodexRejectedAudioInput(item.failure)),
           );
         });
         const rejectedHistory = yield* readRejectedHistory;
