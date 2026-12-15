@@ -22,7 +22,9 @@ import {
   formatComposerContextReference,
   toKindScopedComposerContextId,
 } from "@t3tools/shared/composerContextReferences";
+import { msg } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef } from "react";
+import type { AppSymbolName } from "../../components/ui/AppSymbol";
 import {
   captureComposerDraftInsertion,
   getComposerDraftSnapshot,
@@ -39,6 +41,42 @@ export const mobileComposerSkills = BOTTEGA_COMPOSER_SKILLS.filter(isComposerSki
     };
   },
 );
+
+const MOBILE_CREATION_ENTRIES = {
+  "create-app": { title: msg("App"), icon: "macwindow" },
+  "design-options": { title: msg("Design options"), icon: "square.grid.2x2" },
+  "open-artifact-create-slides": { title: msg("Slides"), icon: "rectangle.on.rectangle" },
+  "open-artifact-create-docs": { title: msg("Document"), icon: "doc.text" },
+  "open-artifact-create-whiteboard": { title: msg("Whiteboard"), icon: "paintbrush.pointed" },
+  "open-artifact-create-sheets": { title: msg("Spreadsheet"), icon: "tablecells" },
+  "open-artifact-create-data": { title: msg("Data report"), icon: "chart.bar.xaxis" },
+  "open-artifact-create-design-system": { title: msg("Design system"), icon: "paintbrush" },
+  "open-artifact-create-motion": { title: msg("Motion"), icon: "video" },
+  "use-base": { title: msg("Base record"), icon: "internaldrive" },
+  "ui-review": { title: msg("UI review"), icon: "eye" },
+} satisfies Record<
+  BottegaComposerSkillId,
+  { readonly title: string; readonly icon: AppSymbolName }
+>;
+
+export function mobileComposerCreationItems(
+  skills: ReadonlyArray<(typeof mobileComposerSkills)[number]>,
+  translate: (message: string) => string,
+) {
+  return skills.map(({ id, skillId }, index) => {
+    const entry = MOBILE_CREATION_ENTRIES[skillId];
+    return {
+      id,
+      title: translate(entry.title),
+      icon: entry.icon,
+      divider:
+        index > 0 &&
+        (skillId === "use-base" ||
+          skillId === "ui-review" ||
+          skills[index - 1]?.skillId === "create-app"),
+    };
+  });
+}
 
 export function insertAppSkill(
   draftKey: string,

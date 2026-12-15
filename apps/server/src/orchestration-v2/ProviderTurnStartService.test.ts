@@ -1524,6 +1524,14 @@ function makeLocalCommandHarness(input: {
                 label: "Use Base to record",
                 skillId: "use-base",
               },
+              // bottega: Include ui-review alongside use-base in provider-switch restoration coverage.
+              {
+                version: 1 as const,
+                kind: "bottega-skill" as const,
+                contextId: ComposerContextId.make("ctx_previous_ui_review"),
+                label: "Review UI",
+                skillId: "ui-review",
+              },
               ...(input.restoredArtifactSkill ? [input.restoredArtifactSkill] : []),
             ],
           }
@@ -2637,6 +2645,8 @@ effectIt.effect("sends only the current artifact instructions after switching pr
     expect(prompt).toContain(currentRequest);
     expect(prompt).toContain("SIDE_CHAT_CONTEXT");
     expect(prompt).toContain('skill="use-base"');
+    // bottega: Non-artifact ui-review instructions also survive provider switches.
+    expect(prompt).toContain('skill="ui-review"');
     expect(prompt).toContain("open-artifact://type/sheets");
     expect(prompt).not.toContain("open-artifact://type/slides");
   }),

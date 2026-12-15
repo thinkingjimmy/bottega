@@ -6870,6 +6870,7 @@
   "7fc9b5db11995463": "Efter omgången",
   "7fcd2323ff2d0db8": "Den kan vara ofullständig eller skadad. Spara ZIP-filen för att öppna den i en annan app.",
   "7fd64dbb5d3ef423": "Molnleverantör",
+  "7fe69cdb2f4e4608": "UI-granskning",
   "7fecb313008b2173": [
     [
       "count",
@@ -12639,6 +12640,7 @@
   "e0080dcb2944e8cd": ["Visa ", ["shortLabel"], " är inte tillgängligt just nu."],
   "e0148ba13fb4142d": "Kommentera",
   "e0296e22375fb2af": "Rösttranskribering är inte tillgänglig för det här språket.",
+  "e04265ce26a13b75": "Granska UI",
   "e04eefc825d3fb91": ["'", ["name"], "' överskrider gränsen på 10 MB för bilagor."],
   "e059497cb4d3306a": ["Tråd på ", ["machine"]],
   "e05efae41456075d": "Endast aktivitetspublicering",

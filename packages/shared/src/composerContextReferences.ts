@@ -42,6 +42,8 @@ export const bottegaComposerSkillLabels = {
   "open-artifact-create-design-system": msg("Create a design system"),
   "open-artifact-create-motion": msg("Create an animation"),
   "use-base": msg("Use Base to record"),
+  // bottega: Label for the built-in UI review composer skill chip.
+  "ui-review": msg("Review UI"),
 } satisfies Record<BottegaComposerSkillId, string>;
 
 const CONTEXT_PROTOCOL = "t3-context:";

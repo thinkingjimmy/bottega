@@ -68,6 +68,8 @@
       ],
       // The generated operations export every selection's class.
       "ignoreIssues": { "**/*.graphql.ts": ["exports", "types", "namespaceMembers"] },
+      // bottega: Browser viewer runtime and CSS are read from disk when building offline UI reviews.
+      "ignore": ["src/bottega/uiReview/viewer/**"],
       // Keep the transitive Effect runtime pinned for standalone npm installs.
       // The Vite+ web build prerequisite.
       // Native and disk-loaded provider packages stay external to the bundle; the

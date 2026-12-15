@@ -646,6 +646,11 @@ const buildCliArchive = Effect.fn("buildCliArchive")(function* (input: {
   yield* stageWebClient(webClient, path.join(contentDir, "client"));
   // bottega: The standalone server reads built-in skills next to the Web client.
   yield* fs.copy(path.join(serverDir, "skills"), path.join(contentDir, "skills"));
+  // bottega: The standalone server bundles offline UI Journey viewer assets beside the Web client.
+  yield* fs.copy(
+    path.join(serverDir, "src/bottega/uiReview/viewer"),
+    path.join(contentDir, "ui-review-viewer"),
+  );
   yield* fs.copy(resourceMonitorDir, path.join(contentDir, "resource-monitor"));
   yield* stageRuntimeExternals({
     repoRoot,

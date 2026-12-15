@@ -6840,6 +6840,7 @@
   "7fc9b5db11995463": "After the turn",
   "7fcd2323ff2d0db8": "It may be incomplete or damaged. Save the ZIP to open it in another app.",
   "7fd64dbb5d3ef423": "Cloud provider",
+  "7fe69cdb2f4e4608": "UI review",
   "7fecb313008b2173": [
     [
       "count",
@@ -12569,6 +12570,7 @@
   "e0080dcb2944e8cd": ["View ", ["shortLabel"], " is currently unavailable."],
   "e0148ba13fb4142d": "Comment",
   "e0296e22375fb2af": "Voice transcription is not available for this language.",
+  "e04265ce26a13b75": "Review UI",
   "e04eefc825d3fb91": ["'", ["name"], "' exceeds the 10 MB attachment limit."],
   "e059497cb4d3306a": ["Thread on ", ["machine"]],
   "e05efae41456075d": "Activity publishing only",

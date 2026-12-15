@@ -99,6 +99,9 @@ import { addCheckImages, appCheckOutputSchema } from "./toolkits/app/images.ts";
 // bottega: Design tools share the standard authenticated MCP endpoint.
 import { OpenArtifactToolkit } from "./toolkits/openArtifact/tools.ts";
 import * as OpenArtifactHandlers from "./toolkits/openArtifact/handlers.ts";
+// bottega: Offline UI Journey layout, build, and Browser panel preview URL tool.
+import { UiReviewToolkit } from "./toolkits/uiReview/tools.ts";
+import * as UiReviewHandlers from "./toolkits/uiReview/handlers.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "./PreviewAutomationBroker.ts";
 import * as OrchestratorHandlers from "./toolkits/orchestrator/handlers.ts";
@@ -1466,6 +1469,8 @@ export const layerTools = Layer.mergeAll(
   toolkitRegistration(AppToolkit, AppHandlers.layer),
   // bottega: Register Design, data, and comment operations.
   toolkitRegistration(OpenArtifactToolkit, OpenArtifactHandlers.layer),
+  // bottega: Register offline UI Journey review bundle builder.
+  toolkitRegistration(UiReviewToolkit, UiReviewHandlers.layer),
 );
 
 const enabledWhenFallbackClient = {

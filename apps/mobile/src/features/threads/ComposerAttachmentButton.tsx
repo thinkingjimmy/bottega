@@ -6,17 +6,21 @@
  */
 
 import type { MenuAction } from "@react-native-menu/menu";
-import type { BottegaComposerSkillId, ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { Keyboard, Platform, Pressable } from "react-native";
 
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
-import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
 import type { ComposerMediaSource } from "../../lib/composerImages";
 // bottega: Show first-party skills beside file and photo actions.
-import { insertAppSkill, mobileComposerSkills } from "../apps/composerSkills";
+import {
+  insertAppSkill,
+  mobileComposerCreationItems,
+  mobileComposerSkills,
+} from "../apps/composerSkills";
 import { AndroidComposerAddSheet } from "../apps/workspace/AndroidComposerChoices";
 import { useComposerCamera } from "./ComposerCamera";
 
@@ -29,22 +33,6 @@ const FILES_MENU_ACTION = {
   title: msg("Choose Files"),
   image: "folder",
 } as const satisfies MenuAction;
-
-const CREATION_ENTRIES = {
-  "create-app": { title: msg("App"), icon: "macwindow" },
-  "design-options": { title: msg("Design options"), icon: "square.grid.2x2" },
-  "open-artifact-create-slides": { title: msg("Slides"), icon: "rectangle.on.rectangle" },
-  "open-artifact-create-docs": { title: msg("Document"), icon: "doc.text" },
-  "open-artifact-create-whiteboard": { title: msg("Whiteboard"), icon: "paintbrush.pointed" },
-  "open-artifact-create-sheets": { title: msg("Spreadsheet"), icon: "tablecells" },
-  "open-artifact-create-data": { title: msg("Data report"), icon: "chart.bar.xaxis" },
-  "open-artifact-create-design-system": { title: msg("Design system"), icon: "paintbrush" },
-  "open-artifact-create-motion": { title: msg("Motion"), icon: "video" },
-  "use-base": { title: msg("Base record"), icon: "internaldrive" },
-} satisfies Record<
-  BottegaComposerSkillId,
-  { readonly title: string; readonly icon: AppSymbolName }
->;
 
 export function ComposerAttachmentButton(props: {
   readonly disabled?: boolean;
@@ -136,17 +124,8 @@ export function ComposerAttachmentButton(props: {
                 icon: image,
               }))}
               canSketch={props.onSketch !== undefined}
-              creation={skills.map(({ id, skillId }, index) => {
-                const entry = CREATION_ENTRIES[skillId];
-                return {
-                  id,
-                  title: m(entry.title),
-                  icon: entry.icon,
-                  divider:
-                    index > 0 &&
-                    (skillId === "use-base" || skills[index - 1]?.skillId === "create-app"),
-                };
-              })}
+              // bottega: Build creation sheet items and dividers in the mobile Apps composer module.
+              creation={mobileComposerCreationItems(skills, m)}
               onSelect={selectAction}
               onClose={() => setSheetOpen(false)}
             />

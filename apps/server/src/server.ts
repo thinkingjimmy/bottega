@@ -170,6 +170,9 @@ import * as AppRegistry from "./apps/AppRegistry.ts";
 import * as AppCheck from "./apps/check/AppCheck.ts";
 import * as AppAi from "./apps/ai/AppAi.ts";
 import * as AppAgent from "./apps/ai/AppAgent.ts";
+// bottega: Build and serve sandboxed offline UI Journey review bundles.
+import * as UiReviewAssets from "./bottega/uiReview/UiReviewAssets.ts";
+import * as UiReviewService from "./bottega/uiReview/UiReviewService.ts";
 import * as NativeAppIconResolver from "./assets/NativeAppIconResolver.ts";
 import * as AntigravityInstallation from "./provider/AntigravityInstallation.ts";
 import * as ProviderInstallation from "./provider/providerInstallation.ts";
@@ -1012,6 +1015,8 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerAttachmentUploadRoute,
     // bottega: Serve read-only, sandboxed App and runtime assets.
     AppAssets.layer,
+    // bottega: Serve sandboxed offline UI Journey review bundles.
+    UiReviewAssets.layer,
     // bottega: Serve authenticated Open Artifact thumbnails for Space cards.
     OpenArtifactThumbnails.layer,
     GuestHttp.layer,
@@ -1073,7 +1078,9 @@ const layerMakeRoutes = Layer.mergeAll(
     // Share the service so HTTP/WS clients single-flight reads and invalidate each other's cached patches.
     Layer.provide(layerPullRequestService),
     // bottega: Keep both routes on the same connections and change stream.
-    Layer.provide(Layer.mergeAll(AppCheck.layer, AppAi.layer, AppAgent.layer)),
+    Layer.provide(
+      Layer.mergeAll(AppCheck.layer, AppAi.layer, AppAgent.layer, UiReviewService.layer),
+    ),
     // bottega: Apps share the project lock, and Base cards and Design share the event sink.
     Layer.provide(
       Layer.merge(AppRegistry.layer, OpenArtifact.layer).pipe(

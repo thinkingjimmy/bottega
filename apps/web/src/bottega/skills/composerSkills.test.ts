@@ -7,6 +7,10 @@
 
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import {
+  formatComposerContextReference,
+  toKindScopedComposerContextId,
+} from "@t3tools/shared/composerContextReferences";
 import { expect, it } from "vite-plus/test";
 import { appSkillPrompt, composerSkillRecords } from "./composerSkills";
 
@@ -26,4 +30,19 @@ it("keeps an App edit reference scoped to its original host and project", () => 
     expect(composerSkillRecords(prompt, other, records)).toEqual([]);
   }
   expect(composerSkillRecords(prompt, project, records)).toEqual(records);
+});
+
+it("resolves a ui-review chip reference into a BottegaSkillContextRecord", () => {
+  const prompt = `${formatComposerContextReference({
+    kind: "bottega-skill",
+    contextId: toKindScopedComposerContextId("bottega-skill", "ui-review"),
+    label: "Review UI",
+  })} Review the onboarding screens`;
+  expect(composerSkillRecords(prompt)).toMatchObject([
+    {
+      kind: "bottega-skill",
+      skillId: "ui-review",
+      label: "Review UI",
+    },
+  ]);
 });

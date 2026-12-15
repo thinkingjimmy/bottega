@@ -47,6 +47,8 @@ import { ThreadIssueService } from "../orchestration-v2/ThreadIssueService.ts";
 // bottega: App toolkit registration needs the authoring services.
 import { AppCheck } from "../apps/check/AppCheck.ts";
 import { AppRegistry } from "../apps/AppRegistry.ts";
+// bottega: UI review toolkit registration needs the review builder service.
+import { UiReviewService } from "../bottega/uiReview/UiReviewService.ts";
 import { ThreadLaunchService } from "../orchestration-v2/ThreadLaunchService.ts";
 import { ThreadImportService } from "../orchestration-v2/ThreadImportService.ts";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
@@ -111,6 +113,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(AppCheck)({}),
   // bottega: Design definitions are available without their runtime.
   Layer.mock(OpenArtifact)({}),
+  // bottega: UI review tool registration does not run a build.
+  Layer.mock(UiReviewService)({}),
   Layer.mock(ProjectSetupScriptRunner)({}),
   Layer.mock(ProviderAdapterRegistryV2)({}),
   Layer.mock(ProviderRegistry)({}),

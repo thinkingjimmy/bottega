@@ -7348,6 +7348,7 @@
   "7fc9b5db11995463": "Po turze",
   "7fcd2323ff2d0db8": "Może być niekompletny lub uszkodzony. Zapisz ZIP, aby otworzyć go w innej aplikacji.",
   "7fd64dbb5d3ef423": "Dostawca chmury",
+  "7fe69cdb2f4e4608": "Przegląd UI",
   "7fecb313008b2173": [
     [
       "count",
@@ -13757,6 +13758,7 @@
   "e0080dcb2944e8cd": ["Podgląd ", ["shortLabel"], " jest obecnie niedostępny."],
   "e0148ba13fb4142d": "Komentarz",
   "e0296e22375fb2af": "Transkrypcja głosowa jest niedostępna dla tego języka.",
+  "e04265ce26a13b75": "Sprawdź UI",
   "e04eefc825d3fb91": ["'", ["name"], "' przekracza limit załączników 10 MB."],
   "e059497cb4d3306a": ["Wątek na ", ["machine"]],
   "e05efae41456075d": "Tylko publikowanie aktywności",

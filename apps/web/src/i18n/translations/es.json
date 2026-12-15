@@ -12892,6 +12892,7 @@
   "7fd6e543b3d475d1": [["value"], " h"],
   "7fd704ecd22e0262": "No se pudo borrar el objetivo.",
   "7fe127faedc0decb": "Lo usan todos los que dictan en este entorno.",
+  "7fe69cdb2f4e4608": "Revisión de UI",
   "7fe7519ff2e6ca4a": "Se agotó el tiempo de la subida",
   "7fe7fec69caaf769": ["Conectando ", ["agent"]],
   "7fecb313008b2173": [
@@ -22296,6 +22297,7 @@
   "e02e5f476042e71b": ["Borrar ", ["field"]],
   "e02e6b3a3a16efd4": "Esperando a que el otro ordenador inicie sesión. Avanza solo.",
   "e037b5138d879a2a": "El agente no verá los mensajes anteriores de este hilo.",
+  "e04265ce26a13b75": "Revisar UI",
   "e0481a08ad44c426": ["No se pudo abrir el catálogo de conexiones local: ", ["cause"]],
   "e051bdc6c63a0b4b": "No hay entornos conectados.",
   "e059497cb4d3306a": ["Hilo en ", ["machine"]],

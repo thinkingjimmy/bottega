@@ -19,6 +19,7 @@ import {
   PaperclipIcon,
   PencilIcon,
   PlusIcon,
+  ScanEyeIcon,
   XIcon,
 } from "lucide-react";
 import { ContextChip, ContextChipAction, ContextChipLabel } from "~/components/ContextChip";
@@ -52,7 +53,9 @@ export function ComposerSkillIcon({
     ? artifactTypeIcons[type]
     : skillId === "create-app"
       ? AppWindowIcon
-      : DatabaseIcon;
+      : skillId === "ui-review"
+        ? ScanEyeIcon
+        : DatabaseIcon;
   return createElement(Icon, { "aria-hidden": true, className });
 }
 
@@ -61,6 +64,7 @@ const artifactSkills = visibleComposerSkills.filter(
   ({ artifactType }) => artifactType !== undefined,
 );
 const baseSkill = visibleComposerSkills.find(({ skillId }) => skillId === "use-base");
+const uiReviewSkill = visibleComposerSkills.find(({ skillId }) => skillId === "ui-review");
 // Leave room for the composer inset and viewport gutter when both menus are open.
 const menuWidth = "w-[min(12rem,calc(50dvw-1.5rem))] min-w-0";
 const createSubMenuWidth = "w-[min(16rem,calc(50dvw-1.5rem))] min-w-0";
@@ -178,6 +182,12 @@ export function ComposerSkillMenu({
                   <>
                     {(appSkill || artifactSkills.length > 0) && <MenuSeparator />}
                     {renderSkill(baseSkill)}
+                  </>
+                )}
+                {uiReviewSkill && (
+                  <>
+                    {(appSkill || artifactSkills.length > 0 || baseSkill) && <MenuSeparator />}
+                    {renderSkill(uiReviewSkill)}
                   </>
                 )}
               </MenuSubPopup>

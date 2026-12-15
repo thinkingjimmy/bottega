@@ -12798,6 +12798,7 @@
   "7fd6e543b3d475d1": [["value"], " tim"],
   "7fd704ecd22e0262": "Det gick inte att rensa målet.",
   "7fe127faedc0decb": "Används av alla som dikterar i den här miljön.",
+  "7fe69cdb2f4e4608": "UI-granskning",
   "7fe7519ff2e6ca4a": "Uppladdningen fick timeout",
   "7fe7fec69caaf769": ["Ansluter ", ["agent"]],
   "7fecb313008b2173": [
@@ -22159,6 +22160,7 @@
   "e02e5f476042e71b": ["Rensa ", ["field"]],
   "e02e6b3a3a16efd4": "Väntar på att den andra datorn loggar in. Det fortsätter av sig självt.",
   "e037b5138d879a2a": "Agenten ser inte tidigare meddelanden i den här tråden.",
+  "e04265ce26a13b75": "Granska UI",
   "e0481a08ad44c426": ["Kunde inte öppna den lokala anslutningskatalogen: ", ["cause"]],
   "e051bdc6c63a0b4b": "Inga miljöer anslutna.",
   "e059497cb4d3306a": ["Tråd på ", ["machine"]],

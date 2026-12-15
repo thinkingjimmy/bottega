@@ -12915,6 +12915,7 @@
   "7fd6e543b3d475d1": [["value"], " Std."],
   "7fd704ecd22e0262": "Ziel konnte nicht gelöscht werden.",
   "7fe127faedc0decb": "Wird von allen verwendet, die in dieser Umgebung diktieren.",
+  "7fe69cdb2f4e4608": "UI-Prüfung",
   "7fe7519ff2e6ca4a": "Zeitüberschreitung beim Upload",
   "7fe7fec69caaf769": [["agent"], " wird verbunden"],
   "7fecb313008b2173": [
@@ -22352,6 +22353,7 @@
   "e02e5f476042e71b": [["field"], " leeren"],
   "e02e6b3a3a16efd4": "Warte auf die Anmeldung am anderen Computer. Es geht automatisch weiter.",
   "e037b5138d879a2a": "Der Agent sieht frühere Nachrichten in diesem Thread nicht.",
+  "e04265ce26a13b75": "UI prüfen",
   "e0481a08ad44c426": ["Der lokale Verbindungskatalog konnte nicht geöffnet werden: ", ["cause"]],
   "e051bdc6c63a0b4b": "Keine Umgebungen verbunden.",
   "e059497cb4d3306a": ["Thread auf ", ["machine"]],
