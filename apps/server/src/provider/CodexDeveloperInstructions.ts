@@ -15,6 +15,7 @@ export interface T3CodeToolAvailability {
   readonly browser: boolean;
   readonly device: boolean;
   readonly nativeSubagents?: boolean;
+  readonly homeWidgets?: boolean;
 }
 
 const normalizeAvailability = (
@@ -50,12 +51,13 @@ export function buildCodexAdditionalContext(
   // They sort as upstream's do: orchestration, runtime, tools.
   return {
     ...Object.fromEntries(
-      t3CodeOrchestrationSections(availability.nativeSubagents, { themeRouting: true }).map(
-        (section, index) => [
-          `bottega_orchestration_${String(index + 1).padStart(2, "0")}`,
-          { kind: "application" as const, value: section },
-        ],
-      ),
+      t3CodeOrchestrationSections(availability.nativeSubagents, {
+        themeRouting: true,
+        widgetRouting: availability.homeWidgets === true,
+      }).map((section, index) => [
+        `bottega_orchestration_${String(index + 1).padStart(2, "0")}`,
+        { kind: "application" as const, value: section },
+      ]),
     ),
     bottega_runtime: {
       kind: "application",

@@ -15,6 +15,8 @@ const VARIABLE = "T3CODE_FEATURE_FLAGS";
 const config = Config.all({
   secretProviders: Config.Boolean("secret_providers").pipe(Config.withDefault(false)),
   tanstackSource: Config.Boolean("tanstack_source").pipe(Config.withDefault(false)),
+  /** Agent-made phone Home Screen widgets, which only the unreleased Nitro app can place yet. */
+  homeWidgets: Config.Boolean("home_widgets").pipe(Config.withDefault(false)),
   /** The public client ID of the Bottega for GitHub app; unset turns its sign-in off. */
   githubAppClientId: Config.option(Config.String("github_app_client_id")),
 });
