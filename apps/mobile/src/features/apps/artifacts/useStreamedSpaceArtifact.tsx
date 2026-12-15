@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Active environment, streamed browser thread/tab IDs, optional Space artifact context, and close-on-exit flag.
- * [OUTPUT]: Ask agent button, settled/archived thread-choice sheet fed by server `openArtifacts.changes` (`comment_needs_chat` / `ask_agent` / `comment_sent`), and host tab cleanup on close/unmount.
+ * [INPUT]: Active environment, streamed browser thread ID, original dedicated artifact tab ID, currently selected tab ID, optional Space artifact context, and close-on-exit flag.
+ * [OUTPUT]: Ask agent button scoped to the artifact tab, settled/archived thread-choice sheet fed by server `openArtifacts.changes` (`comment_needs_chat` / `ask_agent` / `comment_sent`), and original artifact tab cleanup on close/unmount.
  * [POS]: Bridges streamed BrowserPreviewScreen fallback sessions for Space/Dock Open Artifacts with host collaboration events and session lifecycle cleanup.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,10 @@ const IDLE_OPEN_ARTIFACT_CHANGE = Atom.make<AsyncResult.AsyncResult<OpenArtifact
 export function useStreamedSpaceArtifact(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
-  readonly tabId: string | null;
+  /** The dedicated host tab ID originally opened for this Space artifact (never changes when switching tabs). */
+  readonly artifactTabId: string | null;
+  /** The currently active tab ID displayed by BrowserPreviewScreen. */
+  readonly activeTabId: string | null;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
   readonly closeTabOnExit?: boolean | undefined;
   readonly onClose: () => void;
@@ -32,6 +35,10 @@ export function useStreamedSpaceArtifact(props: {
   readonly handleClose: () => void;
 } {
   const artifactId = props.spaceArtifact?.artifact.artifactId ?? null;
+  const isViewingArtifactTab =
+    artifactId !== null &&
+    (props.artifactTabId === null || props.activeTabId === props.artifactTabId);
+
   const collaboration = useArtifactCollaboration({
     environmentId: props.environmentId,
     spaceArtifact: props.spaceArtifact,
@@ -46,7 +53,8 @@ export function useStreamedSpaceArtifact(props: {
   const handledEventIdRef = useRef<string | null>(null);
 
   const handleServerChange = useEffectEvent((change: OpenArtifactChanged) => {
-    if (!artifactId || change.id !== artifactId) return;
+    if (!artifactId || !isViewingArtifactTab || change.id !== artifactId) return;
+    if (change.tabId && props.artifactTabId && change.tabId !== props.artifactTabId) return;
     if (change.reason === "ask_agent") {
       collaboration.onAskAgent();
       return;
@@ -64,7 +72,7 @@ export function useStreamedSpaceArtifact(props: {
     }
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reacts once per eventId to host-emitted Open Artifact collaboration events for a streamed Space preview
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reacts once per eventId to host-emitted Open Artifact collaboration events for the active streamed Space artifact tab
   useEffect(() => {
     if (!artifactId || !latestChange?.eventId) return;
     if (handledEventIdRef.current === latestChange.eventId) return;
@@ -76,7 +84,8 @@ export function useStreamedSpaceArtifact(props: {
 
   const closeDedicatedHostSession = useEffectEvent(() => {
     if (!props.closeTabOnExit || closedSessionRef.current) return;
-    const targetTabId = props.tabId;
+    // Always close the original dedicated Space artifact tab, never another tab the user switched to.
+    const targetTabId = props.artifactTabId;
     if (!targetTabId) return;
     closedSessionRef.current = true;
     closeSpaceArtifactPreviewTab({
@@ -86,7 +95,7 @@ export function useStreamedSpaceArtifact(props: {
     });
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the dedicated host streamed tab when the Space fallback screen unmounts so repeated opens do not accumulate host sessions
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the dedicated host streamed artifact tab when the Space fallback screen unmounts so repeated opens do not accumulate host sessions
   useEffect(() => {
     return () => {
       closeDedicatedHostSession();
@@ -99,8 +108,8 @@ export function useStreamedSpaceArtifact(props: {
   };
 
   return {
-    askAgentButton: collaboration.askAgentButton,
-    overlay: collaboration.overlay,
+    askAgentButton: isViewingArtifactTab ? collaboration.askAgentButton : null,
+    overlay: isViewingArtifactTab ? collaboration.overlay : null,
     handleClose,
   };
 }

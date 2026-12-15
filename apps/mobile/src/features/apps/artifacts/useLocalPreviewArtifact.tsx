@@ -29,9 +29,9 @@ import {
 import {
   buildArtifactWebViewBridgeScript,
   buildResolveHeldArtifactRequestScript,
-  createArtifactBridgeToken,
+  getOrCreateArtifactBridgeToken,
   parseArtifactWebViewBridgeMessage,
-  resolveArtifactBridgeAllowedOrigin,
+  resolveArtifactBridgeAllowedTarget,
   resolveArtifactWebViewBridgeConfig,
 } from "./artifactWebViewBridge.logic";
 import { useArtifactCollaboration } from "./useArtifactCollaboration";
@@ -41,6 +41,7 @@ const UNUSED_THREAD_ID = ThreadId.make("_");
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
   readonly url: string;
+  readonly sessionKey?: string | undefined;
   readonly artifact: LocalPreviewArtifactRef | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
   readonly inPane: boolean;
@@ -67,7 +68,11 @@ export function useLocalPreviewArtifact(props: {
   const route = useRoute();
   const focused = useIsFocused();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
-  const [bridgeToken] = useState(() => createArtifactBridgeToken());
+  // Keep one token per pooled WebView sessionKey so pane maximize/collapse handoffs keep Shell and editor in sync.
+  const [fallbackToken] = useState(() => getOrCreateArtifactBridgeToken(undefined));
+  const bridgeToken = props.sessionKey
+    ? getOrCreateArtifactBridgeToken(props.sessionKey)
+    : fallbackToken;
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const panelThreadId = props.artifact ? ThreadId.make(props.artifact.panelThreadId) : null;
   const { tabs } = useThreadServerBrowserTabs({
@@ -223,17 +228,21 @@ export function useLocalPreviewArtifact(props: {
     },
   });
 
-  const resolvedAllowedOrigin = resolveArtifactBridgeAllowedOrigin(props.url);
+  const allowedTarget = resolveArtifactBridgeAllowedTarget(props.url);
   const webViewBridgeScript =
-    buildArtifactWebViewBridgeScript(
-      resolveArtifactWebViewBridgeConfig({
-        origin: collaboration.origin,
-        threadState: collaboration.threadState,
-        shellOrigin: resolvedAllowedOrigin,
-        bridgeToken,
-      }),
-    ) ?? undefined;
-  const bridgeAllowedOrigin = webViewBridgeScript !== undefined ? resolvedAllowedOrigin : undefined;
+    allowedTarget !== undefined
+      ? (buildArtifactWebViewBridgeScript(
+          resolveArtifactWebViewBridgeConfig({
+            origin: collaboration.origin,
+            threadState: collaboration.threadState,
+            shellOrigin: allowedTarget.origin,
+            shellPath: allowedTarget.shellPath,
+            bridgeToken,
+          }),
+        ) ?? undefined)
+      : undefined;
+  const bridgeAllowedOrigin =
+    webViewBridgeScript !== undefined ? allowedTarget?.allowedUrl : undefined;
 
   const onPageMessage =
     collaboration.origin !== null

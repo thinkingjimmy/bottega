@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Open Artifact bridge configs, jsdom shell + cross-port editor iframe fixtures, mocked fetch, and native bridge handlers.
- * [OUTPUT]: Tests verifying canvas Ask UI hiding, Sheets refresh passthrough, settled blocking, cross-port editor relay + hold-and-replay, and shell-to-editor interception.
+ * [OUTPUT]: Tests verifying exact-path binding, closure-private token authentication, sessionKey token stability across pooled handoffs, canvas Ask UI hiding, Sheets refresh passthrough, settled blocking, cross-port editor relay + hold-and-replay, and shell-to-editor interception.
  * [POS]: Exercises the injected WebView collaboration script end-to-end across Shell and sibling-port editor frames inside jsdom.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,14 +12,15 @@ import {
   ARTIFACT_BRIDGE_MESSAGE_SEND_TO_AGENT,
   buildArtifactWebViewBridgeScript,
   buildResolveHeldArtifactRequestScript,
+  clearArtifactBridgeToken,
+  getOrCreateArtifactBridgeToken,
   parseArtifactWebViewBridgeMessage,
-  resolveArtifactBridgeAllowedOrigin,
+  resolveArtifactBridgeAllowedTarget,
   resolveArtifactWebViewBridgeConfig,
 } from "./artifactWebViewBridge.logic";
 
 const DOCS_MOUNT = "/docs/0123456789abcdef0123456789abcdef";
 const SHEETS_MOUNT = "/sheets/0123456789abcdef0123456789abcdef";
-const STATE_SYMBOL = Symbol.for("__bottegaMobileArtifactBridgeState");
 
 function evaluateBridgeScript(script: string) {
   const fn = new Function(script);
@@ -32,13 +33,26 @@ function evaluateBridgeScriptInWindow(targetWindow: Record<string, unknown>, scr
 }
 
 describe("artifactWebViewBridge.logic", () => {
-  it("resolves bridge configs and allowed origin for non-artifact, Thread, and Space/pinned entries", () => {
+  it("resolves bridge configs, exact allowed shell target, and session-scoped bridge tokens", () => {
     expect(resolveArtifactWebViewBridgeConfig({ origin: null, threadState: "active" })).toBeNull();
     expect(buildArtifactWebViewBridgeScript(null)).toBeNull();
-    expect(resolveArtifactBridgeAllowedOrigin("http://127.0.0.1:41234/a/art_1234567890")).toBe(
-      "http://127.0.0.1:41234",
-    );
-    expect(resolveArtifactBridgeAllowedOrigin("javascript:alert(1)")).toBeUndefined();
+
+    expect(resolveArtifactBridgeAllowedTarget("http://127.0.0.1:41234/a/art_1234567890/")).toEqual({
+      origin: "http://127.0.0.1:41234",
+      shellPath: "/a/art_1234567890",
+      allowedUrl: "http://127.0.0.1:41234/a/art_1234567890",
+    });
+    expect(resolveArtifactBridgeAllowedTarget("http://127.0.0.1:41234/other")).toBeUndefined();
+    expect(resolveArtifactBridgeAllowedTarget("javascript:alert(1)")).toBeUndefined();
+
+    // Pooled handoffs sharing a sessionKey reuse one token until explicitly cleared.
+    const tokA = getOrCreateArtifactBridgeToken("pool-session-1");
+    const tokB = getOrCreateArtifactBridgeToken("pool-session-1");
+    expect(tokA).toBe(tokB);
+    clearArtifactBridgeToken("pool-session-1");
+    const tokC = getOrCreateArtifactBridgeToken("pool-session-1");
+    expect(tokC).not.toBe(tokA);
+    clearArtifactBridgeToken("pool-session-1");
 
     expect(resolveArtifactWebViewBridgeConfig({ origin: "thread", threadState: "active" })).toEqual(
       {
@@ -73,6 +87,7 @@ describe("artifactWebViewBridge.logic", () => {
         origin: "pinned",
         threadState: "none",
         shellOrigin: "http://127.0.0.1:4100",
+        shellPath: "/a/art_1234567890",
         bridgeToken: "tok_1",
       }),
     ).toEqual({
@@ -82,6 +97,7 @@ describe("artifactWebViewBridge.logic", () => {
       holdSendToAgent: true,
       notifySendToAgent: true,
       shellOrigin: "http://127.0.0.1:4100",
+      shellPath: "/a/art_1234567890",
       bridgeToken: "tok_1",
     });
   });
@@ -126,7 +142,7 @@ describe("artifactWebViewBridge.logic", () => {
         },
       },
     };
-    delete g[STATE_SYMBOL];
+    delete g.__bottegaUpdateBridgeConfig;
     delete g.__bottegaResolveHeldRequest;
 
     document.head.innerHTML = "";
@@ -248,15 +264,16 @@ describe("artifactWebViewBridge.logic", () => {
     } finally {
       g.fetch = originalFetch;
       delete g.webkit;
-      delete g[STATE_SYMBOL];
+      delete g.__bottegaUpdateBridgeConfig;
       delete g.__bottegaResolveHeldRequest;
       document.head.innerHTML = "";
       document.body.innerHTML = "";
     }
   });
 
-  it("relays cross-port editor iframe hold/replay via authenticated postMessage and intercepts shell-to-editor POSTs", async () => {
+  it("relays cross-port editor iframe hold/replay via closure-private token, binds to exact artifact path, and intercepts shell-to-editor POSTs", async () => {
     const shellOrigin = "http://127.0.0.1:4100";
+    const shellPath = "/a/art_doc0000001";
     const editorOrigin = "http://127.0.0.1:4200";
     const bridgeToken = "session-secret-token";
     const postedToNative: string[] = [];
@@ -289,7 +306,7 @@ describe("artifactWebViewBridge.logic", () => {
     );
 
     const shellWin: Record<PropertyKey, unknown> = {
-      location: new URL(`${shellOrigin}/a/art_doc0000001`),
+      location: new URL(`${shellOrigin}${shellPath}`),
       document: shellDoc,
       fetch: shellUpstreamFetch,
       Response,
@@ -337,22 +354,37 @@ describe("artifactWebViewBridge.logic", () => {
 
     Object.defineProperty(editorIframeEl, "contentWindow", { value: editorWin });
 
+    // A different artifact path on the same Shell origin must NOT activate the bridge.
+    const otherArtifactDoc = document.implementation.createHTMLDocument("other");
+    const otherArtifactWin: Record<PropertyKey, unknown> = {
+      location: new URL(`${shellOrigin}/a/art_other00001`),
+      document: otherArtifactDoc,
+      fetch: vi.fn(),
+      addEventListener: vi.fn(),
+    };
+    otherArtifactWin.top = otherArtifactWin;
+
     const script = buildArtifactWebViewBridgeScript(
       resolveArtifactWebViewBridgeConfig({
         origin: "space",
         threadState: "settled",
         shellOrigin,
+        shellPath,
         bridgeToken,
       }),
     )!;
+
+    evaluateBridgeScriptInWindow(otherArtifactWin, script);
+    expect(otherArtifactWin.__bottegaResolveHeldRequest).toBeUndefined();
+    expect(otherArtifactWin.__bottegaUpdateBridgeConfig).toBeUndefined();
 
     // Inject the same document-start script into both Shell and sibling-port Editor iframe.
     evaluateBridgeScriptInWindow(shellWin, script);
     evaluateBridgeScriptInWindow(editorWin, script);
 
-    // Bridge token must never be exposed on shared state.
-    expect((shellWin[STATE_SYMBOL] as Record<string, unknown>).token).toBeUndefined();
-    expect((editorWin[STATE_SYMBOL] as Record<string, unknown>).token).toBeUndefined();
+    // Zero page-visible shared state object on globalThis (token/verifier/sender remain strictly closure-private).
+    expect(Object.getOwnPropertySymbols(shellWin)).toHaveLength(0);
+    expect(Object.getOwnPropertySymbols(editorWin)).toHaveLength(0);
 
     // 1) Untrusted third-party iframe message or forged token is rejected by Shell.
     for (const fn of shellListeners) {

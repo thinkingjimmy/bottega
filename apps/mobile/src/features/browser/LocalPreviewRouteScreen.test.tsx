@@ -434,7 +434,7 @@ it("injects the Open Artifact bridge script, replays held Space feedback, and su
     );
     expect(injectedScripts.at(-1)).toContain('"blockSendToAgent":true');
     expect(injectedScripts.at(-1)).toContain('"hideCanvasAskUi":true');
-    expect(allowedOrigins.at(-1)).toBe("http://127.0.0.1:41234");
+    expect(allowedOrigins.at(-1)).toBe("http://127.0.0.1:41234/a/art_1234567890");
     expect(host.querySelector('[data-testid="artifact-preview-ask-agent"]')).toBeNull();
 
     act(() => {
@@ -484,7 +484,7 @@ it("injects the Open Artifact bridge script, replays held Space feedback, and su
       ),
     );
     expect(injectedScripts.at(-1)).toContain('"holdSendToAgent":true');
-    expect(allowedOrigins.at(-1)).toBe("http://127.0.0.1:41234");
+    expect(allowedOrigins.at(-1)).toBe("http://127.0.0.1:41234/a/art_2234567890");
     expect(host.querySelector('[data-testid="artifact-preview-ask-agent"]')?.textContent).toBe(
       "Ask agent",
     );

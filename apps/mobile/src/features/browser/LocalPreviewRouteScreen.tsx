@@ -129,6 +129,7 @@ export function LocalPreviewScreen(props: {
   const artifactControls = useLocalPreviewArtifact({
     environmentId,
     url: initialUrl,
+    sessionKey: props.sessionKey,
     artifact: props.artifact,
     spaceArtifact: props.spaceArtifact,
     inPane: onMaximize !== undefined,

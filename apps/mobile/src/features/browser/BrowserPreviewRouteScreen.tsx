@@ -136,7 +136,8 @@ export function BrowserPreviewScreen({
   const streamedSpace = useStreamedSpaceArtifact({
     environmentId,
     threadId,
-    tabId: tabId ?? initialTabId,
+    artifactTabId: initialTabId,
+    activeTabId: tabId ?? initialTabId,
     spaceArtifact,
     closeTabOnExit,
     onClose: baseHandleClose,
