@@ -605,6 +605,106 @@ describe("composerDraftStore context persistence", () => {
       vi.resetModules();
     }
   });
+  describe("a draft open in two tabs", () => {
+    type DraftStore = typeof useComposerDraftStore;
+    type DraftActions = ReturnType<DraftStore["getState"]>;
+    const threadRef = scopeThreadRef(TEST_ENVIRONMENT_ID, ThreadId.make("two-tab-thread"));
+    const image = {
+      id: "first",
+      name: "image.png",
+      mimeType: "image/png",
+      sizeBytes: 1,
+      dataUrl: "data:image/png;base64,AA==",
+    };
+    let sharedStorage: ReturnType<typeof createMemoryStorage>;
+
+    beforeEach(() => {
+      sharedStorage = createMemoryStorage();
+      vi.stubGlobal("localStorage", sharedStorage);
+      vi.stubGlobal("window", new EventTarget());
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    });
+
+    const openStore = async (): Promise<DraftStore> => {
+      vi.resetModules();
+      return (await import("./composerDraftStore")).useComposerDraftStore;
+    };
+    const savedDraft = () =>
+      JSON.parse(sharedStorage.getItem(COMPOSER_DRAFT_STORAGE_KEY) as string).state
+        .draftsByThreadKey[scopedThreadKey(threadRef)];
+    const saveFirstImage = async (uploader: DraftActions) => {
+      uploader.setPrompt(threadRef, "uploader draft");
+      uploader.addImages(threadRef, hydrateImagesFromPersisted([image]));
+      await uploader.syncPersistedAttachments(threadRef, [image]);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(savedDraft()).toMatchObject({ prompt: "uploader draft", attachments: [image] });
+    };
+    /** Both tabs load what `seed` saved. */
+    const openTabs = async (seed: (uploader: DraftActions) => void) => {
+      const uploader = (await openStore()).getState();
+      seed(uploader);
+      await vi.advanceTimersByTimeAsync(300);
+      const editorStore = await openStore();
+      return { uploader, editor: editorStore.getState(), editorStore };
+    };
+    const openEditorBeforeUpload = async (seed: (uploader: DraftActions) => void) => {
+      const { uploader, editor } = await openTabs(seed);
+      await saveFirstImage(uploader);
+      return editor;
+    };
+    const seedText = (uploader: DraftActions) => uploader.setPrompt(threadRef, "draft");
+    const seedSettings = (uploader: DraftActions) =>
+      uploader.setRuntimeMode(threadRef, "approval-required");
+
+    it("keeps the first image the other tab saved when this tab edits the prompt", async () => {
+      const editor = await openEditorBeforeUpload(seedText);
+      editor.setPrompt(threadRef, "edited draft");
+      await vi.advanceTimersByTimeAsync(300);
+      expect(savedDraft()).toMatchObject({ prompt: "edited draft", attachments: [image] });
+    });
+
+    it.each([
+      ["a saved draft", seedText, "follow-up"],
+      ["no saved draft", () => {}, "follow-up"],
+      ["only a runtime mode saved", seedSettings, "follow-up"],
+    ])(
+      "does not give the other tab's image to a follow-up typed right after a send: %s",
+      async (_name, seed, followUp) => {
+        const editor = await openEditorBeforeUpload(seed);
+        editor.setPrompt(threadRef, "sent message");
+        editor.clearComposerContent(threadRef);
+        editor.setPrompt(threadRef, followUp);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(savedDraft()).toMatchObject({ prompt: followUp, attachments: [] });
+      },
+    );
+
+    it("keeps the other tab's image when a discarded draft is restored before it is saved", async () => {
+      const { uploader, editor, editorStore } = await openTabs(seedText);
+      await saveFirstImage(uploader);
+      const key = scopedThreadKey(threadRef);
+      const discarded = editorStore.getState().draftsByThreadKey[key]!;
+      editor.clearComposerContent(threadRef);
+      editorStore.setState((state) => ({
+        draftsByThreadKey: { ...state.draftsByThreadKey, [key]: discarded },
+      }));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(savedDraft()).toMatchObject({ prompt: "uploader draft", attachments: [image] });
+    });
+
+    it("leaves the other tab's draft alone after a send with no follow-up", async () => {
+      const editor = await openEditorBeforeUpload(seedSettings);
+      editor.setPrompt(threadRef, "sent message");
+      editor.clearComposerContent(threadRef);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(savedDraft()).toMatchObject({ prompt: "uploader draft", attachments: [image] });
+    });
+  });
 });
 
 describe("composerDraftStore thread contexts", () => {
