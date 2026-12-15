@@ -1118,7 +1118,9 @@ function EditableThreadComposer(props: ThreadComposerProps) {
               <ComposerAttachmentButton
                 size={usesLargeControls ? "large" : "regular"}
                 disabled={isEditorLocked}
-                supportsFiles={props.serverConfig !== null}
+                supportsFiles={
+                  props.serverConfig?.environment.capabilities.fileAttachments !== undefined
+                }
                 {...(android
                   ? { skillDraft: { key: composerDraftKey, project: composerProject } }
                   : {})}

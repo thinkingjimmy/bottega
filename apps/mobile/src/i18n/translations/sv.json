@@ -1000,6 +1000,7 @@
   "13db47aa5e216814": "Verklig storlek",
   "13e193600720c760": "Sidochatten startades inte",
   "13f7bdd4cffdd47c": "Modellen är inte tillgänglig. Öppna modellinställningarna.",
+  "140118abcfb24271": "Spelar in video",
   "1409add0e5c69e07": "Använd miljö",
   "142615b813f083e3": "HTTP-status",
   "142d07ac24cf9c1d": "Det gick inte att läsa in enheterna",
@@ -2748,6 +2749,7 @@
   "3166aac59e03e6b1": "Committa ändringar",
   "3175535cfc53fc61": "Öppna länken igen efter kloningen för att få prompten.",
   "3185100fcff5e9b5": "Commit är inte tillgängligt just nu.",
+  "3191668c53a48a74": "Stoppa videoinspelning",
   "31951cb0a84889e1": "Hem",
   "319bb3c969a8d5b5": "Bara en adress som Bottega Connect hittat kan parkopplas direkt.",
   "31a015355ca74dc7": "Tråden är inte tillgänglig",
@@ -4092,6 +4094,7 @@
       }
     ]
   ],
+  "48a6fa34da982072": "Tillåt åtkomst till mikrofonen i inställningarna för att spela in video med ljud.",
   "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
@@ -4713,6 +4716,7 @@
   "55023ba0bf45e03e": "Väntar",
   "55122b5dbc32e6d1": "Identifieringen av leverantörer misslyckades.",
   "551565c1486bab13": "Inget har kraschat appen under start de senaste 7 dagarna.",
+  "551ac50634a4b00e": "Spela in video",
   "552052a11ae4c14c": "Inaktiv",
   "552e139c0166cffe": "I takt",
   "552e6bb504844616": "Läser in projekt och trådar från den sparade miljön.",
@@ -12309,6 +12313,7 @@
   "d64574fcebe834ee": "Öppna i den strömmade webbläsaren",
   "d64a2cf94652f43f": "Det gick inte att avsluta dess kontosession.",
   "d64bcf904bf52374": [["location"], " finns inte i den inlästa diffen."],
+  "d6515e16e908a762": "Ta foto eller spela in video",
   "d65b72af52d06bad": "Målet blockerat",
   "d65c9ce2327b587d": ["Avbryt inloggning i ", ["provider"]],
   "d6707b91ee1c9dbe": "villkor",
@@ -13999,6 +14004,7 @@
   "f138564b2bda6c10": "Väntar",
   "f1717c61ed32a017": "Sidan kunde inte läsas in.",
   "f174b5d3c91658f9": "Tråden flyttas med sin konversation och sin kod, inklusive commits som du inte har pushat och ändringar som inte är committade. Den här kopian blir skrivskyddad.",
+  "f18e7c514079a1a3": "Tryck för att ta ett foto eller håll inne för att spela in video med ljud",
   "f1a5c9265c6696b0": "Avböjt kommando",
   "f1a84eb2e1519fa6": [
     [

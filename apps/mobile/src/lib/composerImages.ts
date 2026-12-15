@@ -495,18 +495,19 @@ async function loadImagePicker() {
 export type ComposerMediaSource =
   | "library"
   | {
-      readonly takePhoto: (options?: {
-        readonly resizeImages?: boolean;
-      }) => Promise<ImagePickerResult | null>;
+      readonly captureMedia: (
+        maxVideoBytes: number,
+        options?: { readonly resizeImages?: boolean },
+      ) => Promise<ImagePickerResult | null>;
     };
 
-export async function removeTemporaryPhoto(uri: string) {
+export async function removeTemporaryCapture(uri: string) {
   try {
     const { File } = await import("expo-file-system");
     const file = new File(uri);
     if (file.exists) file.delete();
   } catch (error) {
-    console.warn("[composer-attachments] could not remove temporary photo", error);
+    console.warn("[composer-attachments] could not remove temporary capture", error);
   }
 }
 
@@ -553,7 +554,11 @@ export async function pickComposerMedia(input: {
   try {
     if (source !== "library") {
       // bottega: Forward the resize image attachments preference so Android camera capture honors it.
-      result = await source.takePhoto({ resizeImages: input.resizeImages });
+      const maxVideoBytes = clampFileAttachmentUploadBytes(input.maxVideoBytes ?? 0);
+      result =
+        input.resizeImages === undefined
+          ? await source.captureMedia(maxVideoBytes)
+          : await source.captureMedia(maxVideoBytes, { resizeImages: input.resizeImages });
     } else {
       const imagePicker = await loadImagePicker();
       result = await imagePicker.launchImageLibraryAsync({
@@ -589,7 +594,7 @@ export async function pickComposerMedia(input: {
     );
   } finally {
     if (source !== "library") {
-      for (const asset of result.assets) await removeTemporaryPhoto(asset.uri);
+      for (const asset of result.assets) await removeTemporaryCapture(asset.uri);
     }
   }
 }
@@ -706,7 +711,7 @@ async function prepareComposerMedia(
     } catch (cause) {
       error = errorDisplayMessage(cause, m) ?? m(msg`Failed to read '${{ name }}'.`);
     } finally {
-      if (image.uri !== asset.uri) await removeTemporaryPhoto(image.uri);
+      if (image.uri !== asset.uri) await removeTemporaryCapture(image.uri);
     }
   }
 

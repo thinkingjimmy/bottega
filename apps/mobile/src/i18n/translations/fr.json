@@ -1011,6 +1011,7 @@
   "13db47aa5e216814": "Taille réelle",
   "13e193600720c760": "Discussion annexe non démarrée",
   "13f7bdd4cffdd47c": "Modèle indisponible. Ouvrez les paramètres du modèle.",
+  "140118abcfb24271": "Enregistrement vidéo en cours",
   "1409add0e5c69e07": "Utiliser l’environnement",
   "142615b813f083e3": "Statut HTTP",
   "142d07ac24cf9c1d": "Impossible de charger les appareils",
@@ -2774,6 +2775,7 @@
   "3166aac59e03e6b1": "Commiter les modifications",
   "3175535cfc53fc61": "Ouvrez à nouveau le lien après le clonage pour obtenir le prompt.",
   "3185100fcff5e9b5": "Le commit est actuellement indisponible.",
+  "3191668c53a48a74": "Arrêter l’enregistrement vidéo",
   "31951cb0a84889e1": "Accueil",
   "319bb3c969a8d5b5": "Seule une adresse trouvée par Bottega Connect peut être associée directement.",
   "31a015355ca74dc7": "Fil indisponible",
@@ -4134,6 +4136,7 @@
       }
     ]
   ],
+  "48a6fa34da982072": "Autorisez l’accès au microphone dans les réglages pour enregistrer des vidéos avec le son.",
   "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
@@ -4771,6 +4774,7 @@
   "55023ba0bf45e03e": "En attente",
   "55122b5dbc32e6d1": "La découverte des fournisseurs a échoué.",
   "551565c1486bab13": "Rien n’a fait planter l’app au lancement ces 7 derniers jours.",
+  "551ac50634a4b00e": "Enregistrer une vidéo",
   "552052a11ae4c14c": "Inactif",
   "552e139c0166cffe": "Dans le rythme",
   "552e6bb504844616": "Chargement des projets et des fils depuis l’environnement enregistré.",
@@ -12426,6 +12430,7 @@
   "d64574fcebe834ee": "Ouvrir dans le navigateur diffusé",
   "d64a2cf94652f43f": "Impossible de mettre fin à sa session de compte.",
   "d64bcf904bf52374": [["location"], " n’est pas dans le diff chargé."],
+  "d6515e16e908a762": "Prendre une photo ou une vidéo",
   "d65b72af52d06bad": "Objectif bloqué",
   "d65c9ce2327b587d": ["Annuler la connexion à ", ["provider"]],
   "d6707b91ee1c9dbe": "conditions",
@@ -14162,6 +14167,7 @@
   "f138564b2bda6c10": "En attente",
   "f1717c61ed32a017": "La page n’a pas pu être chargée.",
   "f174b5d3c91658f9": "Le fil est déplacé avec sa conversation et son code, y compris les commits non poussés et les modifications non commitées. Cette copie passe en lecture seule.",
+  "f18e7c514079a1a3": "Touchez pour prendre une photo ou maintenez pour enregistrer une vidéo avec le son",
   "f1a5c9265c6696b0": "Commande refusée",
   "f1a84eb2e1519fa6": [
     [

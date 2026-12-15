@@ -1023,6 +1023,7 @@
   "13db47aa5e216814": "Rzeczywisty rozmiar",
   "13e193600720c760": "Czat boczny nie został rozpoczęty",
   "13f7bdd4cffdd47c": "Model niedostępny. Otwórz ustawienia modelu.",
+  "140118abcfb24271": "Nagrywanie wideo",
   "1409add0e5c69e07": "Użyj środowiska",
   "142615b813f083e3": "Status HTTP",
   "142d07ac24cf9c1d": "Could not load devices",
@@ -2860,6 +2861,7 @@
   "3166aac59e03e6b1": "Zacommituj zmiany",
   "3175535cfc53fc61": "Otwórz link ponownie po sklonowaniu, aby otrzymać prompt.",
   "3185100fcff5e9b5": "Commit jest obecnie niedostępny.",
+  "3191668c53a48a74": "Zatrzymaj nagrywanie wideo",
   "31951cb0a84889e1": "Ekran główny",
   "319bb3c969a8d5b5": "Only an address Bottega Connect found can be paired directly.",
   "31a015355ca74dc7": "Wątek niedostępny",
@@ -4310,6 +4312,7 @@
       }
     ]
   ],
+  "48a6fa34da982072": "Aby nagrywać filmy z dźwiękiem, zezwól na dostęp do mikrofonu w ustawieniach.",
   "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
@@ -4965,6 +4968,7 @@
   "55023ba0bf45e03e": "Czeka",
   "55122b5dbc32e6d1": "Wykrywanie dostawców nie powiodło się.",
   "551565c1486bab13": "W ciągu ostatnich 7 dni nic nie spowodowało awarii aplikacji podczas uruchamiania.",
+  "551ac50634a4b00e": "Nagraj wideo",
   "552052a11ae4c14c": "Bezczynne",
   "552e139c0166cffe": "W tempie",
   "552e6bb504844616": "Wczytywanie projektów i wątków z zapisanego środowiska.",
@@ -13299,6 +13303,7 @@
   "d64574fcebe834ee": "Otwórz w przesyłanej przeglądarce",
   "d64a2cf94652f43f": "Nie udało się zakończyć sesji konta.",
   "d64bcf904bf52374": [["location"], " nie znajduje się we wczytanym diffie."],
+  "d6515e16e908a762": "Zrób zdjęcie lub nagraj film",
   "d65b72af52d06bad": "Cel zablokowany",
   "d65c9ce2327b587d": ["Anuluj logowanie ", ["provider"]],
   "d6707b91ee1c9dbe": "warunki",
@@ -15177,6 +15182,7 @@
   "f138564b2bda6c10": "Czeka",
   "f1717c61ed32a017": "Nie udało się wczytać strony.",
   "f174b5d3c91658f9": "Wątek przenosi się z rozmową i kodem, łącznie z niewypchniętymi commitami i niezatwierdzonymi zmianami. Ta kopia staje się tylko do odczytu.",
+  "f18e7c514079a1a3": "Stuknij, aby zrobić zdjęcie, lub przytrzymaj, aby nagrać film z dźwiękiem",
   "f1a5c9265c6696b0": "Odrzucone polecenie",
   "f1a84eb2e1519fa6": [
     [
