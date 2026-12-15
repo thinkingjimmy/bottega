@@ -4,12 +4,13 @@
  * [POS]: Bottega's redesigned working-tree Changes row inside GitActionsControl.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts/pullRequest";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, FileDiffIcon } from "~/bottega/icons";
 import { useId } from "react";
+
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 import { ChangeBreakdownGrid } from "~/components/pullRequest/ChangeBreakdownGrid";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
@@ -37,6 +38,7 @@ export function ThreadDetailsChangesRow({
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
   const gt = useGT();
+  const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const labelId = useId();
   const baseId = useId();
   const countsId = useId();

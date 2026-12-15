@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { findProjectOnChangeRequestHost } from "@t3tools/client-runtime/change-request-links";
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -45,6 +44,7 @@ import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "~/compone
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import type { ComposerThreadTarget, DraftId } from "~/composerDraftStore";
 import { useDiffPanelStore } from "~/diffPanelStore";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
@@ -236,6 +236,7 @@ function RepoGroupHeader({
   readonly onToggle: () => void;
 }) {
   const gt = useGT();
+  const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const hasDiff = changedFiles > 0 || insertions > 0 || deletions > 0;
   return (
     <ThreadDetailsControl

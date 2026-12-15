@@ -8,7 +8,7 @@ import {
   type ThreadRepositorySection,
   type ThreadRepositorySections as RepositorySections,
 } from "@t3tools/client-runtime/state/thread-repositories";
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -94,6 +94,7 @@ const RepositorySection = memo(function RepositorySection(props: {
   const expanded = props.expanded && expandable;
   const bodyId = `thread-repository-${props.sectionKey}`;
   const gt = useGT();
+  const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
 
   return (
     <div
