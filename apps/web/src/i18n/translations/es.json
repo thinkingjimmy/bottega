@@ -1293,6 +1293,7 @@
   "0d6cde0671caea11": "Método de configuración de Codex",
   "0d6d366bbbfd7ebe": "Volviendo atrás en la conversación",
   "0d6e856d1fabda98": "No se pudo crear el proyecto",
+  "0d7af6c2d7ffc533": "Añade o importa un proyecto aquí, o vuelve a todos los entornos.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1815,6 +1816,7 @@
     }
   ],
   "14172f88d51d8511": "Falló",
+  "141d0e73a7427c39": "No hay proyectos en este entorno",
   "142615b813f083e3": "Estado HTTP",
   "14311a17b2e814d5": [
     "Bottega no pudo eliminar el simulador ",
@@ -2235,6 +2237,7 @@
   "179f379d4573d10f": "p. ej., dsh",
   "17a0b5c6314db438": "Reducir transparencia",
   "17a26127d9e6c769": "Crear grupo",
+  "17a979afc16e8ed0": "Añade un proyecto o importa los existentes para gestionar su nombre, icono, checkouts y acciones.",
   "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Actualizar archivos",
   "17b9971826e92fef": "Iniciaste sesión, pero no volvió a Bottega",
@@ -14308,7 +14311,6 @@
   "8e06c110d8bdbf7b": ["Usar ", ["model"]],
   "8e13d7c081a05ceb": "Editar grupo",
   "8e204ff0a93b163a": "Fuera del chat, en un archivo privado que los comandos de este agente pueden leer durante 24 horas",
-  "8e312c92e9aaa529": "Elige un proyecto para gestionar su nombre, icono, checkouts y acciones.",
   "8e331bd08e2e005e": "Cambia el canal de versiones de la app alojada.",
   "8e3378b526d615f4": "Vincular varios…",
   "8e36744e6d4d7f62": "Suelta para abrir",
@@ -21168,6 +21170,7 @@
   "d3d17822e1244e3f": "¿Añadir este backend?",
   "d3d4906c67de01ee": "Explorador de archivos",
   "d3d4ee48c1a1c271": "No se pudo cancelar la descarga",
+  "d3d96aecefe0f360": "Añade un proyecto para gestionar su nombre, icono, checkouts y acciones.",
   "d3dc6f7fe4fbba8a": "Solo fijados",
   "d3df966d083d470a": ["Dirección ", ["address"]],
   "d3e7281c3d7f33f1": "Fusión automática",
@@ -21961,6 +21964,7 @@
   "da6b32170d640ab8": "Modelo predeterminado para los nuevos hilos. Los proyectos pueden anularlo.",
   "da6bce4c454f4d87": ["La actualización a Bottega ", ["version"], " se aplicó."],
   "da71f3e542e592d1": "Preparando la lectura",
+  "da72e95677ffa38b": "Conecta un entorno para importar proyectos.",
   "da775c6c76a38780": [
     [
       "count",
@@ -25530,6 +25534,7 @@
   "ff97ee611373f57a": "finalizaciones",
   "ff9d14c71cfe9ba0": "Dispositivo del agente",
   "ffa3406e387d44ee": "No se encontraron fuentes.",
+  "ffa866a416a6681c": "Añade un proyecto aquí o vuelve a todos los entornos.",
   "ffa97dd5c4bd21b8": "Región de Gemini Enterprise o Agent Platform.",
   "ffa99661c1bed786": "Restablecer la fuente monoespaciada al valor predeterminado",
   "ffabe82493bb2edc": "La selección es demasiado larga para citarla",

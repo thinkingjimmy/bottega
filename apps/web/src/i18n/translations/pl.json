@@ -1374,6 +1374,7 @@
   "0d6cde0671caea11": "Metoda konfiguracji Codex",
   "0d6d366bbbfd7ebe": "Cofanie rozmowy",
   "0d6e856d1fabda98": "Nie udało się utworzyć projektu",
+  "0d7af6c2d7ffc533": "Dodaj lub zaimportuj projekt tutaj albo wróć do wszystkich środowisk.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1922,6 +1923,7 @@
     }
   ],
   "14172f88d51d8511": "Niepowodzenie",
+  "141d0e73a7427c39": "Brak projektów w tym środowisku",
   "142615b813f083e3": "Status HTTP",
   "14311a17b2e814d5": [
     "Bottega nie mogła usunąć symulatora ",
@@ -2364,6 +2366,7 @@
   "179f379d4573d10f": "np. dsh",
   "17a0b5c6314db438": "Ogranicz przezroczystość",
   "17a26127d9e6c769": "Utwórz grupę",
+  "17a979afc16e8ed0": "Dodaj projekt lub zaimportuj istniejące, aby zarządzać ich nazwą, ikoną, checkoutami i akcjami.",
   "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Odśwież pliki",
   "17b9971826e92fef": "Zalogowano, ale nie nastąpił powrót do Bottega",
@@ -15149,7 +15152,6 @@
   "8e06c110d8bdbf7b": ["Użyj ", ["model"]],
   "8e13d7c081a05ceb": "Edytuj grupę",
   "8e204ff0a93b163a": "Przechowywane poza czatem, w prywatnym pliku, który polecenia tego agenta mogą odczytać przez 24 godziny",
-  "8e312c92e9aaa529": "Wybierz projekt, aby zarządzać jego nazwą, ikoną, checkoutami i akcjami.",
   "8e331bd08e2e005e": "Przełącza kanał wydań aplikacji hostowanej.",
   "8e3378b526d615f4": "Powiąż kilka…",
   "8e36744e6d4d7f62": "Puść, aby otworzyć",
@@ -22590,6 +22592,7 @@
   "d3d17822e1244e3f": "Dodać ten backend?",
   "d3d4906c67de01ee": "Eksplorator plików",
   "d3d4ee48c1a1c271": "Nie udało się anulować pobierania",
+  "d3d96aecefe0f360": "Dodaj projekt, aby zarządzać jego nazwą, ikoną, checkoutami i akcjami.",
   "d3dc6f7fe4fbba8a": "Tylko przypięte",
   "d3df966d083d470a": ["Adres ", ["address"]],
   "d3e7281c3d7f33f1": "Automatyczne scalanie",
@@ -23405,6 +23408,7 @@
   "da6b32170d640ab8": "Domyślny model nowych wątków. Projekty mogą go nadpisać.",
   "da6bce4c454f4d87": ["The Bottega ", ["version"], " update committed."],
   "da71f3e542e592d1": "Przygotowywanie do czytania",
+  "da72e95677ffa38b": "Połącz środowisko, aby importować projekty.",
   "da775c6c76a38780": [
     [
       "count",
@@ -27183,6 +27187,7 @@
   "ff97ee611373f57a": "uzupełnienia",
   "ff9d14c71cfe9ba0": "Urządzenie agenta",
   "ffa3406e387d44ee": "Nie znaleziono czcionek.",
+  "ffa866a416a6681c": "Dodaj projekt tutaj albo wróć do wszystkich środowisk.",
   "ffa97dd5c4bd21b8": "Region dla Gemini Enterprise lub Agent Platform.",
   "ffa99661c1bed786": "Zresetuj czcionkę monospace do domyślnej",
   "ffabe82493bb2edc": "Zaznaczenie jest za długie do zacytowania",

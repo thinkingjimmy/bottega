@@ -1279,6 +1279,7 @@
   "0d6cde0671caea11": "Codex setup method",
   "0d6d366bbbfd7ebe": "Rewinding conversation",
   "0d6e856d1fabda98": "Could not create the project",
+  "0d7af6c2d7ffc533": "Add or import a project here, or switch back to all environments.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1793,6 +1794,7 @@
     }
   ],
   "14172f88d51d8511": "Failed",
+  "141d0e73a7427c39": "No projects in this environment",
   "142615b813f083e3": "HTTP status",
   "14311a17b2e814d5": [
     "Bottega failed to delete simulator ",
@@ -2211,6 +2213,7 @@
   "179f379d4573d10f": "e.g. dsh",
   "17a0b5c6314db438": "Reduce Transparency",
   "17a26127d9e6c769": "Create group",
+  "17a979afc16e8ed0": "Add a project or import existing ones to manage their name, icon, checkouts and actions.",
   "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Refresh files",
   "17b9971826e92fef": "Signed in, but didn't return to Bottega",
@@ -14105,7 +14108,6 @@
   "8e06c110d8bdbf7b": ["Use ", ["model"]],
   "8e13d7c081a05ceb": "Edit group",
   "8e204ff0a93b163a": "Kept out of chat, in a private file this agent's commands can read for 24 hours",
-  "8e312c92e9aaa529": "Choose a project to manage its name, icon, checkouts and actions.",
   "8e331bd08e2e005e": "Switches the hosted app release channel.",
   "8e3378b526d615f4": "Link several…",
   "8e36744e6d4d7f62": "Release to open",
@@ -20879,6 +20881,7 @@
   "d3d17822e1244e3f": "Add this backend?",
   "d3d4906c67de01ee": "File Explorer",
   "d3d4ee48c1a1c271": "Could not cancel the download",
+  "d3d96aecefe0f360": "Add a project to manage its name, icon, checkouts and actions.",
   "d3dc6f7fe4fbba8a": "Pinned only",
   "d3df966d083d470a": ["Address ", ["address"]],
   "d3e7281c3d7f33f1": "Auto-merge",
@@ -21671,6 +21674,7 @@
   "da6b32170d640ab8": "Default model for new threads. Projects can override it.",
   "da6bce4c454f4d87": ["The Bottega ", ["version"], " update committed."],
   "da71f3e542e592d1": "Preparing to read",
+  "da72e95677ffa38b": "Connect an environment to import projects.",
   "da775c6c76a38780": [
     [
       "count",
@@ -25191,6 +25195,7 @@
   "ff97ee611373f57a": "completions",
   "ff9d14c71cfe9ba0": "Agent device",
   "ffa3406e387d44ee": "No fonts found.",
+  "ffa866a416a6681c": "Add a project here, or switch back to all environments.",
   "ffa97dd5c4bd21b8": "Region for Gemini Enterprise or Agent Platform.",
   "ffa99661c1bed786": "Reset monospace font to default",
   "ffabe82493bb2edc": "Selection is too long to cite",

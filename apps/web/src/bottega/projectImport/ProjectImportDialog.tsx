@@ -7,6 +7,7 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useBlocker } from "@tanstack/react-router";
 import { part, plural, useGT } from "gt-react";
+import { DownloadIcon } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -22,9 +23,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../../components/ui/dialog";
+import { SharedTooltipTrigger } from "../../components/ui/shared-tooltip";
 import { toastManager } from "../../components/ui/toast";
 import { useProjectScans } from "../../onboarding/useProjectScans";
 import type { WelcomeImportSelection } from "../../onboarding/welcomeState";
+import { textDirection } from "../../textDirection";
 import { ProjectImportList, ProjectImportProblems } from "./ProjectImportList";
 import { useProjectImport, type ImportReport } from "./useProjectImport";
 
@@ -51,13 +54,28 @@ export function ProjectImportDialog({
         setOpen(next);
       }}
     >
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>
+      <SharedTooltipTrigger
+        side="bottom"
+        disabled={open}
+        render={<DialogTrigger render={<Button size="sm" variant="outline" />} />}
+        label={
+          <span className="flex flex-col gap-0.5">
+            <span>{gt`Import projects and their threads`}</span>
+            <span className="text-muted-foreground" dir={textDirection(environmentLabel)}>
+              {environmentLabel}
+            </span>
+          </span>
+        }
+      >
+        <DownloadIcon aria-hidden />
         {gt({ context: "verb, import projects" })`Import`}
-      </DialogTrigger>
+      </SharedTooltipTrigger>
       <DialogPopup className="max-h-[min(40rem,85dvh)]" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{gt`Import projects and their threads`}</DialogTitle>
-          <DialogDescription>{environmentLabel}</DialogDescription>
+          <DialogDescription>
+            <span dir={textDirection(environmentLabel)}>{environmentLabel}</span>
+          </DialogDescription>
         </DialogHeader>
         <ProjectImportForm
           key={session}
