@@ -4869,6 +4869,16 @@
   "331d927b0401fd43": "Les inclusions du thème sont trop imbriquées.",
   "331f9006b4859f9c": "Plus récentes affichées",
   "331f996f662b518c": "En attente de revue",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 appareil connecté",
+        "other": [["count"], " appareils connectés"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Ajouter à la discussion",
   "3328b44c964ef58d": "ghq clone destination hôte propriétaire dépôt racine disposition",
   "333a6d73b8942321": "Ce modèle peut écouter les enregistrements vocaux",
@@ -18806,16 +18816,6 @@
   "bb56069503753420": "Dans les dossiers de projet, vos éléments sont regroupés sur la ligne de titre et la seconde ligne.",
   "bb587c71ad619254": "Impossible de charger les sous-agents",
   "bb5a5ea74c0d66a4": "Fast et Ultrafast ne sont pas disponibles avec cette connexion ChatGPT. Utilisez une connexion Codex CLI existante pour les options de vitesse prises en charge par votre compte.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "D’autres résultats sont disponibles. Affinez votre recherche.",
   "bb65b41e1b95fb8b": "Directe",
   "bb69c6da3dbdb8cd": "Bottega ne reconnaît pas encore cette condition. Vous pouvez l’enregistrer, mais elle ne correspondra peut-être pas, sauf si l’environnement d’exécution la fournit.",

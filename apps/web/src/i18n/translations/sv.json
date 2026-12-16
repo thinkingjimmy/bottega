@@ -4827,6 +4827,16 @@
   "331d927b0401fd43": "Temainkluderingarna är för djupt nästlade.",
   "331f9006b4859f9c": "Nyaste visas",
   "331f996f662b518c": "Väntar på granskning",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 enhet ansluten",
+        "other": [["count"], " enheter anslutna"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Lägg till i chatten",
   "3328b44c964ef58d": "ghq klona mål värd ägare repo rot layout",
   "333a6d73b8942321": "Den här modellen kan lyssna på röstinspelningar",
@@ -18585,16 +18595,6 @@
   "bb56069503753420": "I projektmappar slås anpassade objekt ihop på titelraden och den andra raden.",
   "bb587c71ad619254": "Kunde inte läsa in subagenter",
   "bb5a5ea74c0d66a4": "Snabb och Ultrasnabb är inte tillgängliga med den här ChatGPT-anslutningen. Använd en befintlig Codex CLI-inloggning för de hastighetsalternativ ditt konto stöder.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "Fler träffar finns. Förfina sökningen.",
   "bb65b41e1b95fb8b": "Direkt",
   "bb69c6da3dbdb8cd": "Bottega känner inte igen det här villkoret än. Det kan ändå sparas, men det kanske inte matchar om inte körmiljön tillhandahåller det.",
