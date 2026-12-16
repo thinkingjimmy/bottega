@@ -354,6 +354,7 @@ function tokenize(
     (parent.children as ElementContent[]).push(element);
     if (
       !inSvg &&
+      !endBreak &&
       tagName === "br" &&
       html[last] === "\n" &&
       (match[0] === "<br />" || (rawBreakTag !== undefined && match[0] === rawBreakTag))

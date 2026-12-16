@@ -365,7 +365,9 @@ describe("deriveMessagesTimelineRows", () => {
         optimisticMessages: [],
         locale: "de",
       }),
-      isWorking: false,
+      // bottega: Bottega omits upstream's post-turn compaction divider, so standalone context-compaction rows appear while the turn is active.
+      isWorking: true,
+      runningRunId: fixture.runId,
       activeTurnStartedAt: null,
       turnDiffSummaries: [],
       supportsConversationRollback: false,
