@@ -882,7 +882,7 @@ describe("EnvironmentThreads", () => {
           const load = yield* harness
             .loadEarlier()
             .pipe(Effect.forkChild({ startImmediately: true }));
-          yield* TestClock.adjust("30 seconds");
+          yield* TestClock.adjust("60 seconds");
           const failed = yield* SubscriptionRef.get(harness.threadState);
           expect(failed.history).toMatchObject({
             loading: false,
@@ -902,7 +902,7 @@ describe("EnvironmentThreads", () => {
             targetKind: TARGET._tag,
             view: "history",
             errorTag: "RemoteEnvironmentAuthTimeoutError",
-            timeoutMs: 30_000,
+            timeoutMs: 60_000,
           });
           expect(JSON.stringify(historyFailureLog)).not.toContain("private-cursor");
 
