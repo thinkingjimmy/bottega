@@ -36,6 +36,7 @@ import {
   resolveThreadListWokeAt,
   threadListListItemsAreEqual,
   threadHasUnseenCompletion,
+  threadTitleActions,
 } from "./threadList";
 
 const environmentId = EnvironmentId.make("environment-1");
@@ -1309,5 +1310,12 @@ describe("thread list search filtering and multi-environment metadata", () => {
     });
 
     expect(layout.items.map((item) => item.thread.id)).toEqual(["listed"]);
+  });
+
+  it("offers the matching pin action in the title menu only for eligible threads", () => {
+    const thread = makeThread({ id: ThreadId.make("pin-title"), title: "Pin title" });
+    expect(threadTitleActions(thread, NOW)?.pin).toBe("pinThread");
+    expect(threadTitleActions({ ...thread, pinnedAt: NOW }, NOW)?.pin).toBe("unpinThread");
+    expect(threadTitleActions({ ...thread, archivedAt: NOW }, NOW)).toBeNull();
   });
 });
