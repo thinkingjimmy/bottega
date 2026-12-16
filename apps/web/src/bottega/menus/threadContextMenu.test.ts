@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Canonical thread action menu states from buildThreadActionMenuItems.
- * [OUTPUT]: Coverage of quick-action availability, active states, and menu grouping.
+ * [OUTPUT]: Coverage of quick-action availability, action icons, and menu grouping.
  * [POS]: Verifies formatBottegaThreadContextMenu across Settings pop-out states, permissions, and edge cases.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,6 +50,12 @@ describe("formatBottegaThreadContextMenu", () => {
       "mark-unread",
       "popout",
     ]);
+    expect(four.filter((item) => item.quickAction).map((item) => item.icon)).toEqual([
+      "pin",
+      "circle-check",
+      "mail",
+      "square-arrow-out-up-right",
+    ]);
     expect(four.some((item) => item.quickAction && item.checked)).toBe(false);
 
     const active = formatBottegaThreadContextMenu(
@@ -60,9 +66,13 @@ describe("formatBottegaThreadContextMenu", () => {
         isPoppedOut: true,
       }),
     );
-    expect(
-      active.filter((item) => item.quickAction && item.checked).map((item) => item.id),
-    ).toEqual(["unpin", "unsettle", "popout"]);
+    expect(active.filter((item) => item.quickAction).map((item) => item.icon)).toEqual([
+      "pin-off",
+      "undo-2",
+      "mail",
+      "square-arrow-down-left",
+    ]);
+    expect(active.some((item) => item.quickAction && item.checked)).toBe(false);
 
     const threeNoPopout = formatBottegaThreadContextMenu(
       buildThreadActionMenuItems({ ...baseState, canPopout: false }),

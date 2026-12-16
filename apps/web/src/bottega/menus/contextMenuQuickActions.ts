@@ -20,27 +20,12 @@ export type ContextMenuIconFactory = (
 
 /** Icons specific to Bottega's quick actions and submenus. */
 export const BOTTEGA_CONTEXT_MENU_ICONS: Record<string, ReadonlyArray<ContextMenuIconPath>> = {
-  "pin-tilted": [
+  "undo-2": [
+    { tag: "path", attrs: { d: "M9 14 4 9l5-5" } },
     {
       tag: "path",
-      attrs: {
-        d: "M15 3 21 9M16 4 9.8 9.2 6.2 9a2 2 0 0 0-1.6.6L3.4 11 13 20.6l1.4-1.2a2 2 0 0 0 .6-1.6l-.2-3.6L20 8M8.2 15.8 3 21",
-      },
+      attrs: { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" },
     },
-  ],
-  "pin-tilted-filled": [
-    {
-      tag: "path",
-      attrs: {
-        fill: "currentColor",
-        d: "M14.6 3.4 20.6 9.4 15 14.4l.1 3.2a2.6 2.6 0 0 1-.7 1.9l-1.3 1.2-9.8-9.8 1.2-1.3a2.6 2.6 0 0 1 1.9-.7l3.2.1z",
-      },
-    },
-    { tag: "path", attrs: { d: "m8.4 15.6-5.2 5.2" } },
-  ],
-  "circle-check-filled": [
-    { tag: "circle", attrs: { cx: "12", cy: "12", r: "9.4", fill: "currentColor" } },
-    { tag: "path", attrs: { d: "m8 12.1 2.75 2.75 5.4-5.6", stroke: "var(--popover)" } },
   ],
   mail: [
     { tag: "rect", attrs: { x: "2.5", y: "4.75", width: "19", height: "14.5", rx: "2.5" } },
@@ -123,9 +108,7 @@ function buildQuickActionBar<T extends string>(input: {
       "motion-safe:enabled:active:scale-96",
       isDestructive
         ? "text-destructive-foreground hover:bg-destructive/10 focus:bg-destructive/10"
-        : item.checked
-          ? "bg-foreground/8 font-medium text-foreground hover:bg-foreground/12 focus:bg-foreground/12"
-          : "text-foreground/72 hover:bg-accent hover:text-foreground focus:bg-accent focus:text-foreground",
+        : "text-foreground/72 hover:bg-accent hover:text-foreground focus:bg-accent focus:text-foreground",
     );
     button.style.borderRadius = "0.4375rem";
 
@@ -142,7 +125,6 @@ function buildQuickActionBar<T extends string>(input: {
     label.className = cn(
       "max-w-full truncate text-2xs leading-none transition-colors",
       !isDestructive &&
-        !item.checked &&
         "text-muted-foreground group-hover:text-foreground group-focus:text-foreground",
     );
     label.textContent = item.shortLabel ?? item.label;
