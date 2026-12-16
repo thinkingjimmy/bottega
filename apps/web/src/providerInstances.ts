@@ -17,6 +17,7 @@ import {
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
+  resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
 } from "@t3tools/client-runtime/state/provider-instance-display";
 // bottega: App tasks use the same provider selection rules as Web conversations.
@@ -32,7 +33,7 @@ import {
 export { resolveProjectDefaultProviderModelSelection } from "@t3tools/shared/model";
 export { resolveSelectableProviderInstanceEntry };
 
-export { normalizeProviderAccentColor, shouldShowInstanceBadge };
+export { normalizeProviderAccentColor, resolveProviderInstanceInitials, shouldShowInstanceBadge };
 
 /** Placeholder for untargetable drafts. Never persist or dispatch it; disable send until replaced. */
 export const NO_PROVIDER_MODEL_SELECTION: ModelSelection = {
