@@ -4,18 +4,14 @@
  * [POS]: Exercises the workspace dock actions exposed to UIKit on iOS.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { AsyncResult } from "effect/reactivity";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
 import { WorkspaceTabDock } from "../../layout/workspace/WorkspaceTabDock.ios";
-import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
+import type { NavigationTab, SharedSlotTab } from "../../layout/workspace/navigation-tab-order";
 import type { DeviceType } from "../../../lib/device-type";
-import {
-  HOME_DOCK_SPACE_TARGET,
-  resolveHomeDockSlots,
-  type HomeDockDirectSlots,
-} from "./homeDockSlots.logic";
 import { IosHomeDock } from "./IosHomeDock";
 import { IosSpaceHeaderCreateAction } from "./IosSpaceHeaderCreateAction";
 import { registerSpaceCreateHandler } from "../space/spaceCreateTrigger";
@@ -30,7 +26,7 @@ import { useSystemWorkspaceTabBar } from "../../layout/workspace/useSystemWorksp
 const state = vi.hoisted(() => ({
   selectedTab: "threads" as NavigationTab,
   settingsOpen: false,
-  directSlots: undefined as HomeDockDirectSlots | undefined,
+  rememberedTrackTab: undefined as SharedSlotTab | undefined,
   deviceType: "phone" as DeviceType,
   usesSplitView: false,
   nativeColumns: true,
@@ -183,67 +179,18 @@ vi.mock("../../../components/ui/Toolbar", () => ({
     },
   ),
 }));
-vi.mock("./HomeDockMenus", () => ({
-  HomeDockOverflowMenu: () => null,
-  HomeDockSlotReplaceMenu: () => null,
+vi.mock("@effect/atom-react", () => ({
+  useAtomValue: () => AsyncResult.success({ sharedSlotTab: state.rememberedTrackTab }),
 }));
-vi.mock("./useHomeDockSlots", () => ({
-  useHomeDockSlots: (options: {
-    readonly enabledTabs: readonly NavigationTab[];
-    readonly selectedTab: NavigationTab | "settings";
-    readonly settingsOpen: boolean;
-    readonly onSelectTab: (
-      tab: "threads" | "pullRequests" | "issues" | "space" | "settings",
-    ) => void;
-  }) => {
-    const dock = resolveHomeDockSlots({
-      enabledTabs: options.enabledTabs,
-      selectedTab: options.selectedTab,
-      settingsOpen: options.settingsOpen,
-      directSlots: state.directSlots,
-      pinnedApps: [],
-      labels: {
-        chats: "Chats",
-        pullRequests: "Pull requests",
-        issues: "Issues",
-        settings: "Settings",
-        base: "Base",
-        space: "Space",
-        apps: "Apps",
-      },
-    });
-    return {
-      dock,
-      overflowOptions: {
-        items: [],
-        settingsItem: {
-          key: "tab:settings",
-          target: { kind: "tab" as const, tab: "settings" as const },
-          label: "Settings",
-          icon: "gearshape" as const,
-          isSelected: true,
-          isSettings: true,
-        },
-      },
-      getReplaceOptions: () => [],
-      openTarget: (target: { readonly kind: string; readonly tab?: string }) => {
-        if (target.kind === "tab" && target.tab) {
-          options.onSelectTab(
-            target.tab as "threads" | "pullRequests" | "issues" | "space" | "settings",
-          );
-        }
-      },
-      replaceSlot: () => undefined,
-      selectOverflowOption: () => undefined,
-    };
-  },
+vi.mock("../../../state/preferences", () => ({
+  mobilePreferencesAtom: {},
 }));
 
 function resetState(
   overrides: Partial<{
     selectedTab: NavigationTab;
     settingsOpen: boolean;
-    directSlots: HomeDockDirectSlots | undefined;
+    rememberedTrackTab: SharedSlotTab | undefined;
     deviceType: DeviceType;
     usesSplitView: boolean;
     nativeColumns: boolean;
@@ -253,7 +200,7 @@ function resetState(
 ) {
   state.selectedTab = overrides.selectedTab ?? "threads";
   state.settingsOpen = overrides.settingsOpen ?? false;
-  state.directSlots = overrides.directSlots;
+  state.rememberedTrackTab = overrides.rememberedTrackTab;
   state.deviceType = overrides.deviceType ?? "phone";
   state.usesSplitView = overrides.usesSplitView ?? false;
   state.nativeColumns = overrides.nativeColumns ?? true;
@@ -271,16 +218,43 @@ it.each([
     selectedTab: "threads" as const,
     settingsOpen: false,
     placement: "window" as const,
-    target: "pullRequests" as const,
+    clickTab: "track" as const,
+    expectedSelected: "threads" as const,
+    expectedTarget: "pullRequests" as const,
   },
   {
-    label: "phone Pull requests",
+    label: "phone Chats with remembered Issues",
+    deviceType: "phone" as const,
+    usesSplitView: false,
+    selectedTab: "threads" as const,
+    rememberedTrackTab: "issues" as const,
+    settingsOpen: false,
+    placement: "window" as const,
+    clickTab: "track" as const,
+    expectedSelected: "threads" as const,
+    expectedTarget: "issues" as const,
+  },
+  {
+    label: "phone Pull requests under Track",
     deviceType: "phone" as const,
     usesSplitView: false,
     selectedTab: "pullRequests" as const,
     settingsOpen: false,
     placement: "window" as const,
-    target: "issues" as const,
+    clickTab: "space" as const,
+    expectedSelected: "track" as const,
+    expectedTarget: "space" as const,
+  },
+  {
+    label: "phone Issues under Track",
+    deviceType: "phone" as const,
+    usesSplitView: false,
+    selectedTab: "issues" as const,
+    settingsOpen: false,
+    placement: "window" as const,
+    clickTab: "threads" as const,
+    expectedSelected: "track" as const,
+    expectedTarget: "threads" as const,
   },
   {
     label: "phone Settings",
@@ -289,7 +263,9 @@ it.each([
     selectedTab: "threads" as const,
     settingsOpen: true,
     placement: "window" as const,
-    target: "threads" as const,
+    clickTab: "threads" as const,
+    expectedSelected: "settings" as const,
+    expectedTarget: "threads" as const,
   },
   {
     label: "iPad split Chats",
@@ -298,7 +274,9 @@ it.each([
     selectedTab: "threads" as const,
     settingsOpen: false,
     placement: "column" as const,
-    target: "pullRequests" as const,
+    clickTab: "track" as const,
+    expectedSelected: "threads" as const,
+    expectedTarget: "pullRequests" as const,
   },
   {
     label: "iPad split Settings",
@@ -307,7 +285,9 @@ it.each([
     selectedTab: "threads" as const,
     settingsOpen: true,
     placement: "column" as const,
-    target: "threads" as const,
+    clickTab: "threads" as const,
+    expectedSelected: "settings" as const,
+    expectedTarget: "threads" as const,
   },
   {
     label: "portrait Duo split",
@@ -316,12 +296,24 @@ it.each([
     selectedTab: "threads" as const,
     settingsOpen: false,
     placement: "column" as const,
-    target: "settings" as const,
+    clickTab: "settings" as const,
+    expectedSelected: "threads" as const,
+    expectedTarget: "settings" as const,
   },
 ])(
-  "pairs Chats, Pull requests, Issues, Settings, and a separate New chat button on $label",
-  async ({ deviceType, usesSplitView, selectedTab, settingsOpen, placement, target }) => {
-    resetState({ deviceType, usesSplitView, selectedTab, settingsOpen });
+  "pairs fixed Chats, Space, Track, Settings, and a separate New chat button on $label",
+  async ({
+    deviceType,
+    usesSplitView,
+    selectedTab,
+    rememberedTrackTab,
+    settingsOpen,
+    placement,
+    clickTab,
+    expectedSelected,
+    expectedTarget,
+  }) => {
+    resetState({ deviceType, usesSplitView, selectedTab, rememberedTrackTab, settingsOpen });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
     const host = document.createElement("div");
@@ -330,17 +322,12 @@ it.each([
     await act(async () => root.render(<WorkspaceTabDock placement={placement} />));
 
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      "threads",
-      "pullRequests",
-      "issues",
-      "settings",
-    ]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "space", "track", "settings"]);
     expect(tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent).toBe(
-      settingsOpen ? "settings" : selectedTab,
+      expectedSelected,
     );
-    await act(async () => tabs.find((tab) => tab.textContent === target)?.click());
-    expect(state.selectTab).toHaveBeenCalledWith(target);
+    await act(async () => tabs.find((tab) => tab.textContent === clickTab)?.click());
+    expect(state.selectTab).toHaveBeenCalledWith(expectedTarget);
     const compose = host.querySelector<HTMLButtonElement>("button[data-bottom]");
     expect(compose).not.toBeNull();
     expect(host.querySelector('[role="tablist"]')?.contains(compose)).toBe(false);
@@ -348,6 +335,24 @@ it.each([
     expect(state.startNewTask).toHaveBeenCalledOnce();
   },
 );
+
+it("ignores re-tapping active Track on iOS when Pull requests is open and Issues was remembered", async () => {
+  resetState({
+    selectedTab: "pullRequests",
+    rememberedTrackTab: "issues",
+    settingsOpen: false,
+  });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+  await act(async () => root.render(<WorkspaceTabDock placement="window" />));
+
+  const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  await act(async () => tabs.find((tab) => tab.textContent === "track")?.click());
+  expect(state.selectTab).not.toHaveBeenCalled();
+});
 
 it("resolves primary iOS home tabs and falls back to Settings when the active tab is hidden", () => {
   expect(
@@ -538,7 +543,6 @@ it.each([
       verticalBarEdge: "none",
       selectedTab: "space",
       settingsOpen: false,
-      directSlots: [HOME_DOCK_SPACE_TARGET, { kind: "tab", tab: "issues" }],
     });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
@@ -573,7 +577,7 @@ it.each([
     expect(host.querySelector('[data-testid="workspace-space-create"]')).toBeNull();
 
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "space", "issues", "settings"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "space", "track", "settings"]);
     expect(tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent).toBe(
       "space",
     );

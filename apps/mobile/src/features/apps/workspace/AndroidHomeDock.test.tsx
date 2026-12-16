@@ -1,68 +1,35 @@
 /**
- * [INPUT]: AndroidHomeDock rendered with retained workspace navigation states, RTL directions, and customizable slots.
- * [OUTPUT]: Coverage for retained dock sliding springs, RTL indicator placement, Slot 4 E2 switcher, and Slot 2/3 pure replacement.
- * [POS]: Guards AndroidHomeDock indicator transitions and long-press menu interactions.
+ * [INPUT]: AndroidHomeDock rendered with retained workspace navigation states, RTL directions, and saved sharedSlotTab preferences.
+ * [OUTPUT]: Coverage for retained dock sliding springs across Chats/Space/Track/Settings, RTL placement, remembered Track navigation, and Space Create.
+ * [POS]: Guards AndroidHomeDock indicator transitions and fixed four-tab behavior through the real useHomeDockSlots hook.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
-import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/baseRoutes";
+import { AsyncResult } from "effect/reactivity";
 import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
-import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
+import type { NavigationTab, SharedSlotTab } from "../../layout/workspace/navigation-tab-order";
 import { registerSpaceCreateHandler } from "../space/spaceCreateTrigger";
-import {
-  HOME_DOCK_SPACE_TARGET,
-  resolveHomeDockSlots,
-  resolveOverflowSwitcherOptions,
-  resolveSlotReplaceOptions,
-  type HomeDockDirectSlots,
-  type HomeDockPinnedApp,
-  type HomeDockSlotTarget,
-} from "./homeDockSlots.logic";
-
-const ENV_ID = "env-1" as EnvironmentId;
-const PROJECT_ID = "proj-1" as ProjectId;
-
-const BASE_PINNED: HomeDockPinnedApp = {
-  key: `app:${ENV_ID}:${PROJECT_ID}:${BOTTEGA_BASE_APP_ID}:`,
-  target: {
-    kind: "app",
-    environmentId: ENV_ID,
-    projectId: PROJECT_ID,
-    appId: BOTTEGA_BASE_APP_ID,
-    label: "Base",
-    appKind: "base",
-  },
-  name: "Base",
-  subtitle: "bottega",
-  appKind: "base",
-  icon: "square.grid.2x2",
-};
 
 const state = vi.hoisted(() => ({
   isRTL: false,
   selectedTab: "threads" as NavigationTab,
   enabledTabs: ["threads", "pullRequests", "issues"] as readonly NavigationTab[],
+  rememberedTrackTab: undefined as SharedSlotTab | undefined,
   settingsOpen: false,
   reduceMotion: false,
-  directSlots: undefined as HomeDockDirectSlots | undefined,
-  overflowSelection: undefined as HomeDockSlotTarget | undefined,
-  pinnedApps: [] as readonly HomeDockPinnedApp[],
   springTargets: [] as number[],
   setCalls: [] as number[],
-  openedTargets: [] as unknown[],
-  replacedSlots: [] as Array<{ slotIndex: 0 | 1; target: HomeDockSlotTarget }>,
-  overflowSelected: [] as HomeDockSlotTarget[],
   lastTrackLayout: null as ((event: { nativeEvent: { layout: { width: number } } }) => void) | null,
   lastIndicatorStyle: null as Record<string, unknown> | null,
 }));
 
-vi.mock("expo-haptics", () => ({
-  ImpactFeedbackStyle: { Medium: "medium" },
-  impactAsync: vi.fn().mockResolvedValue(undefined),
-  selectionAsync: vi.fn().mockResolvedValue(undefined),
+vi.mock("@effect/atom-react", () => ({
+  useAtomValue: () => AsyncResult.success({ sharedSlotTab: state.rememberedTrackTab }),
+}));
+vi.mock("../../../state/preferences", () => ({
+  mobilePreferencesAtom: {},
 }));
 vi.mock("./AndroidLiquidGlass", () => ({
   AndroidLiquidGlassBackdropHost: ({ children }: { readonly children?: ReactNode }) => (
@@ -71,17 +38,6 @@ vi.mock("./AndroidLiquidGlass", () => ({
   AndroidLiquidGlassCapsule: ({ children }: { readonly children?: ReactNode }) => (
     <div>{children}</div>
   ),
-}));
-vi.mock("../../../components/ui/OverlayPortal", () => ({
-  OverlayPortal: ({ children }: { readonly children?: ReactNode }) => (
-    <div data-testid="overlay-portal">{children}</div>
-  ),
-}));
-vi.mock("../../../components/ui/GlassSurface", () => ({
-  GlassSurface: ({ children }: { readonly children?: ReactNode }) => <div>{children}</div>,
-}));
-vi.mock("../../../lib/backHandler", () => ({
-  useHardwareBack: () => undefined,
 }));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 0 }),
@@ -98,12 +54,9 @@ vi.mock("react-native", () => ({
     hairlineWidth: 1,
     create: <T extends Record<string, unknown>>(styles: T) => styles,
   },
-  useWindowDimensions: () => ({ width: 390, height: 844 }),
-  ScrollView: ({ children }: { readonly children?: ReactNode }) => <div>{children}</div>,
   Pressable: ({
     children,
     onPress,
-    onLongPress,
     accessibilityRole,
     accessibilityLabel,
     accessibilityState,
@@ -111,7 +64,6 @@ vi.mock("react-native", () => ({
   }: {
     readonly children?: ReactNode;
     readonly onPress?: () => void;
-    readonly onLongPress?: () => void;
     readonly accessibilityRole?: string;
     readonly accessibilityLabel?: string;
     readonly accessibilityState?: { readonly selected?: boolean; readonly disabled?: boolean };
@@ -123,10 +75,6 @@ vi.mock("react-native", () => ({
       aria-label={accessibilityLabel}
       aria-selected={accessibilityState?.selected}
       onClick={onPress}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        onLongPress?.();
-      }}
     >
       {children}
     </button>
@@ -144,62 +92,41 @@ vi.mock("react-native", () => ({
     return <div role={accessibilityRole}>{children}</div>;
   },
 }));
-vi.mock("react-native-reanimated", () => {
-  const anim = {
-    duration: () => anim,
-    easing: () => anim,
-    reduceMotion: () => anim,
-    withInitialValues: () => anim,
-  };
-  return {
-    default: {
-      View: ({ style, children }: { readonly style?: unknown; readonly children?: ReactNode }) => {
-        const merged = Array.isArray(style)
-          ? Object.assign({}, ...style.filter(Boolean))
-          : (style as Record<string, unknown> | undefined);
-        if (merged && "start" in merged) {
-          state.lastIndicatorStyle = merged;
-        }
-        return <div data-testid="dock-indicator">{children}</div>;
-      },
+vi.mock("react-native-reanimated", () => ({
+  default: {
+    View: ({ style, children }: { readonly style?: unknown; readonly children?: ReactNode }) => {
+      const merged = Array.isArray(style)
+        ? Object.assign({}, ...style.filter(Boolean))
+        : (style as Record<string, unknown> | undefined);
+      if (merged && "start" in merged) {
+        state.lastIndicatorStyle = merged;
+      }
+      return <div data-testid="dock-indicator">{children}</div>;
     },
-    Easing: {
-      in: (fn: unknown) => fn,
-      out: (fn: unknown) => fn,
-      cubic: (value: number) => value,
-    },
-    FadeIn: anim,
-    FadeOut: anim,
-    ZoomIn: anim,
-    ZoomOut: anim,
-    ReduceMotion: { System: "system" },
-    useAnimatedStyle: (fn: () => object) => fn(),
-    useSharedValue: (initial: number) => {
-      const [shared] = useState(() => {
-        const valueHolder = {
-          value: initial,
-          set(next: number | { readonly __springTarget: number }) {
-            if (typeof next === "object" && next !== null && "__springTarget" in next) {
-              state.springTargets.push(next.__springTarget);
-              valueHolder.value = next.__springTarget;
-              return;
-            }
-            state.setCalls.push(next);
-            valueHolder.value = next;
-          },
-        };
-        return valueHolder;
-      });
-      return shared;
-    },
-    withSpring: (target: number) => ({ __springTarget: target }),
-  };
-});
+  },
+  useAnimatedStyle: (fn: () => object) => fn(),
+  useSharedValue: (initial: number) => {
+    const [shared] = useState(() => {
+      const valueHolder = {
+        value: initial,
+        set(next: number | { readonly __springTarget: number }) {
+          if (typeof next === "object" && next !== null && "__springTarget" in next) {
+            state.springTargets.push(next.__springTarget);
+            valueHolder.value = next.__springTarget;
+            return;
+          }
+          state.setCalls.push(next);
+          valueHolder.value = next;
+        },
+      };
+      return valueHolder;
+    });
+    return shared;
+  },
+  withSpring: (target: number) => ({ __springTarget: target }),
+}));
 vi.mock("../../../components/ui/AppSymbol", () => ({
   SymbolView: () => null,
-}));
-vi.mock("../../../components/ui/AppText", () => ({
-  AppText: ({ children }: { readonly children?: ReactNode }) => <span>{children}</span>,
 }));
 vi.mock("../../../components/ui/useControlTheme", () => ({
   useControlTheme: () => ({ colorScheme: "light", colors: {} }),
@@ -229,75 +156,6 @@ vi.mock("../../layout/workspace/AndroidWorkspaceTabsProvider", () => ({
     settingsPage: null,
   }),
 }));
-vi.mock("./useHomeDockSlots", () => ({
-  useHomeDockMenuRefresh: () => {},
-  useHomeDockSlots: (options: {
-    readonly enabledTabs: readonly NavigationTab[];
-    readonly selectedTab: NavigationTab | "settings";
-    readonly settingsOpen: boolean;
-    readonly onSelectTab: (
-      tab: "threads" | "pullRequests" | "issues" | "space" | "settings",
-    ) => void;
-  }) => {
-    const labels = {
-      chats: "Chats",
-      pullRequests: "Pull requests",
-      issues: "Issues",
-      settings: "Settings",
-      base: "Base",
-      space: "Space",
-      apps: "Apps",
-    };
-    const dock = resolveHomeDockSlots({
-      enabledTabs: options.enabledTabs,
-      selectedTab: options.selectedTab,
-      settingsOpen: options.settingsOpen,
-      directSlots: state.directSlots,
-      overflowSelection: state.overflowSelection,
-      pinnedApps: state.pinnedApps,
-      readyEnvironmentIds: state.pinnedApps.length > 0 ? new Set([ENV_ID]) : undefined,
-      labels,
-    });
-    return {
-      dock,
-      overflowOptions: resolveOverflowSwitcherOptions({
-        direct: dock.direct,
-        remembered: dock.remembered,
-        enabledTabs: options.enabledTabs,
-        pinnedApps: state.pinnedApps,
-        labels,
-      }),
-      getReplaceOptions: (slotIndex: 0 | 1) =>
-        resolveSlotReplaceOptions({
-          slotIndex,
-          direct: dock.direct,
-          enabledTabs: options.enabledTabs,
-          pinnedApps: state.pinnedApps,
-          labels,
-        }),
-      openTarget: (target: unknown) => {
-        state.openedTargets.push(target);
-        if (
-          typeof target === "object" &&
-          target !== null &&
-          "kind" in target &&
-          target.kind === "tab" &&
-          "tab" in target
-        ) {
-          options.onSelectTab(
-            target.tab as "threads" | "pullRequests" | "issues" | "space" | "settings",
-          );
-        }
-      },
-      replaceSlot: (slotIndex: 0 | 1, target: HomeDockSlotTarget) => {
-        state.replacedSlots.push({ slotIndex, target });
-      },
-      selectOverflowOption: (target: HomeDockSlotTarget) => {
-        state.overflowSelected.push(target);
-      },
-    };
-  },
-}));
 
 import { AndroidHomeDock } from "./AndroidHomeDock.android";
 
@@ -306,30 +164,23 @@ function resetState(
     isRTL: boolean;
     selectedTab: NavigationTab;
     enabledTabs: readonly NavigationTab[];
+    rememberedTrackTab: SharedSlotTab | undefined;
     settingsOpen: boolean;
-    directSlots: HomeDockDirectSlots | undefined;
-    overflowSelection: HomeDockSlotTarget | undefined;
-    pinnedApps: readonly HomeDockPinnedApp[];
   }> = {},
 ) {
   state.isRTL = overrides.isRTL ?? false;
   state.selectedTab = overrides.selectedTab ?? "threads";
   state.enabledTabs = overrides.enabledTabs ?? ["threads", "pullRequests", "issues"];
+  state.rememberedTrackTab = overrides.rememberedTrackTab;
   state.settingsOpen = overrides.settingsOpen ?? false;
-  state.directSlots = overrides.directSlots;
-  state.overflowSelection = overrides.overflowSelection;
-  state.pinnedApps = overrides.pinnedApps ?? [];
   state.reduceMotion = false;
   state.springTargets = [];
   state.setCalls = [];
-  state.openedTargets = [];
-  state.replacedSlots = [];
-  state.overflowSelected = [];
   state.lastTrackLayout = null;
   state.lastIndicatorStyle = null;
 }
 
-it("springs retained docks across Chats, Pull requests, Issues, and Settings switches", async () => {
+it("springs retained docks across Chats, Space, Track (PRs/Issues), and Settings without jumping between PRs and Issues", async () => {
   resetState({ selectedTab: "threads", settingsOpen: false });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
@@ -343,6 +194,12 @@ it("springs retained docks across Chats, Pull requests, Issues, and Settings swi
         <>
           <AndroidHomeDock
             selectedTab="threads"
+            bottom={0}
+            onSelectTab={vi.fn()}
+            onNewThread={vi.fn()}
+          />
+          <AndroidHomeDock
+            selectedTab="space"
             bottom={0}
             onSelectTab={vi.fn()}
             onNewThread={vi.fn()}
@@ -375,18 +232,25 @@ it("springs retained docks across Chats, Pull requests, Issues, and Settings swi
   state.springTargets = [];
   state.setCalls = [];
 
-  // Switch to Pull requests (index 1).
-  state.selectedTab = "pullRequests";
+  // Switch to Space (index 1).
+  state.selectedTab = "space";
   await renderAll(false);
   expect(state.setCalls).toContain(0);
   expect(state.springTargets).toEqual([1]);
 
-  // Switch to Issues (index 2).
+  // Switch to Pull requests under Track (index 2).
+  state.springTargets = [];
+  state.setCalls = [];
+  state.selectedTab = "pullRequests";
+  await renderAll(false);
+  expect(state.setCalls).toContain(1);
+  expect(state.springTargets).toEqual([2]);
+
+  // Switch from Pull requests to Issues via header capsule: stays on Track (index 2).
   state.springTargets = [];
   state.setCalls = [];
   state.selectedTab = "issues";
   await renderAll(false);
-  expect(state.setCalls).toContain(1);
   expect(state.springTargets).toEqual([2]);
 
   // Switch to Settings (index 3; Home docks remain mounted underneath).
@@ -433,67 +297,10 @@ it("uses logical start and negative translateX for the sliding indicator in RTL"
   expect(state.lastIndicatorStyle?.transform).toEqual([{ translateX: -222 }]);
 });
 
-it("opens Slot 4 E2 switcher and Slot 2 pure replacement popover on long-press", async () => {
+it("reads saved sharedSlotTab through useHomeDockSlots and ignores re-tapping Track while active", async () => {
   resetState({
     selectedTab: "threads",
-    pinnedApps: [BASE_PINNED],
-  });
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
-
-  await act(async () =>
-    root.render(
-      <AndroidHomeDock
-        selectedTab="threads"
-        bottom={0}
-        onSelectTab={vi.fn()}
-        onNewThread={vi.fn()}
-      />,
-    ),
-  );
-
-  // Long-press Slot 4 -> opens E2 switcher with Space, Apps, pinned Base, and Settings.
-  const slot4 = host.querySelector<HTMLButtonElement>('[data-testid="android-home-settings"]');
-  expect(slot4).not.toBeNull();
-  await act(async () => {
-    slot4!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-  });
-  expect(host.querySelector('[data-testid="home-dock-menu-item-tab:space"]')).not.toBeNull();
-  expect(host.querySelector('[data-testid="home-dock-menu-item-screen:apps"]')).not.toBeNull();
-  const baseMenuItem = host.querySelector<HTMLButtonElement>(
-    `[data-testid="home-dock-menu-item-${BASE_PINNED.key}"]`,
-  );
-  expect(baseMenuItem).not.toBeNull();
-  await act(async () => {
-    baseMenuItem!.click();
-  });
-  expect(state.overflowSelected).toEqual([BASE_PINNED.target]);
-
-  // Long-press Slot 2 (Pull requests) -> opens pure replacement menu excluding Slot 3 (Issues).
-  const slot2 = host.querySelector<HTMLButtonElement>('[data-testid="android-home-pull-requests"]');
-  expect(slot2).not.toBeNull();
-  await act(async () => {
-    slot2!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-  });
-  expect(host.querySelector('[data-testid="home-dock-menu-item-tab:issues"]')).toBeNull();
-  const baseReplaceItem = host.querySelector<HTMLButtonElement>(
-    `[data-testid="home-dock-menu-item-${BASE_PINNED.key}"]`,
-  );
-  expect(baseReplaceItem).not.toBeNull();
-  await act(async () => {
-    baseReplaceItem!.click();
-  });
-  expect(state.replacedSlots).toEqual([{ slotIndex: 0, target: BASE_PINNED.target }]);
-});
-
-it("still opens Settings when Slot 4 holds fallback highlight for a displaced active tab", async () => {
-  resetState({
-    selectedTab: "pullRequests",
-    directSlots: [BASE_PINNED.target, { kind: "tab", tab: "issues" }],
-    pinnedApps: [BASE_PINNED],
+    rememberedTrackTab: "issues",
   });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
@@ -505,7 +312,7 @@ it("still opens Settings when Slot 4 holds fallback highlight for a displaced ac
   await act(async () =>
     root.render(
       <AndroidHomeDock
-        selectedTab="pullRequests"
+        selectedTab="threads"
         bottom={0}
         onSelectTab={onSelectTab}
         onNewThread={vi.fn()}
@@ -513,19 +320,41 @@ it("still opens Settings when Slot 4 holds fallback highlight for a displaced ac
     ),
   );
 
-  const slot4 = host.querySelector<HTMLButtonElement>('[data-testid="android-home-settings"]');
-  expect(slot4).not.toBeNull();
+  const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  expect(tabs.map((tab) => tab.getAttribute("data-testid"))).toEqual([
+    "android-home-chats",
+    "android-home-space",
+    "android-home-track",
+    "android-home-settings",
+  ]);
+
   await act(async () => {
-    slot4!.click();
+    tabs[2]!.click();
   });
-  expect(onSelectTab).toHaveBeenCalledWith("settings");
+  expect(onSelectTab).toHaveBeenCalledWith("issues");
+
+  // Re-tapping Track while Pull requests is active (even with remembered Issues) stays a no-op.
+  onSelectTab.mockClear();
+  state.selectedTab = "pullRequests";
+  await act(async () =>
+    root.render(
+      <AndroidHomeDock
+        selectedTab="pullRequests"
+        bottom={0}
+        onSelectTab={onSelectTab}
+        onNewThread={vi.fn()}
+      />,
+    ),
+  );
+  const trackTab = host.querySelector<HTMLButtonElement>('[data-testid="android-home-track"]');
+  await act(async () => {
+    trackTab!.click();
+  });
+  expect(onSelectTab).not.toHaveBeenCalled();
 });
 
-it("turns the trailing dock button into Space Create and highlights Space when active", async () => {
-  resetState({
-    selectedTab: "space",
-    directSlots: [HOME_DOCK_SPACE_TARGET, { kind: "tab", tab: "issues" }],
-  });
+it("turns the trailing dock button into Space Create and highlights fixed Slot 2 Space when active", async () => {
+  resetState({ selectedTab: "space" });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
   const host = document.createElement("div");

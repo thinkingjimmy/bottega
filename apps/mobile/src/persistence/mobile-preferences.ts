@@ -33,14 +33,6 @@ import type { FollowUpBehavior } from "../lib/followUpBehavior";
 import type { ReviewDefaultSection } from "../features/review/reviewModel";
 import { isMicrophoneKind, type MicrophoneEntry } from "../lib/microphonePriority";
 import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../lib/mobileTheme";
-// bottega: Persist customizable bottom dock direct slots and Slot 4 remembered destination.
-import {
-  sanitizeHomeDockDirectSlots,
-  sanitizeHomeDockSlotTarget,
-  sanitizeSpacePinnedPreference,
-  type HomeDockDirectSlots,
-  type HomeDockSlotTarget,
-} from "../features/apps/workspace/homeDockSlots.logic";
 // bottega: Persist customizable thread list swipe actions.
 import { ThreadSwipePreferences } from "../features/apps/settings/threadSwipeActions.logic";
 import * as MobileDatabase from "./mobile-database";
@@ -147,9 +139,6 @@ export interface Preferences {
   readonly hiddenNavigationTabs?: readonly string[];
   /** Whether pull requests or issues last held the tab bar slot they share. */
   readonly sharedSlotTab?: "pullRequests" | "issues";
-  // bottega: Configurable direct slots (2 & 3) and E2 remembered Slot 4 destination for the home dock.
-  readonly homeDockDirectSlots?: HomeDockDirectSlots;
-  readonly homeDockOverflowSelection?: HomeDockSlotTarget;
   // bottega: Persist manual pin state for Space from its App detail page.
   readonly spacePinned?: boolean;
   readonly pullRequestHideTestFiles?: boolean;
@@ -280,8 +269,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     navigationTabOrder?: readonly string[];
     hiddenNavigationTabs?: readonly string[];
     sharedSlotTab?: "pullRequests" | "issues";
-    homeDockDirectSlots?: HomeDockDirectSlots;
-    homeDockOverflowSelection?: HomeDockSlotTarget;
     spacePinned?: boolean;
     pullRequestHideTestFiles?: boolean;
     pullRequestHideViewedFiles?: boolean;
@@ -363,18 +350,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.sharedSlotTab = parsed.sharedSlotTab;
   }
 
-  // bottega: Sanitize persisted home dock direct slots, E2 overflow selection, and Space sidebar pin state.
-  const homeDockDirectSlots = sanitizeHomeDockDirectSlots(parsed.homeDockDirectSlots);
-  if (homeDockDirectSlots) {
-    preferences.homeDockDirectSlots = homeDockDirectSlots;
-  }
-  const homeDockOverflowSelection = sanitizeHomeDockSlotTarget(parsed.homeDockOverflowSelection);
-  if (homeDockOverflowSelection) {
-    preferences.homeDockOverflowSelection = homeDockOverflowSelection;
-  }
-  const spacePinned = sanitizeSpacePinnedPreference(parsed.spacePinned);
-  if (spacePinned !== undefined) {
-    preferences.spacePinned = spacePinned;
+  // bottega: Sanitize persisted Space sidebar pin state.
+  if (typeof parsed.spacePinned === "boolean") {
+    preferences.spacePinned = parsed.spacePinned;
   }
 
   if (typeof parsed.pullRequestHideTestFiles === "boolean") {
