@@ -12,6 +12,7 @@ import {
   type AssetReadInlineHtmlResult,
   type AssetResource,
 } from "@t3tools/contracts";
+import { htmlRenderNeedsIndependentCsp } from "@t3tools/shared/bottega/htmlRenderCsp";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Stream from "effect/Stream";
@@ -66,10 +67,10 @@ export const readInlineHtmlAttachment = Effect.fn("bottega.assets.readInlineHtml
     return yield* new AssetAttachmentNotFoundError({ resource });
   }
 
-  const fallbackTooLarge = (sizeBytes: number) =>
+  const fallbackSignedUrl = (kind: "too_large" | "external_resources", sizeBytes: number) =>
     issueAssetUrl({ resource }).pipe(
       Effect.map((issued): AssetReadInlineHtmlResult => ({
-        kind: "too_large",
+        kind,
         sizeBytes,
         relativeUrl: issued.relativeUrl,
         expiresAt: issued.expiresAt,
@@ -77,7 +78,7 @@ export const readInlineHtmlAttachment = Effect.fn("bottega.assets.readInlineHtml
     );
 
   if (info.size > BigInt(INLINE_HTML_RENDER_RPC_MAX_BYTES)) {
-    return yield* fallbackTooLarge(Number(info.size));
+    return yield* fallbackSignedUrl("too_large", Number(info.size));
   }
 
   const chunks = yield* Stream.runCollect(
@@ -93,7 +94,7 @@ export const readInlineHtmlAttachment = Effect.fn("bottega.assets.readInlineHtml
 
   const sizeBytes = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
   if (sizeBytes > INLINE_HTML_RENDER_RPC_MAX_BYTES) {
-    return yield* fallbackTooLarge(sizeBytes);
+    return yield* fallbackSignedUrl("too_large", sizeBytes);
   }
 
   const bytes = new Uint8Array(sizeBytes);
@@ -103,9 +104,15 @@ export const readInlineHtmlAttachment = Effect.fn("bottega.assets.readInlineHtml
     offset += chunk.byteLength;
   }
 
+  const html = new TextDecoder("utf-8").decode(bytes);
+  // Pages referencing external scripts/styles/fonts need `/api/assets/*`'s sandbox-only CSP rather than `srcDoc`.
+  if (htmlRenderNeedsIndependentCsp(html)) {
+    return yield* fallbackSignedUrl("external_resources", sizeBytes);
+  }
+
   return {
     kind: "inline",
-    html: new TextDecoder("utf-8").decode(bytes),
+    html,
     sizeBytes,
   } satisfies AssetReadInlineHtmlResult;
 });

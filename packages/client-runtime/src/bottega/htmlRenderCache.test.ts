@@ -354,4 +354,41 @@ describe("createHtmlRenderCache", () => {
     expect(staleQueuedLoader).not.toHaveBeenCalled();
     expect(cache.peek(queuedTarget, 3)).toEqual(session3Remote);
   });
+
+  it("evicts persisted HTML rejected by canCacheHtml and falls back to the loader", async () => {
+    const { storage, documents } = createMemoryStorage();
+    const target = { environmentId: ENV_A, attachmentId: "cdn-page.html" };
+    const key = "env-a:cdn-page.html";
+    const externalHtml = `<script src="https://cdn.example.com/lib.js"></script>`;
+    await storage.put(
+      key,
+      {
+        key,
+        environmentId: ENV_A,
+        attachmentId: target.attachmentId,
+        sizeBytes: utf8ByteLength(externalHtml),
+        lastAccessedAt: 1,
+      },
+      externalHtml,
+    );
+
+    const now = () => 1_000;
+    const cache = createHtmlRenderCache({
+      storage,
+      now,
+      canCacheHtml: (html) => !html.includes("cdn.example.com"),
+    });
+    const remoteResult: HtmlRenderLoaderResult = {
+      kind: "remote",
+      url: "https://mini.example/api/assets/tok/cdn-page.html",
+      expiresAt: now() + 10 * 60_000,
+    };
+    const loader = vi.fn(async () => remoteResult);
+
+    expect(await cache.readCached(target)).toBeNull();
+    expect(await cache.resolve(target, loader, 1)).toEqual(remoteResult);
+    expect(loader).toHaveBeenCalledTimes(1);
+    await cache.flush();
+    expect(documents.has(key)).toBe(false);
+  });
 });

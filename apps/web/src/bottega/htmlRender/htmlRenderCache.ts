@@ -10,6 +10,7 @@ import {
   type HtmlRenderStorage,
 } from "@t3tools/client-runtime/bottega/html-render-cache";
 import type { EnvironmentId } from "@t3tools/contracts";
+import { htmlRenderNeedsIndependentCsp } from "@t3tools/shared/bottega/htmlRenderCsp";
 
 const DATABASE_NAME = "bottega:html-renders";
 const DATABASE_VERSION = 1;
@@ -187,4 +188,5 @@ const indexedDbHtmlRenderStorage: HtmlRenderStorage = {
 
 export const htmlRenderCache = createHtmlRenderCache({
   storage: indexedDbHtmlRenderStorage,
+  canCacheHtml: (html) => !htmlRenderNeedsIndependentCsp(html),
 });
