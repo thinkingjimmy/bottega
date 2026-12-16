@@ -4841,6 +4841,16 @@
   "331d927b0401fd43": "Los includes del tema están anidados demasiado profundamente.",
   "331f9006b4859f9c": "Más recientes",
   "331f996f662b518c": "Esperando revisión",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 dispositivo conectado",
+        "other": [["count"], " dispositivos conectados"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Añadir al chat",
   "3328b44c964ef58d": "ghq clonar destino host propietario repositorio raíz estructura",
   "333a6d73b8942321": "Este modelo puede escuchar grabaciones de voz",
@@ -18723,16 +18733,6 @@
   "bb56069503753420": "En las carpetas de proyecto, los elementos personalizados se agrupan en el título y la segunda línea.",
   "bb587c71ad619254": "No se pudieron cargar los subagentes",
   "bb5a5ea74c0d66a4": "Fast y Ultrafast no están disponibles con esta conexión de ChatGPT. Usa un inicio de sesión existente de Codex CLI para las opciones de velocidad que admita tu cuenta.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "Hay más coincidencias. Afina la búsqueda.",
   "bb65b41e1b95fb8b": "Directo",
   "bb69c6da3dbdb8cd": "Bottega aún no reconoce esta condición. Se puede guardar, pero puede que no coincida a menos que el runtime la proporcione.",

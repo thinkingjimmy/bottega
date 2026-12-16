@@ -4788,6 +4788,16 @@
   "331d927b0401fd43": "Theme includes are nested too deeply.",
   "331f9006b4859f9c": "Newest shown",
   "331f996f662b518c": "Awaiting review",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 device connected",
+        "other": [["count"], " devices connected"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Add to chat",
   "3328b44c964ef58d": "ghq clone destination host owner repository root layout",
   "333a6d73b8942321": "This model can listen to voice recordings",
@@ -18460,16 +18470,6 @@
   "bb56069503753420": "In Project folders, custom items merge onto the title line and second line.",
   "bb587c71ad619254": "Could not load subagents",
   "bb5a5ea74c0d66a4": "Fast and Ultrafast are unavailable with this ChatGPT connection. Use an existing Codex CLI login for speed options your account supports.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "More matches available. Refine your search.",
   "bb65b41e1b95fb8b": "Direct",
   "bb69c6da3dbdb8cd": "Bottega does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",

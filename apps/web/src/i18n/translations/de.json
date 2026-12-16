@@ -4847,6 +4847,16 @@
   "331d927b0401fd43": "Design-Includes sind zu tief verschachtelt.",
   "331f9006b4859f9c": "Neueste angezeigt",
   "331f996f662b518c": "Wartet auf Review",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 Gerät verbunden",
+        "other": [["count"], " Geräte verbunden"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Zum Chat hinzufügen",
   "3328b44c964ef58d": "ghq klonen ziel host besitzer repository wurzel layout",
   "333a6d73b8942321": "Dieses Modell kann Sprachaufnahmen direkt verstehen",
@@ -18758,16 +18768,6 @@
   "bb56069503753420": "In Projektordnern werden eigene Elemente in der Titelzeile und der zweiten Zeile zusammengeführt.",
   "bb587c71ad619254": "Subagenten konnten nicht geladen werden",
   "bb5a5ea74c0d66a4": "Fast und Ultrafast sind mit dieser ChatGPT-Verbindung nicht verfügbar. Verwende ein vorhandenes Codex-CLI-Login für die Geschwindigkeitsoptionen, die dein Konto unterstützt.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "Weitere Treffer verfügbar. Verfeinere deine Suche.",
   "bb65b41e1b95fb8b": "Direkt",
   "bb69c6da3dbdb8cd": "Bottega erkennt diese Bedingung noch nicht. Sie kann trotzdem gespeichert werden, greift aber möglicherweise nicht, sofern die Laufzeit sie nicht bereitstellt.",

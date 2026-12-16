@@ -6,9 +6,11 @@
  */
 
 import {
+  CLOUD_CONNECT_SUBJECT,
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
+  type AuthAccessSnapshot,
   type ServerConfig,
 } from "@t3tools/contracts";
 import { resolveSignOutHostSettingsPatch } from "@t3tools/shared/bottega/connect";
@@ -29,6 +31,7 @@ import {
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
   resolveSidebarConnectCardMode,
+  resolveSidebarConnectedDeviceCount,
   type ConnectDeviceItem,
 } from "./connectDevices.logic";
 
@@ -175,6 +178,7 @@ describe("buildConnectDeviceList", () => {
     expect(mini?.proofKeyThumbprint).toBe("jkt-mini");
     expect(iphone?.role).toBe("phone");
     expect(iphone?.direction).toBe("incoming");
+    expect(result.onlinePeerCount).toBe(2);
   });
 
   it("names an incoming phone with a generic label from its OS, desktops unchanged", () => {
@@ -334,6 +338,7 @@ describe("buildConnectDeviceList", () => {
     expect(activePhone?.direction).toBe("disconnected");
     expect(oldPhone?.status).toBe("disconnected");
     expect(oldPhone?.name).toBe("Old iPhone");
+    expect(result.onlinePeerCount).toBe(0);
   });
 
   it("treats a key blocked without a card as a legacy sign-out, not a disconnect", () => {
@@ -595,6 +600,7 @@ describe("buildConnectDeviceList", () => {
     expect(directPreview?.compatible).toBe(true);
     expect(directPreview?.incompatibility).toBeNull();
     expect(directPreview?.status).toBe("online");
+    expect(result.onlinePeerCount).toBe(1);
   });
 
   it("propagates connectRefusal only while outgoing is enabled, prefers live discovered versions, and keeps signInId across disconnects", () => {
@@ -681,7 +687,16 @@ describe("buildConnectDeviceList", () => {
           } as never,
         ],
       ]),
-      incomingDevices: [],
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-pro",
+          label: "MacBook Pro",
+          deviceType: "desktop",
+          os: "darwin",
+          environmentId: proId,
+          connected: true,
+        }),
+      ],
       pendingRequests: [],
       removedEnvironmentIds: new Set(),
       hostFallbackName: "Mac mini",
@@ -693,6 +708,7 @@ describe("buildConnectDeviceList", () => {
     expect(pro?.connectRefusal).toBe("signed_out");
     expect(pro?.version).toBe("0.1.7");
     expect(disconnectedPhone?.signInId).toBe("signin-phone");
+    expect(result.onlinePeerCount).toBe(0);
 
     const outgoingDisabled = buildConnectDeviceList({
       primaryEnvironmentId: envId("host"),
@@ -1583,5 +1599,56 @@ describe("Connect signed-out split-brain and outgoing availability", () => {
       "revokePeerLinkSessions",
       "revokeIncoming",
     ]);
+  });
+});
+
+describe("resolveSidebarConnectedDeviceCount", () => {
+  it("projects connected incoming devices from the host access snapshot into the peer count", () => {
+    const hostId = envId("host");
+    const approvedAt = DateTime.makeUnsafe(1000);
+    const snapshot = {
+      pairingLinks: [],
+      connectDevices: [
+        {
+          proofKeyThumbprint: "jkt-iphone",
+          verificationCode: "ABCD-1234",
+          approvedAt,
+          client: { label: "iPhone 17 Pro", deviceType: "mobile", os: "iOS" },
+        },
+        {
+          proofKeyThumbprint: "jkt-ipad",
+          verificationCode: "EFGH-5678",
+          approvedAt,
+          client: { label: "iPad mini", deviceType: "tablet", os: "iPadOS" },
+        },
+      ],
+      clientSessions: [
+        {
+          sessionId: "sess_phone" as never,
+          subject: CLOUD_CONNECT_SUBJECT,
+          role: "client",
+          scopes: [],
+          createdAt: approvedAt,
+          expiresAt: DateTime.makeUnsafe(9_999_999_999),
+          lastConnectedAt: approvedAt,
+          connected: true,
+          current: false,
+          proofKeyThumbprint: "jkt-iphone",
+          client: { label: "iPhone 17 Pro", deviceType: "mobile", os: "iOS" },
+        },
+      ],
+    } as unknown as AuthAccessSnapshot;
+
+    expect(
+      resolveSidebarConnectedDeviceCount({
+        primaryEnvironmentId: hostId,
+        hostEnvironment: null,
+        hostControllerOnly: false,
+        environments: [],
+        discoveredEnvironments: new Map(),
+        accessSnapshot: snapshot,
+        removedEnvironmentIds: new Set(),
+      }),
+    ).toBe(1);
   });
 });

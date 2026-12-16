@@ -5092,6 +5092,18 @@
   "331d927b0401fd43": "Dołączenia motywu są zagnieżdżone zbyt głęboko.",
   "331f9006b4859f9c": "Najnowsze",
   "331f996f662b518c": "Oczekujące na przegląd",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " urządzenia połączone"],
+        "many": [["count"], " urządzeń połączonych"],
+        "one": "1 urządzenie połączone",
+        "other": [["count"], " urządzeń połączonych"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Dodaj do czatu",
   "3328b44c964ef58d": "ghq klon cel host właściciel repozytorium root układ",
   "333a6d73b8942321": "Ten model może słuchać nagrań głosowych",
@@ -19873,16 +19885,6 @@
   "bb56069503753420": "W folderach projektów wybrane elementy łączą się w wierszu tytułu i drugim wierszu.",
   "bb587c71ad619254": "Nie udało się załadować subagentów",
   "bb5a5ea74c0d66a4": "Opcje Fast i Ultrafast są niedostępne przy tym połączeniu ChatGPT. Użyj istniejącego loginu Codex CLI, aby korzystać z opcji prędkości obsługiwanych przez Twoje konto.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "Dostępnych jest więcej wyników. Doprecyzuj wyszukiwanie.",
   "bb65b41e1b95fb8b": "Bezpośrednio",
   "bb69c6da3dbdb8cd": "Bottega nie rozpoznaje jeszcze tego warunku. Da się go zapisać, ale może nie pasować, dopóki nie zapewni go środowisko uruchomieniowe.",
