@@ -284,7 +284,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "thread-interrupt",
   ),
   t3_thread_force_stop: tool(
-    ["Interrupt", "Interrupting", "Requested an interrupt of", "a T3 thread"],
+    ["Interrupt", "Interrupting", "Requested an interrupt of", "a Bottega thread"],
     "thread-interrupt",
   ),
   t3_worktree_handoff: tool(
@@ -507,7 +507,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
   tool_search: tool(["Search", "Searching", "Searched", "Bottega tools"], "tool-search"),
 } satisfies Record<string, T3McpToolDefinition>;
 
-/** Every T3 MCP tool with row and summary copy; the server type-checks its toolkits against it. */
+/** Every Bottega MCP tool with row and summary copy; the server type-checks its toolkits against it. */
 export type T3McpToolId = keyof typeof T3_MCP_TOOL_DEFINITIONS;
 
 const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = T3_MCP_TOOL_DEFINITIONS;

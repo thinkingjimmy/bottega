@@ -602,7 +602,7 @@ it.effect("pauses, resumes and resizes frame streaming over the wire for read-on
     );
     const server = Context.get(services, HttpServer.HttpServer);
     const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
-    const { ticket } = yield* issueMediaTicket(auth, [AuthOrchestrationReadScope]);
+    const { sessionId, ticket } = yield* issueMediaTicket(auth, [AuthOrchestrationReadScope]);
     const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
     const receivedFrames: number[] = [];
     const receivedControl: string[] = [];
@@ -646,7 +646,7 @@ it.effect("pauses, resumes and resizes frame streaming over the wire for read-on
         quality: 70,
         canOperate: false,
         canSendArtifactFeedback: false,
-        authSessionId: "stream-test",
+        authSessionId: sessionId,
         paused: true,
       },
     ]);

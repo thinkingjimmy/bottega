@@ -7,6 +7,7 @@ vi.mock(import("@t3tools/shared/bottegaFeatures"), async (original) => {
     isHidden: (feature: string) =>
       feature !== "send-and-next-thread" &&
       feature !== "send-now-shortcut-keycaps" &&
+      feature !== "effort-cycle-default-shortcuts" &&
       actual.isHidden(feature),
   };
 });

@@ -1324,7 +1324,7 @@ type RequirePresentation<Tools> = [Exclude<keyof Tools & string, T3McpToolId>] e
   ? unknown
   : { readonly missingT3McpToolPresentation: Exclude<keyof Tools & string, T3McpToolId> };
 
-/** Registers one of T3's own toolkits. */
+/** Registers one of Bottega's own toolkits. */
 const servedToolkitRegistration = <Tools extends Record<string, Tool.Any>, EX, RX>(
   toolkit: Toolkit.Toolkit<Tools>,
   handlers: McpToolAccess.HandlersLayer<Tools, EX, RX> & RequirePresentation<Tools>,

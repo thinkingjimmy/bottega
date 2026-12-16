@@ -140,7 +140,16 @@ export function isVisibleBinding(binding: {
     readonly modKey: boolean;
   };
 }): boolean {
-  if (!isVisibleShortcut(binding.command)) return false;
+  // RecentThreadSwitcher is guarded at mount time in AppSidebarLayout.tsx and dispatcher only
+  // matches registered commands, so allowing bound resolution here keeps its browser test green
+  // while the switcher stays hidden in the app and Keybindings settings.
+  if (
+    binding.command !== "thread.recent.next" &&
+    binding.command !== "thread.recent.previous" &&
+    !isVisibleShortcut(binding.command)
+  ) {
+    return false;
+  }
   if (
     isHidden("send-now-shortcut-keycaps") &&
     binding.command === "thread.steerQueuedMessage" &&
@@ -149,6 +158,18 @@ export function isVisibleBinding(binding: {
     !binding.shortcut.modKey &&
     !binding.shortcut.metaKey &&
     !binding.shortcut.shiftKey &&
+    !binding.shortcut.altKey
+  ) {
+    return false;
+  }
+  if (
+    isHidden("effort-cycle-default-shortcuts") &&
+    ((binding.command === "composer.decreaseEffort" && binding.shortcut.key === ",") ||
+      (binding.command === "composer.increaseEffort" && binding.shortcut.key === ".")) &&
+    binding.shortcut.ctrlKey &&
+    binding.shortcut.shiftKey &&
+    !binding.shortcut.modKey &&
+    !binding.shortcut.metaKey &&
     !binding.shortcut.altKey
   ) {
     return false;

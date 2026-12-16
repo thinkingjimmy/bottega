@@ -158,6 +158,7 @@
   ],
   "023ea5007bca3f66": "Warte, bis die Änderungen am Entwurf abgeschlossen sind, bevor du speicherst.",
   "0252b24c45880c93": "Die Live-Aktivität konnte nicht beim Relay registriert werden.",
+  "025dcc42eb22e58a": "Threads bei deiner letzten Nachricht öffnen",
   "026237597d7cf82d": "Wartet auf einen Monitor",
   "0271e6dad3cf4bac": "Option im Vorschaubrowser auswählen",
   "027d07300132b7bb": "Gerätevorschau schließen",
@@ -392,16 +393,6 @@
       {
         "one": [["count"], " Konto"],
         "other": [["count"], " Konten"]
-      }
-    ]
-  ],
-  "079c938b15263152": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["shown"], " Thread mit Pull Request"],
-        "other": [["shown"], " Threads mit Pull Request"]
       }
     ]
   ],
@@ -978,6 +969,16 @@
   ],
   "13ae98076a9970ef": [["route"], " entfernen?"],
   "13cfc0f405e9b0cf": ["Die Datei wurde unter ", ["path"], " nicht gefunden."],
+  "13d56443ba6e775f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bottega-Tools ", ["count"], "-mal durchsucht"],
+        "other": ["Bottega-Tools ", ["count"], "-mal durchsucht"]
+      }
+    ]
+  ],
   "13db47aa5e216814": "Originalgröße",
   "13e193600720c760": "Nebenchat nicht gestartet",
   "13f7bdd4cffdd47c": "Modell nicht verfügbar. Modelleinstellungen öffnen.",
@@ -2244,6 +2245,7 @@
   "2801b4df3a4d8ab8": "Diff auswählen",
   "2804d8a3ef971826": "Versuch einen anderen Namen.",
   "280c97ea2a4db41e": "Bild wird geladen…",
+  "280f5129804c69ed": [["label"], " (optional)"],
   "2820e65c890f459c": "nachricht senden",
   "282ea8ade30077e7": "Du",
   "283d4534fc9560c4": "Das Relay hat den Status eines anderen Umgebungsendpunkts zurückgegeben.",
@@ -3130,6 +3132,20 @@
   "3918c2ea59e63802": [["computer"], " ist nicht erreichbar"],
   "391e76391af3a049": "Ein verfolgtes Repository zu diesem Thread hinzufügen",
   "3920d50c4926bb7f": "Versucht, Pull Requests zu trennen",
+  "3927b403d6f0a9b2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Bottega-Tools durchsucht",
+        "declined": "Durchsuchen von Bottega-Tools abgelehnt",
+        "failed": "Bottega-Tools konnten nicht durchsucht werden",
+        "inProgress": "Bottega-Tools werden durchsucht",
+        "other": "Bottega-Tools werden durchsucht",
+        "stopped": "Durchsuchen von Bottega-Tools abgebrochen"
+      }
+    ]
+  ],
   "392ddd7038b5cc2b": "Wird vorbereitet",
   "3931dd33281646aa": "Aufgabe wird gestartet…",
   "393214c42bc1b7a0": "Dieses Audio konnte nicht abgespielt werden. Versuch es erneut oder speichere es, um es in einer anderen App zu öffnen.",
@@ -3278,6 +3294,7 @@
   "3b22f02b2bbd49c2": "Nach der aktuellen Runde ausführen",
   "3b240ec4e6df5717": "Aus",
   "3b27f87b265de32a": "Ausstehenden Anhang verwerfen",
+  "3b2d9ef9d4799c03": "Threads öffnen",
   "3b3b00b87a721ef5": "Benachrichtigungen deaktiviert",
   "3b3e92c2b7d50036": "Vorlage verwenden",
   "3b536c36933ef841": ["Review absenden · ", ["count"]],
@@ -3440,6 +3457,7 @@
   "3df28e6504fad0c4": "Verwende den Filter oben, um eine verbundene Umgebung auszuwählen.",
   "3dfb6a8ee0838fb4": "Desktop",
   "3e12875cfcd4c782": ["Nach ", ["branch"], " pushen"],
+  "3e1325a7c4923f84": "Braucht dich",
   "3e1fb0fa426dd629": "Kopiere ihn stattdessen.",
   "3e26c7c9bd662394": "Tabelle",
   "3e2baa73d40b4fe6": "Diese Adresse konnte nicht geöffnet werden",
@@ -4417,6 +4435,7 @@
   "50a3c440d5b8a97c": "Anfrage für Admin kopieren",
   "50a3f1ad686cf15d": "In diesem Thread geöffnete Browser-Tabs ansehen und steuern",
   "50a7302620702fd1": "Feedback wird an OpenAI gesendet...",
+  "50b334d6f70f8d11": "Originalaudio",
   "50b768f427ae0902": ["Komprimiert. ", ["tokens"], " frei geworden."],
   "50b9cb99643f1b8c": "Aktionen können weitergehende Versionskontrollberechtigungen nutzen als die ursprüngliche Umgebung.",
   "50bf2c8a1914d74d": "Auf diesem Server nicht mehr registriert",
@@ -4428,7 +4447,6 @@
   "513d89bb3dc1272b": ["Hilfe von ", ["organization"], " erhalten"],
   "513d92d3dc60aff7": "Kontext nicht verfügbar",
   "514df1d43762b1f4": "Wähle unter „Transkribieren auf“ eine Umgebung, um ihre Modelle und ihren Cloud-Anbieter zu verwalten.",
-  "51501c6c2d5a471e": "Hintergrundaufgabe",
   "515074fe681f38bb": "Zur Startseite",
   "5154426f23880dcf": "Der Prompt öffnet sich in einer neuen Aufgabe, sobald das Klonen beginnt.",
   "515cd49a93147b17": "Dieses Gerät konnte die Kopplungsanfrage nicht signieren.",
@@ -4716,7 +4734,6 @@
     ["via"],
     ", um Threads auf den damit verknüpften Rechnern zu lesen."
   ],
-  "56a4f42d7088ad75": "Monitor",
   "56a8ce1ec65b9995": ["Auf ", ["version"], " aktualisiert."],
   "56aab9a5adf8bd92": "Rechneranfragen konnten nicht geladen werden:",
   "56b08973f1be2a25": "Feedback an OpenAI gesendet",
@@ -4762,6 +4779,16 @@
   "5776b3425f054285": "Im Vorschaubrowser navigieren",
   "578bf9fb4097e99a": ["Aktivitätstyp, ", ["kind"]],
   "578d93cf12c118e9": "Gib eine positive Dauer ein.",
+  "57948617383dc7e5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Bottega-Feedbackbericht verfasst"],
+        "other": [["count"], " Bottega-Feedbackberichte verfasst"]
+      }
+    ]
+  ],
   "579abfc32239c8ee": [
     "Aktualisiert den ",
     ["company"],
@@ -4999,6 +5026,7 @@
   "5c9546c1890c92e4": "Einstellungen",
   "5c9c90869136d851": "Update läuft",
   "5c9d185d1bf7a872": "Kommentar bearbeiten",
+  "5ca008b1629ffacb": ["Pull Requests: ", ["count"]],
   "5ca269bd41ae5dd4": "Projekt",
   "5ca31f8a5e4fdd78": "Code & Diffs",
   "5cc512fd5cc02f57": "Die lokale Datei ist nicht verfügbar.",
@@ -5144,6 +5172,7 @@
     "-API-Schlüssel. Fügen Sie unter „Sprach-API-Schlüssel“ einen hinzu."
   ],
   "605b0c558dad1c54": ["'", ["name"], "' ist kein unterstützter Bildtyp."],
+  "605ded004a2d1c82": "macOS kann lokale Agenten und ihre Tools zum Speicherverbrauch von Bottega zählen.",
   "607d719bf7cd6933": [["environment"], " aktivieren"],
   "60886391b6fa0380": "Der Schlüssel dieser Anfrage passt nicht. Lehne sie ab.",
   "60b223a4ed49fb07": "Der Schlüssel dieses Rechners hat sich geändert. Aktualisiere und vergleiche den Code erneut.",
@@ -5311,6 +5340,16 @@
   "639eca5ec1a73f26": "Ein Risiko zum Einschätzen",
   "63a7449d504a9ef5": "Aktion auf dem Standard-Branch ausführen?",
   "63b1d0d5fac389c6": "Live-Aktivitäten nicht verfügbar",
+  "63b443fe8dd6131b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Bottega-Feedbackbericht zu verfassen"],
+        "other": ["Versucht, ", ["count"], " Bottega-Feedbackberichte zu verfassen"]
+      }
+    ]
+  ],
   "63b544ca065ab8d5": "Übersprungene ausblenden",
   "63c57b7d07576ea9": "Ohne Projekt starten",
   "63cba75f47f3e20a": "Inaktiv",
@@ -6637,6 +6676,13 @@
   "79b7c6cb7b5ba6e9": "3 Optionen",
   "79b89bde5872dc29": "Melde dich bei Bottega Connect an, bevor du einen Computer hinzufügst oder ablehnst.",
   "79be67c8885af022": "Neu verbinden",
+  "79bf3c871ff1c1c4": [
+    "Kontext vorbereiten, während der Agent mit ",
+    ["providers"],
+    " arbeitet. Für ",
+    ["openCode"],
+    " werden Änderungen beim nächsten Start des Servers durch Bottega wirksam. In Codex-Tests sanken Pausen von 7–8 Sekunden auf etwa 20 ms. Codex benötigt Remote-Kompaktierung v2 und übernimmt Änderungen im nächsten Zug."
+  ],
   "79c1175191d93fb9": "Die Arbeit wartet die meiste Zeit auf eine freie CPU, daher laufen Agents und Builds langsam.",
   "79d270b92d8840c2": "Kopiert die URL in die Zwischenablage",
   "79d29ded1c1edcd8": [
@@ -6940,11 +6986,6 @@
       }
     ]
   ],
-  "7f077a6f7a5a8548": [
-    "Kontext vorbereiten, während der Agent mit ",
-    ["providers"],
-    " arbeitet. In Codex-Tests sanken Pausen von 7–8 Sekunden auf etwa 20 ms. Codex benötigt Remote-Kompaktierung v2 und übernimmt Änderungen im nächsten Zug."
-  ],
   "7f209eb6bb209579": "Routen",
   "7f259835c8818a22": "URL eingeben",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
@@ -7108,6 +7149,7 @@
   "81e765a9d8205e0d": "Der Server dieser Umgebung unterstützt das Neuordnen dieser Threads nicht. Aktualisiere den Server, um sie anzuordnen.",
   "81e88eb7eb09297d": [["repository"], " · Offline"],
   "820956969bef9b61": "projekt",
+  "820ab9da43259b4a": "Frage öffnen",
   "820c3ac983ea2d1f": "API-Schlüssel gespeichert",
   "822380c2ff0a8309": [["company"], "-Schlüssel entfernen?"],
   "822b2e379e3b5146": "Hoch",
@@ -7358,6 +7400,16 @@
   "861dd46ff249853c": "Fast-Forward-Merge",
   "8620a48264d582f5": "Use your computers from this phone",
   "86246ebc159f26d3": [["count"], "+ Einträge"],
+  "8625a602ad12dae5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, Bottega-Tools ", ["count"], "-mal zu durchsuchen"],
+        "other": ["Versucht, Bottega-Tools ", ["count"], "-mal zu durchsuchen"]
+      }
+    ]
+  ],
   "8627a289f40dea43": [
     [
       "count",
@@ -7391,6 +7443,7 @@
       }
     ]
   ],
+  "86e2b95d33827ca8": "Spracheinstellungen",
   "86e822a00a3912a3": "Diese App konnte nicht geöffnet werden.",
   "86f491ccbd4c73bf": "Steuerung abgeben",
   "86fc25cb12d6d443": [
@@ -8052,6 +8105,7 @@
   "8f820ec6dbabefd2": ["Dieses Gerät kann den Tunnel von ", ["host"], " nicht erreichen"],
   "8f8642c009bcb299": [["environment"], " ist ausgeschaltet"],
   "8f87dd57633cf866": "Genehmigung nötig",
+  "8f978068b714399f": "Lenkt die aktuelle Runde um, wenn sie neue Eingaben annehmen kann. Andernfalls verhält es sich wie „Einreihen“, das eine neue Runde startet, wenn der Thread inaktiv ist.",
   "8f9d7e25b9257659": "Audio erneut versuchen",
   "8f9f08d81a3c0185": "Diese Nachricht hat bereits so viele Anhänge, wie sie aufnehmen kann.",
   "8fa4930dcd63cbe2": [
@@ -8323,6 +8377,7 @@
   "94bf1f38fc8b649e": [["host"], " hat die Nachricht nicht innerhalb von 60 Sekunden bestätigt."],
   "94cdb67e3a37baf6": "Kontodetails anzeigen",
   "94cfaf9b5d917194": "Zugewiesene Person…",
+  "94d9357656f20c22": ["Wartet auf dich · ", ["tasks"]],
   "94e2249f07c5618b": "Details zur Worktree-Einrichtung",
   "94e485621988ab44": ["Pfad: ", ["path"]],
   "94edf69eaf5edc87": "Gesamte Nutzung deines Tarifs in diesem Abrechnungszeitraum.",
@@ -8542,6 +8597,11 @@
   "97ef817cf428fd96": "Thread schließen",
   "97f5396b2104de65": "Stimmen suchen",
   "97fee875c99d8eaf": "textgröße",
+  "97feeb1eda90f5be": [
+    "Lokale Agenten und ihre Tools nutzen etwa ",
+    ["usage"],
+    ". macOS kann diesen Speicher zu Bottega zählen."
+  ],
   "9803dfd08a05cafe": "Größe des Vorschaubrowsers ändern",
   "980ec2f26bf88a09": "Versuch erneut, diesen Kontext zu kopieren.",
   "980fae62f8d8473e": [
@@ -8836,6 +8896,7 @@
   "9ac13fc237382f10": "GitHub konnte nicht geöffnet werden. Versuche es erneut.",
   "9ade536105186bfc": "Der Server dieser Umgebung unterstützt das Anheften noch nicht. Aktualisiere den Server, um „Anheften“ zu nutzen.",
   "9ae0a8c313fbf0a6": "Kein verfügbarer Anbieter unterstützt KI-Aufrufe aus Apps.",
+  "9aea90dd2673afd1": "Höhe der Befehlsausgabe ändern",
   "9af34f01e4a7048c": "audioeingang",
   "9af41779502534ed": "Text",
   "9b02fcfef0eb7df4": "Auf deinen Computern läuft eine ältere Version von Bottega. Öffne Bottega dort zum Aktualisieren, dann verbindet sich dieses Telefon automatisch.",
@@ -9363,6 +9424,7 @@
   "a3fb8ed4e97fd182": "Erkannte Agenten-Credits aus Merge- und Squash-Nachrichten entfernen, sofern der Host das unterstützt; menschliche Co-Autoren bleiben erhalten. Gilt auch für Auto-Merge. Ausgenommen sind Merge-Queues, Stack-Merges und bestehende Commits.",
   "a4003c18149ab034": "Agenten-Benachrichtigungen sind auf dieser Plattform nicht verfügbar.",
   "a401b88ac0ef40f3": "Ungültiger Filter",
+  "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",
   "a413c99814db28ad": "Genehmigung für Push-Hooks",
   "a41805151a6b0023": "Verbindung fehlgeschlagen",
   "a43197fc01c3931b": "Der Thread konnte nicht verschoben werden.",
@@ -9383,6 +9445,7 @@
   "a4737907fab5726a": "Der Ordner für Threads ohne Projekt ist noch nicht auf diesem Gerät angekommen. Versuche es erneut.",
   "a47b852425d1385a": "Gemergt",
   "a480b18658a30b68": "Link öffnen",
+  "a49146194dd37d55": "Wartet, bis die aktuelle Runde endet, und startet dann eine neue Runde.",
   "a4929d2246c030dc": [
     [
       "count",
@@ -9397,6 +9460,7 @@
   "a4a5a4c55a65e00d": ["Aktionen für eingereihte Nachricht ", ["number"]],
   "a4a6198c6841fb28": "Aufgabe wird gespeichert",
   "a4af3e331ce6b0f1": "Die Diff-Ausgabe hat die Größenbegrenzung des Servers erreicht. Der verfügbare Auszug wird angezeigt.",
+  "a4b4399b75cd2179": "Zeigt deine letzte Nachricht oben und die Antwort darunter, statt ans Ende zu springen.",
   "a4b5b7841fdcc45a": [
     [
       "status",
@@ -9643,6 +9707,7 @@
   "a94f4f487f873c7c": "Entwurf",
   "a959d634705a5dc5": "Neuer Chat",
   "a96c8598ac960564": "Änderungen verwerfen",
+  "a97a2bca7216d622": "Genehmigung öffnen",
   "a98430e73239726f": "Projekt hinzufügen",
   "a98dd2820514f1f8": "Update eingereiht",
   "a9a7f56f27a80bf6": "Gerät drehen",
@@ -10580,6 +10645,7 @@
   "bbc2ccfdd524131e": ["Nächste Ausführung am ", ["date"], " um ", ["time"]],
   "bbc3826324ee9807": "Eine eingereihte Nachricht darf nicht leer sein.",
   "bbd1f0ff713dfe01": "Entsperren",
+  "bbf04c5214fca9bb": "Zustellung",
   "bbf692be592c65d3": [
     "Die Versionskontrollaktion „",
     ["action"],
@@ -10881,6 +10947,20 @@
   "c0f95819f7b40c4a": "Das Relay hat die authentifizierte Anfrage abgelehnt.",
   "c1063e828b48acfd": "Der Agent konnte nicht zwangsweise gestoppt werden",
   "c10c63f28bc019af": "Eingereihte Nachrichten konnten nicht wiederhergestellt werden.",
+  "c10d80e702473f49": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Bottega-Feedback verfasst",
+        "declined": "Verfassen von Bottega-Feedback abgelehnt",
+        "failed": "Bottega-Feedback konnte nicht verfasst werden",
+        "inProgress": "Bottega-Feedback wird verfasst",
+        "other": "Bottega-Feedback wird verfasst",
+        "stopped": "Verfassen von Bottega-Feedback abgebrochen"
+      }
+    ]
+  ],
   "c13537d20c3ff6a9": ["Verbindungsdetails für ", ["title"], " anzeigen"],
   "c13b0dcd28ab3056": {
     "t": "Plural",
@@ -11415,6 +11495,7 @@
     ]
   ],
   "cb03dfc4be3fd1f0": ["Das Relay konnte die Umgebung nicht verknüpfen (", ["reason"], ")."],
+  "cb0cedce492117a7": "Aus dem Cache",
   "cb0dfc74bf4b1a47": "Wähle ein Issue aus",
   "cb1112229fdd0e39": "Projekt hinzugefügt",
   "cb1660ea32c16e1b": "Wird ausgeführt…",
@@ -11430,6 +11511,7 @@
     ]
   ],
   "cb565eccaa34e3e7": "Speichern oder teilen",
+  "cb6e80b32c4159b4": "Einreihen",
   "cb786d50180baabf": "Nutzung öffnen",
   "cb7b45021f0dc0b9": ["Keine Treffer für „", ["query"], "“ in ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
@@ -12416,6 +12498,7 @@
   "dacf5e91681c0bf1": "Zurück",
   "dae732e30148d98c": "Aus",
   "daf7725a67ee91fe": "Die t3.json des Repositorys verwenden oder rekursiv initialisieren.",
+  "db00c929f2ff47c0": "Umlenken oder starten",
   "db0ba6dfd35ed1db": "Auswahl beenden",
   "db156f54150910d9": [
     [
@@ -13149,6 +13232,7 @@
   ],
   "e5a6480346fec1d3": "Wähle einen Basis-Branch, bevor du einen Worktree erstellst.",
   "e5b172ccc7d67441": "Direkt gekoppelt",
+  "e5b62c3f63ffccc9": "Wenn das Modell Audio unterstützt, wird die Aufnahme angehängt statt transkribiert.",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Bestimmter Checkout",
@@ -13549,6 +13633,13 @@
   "ecda9fcf706022e0": "Projekt hinzufügen und verschieben",
   "ece098da718ddc46": [["first"], " und ", ["last"]],
   "ece09d7648be1aa1": "Sign out of Bottega?",
+  "ece450a743ee54dc": [
+    "Wartet auf dich · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "ece74a6a5db59887": ["„", ["project"], "“ konnte nicht entfernt werden"],
   "ece7c59acc26a52f": "Deltas werden aufgelöst",
   "ecf70861f67aaf40": [
@@ -13805,7 +13896,6 @@
   ],
   "f2364cf2e915fb11": "Der Autorisierungsnachweis für die WebSocket-Verbindung konnte nicht erstellt werden.",
   "f2377bd6fc122a43": "Anhang-URL nicht verfügbar",
-  "f23bdd9e60895d3b": ["Subagent ", ["label"], " öffnen"],
   "f2435b5aff67d882": "Relay ist offline.",
   "f24e1d71b62d1ed7": "Medienaktionen",
   "f26408ec993a0ee4": "gegenüber vollen Eingabepreisen",

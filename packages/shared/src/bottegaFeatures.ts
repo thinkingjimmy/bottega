@@ -85,6 +85,8 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "agent-sidebar-row-layout",
   "recent-thread-switcher",
   "thread-group-appearance",
+  "effort-cycle-default-shortcuts",
+  "bitbucket-api-token-link",
 ]);
 
 export function isHidden(feature: string): boolean {

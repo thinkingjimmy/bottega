@@ -62,6 +62,7 @@ const layerRealGit = GitVcsDriver.layer.pipe(Layer.provide(VcsProcess.layer));
 
 interface HarnessOptions {
   readonly vcsProcess?: Layer.Layer<VcsProcess.VcsProcess>;
+  readonly git?: typeof layerRealGit;
   readonly projects?: (
     real: ProjectService.ProjectService["Service"],
   ) => ProjectService.ProjectService["Service"];
@@ -81,7 +82,8 @@ const layer = (baseDir: string, options?: HarnessOptions) =>
     Layer.provideMerge(layerEnrichment),
     Layer.provideMerge(WorkspacePaths.layer),
     Layer.provideMerge(layerGitWorkflow(options?.vcsProcess)),
-    Layer.provideMerge(layerRealGit),
+    // bottega: Allow tests to provide a GitVcsDriver without a working git binary.
+    Layer.provideMerge(options?.git ?? layerRealGit),
     Layer.provideMerge(SqlitePersistence.layerMemory),
     Layer.provideMerge(ServerSettings.layerTest()),
     Layer.provideMerge(ServerConfig.layerTest(baseDir, baseDir)),
@@ -447,7 +449,8 @@ it.effect("creates a named folder without Git", () =>
         assert.isUndefined(created.commitError);
       }),
     {
-      vcsProcess: VcsProcess.layer.pipe(
+      git: GitVcsDriver.layer.pipe(
+        Layer.provide(VcsProcess.layer),
         Layer.provide(
           Layer.succeed(
             ChildProcessSpawner.ChildProcessSpawner,
