@@ -211,7 +211,7 @@ export function SpaceSortFilterMenu({
             type="button"
             aria-label={gt`Sort and filter`}
             className={cn(
-              "inline-flex h-7.5 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+              "inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
               activeFilterCount > 0 || open
                 ? "border-foreground/20 bg-muted text-foreground"
                 : "border-border bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground",

@@ -1214,7 +1214,7 @@ function SpaceArtifactWorkbench({
                           type="button"
                           role="tab"
                           aria-selected={selected}
-                          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
                           onClick={() => selectTab(tab.id)}
                         >
                           {tab.kind === "artifact" ? (
@@ -1227,7 +1227,7 @@ function SpaceArtifactWorkbench({
                         <button
                           type="button"
                           aria-label={gt`Close ${{ name: label }}`}
-                          className="rounded p-0.5 text-muted-foreground opacity-70 hover:bg-background/80 hover:text-foreground hover:opacity-100"
+                          className="cursor-pointer rounded p-0.5 text-muted-foreground opacity-70 hover:bg-background/80 hover:text-foreground hover:opacity-100"
                           onClick={() => closeTab(tab.id)}
                         >
                           <XIcon className="size-3" />
