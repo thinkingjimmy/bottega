@@ -230,7 +230,10 @@ function buildDesktopArtifactFrameScript(
     const syncSpaceToolbar = (configChanged) => {
       if (!spaceToolbarController) return;
       const cfg = sharedState.config;
-      if (cfg.spaceToolbar === undefined) return;
+      if (cfg.spaceToolbar === undefined) {
+        if (!configChanged) spaceToolbarController.reapply();
+        return;
+      }
       const resolvedId =
         cfg.artifactId ||
         (location.pathname.startsWith("/a/") ? location.pathname.slice("/a/".length) : "");
@@ -253,9 +256,40 @@ function buildDesktopArtifactFrameScript(
     };
     applyDomRules(document);
     syncSpaceToolbar(true);
+    if (
+      spaceToolbarController &&
+      typeof spaceToolbarController.setLifecycleListener === "function"
+    ) {
+      if (sharedState.config.mode === "space") {
+        spaceToolbarController.setLifecycleListener("desktop", (status) => {
+          const cfg = sharedState.config;
+          const resolvedId =
+            cfg.artifactId ||
+            (location.pathname.startsWith("/a/") ? location.pathname.slice("/a/".length) : "");
+          if (resolvedId) {
+            sharedState.emitHostEvent(
+              status === "error" ? "space_toolbar_error" : "space_toolbar_ready",
+              resolvedId,
+            );
+          }
+        });
+      } else {
+        spaceToolbarController.setLifecycleListener("desktop", null);
+      }
+    }
     if (!sharedState.observer && document.body) {
       sharedState.observer = new MutationObserver((records) => {
+        let shouldReapplyToolbar = false;
         for (const record of records) {
+          if (record.type === "attributes") {
+            if (
+              record.target instanceof Element &&
+              (record.target.id === "oa-preboot" || record.target.id === "oa-preboot-error")
+            ) {
+              shouldReapplyToolbar = true;
+            }
+            continue;
+          }
           for (const added of record.addedNodes) {
             if (
               added instanceof Element &&
@@ -266,11 +300,21 @@ function buildDesktopArtifactFrameScript(
               applyDomRules(added);
             }
           }
+          for (const removed of record.removedNodes) {
+            if (removed instanceof Element && removed.id === "oa-preboot") {
+              shouldReapplyToolbar = true;
+            }
+          }
+        }
+        if (shouldReapplyToolbar) {
+          syncSpaceToolbar(false);
         }
       });
       sharedState.observer.observe(document.body, {
         childList: true,
         subtree: true,
+        attributes: true,
+        attributeFilter: ["hidden", "style"],
       });
     }
     const prunePending = () => {
@@ -475,7 +519,9 @@ function parseBridgeEventPayload(raw: unknown): {
     kind !== "space_toggle_pin" &&
     kind !== "space_rename" &&
     kind !== "space_delete" &&
-    kind !== "space_toolbar_drag_region"
+    kind !== "space_toolbar_drag_region" &&
+    kind !== "space_toolbar_ready" &&
+    kind !== "space_toolbar_error"
   ) {
     return null;
   }
@@ -544,7 +590,11 @@ export function createDesktopArtifactBridgeController() {
           const toolbar = state.config.mode === "space" ? state.config.spaceToolbar : null;
           if (!toolbar) return;
           if (parsed.kind === "space_back" ? !toolbar.showBack : !toolbar.showMore) return;
-        } else if (parsed.kind === "space_toolbar_drag_region") {
+        } else if (
+          parsed.kind === "space_toolbar_drag_region" ||
+          parsed.kind === "space_toolbar_ready" ||
+          parsed.kind === "space_toolbar_error"
+        ) {
           if (state.config.mode !== "space") return;
         }
         if (

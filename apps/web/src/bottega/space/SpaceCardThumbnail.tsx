@@ -12,6 +12,13 @@ import { observeIntersection } from "~/lib/observeIntersection";
 import { cn } from "~/lib/utils";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import type { SpaceItem } from "./spaceFeed.logic";
+import {
+  forgetFailedSpaceThumbnail,
+  getLastLoadedSpaceThumbnail,
+  isSpaceThumbnailLoaded,
+  recordLoadedSpaceThumbnail,
+  resolveSpaceThumbnailPresentation,
+} from "./spaceThumbnailCache.logic";
 import { SPACE_TYPE_META, SpaceTypeIcon, type SpaceCreationTypeId } from "./spaceTypes";
 
 function thumbnailImageFitClass(type: OpenArtifactTypeId): string {
@@ -300,6 +307,7 @@ export function SpaceCardThumbnail({ item }: { item: SpaceItem }) {
   const [inView, setInView] = useState(() => typeof IntersectionObserver === "undefined");
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [failedStaleUrl, setFailedStaleUrl] = useState<string | null>(null);
 
   const artifactType = item.kind === "artifact" ? item.type : null;
   const typeId: SpaceCreationTypeId = artifactType ?? "base";
@@ -307,33 +315,80 @@ export function SpaceCardThumbnail({ item }: { item: SpaceItem }) {
     item.kind === "artifact" && item.thumbnailUrl && httpBaseUrl
       ? resolveAssetUrl(httpBaseUrl, item.thumbnailUrl)
       : null;
-  const ready = url !== null && loadedUrl === url;
-  const loading = url !== null && failedUrl !== url && !ready;
+  const cachedLoaded = isSpaceThumbnailLoaded(url);
+  const previousLoadedUrl = getLastLoadedSpaceThumbnail(item.id);
+  const { displayUrl, ready, stalePreviewUrl, showLoading, showFallback, needsIntersection } =
+    resolveSpaceThumbnailPresentation({
+      url,
+      loadedUrl,
+      failedUrl,
+      cachedLoaded,
+      previousLoadedUrl,
+      failedStaleUrl,
+    });
+  const shouldLoadImage =
+    (inView || !needsIntersection) &&
+    displayUrl !== null &&
+    artifactType !== null &&
+    failedUrl !== displayUrl;
 
   return (
     <div
       aria-hidden="true"
       ref={
-        !url || inView
+        typeof IntersectionObserver === "undefined"
           ? undefined
           : (node) => {
               if (!node) return;
-              return observeIntersection(node, (entry) => {
-                if (entry.isIntersecting) setInView(true);
-              });
+              return observeIntersection(
+                node,
+                (entry) => {
+                  setInView(entry.isIntersecting);
+                },
+                { rootMargin: "200px" },
+              );
             }
       }
       className="relative aspect-[16/10] w-full overflow-hidden border-b border-border/80 bg-muted"
     >
-      {inView && url && artifactType && failedUrl !== url ? (
+      {stalePreviewUrl && artifactType ? (
         <img
-          src={url}
+          src={stalePreviewUrl}
           alt=""
-          loading="lazy"
-          decoding="async"
+          decoding="sync"
           referrerPolicy="no-referrer"
-          onLoad={() => setLoadedUrl(url)}
-          onError={() => setFailedUrl(url)}
+          onError={() => {
+            forgetFailedSpaceThumbnail(item.id, stalePreviewUrl);
+            setFailedStaleUrl(stalePreviewUrl);
+          }}
+          className={cn("absolute inset-0 size-full", thumbnailImageFitClass(artifactType))}
+        />
+      ) : null}
+
+      {shouldLoadImage ? (
+        <img
+          ref={(node) => {
+            if (node && node.complete && node.naturalWidth > 0 && loadedUrl !== displayUrl) {
+              recordLoadedSpaceThumbnail(item.id, displayUrl);
+              setLoadedUrl(displayUrl);
+            }
+          }}
+          src={displayUrl}
+          alt=""
+          decoding={ready ? "sync" : "async"}
+          referrerPolicy="no-referrer"
+          onLoad={() => {
+            recordLoadedSpaceThumbnail(item.id, displayUrl);
+            setLoadedUrl(displayUrl);
+          }}
+          onError={() => {
+            forgetFailedSpaceThumbnail(item.id, displayUrl);
+            if (displayUrl === url) {
+              setFailedUrl(displayUrl);
+            } else {
+              setFailedStaleUrl(displayUrl);
+            }
+          }}
           className={cn(
             "absolute inset-0 size-full",
             thumbnailImageFitClass(artifactType),
@@ -342,11 +397,11 @@ export function SpaceCardThumbnail({ item }: { item: SpaceItem }) {
         />
       ) : null}
 
-      {loading ? (
+      {showLoading ? (
         <div className="grid size-full place-items-center text-muted-foreground/30">
           <SpaceTypeIcon type={typeId} className="size-6 animate-pulse" strokeWidth={1.5} />
         </div>
-      ) : !ready ? (
+      ) : showFallback ? (
         <SpaceThumbnailFallback type={typeId} />
       ) : null}
     </div>

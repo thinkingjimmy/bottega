@@ -15,6 +15,7 @@ import { render } from "../../../test/render";
 import { SidebarProvider } from "../../components/ui/sidebar";
 import { ToastProvider } from "../../components/ui/toast";
 import { consumePendingSpaceDesignOptions } from "./spaceDesignDefaults";
+import { clearSpaceThumbnailCache } from "./spaceThumbnailCache.logic";
 import { SpacePage } from "./SpacePage";
 import type { SpaceItem } from "./spaceFeed.logic";
 
@@ -598,21 +599,28 @@ it("links New Design mode and style defaults with the selected project's ./DESIG
   });
 });
 
-it("renders loaded artifact thumbnails and falls back cleanly when a preview image fails", async () => {
+it("renders loaded artifact thumbnails, reuses cached thumbnails on remount without flashing, and falls back cleanly on failure", async () => {
+  clearSpaceThumbnailCache();
+  using _cleanup = {
+    [Symbol.dispose]() {
+      clearSpaceThumbnailCache();
+    },
+  };
   setup();
   mocks.httpBaseUrl = "http://127.0.0.1:4321";
   const validPreview =
     "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'200'%3E%3Crect%20width%3D'320'%20height%3D'200'%20fill%3D'%23075947'%2F%3E%3C%2Fsvg%3E";
   const baseArtifact = sampleItems[1] as Extract<SpaceItem, { kind: "artifact" }>;
+  const designItem: SpaceItem = {
+    ...baseArtifact,
+    id: "artifact:env-1:art-design",
+    artifactId: OpenArtifactId.make("art_design000001"),
+    type: "design",
+    title: "Design preview",
+    thumbnailUrl: validPreview,
+  };
   mocks.items = [
-    {
-      ...baseArtifact,
-      id: "artifact:env-1:art-design",
-      artifactId: OpenArtifactId.make("art_design000001"),
-      type: "design",
-      title: "Design preview",
-      thumbnailUrl: validPreview,
-    },
+    designItem,
     {
       ...baseArtifact,
       id: "artifact:env-1:art-broken",
@@ -623,14 +631,26 @@ it("renders loaded artifact thumbnails and falls back cleanly when a preview ima
     },
   ];
   await page.viewport(1280, 800);
-  await using screen = await render(<SpaceHarness />);
+  {
+    await using screen = await render(<SpaceHarness />);
+    await vi.waitFor(() => {
+      const loadedImage = document.querySelector<HTMLImageElement>(
+        'img[src^="data:image/svg+xml"]',
+      );
+      expect(loadedImage).not.toBeNull();
+      expect(loadedImage?.classList.contains("invisible")).toBe(false);
+      expect(document.querySelector('img[src^="data:image/png"]')).toBeNull();
+    });
+    await expect.element(screen.getByText("Design preview")).toBeVisible();
+    await expect.element(screen.getByText("Missing preview")).toBeVisible();
+  }
 
-  await vi.waitFor(() => {
-    const loadedImage = document.querySelector<HTMLImageElement>('img[src^="data:image/svg+xml"]');
-    expect(loadedImage).not.toBeNull();
-    expect(loadedImage?.classList.contains("invisible")).toBe(false);
-    expect(document.querySelector('img[src^="data:image/png"]')).toBeNull();
-  });
-  await expect.element(screen.getByText("Design preview")).toBeVisible();
-  await expect.element(screen.getByText("Missing preview")).toBeVisible();
+  // Navigating back to Space renders the previously loaded card thumbnail visibly on Frame 0 with no pulse skeleton.
+  mocks.items = [designItem];
+  await using returnVisit = await render(<SpaceHarness />);
+  const returnedImg = document.querySelector<HTMLImageElement>('img[src^="data:image/svg+xml"]');
+  expect(returnedImg).not.toBeNull();
+  expect(returnedImg?.classList.contains("invisible")).toBe(false);
+  expect(document.querySelector(".animate-pulse")).toBeNull();
+  await expect.element(returnVisit.getByText("Design preview")).toBeVisible();
 });

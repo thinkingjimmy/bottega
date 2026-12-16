@@ -34,6 +34,7 @@ import { T, useGT, useMessages } from "gt-react";
 import {
   ChevronLeftIcon,
   EllipsisIcon,
+  LoaderCircleIcon,
   PencilIcon,
   PinIcon,
   PinOffIcon,
@@ -41,7 +42,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
-import { usePreviewAvailable } from "~/browser/previewRuntime";
+import { rendersServerTabNatively, usePreviewAvailable } from "~/browser/previewRuntime";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { PreviewView } from "~/components/preview/PreviewView";
 import { Button } from "~/components/ui/button";
@@ -78,10 +79,18 @@ import {
   type SpaceDesktopCommentNeedsChatDetail,
   type SpaceDesktopToolbarActionDetail,
   type SpaceDesktopToolbarDragRegionDetail,
+  type SpaceDesktopToolbarErrorDetail,
+  type SpaceDesktopToolbarReadyDetail,
 } from "../artifacts/artifactWebviewBridge";
 import { artifactPreviewRuntime } from "../artifacts/openArtifactPreview";
 import { bottegaComposerSkillLabels } from "@t3tools/shared/composerContextReferences";
 import { RenameItemDialog } from "./RenameItemDialog";
+import {
+  getCachedOpenArtifactSeed,
+  rememberOpenArtifactSummary,
+} from "./spaceArtifactSummaryCache.logic";
+import { isSpaceArtifactSurfaceReady } from "./spaceArtifactSurface.logic";
+import type { SpaceStreamLifecycleState } from "./spaceStreamReadiness.logic";
 import {
   consumePendingSpaceDesignOptions,
   seedSpaceArtifactDesignDraft,
@@ -104,12 +113,37 @@ type SpaceArtifactTab = {
   readonly artifactId: typeof OpenArtifactId.Type;
   readonly title: string;
   readonly type: OpenArtifactTypeId;
+  readonly pinned?: boolean;
   readonly summary: OpenArtifactSummary | null;
   readonly previewTabId: string | null;
   readonly previewRuntime: PreviewRuntime | null;
+  readonly serverStreamState: SpaceStreamLifecycleState;
+  readonly toolbarReady: boolean;
   readonly toolbarSyncFailed?: boolean;
+  readonly shellToolbarError?: boolean;
   readonly error: string | null;
 };
+
+function createInitialArtifactTab(
+  environmentId: EnvironmentId | null,
+  artifactId: typeof OpenArtifactId.Type,
+): SpaceArtifactTab {
+  const seed = getCachedOpenArtifactSeed(environmentId, artifactId);
+  return {
+    id: artifactTabKey(artifactId),
+    kind: "artifact",
+    artifactId,
+    title: seed?.title ?? "",
+    type: seed?.type ?? "design",
+    pinned: seed?.pinned ?? false,
+    summary: null,
+    previewTabId: null,
+    previewRuntime: null,
+    serverStreamState: "pending",
+    toolbarReady: false,
+    error: null,
+  };
+}
 
 function isSpaceShellAvailable(
   artifactId: typeof OpenArtifactId.Type,
@@ -176,6 +210,109 @@ function baseTabKey(projectId: ProjectId, route: string): string {
   return `base:${projectId}:${route}`;
 }
 
+function SpaceArtifactMoreMenu({
+  artifact,
+  onTogglePin,
+  onRename,
+  onDelete,
+}: {
+  readonly artifact: OpenArtifactSummary;
+  readonly onTogglePin: () => void;
+  readonly onRename: () => void;
+  readonly onDelete: () => void;
+}) {
+  const gt = useGT();
+  return (
+    <div className="[-webkit-app-region:no-drag] shrink-0">
+      <Menu>
+        <MenuTrigger
+          render={
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost-muted"
+              aria-label={gt`More options for ${{ name: artifact.title }}`}
+            />
+          }
+        >
+          <EllipsisIcon className="size-4" />
+        </MenuTrigger>
+        <MenuPopup align="end">
+          <MenuItem onClick={onTogglePin}>
+            {artifact.pinned ? <PinOffIcon /> : <PinIcon />}
+            {artifact.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
+          </MenuItem>
+          <MenuItem onClick={onRename}>
+            <PencilIcon />
+            <T>Rename</T>
+          </MenuItem>
+          <MenuItem variant="destructive" onClick={onDelete}>
+            <Trash2Icon />
+            <T>Delete</T>
+          </MenuItem>
+        </MenuPopup>
+      </Menu>
+    </div>
+  );
+}
+
+function SpaceArtifactSingleHeader({
+  fromSpace,
+  showBackDivider,
+  title,
+  type,
+  activeArtifact,
+  canMutateArtifact,
+  onTogglePin,
+  onRename,
+  onDelete,
+}: {
+  readonly fromSpace: boolean;
+  readonly showBackDivider: boolean;
+  readonly title: string;
+  readonly type: OpenArtifactTypeId;
+  readonly activeArtifact: OpenArtifactSummary | null;
+  readonly canMutateArtifact: boolean;
+  readonly onTogglePin: () => void;
+  readonly onRename: () => void;
+  readonly onDelete: () => void;
+}) {
+  return (
+    <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
+      {fromSpace ? (
+        <>
+          <Link
+            to="/apps/space"
+            className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ChevronLeftIcon className="size-4" />
+            <T>Space</T>
+          </Link>
+          {showBackDivider && title ? (
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border/80" />
+          ) : null}
+        </>
+      ) : null}
+      {title ? (
+        <h1 className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
+          <SpaceTypeIcon type={type} className="size-4" tinted />
+          <span className="truncate">{title}</span>
+        </h1>
+      ) : (
+        <div className="flex-1" />
+      )}
+      {activeArtifact && canMutateArtifact ? (
+        <SpaceArtifactMoreMenu
+          artifact={activeArtifact}
+          onTogglePin={onTogglePin}
+          onRename={onRename}
+          onDelete={onDelete}
+        />
+      ) : null}
+    </WorkspacePageHeader>
+  );
+}
+
 export function SpaceArtifactPage({
   artifactId,
   environmentId: requestedEnvironmentId,
@@ -192,6 +329,7 @@ export function SpaceArtifactPage({
       key={environmentId ?? ""}
       artifactId={artifactId}
       environmentId={environmentId}
+      primaryEnvironmentId={primaryEnvironmentId}
       fromSpace={fromSpace}
     />
   );
@@ -203,15 +341,18 @@ function SpaceArtifactTabPane({
   visible,
   previewAvailable,
   canOpenArtifact,
+  hidePendingFallback = false,
   readInitialSpaceToolbar,
   onOpened,
   onError,
+  onSpaceStreamState,
 }: {
   readonly tab: SpaceArtifactTab;
   readonly environmentId: EnvironmentId | null;
   readonly visible: boolean;
   readonly previewAvailable: boolean;
   readonly canOpenArtifact: boolean;
+  readonly hidePendingFallback?: boolean;
   readonly readInitialSpaceToolbar: () => SpaceArtifactToolbarConfig | null;
   readonly onOpened: (
     artifactId: typeof OpenArtifactId.Type,
@@ -220,6 +361,10 @@ function SpaceArtifactTabPane({
     previewRuntime: PreviewRuntime,
   ) => void;
   readonly onError: (artifactId: typeof OpenArtifactId.Type, message: string) => void;
+  readonly onSpaceStreamState?: (
+    artifactId: typeof OpenArtifactId.Type,
+    state: SpaceStreamLifecycleState,
+  ) => void;
 }) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
@@ -329,7 +474,10 @@ function SpaceArtifactTabPane({
           tabId={tab.previewTabId}
           visible={visible}
           framed={false}
+          onSpaceStreamState={(state) => onSpaceStreamState?.(tab.artifactId, state)}
         />
+      ) : hidePendingFallback ? (
+        <div className="min-h-0 flex-1 bg-background" />
       ) : (
         <div className="grid min-h-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
           <T>Opening artifact…</T>
@@ -342,10 +490,12 @@ function SpaceArtifactTabPane({
 function SpaceArtifactWorkbench({
   artifactId,
   environmentId,
+  primaryEnvironmentId,
   fromSpace,
 }: {
   artifactId: typeof OpenArtifactId.Type;
   environmentId: EnvironmentId | null;
+  primaryEnvironmentId: EnvironmentId | null;
   fromSpace: boolean;
 }) {
   const gt = useGT();
@@ -360,17 +510,7 @@ function SpaceArtifactWorkbench({
 
   const initialTabId = artifactTabKey(artifactId);
   const [tabs, setTabs] = useState<ReadonlyArray<SpaceWorkbenchTab>>(() => [
-    {
-      id: initialTabId,
-      kind: "artifact",
-      artifactId,
-      title: "",
-      type: "design",
-      summary: null,
-      previewTabId: null,
-      previewRuntime: null,
-      error: null,
-    },
+    createInitialArtifactTab(environmentId, artifactId),
   ]);
   const [activeTabId, setActiveTabId] = useState<string>(initialTabId);
   const [chatThreadId, setChatThreadId] = useState<ThreadId | null>(null);
@@ -390,6 +530,8 @@ function SpaceArtifactWorkbench({
   const syncedUrlArtifactIdRef = useRef<typeof OpenArtifactId.Type>(artifactId);
   const lastSentServerToolbarRef = useRef<Map<string, string>>(new Map());
   const syncedBridgeArtifactIdsRef = useRef<Set<string>>(new Set());
+  const readyTabIdsRef = useRef<Set<string>>(new Set());
+  const errorTabIdsRef = useRef<Set<string>>(new Set());
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Measures workspace topbar height and collapsed-sidebar/WCO insets so the merged Shell toolbar aligns cleanly without a duplicate header row.
   useEffect(() => {
@@ -434,19 +576,7 @@ function SpaceArtifactWorkbench({
     if (artifactId === syncedUrlArtifactIdRef.current) return;
     syncedUrlArtifactIdRef.current = artifactId;
     const nextTabId = artifactTabKey(artifactId);
-    setTabs([
-      {
-        id: nextTabId,
-        kind: "artifact",
-        artifactId,
-        title: "",
-        type: "design",
-        summary: null,
-        previewTabId: null,
-        previewRuntime: null,
-        error: null,
-      },
-    ]);
+    setTabs([createInitialArtifactTab(environmentId, artifactId)]);
     setActiveTabId(nextTabId);
     setChatThreadId(null);
     setAskPopoverOpen(false);
@@ -454,7 +584,7 @@ function SpaceArtifactWorkbench({
       discardPendingFeedback(previous);
       return null;
     });
-  }, [artifactId]);
+  }, [artifactId, environmentId]);
 
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]!;
   const activeArtifactTab = activeTab.kind === "artifact" ? activeTab : null;
@@ -479,9 +609,18 @@ function SpaceArtifactWorkbench({
   const desktopBridgeReady =
     activeArtifactTab?.previewRuntime !== "desktop" ||
     Boolean(window.desktopBridge?.preview.setArtifactBridge);
+  const activeNativeServerTab =
+    environmentId !== null &&
+    rendersServerTabNatively(environmentId, primaryEnvironmentId, activePreviewSession);
+  const activeIsServerStream =
+    activeArtifactTab?.previewRuntime === "server" && !activeNativeServerTab;
+  const activeStreamStalled =
+    activeIsServerStream && activeArtifactTab?.serverStreamState === "stalled";
   const activeShellAvailable =
     activeArtifactTab !== null &&
     !activeArtifactTab.toolbarSyncFailed &&
+    !activeArtifactTab.shellToolbarError &&
+    !activeStreamStalled &&
     desktopBridgeReady &&
     isSpaceShellAvailable(activeArtifactTab.artifactId, activePreviewNavStatus);
   const activeOwnerShell = useQuietThreadShell(
@@ -507,12 +646,24 @@ function SpaceArtifactWorkbench({
   const useMergedShellToolbar = Boolean(
     !isMultiTab &&
     activeArtifactTab !== null &&
-    activeArtifactTab.previewTabId !== null &&
     !activeArtifactTab.error &&
     activeShellAvailable &&
     previewAvailable &&
     canOpenArtifact,
   );
+  const activeNavStatusTag = activePreviewNavStatus?._tag ?? "Idle";
+  const activeSurfaceState = activeArtifactTab
+    ? {
+        previewTabId: activeArtifactTab.previewTabId,
+        isServerStream: activeIsServerStream,
+        serverStreamState: activeArtifactTab.serverStreamState,
+        navStatusTag: activeNavStatusTag,
+        toolbarReady: activeArtifactTab.toolbarReady,
+      }
+    : null;
+  const activeSurfaceReady =
+    activeSurfaceState !== null && isSpaceArtifactSurfaceReady(activeSurfaceState);
+  const showSpaceLoadingCover = Boolean(useMergedShellToolbar && !activeSurfaceReady);
   const isFillViewport =
     !activePreviewSession?.viewport || activePreviewSession.viewport._tag === "fill";
   const activeZoomFactor = activePreviewDesktopOverlay?.zoomFactor ?? 1;
@@ -549,7 +700,10 @@ function SpaceArtifactWorkbench({
     },
   });
   const activeSpaceToolbarConfig = useMergedShellToolbar
-    ? buildSpaceToolbarConfig(activeArtifact?.pinned ?? false, activeArtifact?.title ?? null)
+    ? buildSpaceToolbarConfig(
+        activeArtifact?.pinned ?? activeArtifactTab?.pinned ?? false,
+        activeArtifact?.title ?? (activeArtifactTab?.title || null),
+      )
     : null;
   const activeSpaceToolbarKey = JSON.stringify(activeSpaceToolbarConfig);
 
@@ -563,11 +717,16 @@ function SpaceArtifactWorkbench({
     targetArtifactId: typeof OpenArtifactId.Type,
     updater: (tab: SpaceArtifactTab) => SpaceArtifactTab,
   ) {
-    setTabs((current) =>
-      current.map((tab) =>
-        tab.kind === "artifact" && tab.artifactId === targetArtifactId ? updater(tab) : tab,
-      ),
-    );
+    setTabs((current) => {
+      let changed = false;
+      const next = current.map((tab) => {
+        if (tab.kind !== "artifact" || tab.artifactId !== targetArtifactId) return tab;
+        const updated = updater(tab);
+        if (updated !== tab) changed = true;
+        return updated;
+      });
+      return changed ? next : current;
+    });
   }
 
   function focusChat(nextThreadId: ThreadId) {
@@ -595,10 +754,12 @@ function SpaceArtifactWorkbench({
       });
       succeeded = true;
       setPendingFeedback(null);
+      rememberOpenArtifactSummary(environmentId, resolved.artifact);
       updateArtifactTab(targetArtifactId, (tab) => ({
         ...tab,
         title: resolved.artifact.title,
         type: resolved.artifact.type,
+        pinned: resolved.artifact.pinned,
         summary: resolved.artifact,
       }));
       if (resolved.artifact.type === "design") {
@@ -729,7 +890,12 @@ function SpaceArtifactWorkbench({
         environmentId,
         input: { id: activeArtifact.id, pinned: !activeArtifact.pinned },
       });
-      updateArtifactTab(activeArtifact.id, (tab) => ({ ...tab, summary: updated }));
+      rememberOpenArtifactSummary(environmentId, updated);
+      updateArtifactTab(activeArtifact.id, (tab) => ({
+        ...tab,
+        pinned: updated.pinned,
+        summary: updated,
+      }));
     } catch {
       toastManager.add({ type: "error", title: gt`Could not update the sidebar.` });
     }
@@ -741,9 +907,11 @@ function SpaceArtifactWorkbench({
       environmentId,
       input: { id: activeArtifact.id, title: nextTitle },
     });
+    rememberOpenArtifactSummary(environmentId, updated);
     updateArtifactTab(activeArtifact.id, (tab) => ({
       ...tab,
       title: updated.title,
+      pinned: updated.pinned,
       summary: updated,
     }));
   }
@@ -829,7 +997,33 @@ function SpaceArtifactWorkbench({
       );
     }
 
-    if (
+    if (event.reason === "space_toolbar_ready") {
+      if (event.tabId !== undefined) {
+        readyTabIdsRef.current.add(event.tabId);
+      }
+      if (
+        activeArtifactTab.previewTabId !== null &&
+        (event.tabId === undefined || event.tabId === activeArtifactTab.previewTabId)
+      ) {
+        updateArtifactTab(activeArtifactTab.artifactId, (tab) =>
+          tab.toolbarReady && !tab.shellToolbarError
+            ? tab
+            : { ...tab, toolbarReady: true, shellToolbarError: false },
+        );
+      }
+    } else if (event.reason === "space_toolbar_error") {
+      if (event.tabId !== undefined) {
+        errorTabIdsRef.current.add(event.tabId);
+      }
+      if (
+        activeArtifactTab.previewTabId !== null &&
+        (event.tabId === undefined || event.tabId === activeArtifactTab.previewTabId)
+      ) {
+        updateArtifactTab(activeArtifactTab.artifactId, (tab) =>
+          tab.shellToolbarError ? tab : { ...tab, shellToolbarError: true },
+        );
+      }
+    } else if (
       event.reason === "space_back" ||
       event.reason === "space_toggle_pin" ||
       event.reason === "space_rename" ||
@@ -897,7 +1091,7 @@ function SpaceArtifactWorkbench({
         const serialized = isActive ? activeSpaceToolbarKey : "null";
         if (lastSentServerToolbarRef.current.get(key) !== serialized) {
           lastSentServerToolbarRef.current.set(key, serialized);
-          if (tab.toolbarSyncFailed && tabToolbar === null) continue;
+          if ((tab.toolbarSyncFailed || tab.shellToolbarError) && tabToolbar === null) continue;
           const targetArtifactId = tab.artifactId;
           const targetTabId = tab.previewTabId;
           void runAppCommand(registry, setOpenArtifactToolbar, {
@@ -1006,6 +1200,50 @@ function SpaceArtifactWorkbench({
     );
   });
 
+  const handleDesktopToolbarReadyEvent = useEffectEvent((event: Event) => {
+    const detail = (event as CustomEvent<SpaceDesktopToolbarReadyDetail>).detail;
+    if (!detail?.artifactId) return;
+    if (detail.tabId) {
+      readyTabIdsRef.current.add(detail.tabId);
+    }
+    if (
+      !activeArtifactTab ||
+      detail.artifactId !== activeArtifactTab.artifactId ||
+      (detail.tabId &&
+        activeArtifactTab.previewTabId !== null &&
+        detail.tabId !== activeArtifactTab.previewTabId)
+    ) {
+      return;
+    }
+    if (activeArtifactTab.previewTabId === null) return;
+    updateArtifactTab(activeArtifactTab.artifactId, (tab) =>
+      tab.toolbarReady && !tab.shellToolbarError
+        ? tab
+        : { ...tab, toolbarReady: true, shellToolbarError: false },
+    );
+  });
+
+  const handleDesktopToolbarErrorEvent = useEffectEvent((event: Event) => {
+    const detail = (event as CustomEvent<SpaceDesktopToolbarErrorDetail>).detail;
+    if (!detail?.artifactId) return;
+    if (detail.tabId) {
+      errorTabIdsRef.current.add(detail.tabId);
+    }
+    if (
+      !activeArtifactTab ||
+      detail.artifactId !== activeArtifactTab.artifactId ||
+      (detail.tabId &&
+        activeArtifactTab.previewTabId !== null &&
+        detail.tabId !== activeArtifactTab.previewTabId)
+    ) {
+      return;
+    }
+    if (activeArtifactTab.previewTabId === null) return;
+    updateArtifactTab(activeArtifactTab.artifactId, (tab) =>
+      tab.shellToolbarError ? tab : { ...tab, shellToolbarError: true },
+    );
+  });
+
   const handleDesktopAskEvent = useEffectEvent((event: Event) => {
     const detail = (event as CustomEvent<{ readonly artifactId?: string }>).detail;
     if (!activeArtifactTab || detail?.artifactId !== activeArtifactTab.artifactId) return;
@@ -1052,6 +1290,8 @@ function SpaceArtifactWorkbench({
       "bottega:space-toolbar-drag-region",
       handleDesktopToolbarDragRegionEvent,
     );
+    window.addEventListener("bottega:space-toolbar-ready", handleDesktopToolbarReadyEvent);
+    window.addEventListener("bottega:space-toolbar-error", handleDesktopToolbarErrorEvent);
     return () => {
       window.removeEventListener("bottega:space-ask-agent", handleDesktopAskEvent);
       window.removeEventListener("bottega:space-comment-sent", handleDesktopCommentSentEvent);
@@ -1064,6 +1304,8 @@ function SpaceArtifactWorkbench({
         "bottega:space-toolbar-drag-region",
         handleDesktopToolbarDragRegionEvent,
       );
+      window.removeEventListener("bottega:space-toolbar-ready", handleDesktopToolbarReadyEvent);
+      window.removeEventListener("bottega:space-toolbar-error", handleDesktopToolbarErrorEvent);
     };
   }, []);
 
@@ -1080,9 +1322,12 @@ function SpaceArtifactWorkbench({
             artifactId: input.artifactId,
             title: input.title,
             type: input.type ?? "design",
+            pinned: false,
             summary: null,
             previewTabId: null,
             previewRuntime: null,
+            serverStreamState: "pending",
+            toolbarReady: false,
             error: null,
           },
         ];
@@ -1175,7 +1420,7 @@ function SpaceArtifactWorkbench({
                 ) : null}
               </>
             ) : null
-          ) : (
+          ) : isMultiTab ? (
             <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
               {fromSpace ? (
                 <Link
@@ -1187,103 +1432,110 @@ function SpaceArtifactWorkbench({
                 </Link>
               ) : null}
 
-              {isMultiTab ? (
-                <div
-                  role="tablist"
-                  aria-label={gt`Open creations`}
-                  data-space-workbench-tabs=""
-                  className="[-webkit-app-region:no-drag] flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
-                >
-                  {tabs.map((tab) => {
-                    const selected = tab.id === activeTab.id;
-                    const label = tab.title || (tab.kind === "base" ? "Base" : gt`Untitled`);
-                    return (
-                      <div
-                        key={tab.id}
-                        role="presentation"
-                        data-space-tab={tab.id}
-                        data-active={selected ? "true" : "false"}
-                        className={cn(
-                          "group flex max-w-52 shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors",
-                          selected
-                            ? "border-border bg-muted/70 font-medium text-foreground"
-                            : "border-transparent text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-                        )}
+              <div
+                role="tablist"
+                aria-label={gt`Open creations`}
+                data-space-workbench-tabs=""
+                className="[-webkit-app-region:no-drag] flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+              >
+                {tabs.map((tab) => {
+                  const selected = tab.id === activeTab.id;
+                  const label = tab.title || (tab.kind === "base" ? "Base" : gt`Untitled`);
+                  return (
+                    <div
+                      key={tab.id}
+                      role="presentation"
+                      data-space-tab={tab.id}
+                      data-active={selected ? "true" : "false"}
+                      className={cn(
+                        "group flex max-w-52 shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors",
+                        selected
+                          ? "border-border bg-muted/70 font-medium text-foreground"
+                          : "border-transparent text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                        onClick={() => selectTab(tab.id)}
                       >
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={selected}
-                          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                          onClick={() => selectTab(tab.id)}
-                        >
-                          {tab.kind === "artifact" ? (
-                            <SpaceTypeIcon type={tab.type} className="size-3.5 shrink-0" tinted />
-                          ) : (
-                            <SpaceTypeIcon type="base" className="size-3.5 shrink-0" tinted />
-                          )}
-                          <span className="truncate">{label}</span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={gt`Close ${{ name: label }}`}
-                          className="rounded p-0.5 text-muted-foreground opacity-70 hover:bg-background/80 hover:text-foreground hover:opacity-100"
-                          onClick={() => closeTab(tab.id)}
-                        >
-                          <XIcon className="size-3" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : activeArtifact ? (
-                <h1 className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
-                  <SpaceTypeIcon type={activeArtifact.type} className="size-4" tinted />
-                  <span className="truncate">{activeArtifact.title}</span>
-                </h1>
-              ) : (
-                <div className="flex-1" />
-              )}
+                        {tab.kind === "artifact" ? (
+                          <SpaceTypeIcon type={tab.type} className="size-3.5 shrink-0" tinted />
+                        ) : (
+                          <SpaceTypeIcon type="base" className="size-3.5 shrink-0" tinted />
+                        )}
+                        <span className="truncate">{label}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={gt`Close ${{ name: label }}`}
+                        className="rounded p-0.5 text-muted-foreground opacity-70 hover:bg-background/80 hover:text-foreground hover:opacity-100"
+                        onClick={() => closeTab(tab.id)}
+                      >
+                        <XIcon className="size-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
 
               {activeArtifact && canMutateArtifact ? (
-                <div className="[-webkit-app-region:no-drag] shrink-0">
-                  <Menu>
-                    <MenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          size="icon-xs"
-                          variant="ghost-muted"
-                          aria-label={gt`More options for ${{ name: activeArtifact.title }}`}
-                        />
-                      }
-                    >
-                      <EllipsisIcon className="size-4" />
-                    </MenuTrigger>
-                    <MenuPopup align="end">
-                      <MenuItem onClick={() => void handleTogglePin()}>
-                        {activeArtifact.pinned ? <PinOffIcon /> : <PinIcon />}
-                        {activeArtifact.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
-                      </MenuItem>
-                      <MenuItem onClick={() => setRenameOpen(true)}>
-                        <PencilIcon />
-                        <T>Rename</T>
-                      </MenuItem>
-                      <MenuItem variant="destructive" onClick={() => void handleDelete()}>
-                        <Trash2Icon />
-                        <T>Delete</T>
-                      </MenuItem>
-                    </MenuPopup>
-                  </Menu>
-                </div>
+                <SpaceArtifactMoreMenu
+                  artifact={activeArtifact}
+                  onTogglePin={() => void handleTogglePin()}
+                  onRename={() => setRenameOpen(true)}
+                  onDelete={() => void handleDelete()}
+                />
               ) : null}
             </WorkspacePageHeader>
+          ) : (
+            <SpaceArtifactSingleHeader
+              fromSpace={fromSpace}
+              showBackDivider={false}
+              title={activeArtifact?.title ?? activeArtifactTab?.title ?? ""}
+              type={activeArtifact?.type ?? activeArtifactTab?.type ?? "design"}
+              activeArtifact={activeArtifact}
+              canMutateArtifact={canMutateArtifact}
+              onTogglePin={() => void handleTogglePin()}
+              onRename={() => setRenameOpen(true)}
+              onDelete={() => void handleDelete()}
+            />
           )}
 
           {askPopoverProps ? (
             <div className="pointer-events-none absolute bottom-14 left-1/2 z-30 -translate-x-1/2">
               <div className="pointer-events-auto">
                 <SpaceAskAgentControl {...askPopoverProps} />
+              </div>
+            </div>
+          ) : null}
+
+          {showSpaceLoadingCover && activeArtifactTab ? (
+            <div
+              data-space-artifact-loading=""
+              className="absolute inset-0 z-40 flex flex-col bg-background"
+            >
+              <SpaceArtifactSingleHeader
+                fromSpace={fromSpace}
+                showBackDivider
+                title={activeArtifactTab.title}
+                type={activeArtifactTab.type}
+                activeArtifact={activeArtifact}
+                canMutateArtifact={canMutateArtifact}
+                onTogglePin={() => void handleTogglePin()}
+                onRename={() => setRenameOpen(true)}
+                onDelete={() => void handleDelete()}
+              />
+              <div role="status" className="grid min-h-0 flex-1 place-items-center bg-muted/35 p-6">
+                <span className="sr-only">
+                  <T>Opening artifact…</T>
+                </span>
+                <LoaderCircleIcon
+                  aria-hidden="true"
+                  className="size-5 animate-spin text-muted-foreground/60"
+                />
               </div>
             </div>
           ) : null}
@@ -1300,20 +1552,41 @@ function SpaceArtifactWorkbench({
                     visible={visible}
                     previewAvailable={previewAvailable}
                     canOpenArtifact={canOpenArtifact}
+                    hidePendingFallback={showSpaceLoadingCover && visible}
                     readInitialSpaceToolbar={() =>
-                      !isMultiTab ? buildSpaceToolbarConfig(false, tab.title || null) : null
+                      !isMultiTab
+                        ? buildSpaceToolbarConfig(
+                            tab.summary?.pinned ?? tab.pinned ?? false,
+                            tab.title || null,
+                          )
+                        : null
                     }
                     onOpened={(openedId, summary, previewTabId, previewRuntime) => {
+                      if (environmentId) {
+                        rememberOpenArtifactSummary(environmentId, summary);
+                      }
                       updateArtifactTab(openedId, (current) => ({
                         ...current,
                         title: summary.title,
                         type: summary.type,
+                        pinned: summary.pinned,
                         summary,
                         previewTabId,
                         previewRuntime,
+                        serverStreamState: "pending",
+                        toolbarReady:
+                          current.toolbarReady || readyTabIdsRef.current.has(previewTabId),
                         toolbarSyncFailed: false,
+                        shellToolbarError: errorTabIdsRef.current.has(previewTabId),
                         error: null,
                       }));
+                    }}
+                    onSpaceStreamState={(targetId, streamState) => {
+                      updateArtifactTab(targetId, (current) =>
+                        current.serverStreamState === streamState
+                          ? current
+                          : { ...current, serverStreamState: streamState },
+                      );
                     }}
                     onError={(erroredId, message) => {
                       updateArtifactTab(erroredId, (current) => ({

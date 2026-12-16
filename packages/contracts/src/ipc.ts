@@ -1108,7 +1108,10 @@ export interface DesktopPreviewArtifactBridgeEvent {
     | "comment_needs_chat"
     | "settled_send_blocked"
     | SpaceArtifactToolbarAction
-    | "space_toolbar_drag_region";
+    | "space_toolbar_drag_region"
+    // bottega: Space artifact toolbar readiness and explicit Shell error handoff events.
+    | "space_toolbar_ready"
+    | "space_toolbar_error";
   readonly artifactId: string | null;
   readonly replayId?: string | undefined;
   readonly dragRegion?: DesktopPreviewSpaceToolbarDragRegion | null | undefined;

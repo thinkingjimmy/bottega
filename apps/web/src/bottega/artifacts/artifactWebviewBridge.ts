@@ -49,6 +49,16 @@ export interface SpaceDesktopToolbarDragRegionDetail {
   readonly dragRegion: DesktopPreviewSpaceToolbarDragRegion | null;
 }
 
+export interface SpaceDesktopToolbarReadyDetail {
+  readonly artifactId: string;
+  readonly tabId: string;
+}
+
+export interface SpaceDesktopToolbarErrorDetail {
+  readonly artifactId: string;
+  readonly tabId: string;
+}
+
 export interface SpaceArtifactBridgeState {
   readonly threadState: OpenArtifactThreadState;
   readonly spaceToolbar: SpaceArtifactToolbarConfig | null;
@@ -255,6 +265,18 @@ export function useArtifactWebviewBridge({
           dragRegion: event.dragRegion ?? null,
         };
         window.dispatchEvent(new CustomEvent("bottega:space-toolbar-drag-region", { detail }));
+      } else if (event.kind === "space_toolbar_ready" && event.artifactId) {
+        const detail: SpaceDesktopToolbarReadyDetail = {
+          artifactId: event.artifactId,
+          tabId,
+        };
+        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-ready", { detail }));
+      } else if (event.kind === "space_toolbar_error" && event.artifactId) {
+        const detail: SpaceDesktopToolbarErrorDetail = {
+          artifactId: event.artifactId,
+          tabId,
+        };
+        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-error", { detail }));
       }
     });
   }, [gt, isArtifactTab, runtimeTabId, tabId]);

@@ -259,6 +259,15 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
               const { _tag: type, ...data } = output;
               return write(JSON.stringify({ type, ...data }));
             }
+            // bottega: Drop any unsent pre-toolbar frame so every subsequent binary frame carries the merged Space toolbar.
+            case "spaceToolbarReady": {
+              const superseded = pending;
+              pending = null;
+              return Effect.andThen(
+                superseded ? Effect.forkScoped(superseded.ack) : Effect.void,
+                write(JSON.stringify({ type: "spaceToolbarReady" })),
+              );
+            }
             case "gone":
               return gone.pipe(Effect.andThen(Effect.interrupt));
             case "reconnect":

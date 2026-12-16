@@ -263,6 +263,30 @@ it("forwards Space toolbar bridge messages only from the top window while allowi
       },
     }),
   );
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: childIframeWindow,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_toolbar_ready",
+        artifactId: "art_0123456789ab",
+      },
+    }),
+  );
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: childIframeWindow,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_toolbar_error",
+        artifactId: "art_0123456789ab",
+      },
+    }),
+  );
   expect(ipcSend.calls).toHaveLength(0);
 
   // Child iframe Ask agent messages still forward for main-process token verification.
@@ -307,7 +331,31 @@ it("forwards Space toolbar bridge messages only from the top window while allowi
       },
     }),
   );
-  expect(ipcSend.calls).toHaveLength(3);
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: window,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_toolbar_ready",
+        artifactId: "art_0123456789ab",
+      },
+    }),
+  );
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      origin,
+      source: window,
+      data: {
+        __bottegaArtifactBridgeEvent: true,
+        token: "a".repeat(64),
+        kind: "space_toolbar_error",
+        artifactId: "art_0123456789ab",
+      },
+    }),
+  );
+  expect(ipcSend.calls).toHaveLength(5);
   expect(ipcSend.calls[1]).toEqual([
     ARTIFACT_BRIDGE_EVENT_CHANNEL,
     expect.objectContaining({ kind: "space_back" }),
@@ -318,5 +366,13 @@ it("forwards Space toolbar bridge messages only from the top window while allowi
       kind: "space_toolbar_drag_region",
       dragRegion: { leftRatio: 0.25, widthRatio: 0.45 },
     }),
+  ]);
+  expect(ipcSend.calls[3]).toEqual([
+    ARTIFACT_BRIDGE_EVENT_CHANNEL,
+    expect.objectContaining({ kind: "space_toolbar_ready" }),
+  ]);
+  expect(ipcSend.calls[4]).toEqual([
+    ARTIFACT_BRIDGE_EVENT_CHANNEL,
+    expect.objectContaining({ kind: "space_toolbar_error" }),
   ]);
 });

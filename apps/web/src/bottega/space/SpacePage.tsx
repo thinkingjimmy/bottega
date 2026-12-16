@@ -45,6 +45,7 @@ import { RenameItemDialog } from "./RenameItemDialog";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { SpaceCreateMenu } from "./SpaceCreateMenu";
 import { SpaceSortFilterMenu, useSpaceOpenedWindowOptions } from "./SpaceSortFilterMenu";
+import { rememberOpenArtifactSeed } from "./spaceArtifactSummaryCache.logic";
 import {
   collectSpaceProjectOptions,
   countActiveSpaceFilters,
@@ -199,6 +200,12 @@ export function SpacePage() {
       });
       return;
     }
+    rememberOpenArtifactSeed(item.environmentId, {
+      id: item.artifactId,
+      title: item.title,
+      type: item.type,
+      pinned: item.pinned,
+    });
     void navigate({
       to: "/apps/space/artifact/$artifactId",
       params: { artifactId: item.artifactId },

@@ -1008,6 +1008,8 @@ export const OpenArtifactChanged = Schema.Struct({
     "space_toggle_pin",
     "space_rename",
     "space_delete",
+    "space_toolbar_ready",
+    "space_toolbar_error",
   ]),
   threadId: Schema.optionalKey(Schema.NullOr(ThreadId)),
   threadState: Schema.optionalKey(OpenArtifactThreadState),

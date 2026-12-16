@@ -177,6 +177,16 @@ export interface ArtifactInteractionBridge {
     readonly action: SpaceArtifactToolbarAction;
     readonly sessionId: string | null;
   }) => void;
+  readonly onToolbarReady?: (input: {
+    readonly artifactId: typeof OpenArtifactId.Type;
+    readonly tabId?: string | undefined;
+    readonly sessionId: string | null;
+  }) => void;
+  readonly onToolbarError?: (input: {
+    readonly artifactId: typeof OpenArtifactId.Type;
+    readonly tabId?: string | undefined;
+    readonly sessionId: string | null;
+  }) => void;
   readonly inspectSend: (input: {
     readonly artifactId: typeof OpenArtifactId.Type;
     readonly mode: ArtifactPreviewSurfaceMode;
@@ -313,13 +323,32 @@ export function artifactShellBridgeScript(
           },
           "server",
         );
+        if (typeof spaceToolbarController.setLifecycleListener === "function") {
+          spaceToolbarController.setLifecycleListener("server", (status) => {
+            const trigger =
+              status === "error"
+                ? globalThis.__bottegaSpaceToolbarError
+                : globalThis.__bottegaSpaceToolbarReady;
+            if (typeof trigger === "function") void trigger();
+          });
+        }
       }
       applyDomRules(document);
       if (alreadyInstalled) return;
       const observeTarget = document.body || document.documentElement;
       if (!observeTarget) return;
       new MutationObserver((records) => {
+        let shouldReapplyToolbar = false;
         for (const record of records) {
+          if (record.type === "attributes") {
+            if (
+              record.target instanceof Element &&
+              (record.target.id === "oa-preboot" || record.target.id === "oa-preboot-error")
+            ) {
+              shouldReapplyToolbar = true;
+            }
+            continue;
+          }
           for (const added of record.addedNodes) {
             if (
               added instanceof Element &&
@@ -330,8 +359,21 @@ export function artifactShellBridgeScript(
               applyDomRules(added);
             }
           }
+          for (const removed of record.removedNodes) {
+            if (removed instanceof Element && removed.id === "oa-preboot") {
+              shouldReapplyToolbar = true;
+            }
+          }
         }
-      }).observe(observeTarget, { childList: true, subtree: true });
+        if (shouldReapplyToolbar && spaceToolbarController) {
+          spaceToolbarController.reapply();
+        }
+      }).observe(observeTarget, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["hidden", "style"],
+      });
     };
     ensureStyle();
     if (document.readyState === "loading") {
@@ -356,6 +398,7 @@ export class FeedbackAuthorization extends Context.Service<
       readonly artifactId: typeof OpenArtifactId.Type;
       readonly tabId: string;
       readonly spaceToolbar: SpaceArtifactToolbarConfig | null;
+      readonly ownerSessionId?: string | null | undefined;
     }) => void;
     readonly clearSpaceToolbar: (input: {
       readonly artifactId: typeof OpenArtifactId.Type;
@@ -376,6 +419,7 @@ export class FeedbackAuthorization extends Context.Service<
         readonly sourceThreadId?: ThreadId | undefined;
         readonly resolveSessionId?: () => Promise<string | null> | string | null;
         readonly resolveNavigationSessionId?: () => Promise<string | null> | string | null;
+        readonly onToolbarReady?: () => void;
       },
     ) => Promise<void>;
     readonly tunnelSocket: (port: number, timeout: Duration.Input) => Effect.Effect<Socket.Socket>;
@@ -410,6 +454,7 @@ const make = Effect.gen(function* () {
       page?: Page | undefined;
       shell?: URL | undefined;
       toolbar: SpaceArtifactToolbarConfig | null;
+      ownerSessionId?: string | null | undefined;
     }
   >();
   const spacePageKey = (artifactId: string, tabId: string) => `${artifactId}:${tabId}`;
@@ -613,13 +658,19 @@ const make = Effect.gen(function* () {
     setBridge(nextBridge) {
       bridge = nextBridge;
     },
-    registerSpaceToolbar({ artifactId, tabId, spaceToolbar }) {
+    registerSpaceToolbar({ artifactId, tabId, spaceToolbar, ownerSessionId }) {
       const key = spacePageKey(artifactId, tabId);
       const existing = spaceToolbars.get(key);
       if (existing) {
         existing.toolbar = spaceToolbar;
+        if (ownerSessionId !== undefined) {
+          existing.ownerSessionId = ownerSessionId;
+        }
       } else {
-        spaceToolbars.set(key, { toolbar: spaceToolbar });
+        spaceToolbars.set(key, {
+          toolbar: spaceToolbar,
+          ...(ownerSessionId !== undefined ? { ownerSessionId } : {}),
+        });
       }
     },
     clearSpaceToolbar({ artifactId, tabId }) {
@@ -769,6 +820,39 @@ const make = Effect.gen(function* () {
                 ...(options?.tabId ? { tabId: options.tabId } : {}),
                 action: rawAction,
                 sessionId: authorized.sessionId,
+              });
+            })
+            .catch(constVoid);
+          await page
+            .exposeBinding("__bottegaSpaceToolbarReady", async (source) => {
+              if (source?.frame !== page.mainFrame()) return;
+              const active = URL.parse(page.url());
+              if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return;
+              options?.onToolbarReady?.();
+              const authorized = await resolveNavigationShell();
+              const sessionId =
+                authorized?.sessionId ??
+                (spaceKey ? (spaceToolbars.get(spaceKey)?.ownerSessionId ?? null) : null);
+              bridge?.onToolbarReady?.({
+                artifactId,
+                ...(options?.tabId ? { tabId: options.tabId } : {}),
+                sessionId,
+              });
+            })
+            .catch(constVoid);
+          await page
+            .exposeBinding("__bottegaSpaceToolbarError", async (source) => {
+              if (source?.frame !== page.mainFrame()) return;
+              const active = URL.parse(page.url());
+              if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return;
+              const authorized = await resolveNavigationShell();
+              const sessionId =
+                authorized?.sessionId ??
+                (spaceKey ? (spaceToolbars.get(spaceKey)?.ownerSessionId ?? null) : null);
+              bridge?.onToolbarError?.({
+                artifactId,
+                ...(options?.tabId ? { tabId: options.tabId } : {}),
+                sessionId,
               });
             })
             .catch(constVoid);
