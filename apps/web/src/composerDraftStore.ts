@@ -520,14 +520,13 @@ export interface ComposerThreadDraftState {
   interactionMode: ProviderInteractionMode | null;
 }
 
-export function composerDraftHasUserContent(
+export function composerDraftHasNonPromptContent(
   draft: ComposerThreadDraftState | null | undefined,
 ): boolean {
   if (!draft) {
     return false;
   }
   return (
-    draft.prompt.trim().length > 0 ||
     draft.images.length > 0 ||
     draft.files.length > 0 ||
     draft.persistedAttachments.length > 0 ||
@@ -538,6 +537,15 @@ export function composerDraftHasUserContent(
     draft.environmentContexts.length > 0 ||
     draft.replyTo !== null
   );
+}
+
+export function composerDraftHasUserContent(
+  draft: ComposerThreadDraftState | null | undefined,
+): boolean {
+  if (!draft) {
+    return false;
+  }
+  return /\S/.test(draft.prompt) || composerDraftHasNonPromptContent(draft);
 }
 
 export interface DraftSessionState {

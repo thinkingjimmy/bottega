@@ -146,7 +146,6 @@ function RestoreBranchHarness(props: {
     activePendingApproval: null as never,
     activePendingUserInput: null as never,
     gitStatusQuery: { refresh: props.refreshGitStatus },
-    nowMinute: "",
     showSettledComposer: false,
     composerRef: {
       current: {

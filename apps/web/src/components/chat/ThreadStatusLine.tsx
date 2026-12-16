@@ -4,9 +4,15 @@
  * [POS]: Displays snooze and settlement actions inside chat.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { isIndefiniteSnooze, snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
+import { useGT, useMessages } from "gt-react";
+import { ArrowRightIcon, CheckCircle2Icon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ArrowRightIcon } from "lucide-react";
 
+// bottega: Inline snooze labels use Bottega's snooze icon and the same minute clock as the sidebar.
+import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { Button, InlineButton } from "../ui/button";
 
 export function ThreadStatusLine(props: {
@@ -62,5 +68,66 @@ export function ThreadStatusLine(props: {
         {props.actionLabel}
       </InlineButton>
     </div>
+  );
+}
+
+export function SnoozedThreadStatusLine(props: {
+  readonly snoozedUntil: string | null;
+  readonly isUnsnoozing: boolean;
+  readonly actionDisabled: boolean;
+  readonly onAction: () => void;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const nowMinute = useNowMinute();
+  // Same rounding as the sidebar's snoozed shelf, so both read the same hour.
+  const snoozeNow = `${nowMinute}:00.000Z`;
+  const snoozeWake =
+    props.snoozedUntil &&
+    !isIndefiniteSnooze(props.snoozedUntil) &&
+    Date.parse(props.snoozedUntil) > Date.parse(snoozeNow)
+      ? snoozeWakeLabel(props.snoozedUntil, { now: snoozeNow }, messages)
+      : null;
+  return (
+    <ThreadStatusLine
+      icon={<SnoozeStatusIcon />}
+      label={
+        snoozeWake
+          ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
+          : gt({ context: "thread status" })`Snoozed`
+      }
+      clockMinute={nowMinute}
+      actionLabel={props.isUnsnoozing ? gt`Waking...` : gt`Wake now`}
+      actionDisabled={props.actionDisabled}
+      onAction={props.onAction}
+    />
+  );
+}
+
+export function SettledThreadStatusLine(props: {
+  readonly variant?: "inline" | "composer";
+  readonly settledAt: string | null;
+  readonly isUnsettling: boolean;
+  readonly actionDisabled: boolean;
+  readonly onAction: () => void;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const nowMinute = useNowMinute();
+  const nowMs = Date.parse(`${nowMinute}:00.000Z`);
+  return (
+    <ThreadStatusLine
+      {...(props.variant !== undefined ? { variant: props.variant } : {})}
+      icon={<CheckCircle2Icon />}
+      label={
+        props.settledAt
+          ? gt`Settled ${{ time: formatRelativeTimeLabel(props.settledAt, nowMs, messages) }}`
+          : gt({ context: "thread status" })`Settled`
+      }
+      clockMinute={nowMinute}
+      actionLabel={props.isUnsettling ? gt`Un-settling...` : gt`Un-settle`}
+      actionDisabled={props.actionDisabled}
+      onAction={props.onAction}
+    />
   );
 }
