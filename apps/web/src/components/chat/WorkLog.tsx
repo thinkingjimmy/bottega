@@ -67,7 +67,7 @@ export function WorkLogLine({
       )}
     >
       {icon ? (
-        <span className="flex h-5 w-6 shrink-0 items-center justify-center">{icon}</span>
+        <span className="flex h-5 min-w-6 shrink-0 items-center justify-center">{icon}</span>
       ) : null}
       <span
         className={cn(
