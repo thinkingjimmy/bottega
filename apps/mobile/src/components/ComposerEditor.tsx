@@ -49,6 +49,7 @@ import {
   updateComposerDesignOptions,
 } from "../features/apps/composerSkills";
 import { DesignOptionsSheet } from "../features/apps/composer/DesignOptionsSheet";
+import { threadIdFromMobileDraftKey } from "../features/apps/composer/designSkill.logic";
 import { useMobileProjectDesignFile } from "../features/apps/composer/useMobileProjectDesignFile";
 import { AppText as Text } from "./ui/AppText";
 import {
@@ -113,6 +114,8 @@ export function ComposerEditor({
   const resolvedEnvironmentId = environmentId ?? draft.project?.environmentId;
   const resolvedProjectId = projectId ?? draft.project?.projectId;
   const resolvedWorktreePath = worktreePath ?? draft.workspaceSelection?.worktreePath ?? null;
+  // bottega: Derive current conversation threadId so pasted Design artifact targets stay scoped to their source thread.
+  const draftThreadId = threadIdFromMobileDraftKey(draftKey, environmentId);
   // bottega: Probe ./DESIGN.md on demand when the draft contains a Design skill chip.
   const hasDesignSkill = draft.context?.records.some(isDesignOptionsSkillRecord) ?? false;
   const hasProjectDesignFile = useMobileProjectDesignFile(
@@ -149,6 +152,8 @@ export function ComposerEditor({
         environmentId,
         linkedEnvironments,
         new Set([...queuedEditAttachmentIds(draftKey), ...cutImageIds.keys()]),
+        // bottega: Scope copied Design artifactId targets to the destination thread.
+        draftThreadId,
       );
       if (signal.aborted) return;
       if (!result) {
@@ -209,7 +214,8 @@ export function ComposerEditor({
     environmentId && draft.context
       ? encodeComposerContextFragment({
           version: 1,
-          source: { environmentId },
+          // bottega: Include source threadId so same-conversation Design artifactId targets remain scoped on paste.
+          source: { environmentId, ...(draftThreadId ? { threadId: draftThreadId } : {}) },
           records: draft.context.records.map((record) => {
             if (!("attachmentId" in record)) return record;
             const attachment = draft.attachments.find((entry) => entry.id === record.attachmentId);

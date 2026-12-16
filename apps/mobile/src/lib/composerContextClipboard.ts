@@ -9,6 +9,8 @@ import {
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   COMPOSER_CONTEXT_MAX_RECORDS,
   type EnvironmentId,
+  // bottega: Carry destination thread identity to scope pasted Design artifact targets.
+  type ThreadId,
 } from "@t3tools/contracts";
 import {
   decodeComposerContextClipboardHtml,
@@ -41,6 +43,8 @@ import {
   waitForComposerDraftsLoaded,
 } from "../state/use-composer-drafts";
 import { loadLocalAttachmentPreview } from "./localAttachmentPreview";
+// bottega: Strip cross-conversation Design artifactId targets on clipboard paste.
+import { sanitizeImportedDesignSkillRecord } from "../features/apps/composer/designSkill.logic";
 
 export interface NativeContextClipboard {
   readonly text: string;
@@ -104,6 +108,8 @@ export async function importComposerContextClipboard(
   linkedEnvironments: ReadonlyMap<EnvironmentId, string> = new Map(),
   /** Server attachments the destination already sends, such as a queued edit's own files. */
   sentAttachmentIds: ReadonlySet<string> = new Set(),
+  // bottega: Destination threadId used to keep Design artifact targets scoped to their source conversation.
+  destinationThreadId?: ThreadId,
 ) {
   const copied =
     decodeComposerContextFragment(input.fragment) ?? decodeComposerContextClipboardHtml(input.html);
@@ -161,7 +167,15 @@ export async function importComposerContextClipboard(
         (fragment.source.environmentId === destinationEnvironmentId &&
           sentAttachmentIds.has(record.attachmentId))
       ) {
-        records.push(record);
+        // bottega: Preserve Design artifactId only when pasting into the originating conversation.
+        records.push(
+          sanitizeImportedDesignSkillRecord(record, {
+            sourceEnvironmentId: fragment.source.environmentId,
+            sourceThreadId: fragment.source.threadId,
+            destinationEnvironmentId,
+            destinationThreadId,
+          }),
+        );
         continue;
       }
       try {

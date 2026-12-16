@@ -22,7 +22,6 @@ import {
   TurnItemId,
   isProviderAvailable,
   resolveProjectProviderInstanceEnabled,
-  type BottegaDesignOptions,
   type ModelSelection,
   type OpenArtifactChanged,
   type OpenArtifactCreateInput,
@@ -84,6 +83,7 @@ import {
   toOpenArtifactSummary,
   type OpenArtifactThreadInfo,
 } from "./Library.ts";
+import { makePendingDesignOptionsStore } from "./PendingDesignOptionsStore.ts";
 import * as ThreadArtifacts from "./ThreadArtifacts.ts";
 import { makeThumbnailReader, type Thumbnail } from "./ThumbnailReader.ts";
 
@@ -214,46 +214,11 @@ const make = Effect.gen(function* () {
   const settingsService = Option.getOrUndefined(yield* Effect.serviceOption(ServerSettingsService));
   const providerRegistry = Option.getOrUndefined(yield* Effect.serviceOption(ProviderRegistry));
   const authorization = yield* FeedbackAuthorization;
-  const pendingDesignOptions = new Map<
-    typeof OpenArtifactId.Type,
-    { readonly options: BottegaDesignOptions; readonly threadId: ThreadId | null }
-  >();
-  const savePendingDesignOptions = (
-    id: typeof OpenArtifactId.Type,
-    options: BottegaDesignOptions,
-  ) => {
-    if (pendingDesignOptions.size >= 500 && !pendingDesignOptions.has(id)) {
-      const oldest = pendingDesignOptions.keys().next().value;
-      if (oldest !== undefined) pendingDesignOptions.delete(oldest);
-    }
-    pendingDesignOptions.set(id, { options, threadId: null });
-  };
-  const bindOrInvalidatePendingDesignOptions = (
-    id: typeof OpenArtifactId.Type,
-    threadId: ThreadId,
-  ) => {
-    const entry = pendingDesignOptions.get(id);
-    if (!entry) return;
-    if (entry.threadId === null) {
-      pendingDesignOptions.set(id, { options: entry.options, threadId });
-    } else if (entry.threadId !== threadId) {
-      pendingDesignOptions.delete(id);
-    }
-  };
-  const host = yield* ThreadArtifacts.make({
-    peek: (id, threadId) => {
-      const entry = pendingDesignOptions.get(id);
-      if (!entry) return undefined;
-      if (entry.threadId !== null && entry.threadId !== threadId) {
-        pendingDesignOptions.delete(id);
-        return undefined;
-      }
-      return entry.options;
-    },
-    consume: (id) => {
-      pendingDesignOptions.delete(id);
-    },
-  });
+  const home = NodePath.join(config.baseDir, "open-artifact");
+  const pendingDesignOptions = yield* makePendingDesignOptionsStore(
+    NodePath.join(home, "pending-design-options.json"),
+  );
+  const host = yield* ThreadArtifacts.make(pendingDesignOptions);
   const libraryChanges = yield* PubSub.sliding<{
     readonly scope: "broadcast" | "session";
     readonly event: OpenArtifactChanged;
@@ -280,7 +245,6 @@ const make = Effect.gen(function* () {
         reason: "library",
       },
     });
-  const home = NodePath.join(config.baseDir, "open-artifact");
   const attachGate = yield* Semaphore.make(1);
   const artifactMutationLocks = new Map<string, Semaphore.Semaphore>();
   const withArtifactLock = <A, E, R>(
@@ -827,7 +791,7 @@ const make = Effect.gen(function* () {
       });
     }
     if (input.type === "design" && input.designOptions !== undefined) {
-      savePendingDesignOptions(summary.id, input.designOptions);
+      yield* pendingDesignOptions.save(summary.id, input.designOptions);
     }
     notifyLibrary(summary.id);
     return summary;
@@ -887,7 +851,7 @@ const make = Effect.gen(function* () {
             body: { id: input.id },
           },
         );
-        pendingDesignOptions.delete(result.deleted);
+        yield* pendingDesignOptions.consume(result.deleted);
         notifyLibrary(result.deleted);
         return { deleted: result.deleted };
       }),
@@ -1185,7 +1149,7 @@ const make = Effect.gen(function* () {
             yield* attach(current, shell.id).pipe(
               Effect.mapError(() => libraryUnavailable("Could not reattach the conversation.")),
             );
-            bindOrInvalidatePendingDesignOptions(input.id, shell.id);
+            yield* pendingDesignOptions.bindOrInvalidate(input.id, shell.id);
             const updatedSummary = (yield* mapDaemonView(detail, projectList)) ?? {
               ...currentSummary,
               threadState: "active" as const,
@@ -1214,7 +1178,7 @@ const make = Effect.gen(function* () {
               .pipe(Effect.orElseSucceed(() => null));
             if (activeShell && activeShell.deletedAt === null) {
               yield* attach(current, activeShell.id).pipe(Effect.ignore);
-              bindOrInvalidatePendingDesignOptions(input.id, activeShell.id);
+              yield* pendingDesignOptions.bindOrInvalidate(input.id, activeShell.id);
               const pendingFeedbackDelivered = input.pendingRequestId
                 ? yield* authorization.replayPendingRequest({
                     pendingRequestId: input.pendingRequestId,
@@ -1273,7 +1237,7 @@ const make = Effect.gen(function* () {
             session: threadId,
             workspace: project.workspaceRoot,
           });
-          bindOrInvalidatePendingDesignOptions(input.id, threadId);
+          yield* pendingDesignOptions.bindOrInvalidate(input.id, threadId);
           const refreshed = yield* daemonRequestJson(
             http,
             current.daemon.origin,

@@ -9,15 +9,10 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useComposerSketch } from "~/bottega/sketch/host/useComposerSketch";
 // bottega: Slash actions reuse the attachment and creation controls.
 import { composerSlashProviderName } from "@t3tools/client-runtime/bottega/composer-slash-menu";
-// bottega: Design chip cascading menu context and ./DESIGN.md probe.
+// bottega: Design chip cascading menu context and composer state hook.
 import { BottegaDesignChipContext } from "~/bottega/skills/DesignOptionsMenu";
-import { useProjectDesignFile } from "~/bottega/skills/useProjectDesignFile";
-import {
-  DESIGN_SKILL_CONTEXT_ID,
-  designSkillClipboardRecord,
-  hasDesignSkillChipInPrompt,
-  visibleComposerSkills,
-} from "~/bottega/skills/composerSkills";
+import { useComposerDesignOptions } from "~/bottega/skills/useComposerDesignOptions";
+import { designSkillClipboardRecord, visibleComposerSkills } from "~/bottega/skills/composerSkills";
 import { copySnapshot } from "./copySnapshot";
 import { MessageEditHeader } from "~/bottega/messageEdit/MessageEditHeader";
 import { VoiceInputSetup } from "./VoiceInputSetup";
@@ -948,20 +943,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const composerReviewComments = composerDraft.reviewComments;
   const composerThreadContexts = attachmentDraft.threadContexts;
   const composerEnvironmentContexts = composerDraft.environmentContexts;
-  // bottega: Track per-draft Design mode/style selection and probe ./DESIGN.md only while the Design chip is active.
-  const composerDesignOptions = composerDraft.designOptions ?? null;
-  const setComposerDraftDesignOptions = useComposerDraftStore((store) => store.setDesignOptions);
-  const hasDesignSkillChip = hasDesignSkillChipInPrompt(prompt);
-  const resetDesignOptionsIfFresh = (contextId: string) => {
-    if (contextId === DESIGN_SKILL_CONTEXT_ID && !hasDesignSkillChip) {
-      setComposerDraftDesignOptions(composerDraftTarget, null);
-    }
-  };
-  const { hasProjectDesignFile } = useProjectDesignFile({
+  // bottega: Manage per-draft Design mode/style selection and on-demand ./DESIGN.md probing.
+  const composerDesign = useComposerDesignOptions({
     environmentId,
     projectId: activeProjectId,
     worktreePath: activeThread?.worktreePath ?? null,
-    enabled: hasDesignSkillChip && !activePendingProgress,
+    draftTarget: composerDraftTarget,
+    prompt,
+    designOptions: composerDraft.designOptions,
+    probeDisabled: Boolean(activePendingProgress),
   });
   const {
     pendingSnapShotAnimations,
@@ -1705,7 +1695,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     // bottega: Carry configured Design mode/style options when copying a Design chip.
     const copiedDesignSkill = designSkillClipboardRecord({
       wanted,
-      designOptions: composerDesignOptions,
+      designOptions: composerDesign.designOptions,
       label: gt`Design`,
     });
     const records: ComposerContextRecord[] = [
@@ -2558,7 +2548,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         const skill = visibleComposerSkills.find(({ skillId }) => skillId === action.skillId);
         if (!skill) return;
         // bottega: Start fresh Design options when inserting a Design chip into a prompt that has none.
-        resetDesignOptionsIfFresh(skill.contextId);
+        composerDesign.resetIfFresh(skill.contextId);
         const { start, end, text } = inlineContextReferenceReplacement(
           snapshot.value,
           { start: trigger.rangeStart, end: trigger.rangeEnd },
@@ -4636,7 +4626,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 onMention: openMentionTriggerStable,
                 select: (skill) => {
                   // bottega: Start fresh Design options when inserting a Design chip into a prompt that has none.
-                  resetDesignOptionsIfFresh(skill.contextId);
+                  composerDesign.resetIfFresh(skill.contextId);
                   insertAttachmentReferences([skill]);
                 },
               },
@@ -5025,6 +5015,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     dictationCoversDraft && "opacity-0",
                   )}
                 >
+                  {/* bottega: Provide Design chip cascading menu state from useComposerDesignOptions. */}
                   <BottegaDesignChipContext
                     value={{
                       editable:
@@ -5033,11 +5024,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         !isChoiceOnlyPendingQuestion &&
                         !activePendingIsResponding &&
                         !speechInput.freezesEditor,
-                      designOptions: composerDesignOptions,
-                      hasProjectDesignFile,
-                      onChangeDesignOptions: (next) => {
-                        setComposerDraftDesignOptions(composerDraftTarget, next);
-                      },
+                      designOptions: composerDesign.designOptions,
+                      hasProjectDesignFile: composerDesign.hasProjectDesignFile,
+                      onChangeDesignOptions: composerDesign.onChangeDesignOptions,
                     }}
                   >
                     <ComposerContextActionsContext value={composerContextActions}>

@@ -523,17 +523,19 @@ it.effect(
         threadId: owner,
       };
       const host = yield* ThreadArtifacts.make({
-        peek: (artifact, targetThreadId) => {
-          if (artifact !== id || !pending) return undefined;
-          if (pending.threadId !== targetThreadId) {
-            pending = undefined;
-            return undefined;
-          }
-          return { mode: pending.mode, style: pending.style };
-        },
-        consume: (artifact) => {
-          if (artifact === id) pending = undefined;
-        },
+        peek: (artifact, targetThreadId) =>
+          Effect.sync(() => {
+            if (artifact !== id || !pending) return undefined;
+            if (pending.threadId !== targetThreadId) {
+              pending = undefined;
+              return undefined;
+            }
+            return { mode: pending.mode, style: pending.style };
+          }),
+        consume: (artifact) =>
+          Effect.sync(() => {
+            if (artifact === id) pending = undefined;
+          }),
       });
       const params = { ...wake, source: { ...source, reason: "request", from: { kind: "owner" } } };
 

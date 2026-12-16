@@ -15,7 +15,6 @@ import {
   OpenArtifactId,
   OpenArtifactSelectionSnapshot,
   OpenArtifactUnavailableError,
-  type BottegaDesignOptions,
   type BottegaSkillContextRecord,
   type OpenArtifactTypeId,
   ThreadId,
@@ -34,6 +33,7 @@ import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import { isArtifactFeedbackOverBudget } from "./FeedbackAuthorization.ts";
+import type { PendingDesignOptionsStore } from "./PendingDesignOptionsStore.ts";
 
 const hostOpen = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -145,16 +145,8 @@ function feedbackEntries(source: typeof wakeSource.Type): ReadonlyArray<OpenArti
   return fallback.length > 0 ? fallback : [legacyFeedback];
 }
 
-export interface PendingDesignOptionsStore {
-  readonly peek: (
-    id: typeof OpenArtifactId.Type,
-    threadId: ThreadId,
-  ) => BottegaDesignOptions | undefined;
-  readonly consume: (id: typeof OpenArtifactId.Type) => void;
-}
-
 export const make = Effect.fn("ThreadArtifacts.make")(function* (
-  pendingDesign?: PendingDesignOptionsStore,
+  pendingDesign?: Pick<PendingDesignOptionsStore, "peek" | "consume">,
 ) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const events = yield* EventSink.EventSinkV2;
@@ -330,11 +322,11 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
       };
     }
     let pendingDesignRecord: BottegaSkillContextRecord | undefined;
-    if (ownerFeedback) {
-      const savedDesign = pendingDesign?.peek(id, threadId);
+    if (ownerFeedback && pendingDesign !== undefined) {
+      const savedDesign = yield* pendingDesign.peek(id, threadId);
       if (savedDesign !== undefined) {
         if (thread.latestRunId != null || thread.activeRunId != null) {
-          pendingDesign?.consume(id);
+          yield* pendingDesign.consume(id);
         } else {
           pendingDesignRecord = {
             version: 1,
@@ -367,8 +359,8 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
       createdBy: task ? "agent" : "user",
       creationSource: "server",
     });
-    if (pendingDesignRecord !== undefined) {
-      pendingDesign?.consume(id);
+    if (pendingDesignRecord !== undefined && pendingDesign !== undefined) {
+      yield* pendingDesign.consume(id);
     }
     return { status: delivery === "queued" ? "queued" : "resumed" };
   });
