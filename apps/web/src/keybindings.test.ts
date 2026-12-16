@@ -25,6 +25,7 @@ import {
 import {
   formatShortcutLabel,
   isRichTextBoldShortcut,
+  isRichTextFormattingShortcut,
   isSidebarToggleShortcut,
   isTerminalNewShortcut,
   isTerminalSplitShortcut,
@@ -545,6 +546,13 @@ describe("isRichTextBoldShortcut", () => {
     const modB = event({ key: "b", metaKey: true });
     assert.isFalse(isRichTextBoldShortcut(modB, { isCollapsed: true }));
     assert.isFalse(isRichTextBoldShortcut(modB, null));
+  });
+});
+
+describe("isRichTextFormattingShortcut", () => {
+  it("lets app commands claim Mod+Shift+B and Mod+Shift+I before Tiptap's Mod-B and Mod-I", () => {
+    assert.isTrue(isRichTextFormattingShortcut(event({ key: "B", metaKey: true, shiftKey: true })));
+    assert.isTrue(isRichTextFormattingShortcut(event({ key: "I", ctrlKey: true, shiftKey: true })));
   });
 });
 
