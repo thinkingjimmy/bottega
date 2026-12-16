@@ -79,13 +79,6 @@
   "4b99117c06a10209": ["Versión ", ["version"], ". Registros: ", ["logDir"]],
   "4f12f349194f1c68": "El backend de WSL sigue sin estar disponible",
   "50423d47fe8e463f": "Esta copia no puede instalar actualizaciones. Ejecuta la AppImage directamente o instala el paquete .deb en Ubuntu o Debian.",
-  "505afbec036ae689": [
-    "Descargando ",
-    ["version"],
-    " (",
-    ["percent"],
-    " %). Bottega se reiniciará cuando termine la descarga."
-  ],
   "50f30c68d9047924": [["origin"], " quiere conocer tu ubicación"],
   "534feb3050ddeb82": "Este certificado ha caducado o aún no es válido.",
   "541e632f215a3134": "Hay una nueva versión de Bottega disponible.",
@@ -103,6 +96,7 @@
   "699e785bd8e7ccee": "Copiar dirección de correo",
   "6b1b0f96f8c91702": "Descargando actualización",
   "6b66a40eb1b6de36": "Cortar",
+  "6c20f0e321c37953": ["Downloading ", ["version"], "."],
   "716c7a6c7bba40ad": "Descargar",
   "72dea87608e4858d": ["Actualizar a ", ["version"]],
   "744985ab3a0d1e4e": "Cancelar",
@@ -128,11 +122,6 @@
     "). Detenlo con `bottega service uninstall`, pasando `--base-dir` con este directorio de Bottega, y vuelve a abrir Bottega. También puedes definir otro BOTTEGA_HOME y emparejarte con el servidor en ejecución."
   ],
   "8b7c108f4c450ea9": "Rehacer",
-  "8bffbfccc616a422": [
-    "Descargando ",
-    ["version"],
-    ". Bottega se reiniciará cuando termine la descarga."
-  ],
   "8cfcc2b2943aae3e": "Elige una llave de acceso",
   "8d0e24a49eef1cd1": "Comprueba el servidor de desarrollo y vuelve a intentarlo.",
   "90ccaf218f2b1927": "Configurar Grabación de pantalla",
@@ -188,6 +177,7 @@
   "c3e4e91a4676891e": "Úsala bajo tu responsabilidad. La responsabilidad de Bottega es limitada.",
   "c4e4ae0b8fe1b147": "Confiar y recordar",
   "c53bda742e62e95f": "Abrir versiones",
+  "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["Cambiar a ", ["requestedApp"]],
   "cb27bf7770f47446": "Confiar y usar",
   "cb7c384358c99ef5": "Deshacer",

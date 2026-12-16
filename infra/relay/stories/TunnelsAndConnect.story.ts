@@ -12,7 +12,7 @@ import * as Story from "../testkit/story/Story.ts";
 
 const TUNNEL_START = "2026-08-25T12:00:00.000Z";
 
-describe("Spec: Managed Tunnels, Connect, Limits, T3 Chat, and Reaper", () => {
+describe("Spec: Managed Tunnels, Connect, Limits, Bottega account, and Reaper", () => {
   const story = Story.make({ name: "tunnels-and-connect", startTime: TUNNEL_START });
 
   it.effect(
@@ -289,7 +289,7 @@ describe("Spec: Managed Tunnels, Connect, Limits, T3 Chat, and Reaper", () => {
   );
 
   it.effect(
-    "enforces managed tunnel limits under concurrency, raises caps via T3 Chat plans, and honors manual DB overrides",
+    "enforces managed tunnel limits under concurrency, raises caps via Bottega account plans, and honors manual DB overrides",
     () => {
       const alice = Story.User.ref("user_limits", { email: "limits@example.test" });
       const concurrentHosts = Array.from({ length: 5 }, (_, idx) =>
@@ -331,9 +331,9 @@ describe("Spec: Managed Tunnels, Connect, Limits, T3 Chat, and Reaper", () => {
           ),
         ),
 
-        // T3 Chat link URL signs HMAC-SHA256 verifiable with raw Web Crypto.
+        // Bottega account link URL signs HMAC-SHA256 verifiable with raw Web Crypto.
         Story.User.createT3ChatLinkUrl(alice),
-        Story.response("HMAC-signed T3 Chat link URL", (res) =>
+        Story.response("HMAC-signed Bottega account link URL", (res) =>
           Effect.gen(function* () {
             expect(res.status).toBe(200);
             const url = new URL((res.body as { readonly url: string }).url);
@@ -354,7 +354,7 @@ describe("Spec: Managed Tunnels, Connect, Limits, T3 Chat, and Reaper", () => {
           }),
         ),
 
-        // Linking T3 Chat pro plan raises the cap so a 4th environment provisions cleanly.
+        // Linking Bottega account pro plan raises the cap so a 4th environment provisions cleanly.
         Story.External.setT3ChatLink(alice, { email: "limits@t3.chat", plan: "pro" }),
         Story.User.getT3ChatLink(alice),
         Story.ok({ available: true, link: { email: "limits@t3.chat", plan: "pro" } }),
@@ -363,7 +363,7 @@ describe("Spec: Managed Tunnels, Connect, Limits, T3 Chat, and Reaper", () => {
           expect(ctx.cloudflare.tunnels.size).toBe(4);
         }),
 
-        // Manual DB override acts as the exact cap, overriding the higher T3 Chat plan.
+        // Manual DB override acts as the exact cap, overriding the higher Bottega account plan.
         Story.do("insert manual DB limit override of 4", ({ ctx }) =>
           Effect.gen(function* () {
             const nowIso = DateTime.formatIso(yield* DateTime.now);
@@ -398,10 +398,10 @@ describe("Spec: Managed Tunnels, Connect, Limits, T3 Chat, and Reaper", () => {
           ),
         ),
 
-        // Unlinking T3 Chat forwards to T3 Chat with the shared secret.
+        // Unlinking Bottega account forwards to Bottega account with the shared secret.
         Story.User.unlinkT3Chat(alice),
         Story.ok(),
-        Story.expect("T3 Chat unlink forwarded", ({ ctx }) => {
+        Story.expect("Bottega account unlink forwarded", ({ ctx }) => {
           expect(ctx.http.t3ChatUnlinks).toEqual([alice.userId]);
         }),
       );

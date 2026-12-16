@@ -386,6 +386,16 @@
   "07f0df035a3cea89": "已请求输入",
   "07f72dac46253206": "此环境可以显示堆叠，但无法合并。",
   "080216bcb7953282": "预览浏览器",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "标签页",
   "08155183d8929aa3": "后退",
   "08387e59694640ef": "请在设置中检查环境连接。",
@@ -2317,6 +2327,7 @@
   "2c5ad3233c3687d6": "已登录",
   "2c5bf0d0534bc852": "无法加载差异。请选择该文件以重试。",
   "2c810fe24aa3cabc": "查找分支",
+  "2c8c9a369371dbc7": "此应用不支持主屏幕小组件。",
   "2c9688a7e941d0c6": "复制引用",
   "2ca15ba9ec14d00b": "复制追踪 ID",
   "2cab5cc58b8bf952": "尚未检查设备工具版本。",
@@ -3714,7 +3725,18 @@
   ],
   "477da4673de3dc5d": "上下文项过多",
   "47918b4364fd4f57": "终端",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "请从此会话的草稿中移除部分上下文，然后重试。",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -4738,6 +4760,7 @@
   "5ede12d8455e7071": "更早的工作",
   "5f0a36b3db7db055": "打开文件",
   "5f20ea4e1d582557": "在电脑终端安装 CLI",
+  "5f26a635669705d3": "Bottega 工具",
   "5f26aef235acd5f7": "浅色模式",
   "5f452876d6f22e93": "无法创建中继 token 的 DPoP 证明。",
   "5f4b5c713e83e97f": "运行中的终端",
@@ -6550,7 +6573,6 @@
   "80fe33e01736978d": "用鼠标、触控笔或手指绘制。按方向键移动选中的内容。",
   "8110118e77641eb1": "创建任务前请先添加一个环境。",
   "812f4df4864ba0f4": "命令",
-  "8133aa133534e876": "登录码",
   "814d06c157b09937": "请更新该环境的 Bottega 服务器以浏览 issue。",
   "8156695ea17955e1": "机器人评论",
   "81571d773f352695": "更换邮箱",
@@ -6928,6 +6950,7 @@
   "87c10abe82b4aaef": "已搜索文件",
   "87d593f7d18f1d57": "这不是可读取的 ZIP 压缩包。",
   "87db335d17f1a59a": "正在查找登录方式…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -8507,6 +8530,16 @@
   "a0617ef433010e57": "PR",
   "a06bdd94d9a766d7": ["如果仍然失败，请从此设备移除 ", ["host"], "，然后重新添加。"],
   "a08dc15d5a75f0af": "标题",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -9531,6 +9564,16 @@
   "b4ce3aedbbaf7da7": "模型",
   "b4d09a5699ce4879": ["此提示词超过 ", ["maxLength"], " 个字符，因此 Bottega 未打开它。"],
   "b4ed06cfd051c3f4": "唤醒会话",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "无法获取提供方状态。请打开“版本控制”设置并重新扫描。",
   "b502327429c3d723": "批准反馈",
   "b50416697e3ad34f": [
@@ -9750,6 +9793,16 @@
   "b9743b02c1cb496d": "无法渲染图片。",
   "b97458947ebf9019": "克隆到主机文件夹",
   "b985e97baaf49843": "登录与电脑相同的 Bottega 账号，或扫描同一 Wi-Fi 的二维码。",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " 已 ", ["seconds"], " 秒无响应。"],
   "b99559550c8df6e7": ["正在加载 ", ["path"], "…"],
   "b99a1372e730f8ce": "关联",
@@ -10176,6 +10229,7 @@
   "c27acfb3ef5aa68c": "仅设置深色外观",
   "c28af7f82321f337": "留下评论",
   "c28d4acb59f3bc45": "有待发送的排队消息",
+  "c28f422543af48ca": "在此项目中始终允许",
   "c28f63d5f6bd956f": "无法继续此运行",
   "c2907381c6545c71": "无法读取此文件",
   "c2c58c0234355f79": "子智能体",
@@ -10216,6 +10270,7 @@
     ["environment"],
     " 的设置 → 共享与访问中或使用 `bottega auth pairing create` 创建配对码，然后在此输入。"
   ],
+  "c3634a39f8c033a6": "撤销",
   "c363f865fafdad87": "创建时间",
   "c36c23be384f23a0": "问点什么",
   "c378c8beacc25fb8": ["无法配置环境的中继访问：", ["detail"]],
@@ -10534,6 +10589,7 @@
   "c9bc26973747faab": ["请更新 ", ["host"], " 上的 Bottega。"],
   "c9be494877701d18": "工作树设置已取消",
   "c9d86f68f5e2e61f": "撤销",
+  "c9dfe145a351c5d0": "主屏幕小组件",
   "c9e7bc311a041f09": "项目",
   "c9fdb65e43b1029c": "语音",
   "c9fe2820f84e609f": ["移除向 ", ["login"], " 团队发出的审查请求"],
@@ -12200,6 +12256,16 @@
   "e7cc39b36832e481": "使用与电脑相同的账号，自动发现已关联的 Bottega 设备。",
   "e7de49df44a55333": "放弃",
   "e7de4d2221b810ec": "移动端",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "部分附件无法复制。请重新连接到来源环境后再次复制。",
   "e80ac53c256085a3": "文件",
   "e80fbd234b8cb902": "工作日志",
@@ -13441,5 +13507,6 @@
     ]
   ],
   "fff1c3d17603f394": "此提供方接受审查者 ID，但无法列出候选人。",
+  "fffe0c4762768026": "全部重置",
   "fffee9da1a1944db": "设备偏好已保存。请更新旧版环境服务器，以在这些环境中应用此设置。"
 }

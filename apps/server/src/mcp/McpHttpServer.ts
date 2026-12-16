@@ -11,6 +11,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+// bottega: Hide upstream Sync 14 Home Screen widgets until product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
@@ -1397,7 +1399,8 @@ const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.
 // Only the unreleased Nitro app can place these widgets, so agents see the tools behind a flag.
 const layerHomeWidgetToolkit = Layer.unwrap(
   Effect.map(Effect.serviceOption(FeatureFlags.FeatureFlags), (flags) =>
-    Option.exists(flags, ({ homeWidgets }) => homeWidgets)
+    // bottega: Keep Home Screen widget tools off until product decision.
+    !isHidden("home-screen-widgets") && Option.exists(flags, ({ homeWidgets }) => homeWidgets)
       ? servedToolkitRegistration(HomeWidgetToolkit, HomeWidgetHandlers.layer)
       : Layer.empty,
   ),

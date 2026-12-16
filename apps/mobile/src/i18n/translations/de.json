@@ -412,6 +412,16 @@
   "07f0df035a3cea89": "Eingabe angefordert",
   "07f72dac46253206": "Diese Umgebung kann Stacks anzeigen, aber nicht mergen.",
   "080216bcb7953282": "Vorschau-Browser",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "Tabs",
   "08155183d8929aa3": "Zurück",
   "08387e59694640ef": "Check your environment connections in Settings.",
@@ -2488,6 +2498,7 @@
   "2c5ad3233c3687d6": "Angemeldet",
   "2c5bf0d0534bc852": "Diff konnte nicht geladen werden. Wähle die Datei, um es erneut zu versuchen.",
   "2c810fe24aa3cabc": "Branch suchen",
+  "2c8c9a369371dbc7": "Startbildschirm-Widgets werden in dieser App nicht unterstützt.",
   "2c9688a7e941d0c6": "Zitat kopieren",
   "2ca15ba9ec14d00b": "Trace-ID kopieren",
   "2cab5cc58b8bf952": "Die Versionen der Geräte-Tools wurden nicht geprüft.",
@@ -4032,7 +4043,18 @@
   ],
   "477da4673de3dc5d": "Zu viele Kontextelemente",
   "47918b4364fd4f57": "Terminal",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "Entferne einen Teil des Kontexts aus dem Entwurf dieses Threads und versuch es dann erneut.",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -5131,6 +5153,7 @@
   "5ede12d8455e7071": "Frühere Arbeit",
   "5f0a36b3db7db055": "Dateien öffnen",
   "5f20ea4e1d582557": "CLI auf dem Computer installieren",
+  "5f26a635669705d3": "Bottega-Tools",
   "5f26aef235acd5f7": "heller modus",
   "5f452876d6f22e93": "Der DPoP-Nachweis für das Relay-Token konnte nicht erstellt werden.",
   "5f4b5c713e83e97f": "Laufende Terminals",
@@ -7102,7 +7125,6 @@
   "80fe33e01736978d": "Zeichne mit dem Zeiger. Verschiebe die Auswahl mit den Pfeiltasten.",
   "8110118e77641eb1": "Füge eine Umgebung hinzu, bevor du eine Aufgabe erstellst.",
   "812f4df4864ba0f4": "Befehl",
-  "8133aa133534e876": "Anmeldecode",
   "814d06c157b09937": "Aktualisiere den Bottega-Server der Umgebung, um Issues zu durchsuchen.",
   "8156695ea17955e1": "Bot-Kommentare",
   "81571d773f352695": "E-Mail ändern",
@@ -7506,6 +7528,7 @@
   "87c10abe82b4aaef": "Dateien durchsucht",
   "87d593f7d18f1d57": "Dies ist kein lesbares ZIP-Archiv.",
   "87db335d17f1a59a": "Anmeldemethoden werden ermittelt…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -9205,6 +9228,16 @@
     " von diesem Gerät und füge es erneut hinzu."
   ],
   "a08dc15d5a75f0af": "Titel",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -10330,6 +10363,16 @@
     " Zeichen, daher hat Bottega ihn nicht geöffnet."
   ],
   "b4ed06cfd051c3f4": "Thread wecken",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "Anbieterstatus nicht verfügbar. Öffne die Einstellungen zur Versionskontrolle und suche erneut.",
   "b502327429c3d723": "Feedback zur Genehmigung",
   "b50416697e3ad34f": [
@@ -10565,6 +10608,16 @@
   "b9743b02c1cb496d": "Das Bild konnte nicht dargestellt werden.",
   "b97458947ebf9019": "in host-ordner klonen",
   "b985e97baaf49843": "Melde dich mit demselben Bottega-Konto wie auf deinem Computer an oder scanne einen WLAN-QR-Code.",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " hat ", ["seconds"], " s lang nicht geantwortet."],
   "b99559550c8df6e7": [["path"], " wird geladen…"],
   "b99a1372e730f8ce": "Verknüpfen",
@@ -11042,6 +11095,7 @@
   "c27acfb3ef5aa68c": "Legt nur die dunkle Darstellung fest",
   "c28af7f82321f337": "Kommentar hinterlassen",
   "c28d4acb59f3bc45": "Nachrichten zum Senden eingereiht",
+  "c28f422543af48ca": "In diesem Projekt immer erlauben",
   "c28f63d5f6bd956f": "Die Ausführung konnte nicht fortgesetzt werden",
   "c2907381c6545c71": "Diese Datei konnte nicht gelesen werden",
   "c2c58c0234355f79": "Subagent",
@@ -11083,6 +11137,7 @@
     ["environment"],
     " einen Kopplungscode, in dessen Einstellungen → Freigabe & Zugriff oder mit `bottega auth pairing create`, und gib ihn hier ein."
   ],
+  "c3634a39f8c033a6": "Widerrufen",
   "c363f865fafdad87": "Erstellungsdatum",
   "c36c23be384f23a0": "Frag irgendwas",
   "c378c8beacc25fb8": ["Relay-Zugriff der Umgebung konnte nicht konfiguriert werden: ", ["detail"]],
@@ -11438,6 +11493,7 @@
   "c9bc26973747faab": ["Aktualisiere Bottega auf ", ["host"], "."],
   "c9be494877701d18": "Worktree-Einrichtung abgebrochen",
   "c9d86f68f5e2e61f": "Rückgängig",
+  "c9dfe145a351c5d0": "Startbildschirm-Widget",
   "c9e7bc311a041f09": "Projekt",
   "c9fdb65e43b1029c": "Spracheingabe",
   "c9fe2820f84e609f": ["Review-Anfrage an Team ", ["login"], " entfernen"],
@@ -13322,6 +13378,16 @@
   "e7cc39b36832e481": "Nutze dasselbe Konto wie auf deinem Computer, um verknüpfte Geräte automatisch zu finden.",
   "e7de49df44a55333": "Verwerfen",
   "e7de4d2221b810ec": "Mobil",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "Einige Anhänge konnten nicht kopiert werden. Verbinde dich erneut mit der Quellumgebung und kopiere sie noch einmal.",
   "e80ac53c256085a3": "Dateien",
   "e80fbd234b8cb902": "arbeitsprotokoll",
@@ -14671,5 +14737,6 @@
     ]
   ],
   "fff1c3d17603f394": "Dieser Anbieter akzeptiert eine Reviewer-ID, kann aber keine Kandidaten auflisten.",
+  "fffe0c4762768026": "Alle zurücksetzen",
   "fffee9da1a1944db": "Die Geräteeinstellung wurde gespeichert. Aktualisiere ältere Umgebungsserver, um die Einstellung auch dort anzuwenden."
 }

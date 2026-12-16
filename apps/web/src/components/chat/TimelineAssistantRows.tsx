@@ -144,6 +144,8 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
 
 /** A phone Home Screen widget an agent saved; only the mobile app can place it. */
 export function HomeWidgetTimelineRow() {
+  // bottega: Hide upstream Sync 14 Home Screen widget cards until product decision.
+  if (isHidden("home-screen-widgets")) return null;
   return (
     <div className="mx-1 flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm">
       <LayoutGridIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -153,7 +155,7 @@ export function HomeWidgetTimelineRow() {
         </p>
         <p className="text-muted-foreground text-xs">
           <T>
-            Home Screen widgets aren't supported on this platform. The next version of the T3 Code
+            Home Screen widgets aren't supported on this platform. The next version of the Bottega
             phone app can add this widget.
           </T>
         </p>

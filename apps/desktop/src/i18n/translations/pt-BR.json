@@ -79,13 +79,6 @@
   "4b99117c06a10209": ["Versão ", ["version"], ". Logs: ", ["logDir"]],
   "4f12f349194f1c68": "O backend do WSL continua indisponível",
   "50423d47fe8e463f": "Esta cópia não pode instalar atualizações. Execute o AppImage diretamente ou instale o pacote .deb no Ubuntu ou Debian.",
-  "505afbec036ae689": [
-    "Baixando ",
-    ["version"],
-    " (",
-    ["percent"],
-    "%). O Bottega reinicia quando o download terminar."
-  ],
   "50f30c68d9047924": [["origin"], " quer saber sua localização"],
   "534feb3050ddeb82": "Este certificado expirou ou ainda não é válido.",
   "541e632f215a3134": "Há uma nova versão do Bottega disponível.",
@@ -103,6 +96,7 @@
   "699e785bd8e7ccee": "Copiar endereço de e-mail",
   "6b1b0f96f8c91702": "Baixando atualização",
   "6b66a40eb1b6de36": "Recortar",
+  "6c20f0e321c37953": ["Downloading ", ["version"], "."],
   "716c7a6c7bba40ad": "Baixar",
   "72dea87608e4858d": ["Atualizar para ", ["version"]],
   "744985ab3a0d1e4e": "Cancelar",
@@ -128,11 +122,6 @@
     "). Pare-o com `bottega service uninstall`, passando `--base-dir` com este Bottega home, e reabra o Bottega. Você também pode definir um BOTTEGA_HOME separado e parear com o servidor em execução."
   ],
   "8b7c108f4c450ea9": "Refazer",
-  "8bffbfccc616a422": [
-    "Baixando ",
-    ["version"],
-    ". O Bottega reinicia quando o download terminar."
-  ],
   "8cfcc2b2943aae3e": "Escolha uma chave de acesso",
   "8d0e24a49eef1cd1": "Verifique o servidor de desenvolvimento e tente novamente.",
   "90ccaf218f2b1927": "Configurar Gravação de Tela",
@@ -184,6 +173,7 @@
   "c3e4e91a4676891e": "Use por sua conta e risco. A responsabilidade do Bottega é limitada.",
   "c4e4ae0b8fe1b147": "Confiar e lembrar",
   "c53bda742e62e95f": "Abrir versões",
+  "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["Mudar para ", ["requestedApp"]],
   "cb27bf7770f47446": "Confiar e usar",
   "cb7c384358c99ef5": "Desfazer",

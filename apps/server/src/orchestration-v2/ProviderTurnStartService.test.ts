@@ -57,6 +57,7 @@ import {
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { layerNoTaskFolders, layerRealGit } from "../../testkit/ProviderTurnStartFixtures.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as ProjectStore from "./ProjectStore.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -217,6 +218,10 @@ function startWithMissingWorktree(
           getById: () =>
             Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
         }),
+        Layer.mock(ProjectStore.ProjectStoreV2)({
+          get: () =>
+            Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
+        }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
           getForkSourceRunIds: () => Effect.succeed(projection.runs.map((run) => run.id)),
           getThreadRecords: () => {
@@ -362,6 +367,10 @@ const layerRestoreLeaseTest = () =>
         }),
         Layer.mock(ProjectService.ProjectService)({
           getById: () =>
+            Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
+        }),
+        Layer.mock(ProjectStore.ProjectStoreV2)({
+          get: () =>
             Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
         }),
       ),
@@ -1492,6 +1501,9 @@ function makeLocalCommandHarness(input: {
   const createWorktree = vi.fn<GitWorkflow.GitWorkflowService["Service"]["createWorktree"]>(() =>
     Effect.succeed({} as never),
   );
+  const getForkSourceRunIds = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getForkSourceRunIds"]>(
+    () => Effect.succeed(parentRecords.runs.map((run) => run.id)),
+  );
   const getThreadRecords = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getThreadRecords"]>((id) =>
     Effect.succeed(id === parentThreadId ? parentRecords : projection),
   );
@@ -1645,8 +1657,14 @@ function makeLocalCommandHarness(input: {
               workspaceRoot: input.workspaceRoot ?? "/tmp/native-account-project",
             } as never),
         }),
+        Layer.mock(ProjectStore.ProjectStoreV2)({
+          get: () =>
+            Effect.succeedSome({
+              workspaceRoot: input.workspaceRoot ?? "/tmp/native-account-project",
+            } as never),
+        }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
-          getForkSourceRunIds: () => Effect.succeed(parentRecords.runs.map((run) => run.id)),
+          getForkSourceRunIds,
           getThreadRecords,
           getTurnStartContext,
           getTurnItem: () => Effect.succeed(null),
@@ -1692,6 +1710,7 @@ function makeLocalCommandHarness(input: {
   return {
     layer,
     interruptRun,
+    getForkSourceRunIds,
     getThreadRecords,
     getTurnStartContext,
     getInheritedBackgroundTurnItems,
@@ -2714,8 +2733,23 @@ effectIt.effect.each(["before-start", "during-fork"] as const)(
         ],
         turnItems: items,
       };
-      harness.getThreadRecords.mockImplementation((id) =>
-        Effect.succeed(id === parentThreadId ? parent : harness.projection()),
+      // bottega: Keep this Bottega-retained test aligned with side-chat fork preservation when the parent rewinds after a side chat forks.
+      harness.getForkSourceRunIds.mockImplementation(() =>
+        Effect.succeed(parent.runs.map((sourceRun) => sourceRun.id)),
+      );
+      harness.getThreadRecords.mockImplementation((id, _fields, filter) =>
+        Effect.succeed(
+          id === parentThreadId
+            ? filter?.turnItemRunIds === undefined
+              ? parent
+              : {
+                  ...parent,
+                  turnItems: parent.turnItems.filter(
+                    (item) => item.runId !== null && filter.turnItemRunIds!.includes(item.runId),
+                  ),
+                }
+            : harness.projection(),
+        ),
       );
       harness.forkThread.mockImplementation(() =>
         Effect.sync(() => {
@@ -2748,9 +2782,10 @@ effectIt.effect.each(["before-start", "during-fork"] as const)(
       expect(harness.projection().providerThreads[0]?.handoffIds).toEqual([
         "side-chat-fork-context",
       ]);
+      // bottega: Side-chat forks preserve the forked parent run even after the parent rolls it back.
       expect(
         harness.prepareProviderHandoff.mock.calls[0]?.[0].items.map((item) => item.id),
-      ).toEqual([items[0]!.id]);
+      ).toEqual([items[0]!.id, items[1]!.id]);
     }),
 );
 

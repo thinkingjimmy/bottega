@@ -718,6 +718,16 @@
   "07f0df035a3cea89": "Input requested",
   "07f8d431b51259fc": "Browser authorization",
   "080160002915c666": "Require approval for new devices",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0802d64f4f238b65": "Use the arrow keys to move this item: left and right within its line, up and down to another line.",
   "080ef65b235039f8": "Invalid pairing token. Check the token and try again.",
   "08247dd39b0c85ff": "Assignee",
@@ -4571,6 +4581,7 @@
   "30b696434167411f": "Linked",
   "30bad0c6cb77f288": "Custom ACP executable. Leave empty to select automatically.",
   "30cac4300861b79b": "The first run starts a thread with the workspace and model below. Later runs continue that conversation.",
+  "30d79ff11cedf981": "Thread: Toggle Read/Unread",
   "30da3cd3e5597bc9": "What to try",
   "30ddc1e7b6b674a5": "The draft changed while voice input was running. The transcript was not added.",
   "30eb15110eddb5cc": ["Open on ", ["provider"]],
@@ -6325,6 +6336,7 @@
   "4135d4b702fde4fb": "Paste a one-time token or pairing secret",
   "413f7381578f8980": "Copied error",
   "41489e7d485c3042": "Last 30 days",
+  "414c9ade40857df8": "Number",
   "414d7c745e8f1b98": "Replay failed",
   "414e3f6e0e5b0df9": "Empty",
   "414fa5c5df73621c": "No providers configured.",
@@ -6568,6 +6580,7 @@
     ["sources"],
     " history. Their threads come with them."
   ],
+  "43ce31475247915b": "Automatically update provider CLIs",
   "43cf64a8b2ea3f9a": "Signed in, but didn't return to Bottega",
   "43d2180a3b547e5d": "Could not install Codex",
   "43d344f85cc9b2ba": "Right panel is unavailable",
@@ -6757,6 +6770,7 @@
   "457e3363ea87cb16": "This workbook has invalid or too many sheets.",
   "45811c243d5d7bf8": ["Could not save vcs refs: ", ["cause"]],
   "458fa3d4db5c5285": [["providerName"], " rate limit reached"],
+  "45979dfeb98d7a9e": "Home Screen widgets aren't supported on this platform. The next version of the Bottega phone app can add this widget.",
   "459a0c31f9863038": [
     [
       "count",
@@ -7032,6 +7046,17 @@
     ]
   ],
   "479399190a553894": "Organization",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47ab21883dc618d5": "Open this page in its own window",
   "47b0ec14afc8d78e": ", failed",
   "47c140553625f808": "Not supported on this platform.",
@@ -9286,6 +9311,7 @@
   "5f1f54e42cd5b57a": "Previous worktree",
   "5f22769ea6e0ca23": "Mobile clients",
   "5f25e02b74f0faf2": "Power source",
+  "5f26a635669705d3": "Bottega tools",
   "5f35cdb6701a255d": "Automatic",
   "5f4280344b1853ea": "Refresh provider status",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
@@ -13469,6 +13495,7 @@
   "87f474254f5564fe": "Turned off in settings.",
   "87f5a4a50c13781c": "Test transcript",
   "87fb0a5eaba4f3c3": ["Running: ", ["url"]],
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "880416cf8c4578ec": "Failed to add folder",
   "8808ccb28390d7b6": [
     "Loading ",
@@ -15685,6 +15712,16 @@
   "a0822601a5eec296": "Checking Android AVD directories…",
   "a0853e7a9b995cd3": "Back to decision",
   "a086e2c3cf2cb8b4": "Keep this project's worktrees until you delete them manually.",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0a687c70df01066": "Find in page",
   "a0ab6f156dfbd7cf": [
     [
@@ -17852,6 +17889,16 @@
   "b4daeec78d3aa287": ["Port ", ["port"], " on ", ["environment"]],
   "b4e5e6db4d22d368": "Sign-in didn't finish. Check your network or account and try again.",
   "b4ed06cfd051c3f4": "Wake thread",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4f2e68371e5be85": [["provider"], " base URL"],
   "b4f559305d53abfa": "Label",
   "b4f7b1026cc9d789": "Loading repositories...",
@@ -18238,6 +18285,16 @@
   "b9738f9cabe3e03e": "Fill panel",
   "b979489374076690": "Improve the empty list",
   "b982e147a6e551d4": "Theme JSON",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " stopped responding for ", ["seconds"], "s."],
   "b9931eff4709788c": "Ready to sign in",
   "b9970e402f49bfc4": "Collection health",
@@ -19087,6 +19144,7 @@
   "c27c335d140ecd63": ["This computer · ", ["machine"]],
   "c2879fcb4586a015": ["Link ", ["label"], " to another machine"],
   "c28af7f82321f337": "Leave a comment",
+  "c28f422543af48ca": "Always allow in this project",
   "c28f63d5f6bd956f": "Could not resume the run",
   "c29302a15d3678f6": "Cost by speed",
   "c2981ba186b9f535": "Open Connect for options",
@@ -19862,6 +19920,7 @@
   ],
   "c9d86f68f5e2e61f": "Undo",
   "c9da72a875e4c67b": "Clipboard API is unavailable while copying version.",
+  "c9dfe145a351c5d0": "Home Screen widget",
   "c9e7bc311a041f09": "Project",
   "c9ecf66bcd100d79": "Add header",
   "c9f0735ef91f895b": "The project is still available. Try opening the draft again.",
@@ -22799,6 +22858,16 @@
   "e7f7a1847aaf1a15": "No mic found",
   "e7fa4b36cd271dda": "Auto balance",
   "e8008eac68e87309": ["No machine can switch to ", ["label"], " now."],
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e8026bc1ecebaeb9": "Weekdays at 09:30",
   "e8077c880effb48e": "Click to hide account",
   "e80ac53c256085a3": "Files",
@@ -23852,6 +23921,7 @@
   "f1db4339a19ab6c7": "Unable to open release notes",
   "f1db5aba0c2017ff": [["label"], " is not answering ", ["via"]],
   "f1dbe77128fab63a": ["Failed to import ", ["name"], "."],
+  "f1dda22dd1fee9bf": "Install newer provider CLIs when no agent is working. Needs provider update checks; pinned or manually installed CLIs are left alone.",
   "f1e050b52ceeca5b": "Use the first variants for light and dark",
   "f1e337dc6545b197": "Clipboard API is unavailable while copying error-message.",
   "f1e5c1be1ac92361": "Approve",

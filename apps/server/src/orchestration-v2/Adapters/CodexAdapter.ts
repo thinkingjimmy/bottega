@@ -7446,7 +7446,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   }),
                 );
             }
-            // Built-in servers have no entry in Codex's config.toml. T3 checks its own grant
+            // Built-in servers have no entry in Codex's config.toml. Bottega checks its own grant
             // on every call so revoking one also takes effect in threads that are still open.
             const response =
               resolved === "acceptAlways" && CODEX_T3_MCP_SERVERS.has(server)

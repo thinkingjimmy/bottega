@@ -204,6 +204,7 @@
   "apps/server/src/openArtifact/Adapter.test.ts",
   "apps/server/src/openArtifact/ThreadArtifacts.test.ts",
   "apps/server/src/orchestration-v2/ProviderTurnStartService.test.ts",
+  "apps/server/src/orchestration-v2/ThreadMessageIntake.test.ts",
   "apps/server/src/provider/AgentContextBudget.test.ts",
   "apps/web/src/bootstrap.test.ts",
   "apps/web/src/bottega/access/AccessAccount.browser.test.tsx",

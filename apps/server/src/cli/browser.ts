@@ -291,7 +291,7 @@ const isPreviewOpenUrl = Schema.is(EnvironmentPreviewOpenUrl);
 const OPEN_IN_THREAD_TIMEOUT = "30 seconds";
 
 /**
- * Opens `url` in the browser of the thread whose terminal runs this command. A page T3's browser
+ * Opens `url` in the browser of the thread whose terminal runs this command. A page Bottega's browser
  * can't take, a server that answers `"system"`, or a failure to reach it goes to this host's
  * browser. No path can confirm a page is shown, so it always prints the URL and succeeds.
  */
@@ -309,7 +309,7 @@ export const openBrowserUrl = Effect.fn("cli.browser.open")(function* <E1, R1, E
     const opened = yield* Effect.exit(input.openInThread(ThreadId.make(threadId), input.url));
     if (Exit.isSuccess(opened) && opened.value === "app") {
       return yield* Console.error(
-        `Opened in T3 Code's browser. If the page does not load, use this URL: ${input.url}`,
+        `Opened in Bottega's browser. If the page does not load, use this URL: ${input.url}`,
       );
     }
   }
@@ -381,6 +381,6 @@ const browserOpenCommand = Command.make("open", {
 );
 
 export const browserCommand = Command.make("browser").pipe(
-  Command.withDescription("Open pages in T3's browser and set it up on this host."),
+  Command.withDescription("Open pages in Bottega's browser and set it up on this host."),
   Command.withSubcommands([browserSetupCommand, browserOpenCommand]),
 );

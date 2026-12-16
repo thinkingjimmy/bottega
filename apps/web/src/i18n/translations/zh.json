@@ -681,6 +681,16 @@
   "07f0df035a3cea89": "已请求输入",
   "07f8d431b51259fc": "浏览器授权",
   "080160002915c666": "新设备连接需要审批",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0802d64f4f238b65": "使用方向键移动此项目：左右在同一行内移动，上下移到另一行。",
   "080ef65b235039f8": "配对 token 无效。请检查后重试。",
   "08247dd39b0c85ff": "受理人",
@@ -4374,6 +4384,7 @@
   "30b696434167411f": "已关联",
   "30bad0c6cb77f288": "自定义 ACP 可执行文件。留空则自动选择。",
   "30cac4300861b79b": "首次运行使用下方的工作区和模型创建会话，后续运行继续该会话的对话。",
+  "30d79ff11cedf981": "线程：切换已读/未读",
   "30da3cd3e5597bc9": "可以尝试",
   "30ddc1e7b6b674a5": "语音输入期间草稿有改动，转写内容没有添加。",
   "30eb15110eddb5cc": ["在 ", ["provider"], " 上打开"],
@@ -6002,6 +6013,7 @@
   "4135d4b702fde4fb": "粘贴一次性 token 或配对凭据",
   "413f7381578f8980": "已复制错误信息",
   "41489e7d485c3042": "最近 30 天",
+  "414c9ade40857df8": "编号",
   "414d7c745e8f1b98": "回放失败",
   "414e3f6e0e5b0df9": "空",
   "414fa5c5df73621c": "尚未配置提供方。",
@@ -6234,6 +6246,7 @@
     ["sources"],
     " 历史记录中选择要带上的项目，它们的会话会一起带过来。"
   ],
+  "43ce31475247915b": "自动更新提供商 CLI",
   "43cf64a8b2ea3f9a": "已登录，但没有返回 Bottega",
   "43d2180a3b547e5d": "无法安装 Codex",
   "43d344f85cc9b2ba": "右侧面板不可用",
@@ -6404,6 +6417,7 @@
   "457e3363ea87cb16": "此工作簿的工作表无效或过多。",
   "45811c243d5d7bf8": ["无法保存 VCS 引用：", ["cause"]],
   "458fa3d4db5c5285": ["已达到 ", ["providerName"], " 速率限制"],
+  "45979dfeb98d7a9e": "此平台不支持主屏幕小组件。下一版 Bottega 手机应用将支持添加此小组件。",
   "459a0c31f9863038": [
     [
       "count",
@@ -6670,6 +6684,17 @@
     ]
   ],
   "479399190a553894": "组织",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47ab21883dc618d5": "请在单独的窗口中打开此页面",
   "47b0ec14afc8d78e": "，失败",
   "47c140553625f808": "此平台不支持。",
@@ -8775,6 +8800,7 @@
   "5f1f54e42cd5b57a": "上一个工作树",
   "5f22769ea6e0ca23": "移动客户端",
   "5f25e02b74f0faf2": "电源来源",
+  "5f26a635669705d3": "Bottega 工具",
   "5f35cdb6701a255d": "自动",
   "5f4280344b1853ea": "刷新提供方状态",
   "5f452876d6f22e93": "无法创建中继 token 的 DPoP 证明。",
@@ -12740,6 +12766,7 @@
   "87f474254f5564fe": "已在设置中关闭。",
   "87f5a4a50c13781c": "测试转写文本",
   "87fb0a5eaba4f3c3": ["运行中：", ["url"]],
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "880416cf8c4578ec": "无法添加文件夹",
   "8808ccb28390d7b6": [
     "正在加载 ",
@@ -14855,6 +14882,16 @@
   "a0822601a5eec296": "正在检查 Android AVD 目录…",
   "a0853e7a9b995cd3": "返回决策",
   "a086e2c3cf2cb8b4": "保留此项目的工作树，直到你手动删除。",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0a687c70df01066": "在页面中查找",
   "a0ab6f156dfbd7cf": [
     [
@@ -16856,6 +16893,16 @@
   "b4daeec78d3aa287": [["environment"], " 上的端口 ", ["port"]],
   "b4e5e6db4d22d368": "登录未能完成。请检查网络或账号状态后重试。",
   "b4ed06cfd051c3f4": "唤醒会话",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4f2e68371e5be85": [["provider"], " 基础 URL"],
   "b4f559305d53abfa": "标签",
   "b4f7b1026cc9d789": "正在加载仓库...",
@@ -17223,6 +17270,16 @@
   "b9738f9cabe3e03e": "填满面板",
   "b979489374076690": "改进列表空状态",
   "b982e147a6e551d4": "主题 JSON",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " 已 ", ["seconds"], " 秒无响应。"],
   "b9931eff4709788c": "待登录",
   "b9970e402f49bfc4": "采集状态",
@@ -18030,6 +18087,7 @@
   "c27c335d140ecd63": ["本机 · ", ["machine"]],
   "c2879fcb4586a015": ["将 ", ["label"], " 关联到另一台机器"],
   "c28af7f82321f337": "留下评论",
+  "c28f422543af48ca": "在此项目中始终允许",
   "c28f63d5f6bd956f": "无法继续此运行",
   "c29302a15d3678f6": "按速度统计的费用",
   "c2981ba186b9f535": "打开“连接”查看选项",
@@ -18751,6 +18809,7 @@
   "c9d800211df076be": ["请使用具有提供方管理权限的连接来安装或登录 ", ["agent"], "。"],
   "c9d86f68f5e2e61f": "撤销",
   "c9da72a875e4c67b": "复制版本时无法使用剪贴板 API。",
+  "c9dfe145a351c5d0": "主屏幕小组件",
   "c9e7bc311a041f09": "项目",
   "c9ecf66bcd100d79": "添加标头",
   "c9f0735ef91f895b": "项目仍然可用，请再次尝试打开草稿。",
@@ -21520,6 +21579,16 @@
   "e7f7a1847aaf1a15": "未找到麦克风",
   "e7fa4b36cd271dda": "自动分配",
   "e8008eac68e87309": ["目前没有机器可以切换到 ", ["label"], "。"],
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e8026bc1ecebaeb9": "工作日 09:30",
   "e8077c880effb48e": "点击隐藏账户",
   "e80ac53c256085a3": "文件",
@@ -22498,6 +22567,7 @@
   "f1db4339a19ab6c7": "无法打开发行说明",
   "f1db5aba0c2017ff": [["label"], " 没有响应 ", ["via"]],
   "f1dbe77128fab63a": ["无法导入“", ["name"], "”。"],
+  "f1dda22dd1fee9bf": "在没有智能体运行时自动安装新版提供商 CLI。需要开启提供商更新检查；固定版本或手动安装的 CLI 不会受影响。",
   "f1e050b52ceeca5b": "使用第一个浅色和深色变体",
   "f1e337dc6545b197": "复制错误信息时剪贴板 API 不可用。",
   "f1e5c1be1ac92361": "批准",

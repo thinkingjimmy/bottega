@@ -759,6 +759,16 @@
   "07f0df035a3cea89": "Poproszono o odpowiedź",
   "07f8d431b51259fc": "Autoryzacja w przeglądarce",
   "080160002915c666": "Wymagaj zatwierdzenia nowych urządzeń",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0802d64f4f238b65": "Użyj strzałek, aby przenieść ten element: w lewo i w prawo w obrębie linii, w górę i w dół do innej linii.",
   "080ef65b235039f8": "Nieprawidłowy token parowania. Sprawdź token i spróbuj ponownie.",
   "08247dd39b0c85ff": "Przypisany",
@@ -4863,6 +4873,7 @@
   "30b696434167411f": "Powiązany",
   "30bad0c6cb77f288": "Niestandardowy plik wykonywalny ACP. Zostaw puste, aby wybrać automatycznie.",
   "30cac4300861b79b": "Pierwsze uruchomienie tworzy wątek z poniższym workspace i modelem. Kolejne uruchomienia kontynuują tę rozmowę.",
+  "30d79ff11cedf981": "Wątek: przełącz przeczytane/nieprzeczytane",
   "30da3cd3e5597bc9": "Co spróbować",
   "30ddc1e7b6b674a5": "Wersja robocza zmieniła się podczas działania wprowadzania głosowego. Transkrypt nie został dodany.",
   "30eb15110eddb5cc": ["Otwórz w ", ["provider"]],
@@ -6745,6 +6756,7 @@
   "4135d4b702fde4fb": "Wklej jednorazowy token lub sekret parowania",
   "413f7381578f8980": "Skopiowano błąd",
   "41489e7d485c3042": "Ostatnie 30 dni",
+  "414c9ade40857df8": "Numer",
   "414d7c745e8f1b98": "Replay nie powiodło się",
   "414e3f6e0e5b0df9": "Puste",
   "414fa5c5df73621c": "Brak skonfigurowanych dostawców.",
@@ -6997,6 +7009,7 @@
     ["sources"],
     " history. Their threads come with them."
   ],
+  "43ce31475247915b": "Automatycznie aktualizuj CLI dostawców",
   "43cf64a8b2ea3f9a": "Zalogowano, ale nie wrócono do Bottega",
   "43d2180a3b547e5d": "Nie udało się zainstalować Codex",
   "43d344f85cc9b2ba": "Prawy panel jest niedostępny",
@@ -7233,6 +7246,7 @@
   "457e3363ea87cb16": "Ten skoroszyt ma nieprawidłowe arkusze lub zbyt dużo arkuszy.",
   "45811c243d5d7bf8": ["Nie udało się zapisać refów vcs: ", ["cause"]],
   "458fa3d4db5c5285": ["Osiągnięto limit zapytań ", ["providerName"]],
+  "45979dfeb98d7a9e": "Widżety ekranu głównego nie są obsługiwane na tej platformie. Kolejna wersja aplikacji mobilnej Bottega pozwoli dodać ten widżet.",
   "459a0c31f9863038": [
     [
       "count",
@@ -7528,6 +7542,17 @@
     ]
   ],
   "479399190a553894": "Organizacja",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47ab21883dc618d5": "Otwórz tę stronę w osobnym oknie",
   "47b0ec14afc8d78e": ", niepowodzenie",
   "47c140553625f808": "Nieobsługiwane na tej platformie.",
@@ -9938,6 +9963,7 @@
   "5f1f54e42cd5b57a": "Poprzedni katalog roboczy",
   "5f22769ea6e0ca23": "Klienci mobilni",
   "5f25e02b74f0faf2": "Źródło zasilania",
+  "5f26a635669705d3": "Narzędzia Bottega",
   "5f35cdb6701a255d": "Automatyczna",
   "5f4280344b1853ea": "Odśwież status dostawcy",
   "5f452876d6f22e93": "Nie udało się utworzyć dowodu DPoP tokena relay.",
@@ -14481,6 +14507,7 @@
   "87f474254f5564fe": "Wyłączony w ustawieniach.",
   "87f5a4a50c13781c": "Transkrypcja testowa",
   "87fb0a5eaba4f3c3": ["Działa: ", ["url"]],
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "880416cf8c4578ec": "Nie udało się dodać folderu",
   "8808ccb28390d7b6": [
     "Wczytywanie ",
@@ -16837,6 +16864,16 @@
   "a0822601a5eec296": "Sprawdzanie katalogów Android AVD…",
   "a0853e7a9b995cd3": "Wróć do decyzji",
   "a086e2c3cf2cb8b4": "Zachowuj worktree tego projektu, dopóki nie usuniesz ich ręcznie.",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0a687c70df01066": "Znajdź na stronie",
   "a0ab6f156dfbd7cf": [
     [
@@ -19229,6 +19266,16 @@
   "b4daeec78d3aa287": ["Port ", ["port"], " na ", ["environment"]],
   "b4e5e6db4d22d368": "Logowanie nie zostało ukończone. Sprawdź sieć lub konto i spróbuj ponownie.",
   "b4ed06cfd051c3f4": "Wybudź wątek",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4f2e68371e5be85": ["Bazowy adres URL ", ["provider"]],
   "b4f559305d53abfa": "Etykieta",
   "b4f7b1026cc9d789": "Wczytywanie repozytoriów...",
@@ -19633,6 +19680,16 @@
   "b9738f9cabe3e03e": "Wypełnij panel",
   "b979489374076690": "Improve the empty list",
   "b982e147a6e551d4": "JSON motywu",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " nie odpowiadał przez ", ["seconds"], " s."],
   "b9931eff4709788c": "Gotowe do logowania",
   "b9970e402f49bfc4": "Kondycja zbierania",
@@ -20595,6 +20652,7 @@
   "c27c335d140ecd63": ["This computer · ", ["machine"]],
   "c2879fcb4586a015": ["Powiąż ", ["label"], " z innym komputerem"],
   "c28af7f82321f337": "Zostaw komentarz",
+  "c28f422543af48ca": "Zawsze zezwalaj w tym projekcie",
   "c28f63d5f6bd956f": "Nie udało się wznowić uruchomienia",
   "c29302a15d3678f6": "Koszt według szybkości",
   "c2981ba186b9f535": "Otwórz Połącz, aby zobaczyć opcje",
@@ -21463,6 +21521,7 @@
   ],
   "c9d86f68f5e2e61f": "Cofnij",
   "c9da72a875e4c67b": "API schowka jest niedostępne podczas kopiowania wersji.",
+  "c9dfe145a351c5d0": "Widżet ekranu głównego",
   "c9e7bc311a041f09": "Projekt",
   "c9ecf66bcd100d79": "Dodaj nagłówek",
   "c9f0735ef91f895b": "Projekt jest nadal dostępny. Spróbuj otworzyć szkic ponownie.",
@@ -24623,6 +24682,16 @@
   "e7f7a1847aaf1a15": "Nie znaleziono mikrofonu",
   "e7fa4b36cd271dda": "Automatyczne balansowanie",
   "e8008eac68e87309": ["Żadna maszyna nie może teraz przejść na ", ["label"], "."],
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e8026bc1ecebaeb9": "W dni robocze o 09:30",
   "e8077c880effb48e": "Kliknij, aby ukryć konto",
   "e80ac53c256085a3": "Pliki",
@@ -25731,6 +25800,7 @@
   "f1db4339a19ab6c7": "Nie można otworzyć informacji o wydaniu",
   "f1db5aba0c2017ff": [["label"], " nie odpowiada przez ", ["via"]],
   "f1dbe77128fab63a": ["Nie udało się zaimportować ", ["name"], "."],
+  "f1dda22dd1fee9bf": "Instaluje nowsze wersje CLI dostawców, gdy żaden agent nie pracuje. Wymaga sprawdzania aktualizacji dostawców; przypięte lub ręcznie zainstalowane CLI pozostają bez zmian.",
   "f1e050b52ceeca5b": "Użyj pierwszych wariantów dla trybu jasnego i ciemnego",
   "f1e337dc6545b197": "Clipboard API jest niedostępne podczas kopiowania komunikatu błędu.",
   "f1e5c1be1ac92361": "Zatwierdź",

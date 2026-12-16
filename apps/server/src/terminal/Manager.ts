@@ -4,6 +4,8 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeChildProcess from "node:child_process";
 
 import { withTerminalLease } from "../workspace/workspaceLease.ts";
+// bottega: Hide upstream Sync 14 terminal BROWSER hook until product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   DEFAULT_TERMINAL_ID,
   DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
@@ -1985,7 +1987,7 @@ function createTerminalSpawnEnv(
     }
   }
   spawnEnv[PortScanner.AGENT_THREAD_ENV] = threadId;
-  // A BROWSER the user or provider set, even an empty one, wins over T3's browser,
+  // A BROWSER the user or provider set, even an empty one, wins over Bottega's browser,
   // and so does a provider instance that removes BROWSER.
   if (
     browserCommand !== undefined &&
@@ -2165,13 +2167,16 @@ export const make = Effect.fn("TerminalManager.make")(function* (
       env,
     }),
   );
-  const browserCommand = yield* writeTerminalBrowserCommand(config).pipe(
-    Effect.catch((cause) =>
-      Effect.logWarning("terminal BROWSER command unavailable", { cause }).pipe(
-        Effect.as(undefined),
-      ),
-    ),
-  );
+  // bottega: Keep terminal BROWSER injection off until product decision.
+  const browserCommand = isHidden("terminal-browser-command")
+    ? undefined
+    : yield* writeTerminalBrowserCommand(config).pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("terminal BROWSER command unavailable", { cause }).pipe(
+            Effect.as(undefined),
+          ),
+        ),
+      );
   return yield* makeWithOptions({
     logsDir: terminalLogsDir,
     ptyAdapter,

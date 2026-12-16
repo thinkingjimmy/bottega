@@ -9,7 +9,7 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import {
   BearerConnectionProfile,
@@ -108,10 +108,11 @@ describe("cellularLanPolicy", () => {
     "skips LAN dials on cellular when another usable route exists, including a public HTTP route sharing a LAN-paired token",
     () =>
       Effect.gen(function* () {
+        const statusRef = yield* SubscriptionRef.make<"online" | "offline">("online");
         const cellularConnectivity = Option.some(
           Connectivity.Connectivity.of({
-            status: Effect.succeed("online"),
-            changes: Stream.empty,
+            status: SubscriptionRef.get(statusRef),
+            changes: SubscriptionRef.changes(statusRef),
             transport: Effect.succeed("cellular"),
           }),
         );

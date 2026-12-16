@@ -2417,7 +2417,10 @@ function renderFeedEntry(
     );
   }
 
-  if (entry.type === "home-widget") return <ThreadHomeWidgetUnsupported />;
+  // bottega: Hide upstream Sync 14 Home Screen widget cards until product decision.
+  if (entry.type === "home-widget") {
+    return isHidden("home-screen-widgets") ? null : <ThreadHomeWidgetUnsupported />;
+  }
 
   if (entry.type === "sent-message") {
     return (

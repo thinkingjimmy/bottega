@@ -22,6 +22,8 @@ import {
   visibleThreadPullRequests,
 } from "@t3tools/client-runtime/thread-pull-requests";
 import { canStartThreadPullRequestWatch } from "@t3tools/client-runtime/thread-pull-request-compatibility";
+// bottega: Hide upstream Sync 14 linked PR sorting until product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Schema from "effect/Schema";
 import {
   ArrowDownUpIcon,
@@ -578,11 +580,12 @@ function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
           ),
     ]),
   );
+  const showSort = !isHidden("thread-pr-sort");
   const liveStatusesJson = useAtomValue(
     linkedLiveStatusesAtom(
       JSON.stringify([
         threadRef.environmentId,
-        sort === "blocked" || sort === "ready"
+        showSort && (sort === "blocked" || sort === "ready")
           ? links.flatMap((link) => references.get(link) ?? [])
           : [],
       ]),
@@ -594,10 +597,13 @@ function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
   >;
   // Derive lines with no hook in between to preserve compiler caching and avoid LegendList renders.
   const chains = resolveThreadPullRequestChains(rawLinks);
-  const lines = sortPullRequestListLines(pullRequestListLines(chains), sort, (link) => {
-    const live = liveStatuses[linkKey(link)];
-    return live ? { ...link.snapshot, ...live } : link.snapshot;
-  });
+  const unsortedLines = pullRequestListLines(chains);
+  const lines = showSort
+    ? sortPullRequestListLines(unsortedLines, sort, (link) => {
+        const live = liveStatuses[linkKey(link)];
+        return live ? { ...link.snapshot, ...live } : link.snapshot;
+      })
+    : unsortedLines;
   const openCount = useAtomValue(
     linkedOpenCountAtom(
       JSON.stringify([
@@ -674,8 +680,9 @@ function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
     primaryEnvironmentId,
   };
 
+  // bottega: Hide linked PR sort control until product decision.
   const sortMenu =
-    chains.length > 1 ? (
+    showSort && chains.length > 1 ? (
       <PullRequestCompactFilterMenu
         label={gt`Sort pull requests`}
         triggerIcon={<ArrowDownUpIcon aria-hidden className="size-3.5" />}

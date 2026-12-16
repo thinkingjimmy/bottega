@@ -425,6 +425,16 @@
   "07f0df035a3cea89": "Zażądano danych wejściowych",
   "07f72dac46253206": "To środowisko może wyświetlać stosy, ale nie może ich scalać.",
   "080216bcb7953282": "Przeglądarka podglądu",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "Karty",
   "08155183d8929aa3": "Wstecz",
   "08387e59694640ef": "Check your environment connections in Settings.",
@@ -2570,6 +2580,7 @@
   "2c5ad3233c3687d6": "Zalogowano",
   "2c5bf0d0534bc852": "Nie udało się wczytać diffu. Zaznacz plik, aby spróbować ponownie.",
   "2c810fe24aa3cabc": "Znajdź gałąź",
+  "2c8c9a369371dbc7": "Widżety ekranu głównego nie są obsługiwane w tej aplikacji.",
   "2c9688a7e941d0c6": "Skopiuj cytat",
   "2ca15ba9ec14d00b": "Skopiuj identyfikator trace'a",
   "2cab5cc58b8bf952": "Wersje narzędzi urządzenia nie zostały sprawdzone.",
@@ -4181,7 +4192,18 @@
   ],
   "477da4673de3dc5d": "Za dużo elementów kontekstu",
   "47918b4364fd4f57": "Terminal",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "Usuń trochę kontekstu ze szkicu tego wątku, a następnie spróbuj ponownie.",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -5334,6 +5356,7 @@
   "5ede12d8455e7071": "Wcześniejsza praca",
   "5f0a36b3db7db055": "Otwórz pliki",
   "5f20ea4e1d582557": "Zainstaluj CLI na komputerze",
+  "5f26a635669705d3": "Narzędzia Bottega",
   "5f26aef235acd5f7": "tryb jasny",
   "5f452876d6f22e93": "Nie udało się utworzyć dowodu DPoP tokena relaya.",
   "5f4b5c713e83e97f": "Uruchomione terminale",
@@ -7506,7 +7529,6 @@
   "80fe33e01736978d": "Draw with a pointer. Use the arrow keys to move the selection.",
   "8110118e77641eb1": "Dodaj środowisko przed utworzeniem zadania.",
   "812f4df4864ba0f4": "Polecenie",
-  "8133aa133534e876": "Kod logowania",
   "814d06c157b09937": "Zaktualizuj serwer Bottega środowiska, aby przeglądać zgłoszenia.",
   "8156695ea17955e1": "Komentarze botów",
   "81571d773f352695": "Zmień e-mail",
@@ -7938,6 +7960,7 @@
   "87c10abe82b4aaef": "Przeszukano pliki",
   "87d593f7d18f1d57": "To nie jest czytelne archiwum ZIP.",
   "87db335d17f1a59a": "Wykrywanie metod logowania…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -9838,6 +9861,16 @@
     " z tego urządzenia i dodaj ponownie."
   ],
   "a08dc15d5a75f0af": "Tytuł",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -11056,6 +11089,16 @@
     " znaków, więc Bottega go nie otworzyło."
   ],
   "b4ed06cfd051c3f4": "Obudź wątek",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "Status dostawcy niedostępny. Otwórz ustawienia kontroli wersji i przeskanuj ponownie.",
   "b502327429c3d723": "Feedback zatwierdzenia",
   "b50416697e3ad34f": [
@@ -11290,6 +11333,16 @@
   "b9743b02c1cb496d": "Nie udało się wyrenderować obrazu.",
   "b97458947ebf9019": "klonuj do folderów hosta",
   "b985e97baaf49843": "Zaloguj się na to samo konto Bottega co na komputerze albo zeskanuj kod QR Wi-Fi.",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " przestał odpowiadać na ", ["seconds"], " s."],
   "b99559550c8df6e7": ["Ładowanie ", ["path"], "…"],
   "b99a1372e730f8ce": "Połącz",
@@ -11791,6 +11844,7 @@
   "c27acfb3ef5aa68c": "Ustawia tylko ciemny wygląd",
   "c28af7f82321f337": "Zostaw komentarz",
   "c28d4acb59f3bc45": "wiadomości w kolejce do wysłania",
+  "c28f422543af48ca": "Zawsze zezwalaj w tym projekcie",
   "c28f63d5f6bd956f": "Nie udało się wznowić uruchomienia",
   "c2907381c6545c71": "Nie udało się odczytać tego pliku",
   "c2c58c0234355f79": "Subagent",
@@ -11834,6 +11888,7 @@
     ["environment"],
     ", w jego Ustawieniach → Udostępnianie i dostęp albo poleceniem `bottega auth pairing create`, i wpisz go tutaj."
   ],
+  "c3634a39f8c033a6": "Cofnij",
   "c363f865fafdad87": "Data utworzenia",
   "c36c23be384f23a0": "Zapytaj o cokolwiek",
   "c378c8beacc25fb8": [
@@ -12234,6 +12289,7 @@
   "c9bc26973747faab": ["Zaktualizuj Bottega na ", ["host"], "."],
   "c9be494877701d18": "Konfigurowanie worktree anulowane",
   "c9d86f68f5e2e61f": "Cofnij",
+  "c9dfe145a351c5d0": "Widżet ekranu głównego",
   "c9e7bc311a041f09": "Projekt",
   "c9fdb65e43b1029c": "Głos",
   "c9fe2820f84e609f": ["Usuń żądanie przeglądu od zespołu ", ["login"]],
@@ -14319,6 +14375,16 @@
   "e7cc39b36832e481": "Użyj tego samego konta co na komputerze, aby automatycznie wykryć powiązane urządzenia.",
   "e7de49df44a55333": "Porzuć",
   "e7de4d2221b810ec": "Mobile",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "Niektórych załączników nie udało się skopiować. Połącz się ponownie ze środowiskiem źródłowym i skopiuj je ponownie.",
   "e80ac53c256085a3": "Pliki",
   "e80fbd234b8cb902": "dziennik pracy",
@@ -15721,5 +15787,6 @@
     ]
   ],
   "fff1c3d17603f394": "Ten dostawca przyjmuje identyfikator recenzenta, ale nie może wyświetlić listy kandydatów.",
+  "fffe0c4762768026": "Resetuj wszystko",
   "fffee9da1a1944db": "Preferencja urządzenia została zapisana. Zaktualizuj starsze serwery środowisk, aby zastosować tam to ustawienie."
 }

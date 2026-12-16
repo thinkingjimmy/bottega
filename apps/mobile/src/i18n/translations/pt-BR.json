@@ -415,6 +415,16 @@
   "07f0df035a3cea89": "Resposta solicitada",
   "07f72dac46253206": "Este ambiente pode exibir pilhas, mas não pode mesclá-las.",
   "080216bcb7953282": "Navegador de pré-visualização",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "Abas",
   "08155183d8929aa3": "Voltar",
   "08387e59694640ef": "Check your environment connections in Settings.",
@@ -2488,6 +2498,7 @@
   "2c5ad3233c3687d6": "Conectado",
   "2c5bf0d0534bc852": "Não foi possível carregar o diff. Selecione o arquivo para tentar novamente.",
   "2c810fe24aa3cabc": "Encontrar um branch",
+  "2c8c9a369371dbc7": "Widgets da tela inicial não são compatíveis com este app.",
   "2c9688a7e941d0c6": "Copiar citação",
   "2ca15ba9ec14d00b": "Copiar ID de rastreamento",
   "2cab5cc58b8bf952": "As versões das ferramentas de dispositivo não foram verificadas.",
@@ -4003,7 +4014,18 @@
   ],
   "477da4673de3dc5d": "Itens de contexto demais",
   "47918b4364fd4f57": "Terminal",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "Remova parte do contexto do rascunho desta thread e tente novamente.",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -5106,6 +5128,7 @@
   "5ede12d8455e7071": "Trabalho anterior",
   "5f0a36b3db7db055": "Abrir arquivos",
   "5f20ea4e1d582557": "Instalar CLI no computador",
+  "5f26a635669705d3": "Ferramentas do Bottega",
   "5f26aef235acd5f7": "modo claro",
   "5f452876d6f22e93": "Não foi possível criar a prova DPoP do token do relay.",
   "5f4b5c713e83e97f": "Terminais em execução",
@@ -7070,7 +7093,6 @@
   "80fe33e01736978d": "Desenhe com o ponteiro. Use as setas para mover a seleção.",
   "8110118e77641eb1": "Adicione um ambiente antes de criar uma tarefa.",
   "812f4df4864ba0f4": "Comando",
-  "8133aa133534e876": "Código de login",
   "814d06c157b09937": "Atualize o servidor do Bottega do ambiente para navegar pelas issues.",
   "8156695ea17955e1": "Comentários de bots",
   "81571d773f352695": "Alterar e-mail",
@@ -7478,6 +7500,7 @@
   "87c10abe82b4aaef": "Arquivos pesquisados",
   "87d593f7d18f1d57": "Este não é um arquivo ZIP legível.",
   "87db335d17f1a59a": "Descobrindo métodos de login…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -9197,6 +9220,16 @@
     " deste dispositivo e adicione-o novamente."
   ],
   "a08dc15d5a75f0af": "Título",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -10309,6 +10342,16 @@
     " caracteres, então o Bottega não o abriu."
   ],
   "b4ed06cfd051c3f4": "Despertar thread",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "Status do provedor indisponível. Abra as configurações de Controle de versão e verifique novamente.",
   "b502327429c3d723": "Feedback da aprovação",
   "b50416697e3ad34f": [
@@ -10544,6 +10587,16 @@
   "b9743b02c1cb496d": "Não foi possível renderizar a imagem.",
   "b97458947ebf9019": "clonar em pastas por host",
   "b985e97baaf49843": "Entre com a mesma conta Bottega do seu computador ou escaneie um código QR do Wi-Fi.",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " parou de responder por ", ["seconds"], " s."],
   "b99559550c8df6e7": ["Carregando ", ["path"], "…"],
   "b99a1372e730f8ce": "Vincular",
@@ -11018,6 +11071,7 @@
   "c27acfb3ef5aa68c": "Define só a aparência escura",
   "c28af7f82321f337": "Deixe um comentário",
   "c28d4acb59f3bc45": "mensagens na fila para envio",
+  "c28f422543af48ca": "Sempre permitir neste projeto",
   "c28f63d5f6bd956f": "Não foi possível retomar a execução",
   "c2907381c6545c71": "Não foi possível ler este arquivo",
   "c2c58c0234355f79": "Subagente",
@@ -11059,6 +11113,7 @@
     ["environment"],
     ", em Configurações → Compartilhamento e acesso ou com `bottega auth pairing create`, e insira-o aqui."
   ],
+  "c3634a39f8c033a6": "Revogar",
   "c363f865fafdad87": "Data de criação",
   "c36c23be384f23a0": "Pergunte qualquer coisa",
   "c378c8beacc25fb8": ["Não foi possível configurar o acesso do ambiente ao relay: ", ["detail"]],
@@ -11408,6 +11463,7 @@
   "c9bc26973747faab": ["Atualize o Bottega em ", ["host"], "."],
   "c9be494877701d18": "Configuração do worktree cancelada",
   "c9d86f68f5e2e61f": "Desfazer",
+  "c9dfe145a351c5d0": "Widget da tela inicial",
   "c9e7bc311a041f09": "Projeto",
   "c9fdb65e43b1029c": "Voz",
   "c9fe2820f84e609f": ["Remover a solicitação de revisão da equipe ", ["login"]],
@@ -13274,6 +13330,16 @@
   "e7cc39b36832e481": "Use a mesma conta do seu computador para descobrir dispositivos vinculados automaticamente.",
   "e7de49df44a55333": "Descartar",
   "e7de4d2221b810ec": "Celular",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "Alguns anexos não puderam ser copiados. Reconecte ao ambiente de origem e copie-os novamente.",
   "e80ac53c256085a3": "Arquivos",
   "e80fbd234b8cb902": "registro de trabalho",
@@ -14615,5 +14681,6 @@
     ]
   ],
   "fff1c3d17603f394": "Este provedor aceita um ID de revisor, mas não consegue listar candidatos.",
+  "fffe0c4762768026": "Redefinir tudo",
   "fffee9da1a1944db": "A preferência do dispositivo foi salva. Atualize os servidores de ambientes antigos para aplicar a configuração neles."
 }

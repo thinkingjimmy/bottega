@@ -405,6 +405,16 @@
   "07f0df035a3cea89": "입력 요청됨",
   "07f72dac46253206": "이 환경은 스택을 표시할 수 있지만 병합할 수는 없습니다.",
   "080216bcb7953282": "미리 보기 브라우저",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "탭",
   "08155183d8929aa3": "뒤로",
   "08387e59694640ef": "Check your environment connections in Settings.",
@@ -2381,6 +2391,7 @@
   "2c5ad3233c3687d6": "로그인됨",
   "2c5bf0d0534bc852": "변경 사항을 불러올 수 없습니다. 다시 시도하려면 파일을 선택하세요.",
   "2c810fe24aa3cabc": "브랜치 찾기",
+  "2c8c9a369371dbc7": "이 앱에서는 홈 화면 위젯을 지원하지 않습니다.",
   "2c9688a7e941d0c6": "인용문 복사",
   "2ca15ba9ec14d00b": "추적 ID 복사",
   "2cab5cc58b8bf952": "기기 도구 버전을 아직 확인하지 않았습니다.",
@@ -3807,7 +3818,18 @@
   ],
   "477da4673de3dc5d": "컨텍스트 항목이 너무 많습니다",
   "47918b4364fd4f57": "터미널",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "이 스레드의 초안에서 일부 컨텍스트를 제거한 뒤 다시 시도하세요.",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -4864,6 +4886,7 @@
   "5ede12d8455e7071": "이전 작업",
   "5f0a36b3db7db055": "파일 열기",
   "5f20ea4e1d582557": "컴퓨터에 CLI 설치",
+  "5f26a635669705d3": "Bottega 도구",
   "5f26aef235acd5f7": "라이트 모드",
   "5f452876d6f22e93": "릴레이 토큰 DPoP 증명을 만들 수 없습니다.",
   "5f4b5c713e83e97f": "실행 중인 터미널",
@@ -6728,7 +6751,6 @@
   "80fe33e01736978d": "포인터로 그리세요. 방향키로 선택한 항목을 이동할 수 있습니다.",
   "8110118e77641eb1": "작업을 만들기 전에 환경을 추가하세요.",
   "812f4df4864ba0f4": "명령",
-  "8133aa133534e876": "로그인 코드",
   "814d06c157b09937": "이슈를 탐색하려면 환경의 Bottega 서버를 업데이트하세요.",
   "8156695ea17955e1": "봇 댓글",
   "81571d773f352695": "이메일 변경",
@@ -7122,6 +7144,7 @@
   "87c10abe82b4aaef": "파일 검색함",
   "87d593f7d18f1d57": "읽을 수 있는 ZIP 압축 파일이 아닙니다.",
   "87db335d17f1a59a": "로그인 방법 찾는 중…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -8735,6 +8758,16 @@
   "a0617ef433010e57": "PR",
   "a06bdd94d9a766d7": ["계속 실패하면 이 기기에서 ", ["host"], "을(를) 제거한 후 다시 추가하세요."],
   "a08dc15d5a75f0af": "제목",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -9776,6 +9809,16 @@
   "b4ce3aedbbaf7da7": "모델",
   "b4d09a5699ce4879": ["이 프롬프트는 ", ["maxLength"], "자를 넘어 Bottega에서 열지 않았습니다."],
   "b4ed06cfd051c3f4": "스레드 깨우기",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "제공자 상태를 확인할 수 없습니다. 소스 제어 설정을 열고 다시 검색하세요.",
   "b502327429c3d723": "승인 피드백",
   "b50416697e3ad34f": [
@@ -9998,6 +10041,16 @@
   "b9743b02c1cb496d": "이미지를 표시할 수 없습니다.",
   "b97458947ebf9019": "호스트 폴더에 복제",
   "b985e97baaf49843": "컴퓨터와 같은 Bottega 계정으로 로그인하거나 Wi-Fi QR 코드를 스캔하세요.",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], "이(가) ", ["seconds"], "초 동안 응답하지 않습니다."],
   "b99559550c8df6e7": [["path"], " 불러오는 중…"],
   "b99a1372e730f8ce": "연결",
@@ -10440,6 +10493,7 @@
   "c27acfb3ef5aa68c": "어두운 모양에만 적용",
   "c28af7f82321f337": "댓글 남기기",
   "c28d4acb59f3bc45": "전송 대기 중인 메시지",
+  "c28f422543af48ca": "이 프로젝트에서 항상 허용",
   "c28f63d5f6bd956f": "실행을 재개할 수 없습니다",
   "c2907381c6545c71": "이 파일을 읽을 수 없습니다",
   "c2c58c0234355f79": "서브에이전트",
@@ -10479,6 +10533,7 @@
     ["environment"],
     "의 설정 → 공유 및 액세스에서 또는 `bottega auth pairing create`로 페어링 코드를 만든 다음 여기에 입력하세요."
   ],
+  "c3634a39f8c033a6": "철회",
   "c363f865fafdad87": "생성 날짜",
   "c36c23be384f23a0": "무엇이든 물어보세요",
   "c378c8beacc25fb8": ["환경 릴레이 액세스를 구성할 수 없습니다: ", ["detail"]],
@@ -10800,6 +10855,7 @@
   "c9bc26973747faab": [["host"], "의 Bottega를 업데이트하세요."],
   "c9be494877701d18": "워크트리 설정 취소됨",
   "c9d86f68f5e2e61f": "실행 취소",
+  "c9dfe145a351c5d0": "홈 화면 위젯",
   "c9e7bc311a041f09": "프로젝트",
   "c9fdb65e43b1029c": "음성",
   "c9fe2820f84e609f": [["login"], " 팀의 검토 요청 제거"],
@@ -12516,6 +12572,16 @@
   "e7cc39b36832e481": "컴퓨터와 같은 계정을 사용하면 연결된 기기를 자동으로 찾습니다.",
   "e7de49df44a55333": "삭제",
   "e7de4d2221b810ec": "모바일",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "일부 첨부 파일을 복사할 수 없습니다. 원본 환경에 다시 연결한 뒤 다시 복사하세요.",
   "e80ac53c256085a3": "파일",
   "e80fbd234b8cb902": "작업 로그",
@@ -13785,5 +13851,6 @@
     " 설명"
   ],
   "fff1c3d17603f394": "이 제공자는 검토자 ID를 받지만 후보를 나열할 수 없습니다.",
+  "fffe0c4762768026": "모두 재설정",
   "fffee9da1a1944db": "기기 설정이 저장되었습니다. 이전 환경 서버에도 설정을 적용하려면 해당 서버를 업데이트하세요."
 }

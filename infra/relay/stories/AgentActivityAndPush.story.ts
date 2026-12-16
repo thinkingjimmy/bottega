@@ -298,7 +298,8 @@ describe("Spec: Agent Activity, Mobile Devices, APNs, FCM, and Pruning", () => {
       const legacy = Story.Device.android("android-legacy", {
         label: "Legacy Pixel",
         androidApiLevel: 34,
-        appVersion: "2.3.0",
+        // bottega: Bottega 0.1.1 is the first mobile build that reads user_hash (upstream: 2.4.0).
+        appVersion: "0.1.0",
         pushToken: "fcm-legacy-v1",
       });
       const muted = Story.Device.android("android-off", {

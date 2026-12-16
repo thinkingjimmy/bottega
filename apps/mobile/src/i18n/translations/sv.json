@@ -412,6 +412,16 @@
   "07f0df035a3cea89": "Input begärd",
   "07f72dac46253206": "Miljön kan visa stackar men inte merga dem.",
   "080216bcb7953282": "Förhandsvisningswebbläsare",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "Flikar",
   "08155183d8929aa3": "Bakåt",
   "08387e59694640ef": "Check your environment connections in Settings.",
@@ -2470,6 +2480,7 @@
   "2c5ad3233c3687d6": "Inloggad",
   "2c5bf0d0534bc852": "Kunde inte läsa in diffen. Välj filen för att försöka igen.",
   "2c810fe24aa3cabc": "Hitta en gren",
+  "2c8c9a369371dbc7": "Hemskärmswidgetar stöds inte i den här appen.",
   "2c9688a7e941d0c6": "Kopiera citat",
   "2ca15ba9ec14d00b": "Kopiera spårnings-ID",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
@@ -3969,7 +3980,18 @@
   ],
   "477da4673de3dc5d": "För många kontextobjekt",
   "47918b4364fd4f57": "Terminal",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "Ta bort viss kontext från trådens utkast och försök sedan igen.",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -5071,6 +5093,7 @@
   "5ede12d8455e7071": "Tidigare arbete",
   "5f0a36b3db7db055": "Öppna filer",
   "5f20ea4e1d582557": "Installera CLI på datorn",
+  "5f26a635669705d3": "Bottega-verktyg",
   "5f26aef235acd5f7": "ljust läge",
   "5f452876d6f22e93": "Kunde inte skapa DPoP-bevis för relätoken.",
   "5f4b5c713e83e97f": "Körande terminaler",
@@ -7022,7 +7045,6 @@
   "80fe33e01736978d": "Rita med pekaren. Flytta markeringen med piltangenterna.",
   "8110118e77641eb1": "Lägg till en miljö innan du skapar en uppgift.",
   "812f4df4864ba0f4": "Kommando",
-  "8133aa133534e876": "Inloggningskod",
   "814d06c157b09937": "Uppdatera miljöns Bottega-server för att bläddra bland ärenden.",
   "8156695ea17955e1": "Botkommentarer",
   "81571d773f352695": "Byt e-post",
@@ -7430,6 +7452,7 @@
   "87c10abe82b4aaef": "Sökte i filer",
   "87d593f7d18f1d57": "Det här är inget läsbart ZIP-arkiv.",
   "87db335d17f1a59a": "Söker efter inloggningsmetoder…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -9140,6 +9163,16 @@
     " från den här enheten och lägg till den igen."
   ],
   "a08dc15d5a75f0af": "Titel",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -10244,6 +10277,16 @@
     " tecken, så Bottega öppnade den inte."
   ],
   "b4ed06cfd051c3f4": "Väck tråd",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "Leverantörens status är inte tillgänglig. Öppna inställningarna för versionshantering och sök igen.",
   "b502327429c3d723": "Feedback på godkännande",
   "b50416697e3ad34f": [
@@ -10475,6 +10518,16 @@
   "b9743b02c1cb496d": "Bilden kunde inte återges.",
   "b97458947ebf9019": "klona till värdmappar",
   "b985e97baaf49843": "Logga in med samma Bottega-konto som på din dator, eller skanna en Wi-Fi-QR-kod.",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " slutade svara i ", ["seconds"], " s."],
   "b99559550c8df6e7": ["Läser in ", ["path"], "…"],
   "b99a1372e730f8ce": "Länka",
@@ -10945,6 +10998,7 @@
   "c27acfb3ef5aa68c": "Anger bara det mörka utseendet",
   "c28af7f82321f337": "Lämna en kommentar",
   "c28d4acb59f3bc45": "meddelanden köade för att skickas",
+  "c28f422543af48ca": "Tillåt alltid i det här projektet",
   "c28f63d5f6bd956f": "Kunde inte återuppta körningen",
   "c2907381c6545c71": "Kunde inte läsa filen",
   "c2c58c0234355f79": "Subagent",
@@ -10986,6 +11040,7 @@
     ["environment"],
     ", i dess Inställningar → Delning och åtkomst eller med `bottega auth pairing create`, och ange den här."
   ],
+  "c3634a39f8c033a6": "Återkalla",
   "c363f865fafdad87": "Skapad",
   "c36c23be384f23a0": "Fråga vad som helst",
   "c378c8beacc25fb8": ["Kunde inte konfigurera miljöns reläåtkomst: ", ["detail"]],
@@ -11329,6 +11384,7 @@
   "c9bc26973747faab": ["Uppdatera Bottega på ", ["host"], "."],
   "c9be494877701d18": "Konfigurationen av worktree avbröts",
   "c9d86f68f5e2e61f": "Ångra",
+  "c9dfe145a351c5d0": "Hemskärmswidget",
   "c9e7bc311a041f09": "Projekt",
   "c9fdb65e43b1029c": "Röst",
   "c9fe2820f84e609f": ["Ta bort granskningsbegäran från teamet ", ["login"]],
@@ -13170,6 +13226,16 @@
   "e7cc39b36832e481": "Använd samma konto som på datorn för att hitta kopplade enheter automatiskt.",
   "e7de49df44a55333": "Kasta",
   "e7de4d2221b810ec": "Mobil",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "Vissa bilagor kunde inte kopieras. Återanslut till källmiljön och kopiera dem igen.",
   "e80ac53c256085a3": "Filer",
   "e80fbd234b8cb902": "arbetslogg",
@@ -14491,5 +14557,6 @@
     ]
   ],
   "fff1c3d17603f394": "Leverantören accepterar ett granskar-id men kan inte lista kandidater.",
+  "fffe0c4762768026": "Återställ alla",
   "fffee9da1a1944db": "Enhetsinställningen sparades. Uppdatera äldre miljöservrar för att tillämpa inställningen där."
 }

@@ -416,6 +416,16 @@
   "07f0df035a3cea89": "Réponse demandée",
   "07f72dac46253206": "Cet environnement peut afficher les piles mais pas les fusionner.",
   "080216bcb7953282": "Navigateur d’aperçu",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "Onglets",
   "08155183d8929aa3": "Précédent",
   "08387e59694640ef": "Check your environment connections in Settings.",
@@ -2492,6 +2502,7 @@
   "2c5ad3233c3687d6": "Connecté",
   "2c5bf0d0534bc852": "Impossible de charger le diff. Sélectionnez le fichier pour réessayer.",
   "2c810fe24aa3cabc": "Trouver une branche",
+  "2c8c9a369371dbc7": "Les widgets d’écran d’accueil ne sont pas pris en charge dans cette application.",
   "2c9688a7e941d0c6": "Copier la citation",
   "2ca15ba9ec14d00b": "Copier l’ID de trace",
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
@@ -4011,7 +4022,18 @@
   ],
   "477da4673de3dc5d": "Trop d’éléments de contexte",
   "47918b4364fd4f57": "Terminal",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "Retirez du contexte du brouillon de ce fil, puis réessayez.",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -5126,6 +5148,7 @@
   "5ede12d8455e7071": "Travail antérieur",
   "5f0a36b3db7db055": "Ouvrir les fichiers",
   "5f20ea4e1d582557": "Installer la CLI sur l’ordinateur",
+  "5f26a635669705d3": "Outils Bottega",
   "5f26aef235acd5f7": "mode clair",
   "5f452876d6f22e93": "Impossible de créer la preuve DPoP du jeton du relais.",
   "5f4b5c713e83e97f": "Terminaux en cours",
@@ -7107,7 +7130,6 @@
   "80fe33e01736978d": "Dessinez avec le pointeur. Déplacez la sélection avec les touches fléchées.",
   "8110118e77641eb1": "Ajoutez un environnement avant de créer une tâche.",
   "812f4df4864ba0f4": "Commande",
-  "8133aa133534e876": "Code de connexion",
   "814d06c157b09937": "Mettez à jour le serveur Bottega de l’environnement pour parcourir les tickets.",
   "8156695ea17955e1": "Commentaires de bots",
   "81571d773f352695": "Changer d’e-mail",
@@ -7515,6 +7537,7 @@
   "87c10abe82b4aaef": "Fichiers recherchés",
   "87d593f7d18f1d57": "Ce n’est pas une archive ZIP lisible.",
   "87db335d17f1a59a": "Recherche des méthodes de connexion…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -9228,6 +9251,16 @@
     " de cet appareil puis ajoutez-le à nouveau."
   ],
   "a08dc15d5a75f0af": "Titre",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -10341,6 +10374,16 @@
     " caractères, Bottega ne l’a donc pas ouvert."
   ],
   "b4ed06cfd051c3f4": "Réveiller le fil",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "Statut du fournisseur indisponible. Ouvrez les paramètres Gestion de versions et relancez l’analyse.",
   "b502327429c3d723": "Retour sur l’approbation",
   "b50416697e3ad34f": [
@@ -10576,6 +10619,16 @@
   "b9743b02c1cb496d": "L’image n’a pas pu être affichée.",
   "b97458947ebf9019": "cloner dans des dossiers par hôte",
   "b985e97baaf49843": "Connectez-vous avec le même compte Bottega que votre ordinateur, ou scannez un code QR Wi-Fi.",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " ne répond plus depuis ", ["seconds"], " s."],
   "b99559550c8df6e7": ["Chargement de ", ["path"], "…"],
   "b99a1372e730f8ce": "Associer",
@@ -11048,6 +11101,7 @@
   "c27acfb3ef5aa68c": "Définit uniquement l’apparence sombre",
   "c28af7f82321f337": "Laisser un commentaire",
   "c28d4acb59f3bc45": "messages en file d’attente d’envoi",
+  "c28f422543af48ca": "Toujours autoriser dans ce projet",
   "c28f63d5f6bd956f": "Impossible de reprendre l’exécution",
   "c2907381c6545c71": "Impossible de lire ce fichier",
   "c2c58c0234355f79": "Sous-agent",
@@ -11089,6 +11143,7 @@
     ["environment"],
     ", dans ses Paramètres → Partage et accès ou avec `bottega auth pairing create`, puis saisissez-le ici."
   ],
+  "c3634a39f8c033a6": "Révoquer",
   "c363f865fafdad87": "Date de création",
   "c36c23be384f23a0": "Demandez ce que vous voulez",
   "c378c8beacc25fb8": [
@@ -11435,6 +11490,7 @@
   "c9bc26973747faab": ["Mettez à jour Bottega sur ", ["host"], "."],
   "c9be494877701d18": "Configuration du worktree annulée",
   "c9d86f68f5e2e61f": "Annuler",
+  "c9dfe145a351c5d0": "Widget d’écran d’accueil",
   "c9e7bc311a041f09": "Projet",
   "c9fdb65e43b1029c": "Voix",
   "c9fe2820f84e609f": ["Retirer la demande de revue à l’équipe ", ["login"]],
@@ -13317,6 +13373,16 @@
   "e7cc39b36832e481": "Utilisez le même compte que sur votre ordinateur pour détecter automatiquement les appareils associés.",
   "e7de49df44a55333": "Abandonner",
   "e7de4d2221b810ec": "Mobile",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "Certaines pièces jointes n’ont pas pu être copiées. Reconnectez-vous à l’environnement source et copiez-les à nouveau.",
   "e80ac53c256085a3": "Fichiers",
   "e80fbd234b8cb902": "journal de travail",
@@ -14675,5 +14741,6 @@
     ]
   ],
   "fff1c3d17603f394": "Ce fournisseur accepte un ID de relecteur mais ne peut pas lister les candidats.",
+  "fffe0c4762768026": "Tout réinitialiser",
   "fffee9da1a1944db": "La préférence de l’appareil a été enregistrée. Mettez à jour les anciens serveurs d’environnement pour l’y appliquer."
 }

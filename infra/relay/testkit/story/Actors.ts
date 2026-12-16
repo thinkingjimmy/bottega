@@ -637,7 +637,7 @@ export const User = {
     ),
 
   createT3ChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} creates T3 Chat link URL`, (state) =>
+    step("user", `${user.userId} creates Bottega account link URL`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
         yield* state.http("POST", "/v1/client/t3chat-link-requests", {
@@ -647,7 +647,7 @@ export const User = {
     ),
 
   getT3ChatLink: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} reads T3 Chat link`, (state) =>
+    step("user", `${user.userId} reads Bottega account link`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
         yield* state.http("GET", "/v1/client/t3chat-link", {
@@ -657,7 +657,7 @@ export const User = {
     ),
 
   unlinkT3Chat: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} unlinks T3 Chat`, (state) =>
+    step("user", `${user.userId} unlinks Bottega account`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
         yield* state.http("DELETE", "/v1/client/t3chat-link", {
@@ -1263,7 +1263,7 @@ export const Cloudflare = {
 
 export const External = {
   setT3ChatLink: (user: Runner.UserRef, link: RelayT3ChatLink | null): Runner.StoryStep =>
-    step("external", `set T3 Chat link for ${user.userId}`, (state) =>
+    step("external", `set Bottega account link for ${user.userId}`, (state) =>
       Effect.sync(() => {
         state.ctx.http.t3ChatLinks.set(user.userId, link);
       }),

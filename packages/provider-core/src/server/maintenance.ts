@@ -27,7 +27,7 @@ export interface ProviderMaintenanceCapabilities {
   readonly compareVersions?: (current: string, latest: string) => number;
   /** Resolved executable path for advisories when no update command is proven. */
   readonly installPath?: string;
-  /** Names the installation the launched command runs, alike across T3 servers and versions. */
+  /** Names the installation the launched command runs, alike across Bottega servers and versions. */
   readonly commandPath?: string;
   /** Displayed for manual updates; never executed by T3 Code. */
   readonly manualCommand?: string;

@@ -409,6 +409,16 @@
   "07f0df035a3cea89": "Input requested",
   "07f72dac46253206": "This environment can display stacks but cannot merge them.",
   "080216bcb7953282": "Preview browser",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0803f6189c7dec81": "Tabs",
   "08155183d8929aa3": "Back",
   "08387e59694640ef": "Check your environment connections in Settings.",
@@ -2452,6 +2462,7 @@
   "2c5ad3233c3687d6": "Signed in",
   "2c5bf0d0534bc852": "Could not load diff. Select the file to retry.",
   "2c810fe24aa3cabc": "Find a branch",
+  "2c8c9a369371dbc7": "Home Screen widgets aren't supported in this app.",
   "2c9688a7e941d0c6": "Copy quote",
   "2ca15ba9ec14d00b": "Copy trace ID",
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
@@ -3952,7 +3963,18 @@
   ],
   "477da4673de3dc5d": "Too many context items",
   "47918b4364fd4f57": "Terminal",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
   "479890264f91101c": "Remove some context from this thread's draft, then try again.",
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47cd1f3aafc890ef": [
     [
       "count",
@@ -5050,6 +5072,7 @@
   "5ede12d8455e7071": "Earlier work",
   "5f0a36b3db7db055": "Open files",
   "5f20ea4e1d582557": "Install CLI on your computer",
+  "5f26a635669705d3": "Bottega tools",
   "5f26aef235acd5f7": "light mode",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5f4b5c713e83e97f": "Running terminals",
@@ -6992,7 +7015,6 @@
   "80fe33e01736978d": "Draw with a pointer. Use the arrow keys to move the selection.",
   "8110118e77641eb1": "Add an environment before creating a task.",
   "812f4df4864ba0f4": "Command",
-  "8133aa133534e876": "Sign-in code",
   "814d06c157b09937": "Update the environment's Bottega server to browse issues.",
   "8156695ea17955e1": "Bot comments",
   "81571d773f352695": "Change email",
@@ -7396,6 +7418,7 @@
   "87c10abe82b4aaef": "Searched files",
   "87d593f7d18f1d57": "This is not a readable ZIP archive.",
   "87db335d17f1a59a": "Discovering sign-in methods…",
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -9103,6 +9126,16 @@
     " from this device and add it again."
   ],
   "a08dc15d5a75f0af": "Title",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -10193,6 +10226,16 @@
     " characters, so Bottega did not open it."
   ],
   "b4ed06cfd051c3f4": "Wake thread",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4fec19564e34b1e": "Provider status unavailable. Open Source Control settings and rescan.",
   "b502327429c3d723": "Approval feedback",
   "b50416697e3ad34f": [
@@ -10419,6 +10462,16 @@
   "b9743b02c1cb496d": "The image could not be rendered.",
   "b97458947ebf9019": "clone into host folders",
   "b985e97baaf49843": "Sign in with the same Bottega account as your computer, or scan a Wi-Fi QR code.",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " stopped responding for ", ["seconds"], "s."],
   "b99559550c8df6e7": ["Loading ", ["path"], "…"],
   "b99a1372e730f8ce": "Link",
@@ -10879,6 +10932,7 @@
   "c27acfb3ef5aa68c": "Sets the dark appearance only",
   "c28af7f82321f337": "Leave a comment",
   "c28d4acb59f3bc45": "messages queued to send",
+  "c28f422543af48ca": "Always allow in this project",
   "c28f63d5f6bd956f": "Could not resume the run",
   "c2907381c6545c71": "Couldn't read this file",
   "c2c58c0234355f79": "Subagent",
@@ -10920,6 +10974,7 @@
     ["environment"],
     ", in its Settings → Sharing & access or with `bottega auth pairing create`, and enter it here."
   ],
+  "c3634a39f8c033a6": "Revoke",
   "c363f865fafdad87": "Date created",
   "c36c23be384f23a0": "Ask anything",
   "c378c8beacc25fb8": ["Could not configure environment relay access: ", ["detail"]],
@@ -11262,6 +11317,7 @@
   "c9bc26973747faab": ["Update Bottega on ", ["host"], "."],
   "c9be494877701d18": "Worktree setup cancelled",
   "c9d86f68f5e2e61f": "Undo",
+  "c9dfe145a351c5d0": "Home Screen widget",
   "c9e7bc311a041f09": "Project",
   "c9fdb65e43b1029c": "Voice",
   "c9fe2820f84e609f": ["Remove review request from ", ["login"], " team"],
@@ -13101,6 +13157,16 @@
   "e7cc39b36832e481": "Use the same account as your computer to discover linked devices automatically.",
   "e7de49df44a55333": "Discard",
   "e7de4d2221b810ec": "Mobile",
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e801fd29a6a00ce7": "Some attachments could not be copied. Reconnect to the source environment and copy them again.",
   "e80ac53c256085a3": "Files",
   "e80fbd234b8cb902": "work log",
@@ -14420,5 +14486,6 @@
     ]
   ],
   "fff1c3d17603f394": "This provider accepts a reviewer ID but cannot list candidates.",
+  "fffe0c4762768026": "Reset all",
   "fffee9da1a1944db": "The device preference was saved. Update older environment servers to apply the setting there."
 }

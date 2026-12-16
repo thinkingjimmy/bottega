@@ -14,7 +14,7 @@ describe("Spec: Account Deletion", () => {
   const story = Story.make({ name: "account-deletion-and-telemetry", startTime: START_TIME });
 
   it.effect(
-    "verifies Clerk webhooks, tears down all user resources + active tunnels + T3 Chat, waits for token expiry, and retries or abandons email notices",
+    "verifies Clerk webhooks, tears down all user resources + active tunnels + Bottega account, waits for token expiry, and retries or abandons email notices",
     () => {
       const doomed = Story.User.ref("user_doomed", { email: "doomed@example.test" });
       const survivor = Story.User.ref("user_survivor", { email: "survivor@example.test" });
@@ -102,7 +102,7 @@ describe("Spec: Account Deletion", () => {
         }),
         Story.ok(),
 
-        // Immediate cron deletes all user rows, tunnels, inbox, and T3 Chat, leaving survivor intact,
+        // Immediate cron deletes all user rows, tunnels, inbox, and Bottega account, leaving survivor intact,
         // while keeping completedAt null until DPoP tokens expire.
         Story.cron(),
         Story.expect(

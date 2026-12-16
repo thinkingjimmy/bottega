@@ -79,13 +79,6 @@
   "4b99117c06a10209": ["版本 ", ["version"], "。日志：", ["logDir"]],
   "4f12f349194f1c68": "WSL 后端仍不可用",
   "50423d47fe8e463f": "此副本无法安装更新。请直接运行 AppImage，或在 Ubuntu 或 Debian 上安装 .deb 软件包。",
-  "505afbec036ae689": [
-    "正在下载 ",
-    ["version"],
-    "（",
-    ["percent"],
-    "%）。下载完成后 Bottega 将重启。"
-  ],
   "50f30c68d9047924": [["origin"], " 想要获取你的位置"],
   "534feb3050ddeb82": "此证书已过期或尚未生效。",
   "541e632f215a3134": "Bottega 有新版本可用。",
@@ -103,6 +96,7 @@
   "699e785bd8e7ccee": "复制邮箱地址",
   "6b1b0f96f8c91702": "正在下载更新",
   "6b66a40eb1b6de36": "剪切",
+  "6c20f0e321c37953": ["Downloading ", ["version"], "."],
   "716c7a6c7bba40ad": "下载",
   "72dea87608e4858d": ["更新到 ", ["version"]],
   "744985ab3a0d1e4e": "取消",
@@ -128,7 +122,6 @@
     "）。请使用 `bottega service uninstall` 停止它，并通过 `--base-dir` 传入此 Bottega 主目录，然后重新打开 Bottega。你也可以设置单独的 BOTTEGA_HOME 并与正在运行的服务器配对。"
   ],
   "8b7c108f4c450ea9": "重做",
-  "8bffbfccc616a422": ["正在下载 ", ["version"], "。下载完成后 Bottega 将重启。"],
   "8cfcc2b2943aae3e": "选择通行密钥",
   "8d0e24a49eef1cd1": "请检查开发服务器，然后重试。",
   "90ccaf218f2b1927": "设置屏幕录制",
@@ -175,6 +168,7 @@
   "c3e4e91a4676891e": "使用风险由你自行承担。Bottega 的责任有限。",
   "c4e4ae0b8fe1b147": "信任并记住",
   "c53bda742e62e95f": "打开发布页面",
+  "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["切换到 ", ["requestedApp"]],
   "cb27bf7770f47446": "信任并使用",
   "cb7c384358c99ef5": "撤销",

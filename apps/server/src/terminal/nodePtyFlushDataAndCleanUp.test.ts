@@ -17,7 +17,7 @@ interface Agent {
 }
 
 // The native binding, sockets and worker thread are stand-ins; the agent and its output connection run
-// node-pty's own code (as patched by T3) on every platform.
+// node-pty's own code (as patched by Bottega) on every platform.
 const makeAgent = () => {
   const worker = { terminate: vi.fn(() => Promise.resolve(0)) };
   const inSocket = { readable: true, destroy: vi.fn() };

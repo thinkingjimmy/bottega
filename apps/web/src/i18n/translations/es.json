@@ -712,6 +712,16 @@
   "07f0df035a3cea89": "Respuesta solicitada",
   "07f8d431b51259fc": "Autorización del navegador",
   "080160002915c666": "Requerir aprobación para dispositivos nuevos",
+  "08021c171417a26b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
+        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "0802d64f4f238b65": "Usa las flechas para mover este elemento: izquierda y derecha dentro de su línea, arriba y abajo a otra línea.",
   "080ef65b235039f8": "El token de emparejamiento no es válido. Revísalo e inténtalo de nuevo.",
   "08247dd39b0c85ff": "Asignado",
@@ -4624,6 +4634,7 @@
   "30b696434167411f": "Vinculado",
   "30bad0c6cb77f288": "Ejecutable ACP personalizado. Déjalo vacío para seleccionarlo automáticamente.",
   "30cac4300861b79b": "La primera ejecución inicia un hilo con el espacio de trabajo y el modelo de abajo. Las siguientes continúan esa conversación.",
+  "30d79ff11cedf981": "Hilo: alternar leído/no leído",
   "30da3cd3e5597bc9": "Qué probar",
   "30ddc1e7b6b674a5": "El borrador cambió mientras la entrada de voz estaba activa. No se añadió la transcripción.",
   "30eb15110eddb5cc": ["Abrir en ", ["provider"]],
@@ -6408,6 +6419,7 @@
   "4135d4b702fde4fb": "Pega un token de un solo uso o un secreto de emparejamiento",
   "413f7381578f8980": "Error copiado",
   "41489e7d485c3042": "Últimos 30 días",
+  "414c9ade40857df8": "Número",
   "414d7c745e8f1b98": "Falló el replay",
   "414e3f6e0e5b0df9": "Vacío",
   "414fa5c5df73621c": "No hay proveedores configurados.",
@@ -6656,6 +6668,7 @@
     ["sources"],
     ". Sus hilos vienen con ellos."
   ],
+  "43ce31475247915b": "Actualizar automáticamente las CLI de proveedores",
   "43cf64a8b2ea3f9a": "Iniciaste sesión, pero no volviste a Bottega",
   "43d2180a3b547e5d": "No se pudo instalar Codex",
   "43d344f85cc9b2ba": "El panel derecho no está disponible",
@@ -6851,6 +6864,7 @@
   "457e3363ea87cb16": "Este libro tiene hojas no válidas o demasiadas hojas.",
   "45811c243d5d7bf8": ["No se pudieron guardar las refs de VCS: ", ["cause"]],
   "458fa3d4db5c5285": ["Se alcanzó el límite de frecuencia de ", ["providerName"]],
+  "45979dfeb98d7a9e": "Los widgets de la pantalla de inicio no son compatibles con esta plataforma. La próxima versión de la app móvil de Bottega podrá añadir este widget.",
   "459a0c31f9863038": [
     [
       "count",
@@ -7128,6 +7142,17 @@
     ]
   ],
   "479399190a553894": "Organización",
+  "4794fd5ae2302a97": [["count"], " always allowed"],
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "47ab21883dc618d5": "Abre esta página en su propia ventana",
   "47b0ec14afc8d78e": ", con errores",
   "47c140553625f808": "No compatible con esta plataforma.",
@@ -9422,6 +9447,7 @@
   "5f1f54e42cd5b57a": "Worktree anterior",
   "5f22769ea6e0ca23": "Clientes móviles",
   "5f25e02b74f0faf2": "Fuente de alimentación",
+  "5f26a635669705d3": "Herramientas de Bottega",
   "5f35cdb6701a255d": "Automático",
   "5f4280344b1853ea": "Actualizar estado del proveedor",
   "5f452876d6f22e93": "No se pudo crear la prueba DPoP del token del relay.",
@@ -13670,6 +13696,7 @@
   "87f474254f5564fe": "Desactivado en la configuración.",
   "87f5a4a50c13781c": "Transcripción de prueba",
   "87fb0a5eaba4f3c3": ["En ejecución: ", ["url"]],
+  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "880416cf8c4578ec": "No se pudo añadir la carpeta",
   "8808ccb28390d7b6": [
     "Cargando ",
@@ -15909,6 +15936,16 @@
   "a0822601a5eec296": "Comprobando directorios de Android AVD…",
   "a0853e7a9b995cd3": "Volver a la decisión",
   "a086e2c3cf2cb8b4": "Conserva los worktrees de este proyecto hasta que los elimines manualmente.",
+  "a08fea400d088350": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
+        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "a0a687c70df01066": "Buscar en la página",
   "a0ab6f156dfbd7cf": [
     [
@@ -18107,6 +18144,16 @@
   "b4daeec78d3aa287": ["Puerto ", ["port"], " en ", ["environment"]],
   "b4e5e6db4d22d368": "El inicio de sesión no se completó. Comprueba tu red o cuenta e inténtalo de nuevo.",
   "b4ed06cfd051c3f4": "Reactivar hilo",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set a Home Screen widget ", ["count"], " time"],
+        "other": ["Set Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b4f2e68371e5be85": ["URL base de ", ["provider"]],
   "b4f559305d53abfa": "Etiqueta",
   "b4f7b1026cc9d789": "Cargando repositorios...",
@@ -18497,6 +18544,16 @@
   "b9738f9cabe3e03e": "Llenar panel",
   "b979489374076690": "Mejorar la lista vacía",
   "b982e147a6e551d4": "JSON del tema",
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Home Screen widgets ", ["count"], " time"],
+        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "b98f498706dbc6e7": [["host"], " dejó de responder durante ", ["seconds"], " s."],
   "b9931eff4709788c": "Listo para iniciar sesión",
   "b9970e402f49bfc4": "Estado de la recopilación",
@@ -19369,6 +19426,7 @@
   "c27c335d140ecd63": ["Este equipo · ", ["machine"]],
   "c2879fcb4586a015": ["Vincular ", ["label"], " con otra máquina"],
   "c28af7f82321f337": "Deja un comentario",
+  "c28f422543af48ca": "Permitir siempre en este proyecto",
   "c28f63d5f6bd956f": "No se pudo reanudar la ejecución",
   "c29302a15d3678f6": "Coste por velocidad",
   "c2981ba186b9f535": "Abre Conectar para ver opciones",
@@ -20144,6 +20202,7 @@
   ],
   "c9d86f68f5e2e61f": "Deshacer",
   "c9da72a875e4c67b": "La API del portapapeles no está disponible al copiar la versión.",
+  "c9dfe145a351c5d0": "Widget de pantalla de inicio",
   "c9e7bc311a041f09": "Proyecto",
   "c9ecf66bcd100d79": "Añadir encabezado",
   "c9f0735ef91f895b": "El proyecto sigue disponible. Vuelve a intentar abrir el borrador.",
@@ -23108,6 +23167,16 @@
   "e7f7a1847aaf1a15": "Micrófono no encontrado",
   "e7fa4b36cd271dda": "Equilibrio automático",
   "e8008eac68e87309": ["Ninguna máquina puede cambiar a ", ["label"], " ahora."],
+  "e80093ecda79faa5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
+        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+      }
+    ]
+  ],
   "e8026bc1ecebaeb9": "Días laborables a las 09:30",
   "e8077c880effb48e": "Clic para ocultar la cuenta",
   "e80ac53c256085a3": "Archivos",
@@ -24166,6 +24235,7 @@
   "f1db4339a19ab6c7": "No se pueden abrir las notas de la versión",
   "f1db5aba0c2017ff": [["label"], " no responde a ", ["via"]],
   "f1dbe77128fab63a": ["No se pudo importar ", ["name"], "."],
+  "f1dda22dd1fee9bf": "Instala versiones más recientes de las CLI de proveedores cuando ningún agente está trabajando. Requiere comprobaciones de actualización; las CLI fijadas o instaladas manualmente no se modifican.",
   "f1e050b52ceeca5b": "Usar las primeras variantes para claro y oscuro",
   "f1e337dc6545b197": "La API del portapapeles no está disponible al copiar el mensaje de error.",
   "f1e5c1be1ac92361": "Aprobar",

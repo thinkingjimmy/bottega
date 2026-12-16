@@ -52,6 +52,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "background-compaction-beta": "background-compaction",
   "open-threads-at-last-user-message": "open-thread-at-last-message",
   "thread-group-tint": "thread-group-appearance",
+  "provider-auto-update": "provider-auto-update",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {
@@ -125,7 +126,8 @@ export function isVisibleShortcut(command: string): boolean {
     !(
       isHidden("recent-thread-switcher") &&
       (command === "thread.recent.next" || command === "thread.recent.previous")
-    )
+    ) &&
+    !(isHidden("toggle-thread-read-shortcut") && command === "thread.toggleRead")
   );
 }
 

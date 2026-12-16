@@ -69,7 +69,7 @@ vp test run stories/AuthAndLinking.story.ts
 Story suites (`stories/*.story.ts`) boot the real relay runtime (`src/runtime.ts`) via
 `testkit/story/Story.ts` against migrated in-memory Postgres (`PGlite`) and real SQLite
 `HookInboxStore`, faking only external boundaries (`IdentityProvider`, Cloudflare,
-APNs/FCM/T3 Chat/Axiom HTTP).
+APNs/FCM/Bottega account/Axiom HTTP).
 
 To run the opt-in live E2E suite against a real deployed personal/preview stage (Cloudflare +
 PlanetScale + Clerk, hard-guarded against `prod`):
