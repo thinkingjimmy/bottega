@@ -51,6 +51,7 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
+import { localSidebarRowLayoutSetAt } from "~/hooks/useDefaultTheme";
 import { updateClientSettings, useClientSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { SidebarPreviewStage } from "./SidebarPreviewStage";
@@ -84,7 +85,10 @@ const LEVEL_1_SEARCH_TARGET_IDS: ReadonlySet<string> = new Set([
 ]);
 
 function saveRowLayout(layout: SidebarRowLayout) {
-  updateClientSettings({ sidebarRowLayout: storedSidebarRowLayout(layout) });
+  updateClientSettings({
+    sidebarRowLayout: storedSidebarRowLayout(layout),
+    sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),
+  });
 }
 
 function MiniUsageRingIcon() {

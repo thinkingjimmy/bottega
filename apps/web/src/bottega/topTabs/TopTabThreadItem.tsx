@@ -158,6 +158,7 @@ export interface TopTabThreadItemProps {
   readonly providerEntryByInstanceId?: ReadonlyMap<string, SidebarProviderEntry>;
   readonly variant: TopTabVariant;
   readonly isActive: boolean;
+  readonly isRouteThread?: boolean;
   readonly settlementSupported: boolean;
   readonly onSelect: (threadRef: ScopedThreadRef) => void;
   readonly onSettle: (threadRef: ScopedThreadRef) => void;
@@ -176,6 +177,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   providerEntryByInstanceId = EMPTY_PROVIDER_ENTRIES,
   variant,
   isActive,
+  isRouteThread = false,
   settlementSupported,
   onSelect,
   onSettle,
@@ -199,7 +201,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
     threadRef,
     projectCwd: project?.workspaceRoot ?? null,
     canShareWithGuest,
-    ...(isActive
+    ...(isRouteThread
       ? { shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command) }
       : {}),
   });

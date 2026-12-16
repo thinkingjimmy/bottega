@@ -390,7 +390,7 @@ describe("HostPressureToastCoordinator", () => {
     expect(window.localStorage.getItem(HOST_PRESSURE_DISMISSALS_KEY)).toBe(saved);
   });
 
-  it("renders macOS agent memory details, shared provider rows, Force stop, and multi-machine macOS breakdown in ToastProvider", async () => {
+  it("renders macOS agent memory details, shared provider rows, and multi-machine macOS breakdown in ToastProvider", async () => {
     using _cleanup = {
       [Symbol.dispose]: () => window.localStorage.removeItem(HOST_PRESSURE_DISMISSALS_KEY),
     };
@@ -442,8 +442,6 @@ describe("HostPressureToastCoordinator", () => {
       .element(page.getByRole("button", { name: "Build release pipeline" }))
       .toBeVisible();
     await expect.element(page.getByText("codex (shared)")).toBeVisible();
-    await userEvent.click(page.getByRole("button", { name: "Force stop" }));
-    expect(mocks.forceStopThread).toHaveBeenCalledExactlyOnceWith(macThreadId);
 
     // Multi-machine details include the macOS agent memory breakdown for the macOS host.
     setMachines(

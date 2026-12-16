@@ -139,27 +139,49 @@ export type FirstEnvironmentGateDecision =
 
 export type SignOutWelcomeCoverPhase = "idle" | "covering" | "swapped";
 
-/**
- * Starts the sign-out cover fade only when an active signed-in session leaves the product
- * screen for Welcome/setup with no usable environments left. Cold launches and sign-outs that
- * keep a local paired environment never show the cover.
- */
-export function shouldStartSignOutWelcomeFade(input: {
-  readonly wasInProduct: boolean;
-  readonly wasSignedIn: boolean;
-  readonly authLoaded: boolean;
-  readonly isSignedIn: boolean;
-  readonly decisionScreen: FirstEnvironmentGateDecision["screen"];
+export interface SignOutWelcomeCoverState {
   readonly coverPhase: SignOutWelcomeCoverPhase;
-}): boolean {
-  return (
-    input.coverPhase === "idle" &&
-    input.wasInProduct &&
-    input.wasSignedIn &&
+  readonly inSignedInProduct: boolean;
+}
+
+export const INITIAL_SIGN_OUT_WELCOME_COVER_STATE: SignOutWelcomeCoverState = {
+  coverPhase: "idle",
+  inSignedInProduct: false,
+};
+
+/**
+ * Tracks whether the currently displayed workspace screen has been signed in, and starts the
+ * sign-out cover fade only when leaving that workspace directly for Welcome/setup with no usable
+ * environments left. Removing the last computer while staying signed in leaves product cleanly so
+ * a later sign-out from setup never remounts the workspace.
+ */
+export function advanceSignOutWelcomeCoverState(
+  prev: SignOutWelcomeCoverState,
+  input: {
+    readonly authLoaded: boolean;
+    readonly isSignedIn: boolean;
+    readonly decisionScreen: FirstEnvironmentGateDecision["screen"];
+  },
+): SignOutWelcomeCoverState {
+  if (input.decisionScreen === "product") {
+    return {
+      coverPhase: "idle",
+      inSignedInProduct: prev.inSignedInProduct || input.isSignedIn,
+    };
+  }
+  if (
+    prev.coverPhase === "idle" &&
+    prev.inSignedInProduct &&
     input.authLoaded &&
     !input.isSignedIn &&
     input.decisionScreen === "setup"
-  );
+  ) {
+    return { coverPhase: "covering", inSignedInProduct: false };
+  }
+  if (prev.coverPhase === "idle") {
+    return { coverPhase: "idle", inSignedInProduct: false };
+  }
+  return prev;
 }
 
 /**

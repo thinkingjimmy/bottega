@@ -247,13 +247,12 @@ export function buildGroupMenuItems(
 
 /** Thread actions whose keyboard shortcut runs the same action on the open thread. */
 export const THREAD_ACTION_SHORTCUTS: Partial<Record<ThreadActionMenuId, KeybindingCommand>> = {
-  // bottega: Keep desktop pop-out and toggle-read shortcuts synced across thread menus and palette.
+  // bottega: Keep desktop pop-out shortcut synced across thread menus and palette.
   popout: "thread.popout",
   settle: "thread.settle",
   unsettle: "thread.settle",
   pin: "thread.pin",
   unpin: "thread.pin",
-  "mark-unread": "thread.toggleRead",
   "regenerate-title": "thread.regenerateTitle",
 };
 

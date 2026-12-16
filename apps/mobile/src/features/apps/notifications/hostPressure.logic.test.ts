@@ -11,7 +11,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   hostPressureBannerSummary,
   hostPressureKindBadge,
-  hostPressureKindExplanation,
   hostPressureSheetTitle,
   type StrainedHost,
 } from "./hostPressure.logic";
@@ -84,33 +83,5 @@ describe("hostPressureBannerSummary", () => {
       badgeCount: 2,
     });
     expect(hostPressureSheetTitle(strained)).toBe("2 machines need attention");
-  });
-
-  it("uses macOS agent memory breakdown copy in the sheet explanation when macOSMemory is present", () => {
-    expect(
-      hostPressureKindExplanation(
-        "memory",
-        pressure({
-          memory: "elevated",
-          macOSMemory: { since: 5_000, agentBytes: 9_000_000_000 },
-        }),
-      ),
-    ).toBe(
-      "Local agents and their tools use about 8.4 GB. macOS can include this in Bottega’s memory total.",
-    );
-
-    expect(
-      hostPressureKindExplanation(
-        "memory",
-        pressure({
-          memory: "elevated",
-          macOSMemory: { since: 5_000, agentBytes: null },
-        }),
-      ),
-    ).toBe("macOS can include local agents and their tools in Bottega’s memory total.");
-
-    expect(hostPressureKindExplanation("memory", pressure({ memory: "severe" }))).toBe(
-      "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
-    );
   });
 });

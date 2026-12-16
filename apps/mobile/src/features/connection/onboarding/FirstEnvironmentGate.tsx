@@ -30,10 +30,11 @@ import { useAppearancePreferences } from "../../settings/appearance/AppearancePr
 import { FirstEnvironmentFlow } from "./FirstEnvironmentFlow";
 import { FirstEnvironmentLoading, useOnboardingScreenColor } from "./FirstEnvironmentScreen";
 import {
+  advanceSignOutWelcomeCoverState,
   hasSyncedEnvironment,
+  INITIAL_SIGN_OUT_WELCOME_COVER_STATE,
   resolveFirstEnvironmentGateDecision,
-  shouldStartSignOutWelcomeFade,
-  type SignOutWelcomeCoverPhase,
+  type SignOutWelcomeCoverState,
 } from "./FirstEnvironmentLayout.logic";
 
 const SIGN_OUT_FADE_MS = 250;
@@ -130,32 +131,21 @@ function FirstEnvironmentGateBody(props: {
   });
 
   const screenColor = useOnboardingScreenColor();
-  const [seenProduct, setSeenProduct] = useState(false);
-  const [seenSignedIn, setSeenSignedIn] = useState(false);
-  const [coverPhase, setCoverPhase] = useState<SignOutWelcomeCoverPhase>("idle");
-
-  if (decision.screen === "product" && !seenProduct) {
-    setSeenProduct(true);
-  }
-  if (props.isSignedIn && !seenSignedIn) {
-    setSeenSignedIn(true);
-  }
-  if (decision.screen === "product" && coverPhase !== "idle") {
-    setCoverPhase("idle");
-  } else if (
-    shouldStartSignOutWelcomeFade({
-      wasInProduct: seenProduct,
-      wasSignedIn: seenSignedIn,
-      authLoaded: props.authLoaded,
-      isSignedIn: props.isSignedIn,
-      decisionScreen: decision.screen,
-      coverPhase,
-    })
+  const [coverState, setCoverState] = useState<SignOutWelcomeCoverState>(
+    INITIAL_SIGN_OUT_WELCOME_COVER_STATE,
+  );
+  const nextCoverState = advanceSignOutWelcomeCoverState(coverState, {
+    authLoaded: props.authLoaded,
+    isSignedIn: props.isSignedIn,
+    decisionScreen: decision.screen,
+  });
+  if (
+    nextCoverState.coverPhase !== coverState.coverPhase ||
+    nextCoverState.inSignedInProduct !== coverState.inSignedInProduct
   ) {
-    setSeenProduct(false);
-    setSeenSignedIn(false);
-    setCoverPhase("covering");
+    setCoverState(nextCoverState);
   }
+  const coverPhase = nextCoverState.coverPhase;
 
   const finishSetup = useEffectEvent(() => {
     void savePreferences({ firstEnvironmentPending: false });
@@ -184,9 +174,17 @@ function FirstEnvironmentGateBody(props: {
               : { index: 0, routes: [{ name: "Home" }] },
           );
         });
-        setCoverPhase("swapped");
+        setCoverState((current) =>
+          current.coverPhase === "covering" ? { ...current, coverPhase: "swapped" } : current,
+        );
       }, SIGN_OUT_FADE_MS);
-      const limitTimer = setTimeout(() => setCoverPhase("idle"), SIGN_OUT_COVER_MS);
+      const limitTimer = setTimeout(
+        () =>
+          setCoverState((current) =>
+            current.coverPhase === "idle" ? current : { ...current, coverPhase: "idle" },
+          ),
+        SIGN_OUT_COVER_MS,
+      );
       return () => {
         clearTimeout(swapTimer);
         clearTimeout(limitTimer);
@@ -195,9 +193,19 @@ function FirstEnvironmentGateBody(props: {
     if (coverPhase === "swapped") {
       let innerFrame: number | null = null;
       const frame = requestAnimationFrame(() => {
-        innerFrame = requestAnimationFrame(() => setCoverPhase("idle"));
+        innerFrame = requestAnimationFrame(() =>
+          setCoverState((current) =>
+            current.coverPhase === "swapped" ? { ...current, coverPhase: "idle" } : current,
+          ),
+        );
       });
-      const limitTimer = setTimeout(() => setCoverPhase("idle"), SIGN_OUT_COVER_MS);
+      const limitTimer = setTimeout(
+        () =>
+          setCoverState((current) =>
+            current.coverPhase === "idle" ? current : { ...current, coverPhase: "idle" },
+          ),
+        SIGN_OUT_COVER_MS,
+      );
       return () => {
         cancelAnimationFrame(frame);
         if (innerFrame !== null) cancelAnimationFrame(innerFrame);

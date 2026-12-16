@@ -50,6 +50,8 @@ describe("SidebarAppearanceSection", () => {
     let layout = resolveSidebarRowLayout(getClientSettings().sidebarRowLayout);
     expect(detectSidebarRowPreset(layout)).toBe("compact");
     expect(isUniformCardHeight(layout)).toBe(false);
+    const compactSetAt = getClientSettings().sidebarRowLayoutSetAt;
+    expect(compactSetAt).not.toBe("");
 
     await userEvent.click(heightSwitch);
     await expect.element(heightSwitch).toHaveAttribute("aria-checked", "true");
@@ -93,10 +95,12 @@ describe("SidebarAppearanceSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next sample thread" }));
 
     // Reset restores default lanes while staying in Level 2, and Back returns to Level 1 overview.
+    const beforeResetSetAt = getClientSettings().sidebarRowLayoutSetAt;
     await userEvent.click(screen.getByRole("button", { name: "Reset", exact: true }));
     expect(
       detectSidebarRowPreset(resolveSidebarRowLayout(getClientSettings().sidebarRowLayout)),
     ).toBe("default");
+    expect(getClientSettings().sidebarRowLayoutSetAt > beforeResetSetAt).toBe(true);
 
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await expect.element(preview).not.toHaveAttribute("data-zoomed");

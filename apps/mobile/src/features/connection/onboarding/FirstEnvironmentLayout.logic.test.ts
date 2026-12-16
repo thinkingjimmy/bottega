@@ -9,10 +9,12 @@ import { EnvironmentId, connectDeviceVerificationCode } from "@t3tools/contracts
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  advanceSignOutWelcomeCoverState,
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
   hasSyncedEnvironment,
   heldDiscoveredComputers,
+  INITIAL_SIGN_OUT_WELCOME_COVER_STATE,
   isLikelyEmailAddress,
   normalizeOtpCode,
   resolveAccountOnlyCloudPhase,
@@ -20,7 +22,6 @@ import {
   resolveOAuthProviderOrder,
   resolveOAuthRedirectUri,
   selectPrimaryOnboardingEnvironment,
-  shouldStartSignOutWelcomeFade,
   sortOnboardingCloudEnvironments,
   splitVerificationCodeGroups,
 } from "./FirstEnvironmentLayout.logic";
@@ -719,33 +720,54 @@ describe("resolveAccountOnlyCloudPhase", () => {
   });
 });
 
-describe("shouldStartSignOutWelcomeFade", () => {
-  const signedOutToSetup = {
-    wasInProduct: true,
-    wasSignedIn: true,
-    authLoaded: true,
-    isSignedIn: false,
-    decisionScreen: "setup" as const,
-    coverPhase: "idle" as const,
-  };
+describe("advanceSignOutWelcomeCoverState", () => {
+  it("fades only when leaving the signed-in workspace directly for setup", () => {
+    let state = INITIAL_SIGN_OUT_WELCOME_COVER_STATE;
+    // Cold launch signed out stays idle.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: false,
+      decisionScreen: "setup",
+    });
+    expect(state.coverPhase).toBe("idle");
 
-  it("triggers when a signed-in user leaves the product for Welcome/setup with no environments left", () => {
-    expect(shouldStartSignOutWelcomeFade(signedOutToSetup)).toBe(true);
+    // Entering the signed-in workspace arms the fade, and signing out starts covering.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: true,
+      decisionScreen: "product",
+    });
+    expect(state).toEqual({ coverPhase: "idle", inSignedInProduct: true });
+
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: false,
+      decisionScreen: "setup",
+    });
+    expect(state).toEqual({ coverPhase: "covering", inSignedInProduct: false });
   });
 
-  it("stays idle on cold launch, while signed in, when local environments keep the user in product, or while already covering", () => {
-    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, wasInProduct: false })).toBe(false);
-    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, wasSignedIn: false })).toBe(false);
-    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, authLoaded: false })).toBe(false);
-    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, isSignedIn: true })).toBe(false);
-    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, decisionScreen: "product" })).toBe(
-      false,
-    );
-    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, decisionScreen: "loading" })).toBe(
-      false,
-    );
-    expect(shouldStartSignOutWelcomeFade({ ...signedOutToSetup, coverPhase: "covering" })).toBe(
-      false,
-    );
+  it("does not remount the workspace when removing the last computer and then signing out from setup", () => {
+    let state = INITIAL_SIGN_OUT_WELCOME_COVER_STATE;
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: true,
+      decisionScreen: "product",
+    });
+    // Removing the last computer transitions to setup while still signed in.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: true,
+      decisionScreen: "setup",
+    });
+    expect(state).toEqual({ coverPhase: "idle", inSignedInProduct: false });
+
+    // Switching accounts / signing out from setup stays idle instead of covering and remounting children.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: false,
+      decisionScreen: "setup",
+    });
+    expect(state).toEqual({ coverPhase: "idle", inSignedInProduct: false });
   });
 });

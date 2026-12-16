@@ -856,9 +856,15 @@ export function resolveSidebarThreadStatus(
   lastVisitedAt: string | undefined,
   wokeAt: string | null,
   gt: ReturnType<typeof useGT>,
+  // bottega: Accept normalized host availability so RecentThreadSwitcher matches SidebarThreadRow.
+  environmentAvailability?: EnvironmentListIssue,
 ) {
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  // bottega: Align active-row connection status with offline backoff availability.
+  const status = normalizeConnectionRowStatus(
+    resolveThreadListRowStatus({ ...thread, lastVisitedAt }),
+    environmentAvailability,
+  );
   const wokeAtDate = wokeAt === null ? null : parseTimestampDate(wokeAt);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const isWoke =
