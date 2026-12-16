@@ -29,6 +29,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as BackgroundPolicy from "../../background/BackgroundPolicy.ts";
+import { CodexAppServerClientFactory } from "../../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as HostPowerMonitor from "../../background/HostPowerMonitor.ts";
 import * as ServerConfig from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
@@ -43,7 +44,7 @@ import {
 } from "@t3tools/provider-core/server/maintenanceResolver";
 import { codexAppServerArgs } from "../codexLaunchArgs.ts";
 import { CodexDriver, CodexHomeParentWatcher } from "./CodexDriver.ts";
-import * as CodexAdapter from "../../orchestration-v2/Adapters/CodexAdapter.ts";
+import * as CodexAdapterSupport from "../../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as PortScanner from "../../preview/PortScanner.ts";
@@ -58,8 +59,8 @@ const layerDeps = ServerConfig.layerTest(process.cwd(), {
   Layer.provideMerge(PortScanner.layerTest),
   Layer.provideMerge(
     Layer.succeed(
-      CodexAdapter.CodexAppServerClientFactory,
-      CodexAdapter.CodexAppServerClientFactory.of({
+      CodexAdapterSupport.CodexAppServerClientFactory,
+      CodexAdapterSupport.CodexAppServerClientFactory.of({
         open: () => Effect.die("Maintenance resolution must not open a Codex session"),
       }),
     ),
@@ -170,7 +171,7 @@ it.layer(layerTest)("CodexDriver", (it) => {
         const serverConfig = yield* ServerConfig.ServerConfig;
         const sharedHome = path.join(serverConfig.stateDir, "shared-codex-home");
         const launches: Array<
-          Parameters<CodexAdapter.CodexAppServerClientFactoryShape["open"]>[0]
+          Parameters<CodexAdapterSupport.CodexAppServerClientFactoryShape["open"]>[0]
         > = [];
 
         let interruptedChecks = 0;
@@ -203,8 +204,8 @@ it.layer(layerTest)("CodexDriver", (it) => {
           config: { ...CodexDriver.defaultConfig(), setupMode: "managed", homePath: sharedHome },
         }).pipe(
           Effect.provideService(
-            CodexAdapter.CodexAppServerClientFactory,
-            CodexAdapter.CodexAppServerClientFactory.of({
+            CodexAdapterSupport.CodexAppServerClientFactory,
+            CodexAdapterSupport.CodexAppServerClientFactory.of({
               open: (launch) =>
                 Effect.sync(() => launches.push(launch)).pipe(
                   Effect.andThen(Effect.die("The fixture stops after recording the launch")),
@@ -475,8 +476,9 @@ it.layer(layerTest)("CodexDriver", (it) => {
       const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-codex-driver-" });
       const sharedHome = path.join(tempDir, "codex home");
       const shadowHome = path.join(tempDir, "codex shadow");
-      const launches: Array<Parameters<CodexAdapter.CodexAppServerClientFactoryShape["open"]>[0]> =
-        [];
+      const launches: Array<
+        Parameters<CodexAdapterSupport.CodexAppServerClientFactoryShape["open"]>[0]
+      > = [];
       const instance = yield* CodexDriver.create({
         instanceId: ProviderInstanceId.make("codex-shadow"),
         displayName: "Codex test",
@@ -490,8 +492,8 @@ it.layer(layerTest)("CodexDriver", (it) => {
         },
       }).pipe(
         Effect.provideService(
-          CodexAdapter.CodexAppServerClientFactory,
-          CodexAdapter.CodexAppServerClientFactory.of({
+          CodexAdapterSupport.CodexAppServerClientFactory,
+          CodexAdapterSupport.CodexAppServerClientFactory.of({
             open: (launch) =>
               Effect.sync(() => launches.push(launch)).pipe(
                 Effect.andThen(Effect.die("The fixture stops after recording the launch")),
@@ -973,7 +975,7 @@ it.live.skipIf(windowsHost)("uses the next Codex on PATH when the default launch
       ],
       config: { ...CodexDriver.defaultConfig(), homePath: fixture },
     }).pipe(
-      Effect.provideService(CodexAdapter.CodexAppServerClientFactory, {
+      Effect.provideService(CodexAppServerClientFactory, {
         open: ({ settings }) =>
           Deferred.succeed(launchPath, settings.binaryPath).pipe(Effect.andThen(Effect.interrupt)),
       }),
