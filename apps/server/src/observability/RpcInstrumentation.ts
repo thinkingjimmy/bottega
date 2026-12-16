@@ -283,6 +283,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.agentSessionsScan]: "workspace",
   [WS_METHODS.agentSessionsImport]: "workspace",
   [WS_METHODS.assetsCreateUrl]: "workspace",
+  // bottega: Classify inline HTML render reads alongside asset URL mints.
+  [WS_METHODS.assetsReadInlineHtml]: "workspace",
   [WS_METHODS.assetsPersistChatAttachments]: "orchestration",
   [WS_METHODS.attachmentsCreateUploadUrl]: "workspace",
   [WS_METHODS.attachmentsDelete]: "workspace",

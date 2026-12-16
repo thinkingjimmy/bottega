@@ -139,6 +139,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   worktreesDirectory: Schema.optionalKey(Schema.Boolean),
   // bottega: Honors localAndroidAvdDirectory and serves device.inspectAndroidAvdDirectory.
   localAndroidAvdDirectory: Schema.optionalKey(Schema.Boolean),
+  // bottega: Serves assets.readInlineHtml over the compressed RPC socket for small immutable HTML renders.
+  inlineHtmlRenderRead: Schema.optionalKey(Schema.Boolean),
   /** Sent by macOS servers, which honor the fastWorktreeCheckout setting. */
   fastWorktreeCheckout: Schema.optionalKey(Schema.Boolean),
   threadAutoSettlementScope: Schema.optionalKey(Schema.Boolean),

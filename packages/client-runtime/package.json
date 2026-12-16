@@ -47,6 +47,10 @@
       "types": "./src/bottega/environmentAvailability.ts",
       "default": "./src/bottega/environmentAvailability.ts"
     },
+    "./bottega/html-render-cache": {
+      "types": "./src/bottega/htmlRenderCache.ts",
+      "default": "./src/bottega/htmlRenderCache.ts"
+    },
     "./bottega/steady-shell-always-on": {
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"

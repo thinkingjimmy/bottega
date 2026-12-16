@@ -46,6 +46,8 @@ import type { PdfViewState } from "./PdfViewer";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { ExpandedImageDialog } from "~/components/chat/ExpandedImageDialog";
 import type { ExpandedImagePreview } from "~/components/chat/ExpandedImagePreview";
+// bottega: Prepare sandboxed srcDoc documents for cached HTML renders without app-origin blob URLs.
+import { prepareHtmlRenderSrcDoc } from "~/bottega/htmlRender/htmlRenderSrcDoc";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
 import { shortcutConflictKey } from "~/keybindings";
 import { useOpenIssueLink } from "~/lib/openIssueLink";
@@ -346,7 +348,9 @@ function FileDocument(props: {
 
 /** Keep the initial URL while mounted; re-signing must not reload the page. */
 export function HtmlRenderDocument(props: {
-  readonly src: string;
+  readonly src?: string | undefined;
+  // bottega: Cached inline HTML renders load via sandboxed srcDoc instead of app-origin blob URLs.
+  readonly srcDoc?: string | undefined;
   readonly title: string;
   readonly frameRef?: React.RefObject<HTMLIFrameElement | null>;
   readonly className?: string;
@@ -357,13 +361,31 @@ export function HtmlRenderDocument(props: {
   readonly containScroll?: boolean | undefined;
   /** Reports fullscreen changes so virtualized rows can stay mounted. */
   readonly onFullscreenChange?: ((fullscreen: boolean) => void) | undefined;
+  // bottega: Allow inline frames to load eagerly inside virtualized rows and notify when painted.
+  readonly eager?: boolean | undefined;
+  readonly onLoad?: (() => void) | undefined;
 }) {
   const theme = useHtmlRenderTheme();
   const internalFrameRef = useRef<HTMLIFrameElement>(null);
   const frameRef = props.frameRef ?? internalFrameRef;
-  const [src] = useState(
-    () =>
-      `${props.src.split("#", 1)[0]}${htmlRenderThemeFragment(theme)}${props.containScroll ? HTML_RENDER_CONTAIN_SCROLL_FRAGMENT : ""}`,
+  // bottega: Prepare cached srcDoc once with initial theme, scroll containment, and fullscreen Escape script.
+  const [initialDocument] = useState(() =>
+    props.srcDoc !== undefined
+      ? {
+          src: undefined,
+          srcDoc: prepareHtmlRenderSrcDoc(props.srcDoc, {
+            theme,
+            containScroll: props.containScroll,
+            fullscreen: props.onUnhandledEscape !== undefined,
+          }),
+        }
+      : {
+          src:
+            props.src !== undefined
+              ? `${props.src.split("#", 1)[0]}${htmlRenderThemeFragment(theme)}${props.containScroll ? HTML_RENDER_CONTAIN_SCROLL_FRAGMENT : ""}`
+              : undefined,
+          srcDoc: undefined,
+        },
   );
   const [loaded, setLoaded] = useState(false);
   const [expandedImage, setExpandedImage] = useState<ExpandedImagePreview | null>(null);
@@ -512,15 +534,19 @@ export function HtmlRenderDocument(props: {
     <>
       <iframe
         ref={frameRef}
-        src={src}
+        src={initialDocument.src}
+        srcDoc={initialDocument.srcDoc}
         title={props.title}
         // Never allow-same-origin: the opaque origin keeps the page out of the app's session.
         sandbox="allow-scripts allow-forms"
         // Lets a page's video or image viewer take the screen.
         allow="fullscreen"
-        loading={props.onUnhandledEscape === undefined ? "lazy" : "eager"}
+        // bottega: Inline virtualized frames opt into eager loading so prefetched blobs paint immediately.
+        loading={props.eager || props.onUnhandledEscape !== undefined ? "eager" : "lazy"}
         onLoad={(event) => {
           setLoaded(true);
+          // bottega: Notify parent frames so delayed loading skeletons can clear immediately.
+          props.onLoad?.();
           const frame = event.currentTarget;
           // A navigation can leave the frame element focused while keys still go to the old document.
           if (

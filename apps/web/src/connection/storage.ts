@@ -59,6 +59,8 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import { projectFaviconCache } from "../assets/projectFaviconCache";
+// bottega: Clear cached inline HTML renders alongside other per-environment caches.
+import { htmlRenderCache } from "../bottega/htmlRender/htmlRenderCache";
 // bottega: Load only the connection selected by an independent App window.
 import { appWindowEnvironment, isAppWindowPath } from "../bottega/apps/routes/appWindowPath";
 import { browserThreadTriageOutboxStore } from "./threadTriageOutboxStore";
@@ -1169,6 +1171,8 @@ export const layer = Layer.effectContext(
         return Effect.all(
           [
             Effect.promise(() => projectFaviconCache.clearEnvironment(environmentId)),
+            // bottega: Clear cached inline HTML renders when an environment is removed.
+            Effect.promise(() => htmlRenderCache.clearEnvironment(environmentId)),
             removeDatabaseValue(database, SHELL_STORE_NAME, environmentId),
             removeDatabaseValuesInRange(
               database,

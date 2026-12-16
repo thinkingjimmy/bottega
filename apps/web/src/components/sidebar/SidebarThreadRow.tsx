@@ -36,6 +36,8 @@ import {
 } from "~/bottega/sidebar/rows/LaneRowContent";
 // bottega: Center the status text and elapsed time together beside the icon.
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
+// bottega: Warm remote origins and prefetch cached HTML renders when hovering sidebar threads.
+import { useSidebarThreadHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPrefetch";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { useDraggable } from "@dnd-kit/core";
@@ -1410,6 +1412,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
+  // bottega: Debounced hover prefetch for remote thread HTML renders.
+  const htmlRenderHoverPrefetch = useSidebarThreadHtmlRenderPrefetch(
+    thread.environmentId,
+    thread.id,
+    !props.isActive && !isRenaming,
+  );
 
   // bottega: The timeline owns wake dismissal, so all sidebar statuses share the same label.
   const statusTimeContent = pendingSync ? (
@@ -1941,6 +1949,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 onDoubleClick={handleDoubleClick}
                 onKeyDown={handleKeyDown}
                 onContextMenu={handleContextMenu}
+                // bottega: Prefetch locally known HTML renders on row hover.
+                {...htmlRenderHoverPrefetch}
               />
             }
           >
@@ -2146,6 +2156,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               onDoubleClick={handleDoubleClick}
               onKeyDown={handleKeyDown}
               onContextMenu={handleContextMenu}
+              // bottega: Prefetch locally known HTML renders on card hover.
+              {...htmlRenderHoverPrefetch}
             />
           }
         >
