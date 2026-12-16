@@ -5,7 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { selectableProviderOptionChoices } from "@t3tools/client-runtime/model-traits";
+import {
+  selectableProviderOptionChoices,
+  serviceTierSpeed,
+} from "@t3tools/client-runtime/model-traits";
 import type { ProviderOptionDescriptor } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { CheckIcon, ChevronDownIcon, SlidersHorizontalIcon } from "lucide-react";
@@ -49,11 +52,11 @@ const SPEED_SEGMENT =
 function SpeedSegment(props: {
   checked: boolean;
   label: string;
-  speed?: string;
+  speed: "fast" | "ultrafast" | null;
   description?: string | undefined;
   onPick: () => void;
 }) {
-  const speed = props.speed ?? props.label;
+  const { speed } = props;
   const buttonProps = {
     type: "button",
     role: "radio",
@@ -64,9 +67,7 @@ function SpeedSegment(props: {
   } as const;
   const content = (
     <>
-      {speed === "Fast" || speed === "Ultrafast" ? (
-        <FastBolt ultra={speed === "Ultrafast"} />
-      ) : null}
+      {speed ? <FastBolt ultra={speed === "ultrafast"} /> : null}
       {props.label}
     </>
   );
@@ -92,6 +93,7 @@ function SpeedControl({ option, traits }: { option: ModelOptionControl; traits: 
             <SpeedSegment
               key={choice.id}
               checked={choice.id === option.value}
+              speed={serviceTierSpeed(choice)}
               label={choice.label}
               description={choice.description}
               onPick={() => traits.changeSelect(option, choice.id)}
@@ -101,7 +103,7 @@ function SpeedControl({ option, traits }: { option: ModelOptionControl; traits: 
             <SpeedSegment
               key={String(value)}
               checked={(option.currentValue === true) === value}
-              speed={value ? "Fast" : "Standard"}
+              speed={value ? "fast" : null}
               label={
                 value
                   ? gt({ context: "response speed" })`Fast`
@@ -188,7 +190,7 @@ function ModelOptionRow(props: { option: ModelOptionControl; traits: TraitsSelec
               key={choice.id}
               checked={choice.id === option.value}
               label={choice.label}
-              speed=""
+              speed={null}
               description={choice.description}
               onPick={() => pick(choice.id)}
             />
