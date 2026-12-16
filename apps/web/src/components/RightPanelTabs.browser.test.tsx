@@ -63,13 +63,22 @@ vi.mock("../bottega/apps/appRpc", () => ({
 }));
 
 const SIDE_CHAT_TITLE = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة (v2)";
-vi.mock(import("../state/entities"), async (original) => ({
-  ...(await original()),
-  useQuietThreadShell: ((ref: { readonly threadId: string } | null) =>
-    ref?.threadId === "side-chat-1"
-      ? { title: SIDE_CHAT_TITLE, lineage: { sideChat: true }, runtime: null }
-      : null) as never,
-}));
+vi.mock(import("../state/threads"), async (original) => {
+  const EffectAtom = await import("effect/reactivity/Atom");
+  const sideChatShellAtom = EffectAtom.make(() => ({
+    title: SIDE_CHAT_TITLE,
+    lineage: { sideChat: true },
+    runtime: null,
+  }));
+  const emptyShellAtom = EffectAtom.make(null);
+  return {
+    ...(await original()),
+    environmentThreadShells: {
+      quietThreadShellAtom: (ref: { readonly threadId: string }) =>
+        ref.threadId === "side-chat-1" ? sideChatShellAtom : emptyShellAtom,
+    } as never,
+  };
+});
 
 const BROWSER_SURFACE: RightPanelSurface = {
   id: "browser:tab-1",
