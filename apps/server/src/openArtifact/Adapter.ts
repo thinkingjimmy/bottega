@@ -182,6 +182,7 @@ export class OpenArtifact extends Context.Service<
     ) => Effect.Effect<OpenArtifactSummary, OpenArtifactLibraryError>;
     readonly openArtifact: (
       input: OpenArtifactOpenInput,
+      callerSessionId?: string,
     ) => Effect.Effect<OpenArtifactOpenResult, OpenArtifactLibraryError>;
     readonly setToolbar: (
       input: OpenArtifactSetToolbarInput,
@@ -892,7 +893,7 @@ const make = Effect.gen(function* () {
 
   const openArtifact: OpenArtifact["Service"]["openArtifact"] = Effect.fn(
     "OpenArtifact.openArtifact",
-  )(function* (input) {
+  )(function* (input, callerSessionId) {
     const current = yield* getLibraryConnection();
     const opened = yield* daemonRequestJson(
       http,
@@ -913,18 +914,23 @@ const make = Effect.gen(function* () {
     ) {
       return yield* libraryUnavailable("Open Artifact returned an invalid view URL.");
     }
-    const detail = yield* daemonRequestJson(
-      http,
-      current.daemon.origin,
-      current.daemon.token,
-      "artifact",
-      DaemonArtifactView,
-      {
-        method: "GET",
-        searchParams: { id: input.id },
-      },
+    const [detail, projectList] = yield* Effect.all(
+      [
+        daemonRequestJson(
+          http,
+          current.daemon.origin,
+          current.daemon.token,
+          "artifact",
+          DaemonArtifactView,
+          {
+            method: "GET",
+            searchParams: { id: input.id },
+          },
+        ),
+        projects.list().pipe(Effect.orElseSucceed(() => [])),
+      ],
+      { concurrency: "unbounded" },
     );
-    const projectList = yield* projects.list().pipe(Effect.orElseSucceed(() => []));
     const artifact = yield* mapDaemonView(detail, projectList);
     if (!artifact) {
       return yield* new OpenArtifactLibraryError({
@@ -957,6 +963,7 @@ const make = Effect.gen(function* () {
                   artifactId: input.id,
                   tabId: snapshot.tabId,
                   spaceToolbar: initialSpaceToolbar,
+                  ...(callerSessionId !== undefined ? { ownerSessionId: callerSessionId } : {}),
                 }),
             }
           : {}),
@@ -1317,6 +1324,26 @@ const make = Effect.gen(function* () {
         {
           id: artifactId,
           reason: action,
+          ...(tabId !== undefined ? { tabId: PreviewTabId.make(tabId) } : {}),
+        },
+        sessionId,
+      );
+    },
+    onToolbarReady({ artifactId, tabId, sessionId }) {
+      publishChange(
+        {
+          id: artifactId,
+          reason: "space_toolbar_ready",
+          ...(tabId !== undefined ? { tabId: PreviewTabId.make(tabId) } : {}),
+        },
+        sessionId,
+      );
+    },
+    onToolbarError({ artifactId, tabId, sessionId }) {
+      publishChange(
+        {
+          id: artifactId,
+          reason: "space_toolbar_error",
           ...(tabId !== undefined ? { tabId: PreviewTabId.make(tabId) } : {}),
         },
         sessionId,

@@ -244,7 +244,14 @@ function CreateSpaceItemDialog({
             artifactId: artifact.id,
           });
         }
-        onCreated({ kind: "artifact", environmentId, artifactId: artifact.id });
+        onCreated({
+          kind: "artifact",
+          environmentId,
+          artifactId: artifact.id,
+          title: artifact.title ?? title,
+          type: artifact.type ?? type,
+          pinned: artifact.pinned ?? false,
+        });
       } else if (projectId !== null) {
         const table = await runAppCommand(registry, createBlankTable, {
           environmentId,

@@ -61,7 +61,10 @@ export type SpaceOpenTarget =
       Extract<SpaceItem, { kind: "base" }>,
       "kind" | "environmentId" | "projectId" | "tableName" | "route"
     >
-  | Pick<Extract<SpaceItem, { kind: "artifact" }>, "kind" | "environmentId" | "artifactId">;
+  | Pick<
+      Extract<SpaceItem, { kind: "artifact" }>,
+      "kind" | "environmentId" | "artifactId" | "title" | "type" | "pinned"
+    >;
 
 export interface SpaceFilterState {
   readonly query: string;

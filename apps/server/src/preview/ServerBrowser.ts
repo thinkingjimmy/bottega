@@ -102,6 +102,11 @@ import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 // bottega: Reveal offline UI review pages in the Browser panel.
 import { isUiReviewPreviewUrl } from "../bottega/uiReview/UiReviewAssets.ts";
+// bottega: Space merged-toolbar preview stream gating and bounded recovery.
+import {
+  createSpacePreviewViewerReadiness,
+  notifyTabSpaceToolbarReady,
+} from "../bottega/spacePreviewReadiness.ts";
 import * as FeedbackAuthorization from "../openArtifact/FeedbackAuthorization.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
@@ -411,7 +416,9 @@ export type ServerBrowserViewerOutput =
       readonly sizeBytes: number;
     }
   | { readonly _tag: "gone" }
-  | { readonly _tag: "reconnect" };
+  | { readonly _tag: "reconnect" }
+  // bottega: Marks stream frames queued after the merged Space toolbar has painted.
+  | { readonly _tag: "spaceToolbarReady" };
 
 export interface ServerBrowserViewer {
   readonly output: Queue.Dequeue<ServerBrowserViewerOutput>;
@@ -484,6 +491,8 @@ interface ViewerState {
     readonly session: CDPSession;
   } | null;
   readonly push: (output: ServerBrowserViewerOutput) => void;
+  // bottega: Signals a Space viewer in-band before pushing a fresh post-toolbar frame.
+  readonly notifySpaceToolbarReady?: () => void;
   readonly pause: () => Promise<void>;
   readonly resume: () => Promise<void>;
   paused: boolean;
@@ -557,6 +566,8 @@ interface ServerTab {
   // bottega: This signal only belongs to the operation on this tab.
   agentOperation?: AbortController;
   fileChooserIntercepted: boolean;
+  // bottega: Tracks whether the active Space Shell document has painted its merged toolbar.
+  spaceToolbarReady: boolean;
   readonly onFileChooser: (chooser: FileChooser) => void;
 
   readonly isolatedContext: boolean;
@@ -1507,6 +1518,8 @@ const make = Effect.gen(function* () {
       control,
       agentOperating: false,
       fileChooserIntercepted: false,
+      // bottega: Reset until the Space Shell document emits its merged toolbar readiness.
+      spaceToolbarReady: false,
       onFileChooser: (chooser) => {
         pendingFileChooserOffer = pendingFileChooserOffer
           .then(() => offerFileChooser(tab, chooser))
@@ -1614,6 +1627,8 @@ const make = Effect.gen(function* () {
             tabId: tab.tabId,
             resolveSessionId: resolveAuthorizedSession,
             resolveNavigationSessionId: resolveNavigationSession,
+            // bottega: Push an in-band readiness marker and fresh still frame to streamed Space viewers.
+            ...(isSpaceSurface ? { onToolbarReady: () => notifyTabSpaceToolbarReady(tab) } : {}),
             ...(snapshot.artifactThreadId !== undefined
               ? { sourceThreadId: snapshot.artifactThreadId }
               : isSpaceSurface
@@ -1709,6 +1724,8 @@ const make = Effect.gen(function* () {
         broadcastControl(tab);
       }
       tab.loading = true;
+      // bottega: Require a fresh merged-toolbar signal after main-frame navigation.
+      tab.spaceToolbarReady = false;
       tab.loadError = undefined;
       tab.crash = undefined;
       tab.crashedUrl = undefined;
@@ -1844,6 +1861,8 @@ const make = Effect.gen(function* () {
       ((!adopted && !desktop) || isPdfAssetUrl(snapshot.navStatus.url))
     ) {
       tab.loading = true;
+      // bottega: Require a fresh merged-toolbar signal after main-frame navigation.
+      tab.spaceToolbarReady = false;
       const initialUrl = URL.parse(snapshot.navStatus.url);
       if (initialUrl) initialUrl.hash = "";
       tab.pendingInitialRequestUrl = initialUrl?.href ?? null;
@@ -3979,6 +3998,8 @@ const make = Effect.gen(function* () {
     let screencastScale = 1;
     let streamPaused = input.paused === true;
     let streamGeneration = 0;
+    // bottega: Gate pre-toolbar screencast frames and bound post-toolbar still recovery retries.
+    const spaceReadiness = createSpacePreviewViewerReadiness();
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
     let viewerClosed = false;
     let liveFrameGeneration = 0;
@@ -4008,6 +4029,8 @@ const make = Effect.gen(function* () {
       }
       if (Queue.offerUnsafe(output, { _tag: "frame", data, ack })) {
         if (data.byteLength > 0) lastFrameData = data;
+        // bottega: Clear pending post-toolbar retry state once a frame queues.
+        spaceReadiness.onFrameQueued();
         return "queued" as const;
       }
       runFork(ack);
@@ -4031,6 +4054,8 @@ const make = Effect.gen(function* () {
     const pushStill = async (crispRecovery: boolean) => {
       const requestedGeneration = liveFrameGeneration;
       const requestedStreamGeneration = streamGeneration;
+      // bottega: Record whether this capture owns the initial post-toolbar screencast gate.
+      const ownsSpaceGate = spaceReadiness.beginStillCapture();
       let captureGeneration = requestedGeneration;
       const data = await withCaptureLock(tab, () => {
         if (
@@ -4049,7 +4074,15 @@ const make = Effect.gen(function* () {
           ...(tab.dialog === null ? { maxWidth, maxHeight } : {}),
         });
       }).catch(() => null);
-      if (viewerClosed || streamPaused || streamGeneration !== requestedStreamGeneration || !data) {
+      if (viewerClosed || streamPaused || streamGeneration !== requestedStreamGeneration) {
+        return;
+      }
+      if (!data) {
+        // bottega: Release screencast gate and retry a failed post-toolbar still up to the cap.
+        if (spaceReadiness.onStillFailed(ownsSpaceGate)) {
+          mayHaveDropped = true;
+          scheduleSettle();
+        }
         return;
       }
       if (liveFrameGeneration !== captureGeneration) {
@@ -4062,7 +4095,12 @@ const make = Effect.gen(function* () {
         }
         return;
       }
-      if (pushFrame(Buffer.from(data, "base64"), Effect.void) === "dropped" && !crispRecovery) {
+      // bottega: Release screencast gate before offering the captured post-toolbar frame.
+      spaceReadiness.releaseGate(ownsSpaceGate);
+      if (
+        pushFrame(Buffer.from(data, "base64"), Effect.void) === "dropped" &&
+        spaceReadiness.shouldRetryDroppedStill(crispRecovery)
+      ) {
         mayHaveDropped = true;
         scheduleSettle();
       }
@@ -4098,6 +4136,8 @@ const make = Effect.gen(function* () {
             "fileChooser",
             "selectMenu",
             "selectMenuClosed",
+            // bottega: Preserve Space toolbar readiness across viewer output compaction.
+            "spaceToolbarReady",
           ].includes(next._tag)
         ) {
           const dropped = runSyncExit(Queue.clear(output));
@@ -4135,6 +4175,24 @@ const make = Effect.gen(function* () {
         return screencastParams;
       },
       resume: () => (controlsOnly ? Promise.resolve() : startScreencast(screencastScale)),
+      // bottega: Invalidate earlier captures, emit in-band readiness, and force a fresh post-toolbar still.
+      notifySpaceToolbarReady: () => {
+        if (controlsOnly || viewerClosed) return;
+        spaceReadiness.notifyToolbarReady({
+          paused: streamPaused,
+          invalidatePreviousCaptures: () => {
+            streamGeneration += 1;
+            if (settleTimer !== null) {
+              clearTimeout(settleTimer);
+              settleTimer = null;
+            }
+            mayHaveDropped = false;
+            lastFrameData = null;
+          },
+          emitReadyMarker: () => viewer.push({ _tag: "spaceToolbarReady" }),
+          requestStill: () => void pushStill(true),
+        });
+      },
       paused: streamPaused,
       scrolledAt: 0,
       requestedSize: null,
@@ -4172,7 +4230,8 @@ const make = Effect.gen(function* () {
     );
     if (!controlsOnly)
       session.on("Page.screencastFrame", (frame) => {
-        if (viewerClosed || streamPaused) {
+        // bottega: Also drop pre-toolbar screencast frames while the post-toolbar still is in flight.
+        if (viewerClosed || streamPaused || spaceReadiness.shouldDropLiveFrame()) {
           void session
             .send("Page.screencastFrameAck", { sessionId: frame.sessionId })
             .catch(constVoid);
@@ -4219,6 +4278,10 @@ const make = Effect.gen(function* () {
       });
     if (!controlsOnly) {
       void broadcastViewport(tab).catch(constVoid);
+      // bottega: Inform late-attaching Space viewers before their first streamed frame is captured.
+      if (tab.spaceToolbarReady) {
+        viewer.push({ _tag: "spaceToolbarReady" });
+      }
       if (!streamPaused) {
         const generationBeforeStart = liveFrameGeneration;
         yield* Effect.promise(() => startScreencast(1));
@@ -4238,6 +4301,8 @@ const make = Effect.gen(function* () {
           streamGeneration += 1;
           const currentStreamGeneration = streamGeneration;
           if (paused) {
+            // bottega: Clear any pending post-toolbar still gate while paused; resume captures fresh frames.
+            spaceReadiness.onPaused();
             if (settleTimer !== null) {
               clearTimeout(settleTimer);
               settleTimer = null;

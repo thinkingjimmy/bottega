@@ -43,6 +43,12 @@ import {
 import { type M, getMessages, msg, T, useGT, useMessages } from "gt-react";
 
 import { AgentCursorMark } from "~/components/preview/AgentBrowserCursor";
+// bottega: Track post-toolbar painted frames and failure/retry transitions for Space loading covers.
+import {
+  createSpaceStreamReadyTracker,
+  type SpaceStreamLifecycleState,
+  type SpaceStreamReadyTracker,
+} from "~/bottega/space/spaceStreamReadiness.logic";
 // bottega: The same controls cover streamed frames and the native browser guest.
 import { BrowserControlOverlay } from "~/bottega/panel/BrowserControlOverlay";
 import { CommandBlock } from "~/components/CommandBlock";
@@ -212,6 +218,8 @@ export function ServerBrowserSurface(props: {
   readonly showHalo?: boolean;
   readonly onFirstFrame?: () => void;
   readonly onNoFrames?: () => void;
+  // bottega: Reports Space-specific post-toolbar frame readiness, stalls, and retry resets.
+  readonly onSpaceStreamState?: (state: SpaceStreamLifecycleState) => void;
   readonly onViewport?: (viewport: PreviewStreamViewport) => void;
   readonly onControl?: (control: PreviewStreamControl | null) => void;
   readonly onPopup?: (tabId: string) => void;
@@ -229,6 +237,8 @@ export function ServerBrowserSurface(props: {
     showHalo = true,
     onFirstFrame,
     onNoFrames,
+    // bottega: Forwarded into the Space stream readiness tracker.
+    onSpaceStreamState,
     onViewport,
     onControl,
     onPopup,
@@ -307,7 +317,22 @@ export function ServerBrowserSurface(props: {
     offerDownload(download, resolve),
   );
   const firstFrame = useEffectEvent(() => onFirstFrame?.());
+  // bottega: Tracks the active stream's Space readiness and post-toolbar stall deadline.
+  const spaceStreamTrackerRef = useRef<SpaceStreamReadyTracker | null>(null);
+  // bottega: Notifies Space loading covers when a post-toolbar frame paints, stalls, or retries.
+  const reportSpaceStreamState = useEffectEvent((state: SpaceStreamLifecycleState) =>
+    onSpaceStreamState?.(state),
+  );
+  // bottega: Surfaces terminal 4404 tab-gone closes without reconnecting the stream on locale changes.
+  const reportStreamGone = useEffectEvent(() => {
+    setUnavailable(resolve(msg("Preview closed.")));
+  });
   const [framesStalled, setFramesStalled] = useState(false);
+  // bottega: Surfaces stalled overlay when a Space stream never paints a post-toolbar frame in time.
+  const reportSpacePostToolbarTimeout = useEffectEvent(() => {
+    setFramesStalled(true);
+    onNoFrames?.();
+  });
   const syncNoFrameTimer = useEffectEvent((paused: boolean) => {
     if (noFrameTimerRef.current !== null) clearTimeout(noFrameTimerRef.current);
     noFrameTimerRef.current = null;
@@ -317,6 +342,8 @@ export function ServerBrowserSurface(props: {
       noFrameTimerRef.current = null;
       setFramesStalled(true);
       onNoFrames?.();
+      // bottega: Release pending Space loading covers when the server stream stalls without frames.
+      spaceStreamTrackerRef.current?.onStalled();
     }, NO_FRAME_TIMEOUT_MS);
   });
   const viewportChanged = useEffectEvent((viewport: PreviewStreamViewport) =>
@@ -540,7 +567,22 @@ export function ServerBrowserSurface(props: {
     )
       return;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-    const onPaint = () => {
+    // bottega: Pair in-band Space toolbar readiness with the exact painted JPEG buffer and a post-toolbar stall deadline.
+    const spaceStreamTracker = createSpaceStreamReadyTracker(
+      (state) => {
+        if (state === "ready") setFramesStalled(false);
+        reportSpaceStreamState(state);
+      },
+      {
+        ...(controlsOnly ? {} : { postToolbarFrameTimeoutMs: NO_FRAME_TIMEOUT_MS }),
+        paused: getDocumentHidden(),
+        onPostToolbarTimeout: reportSpacePostToolbarTimeout,
+      },
+    );
+    spaceStreamTrackerRef.current = spaceStreamTracker;
+    const onPaint = (jpeg?: ArrayBuffer) => {
+      // bottega: Report Space readiness only after a post-toolbar JPEG finishes drawing onto the canvas.
+      if (jpeg) spaceStreamTracker.onFramePainted(jpeg);
       if (hasFrameRef.current) return;
       hasFrameRef.current = true;
       syncNoFrameTimer(true);
@@ -561,8 +603,12 @@ export function ServerBrowserSurface(props: {
       {
         onFrame: (jpeg) => {
           unauthorizedRef.current = 0;
+          // bottega: Mark frames received after in-band Space toolbar readiness before async decode.
+          spaceStreamTracker.onFrameQueued(jpeg);
           painter?.paint(jpeg);
         },
+        // bottega: Record in-band Space toolbar readiness in WebSocket arrival order.
+        onSpaceToolbarReady: () => spaceStreamTracker.onSpaceToolbarReady(),
         onProbe: (result) => {
           if (controlRef.current?.controller !== "you") return;
           lastProbeRef.current = { ...result, at: performance.now() };
@@ -625,6 +671,8 @@ export function ServerBrowserSurface(props: {
         },
         onConnectedChange: (connected) => {
           connectedRef.current = connected;
+          // bottega: Sync connection state for the post-toolbar Space deadline and clear stale markers on disconnect.
+          spaceStreamTracker.onConnectedChange(connected);
           if (connected) {
             syncNoFrameTimer(getDocumentHidden());
             return;
@@ -636,13 +684,27 @@ export function ServerBrowserSurface(props: {
           controlChanged(null);
           clearInput();
         },
-        onHostSetup: setHostSetup,
-        onUnavailable: setUnavailable,
+        // bottega: Surface host setup, unavailable, and access-denied states to Space loading covers.
+        onHostSetup: (setup) => {
+          setHostSetup(setup);
+          spaceStreamTracker.onStalled();
+        },
+        onUnavailable: (message) => {
+          setUnavailable(message);
+          spaceStreamTracker.onStalled();
+        },
+        // bottega: Surface terminal 4404 tab-gone closes so pending Space loading covers never hang.
+        onGone: () => {
+          reportStreamGone();
+          spaceStreamTracker.onStalled();
+        },
         onUnauthorized: () => {
           const refusals = ++unauthorizedRef.current;
           if (refusals >= MAX_UNAUTHORIZED_REFUSALS) {
             inputRef.current?.blur();
             setAccessDenied(true);
+            // bottega: Release the Space loading cover when access is permanently refused.
+            spaceStreamTracker.onStalled();
             return;
           }
           refreshTimer = setTimeout(
@@ -654,6 +716,10 @@ export function ServerBrowserSurface(props: {
     );
     clientRef.current = client;
     return () => {
+      // bottega: Cancel any pending post-toolbar Space stall deadline when detaching the stream client.
+      spaceStreamTracker.dispose();
+      if (spaceStreamTrackerRef.current === spaceStreamTracker)
+        spaceStreamTrackerRef.current = null;
       painter?.stop();
       connectedRef.current = false;
       syncNoFrameTimer(true);
@@ -688,6 +754,8 @@ export function ServerBrowserSurface(props: {
     }
     clientRef.current?.setPaused(documentHidden);
     syncNoFrameTimer(documentHidden);
+    // bottega: Suspend or resume the post-toolbar Space stall timer with document visibility.
+    spaceStreamTrackerRef.current?.onPausedChange(documentHidden);
   }, [clearInput, documentHidden, releaseHeldInput]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers a non-passive wheel listener on the canvas so it can stop the panel scrolling
@@ -1220,7 +1288,15 @@ export function ServerBrowserSurface(props: {
             {previewStreamHostSetupMessage(hostSetup, resolve)}
           </p>
           <CommandBlock command={hostSetup.command} className="w-full max-w-md text-left" />
-          <Button variant="outline" size="sm" onClick={() => setHostSetup(null)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setHostSetup(null);
+              // bottega: Reset Space loading-cover state when retrying host setup.
+              reportSpaceStreamState("pending");
+            }}
+          >
             <T>Try again</T>
           </Button>
         </div>
@@ -1230,7 +1306,15 @@ export function ServerBrowserSurface(props: {
           <p role="alert" className="max-w-sm text-sm text-muted-foreground">
             {unavailable}
           </p>
-          <Button variant="outline" size="sm" onClick={() => setUnavailable(null)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setUnavailable(null);
+              // bottega: Reset Space loading-cover state when retrying an unavailable browser stream.
+              reportSpaceStreamState("pending");
+            }}
+          >
             <T>Try again</T>
           </Button>
         </div>
@@ -1247,6 +1331,8 @@ export function ServerBrowserSurface(props: {
             onClick={() => {
               unauthorizedRef.current = 0;
               setAccessDenied(false);
+              // bottega: Reset Space loading-cover state when reconnecting after stream refusal.
+              reportSpaceStreamState("pending");
               refreshPreviewStreamAccess(environmentId);
             }}
           >

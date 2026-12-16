@@ -256,6 +256,8 @@ export interface PreviewStreamEvents {
   readonly onHostSetup?: (setup: PreviewStreamHostSetup) => void;
   /** The server's browser cannot start; `reason` says why. */
   readonly onUnavailable?: (reason: string) => void;
+  // bottega: Signals in-band that subsequent streamed frames contain the merged Space toolbar.
+  readonly onSpaceToolbarReady?: () => void;
 }
 
 export interface PreviewStreamClient {
@@ -445,6 +447,10 @@ export function createPreviewStreamClient(
         typeof editable === "boolean"
       ) {
         events.onProbe?.({ x, y, editable });
+      } else if (type === "spaceToolbarReady") {
+        // bottega: Discard any buffered pre-marker paused frame and notify readiness in WebSocket order.
+        pausedFrame = null;
+        events.onSpaceToolbarReady?.();
       } else if (
         type === "control" &&
         typeof canOperate === "boolean" &&
@@ -569,7 +575,8 @@ export interface PreviewFramePainter {
 /** One decode at a time, keeping only the latest waiting frame for slow viewers. */
 export function createPreviewFramePainter(
   canvas: HTMLCanvasElement,
-  onPainted?: () => void,
+  // bottega: Pass the painted JPEG buffer so Space readiness can verify a post-toolbar frame reached the canvas.
+  onPainted?: (jpeg?: ArrayBuffer) => void,
 ): PreviewFramePainter {
   const context = canvas.getContext("2d");
   let stopped = false;
@@ -589,7 +596,8 @@ export function createPreviewFramePainter(
         }
         context.drawImage(bitmap, 0, 0);
         bitmap.close();
-        onPainted?.();
+        // bottega: Forward the exact painted buffer to readiness listeners.
+        onPainted?.(jpeg);
       })
       .catch(() => undefined)
       .finally(() => {

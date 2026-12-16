@@ -39,6 +39,7 @@ import { useDirectorySidebarEntry } from "../directory/directorySettings";
 import { RenameItemDialog } from "../space/RenameItemDialog";
 import { SpaceGlyph, SpaceTypeIcon } from "../space/spaceTypes";
 import { usePinnedOpenArtifacts } from "../space/useSpaceCatalog";
+import { rememberOpenArtifactSummary } from "../space/spaceArtifactSummaryCache.logic";
 import { AppActionsMenu, AppMenu, AppSidebarMenuItem, SidebarAppRow } from "./appNavigation";
 import { SidebarGridIcon } from "../sidebar/SidebarRowIcons";
 import {
@@ -261,7 +262,10 @@ function SidebarPinnedOpenArtifactRow({
           </AppActionsMenu>
         }
         isActive={isActive}
-        onClick={dismiss}
+        onClick={() => {
+          rememberOpenArtifactSummary(environmentId, artifact);
+          dismiss();
+        }}
         render={
           <Link
             to="/apps/space/artifact/$artifactId"

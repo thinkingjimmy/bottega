@@ -273,7 +273,7 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
   });
   expect(hostSent).toHaveLength(0);
 
-  // Valid drag-region updates (and null clear) forward on server-owned local Electron Space tabs.
+  // Valid drag-region updates (and null clear) plus space_toolbar_ready forward on server-owned local Electron Space tabs.
   ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
     __bottegaArtifactBridgeEvent: true,
     token: validToken,
@@ -288,6 +288,18 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
     artifactId: "art_0123456789ab",
     dragRegion: null,
   });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_ready",
+    artifactId: "art_0123456789ab",
+  });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_error",
+    artifactId: "art_0123456789ab",
+  });
   expect(hostSent.map((entry) => entry.payload)).toEqual([
     {
       tabId: "tab-1",
@@ -300,6 +312,16 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
       kind: "space_toolbar_drag_region",
       artifactId: "art_0123456789ab",
       dragRegion: null,
+    },
+    {
+      tabId: "tab-1",
+      kind: "space_toolbar_ready",
+      artifactId: "art_0123456789ab",
+    },
+    {
+      tabId: "tab-1",
+      kind: "space_toolbar_error",
+      artifactId: "art_0123456789ab",
     },
   ]);
   hostSent.length = 0;
@@ -357,7 +379,7 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
     { tabId: "tab-1", kind: "space_delete", artifactId: "art_0123456789ab" },
   ]);
 
-  // Thread-mode tabs reject Space drag-region messages.
+  // Thread-mode tabs reject Space drag-region and toolbar-ready messages.
   hostSent.length = 0;
   controller.setConfig(
     "tab-1",
@@ -375,6 +397,18 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
     kind: "space_toolbar_drag_region",
     artifactId: "art_0123456789ab",
     dragRegion: { leftRatio: 0.25, widthRatio: 0.5 },
+  });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_ready",
+    artifactId: "art_0123456789ab",
+  });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toolbar_error",
+    artifactId: "art_0123456789ab",
   });
   expect(hostSent).toHaveLength(0);
   detach();

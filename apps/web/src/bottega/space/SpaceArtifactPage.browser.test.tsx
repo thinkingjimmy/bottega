@@ -22,12 +22,13 @@ import {
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { useEffect, useEffectEvent } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { applyPreviewServerSnapshot, resetPreviewStateForTests } from "~/previewStateStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { render } from "../../../test/render";
+import { act, render } from "../../../test/render";
 import { SidebarProvider } from "../../components/ui/sidebar";
 import { ToastProvider } from "../../components/ui/toast";
 import { useThreadArtifactSettledNotice } from "../artifacts/artifactWebviewBridge";
@@ -37,9 +38,15 @@ import {
   consumePendingSpaceDesignOptions,
   savePendingSpaceDesignOptions,
 } from "./spaceDesignDefaults";
+import {
+  clearCachedOpenArtifactSeeds,
+  rememberOpenArtifactSeed,
+} from "./spaceArtifactSummaryCache.logic";
+import type { SpaceStreamLifecycleState } from "./spaceStreamReadiness.logic";
 import { SpaceArtifactPage } from "./SpaceArtifactPage";
 
 const envId = EnvironmentId.make("env-1");
+const remoteEnvId = EnvironmentId.make("env-remote");
 const projId = ProjectId.make("proj-1");
 const primaryArtifactId = OpenArtifactId.make("art_primary123456");
 const secondaryArtifactId = OpenArtifactId.make("art_second1234567");
@@ -54,6 +61,8 @@ const mocks = vi.hoisted(() => ({
   runAtomCommand: vi.fn(async () => ({ _tag: "Success" as const, value: undefined })),
   canOperatePreview: true,
   canMutateArtifact: true,
+  autoReadyPreview: true,
+  onSpaceStreamState: null as ((state: SpaceStreamLifecycleState) => void) | null,
   changeAtom: null as Atom.Writable<
     AsyncResult.AsyncResult<OpenArtifactChanged, never>,
     AsyncResult.AsyncResult<OpenArtifactChanged, never>
@@ -107,10 +116,16 @@ vi.mock("../../state/primaryEnvironment", async () => {
   };
 });
 
-vi.mock("../../browser/previewRuntime", () => ({
-  usePreviewAvailable: () => true,
-  canOpenDesignOverTunnel: () => false,
-}));
+vi.mock("../../browser/previewRuntime", async () => {
+  const actual = await vi.importActual<typeof import("../../browser/previewRuntime")>(
+    "../../browser/previewRuntime",
+  );
+  return {
+    ...actual,
+    usePreviewAvailable: () => true,
+    canOpenDesignOverTunnel: () => false,
+  };
+});
 
 vi.mock("@t3tools/client-runtime/state/runtime", async () => {
   const actual = await vi.importActual<typeof import("@t3tools/client-runtime/state/runtime")>(
@@ -148,9 +163,39 @@ vi.mock("../../state/entities", async () => {
 });
 
 vi.mock("../../components/preview/PreviewView", () => ({
-  PreviewView: ({ tabId }: { tabId: string }) => (
-    <div data-testid={`preview-${tabId}`}>Preview {tabId}</div>
-  ),
+  PreviewView: ({
+    threadRef,
+    tabId,
+    onSpaceStreamState,
+  }: {
+    threadRef: { readonly threadId: string };
+    tabId: string;
+    onSpaceStreamState?: (state: SpaceStreamLifecycleState) => void;
+  }) => {
+    const notifyStream = useEffectEvent((state: SpaceStreamLifecycleState) => {
+      onSpaceStreamState?.(state);
+    });
+    useEffect(() => {
+      mocks.onSpaceStreamState = (state) => notifyStream(state);
+      if (mocks.autoReadyPreview) {
+        notifyStream("ready");
+        const artifactId = threadRef.threadId.startsWith("space-artifact-")
+          ? threadRef.threadId.slice("space-artifact-".length)
+          : null;
+        if (artifactId) {
+          window.dispatchEvent(
+            new CustomEvent("bottega:space-toolbar-ready", {
+              detail: { artifactId, tabId },
+            }),
+          );
+        }
+      }
+      return () => {
+        mocks.onSpaceStreamState = null;
+      };
+    }, [tabId, threadRef.threadId]);
+    return <div data-testid={`preview-${tabId}`}>Preview {tabId}</div>;
+  },
 }));
 
 vi.mock("../apps/AppPage", () => ({
@@ -256,6 +301,9 @@ function resetMocks() {
   mocks.runAtomCommand.mockClear();
   mocks.canOperatePreview = true;
   mocks.canMutateArtifact = true;
+  mocks.autoReadyPreview = true;
+  mocks.onSpaceStreamState = null;
+  clearCachedOpenArtifactSeeds();
   mocks.shells = {
     [activeThreadId]: {
       id: activeThreadId,
@@ -1072,4 +1120,131 @@ it("renders a blank-area Electron drag-region overlay for the merged Shell toolb
   });
   await expect.poll(() => document.querySelector("[data-space-toolbar-drag-region]")).toBeNull();
   await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
+});
+
+it("shows the Space header and loading cover on Frame 0 until a remote Electron stream paints its post-toolbar frame, and restores the outer header on stall or error", async () => {
+  resetMocks();
+  mocks.autoReadyPreview = false;
+  using _cleanup = {
+    [Symbol.dispose]() {
+      mocks.autoReadyPreview = true;
+      clearCachedOpenArtifactSeeds();
+      resetPreviewStateForTests();
+    },
+  };
+  rememberOpenArtifactSeed(remoteEnvId, {
+    id: primaryArtifactId,
+    title: "Primary Mockup",
+    type: "design",
+    pinned: false,
+  });
+
+  let resolveOpen!: (value: {
+    artifact: OpenArtifactSummary;
+    preview: ReturnType<typeof makePreview>;
+  }) => void;
+  const pendingToolbarSyncs: Array<{
+    spaceToolbar: unknown;
+    resolve: () => void;
+    promise: Promise<void>;
+  }> = [];
+  mocks.runAppCommand.mockImplementation(
+    async (_registry, command: { id: string }, args?: { input?: { spaceToolbar?: unknown } }) => {
+      if (command.id === "openOpenArtifact") {
+        return await new Promise((resolve) => {
+          resolveOpen = resolve;
+        });
+      }
+      if (command.id === "setOpenArtifactToolbar") {
+        let resolve!: () => void;
+        const promise = new Promise<void>((res) => {
+          resolve = res;
+        });
+        pendingToolbarSyncs.push({
+          spaceToolbar: args?.input?.spaceToolbar ?? null,
+          resolve,
+          promise,
+        });
+        return await promise;
+      }
+      return undefined;
+    },
+  );
+
+  const registry = AtomRegistry.make();
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={remoteEnvId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  // Frame 0: cached title, < Space link, and loading cover appear immediately while openOpenArtifact is still pending.
+  expect(document.querySelector("[data-space-artifact-loading]")).not.toBeNull();
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Primary Mockup" })).toBeVisible();
+  expect(document.querySelector('[data-testid="preview-tab-seamless"]')).toBeNull();
+
+  // Resolving openOpenArtifact on a remote Electron environment mounts a streamed preview underneath while keeping the cover up.
+  resolveOpen({
+    artifact: makeSummary(),
+    preview: makePreview("tab-seamless"),
+  });
+  await expect.element(page.getByTestId("preview-tab-seamless")).toBeVisible();
+  await vi.waitFor(() => {
+    expect(mocks.onSpaceStreamState).not.toBeNull();
+  });
+  expect(document.querySelector("[data-space-artifact-loading]")).not.toBeNull();
+
+  // Separate WS space_toolbar_ready alone must NOT uncover a streamed remote Electron canvas before the post-toolbar frame paints.
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-ready-before-frame",
+      id: primaryArtifactId,
+      tabId: PreviewTabId.make("tab-seamless"),
+      reason: "space_toolbar_ready",
+    }),
+  );
+  await expect.element(page.getByRole("heading", { name: "Primary Mockup" })).toBeVisible();
+  expect(document.querySelector("[data-space-artifact-loading]")).not.toBeNull();
+
+  // A stalled stream lifts the loading cover AND restores the outer Space header so the user always has a way back.
+  mocks.onSpaceStreamState!("stalled");
+  await expect.poll(() => document.querySelector("[data-space-artifact-loading]")).toBeNull();
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
+
+  // Retrying resets the stream to pending and restores the loading cover until a post-toolbar frame actually paints.
+  mocks.onSpaceStreamState!("pending");
+  await expect.poll(() => document.querySelector("[data-space-artifact-loading]")).not.toBeNull();
+
+  mocks.onSpaceStreamState!("ready");
+  await expect.poll(() => document.querySelector("[data-space-artifact-loading]")).toBeNull();
+  expect(document.querySelector("header")).toBeNull();
+
+  // An explicit Shell preboot error restores the outer header with < Space, and a late toolbar sync resolution cannot clear it.
+  const nonNullToolbarSyncs = pendingToolbarSyncs.filter((sync) => sync.spaceToolbar !== null);
+  expect(nonNullToolbarSyncs.length).toBeGreaterThan(0);
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-shell-error",
+      id: primaryArtifactId,
+      tabId: PreviewTabId.make("tab-seamless"),
+      reason: "space_toolbar_error",
+    }),
+  );
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
+  await act(async () => {
+    for (const sync of nonNullToolbarSyncs) {
+      sync.resolve();
+    }
+    await Promise.all(nonNullToolbarSyncs.map((sync) => sync.promise));
+    await Promise.resolve();
+  });
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
+  expect(document.querySelector("[data-space-artifact-loading]")).toBeNull();
 });

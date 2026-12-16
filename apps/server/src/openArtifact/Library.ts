@@ -104,10 +104,24 @@ const encodeThumbnailGrant = Schema.encodeEffect(ThumbnailGrantJson);
 const decodeThumbnailGrant = Schema.decodeUnknownOption(ThumbnailGrantJson);
 const thumbnailPayload = (encoded: string) => `bottega-open-artifact-thumb.v1.${encoded}`;
 
+const THUMBNAIL_GRANT_BUCKET_MS = 30 * 60 * 1_000;
+
 const THUMBNAIL_CAPTURE_REVISION: Readonly<Partial<Record<string, string>>> = {
   design: "f2",
   sheets: "f2",
 };
+
+/**
+ * Quantizes thumbnail grant expiry into fixed buckets while guaranteeing at least
+ * `APP_ASSET_GRANT_TTL_MS` of remaining validity, so repeated Space catalog refreshes reuse
+ * identical signed URLs and hit the browser's immutable HTTP cache.
+ */
+function thumbnailGrantExpiresAt(nowMs: number): number {
+  return (
+    (Math.floor(nowMs / THUMBNAIL_GRANT_BUCKET_MS) + 1) * THUMBNAIL_GRANT_BUCKET_MS +
+    APP_ASSET_GRANT_TTL_MS
+  );
+}
 
 export function thumbnailVersions(view: DaemonArtifactView) {
   const saved = view.thumbnail
@@ -129,7 +143,7 @@ export const signThumbnailUrl = Effect.fn("OpenArtifactLibrary.signThumbnailUrl"
     if (!signer) {
       return `${OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX}/${encodeURIComponent(id)}${query}`;
     }
-    const expiresAt = (yield* Clock.currentTimeMillis) + APP_ASSET_GRANT_TTL_MS;
+    const expiresAt = thumbnailGrantExpiresAt(yield* Clock.currentTimeMillis);
     const encoded = yield* encodeThumbnailGrant({ id, expiresAt }).pipe(
       Effect.tapError((cause) =>
         Effect.logDebug("Failed to encode artifact thumbnail grant", { cause }),

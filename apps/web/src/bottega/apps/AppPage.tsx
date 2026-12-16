@@ -350,17 +350,36 @@ export function AppView({
 }) {
   const { target, detail } = useAppDetail(app, environmentId);
   if (detail.error || !detail.data || !environmentId) {
+    const showSpacePendingHeader =
+      surface === "page" && app.appId === BOTTEGA_BASE_APP_ID && fromSpace;
     return (
-      <div className="grid min-h-0 min-w-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
-        {detail.error ? (
-          <p role="alert">
-            <T>This app is unavailable.</T>
-          </p>
-        ) : (
-          <p role="status">
-            <T>Loading app…</T>
-          </p>
-        )}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {showSpacePendingHeader ? (
+          <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
+            <Link
+              to="/apps/space"
+              search={{}}
+              className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <ChevronLeft className="size-4" />
+              <T>Space</T>
+            </Link>
+            <h1 className="min-w-0 flex-1 truncate text-sm font-medium">
+              <T>Base</T>
+            </h1>
+          </WorkspacePageHeader>
+        ) : null}
+        <div className="grid min-h-0 min-w-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
+          {detail.error ? (
+            <p role="alert">
+              <T>This app is unavailable.</T>
+            </p>
+          ) : (
+            <p role="status">
+              <T>Loading app…</T>
+            </p>
+          )}
+        </div>
       </div>
     );
   }

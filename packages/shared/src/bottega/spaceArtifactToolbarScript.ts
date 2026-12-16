@@ -240,6 +240,8 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
         dragResizeObserver: null,
         dragObservedElements: new Set(),
         dragMeasureRaf: 0,
+        lifecycleListeners: new Map(),
+        readyScheduled: false,
         menuOpen: false,
         listenersBound: false,
         menuEl: null,
@@ -637,10 +639,85 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
         return false;
       };
 
+      const isPrebootErrorVisible = () => {
+        const err = document.getElementById("oa-preboot-error");
+        if (!err || err.hidden) return false;
+        const style = getComputedStyle(err);
+        return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+      };
+
+      const isPrebootBlocking = () => {
+        const preboot = document.getElementById("oa-preboot");
+        if (!preboot) return false;
+        if (preboot.hidden) return false;
+        const style = getComputedStyle(preboot);
+        if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+          return false;
+        }
+        return !isPrebootErrorVisible();
+      };
+
+      const isToolbarSurfaceReady = () => {
+        if (window !== window.top) return false;
+        if (!state.config) return false;
+        if (isPrebootBlocking() || isPrebootErrorVisible()) return false;
+        const header = document.querySelector("header[data-bottega-toolbar]");
+        return Boolean(header && header.getAttribute("data-bottega-space-toolbar") === "active");
+      };
+
+      const hasPendingLifecycleListener = (status) => {
+        for (const entry of state.lifecycleListeners.values()) {
+          if (entry.notifiedStatus !== status) return true;
+        }
+        return false;
+      };
+
+      const notifyLifecycle = (status) => {
+        for (const entry of state.lifecycleListeners.values()) {
+          if (entry.notifiedStatus === status) continue;
+          entry.notifiedStatus = status;
+          try {
+            entry.listener(status);
+          } catch {}
+        }
+      };
+
+      const maybeEmitLifecycle = () => {
+        if (window !== window.top) return;
+        if (isPrebootErrorVisible()) {
+          if (hasPendingLifecycleListener("error")) {
+            notifyLifecycle("error");
+          }
+          return;
+        }
+        if (state.readyScheduled || !hasPendingLifecycleListener("ready")) return;
+        if (!isToolbarSurfaceReady()) return;
+        state.readyScheduled = true;
+        const finish = () => {
+          state.readyScheduled = false;
+          if (isPrebootErrorVisible()) {
+            if (hasPendingLifecycleListener("error")) {
+              notifyLifecycle("error");
+            }
+            return;
+          }
+          if (!isToolbarSurfaceReady()) return;
+          notifyLifecycle("ready");
+        };
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(() => requestAnimationFrame(finish));
+        } else {
+          finish();
+        }
+      };
+
       const apply = (configChanged) => {
         if (window !== window.top) return;
         const header = document.querySelector("header[data-bottega-toolbar]");
-        if (!header) return;
+        if (!header) {
+          maybeEmitLifecycle();
+          return;
+        }
         ensureStyle();
         bindGlobalListeners();
 
@@ -654,10 +731,11 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           header.style.removeProperty("--bottega-space-inset-left");
           header.style.removeProperty("--bottega-space-inset-right");
           header.style.removeProperty("--bottega-space-toolbar-height");
-          if (backWrap) backWrap.hidden = true;
-          if (moreWrap) moreWrap.hidden = true;
+          if (backWrap && !backWrap.hidden) backWrap.hidden = true;
+          if (moreWrap && !moreWrap.hidden) moreWrap.hidden = true;
           teardownDragRegionObserver();
           emitDragRegion(null);
+          maybeEmitLifecycle();
           return;
         }
 
@@ -772,6 +850,7 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           syncDragRegionObserver(header);
           scheduleDragRegionMeasure();
         }
+        maybeEmitLifecycle();
       };
 
       const canWriteOwner = (owner) => !(owner === "desktop" && state.owner === "server");
@@ -809,6 +888,19 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
             teardownDragRegionObserver();
           }
           scheduleDragRegionMeasure();
+        },
+        setLifecycleListener(owner, listener) {
+          const key = owner || "default";
+          if (typeof listener !== "function") {
+            state.lifecycleListeners.delete(key);
+            return;
+          }
+          const existing = state.lifecycleListeners.get(key);
+          state.lifecycleListeners.set(key, {
+            listener,
+            notifiedStatus: existing ? existing.notifiedStatus : null,
+          });
+          maybeEmitLifecycle();
         },
         reapply() {
           apply(false);

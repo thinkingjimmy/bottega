@@ -14,6 +14,7 @@ import { it as effectIt } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { expect, it } from "vite-plus/test";
 import type * as AssetSigner from "../assets/AssetSigner.ts";
@@ -307,6 +308,30 @@ effectIt.effect("signs and verifies thumbnail grants scoped to a single artifact
     expect(yield* verifyThumbnailGrant(signer, mount, baseView.id)).toBe(true);
     expect(yield* verifyThumbnailGrant(signer, mount, "art_otherartifact99")).toBe(false);
     expect(yield* verifyThumbnailGrant(signer, `${mount}tampered`, baseView.id)).toBe(false);
+
+    // Repeated list refreshes within the same time bucket reuse the exact signed URL so browser caching stays warm.
+    yield* TestClock.adjust("5 minutes");
+    const urlAfterFiveMinutes = yield* signThumbnailUrl(signer, {
+      ...baseView,
+      contentAt: baseView.updatedAt,
+      thumbnailPicked: true,
+    });
+    expect(urlAfterFiveMinutes).toBe(url);
+
+    // Grants stay valid past the client list's 55-minute refresh interval, then expire cleanly.
+    yield* TestClock.adjust("55 minutes");
+    expect(yield* verifyThumbnailGrant(signer, mount, baseView.id)).toBe(true);
+    yield* TestClock.adjust("35 minutes");
+    expect(yield* verifyThumbnailGrant(signer, mount, baseView.id)).toBe(false);
+    const refreshedUrl = yield* signThumbnailUrl(signer, {
+      ...baseView,
+      contentAt: baseView.updatedAt,
+      thumbnailPicked: true,
+    });
+    expect(refreshedUrl).not.toBe(url);
+    expect(yield* verifyThumbnailGrant(signer, refreshedUrl!.split("/")[4]!, baseView.id)).toBe(
+      true,
+    );
 
     // Design captures bump their revision once without disturbing user-picked covers.
     expect(

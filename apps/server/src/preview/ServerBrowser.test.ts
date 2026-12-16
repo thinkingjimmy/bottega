@@ -12,6 +12,7 @@ import {
   PreviewTabId,
   ProviderInstanceId,
   ThreadId,
+  TurnItemId,
   type PreviewAutomationResizeResult,
   type PreviewAutomationSnapshot,
   type PreviewAutomationStatus,
@@ -36,6 +37,8 @@ import { beforeEach, expect, vi } from "vite-plus/test";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as Broker from "../mcp/PreviewAutomationBroker.ts";
+// bottega: Stub feedback authorization to trigger Space toolbar readiness on streamed viewers.
+import * as FeedbackAuthorization from "../openArtifact/FeedbackAuthorization.ts";
 import * as DesktopChannel from "./DesktopBrowserChannel.ts";
 import * as Manager from "./Manager.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
@@ -4098,6 +4101,119 @@ it.effect("a popup that loaded before it was adopted reports success", () =>
       expect(event.snapshot.navStatus).toMatchObject({ url: "http://localhost:5173/popup" });
     }),
   ).pipe(Effect.provide(layer)),
+);
+
+// bottega: Regression test for bounded Space post-toolbar still recovery after capture timeout or full queue.
+it.effect.each(["timeout", "full-queue"] as const)(
+  "recovers a Space post-toolbar still when the initial post-toolbar capture fails or drops (%s)",
+  (failureMode) => {
+    let onToolbarReady: (() => void) | undefined;
+    const spaceLayer = ServerBrowser.layer.pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          dependencies,
+          Layer.succeed(FeedbackAuthorization.FeedbackAuthorization, {
+            daemonEnv: {},
+            setBridge: () => {},
+            replayPendingRequest: () => Effect.succeed(false),
+            registerSpaceToolbar: () => {},
+            clearSpaceToolbar: () => {},
+            setSpaceToolbar: () => Effect.void,
+            guardStream: async (_page, _shell, _canSend, options) => {
+              onToolbarReady = options?.onToolbarReady;
+            },
+            tunnelSocket: () => Effect.die("unused"),
+          }),
+        ),
+      ),
+    );
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const browser = yield* ServerBrowser.ServerBrowser;
+        const manager = yield* Manager.PreviewManager;
+        yield* Effect.yieldNow;
+        const spaceThreadId = ThreadId.make("space-artifact-art_recover123");
+        const opened = yield* manager.open({
+          threadId: spaceThreadId,
+          runtime: "server",
+          url: "http://127.0.0.1:4100/artifacts/art_recover123",
+          artifactItemId: TurnItemId.make("art_recover123"),
+        });
+        const viewer = yield* browser.attachViewer({
+          ...viewerInput(opened.tabId, true),
+          threadId: spaceThreadId,
+        });
+        const viewerCdp = contexts[0]!.sessions.at(-1)!;
+        // Drain initial attach frames before testing post-toolbar handoff.
+        yield* Stream.fromQueue(viewer.output).pipe(
+          Stream.filter((item) => item._tag === "frame"),
+          Stream.runHead,
+        );
+        yield* Queue.clear(viewer.output);
+        expect(onToolbarReady).toBeTypeOf("function");
+
+        const recoveredStill = makeJpeg(1280, 800);
+        const firstAttemptDone = Promise.withResolvers<void>();
+        let postToolbarCaptures = 0;
+        const captureSpy = vi
+          .spyOn(ServerBrowserPage, "captureViewport")
+          .mockImplementation(async () => {
+            postToolbarCaptures += 1;
+            if (failureMode === "timeout" && postToolbarCaptures === 1) {
+              // Emit a pre-toolbar screencast frame while the first post-toolbar capture is in flight; it must be dropped.
+              viewerCdp.emit("Page.screencastFrame", {
+                data: Buffer.from("stale-pre-toolbar").toString("base64"),
+                sessionId: 91,
+                metadata: {},
+              });
+              firstAttemptDone.resolve();
+              throw new Error("capture timeout");
+            }
+            if (postToolbarCaptures === 1) {
+              firstAttemptDone.resolve();
+            }
+            return recoveredStill;
+          });
+        yield* Effect.addFinalizer(() => Effect.sync(() => captureSpy.mockRestore()));
+
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+        yield* Effect.addFinalizer(() => Effect.sync(() => vi.useRealTimers()));
+
+        const output =
+          viewer.output as unknown as Queue.Queue<ServerBrowser.ServerBrowserViewerOutput>;
+        if (failureMode === "full-queue") {
+          // Leave exactly 1 slot so spaceToolbarReady queues without compaction, filling the queue before the still commits.
+          for (let idx = 0; idx < 63; idx += 1) {
+            Queue.offerUnsafe(output, { _tag: "clipboard", text: `fill-${idx}` });
+          }
+        }
+
+        onToolbarReady!();
+        yield* Effect.promise(() => firstAttemptDone.promise);
+        // Flush pushStill's microtasks without advancing fake time past SCREENCAST_SETTLE_MS (200 ms).
+        yield* Effect.promise(() => vi.advanceTimersByTimeAsync(0));
+        expect(vi.getTimerCount()).toBe(1);
+
+        const firstBatch = yield* Queue.clear(viewer.output);
+        expect(firstBatch.some((item) => item._tag === "spaceToolbarReady")).toBe(true);
+        expect(firstBatch.filter((item) => item._tag === "frame")).toEqual([]);
+
+        // Advance past SCREENCAST_SETTLE_MS: bounded retry must capture and deliver the post-toolbar still.
+        yield* Effect.promise(() => vi.advanceTimersByTimeAsync(205));
+        const recovered = yield* Stream.fromQueue(viewer.output).pipe(
+          Stream.filter((item) => item._tag === "frame"),
+          Stream.runHead,
+        );
+        expect(postToolbarCaptures).toBe(2);
+        expect(Option.isSome(recovered)).toBe(true);
+        if (Option.isSome(recovered)) {
+          expect(
+            Buffer.from(recovered.value.data).equals(Buffer.from(recoveredStill, "base64")),
+          ).toBe(true);
+        }
+      }),
+    ).pipe(Effect.provide(spaceLayer));
+  },
 );
 
 it.live(

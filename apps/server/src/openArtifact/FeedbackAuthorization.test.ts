@@ -524,7 +524,15 @@ it.live(
           (p) => Effect.promise(() => p.close()),
         );
         let spaceClicks = 0;
+        let spaceToolbarReadyCalls = 0;
+        let spaceToolbarErrorCalls = 0;
+        const readyDeferred = Promise.withResolvers<void>();
+        const errorDeferred = Promise.withResolvers<void>();
         const spaceToolbarActions: string[] = [];
+        const prebootFixtureHtml = fixtureHtml.replace(
+          "<body>",
+          '<body><div id="oa-preboot" style="height:48px"><div id="oa-preboot-error" hidden>Failed</div></div>',
+        );
         yield* Effect.promise(async () => {
           await spacePage.exposeBinding("__bottegaSpaceAskAgent", () => {
             spaceClicks += 1;
@@ -535,11 +543,90 @@ it.live(
               spaceToolbarActions.push(action);
             },
           );
-          await spacePage.setContent(fixtureHtml);
+          await spacePage.exposeBinding("__bottegaSpaceToolbarReady", () => {
+            spaceToolbarReadyCalls += 1;
+            readyDeferred.resolve();
+          });
+          await spacePage.exposeBinding("__bottegaSpaceToolbarError", () => {
+            spaceToolbarErrorCalls += 1;
+            errorDeferred.resolve();
+          });
+
+          // An unconfigured header or arbitrary #root content without an active merged toolbar must never emit ready.
+          await spacePage.setContent(
+            `<!doctype html><html><body><div id="root"><div>Booting…</div></div></body></html>`,
+          );
+          await spacePage.evaluate(`(() => {
+            const queue = [];
+            window.__flushTestRaf = () => {
+              let count = 0;
+              while (queue.length > 0 && count < 16) {
+                const cb = queue.shift();
+                count += 1;
+                cb(0);
+              }
+              return count;
+            };
+            window.requestAnimationFrame = (cb) => {
+              queue.push(cb);
+              return queue.length;
+            };
+          })()`);
+          await spacePage.addScriptTag({
+            content: artifactShellBridgeScript("space", null),
+          });
+          await spacePage.evaluate(
+            `document.body.insertAdjacentHTML("afterbegin", '<header data-bottega-toolbar=""></header>')`,
+          );
+          const unconfiguredRafCount = (await spacePage.evaluate(
+            `window.__flushTestRaf()`,
+          )) as number;
+          expect(unconfiguredRafCount).toBe(0);
+          expect(spaceToolbarReadyCalls).toBe(0);
+          expect(spaceToolbarErrorCalls).toBe(0);
+
+          // Start a fresh window before testing the preboot -> error -> ready lifecycle.
+          await spacePage.goto("about:blank");
+
+          // Preboot shell blocks ready even after flushing any queued animation frames; explicit preboot error reports separately.
+          await spacePage.setContent(prebootFixtureHtml);
+          await spacePage.evaluate(`(() => {
+            const origRaf = window.requestAnimationFrame.bind(window);
+            const queue = [];
+            window.__restoreTestRaf = () => {
+              window.requestAnimationFrame = origRaf;
+            };
+            window.__flushTestRaf = () => {
+              let count = 0;
+              while (queue.length > 0 && count < 16) {
+                const cb = queue.shift();
+                count += 1;
+                cb(0);
+              }
+              return count;
+            };
+            window.requestAnimationFrame = (cb) => {
+              queue.push(cb);
+              return queue.length;
+            };
+          })()`);
           await spacePage.addScriptTag({
             content: artifactShellBridgeScript("space", spaceToolbarFixture),
           });
+          const prebootRafCount = (await spacePage.evaluate(`window.__flushTestRaf()`)) as number;
+          expect(prebootRafCount).toBe(0);
+          expect(spaceToolbarReadyCalls).toBe(0);
+          await spacePage.evaluate(`window.__restoreTestRaf()`);
+          await spacePage.evaluate(`document.getElementById("oa-preboot-error").hidden = false`);
+          await errorDeferred.promise;
+          expect(spaceToolbarErrorCalls).toBe(1);
+          expect(spaceToolbarReadyCalls).toBe(0);
+
+          // Once #oa-preboot is removed and the merged toolbar is active, __bottegaSpaceToolbarReady resolves deterministically.
+          await spacePage.evaluate(`document.getElementById("oa-preboot")?.remove()`);
+          await readyDeferred.promise;
         });
+        expect(spaceToolbarReadyCalls).toBe(1);
         const spaceDisplay = yield* Effect.promise(
           () =>
             spacePage.evaluate(readDisplayScript) as Promise<{

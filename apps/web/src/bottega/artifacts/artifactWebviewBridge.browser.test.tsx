@@ -24,6 +24,8 @@ import {
   setSpaceArtifactBridgeState,
   useArtifactWebviewBridge,
   type SpaceDesktopToolbarDragRegionDetail,
+  type SpaceDesktopToolbarErrorDetail,
+  type SpaceDesktopToolbarReadyDetail,
 } from "./artifactWebviewBridge";
 
 const envId = EnvironmentId.make("env-bridge-1");
@@ -231,13 +233,25 @@ it("forwards space_toolbar_drag_region bridge events for both desktop- and serve
   });
 
   const received: SpaceDesktopToolbarDragRegionDetail[] = [];
+  const receivedReady: SpaceDesktopToolbarReadyDetail[] = [];
+  const receivedError: SpaceDesktopToolbarErrorDetail[] = [];
   const onDragRegion = (event: Event) => {
     received.push((event as CustomEvent<SpaceDesktopToolbarDragRegionDetail>).detail);
   };
+  const onToolbarReady = (event: Event) => {
+    receivedReady.push((event as CustomEvent<SpaceDesktopToolbarReadyDetail>).detail);
+  };
+  const onToolbarError = (event: Event) => {
+    receivedError.push((event as CustomEvent<SpaceDesktopToolbarErrorDetail>).detail);
+  };
   window.addEventListener("bottega:space-toolbar-drag-region", onDragRegion);
+  window.addEventListener("bottega:space-toolbar-ready", onToolbarReady);
+  window.addEventListener("bottega:space-toolbar-error", onToolbarError);
   using _removeListener = {
     [Symbol.dispose]() {
       window.removeEventListener("bottega:space-toolbar-drag-region", onDragRegion);
+      window.removeEventListener("bottega:space-toolbar-ready", onToolbarReady);
+      window.removeEventListener("bottega:space-toolbar-error", onToolbarError);
     },
   };
 
@@ -263,6 +277,16 @@ it("forwards space_toolbar_drag_region bridge events for both desktop- and serve
     artifactId,
     dragRegion: null,
   });
+  bridgeListener!({
+    tabId: runtimeTabId,
+    kind: "space_toolbar_ready",
+    artifactId,
+  });
+  bridgeListener!({
+    tabId: runtimeTabId,
+    kind: "space_toolbar_error",
+    artifactId,
+  });
 
   expect(received).toEqual([
     {
@@ -276,4 +300,6 @@ it("forwards space_toolbar_drag_region bridge events for both desktop- and serve
       dragRegion: null,
     },
   ]);
+  expect(receivedReady).toEqual([{ artifactId, tabId }]);
+  expect(receivedError).toEqual([{ artifactId, tabId }]);
 });

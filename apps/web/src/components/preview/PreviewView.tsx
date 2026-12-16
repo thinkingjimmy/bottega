@@ -53,6 +53,8 @@ import {
 } from "~/bottega/panel/insetPanelFrame";
 // bottega: Notify thread preview tabs when settled conversations block Open Artifact feedback sends.
 import { useThreadArtifactSettledNotice } from "~/bottega/artifacts/artifactWebviewBridge";
+// bottega: Type for Space loading-cover stream readiness handoff.
+import type { SpaceStreamLifecycleState } from "~/bottega/space/spaceStreamReadiness.logic";
 import { PreviewReleaseMenu } from "~/bottega/panel/PreviewControlMenu";
 import { type ComposerImageAttachment, useComposerDraftStore } from "~/composerDraftStore";
 import { capturePreviewAnnotationScreenshot } from "~/lib/previewAnnotation";
@@ -145,6 +147,8 @@ interface Props {
   visible: boolean;
   // bottega: Full-page Space artifact views render edge-to-edge without the right-panel card wrapper.
   framed?: boolean;
+  // bottega: Forwards Space post-toolbar stream readiness, stalls, and retry resets from ServerBrowserSurface.
+  onSpaceStreamState?: (state: SpaceStreamLifecycleState) => void;
   onSendAnnotation?: (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -211,6 +215,8 @@ export function PreviewView({
   configuredUrls,
   visible,
   framed = true,
+  // bottega: Space stream readiness callback passed through to ServerBrowserSurface.
+  onSpaceStreamState,
   onSendAnnotation,
 }: Props) {
   const gt = useGT();
@@ -1167,6 +1173,8 @@ export function PreviewView({
                 showHalo={showBrowserChrome && !showEmptyState && !isUnreachable}
                 onFirstFrame={() => setServerStreamSettledTabId(runtimeTabId)}
                 onNoFrames={() => setServerStreamSettledTabId(runtimeTabId)}
+                // bottega: Forward post-toolbar frame readiness, stalls, and retry resets for Space covers.
+                {...(onSpaceStreamState ? { onSpaceStreamState } : {})}
                 onControl={(control) =>
                   setServerControlledTabId(control?.controller === "you" ? runtimeTabId : null)
                 }
