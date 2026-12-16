@@ -63,7 +63,13 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
       appName: "Base",
       fallbackTitle: "Base",
       activeTable: "Ledger",
-      header: { title: "Ledger", subtitle: "5 rows", narrow: true, supportsNativeSearch: true },
+      header: {
+        title: "Ledger",
+        subtitle: "5 rows",
+        narrow: true,
+        supportsNativeSearch: true,
+        supportsNativeMenu: true,
+      },
       visitedTableList: true,
     }),
   ).toEqual({
@@ -75,6 +81,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: true,
     usesNativeSearch: true,
     showsMoreButton: true,
+    usesNativeMore: true,
     showsPinButton: false,
   });
 
@@ -96,6 +103,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: false,
     usesNativeSearch: false,
     showsMoreButton: false,
+    usesNativeMore: false,
     showsPinButton: true,
   });
 
@@ -117,6 +125,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: true,
     usesNativeSearch: false,
     showsMoreButton: true,
+    usesNativeMore: false,
     showsPinButton: false,
   });
 
@@ -137,6 +146,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: true,
     usesNativeSearch: false,
     showsMoreButton: true,
+    usesNativeMore: false,
     showsPinButton: false,
   });
 
@@ -157,6 +167,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: false,
     usesNativeSearch: false,
     showsMoreButton: false,
+    usesNativeMore: false,
     showsPinButton: true,
   });
 
@@ -179,6 +190,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: false,
     usesNativeSearch: false,
     showsMoreButton: false,
+    usesNativeMore: false,
     showsPinButton: false,
   });
 
@@ -200,6 +212,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: false,
     usesNativeSearch: false,
     showsMoreButton: false,
+    usesNativeMore: false,
     showsPinButton: false,
   });
 
@@ -222,6 +235,7 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     showsSearchButton: false,
     usesNativeSearch: false,
     showsMoreButton: false,
+    usesNativeMore: false,
     showsPinButton: false,
   });
 });

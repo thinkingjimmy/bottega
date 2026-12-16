@@ -160,6 +160,7 @@
         event !== "openmenu" &&
         event !== "back" &&
         event !== "dockaction" &&
+        event !== "menuaction" &&
         event !== "searchcommand"
       ) {
         return;
@@ -213,6 +214,7 @@
         ? { setHeader: (header) => request("ui.setHeader", header) }
         : {}),
       ...(capabilities?.setDock ? { setDock: (dock) => request("ui.setDock", dock) } : {}),
+      ...(capabilities?.setMenu ? { setMenu: (menu) => request("ui.setMenu", menu) } : {}),
       ...(capabilities?.setSearch ? { setSearch: (state) => request("ui.setSearch", state) } : {}),
       ...(capabilities?.togglePin ? { togglePin: () => request("ui.togglePin", {}) } : {}),
     });
@@ -371,6 +373,7 @@
           "back",
           "pinchange",
           "dockaction",
+          "menuaction",
           "searchcommand",
           "bottominsetchange",
         ].includes(event) ||

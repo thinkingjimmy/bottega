@@ -63,6 +63,7 @@
   "008cfd4cecc13fd4": ["Workflow ", ["label"], " stoppen"],
   "009cca2f3dd7fb4d": "Chat",
   "00a81a460be9ba18": ["Genehmigungsanfrage von ", ["title"], " öffnen"],
+  "00c92148c1dabfc4": "Tabelle löschen",
   "00dc6c25d399e444": "Agent konnte nicht gestoppt werden",
   "00e01016036ec853": "Notizen zu diesem Halt",
   "00e45eebc0b6d35f": "Cookies löschen",
@@ -832,6 +833,7 @@
   "1074b03709914a69": "Aktiver Link wird gesucht…",
   "1076a1951e6b3b7a": "Zum Schreiben in diesen Tracker ist die Schreibberechtigung für die Versionskontrolle nötig.",
   "107ff5d9c23c6c12": "Anheften",
+  "108311e9b0020267": "Tabellenbeschreibung",
   "108fa6b54798773b": "Labels",
   "10970e64555d9978": "Issue-Status",
   "10a08bee0ec77b65": "Zeitüberschreitung beim Erneuern der Zugangsdaten der Umgebung.",
@@ -1517,6 +1519,7 @@
   "1d14864a4e15c953": "Die Sprachaufnahme konnte nicht abgeschlossen werden.",
   "1d1e6fb25d47cdb5": "Branch-Status wird geladen…",
   "1d27750e85c2b8dc": "Konto",
+  "1d3665e2e7b7fb97": "Tabelle umbenennen",
   "1d4678e717f592ad": "Dieses Video konnte nicht geladen werden.",
   "1d5449700a1a967e": [
     "Zurückgesetzt",
@@ -4890,6 +4893,7 @@
     ]
   ],
   "593ab30020cdb089": "Setup-Skript fehlgeschlagen",
+  "59422743d061f9d6": "Tabelle wechseln",
   "594e7e2af13a8e52": "Smartphones zeigen die ersten vier aktivierten Bereiche; Android-Tablet-Leisten zeigen alle aktivierten Bereiche. Übrige Bereiche erscheinen oben in den Einstellungen. Ausgeblendete Bereiche erscheinen nur hier. Einstellungen bleibt immer zuletzt. Auf diesem Gerät gespeichert.",
   "5957c075ecbc3906": "Vorschau fehlgeschlagen",
   "59601915851e1f9c": [
@@ -8827,6 +8831,7 @@
   ],
   "99a86c1ad3985d94": "Metadaten des Bottega-Threads aktualisieren",
   "99bb2928628f0d6e": "branch-präfix",
+  "99cb693b5ab5d2f4": "Spaltenstatistiken",
   "99cbd8bf436ad5dd": "In Aktivität anzeigen",
   "99cddd640ca89e9f": "Einschalten, um ohne Kopplungscode zu verknüpfen.",
   "99cecd2c46bc6ed7": "Fork erstellt",
@@ -11056,6 +11061,7 @@
   "c19358bac32e58e8": "Diese Verbindung kann diese Aufgabe nicht steuern. Du kannst deinen Entwurf weiterhin bearbeiten.",
   "c1b092ee7c07bdf9": "Feedback für das Bottega-Team",
   "c1b3a8d67bf48697": "Erst den Agenten fragen",
+  "c1b814a739c4b5a3": "CSV importieren",
   "c1c6ad0af2449a09": "Der Text reicht über die Zeichenfläche hinaus.",
   "c1cd09e3403de64f": [
     [
@@ -12798,6 +12804,7 @@
   "dea49c81fa97b424": "Labs-Funktionen sind nicht stabil",
   "dea79845757b440c": "Die Verknüpfung der Relay-Umgebung konnte nicht aufgehoben werden.",
   "deb41defe99b5896": "Verbinde jeden Rechner mit diesem Projekt, um das zu ändern.",
+  "ded255d459177077": "CSV exportieren",
   "ded43a280aed9f20": "Thread öffnen",
   "dee7577532a78229": "Konto wechseln",
   "defd1e4eedbc1afe": [

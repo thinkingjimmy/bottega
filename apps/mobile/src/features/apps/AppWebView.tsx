@@ -19,6 +19,8 @@ import {
   type BaseDock,
   type BaseDockAction,
   type BaseHeader,
+  type BaseMenu,
+  type BaseMenuAction,
   type BasePinState,
   type BaseSearchCommand,
   type BaseSearchState,
@@ -66,6 +68,10 @@ export function AppWebView(props: {
     | { readonly seq: number; readonly action: BaseDockAction }
     | null
     | undefined;
+  readonly menuActionRequest?:
+    | { readonly seq: number; readonly action: BaseMenuAction }
+    | null
+    | undefined;
   readonly searchCommandRequest?:
     | { readonly seq: number; readonly command: BaseSearchCommand }
     | null
@@ -74,6 +80,7 @@ export function AppWebView(props: {
   readonly onTask: (threadId: ThreadId) => void;
   readonly onHeader?: ((header: BaseHeader) => void) | undefined;
   readonly onDock?: ((dock: BaseDock | null) => void) | undefined;
+  readonly onMenu?: ((menu: BaseMenu | null) => void) | undefined;
   readonly onSearch?: ((state: BaseSearchState | null) => void) | undefined;
   readonly onTogglePin?: (() => Promise<void> | void) | undefined;
 }) {
@@ -82,6 +89,7 @@ export function AppWebView(props: {
   const retry = async () => {
     props.onHeader?.({});
     props.onDock?.(null);
+    props.onMenu?.(null);
     props.onSearch?.(null);
     const app = await runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
       environmentId: props.environmentId,
@@ -102,11 +110,13 @@ function AppDocument({
   openMenuSignal = 0,
   backSignal = 0,
   dockActionRequest = null,
+  menuActionRequest = null,
   searchCommandRequest = null,
   onRoute,
   onTask,
   onHeader,
   onDock,
+  onMenu,
   onSearch,
   onTogglePin,
   retry,
@@ -191,6 +201,7 @@ function AppDocument({
     receive.current = undefined;
     onHeader?.({});
     onDock?.(null);
+    onMenu?.(null);
     onSearch?.(null);
     setStatus(statusRef.current);
   }
@@ -198,6 +209,7 @@ function AppDocument({
   const clearBaseChrome = useEffectEvent(() => {
     onHeader?.({});
     onDock?.(null);
+    onMenu?.(null);
     onSearch?.(null);
   });
 
@@ -223,6 +235,9 @@ function AppDocument({
   });
   const handleDock = useEffectEvent((dock: BaseDock | null) => {
     onDock?.(dock);
+  });
+  const handleMenu = useEffectEvent((menu: BaseMenu | null) => {
+    onMenu?.(menu);
   });
   const handleSearch = useEffectEvent((state: BaseSearchState) => {
     onSearch?.(state);
@@ -258,6 +273,7 @@ function AppDocument({
       onRoute: handleRoute,
       ...(onHeader ? { onHeader: handleHeader } : {}),
       ...(onDock ? { onDock: handleDock } : {}),
+      ...(onMenu ? { onMenu: handleMenu } : {}),
       ...(onSearch ? { onSearch: handleSearch } : {}),
       ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
       taskStatus: (threadId) =>
@@ -326,6 +342,13 @@ function AppDocument({
     lastDockActionSeq.current = dockActionRequest.seq;
     bridge.current?.dockAction(dockActionRequest.action);
   }, [dockActionRequest]);
+  const lastMenuActionSeq = useRef(menuActionRequest?.seq ?? 0);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward native table menu actions into the Base WebView.
+  useEffect(() => {
+    if (!menuActionRequest || menuActionRequest.seq === lastMenuActionSeq.current) return;
+    lastMenuActionSeq.current = menuActionRequest.seq;
+    bridge.current?.menuAction(menuActionRequest.action);
+  }, [menuActionRequest]);
   const lastSearchCommandSeq = useRef(searchCommandRequest?.seq ?? 0);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward native record search queries and selections into the Base WebView.
   useEffect(() => {

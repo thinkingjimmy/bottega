@@ -18,6 +18,8 @@ import {
   type BaseDock,
   type BaseDockAction,
   type BaseHeader,
+  type BaseMenu,
+  type BaseMenuAction,
   type BaseSearchCommand,
   type BaseSearchState,
   type ModelSelection,
@@ -60,6 +62,8 @@ import {
   type BaseRecordSearchSession,
 } from "./baseRecordSearch.logic";
 import { BaseRecordSearchSheet } from "./BaseRecordSearchSheet";
+import { resolveActiveBaseTableMenu } from "./baseTableMore.logic";
+import { BaseTableMoreSheet } from "./BaseTableMoreSheet";
 import { mobileApps } from "./mobileApps";
 import { SettingsAppBar } from "./settings/SettingsAppBar";
 
@@ -121,11 +125,20 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     readonly key: string | null;
     readonly value: BaseDock | null;
   }>({ key: null, value: null });
+  const [baseMenuState, setBaseMenuState] = useState<{
+    readonly key: string | null;
+    readonly value: BaseMenu | null;
+  }>({ key: null, value: null });
+  const [baseMoreOpen, setBaseMoreOpen] = useState(false);
   const [openMenuSignal, setOpenMenuSignal] = useState(0);
   const [backSignal, setBackSignal] = useState(0);
   const [dockActionRequest, setDockActionRequest] = useState<{
     readonly seq: number;
     readonly action: BaseDockAction;
+  } | null>(null);
+  const [menuActionRequest, setMenuActionRequest] = useState<{
+    readonly seq: number;
+    readonly action: BaseMenuAction;
   } | null>(null);
   const [searchCommandRequest, setSearchCommandRequest] = useState<{
     readonly seq: number;
@@ -146,6 +159,8 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     documentKey !== null && baseHeaderState.key === documentKey ? baseHeaderState.value : {};
   const baseDock =
     documentKey !== null && baseDockState.key === documentKey ? baseDockState.value : null;
+  const baseMenu =
+    documentKey !== null && baseMenuState.key === documentKey ? baseMenuState.value : null;
   const effectiveRoute = currentRoute ?? route ?? "";
   const baseTarget = isBase ? baseTargetFromRoute(effectiveRoute) : undefined;
   const activeTable = baseTarget?.table;
@@ -178,11 +193,22 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     setBaseDockState((current) =>
       current.key === key || dock !== null ? { key, value: dock } : current,
     );
+  const updateBaseMenu = (key: string, menu: BaseMenu | null) => {
+    setBaseMenuState((current) =>
+      current.key === key || menu !== null ? { key, value: menu } : current,
+    );
+    if (menu === null || menu.mode === "hidden") {
+      setBaseMoreOpen(false);
+    }
+  };
   const triggerBaseBack = () => {
     setBackSignal((count) => count + 1);
   };
   const triggerBaseDockAction = (action: BaseDockAction) => {
     setDockActionRequest((current) => ({ seq: (current?.seq ?? 0) + 1, action }));
+  };
+  const triggerBaseMenuAction = (action: BaseMenuAction) => {
+    setMenuActionRequest((current) => ({ seq: (current?.seq ?? 0) + 1, action }));
   };
   const sendBaseSearchCommand = (command: BaseSearchCommand) => {
     setSearchCommandRequest((current) => ({ seq: (current?.seq ?? 0) + 1, command }));
@@ -233,6 +259,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   ]);
 
   const openBaseSearch = () => {
+    setBaseMoreOpen(false);
     if (!baseBar.usesNativeSearch || documentKey === null) {
       triggerBaseDockAction("find");
       return;
@@ -245,6 +272,17 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
         tableName,
       ),
     }));
+  };
+
+  const openBaseMore = () => {
+    if (baseSearch) closeBaseSearch();
+    if (baseBar.usesNativeMore && baseMenu?.mode === "table") {
+      setBaseMoreOpen(true);
+      return;
+    }
+    if (!baseBar.usesNativeMore) {
+      setOpenMenuSignal((count) => count + 1);
+    }
   };
 
   const changeBaseSearchQuery = (nextQuery: string) => {
@@ -333,13 +371,21 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           onPress: openBaseSearch,
         }
       : null;
+  const activeBaseMenu = resolveActiveBaseTableMenu({
+    isBase,
+    settingsOpen,
+    moreOpen: baseMoreOpen,
+    useMergedBar: baseBar.useMergedBar,
+    activeTable,
+    menu: baseMenu,
+  });
   const baseMoreAction: AppBarAction | null =
     isBase && baseBar.showsMoreButton
       ? {
           icon: "ellipsis",
           accessibilityLabel: gt`More actions`,
           separateBackground: false,
-          onPress: () => setOpenMenuSignal((count) => count + 1),
+          onPress: openBaseMore,
         }
       : null;
   const edit = (repair: boolean) => {
@@ -368,9 +414,11 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
         openMenuSignal={isBase ? openMenuSignal : 0}
         backSignal={isBase ? backSignal : 0}
         dockActionRequest={isBase ? dockActionRequest : null}
+        menuActionRequest={isBase ? menuActionRequest : null}
         searchCommandRequest={isBase ? searchCommandRequest : null}
         onHeader={isBase ? (header) => updateBaseHeader(documentKey, header) : undefined}
         onDock={isBase ? (dock) => updateBaseDock(documentKey, dock) : undefined}
+        onMenu={isBase ? (menu) => updateBaseMenu(documentKey, menu) : undefined}
         onSearch={isBase ? (state) => handleBaseSearchResult(documentKey, state) : undefined}
         onTogglePin={isBase ? () => shortcutState.toggle?.() : undefined}
         onRoute={(nextRoute) => {
@@ -378,10 +426,13 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           const nextTarget = baseTargetFromRoute(nextRoute);
           if (isBase && !nextTarget.table && !nextTarget.view && !nextTarget.record) {
             setVisitedTableList(true);
+            setBaseMoreOpen(false);
             updateBaseHeader(documentKey, {});
             updateBaseDock(documentKey, null);
+            updateBaseMenu(documentKey, null);
             handleBaseSearchResult(documentKey, null);
           } else if (isBase && nextTarget.table && nextTarget.table !== activeTable) {
+            setBaseMoreOpen(false);
             handleBaseSearchResult(documentKey, null);
           }
         }}
@@ -465,6 +516,26 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           onClose={closeBaseSearch}
         />
       ) : null}
+      {activeBaseMenu ? (
+        <BaseTableMoreSheet
+          menu={activeBaseMenu}
+          pin={{
+            canShow: shortcutState.canShowPin,
+            pinned: shortcutState.pinState.pinned,
+            canToggle: shortcutState.pinState.canToggle,
+            saving: shortcutState.saving,
+          }}
+          onTogglePin={
+            shortcutState.toggle
+              ? () => {
+                  void shortcutState.toggle?.();
+                }
+              : undefined
+          }
+          onAction={triggerBaseMenuAction}
+          onClose={() => setBaseMoreOpen(false)}
+        />
+      ) : null}
       {settingsOpen && app ? <AppSettings app={app} environmentId={environmentId} /> : null}
     </View>
   );
@@ -484,6 +555,8 @@ function useAppShortcut(app: AppDetail | null, environmentId: EnvironmentId, rou
     return {
       action: null,
       pinState: { canToggle: false, pinned: false },
+      canShowPin: false,
+      saving: false,
       toggle: undefined,
     };
   }
@@ -507,6 +580,8 @@ function useAppShortcut(app: AppDetail | null, environmentId: EnvironmentId, rou
   return {
     action,
     pinState: { canToggle: !saving, pinned },
+    canShowPin: true,
+    saving,
     toggle,
   };
 }

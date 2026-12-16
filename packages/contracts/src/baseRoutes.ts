@@ -31,7 +31,26 @@ export type BaseHeader = {
   narrow?: boolean | undefined;
   hasOverlay?: boolean | undefined;
   supportsNativeSearch?: boolean | undefined;
+  supportsNativeMenu?: boolean | undefined;
 };
+export type BaseMenuAction =
+  | "switch-table"
+  | "column-stats"
+  | "rename-table"
+  | "import-csv"
+  | "export-csv"
+  | "delete-table";
+export type BaseMenu =
+  | { readonly mode: "hidden" }
+  | {
+      readonly mode: "table";
+      readonly tableName: string;
+      readonly description?: string | undefined;
+      readonly canSwitchTable?: boolean | undefined;
+      readonly canWrite: boolean;
+      readonly writable: boolean;
+      readonly exporting?: boolean | undefined;
+    };
 export type BaseSearchResultItem = {
   readonly id: string;
   readonly title: string;
@@ -72,6 +91,7 @@ export type BaseChromeCapabilities = {
   togglePin?: true | undefined;
   setDock?: true | undefined;
   setSearch?: true | undefined;
+  setMenu?: true | undefined;
 };
 type Cell = { column: string; storage: string; value: unknown };
 export type BaseRecordField = {
@@ -83,6 +103,7 @@ export type BaseRecordField = {
 export const BOTTEGA_BASE_APP_ID = "bottega.base";
 export const maxBaseRouteLength = 2_000;
 export const maxBaseHeaderTextLength = 200;
+export const maxBaseMenuDescriptionLength = 2_000;
 export const maxBaseTableNameLength = 512;
 export const maxBaseSearchTextLength = 200;
 export const maxBaseSearchItems = 100;

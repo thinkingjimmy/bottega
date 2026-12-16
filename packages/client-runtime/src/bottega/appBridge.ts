@@ -14,6 +14,7 @@ import {
   AppMigrationWarningInput,
   BaseDockPayload,
   BaseHeaderPayload,
+  BaseMenuPayload,
   BaseSearchStatePayload,
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
@@ -23,6 +24,8 @@ import {
   type BaseDock,
   type BaseDockAction,
   type BaseHeader,
+  type BaseMenu,
+  type BaseMenuAction,
   type BasePinState,
   type BaseSearchCommand,
   type BaseSearchState,
@@ -98,6 +101,7 @@ const shareCsvParams = Schema.decodeUnknownSync(
 );
 const baseHeaderParams = Schema.decodeUnknownSync(BaseHeaderPayload);
 const baseDockParams = Schema.decodeUnknownSync(BaseDockPayload);
+const baseMenuParams = Schema.decodeUnknownSync(BaseMenuPayload);
 const baseSearchParams = Schema.decodeUnknownSync(BaseSearchStatePayload);
 const isDbError = Schema.is(ProjectDbError);
 const isAppError = Schema.is(AppRuntimeError);
@@ -164,6 +168,7 @@ export type AppBridgeOptions = {
   onShareCsv?: (name: string, bytes: Uint8Array) => Promise<boolean>;
   onHeader?: ((header: BaseHeader) => void) | undefined;
   onDock?: ((dock: BaseDock) => void) | undefined;
+  onMenu?: ((menu: BaseMenu) => void) | undefined;
   onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
 };
@@ -349,6 +354,12 @@ export function createAppBridge(input: AppBridgeOptions) {
         input.onDock(baseDockParams(params));
         return {};
       }
+      case "ui.setMenu": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onMenu)
+          throw failed("method_not_found", "Host menu updates are available in Base.");
+        input.onMenu(baseMenuParams(params));
+        return {};
+      }
       case "ui.setSearch": {
         if (appId !== BOTTEGA_BASE_APP_ID || !input.onSearch)
           throw failed("method_not_found", "Host search updates are available in Base.");
@@ -452,10 +463,11 @@ export function createAppBridge(input: AppBridgeOptions) {
     generation++;
     const capabilities: BaseChromeCapabilities | undefined =
       appId === BOTTEGA_BASE_APP_ID &&
-      (input.onHeader || input.onDock || input.onSearch || input.onTogglePin)
+      (input.onHeader || input.onDock || input.onMenu || input.onSearch || input.onTogglePin)
         ? {
             ...(input.onHeader ? { setHeader: true } : {}),
             ...(input.onDock ? { setDock: true } : {}),
+            ...(input.onMenu ? { setMenu: true } : {}),
             ...(input.onSearch ? { setSearch: true } : {}),
             ...(input.onTogglePin ? { togglePin: true } : {}),
           }
@@ -549,6 +561,14 @@ export function createAppBridge(input: AppBridgeOptions) {
         bottega: 1,
         type: "event",
         event: "dockaction",
+        payload: action,
+      });
+    },
+    menuAction(action: BaseMenuAction) {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "menuaction",
         payload: action,
       });
     },

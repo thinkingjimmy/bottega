@@ -55,6 +55,7 @@ export function resolveBaseAppBarState(input: {
     showsSearchButton: useMergedBar,
     usesNativeSearch: Boolean(useMergedBar && header.supportsNativeSearch),
     showsMoreButton: useMergedBar,
+    usesNativeMore: Boolean(useMergedBar && header.supportsNativeMenu),
     showsPinButton: !pendingOrNarrowTable && !unresolvedTarget,
   };
 }

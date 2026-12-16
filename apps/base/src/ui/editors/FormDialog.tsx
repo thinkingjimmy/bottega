@@ -55,6 +55,7 @@ export function FormDialog({
       <DialogContent
         sheetOnNarrow
         className="base-dialog"
+        data-base-form-dialog=""
         showCloseButton={!busy}
         onCloseAutoFocus={
           restoreFocus &&
