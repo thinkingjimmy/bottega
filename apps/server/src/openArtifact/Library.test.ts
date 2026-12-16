@@ -23,6 +23,7 @@ import {
   isArtifactPathAuthorized,
   matchProjectForArtifact,
   signThumbnailUrl,
+  thumbnailVersions,
   toOpenArtifactSummary,
   verifyThumbnailGrant,
   type DaemonArtifactView,
@@ -158,7 +159,7 @@ effectIt.effect("reads the latest cover when an edit overlaps an earlier request
     const http = HttpClient.make((request, url) => {
       const stamp = version;
       if (url.pathname.endsWith(".artifact")) {
-        const view = { ...baseView, contentAt: stamp, thumbnail: `/cover?v=${stamp}` };
+        const view = { ...baseView, contentAt: stamp, thumbnail: `/cover?v=${stamp}~f2` };
         return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(view)));
       }
       return Effect.gen(function* () {
@@ -183,8 +184,8 @@ effectIt.effect("reads the latest cover when an edit overlaps an earlier request
     version = "next";
     const next = yield* Effect.forkChild(read(baseView.id), { startImmediately: true });
     yield* Deferred.succeed(finish, undefined);
-    expect((yield* Fiber.join(first))?.version).toBe("first");
-    expect((yield* Fiber.join(next))?.version).toBe("next");
+    expect((yield* Fiber.join(first))?.version).toBe("first~f2");
+    expect((yield* Fiber.join(next))?.version).toBe("next~f2");
   }),
 );
 
@@ -306,5 +307,26 @@ effectIt.effect("signs and verifies thumbnail grants scoped to a single artifact
     expect(yield* verifyThumbnailGrant(signer, mount, baseView.id)).toBe(true);
     expect(yield* verifyThumbnailGrant(signer, mount, "art_otherartifact99")).toBe(false);
     expect(yield* verifyThumbnailGrant(signer, `${mount}tampered`, baseView.id)).toBe(false);
+
+    // Design captures bump their revision once without disturbing user-picked covers.
+    expect(
+      thumbnailVersions({
+        ...baseView,
+        contentAt: "2026-05-04T10:00:00.000Z",
+        thumbnail: "/cover?v=2026-05-04T10:00:00.000Z",
+      }),
+    ).toEqual({
+      saved: "2026-05-04T10:00:00.000Z",
+      current: "2026-05-04T10:00:00.000Z~f2",
+    });
+    expect(
+      thumbnailVersions({
+        ...baseView,
+        thumbnail: "/cover?v=2026-05-04T10:00:00.000Z~f2",
+      }),
+    ).toEqual({
+      saved: "2026-05-04T10:00:00.000Z~f2",
+      current: "2026-05-04T10:00:00.000Z~f2",
+    });
   }),
 );

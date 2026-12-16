@@ -654,7 +654,7 @@ it.effect(
           personalDraftId,
         ]);
         expect(listed.artifacts.map((item) => item.thumbnailUrl)).toEqual([
-          `/api/open-artifacts/thumbnail/${archivedArtifactId}?v=2026-05-04T10%3A00%3A00.000Z`,
+          `/api/open-artifacts/thumbnail/${archivedArtifactId}?v=2026-05-04T10%3A00%3A00.000Z~f2`,
           `/api/open-artifacts/thumbnail/${settledArtifactId}?v=2026-05-05T10%3A00%3A00.000Z`,
           `/api/open-artifacts/thumbnail/${personalDraftId}?v=2026-05-02T10%3A00%3A00.000Z`,
         ]);

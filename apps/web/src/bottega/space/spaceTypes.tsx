@@ -21,7 +21,6 @@ export const SPACE_TYPE_META = {
   base: {
     label: msg("Base"),
     washClass: "bg-[#d8e5ff] text-[#1d4298] dark:bg-[#1f2e4f] dark:text-[#a9c7ff]",
-    previewBgClass: "bg-[#edf3ff] dark:bg-[#172033]",
     barStrong: "#345fbc",
     barSoft: "#93b4f5",
     iconColor: "#345fbc",
@@ -29,7 +28,6 @@ export const SPACE_TYPE_META = {
   docs: {
     label: msg("Docs"),
     washClass: "bg-[#cce3fd] text-[#1757ac] dark:bg-[#1b2c44] dark:text-[#93c5fd]",
-    previewBgClass: "bg-[#edf6ff] dark:bg-[#162233]",
     barStrong: "#3f8ef0",
     barSoft: "#93c5fd",
     iconColor: "#3f8ef0",
@@ -37,7 +35,6 @@ export const SPACE_TYPE_META = {
   slides: {
     label: msg("Slides"),
     washClass: "bg-[#f7d9ca] text-[#903710] dark:bg-[#3f2318] dark:text-[#fdb897]",
-    previewBgClass: "bg-[#fdf0ea] dark:bg-[#2d1c15]",
     barStrong: "#e8703a",
     barSoft: "#f6b18f",
     iconColor: "#e8703a",
@@ -45,7 +42,6 @@ export const SPACE_TYPE_META = {
   sheets: {
     label: msg("Sheets"),
     washClass: "bg-[#caecc8] text-[#016c0f] dark:bg-[#16331b] dark:text-[#86efac]",
-    previewBgClass: "bg-[#eef9ed] dark:bg-[#15281a]",
     barStrong: "#3d9e3a",
     barSoft: "#86efac",
     iconColor: "#3d9e3a",
@@ -53,7 +49,6 @@ export const SPACE_TYPE_META = {
   design: {
     label: msg("Design"),
     washClass: "bg-[#e4deff] text-[#5437b8] dark:bg-[#2a204d] dark:text-[#c4b5fd]",
-    previewBgClass: "bg-[#f4f1ff] dark:bg-[#211c36]",
     barStrong: "#7a5cf0",
     barSoft: "#c4b5fd",
     iconColor: "#7a5cf0",
@@ -61,7 +56,6 @@ export const SPACE_TYPE_META = {
   data: {
     label: msg("Data"),
     washClass: "bg-[#fbd4d4] text-[#a42528] dark:bg-[#411c1e] dark:text-[#fca5a5]",
-    previewBgClass: "bg-[#fdf0f0] dark:bg-[#2f1719]",
     barStrong: "#e5484d",
     barSoft: "#fca5a5",
     iconColor: "#e5484d",
@@ -69,7 +63,6 @@ export const SPACE_TYPE_META = {
   whiteboard: {
     label: msg("Whiteboard"),
     washClass: "bg-[#fbd6e5] text-[#902552] dark:bg-[#421d31] dark:text-[#f9a8d4]",
-    previewBgClass: "bg-[#fdf0f6] dark:bg-[#2d1825]",
     barStrong: "#d6409f",
     barSoft: "#f4a8d2",
     iconColor: "#d6409f",
@@ -77,7 +70,6 @@ export const SPACE_TYPE_META = {
   motion: {
     label: msg({ context: "animated artifact type" })`Motion`,
     washClass: "bg-[#bfeee5] text-[#006458] dark:bg-[#123632] dark:text-[#5eead4]",
-    previewBgClass: "bg-[#eafaf7] dark:bg-[#112926]",
     barStrong: "#14a38b",
     barSoft: "#5eead4",
     iconColor: "#14a38b",
@@ -85,7 +77,6 @@ export const SPACE_TYPE_META = {
   "design-system": {
     label: msg("Design System"),
     washClass: "bg-[#fbe6bd] text-[#865400] dark:bg-[#3d2c12] dark:text-[#fcd34d]",
-    previewBgClass: "bg-[#fdf7ea] dark:bg-[#2b2111]",
     barStrong: "#c79a1b",
     barSoft: "#fcd34d",
     iconColor: "#c79a1b",
@@ -95,7 +86,6 @@ export const SPACE_TYPE_META = {
   {
     readonly label: string | Msg;
     readonly washClass: string;
-    readonly previewBgClass: string;
     readonly barStrong: string;
     readonly barSoft: string;
     readonly iconColor: string;

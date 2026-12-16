@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   runAppCommand: vi.fn(),
   items: [] as SpaceItem[],
+  httpBaseUrl: null as string | null,
 }));
 
 vi.mock("@tanstack/react-router", async () => {
@@ -72,7 +73,7 @@ vi.mock("../../state/environments", async () => {
   );
   return {
     ...actual,
-    useEnvironmentHttpBaseUrl: () => null,
+    useEnvironmentHttpBaseUrl: () => mocks.httpBaseUrl,
     useEnvironments: () => ({
       environments: [
         { environmentId: "env-1", label: "Local", connection: { phase: "connected" } },
@@ -191,6 +192,7 @@ function SpaceHarness({ offline = false, items }: { offline?: boolean; items?: S
 
 function setup() {
   mocks.items = sampleItems;
+  mocks.httpBaseUrl = null;
   mocks.navigate.mockReset();
   mocks.runAppCommand.mockReset();
   mocks.runAppCommand.mockImplementation(async (_registry, command) => {
@@ -594,4 +596,41 @@ it("links New Design mode and style defaults with the selected project's ./DESIG
     style: "none",
     artifactId: explicitNoneId,
   });
+});
+
+it("renders loaded artifact thumbnails and falls back cleanly when a preview image fails", async () => {
+  setup();
+  mocks.httpBaseUrl = "http://127.0.0.1:4321";
+  const validPreview =
+    "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'200'%3E%3Crect%20width%3D'320'%20height%3D'200'%20fill%3D'%23075947'%2F%3E%3C%2Fsvg%3E";
+  const baseArtifact = sampleItems[1] as Extract<SpaceItem, { kind: "artifact" }>;
+  mocks.items = [
+    {
+      ...baseArtifact,
+      id: "artifact:env-1:art-design",
+      artifactId: OpenArtifactId.make("art_design000001"),
+      type: "design",
+      title: "Design preview",
+      thumbnailUrl: validPreview,
+    },
+    {
+      ...baseArtifact,
+      id: "artifact:env-1:art-broken",
+      artifactId: OpenArtifactId.make("art_broken000002"),
+      type: "docs",
+      title: "Missing preview",
+      thumbnailUrl: "data:image/png;base64,not-a-valid-image",
+    },
+  ];
+  await page.viewport(1280, 800);
+  await using screen = await render(<SpaceHarness />);
+
+  await vi.waitFor(() => {
+    const loadedImage = document.querySelector<HTMLImageElement>('img[src^="data:image/svg+xml"]');
+    expect(loadedImage).not.toBeNull();
+    expect(loadedImage?.classList.contains("invisible")).toBe(false);
+    expect(document.querySelector('img[src^="data:image/png"]')).toBeNull();
+  });
+  await expect.element(screen.getByText("Design preview")).toBeVisible();
+  await expect.element(screen.getByText("Missing preview")).toBeVisible();
 });

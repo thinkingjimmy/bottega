@@ -8,7 +8,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
-import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import {
   AuthOrchestrationOperateScope,
   openArtifactTypeForComposerSkill,
@@ -16,11 +15,10 @@ import {
   type OpenArtifactTypeId,
 } from "@t3tools/contracts";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
-import * as Option from "effect/Option";
 import * as Haptics from "expo-haptics";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Image, Pressable, type TextInputInstance, View } from "react-native";
+import { Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
@@ -36,11 +34,12 @@ import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { uuidv4 } from "../../../lib/uuid";
 import { useProjects } from "../../../state/entities";
-import { useEnvironmentsWithScope, usePreparedConnection } from "../../../state/session";
+import { useEnvironmentsWithScope } from "../../../state/session";
 import { createNewTaskDraft } from "../../../state/use-composer-drafts";
 import { insertAppSkill, mobileComposerSkills } from "../composerSkills";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
 import { SpaceCreationIcon, SpaceCreationTileArtwork, SpaceMoreTileArtwork } from "./SpaceArtwork";
+import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { SpaceCreateBaseSheet } from "./SpaceCreateBaseSheet";
 import { SpaceCreateSheet } from "./SpaceCreateSheet";
 import { SpaceFilterSheet } from "./SpaceFilterSheet";
@@ -133,120 +132,6 @@ function ViewModeGlyph(props: { readonly mode: SpaceViewMode; readonly color: st
         strokeWidth={1.9}
       />
     </Svg>
-  );
-}
-
-function SpaceCardThumbnail(props: {
-  readonly item: SpaceItem;
-  readonly isDark: boolean;
-  readonly typeText: string;
-  readonly previewHeadline: string;
-  readonly pinnedLabel: string;
-  readonly borderColor: string;
-}) {
-  const { item, isDark, typeText, previewHeadline, pinnedLabel, borderColor } = props;
-  const palette = spaceTilePalette(item.creationKind, isDark);
-  const prepared = usePreparedConnection(item.environmentId);
-  const httpBaseUrl = Option.isSome(prepared) ? prepared.value.httpBaseUrl : null;
-  const thumbnailUri =
-    item.kind === "artifact" && item.thumbnailUrl && httpBaseUrl
-      ? resolveAssetUrl(httpBaseUrl, item.thumbnailUrl)
-      : null;
-  const [imageFailed, setImageFailed] = useState(false);
-  const showThumbnail = thumbnailUri !== null && !imageFailed;
-  const resizeMode =
-    item.kind === "artifact" &&
-    (item.artifactType === "design" ||
-      item.artifactType === "slides" ||
-      item.artifactType === "motion")
-      ? "contain"
-      : "cover";
-
-  return (
-    <View
-      style={{
-        height: 96,
-        backgroundColor: palette.previewBg,
-        paddingHorizontal: showThumbnail ? 0 : 18,
-        paddingTop: showThumbnail ? 0 : 12,
-        overflow: "hidden",
-      }}
-    >
-      {showThumbnail ? (
-        <Image
-          source={{ uri: thumbnailUri }}
-          resizeMode={resizeMode}
-          onError={() => setImageFailed(true)}
-          style={{ width: "100%", height: "100%" }}
-        />
-      ) : (
-        <View className="flex-1 gap-1.5 rounded-t-lg border border-b-0 border-border bg-surface px-3 pt-2.5">
-          <View className="flex-row items-center justify-between gap-2">
-            <AppText
-              numberOfLines={1}
-              className="min-w-0 flex-1 text-[11px] font-t3-semibold text-foreground"
-            >
-              {previewHeadline}
-            </AppText>
-            <View
-              style={{
-                borderRadius: 4,
-                backgroundColor: palette.wash,
-                paddingHorizontal: 6,
-                paddingVertical: 1,
-              }}
-            >
-              <AppText style={{ color: palette.ink }} className="text-[9px] font-t3-semibold">
-                {typeText}
-              </AppText>
-            </View>
-          </View>
-          <View className="flex-row gap-1.5">
-            <View
-              style={{
-                height: 5,
-                flex: 1.5,
-                borderRadius: 3,
-                backgroundColor: palette.barStrong,
-              }}
-            />
-            <View
-              style={{
-                height: 5,
-                flex: 1,
-                borderRadius: 3,
-                backgroundColor: borderColor,
-              }}
-            />
-          </View>
-          <View className="flex-row gap-1.5">
-            <View
-              style={{
-                height: 5,
-                flex: 1,
-                borderRadius: 3,
-                backgroundColor: borderColor,
-              }}
-            />
-            <View
-              style={{
-                height: 5,
-                flex: 0.7,
-                borderRadius: 3,
-                backgroundColor: palette.barSoft,
-              }}
-            />
-          </View>
-        </View>
-      )}
-      {item.pinned ? (
-        <View className="absolute top-2 right-2 rounded-md border border-border bg-surface px-1.5 py-0.5">
-          <AppText className="text-[10px] font-t3-medium text-foreground-muted">
-            {pinnedLabel}
-          </AppText>
-        </View>
-      ) : null}
-    </View>
   );
 }
 
@@ -914,18 +799,12 @@ export function SpaceScreen() {
                 const palette = spaceTilePalette(item.creationKind, isDark);
                 const typeText = kindLabel(item.creationKind);
                 const projectLabel = item.projectName || gt`Personal drafts`;
-                const previewHeadline =
-                  item.description ||
-                  (item.kind === "artifact" && item.previewSummary) ||
-                  projectLabel;
-                const metaText = item.pinned
-                  ? `${projectLabel} · ${typeText} · ${gt`Pinned`}`
-                  : `${projectLabel} · ${typeText}`;
+                const metaText = `${projectLabel} · ${typeText}`;
 
                 return (
                   <View
                     key={item.key}
-                    className="overflow-hidden rounded-[14px] border border-border bg-surface"
+                    className="overflow-hidden rounded-xl border border-border bg-surface"
                   >
                     <Pressable
                       testID={`space-item-card-${item.key}`}
@@ -937,15 +816,12 @@ export function SpaceScreen() {
                       <SpaceCardThumbnail
                         item={item}
                         isDark={isDark}
-                        typeText={typeText}
-                        previewHeadline={previewHeadline}
-                        pinnedLabel={gt`Pinned`}
-                        borderColor={colors["--color-border"]}
+                        mutedIconColor={colors["--color-foreground-muted"]}
                       />
                     </Pressable>
 
                     {/* Footer row with item info + 44x44 context menu */}
-                    <View className="min-h-[54px] flex-row items-center gap-2.5 py-2 pr-1 pl-3">
+                    <View className="min-h-[52px] flex-row items-center gap-2.5 py-2 pr-1 pl-3">
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={item.title}
@@ -954,9 +830,9 @@ export function SpaceScreen() {
                       >
                         <View
                           style={{
-                            width: 30,
-                            height: 30,
-                            borderRadius: 8,
+                            width: 26,
+                            height: 26,
+                            borderRadius: 7,
                             backgroundColor: palette.wash,
                             alignItems: "center",
                             justifyContent: "center",
@@ -964,17 +840,26 @@ export function SpaceScreen() {
                         >
                           <SpaceCreationIcon
                             kind={item.creationKind}
-                            size={16}
+                            size={15}
                             color={palette.ink}
                           />
                         </View>
                         <View className="min-w-0 flex-1 gap-0.5">
-                          <AppText
-                            numberOfLines={1}
-                            className="text-sm font-t3-semibold text-foreground"
-                          >
-                            {item.title}
-                          </AppText>
+                          <View className="flex-row items-center gap-1.5">
+                            <AppText
+                              numberOfLines={1}
+                              className="shrink text-sm font-t3-medium text-foreground"
+                            >
+                              {item.title}
+                            </AppText>
+                            {item.pinned ? (
+                              <SymbolView
+                                name="pin"
+                                size={12}
+                                tintColorClassName="accent-foreground-muted"
+                              />
+                            ) : null}
+                          </View>
                           <AppText numberOfLines={1} className="text-xs text-foreground-muted">
                             {metaText}
                           </AppText>

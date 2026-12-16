@@ -104,13 +104,21 @@ const encodeThumbnailGrant = Schema.encodeEffect(ThumbnailGrantJson);
 const decodeThumbnailGrant = Schema.decodeUnknownOption(ThumbnailGrantJson);
 const thumbnailPayload = (encoded: string) => `bottega-open-artifact-thumb.v1.${encoded}`;
 
+const THUMBNAIL_CAPTURE_REVISION: Readonly<Partial<Record<string, string>>> = {
+  design: "f2",
+  sheets: "f2",
+};
+
 export function thumbnailVersions(view: DaemonArtifactView) {
   const saved = view.thumbnail
     ? URL.parse(view.thumbnail, "http://127.0.0.1")?.searchParams.get("v")
     : null;
   // A chosen cover stays in place across edits. A capture belongs to a content revision.
-  const current =
-    view.thumbnailPicked && saved ? saved : (view.contentAt ?? saved ?? view.updatedAt);
+  if (view.thumbnailPicked && saved) return { saved, current: saved };
+  const base = view.contentAt ?? saved ?? view.updatedAt;
+  const revision = THUMBNAIL_CAPTURE_REVISION[view.type];
+  const suffix = revision ? `~${revision}` : "";
+  const current = suffix && !base.endsWith(suffix) ? `${base}${suffix}` : base;
   return { saved, current };
 }
 

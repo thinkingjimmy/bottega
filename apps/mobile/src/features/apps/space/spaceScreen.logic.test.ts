@@ -36,6 +36,7 @@ import {
   resolveArtifactThreadState,
   spaceBaseItemKey,
   spaceProjectKey,
+  spaceThumbnailImageFit,
   spaceTilePalette,
 } from "./spaceScreen.logic";
 import type { SpaceArtifactItem } from "./spaceTypes";
@@ -283,6 +284,39 @@ describe("spaceScreen.logic", () => {
 
     expect(spaceTilePalette("base", false).wash).toBe("#d8e5ff");
     expect(spaceTilePalette("base", true).wash).toBe("#1f2e4f");
+
+    expect(spaceThumbnailImageFit("design")).toEqual({
+      contentFit: "contain",
+      contentPosition: "center",
+    });
+    expect(spaceThumbnailImageFit("slides")).toEqual({
+      contentFit: "contain",
+      contentPosition: "center",
+    });
+    expect(spaceThumbnailImageFit("motion")).toEqual({
+      contentFit: "contain",
+      contentPosition: "center",
+    });
+    expect(spaceThumbnailImageFit("whiteboard")).toEqual({
+      contentFit: "cover",
+      contentPosition: "center",
+    });
+    expect(spaceThumbnailImageFit("sheets")).toEqual({
+      contentFit: "cover",
+      contentPosition: "top left",
+    });
+    expect(spaceThumbnailImageFit("docs")).toEqual({
+      contentFit: "cover",
+      contentPosition: "top",
+    });
+    expect(spaceThumbnailImageFit("data")).toEqual({
+      contentFit: "cover",
+      contentPosition: "top",
+    });
+    expect(spaceThumbnailImageFit("design-system")).toEqual({
+      contentFit: "cover",
+      contentPosition: "top",
+    });
 
     expect(resolveArtifactThreadState({ threadId: "t1", settledOverride: "settled" })).toBe(
       "settled",
