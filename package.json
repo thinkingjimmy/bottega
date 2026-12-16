@@ -22,6 +22,7 @@
     "tokens:export": "node scripts/export-bottega-tokens.ts",
     "icons:export": "node scripts/export-brand-icons.ts",
     "icons:check": "node scripts/export-brand-icons.ts --check",
+    "html-render:generate": "node scripts/generate-html-render.ts",
     "i18n:check": "node scripts/i18n-check.ts",
     "upstream:rebrand": "node scripts/bottega-rebrand.ts",
     "upstream:sync": "node scripts/bottega-sync.ts",

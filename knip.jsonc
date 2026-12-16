@@ -46,7 +46,6 @@
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
       ],
-      "ignoreDependencies": ["esbuild"],
       // The `t3` npm package's files: copied into the package, never imported.
       "ignore": ["npm-launcher/**", "manual/**/fixtures/**"],
     },
@@ -195,6 +194,11 @@
       "includeEntryExports": true,
       // bottega: Keep the inherited iOS title-menu helper while Bottega sizes headers to its native iOS typography.
       "ignoreIssues": { "src/mobileThreadTitle.ts": ["exports"] },
+    },
+    "packages/shared": {
+      "includeEntryExports": true,
+      // The HTML render generator bundles these entries by path.
+      "entry": ["src/htmlRender/{bootstrap,escape,filePreviewScroll,nativeOpenImage}.js!"],
     },
     "packages/effect-acp": {
       "includeEntryExports": true,
