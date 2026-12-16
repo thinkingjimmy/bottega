@@ -36,11 +36,12 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "./tooltip";
 import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
 // bottega: Toasts are dark solid cards with an error badge, placed bottom-right on wide windows.
 import {
+  TOAST_BODY_STACK_CLASS,
   TOAST_CARD_CLASS,
   TOAST_DISMISS_CLASS,
   TOAST_DISMISS_PADDING_CLASS,
   TOAST_ERROR_BADGE_CLASS,
-  TOAST_ERROR_TEXT_INDENT_CLASS,
+  toastDescriptionWrapClass,
   toastTitleClass,
   useToastPlacement,
 } from "~/bottega/toast/toastFrame";
@@ -363,11 +364,9 @@ function ToastBodyContent({
 
   return (
     <>
-      <div
-        className={cn("flex min-h-0 min-w-0 flex-col gap-0.5", !stackedActionLayout && "flex-1")}
-      >
-        {/* bottega: Reserve the dismiss button's space on the title row. */}
-        <div className={cn("peer flex min-w-0 gap-2", TOAST_DISMISS_PADDING_CLASS)}>
+      {/* bottega: Reserve the dismiss button's space on the title row and clear it vertically before full-width body content. */}
+      <div className={cn(TOAST_BODY_STACK_CLASS, !stackedActionLayout && "flex-1")}>
+        <div className={cn("peer flex min-w-0 gap-2 empty:hidden", TOAST_DISMISS_PADDING_CLASS)}>
           {leadingIcon ? (
             <div
               className="flex h-lh w-4 shrink-0 items-center justify-center"
@@ -392,15 +391,12 @@ function ToastBodyContent({
             data-slot="toast-title"
           />
         </div>
+        {/* bottega: Descriptions and expandable details use the card's full inner width below the title. */}
         <div
-          className={cn(
-            "flex min-w-0 flex-col gap-0.5 empty:hidden",
-            // bottega: Expandable details use the card's full inner width below the title.
-            toastData?.expandableDescriptionTrigger
-              ? "mt-1.5 peer-empty:pr-7"
-              : TOAST_DISMISS_PADDING_CLASS,
-            errorBadge && TOAST_ERROR_TEXT_INDENT_CLASS,
-          )}
+          className={toastDescriptionWrapClass({
+            errorBadge,
+            expandableDescriptionTrigger: Boolean(toastData?.expandableDescriptionTrigger),
+          })}
         >
           <ToastDescriptionAndExpandable
             toastData={toastData}
