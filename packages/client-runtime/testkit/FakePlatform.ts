@@ -30,6 +30,7 @@ import {
   type PersistedConnectionTarget,
 } from "../src/connection/model.ts";
 import * as ConnectionProfileStore from "../src/connection/profileStore.ts";
+import { connectionRouteId } from "../src/connection/routes.ts";
 import {
   makePullRequestRoutingPermissions,
   PullRequestRoutingPermissions,
@@ -58,6 +59,11 @@ export interface InMemoryStorage {
   readonly disabledEnvs: Set<EnvironmentId>;
   readonly removedEnvs: Set<EnvironmentId>;
   // bottega: Declined environment pinning is omitted from InMemoryStorage.
+  readonly lastConnectedRoutes: Map<EnvironmentId, string>;
+  readonly awaitLastConnectedRoute: (
+    environmentId: EnvironmentId,
+    expectedRouteId: string | undefined,
+  ) => Effect.Effect<void>;
   readonly profiles: Map<string, ConnectionProfile>;
   readonly credentials: Map<string, ConnectionCredential>;
   readonly dpopTokens: Map<EnvironmentId, TokenStore.RemoteDpopAccessToken>;
@@ -131,6 +137,32 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
   const targetsByEnv = new Map<EnvironmentId, Array<PersistedConnectionTarget>>();
   const disabledEnvs = new Set<EnvironmentId>();
   const removedEnvs = new Set<EnvironmentId>();
+  const lastConnectedRoutes = new Map<EnvironmentId, string>();
+  const lastConnectedRouteWaiters = new Set<() => void>();
+  const notifyLastConnectedRouteWaiters = () => {
+    for (const notify of lastConnectedRouteWaiters) notify();
+  };
+  const awaitLastConnectedRoute = (
+    environmentId: EnvironmentId,
+    expectedRouteId: string | undefined,
+  ) =>
+    Effect.suspend(() => {
+      if (lastConnectedRoutes.get(environmentId) === expectedRouteId) {
+        return Effect.void;
+      }
+      return Effect.callback<void>((resume) => {
+        const check = () => {
+          if (lastConnectedRoutes.get(environmentId) === expectedRouteId) {
+            lastConnectedRouteWaiters.delete(check);
+            resume(Effect.void);
+          }
+        };
+        lastConnectedRouteWaiters.add(check);
+        return Effect.sync(() => {
+          lastConnectedRouteWaiters.delete(check);
+        });
+      });
+    });
   const profiles = new Map<string, ConnectionProfile>();
   const credentials = new Map<string, ConnectionCredential>();
   const dpopTokens = new Map<EnvironmentId, TokenStore.RemoteDpopAccessToken>();
@@ -153,6 +185,8 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
     targetsByEnv,
     disabledEnvs,
     removedEnvs,
+    lastConnectedRoutes,
+    awaitLastConnectedRoute,
     profiles,
     credentials,
     dpopTokens,
@@ -177,6 +211,9 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
           }),
           listDisabled: Effect.sync(() => Array.from(disabledEnvs)),
           listRemoved: Effect.sync(() => Array.from(removedEnvs)),
+          listLastConnectedRoutes: Effect.sync(
+            () => new Map<EnvironmentId, string>(lastConnectedRoutes),
+          ),
         }),
       );
 
@@ -245,6 +282,13 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
                 }
               }
               targetsByEnv.set(environmentId, [...routes]);
+              const remembered = lastConnectedRoutes.get(environmentId);
+              if (
+                remembered !== undefined &&
+                !routes.some((route) => connectionRouteId(route) === remembered)
+              ) {
+                lastConnectedRoutes.delete(environmentId);
+              }
             },
           ),
           remove: Effect.fn("InMemoryRegistrationStore.remove")(function* (environmentId) {
@@ -261,6 +305,7 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
             targetsByEnv.delete(environmentId);
             disabledEnvs.delete(environmentId);
             dpopTokens.delete(environmentId);
+            lastConnectedRoutes.delete(environmentId);
             removedEnvs.add(environmentId);
           }),
           setEnabled: (environmentId, enabled) =>
@@ -271,6 +316,19 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
           forgetRemoved: Effect.sync(() => {
             removedEnvs.clear();
           }),
+          setLastConnectedRoute: (environmentId, routeId) =>
+            Effect.sync(() => {
+              if (routeId === null) {
+                lastConnectedRoutes.delete(environmentId);
+                notifyLastConnectedRouteWaiters();
+                return;
+              }
+              const routes = targetsByEnv.get(environmentId) ?? [];
+              if (routes.some((route) => connectionRouteId(route) === routeId)) {
+                lastConnectedRoutes.set(environmentId, routeId);
+                notifyLastConnectedRouteWaiters();
+              }
+            }),
         }),
       );
 
