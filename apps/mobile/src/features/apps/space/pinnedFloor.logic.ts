@@ -1,0 +1,358 @@
+/**
+ * [INPUT]: Space Base/Artifact items, host App catalogs, saved environment labels, localized labels, and pull/dismiss metrics.
+ * [OUTPUT]: Pure Variant A Bento pinned-card projections, tone palettes, responsive column grid sizing, and pull/dismiss physics.
+ * [POS]: Shared cross-platform logic for the Threads pull-down Pinned second floor on phones, foldables, and iPads.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  BOTTEGA_BASE_APP_ID,
+  baseTableRoute,
+  type EnvironmentId,
+  type OpenArtifactTypeId,
+  type ProjectId,
+} from "@t3tools/contracts";
+
+import type { AppSymbolName } from "../../../components/ui/AppSymbol";
+import { collectPublishedDirectoryApps } from "./mobileAppsDirectory.logic";
+import type { HostBaseCatalogSnapshot } from "./spaceScreen.logic";
+import type { SpaceArtifactItem, SpaceCreationKind, SpaceItem } from "./spaceTypes";
+
+export const PINNED_PULL_OPEN_THRESHOLD = 76;
+export const PINNED_PULL_CLOSE_THRESHOLD = 64;
+export const PINNED_PULL_CLOSE_VELOCITY = -480;
+export const PINNED_PARKED_HEADER_HEIGHT = 60;
+export const PINNED_PULL_DOTS_REVEAL_OFFSET = 8;
+export const PINNED_PULL_MAX_DISTANCE = 156;
+const PINNED_NARROW_GRID_MAX_WIDTH = 320;
+const PINNED_COMPACT_GRID_MAX_WIDTH = 390;
+
+export interface PinnedHeaderFilterState {
+  readonly hasChoices: boolean;
+  readonly activeCount: number;
+}
+
+export interface PinnedFloorBounds {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface PinnedFloorGridMetrics {
+  readonly columns: 2;
+  readonly horizontalPadding: number;
+  readonly gap: number;
+  readonly cardPaddingHorizontal: number;
+  readonly cardPaddingTop: number;
+  readonly cardPaddingBottom: number;
+  readonly cardWidth: number | undefined;
+}
+
+export function resolvePinnedGridMetrics(
+  surfaceWidth: number,
+  measuredGridWidth?: number,
+): PinnedFloorGridMetrics {
+  const safeWidth = Number.isFinite(surfaceWidth) && surfaceWidth > 0 ? surfaceWidth : 0;
+  const narrowTwoColumn = safeWidth > 0 && safeWidth < PINNED_NARROW_GRID_MAX_WIDTH;
+  const compactTwoColumn = safeWidth > 0 && safeWidth < PINNED_COMPACT_GRID_MAX_WIDTH;
+  const horizontalPadding = narrowTwoColumn ? 10 : compactTwoColumn ? 12 : 16;
+  const gap = compactTwoColumn ? 8 : 10;
+  // Reserve 2pt when estimating from outer width so a split-column hairline divider never wraps row 1.
+  const inner =
+    measuredGridWidth !== undefined && Number.isFinite(measuredGridWidth) && measuredGridWidth > 0
+      ? Math.floor(measuredGridWidth)
+      : Math.max(0, Math.floor(safeWidth - horizontalPadding * 2 - 2));
+  return {
+    columns: 2,
+    horizontalPadding,
+    gap,
+    cardPaddingHorizontal: narrowTwoColumn ? 9 : compactTwoColumn ? 10 : 12,
+    cardPaddingTop: compactTwoColumn ? 10 : 12,
+    cardPaddingBottom: compactTwoColumn ? 11 : 13,
+    cardWidth: inner > 0 ? Math.floor((inner - gap) / 2) : undefined,
+  };
+}
+
+export type PinnedCardTone = "blue" | "purple" | "orange" | "green" | "teal" | "rose";
+
+export interface PinnedFloorLabels {
+  readonly kindLabel: (kind: SpaceCreationKind) => string;
+  readonly app: string;
+}
+
+export type PinnedFloorTarget =
+  | {
+      readonly kind: "app";
+      readonly environmentId: EnvironmentId;
+      readonly projectId: ProjectId;
+      readonly appId: string;
+      readonly route?: string;
+    }
+  | {
+      readonly kind: "artifact";
+      readonly environmentId: EnvironmentId;
+      readonly artifact: SpaceArtifactItem;
+    };
+
+export interface PinnedFloorCard {
+  readonly key: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly kindLabel: string;
+  readonly icon: AppSymbolName;
+  readonly tone: PinnedCardTone;
+  readonly target: PinnedFloorTarget;
+  readonly sortTimestamp: number;
+}
+
+export interface PinnedCardPalette {
+  readonly backgroundColor: string;
+  readonly iconColor: string;
+}
+
+const LIGHT_TONES: Readonly<Record<PinnedCardTone, PinnedCardPalette>> = {
+  blue: { backgroundColor: "#ebf2ff", iconColor: "#2563eb" },
+  purple: { backgroundColor: "#f3edff", iconColor: "#7c3aed" },
+  orange: { backgroundColor: "#fef0e6", iconColor: "#c2410c" },
+  green: { backgroundColor: "#e8f8ef", iconColor: "#15803d" },
+  teal: { backgroundColor: "#e7f8f6", iconColor: "#0f766e" },
+  rose: { backgroundColor: "#fdecef", iconColor: "#be123c" },
+};
+
+const DARK_TONES: Readonly<Record<PinnedCardTone, PinnedCardPalette>> = {
+  blue: { backgroundColor: "#16243d", iconColor: "#93c5fd" },
+  purple: { backgroundColor: "#24193c", iconColor: "#c4b5fd" },
+  orange: { backgroundColor: "#321d12", iconColor: "#fdba74" },
+  green: { backgroundColor: "#122a1e", iconColor: "#86efac" },
+  teal: { backgroundColor: "#112b29", iconColor: "#5eead4" },
+  rose: { backgroundColor: "#331620", iconColor: "#fda4af" },
+};
+
+export function pinnedCardPalette(
+  tone: PinnedCardTone,
+  scheme: "light" | "dark",
+): PinnedCardPalette {
+  return scheme === "dark" ? DARK_TONES[tone] : LIGHT_TONES[tone];
+}
+
+function resolveArtifactCardTone(type: OpenArtifactTypeId): PinnedCardTone {
+  switch (type) {
+    case "slides":
+      return "orange";
+    case "sheets":
+    case "data":
+      return "green";
+    case "docs":
+      return "rose";
+    case "motion":
+      return "purple";
+    case "design":
+    case "design-system":
+    case "whiteboard":
+      return "teal";
+  }
+}
+
+function resolveArtifactCardIcon(type: OpenArtifactTypeId): AppSymbolName {
+  switch (type) {
+    case "slides":
+      return "rectangle.on.rectangle";
+    case "sheets":
+    case "data":
+      return "tablecells";
+    case "docs":
+      return "doc.text";
+    case "motion":
+      return "film";
+    case "design":
+      return "paintbrush.pointed";
+    case "design-system":
+      return "square.grid.2x2";
+    case "whiteboard":
+      return "rectangle.3.group";
+  }
+}
+
+function formatCardSubtitle(input: {
+  readonly projectName: string;
+  readonly environmentName: string;
+  readonly multiHost: boolean;
+}): string {
+  const project = input.projectName.trim();
+  const host = input.environmentName.trim();
+  if (project.length > 0) {
+    return input.multiHost && host.length > 0 && host !== project
+      ? `${project} · ${host}`
+      : project;
+  }
+  return host;
+}
+
+function comparePinnedCards(left: PinnedFloorCard, right: PinnedFloorCard): number {
+  if (left.sortTimestamp !== right.sortTimestamp) {
+    return right.sortTimestamp - left.sortTimestamp;
+  }
+  return left.title.localeCompare(right.title) || left.key.localeCompare(right.key);
+}
+
+export function buildPinnedFloorCards(input: {
+  readonly spaceItems: readonly SpaceItem[];
+  readonly baseCatalogs: readonly HostBaseCatalogSnapshot[];
+  readonly openedAtByKey?: ReadonlyMap<string, number>;
+  readonly environmentNames: ReadonlyMap<EnvironmentId, string>;
+  readonly labels: PinnedFloorLabels;
+}): readonly PinnedFloorCard[] {
+  const distinctHosts = new Set<EnvironmentId>();
+  for (const item of input.spaceItems) distinctHosts.add(item.environmentId);
+  for (const catalog of input.baseCatalogs) distinctHosts.add(catalog.environmentId);
+  const multiHost = distinctHosts.size > 1;
+
+  const hostLabel = (environmentId: EnvironmentId) =>
+    input.environmentNames.get(environmentId)?.trim() ?? "";
+
+  const cards: PinnedFloorCard[] = [];
+  const seen = new Set<string>();
+
+  for (const item of input.spaceItems) {
+    if (!item.pinned || seen.has(item.key)) continue;
+    seen.add(item.key);
+    const sortTimestamp = Math.max(item.openedAt, item.updatedAt, item.createdAt);
+    if (item.kind === "base") {
+      cards.push({
+        key: item.key,
+        title: item.title,
+        subtitle: formatCardSubtitle({
+          projectName: item.projectName,
+          environmentName: hostLabel(item.environmentId),
+          multiHost,
+        }),
+        kindLabel: input.labels.kindLabel("base"),
+        icon: "tablecells",
+        tone: "blue",
+        target: {
+          kind: "app",
+          environmentId: item.environmentId,
+          projectId: item.projectId,
+          appId: BOTTEGA_BASE_APP_ID,
+          route: baseTableRoute(item.tableName),
+        },
+        sortTimestamp,
+      });
+    } else {
+      cards.push({
+        key: item.key,
+        title: item.title,
+        subtitle: formatCardSubtitle({
+          projectName: item.projectName,
+          environmentName: hostLabel(item.environmentId),
+          multiHost,
+        }),
+        kindLabel: input.labels.kindLabel(item.artifactType),
+        icon: resolveArtifactCardIcon(item.artifactType),
+        tone: resolveArtifactCardTone(item.artifactType),
+        target: {
+          kind: "artifact",
+          environmentId: item.environmentId,
+          artifact: item,
+        },
+        sortTimestamp,
+      });
+    }
+  }
+
+  for (const { environmentId, apps } of input.baseCatalogs) {
+    for (const app of apps) {
+      if (app.appId !== BOTTEGA_BASE_APP_ID || !app.pinned) continue;
+      const key = `base-app:${environmentId}:${app.projectId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cards.push({
+        key,
+        title: input.labels.kindLabel("base"),
+        subtitle: formatCardSubtitle({
+          projectName: app.projectName,
+          environmentName: hostLabel(environmentId),
+          multiHost,
+        }),
+        kindLabel: input.labels.kindLabel("base"),
+        icon: "square.grid.2x2",
+        tone: "blue",
+        target: {
+          kind: "app",
+          environmentId,
+          projectId: app.projectId,
+          appId: BOTTEGA_BASE_APP_ID,
+        },
+        sortTimestamp: input.openedAtByKey?.get(key) ?? 0,
+      });
+    }
+  }
+
+  for (const app of collectPublishedDirectoryApps(input.baseCatalogs)) {
+    if (!app.pinned) continue;
+    const key = `app:${app.key}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cards.push({
+      key,
+      title: app.name,
+      subtitle: formatCardSubtitle({
+        projectName: app.projectName,
+        environmentName: hostLabel(app.environmentId),
+        multiHost,
+      }),
+      kindLabel: input.labels.app,
+      icon: "macwindow",
+      tone: "purple",
+      target: {
+        kind: "app",
+        environmentId: app.environmentId,
+        projectId: app.projectId,
+        appId: app.appId,
+      },
+      sortTimestamp: input.openedAtByKey?.get(key) ?? 0,
+    });
+  }
+
+  return cards.sort(comparePinnedCards);
+}
+
+export function rubberBandPullDistance(rawDeltaY: number): number {
+  "worklet";
+  if (rawDeltaY <= 0) return 0;
+  const linearKnee = 90;
+  const distance =
+    rawDeltaY <= linearKnee
+      ? rawDeltaY * 0.85
+      : linearKnee * 0.85 + (rawDeltaY - linearKnee) * 0.36;
+  return Math.min(distance, PINNED_PULL_MAX_DISTANCE);
+}
+
+export function shouldArmPinnedPull(distance: number): boolean {
+  "worklet";
+  return distance >= PINNED_PULL_OPEN_THRESHOLD;
+}
+
+export function shouldClosePinnedFloor(deltaY: number, velocityY: number): boolean {
+  "worklet";
+  return deltaY <= -PINNED_PULL_CLOSE_THRESHOLD || velocityY <= PINNED_PULL_CLOSE_VELOCITY;
+}
+
+export function iosPullOverscrollDistance(contentOffsetY: number, contentTopInset: number): number {
+  return Math.max(0, -(contentOffsetY + contentTopInset));
+}
+
+export function resolveIosScrollTopInset(
+  nativeContentInsetTop: number | undefined,
+  fallbackTopInset: number,
+): number {
+  if (
+    typeof nativeContentInsetTop === "number" &&
+    Number.isFinite(nativeContentInsetTop) &&
+    nativeContentInsetTop > 0
+  ) {
+    return nativeContentInsetTop;
+  }
+  return Math.max(0, fallbackTopInset);
+}

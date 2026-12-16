@@ -1134,6 +1134,7 @@
   "1606ea78606fccb5": "Nunca",
   "16145d56041713d5": "Borracha",
   "1649f055993d6ad9": "Reserva para compactação automática",
+  "164e8628a4e8a992": "Não foi possível abrir o artefato.",
   "1650099f658e2d29": "Responder em um pull request",
   "1650e6f8bef29cb7": ["Copiar ", ["count"], " URLs de imagens"],
   "1651b2b4470b3502": "Lendo em voz alta",
@@ -2015,6 +2016,7 @@
   "245c4473a9c5c88f": "Modelos",
   "245ec097b84c62eb": "Escolha uma opção",
   "246548713fddbef9": "Editar preferências e atalhos de teclado do ambiente.",
+  "246eedc4a09aef0c": "Nenhum item fixado",
   "246f4ced8ab2303e": "Buscar o branch base",
   "247271111f0b1553": ["Entrar em ", ["server"]],
   "247651a96f65337f": [
@@ -7301,6 +7303,7 @@
   "848872c6a6fcce86": ["Limite de uso atingido. Redefinido em ", ["date"], "."],
   "848ac6f8fd47636e": ["Verifique se ", ["host"], " está ativo e com o Bottega em execução."],
   "849d98121b8e81c5": [["host"], " não está conectado."],
+  "84a58f7b969ed9f0": "Fixados",
   "84b2622c626d0b01": "Trabalho de subagentes",
   "84b2fe140aecc2ea": [
     [
@@ -7678,6 +7681,7 @@
   ],
   "8ae0bbf23e82945a": "Checkouts",
   "8aecbd38f1facf71": "Aprove o acesso no navegador. Depois ele abre uma página que pode não carregar: copie o endereço dessa página e cole aqui.",
+  "8afae423b53e3b0d": "Voltar para as threads",
   "8b02c56cb2c0466e": "Aprovou",
   "8b03d037b11a29dd": "O contexto está alto",
   "8b04579c5177e4c7": "Limpar pesquisa de arquivos",
@@ -11332,6 +11336,7 @@
   "c6cf90f7bf8cd51f": "Submódulos do worktree",
   "c6e1fb334b55c06c": "A página está pedindo arquivos.",
   "c6fd2848c9e031cd": ["A entrada de licença ", ["number"], " não é um objeto."],
+  "c6fd60d4c93a03dc": "Tabelas, Apps e artefatos fixados no computador ou no Espaço aparecem aqui.",
   "c72e241accfe5c70": "atividade ao vivo",
   "c731275acd4c8c2c": [
     [
@@ -13337,6 +13342,7 @@
   "e7b09b2e4c6c3bf5": ["Pesquisou arquivos ", ["glob"], " em ", ["target"]],
   "e7b903477a595cf7": "Fazer push",
   "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",
+  "e7bff5dbea1b3e0c": "App",
   "e7cc39b36832e481": "Use a mesma conta do seu computador para descobrir dispositivos vinculados automaticamente.",
   "e7de49df44a55333": "Descartar",
   "e7de4d2221b810ec": "Celular",

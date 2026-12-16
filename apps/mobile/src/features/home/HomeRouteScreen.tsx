@@ -323,6 +323,11 @@ export function HomeRouteScreen(props: {
           searchQuery={searchQuery}
           selectedEnvironmentId={selectedEnvironmentId}
           selectedProjectKey={selectedProjectKey}
+          // bottega: Mirror the real Threads header filter visibility and active badge in the Pinned second floor transition.
+          pinnedHeaderFilter={{
+            hasChoices: threadFilter.hasChoices,
+            activeCount: threadFilter.activeCount,
+          }}
           threads={threads}
           visible={visible}
         />

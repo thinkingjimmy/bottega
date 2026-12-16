@@ -1117,6 +1117,7 @@
   "1606ea78606fccb5": "Never",
   "16145d56041713d5": "Eraser",
   "1649f055993d6ad9": "Autocompact buffer",
+  "164e8628a4e8a992": "Could not open artifact.",
   "1650099f658e2d29": "Respond on a pull request",
   "1650e6f8bef29cb7": ["Copy ", ["count"], " Image URLs"],
   "1651b2b4470b3502": "Reading aloud",
@@ -1988,6 +1989,7 @@
   "245c4473a9c5c88f": "Models",
   "245ec097b84c62eb": "Choose an option",
   "246548713fddbef9": "Edit environment preferences and keybindings.",
+  "246eedc4a09aef0c": "No pinned items",
   "246f4ced8ab2303e": "Fetch base branch",
   "247271111f0b1553": ["Sign in to ", ["server"]],
   "247651a96f65337f": [
@@ -7223,6 +7225,7 @@
   "848872c6a6fcce86": ["Usage limit reached. Reset ", ["date"], "."],
   "848ac6f8fd47636e": ["Make sure ", ["host"], " is awake and Bottega is running on it."],
   "849d98121b8e81c5": [["host"], " is not connected."],
+  "84a58f7b969ed9f0": "Pinned",
   "84b2622c626d0b01": "Subagent work",
   "84b2fe140aecc2ea": [
     [
@@ -7596,6 +7599,7 @@
   ],
   "8ae0bbf23e82945a": "Checkouts",
   "8aecbd38f1facf71": "Approve access in your browser. It then opens a page that may not load: copy that page's address and paste it here.",
+  "8afae423b53e3b0d": "Return to threads",
   "8b02c56cb2c0466e": "Approved",
   "8b03d037b11a29dd": "Context is running high",
   "8b04579c5177e4c7": "Clear file search",
@@ -11186,6 +11190,7 @@
   "c6cf90f7bf8cd51f": "Worktree submodules",
   "c6e1fb334b55c06c": "The page asks for files.",
   "c6fd2848c9e031cd": ["License entry ", ["number"], " is not an object."],
+  "c6fd60d4c93a03dc": "Tables, Apps, and artifacts you pin on desktop or in Space appear here.",
   "c72e241accfe5c70": "live activity",
   "c731275acd4c8c2c": [
     [
@@ -13164,6 +13169,7 @@
   "e7b09b2e4c6c3bf5": ["Searched files ", ["glob"], " in ", ["target"]],
   "e7b903477a595cf7": "Push",
   "e7bd97e7e42f893c": "Choose a workspace folder",
+  "e7bff5dbea1b3e0c": "App",
   "e7cc39b36832e481": "Use the same account as your computer to discover linked devices automatically.",
   "e7de49df44a55333": "Discard",
   "e7de4d2221b810ec": "Mobile",

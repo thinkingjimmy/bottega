@@ -1127,6 +1127,7 @@
   "1606ea78606fccb5": "Aldrig",
   "16145d56041713d5": "Suddgummi",
   "1649f055993d6ad9": "Reserv för automatisk komprimering",
+  "164e8628a4e8a992": "Kunde inte öppna artefakten.",
   "1650099f658e2d29": "Svara på en pull request",
   "1650e6f8bef29cb7": ["Kopiera ", ["count"], " bild-URL:er"],
   "1651b2b4470b3502": "Läser upp",
@@ -1997,6 +1998,7 @@
   "245c4473a9c5c88f": "Modeller",
   "245ec097b84c62eb": "Välj ett alternativ",
   "246548713fddbef9": "Redigera miljöinställningar och kortkommandon.",
+  "246eedc4a09aef0c": "Inga fästa objekt",
   "246f4ced8ab2303e": "Hämta basgren",
   "247271111f0b1553": ["Logga in på ", ["server"]],
   "247651a96f65337f": [
@@ -7253,6 +7255,7 @@
   "848872c6a6fcce86": ["Användningsgränsen har nåtts. Återställdes ", ["date"], "."],
   "848ac6f8fd47636e": ["Se till att ", ["host"], " är vaken och att Bottega körs på den."],
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
+  "84a58f7b969ed9f0": "Fästa",
   "84b2622c626d0b01": "Subagentarbete",
   "84b2fe140aecc2ea": [
     [
@@ -7630,6 +7633,7 @@
   ],
   "8ae0bbf23e82945a": "Utcheckningar",
   "8aecbd38f1facf71": "Godkänn åtkomsten i webbläsaren. Den öppnar sedan en sida som kanske inte laddas: kopiera sidans adress och klistra in den här.",
+  "8afae423b53e3b0d": "Tillbaka till trådar",
   "8b02c56cb2c0466e": "Godkänd",
   "8b03d037b11a29dd": "Kontexten är hög",
   "8b04579c5177e4c7": "Rensa filsökningen",
@@ -11253,6 +11257,7 @@
   "c6cf90f7bf8cd51f": "Worktree-submoduler",
   "c6e1fb334b55c06c": "Sidan ber om filer.",
   "c6fd2848c9e031cd": ["Licensposten ", ["number"], " är inget objekt."],
+  "c6fd60d4c93a03dc": "Tabeller, appar och artefakter som du fäster på datorn eller i Space visas här.",
   "c72e241accfe5c70": "liveaktivitet",
   "c731275acd4c8c2c": [
     [
@@ -13233,6 +13238,7 @@
   "e7b09b2e4c6c3bf5": ["Sökte efter filer ", ["glob"], " i ", ["target"]],
   "e7b903477a595cf7": "Pusha",
   "e7bd97e7e42f893c": "Välj en arbetsmapp",
+  "e7bff5dbea1b3e0c": "App",
   "e7cc39b36832e481": "Använd samma konto som på datorn för att hitta kopplade enheter automatiskt.",
   "e7de49df44a55333": "Kasta",
   "e7de4d2221b810ec": "Mobil",
