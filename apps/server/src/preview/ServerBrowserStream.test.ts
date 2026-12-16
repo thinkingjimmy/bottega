@@ -508,7 +508,8 @@ it.effect.each([
       libraries: ["libnss3.so"],
     }),
     need: "libraries",
-    command: "sudo npx t3 browser setup",
+    // bottega: Match Bottega CLI command name in shortened close reason.
+    command: "sudo npx bottega browser setup",
   },
 ])("tells viewers the command that sets up the host ($need)", ({ error, need, command }) =>
   Effect.gen(function* () {

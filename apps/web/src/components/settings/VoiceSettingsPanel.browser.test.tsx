@@ -311,6 +311,8 @@ it("tests the selected model after download and preserves its transcript across 
           return {
             available: true,
             rawAudio: false,
+            // bottega: Match rawAudioEnabled added to useEnvironmentSpeechInput.
+            rawAudioEnabled: false,
             status,
             transcriptionEnvironmentId: target.environmentId,
             transcriptionEnvironmentLabel: target.label,
@@ -481,6 +483,8 @@ it("treats a silent model test as a quiet note, not an error to retry", async ()
           return {
             available: true,
             rawAudio: false,
+            // bottega: Match rawAudioEnabled added to useEnvironmentSpeechInput.
+            rawAudioEnabled: false,
             status,
             transcriptionEnvironmentId: target.environmentId,
             transcriptionEnvironmentLabel: target.label,

@@ -301,22 +301,6 @@ export function useMarkThreadVisited() {
   };
 }
 
-// bottega: Dismiss a sidebar Woke status via the server visit command or local fallback.
-export function useAcknowledgeThreadWoke() {
-  const visitThreadMutation = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
-  const markThreadVisited = useUiStateStore((state) => state.markThreadVisited);
-  return (target: ScopedThreadRef, wokeAt: string) => {
-    if (readEnvironmentServerConfigLoaded(target.environmentId)) {
-      void visitThreadMutation({
-        environmentId: target.environmentId,
-        input: { threadId: target.threadId, visitedAt: wokeAt },
-      });
-      return;
-    }
-    markThreadVisited(scopedThreadKey(target), wokeAt);
-  };
-}
-
 // These Undos restore a thread's place in the list, which archiving or deleting it ends.
 const LIST_PLACEMENT_UNDO_KINDS = ["settle", "snooze", "pin"];
 

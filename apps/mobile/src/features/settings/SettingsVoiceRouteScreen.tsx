@@ -244,6 +244,9 @@ export function SettingsVoiceRouteScreen() {
   const transcriber = useAtomValue(localVoiceTranscriberAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
+  // bottega: Share dictation enabled state so dependent voice-note controls reflect effective availability.
+  const dictationEnabled =
+    !AsyncResult.isSuccess(preferences) || preferences.value.dictationEnabled !== false;
   const { grant, environments, isReady, grantEnvironment } = useGrantEnvironment();
   // An environment whose cloud sheet is open; it may not hold the grant yet.
   const [cloudSheet, setCloudSheet] = useState<EnvironmentId | null>(null);
@@ -289,11 +292,9 @@ export function SettingsVoiceRouteScreen() {
         <SettingsSection>
           <SettingsSwitchRow
             label={gt`Enable dictation`}
-            value={
-              !AsyncResult.isSuccess(preferences) || preferences.value.dictationEnabled !== false
-            }
+            value={dictationEnabled}
             disabled={!AsyncResult.isSuccess(preferences) || preferences.waiting}
-            onValueChange={(dictationEnabled) => void savePreferences({ dictationEnabled })}
+            onValueChange={(next) => void savePreferences({ dictationEnabled: next })}
           />
         </SettingsSection>
         <SettingsSection title={gt`Transcribe on`}>
@@ -365,16 +366,24 @@ export function SettingsVoiceRouteScreen() {
             />
           </SettingsSection>
         ) : null}
-        {/* bottega: Gate direct voice-note recording behind hidden feature flag and use plain copy for non-technical users. */}
+        {/* bottega: Gate direct voice-note recording behind hidden feature flag, use plain copy, and reflect dictation availability. */}
         {hasEnvironmentVoiceCapture && !isHidden("voice-model-audio-notes") ? (
           <SettingsSection>
             <SettingsSwitchRow
               label={gt`Send voice notes directly`}
-              subtitle={gt`Off by default; voice input transcribes to text. When on, attaches your recording for models that accept audio and still transcribes for other models.`}
-              value={
-                AsyncResult.isSuccess(preferences) && preferences.value.rawAudioEnabled === true
+              subtitle={
+                dictationEnabled
+                  ? gt`Off by default; voice input transcribes to text. When on, attaches your recording for models that accept audio and still transcribes for other models.`
+                  : gt`Turn on Enable dictation above to send voice notes directly.`
               }
-              disabled={!AsyncResult.isSuccess(preferences) || preferences.waiting}
+              value={
+                dictationEnabled &&
+                AsyncResult.isSuccess(preferences) &&
+                preferences.value.rawAudioEnabled === true
+              }
+              disabled={
+                !AsyncResult.isSuccess(preferences) || preferences.waiting || !dictationEnabled
+              }
               onValueChange={(rawAudioEnabled) => void savePreferences({ rawAudioEnabled })}
             />
           </SettingsSection>

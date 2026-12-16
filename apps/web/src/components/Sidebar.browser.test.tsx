@@ -854,6 +854,7 @@ describe("sidebar thread card layout", () => {
     await expect.element(screen.getByText("web", { exact: true })).toBeInTheDocument();
   });
 
+  // bottega: Verify Woke hover/focus swaps to the blue Woke alarm menu and falls back locally when a loaded server omits lastVisitedAt.
   it("replaces the wake status with row actions on hover and keyboard focus", async () => {
     vi.mocked(useNowMinute).mockReturnValue("2026-01-01T10:01");
     const { lastVisitedAt: _ignored, ...baseThread } = layoutThread();
@@ -865,6 +866,8 @@ describe("sidebar thread card layout", () => {
     };
     const previousVisits = useUiStateStore.getState().threadLastVisitedAtById;
     useUiStateStore.setState({ threadLastVisitedAtById: {} });
+    vi.mocked(readEnvironmentServerConfigLoaded).mockReturnValue(true);
+    vi.mocked(readThreadShell).mockReturnValue(thread);
     try {
       await using rendered = await renderCardWithLayout({}, thread);
       const card = rendered.screen.getByTestId("sidebar-row-card");
@@ -889,6 +892,8 @@ describe("sidebar thread card layout", () => {
       await userEvent.click(dismissWoke);
       await expect.element(card.getByText("Woke", { exact: true })).not.toBeInTheDocument();
     } finally {
+      vi.mocked(readEnvironmentServerConfigLoaded).mockRestore();
+      vi.mocked(readThreadShell).mockRestore();
       useUiStateStore.setState({ threadLastVisitedAtById: previousVisits });
     }
   });

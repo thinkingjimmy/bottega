@@ -796,6 +796,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
       voiceInputBlocksSubmission(state) && (!input.allowDraftEdits || snapshot.sendPending),
     start,
     rawAudio,
+    // bottega: Expose the existing raw-audio preference subscription so composer hints avoid duplicating it.
+    rawAudioEnabled: rawAudioChoice === true,
     prewarm: useStableCallback(() => {
       if (rawAudio || !grantId || !prepared || cloudProvider || onDevice || state.phase !== "idle")
         return;
