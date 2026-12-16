@@ -36,6 +36,8 @@ import {
 } from "~/bottega/sidebar/rows/LaneRowContent";
 // bottega: Center the status text and elapsed time together beside the icon.
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
+// bottega: Warm remote origins and prefetch cached HTML renders when hovering sidebar threads.
+import { useSidebarThreadHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPrefetch";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { useDraggable } from "@dnd-kit/core";
@@ -879,33 +881,30 @@ export function resolveSidebarThreadStatus(
   lastVisitedAt: string | undefined,
   wokeAt: string | null,
   gt: ReturnType<typeof useGT>,
+  // bottega: Accept normalized host availability so RecentThreadSwitcher matches SidebarThreadRow.
+  environmentAvailability?: EnvironmentListIssue,
 ) {
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  // bottega: Align active-row connection status with offline backoff availability.
+  const status = normalizeConnectionRowStatus(
+    resolveThreadListRowStatus({ ...thread, lastVisitedAt }),
+    environmentAvailability,
+  );
   const wokeAtDate = wokeAt === null ? null : parseTimestampDate(wokeAt);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const isWoke =
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
+  // bottega: Share Bottega's quiet connection status presentation with RecentThreadSwitcher.
   const topStatus =
-    status === "connecting" || status === "reconnecting" || status === "offline"
-      ? {
-          label:
-            status === "connecting"
-              ? gt`Connecting`
-              : status === "reconnecting"
-                ? gt`Reconnecting`
-                : gt`Offline`,
-          icon: "connection" as const,
-          className: "text-muted-foreground",
-        }
-      : resolveThreadStatusPresentation(gt, {
-          status,
-          goal: thread.goal?.status === "active",
-          woke: isWoke,
-          unread: isUnread,
-        });
+    resolveSidebarConnectionTopStatus(status, gt) ??
+    resolveThreadStatusPresentation(gt, {
+      status,
+      goal: thread.goal?.status === "active",
+      woke: isWoke,
+      unread: isUnread,
+    });
   return { status, topStatus, isWoke, isUnread };
 }
 
@@ -923,7 +922,14 @@ export function ThreadTopStatusLabel(props: {
         : null;
   return (
     <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
-      <TopStatusIcon icon={topStatus.icon} className="size-3.5" />
+      {/* bottega: Pass host availability so RecentThreadSwitcher shares Bottega's quiet connection dot. */}
+      <TopStatusIcon
+        icon={topStatus.icon}
+        className="size-3.5"
+        connectionAvailability={
+          topStatus.icon === "connection" ? topStatus.availability : undefined
+        }
+      />
       {/* Not a live region: a collapsed sidebar is inert, so
           BackgroundThreadAnnouncer and the open thread's
           timeline speak status changes instead. */}
@@ -1438,6 +1444,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
+  // bottega: Debounced hover prefetch for remote thread HTML renders.
+  const htmlRenderHoverPrefetch = useSidebarThreadHtmlRenderPrefetch(
+    thread.environmentId,
+    thread.id,
+    !props.isActive && !isRenaming,
+  );
 
   // bottega: The timeline owns wake dismissal, so all sidebar statuses share the same label.
   const statusTimeContent = pendingSync ? (
@@ -1969,6 +1981,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 onDoubleClick={handleDoubleClick}
                 onKeyDown={handleKeyDown}
                 onContextMenu={handleContextMenu}
+                // bottega: Prefetch locally known HTML renders on row hover.
+                {...htmlRenderHoverPrefetch}
               />
             }
           >
@@ -2175,6 +2189,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               onDoubleClick={handleDoubleClick}
               onKeyDown={handleKeyDown}
               onContextMenu={handleContextMenu}
+              // bottega: Prefetch locally known HTML renders on card hover.
+              {...htmlRenderHoverPrefetch}
             />
           }
         >

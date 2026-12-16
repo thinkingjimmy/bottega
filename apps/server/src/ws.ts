@@ -15,6 +15,8 @@ import {
 import { OpenArtifactUnavailableError } from "@t3tools/contracts";
 // bottega: Keep Space Base table CRUD and Open Artifact WS dispatchers out of inherited ws.ts.
 import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
+// bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
+import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
@@ -4617,6 +4619,8 @@ const layerWsRpc = (
           [WS_METHODS.agentSessionsScan]: () => agentSessionScanner.scan,
           [WS_METHODS.agentSessionsImport]: (input) =>
             agentSessionImporter.importRecentAgentThreads(input),
+          // bottega: Read small immutable inline HTML renders directly over the compressed RPC socket.
+          [WS_METHODS.assetsReadInlineHtml]: (input) => readInlineHtmlAttachment(input),
           [WS_METHODS.assetsCreateUrl]:
             /* Request instrumentation already owns the span; keep this helper in that context. */
             Effect.fnUntraced(function* (input) {

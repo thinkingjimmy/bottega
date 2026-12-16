@@ -342,6 +342,8 @@ export function TopTabBar() {
       ? null
       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
   const activeTabThreadKey = onUtilityRoute ? null : routeRowThreadKey;
+  const exactRouteThreadKey =
+    onUtilityRoute || routeThreadRef === null ? null : scopedThreadKey(routeThreadRef);
   const activeTabDraftId = onUtilityRoute ? null : routeDraftId;
 
   const environmentLabelById = new Map(
@@ -872,6 +874,7 @@ export function TopTabBar() {
                     {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
                     variant="pinned"
                     isActive={activeTabThreadKey === key}
+                    isRouteThread={exactRouteThreadKey === key}
                     settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
                     onSelect={navigateToThread}
                     onSettle={handleSettleButton}
@@ -906,6 +909,7 @@ export function TopTabBar() {
                     {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
                     variant="tab"
                     isActive={activeTabThreadKey === key}
+                    isRouteThread={exactRouteThreadKey === key}
                     settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
                     onSelect={navigateToThread}
                     onSettle={handleSettleButton}
@@ -935,6 +939,7 @@ export function TopTabBar() {
                     {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
                     variant="tab"
                     isActive={activeTabThreadKey === key}
+                    isRouteThread={exactRouteThreadKey === key}
                     settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
                     onSelect={navigateToThread}
                     onSettle={handleSettleButton}
@@ -950,6 +955,7 @@ export function TopTabBar() {
                 key={entry.group.projectKey}
                 entry={entry}
                 routeRowThreadKey={activeTabThreadKey}
+                exactRouteThreadKey={exactRouteThreadKey}
                 projectByKey={projectByKey}
                 projectIconFallbacksByKey={projectIconFallbacksByKey}
                 projectDisplayNameByKey={projectDisplayNameByKey}
@@ -1000,6 +1006,7 @@ export function TopTabBar() {
                         : "transient-settled"
                     }
                     isActive
+                    isRouteThread={exactRouteThreadKey === threadShellKey(transientThread)}
                     settlementSupported={serverConfigEnvironments.has(
                       transientThread.environmentId,
                     )}

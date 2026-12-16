@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { macOSMemoryMessage } from "@t3tools/client-runtime/host-pressure-dismissals";
 import type { EnvironmentId, HostPressure, HostPressureKind } from "@t3tools/contracts";
 import { formatBytes } from "@t3tools/shared/formatBytes";
 import { mSource, msg } from "gt-react-native";
@@ -101,11 +102,13 @@ export function hostPressureKindExplanation(
 ): string {
   switch (kind) {
     case "memory":
-      return resolve(
-        msg(
-          "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
-        ),
-      );
+      return pressure?.macOSMemory
+        ? resolve(macOSMemoryMessage(pressure.macOSMemory, formatBytes))
+        : resolve(
+            msg(
+              "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
+            ),
+          );
     case "disk":
       return pressure === null || pressure.diskFreeBytes === null
         ? resolve(msg("Agents fail once the disk is full. Remove worktrees you no longer need."))

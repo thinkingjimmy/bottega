@@ -264,6 +264,8 @@ export const make = Effect.gen(function* () {
       worktreesDirectory: true,
       // bottega: Honors localAndroidAvdDirectory and serves device.inspectAndroidAvdDirectory.
       localAndroidAvdDirectory: true,
+      // bottega: Serves assets.readInlineHtml over the compressed RPC socket.
+      inlineHtmlRenderRead: true,
       ...(hostPlatform === "darwin" ? { fastWorktreeCheckout: true } : {}),
       threadAutoSettlementScope: true,
       threadRestartContinuation: true,

@@ -1,7 +1,6 @@
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import {
   HTML_RENDER_COLUMN_WIDTH,
-  HTML_RENDER_FULLSCREEN_PARAM,
   htmlRenderFileName,
   htmlRenderFrameHeight,
   type HtmlRenderReference,
@@ -11,7 +10,16 @@ import { Maximize2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAssetUrlRefresh } from "~/assets/assetUrls";
-import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
+// bottega: Serve inline HTML renders from WS + IndexedDB cache via sandboxed srcDoc with a delayed loading skeleton.
+import {
+  type HtmlRenderDialogSource,
+  useCachedHtmlRender,
+} from "~/bottega/htmlRender/htmlRenderLoader";
+import {
+  HtmlRenderLoadingSkeleton,
+  useFrameReadiness,
+} from "~/bottega/htmlRender/HtmlRenderLoadingSkeleton";
+import { cn } from "~/lib/utils";
 
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
@@ -20,7 +28,6 @@ import { HtmlRenderDialog } from "./HtmlRenderDialog";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-const MIN_URL_LIFE_MS = 5 * 60_000;
 const MAX_MEASURED_CONTENT_HEIGHTS = 200;
 
 // The height each render's page last reported, so a remounted frame opens at it before its page loads.
@@ -63,20 +70,17 @@ export function HtmlRenderFrame(props: {
     mimeType: "text/html",
     disposition: "inline" as const,
   };
-  // The frame keeps the first URL it loads, so later mints do not reload the page.
-  const [loaded, setLoaded] = useState<{ src: string; expiresAt: number } | null>(null);
-  const assetUrl = useLongLivedAssetUrl(loaded === null ? props.environmentId : null, resource);
-  if (loaded === null && assetUrl._tag === "Success") {
-    setLoaded({ src: assetUrl.url, expiresAt: assetUrl.expiresAt });
-  }
-  const src = loaded?.src ?? null;
-  const failed = loaded === null && assetUrl._tag === "Failure";
   const refresh = useAssetUrlRefresh(props.environmentId, resource);
-  const [expandedSrc, setExpandedSrc] = useState<string | null>(null);
+  // bottega: Resolve from memory/IndexedDB cache or single-RTT WS RPC instead of cold signed-URL fetches.
+  const cached = useCachedHtmlRender(props.environmentId, props.htmlRender, refresh);
+  const { isLoaded: frameLoaded, markLoaded: markFrameLoaded } = useFrameReadiness(
+    cached.documentKey,
+  );
+  const [expandedSource, setExpandedSource] = useState<HtmlRenderDialogSource | null>(null);
   const { onFullscreenChange } = props;
   // Tied to the viewer's lifetime: unmounting while expanded must still release
   // the timeline's follow pin, which a close handler alone never reaches.
-  const expanded = expandedSrc !== null;
+  const expanded = expandedSource !== null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds the parent's fullscreen pin while expanded and releases it on collapse or unmount
   useEffect(() => {
     if (!expanded) return;
@@ -86,15 +90,20 @@ export function HtmlRenderFrame(props: {
 
   return (
     <div ref={observeBox} className="group/html-render relative" style={{ height }}>
-      {src !== null ? (
+      {cached.resolved !== null ? (
         <>
           <HtmlRenderDocument
-            src={src}
+            src={cached.resolved.kind === "remote" ? cached.resolved.url : undefined}
+            srcDoc={cached.resolved.kind === "html" ? cached.resolved.html : undefined}
             title={title}
             threadRef={props.threadRef}
-            className="block size-full"
+            className={cn("block size-full", !frameLoaded && "opacity-0")}
             containScroll
+            // bottega: MessagesTimeline already virtualizes rows; load eagerly and clear the skeleton on load/height.
+            eager
+            onLoad={markFrameLoaded}
             onContentHeight={(height) => {
+              markFrameLoaded();
               rememberContentHeight(attachmentId, height);
               setContentHeight(height);
             }}
@@ -108,15 +117,9 @@ export function HtmlRenderFrame(props: {
                   size="icon-xs"
                   variant="glass"
                   onClick={async () => {
-                    const url =
-                      loaded !== null && loaded.expiresAt - Date.now() > MIN_URL_LIFE_MS
-                        ? src
-                        : await refresh().catch(() => null);
-                    if (url !== null) {
-                      const fullscreenUrl = new URL(url, window.location.href);
-                      fullscreenUrl.searchParams.set(HTML_RENDER_FULLSCREEN_PARAM, "");
-                      setExpandedSrc(fullscreenUrl.href);
-                    } else
+                    const source = await cached.resolveFullscreenSource();
+                    if (source !== null) setExpandedSource(source);
+                    else
                       toastManager.add({
                         type: "error",
                         title: gt`Page unavailable`,
@@ -135,22 +138,29 @@ export function HtmlRenderFrame(props: {
               <Maximize2Icon className="size-3.5" />
             </SharedTooltipTrigger>
           </div>
-          {expandedSrc !== null ? (
+          {expandedSource !== null ? (
             <HtmlRenderDialog
-              src={expandedSrc}
+              src={expandedSource.kind === "remote" ? expandedSource.url : undefined}
+              srcDoc={expandedSource.kind === "html" ? expandedSource.html : undefined}
               htmlRender={props.htmlRender}
               threadRef={props.threadRef}
-              onClose={() => setExpandedSrc(null)}
+              onClose={() => setExpandedSource(null)}
             />
           ) : null}
         </>
-      ) : failed ? (
+      ) : cached.failed ? (
         <p className="flex size-full items-center justify-center text-muted-foreground text-xs">
           <T>
             Unable to load <Var>{title}</Var>
           </T>
         </p>
       ) : null}
+      {/* bottega: Delayed skeleton prevents blank remote gaps without flashing on fast local/cached renders. */}
+      <HtmlRenderLoadingSkeleton
+        loading={!cached.failed && !frameLoaded}
+        title={title}
+        height={height}
+      />
     </div>
   );
 }

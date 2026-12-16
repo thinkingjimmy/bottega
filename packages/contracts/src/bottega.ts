@@ -1058,3 +1058,38 @@ export const DeviceInspectAndroidAvdDirectoryResult = Schema.Struct({
 });
 export type DeviceInspectAndroidAvdDirectoryResult =
   typeof DeviceInspectAndroidAvdDirectoryResult.Type;
+
+/** Max HTML attachment size returned inline over the compressed RPC WebSocket. */
+export const INLINE_HTML_RENDER_RPC_MAX_BYTES = 512 * 1024;
+
+const SignedAssetRelativeUrl = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(16_384),
+  Schema.isPattern(/^\/api\/assets\/(?!\.{1,2}\/)[\w.-]+\/(?!(?:\.|%2[eE]){1,2}$)[^/\\?#\s]+$/u),
+);
+
+export const AssetReadInlineHtmlInput = Schema.Struct({
+  attachmentId: TrimmedNonEmptyString.check(Schema.isMaxLength(256)),
+  fileName: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(255))),
+});
+export type AssetReadInlineHtmlInput = typeof AssetReadInlineHtmlInput.Type;
+
+export const AssetReadInlineHtmlResult = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("inline"),
+    html: Schema.String,
+    sizeBytes: NonNegativeInt,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("too_large"),
+    sizeBytes: NonNegativeInt,
+    relativeUrl: SignedAssetRelativeUrl,
+    expiresAt: Schema.Number,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("external_resources"),
+    sizeBytes: NonNegativeInt,
+    relativeUrl: SignedAssetRelativeUrl,
+    expiresAt: Schema.Number,
+  }),
+]);
+export type AssetReadInlineHtmlResult = typeof AssetReadInlineHtmlResult.Type;

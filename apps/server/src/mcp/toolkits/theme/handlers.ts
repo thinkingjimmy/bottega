@@ -1,6 +1,4 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
-// bottega: Hide upstream Sync 14 agent-sidebar-row-layout MCP mutations pending product decision.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   DEFAULT_STORED_SIDEBAR_ROW_LAYOUT,
   SIDEBAR_ROW_LAYOUT_GUIDE,
@@ -52,10 +50,7 @@ export const layer = McpToolAccess.toLayer(ThemeToolkit, {
         })),
         ...(theme === undefined ? {} : { theme: Struct.omit(theme, ["id", "background"]) }),
         themesDir,
-        // bottega: Omit sidebar row layout guide while agent-sidebar-row-layout is hidden.
-        guide: isHidden("agent-sidebar-row-layout")
-          ? THEME_GUIDE
-          : `${THEME_GUIDE}\n\n${SIDEBAR_ROW_LAYOUT_GUIDE}`,
+        guide: `${THEME_GUIDE}\n\n${SIDEBAR_ROW_LAYOUT_GUIDE}`,
       };
     }),
   ),
@@ -70,13 +65,6 @@ export const layer = McpToolAccess.toLayer(ThemeToolkit, {
             code: "invalid_request",
             message:
               "Give `themeId`, `appearance`, `sidebarRowLayout`, or several. `theme` needs a `themeId`.",
-          });
-        }
-        // bottega: Refuse agent sidebar row layout changes while the feature is hidden.
-        if (isHidden("agent-sidebar-row-layout") && sidebarRowLayout !== undefined) {
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message: "`sidebarRowLayout` is not enabled.",
           });
         }
         const layoutProblem =

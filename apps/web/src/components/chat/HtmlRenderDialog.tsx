@@ -16,7 +16,9 @@ import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
 
 export function HtmlRenderDialog(props: {
-  readonly src: string;
+  readonly src?: string | undefined;
+  // bottega: Accept sandboxed srcDoc for cached HTML renders alongside signed URLs.
+  readonly srcDoc?: string | undefined;
   readonly htmlRender: HtmlRenderReference;
   readonly threadRef?: ScopedThreadRef | undefined;
   readonly onClose: () => void;
@@ -66,6 +68,7 @@ export function HtmlRenderDialog(props: {
                 <HtmlRenderDocument
                   frameRef={previewRef}
                   src={props.src}
+                  srcDoc={props.srcDoc}
                   title={title}
                   threadRef={props.threadRef}
                   className="block size-full outline-none"

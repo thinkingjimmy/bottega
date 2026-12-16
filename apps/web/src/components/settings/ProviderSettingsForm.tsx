@@ -12,8 +12,6 @@ import {
   type ProviderSettingsFormSchemaAnnotation,
   type SecretReference,
 } from "@t3tools/contracts";
-// bottega: Gate the Bitbucket API token setup link until approved.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { mSource, msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { PlusIcon, XIcon } from "lucide-react";
 
@@ -773,8 +771,7 @@ function ProviderSettingsFieldRow({
       ? "text-2xs text-muted-foreground"
       : "mt-1 block text-xs text-muted-foreground";
   const label = <span className="text-xs font-medium text-foreground">{field.label}</span>;
-  // bottega: Hide the Bitbucket API token setup link until approved.
-  const descriptionLink = isHidden("bitbucket-api-token-link") ? undefined : field.descriptionLink;
+  const descriptionLink = field.descriptionLink;
   const descriptionContent =
     field.description || descriptionLink ? (
       <>

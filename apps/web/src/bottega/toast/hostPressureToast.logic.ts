@@ -1,12 +1,13 @@
 /**
  * [INPUT]: Connected host pressure snapshots, local dismissal records, active pathname, and localized message resolver.
- * [OUTPUT]: Pure alertable-pressure filtering (memory and disk only) and toast model builder for PC bottom-right notifications.
+ * [OUTPUT]: Pure alertable-pressure filtering (memory including macOS agent breakdown and disk) and toast model builder for PC bottom-right notifications.
  * [POS]: Drives HostPressureToastCoordinator so severe memory/disk warnings appear in Bottega's bottom-right toast slot while suppressing CPU/IO overload noise.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
   canHideHostPressureUntilClear,
   type HostPressureDismissals,
+  macOSMemoryMessage,
   shownHostPressureKinds,
 } from "@t3tools/client-runtime/host-pressure-dismissals";
 import type {
@@ -116,13 +117,15 @@ function singleMachineDescriptions(
   const lines: string[] = [];
   if (machine.kinds.includes("memory")) {
     lines.push(
-      machine.memoryAgents.length > 0
-        ? resolve(
-            msg(
-              "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
-            ),
-          )
-        : resolve(msg("Agents keep waiting while the system frees up memory.")),
+      machine.pressure.macOSMemory
+        ? resolve(macOSMemoryMessage(machine.pressure.macOSMemory, formatBytes))
+        : machine.memoryAgents.length > 0
+          ? resolve(
+              msg(
+                "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
+              ),
+            )
+          : resolve(msg("Agents keep waiting while the system frees up memory.")),
     );
   }
   if (machine.kinds.includes("disk")) {
@@ -141,15 +144,25 @@ function serializeStrainedSignature(strained: ReadonlyArray<StrainedHostPressure
   return strained
     .map((entry) => {
       const kindsSig = entry.kinds
-        .map((kind) => `${kind}@${entry.pressure.severeSince?.[kind] ?? "none"}`)
+        .map((kind) => {
+          const since =
+            kind === "memory" && entry.pressure.macOSMemory
+              ? entry.pressure.macOSMemory.since
+              : entry.pressure.severeSince?.[kind];
+          return `${kind}@${since ?? "none"}`;
+        })
         .join(",");
+      const macOSMemorySig =
+        entry.kinds.includes("memory") && entry.pressure.macOSMemory
+          ? `${entry.pressure.macOSMemory.since}:${entry.pressure.macOSMemory.agentBytes ?? "null"}`
+          : "";
       const diskSig = entry.kinds.includes("disk")
         ? String(entry.pressure.diskFreeBytes ?? "null")
         : "";
       const agentsSig = entry.memoryAgents
         .map((agent) => `${agent.threadId ?? "shared"}:${agent.agent}:${agent.memoryBytes}`)
         .join(",");
-      return `${entry.environmentId}|${entry.label}|${kindsSig}|${diskSig}|${agentsSig}`;
+      return `${entry.environmentId}|${entry.label}|${kindsSig}|${macOSMemorySig}|${diskSig}|${agentsSig}`;
     })
     .join(";");
 }

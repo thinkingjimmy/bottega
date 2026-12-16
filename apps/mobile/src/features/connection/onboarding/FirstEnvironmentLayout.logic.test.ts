@@ -9,10 +9,12 @@ import { EnvironmentId, connectDeviceVerificationCode } from "@t3tools/contracts
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  advanceSignOutWelcomeCoverState,
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
   hasSyncedEnvironment,
   heldDiscoveredComputers,
+  INITIAL_SIGN_OUT_WELCOME_COVER_STATE,
   isLikelyEmailAddress,
   normalizeOtpCode,
   resolveAccountOnlyCloudPhase,
@@ -715,5 +717,57 @@ describe("resolveAccountOnlyCloudPhase", () => {
     expect(resolveAccountOnlyCloudPhase({ ...base, hasListingError: true })).toBe(
       "waiting-for-computer",
     );
+  });
+});
+
+describe("advanceSignOutWelcomeCoverState", () => {
+  it("fades only when leaving the signed-in workspace directly for setup", () => {
+    let state = INITIAL_SIGN_OUT_WELCOME_COVER_STATE;
+    // Cold launch signed out stays idle.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: false,
+      decisionScreen: "setup",
+    });
+    expect(state.coverPhase).toBe("idle");
+
+    // Entering the signed-in workspace arms the fade, and signing out starts covering.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: true,
+      decisionScreen: "product",
+    });
+    expect(state).toEqual({ coverPhase: "idle", inSignedInProduct: true });
+
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: false,
+      decisionScreen: "setup",
+    });
+    expect(state).toEqual({ coverPhase: "covering", inSignedInProduct: false });
+  });
+
+  it("does not remount the workspace when removing the last computer and then signing out from setup", () => {
+    let state = INITIAL_SIGN_OUT_WELCOME_COVER_STATE;
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: true,
+      decisionScreen: "product",
+    });
+    // Removing the last computer transitions to setup while still signed in.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: true,
+      decisionScreen: "setup",
+    });
+    expect(state).toEqual({ coverPhase: "idle", inSignedInProduct: false });
+
+    // Switching accounts / signing out from setup stays idle instead of covering and remounting children.
+    state = advanceSignOutWelcomeCoverState(state, {
+      authLoaded: true,
+      isSignedIn: false,
+      decisionScreen: "setup",
+    });
+    expect(state).toEqual({ coverPhase: "idle", inSignedInProduct: false });
   });
 });

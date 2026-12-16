@@ -10066,6 +10066,7 @@
   "66a7329b9fd2f45f": "Showing the full value instead.",
   "66a753ad66627601": "Passed for today",
   "66afbc53d179fdf9": "No scheduled tasks",
+  "66b259b17cecf438": ["Loading ", ["title"]],
   "66b633e464dd79a9": ["Merge ", ["base"], " into ", ["head"], " and rerun checks?"],
   "66b65f235fdd01aa": "Code block actions",
   "66b784f787acf8c1": "Another voice recording is already active.",
