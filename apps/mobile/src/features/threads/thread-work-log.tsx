@@ -62,6 +62,7 @@ import {
   type RunId,
   type ScopedThreadRef,
   type ThreadId,
+  type TurnItemId,
   MessageId,
   type ToolActivityIcon,
 } from "@t3tools/contracts";
@@ -90,7 +91,9 @@ import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { THREAD_WORK_ROW_MIN_HEIGHT, type deriveThreadWorkLogSizing } from "../../lib/layout";
 import {
   formatItemFullDetail,
+  formatLiveThoughtPreview,
   type ThreadFeedActivity,
+  type ThreadFeedStreamingTextSource,
   type WorkRowCopyRequest,
   workEntryRowLabel,
 } from "@t3tools/client-runtime/work-log/thread-feed";
@@ -500,6 +503,7 @@ interface ThreadWorkLogProps {
   readonly continuesWorkLog?: boolean | undefined;
   readonly activities: ReadonlyArray<ThreadFeedActivity>;
   readonly anchorKey: string;
+  readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly environmentId: EnvironmentId;
   readonly workspaceRoot?: string | null | undefined;
   readonly copiedRowId: string | null;
@@ -571,6 +575,7 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
         row={row}
         anchorKey={props.anchorKey}
         copied={copied}
+        detailRef={props.detailRef}
         expanded={expanded}
         environmentId={props.environmentId}
         iconSubtleColor={props.iconSubtleColor}
@@ -608,6 +613,7 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
       <WorkLogBlock continues={props.continuesWorkLog}>
         <ThreadReasoningGroup
           activities={props.activities}
+          detailRef={props.detailRef}
           environmentId={props.environmentId}
           edgeFadeColor={props.edgeFadeColor}
           renderWorkMarkdown={props.renderWorkMarkdown}
@@ -639,10 +645,18 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
 
 function ThreadReasoningGroupEntry(props: {
   readonly row: ThreadFeedActivity;
+  readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly environmentId: EnvironmentId;
   readonly renderReasoning: (text: string) => ReactNode;
 }) {
   const gt = useGT();
+  const reasoning =
+    props.row.projectedItem.item.type === "reasoning" ? props.row.projectedItem.item : null;
+  const liveReasoningText = useAtomValue(
+    props.row.lifecycleStatus === "inProgress" && reasoning?.streaming && props.detailRef != null
+      ? environmentThreadDetails.reasoningTextAtom(props.detailRef, reasoning.id)
+      : NO_STREAMING_TEXT,
+  );
   const fetchedDetail = useTurnItemDetail(
     props.row.fetchesDetail
       ? { environmentId: props.environmentId, row: props.row.projectedItem }
@@ -651,7 +665,9 @@ function ThreadReasoningGroupEntry(props: {
   const fetchedItem = fetchedDetail.data?.item;
   const fetchedReasoning = fetchedItem?.type === "reasoning" ? fetchedItem : null;
   const text =
-    fetchedReasoning !== null ? fetchedReasoning.text : (props.row.workEntry.detail ?? "");
+    fetchedReasoning !== null
+      ? fetchedReasoning.text
+      : (liveReasoningText ?? props.row.workEntry.detail ?? "");
   const status =
     !props.row.fetchesDetail || fetchedReasoning !== null
       ? null
@@ -674,6 +690,7 @@ function ThreadReasoningGroupEntry(props: {
 
 function ThreadReasoningGroup(props: {
   readonly activities: ReadonlyArray<ThreadFeedActivity>;
+  readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly environmentId: EnvironmentId;
   readonly edgeFadeColor: string;
   readonly renderWorkMarkdown: WorkLogMarkdownRenderer;
@@ -711,6 +728,7 @@ function ThreadReasoningGroup(props: {
           <ThreadReasoningGroupEntry
             key={row.id}
             row={row}
+            detailRef={props.detailRef}
             environmentId={props.environmentId}
             renderReasoning={(text) => props.renderWorkMarkdown(text, "reasoning")}
           />
@@ -998,6 +1016,7 @@ function HighlightedCodeText({
 }
 
 const NO_TARGET_ENVIRONMENT = Atom.make(null);
+const NO_STREAMING_TEXT = Atom.make<string | null>(null);
 
 function ThreadReadWorkLogLink(props: {
   readonly target: ScopedThreadRef;
@@ -1096,6 +1115,12 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
       : null,
   );
   const item = row.projectedItem.item;
+  const reasoning = item.type === "reasoning" ? item : null;
+  const liveReasoningText = useAtomValue(
+    row.lifecycleStatus === "inProgress" && reasoning?.streaming && props.detailRef != null
+      ? environmentThreadDetails.reasoningTextAtom(props.detailRef, reasoning.id)
+      : NO_STREAMING_TEXT,
+  );
   const notifiedSubagentThreadId =
     item.type === "notification" ? notificationChildThreadId(item.source) : undefined;
   // bottega: Preserve the link gesture on a child thread's notification.
@@ -1157,14 +1182,17 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
     );
   }
   const canExpand = row.canExpand && notifiedSubagentThreadId === undefined;
-  const reasoning = row.projectedItem.item.type === "reasoning" ? row.projectedItem.item : null;
   const fetchedItem = fetchedDetail.data?.item ?? null;
   const fetchedReasoning = fetchedItem?.type === "reasoning" ? fetchedItem : null;
   const reasoningText = reasoning
     ? fetchedReasoning !== null
       ? fetchedReasoning.text
-      : reasoning.text
+      : (liveReasoningText ?? reasoning.text)
     : null;
+  const workEntry =
+    liveReasoningText !== null && liveReasoningText !== row.workEntry.detail
+      ? { ...row.workEntry, detail: liveReasoningText }
+      : row.workEntry;
   const reasoningStatus =
     !expanded || reasoning === null || !row.fetchesDetail || fetchedReasoning !== null
       ? null
@@ -1226,10 +1254,10 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         exit {failedExitCode}
       </Text>
     );
-  const toolPresentation = resolveWorkEntryToolPresentation(row.workEntry, undefined, messages);
-  const answer = row.workEntry.questionAnswer;
+  const toolPresentation = resolveWorkEntryToolPresentation(workEntry, undefined, messages);
+  const answer = workEntry.questionAnswer;
   const previewText =
-    readTitle ?? row.groupStandIn?.label ?? workEntryRowLabel(row.workEntry, false, messages);
+    readTitle ?? row.groupStandIn?.label ?? workEntryRowLabel(workEntry, false, messages);
   const history = answer
     ? getQuestionAnswerHistory(answer, userInputRequestQuestions(row.projectedItem.item), messages)
     : null;
@@ -1239,7 +1267,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   const displayText =
     readTitle ??
     row.groupStandIn?.label ??
-    workEntryRowLabel(row.workEntry, expanded || reasoning !== null, messages);
+    workEntryRowLabel(workEntry, expanded || reasoning !== null, messages);
   const reasoningPreview =
     reasoning && !expanded && previewText !== displayText ? previewText : null;
   const commandNotice =
@@ -1314,7 +1342,19 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
             props.onToggleRow(row.id, props.anchorKey, row.groupStandIn?.groupId);
           }
         }}
-        onLongPress={() => props.onCopyRow({ row, fetchedItem, isRead })}
+        onLongPress={() =>
+          props.onCopyRow({
+            row,
+            fetchedItem:
+              fetchedItem ??
+              (reasoning !== null &&
+              liveReasoningText !== null &&
+              liveReasoningText !== reasoning.text
+                ? { ...reasoning, text: liveReasoningText }
+                : null),
+            isRead,
+          })
+        }
       >
         {row.live && !expanded ? (
           <ShimmeringWorkContent
@@ -1597,6 +1637,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
 };
 
 export function ThreadWorkGroupToggle(props: {
+  readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly environmentId: EnvironmentId;
   readonly rowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
   readonly expanded: boolean;
@@ -1613,15 +1654,25 @@ export function ThreadWorkGroupToggle(props: {
   readonly hasFailure: boolean;
   readonly shimmer: boolean;
   readonly thought?: string | undefined;
+  readonly streamingThoughtItemId?: TurnItemId | undefined;
   readonly onToggle: () => void;
 }) {
   const gt = useGT();
   const serverIcon = useMcpServerIcon(props.toolSourceKey);
+  const liveReasoningText = useAtomValue(
+    props.detailRef != null && props.streamingThoughtItemId !== undefined
+      ? environmentThreadDetails.reasoningTextAtom(props.detailRef, props.streamingThoughtItemId)
+      : NO_STREAMING_TEXT,
+  );
+  const thought =
+    liveReasoningText !== null
+      ? formatLiveThoughtPreview(liveReasoningText) || props.thought
+      : props.thought;
   const toolIcon = props.toolIcon ?? serverIcon;
   const statusLabel = props.hasFailure
     ? gt`${{ preview: props.summary }}, tool call failed`
     : props.summary;
-  const accessibilityLabel = props.thought ? `${props.thought} ${statusLabel}` : statusLabel;
+  const accessibilityLabel = thought ? `${thought} ${statusLabel}` : statusLabel;
   const icon =
     props.summaryToolIcon ??
     (props.toolSurface
@@ -1630,7 +1681,7 @@ export function ThreadWorkGroupToggle(props: {
 
   return (
     <WorkLogBlock layout="group-header">
-      {props.thought ? (
+      {thought ? (
         <Pressable
           accessible={false}
           onPress={props.onToggle}
@@ -1645,7 +1696,7 @@ export function ThreadWorkGroupToggle(props: {
             ellipsizeMode="tail"
             className="min-w-0 flex-1 py-0.5 text-sm text-foreground-muted"
           >
-            {props.thought}
+            {thought}
           </Text>
         </Pressable>
       ) : null}
@@ -1704,14 +1755,27 @@ export function ThreadWorkGroupToggle(props: {
 }
 
 export function ThreadThinkingRow(props: {
+  readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly rowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
   readonly iconSubtleColor: ColorValue;
   readonly label?: string;
   /** Replaces "Thinking" while the provider has not started a turn. */
   readonly providerStartingLabel?: string | undefined;
+  readonly streamingSource?: ThreadFeedStreamingTextSource | undefined;
 }) {
   const gt = useGT();
-  const label = props.providerStartingLabel ?? props.label ?? gt`Thinking`;
+  const liveText = useAtomValue(
+    props.detailRef != null && props.streamingSource !== undefined
+      ? props.streamingSource.type === "reasoning"
+        ? environmentThreadDetails.reasoningTextAtom(props.detailRef, props.streamingSource.itemId)
+        : environmentThreadDetails.assistantMessageTextAtom(
+            props.detailRef,
+            props.streamingSource.itemId,
+          )
+      : NO_STREAMING_TEXT,
+  );
+  const liveLabel = liveText !== null ? formatLiveThoughtPreview(liveText) || undefined : undefined;
+  const label = props.providerStartingLabel ?? liveLabel ?? props.label ?? gt`Thinking`;
   return (
     <View
       accessible
