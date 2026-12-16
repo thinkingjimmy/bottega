@@ -15,7 +15,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "./presentation";
-import { formatEnvironmentQueryError, useEnvironmentQuery } from "./query";
+import { formatEnvironmentQueryError, useEnvironmentQueryData } from "./query";
 
 export type { IssueListTarget };
 
@@ -36,9 +36,9 @@ export function useLinkedIssueDetail(
   mountScope?: "sidebar" | "thread-details" | "linked-items" | "sidebar-tooltip",
 ) {
   const mode = useLinkedIssueReadMode(environmentId, link !== undefined);
-  return useEnvironmentQuery(
+  return useEnvironmentQueryData(
     link && mode ? issueEnvironment.linked(environmentId, link, mode, mountScope) : null,
-  ).data;
+  );
 }
 
 const emptySidebarIssueState = Atom.make<IssueState | null>(null);

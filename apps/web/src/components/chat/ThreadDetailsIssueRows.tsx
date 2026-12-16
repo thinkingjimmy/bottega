@@ -1,15 +1,17 @@
+import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { threadIssueKeyOf, type ThreadIssueLink } from "@t3tools/contracts/issue";
 import { useGT, useLocale, plural, part } from "gt-react";
 // bottega: Use the thread details icon set.
 import { MessageCircleIcon as MessageSquareIcon } from "~/bottega/icons";
-import type { MouseEvent } from "react";
+import { memo, type MouseEvent } from "react";
 
 import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
-import { useServerConfigs } from "~/state/entities";
+import { useThreadIssueLinks } from "~/state/entities";
 import { useLinkedIssueDetail } from "~/state/issues";
+import { environmentPresentations } from "~/state/presentation";
 import { textDirection } from "~/textDirection";
 import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDetailsExpandedStore";
 
@@ -49,8 +51,11 @@ function LinkedIssueRow({
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const configs = useServerConfigs();
   const issueEnvironmentId = ownerEnvironmentId ?? threadRef.environmentId;
+  const offersIssues = useAtomValue(
+    environmentPresentations.serverConfigsAtom,
+    (configs) => configs.get(issueEnvironmentId)?.environment.capabilities.issues === true,
+  );
   const detail = useLinkedIssueDetail(issueEnvironmentId, link, mountScope);
   const trackerPresentation = issueTrackerPresentation(link.tracker);
   const state = detail === null ? null : issueStatePresentation(detail.state);
@@ -66,7 +71,7 @@ function LinkedIssueRow({
     onClick: (event: MouseEvent<HTMLElement>) => {
       event.stopPropagation();
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (configs.get(issueEnvironmentId)?.environment.capabilities.issues !== true) return;
+      if (!offersIssues) return;
       event.preventDefault();
       useRightPanelStore
         .getState()
@@ -257,3 +262,13 @@ export function ThreadDetailsIssueRows({
     </>
   );
 }
+// Panel parents re-render on every shell and config change; only the issue links matter here.
+export const ThreadDetailsThreadIssueRows = memo(
+  function ThreadDetailsThreadIssueRows({ threadRef }: { threadRef: ScopedThreadRef }) {
+    const links = useThreadIssueLinks(threadRef);
+    return <ThreadDetailsIssueRows links={links} threadRef={threadRef} />;
+  },
+  (previous, next) =>
+    previous.threadRef.environmentId === next.threadRef.environmentId &&
+    previous.threadRef.threadId === next.threadRef.threadId,
+);
