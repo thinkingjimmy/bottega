@@ -434,6 +434,7 @@ const serviceProtectCommand = Command.make("protect", {
             return yield* Console.log(unsupported);
           }
           const userUnitDir = (yield* Path.Path).dirname(unitPath);
+          const restart = yield* resolveHostCliHint("service restart", flags.baseDir);
 
           if (flags.undo) {
             const installed = yield* ServiceProtection.installedProtection(
@@ -458,7 +459,7 @@ const serviceProtectCommand = Command.make("protect", {
             if (!(yield* confirm(flags.yes, "Remove Bottega service protection?"))) return;
             yield* ServiceProtection.removeProtection(installed);
             return yield* Console.log(
-              "Removed Bottega service protection. The server's OOM score returns to normal after `bottega service restart`.",
+              `Removed Bottega service protection. The server's OOM score returns to normal after \`${restart}\`.`,
             );
           }
 
@@ -498,8 +499,8 @@ const serviceProtectCommand = Command.make("protect", {
           yield* ServiceProtection.applyProtection(plan);
           yield* Console.log(
             memoryController
-              ? "Protected Bottega. Memory protection applies now; the server takes its OOM score after `bottega service restart`. Undo with `bottega service protect --undo`."
-              : "Protected Bottega's OOM score; the server takes it after `bottega service restart`. Memory protection applies once the kernel's memory controller is enabled. Undo with `bottega service protect --undo`.",
+              ? `Protected Bottega. Memory protection applies now; the server takes its OOM score after \`${restart}\`. Undo with \`bottega service protect --undo\`.`
+              : `Protected Bottega's OOM score; the server takes it after \`${restart}\`. Memory protection applies once the kernel's memory controller is enabled. Undo with \`bottega service protect --undo\`.`,
           );
         }).pipe(Effect.provide(ProcessRunner.layer)),
       );
