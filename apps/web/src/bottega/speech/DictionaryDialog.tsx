@@ -186,6 +186,7 @@ export function DictionaryDialog({
 }) {
   const gt = useGT();
   const fieldId = useId();
+  const termInputRef = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
   const listTitleId = useId();
   const [draft, setDraft] = useState("");
@@ -244,7 +245,10 @@ export function DictionaryDialog({
       "term",
     );
     setSaveFailed(!saved);
-    if (saved) setDraft("");
+    if (saved) {
+      setDraft("");
+      requestAnimationFrame(() => termInputRef.current?.focus());
+    }
   };
   const removeTerm = async (term: string) => {
     setRemoveFailed(false);
@@ -295,6 +299,7 @@ export function DictionaryDialog({
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1 [&_textarea]:placeholder-shown:whitespace-nowrap">
                   <Textarea
+                    ref={termInputRef}
                     id={fieldId}
                     dir="auto"
                     rows={1}
