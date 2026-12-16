@@ -21,6 +21,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { type AssetResource, type EnvironmentId, WS_METHODS } from "@t3tools/contracts";
+import { htmlRenderNeedsIndependentCsp } from "@t3tools/shared/bottega/htmlRenderCsp";
 import {
   HTML_RENDER_FULLSCREEN_PARAM,
   htmlRenderFileName,
@@ -103,32 +104,45 @@ async function fetchHtmlWithinLimit(
   }
 }
 
+function resolveRemoteResult(
+  environmentId: EnvironmentId,
+  relativeUrl: string,
+  expiresAt: number,
+): Extract<HtmlRenderLoaderResult, { kind: "remote" }> | null {
+  const prepared = readPreparedConnection(environmentId);
+  if (prepared === null) return null;
+  const httpUrl = resolveAssetUrl(prepared.httpBaseUrl, relativeUrl);
+  return httpUrl === null ? null : { kind: "remote", url: httpUrl, expiresAt };
+}
+
 async function loadFromSignedUrl(
   environmentId: EnvironmentId,
   relativeUrl: string,
   expiresAt: number,
-  declaredSizeBytes?: number,
+  options?: { readonly declaredSizeBytes?: number; readonly allowInlineCache?: boolean },
 ): Promise<HtmlRenderLoaderResult | null> {
-  const prepared = readPreparedConnection(environmentId);
-  if (prepared === null) return null;
-  const httpUrl = resolveAssetUrl(prepared.httpBaseUrl, relativeUrl);
-  if (httpUrl === null) return null;
+  const remote = resolveRemoteResult(environmentId, relativeUrl, expiresAt);
+  if (remote === null) return null;
+  if (options?.allowInlineCache === false) {
+    return remote;
+  }
+  const declaredSizeBytes = options?.declaredSizeBytes;
   if (declaredSizeBytes === undefined || declaredSizeBytes <= HTML_RENDER_CACHE_MAX_ENTRY_BYTES) {
     const fetched = await fetchHtmlWithinLimit(
-      httpUrl,
+      remote.url,
       HTML_RENDER_CACHE_MAX_ENTRY_BYTES,
       declaredSizeBytes,
     );
-    if (fetched !== null) {
+    if (fetched !== null && !htmlRenderNeedsIndependentCsp(fetched.html)) {
       return { kind: "html", html: fetched.html, sizeBytes: fetched.sizeBytes };
     }
   }
-  return { kind: "remote", url: httpUrl, expiresAt };
+  return remote;
 }
 
 /**
  * Loads an immutable HTML render via `assets.readInlineHtml` when supported, falling back to a
- * signed asset URL and bounded HTTP fetch on older servers or oversized documents.
+ * signed asset URL on older servers, oversized documents, or pages needing an independent CSP.
  */
 async function loadHtmlRenderFromEnvironment(
   environmentId: EnvironmentId,
@@ -136,6 +150,7 @@ async function loadHtmlRenderFromEnvironment(
 ): Promise<HtmlRenderLoaderResult | null> {
   const fileName = htmlRenderFileName(htmlRender.title);
   const config = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
+  let allowSignedUrlInlineCache = true;
   if (config?.environment.capabilities.inlineHtmlRenderRead === true) {
     const result = await runAtomCommand(
       appAtomRegistry,
@@ -151,20 +166,22 @@ async function loadHtmlRenderFromEnvironment(
     );
     if (result._tag === "Success") {
       if (result.value.kind === "inline") {
-        return {
-          kind: "html",
-          html: result.value.html,
-          sizeBytes: result.value.sizeBytes,
-        };
+        if (!htmlRenderNeedsIndependentCsp(result.value.html)) {
+          return {
+            kind: "html",
+            html: result.value.html,
+            sizeBytes: result.value.sizeBytes,
+          };
+        }
+        allowSignedUrlInlineCache = false;
+      } else if (result.value.kind === "external_resources") {
+        return resolveRemoteResult(environmentId, result.value.relativeUrl, result.value.expiresAt);
+      } else {
+        return loadFromSignedUrl(environmentId, result.value.relativeUrl, result.value.expiresAt, {
+          declaredSizeBytes: result.value.sizeBytes,
+        });
       }
-      return loadFromSignedUrl(
-        environmentId,
-        result.value.relativeUrl,
-        result.value.expiresAt,
-        result.value.sizeBytes,
-      );
-    }
-    if (isTerminalInlineReadFailure(squashAtomCommandFailure(result))) {
+    } else if (isTerminalInlineReadFailure(squashAtomCommandFailure(result))) {
       return null;
     }
   }
@@ -176,7 +193,9 @@ async function loadHtmlRenderFromEnvironment(
     { reportFailure: false },
   );
   if (minted._tag !== "Success") return null;
-  return loadFromSignedUrl(environmentId, minted.value.relativeUrl, minted.value.expiresAt);
+  return loadFromSignedUrl(environmentId, minted.value.relativeUrl, minted.value.expiresAt, {
+    allowInlineCache: allowSignedUrlInlineCache,
+  });
 }
 
 /** Queues a low-concurrency background fetch into memory + IndexedDB when connected. */

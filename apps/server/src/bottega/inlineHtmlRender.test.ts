@@ -108,6 +108,31 @@ describe("readInlineHtmlAttachment", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect(
+    "returns external_resources with a signed URL when the HTML references external scripts or stylesheets",
+    () =>
+      Effect.gen(function* () {
+        const config = yield* ServerConfig.ServerConfig;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const attachmentId = createAttachmentId("thread-cdn", "html")!;
+        const html = `<!doctype html><html><head><script src="https://cdn.example.com/chart.js"></script></head><body><canvas></canvas></body></html>`;
+        yield* fs.makeDirectory(config.attachmentsDir, { recursive: true });
+        yield* fs.writeFileString(path.join(config.attachmentsDir, `${attachmentId}.html`), html);
+
+        const result = yield* readInlineHtmlAttachment({
+          attachmentId,
+          fileName: "cdn-chart.html",
+        });
+
+        expect(result.kind).toBe("external_resources");
+        if (result.kind !== "external_resources") return;
+        expect(result.sizeBytes).toBe(new TextEncoder().encode(html).byteLength);
+        expect(result.relativeUrl.startsWith(`${ASSET_ROUTE_PREFIX}/`)).toBe(true);
+        expect(result.expiresAt).toBeGreaterThan(0);
+      }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("rejects non-HTML attachments, invalid IDs, and missing files", () =>
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;

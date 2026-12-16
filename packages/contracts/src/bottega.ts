@@ -1085,5 +1085,11 @@ export const AssetReadInlineHtmlResult = Schema.Union([
     relativeUrl: SignedAssetRelativeUrl,
     expiresAt: Schema.Number,
   }),
+  Schema.Struct({
+    kind: Schema.Literal("external_resources"),
+    sizeBytes: NonNegativeInt,
+    relativeUrl: SignedAssetRelativeUrl,
+    expiresAt: Schema.Number,
+  }),
 ]);
 export type AssetReadInlineHtmlResult = typeof AssetReadInlineHtmlResult.Type;

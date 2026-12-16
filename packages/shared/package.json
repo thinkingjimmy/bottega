@@ -48,6 +48,10 @@
       "types": "./src/bottega/connectSignIn.ts",
       "import": "./src/bottega/connectSignIn.ts"
     },
+    "./bottega/htmlRenderCsp": {
+      "types": "./src/bottega/htmlRenderCsp.ts",
+      "import": "./src/bottega/htmlRenderCsp.ts"
+    },
     "./bottega/spaceArtifactToolbarScript": {
       "types": "./src/bottega/spaceArtifactToolbarScript.ts",
       "import": "./src/bottega/spaceArtifactToolbarScript.ts"

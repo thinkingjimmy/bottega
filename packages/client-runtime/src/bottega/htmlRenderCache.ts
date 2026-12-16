@@ -93,6 +93,7 @@ export function utf8ByteLength(value: string): number {
 
 export function createHtmlRenderCache(options: {
   readonly storage: HtmlRenderStorage;
+  readonly canCacheHtml?: (html: string) => boolean;
   readonly now?: () => number;
   readonly maxEntryBytes?: number;
   readonly maxTotalBytes?: number;
@@ -102,6 +103,7 @@ export function createHtmlRenderCache(options: {
   readonly minRemoteLifeMs?: number;
   readonly prefetchConcurrency?: number;
 }) {
+  const canCacheHtml = options.canCacheHtml ?? (() => true);
   const now = options.now ?? Date.now;
   const maxEntryBytes = options.maxEntryBytes ?? HTML_RENDER_CACHE_MAX_ENTRY_BYTES;
   const maxTotalBytes = options.maxTotalBytes ?? HTML_RENDER_CACHE_MAX_TOTAL_BYTES;
@@ -318,6 +320,10 @@ export function createHtmlRenderCache(options: {
     if (stored === null || envRevision(target.environmentId) !== startRevision) {
       return null;
     }
+    if (!canCacheHtml(stored)) {
+      trackWrite(() => options.storage.remove([key]));
+      return null;
+    }
     const hydrated = putMemory(target, stored);
     trackWrite(() => options.storage.touch(key, now()));
     return toResolvedHtml(hydrated);
@@ -357,9 +363,12 @@ export function createHtmlRenderCache(options: {
       const stored = await options.storage.get(key).catch(() => null);
       if (stored !== null) {
         if (envRevision(target.environmentId) !== startRevision) return null;
-        const entry = putMemory(target, stored);
-        trackWrite(() => options.storage.touch(key, now()));
-        return toResolvedHtml(entry);
+        if (canCacheHtml(stored)) {
+          const entry = putMemory(target, stored);
+          trackWrite(() => options.storage.touch(key, now()));
+          return toResolvedHtml(entry);
+        }
+        trackWrite(() => options.storage.remove([key]));
       }
 
       if (envRevision(target.environmentId) !== startRevision) {
@@ -375,6 +384,9 @@ export function createHtmlRenderCache(options: {
         }
         putRemote(target, sessionGeneration, loaded.url, loaded.expiresAt);
         return loaded;
+      }
+      if (!canCacheHtml(loaded.html)) {
+        return null;
       }
       const entry = putMemory(target, loaded.html);
       persistEntry(target, loaded.html, loaded.sizeBytes, startRevision);
