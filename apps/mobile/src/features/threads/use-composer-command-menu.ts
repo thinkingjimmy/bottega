@@ -39,11 +39,16 @@ import {
   threadContextRecord,
 } from "@t3tools/shared/composerContextReferences";
 import { pullRequestComposerContext } from "@t3tools/client-runtime/pull-request-agent-tasks";
-import { environmentComposerContext } from "../../lib/composerContext";
+import {
+  assistantCitationDraftWithinLimit,
+  environmentComposerContext,
+} from "../../lib/composerContext";
 import { uuidv4 } from "../../lib/uuid";
 import {
   type ComposerDraftInsertion,
   getComposerDraftSnapshot,
+  composerContextImportsAtom,
+  setComposerContextImporting,
   setComposerDraftContext,
   useComposerDraftSelection,
 } from "../../state/use-composer-drafts";
@@ -55,7 +60,10 @@ import {
   serializeComposerFileLink,
   type ComposerTrigger,
 } from "@t3tools/shared/composerTrigger";
-import { resolveProviderSkillsForCwd } from "@t3tools/client-runtime/providerSkills";
+import {
+  providerSkillInstructions,
+  resolveProviderSkillsForCwd,
+} from "@t3tools/client-runtime/providerSkills";
 import { formatComposerModelMention } from "@t3tools/client-runtime/composer-model-mentions";
 import { useAtomRefresh } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
@@ -72,6 +80,12 @@ import {
 import type { ModelOption } from "../../lib/modelOptions";
 import type { ComposerCommandItem } from "./composerCommandItem";
 import { insertAppSkill } from "../apps/composerSkills";
+import { awaitAtomResult, settleAsyncResult } from "@t3tools/client-runtime/state/runtime";
+import * as Effect from "effect/Effect";
+import { appAtomRegistry } from "../../state/atom-registry";
+import { projectEnvironment } from "../../state/projects";
+import { useStableCallback } from "../../lib/useStableCallback";
+import { startComposerDraftOperation } from "../../state/composerDraftOperations";
 
 const idleWorkspaceSnapshotRefreshAtom: Atom.Atom<unknown> = Atom.make<void>(undefined).pipe(
   Atom.withLabel("mobile:provider-workspace-snapshot-refresh:idle"),
@@ -303,7 +317,10 @@ export function useComposerCommandMenu({
         trigger: effectiveTrigger,
         draftMessage,
         slashActions,
-        skills,
+        skills:
+          effectiveTrigger && draftMessage[effectiveTrigger.rangeStart] === ":"
+            ? skills.filter((skill) => !skill.path.startsWith("acp://"))
+            : skills,
         selectedProviderStatus,
         projectCwd,
         hasThread,
@@ -346,6 +363,46 @@ export function useComposerCommandMenu({
     }
   };
 
+  const insertSkillText = useStableCallback(
+    (input: {
+      ownerKey: string;
+      workspaceKey: string;
+      prompt: string;
+      trigger: ComposerTrigger;
+      instructions: string | null;
+    }) => {
+      if (
+        ownerKey !== input.ownerKey ||
+        input.workspaceKey !== `${environmentId}:${projectCwd}` ||
+        draftMessage !== input.prompt ||
+        getComposerDraftSnapshot(input.ownerKey).text !== input.prompt ||
+        selection.start !== input.trigger.rangeEnd ||
+        selection.end !== input.trigger.rangeEnd
+      )
+        return;
+      if (input.instructions === null) {
+        Dialog.alert(
+          gt`Couldn't insert skill instructions. Choose a complete, readable local skill file.`,
+        );
+        return;
+      }
+      const next = replaceTextRange(
+        input.prompt,
+        input.trigger.rangeStart,
+        input.trigger.rangeEnd,
+        `${input.instructions}\n`,
+      );
+      if (!assistantCitationDraftWithinLimit(next.text)) {
+        Dialog.alert(
+          gt`These skill instructions would make the message too long to send. Shorten the draft or choose a shorter skill.`,
+        );
+        return;
+      }
+      setSelection({ start: next.cursor, end: next.cursor });
+      onChangeDraftMessage(next.text);
+    },
+  );
+
   const onSelect = (
     item: ComposerCommandItem,
     live?: ComposerDraftInsertion,
@@ -375,6 +432,42 @@ export function useComposerCommandMenu({
         !isTriggerAtPromptStart(text, active)
       )
         return;
+    }
+    if (item.type === "skill" && text[active.rangeStart] === ":") {
+      if (!environmentId || !projectCwd || !ownerKey) return;
+      if (appAtomRegistry.get(composerContextImportsAtom)[ownerKey]) return;
+      const operation = startComposerDraftOperation(ownerKey);
+      const skillTrigger = active;
+      setComposerContextImporting(ownerKey, true);
+      void settleAsyncResult(() =>
+        Effect.runPromiseExit(
+          awaitAtomResult(
+            appAtomRegistry,
+            projectEnvironment.readFile({
+              environmentId,
+              input: { cwd: projectCwd, relativePath: item.skill.path },
+            }),
+            { refresh: true },
+          ).pipe(Effect.timeout("15 seconds")),
+          { signal: operation.signal },
+        ),
+      )
+        .then((result) => {
+          if (operation.signal.aborted) return;
+          insertSkillText({
+            ownerKey,
+            workspaceKey: `${environmentId}:${projectCwd}`,
+            prompt: text,
+            trigger: skillTrigger,
+            instructions:
+              result._tag === "Success" ? providerSkillInstructions(result.value) : null,
+          });
+        })
+        .finally(() => {
+          operation.finish();
+          setComposerContextImporting(ownerKey, false);
+        });
+      return;
     }
     if (item.type === "environment") {
       if (!ownerKey || active.kind !== "path") return;
