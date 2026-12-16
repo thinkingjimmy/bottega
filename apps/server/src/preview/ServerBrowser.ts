@@ -102,6 +102,11 @@ import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 // bottega: Reveal offline UI review pages in the Browser panel.
 import { isUiReviewPreviewUrl } from "../bottega/uiReview/UiReviewAssets.ts";
+// bottega: Space merged-toolbar preview stream gating and bounded recovery.
+import {
+  createSpacePreviewViewerReadiness,
+  notifyTabSpaceToolbarReady,
+} from "../bottega/spacePreviewReadiness.ts";
 import * as FeedbackAuthorization from "../openArtifact/FeedbackAuthorization.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
@@ -154,8 +159,6 @@ const HOST_RECONNECT_DELAY = "1 second";
 const DESKTOP_ATTACH_TIMEOUT = "10 seconds";
 // A viewer still is best-effort; a capture Chromium never answers must not hold the capture lock.
 const VIEWER_STILL_TIMEOUT_MS = 2_000;
-// bottega: Cap post-toolbar still capture retries on timeout or full viewer output queues.
-const MAX_POST_TOOLBAR_STILL_RETRIES = 2;
 const VIEWER_OUTPUT_LIMIT = 64;
 const RECORDING_SCREENCAST = { format: "jpeg", quality: 90, everyNthFrame: 1 } as const;
 const RECORDING_BINARY_EXPORT_MIN_BYTES = 8 * 1024 * 1024;
@@ -1625,16 +1628,7 @@ const make = Effect.gen(function* () {
             resolveSessionId: resolveAuthorizedSession,
             resolveNavigationSessionId: resolveNavigationSession,
             // bottega: Push an in-band readiness marker and fresh still frame to streamed Space viewers.
-            ...(isSpaceSurface
-              ? {
-                  onToolbarReady: () => {
-                    tab.spaceToolbarReady = true;
-                    for (const viewer of tab.viewers) {
-                      viewer.notifySpaceToolbarReady?.();
-                    }
-                  },
-                }
-              : {}),
+            ...(isSpaceSurface ? { onToolbarReady: () => notifyTabSpaceToolbarReady(tab) } : {}),
             ...(snapshot.artifactThreadId !== undefined
               ? { sourceThreadId: snapshot.artifactThreadId }
               : isSpaceSurface
@@ -4004,10 +3998,8 @@ const make = Effect.gen(function* () {
     let screencastScale = 1;
     let streamPaused = input.paused === true;
     let streamGeneration = 0;
-    // bottega: Drops pre-toolbar screencast frames until the post-toolbar still capture commits, with bounded retries if it times out or drops.
-    let awaitingPostToolbarStill = false;
-    let needsPostToolbarFrame = false;
-    let postToolbarStillRetries = 0;
+    // bottega: Gate pre-toolbar screencast frames and bound post-toolbar still recovery retries.
+    const spaceReadiness = createSpacePreviewViewerReadiness();
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
     let viewerClosed = false;
     let liveFrameGeneration = 0;
@@ -4037,8 +4029,8 @@ const make = Effect.gen(function* () {
       }
       if (Queue.offerUnsafe(output, { _tag: "frame", data, ack })) {
         if (data.byteLength > 0) lastFrameData = data;
-        // bottega: Mark post-toolbar frame delivery complete once any post-toolbar frame queues.
-        needsPostToolbarFrame = false;
+        // bottega: Clear pending post-toolbar retry state once a frame queues.
+        spaceReadiness.onFrameQueued();
         return "queued" as const;
       }
       runFork(ack);
@@ -4062,8 +4054,8 @@ const make = Effect.gen(function* () {
     const pushStill = async (crispRecovery: boolean) => {
       const requestedGeneration = liveFrameGeneration;
       const requestedStreamGeneration = streamGeneration;
-      // bottega: Track whether this capture owns the initial post-toolbar screencast gate.
-      const requestedPostToolbarStill = awaitingPostToolbarStill;
+      // bottega: Record whether this capture owns the initial post-toolbar screencast gate.
+      const ownsSpaceGate = spaceReadiness.beginStillCapture();
       let captureGeneration = requestedGeneration;
       const data = await withCaptureLock(tab, () => {
         if (
@@ -4086,10 +4078,8 @@ const make = Effect.gen(function* () {
         return;
       }
       if (!data) {
-        // bottega: Release screencast gate and retry a timed-out/failed post-toolbar still up to the retry cap.
-        if (requestedPostToolbarStill) awaitingPostToolbarStill = false;
-        if (needsPostToolbarFrame && postToolbarStillRetries < MAX_POST_TOOLBAR_STILL_RETRIES) {
-          postToolbarStillRetries += 1;
+        // bottega: Release screencast gate and retry a failed post-toolbar still up to the cap.
+        if (spaceReadiness.onStillFailed(ownsSpaceGate)) {
           mayHaveDropped = true;
           scheduleSettle();
         }
@@ -4105,16 +4095,12 @@ const make = Effect.gen(function* () {
         }
         return;
       }
-      // bottega: Release screencast gate now that the post-toolbar still is ready to queue.
-      if (requestedPostToolbarStill) awaitingPostToolbarStill = false;
-      const pushResult = pushFrame(Buffer.from(data, "base64"), Effect.void);
+      // bottega: Release screencast gate before offering the captured post-toolbar frame.
+      spaceReadiness.releaseGate(ownsSpaceGate);
       if (
-        pushResult === "dropped" &&
-        (!crispRecovery ||
-          // bottega: Retry post-toolbar stills dropped on a full output queue up to the retry cap.
-          (needsPostToolbarFrame && postToolbarStillRetries < MAX_POST_TOOLBAR_STILL_RETRIES))
+        pushFrame(Buffer.from(data, "base64"), Effect.void) === "dropped" &&
+        spaceReadiness.shouldRetryDroppedStill(crispRecovery)
       ) {
-        if (crispRecovery) postToolbarStillRetries += 1;
         mayHaveDropped = true;
         scheduleSettle();
       }
@@ -4192,20 +4178,20 @@ const make = Effect.gen(function* () {
       // bottega: Invalidate earlier captures, emit in-band readiness, and force a fresh post-toolbar still.
       notifySpaceToolbarReady: () => {
         if (controlsOnly || viewerClosed) return;
-        streamGeneration += 1;
-        if (settleTimer !== null) {
-          clearTimeout(settleTimer);
-          settleTimer = null;
-        }
-        mayHaveDropped = false;
-        lastFrameData = null;
-        awaitingPostToolbarStill = !streamPaused;
-        needsPostToolbarFrame = !streamPaused;
-        postToolbarStillRetries = 0;
-        viewer.push({ _tag: "spaceToolbarReady" });
-        if (!streamPaused) {
-          void pushStill(true);
-        }
+        spaceReadiness.notifyToolbarReady({
+          paused: streamPaused,
+          invalidatePreviousCaptures: () => {
+            streamGeneration += 1;
+            if (settleTimer !== null) {
+              clearTimeout(settleTimer);
+              settleTimer = null;
+            }
+            mayHaveDropped = false;
+            lastFrameData = null;
+          },
+          emitReadyMarker: () => viewer.push({ _tag: "spaceToolbarReady" }),
+          requestStill: () => void pushStill(true),
+        });
       },
       paused: streamPaused,
       scrolledAt: 0,
@@ -4245,7 +4231,7 @@ const make = Effect.gen(function* () {
     if (!controlsOnly)
       session.on("Page.screencastFrame", (frame) => {
         // bottega: Also drop pre-toolbar screencast frames while the post-toolbar still is in flight.
-        if (viewerClosed || streamPaused || awaitingPostToolbarStill) {
+        if (viewerClosed || streamPaused || spaceReadiness.shouldDropLiveFrame()) {
           void session
             .send("Page.screencastFrameAck", { sessionId: frame.sessionId })
             .catch(constVoid);
@@ -4316,9 +4302,7 @@ const make = Effect.gen(function* () {
           const currentStreamGeneration = streamGeneration;
           if (paused) {
             // bottega: Clear any pending post-toolbar still gate while paused; resume captures fresh frames.
-            awaitingPostToolbarStill = false;
-            needsPostToolbarFrame = false;
-            postToolbarStillRetries = 0;
+            spaceReadiness.onPaused();
             if (settleTimer !== null) {
               clearTimeout(settleTimer);
               settleTimer = null;
