@@ -146,12 +146,26 @@ export function useProviderUpdates() {
     return getProviderUpdateRunOutcome(run).status === "updated";
   };
 
-  const updateAll = async ({ quiet = false }: { readonly quiet?: boolean } = {}) => {
-    const runs = await Promise.all(
-      machines.flatMap((machine) =>
-        machine.candidates.map((candidate) => runUpdate(machine, candidate)),
-      ),
+  const updateAll = async ({
+    quiet = false,
+    onMachineFinished,
+  }: {
+    readonly quiet?: boolean;
+    readonly onMachineFinished?: (
+      environmentId: ProviderUpdateRun["environmentId"],
+      runs: readonly ProviderUpdateRun[],
+    ) => void;
+  } = {}) => {
+    const batches = await Promise.all(
+      machines.map(async (machine) => {
+        const runs = await Promise.all(
+          machine.candidates.map((candidate) => runUpdate(machine, candidate)),
+        );
+        onMachineFinished?.(machine.environmentId, runs);
+        return runs;
+      }),
     );
+    const runs = batches.flat();
     if (!quiet) report(runs);
     return runs;
   };
