@@ -52,6 +52,8 @@ type ThreadWorkflowGroupProps = {
   readonly environmentId: EnvironmentId;
   readonly subagent: OrchestrationV2Subagent;
   readonly group: SubagentWorkflowGroup;
+  readonly selectedPhase?: string | null;
+  readonly onSelectPhase?: (phase: string | null) => void;
   readonly onOpen: (threadId: ThreadId) => void;
   readonly memberDescendants?: ReadonlyMap<ThreadId, ReadonlyArray<ThreadSubagentOverviewRow>>;
   readonly renderDescendant?: (row: ThreadSubagentOverviewRow) => ReactNode;
@@ -74,7 +76,13 @@ function DefaultThreadWorkflowGroup(props: ThreadWorkflowGroupProps) {
   const provider = useEnvironmentServerConfig(props.environmentId)?.providers.find(
     (candidate) => candidate.instanceId === props.subagent.providerInstanceId,
   );
-  const [selected, setSelected] = useState<string | null>(null);
+  const [localSelected, setLocalSelected] = useState<string | null>(null);
+  const isControlled = props.selectedPhase !== undefined;
+  const selected = isControlled ? props.selectedPhase : localSelected;
+  const setSelected = (next: string | null) => {
+    props.onSelectPhase?.(next);
+    if (!isControlled) setLocalSelected(next);
+  };
   const rail = workflowRail(group, m);
   const open = rail.find((item) => item.key === selected);
   const label = group.workflow.workflowName ?? group.workflow.title;
