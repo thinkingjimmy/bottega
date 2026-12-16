@@ -7,14 +7,13 @@ import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import type { Nodes } from "hast";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 
-import { githubHeadingSlug } from "@t3tools/shared/markdownStreamBlocks";
 import {
   decodeMarkdownFragmentId,
   legacyMarkdownFragmentId,
+  markdownHeadingSlug,
   renderedMarkdownFragmentId,
   SANITIZED_FRAGMENT_PREFIX,
 } from "~/components/chat/markdownFragments";
-import { hastPlainTextDeep } from "~/components/chat/markdownHast.logic";
 import { Spinner } from "~/components/ui/spinner";
 import { useClientSettings } from "~/hooks/useSettings";
 import { serverEnvironment } from "~/state/server";
@@ -219,9 +218,7 @@ export function collectChunkFragments(
   if (typeof rawId === "string") {
     const id = renderedMarkdownFragmentId(rawId);
     const slug =
-      node.type === "element" && HEADING_TAG.test(node.tagName)
-        ? githubHeadingSlug(hastPlainTextDeep(node))
-        : "";
+      node.type === "element" && HEADING_TAG.test(node.tagName) ? markdownHeadingSlug(node) : "";
     const derived =
       slug !== "" &&
       (id === slug || (id.startsWith(`${slug}-`) && /^\d+$/.test(id.slice(slug.length + 1))));
