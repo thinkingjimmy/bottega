@@ -4,13 +4,16 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
-import { useQuietThreadShell } from "./entities";
 import { orchestrationEnvironment } from "./orchestration";
 import { environmentPresentations } from "./presentation";
 import { useEnvironmentQuerySelector } from "./query";
+import { environmentThreadShells } from "./threads";
 
 const selectTitles = (result: AsyncResult.AsyncResult<Record<ThreadId, string>, unknown>) =>
   AsyncResult.getOrElse(result, () => null);
+
+const selectShellTitle = (shell: { readonly title: string } | null) =>
+  shell === null ? null : shell.title.trim();
 
 const NO_ENVIRONMENT = Atom.make(null);
 
@@ -23,7 +26,10 @@ export function useThreadTitle(
   ref: ScopedThreadRef | null,
   environmentId: EnvironmentId,
 ): string | null {
-  const shellTitle = useQuietThreadShell(ref)?.title.trim() ?? null;
+  const shellTitle = useAtomValue(
+    ref === null ? NO_ENVIRONMENT : environmentThreadShells.quietThreadShellAtom(ref),
+    selectShellTitle,
+  );
   const remote = ref !== null && ref.environmentId !== environmentId;
   const connected = useAtomValue(
     remote ? environmentPresentations.presentationAtom(ref.environmentId) : NO_ENVIRONMENT,
