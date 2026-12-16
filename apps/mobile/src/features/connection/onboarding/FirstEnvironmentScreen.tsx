@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mobile theme, launch sky textures, hinge/layout metrics, and setup page content.
- * [OUTPUT]: Scheme B first-connection layout shell, shared loading view, pure welcome screen, and inline notice.
+ * [OUTPUT]: Scheme B first-connection layout shell, shared onboarding screen color, shared loading view, pure welcome screen, and inline notice.
  * [POS]: Shared shell for onboarding pages with Foldable/iPad adaptation and Android Back handling.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -45,14 +45,18 @@ import {
 const lightSky = require("../../../../assets/android-launch/sky-light.png");
 const darkSky = require("../../../../assets/android-launch/sky-dark.png");
 
+export function useOnboardingScreenColor(): string {
+  const { themeAppearance } = useAppearancePreferences();
+  const resolved = StyleSheet.flatten(useResolveClassNames("bg-screen"))?.backgroundColor;
+  return typeof resolved === "string" ? resolved : BOTTEGA_ANDROID_LAUNCH[themeAppearance].surface;
+}
+
 function SetupBackground(props: {
   readonly mode: OnboardingLayoutMode;
   readonly isFoldable: boolean;
 }) {
   const { themeAppearance } = useAppearancePreferences();
-  const resolved = StyleSheet.flatten(useResolveClassNames("bg-screen"))?.backgroundColor;
-  const screenColor =
-    typeof resolved === "string" ? resolved : BOTTEGA_ANDROID_LAUNCH[themeAppearance].surface;
+  const screenColor = useOnboardingScreenColor();
   const dark = themeAppearance === "dark";
   const source = dark ? darkSky : lightSky;
 

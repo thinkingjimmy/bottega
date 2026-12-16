@@ -180,4 +180,39 @@ describe("formatBottegaThreadContextMenu", () => {
       { id: "auto-settle:disabled", checked: true },
     ]);
   });
+
+  it("preserves keyboard shortcut details on quick-action tiles and submenu items only when shortcutLabel is provided", () => {
+    const withoutShortcuts = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({ ...baseState, canPopout: true }),
+    );
+    expect(withoutShortcuts.find((item) => item.id === "pin")?.detail).toBeUndefined();
+    expect(withoutShortcuts.find((item) => item.id === "settle")?.detail).toBeUndefined();
+
+    const formatted = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({
+        ...baseState,
+        canPopout: true,
+        shortcutLabel: (command) =>
+          command === "thread.pin"
+            ? "⇧⌘P"
+            : command === "thread.settle"
+              ? "⇧⌘S"
+              : command === "thread.toggleRead"
+                ? "⌃⇧U"
+                : command === "thread.regenerateTitle"
+                  ? "⇧⌘R"
+                  : null,
+      }),
+    );
+    expect(formatted.find((item) => item.id === "pin")?.detail).toBe("⇧⌘P");
+    expect(formatted.find((item) => item.id === "settle")?.detail).toBe("⇧⌘S");
+    // Mark unread is one-way while thread.toggleRead toggles, so it never advertises that shortcut.
+    expect(formatted.find((item) => item.id === "mark-unread")?.detail).toBeUndefined();
+    expect(formatted.find((item) => item.id === "rename")?.detail).toBeUndefined();
+    const popout = formatted.find((item) => item.id === "popout");
+    expect(popout).toBeDefined();
+    expect(popout?.detail).toBeUndefined();
+    const more = formatted.find((item) => item.id === "more");
+    expect(more?.children?.find((child) => child.id === "regenerate-title")?.detail).toBe("⇧⌘R");
+  });
 });

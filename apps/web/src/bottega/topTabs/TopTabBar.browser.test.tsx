@@ -140,6 +140,8 @@ vi.mock(import("../../state/server"), async (original) => {
     { key: "alt+arrowup", command: "thread.previous" },
     { key: "alt+arrowdown", command: "thread.next" },
     { key: "alt+2", command: "thread.jump.2" },
+    { key: "mod+shift+p", command: "thread.pin" },
+    { key: "mod+shift+s", command: "thread.settle" },
   ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
@@ -175,6 +177,7 @@ vi.mock(import("../../state/entities"), async (original) => {
             (t) => t.environmentId === ref.environmentId && t.id === ref.threadId,
           ) ?? null),
     useServerConfigs: () => new Map([[envId, {} as never]]),
+    readEnvironmentServerConfigLoaded: () => true,
     useDelegatedUnderParent: () => new Set<string>(),
     useAllEnvironmentProjectSnapshotsReady: () => true,
   };
@@ -754,5 +757,85 @@ describe("TopTabBar", () => {
     expect(
       connectingBtn.element().querySelector('[data-top-tab-host-status="connecting"]'),
     ).not.toBeNull();
+  });
+
+  it("shows keyboard shortcuts in a top tab menu only when that exact thread is open, not when highlighted for a child thread", async () => {
+    setupFixture({ topTabBarEnabled: true });
+    const projectA = makeProject(projA, "Alpha");
+    const parentThread = makeThread("parent-1", projA, "Parent Tab");
+    const childThread = makeThread("child-1", projA, "Child Thread", {
+      lineage: {
+        parentThreadId: parentThread.id,
+        relationshipToParent: "subagent",
+        sideChat: false,
+        workflowStep: false,
+      } as EnvironmentThreadShell["lineage"],
+    });
+    mockState.projects = [projectA];
+    mockState.projectGroups = [makeProjectGroup(projectA)];
+    mockState.threads = [parentThread, childThread];
+
+    const rootRoute = createRootRoute({
+      component: () => (
+        <AppSidebarLayout>
+          <SidebarInset>
+            <WorkspacePageHeader title="Test" />
+            <Outlet />
+          </SidebarInset>
+        </AppSidebarLayout>
+      ),
+    });
+    const threadRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/$environmentId/$threadId",
+      component: () => null,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([threadRoute]),
+      history: createMemoryHistory({ initialEntries: [`/${envId}/${childThread.id}`] }),
+      disableGlobalCatchBoundary: true,
+    });
+
+    await page.viewport(1280, 800);
+    // Uses a custom route tree with /$environmentId/$threadId so child and parent routes resolve against TopTabBar.
+    await using screen = await render(<RouterProvider router={router} />, { router: false });
+
+    const parentTab = screen.getByRole("button", { name: /^Parent Tab,/ });
+    await expect.element(parentTab).toBeVisible();
+    await expect.element(parentTab).toHaveAttribute("aria-current", "page");
+
+    // Highlighted parent tab while child thread is open: menu must omit shortcuts.
+    parentTab.element().dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 200,
+        clientY: 36,
+      }),
+    );
+    await expect.element(page.getByRole("menu")).toBeVisible();
+    expect(document.querySelectorAll("[data-context-menu-quick-shortcut]")).toHaveLength(0);
+    await userEvent.keyboard("{Escape}");
+
+    // Exact route match on parent thread: menu advertises shortcuts for the open thread.
+    await router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: envId, threadId: parentThread.id },
+    });
+    await expect.element(parentTab).toHaveAttribute("aria-current", "page");
+    parentTab.element().dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 200,
+        clientY: 36,
+      }),
+    );
+    await expect.element(page.getByRole("menu")).toBeVisible();
+    const shortcuts = [...document.querySelectorAll("[data-context-menu-quick-shortcut]")]
+      .map((node) => node.textContent?.trim())
+      .filter(Boolean);
+    expect(shortcuts.length).toBeGreaterThan(0);
+    await userEvent.keyboard("{Escape}");
   });
 });

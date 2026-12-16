@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mocked host pressure atoms, connection presentations, thread shells, force-stop hook, real ToastProvider, and SidebarChromeFooter.
- * [OUTPUT]: Browser tests verifying bottom-right host pressure toast lifecycle, scoped settings navigation, expandable Linux agent controls, dismissal persistence, and absence from SidebarChromeFooter.
+ * [OUTPUT]: Browser tests verifying bottom-right host pressure toast lifecycle, scoped settings navigation, expandable Linux and macOS agent controls, dismissal persistence, and absence from SidebarChromeFooter.
  * [POS]: Component-level browser coverage for HostPressureToastCoordinator.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -388,5 +388,100 @@ describe("HostPressureToastCoordinator", () => {
     // Programmatic unmount must not record dismissal for episode 90_000.
     await screen.unmount();
     expect(window.localStorage.getItem(HOST_PRESSURE_DISMISSALS_KEY)).toBe(saved);
+  });
+
+  it("renders macOS agent memory details, shared provider rows, and multi-machine macOS breakdown in ToastProvider", async () => {
+    using _cleanup = {
+      [Symbol.dispose]: () => window.localStorage.removeItem(HOST_PRESSURE_DISMISSALS_KEY),
+    };
+    const macThreadId = ThreadId.make("thread-mac-heavy");
+    setup(
+      {
+        "Mac mini": {
+          memory: "elevated",
+          macOSMemory: { since: 5_000, agentBytes: 9_000_000_000 },
+          severeSince: {},
+          heaviestAgents: [
+            {
+              threadId: macThreadId,
+              agent: "claude",
+              memoryBytes: 6_000_000_000,
+              cpuCores: null,
+            },
+            {
+              threadId: null,
+              agent: "codex",
+              memoryBytes: 3_000_000_000,
+              cpuCores: null,
+            },
+          ],
+        },
+      },
+      {
+        threadTitles: { [macThreadId]: "Build release pipeline" },
+      },
+    );
+
+    await using screen = await render(
+      <ToastProvider>
+        <HostPressureToastCoordinator />
+      </ToastProvider>,
+    );
+
+    await expect.element(page.getByText("Mac mini is low on memory")).toBeVisible();
+    await expect
+      .element(
+        page.getByText(
+          "Local agents and their tools use about 8.38 GB. macOS can include this in Bottega’s memory total.",
+        ),
+      )
+      .toBeVisible();
+
+    await userEvent.click(page.getByRole("button", { name: "Show details" }));
+    await expect
+      .element(page.getByRole("button", { name: "Build release pipeline" }))
+      .toBeVisible();
+    await expect.element(page.getByText("codex (shared)")).toBeVisible();
+
+    // Multi-machine details include the macOS agent memory breakdown for the macOS host.
+    setMachines(
+      {
+        "Mac mini": {
+          memory: "elevated",
+          macOSMemory: { since: 5_000, agentBytes: 9_000_000_000 },
+          severeSince: {},
+          heaviestAgents: [
+            {
+              threadId: macThreadId,
+              agent: "claude",
+              memoryBytes: 6_000_000_000,
+              cpuCores: null,
+            },
+          ],
+        },
+        "prod-linux-01": {
+          disk: "severe",
+          diskFreeBytes: 2_000_000_000,
+          severeSince: { disk: 1_000 },
+        },
+      },
+      {
+        threadTitles: { [macThreadId]: "Build release pipeline" },
+      },
+    );
+    await screen.rerender(
+      <ToastProvider>
+        <HostPressureToastCoordinator />
+      </ToastProvider>,
+    );
+
+    await expect.element(page.getByText("2 machines need attention")).toBeVisible();
+    await expect
+      .element(
+        page.getByText(
+          "Local agents and their tools use about 8.38 GB. macOS can include this in Bottega’s memory total.",
+        ),
+      )
+      .toBeVisible();
   });
 });

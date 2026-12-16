@@ -318,4 +318,118 @@ describe("resolveHostPressureToastModel", () => {
     expect(m1?.renderedKey).toBe(m2?.renderedKey);
     expect(m1?.renderedKey).not.toBe(m3?.renderedKey);
   });
+
+  it("gates macOS memory warnings on the 8 GiB macOSMemory threshold, surfaces agent breakdown, and dismisses by macOSMemory episode", () => {
+    // Below 8 GiB on macOS -> server sends macOSMemory: null, suppressing memory warnings.
+    expect(
+      resolveHostPressureToastModel({
+        machines: [
+          makeMachine(macMini, "Mac mini", {
+            memory: "severe",
+            macOSMemory: null,
+            severeSince: { memory: 1_000 },
+          }),
+        ],
+        dismissals: [],
+        nowMs: 10_000,
+        pathname: "/",
+      }),
+    ).toBeNull();
+
+    // Above 8 GiB on macOS during elevated pressure -> triggers toast with macOSMemoryMessage and expandable agents.
+    const macAgent = {
+      threadId: ThreadId.make("t-mac"),
+      agent: "claude",
+      memoryBytes: 6_000_000_000,
+      cpuCores: null,
+    };
+    const sharedAgent = {
+      threadId: null,
+      agent: "codex",
+      memoryBytes: 3_000_000_000,
+      cpuCores: null,
+    };
+    const elevated = [
+      makeMachine(macMini, "Mac mini", {
+        memory: "elevated",
+        macOSMemory: { since: 5_000, agentBytes: 9_000_000_000 },
+        heaviestAgents: [macAgent, sharedAgent],
+        severeSince: {},
+      }),
+    ];
+    const model = resolveHostPressureToastModel({
+      machines: elevated,
+      dismissals: [],
+      nowMs: 10_000,
+      pathname: "/",
+    });
+    expect(model?.title).toBe("Mac mini is low on memory");
+    expect(model?.descriptions).toEqual([
+      "Local agents and their tools use about 8.38 GB. macOS can include this in Bottega’s memory total.",
+    ]);
+    expect(model?.hasExpandableDetails).toBe(true);
+    expect(model?.strained[0]?.memoryAgents).toEqual([macAgent, sharedAgent]);
+    expect(model?.canHideUntilClear).toBe(true);
+
+    // Updating macOSMemory.agentBytes changes renderedKey so the toast updates in place.
+    const updatedBytes = resolveHostPressureToastModel({
+      machines: [
+        makeMachine(macMini, "Mac mini", {
+          memory: "elevated",
+          macOSMemory: { since: 5_000, agentBytes: 10_000_000_000 },
+          heaviestAgents: [macAgent, sharedAgent],
+          severeSince: {},
+        }),
+      ],
+      dismissals: [],
+      nowMs: 10_000,
+      pathname: "/",
+    });
+    expect(updatedBytes?.renderedKey).not.toBe(model?.renderedKey);
+
+    // Dismissal tracks macOSMemory.since and re-alerts on a new episode.
+    const dismissals = hideHostPressure([], model!.strained, "untilClear", 10_000);
+    expect(
+      resolveHostPressureToastModel({
+        machines: elevated,
+        dismissals,
+        nowMs: 20_000,
+        pathname: "/",
+      }),
+    ).toBeNull();
+    expect(
+      resolveHostPressureToastModel({
+        machines: [
+          makeMachine(macMini, "Mac mini", {
+            memory: "elevated",
+            macOSMemory: { since: 90_000, agentBytes: 9_000_000_000 },
+            heaviestAgents: [macAgent],
+            severeSince: {},
+          }),
+        ],
+        dismissals,
+        nowMs: 95_000,
+        pathname: "/",
+      }),
+    ).not.toBeNull();
+
+    // Above 8 GiB on macOS with no attributed agents -> uses fallback macOS copy and hides details toggle.
+    const noAgents = resolveHostPressureToastModel({
+      machines: [
+        makeMachine(macMini, "Mac mini", {
+          memory: "elevated",
+          macOSMemory: { since: 5_000, agentBytes: null },
+          heaviestAgents: [],
+          severeSince: {},
+        }),
+      ],
+      dismissals: [],
+      nowMs: 10_000,
+      pathname: "/",
+    });
+    expect(noAgents?.descriptions).toEqual([
+      "macOS can include local agents and their tools in Bottega’s memory total.",
+    ]);
+    expect(noAgents?.hasExpandableDetails).toBe(false);
+  });
 });

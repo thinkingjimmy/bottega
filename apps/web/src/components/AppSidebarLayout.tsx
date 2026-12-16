@@ -5,8 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
-// bottega: Hide upstream Sync 14 recent-thread-switcher pending product decision.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT } from "gt-react";
 import * as Schema from "effect/Schema";
 import {
@@ -574,8 +572,7 @@ export function AppSidebarLayout({
           </>
         )}
         <BackgroundThreadAnnouncer />
-        {/* bottega: Hide Ctrl+Tab recent thread switcher until product decision. */}
-        {!isHidden("recent-thread-switcher") ? <RecentThreadSwitcher /> : null}
+        <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar && !topTabsActive} />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>

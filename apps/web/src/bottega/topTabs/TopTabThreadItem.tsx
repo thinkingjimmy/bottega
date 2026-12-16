@@ -48,10 +48,12 @@ import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
+import { shortcutLabelForCommand } from "~/keybindings";
 import { cn } from "~/lib/utils";
 import { shouldShowInstanceBadge } from "~/providerInstances";
 import { useThreadShell } from "~/state/entities";
 import { useEnvironmentQuery } from "~/state/query";
+import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useThreadRunningTerminalIds } from "~/state/terminalSessions";
 import { vcsBranchRevalidation, vcsEnvironment } from "~/state/vcs";
 import { textDirection } from "~/textDirection";
@@ -156,6 +158,7 @@ export interface TopTabThreadItemProps {
   readonly providerEntryByInstanceId?: ReadonlyMap<string, SidebarProviderEntry>;
   readonly variant: TopTabVariant;
   readonly isActive: boolean;
+  readonly isRouteThread?: boolean;
   readonly settlementSupported: boolean;
   readonly onSelect: (threadRef: ScopedThreadRef) => void;
   readonly onSettle: (threadRef: ScopedThreadRef) => void;
@@ -174,6 +177,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   providerEntryByInstanceId = EMPTY_PROVIDER_ENTRIES,
   variant,
   isActive,
+  isRouteThread = false,
   settlementSupported,
   onSelect,
   onSettle,
@@ -192,10 +196,14 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
         : liveThread;
 
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(thread.environmentId));
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { openMenu } = useThreadActionMenu({
     threadRef,
     projectCwd: project?.workspaceRoot ?? null,
     canShareWithGuest,
+    ...(isRouteThread
+      ? { shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command) }
+      : {}),
   });
 
   const itemRef = useRef<HTMLDivElement | null>(null);

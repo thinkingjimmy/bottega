@@ -13,7 +13,9 @@ import { threadSearchRecency } from "@t3tools/client-runtime/state/thread-search
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { movedThreadCopyKeys } from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts";
+// bottega: Share Bottega's normalized host availability type with SidebarThreadRow.
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
+import type { EnvironmentId, EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { useRouter, type AnyRouter } from "@tanstack/react-router";
@@ -28,7 +30,12 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { registerCommands } from "../../shortcuts/dispatcher";
 import { useQuietThreadShell } from "../../state/entities";
-import { useEnvironmentIdentities, useEnvironmentMachines } from "../../state/environments";
+// bottega: Read normalized host availability alongside environment metadata.
+import {
+  useEnvironmentAvailabilityById,
+  useEnvironmentIdentities,
+  useEnvironmentMachines,
+} from "../../state/environments";
 import { environmentThreadShells } from "../../state/threads";
 import {
   buildThreadRouteParams,
@@ -49,7 +56,11 @@ import {
 } from "../sidebar/SidebarThreadRow";
 import { CommandFooter, CommandListHeading, CommandOverlayPopup } from "../ui/command";
 import { Kbd, KbdGroup } from "../ui/kbd";
-import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+// bottega: Share host availability badge and label helpers with SidebarThreadRow.
+import {
+  environmentAvailabilityLabel,
+  SidebarEnvironmentMetaSlot,
+} from "../../bottega/sidebar/SidebarEnvironmentStatusBadge";
 import {
   openSwitcher,
   switcherKeyEvent,
@@ -276,6 +287,8 @@ function RecentThreadList(props: {
   const { projectByKey } = useProjectLookups();
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const environmentMachineById = useEnvironmentMachines();
+  // bottega: Read normalized host availability so offline backoff matches SidebarThreadRow.
+  const environmentAvailabilityById = useEnvironmentAvailabilityById();
   const environmentLabelById = new Map(
     useEnvironmentIdentities().map((environment) => [environment.environmentId, environment.label]),
   );
@@ -313,6 +326,8 @@ function RecentThreadList(props: {
                 projectByKey={projectByKey}
                 environmentLabelById={environmentLabelById}
                 environmentMachineById={environmentMachineById}
+                // bottega: Forward normalized host availability to match SidebarThreadRow.
+                environmentAvailabilityById={environmentAvailabilityById}
                 providerEntriesByEnvironment={providerEntriesByEnvironment}
                 liveRegion={props.liveRegion}
                 dispatch={props.dispatch}
@@ -348,6 +363,8 @@ function RecentThreadRow(props: {
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
   readonly environmentLabelById: ReadonlyMap<string, string>;
   readonly environmentMachineById: ReadonlyMap<string, EnvironmentMachineKind>;
+  // bottega: Carry normalized host availability for row status and fallback badges.
+  readonly environmentAvailabilityById: ReadonlyMap<EnvironmentId, EnvironmentListIssue>;
   readonly providerEntriesByEnvironment: ReadonlyMap<
     string,
     ReadonlyMap<string, SidebarProviderEntry>
@@ -364,17 +381,24 @@ function RecentThreadRow(props: {
   const selected = index === view.open.highlight;
   const project = props.projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null;
   const environmentLabel = props.environmentLabelById.get(thread.environmentId) ?? null;
+  // bottega: Share normalized host availability and idle fallback badge with SidebarThreadRow.
+  const environmentAvailability = props.environmentAvailabilityById.get(thread.environmentId);
   const { status, topStatus } = resolveSidebarThreadStatus(
     thread,
     resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt),
     threadWokeAt(thread, { now: view.now }),
     gt,
+    environmentAvailability,
   );
+  const environmentBadge =
+    topStatus?.icon === "connection" ? null : (environmentAvailability ?? null);
   const spoken = [
     thread.title,
     project?.title,
     environmentLabel,
     topStatus?.label,
+    // bottega: Announce idle host availability badge for screen readers like SidebarThreadRow.
+    environmentBadge ? environmentAvailabilityLabel(environmentBadge, gt) : null,
     current ? gt({ context: "the thread you are on now" })`current` : null,
     gt`${{ position: index + 1 }} of ${{ count: view.open.order.length }}`,
   ]
@@ -387,7 +411,8 @@ function RecentThreadRow(props: {
       role="option"
       aria-selected={selected}
       aria-label={spoken}
-      className="flex cursor-default select-none items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground"
+      // bottega: Match Command Palette 8px row radius and active contrast ring.
+      className="flex cursor-default select-none items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:ring-1 aria-selected:ring-inset aria-selected:ring-ring"
       onClick={() => dispatch({ type: "choose", index })}
       // On macOS a primary click with Ctrl held, as the list is, is a context menu.
       onContextMenu={(event) => {
@@ -412,19 +437,15 @@ function RecentThreadRow(props: {
         </span>
         <span className="flex h-4 min-w-0 items-center gap-1.5 text-secondary-label text-xs">
           {project ? <span className="max-w-[40%] shrink-0 truncate">{project.title}</span> : null}
-          {environmentLabel !== null ? (
-            <>
-              {project ? <span className="shrink-0 text-muted-foreground/70">·</span> : null}
-              <EnvironmentMachineIcon
-                aria-hidden
-                kind={props.environmentMachineById.get(thread.environmentId) ?? "server"}
-                className="size-3.5 shrink-0 text-icon-muted"
-              />
-              <span className="min-w-0 flex-1 truncate">{environmentLabel}</span>
-            </>
-          ) : (
-            <span className="flex-1" />
-          )}
+          {/* bottega: Delegate host label and fallback availability badge to SidebarEnvironmentMetaSlot. */}
+          {project && (environmentLabel !== null || environmentBadge !== null) ? (
+            <span className="shrink-0 text-muted-foreground/70">·</span>
+          ) : null}
+          <SidebarEnvironmentMetaSlot
+            label={environmentLabel}
+            machine={props.environmentMachineById.get(thread.environmentId) ?? "server"}
+            badge={environmentBadge}
+          />
           <span className="inline-flex shrink-0 items-center gap-1">
             <SidebarProviderStack
               thread={thread}

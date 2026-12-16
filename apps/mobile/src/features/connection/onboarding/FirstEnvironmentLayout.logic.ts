@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Viewport size, safe area, foldable hinge geometry, onboarding auth/gate state, and input values.
- * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
+ * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, sign-out Welcome fade guard, OAuth redirect URI, device sorter, and verification helpers.
  * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -136,6 +136,53 @@ export type FirstEnvironmentGateDecision =
   | { readonly screen: "loading"; readonly shouldFinishSetup: false }
   | { readonly screen: "setup"; readonly shouldFinishSetup: false }
   | { readonly screen: "product"; readonly shouldFinishSetup: boolean };
+
+export type SignOutWelcomeCoverPhase = "idle" | "covering" | "swapped";
+
+export interface SignOutWelcomeCoverState {
+  readonly coverPhase: SignOutWelcomeCoverPhase;
+  readonly inSignedInProduct: boolean;
+}
+
+export const INITIAL_SIGN_OUT_WELCOME_COVER_STATE: SignOutWelcomeCoverState = {
+  coverPhase: "idle",
+  inSignedInProduct: false,
+};
+
+/**
+ * Tracks whether the currently displayed workspace screen has been signed in, and starts the
+ * sign-out cover fade only when leaving that workspace directly for Welcome/setup with no usable
+ * environments left. Removing the last computer while staying signed in leaves product cleanly so
+ * a later sign-out from setup never remounts the workspace.
+ */
+export function advanceSignOutWelcomeCoverState(
+  prev: SignOutWelcomeCoverState,
+  input: {
+    readonly authLoaded: boolean;
+    readonly isSignedIn: boolean;
+    readonly decisionScreen: FirstEnvironmentGateDecision["screen"];
+  },
+): SignOutWelcomeCoverState {
+  if (input.decisionScreen === "product") {
+    return {
+      coverPhase: "idle",
+      inSignedInProduct: prev.inSignedInProduct || input.isSignedIn,
+    };
+  }
+  if (
+    prev.coverPhase === "idle" &&
+    prev.inSignedInProduct &&
+    input.authLoaded &&
+    !input.isSignedIn &&
+    input.decisionScreen === "setup"
+  ) {
+    return { coverPhase: "covering", inSignedInProduct: false };
+  }
+  if (prev.coverPhase === "idle") {
+    return { coverPhase: "idle", inSignedInProduct: false };
+  }
+  return prev;
+}
 
 /**
  * Decides whether the root gate holds on a splash loader, shows onboarding/sign-in, or enters the product.

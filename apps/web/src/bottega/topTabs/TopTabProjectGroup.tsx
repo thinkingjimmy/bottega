@@ -37,6 +37,7 @@ import { TopTabAttentionDot, TopTabThreadItem, classifyThreadAttention } from ".
 export interface TopTabProjectGroupProps {
   readonly entry: TopTabProjectGroupView<SidebarProjectSnapshot, EnvironmentThreadShell>;
   readonly routeRowThreadKey: string | null;
+  readonly exactRouteThreadKey?: string | null;
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
   readonly projectIconFallbacksByKey: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
   readonly projectDisplayNameByKey: ReadonlyMap<string, string>;
@@ -66,6 +67,7 @@ export interface TopTabProjectGroupProps {
 export const TopTabProjectGroup = memo(function TopTabProjectGroup({
   entry,
   routeRowThreadKey,
+  exactRouteThreadKey = null,
   projectByKey,
   projectIconFallbacksByKey,
   projectDisplayNameByKey,
@@ -175,6 +177,7 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
             {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
             variant="grouped"
             isActive={routeRowThreadKey === key}
+            isRouteThread={exactRouteThreadKey === key}
             settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
             onSelect={onSelectThread}
             onSettle={onSettleThread}

@@ -76,11 +76,19 @@ it("activates the focused action with Space or Enter", async () => {
 it("navigates the adaptive quick-action bar with arrows and activates the selected item", async () => {
   using _fixture = setup();
   const quickMenu = [
-    { id: "pin", label: "Pin thread", shortLabel: "Pin", icon: "pin", quickAction: true },
+    {
+      id: "pin",
+      label: "Pin thread",
+      shortLabel: "Pin",
+      detail: "⇧⌘P",
+      icon: "pin",
+      quickAction: true,
+    },
     {
       id: "settle",
       label: "Settle thread",
       shortLabel: "Settle",
+      detail: "⇧⌘S",
       icon: "circle-check",
       quickAction: true,
     },
@@ -96,15 +104,19 @@ it("navigates the adaptive quick-action bar with arrows and activates the select
 
   const result = showContextMenuFallback(quickMenu, { x: 20, y: 20 }, "keyboard");
 
-  expect(document.activeElement?.getAttribute("aria-label")).toBe("Pin thread");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Pin thread, ⇧⌘P");
+  expect(document.activeElement?.getAttribute("title")).toBe("Pin thread (⇧⌘P)");
+  expect(
+    document.activeElement?.querySelector("[data-context-menu-quick-shortcut]")?.textContent,
+  ).toBe("⇧⌘P");
   press("ArrowRight");
-  expect(document.activeElement?.getAttribute("aria-label")).toBe("Settle thread");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Settle thread, ⇧⌘S");
   press("ArrowRight");
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Pop out into window");
   press("ArrowDown");
   expect(label()).toBe("Rename");
   press("ArrowUp");
-  expect(document.activeElement?.getAttribute("aria-label")).toBe("Pin thread");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Pin thread, ⇧⌘P");
   press("ArrowRight");
   press("Enter");
   await expect(result).resolves.toBe("settle");

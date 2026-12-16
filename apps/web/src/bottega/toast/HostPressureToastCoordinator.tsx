@@ -9,6 +9,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   HostPressureDismissals,
   hideHostPressure,
+  macOSMemoryMessage,
 } from "@t3tools/client-runtime/host-pressure-dismissals";
 import type { EnvironmentId, HostPressureAgent } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -88,6 +89,7 @@ function HostPressureToastDetails(props: {
   readonly strained: ReadonlyArray<StrainedHostPressureMachine>;
 }) {
   const gt = useGT();
+  const m = useMessages();
   if (props.strained.length === 1) {
     const only = props.strained[0]!;
     if (only.memoryAgents.length === 0) return null;
@@ -118,6 +120,11 @@ function HostPressureToastDetails(props: {
           <section key={entry.environmentId} className="flex min-w-0 flex-col gap-1">
             <p className="truncate text-xs font-medium text-foreground">{entry.label}</p>
             <p className="text-2xs text-muted-foreground">{summaries.join(" · ")}</p>
+            {entry.kinds.includes("memory") && entry.pressure.macOSMemory ? (
+              <p className="text-2xs text-muted-foreground">
+                {m(macOSMemoryMessage(entry.pressure.macOSMemory, formatBytes))}
+              </p>
+            ) : null}
             {entry.memoryAgents.length > 0 ? (
               <ul className="mt-1 flex flex-col gap-1">
                 {entry.memoryAgents.map((agent, index) => (
