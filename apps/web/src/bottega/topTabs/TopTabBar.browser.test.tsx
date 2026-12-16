@@ -814,6 +814,11 @@ describe("TopTabBar", () => {
       }),
     );
     await expect.element(page.getByRole("menu")).toBeVisible();
+    const childOpenQuickTile = document.querySelector<HTMLButtonElement>(
+      "[data-context-menu-quick-action]:not(:disabled)",
+    );
+    expect(childOpenQuickTile).not.toBeNull();
+    await userEvent.hover(childOpenQuickTile!);
     expect(document.querySelectorAll("[data-context-menu-quick-shortcut]")).toHaveLength(0);
     await userEvent.keyboard("{Escape}");
 
@@ -832,6 +837,11 @@ describe("TopTabBar", () => {
       }),
     );
     await expect.element(page.getByRole("menu")).toBeVisible();
+    const exactOpenQuickTile = document.querySelector<HTMLButtonElement>(
+      "[data-context-menu-quick-action]:not(:disabled)",
+    );
+    expect(exactOpenQuickTile).not.toBeNull();
+    await userEvent.hover(exactOpenQuickTile!);
     const shortcuts = [...document.querySelectorAll("[data-context-menu-quick-shortcut]")]
       .map((node) => node.textContent?.trim())
       .filter(Boolean);
