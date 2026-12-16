@@ -264,6 +264,7 @@ import { resolveThreadFeedSubmissionAnchor } from "./thread-feed-scroll-position
 import { useOpenLinkedThread } from "./useOpenLinkedThread";
 import { useGlobalVoiceInput } from "../voice-input/VoiceInputProvider";
 import type { OrchestrationV2ProviderSession } from "@t3tools/contracts";
+import { threadOpens } from "../../state/threadOpens";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 
 export interface ThreadDetailScreenProps {
@@ -427,6 +428,7 @@ const USER_INPUT_TOGGLE_TIMING = {
 };
 
 const threadVisitTracker = createThreadVisitTracker({
+  threadOpens,
   // bottega: Opening a thread reads its activity and leaves a scheduled wake for Dismiss.
   threadShellAtom: environmentThreadShells.threadShellAtom,
   sessionGenerationAtom: environmentCatalog.sessionGenerationAtom,

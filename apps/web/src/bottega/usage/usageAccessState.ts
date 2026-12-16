@@ -17,7 +17,7 @@ export function hasAllowedUsageAccess(config: Pick<ServerConfig, "settings"> | n
 export function usageAccessAsk(
   environments: readonly {
     readonly accessRequests: readonly unknown[];
-    readonly hasAllowedAccess: boolean;
+    readonly hasAllowedAccess?: boolean;
     readonly canReadDiagnostics: boolean;
     readonly isConnected: boolean;
     readonly isPending: boolean;

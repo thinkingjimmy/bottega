@@ -21,7 +21,11 @@ import { render } from "../../../test/render";
 import { UsagePage } from "~/components/usage/UsagePage";
 import { readUsagePagePreferences } from "~/components/usage/usagePagePreferences";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { mergeAnsweredUsage, useUsage, type EnvironmentUsageStatus } from "~/state/usage";
+import {
+  mergeAnsweredUsage,
+  type EnvironmentUsageStatus,
+} from "@t3tools/client-runtime/state/usage-selection";
+import { useUsage } from "~/state/usage";
 
 vi.mock(import("~/state/usage"), async (original) => ({
   ...(await original()),
