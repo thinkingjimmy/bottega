@@ -639,8 +639,22 @@ describe("UnifiedSidebarUpdateControl", () => {
     });
   });
 
-  it("confirms provider upgrades inline in SoftwareUpdatesDialog without popover, Escape-close, or Enter repeat activation", async () => {
+  it("confirms provider and desktop upgrades inline in SoftwareUpdatesDialog without popover, Escape-close, or Enter repeat activation", async () => {
     using _fixture = acquireFixture();
+    const installUpdate = vi.fn(async () => ({
+      accepted: true,
+      completed: true,
+      state: mocks.desktop ?? makeDesktop({ status: "downloaded", downloadedVersion: "0.1.26" }),
+    }));
+    using _bridge = stubGlobal("desktopBridge", {
+      installUpdate,
+      onUpdateState: () => () => {},
+    } as unknown as Window["desktopBridge"]);
+    mocks.desktop = makeDesktop({
+      status: "downloaded",
+      availableVersion: "0.1.25",
+      downloadedVersion: "0.1.25",
+    });
     const codex = makeProviderCandidate("codex");
     const claude = makeProviderCandidate("claudeAgent");
     const remoteCodex = makeProviderCandidate("codex");
@@ -676,6 +690,7 @@ describe("UnifiedSidebarUpdateControl", () => {
 
     // An armed action disarms after 3s, and a slow runner can take longer between inputs.
     using _timers = fakeTimers();
+    const desktopButton = list.getByRole("button", { name: /Upgrade Bottega/ });
     const codexButton = list.getByRole("button", { name: /Codex/ }).first();
     const claudeButton = list.getByRole("button", { name: /Claude/ });
 
@@ -685,7 +700,7 @@ describe("UnifiedSidebarUpdateControl", () => {
     await expect.element(codexButton.getByText("Confirm upgrade?")).toBeVisible();
     await expect.element(codexButton).toHaveAccessibleName(/Confirm upgrade of Codex/);
     await expect
-      .element(page.getByRole("button", { name: "Continue upgrade" }))
+      .element(list.getByRole("button", { name: /Restart and upgrade/ }))
       .not.toBeInTheDocument();
     expect(mocks.updateOneProvider).not.toHaveBeenCalled();
 
@@ -703,8 +718,48 @@ describe("UnifiedSidebarUpdateControl", () => {
     await expect.element(codexButton.getByText("Confirm upgrade?")).not.toBeInTheDocument();
     await expect.element(claudeButton.getByText("Confirm upgrade?")).toBeVisible();
 
+    // Arming Bottega disarms the provider row, shows inline restart warning, focuses Cancel, and ignores Enter repeat.
+    (desktopButton.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter>2}{/Enter}");
+    await expect.element(claudeButton.getByText("Confirm upgrade?")).not.toBeInTheDocument();
+    await expect
+      .element(list.getByText("Bottega will restart. Running threads may stop."))
+      .toBeVisible();
+    await expect.element(list.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(installUpdate).not.toHaveBeenCalled();
+
+    // Clicking a provider disarms the restart row and arms the provider.
+    await userEvent.click(claudeButton);
+    await expect
+      .element(list.getByText("Bottega will restart. Running threads may stop."))
+      .not.toBeInTheDocument();
+    await expect.element(claudeButton.getByText("Confirm upgrade?")).toBeVisible();
+
     await userEvent.click(claudeButton);
     expect(mocks.updateOneProvider).toHaveBeenCalledExactlyOnceWith(LOCAL_ENV, claude.instanceId);
+    await expect.element(list.getByText("Upgraded", { exact: true })).toBeVisible();
+
+    // A background target-version change disarms a pending desktop confirmation.
+    await userEvent.click(desktopButton);
+    await expect
+      .element(list.getByText("Bottega will restart. Running threads may stop."))
+      .toBeVisible();
+    await act(() => {
+      mocks.desktop = makeDesktop({
+        status: "downloaded",
+        availableVersion: "0.1.26",
+        downloadedVersion: "0.1.26",
+      });
+      mocks.notifyDesktop();
+    });
+    await expect
+      .element(list.getByText("Bottega will restart. Running threads may stop."))
+      .not.toBeInTheDocument();
+
+    // Confirming the desktop restart calls installUpdate.
+    await userEvent.click(desktopButton);
+    await userEvent.click(list.getByRole("button", { name: /Restart and upgrade Bottega/ }));
+    expect(installUpdate).toHaveBeenCalledOnce();
 
     // Clicking the remote environment's CLI auto-update control closes the dialog and opens that environment's Providers setting.
     const remoteAutoUpdateLink = list.getByRole("button", { name: "Auto-update CLIs: On" });

@@ -5519,7 +5519,6 @@
   "36b8560ca1dc69c1": "Ponów wysyłanie",
   "36c667ef3056f8c7": "Nieznany błąd podczas otwierania pliku.",
   "36e52cafc2686202": "Połącz się z tym środowiskiem, aby zmienić jego ikonę.",
-  "36e53f1fc647b681": "Bottega will restart on this computer. Running threads may be interrupted.",
   "36e77667a9ed5c1a": "Purpurowy",
   "36e79f10e316305e": "Podgląd ograniczony do 1000 stron.",
   "36ece9a6a959f73c": "Nie udało się rozpocząć klonowania.",
@@ -10284,7 +10283,6 @@
   "6218c3fb8624cbcd": "Tylko powiadomienia",
   "621b9cb6cfa5b290": "Sparuj bezpośrednio",
   "621bd3cfb98d4ac9": "czerwony zielony niebieski pomarańczowy dodania usunięcia zmiany liczby paleta daltonizm",
-  "62233650b554bee9": ["Upgrade ", ["name"], " to ", ["version"], "?"],
   "62297bf6e823e548": ["Upgrade ", ["name"], " on ", ["machine"]],
   "623482ca8f86ccef": "Nie udało się uzyskać dostępu do pliku lub go odczytać. Może on nie istnieć lub być niedostępny.",
   "6235ffd3f9e6e53e": "Clipboard API jest niedostępne podczas kopiowania planu.",
@@ -10324,6 +10322,7 @@
   "62b4e3182bebeb65": "Jak czytać linie",
   "62b5ae473fdf126c": ["Usuń ", ["url"], " z historii"],
   "62b66356b58cb841": "Otwórz pull requesty",
+  "62c032abd0648884": "Bottega uruchomi się tam ponownie. Aktywne wątki mogą zostać przerwane.",
   "62c207851d05f9f0": [["date"], ", ", ["time"]],
   "62c756d18cdfaa1a": "Parowanie nie powiodło się",
   "62c80476f98a9d00": "Połącz to urządzenie z internetem. Bottega połączy się ponownie samodzielnie.",
@@ -13988,6 +13987,7 @@
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Brak adresu osiągalnego dla innego komputera",
   "82421569f3db4125": "Zatwierdzenie odrzucone. Twoja wiadomość zmieniła się, więc nie została wysłana.",
+  "8243218da65c1b64": "Bottega uruchomi się ponownie. Aktywne wątki mogą zostać przerwane.",
   "8244be81de37ed4b": ["Eksportuj ", ["label"]],
   "82468d7445fd0340": [
     "in ",
@@ -16009,7 +16009,6 @@
   "97040363f1f62ee7": "Pokaż szczegóły",
   "97041f24cb34b781": "Nie udało się wykorzystać kredytu resetu.",
   "97159b8f9c3349a4": "użycie limit limit zapytań reset odzyskaj kontynuuj",
-  "9717473d234a5c5d": "Continue upgrade",
   "971b21465081ce11": "Wysyłanie, gdy gotowe",
   "97338960aeefa5d8": "Czyszczenie worktree",
   "9734646e5b74dc5a": "Odrzucono kod parowania",
@@ -19304,6 +19303,7 @@
   "b4f559305d53abfa": "Etykieta",
   "b4f7b1026cc9d789": "Wczytywanie repozytoriów...",
   "b4fec19564e34b1e": "Status dostawcy niedostępny. Otwórz ustawienia kontroli wersji i przeskanuj ponownie.",
+  "b4feff3d0ca5b1f2": "Uruchom ponownie i zaktualizuj",
   "b50416697e3ad34f": [
     "Nie udało się wyrenderować diagramu: ",
     {
@@ -19703,6 +19703,7 @@
   "b971c34c2a6001c1": "Szybkość",
   "b9738f9cabe3e03e": "Wypełnij panel",
   "b979489374076690": "Improve the empty list",
+  "b97d91046d3be3f9": "Serwer uruchomi się ponownie. Aktywne wątki mogą zostać przerwane.",
   "b982e147a6e551d4": "JSON motywu",
   "b987a78de71290c0": [
     [
@@ -24250,7 +24251,6 @@
   "e2e8254c030c566c": "Ukryte przed agentem",
   "e2e8d16bb34d30c9": "Bardzo wysoki",
   "e2efa801a5814a3b": "Podziel terminal w pionie",
-  "e2f1cd44e58233de": ["Upgrade ", ["name"], "?"],
   "e2f5a9cd643cda50": [["computer"], " jest gotowy"],
   "e2f91d4dfb703df5": "Host go odrzucił. Sprawdź, czy masz dostęp do zapisu w tym repozytorium.",
   "e2fe96d6d0d0df20": "Nie udało się rozpocząć",
@@ -24748,6 +24748,7 @@
   "e86e515f1ecc08b7": "Ta sesja środowiska została odwołana. Sparuj to urządzenie ponownie, aby przywrócić dostęp.",
   "e87047c865c6386e": "Zezwala na zakresowe sondowania w tle, dopóki dowolny subskrybowany klient pozostaje połączony.",
   "e885cc2ac1bb69a0": "Połączone urządzenia",
+  "e89238c602c3f5af": ["Uruchom ponownie i zaktualizuj ", ["name"], " na ", ["machine"]],
   "e892aae5c8e4bd94": "Nowe urządzenia czekają tutaj na Twoje potwierdzenie przed połączeniem.",
   "e89641b1ab544173": "Nie udało się otworzyć tego arkusza.",
   "e89974d6fdbe5552": "Usuń z tego wątku",

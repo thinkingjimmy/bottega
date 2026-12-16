@@ -1,31 +1,29 @@
 /**
  * [INPUT]: Live update groups, check and download progress, provider auto-update state, and upgrade/settings actions.
- * [OUTPUT]: The sidebar software update dialog, inline provider upgrade confirmations, auto-update settings link, and anchored restart confirmations.
+ * [OUTPUT]: The sidebar software update dialog, inline provider and restart upgrade confirmations, and auto-update settings link.
  * [POS]: Presentation for the sidebar's per-device upgrade list.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { EnvironmentId } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { CheckIcon, ServerIcon, TriangleAlertIcon } from "lucide-react";
+import { CheckIcon, ServerIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
-import { useId, useRef } from "react";
+import { type KeyboardEvent, type RefObject, useId, useRef, useState } from "react";
 
 import { AnimatedWidth } from "~/components/AnimatedWidth";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { useInlineActionConfirm } from "~/components/pullRequest/useInlineActionConfirm";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
-import {
-  Popover,
-  PopoverClose,
-  PopoverPopup,
-  PopoverTitle,
-  PopoverTrigger,
-} from "~/components/ui/popover";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import { cn } from "~/lib/utils";
 import type { SoftwareUpdateGroup, SoftwareUpdateRow } from "./useSoftwareUpdates";
+
+function preventEnterRepeat(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.repeat && event.key === "Enter") event.preventDefault();
+}
 
 export function SoftwareUpdatesDialog({
   open,
@@ -95,11 +93,7 @@ export function SoftwareUpdatesDialog({
                 {group.rows.length > 0 ? (
                   <ul className="flex min-w-0 flex-col" aria-label={group.label}>
                     {group.rows.map((row) => (
-                      <UpdateRow
-                        key={`${row.id}:${row.targetVersion ?? ""}`}
-                        row={row}
-                        onAction={onAction}
-                      />
+                      <UpdateRow key={row.id} dialogOpen={open} row={row} onAction={onAction} />
                     ))}
                   </ul>
                 ) : null}
@@ -121,60 +115,193 @@ export function SoftwareUpdatesDialog({
 }
 
 function UpdateRow({
+  dialogOpen,
   row,
   onAction,
 }: {
+  readonly dialogOpen: boolean;
   readonly row: SoftwareUpdateRow;
   readonly onAction: (id: string) => void;
 }) {
+  const gt = useGT();
+  const warningId = useId();
+  const actionButtonRef = useRef<HTMLButtonElement>(null);
+  const eligibleRestartKey =
+    dialogOpen && row.kind !== "provider" && row.status === "upgrade"
+      ? `${row.id}:${row.targetVersion ?? ""}`
+      : null;
+  const [armedRestartKey, setArmedRestartKey] = useState<string | null>(null);
+  if (armedRestartKey !== null && armedRestartKey !== eligibleRestartKey) {
+    setArmedRestartKey(null);
+  }
+  const isRestartArmed = armedRestartKey !== null && armedRestartKey === eligibleRestartKey;
+
+  const disarm = useStableCallback((restoreFocus: boolean) => {
+    if (restoreFocus) actionButtonRef.current?.focus();
+    setArmedRestartKey(null);
+  });
+
+  const armedRowRef = useStableCallback((node: HTMLLIElement | null) => {
+    if (!node) return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const doc = node.ownerDocument;
+    const view = doc.defaultView ?? window;
+    let pointerDownOutside = false;
+    doc.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (event.button === 0 && event.target instanceof Node && !node.contains(event.target)) {
+          pointerDownOutside = true;
+        }
+      },
+      { capture: true, signal },
+    );
+    const clearPointerDownOutside = () => {
+      pointerDownOutside = false;
+    };
+    doc.addEventListener("pointerup", clearPointerDownOutside, { capture: true, signal });
+    doc.addEventListener("pointercancel", clearPointerDownOutside, { capture: true, signal });
+    doc.addEventListener(
+      "focusin",
+      (event) => {
+        if (!pointerDownOutside && event.target instanceof Node && !node.contains(event.target)) {
+          disarm(false);
+        }
+      },
+      { capture: true, signal },
+    );
+    doc.addEventListener(
+      "click",
+      (event) => {
+        if (event.target instanceof Node && !node.contains(event.target)) {
+          disarm(false);
+        }
+      },
+      { capture: true, signal },
+    );
+    view.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        disarm(true);
+      },
+      { capture: true, signal },
+    );
+    view.addEventListener("blur", () => disarm(false), { signal });
+    return () => {
+      controller.abort();
+    };
+  });
+
+  const cancelButtonRef = useStableCallback((node: HTMLButtonElement | null) => {
+    if (!node) return;
+    node.focus();
+  });
+
   const version =
     row.status === "upgraded"
       ? row.targetVersion
       : row.currentVersion && row.targetVersion && row.currentVersion !== row.targetVersion
         ? `${row.currentVersion} → ${row.targetVersion}`
         : (row.targetVersion ?? row.currentVersion);
+
+  const restartWarning =
+    row.kind === "desktop"
+      ? gt`Bottega will restart. Running threads may stop.`
+      : row.kind === "remote-desktop"
+        ? gt`Bottega will restart there. Running threads may stop.`
+        : gt`Server will restart. Running threads may stop.`;
+
   return (
-    <li className="flex min-h-12 min-w-0 items-center gap-3 py-1">
-      <span
-        aria-hidden
-        className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-muted-foreground"
+    <li
+      ref={isRestartArmed ? armedRowRef : undefined}
+      className={cn(
+        "-mx-2.5 flex min-h-12 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2.5 py-1.5 transition-colors duration-150 ease-out",
+        isRestartArmed && "bg-muted/80",
+      )}
+    >
+      <div
+        className={cn("flex flex-1 items-center gap-3", isRestartArmed ? "min-w-44" : "min-w-0")}
       >
-        {row.provider ? (
-          <ProviderInstanceIcon
-            driverKind={row.provider.driver}
-            displayName={row.name}
-            iconClassName="size-[18px]"
-          />
-        ) : row.kind === "server" ? (
-          <ServerIcon className="size-[18px]" />
-        ) : (
-          <img src="/icon-192x192.png" alt="" width={20} height={20} className="rounded-sm" />
-        )}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="wrap-anywhere text-sm font-medium">{row.name}</span>
-        {version ? (
-          <span className="wrap-anywhere text-muted-foreground text-xs tabular-nums">
-            {version}
-            {row.downloaded && row.status !== "upgraded" ? (
-              <>
-                {" "}
-                · <T>Downloaded</T>
-              </>
-            ) : null}
-          </span>
-        ) : null}
+        <span
+          aria-hidden
+          className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-muted-foreground"
+        >
+          {row.provider ? (
+            <ProviderInstanceIcon
+              driverKind={row.provider.driver}
+              displayName={row.name}
+              iconClassName="size-[18px]"
+            />
+          ) : row.kind === "server" ? (
+            <ServerIcon className="size-[18px]" />
+          ) : (
+            <img src="/icon-192x192.png" alt="" width={20} height={20} className="rounded-sm" />
+          )}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="wrap-anywhere text-sm font-medium">{row.name}</span>
+          {isRestartArmed ? (
+            <span
+              id={warningId}
+              role="status"
+              className="wrap-anywhere text-warning-foreground text-xs font-medium leading-4"
+            >
+              {restartWarning}
+            </span>
+          ) : version ? (
+            <span className="wrap-anywhere text-muted-foreground text-xs tabular-nums">
+              {version}
+              {row.downloaded && row.status !== "upgraded" ? (
+                <>
+                  {" "}
+                  · <T>Downloaded</T>
+                </>
+              ) : null}
+            </span>
+          ) : null}
+        </div>
       </div>
-      <UpdateRowAction row={row} onAction={onAction} />
+      <UpdateRowAction
+        row={row}
+        isRestartArmed={isRestartArmed}
+        warningId={warningId}
+        actionButtonRef={actionButtonRef}
+        cancelButtonRef={cancelButtonRef}
+        onArmRestart={() => setArmedRestartKey(eligibleRestartKey)}
+        onCancelRestart={() => disarm(true)}
+        onConfirmRestart={() => {
+          disarm(false);
+          onAction(row.id);
+        }}
+        onAction={onAction}
+      />
     </li>
   );
 }
 
 function UpdateRowAction({
   row,
+  isRestartArmed,
+  warningId,
+  actionButtonRef,
+  cancelButtonRef,
+  onArmRestart,
+  onCancelRestart,
+  onConfirmRestart,
   onAction,
 }: {
   readonly row: SoftwareUpdateRow;
+  readonly isRestartArmed: boolean;
+  readonly warningId: string;
+  readonly actionButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly cancelButtonRef: (node: HTMLButtonElement | null) => void;
+  readonly onArmRestart: () => void;
+  readonly onCancelRestart: () => void;
+  readonly onConfirmRestart: () => void;
   readonly onAction: (id: string) => void;
 }) {
   const gt = useGT();
@@ -191,10 +318,38 @@ function UpdateRowAction({
     );
   }
   if (row.status === "upgrade") {
-    return row.kind === "provider" ? (
-      <ProviderUpgradeButton row={row} onConfirm={() => onAction(row.id)} />
-    ) : (
-      <UpgradeConfirmation kind={row.kind} row={row} onConfirm={() => onAction(row.id)} />
+    if (row.kind === "provider") {
+      return <ProviderUpgradeButton row={row} onConfirm={() => onAction(row.id)} />;
+    }
+    return (
+      <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
+        {isRestartArmed ? (
+          <Button
+            ref={cancelButtonRef}
+            size="md"
+            variant="ghost-muted"
+            onKeyDown={preventEnterRepeat}
+            onClick={onCancelRestart}
+          >
+            <T>Cancel</T>
+          </Button>
+        ) : null}
+        <Button
+          ref={actionButtonRef}
+          size="md"
+          variant={isRestartArmed ? "default" : "outline"}
+          aria-label={
+            isRestartArmed
+              ? gt`Restart and upgrade ${{ name: row.name }} on ${{ machine: row.device.label }}`
+              : gt`Upgrade ${{ name: row.name }} on ${{ machine: row.device.label }}`
+          }
+          aria-describedby={isRestartArmed ? warningId : undefined}
+          onKeyDown={preventEnterRepeat}
+          onClick={isRestartArmed ? onConfirmRestart : onArmRestart}
+        >
+          {isRestartArmed ? <T>Restart & upgrade</T> : <T>Upgrade</T>}
+        </Button>
+      </div>
     );
   }
   const status =
@@ -225,7 +380,7 @@ function ProviderUpgradeButton({
   readonly onConfirm: () => void;
 }) {
   const gt = useGT();
-  const inlineConfirm = useInlineActionConfirm("upgrade");
+  const inlineConfirm = useInlineActionConfirm(`${row.id}:${row.targetVersion ?? ""}`);
   const armed = inlineConfirm.isArmed("upgrade");
 
   return (
@@ -238,9 +393,7 @@ function ProviderUpgradeButton({
           ? gt`Confirm upgrade of ${{ name: row.name }} on ${{ machine: row.device.label }}?`
           : gt`Upgrade ${{ name: row.name }} on ${{ machine: row.device.label }}`
       }
-      onKeyDown={(event) => {
-        if (event.repeat && event.key === "Enter") event.preventDefault();
-      }}
+      onKeyDown={preventEnterRepeat}
       {...inlineConfirm.props("upgrade", onConfirm)}
     >
       <AnimatedWidth>
@@ -255,75 +408,5 @@ function ProviderUpgradeButton({
         </span>
       </AnimatedWidth>
     </Button>
-  );
-}
-
-function UpgradeConfirmation({
-  kind,
-  row,
-  onConfirm,
-}: {
-  readonly kind: Exclude<SoftwareUpdateRow["kind"], "provider">;
-  readonly row: SoftwareUpdateRow;
-  readonly onConfirm: () => void;
-}) {
-  const gt = useGT();
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const descriptionId = useId();
-  const description =
-    kind === "desktop"
-      ? gt`Bottega will restart on this computer. Running threads may be interrupted.`
-      : kind === "remote-desktop"
-        ? gt`Bottega will restart on ${{ machine: row.device.label }}. Running threads there may be interrupted.`
-        : gt`The Bottega server on ${{ machine: row.device.label }} will restart. Running threads there may be interrupted.`;
-
-  return (
-    <Popover modal="trap-focus">
-      <PopoverTrigger
-        render={
-          <Button
-            size="md"
-            variant="outline"
-            aria-label={gt`Upgrade ${{ name: row.name }} on ${{ machine: row.device.label }}`}
-          />
-        }
-      >
-        <T>Upgrade</T>
-      </PopoverTrigger>
-      <PopoverPopup
-        align="end"
-        width="md"
-        sideOffset={6}
-        padding="compact"
-        showArrow
-        touchBackdrop
-        collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
-        initialFocus={cancelRef}
-        aria-describedby={descriptionId}
-      >
-        <div className="flex items-start gap-2">
-          <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-warning-foreground" />
-          <PopoverTitle className="wrap-anywhere">
-            {row.targetVersion === null
-              ? gt`Upgrade ${{ name: row.name }}?`
-              : gt`Upgrade ${{ name: row.name }} to ${{ version: row.targetVersion }}?`}
-          </PopoverTitle>
-        </div>
-        <p
-          id={descriptionId}
-          className="mt-1.5 wrap-anywhere text-muted-foreground text-sm leading-5"
-        >
-          {description}
-        </p>
-        <div className="mt-3 flex flex-wrap justify-end gap-x-2 gap-y-3">
-          <PopoverClose render={<Button ref={cancelRef} size="md" variant="secondary" />}>
-            <T>Cancel</T>
-          </PopoverClose>
-          <PopoverClose render={<Button size="md" />} onClick={onConfirm}>
-            <T>Continue upgrade</T>
-          </PopoverClose>
-        </div>
-      </PopoverPopup>
-    </Popover>
   );
 }

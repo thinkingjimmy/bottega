@@ -5242,7 +5242,6 @@
   "36b8560ca1dc69c1": "Tentar enviar novamente",
   "36c667ef3056f8c7": "Erro desconhecido ao abrir o arquivo.",
   "36e52cafc2686202": "Conecte-se a este ambiente para alterar o ícone.",
-  "36e53f1fc647b681": "O Bottega será reiniciado neste computador. Conversas em andamento podem ser interrompidas.",
   "36e77667a9ed5c1a": "Roxo",
   "36e79f10e316305e": "Pré-visualização limitada a 1.000 páginas.",
   "36ece9a6a959f73c": "Não foi possível iniciar o clone.",
@@ -9731,7 +9730,6 @@
   "6218c3fb8624cbcd": "Só notificações",
   "621b9cb6cfa5b290": "Parear diretamente",
   "621bd3cfb98d4ac9": "vermelho verde azul laranja adições exclusões alterações contagens paleta daltonismo",
-  "62233650b554bee9": ["Atualizar ", ["name"], " para ", ["version"], "?"],
   "62297bf6e823e548": ["Atualizar ", ["name"], " em ", ["machine"]],
   "623482ca8f86ccef": "Não foi possível acessar ou ler o arquivo. Ele pode não existir ou estar inacessível.",
   "6235ffd3f9e6e53e": "A API da área de transferência não está disponível ao copiar o plano.",
@@ -9771,6 +9769,7 @@
   "62b4e3182bebeb65": "Como ler as linhas",
   "62b5ae473fdf126c": ["Remover ", ["url"], " do histórico"],
   "62b66356b58cb841": "Abrir pull requests",
+  "62c032abd0648884": "O Bottega será reiniciado lá. Conversas em andamento podem parar.",
   "62c207851d05f9f0": [["time"], ", ", ["date"]],
   "62c756d18cdfaa1a": "Falha no pareamento",
   "62c80476f98a9d00": "Conecte este dispositivo à internet. O Bottega se reconecta sozinho.",
@@ -13189,6 +13188,7 @@
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Nenhum endereço que outra máquina consiga acessar",
   "82421569f3db4125": "Aprovação recusada. Sua mensagem mudou, então não foi enviada.",
+  "8243218da65c1b64": "O Bottega será reiniciado. Conversas em andamento podem parar.",
   "8244be81de37ed4b": ["Exportar ", ["label"]],
   "82468d7445fd0340": [
     "em ",
@@ -15117,7 +15117,6 @@
   "97040363f1f62ee7": "Mostrar detalhes",
   "97041f24cb34b781": "Não foi possível usar o crédito de redefinição.",
   "97159b8f9c3349a4": "uso cota limite de taxa redefinir recuperar continuar",
-  "9717473d234a5c5d": "Continuar atualização",
   "971b21465081ce11": "Enviando quando estiver pronto",
   "97338960aeefa5d8": "Limpeza de worktrees",
   "9734646e5b74dc5a": "Código de pareamento recusado",
@@ -18180,6 +18179,7 @@
   "b4f559305d53abfa": "Rótulo",
   "b4f7b1026cc9d789": "Carregando repositórios...",
   "b4fec19564e34b1e": "Status do provedor indisponível. Abra as configurações de Controle de versão e verifique novamente.",
+  "b4feff3d0ca5b1f2": "Reiniciar e atualizar",
   "b50416697e3ad34f": [
     "Não foi possível renderizar o diagrama: ",
     {
@@ -18568,6 +18568,7 @@
   "b971c34c2a6001c1": "Velocidade",
   "b9738f9cabe3e03e": "Preencher painel",
   "b979489374076690": "Melhorar a exibição da lista vazia",
+  "b97d91046d3be3f9": "O servidor será reiniciado. Conversas em andamento podem parar.",
   "b982e147a6e551d4": "JSON do tema",
   "b987a78de71290c0": [
     [
@@ -22759,7 +22760,6 @@
   "e2e8254c030c566c": "Oculto para o agente",
   "e2e8d16bb34d30c9": "Muito alto",
   "e2efa801a5814a3b": "Dividir terminal verticalmente",
-  "e2f1cd44e58233de": ["Atualizar ", ["name"], "?"],
   "e2f5a9cd643cda50": [["computer"], " está pronto"],
   "e2f91d4dfb703df5": "O host recusou. Verifique se você tem acesso de gravação a este repositório.",
   "e2fe96d6d0d0df20": "Não foi possível iniciar",
@@ -23246,6 +23246,7 @@
   "e86e515f1ecc08b7": "Esta sessão do ambiente foi revogada. Pareie este dispositivo novamente para restaurar o acesso.",
   "e87047c865c6386e": "Permite verificações em segundo plano com escopo enquanto algum cliente inscrito estiver conectado.",
   "e885cc2ac1bb69a0": "Dispositivos conectados",
+  "e89238c602c3f5af": ["Reiniciar e atualizar ", ["name"], " em ", ["machine"]],
   "e892aae5c8e4bd94": "Novos dispositivos aguardam sua confirmação aqui antes de se conectar.",
   "e89641b1ab544173": "Não foi possível abrir esta planilha.",
   "e89974d6fdbe5552": "Remover desta thread",

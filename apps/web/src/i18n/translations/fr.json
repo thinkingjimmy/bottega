@@ -5279,7 +5279,6 @@
   "36b8560ca1dc69c1": "Réessayer l’envoi",
   "36c667ef3056f8c7": "Erreur inconnue à l’ouverture du fichier.",
   "36e52cafc2686202": "Connectez-vous à cet environnement pour changer son icône.",
-  "36e53f1fc647b681": "Bottega redémarrera sur cet ordinateur. Les conversations en cours peuvent être interrompues.",
   "36e77667a9ed5c1a": "Pourpre",
   "36e79f10e316305e": "Aperçu limité à 1 000 pages.",
   "36ece9a6a959f73c": "Impossible de lancer le clonage.",
@@ -9797,7 +9796,6 @@
   "6218c3fb8624cbcd": "Notifications uniquement",
   "621b9cb6cfa5b290": "Associer directement",
   "621bd3cfb98d4ac9": "rouge vert bleu orange ajouts suppressions modifications compteurs palette daltonien",
-  "62233650b554bee9": ["Mettre ", ["name"], " à jour vers ", ["version"], " ?"],
   "62297bf6e823e548": ["Mettre à jour ", ["name"], " sur ", ["machine"]],
   "623482ca8f86ccef": "Impossible d’accéder au fichier ou de le lire. Il est peut-être absent ou inaccessible.",
   "6235ffd3f9e6e53e": "L’API Presse-papiers n’est pas disponible pour copier le plan.",
@@ -9837,6 +9835,7 @@
   "62b4e3182bebeb65": "Comment lire les lignes",
   "62b5ae473fdf126c": ["Retirer ", ["url"], " de l’historique"],
   "62b66356b58cb841": "Ouvrir les pull requests",
+  "62c032abd0648884": "Bottega y redémarrera. Les conversations en cours peuvent s’arrêter.",
   "62c207851d05f9f0": [["time"], ", ", ["date"]],
   "62c756d18cdfaa1a": "Échec de l’appairage",
   "62c80476f98a9d00": "Connectez cet appareil à Internet. Bottega se reconnecte tout seul.",
@@ -13260,6 +13259,7 @@
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Aucune adresse joignable par une autre machine",
   "82421569f3db4125": "Approbation refusée. Votre message a changé, il n’a donc pas été envoyé.",
+  "8243218da65c1b64": "Bottega redémarrera. Les conversations en cours peuvent s’arrêter.",
   "8244be81de37ed4b": ["Exporter ", ["label"]],
   "82468d7445fd0340": [
     "dans ",
@@ -15185,7 +15185,6 @@
   "97040363f1f62ee7": "Afficher les détails",
   "97041f24cb34b781": "Impossible d’utiliser le crédit de réinitialisation.",
   "97159b8f9c3349a4": "utilisation quota limite de débit réinitialisation récupérer continuer",
-  "9717473d234a5c5d": "Poursuivre la mise à jour",
   "971b21465081ce11": "Envoi dès que prêt",
   "97338960aeefa5d8": "Nettoyage des worktrees",
   "9734646e5b74dc5a": "Code d’appairage refusé",
@@ -18260,6 +18259,7 @@
   "b4f559305d53abfa": "Libellé",
   "b4f7b1026cc9d789": "Chargement des dépôts...",
   "b4fec19564e34b1e": "Statut du fournisseur indisponible. Ouvrez les paramètres Gestion de versions et relancez l’analyse.",
+  "b4feff3d0ca5b1f2": "Redémarrer et mettre à jour",
   "b50416697e3ad34f": [
     "Impossible d’afficher le diagramme : ",
     {
@@ -18648,6 +18648,7 @@
   "b971c34c2a6001c1": "Vitesse",
   "b9738f9cabe3e03e": "Remplir le panneau",
   "b979489374076690": "Améliorer l’affichage des listes vides",
+  "b97d91046d3be3f9": "Le serveur redémarrera. Les conversations en cours peuvent s’arrêter.",
   "b982e147a6e551d4": "JSON du thème",
   "b987a78de71290c0": [
     [
@@ -22844,7 +22845,6 @@
   "e2e8254c030c566c": "Masqué pour l’agent",
   "e2e8d16bb34d30c9": "Très élevé",
   "e2efa801a5814a3b": "Diviser le terminal verticalement",
-  "e2f1cd44e58233de": ["Mettre à jour ", ["name"], " ?"],
   "e2f5a9cd643cda50": [["computer"], " est prêt"],
   "e2f91d4dfb703df5": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture à ce dépôt.",
   "e2fe96d6d0d0df20": "Démarrage impossible",
@@ -23339,6 +23339,7 @@
   "e86e515f1ecc08b7": "Cette session d’environnement a été révoquée. Appairez cet appareil à nouveau pour rétablir l’accès.",
   "e87047c865c6386e": "Autorise des sondages ciblés en arrière-plan tant qu’un client abonné reste connecté.",
   "e885cc2ac1bb69a0": "Appareils connectés",
+  "e89238c602c3f5af": ["Redémarrer et mettre à jour ", ["name"], " sur ", ["machine"]],
   "e892aae5c8e4bd94": "Les nouveaux appareils attendent votre confirmation ici avant de se connecter.",
   "e89641b1ab544173": "Cette feuille n’a pas pu être ouverte.",
   "e89974d6fdbe5552": "Retirer de ce fil",
