@@ -29,6 +29,7 @@ import { commandDisplayText, commandProgramName } from "./commandLabel.ts";
 import {
   commandlessCommandLabel,
   compactionStaysVisibleInFold,
+  workEntryCommandDescription,
   contextCompactionLabel,
   isCommandCompletion,
   liveThoughtLine,
@@ -343,6 +344,8 @@ export function workEntryRowLabel(
       : resolve(msg("Thought"));
   const presentation = resolveWorkEntryToolPresentation(entry, undefined, resolve);
   if (presentation) return presentation.displayName;
+  const description = workEntryCommandDescription(entry, resolve);
+  if (description) return compactWorkEntryText(description);
   if (entry.command?.trim()) return compactWorkEntryText(commandDisplayText(entry.command));
   const commandless = commandlessCommandLabel(
     entry,
@@ -1199,6 +1202,8 @@ function singleToolCallLabel(activity: ThreadFeedActivity, expanded: boolean, re
       : compactWorkEntryText(activity.workEntry.detail ?? "") || resolve(msg("Thought"));
   const presentation = resolveWorkEntryToolPresentation(activity.workEntry, "completed", resolve);
   if (presentation) return presentation.displayName;
+  const description = workEntryCommandDescription(activity.workEntry, resolve);
+  if (description) return compactWorkEntryText(description);
   const command = activity.workEntry.command?.trim();
   return command ? truncate(command, WORK_LOG_LABEL_MAX_LENGTH) : activity.summary;
 }
@@ -3120,6 +3125,8 @@ function liveToolActivitySummary(
     resolve,
   );
   if (presentation) return presentation.displayName;
+  const description = workEntryCommandDescription(activity.workEntry, resolve);
+  if (description) return compactWorkEntryText(description);
   const command = activity.workEntry.command?.trim();
   if (command) {
     const program = commandProgramName(command, windowsHost);
