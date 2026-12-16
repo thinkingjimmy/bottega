@@ -87,6 +87,8 @@ export function BackgroundWorkDetails(props: {
                   : label;
               const itemId =
                 task.itemId ?? (item?.type === "command_execution" ? item.id : undefined);
+              const showCommand = Boolean(command && !(commandHeading && command === label));
+              const showOutput = Boolean(itemId && streamsOutput && item?.status === "running");
               const childThreadId = task.kind === "subagent" ? task.childThreadId : undefined;
               const remoteChild =
                 task.kind === "subagent" && item?.type === "subagent"
@@ -109,19 +111,16 @@ export function BackgroundWorkDetails(props: {
                     </span>
                   </div>
                   {progress ? <p className="text-muted-foreground">{progress}</p> : null}
-                  {command && !(commandHeading && command === label) ? (
-                    <div className="rounded-md border border-border bg-muted/20 p-3 font-mono text-xs whitespace-pre-wrap break-words">
-                      <ShellCommandBlock command={command} />
-                    </div>
-                  ) : null}
-                  {itemId && streamsOutput && item?.status === "running" ? (
-                    <div className="font-mono text-xs whitespace-pre-wrap break-words">
-                      <CommandOutputPanel
-                        environmentId={props.environmentId}
-                        threadId={task.sourceThreadId ?? item?.threadId ?? props.threadId}
-                        itemId={itemId}
-                      />
-                    </div>
+                  {showCommand || showOutput ? (
+                    <ShellCommandBlock command={showCommand ? command : undefined}>
+                      {showOutput && itemId ? (
+                        <CommandOutputPanel
+                          environmentId={props.environmentId}
+                          threadId={task.sourceThreadId ?? item?.threadId ?? props.threadId}
+                          itemId={itemId}
+                        />
+                      ) : null}
+                    </ShellCommandBlock>
                   ) : null}
                   {childThreadId ? (
                     <Button

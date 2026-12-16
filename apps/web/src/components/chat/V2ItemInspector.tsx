@@ -338,14 +338,10 @@ function WebSearchResultLink(props: {
 
 function ToolCallBody(
   props: ToolOutputState & {
-    readonly args?: unknown;
-    readonly tool?: Extract<OrchestrationV2TurnItem, { type: "dynamic_tool" }>;
-    readonly exitCode?: number | undefined;
-    /** Replaces fetched output. */
-    readonly outputSlot?: ReactNode;
+    readonly tool: Extract<OrchestrationV2TurnItem, { type: "dynamic_tool" }>;
   },
 ) {
-  const call = toolCallLines({ args: props.args });
+  const call = toolCallLines({ args: props.tool.input });
   return (
     <div className={cn("space-y-1.5", monoClassName)}>
       <ToolOutputImages {...props} />
@@ -368,14 +364,7 @@ function ToolCallBody(
         </div>
       ) : null}
       {call.argsText ? <StructuredValue value={call.argsText} highlightJson /> : null}
-      {props.outputSlot ?? <ToolOutput {...props} />}
-      {props.exitCode !== undefined && props.exitCode !== 0 ? (
-        <div className="text-destructive">
-          <T>
-            exit <Var>{props.exitCode}</Var>
-          </T>
-        </div>
-      ) : null}
+      <ToolOutput {...props} />
     </div>
   );
 }
@@ -432,30 +421,29 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
 
       {/* bottega: Keep the command above its output, with both inside the same panel. */}
       {item.type === "command_execution" ? (
-        <>
-          {item.input?.trim() ? (
-            <div className={cn("border-b border-border bg-muted/50 px-3 py-2", monoClassName)}>
-              <ShellCommandBlock command={item.input} />
-            </div>
-          ) : null}
-          <div className="px-3 py-2">
-            <ToolCallBody
-              exitCode={item.exitCode}
-              {...outputState}
-              onImageExpand={props.onImageExpand}
-              outputSlot={
-                streamsOutput ? (
-                  <CommandOutputPanel
-                    environmentId={props.environmentId}
-                    threadId={props.projectedItem.sourceThreadId}
-                    itemId={props.projectedItem.sourceItemId}
-                    source={props.source?.commandOutput}
-                  />
-                ) : undefined
-              }
+        <ShellCommandBlock
+          command={item.input}
+          status={
+            item.exitCode !== undefined && item.exitCode !== 0 ? (
+              <span className="shrink-0 font-mono text-destructive">
+                <T>
+                  exit <Var>{item.exitCode}</Var>
+                </T>
+              </span>
+            ) : null
+          }
+        >
+          {streamsOutput ? (
+            <CommandOutputPanel
+              environmentId={props.environmentId}
+              threadId={props.projectedItem.sourceThreadId}
+              itemId={props.projectedItem.sourceItemId}
+              source={props.source?.commandOutput}
             />
-          </div>
-        </>
+          ) : (
+            <ToolOutput {...outputState} />
+          )}
+        </ShellCommandBlock>
       ) : null}
 
       {item.type === "file_change" && filePaths ? (
@@ -561,12 +549,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
       ) : null}
 
       {item.type === "dynamic_tool" ? (
-        <ToolCallBody
-          tool={item}
-          args={item.input}
-          {...outputState}
-          onImageExpand={props.onImageExpand}
-        />
+        <ToolCallBody tool={item} {...outputState} onImageExpand={props.onImageExpand} />
       ) : null}
 
       {item.type === "approval_request" ? <StructuredValue value={item.prompt} /> : null}
