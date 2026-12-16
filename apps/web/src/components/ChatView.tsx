@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
@@ -410,6 +411,7 @@ import {
   useDescendantSubagentShells,
   useSubagentChildShellsComplete,
   useQuietThreadShell,
+  useQuietThreadShellSelector,
   useReopenedRemoteTasks,
   useThreadCheckpointSummaries,
 } from "../state/entities";
@@ -674,6 +676,12 @@ function createPromptHistoryReader(input: {
   };
 }
 
+const selectShellEnvironmentId = (shell: EnvironmentThreadShell | null) =>
+  shell?.environmentId ?? null;
+const selectShellProjectId = (shell: EnvironmentThreadShell | null) => shell?.projectId ?? null;
+const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
+  shell?.worktreePath ?? null;
+
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const messages = useMessages();
@@ -691,7 +699,18 @@ export default function ChatView(props: ChatViewProps) {
   // A thread pop-out draws the whole workspace in its own window. It is pinned to its thread:
   // only the main window's chat follows the app's route and takes app-wide actions.
   const poppedOut = !embedded && view !== window;
-  const panelHostShell = useQuietThreadShell(parentPanel?.hostRef ?? null);
+  const panelHostEnvironmentId = useQuietThreadShellSelector(
+    parentPanel?.hostRef ?? null,
+    selectShellEnvironmentId,
+  );
+  const panelHostProjectId = useQuietThreadShellSelector(
+    parentPanel?.hostRef ?? null,
+    selectShellProjectId,
+  );
+  const panelHostWorktreePath = useQuietThreadShellSelector(
+    parentPanel?.hostRef ?? null,
+    selectShellWorktreePath,
+  );
   const canOperateThread = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const draftId = routeKind === "draft" ? props.draftId : null;
@@ -3716,9 +3735,9 @@ export default function ChatView(props: ChatViewProps) {
   const runsOutsideHostCheckout =
     embedded &&
     !parentPanel?.checkoutBoundToThread &&
-    (activeThread?.environmentId !== panelHostShell?.environmentId ||
-      activeThread?.projectId !== panelHostShell?.projectId ||
-      (activeThread?.worktreePath ?? null) !== (panelHostShell?.worktreePath ?? null));
+    ((activeThread?.environmentId ?? null) !== panelHostEnvironmentId ||
+      (activeThread?.projectId ?? null) !== panelHostProjectId ||
+      (activeThread?.worktreePath ?? null) !== panelHostWorktreePath);
   // A maximized panel covers the terminal drawer the command runs in.
   const runSideChatShellCommandStable = useStableCallback((command: string) => {
     if (activeThreadRef) useRightPanelStore.getState().setMaximized(activeThreadRef, false);
