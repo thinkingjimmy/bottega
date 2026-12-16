@@ -5,8 +5,11 @@ import { ComponentCatalogScreen } from "./features/development/ComponentCatalogS
 import { PullRequestGuideStopScreen } from "./features/pull-requests/guide/PullRequestGuideScreen";
 import { PullRequestInlineCommentScreen } from "./features/pull-requests/PullRequestInlineCommentScreen";
 import { PullRequestDiscussionScreen } from "./features/pull-requests/PullRequestDiscussionScreen";
-// bottega: Register the full-screen project App route.
+// bottega: Register the full-screen project App, Apps directory, and Space routes.
 import { AppRouteScreen } from "./features/apps/AppRouteScreen";
+import { MobileAppsDirectoryScreen } from "./features/apps/space/MobileAppsDirectoryScreen";
+import { SpaceAppDetailScreen } from "./features/apps/space/SpaceAppDetailScreen";
+import { SpaceScreen } from "./features/apps/space/SpaceScreen";
 import { createWorkspaceStackNavigator } from "./features/layout/createWorkspaceStackNavigator";
 import {
   createPathConfigForStaticNavigation,
@@ -246,8 +249,11 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   NewTaskRepositories: msg("Repositories"),
   AddProject: msg("Add project"),
   ThreadFiles: msg("Files"),
-  // bottega: Give the full-page Agents route an upfront native title.
+  // bottega: Give the full-page Agents, Apps directory, and Space routes upfront native titles.
   ThreadAgents: msg("Agents"),
+  BottegaApps: msg("Apps"),
+  BottegaSpaceDetail: msg("App details"),
+  BottegaSpace: msg("Space"),
   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
   SettingsLegal: msg("Legal"),
   ConnectOnboarding: msg`Set up ${{ product: "Bottega Connect" }}`,
@@ -881,6 +887,19 @@ const RootStackConfig = createWorkspaceStackNavigator({
     BottegaApp: createNativeStackScreen({
       screen: AppRouteScreen,
       options: { ...modalRoute({ header: "solid" }), gestureEnabled: false },
+    }),
+    // bottega: Mobile Apps directory, Space app detail, and Space hub screens.
+    BottegaApps: createNativeStackScreen({
+      screen: MobileAppsDirectoryScreen,
+      options: settingsPage(),
+    }),
+    BottegaSpaceDetail: createNativeStackScreen({
+      screen: SpaceAppDetailScreen,
+      options: settingsPage(),
+    }),
+    BottegaSpace: createNativeStackScreen({
+      screen: SpaceScreen,
+      options: settingsPage(),
     }),
     ThreadMcpApp: createNativeStackScreen({
       screen: McpAppFullscreenScreen,

@@ -6,7 +6,7 @@
  */
 
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import { useNavigation } from "@react-navigation/native";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import {
   AuthOrchestrationReadScope,
@@ -16,7 +16,9 @@ import {
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT } from "gt-react-native";
+import { useLayoutEffect, useRef } from "react";
 
+import * as Dialog from "../../../components/ui/Dialog";
 import { environmentCatalog } from "../../../connection/catalog";
 import { connectionAtomRuntime } from "../../../connection/runtime";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
@@ -25,14 +27,18 @@ import { useAtomCommand } from "../../../state/use-atom-command";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { mobileApps } from "../mobileApps";
 import { dockAccessDenied, syncHomeDockPins } from "./homeDockPinCache";
+import { openSpaceArtifact, spaceArtifactsCatalogAtom } from "../space/spaceAdapter";
+import { createSpaceOpenGuard } from "../space/spaceScreen.logic";
 import {
   collectPinnedDockApps,
+  collectPinnedDockArtifacts,
   reconcileHostDockCatalog,
   replaceDirectSlot,
   resolveHomeDockSlots,
   resolveOverflowSwitcherOptions,
   resolveSlotReplaceOptions,
   type HomeDockAppTarget,
+  type HomeDockArtifactTarget,
   type HomeDockDirectSlots,
   type HomeDockSlotTarget,
   type HostDockCatalogInput,
@@ -113,9 +119,22 @@ export function useHomeDockSlots(options: {
 }) {
   const gt = useGT();
   const navigation = useNavigation();
+  const focused = useIsFocused();
+  const openGuardRef = useRef(createSpaceOpenGuard(false));
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronously tracks workspace focus/mount so stale pinned-artifact opens cannot navigate after leaving Home
+  useLayoutEffect(() => {
+    const guard = openGuardRef.current;
+    guard.setActive(focused);
+    return () => {
+      guard.setActive(false);
+    };
+  }, [focused]);
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const hostAppsSnapshot = useAtomValue(hostAppsSnapshotAtom);
+  const spaceArtifactsCatalog = useAtomValue(spaceArtifactsCatalogAtom);
+  const spaceArtifacts = spaceArtifactsCatalog.items;
 
   const preferences = AsyncResult.isSuccess(preferencesResult) ? preferencesResult.value : {};
   const labels = {
@@ -124,8 +143,13 @@ export function useHomeDockSlots(options: {
     issues: gt({ context: "navigation tab, issues from an issue tracker" })`Issues`,
     settings: gt`Settings`,
     base: gt`Base`,
+    space: gt`Space`,
+    apps: gt`Apps`,
   };
-  const pinnedApps = collectPinnedDockApps(hostAppsSnapshot.entries, labels.base);
+  const pinnedApps = [
+    ...collectPinnedDockApps(hostAppsSnapshot.entries, labels.base),
+    ...collectPinnedDockArtifacts(spaceArtifacts),
+  ];
 
   const dock = resolveHomeDockSlots({
     enabledTabs: options.enabledTabs,
@@ -135,6 +159,7 @@ export function useHomeDockSlots(options: {
     overflowSelection: preferences.homeDockOverflowSelection,
     pinnedApps,
     readyEnvironmentIds: hostAppsSnapshot.readyEnvironmentIds,
+    artifactReadyEnvironmentIds: spaceArtifactsCatalog.readyEnvironmentIds,
     unavailableEnvironmentIds: hostAppsSnapshot.unavailableEnvironmentIds,
     knownEnvironmentIds: hostAppsSnapshot.knownEnvironmentIds,
     labels,
@@ -149,11 +174,45 @@ export function useHomeDockSlots(options: {
     });
   };
 
+  const openArtifactTarget = (target: HomeDockArtifactTarget) => {
+    const guard = openGuardRef.current;
+    const requestToken = guard.begin(`dock-artifact:${target.environmentId}:${target.artifactId}`);
+    if (requestToken === null) return;
+    void openSpaceArtifact({
+      environmentId: target.environmentId,
+      artifactId: target.artifactId,
+    }).then((result) => {
+      if (!guard.finish(requestToken)) return;
+      if (result.ok) {
+        navigation.navigate("ThreadLocalPreview", {
+          environmentId: target.environmentId,
+          url: result.value.url,
+          sessionKey: `artifact:${target.environmentId}:${target.artifactId}`,
+          spaceArtifact: { artifact: result.value.artifact, openedFrom: "pinned" },
+        });
+        return;
+      }
+      Dialog.alert(
+        gt`Could not open artifact`,
+        result.message ?? gt`Please check the host connection and try again.`,
+      );
+    });
+  };
+
   const openTarget = (
     target: HomeDockSlotTarget | { readonly kind: "tab"; readonly tab: "threads" },
   ) => {
+    if (target.kind === "artifact") {
+      openArtifactTarget(target);
+      return;
+    }
+    openGuardRef.current.invalidate();
     if (target.kind === "tab") {
       options.onSelectTab(target.tab);
+      return;
+    }
+    if (target.kind === "screen") {
+      navigation.navigate(target.screen === "space" ? "BottegaSpace" : "BottegaApps");
       return;
     }
     openAppTarget(target);
