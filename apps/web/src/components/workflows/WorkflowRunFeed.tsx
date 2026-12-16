@@ -1,16 +1,19 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   atomCommandFailureMessage,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
   WorkflowQuestion,
   WorkflowRun,
   WorkflowRunReference,
 } from "@t3tools/contracts/workflow";
+import * as Atom from "effect/reactivity/Atom";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import {
@@ -51,7 +54,7 @@ import { useNowMinute } from "../../hooks/useNowMinute";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { cn } from "../../lib/utils";
 import { visibleClock } from "../../lib/visibleClock";
-import { useQuietThreadShell } from "../../state/entities";
+import { environmentThreadShells } from "../../state/threads";
 import { useEnvironmentProviders } from "../../state/environments";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { type MessageResolver } from "../../i18n/messages";
@@ -1257,6 +1260,31 @@ function WorkflowTimeline({
   );
 }
 
+// bottega: Local quiet-shell selector until 6782b7d5a6d exports useQuietThreadShellSelector from state/entities.
+const EMPTY_THREAD_SHELL_ATOM = Atom.make<EnvironmentThreadShell | null>(null);
+function useQuietThreadShellSelector<A>(
+  ref: ScopedThreadRef | null,
+  select: (shell: EnvironmentThreadShell | null) => A,
+): A {
+  return useAtomValue(
+    ref === null ? EMPTY_THREAD_SHELL_ATOM : environmentThreadShells.quietThreadShellAtom(ref),
+    select,
+  );
+}
+
+const selectShellModelInstanceId = (shell: EnvironmentThreadShell | null) =>
+  shell === null ? null : shell.modelSelection.instanceId;
+const selectShellModel = (shell: EnvironmentThreadShell | null) =>
+  shell === null ? null : shell.modelSelection.model;
+const selectWorkflowAgentLiveStatus = (shell: EnvironmentThreadShell | null) => {
+  if (shell?.hasPendingUserInput === true) return "input";
+  if (shell?.hasPendingApprovals === true) return "approval";
+  if (shell?.runtime?.status === "preparing" || shell?.runtime?.status === "starting") {
+    return "starting";
+  }
+  return "working";
+};
+
 function WorkflowBeatRow({
   environmentId,
   beat,
@@ -1288,41 +1316,47 @@ function WorkflowBeatRow({
     beat.thread?.environmentId == null
       ? environmentId
       : EnvironmentId.make(beat.thread.environmentId);
-  const shell = useQuietThreadShell(
-    beat.thread === null
-      ? null
-      : scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId)),
-  );
-  const provider = useEnvironmentProviders()
-    .get(threadEnvironmentId)
-    ?.find((candidate) => candidate.instanceId === shell?.modelSelection.instanceId);
   const under = beat.status === "running";
   const failed = beat.status === "failed";
   const said = workflowAgentSummary(beat).said;
+  const threadRef =
+    beat.kind === "agent" && beat.thread !== null
+      ? scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId))
+      : null;
+  const modelInstanceId = useQuietThreadShellSelector(threadRef, selectShellModelInstanceId);
+  const modelSlug = useQuietThreadShellSelector(
+    under || said === null ? threadRef : null,
+    selectShellModel,
+  );
+  const liveStatus = useQuietThreadShellSelector(
+    under ? threadRef : null,
+    selectWorkflowAgentLiveStatus,
+  );
+  const provider = useEnvironmentProviders()
+    .get(threadEnvironmentId)
+    ?.find((candidate) => candidate.instanceId === modelInstanceId);
   const answer = beat.kind === "ask" ? workflowAnswer(beat.result) : null;
   const sessionId = useEnvironmentSessionId(environmentId);
   const wakes = beat.detail === null ? Number.NaN : Date.parse(beat.detail);
   // An agent's own approval or question needs a person as much as the workflow's does.
   const agentAsks =
-    beat.kind === "agent" && under && shell !== null
-      ? shell.hasPendingUserInput
+    beat.kind === "agent" && under
+      ? liveStatus === "input"
         ? gt({ context: "a workflow step waits on a person's answer" })`Asks you`
-        : shell.hasPendingApprovals
+        : liveStatus === "approval"
           ? gt`waits for your approval`
           : null
       : null;
   // A question waits on a person until its step ends, answered or not; the list of open
   // questions drops it a moment before the step reports done.
   const needsYou = (under && (asks || beat.kind === "ask")) || agentAsks !== null;
-  const model = shell === null ? null : formatModelSlugName(shell.modelSelection.model);
+  const model = modelSlug === null ? null : formatModelSlugName(modelSlug);
   const verb = (() => {
     if (!under) return null;
     if (agentAsks !== null) return agentAsks;
     switch (beat.kind) {
       case "agent":
-        return shell?.runtime?.status === "preparing" || shell?.runtime?.status === "starting"
-          ? gt`starting`
-          : gt`working`;
+        return liveStatus === "starting" ? gt`starting` : gt`working`;
       case "ask":
         // Without its question it was just answered, and the step is about to say so.
         return asks
@@ -1768,29 +1802,34 @@ function WorkflowAgentCard({
       ? environmentId
       : EnvironmentId.make(beat.thread.environmentId);
   const threadOpen = useWorkflowThreadOpen(environmentId, threadEnvironmentId);
-  const shell = useQuietThreadShell(
+  const under = beat.status === "running";
+  const threadRef =
     beat.thread === null
       ? null
-      : scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId)),
+      : scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId));
+  const modelInstanceId = useQuietThreadShellSelector(threadRef, selectShellModelInstanceId);
+  const modelSlug = useQuietThreadShellSelector(threadRef, selectShellModel);
+  const liveStatus = useQuietThreadShellSelector(
+    under ? threadRef : null,
+    selectWorkflowAgentLiveStatus,
   );
   const provider = useEnvironmentProviders()
     .get(threadEnvironmentId)
-    ?.find((candidate) => candidate.instanceId === shell?.modelSelection.instanceId);
-  const under = beat.status === "running";
+    ?.find((candidate) => candidate.instanceId === modelInstanceId);
   const length = formatDuration(elapsedOf(beat), m);
   const summary = workflowAgentSummary(beat);
   const start = summary.said === null ? null : workflowSaidStart(summary.said, SAID_SHOWN);
   const liveWord = !under
     ? null
-    : shell?.hasPendingUserInput === true
+    : liveStatus === "input"
       ? gt({ context: "a workflow step waits on a person's answer" })`Asks you`
-      : shell?.hasPendingApprovals === true
+      : liveStatus === "approval"
         ? gt`waits for your approval`
-        : shell?.runtime?.status === "preparing" || shell?.runtime?.status === "starting"
+        : liveStatus === "starting"
           ? gt`starting`
           : gt`working`;
   const sub = [
-    shell === null ? null : formatModelSlugName(shell.modelSelection.model),
+    modelSlug === null ? null : formatModelSlugName(modelSlug),
     liveWord,
     length,
     beat.attempts > 1 ? nthTry(beat.attempts, m) : null,
