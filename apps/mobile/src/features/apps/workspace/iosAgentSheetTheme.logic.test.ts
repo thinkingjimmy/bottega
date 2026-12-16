@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Translucent Android Material You theme variables.
- * [OUTPUT]: Assertions that Agent sheet canvas and card surfaces flatten to opaque colors.
- * [POS]: Guards against translucent Android sheet bleed-through while keeping card contrast.
+ * [OUTPUT]: Assertions that Agent sheet surfaces and tap highlights flatten to opaque colors.
+ * [POS]: Guards against translucent bleed-through while keeping card and tap-highlight contrast.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -24,7 +24,9 @@ describe("resolveIosAgentSheetSurface", () => {
     );
     expect(light.sheetBg).toMatch(OPAQUE_HEX);
     expect(light.cardBg).toMatch(OPAQUE_HEX);
+    expect(light.pressedBg).toMatch(OPAQUE_HEX);
     expect(light.iconTileBg).toMatch(OPAQUE_HEX);
+    expect(light.pressedBg).not.toBe(light.cardBg);
 
     const dark = resolveIosAgentSheetSurface(
       {
@@ -39,6 +41,8 @@ describe("resolveIosAgentSheetSurface", () => {
     );
     expect(dark.sheetBg).toMatch(OPAQUE_HEX);
     expect(dark.cardBg).toMatch(OPAQUE_HEX);
+    expect(dark.pressedBg).toMatch(OPAQUE_HEX);
     expect(dark.cardBg).not.toBe(dark.sheetBg);
+    expect(dark.pressedBg).not.toBe(dark.cardBg);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mobile theme color tokens and light/dark appearance mode.
- * [OUTPUT]: Pure opaque grouped-sheet surface color derivation for the mobile Agent sheet.
+ * [OUTPUT]: Pure opaque grouped-sheet surface, tap-highlight, and icon tile color derivation for the mobile Agent sheet.
  * [POS]: Keeps surface flattening testable outside React Native while sharing colors across iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,7 +14,7 @@ import {
 export interface IosAgentSheetSurface {
   readonly sheetBg: string;
   readonly cardBg: string;
-  readonly selectedBg: string;
+  readonly pressedBg: string;
   readonly iconTileBg: string;
   readonly borderColor: string;
   readonly separatorColor: string;
@@ -43,16 +43,18 @@ export function resolveIosAgentSheetSurface(
     dark ? colors["--color-subtle"] : colors["--color-card"],
     sheetBg,
   );
+  const foreground = colors["--color-foreground"];
+  const pressedBg = flattenThemeColor(themeColorWithAlpha(foreground, dark ? 0.1 : 0.06), cardBg);
   return {
     sheetBg,
     cardBg,
-    selectedBg: flattenThemeColor(colors["--color-thread-selected"], cardBg),
+    pressedBg,
     iconTileBg: flattenThemeColor(
       dark ? colors["--color-thread-selected"] : colors["--color-subtle"],
       cardBg,
     ),
-    borderColor: themeColorWithAlpha(colors["--color-foreground"], dark ? 0.08 : 0.06),
-    separatorColor: themeColorWithAlpha(colors["--color-foreground"], dark ? 0.1 : 0.08),
-    progressTrackColor: themeColorWithAlpha(colors["--color-foreground"], dark ? 0.14 : 0.08),
+    borderColor: themeColorWithAlpha(foreground, dark ? 0.08 : 0.06),
+    separatorColor: themeColorWithAlpha(foreground, dark ? 0.1 : 0.08),
+    progressTrackColor: themeColorWithAlpha(foreground, dark ? 0.14 : 0.08),
   };
 }
