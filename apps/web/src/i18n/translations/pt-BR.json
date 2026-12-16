@@ -1285,6 +1285,7 @@
   "0d6cde0671caea11": "Método de configuração do Codex",
   "0d6d366bbbfd7ebe": "Voltando a conversa",
   "0d6e856d1fabda98": "Não foi possível criar o projeto",
+  "0d7af6c2d7ffc533": "Adicione ou importe um projeto aqui, ou volte para todos os ambientes.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1811,6 +1812,7 @@
     }
   ],
   "14172f88d51d8511": "Com falha",
+  "141d0e73a7427c39": "Nenhum projeto neste ambiente",
   "142615b813f083e3": "Status HTTP",
   "14311a17b2e814d5": [
     "O Bottega não conseguiu excluir o simulador ",
@@ -2230,6 +2232,7 @@
   "179f379d4573d10f": "ex.: dsh",
   "17a0b5c6314db438": "Reduzir transparência",
   "17a26127d9e6c769": "Criar grupo",
+  "17a979afc16e8ed0": "Adicione um projeto ou importe existentes para gerenciar o nome, o ícone, os checkouts e as ações deles.",
   "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Atualizar arquivos",
   "17b9971826e92fef": "Fez login, mas não voltou ao Bottega",
@@ -14318,7 +14321,6 @@
   "8e06c110d8bdbf7b": ["Usar ", ["model"]],
   "8e13d7c081a05ceb": "Editar grupo",
   "8e204ff0a93b163a": "Fora do chat, em um arquivo privado que os comandos deste agente podem ler por 24 horas",
-  "8e312c92e9aaa529": "Escolha um projeto para gerenciar o nome, o ícone, os checkouts e as ações dele.",
   "8e331bd08e2e005e": "Muda o canal de versão do app hospedado.",
   "8e3378b526d615f4": "Vincular vários…",
   "8e36744e6d4d7f62": "Solte para abrir",
@@ -21185,6 +21187,7 @@
   "d3d17822e1244e3f": "Adicionar este backend?",
   "d3d4906c67de01ee": "Explorador de Arquivos",
   "d3d4ee48c1a1c271": "Não foi possível cancelar o download",
+  "d3d96aecefe0f360": "Adicione um projeto para gerenciar o nome, o ícone, os checkouts e as ações dele.",
   "d3dc6f7fe4fbba8a": "Somente fixados",
   "d3df966d083d470a": ["Endereço ", ["address"]],
   "d3e7281c3d7f33f1": "Merge automático",
@@ -21981,6 +21984,7 @@
   "da6b32170d640ab8": "Modelo padrão para novas threads. Os projetos podem substituí-lo.",
   "da6bce4c454f4d87": ["A atualização Bottega ", ["version"], " foi aplicada."],
   "da71f3e542e592d1": "Preparando a leitura",
+  "da72e95677ffa38b": "Conecte um ambiente para importar projetos.",
   "da775c6c76a38780": [
     [
       "count",
@@ -25554,6 +25558,7 @@
   "ff97ee611373f57a": "conclusões",
   "ff9d14c71cfe9ba0": "Dispositivo do agente",
   "ffa3406e387d44ee": "Nenhuma fonte encontrada.",
+  "ffa866a416a6681c": "Adicione um projeto aqui ou volte para todos os ambientes.",
   "ffa97dd5c4bd21b8": "Região do Gemini Enterprise ou do Agent Platform.",
   "ffa99661c1bed786": "Redefinir a fonte monoespaçada para o padrão",
   "ffabe82493bb2edc": "A seleção é longa demais para citar",

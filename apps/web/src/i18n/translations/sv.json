@@ -1280,6 +1280,7 @@
   "0d6cde0671caea11": "Metod för Codex-konfiguration",
   "0d6d366bbbfd7ebe": "Spolar tillbaka konversationen",
   "0d6e856d1fabda98": "Kunde inte skapa projektet",
+  "0d7af6c2d7ffc533": "Lägg till eller importera ett projekt här, eller byt tillbaka till alla miljöer.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1801,6 +1802,7 @@
     }
   ],
   "14172f88d51d8511": "Misslyckad",
+  "141d0e73a7427c39": "Inga projekt i den här miljön",
   "142615b813f083e3": "HTTP-status",
   "14311a17b2e814d5": [
     "Bottega kunde inte ta bort simulatorn ",
@@ -2218,6 +2220,7 @@
   "179f379d4573d10f": "t.ex. dsh",
   "17a0b5c6314db438": "Minska genomskinlighet",
   "17a26127d9e6c769": "Skapa grupp",
+  "17a979afc16e8ed0": "Lägg till ett projekt eller importera befintliga för att hantera deras namn, ikon, utcheckningar och åtgärder.",
   "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Uppdatera filer",
   "17b9971826e92fef": "Inloggad, men återvände inte till Bottega",
@@ -14216,7 +14219,6 @@
   "8e06c110d8bdbf7b": ["Använd ", ["model"]],
   "8e13d7c081a05ceb": "Redigera grupp",
   "8e204ff0a93b163a": "Hålls utanför chatten, i en privat fil som den här agentens kommandon kan läsa i 24 timmar",
-  "8e312c92e9aaa529": "Välj ett projekt för att hantera dess namn, ikon, utcheckningar och åtgärder.",
   "8e331bd08e2e005e": "Byter releasekanal för den webbaserade appen.",
   "8e3378b526d615f4": "Länka flera…",
   "8e36744e6d4d7f62": "Släpp för att öppna",
@@ -21025,6 +21027,7 @@
   "d3d17822e1244e3f": "Lägga till den här backenden?",
   "d3d4906c67de01ee": "Utforskaren",
   "d3d4ee48c1a1c271": "Kunde inte avbryta nedladdningen",
+  "d3d96aecefe0f360": "Lägg till ett projekt för att hantera dess namn, ikon, utcheckningar och åtgärder.",
   "d3dc6f7fe4fbba8a": "Endast fästa",
   "d3df966d083d470a": ["Adress ", ["address"]],
   "d3e7281c3d7f33f1": "Automatisk merge",
@@ -21824,6 +21827,7 @@
   "da6b32170d640ab8": "Standardmodell för nya trådar. Projekt kan åsidosätta den.",
   "da6bce4c454f4d87": ["Uppdateringen till Bottega ", ["version"], " genomfördes."],
   "da71f3e542e592d1": "Förbereder uppläsning",
+  "da72e95677ffa38b": "Anslut en miljö för att importera projekt.",
   "da775c6c76a38780": [
     [
       "count",
@@ -25364,6 +25368,7 @@
   "ff97ee611373f57a": "slutföranden",
   "ff9d14c71cfe9ba0": "Agentenhet",
   "ffa3406e387d44ee": "Inga teckensnitt hittades.",
+  "ffa866a416a6681c": "Lägg till ett projekt här eller byt tillbaka till alla miljöer.",
   "ffa97dd5c4bd21b8": "Region för Gemini Enterprise eller Agent Platform.",
   "ffa99661c1bed786": "Återställ teckensnitt med fast bredd till standard",
   "ffabe82493bb2edc": "Markeringen är för lång för att citeras",

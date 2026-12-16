@@ -42,6 +42,20 @@ type SessionResult = AsyncResult.AsyncResult<AuthSessionState, Error>;
 const state = vi.hoisted(() => ({
   sessions: new Map<EnvironmentId, Atom.Writable<SessionResult>>(),
   projects: [] as Project[],
+  // bottega: Allow tests to toggle environment connectivity (reset in setup()).
+  environments: [] as Array<{
+    environmentId: EnvironmentId;
+    label: string;
+    connection: { phase: string };
+    serverConfig: {
+      keybindings: typeof DEFAULT_RESOLVED_KEYBINDINGS;
+      settings: typeof DEFAULT_SERVER_SETTINGS;
+      environment: {
+        platform: { machine: string };
+        capabilities: { projectOrganization: boolean };
+      };
+    } | null;
+  }>,
   update:
     vi.fn<
       (request: {
@@ -79,9 +93,9 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
 });
 vi.mock(import("~/state/environments"), async (original) => ({
   ...(await original()),
-  useEnvironments: (() => ({ environments })) as never,
+  useEnvironments: (() => ({ environments: state.environments })) as never,
   readEnvironment: ((id: EnvironmentId) =>
-    environments.find((environment) => environment.environmentId === id) ?? null) as never,
+    state.environments.find((environment) => environment.environmentId === id) ?? null) as never,
   usePrimaryEnvironmentId: () => primaryId,
 }));
 vi.mock(import("~/state/entities"), async (original) => ({
@@ -90,7 +104,9 @@ vi.mock(import("~/state/entities"), async (original) => ({
   useThreadShells: () => [],
   useServerConfigs: (() =>
     new Map(
-      environments.map((environment) => [environment.environmentId, environment.serverConfig]),
+      state.environments.flatMap((environment) =>
+        environment.serverConfig ? [[environment.environmentId, environment.serverConfig]] : [],
+      ),
     )) as never,
   waitForProjectRemoval: async () => true,
 }));
@@ -193,6 +209,7 @@ function deferred<T>() {
 
 function setup() {
   vi.clearAllMocks();
+  state.environments = environments.map((environment) => ({ ...environment }));
   state.sessions.clear();
   for (const id of [primaryId, remoteId])
     state.sessions.set(id, Atom.make<SessionResult>(writable()).pipe(Atom.keepAlive));
@@ -684,5 +701,34 @@ describe("project settings scope", () => {
     await vi.waitFor(() =>
       expect(screen.router.state.location.search).toEqual({ machine: primaryId }),
     );
+  });
+
+  // bottega: Verify filtered-empty recovery and offline Import disabled behavior.
+  it("recovers from an empty environment filter and keeps Import disabled when offline", async () => {
+    setup();
+    state.projects = [state.projects[0]!];
+    {
+      await using screen = await mountSettings({ machine: remoteId });
+      await userEvent.click(page.getByRole("button", { name: "Show all environments" }));
+      await vi.waitFor(() => expect(screen.router.state.location.search).toEqual({}));
+      await expect.element(page.getByRole("button", { name: /^Shared repo/ })).toBeVisible();
+    }
+
+    setup();
+    state.environments = state.environments.map((entry) =>
+      entry.environmentId === remoteId
+        ? { ...entry, connection: { phase: "disconnected" }, serverConfig: null }
+        : entry,
+    );
+    {
+      await using _screen = await mountSettings({ machine: remoteId });
+      const importButton = page.getByRole("button", { name: "Import", exact: true });
+      await expect.element(importButton).toBeDisabled();
+      await userEvent.hover(importButton);
+      await expect
+        .element(page.getByText("Connect an environment to import projects."))
+        .toBeVisible();
+      expect(state.scan).not.toHaveBeenCalled();
+    }
   });
 });

@@ -13,11 +13,12 @@ import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/sessi
 import { useServerConfigs } from "../../state/entities";
 import { InfoIcon, Undo2Icon } from "lucide-react";
 import { isManagedSettingPath, type ServerSettings } from "@t3tools/contracts";
-import { useGT, useMessages } from "gt-react";
+import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createContext, type ComponentPropsWithoutRef, type ReactNode, useContext } from "react";
 
-import { isElectron } from "../../env";
+// bottega: Group the default Settings heading, actions, and scope sentence in one Bottega component.
+import { SettingsPageHeader } from "../../bottega/settings/SettingsPageHeader";
 import {
   PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
   usePrimarySettingsAvailable,
@@ -29,7 +30,6 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { settingsBreadcrumbLabel } from "./SettingsBreadcrumb";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useOptionalSettingsScope } from "./SettingsScopeContext";
-import { SettingsScopeSentence } from "./SettingsScopeSentence";
 import {
   isProjectScopedSettingKey,
   listProjectOverrides,
@@ -781,23 +781,27 @@ export function SettingsPageContainer({
   children,
   className,
   header,
+  headerAction,
   width = "readable",
   searchTargetFallbacks,
 }: {
   children: ReactNode;
   className?: string;
   header?: ReactNode;
+  // bottega: Allow a page to place actions directly in its heading row.
+  headerAction?: ReactNode;
   width?: WorkspacePageWidth;
   searchTargetFallbacks?: Readonly<Record<string, string | undefined>>;
 }) {
   const navigate = useNavigate();
-  const m = useMessages();
   const pathname = useLocation({ select: (location) => location.pathname });
   const hash = useLocation({ select: (location) => location.hash });
   const highlightTarget = useLocation({
     select: (location) => location.state.settingsTargetHighlight !== false,
   });
-  const headerAction = useContext(SettingsPageHeaderActionContext);
+  // bottega: Prefer a direct page headerAction over the route-level context action.
+  const contextHeaderAction = useContext(SettingsPageHeaderActionContext);
+  const resolvedHeaderAction = headerAction ?? contextHeaderAction;
   const sectionTitle = settingsBreadcrumbLabel(pathname);
   const targetId = hash.replace(/^#/, "") || null;
   const clearTargetHash = () => {
@@ -828,31 +832,9 @@ export function SettingsPageContainer({
             className,
           )}
         >
-          {/* bottega: A page can combine its title and scope in one header. */}
+          {/* bottega: A page can supply a custom header; otherwise group title, actions, and scope in one header. */}
           {header ?? (
-            <>
-              {sectionTitle || headerAction ? (
-                <div
-                  className={cn(
-                    // bottega: Match the page title to the section card edge.
-                    "flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
-                    isElectron && "drag-region",
-                  )}
-                >
-                  {sectionTitle ? (
-                    <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight text-foreground">
-                      {m(sectionTitle)}
-                    </h1>
-                  ) : null}
-                  {headerAction ? (
-                    <div className="ms-auto flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]">
-                      {headerAction}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-              <SettingsScopeSentence />
-            </>
+            <SettingsPageHeader sectionTitle={sectionTitle} headerAction={resolvedHeaderAction} />
           )}
           {children}
         </WorkspacePageContainer>
