@@ -2283,6 +2283,7 @@
   "28b1dbe7f0bc5e45": [["names"], " hat mit „Hurra“ reagiert"],
   "28b61d66af6934a2": "Cache-Lesen",
   "28c0be74dd5fad3b": "Archivierte Threads aktualisieren",
+  "28d866b8956ddc46": "Sprachnotiz aufnehmen",
   "28ea3e1a9f9cf7ad": ["Listenelement ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": [["title"], " verwerfen"],
@@ -7630,6 +7631,7 @@
   "8961edb3139b2008": "Hintergrundaufgabe",
   "89761ede903fb92e": "In dieser Umgebung nicht verfügbar",
   "897828fd7229e34a": "Grok, Composer und Auto nutzen dieses Kontingent.",
+  "8989c35d141f6842": "Sprachnotizen direkt senden",
   "898d04352debc06e": "Öffnet den Thread",
   "898eb3ad1cd97c16": "Bottega wurde neu gestartet und hat diesen Durchlauf fortgesetzt.",
   "89925bf629ed0b61": ["hat dies nach ", ["state"], " verschoben"],
@@ -7917,6 +7919,7 @@
       }
     ]
   ],
+  "8d8e1960ca75519f": "Dieses Modell kann Sprachaufnahmen direkt verstehen. Spracheingaben werden standardmäßig in Text umgewandelt. Aktiviere „Sprachnotizen direkt senden“ in den Spracheinstellungen, um Aufnahmen an Modelle mit Audiounterstützung zu senden.",
   "8d962e28492f3fd6": [["minutes"], " Min."],
   "8db7b32d3b7bc51e": "Dieses Element konnte nicht umbenannt werden.",
   "8dcb8bfee463ca18": [
@@ -9457,7 +9460,6 @@
   "a3fb8ed4e97fd182": "Erkannte Agenten-Credits aus Merge- und Squash-Nachrichten entfernen, sofern der Host das unterstützt; menschliche Co-Autoren bleiben erhalten. Gilt auch für Auto-Merge. Ausgenommen sind Merge-Queues, Stack-Merges und bestehende Commits.",
   "a4003c18149ab034": "Agenten-Benachrichtigungen sind auf dieser Plattform nicht verfügbar.",
   "a401b88ac0ef40f3": "Ungültiger Filter",
-  "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",
   "a413c99814db28ad": "Genehmigung für Push-Hooks",
   "a41805151a6b0023": "Verbindung fehlgeschlagen",
   "a43197fc01c3931b": "Der Thread konnte nicht verschoben werden.",
@@ -12474,6 +12476,7 @@
   ],
   "d99c1065f27bc4be": "Versuch einen anderen Projektnamen oder Arbeitsbereichspfad.",
   "d9aadc7676c2ce79": "Läuft",
+  "d9b2df34d9cc7087": "Sprachnotizen direkt senden?",
   "d9bd02973d2041d5": ["Wurde am ", ["date"], " zurückgesetzt."],
   "d9c09b63603efb6d": ["Basis-Branch: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega auf ", ["host"], " hat eine unerwartete Antwort gesendet"],
@@ -12757,6 +12760,7 @@
     " ist abgelaufen. Versuche es erneut oder melde dich bei Bottega Connect ab und wieder an."
   ],
   "de1ce76602af2a2d": "Weiteres Konto",
+  "de20bd77e04137a9": "Standardmäßig aus; Spracheingaben werden in Text umgewandelt. Wenn aktiviert, wird deine Aufnahme bei Modellen mit Audiounterstützung angehängt und bei anderen Modellen weiterhin transkribiert.",
   "de3efe0728808a78": {
     "t": "Select",
     "i": 1,
@@ -13288,7 +13292,6 @@
   ],
   "e5a6480346fec1d3": "Wähle einen Basis-Branch, bevor du einen Worktree erstellst.",
   "e5b172ccc7d67441": "Direkt gekoppelt",
-  "e5b62c3f63ffccc9": "Wenn das Modell Audio unterstützt, wird die Aufnahme angehängt statt transkribiert.",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Bestimmter Checkout",

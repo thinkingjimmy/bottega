@@ -2287,6 +2287,7 @@
   "28b1dbe7f0bc5e45": [["names"], " a réagi avec l’emoji hourra"],
   "28b61d66af6934a2": "Lecture du cache",
   "28c0be74dd5fad3b": "Actualiser les fils archivés",
+  "28d866b8956ddc46": "Enregistrer une note vocale",
   "28ea3e1a9f9cf7ad": ["Élément de liste ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Supprimer ", ["title"]],
@@ -7641,6 +7642,7 @@
   "8961edb3139b2008": "tâche en arrière-plan",
   "89761ede903fb92e": "Non disponible dans cet environnement",
   "897828fd7229e34a": "Grok, Composer et Auto utilisent ce quota.",
+  "8989c35d141f6842": "Envoyer les notes vocales directement",
   "898d04352debc06e": "Ouvre le fil",
   "898eb3ad1cd97c16": "Bottega a redémarré et a poursuivi ce tour.",
   "89925bf629ed0b61": ["a déplacé ce ticket vers ", ["state"]],
@@ -7930,6 +7932,7 @@
       }
     ]
   ],
+  "8d8e1960ca75519f": "Ce modèle peut écouter les enregistrements vocaux. La saisie vocale est transcrite en texte par défaut. Activez « Envoyer les notes vocales directement » dans les Paramètres vocaux pour envoyer vos enregistrements aux modèles prenant en charge l'audio.",
   "8d962e28492f3fd6": [["minutes"], " min"],
   "8db7b32d3b7bc51e": "Impossible de renommer cet élément.",
   "8dcb8bfee463ca18": [
@@ -9475,7 +9478,6 @@
   "a3fb8ed4e97fd182": "Retire les crédits d’agent reconnus des messages de fusion et de squash sur les hébergeurs qui le permettent, en gardant les co-auteurs humains. Inclut la fusion automatique. Exclut les files de fusion, les fusions de pile et les commits existants.",
   "a4003c18149ab034": "Les notifications des agents ne sont pas disponibles sur cette plateforme.",
   "a401b88ac0ef40f3": "Filtre non valide",
-  "a412efdadf33bfca": "Ce modèle accepte les fichiers audio. Vous pouvez activer l’audio brut dans les paramètres vocaux.",
   "a413c99814db28ad": "Approbation des hooks de push",
   "a41805151a6b0023": "Impossible de se connecter",
   "a43197fc01c3931b": "Le fil n’a pas pu être déplacé.",
@@ -12463,6 +12465,7 @@
   ],
   "d99c1065f27bc4be": "Essayez un autre nom de projet ou chemin d’espace de travail.",
   "d9aadc7676c2ce79": "En cours",
+  "d9b2df34d9cc7087": "Envoyer les notes vocales directement ?",
   "d9bd02973d2041d5": ["Réinitialisé le ", ["date"], "."],
   "d9c09b63603efb6d": ["Branche de base : ", ["branch"]],
   "d9c64da1818935e9": ["Bottega sur ", ["host"], " a envoyé une réponse inattendue"],
@@ -12748,6 +12751,7 @@
     " a expiré. Réessayez, ou déconnectez-vous de Bottega Connect puis reconnectez-vous."
   ],
   "de1ce76602af2a2d": "Autre compte",
+  "de20bd77e04137a9": "Désactivé par défaut ; la saisie vocale est transcrite en texte. Lorsqu'activé, joint votre enregistrement pour les modèles prenant en charge l'audio et continue de transcrire pour les autres modèles.",
   "de3efe0728808a78": {
     "t": "Select",
     "i": 1,
@@ -13283,7 +13287,6 @@
   ],
   "e5a6480346fec1d3": "Choisissez une branche de base avant de créer un worktree.",
   "e5b172ccc7d67441": "Associé directement",
-  "e5b62c3f63ffccc9": "Joignez un enregistrement sans le transcrire si le modèle accepte les fichiers audio.",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Checkout précis",

@@ -2360,6 +2360,7 @@
   "28b1dbe7f0bc5e45": [["names"], " zareagował emoji hura"],
   "28b61d66af6934a2": "Odczyt cache",
   "28c0be74dd5fad3b": "Odśwież zarchiwizowane wątki",
+  "28d866b8956ddc46": "Nagraj notatkę głosową",
   "28ea3e1a9f9cf7ad": ["Element listy ", ["n"]],
   "28ebfbaba918eec2": "Commity",
   "2901319785f41e37": ["Porzuć ", ["title"]],
@@ -8072,6 +8073,7 @@
   "8961edb3139b2008": "zadanie w tle",
   "89761ede903fb92e": "Niedostępne na tym środowisku",
   "897828fd7229e34a": "Grok, Composer i Auto korzystają z tego limitu.",
+  "8989c35d141f6842": "Wysyłaj notatki głosowe bezpośrednio",
   "898d04352debc06e": "Otwiera wątek",
   "898eb3ad1cd97c16": "Bottega restarted and continued this turn.",
   "89925bf629ed0b61": ["przeniósł to do ", ["state"]],
@@ -8384,6 +8386,7 @@
       }
     ]
   ],
+  "8d8e1960ca75519f": "Ten model może słuchać nagrań głosowych. Domyślnie głos jest zamieniany na tekst. Włącz opcję „Wysyłaj notatki głosowe bezpośrednio” w Ustawieniach głosu, aby wysyłać nagrania do modeli obsługujących dźwięk.",
   "8d962e28492f3fd6": [["minutes"], " min"],
   "8db7b32d3b7bc51e": "Nie udało się zmienić nazwy tego elementu.",
   "8dcb8bfee463ca18": [
@@ -10098,7 +10101,6 @@
   "a3fb8ed4e97fd182": "Usuwa rozpoznane informacje o autorstwie agentów z komunikatów scalenia i squasha na hostach, które to obsługują, zachowując ludzkich współautorów. Obejmuje automatyczne scalanie. Nie obejmuje kolejek scalania, scalania stosów i istniejących commitów.",
   "a4003c18149ab034": "Powiadomienia agenta są niedostępne na tej platformie.",
   "a401b88ac0ef40f3": "Nieprawidłowy filtr",
-  "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",
   "a413c99814db28ad": "Zatwierdzanie hooków push",
   "a41805151a6b0023": "Could not connect",
   "a43197fc01c3931b": "Nie udało się przenieść wątku.",
@@ -13345,6 +13347,7 @@
   ],
   "d99c1065f27bc4be": "Spróbuj innej nazwy projektu lub ścieżki obszaru roboczego.",
   "d9aadc7676c2ce79": "Uruchomiono",
+  "d9b2df34d9cc7087": "Wysyłać notatki głosowe bezpośrednio?",
   "d9bd02973d2041d5": ["Resetuj ", ["date"], "."],
   "d9c09b63603efb6d": ["Gałąź bazowa: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega na ", ["host"], " wysłał nieoczekiwaną odpowiedź"],
@@ -13655,6 +13658,7 @@
     " wygasła. Spróbuj ponownie albo wyloguj się z Bottega Connect i zaloguj się ponownie."
   ],
   "de1ce76602af2a2d": "Inne konto",
+  "de20bd77e04137a9": "Domyślnie wyłączone; głos jest zamieniany na tekst. Po włączeniu dołącza nagranie dla modeli obsługujących dźwięk, a dla pozostałych modeli nadal je transkrybuje.",
   "de3efe0728808a78": {
     "t": "Select",
     "i": 1,
@@ -14289,7 +14293,6 @@
   ],
   "e5a6480346fec1d3": "Wybierz gałąź bazową przed utworzeniem worktree.",
   "e5b172ccc7d67441": "Sparowano bezpośrednio",
-  "e5b62c3f63ffccc9": "Jeśli model obsługuje dźwięk, załącz nagranie zamiast je transkrybować.",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Konkretny checkout",

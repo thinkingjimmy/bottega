@@ -2846,6 +2846,7 @@
   "1d14864a4e15c953": "Nie udało się zakończyć nagrywania głosowego.",
   "1d152e8d87ec59ff": "Więcej odpowiedzi",
   "1d1ad81fc523bcc6": "Zielony / czerwony (deuteranopia)",
+  "1d1b027d77578c17": "notatka głosowa nagranie dźwięk audio bezpośrednio mikrofon transkrypcja",
   "1d1fb81999dc9b6b": "Pokazuj najpierw najnowsze komentarze",
   "1d276746d73a51bd": "Wykorzystywanie kredytu resetu…",
   "1d28859f957f9a4b": "Wykorzystano",
@@ -3255,6 +3256,7 @@
     ["machine"],
     ". Przeniesienie wątku najpierw je powiąże. Wybierz, co agenci stąd mogą tam robić."
   ],
+  "20f42def2153a38a": "Autoaktualizacja CLI: Włączona",
   "20f581223726cde5": "Nie udało się powiązać: drugie środowisko odmówiło",
   "20ff7cde5d7004c3": "Podaj interwał wynoszący co najmniej minutę.",
   "21038ca17de5679a": ["Arkusz ", ["page"], " z ", ["count"]],
@@ -4078,6 +4080,7 @@
     },
     " więcej"
   ],
+  "28d866b8956ddc46": "Nagraj notatkę głosową",
   "28d98f7503ffc06c": ["L", ["start"], " (przed)"],
   "28dbdaf8af095004": "Zaloguj się lub załóż konto",
   "28dc849a7db65cd8": "Cel SSH",
@@ -5091,6 +5094,7 @@
   "331f996f662b518c": "Oczekujące na przegląd",
   "3326a14ee3ac5341": "Dodaj do czatu",
   "3328b44c964ef58d": "ghq klon cel host właściciel repozytorium root układ",
+  "333a6d73b8942321": "Ten model może słuchać nagrań głosowych",
   "333f3ccf5decfe2b": "Przywróć domyślny układ wierszy wątków na pasku bocznym",
   "33422392a6f2d4e3": "Poziomo w lewo",
   "3343b2674db91910": [
@@ -7592,6 +7596,7 @@
   "483ba9a20f8226cc": "Nie udało się wczytać tego zgłoszenia",
   "4842a70a611cde2a": "Bieżące",
   "4845d80ee1fe19a3": "Do ustąpienia problemu",
+  "4851fe12e61ec84b": "Ukryj powiadomienie o obudzeniu",
   "485d8d60c22f0aaa": [
     "Oczekiwanie na zatwierdzenie ·",
     " ",
@@ -7940,6 +7945,7 @@
   "4b560e8031503fc3": "Załącz pliki lub folder",
   "4b5c5d3580308d43": "Logowanie jednokrotne (SSO)",
   "4b615738deb70c94": "Zaktualizuj wszystkie",
+  "4b626d7d63a2f060": "Ustawienia autoaktualizacji",
   "4b79ca149209a529": "Użyj ustawień czyszczenia worktree każdego komputera.",
   "4b7dbf58080ff51b": "Zmiana rozmiaru viewportu przeglądarki z dolnej krawędzi",
   "4b827101f8a6eebf": ["Aplikacja desktopowa ponownie uruchomiona na ", ["version"], "."],
@@ -9703,6 +9709,7 @@
   "5bd3710d01a7adb0": "Filtruj te komputery według nazwy",
   "5bd4a5cb8c55d592": "Aplikacja desktopowa lub przeglądarka",
   "5bd53cc3c8ecec50": "Wczytywanie środowisk",
+  "5bd84ff25a254fda": "Domyślnie głos jest zamieniany na tekst. Włącz opcję „Wysyłaj notatki głosowe bezpośrednio” w Ustawieniach głosu, aby wysyłać nagrania do modeli obsługujących dźwięk.",
   "5be9c337d69e3d16": "Dostęp agenta do urządzeń",
   "5beb2a689598f6b9": "Kopiowanie plików",
   "5bf1bff850b56ce0": [
@@ -12767,6 +12774,7 @@
   "77aaf74150206a69": "Nie udało się odczytać odpowiedzi przeglądarki Office.",
   "77af5578e04f5d57": "Nagrywanie naciśnięć myszy",
   "77b272969ad5d1f1": "Włącz wszystkie",
+  "77b4e815225af1e8": "Autoaktualizacja CLI: Wyłączona",
   "77b5f98f1f9a4ca7": "Dalej",
   "77b6d6c4da179db9": "Interwał pobierania Gita w sekundach",
   "77b6eadd6d957a32": "Częściowy podgląd różnic",
@@ -14734,6 +14742,7 @@
   "897996e9c77ad677": "pytaj przed wątkiem historia czatu",
   "897ab4f1eaf1f32a": "Tokio",
   "8989a7161d9ee018": "Pozwala innym urządzeniom otwierać lokalne serwery tego komputera: karty przeglądarki wczytane na urządzeniu, Otwórz na tym urządzeniu i przekierowanie portów. Wyłączone: karty przeglądarki streamują z tego komputera.",
+  "8989c35d141f6842": "Wysyłaj notatki głosowe bezpośrednio",
   "898eb3ad1cd97c16": "Bottega restarted and continued this turn.",
   "89925bf629ed0b61": ["przeniósł to do ", ["state"]],
   "89934e70e0b21355": [
@@ -17248,7 +17257,6 @@
   "a40d84c68a83d365": ["Rysuj na ", ["name"]],
   "a40d90dd07d8a546": "No other simulators available on connected hosts.",
   "a41005111643191b": "Cross-platform (iOS)",
-  "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",
   "a413c99814db28ad": "Zatwierdzanie hooków push",
   "a41860df090da07d": "Zaawansowane",
   "a4203e75586b0b84": [
@@ -18267,6 +18275,7 @@
   ],
   "ad1f1aefc728e522": "Różne akcje między checkoutami",
   "ad21c43bec138cbf": ["Nie udało się przenieść wątku na ", ["machine"]],
+  "ad224a8bf35504dc": "Wysyła nagranie bezpośrednio do tego modelu",
   "ad23f0f364e5ddc1": ["Nie udało się połączyć. Ponowne łączenie... Powód: ", ["error"]],
   "ad271893f311ae30": "To archiwum zawiera więcej niż 2048 wpisów.",
   "ad2f325760285323": [
@@ -22313,6 +22322,7 @@
   "d0a56145cb89b208": "Oczekiwanie na subagenta",
   "d0a666fc240c218c": "Przyszła środa",
   "d0a704131bf21945": "narzędzia tools mcp serwer dodaj edytuj usuń zaloguj wyloguj oauth brama konektor token unieważnij",
+  "d0ab26f311ba0067": "Ten model nie obsługuje dźwięku. Nagranie zostanie zamienione na tekst.",
   "d0afd5296ea5b685": ["Niepowodzenie ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -23783,6 +23793,7 @@
   ],
   "de1be67854b45646": "Nieprawidłowy skrót klawiszowy.",
   "de1ce76602af2a2d": "Inne konto",
+  "de20bd77e04137a9": "Domyślnie wyłączone; głos jest zamieniany na tekst. Po włączeniu dołącza nagranie dla modeli obsługujących dźwięk, a dla pozostałych modeli nadal je transkrybuje.",
   "de29a15cd577c541": ["Bottega is ready on ", ["computer"], "."],
   "de2e54678a14155a": "Control another computer",
   "de362c885cc0eb94": "Napraw uwagi w wątku",
@@ -24454,7 +24465,6 @@
   "e57f07999371a29c": "Podglądy czcionek są ograniczone do 10 MB.",
   "e593fe77f4223f91": ["Używa niestandardowych interwałów. Wspólne zasady: ", ["profile"], "."],
   "e5a415ec6e6134ad": "W kolejce",
-  "e5b62c3f63ffccc9": "Jeśli model obsługuje dźwięk, załącz nagranie zamiast je transkrybować.",
   "e5ba045957d50f0e": "Nie znaleziono wątków.",
   "e5c53813e256fccc": "dziś",
   "e5c6ef0aac4e9a37": "Finish editing this message first.",
@@ -26145,6 +26155,7 @@
   "f58ff73750aa6f7f": ["Opcja ", ["number"]],
   "f5996685d66aaec7": "Użyj tego samego konta co na tym komputerze. Już zalogowano? Otwórz Ustawienia → Środowiska → +.",
   "f59c4eab59b5c8dd": "Dodaj serwer MCP",
+  "f5a0c182c20e25c2": "automatyczna aktualizacja aktualizacje oprogramowania cli w tle bezczynność",
   "f5ab5f07f6647836": ["Profil połączenia ", ["connectionId"], " jest niedostępny."],
   "f5abe37d221769d7": "Nowa grupa…",
   "f5b66c481aa3e4df": "Edytuj",
@@ -26695,7 +26706,6 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Połączono lub już dostępne lokalnie na każdym wybranym środowisku.",
   "fb333d76045b519b": "To urządzenie nie jest już dostępne. Otwórz je ponownie, aby kontynuować.",
-  "fb3692e31c480e22": "Nagraj dźwięk",
   "fb3a186ff945c604": "Usuń z paska bocznego",
   "fb3d7fe2ca54e8d6": [
     [

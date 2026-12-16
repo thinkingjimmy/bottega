@@ -2674,6 +2674,7 @@
   "1d14864a4e15c953": "Could not finish voice recording.",
   "1d152e8d87ec59ff": "More replies",
   "1d1ad81fc523bcc6": "Green / red (deuteranopia)",
+  "1d1b027d77578c17": "voice note recording audio direct microphone transcribe",
   "1d1fb81999dc9b6b": "Show newest comments first",
   "1d276746d73a51bd": "Using reset credit…",
   "1d28859f957f9a4b": "Used",
@@ -3059,6 +3060,7 @@
     ["machine"],
     " yet. Moving the thread links them first. Choose what agents here may do there."
   ],
+  "20f42def2153a38a": "Auto-update CLIs: On",
   "20f581223726cde5": "Could not link: the other environment refused",
   "20ff7cde5d7004c3": "Enter an interval of at least one minute.",
   "21038ca17de5679a": ["Sheet ", ["page"], " of ", ["count"]],
@@ -3812,6 +3814,7 @@
     },
     " more"
   ],
+  "28d866b8956ddc46": "Record voice note",
   "28d98f7503ffc06c": ["L", ["start"], " (before)"],
   "28dbdaf8af095004": "Sign in or sign up",
   "28dc849a7db65cd8": "SSH target",
@@ -4787,6 +4790,7 @@
   "331f996f662b518c": "Awaiting review",
   "3326a14ee3ac5341": "Add to chat",
   "3328b44c964ef58d": "ghq clone destination host owner repository root layout",
+  "333a6d73b8942321": "This model can listen to voice recordings",
   "333f3ccf5decfe2b": "Reset sidebar thread rows to default",
   "33422392a6f2d4e3": "Landscape left",
   "3343b2674db91910": [
@@ -7096,6 +7100,7 @@
   "483ba9a20f8226cc": "Could not load this issue",
   "4842a70a611cde2a": "Current",
   "4845d80ee1fe19a3": "Until it clears",
+  "4851fe12e61ec84b": "Dismiss Woke notification",
   "485d8d60c22f0aaa": [
     "Waiting for approval ·",
     " ",
@@ -7424,6 +7429,7 @@
   "4b560e8031503fc3": "Attach files or a folder",
   "4b5c5d3580308d43": "Single sign-on",
   "4b615738deb70c94": "Update all",
+  "4b626d7d63a2f060": "Auto-update settings",
   "4b79ca149209a529": "Use each machine's worktree cleanup settings.",
   "4b7dbf58080ff51b": "Resize browser viewport from bottom edge",
   "4b827101f8a6eebf": ["Desktop app relaunched on ", ["version"], "."],
@@ -9056,6 +9062,7 @@
   "5bd3710d01a7adb0": "Filter these machines by name",
   "5bd4a5cb8c55d592": "Desktop app or web",
   "5bd53cc3c8ecec50": "Loading environments",
+  "5bd84ff25a254fda": "Voice input transcribes to text by default. Turn on Send voice notes directly in Voice settings to send recordings to models that accept audio.",
   "5be9c337d69e3d16": "Agent device access",
   "5beb2a689598f6b9": "Copying files",
   "5bf1bff850b56ce0": [
@@ -11878,6 +11885,7 @@
   "77aaf74150206a69": "Could not read the Office viewer response.",
   "77af5578e04f5d57": "Recording mouse presses",
   "77b272969ad5d1f1": "Turn all on",
+  "77b4e815225af1e8": "Auto-update CLIs: Off",
   "77b5f98f1f9a4ca7": "Next",
   "77b6d6c4da179db9": "Git fetch interval in seconds",
   "77b6eadd6d957a32": "Partial diff preview",
@@ -13708,6 +13716,7 @@
   "897996e9c77ad677": "ask before thread chat history",
   "897ab4f1eaf1f32a": "Tokyo",
   "8989a7161d9ee018": "Lets other devices open this machine's local servers: browser tabs loaded on the device, Open on this device, and port forwarding. Off: browser tabs stream from this machine.",
+  "8989c35d141f6842": "Send voice notes directly",
   "898eb3ad1cd97c16": "Bottega restarted and continued this turn.",
   "89925bf629ed0b61": ["moved this to ", ["state"]],
   "89934e70e0b21355": [
@@ -16072,7 +16081,6 @@
   "a40d84c68a83d365": ["Draw on ", ["name"]],
   "a40d90dd07d8a546": "No other simulators available on connected hosts.",
   "a41005111643191b": "Cross-platform (iOS)",
-  "a412efdadf33bfca": "This model accepts audio. You can turn on raw audio in Voice settings.",
   "a413c99814db28ad": "Push hooks approval",
   "a41860df090da07d": "Advanced",
   "a4203e75586b0b84": [
@@ -17007,6 +17015,7 @@
   ],
   "ad1f1aefc728e522": "Different actions across checkouts",
   "ad21c43bec138cbf": ["Could not move the thread to ", ["machine"]],
+  "ad224a8bf35504dc": "Sends your recording directly to this model",
   "ad23f0f364e5ddc1": ["Failed to connect. Reconnecting... Reason: ", ["error"]],
   "ad271893f311ae30": "This archive contains more than 2,048 entries.",
   "ad2f325760285323": [
@@ -20615,6 +20624,7 @@
   "d0a56145cb89b208": "Waiting on a subagent",
   "d0a666fc240c218c": "Next Wednesday",
   "d0a704131bf21945": "tools mcp server add edit remove sign in sign out oauth gateway connector token revoke",
+  "d0ab26f311ba0067": "This model doesn’t accept audio. Recording transcribes to text instead.",
   "d0afd5296ea5b685": ["Failed ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -21990,6 +22000,7 @@
   ],
   "de1be67854b45646": "Invalid keybinding.",
   "de1ce76602af2a2d": "Another account",
+  "de20bd77e04137a9": "Off by default; voice input transcribes to text. When on, attaches your recording for models that accept audio and still transcribes for other models.",
   "de29a15cd577c541": ["Bottega is ready on ", ["computer"], "."],
   "de2e54678a14155a": "Control another computer",
   "de362c885cc0eb94": "Fix findings in a thread",
@@ -22640,7 +22651,6 @@
   "e57f07999371a29c": "Font previews are limited to 10 MB.",
   "e593fe77f4223f91": ["Uses custom intervals. Shared policy: ", ["profile"], "."],
   "e5a415ec6e6134ad": "Queued",
-  "e5b62c3f63ffccc9": "Attach a recording instead of transcribing it when the model supports audio.",
   "e5ba045957d50f0e": "No threads found.",
   "e5c53813e256fccc": "today",
   "e5c6ef0aac4e9a37": "Finish editing this message first.",
@@ -24246,6 +24256,7 @@
   "f58ff73750aa6f7f": ["Option ", ["number"]],
   "f5996685d66aaec7": "Use the same account as this computer. Already signed in? Open Settings → Environments → +.",
   "f59c4eab59b5c8dd": "Add an MCP server",
+  "f5a0c182c20e25c2": "auto update software updates upgrade cli background idle",
   "f5ab5f07f6647836": ["Connection profile ", ["connectionId"], " is unavailable."],
   "f5abe37d221769d7": "New group…",
   "f5b66c481aa3e4df": "Edit",
@@ -24759,7 +24770,6 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Connected or already available locally on each selected environment.",
   "fb333d76045b519b": "This device is no longer available. Open it again to continue.",
-  "fb3692e31c480e22": "Record audio",
   "fb3a186ff945c604": "Remove from sidebar",
   "fb3d7fe2ca54e8d6": [
     [
