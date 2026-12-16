@@ -2690,6 +2690,7 @@
   "1d14864a4e15c953": "Kunde inte slutföra röstinspelningen.",
   "1d152e8d87ec59ff": "Fler svar",
   "1d1ad81fc523bcc6": "Grön/röd (deuteranopi)",
+  "1d1b027d77578c17": "röstanteckning inspelning ljud direkt mikrofon transkribera",
   "1d1fb81999dc9b6b": "Visa nyaste kommentarerna först",
   "1d276746d73a51bd": "Använder återställningskredit…",
   "1d28859f957f9a4b": "Använt",
@@ -3079,6 +3080,7 @@
     ["machine"],
     " ännu. När tråden flyttas länkas de först. Välj vad agenter här får göra där."
   ],
+  "20f42def2153a38a": "Uppdatera CLI:er automatiskt: På",
   "20f581223726cde5": "Kunde inte länka: den andra miljön nekade",
   "20ff7cde5d7004c3": "Ange ett intervall på minst en minut.",
   "21038ca17de5679a": ["Blad ", ["page"], " av ", ["count"]],
@@ -3844,6 +3846,7 @@
     },
     " till"
   ],
+  "28d866b8956ddc46": "Spela in röstanteckning",
   "28d98f7503ffc06c": ["L", ["start"], " (före)"],
   "28dbdaf8af095004": "Logga in eller registrera dig",
   "28dc849a7db65cd8": "SSH-mål",
@@ -4826,6 +4829,7 @@
   "331f996f662b518c": "Väntar på granskning",
   "3326a14ee3ac5341": "Lägg till i chatten",
   "3328b44c964ef58d": "ghq klona mål värd ägare repo rot layout",
+  "333a6d73b8942321": "Den här modellen kan lyssna på röstinspelningar",
   "333f3ccf5decfe2b": "Återställ sidofältets trådrader till standard",
   "33422392a6f2d4e3": "Liggande vänster",
   "3343b2674db91910": [
@@ -7142,6 +7146,7 @@
   "483ba9a20f8226cc": "Kunde inte läsa in det här ärendet",
   "4842a70a611cde2a": "Aktuell",
   "4845d80ee1fe19a3": "Tills det släpper",
+  "4851fe12e61ec84b": "Stäng aviseringen Väckt",
   "485d8d60c22f0aaa": [
     "Väntar på godkännande ·",
     " ",
@@ -7470,6 +7475,7 @@
   "4b560e8031503fc3": "Bifoga filer eller en mapp",
   "4b5c5d3580308d43": "Enkel inloggning (SSO)",
   "4b615738deb70c94": "Uppdatera alla",
+  "4b626d7d63a2f060": "Inställningar för automatisk uppdatering",
   "4b79ca149209a529": "Använd varje dators inställningar för rensning av worktrees.",
   "4b7dbf58080ff51b": "Ändra storlek på webbläsarens visningsyta från nederkanten",
   "4b827101f8a6eebf": ["Skrivbordsappen startades om med ", ["version"], "."],
@@ -9123,6 +9129,7 @@
   "5bd3710d01a7adb0": "Filtrera dessa maskiner efter namn",
   "5bd4a5cb8c55d592": "Skrivbordsapp eller webb",
   "5bd53cc3c8ecec50": "Läser in miljöer",
+  "5bd84ff25a254fda": "Röstinmatning transkriberas till text som standard. Slå på Skicka röstanteckningar direkt i Röstinställningar för att skicka inspelningar till modeller som stöder ljud.",
   "5be9c337d69e3d16": "Agenters enhetsåtkomst",
   "5beb2a689598f6b9": "Kopierar filer",
   "5bf1bff850b56ce0": [
@@ -11965,6 +11972,7 @@
   "77aaf74150206a69": "Kunde inte läsa svaret från Office-visaren.",
   "77af5578e04f5d57": "Musklick i inspelning",
   "77b272969ad5d1f1": "Slå på alla",
+  "77b4e815225af1e8": "Uppdatera CLI:er automatiskt: Av",
   "77b5f98f1f9a4ca7": "Nästa",
   "77b6d6c4da179db9": "Intervall för Git fetch i sekunder",
   "77b6eadd6d957a32": "Partiell diffförhandsvisning",
@@ -13810,6 +13818,7 @@
   "897996e9c77ad677": "fråga före tråd chatthistorik",
   "897ab4f1eaf1f32a": "Tokyo",
   "8989a7161d9ee018": "Låter andra enheter öppna den här datorns lokala servrar: webbläsarflikar som läses in på enheten, Öppna på den här enheten och portvidarebefordran. Av: webbläsarflikar strömmas från den här datorn.",
+  "8989c35d141f6842": "Skicka röstanteckningar direkt",
   "898eb3ad1cd97c16": "Bottega startade om och fortsatte omgången.",
   "89925bf629ed0b61": ["flyttade det här till ", ["state"]],
   "89934e70e0b21355": [
@@ -16186,7 +16195,6 @@
   "a40d84c68a83d365": ["Rita på ", ["name"]],
   "a40d90dd07d8a546": "No other simulators available on connected hosts.",
   "a41005111643191b": "Cross-platform (iOS)",
-  "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",
   "a413c99814db28ad": "Godkännande av push-hooks",
   "a41860df090da07d": "Avancerad",
   "a4203e75586b0b84": [
@@ -17100,6 +17108,7 @@
   ],
   "ad1f1aefc728e522": "Olika åtgärder i olika utcheckningar",
   "ad21c43bec138cbf": ["Det gick inte att flytta tråden till ", ["machine"]],
+  "ad224a8bf35504dc": "Skickar din inspelning direkt till den här modellen",
   "ad23f0f364e5ddc1": ["Det gick inte att ansluta. Återansluter... Orsak: ", ["error"]],
   "ad271893f311ae30": "Det här arkivet innehåller fler än 2 048 poster.",
   "ad2f325760285323": [
@@ -20759,6 +20768,7 @@
   "d0a56145cb89b208": "Väntar på en subagent",
   "d0a666fc240c218c": "Nästa onsdag",
   "d0a704131bf21945": "verktyg tools mcp server lägg till redigera ta bort logga in logga ut oauth gateway koppling token återkalla",
+  "d0ab26f311ba0067": "Den här modellen stöder inte ljud. Inspelningen transkriberas till text i stället.",
   "d0afd5296ea5b685": ["Misslyckades: ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -22149,6 +22159,7 @@
   ],
   "de1be67854b45646": "Ogiltigt kortkommando.",
   "de1ce76602af2a2d": "Ett konto till",
+  "de20bd77e04137a9": "Av som standard; röstinmatning transkriberas till text. När funktionen är på bifogas din inspelning för modeller som stöder ljud och transkriberas fortfarande för andra modeller.",
   "de29a15cd577c541": ["Bottega är redo på ", ["computer"], "."],
   "de2e54678a14155a": "Styr en annan dator från den här",
   "de362c885cc0eb94": "Åtgärda fynden i en tråd",
@@ -22802,7 +22813,6 @@
   "e57f07999371a29c": "Förhandsvisningar av teckensnitt är begränsade till 10 MB.",
   "e593fe77f4223f91": ["Använder anpassade intervall. Delad policy: ", ["profile"], "."],
   "e5a415ec6e6134ad": "I kö",
-  "e5b62c3f63ffccc9": "Bifoga inspelningen utan att transkribera den när modellen stöder ljud.",
   "e5ba045957d50f0e": "Inga trådar hittades.",
   "e5c53813e256fccc": "i dag",
   "e5c6ef0aac4e9a37": "Slutför redigeringen av det här meddelandet först.",
@@ -24409,6 +24419,7 @@
   "f58ff73750aa6f7f": ["Alternativ ", ["number"]],
   "f5996685d66aaec7": "Använd samma konto som på den här datorn. Redan inloggad? Öppna Inställningar → Miljöer → +.",
   "f59c4eab59b5c8dd": "Lägg till en MCP-server",
+  "f5a0c182c20e25c2": "automatisk uppdatering programuppdateringar cli bakgrund inaktiv",
   "f5ab5f07f6647836": ["Anslutningsprofilen ", ["connectionId"], " är inte tillgänglig."],
   "f5abe37d221769d7": "Ny grupp…",
   "f5b66c481aa3e4df": "Redigera",
@@ -24933,7 +24944,6 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Ansluten eller redan tillgänglig lokalt i varje vald miljö.",
   "fb333d76045b519b": "Den här enheten är inte längre tillgänglig. Öppna den igen för att fortsätta.",
-  "fb3692e31c480e22": "Spela in ljud",
   "fb3a186ff945c604": "Ta bort från sidofältet",
   "fb3d7fe2ca54e8d6": [
     [

@@ -110,6 +110,8 @@
       "ignoreDependencies": ["playwright-core", "electron-builder"],
     },
     "apps/web": {
+      // bottega: Keep inherited UserExclamationIcon while Bottega uses BackgroundWorkBar instead of ThreadActivityBanners.
+      "ignore": ["src/components/UserExclamationIcon.tsx"],
       // Worktree setup (scripts/setup-worktree.ts) runs this directly, and evidence
       // fixtures run under node.
       "entry": [

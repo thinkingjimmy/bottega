@@ -2265,6 +2265,7 @@
   "28b1dbe7f0bc5e45": [["names"], " reagerade med hurra-emoji"],
   "28b61d66af6934a2": "Cacheläsning",
   "28c0be74dd5fad3b": "Uppdatera arkiverade trådar",
+  "28d866b8956ddc46": "Spela in röstanteckning",
   "28ea3e1a9f9cf7ad": ["Listobjekt ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Kasta ", ["title"]],
@@ -7556,6 +7557,7 @@
   "8961edb3139b2008": "bakgrundsuppgift",
   "89761ede903fb92e": "Inte tillgänglig i den här miljön",
   "897828fd7229e34a": "Grok, Composer och Auto använder den här kvoten.",
+  "8989c35d141f6842": "Skicka röstanteckningar direkt",
   "898d04352debc06e": "Öppnar tråden",
   "898eb3ad1cd97c16": "Bottega startade om och fortsatte omgången.",
   "89925bf629ed0b61": ["flyttade det här till ", ["state"]],
@@ -7845,6 +7847,7 @@
       }
     ]
   ],
+  "8d8e1960ca75519f": "Den här modellen kan lyssna på röstinspelningar. Röstinmatning transkriberas till text som standard. Slå på Skicka röstanteckningar direkt i Röstinställningar för att skicka inspelningar till modeller som stöder ljud.",
   "8d962e28492f3fd6": [["minutes"], " min"],
   "8db7b32d3b7bc51e": "Kunde inte byta namn på det här objektet.",
   "8dcb8bfee463ca18": [
@@ -9389,7 +9392,6 @@
   "a3fb8ed4e97fd182": "Ta bort igenkända agentmedförfattare från merge- och squash-meddelanden hos värdar som stöder det, och behåll mänskliga medförfattare. Gäller även automatisk merge. Gäller inte merge-köer, stack-merges och befintliga commits.",
   "a4003c18149ab034": "Agentaviseringar är inte tillgängliga på den här plattformen.",
   "a401b88ac0ef40f3": "Ogiltigt filter",
-  "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",
   "a413c99814db28ad": "Godkännande av push-hooks",
   "a41805151a6b0023": "Det gick inte att ansluta",
   "a43197fc01c3931b": "Tråden kunde inte flyttas.",
@@ -12346,6 +12348,7 @@
   ],
   "d99c1065f27bc4be": "Prova ett annat projektnamn eller en annan sökväg till arbetsytan.",
   "d9aadc7676c2ce79": "Körs",
+  "d9b2df34d9cc7087": "Skicka röstanteckningar direkt?",
   "d9bd02973d2041d5": ["Återställdes ", ["date"], "."],
   "d9c09b63603efb6d": ["Basgren: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega på ", ["host"], " skickade ett oväntat svar"],
@@ -12624,6 +12627,7 @@
     " har gått ut. Försök igen, eller logga ut från Bottega Connect och logga in igen."
   ],
   "de1ce76602af2a2d": "Ett konto till",
+  "de20bd77e04137a9": "Av som standard; röstinmatning transkriberas till text. När funktionen är på bifogas din inspelning för modeller som stöder ljud och transkriberas fortfarande för andra modeller.",
   "de3efe0728808a78": {
     "t": "Select",
     "i": 1,
@@ -13144,7 +13148,6 @@
   ],
   "e5a6480346fec1d3": "Välj en basgren innan du skapar en worktree.",
   "e5b172ccc7d67441": "Parkopplad direkt",
-  "e5b62c3f63ffccc9": "Bifoga inspelningen utan att transkribera den när modellen stöder ljud.",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Specifik utcheckning",
@@ -13629,6 +13632,7 @@
   "ee234513269da311": "Starta om appen och försök igen.",
   "ee277fa06d5b661e": "Dela PR-data med andra aktiverade miljöer.",
   "ee2a86b9e8fc959c": ["Anslut till ", ["provider"]],
+  "ee30d49f95dcd855": "Slå på Aktivera diktering ovan för att skicka röstanteckningar direkt.",
   "ee361b7450085f83": "Kopiera förhandsvisning",
   "ee3624f690dee81b": "Kör nu",
   "ee478f4526b4ca8f": "Tråd",

@@ -2248,6 +2248,7 @@
   "28b1dbe7f0bc5e45": [["names"], " reacted with hooray emoji"],
   "28b61d66af6934a2": "Cache read",
   "28c0be74dd5fad3b": "Refresh archived threads",
+  "28d866b8956ddc46": "Record voice note",
   "28ea3e1a9f9cf7ad": ["List item ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Discard ", ["title"]],
@@ -7522,6 +7523,7 @@
   "8961edb3139b2008": "background task",
   "89761ede903fb92e": "Not available on this environment",
   "897828fd7229e34a": "Grok, Composer, and Auto use this allowance.",
+  "8989c35d141f6842": "Send voice notes directly",
   "898d04352debc06e": "Opens the thread",
   "898eb3ad1cd97c16": "Bottega restarted and continued this turn.",
   "89925bf629ed0b61": ["moved this to ", ["state"]],
@@ -7811,6 +7813,7 @@
       }
     ]
   ],
+  "8d8e1960ca75519f": "This model can listen to voice recordings. Voice input transcribes to text by default. Turn on Send voice notes directly in Voice settings to send recordings to models that accept audio.",
   "8d962e28492f3fd6": [["minutes"], "m"],
   "8db7b32d3b7bc51e": "Could not rename this item.",
   "8dcb8bfee463ca18": [
@@ -9351,7 +9354,6 @@
   "a3fb8ed4e97fd182": "Remove recognized agent credits from merge and squash messages on hosts that support it, keeping human co-authors. Includes auto-merge. Excludes merge queues, stack merges, and existing commits.",
   "a4003c18149ab034": "Agent notifications are unavailable on this platform.",
   "a401b88ac0ef40f3": "Invalid filter",
-  "a412efdadf33bfca": "This model accepts audio. You can turn on raw audio in Voice settings.",
   "a413c99814db28ad": "Push hooks approval",
   "a41805151a6b0023": "Could not connect",
   "a43197fc01c3931b": "The thread could not be moved.",
@@ -12281,6 +12283,7 @@
   ],
   "d99c1065f27bc4be": "Try a different project name or workspace path.",
   "d9aadc7676c2ce79": "Running",
+  "d9b2df34d9cc7087": "Send voice notes directly?",
   "d9bd02973d2041d5": ["Reset ", ["date"], "."],
   "d9c09b63603efb6d": ["Base branch: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega on ", ["host"], " sent an unexpected answer"],
@@ -12554,6 +12557,7 @@
     " expired. Retry, or sign out of Bottega Connect and sign in again."
   ],
   "de1ce76602af2a2d": "Another account",
+  "de20bd77e04137a9": "Off by default; voice input transcribes to text. When on, attaches your recording for models that accept audio and still transcribes for other models.",
   "de3efe0728808a78": {
     "t": "Select",
     "i": 1,
@@ -13071,7 +13075,6 @@
   ],
   "e5a6480346fec1d3": "Choose a base branch before creating a worktree.",
   "e5b172ccc7d67441": "Paired directly",
-  "e5b62c3f63ffccc9": "Attach a recording instead of transcribing it when the model supports audio.",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Specific checkout",
@@ -13555,6 +13558,7 @@
   "ee234513269da311": "Restart the app and try again.",
   "ee277fa06d5b661e": "Share PR data with other enabled environments.",
   "ee2a86b9e8fc959c": ["Connect to ", ["provider"]],
+  "ee30d49f95dcd855": "Turn on Enable dictation above to send voice notes directly.",
   "ee361b7450085f83": "Copy preview",
   "ee3624f690dee81b": "Run now",
   "ee478f4526b4ca8f": "Thread",

@@ -207,6 +207,9 @@ import {
   useEnvironmentSpeechInput,
   type VoiceInputPersistentDraft,
 } from "../../speech/useEnvironmentSpeechInput";
+// bottega: Surface a clear tooltip hint when direct voice notes are enabled on a model without audio support.
+// bottega: Keep voice-note eligibility and fallback detection out of inherited ChatComposer.tsx.
+import { resolveComposerAudioInputSupport } from "../../bottega/composer/voiceAudioNotes";
 import {
   ComposerDictationLevelPill,
   ComposerSpeechControls,
@@ -2333,18 +2336,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             }),
         })
       : undefined;
-  // bottega: Gate direct voice-note recording behind hidden feature flag pending product decision.
-  const acceptsAudio =
-    !isHidden("voice-model-audio-notes") &&
-    !activePendingProgress &&
-    fileStagingLimit !== null &&
-    multipleModelSelections === null &&
-    selectedProviderStatus !== null &&
-    selectedProviderStatus.models.some(
-      (model) => model.slug === selectedModel && model.supportsAudioInput === true,
-    );
+  // bottega: Derive direct voice-note support and fallback state via one Bottega helper without duplicating preference subscriptions.
+  const audioInputSupport = resolveComposerAudioInputSupport({
+    hasPendingQuestion: Boolean(activePendingProgress),
+    canAttachAudio: fileStagingLimit !== null,
+    hasMultipleModels: multipleModelSelections !== null,
+    models: selectedProviderStatus?.models ?? null,
+    selectedModel,
+  });
   const speechInput = useEnvironmentSpeechInput({
-    acceptsAudio,
+    acceptsAudio: audioInputSupport === "supported",
     attachAudio: async (wav) => {
       const { staged } = await stageComposerAttachments([recordingFile(wav)]);
       if (!staged) throw new Error(gt`Could not finish voice recording.`);
@@ -2526,6 +2527,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             state={speechInput.state}
             shortcutLabel={dictationShortcutLabel}
             rawAudio={speechInput.rawAudio}
+            // bottega: Explain transcription fallback only when direct voice notes are on and the active model is known not to accept audio.
+            rawAudioFallback={
+              speechInput.rawAudioEnabled &&
+              !speechInput.rawAudio &&
+              audioInputSupport === "unsupported"
+            }
             disabled={dictationDisabled || speechInput.busyElsewhere}
             onStart={() => void speechInput.start()}
             onPrewarm={speechInput.prewarm}

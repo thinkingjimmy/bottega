@@ -144,7 +144,12 @@ import {
   getThreadKeysToDeselectAfterDelete,
   useThreadSelectionStore,
 } from "../threadSelectionStore";
-import { canTurnThreadIntoProject, useThreadActions } from "../hooks/useThreadActions";
+// bottega: Reuse useMarkThreadVisited so Woke dismissal supports older servers without visit watermarks.
+import {
+  canTurnThreadIntoProject,
+  useMarkThreadVisited,
+  useThreadActions,
+} from "../hooks/useThreadActions";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
@@ -1055,13 +1060,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const sidebarThreadGroupTint = useClientSettings((settings) => settings.sidebarThreadGroupTint);
-  // bottega: Hide thread group background tint until product decision.
-  const groupTintEnabled = !isHidden("thread-group-appearance") && sidebarThreadGroupTint;
+  // bottega: Keep thread group background tint hidden for a calm sidebar while icon and color stay open.
+  const groupTintEnabled = !isHidden("thread-group-background-tint") && sidebarThreadGroupTint;
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
+  // bottega: Dismiss sidebar Woke notifications from the Woke alarm menu.
+  const acknowledgeWoke = useMarkThreadVisited();
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
   const rangeSelectTo = useThreadSelectionStore((s) => s.rangeSelectTo);
   // A Settings or Usage modal keeps the thread behind it current.
@@ -3979,6 +3986,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             onSnooze={attemptSnooze}
                             onUnsnooze={attemptUnsnooze}
                             onUnpin={attemptUnpin}
+                            // bottega: Wire Woke dismissal into Bottega's sidebar thread row.
+                            onAcknowledgeWoke={acknowledgeWoke}
                             onFileDropThreads={handleThreadFileDrop}
                           />
                         );

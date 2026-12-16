@@ -656,6 +656,16 @@ export function UnifiedSidebarUpdateControl({
     setUpdatesOpen(true);
   };
 
+  const handleOpenProviderAutoUpdate = (environmentId: EnvironmentId) => {
+    setUpdatesOpen(false);
+    updates.clearFinished();
+    void navigate({
+      to: "/settings/providers",
+      search: { environmentId },
+      hash: "provider-auto-update",
+    });
+  };
+
   const handleTriggerClick = () => {
     const bridge = window.desktopBridge;
     if (isInteractionDisabled) return;
@@ -938,6 +948,7 @@ export function UnifiedSidebarUpdateControl({
         groups={updates.groups}
         checking={isChecking}
         onAction={(id) => void updates.run(id)}
+        onOpenProviderAutoUpdate={handleOpenProviderAutoUpdate}
       />
     </SidebarMenuItem>
   );

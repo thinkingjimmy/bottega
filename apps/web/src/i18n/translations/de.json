@@ -2702,6 +2702,7 @@
   "1d14864a4e15c953": "Die Sprachaufnahme konnte nicht abgeschlossen werden.",
   "1d152e8d87ec59ff": "Weitere Antworten",
   "1d1ad81fc523bcc6": "Grün / Rot (Deuteranopie)",
+  "1d1b027d77578c17": "sprachnotiz aufnahme audio direkt mikrofon transkribieren spracheingabe",
   "1d1fb81999dc9b6b": "Neueste Kommentare zuerst anzeigen",
   "1d276746d73a51bd": "Reset-Guthaben wird verwendet…",
   "1d28859f957f9a4b": "Verbraucht",
@@ -3091,6 +3092,7 @@
     ["machine"],
     " verknüpft. Beim Verschieben werden sie zuerst verknüpft. Wähle aus, was Agenten hier dort tun dürfen."
   ],
+  "20f42def2153a38a": "CLIs automatisch aktualisieren: Ein",
   "20f581223726cde5": "Verknüpfen fehlgeschlagen: Die andere Umgebung hat abgelehnt",
   "20ff7cde5d7004c3": "Gib ein Intervall von mindestens einer Minute ein.",
   "21038ca17de5679a": ["Tabellenblatt ", ["page"], " von ", ["count"]],
@@ -3863,6 +3865,7 @@
     },
     " weitere anzeigen"
   ],
+  "28d866b8956ddc46": "Sprachnotiz aufnehmen",
   "28d98f7503ffc06c": ["Z. ", ["start"], " (vorher)"],
   "28dbdaf8af095004": "Anmelden oder registrieren",
   "28dc849a7db65cd8": "SSH-Ziel",
@@ -4846,6 +4849,7 @@
   "331f996f662b518c": "Wartet auf Review",
   "3326a14ee3ac5341": "Zum Chat hinzufügen",
   "3328b44c964ef58d": "ghq klonen ziel host besitzer repository wurzel layout",
+  "333a6d73b8942321": "Dieses Modell kann Sprachaufnahmen direkt verstehen",
   "333f3ccf5decfe2b": "Thread-Zeilen der Seitenleiste auf Standard zurücksetzen",
   "33422392a6f2d4e3": "Querformat links",
   "3343b2674db91910": [
@@ -7214,6 +7218,7 @@
   "483ba9a20f8226cc": "Dieses Issue konnte nicht geladen werden",
   "4842a70a611cde2a": "Aktuell",
   "4845d80ee1fe19a3": "Bis es behoben ist",
+  "4851fe12e61ec84b": "Aufgeweckt-Hinweis schließen",
   "485d8d60c22f0aaa": [
     "Wartet auf Genehmigung ·",
     " ",
@@ -7544,6 +7549,7 @@
   "4b560e8031503fc3": "Dateien oder einen Ordner anhängen",
   "4b5c5d3580308d43": "Single Sign-On",
   "4b615738deb70c94": "Alle aktualisieren",
+  "4b626d7d63a2f060": "Einstellungen für automatische Updates",
   "4b79ca149209a529": "Die Worktree-Bereinigungseinstellungen jedes Rechners verwenden.",
   "4b7dbf58080ff51b": "Browser-Viewport am unteren Rand skalieren",
   "4b827101f8a6eebf": ["Desktop-App mit ", ["version"], " neu gestartet."],
@@ -9212,6 +9218,7 @@
   "5bd3710d01a7adb0": "Diese Rechner nach Namen filtern",
   "5bd4a5cb8c55d592": "Desktop-App oder Web",
   "5bd53cc3c8ecec50": "Umgebungen werden geladen",
+  "5bd84ff25a254fda": "Spracheingaben werden standardmäßig in Text umgewandelt. Aktiviere „Sprachnotizen direkt senden“ in den Spracheinstellungen, um Aufnahmen an Modelle mit Audiounterstützung zu senden.",
   "5be9c337d69e3d16": "Gerätezugriff für Agenten",
   "5beb2a689598f6b9": "Dateien werden kopiert",
   "5bf1bff850b56ce0": [
@@ -12084,6 +12091,7 @@
   "77aaf74150206a69": "Die Antwort des Office-Betrachters konnte nicht gelesen werden.",
   "77af5578e04f5d57": "Mausklicks aufnehmen",
   "77b272969ad5d1f1": "Alle einschalten",
+  "77b4e815225af1e8": "CLIs automatisch aktualisieren: Aus",
   "77b5f98f1f9a4ca7": "Weiter",
   "77b6d6c4da179db9": "Git-Fetch-Intervall in Sekunden",
   "77b6eadd6d957a32": "Teilweise Diff-Vorschau",
@@ -13923,6 +13931,7 @@
   "897996e9c77ad677": "vorher fragen thread chatverlauf",
   "897ab4f1eaf1f32a": "Tokio",
   "8989a7161d9ee018": "Erlaubt anderen Geräten, die lokalen Server dieses Rechners zu öffnen: auf dem Gerät geladene Browser-Tabs, Auf diesem Gerät öffnen und Portweiterleitung. Aus: Browser-Tabs werden von diesem Rechner gestreamt.",
+  "8989c35d141f6842": "Sprachnotizen direkt senden",
   "898eb3ad1cd97c16": "Bottega wurde neu gestartet und hat diesen Durchlauf fortgesetzt.",
   "89925bf629ed0b61": ["hat dies nach ", ["state"], " verschoben"],
   "89934e70e0b21355": [
@@ -16314,7 +16323,6 @@
   "a40d84c68a83d365": ["Auf ", ["name"], " zeichnen"],
   "a40d90dd07d8a546": "No other simulators available on connected hosts.",
   "a41005111643191b": "Cross-platform (iOS)",
-  "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",
   "a413c99814db28ad": "Genehmigung für Push-Hooks",
   "a41860df090da07d": "Erweitert",
   "a4203e75586b0b84": [
@@ -17271,6 +17279,7 @@
   ],
   "ad1f1aefc728e522": "Unterschiedliche Aktionen in den Checkouts",
   "ad21c43bec138cbf": ["Der Thread konnte nicht nach ", ["machine"], " verschoben werden"],
+  "ad224a8bf35504dc": "Sendet deine Aufnahme direkt an dieses Modell",
   "ad23f0f364e5ddc1": ["Verbindung fehlgeschlagen. Verbinde neu... Grund: ", ["error"]],
   "ad271893f311ae30": "Dieses Archiv enthält mehr als 2.048 Einträge.",
   "ad2f325760285323": [
@@ -20941,6 +20950,7 @@
   "d0a56145cb89b208": "Wartet auf einen Subagenten",
   "d0a666fc240c218c": "Nächsten Mittwoch",
   "d0a704131bf21945": "werkzeuge tools mcp server hinzufügen bearbeiten entfernen anmelden abmelden oauth gateway connector token widerrufen",
+  "d0ab26f311ba0067": "Dieses Modell unterstützt kein Audio. Die Aufnahme wird stattdessen in Text umgewandelt.",
   "d0afd5296ea5b685": [["program"], " fehlgeschlagen"],
   "d0b7b6ce548dcd16": [
     [
@@ -22339,6 +22349,7 @@
   ],
   "de1be67854b45646": "Ungültiges Tastenkürzel.",
   "de1ce76602af2a2d": "Weiteres Konto",
+  "de20bd77e04137a9": "Standardmäßig aus; Spracheingaben werden in Text umgewandelt. Wenn aktiviert, wird deine Aufnahme bei Modellen mit Audiounterstützung angehängt und bei anderen Modellen weiterhin transkribiert.",
   "de29a15cd577c541": ["Bottega ist auf ", ["computer"], " bereit."],
   "de2e54678a14155a": "Einen anderen Computer von hier aus steuern",
   "de362c885cc0eb94": "Befunde in einem Thread beheben",
@@ -23009,7 +23020,6 @@
     "."
   ],
   "e5a415ec6e6134ad": "Eingereiht",
-  "e5b62c3f63ffccc9": "Wenn das Modell Audio unterstützt, wird die Aufnahme angehängt statt transkribiert.",
   "e5ba045957d50f0e": "Keine Threads gefunden.",
   "e5c53813e256fccc": "heute",
   "e5c6ef0aac4e9a37": "Schließe zuerst die Bearbeitung dieser Nachricht ab.",
@@ -24615,6 +24625,7 @@
   "f58ff73750aa6f7f": ["Option ", ["number"]],
   "f5996685d66aaec7": "Verwende dasselbe Konto wie auf diesem Computer. Bereits angemeldet? Öffne Einstellungen → Umgebungen → +.",
   "f59c4eab59b5c8dd": "MCP-Server hinzufügen",
+  "f5a0c182c20e25c2": "automatisch aktualisieren software updates upgrade cli hintergrund leerlauf",
   "f5ab5f07f6647836": ["Verbindungsprofil ", ["connectionId"], " ist nicht verfügbar."],
   "f5abe37d221769d7": "Neue Gruppe…",
   "f5b66c481aa3e4df": "Bearbeiten",
@@ -25148,7 +25159,6 @@
   "fb1c3394deeeedd6": "Alias /btw",
   "fb297f2e39e7f83f": "In jeder ausgewählten Umgebung verbunden oder lokal bereits verfügbar.",
   "fb333d76045b519b": "Dieses Gerät ist nicht mehr verfügbar. Öffne es erneut, um fortzufahren.",
-  "fb3692e31c480e22": "Audio aufnehmen",
   "fb3a186ff945c604": "Aus der Seitenleiste entfernen",
   "fb3d7fe2ca54e8d6": [
     [

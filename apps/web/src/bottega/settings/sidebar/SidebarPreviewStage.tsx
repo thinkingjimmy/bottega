@@ -1,5 +1,5 @@
 /**
- * [INPUT]: createOnboardingSky, laneRowTitleFlexClassName, renderLaneRowLines, SidebarStatusText, ProviderInstanceIcon, SidebarAgentRingGlyph, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
+ * [INPUT]: createOnboardingSky, laneRowTitleFlexClassName, renderLaneRowLines, SidebarStatusText, TopStatusIcon, ProviderInstanceIcon, SidebarAgentRingGlyph, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
  * [OUTPUT]: SidebarPreviewStage — lane-faithful Bottega sidebar preview with live footer usage display, FLIP reorganization, and Z1 whole-sidebar smooth camera zoom in Level 2.
  * [POS]: Right-hand live preview pane inside apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
  * [PROTOCOL]: Update this header when making changes.
@@ -18,13 +18,10 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  CircleCheckIcon,
-  CircleDashedIcon,
   FolderPlusIcon,
   GitBranchIcon,
   LaptopIcon,
   ListFilterIcon,
-  MessageCircleQuestionMarkIcon,
   PinIcon,
   SearchIcon,
   SettingsIcon,
@@ -43,6 +40,7 @@ import { SidebarGridIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import wordmarkUrl from "~/bottega/sidebar/wordmark.png";
 import { SidebarAgentRingGlyph } from "~/bottega/usage/SidebarUsageEntry";
+import { TopStatusIcon } from "~/components/sidebar/SidebarThreadRow";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { PULL_REQUEST_STATE_PRESENTATION } from "~/components/pullRequest/pullRequestIcons";
@@ -421,7 +419,7 @@ export function SidebarPreviewStage({
             STATUS_CLASS.attention,
           )}
         >
-          <MessageCircleQuestionMarkIcon aria-hidden className="size-3" />
+          <TopStatusIcon icon="action" className="size-3" />
           <SidebarStatusText>{gt`Needs you`}</SidebarStatusText>
         </span>
       );
@@ -434,7 +432,7 @@ export function SidebarPreviewStage({
             STATUS_CLASS.working,
           )}
         >
-          <CircleDashedIcon aria-hidden className="size-3" />
+          <TopStatusIcon icon="working" className="size-3" />
           <SidebarStatusText>{gt`Working`}</SidebarStatusText>
         </span>
       );
@@ -447,7 +445,7 @@ export function SidebarPreviewStage({
             STATUS_CLASS.done,
           )}
         >
-          <CircleCheckIcon aria-hidden className="size-3" />
+          <TopStatusIcon icon="done" className="size-3" />
           <SidebarStatusText>{gt`Done`}</SidebarStatusText>
         </span>
       );

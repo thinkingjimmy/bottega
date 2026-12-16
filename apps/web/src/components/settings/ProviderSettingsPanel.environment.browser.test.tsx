@@ -451,6 +451,8 @@ describe("EnvironmentProviderSettings instance removal", () => {
       await setup();
       state.canWriteSettings = false;
       await using _screen = await render(panel());
+      // bottega: Expand Bottega's page-level Advanced heading disclosure before toggling automatic CLI updates.
+      await userEvent.click(page.getByRole("button", { name: "Advanced", exact: true }).last());
       await userEvent.click(
         page.getByRole("switch", { name: "Automatically update provider CLIs" }),
       );

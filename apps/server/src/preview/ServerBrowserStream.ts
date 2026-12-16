@@ -352,9 +352,10 @@ const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 // ws throws on a close reason over 123 bytes; the full command goes ahead as a message.
 const closeReason = (setup: PreviewStreamHostSetup) => {
   const reason = encodeHostSetup(setup);
+  // bottega: Use Bottega CLI command name in shortened host setup close reason.
   return Buffer.byteLength(reason) <= 123
     ? reason
-    : encodeHostSetup({ need: setup.need, command: "sudo npx t3 browser setup" });
+    : encodeHostSetup({ need: setup.need, command: "sudo npx bottega browser setup" });
 };
 
 // The request span already covers this download route.

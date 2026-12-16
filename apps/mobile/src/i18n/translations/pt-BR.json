@@ -2283,6 +2283,7 @@
   "28b1dbe7f0bc5e45": [["names"], " reagiu com o emoji de comemoração"],
   "28b61d66af6934a2": "Leitura de cache",
   "28c0be74dd5fad3b": "Atualizar threads arquivadas",
+  "28d866b8956ddc46": "Gravar nota de voz",
   "28ea3e1a9f9cf7ad": ["Item de lista ", ["n"]],
   "28ebfbaba918eec2": "Commits",
   "2901319785f41e37": ["Descartar ", ["title"]],
@@ -7604,6 +7605,7 @@
   "8961edb3139b2008": "tarefa em segundo plano",
   "89761ede903fb92e": "Não disponível neste ambiente",
   "897828fd7229e34a": "Grok, Composer e Auto usam esta cota.",
+  "8989c35d141f6842": "Enviar notas de voz diretamente",
   "898d04352debc06e": "Abre a thread",
   "898eb3ad1cd97c16": "O Bottega reiniciou e retomou este turno.",
   "89925bf629ed0b61": ["moveu esta issue para ", ["state"]],
@@ -7893,6 +7895,7 @@
       }
     ]
   ],
+  "8d8e1960ca75519f": "Este modelo pode ouvir gravações de voz. Por padrão, a entrada de voz é transcrita para texto. Ative “Enviar notas de voz diretamente” nas Configurações de voz para enviar gravações aos modelos que aceitam áudio.",
   "8d962e28492f3fd6": [["minutes"], " min"],
   "8db7b32d3b7bc51e": "Não foi possível renomear este item.",
   "8dcb8bfee463ca18": [
@@ -9444,7 +9447,6 @@
   "a3fb8ed4e97fd182": "Remove os créditos de agentes reconhecidos das mensagens de merge e squash nos hosts que oferecem suporte, mantendo os coautores humanos. Inclui o auto-merge. Exclui merge queues, merges de stack e commits existentes.",
   "a4003c18149ab034": "As notificações de agentes não estão disponíveis nesta plataforma.",
   "a401b88ac0ef40f3": "Filtro inválido",
-  "a412efdadf33bfca": "Este modelo aceita áudio. Você pode ativar o áudio original nas configurações de voz.",
   "a413c99814db28ad": "Aprovação de hooks de push",
   "a41805151a6b0023": "Não foi possível conectar",
   "a43197fc01c3931b": "Não foi possível mover a thread.",
@@ -12434,6 +12436,7 @@
   ],
   "d99c1065f27bc4be": "Tente outro nome de projeto ou caminho de workspace.",
   "d9aadc7676c2ce79": "Em execução",
+  "d9b2df34d9cc7087": "Enviar notas de voz diretamente?",
   "d9bd02973d2041d5": ["Redefinido em ", ["date"], "."],
   "d9c09b63603efb6d": ["Branch base: ", ["branch"]],
   "d9c64da1818935e9": ["O Bottega em ", ["host"], " enviou uma resposta inesperada"],
@@ -12715,6 +12718,7 @@
     " expirou. Tente novamente ou saia do Bottega Connect e faça login novamente."
   ],
   "de1ce76602af2a2d": "Outra conta",
+  "de20bd77e04137a9": "Desativado por padrão; a entrada de voz é transcrita para texto. Quando ativado, anexa sua gravação em modelos que aceitam áudio e continua transcrevendo nos demais modelos.",
   "de3efe0728808a78": {
     "t": "Select",
     "i": 1,
@@ -13240,7 +13244,6 @@
   ],
   "e5a6480346fec1d3": "Escolha um branch base antes de criar um worktree.",
   "e5b172ccc7d67441": "Pareado diretamente",
-  "e5b62c3f63ffccc9": "Anexe a gravação sem transcrevê-la quando o modelo aceitar áudio.",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Checkout específico",
@@ -13733,6 +13736,7 @@
   "ee234513269da311": "Reinicie o app e tente novamente.",
   "ee277fa06d5b661e": "Compartilha dados de PRs com outros ambientes ativados.",
   "ee2a86b9e8fc959c": ["Conectar ao ", ["provider"]],
+  "ee30d49f95dcd855": "Ative “Ativar ditado” acima para enviar notas de voz diretamente.",
   "ee361b7450085f83": "Copiar pré-visualização",
   "ee3624f690dee81b": "Executar agora",
   "ee478f4526b4ca8f": "Thread",

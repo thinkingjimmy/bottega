@@ -1670,15 +1670,15 @@ export function VoiceSettingsPanel() {
             />
           }
         />
-        {/* bottega: Gate direct voice-note recording behind hidden feature flag pending product decision. */}
+        {/* bottega: Gate direct voice-note recording behind hidden feature flag and use plain copy for non-technical users. */}
         {!isHidden("voice-model-audio-notes") ? (
           <SettingsRow
             {...setting("voice-raw-audio")}
             devicePreference
-            description={gt`Attach a recording instead of transcribing it when the model supports audio.`}
+            description={gt`Off by default; voice input transcribes to text. When on, attaches your recording for models that accept audio and still transcribes for other models.`}
             control={
               <Switch
-                aria-label={gt`Raw audio`}
+                aria-label={gt`Send voice notes directly`}
                 checked={rawAudio === true}
                 onCheckedChange={setRawAudio}
               />

@@ -2703,6 +2703,7 @@
   "1d14864a4e15c953": "Não foi possível concluir a gravação de voz.",
   "1d152e8d87ec59ff": "Mais respostas",
   "1d1ad81fc523bcc6": "Verde / vermelho (deuteranopia)",
+  "1d1b027d77578c17": "nota de voz gravação áudio direto microfone transcrever",
   "1d1fb81999dc9b6b": "Mostrar os comentários mais recentes primeiro",
   "1d276746d73a51bd": "Usando crédito de redefinição…",
   "1d28859f957f9a4b": "Usado",
@@ -3094,6 +3095,7 @@
     ["machine"],
     ". Mover o tópico vincula as duas primeiro. Escolha o que os agentes daqui podem fazer lá."
   ],
+  "20f42def2153a38a": "Atualização automática de CLIs: Ativada",
   "20f581223726cde5": "Não foi possível vincular: o outro ambiente recusou",
   "20ff7cde5d7004c3": "Informe um intervalo de pelo menos um minuto.",
   "21038ca17de5679a": ["Planilha ", ["page"], " de ", ["count"]],
@@ -3863,6 +3865,7 @@
       "v": "v"
     }
   ],
+  "28d866b8956ddc46": "Gravar nota de voz",
   "28d98f7503ffc06c": ["L", ["start"], " (antes)"],
   "28dbdaf8af095004": "Entrar ou cadastrar-se",
   "28dc849a7db65cd8": "Destino SSH",
@@ -4841,6 +4844,7 @@
   "331f996f662b518c": "Aguardando revisão",
   "3326a14ee3ac5341": "Adicionar ao chat",
   "3328b44c964ef58d": "ghq clonar destino host proprietário repositório raiz layout",
+  "333a6d73b8942321": "Este modelo pode ouvir gravações de voz",
   "333f3ccf5decfe2b": "Redefinir as linhas de thread da barra lateral para o padrão",
   "33422392a6f2d4e3": "Paisagem à esquerda",
   "3343b2674db91910": [
@@ -7171,6 +7175,7 @@
   "483ba9a20f8226cc": "Não foi possível carregar esta issue",
   "4842a70a611cde2a": "Atual",
   "4845d80ee1fe19a3": "Até resolver",
+  "4851fe12e61ec84b": "Dispensar notificação de despertar",
   "485d8d60c22f0aaa": [
     "Aguardando aprovação ·",
     " ",
@@ -7499,6 +7504,7 @@
   "4b560e8031503fc3": "Anexar arquivos ou uma pasta",
   "4b5c5d3580308d43": "Login único (SSO)",
   "4b615738deb70c94": "Atualizar tudo",
+  "4b626d7d63a2f060": "Configurações de atualização automática",
   "4b79ca149209a529": "Usa as configurações de limpeza de worktrees de cada máquina.",
   "4b7dbf58080ff51b": "Redimensionar a viewport do navegador pela borda inferior",
   "4b827101f8a6eebf": ["App para desktop reaberto na versão ", ["version"], "."],
@@ -9171,6 +9177,7 @@
   "5bd3710d01a7adb0": "Filtrar estas máquinas por nome",
   "5bd4a5cb8c55d592": "App para computador ou web",
   "5bd53cc3c8ecec50": "Carregando ambientes",
+  "5bd84ff25a254fda": "Por padrão, a entrada de voz é transcrita para texto. Ative “Enviar notas de voz diretamente” nas Configurações de voz para enviar gravações aos modelos que aceitam áudio.",
   "5be9c337d69e3d16": "Acesso dos agentes a dispositivos",
   "5beb2a689598f6b9": "Copiando arquivos",
   "5bf1bff850b56ce0": [
@@ -12049,6 +12056,7 @@
   "77aaf74150206a69": "Não foi possível ler a resposta do visualizador do Office.",
   "77af5578e04f5d57": "Cliques do mouse na gravação",
   "77b272969ad5d1f1": "Ativar todos",
+  "77b4e815225af1e8": "Atualização automática de CLIs: Desativada",
   "77b5f98f1f9a4ca7": "Próximo",
   "77b6d6c4da179db9": "Intervalo de fetch do Git em segundos",
   "77b6eadd6d957a32": "Pré-visualização parcial do diff",
@@ -13910,6 +13918,7 @@
   "897996e9c77ad677": "perguntar antes thread histórico do chat",
   "897ab4f1eaf1f32a": "Tóquio",
   "8989a7161d9ee018": "Permite que outros dispositivos abram os servidores locais desta máquina: abas do navegador carregadas no dispositivo, Abrir neste dispositivo e encaminhamento de portas. Desativado: as abas do navegador são transmitidas desta máquina.",
+  "8989c35d141f6842": "Enviar notas de voz diretamente",
   "898eb3ad1cd97c16": "O Bottega reiniciou e retomou este turno.",
   "89925bf629ed0b61": ["moveu esta issue para ", ["state"]],
   "89934e70e0b21355": [
@@ -16304,7 +16313,6 @@
   "a40d84c68a83d365": ["Desenhar em ", ["name"]],
   "a40d90dd07d8a546": "No other simulators available on connected hosts.",
   "a41005111643191b": "Cross-platform (iOS)",
-  "a412efdadf33bfca": "Este modelo aceita áudio. Você pode ativar o áudio original nas configurações de voz.",
   "a413c99814db28ad": "Aprovação de hooks de push",
   "a41860df090da07d": "Avançado",
   "a4203e75586b0b84": [
@@ -17257,6 +17265,7 @@
   ],
   "ad1f1aefc728e522": "Ações diferentes entre checkouts",
   "ad21c43bec138cbf": ["Não foi possível mover a thread para ", ["machine"]],
+  "ad224a8bf35504dc": "Envia sua gravação diretamente para este modelo",
   "ad23f0f364e5ddc1": ["Falha ao conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este arquivo compactado contém mais de 2.048 entradas.",
   "ad2f325760285323": [
@@ -20913,6 +20922,7 @@
   "d0a56145cb89b208": "Aguardando um subagente",
   "d0a666fc240c218c": "Na próxima quarta",
   "d0a704131bf21945": "ferramentas tools mcp servidor adicionar editar remover entrar sair oauth gateway conector token revogar",
+  "d0ab26f311ba0067": "Este modelo não aceita áudio. A gravação será transcrita para texto.",
   "d0afd5296ea5b685": [["program"], " falhou"],
   "d0b7b6ce548dcd16": [
     [
@@ -22307,6 +22317,7 @@
   ],
   "de1be67854b45646": "Atalho de teclado inválido.",
   "de1ce76602af2a2d": "Outra conta",
+  "de20bd77e04137a9": "Desativado por padrão; a entrada de voz é transcrita para texto. Quando ativado, anexa sua gravação em modelos que aceitam áudio e continua transcrevendo nos demais modelos.",
   "de29a15cd577c541": ["O Bottega está pronto em ", ["computer"], "."],
   "de2e54678a14155a": "Controlar outro computador por este",
   "de362c885cc0eb94": "Corrigir os apontamentos em uma thread",
@@ -22964,7 +22975,6 @@
   "e57f07999371a29c": "As pré-visualizações de fontes são limitadas a 10 MB.",
   "e593fe77f4223f91": ["Usa intervalos personalizados. Política compartilhada: ", ["profile"], "."],
   "e5a415ec6e6134ad": "Na fila",
-  "e5b62c3f63ffccc9": "Anexe a gravação sem transcrevê-la quando o modelo aceitar áudio.",
   "e5ba045957d50f0e": "Nenhuma thread encontrada.",
   "e5c53813e256fccc": "hoje",
   "e5c6ef0aac4e9a37": "Termine de editar esta mensagem primeiro.",
@@ -24589,6 +24599,7 @@
   "f58ff73750aa6f7f": ["Opção ", ["number"]],
   "f5996685d66aaec7": "Use a mesma conta deste computador. Já entrou? Abra Configurações → Ambientes → +.",
   "f59c4eab59b5c8dd": "Adicionar um servidor MCP",
+  "f5a0c182c20e25c2": "atualização automática atualizações de software cli segundo plano ocioso",
   "f5ab5f07f6647836": ["O perfil de conexão ", ["connectionId"], " não está disponível."],
   "f5abe37d221769d7": "Novo grupo…",
   "f5b66c481aa3e4df": "Editar",
@@ -25121,7 +25132,6 @@
   "fb1c3394deeeedd6": "atalho /btw",
   "fb297f2e39e7f83f": "Conectado ou já disponível localmente em cada ambiente selecionado.",
   "fb333d76045b519b": "Este dispositivo não está mais disponível. Abra-o novamente para continuar.",
-  "fb3692e31c480e22": "Gravar áudio",
   "fb3a186ff945c604": "Remover da barra lateral",
   "fb3d7fe2ca54e8d6": [
     [

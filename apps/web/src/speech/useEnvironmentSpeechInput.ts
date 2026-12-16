@@ -622,11 +622,17 @@ export function useEnvironmentSpeechInput(input: HookInput) {
       return;
     }
     if (!destinationSession) return;
+    // bottega: Explain default transcription and direct voice notes in plain language on first use.
     if (rawAudioChoice === null && input.acceptsAudio) {
       setRawAudioChoice(false);
       toastManager.add({
         type: "info",
-        title: m(msg("This model accepts audio. You can turn on raw audio in Voice settings.")),
+        title: m(msg("This model can listen to voice recordings")),
+        description: m(
+          msg(
+            "Voice input transcribes to text by default. Turn on Send voice notes directly in Voice settings to send recordings to models that accept audio.",
+          ),
+        ),
         timeout: 8000,
         actionProps: {
           children: m(msg("Voice settings")),
@@ -790,6 +796,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
       voiceInputBlocksSubmission(state) && (!input.allowDraftEdits || snapshot.sendPending),
     start,
     rawAudio,
+    // bottega: Expose the existing raw-audio preference subscription so composer hints avoid duplicating it.
+    rawAudioEnabled: rawAudioChoice === true,
     prewarm: useStableCallback(() => {
       if (rawAudio || !grantId || !prepared || cloudProvider || onDevice || state.phase !== "idle")
         return;

@@ -282,8 +282,9 @@ export function ComposerDictationButton(props: {
             ? gt`Stop voice input`
             : openSettings
               ? gt`Open microphone settings`
-              : props.rawAudio
-                ? gt`Raw audio`
+              : // bottega: Use plain "Record voice note" copy instead of technical "Raw audio".
+                props.rawAudio
+                ? gt`Record voice note`
                 : gt`Start dictation`
       }
       disabled={busy || (!recording && props.disabled)}

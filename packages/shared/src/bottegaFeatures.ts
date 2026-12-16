@@ -78,12 +78,10 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "sidebar-legacy-update-pill",
   // Compact single-column iOS layouts always open the home thread list when switching to Chats.
   "mobile-ios-chats-tab-return-to-chat",
-  // Upstream Sync 14 features waiting for a product decision before exposing entry points.
-  "voice-model-audio-notes",
-  "thread-group-appearance",
-  "provider-auto-update",
+  // Upstream Sync 14 features kept hidden by product decision.
+  // Thread group icon and color picker are open; whole-group sidebar background tint stays hidden for a calm sidebar.
+  "thread-group-background-tint",
   "home-screen-widgets",
-  "terminal-browser-command",
 ]);
 
 export function isHidden(feature: string): boolean {

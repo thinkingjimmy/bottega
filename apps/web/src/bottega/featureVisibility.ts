@@ -50,7 +50,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "thread-popout-windows": "thread-popout-windows",
   "custom-desktop-frontend": "custom-desktop-frontend",
   "background-compaction-beta": "background-compaction",
-  "thread-group-tint": "thread-group-appearance",
+  "thread-group-tint": "thread-group-background-tint",
   "provider-auto-update": "provider-auto-update",
 };
 

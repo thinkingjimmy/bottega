@@ -1,10 +1,12 @@
 /**
- * [INPUT]: Live update groups, check and download progress, and the single-item upgrade action.
- * [OUTPUT]: The sidebar software update dialog, inline provider upgrade confirmations, and anchored restart confirmations.
+ * [INPUT]: Live update groups, check and download progress, provider auto-update state, and upgrade/settings actions.
+ * [OUTPUT]: The sidebar software update dialog, inline provider upgrade confirmations, auto-update settings link, and anchored restart confirmations.
  * [POS]: Presentation for the sidebar's per-device upgrade list.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId } from "@t3tools/contracts";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { CheckIcon, ServerIcon, TriangleAlertIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useId, useRef } from "react";
@@ -31,12 +33,14 @@ export function SoftwareUpdatesDialog({
   groups,
   checking,
   onAction,
+  onOpenProviderAutoUpdate,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly groups: ReadonlyArray<SoftwareUpdateGroup>;
   readonly checking: boolean;
   readonly onAction: (id: string) => void;
+  readonly onOpenProviderAutoUpdate?: (environmentId: EnvironmentId) => void;
 }) {
   const gt = useGT();
   const popupRef = useRef<HTMLDivElement>(null);
@@ -65,9 +69,29 @@ export function SoftwareUpdatesDialog({
           <div className="flex flex-col gap-3 px-5 pb-4">
             {groups.map((group) => (
               <section key={group.id ?? "this-computer"} className="flex min-w-0 flex-col gap-1">
-                <h3 className="wrap-anywhere text-muted-foreground text-xs font-medium">
-                  {group.label}
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="min-w-0 wrap-anywhere text-muted-foreground text-xs font-medium">
+                    {group.label}
+                  </h3>
+                  {!isHidden("provider-auto-update") &&
+                  onOpenProviderAutoUpdate &&
+                  group.id !== null &&
+                  group.rows.some((row) => row.kind === "provider") ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenProviderAutoUpdate(group.id!)}
+                      className="shrink-0 cursor-pointer rounded-sm text-2xs font-medium text-muted-foreground underline-offset-2 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      {group.autoUpdateProviders === true ? (
+                        <T>Auto-update CLIs: On</T>
+                      ) : group.autoUpdateProviders === false ? (
+                        <T>Auto-update CLIs: Off</T>
+                      ) : (
+                        <T>Auto-update settings</T>
+                      )}
+                    </button>
+                  ) : null}
+                </div>
                 {group.rows.length > 0 ? (
                   <ul className="flex min-w-0 flex-col" aria-label={group.label}>
                     {group.rows.map((row) => (

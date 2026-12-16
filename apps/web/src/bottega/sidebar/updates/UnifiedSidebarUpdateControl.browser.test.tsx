@@ -643,8 +643,20 @@ describe("UnifiedSidebarUpdateControl", () => {
     using _fixture = acquireFixture();
     const codex = makeProviderCandidate("codex");
     const claude = makeProviderCandidate("claudeAgent");
+    const remoteCodex = makeProviderCandidate("codex");
+    mocks.machines = mocks.machines.map((machine) =>
+      machine.environmentId === REMOTE_ENV
+        ? {
+            ...machine,
+            serverConfig: {
+              settings: { autoUpdateProviders: true },
+            } as unknown as UpdateEverythingMachine["serverConfig"],
+          }
+        : machine,
+    );
     mocks.providerMachines = [
       { environmentId: LOCAL_ENV, label: "MacBook Pro", candidates: [codex, claude] },
+      { environmentId: REMOTE_ENV, label: "Mac mini", candidates: [remoteCodex] },
     ];
 
     await using screen = await render(
@@ -664,7 +676,7 @@ describe("UnifiedSidebarUpdateControl", () => {
 
     // An armed action disarms after 3s, and a slow runner can take longer between inputs.
     using _timers = fakeTimers();
-    const codexButton = list.getByRole("button", { name: /Codex/ });
+    const codexButton = list.getByRole("button", { name: /Codex/ }).first();
     const claudeButton = list.getByRole("button", { name: /Claude/ });
 
     // Holding Enter must arm once and ignore auto-repeated keydown before keyup.
@@ -693,6 +705,17 @@ describe("UnifiedSidebarUpdateControl", () => {
 
     await userEvent.click(claudeButton);
     expect(mocks.updateOneProvider).toHaveBeenCalledExactlyOnceWith(LOCAL_ENV, claude.instanceId);
+
+    // Clicking the remote environment's CLI auto-update control closes the dialog and opens that environment's Providers setting.
+    const remoteAutoUpdateLink = list.getByRole("button", { name: "Auto-update CLIs: On" });
+    await expect.element(remoteAutoUpdateLink).toBeVisible();
+    await userEvent.click(remoteAutoUpdateLink);
+    await expect.element(list).not.toBeInTheDocument();
+    expect(screen.router?.state.location).toMatchObject({
+      pathname: "/settings/providers",
+      search: { environmentId: REMOTE_ENV },
+      hash: "provider-auto-update",
+    });
   });
 
   it("shows manual AppImage download guidance in the hub, opens Bottega releases, and dismisses per version", async () => {
