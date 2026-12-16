@@ -326,7 +326,8 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
         </ComposerBanner.Actions>
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <ComposerBanner.Scroll>
+        {/* A new question starts at the top, not at the previous question's scroll offset. */}
+        <ComposerBanner.Scroll key={activeQuestion.id}>
           <ComposerBanner.Body className="ps-11 pe-4 pb-2 wrap-anywhere sm:ps-10.5">
             <div id={questionTextId}>
               <ChatMarkdown
@@ -339,7 +340,6 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
             </div>
             {/* The options sit in one box, each a row led by its number key. */}
             <div
-              key={activeQuestion.id}
               ref={optionsRef}
               role="group"
               aria-labelledby={questionTextId}
