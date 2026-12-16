@@ -76,9 +76,11 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useImperativeHandle,
   useRef,
   useState,
   type ReactNode,
+  type Ref,
   type SyntheticEvent,
 } from "react";
 import {
@@ -395,6 +397,12 @@ interface MessagesTimelineProps {
   findQuery?: string;
   activeFindMatch?: ThreadFindMatch | null;
   findNavigationId?: number;
+  turnNavigationRef?: Ref<TimelineTurnNavigation>;
+}
+
+export interface TimelineTurnNavigation {
+  /** Jumps like the minimap arrows; false when there is no turn that way. */
+  step(direction: "previous" | "next"): boolean;
 }
 
 export function MessagesTimeline(props: MessagesTimelineProps) {
@@ -457,6 +465,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   findQuery = "",
   activeFindMatch = null,
   findNavigationId = 0,
+  turnNavigationRef,
   latestRun,
   announcedRun = null,
   detailBehindShell = false,
@@ -1045,6 +1054,35 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const [minimapHitStrip, setMinimapHitStrip] = useState({ left: 0, width: 0 });
   const [minimapCurrentIndex, setMinimapCurrentIndex] = useState<number | null>(null);
   const [minimapAtEnd, setMinimapAtEnd] = useState(false);
+  // bottega: Wire turn-jump shortcuts onto Bottega's timeline-owned minimap state.
+  const scrollToMinimapRow = (rowIndex: number) => {
+    navigateTimeline();
+    void listRef.current?.scrollToIndex({
+      index: rowIndex,
+      animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+    });
+  };
+  useImperativeHandle(turnNavigationRef, () => ({
+    step: (direction) => {
+      const resolvedCurrentIndex =
+        minimapCurrentIndex !== null &&
+        minimapCurrentIndex >= 0 &&
+        minimapCurrentIndex < minimapItems.length
+          ? minimapCurrentIndex
+          : null;
+      const item =
+        direction === "previous"
+          ? resolvedCurrentIndex === null
+            ? null
+            : (minimapItems[resolvedCurrentIndex - 1] ?? null)
+          : resolvedCurrentIndex === null || minimapAtEnd
+            ? null
+            : (minimapItems[resolvedCurrentIndex + 1] ?? null);
+      if (item) scrollToMinimapRow(item.rowIndex);
+      return item !== null;
+    },
+  }));
   const handleAnchorReady = (info: { anchorIndex: number | undefined }) => {
     if (anchorMessageId !== null && info.anchorIndex !== undefined) {
       onAnchorReady(anchorMessageId, info.anchorIndex);
@@ -1923,14 +1961,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               atEnd={minimapAtEnd}
               stripMap={minimapStripMap}
               onWheel={forwardMinimapWheel}
-              onSelect={(item) => {
-                navigateTimeline();
-                void listRef.current?.scrollToIndex({
-                  index: item.rowIndex,
-                  animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                  viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
-                });
-              }}
+              onSelect={(item) => scrollToMinimapRow(item.rowIndex)}
             />
           </TooltipScrollDismissArea>
         </TimelineRowActivityCtx>
