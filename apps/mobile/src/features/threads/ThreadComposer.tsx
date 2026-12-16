@@ -63,7 +63,14 @@ import {
   composerAttachmentsStillUploading,
   composerAttachmentUploadsAtom,
 } from "../../state/composer-attachment-uploads";
-import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
+import Animated, {
+  type AnimatedRef,
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+  type SharedValue,
+  useAnimatedReaction,
+} from "react-native-reanimated";
 import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
 import { scopedThreadKey } from "../../lib/scopedEntities";
@@ -198,6 +205,9 @@ export interface ThreadComposerProps {
   readonly contentMaxWidth?: number;
   readonly draftControls?: ReactNode;
   readonly bottomInset?: number;
+  /** The editor row, and its height on the UI thread, which leads the row's layout while it animates. */
+  readonly rowRef?: AnimatedRef<Animated.View>;
+  readonly rowHeight?: SharedValue<number>;
   readonly connectionState: RemoteClientConnectionState;
   readonly environmentLabel: string | null;
   readonly selectedThread: EnvironmentThreadShell;
@@ -352,6 +362,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   const bodyText = useComposerTextRole();
   const fallbackInputRef = useRef<ComposerEditorHandle>(null);
   const inputRef = props.editorRef ?? fallbackInputRef;
+  const { rowRef, rowHeight } = props;
   const acceptedSuggestionRef = useRef<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   // bottega: Measure composer height so the trigger menu fits above the soft keyboard without clipping.
@@ -756,6 +767,10 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     bodyText,
     draftMessage.length > 0 || offeredPromptSuggestion !== null,
     Platform.OS === "ios" && isFocused,
+  );
+  useAnimatedReaction(
+    () => compactEditor.rowHeight.get(),
+    (height) => rowHeight?.set(height),
   );
   const nativePasteSubmit = useSubmitAfterNativeImages({
     draftKey: composerDraftKey,
@@ -1210,6 +1225,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                 />
               ) : null}
               <Animated.View
+                ref={rowRef}
                 className="min-w-0 flex-1"
                 onLayout={compactEditor.onEditorLayout}
                 style={[
