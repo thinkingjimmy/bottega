@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Leading quick-action context menu entries, icon factory, and interaction callbacks.
- * [OUTPUT]: Menu icons, a compact quick-action bar, aligned row icons, and keyboard navigation.
+ * [OUTPUT]: Menu icons, a compact quick-action bar with floating shortcut tooltips, aligned row icons, and keyboard navigation.
  * [POS]: Bottega presentation for the shared web and desktop context menu.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -75,36 +75,170 @@ function extractLeadingQuickActions<T extends string>(
   };
 }
 
+const QUICK_TOOLTIP_GAP_PX = 6;
+const QUICK_TOOLTIP_VIEWPORT_MARGIN_PX = 6;
+
+function shouldShowQuickActionTooltip<T extends string>(item: ContextMenuItem<T>): boolean {
+  return Boolean(item.detail) || (item.shortLabel != null && item.shortLabel !== item.label);
+}
+
+function createQuickActionTooltipController(
+  menu: HTMLDivElement,
+  container: HTMLDivElement,
+): {
+  readonly show: (
+    button: HTMLButtonElement,
+    item: Pick<ContextMenuItem, "label" | "detail">,
+  ) => void;
+  readonly hide: (button?: HTMLButtonElement) => void;
+  readonly dispose: () => void;
+} {
+  let tooltip: HTMLDivElement | null = null;
+  let activeButton: HTMLButtonElement | null = null;
+  let frameId: number | null = null;
+
+  const cancelFrame = () => {
+    if (frameId !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(frameId);
+    }
+    frameId = null;
+  };
+
+  const position = () => {
+    if (!tooltip || !activeButton || !activeButton.isConnected || !menu.isConnected) {
+      return;
+    }
+    const buttonRect = activeButton.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const tooltipRect = tooltip.getBoundingClientRect();
+    const preferredLeft = buttonRect.left + buttonRect.width / 2 - tooltipRect.width / 2;
+    const alignedLeft =
+      tooltipRect.width <= menuRect.width
+        ? Math.min(Math.max(menuRect.left, preferredLeft), menuRect.right - tooltipRect.width)
+        : preferredLeft;
+    const left = Math.min(
+      Math.max(QUICK_TOOLTIP_VIEWPORT_MARGIN_PX, alignedLeft),
+      Math.max(
+        QUICK_TOOLTIP_VIEWPORT_MARGIN_PX,
+        window.innerWidth - tooltipRect.width - QUICK_TOOLTIP_VIEWPORT_MARGIN_PX,
+      ),
+    );
+    const topAbove = menuRect.top - tooltipRect.height - QUICK_TOOLTIP_GAP_PX;
+    const maxTop = Math.max(
+      QUICK_TOOLTIP_VIEWPORT_MARGIN_PX,
+      window.innerHeight - tooltipRect.height - QUICK_TOOLTIP_VIEWPORT_MARGIN_PX,
+    );
+    const top =
+      topAbove >= QUICK_TOOLTIP_VIEWPORT_MARGIN_PX
+        ? topAbove
+        : Math.min(
+            Math.max(QUICK_TOOLTIP_VIEWPORT_MARGIN_PX, buttonRect.bottom + QUICK_TOOLTIP_GAP_PX),
+            maxTop,
+          );
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  };
+
+  const schedulePosition = () => {
+    cancelFrame();
+    if (typeof requestAnimationFrame !== "function") return;
+    frameId = requestAnimationFrame(() => {
+      frameId = null;
+      position();
+    });
+  };
+
+  container.addEventListener("scroll", position, { passive: true });
+
+  const hide = (button?: HTMLButtonElement) => {
+    if (button && activeButton !== button) return;
+    cancelFrame();
+    activeButton = null;
+    if (tooltip) {
+      tooltip.remove();
+      tooltip = null;
+    }
+  };
+
+  const show = (button: HTMLButtonElement, item: Pick<ContextMenuItem, "label" | "detail">) => {
+    if (activeButton === button && tooltip?.isConnected) {
+      position();
+      schedulePosition();
+      return;
+    }
+    hide();
+    activeButton = button;
+    const el = document.createElement("div");
+    el.dataset.contextMenuQuickTooltip = "true";
+    el.setAttribute("role", "tooltip");
+    el.className =
+      "pointer-events-none fixed z-[10001] flex max-w-80 items-center gap-1.5 whitespace-nowrap rounded-md border bg-popover px-2 py-1 font-sans text-xs leading-snug text-popover-foreground not-dark:bg-clip-padding shadow-md/5";
+    el.style.cssText = "position:fixed;z-index:10001;pointer-events:none;left:0;top:0;";
+
+    const label = document.createElement("span");
+    label.textContent = item.label;
+    el.appendChild(label);
+
+    if (item.detail) {
+      const kbd = document.createElement("kbd");
+      kbd.dataset.contextMenuQuickShortcut = "true";
+      kbd.setAttribute("aria-hidden", "true");
+      kbd.className =
+        "inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded bg-foreground/[0.07] px-1 font-medium font-sans text-[11px] leading-none text-muted-foreground tabular-nums";
+      kbd.textContent = item.detail;
+      el.appendChild(kbd);
+    }
+
+    document.body.appendChild(el);
+    tooltip = el;
+    position();
+    schedulePosition();
+  };
+
+  return {
+    show,
+    hide,
+    dispose: () => {
+      container.removeEventListener?.("scroll", position);
+      hide();
+    },
+  };
+}
+
 function buildQuickActionBar<T extends string>(input: {
+  readonly menu: HTMLDivElement;
+  readonly container: HTMLDivElement;
   readonly items: readonly ContextMenuItem<T>[];
   readonly createIcon: ContextMenuIconFactory;
   readonly onHover: () => void;
   readonly onActivate: (id: T) => void;
-}): HTMLDivElement {
+}): {
+  readonly bar: HTMLDivElement;
+  readonly disposeTooltip: () => void;
+} {
   const bar = document.createElement("div");
   bar.dataset.contextMenuQuickBar = "true";
   bar.setAttribute("role", "group");
   bar.className = "grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-0.5";
-  const hasDetail = input.items.some((item) => Boolean(item.detail));
+  const tooltipController = createQuickActionTooltipController(input.menu, input.container);
 
   for (const item of input.items) {
     const button = document.createElement("button");
     button.type = "button";
     const isDisabled = item.disabled === true;
     const isDestructive = item.destructive === true;
+    const hasTooltip = shouldShowQuickActionTooltip(item);
     button.disabled = isDisabled;
     button.tabIndex = -1;
     button.setAttribute("role", "menuitem");
     button.setAttribute("aria-label", item.detail ? `${item.label}, ${item.detail}` : item.label);
     button.setAttribute("aria-disabled", String(isDisabled));
-    button.title = item.detail ? `${item.label} (${item.detail})` : item.label;
     button.dataset.contextMenuQuickAction = "true";
 
     // Equal-width concentric rounded tiles (12px outer - 5px padding = 7px radius).
     button.className = cn(
-      "group flex min-w-0 flex-col items-center justify-center",
-      hasDetail ? "h-14 gap-0.5 px-1.5" : "h-11.5 gap-1 px-1",
-      "select-none text-center font-sans transition-colors",
+      "group flex h-11.5 min-w-0 flex-col items-center justify-center gap-1",
+      "select-none px-1 text-center font-sans transition-colors",
       "enabled:cursor-pointer disabled:pointer-events-none disabled:opacity-55",
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground/65 hover:focus-visible:outline-none",
       "motion-safe:enabled:active:scale-96",
@@ -126,28 +260,26 @@ function buildQuickActionBar<T extends string>(input: {
     const label = document.createElement("span");
     label.className = cn(
       "max-w-full truncate text-2xs leading-none transition-colors",
-      hasDetail && "mt-0.5",
       !isDestructive &&
         "text-muted-foreground group-hover:text-foreground group-focus:text-foreground",
     );
     label.textContent = item.shortLabel ?? item.label;
     button.appendChild(label);
 
-    if (hasDetail) {
-      const detail = document.createElement("span");
-      detail.dataset.contextMenuQuickShortcut = "true";
-      detail.setAttribute("aria-hidden", "true");
-      detail.className = item.detail
-        ? "max-w-full truncate text-[10px] leading-none tracking-tight text-muted-foreground/75 tabular-nums"
-        : "h-2.5";
-      detail.textContent = item.detail ?? "";
-      button.appendChild(detail);
-    }
-
     if (!isDisabled) {
       button.addEventListener("mouseenter", () => {
         button.focus({ preventScroll: true });
+        if (hasTooltip) tooltipController.show(button, item);
         input.onHover();
+      });
+      button.addEventListener("mouseleave", () => {
+        tooltipController.hide(button);
+      });
+      button.addEventListener("focus", () => {
+        if (hasTooltip) tooltipController.show(button, item);
+      });
+      button.addEventListener("blur", () => {
+        tooltipController.hide(button);
       });
       button.addEventListener("click", () => {
         input.onActivate(item.id);
@@ -157,7 +289,10 @@ function buildQuickActionBar<T extends string>(input: {
     bar.appendChild(button);
   }
 
-  return bar;
+  return {
+    bar,
+    disposeTooltip: tooltipController.dispose,
+  };
 }
 
 /**
@@ -177,6 +312,7 @@ export function mountContextMenuQuickActions<T extends string>(input: {
   readonly listItems: readonly ContextMenuItem<T>[];
   readonly hasLeadingSlot: boolean;
   readonly hasQuickBar: boolean;
+  readonly dispose?: () => void;
 } {
   const { quickItems, listItems } =
     input.level === 0
@@ -189,17 +325,20 @@ export function mountContextMenuQuickActions<T extends string>(input: {
     input.menu.style.borderRadius = "0.75rem";
     input.container.style.padding = "0.3125rem";
   }
+  let dispose: (() => void) | undefined;
   if (hasQuickBar) {
     input.menu.dataset.contextMenuQuickBarHost = "true";
-    input.menu.style.minWidth = quickItems.some((item) => Boolean(item.detail)) ? "15rem" : "14rem";
-    input.container.appendChild(
-      buildQuickActionBar({
-        items: quickItems,
-        createIcon: input.createIcon,
-        onHover: input.onHover,
-        onActivate: input.onActivate,
-      }),
-    );
+    input.menu.style.minWidth = "14rem";
+    const built = buildQuickActionBar({
+      menu: input.menu,
+      container: input.container,
+      items: quickItems,
+      createIcon: input.createIcon,
+      onHover: input.onHover,
+      onActivate: input.onActivate,
+    });
+    dispose = built.disposeTooltip;
+    input.container.appendChild(built.bar);
     if (listItems.length > 0) {
       const separator = document.createElement("div");
       separator.className = "mx-1.5 my-1 h-px bg-border";
@@ -219,7 +358,12 @@ export function mountContextMenuQuickActions<T extends string>(input: {
         typeof item.icon === "string"),
   );
 
-  return { listItems, hasLeadingSlot, hasQuickBar: usesCompactChrome };
+  return {
+    listItems,
+    hasLeadingSlot,
+    hasQuickBar: usesCompactChrome,
+    ...(dispose ? { dispose } : {}),
+  };
 }
 
 /**
