@@ -53,6 +53,7 @@ import {
   type HomeDockAnchorRect,
 } from "./HomeDockMenus";
 import { useHomeDockSlots } from "./useHomeDockSlots";
+import { triggerSpaceCreate } from "../space/spaceCreateTrigger";
 
 const AndroidHomeDockBackdropContext = createContext<AndroidGlassBackdropHandle | null>(null);
 
@@ -222,6 +223,7 @@ export function AndroidHomeDock(props: AndroidHomeDockProps) {
       onMeasurePillTrackWidth={setPillTrackWidth}
       indicatorStyle={indicatorStyle}
       newChatLabel={gt`New chat`}
+      createSpaceLabel={gt`Create`}
     />
   );
 }
@@ -244,6 +246,7 @@ function AndroidHomeDockSurface(props: {
   readonly onMeasurePillTrackWidth: (width: number) => void;
   readonly indicatorStyle: AnimatedStyle<ViewStyle>;
   readonly newChatLabel: string;
+  readonly createSpaceLabel: string;
 }) {
   const dockBarRef = useRef<ComponentRef<typeof View> | null>(null);
   const direct0Ref = useRef<ComponentRef<typeof View> | null>(null);
@@ -259,6 +262,7 @@ function AndroidHomeDockSurface(props: {
   const {
     backdrop,
     canCompose,
+    createSpaceLabel,
     dock,
     getReplaceOptions,
     indicatorStyle,
@@ -270,9 +274,13 @@ function AndroidHomeDockSurface(props: {
     overflowOptions,
     pillTrackWidth,
     replaceSlot,
+    selectedTab,
     selectOverflowOption,
     tabSlotWidth,
   } = props;
+  const isSpaceTab = selectedTab === "space";
+  const showTrailingAction = dock.showCompose || isSpaceTab;
+  const trailingActionEnabled = isSpaceTab ? true : canCompose;
 
   const indicatorSurfaceStyle: ViewStyle = isDark
     ? {
@@ -378,7 +386,7 @@ function AndroidHomeDockSurface(props: {
                         ? "android-home-pull-requests"
                         : slot.target.kind === "tab" && slot.target.tab === "issues"
                           ? "android-home-issues"
-                          : slot.target.kind === "screen" && slot.target.screen === "space"
+                          : slot.target.kind === "tab" && slot.target.tab === "space"
                             ? "android-home-space"
                             : slot.target.kind === "screen" && slot.target.screen === "apps"
                               ? "android-home-apps"
@@ -449,7 +457,7 @@ function AndroidHomeDockSurface(props: {
           </AndroidLiquidGlassCapsule>
         </View>
 
-        {dock.showCompose ? (
+        {showTrailingAction ? (
           <AndroidLiquidGlassCapsule
             isDark={isDark}
             backdrop={backdrop}
@@ -457,21 +465,21 @@ function AndroidHomeDockSurface(props: {
             style={{
               width: ANDROID_HOME_DOCK_HEIGHT,
               height: ANDROID_HOME_DOCK_HEIGHT,
-              opacity: canCompose ? 1 : 0.45,
+              opacity: trailingActionEnabled ? 1 : 0.45,
             }}
           >
             <Pressable
-              testID="thread-home-new-thread"
+              testID={isSpaceTab ? "space-home-create" : "thread-home-new-thread"}
               accessibilityRole="button"
-              accessibilityLabel={newChatLabel}
-              accessibilityState={{ disabled: !canCompose }}
-              disabled={!canCompose}
-              onPress={onNewThread}
+              accessibilityLabel={isSpaceTab ? createSpaceLabel : newChatLabel}
+              accessibilityState={{ disabled: !trailingActionEnabled }}
+              disabled={!trailingActionEnabled}
+              onPress={isSpaceTab ? triggerSpaceCreate : onNewThread}
               className="flex-1 items-center justify-center rounded-full active:bg-foreground/[0.06]"
             >
               <SymbolView
-                name="square.and.pencil"
-                size={21}
+                name={isSpaceTab ? "plus" : "square.and.pencil"}
+                size={isSpaceTab ? 22 : 21}
                 tintColorClassName="accent-foreground"
                 type="monochrome"
               />

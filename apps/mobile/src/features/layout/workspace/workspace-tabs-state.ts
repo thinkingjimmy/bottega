@@ -25,8 +25,9 @@ export type WorkspaceSearchTab = WorkspaceTab | "settings";
 export type WorkspaceSearchMode = "resting" | "active" | "expanded";
 
 /** Settings, Chats, pull requests and issues pair a list with a detail column; the others are one page. */
+// bottega: Space is a single full-width workspace page on both phones and tablets.
 export function workspaceUsesColumns(tab: WorkspaceTab, settingsOpen = false) {
-  return settingsOpen || tab !== "workflows";
+  return settingsOpen || (tab !== "workflows" && tab !== "space");
 }
 
 export interface WorkspaceTabState {
@@ -71,6 +72,8 @@ export function initialWorkspaceTabsState(
       pullRequests: emptyTab(),
       issues: emptyTab(),
       workflows: emptyTab(),
+      // bottega: Space workspace tab state entry.
+      space: emptyTab(),
       settings: emptyTab(),
     },
   };

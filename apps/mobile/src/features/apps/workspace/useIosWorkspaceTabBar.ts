@@ -22,6 +22,7 @@ import type { NavigationTab } from "../../layout/workspace/navigation-tab-order"
 import { useEnabledNavigationTabs } from "../../layout/workspace/navigation-tabs";
 import {
   useCompactWorkspaceTabs,
+  useIosPortraitDuoNoRail,
   useSidebarWorkspaceTabs,
 } from "../../layout/workspace/useSystemWorkspaceTabBar";
 import { workspaceUsesColumns } from "../../layout/workspace/workspace-tabs-state";
@@ -100,7 +101,13 @@ export function useIosDockOwnsCompose(): boolean {
   const deviceType = useDeviceType();
   const compactTabs = useCompactWorkspaceTabs();
   const sidebarTabs = useSidebarWorkspaceTabs();
-  return compactTabs || sidebarTabs === "picker" || (Platform.OS === "ios" && deviceType === "pad");
+  const portraitDuo = useIosPortraitDuoNoRail();
+  return (
+    compactTabs ||
+    sidebarTabs === "picker" ||
+    portraitDuo ||
+    (Platform.OS === "ios" && deviceType === "pad")
+  );
 }
 
 export function useIosColumnDetailCompose(

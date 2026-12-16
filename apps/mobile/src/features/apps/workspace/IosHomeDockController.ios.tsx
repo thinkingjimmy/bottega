@@ -43,7 +43,7 @@ export function useIosHomeDockController(options: {
   readonly fallbackSelected: string;
   readonly selectedTab: NavigationTab;
   readonly settingsOpen: boolean;
-  readonly selectTab: (tab: "threads" | "pullRequests" | "issues" | "settings") => void;
+  readonly selectTab: (tab: "threads" | "pullRequests" | "issues" | "space" | "settings") => void;
 }): {
   readonly tabs: readonly string[];
   readonly tabDescriptors: readonly IosNativeTabDescriptor[];

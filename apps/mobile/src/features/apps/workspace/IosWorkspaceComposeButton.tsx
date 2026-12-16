@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The native tab row's dimensions and the workspace's new-chat action.
- * [OUTPUT]: An accessible system button aligned with the tab group.
+ * [INPUT]: The native tab row's dimensions, active dock action mode, and press handler.
+ * [OUTPUT]: An accessible system button aligned with the tab group for New chat or Space Create.
  * [POS]: Occupies the trailing edge of the compact iOS home bar.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,23 +18,30 @@ import { useGT } from "gt-react-native";
 import { NativeThemeHost } from "../../../components/ui/NativeThemeHost";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
 
+export type IosWorkspaceDockActionKind = "compose" | "space-create";
+
 export function IosWorkspaceComposeButton(props: {
   readonly size: number;
   readonly bottom: number;
+  readonly kind?: IosWorkspaceDockActionKind;
   readonly onPress: () => void;
 }) {
   const gt = useGT();
-  const { size } = props;
+  const { size, kind = "compose" } = props;
+  const isSpaceCreate = kind === "space-create";
   return (
     <NativeThemeHost
       style={{ width: size, height: size, marginBottom: props.bottom, marginEnd: 16 }}
     >
       <Button
         onPress={props.onPress}
-        modifiers={[buttonStyle("plain"), accessibilityLabel(gt`New chat`)]}
+        modifiers={[
+          buttonStyle("plain"),
+          accessibilityLabel(isSpaceCreate ? gt`Create` : gt`New chat`),
+        ]}
       >
         <Image
-          systemName="square.and.pencil"
+          systemName={isSpaceCreate ? "plus" : "square.and.pencil"}
           size={24}
           modifiers={[
             frame({ width: size, height: size }),

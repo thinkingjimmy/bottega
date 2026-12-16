@@ -406,7 +406,10 @@ function WorkspaceColumns(
         if (workspace.some((route) => route.name !== "Home" && route.name !== "Settings")) return;
         const tab = workspace.some((route) => route.name === "Settings")
           ? "settings"
-          : NAVIGATION_TAB_ORDER.find((candidate) => workspaceTabs?.isTabActive(candidate));
+          : // bottega: Keep Space active when expanding from compact to split view.
+            ([...NAVIGATION_TAB_ORDER, "space"] as const).find((candidate) =>
+              workspaceTabs?.isTabActive(candidate),
+            );
         openWorkspaceTab(tab ?? "threads", { columns: true });
       }}
       preferredDisplayMode={sidebarDisplayMode(
@@ -573,7 +576,10 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
       <WorkspaceNativeTabs
         tabsInSidebarColumn={props.nativeColumns && !workspacePage && deviceType === "pad"}
         hidden={
-          dock.hidden && !layout.usesSplitView && (metrics?.verticalBarEdge ?? "none") === "none"
+          // bottega: Hide the window dock when a pushed page covers a single-page tab like Space even in split view.
+          dock.hidden &&
+          (!layout.usesSplitView || workspacePage) &&
+          (metrics?.verticalBarEdge ?? "none") === "none"
         }
       >
         {(slotWorkspace, headerOnly) => {
@@ -703,8 +709,9 @@ function WorkspaceStackNavigator({
   );
   return (
     <NativeWorkspaceModeContext value={usesNativeWorkspaceColumns}>
-      <NavigationContent>
-        <WorkspaceTabsProvider settingsOpen={settingsOpen}>
+      {/* bottega: Wrap NavigationContent so the iPadOS 18-25 JS sidebar shares WorkspaceTabsContext. */}
+      <WorkspaceTabsProvider settingsOpen={settingsOpen}>
+        <NavigationContent>
           <WorkspaceStackView
             nativeColumns={usesNativeWorkspaceColumns}
             {...rest}
@@ -713,8 +720,8 @@ function WorkspaceStackNavigator({
             descriptors={descriptors}
             navigation={navigation}
           />
-        </WorkspaceTabsProvider>
-      </NavigationContent>
+        </NavigationContent>
+      </WorkspaceTabsProvider>
     </NativeWorkspaceModeContext>
   );
 }

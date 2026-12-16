@@ -9,7 +9,6 @@ import { PullRequestDiscussionScreen } from "./features/pull-requests/PullReques
 import { AppRouteScreen } from "./features/apps/AppRouteScreen";
 import { MobileAppsDirectoryScreen } from "./features/apps/space/MobileAppsDirectoryScreen";
 import { SpaceAppDetailScreen } from "./features/apps/space/SpaceAppDetailScreen";
-import { SpaceScreen } from "./features/apps/space/SpaceScreen";
 import { createWorkspaceStackNavigator } from "./features/layout/createWorkspaceStackNavigator";
 import {
   createPathConfigForStaticNavigation,
@@ -253,7 +252,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   ThreadAgents: msg("Agents"),
   BottegaApps: msg("Apps"),
   BottegaSpaceDetail: msg("App details"),
-  BottegaSpace: msg("Space"),
   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
   SettingsLegal: msg("Legal"),
   ConnectOnboarding: msg`Set up ${{ product: "Bottega Connect" }}`,
@@ -888,17 +886,13 @@ const RootStackConfig = createWorkspaceStackNavigator({
       screen: AppRouteScreen,
       options: { ...modalRoute({ header: "solid" }), gestureEnabled: false },
     }),
-    // bottega: Mobile Apps directory, Space app detail, and Space hub screens.
+    // bottega: Mobile Apps directory and Space app detail screens.
     BottegaApps: createNativeStackScreen({
       screen: MobileAppsDirectoryScreen,
       options: settingsPage(),
     }),
     BottegaSpaceDetail: createNativeStackScreen({
       screen: SpaceAppDetailScreen,
-      options: settingsPage(),
-    }),
-    BottegaSpace: createNativeStackScreen({
-      screen: SpaceScreen,
       options: settingsPage(),
     }),
     ThreadMcpApp: createNativeStackScreen({

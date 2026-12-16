@@ -38,16 +38,32 @@ export function useCompactWorkspaceTabs() {
   );
 }
 
+// bottega: Portrait Duo has no system vertical rail, so single-page tabs like Space keep the floating Bottega dock.
+export function useIosPortraitDuoNoRail(): boolean {
+  const { layout } = useAdaptiveWorkspaceLayout();
+  const deviceType = useDeviceType();
+  const metrics = useNativeLayoutMetrics();
+  return (
+    Platform.OS === "ios" &&
+    layout.usesSplitView &&
+    deviceType === "duo-unfolded" &&
+    (metrics?.verticalBarEdge ?? "none") === "none"
+  );
+}
+
 export function useSystemWorkspaceTabBar() {
   const deviceType = useDeviceType();
   const { layout } = useAdaptiveWorkspaceLayout();
   const sidebarTabs = useSidebarWorkspaceTabs();
   const compactTabs = useCompactWorkspaceTabs();
+  // bottega: Portrait Duo has no system rail even when showing a single-page tab like Space.
+  const portraitDuo = useIosPortraitDuoNoRail();
   return (
     Platform.OS === "ios" &&
     deviceType !== "pad" &&
     layout.variant !== "medium" &&
     sidebarTabs === null &&
-    !compactTabs
+    !compactTabs &&
+    !portraitDuo
   );
 }

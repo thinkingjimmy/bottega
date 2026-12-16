@@ -51,7 +51,8 @@ export function AndroidWorkspaceSidebar() {
         renderTab={(tab) =>
           tab === "threads" ? (
             <WorkspaceThreadSidebar />
-          ) : tab === "workflows" ? (
+          ) : // bottega: Space is a single-page tab with no split sidebar column.
+          tab === "workflows" || tab === "space" ? (
             <View className="flex-1 bg-screen" />
           ) : (
             <WorkspaceTabsContext value={context}>
