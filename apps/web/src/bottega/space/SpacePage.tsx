@@ -357,7 +357,7 @@ export function SpacePage() {
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className="inline-flex h-5.5 items-center rounded-md px-1.5 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="inline-flex h-5.5 cursor-pointer items-center rounded-md px-1.5 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       <T>Clear</T>
                     </button>
@@ -386,7 +386,7 @@ export function SpacePage() {
                       type="button"
                       aria-label={gt`Clear search`}
                       onClick={() => setFilters((prev) => ({ ...prev, query: "" }))}
-                      className="absolute right-1.5 inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                      className="absolute right-1.5 inline-flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground hover:text-foreground"
                     >
                       <XIcon className="size-3" />
                     </button>
@@ -405,7 +405,7 @@ export function SpacePage() {
                   type="button"
                   onClick={() => setLayout(layout === "grid" ? "list" : "grid")}
                   aria-label={layout === "grid" ? gt`Switch to list view` : gt`Switch to grid view`}
-                  className="inline-flex size-7.5 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  className="inline-flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                 >
                   {layout === "grid" ? (
                     <ListIcon aria-hidden className="size-3.5" />
@@ -431,7 +431,7 @@ export function SpacePage() {
                         <button
                           type="button"
                           onClick={() => handleOpenItem(item)}
-                          className="flex flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                          className="flex flex-1 cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                         >
                           <SpaceCardThumbnail item={item} />
                           <div className="flex items-center gap-2.5 px-3 py-2.5 pr-9">
@@ -492,7 +492,7 @@ export function SpacePage() {
                         <button
                           type="button"
                           onClick={() => handleOpenItem(item)}
-                          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left outline-none"
+                          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left outline-none"
                         >
                           <span
                             className={cn(

@@ -306,6 +306,8 @@ export function showContextMenuFallback<T extends string>(
     const menuStack: HTMLDivElement[] = [];
     const submenuTriggerStack: Array<HTMLButtonElement | undefined> = [];
     const safePolygonByLevel: Array<SubmenuSafePolygon | undefined> = [];
+    // bottega: Clean up quick-action tooltips when the menu closes.
+    let disposeQuickActions: (() => void) | undefined;
     let isDisposed = false;
     let canDismissFromPointer = false;
 
@@ -327,6 +329,9 @@ export function showContextMenuFallback<T extends string>(
       }
       isDisposed = true;
       stopSafePolygonFromLevel(0);
+      // bottega: Clean up any floating quick-action tooltip when the menu closes.
+      disposeQuickActions?.();
+      disposeQuickActions = undefined;
       if (activeContextMenuDismiss === dismiss) {
         activeContextMenuDismiss = null;
       }
@@ -492,7 +497,7 @@ export function showContextMenuFallback<T extends string>(
         "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;overflow-x:hidden;overflow-y:auto;padding:0.25rem;";
 
       // bottega: Share the quick-action bar's compact chrome with its rows and cascading submenus.
-      const { listItems, hasLeadingSlot, hasQuickBar } = mountContextMenuQuickActions({
+      const { listItems, hasLeadingSlot, hasQuickBar, dispose } = mountContextMenuQuickActions({
         menu,
         container: inner,
         entries,
@@ -505,6 +510,7 @@ export function showContextMenuFallback<T extends string>(
           if (canDismissFromPointer) cleanup(id);
         },
       });
+      if (dispose) disposeQuickActions = dispose;
 
       // bottega: Align group separators with the quick-action bar's concentric inset.
       for (const [index, item] of listItems.entries()) {

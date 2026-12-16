@@ -38,9 +38,15 @@ function recordEffect(action: string) {
   state.completed.resolve();
 }
 
+// bottega: Use a tagged sentinel resolver so formatted thread context menu localization is verified.
 vi.mock("gt-react", async (importOriginal) => {
   const gt = await importOriginal<typeof import("gt-react")>();
-  return { ...gt, useMessages: () => gt.mSource };
+  return {
+    ...gt,
+    useMessages: () =>
+      ((message: Parameters<typeof gt.mSource>[0], values?: Parameters<typeof gt.mSource>[1]) =>
+        `localized:${gt.mSource(message, values)}`) as typeof gt.mSource,
+  };
 });
 vi.mock("../components/customSnoozeDialogStore", () => ({
   requestCustomSnooze: async () => ({ snoozedUntil: "2099-01-02T00:00:00Z" }),
@@ -264,6 +270,22 @@ describe("thread menu permissions", () => {
         .readMenu()
         ?.items.some((item) => item.id === "popout"),
     ).toBe(true);
+  });
+
+  // bottega: Formatted thread context menu labels must use the active message resolver instead of mSource.
+  it("localizes formatted thread context menu labels with the active message resolver", async () => {
+    state.granted.add("secondary");
+    const shown = deferred<ReadonlyArray<ContextMenuItem<ThreadActionMenuId>>>();
+    state.show.mockImplementation(async (items) => {
+      shown.resolve(items);
+      return null;
+    });
+
+    createMenu().openMenu(position);
+    const items = await shown.promise;
+
+    expect(items.find((item) => item.id === "pin")?.shortLabel).toBe("localized:Pin");
+    expect(items.find((item) => item.id === "organize")?.label).toBe("localized:Organize");
   });
 });
 

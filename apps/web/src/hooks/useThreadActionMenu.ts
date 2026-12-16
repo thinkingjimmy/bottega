@@ -465,7 +465,7 @@ export function useThreadActionMenu(input: {
       }
       // bottega: Present the thread menu with Bottega's adaptive quick-action bar while keeping readMenu canonical for the command palette.
       const clicked = await settlePromise(() =>
-        api.contextMenu.show(formatBottegaThreadContextMenu(menu.items), position, source),
+        api.contextMenu.show(formatBottegaThreadContextMenu(menu.items, m), position, source),
       );
       if (clicked._tag === "Failure" || clicked.value === null) return;
       await menu.run(clicked.value);
