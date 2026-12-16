@@ -2,6 +2,24 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-16 — v0.2.2
+
+- En el móvil, abre Espacio desde Apps para buscar tablas de Base y creaciones de distintos proyectos.
+- En Espacio, toca + en el móvil y mantén pulsado un formato, como un documento o una presentación, para empezar a crearlo en el chat.
+- Si la conversación original ha terminado o está archivada, toca «Preguntar al agente» en la vista previa de Espacio en el móvil para reabrirla o iniciar otra.
+- En Espacio, tanto en el ordenador como en el móvil, las vistas previas muestran las diapositivas completas y las hojas de cálculo desde la esquina superior izquierda.
+  ![La galería de Espacio muestra ocho vistas previas, entre ellas una diapositiva completa, una hoja de cálculo y una pizarra, con el título debajo de cada una.](/changelog/v0.2.2/space.png)
+- En el chat, selecciona «Diseño» para trazar el recorrido de un usuario o comparar tres versiones de una pantalla en paralelo.
+- Si el proyecto tiene un archivo DESIGN.md, Diseño usa su estilo de forma predeterminada, aunque también puedes elegir uno de los seis estilos incluidos.
+- Elige «Revisión de UI» en el chat para capturar un recorrido por tu aplicación y examinar las capturas paso a paso sin conexión.
+- Activa «Enviar notas de voz directamente» en Ajustes → Voz para enviar grabaciones a los modelos que admiten audio y transcripciones a los demás.
+- En el ordenador, pulsa Ctrl+Tab para volver a la conversación anterior o mantén pulsada la tecla Ctrl para ver las conversaciones recientes.
+- En Ajustes → Chat, puedes hacer que las conversaciones se vuelvan a abrir en tu último mensaje, con la respuesta justo debajo.
+- En el ordenador, elige «Editar grupo» para identificar un grupo de conversaciones con un icono de color, un emoji o unas iniciales.
+- En el ordenador, ordena las pull requests de una conversación para ver primero las que ya se pueden fusionar o las que requieren tu atención.
+- En Ajustes → Proveedores → Avanzado del ordenador, activa la actualización automática de las herramientas de línea de comandos de los proveedores cuando los agentes estén inactivos.
+- En el iPhone, los títulos largos de las conversaciones ahora aprovechan mejor el espacio de la cabecera y dejan sitio para los botones de acción.
+
 ## 2026-12-14 — v0.2.1
 
 - Si se cierra tu sesión de Bottega Connect, puedes volver a iniciarla sin desvincular el ordenador.

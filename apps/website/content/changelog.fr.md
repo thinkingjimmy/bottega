@@ -2,6 +2,24 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-16 — v0.2.2
+
+- Sur mobile, ouvrez l’Espace depuis Apps pour rechercher des tables Base et des créations dans tous vos projets.
+- Sur mobile, touchez + dans l’Espace, puis appuyez longuement sur un format, comme un document ou une présentation, pour commencer dans la discussion.
+- Si la discussion liée à une création est terminée ou archivée, touchez « Demander à l’agent » dans l’aperçu mobile pour la rouvrir ou en créer une autre.
+- Dans l’Espace, sur ordinateur et sur mobile, les aperçus affichent les diapositives en entier et les feuilles de calcul à partir du coin supérieur gauche.
+  ![La galerie de l’Espace affiche huit aperçus, dont une diapositive entière, une feuille de calcul et un tableau blanc, avec un titre sous chaque aperçu.](/changelog/v0.2.2/space.png)
+- Dans la discussion, sélectionnez « Maquette » pour tracer un parcours utilisateur ou comparer côte à côte trois versions d’un même écran.
+- Si votre projet contient un fichier DESIGN.md, Maquette reprend son style par défaut, mais vous pouvez aussi choisir l’un des six styles intégrés.
+- Choisissez « Revue UI » dans la discussion pour capturer un parcours dans votre application et examiner les captures d’écran hors ligne, étape par étape.
+- Activez « Envoyer les notes vocales directement » dans Paramètres → Voix pour envoyer les enregistrements aux modèles qui acceptent l’audio et les transcriptions aux autres.
+- Sur ordinateur, appuyez sur Ctrl+Tab pour revenir à la discussion précédente ou maintenez la touche Ctrl enfoncée pour voir les discussions récentes.
+- Dans Paramètres → Discussion, choisissez de rouvrir les discussions sur votre dernier message, avec la réponse juste en dessous.
+- Sur ordinateur, choisissez « Modifier le groupe » pour donner à un groupe de discussions une icône colorée, un emoji ou des initiales.
+- Sur ordinateur, triez les pull requests liées à une discussion pour voir en premier celles qui sont prêtes à fusionner ou qui attendent votre intervention.
+- Sur ordinateur, dans Paramètres → Fournisseurs → Avancé, activez la mise à jour automatique des outils en ligne de commande des fournisseurs lorsque les agents sont inactifs.
+- Sur iPhone, les titres longs des discussions utilisent mieux la largeur de l’en-tête tout en laissant de la place aux boutons d’action.
+
 ## 2026-12-14 — v0.2.1
 
 - Si votre session Bottega Connect se ferme, vous pouvez vous reconnecter sans dissocier votre ordinateur.

@@ -4,6 +4,24 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-16 — v0.2.2
+
+- On mobile, open Space from Apps to search for Base tables and creations across projects.
+- Tap + in Space on mobile, then press and hold a format such as a document or slide deck to start it in chat.
+- If the original conversation has ended or been archived, tap Ask agent in a mobile Space preview to reopen it or start a new one.
+- In Space on desktop and mobile, slide previews now show the whole slide and spreadsheet previews start at the top left.
+  ![The Space gallery shows eight previews, including a full slide, a spreadsheet and a whiteboard, with a title below each preview.](/changelog/v0.2.2/space.png)
+- In chat, select Design to map out a user flow or compare three versions of a screen side by side.
+- If your project has a DESIGN.md file, Design uses it by default, and you can switch to any of six built-in styles.
+- Choose UI review in chat to capture a walkthrough of your app and explore the screenshots offline.
+- In Settings → Voice, turn on Send voice notes directly to send recordings to models that accept audio and transcripts to other models.
+- On desktop, press Ctrl+Tab to return to your previous conversation or keep holding Ctrl to see recent conversations.
+- In Settings → Chat, choose to reopen conversations at your last message with the reply just below it.
+- On desktop, choose Edit group to give a conversation group a colored icon, emoji, or monogram.
+- On desktop, sort a conversation’s pull requests to see which are ready to merge or need your attention.
+- In Settings → Providers → Advanced on desktop, turn on automatic updates for provider command-line tools while agents are idle.
+- On iPhone, long conversation titles now use more of the header and leave room for the action buttons.
+
 ## 2026-12-14 — v0.2.1
 
 - If Bottega Connect signs you out, sign back in without unlinking your computer.
