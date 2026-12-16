@@ -8,6 +8,7 @@
 import * as Schema from "effect/Schema";
 import {
   maxBaseHeaderTextLength,
+  maxBaseMenuDescriptionLength,
   maxBaseSearchItems,
   maxBaseSearchTextLength,
   maxBaseTableNameLength,
@@ -562,6 +563,8 @@ export {
   type BaseDockActionId,
   type BaseDockItem,
   type BaseHeader,
+  type BaseMenu,
+  type BaseMenuAction,
   type BasePinState,
   type BaseSearchCommand,
   type BaseSearchResultItem,
@@ -573,7 +576,22 @@ export const BaseHeaderPayload = Schema.Struct({
   narrow: Schema.optionalKey(Schema.Boolean),
   hasOverlay: Schema.optionalKey(Schema.Boolean),
   supportsNativeSearch: Schema.optionalKey(Schema.Boolean),
+  supportsNativeMenu: Schema.optionalKey(Schema.Boolean),
 });
+export const BaseMenuPayload = Schema.Union([
+  Schema.Struct({ mode: Schema.Literal("hidden") }),
+  Schema.Struct({
+    mode: Schema.Literal("table"),
+    tableName: Schema.String.check(Schema.isMaxLength(maxBaseTableNameLength)),
+    description: Schema.optionalKey(
+      Schema.String.check(Schema.isMaxLength(maxBaseMenuDescriptionLength)),
+    ),
+    canSwitchTable: Schema.optionalKey(Schema.Boolean),
+    canWrite: Schema.Boolean,
+    writable: Schema.Boolean,
+    exporting: Schema.optionalKey(Schema.Boolean),
+  }),
+]);
 export const BaseSearchResultItemPayload = Schema.Struct({
   id: Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength)),
   title: Schema.String.check(Schema.isMaxLength(maxBaseSearchTextLength)),

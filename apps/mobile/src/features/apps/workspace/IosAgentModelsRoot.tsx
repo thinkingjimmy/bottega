@@ -59,6 +59,7 @@ function QuickModelRow(props: {
   readonly selected: boolean;
   readonly surface: IosAgentSheetSurface;
   readonly isLast?: boolean;
+  readonly separatorClassName?: "ml-15" | "ml-4";
   readonly onPress: () => void;
 }) {
   const gt = useGT();
@@ -67,7 +68,7 @@ function QuickModelRow(props: {
   const subtitle = [providerSubtitle, props.option.subtitle].filter(Boolean).join(" · ");
 
   return (
-    <View style={{ backgroundColor: props.selected ? props.surface.selectedBg : undefined }}>
+    <View>
       <Pressable
         accessibilityRole="radio"
         accessibilityLabel={[props.option.label, subtitle].filter(Boolean).join(", ")}
@@ -77,7 +78,10 @@ function QuickModelRow(props: {
         }}
         disabled={props.option.isUnavailable || props.option.isHidden}
         onPress={props.onPress}
-        className="min-h-[54px] flex-row items-center gap-3 px-3.5 py-2 active:opacity-70"
+        className="min-h-[54px] flex-row items-center gap-3 px-4 py-2.5"
+        style={({ pressed }) => ({
+          backgroundColor: pressed ? props.surface.pressedBg : undefined,
+        })}
       >
         <View
           className="size-8 shrink-0 items-center justify-center rounded-[9px]"
@@ -93,6 +97,7 @@ function QuickModelRow(props: {
               provider={props.option.providerDriver}
               displayName={badge.displayName}
               accentColor={badge.accentColor}
+              surfaceColor={props.surface.iconTileBg}
               showBadge
               size={17}
             />
@@ -130,11 +135,11 @@ function QuickModelRow(props: {
             </Text>
           ) : null}
         </View>
-        <View className="w-6 shrink-0 items-end justify-center">
+        <View className="size-6 shrink-0 items-center justify-center">
           {props.selected ? (
             <SymbolView
               name="checkmark"
-              size={16}
+              size={17}
               weight="semibold"
               tintColorClassName="accent-icon"
               type="monochrome"
@@ -144,8 +149,8 @@ function QuickModelRow(props: {
       </Pressable>
       {props.isLast ? null : (
         <View
+          className={props.separatorClassName ?? "ml-15"}
           style={{
-            marginLeft: 58,
             height: StyleSheet.hairlineWidth,
             backgroundColor: props.surface.separatorColor,
           }}
@@ -311,12 +316,13 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
               <Text className="text-sm text-foreground-muted">{gt`No available models`}</Text>
             </View>
           ) : (
-            quick.models.map((option) => (
+            quick.models.map((option, index) => (
               <QuickModelRow
                 key={option.key}
                 option={option}
                 selected={props.isDisplayed(option)}
                 surface={surface}
+                separatorClassName={index === quick.models.length - 1 ? "ml-4" : "ml-15"}
                 onPress={() => props.onSelectModel(option)}
               />
             ))
@@ -326,7 +332,10 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
             accessibilityRole="button"
             accessibilityLabel={gt`All models`}
             onPress={props.onOpenAllModels}
-            className="min-h-[50px] flex-row items-center justify-between gap-3 px-4 py-2.5 active:opacity-65"
+            className="min-h-[50px] flex-row items-center justify-between gap-3 px-4 py-2.5"
+            style={({ pressed }) => ({
+              backgroundColor: pressed ? surface.pressedBg : undefined,
+            })}
           >
             <Text className="text-base font-t3-medium text-foreground">{gt`All models`}</Text>
             <View className="flex-row items-center gap-1.5">

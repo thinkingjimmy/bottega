@@ -63,6 +63,7 @@
   "008cfd4cecc13fd4": ["Stop workflow ", ["label"]],
   "009cca2f3dd7fb4d": "Chat",
   "00a81a460be9ba18": ["Open approval from ", ["title"]],
+  "00c92148c1dabfc4": "Delete table",
   "00dc6c25d399e444": "Could not stop agent",
   "00e01016036ec853": "Notes on this stop",
   "00e45eebc0b6d35f": "Clear cookies",
@@ -815,6 +816,7 @@
   "1074b03709914a69": "Checking for an active link…",
   "1076a1951e6b3b7a": "Writing to this tracker needs the source-control write scope.",
   "107ff5d9c23c6c12": "Pin",
+  "108311e9b0020267": "Table description",
   "108fa6b54798773b": "Labels",
   "10970e64555d9978": "Issue state",
   "10a08bee0ec77b65": "Timed out renewing the environment credential.",
@@ -1489,6 +1491,7 @@
   "1d14864a4e15c953": "Could not finish voice recording.",
   "1d1e6fb25d47cdb5": "Loading branch status…",
   "1d27750e85c2b8dc": "Account",
+  "1d3665e2e7b7fb97": "Rename table",
   "1d4678e717f592ad": "Could not load this video.",
   "1d5449700a1a967e": [
     "Resets",
@@ -4808,6 +4811,7 @@
     ]
   ],
   "593ab30020cdb089": "Setup script failed",
+  "59422743d061f9d6": "Switch table",
   "594e7e2af13a8e52": "Phones show the first four enabled sections; Android tablet rails show all enabled sections. Remaining sections appear at the top of Settings. Hidden sections appear only here. Settings always stays last. Saved on this device.",
   "5957c075ecbc3906": "Preview failed",
   "59601915851e1f9c": [
@@ -8725,6 +8729,7 @@
   ],
   "99a86c1ad3985d94": "Update Bottega thread metadata",
   "99bb2928628f0d6e": "branch prefix",
+  "99cb693b5ab5d2f4": "Column statistics",
   "99cbd8bf436ad5dd": "Show in activity",
   "99cddd640ca89e9f": "Turn it on to link without a pairing code.",
   "99cecd2c46bc6ed7": "Fork created",
@@ -10892,6 +10897,7 @@
   "c19358bac32e58e8": "This connection cannot control this task. You can still edit your draft.",
   "c1b092ee7c07bdf9": "Feedback for the Bottega team",
   "c1b3a8d67bf48697": "Ask the agent first",
+  "c1b814a739c4b5a3": "Import CSV",
   "c1c6ad0af2449a09": "The text extends beyond the canvas.",
   "c1cd09e3403de64f": [
     [
@@ -12595,6 +12601,7 @@
   "dea49c81fa97b424": "Labs features are not stable",
   "dea79845757b440c": "Could not unlink relay environment.",
   "deb41defe99b5896": "Connect every machine with this project to change this.",
+  "ded255d459177077": "Export CSV",
   "ded43a280aed9f20": "Open thread",
   "dee7577532a78229": "Change account",
   "defd1e4eedbc1afe": [

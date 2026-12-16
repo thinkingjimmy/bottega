@@ -163,6 +163,8 @@ import IconStar from "@tabler/icons-react-native/IconStar";
 import IconStarFilled from "@tabler/icons-react-native/IconStarFilled";
 import IconStethoscope from "@tabler/icons-react-native/IconStethoscope";
 import IconSun from "@tabler/icons-react-native/IconSun";
+// bottega: Match iOS SF Symbol "sum" for Base column statistics action.
+import IconSum from "@tabler/icons-react-native/IconSum";
 import IconShieldCheck from "@tabler/icons-react-native/IconShieldCheck";
 import IconShieldOff from "@tabler/icons-react-native/IconShieldOff";
 import IconShieldQuestion from "@tabler/icons-react-native/IconShieldQuestion";
@@ -353,6 +355,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "square.split.2x1": IconLayoutColumns,
   star: IconStar,
   "star.fill": IconStarFilled,
+  // bottega: Match iOS SF Symbol "sum" for Base column statistics action.
+  sum: IconSum,
   "sun.max": IconSun,
   "stop.fill": IconPlayerStopFilled,
   "speaker.wave.2": IconVolume,

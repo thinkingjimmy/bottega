@@ -300,6 +300,7 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     // Native custom Apps without host-advertised Base chrome capabilities must not receive Base hooks.
     expect(sdk.ui.setHeader).toBeUndefined();
     expect(sdk.ui.setDock).toBeUndefined();
+    expect(sdk.ui.setMenu).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
   }
 });
@@ -309,11 +310,18 @@ it.each([false, true])(
   async (native) => {
     using host = setup({
       native,
-      capabilities: { setHeader: true, setDock: true, setSearch: true, togglePin: true },
+      capabilities: {
+        setHeader: true,
+        setDock: true,
+        setMenu: true,
+        setSearch: true,
+        togglePin: true,
+      },
     });
     const { sdk } = host;
     expect(sdk.ui.setHeader).toBeUndefined();
     expect(sdk.ui.setDock).toBeUndefined();
+    expect(sdk.ui.setMenu).toBeUndefined();
     expect(sdk.ui.setSearch).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
     const initial = await sdk.init();
@@ -327,6 +335,25 @@ it.each([false, true])(
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.setDock",
       params: { mode: "actions", items: [{ id: "filter" }], canAdd: true },
+    });
+    await sdk.ui.setMenu({
+      mode: "table",
+      tableName: "Expenses",
+      description: "Daily spending",
+      canSwitchTable: true,
+      canWrite: true,
+      writable: true,
+    });
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.setMenu",
+      params: {
+        mode: "table",
+        tableName: "Expenses",
+        description: "Daily spending",
+        canSwitchTable: true,
+        canWrite: true,
+        writable: true,
+      },
     });
     await sdk.ui.setSearch({
       requestId: 1,
@@ -356,6 +383,7 @@ it.each([false, true])(
     let backCalls = 0;
     const pinUpdates = [];
     const dockActions = [];
+    const menuActions = [];
     const searchCommands = [];
     const bottomInsets = [];
     sdk.on("openmenu", () => {
@@ -366,12 +394,14 @@ it.each([false, true])(
     });
     sdk.on("pinchange", (pin) => pinUpdates.push(pin));
     sdk.on("dockaction", (action) => dockActions.push(action));
+    sdk.on("menuaction", (action) => menuActions.push(action));
     sdk.on("searchcommand", (command) => searchCommands.push(command));
     sdk.on("bottominsetchange", (inset) => bottomInsets.push(inset));
     host.event("openmenu", undefined);
     host.event("back", undefined);
     host.event("pinchange", { canToggle: true, pinned: true });
     host.event("dockaction", "add");
+    host.event("menuaction", "column-stats");
     host.event("searchcommand", {
       kind: "query",
       requestId: 1,
@@ -386,6 +416,7 @@ it.each([false, true])(
     expect(pinUpdates).toEqual([{ canToggle: true, pinned: true }]);
     expect(sdk.context.pin).toEqual({ canToggle: true, pinned: true });
     expect(dockActions).toEqual(["add"]);
+    expect(menuActions).toEqual(["column-stats"]);
     expect(searchCommands).toEqual([
       { kind: "query", requestId: 1, query: "latte", offset: 0, limit: 50 },
     ]);

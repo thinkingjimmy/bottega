@@ -1288,6 +1288,7 @@
   "0d6cde0671caea11": "Codex-Einrichtungsmethode",
   "0d6d366bbbfd7ebe": "Unterhaltung wird zurückgespult",
   "0d6e856d1fabda98": "Das Projekt konnte nicht erstellt werden",
+  "0d7af6c2d7ffc533": "Füge hier ein Projekt hinzu oder importiere eines, oder wechsle zurück zu allen Umgebungen.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1811,6 +1812,7 @@
     }
   ],
   "14172f88d51d8511": "Fehlgeschlagen",
+  "141d0e73a7427c39": "Keine Projekte in dieser Umgebung",
   "142615b813f083e3": "HTTP-Status",
   "14311a17b2e814d5": [
     "Bottega konnte den Simulator ",
@@ -2233,6 +2235,7 @@
   "179f379d4573d10f": "z. B. dsh",
   "17a0b5c6314db438": "Transparenz reduzieren",
   "17a26127d9e6c769": "Gruppe erstellen",
+  "17a979afc16e8ed0": "Füge ein Projekt hinzu oder importiere vorhandene, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Dateien aktualisieren",
   "17b9971826e92fef": "Angemeldet, aber nicht zu Bottega zurückgekehrt",
@@ -4847,6 +4850,16 @@
   "331d927b0401fd43": "Design-Includes sind zu tief verschachtelt.",
   "331f9006b4859f9c": "Neueste angezeigt",
   "331f996f662b518c": "Wartet auf Review",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 Gerät verbunden",
+        "other": [["count"], " Geräte verbunden"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Zum Chat hinzufügen",
   "3328b44c964ef58d": "ghq klonen ziel host besitzer repository wurzel layout",
   "333a6d73b8942321": "Dieses Modell kann Sprachaufnahmen direkt verstehen",
@@ -14324,7 +14337,6 @@
   "8e06c110d8bdbf7b": [["model"], " verwenden"],
   "8e13d7c081a05ceb": "Gruppe bearbeiten",
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
-  "8e312c92e9aaa529": "Wähle ein Projekt, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "8e331bd08e2e005e": "Stellt den Release-Kanal der gehosteten App um.",
   "8e3378b526d615f4": "Mehrere verknüpfen…",
   "8e36744e6d4d7f62": "Loslassen zum Öffnen",
@@ -18758,16 +18770,6 @@
   "bb56069503753420": "In Projektordnern werden eigene Elemente in der Titelzeile und der zweiten Zeile zusammengeführt.",
   "bb587c71ad619254": "Subagenten konnten nicht geladen werden",
   "bb5a5ea74c0d66a4": "Fast und Ultrafast sind mit dieser ChatGPT-Verbindung nicht verfügbar. Verwende ein vorhandenes Codex-CLI-Login für die Geschwindigkeitsoptionen, die dein Konto unterstützt.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "Weitere Treffer verfügbar. Verfeinere deine Suche.",
   "bb65b41e1b95fb8b": "Direkt",
   "bb69c6da3dbdb8cd": "Bottega erkennt diese Bedingung noch nicht. Sie kann trotzdem gespeichert werden, greift aber möglicherweise nicht, sofern die Laufzeit sie nicht bereitstellt.",
@@ -21212,6 +21214,7 @@
   "d3d17822e1244e3f": "Dieses Backend hinzufügen?",
   "d3d4906c67de01ee": "Explorer",
   "d3d4ee48c1a1c271": "Der Download konnte nicht abgebrochen werden",
+  "d3d96aecefe0f360": "Füge ein Projekt hinzu, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "d3dc6f7fe4fbba8a": "Nur angeheftete",
   "d3df966d083d470a": ["Adresse ", ["address"]],
   "d3e7281c3d7f33f1": "Auto-Merge",
@@ -22009,6 +22012,7 @@
   "da6b32170d640ab8": "Standardmodell für neue Threads. Projekte können es überschreiben.",
   "da6bce4c454f4d87": ["Das Update auf Bottega ", ["version"], " wurde übernommen."],
   "da71f3e542e592d1": "Vorlesen wird vorbereitet",
+  "da72e95677ffa38b": "Verbinde eine Umgebung, um Projekte zu importieren.",
   "da775c6c76a38780": [
     [
       "count",
@@ -25581,6 +25585,7 @@
   "ff97ee611373f57a": "Abschlüsse",
   "ff9d14c71cfe9ba0": "Agentengerät",
   "ffa3406e387d44ee": "Keine Schriften gefunden.",
+  "ffa866a416a6681c": "Füge hier ein Projekt hinzu oder wechsle zurück zu allen Umgebungen.",
   "ffa97dd5c4bd21b8": "Region für Gemini Enterprise oder Agent Platform.",
   "ffa99661c1bed786": "Monospace-Schrift auf Standard zurücksetzen",
   "ffabe82493bb2edc": "Die Auswahl ist zu lang zum Zitieren",

@@ -35,6 +35,7 @@ import { useEnvironmentScope } from "../../state/session";
 import { useWorkspaceState } from "../../state/workspace";
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
+import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab";
 import { openSettings } from "../settings/settings-navigation";
 import { DeveloperApps } from "./DeveloperApps";
 import { mobileApps } from "./mobileApps";
@@ -58,6 +59,7 @@ export function WorkspaceProjects({
   const navigation = useNavigation();
   const projects = useProjects();
   const workspace = useWorkspaceTabs();
+  const selectWorkspaceTab = useSelectWorkspaceTab();
   const { state } = useWorkspaceState();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const spacePinned = AsyncResult.isSuccess(preferencesResult)
@@ -141,7 +143,10 @@ export function WorkspaceProjects({
                 label={gt`Space`}
                 builtIn
                 pinned
-                onPress={() => navigation.navigate("BottegaSpace")}
+                onPress={() => {
+                  setCatalogOpen(false);
+                  selectWorkspaceTab("space");
+                }}
               />
             ) : null}
             {projects.length ? (

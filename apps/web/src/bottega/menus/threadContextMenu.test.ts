@@ -4,6 +4,7 @@
  * [POS]: Verifies formatBottegaThreadContextMenu across Settings pop-out states, permissions, and edge cases.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -43,7 +44,7 @@ const baseState: ThreadActionMenuState = {
 
 describe("formatBottegaThreadContextMenu", () => {
   it("adapts the top quick-action bar between 4, 3, 2, and 0 tiles based on pop-out setting and thread state", () => {
-    const four = formatBottegaThreadContextMenu(buildThreadActionMenuItems(baseState));
+    const four = formatBottegaThreadContextMenu(buildThreadActionMenuItems(baseState), mSource);
     expect(four.filter((item) => item.quickAction).map((item) => item.id)).toEqual([
       "pin",
       "settle",
@@ -65,6 +66,7 @@ describe("formatBottegaThreadContextMenu", () => {
         isSettled: true,
         isPoppedOut: true,
       }),
+      mSource,
     );
     expect(active.filter((item) => item.quickAction).map((item) => item.icon)).toEqual([
       "pin-off",
@@ -76,6 +78,7 @@ describe("formatBottegaThreadContextMenu", () => {
 
     const threeNoPopout = formatBottegaThreadContextMenu(
       buildThreadActionMenuItems({ ...baseState, canPopout: false }),
+      mSource,
     );
     expect(threeNoPopout.filter((item) => item.quickAction).map((item) => item.id)).toEqual([
       "pin",
@@ -85,6 +88,7 @@ describe("formatBottegaThreadContextMenu", () => {
 
     const twoRunningNoPopout = formatBottegaThreadContextMenu(
       buildThreadActionMenuItems({ ...baseState, canPopout: false, isRunning: true }),
+      mSource,
     );
     expect(twoRunningNoPopout.filter((item) => item.quickAction).map((item) => item.id)).toEqual([
       "pin",
@@ -99,13 +103,17 @@ describe("formatBottegaThreadContextMenu", () => {
         hasCompletedRun: false,
         supports: { ...baseState.supports, pinning: false },
       }),
+      mSource,
     );
     expect(singleFallback.filter((item) => item.quickAction)).toEqual([]);
     expect(singleFallback[0]?.id).toBe("settle");
   });
 
   it("places Project settings before More outside More, and keeps Organize/More compact", () => {
-    const formatted = formatBottegaThreadContextMenu(buildThreadActionMenuItems(baseState));
+    const formatted = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems(baseState),
+      mSource,
+    );
     const topIds = formatted.map((item) => item.id);
     expect(topIds).toEqual([
       "pin",
@@ -169,6 +177,7 @@ describe("formatBottegaThreadContextMenu", () => {
         autoSettleEnabled: false,
         supports: { ...baseState.supports, titleRegeneration: false },
       }),
+      mSource,
     );
     expect(formatted.some((item) => item.id === "organize")).toBe(false);
     expect(formatted.some((item) => item.id === "more")).toBe(false);
@@ -184,6 +193,7 @@ describe("formatBottegaThreadContextMenu", () => {
   it("preserves keyboard shortcut details on quick-action tiles and submenu items only when shortcutLabel is provided", () => {
     const withoutShortcuts = formatBottegaThreadContextMenu(
       buildThreadActionMenuItems({ ...baseState, canPopout: true }),
+      mSource,
     );
     expect(withoutShortcuts.find((item) => item.id === "pin")?.detail).toBeUndefined();
     expect(withoutShortcuts.find((item) => item.id === "settle")?.detail).toBeUndefined();
@@ -203,6 +213,7 @@ describe("formatBottegaThreadContextMenu", () => {
                   ? "⇧⌘R"
                   : null,
       }),
+      mSource,
     );
     expect(formatted.find((item) => item.id === "pin")?.detail).toBe("⇧⌘P");
     expect(formatted.find((item) => item.id === "settle")?.detail).toBe("⇧⌘S");

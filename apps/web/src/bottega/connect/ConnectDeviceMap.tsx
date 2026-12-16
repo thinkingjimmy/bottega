@@ -23,7 +23,11 @@ import { Button } from "~/components/ui/button";
 import { QRCodeSvg } from "~/components/ui/qr-code";
 import { cn } from "~/lib/utils";
 import { ConnectDeviceGlyph } from "./ConnectDeviceIcons";
-import { type ConnectDeviceItem, computeConnectMapLayout } from "./connectDevices.logic";
+import {
+  type ConnectDeviceItem,
+  computeConnectMapLayout,
+  isConnectPeerActive,
+} from "./connectDevices.logic";
 
 export type ConnectViewMode = "map" | "list";
 
@@ -458,11 +462,7 @@ export function ConnectDeviceStage({
             {peers.map((peer) => {
               const pos = layout.positions.get(peer.id);
               if (!pos) return null;
-              const isActiveLine =
-                peer.compatible &&
-                peer.status === "online" &&
-                peer.direction !== "disconnected" &&
-                peer.connectRefusal == null;
+              const isActiveLine = isConnectPeerActive(peer);
               const isWarningLine =
                 peer.status === "pending-approval" ||
                 peer.status === "connecting" ||

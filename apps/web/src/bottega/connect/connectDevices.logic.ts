@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and persisted removed environment IDs.
- * [OUTPUT]: Unified Connect stage, deduplicated device list, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, and role/direction helpers.
+ * [OUTPUT]: Unified Connect stage, deduplicated device list, active peer predicate, sidebar connected-device count, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, and role/direction helpers.
  * [POS]: Pure presentation and orchestration model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -20,6 +20,7 @@ import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
   resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
+  type AuthAccessSnapshot,
   type AuthPairingLink,
   type ConnectPeerRefusalReason,
   type DisconnectedConnectDevice,
@@ -41,7 +42,11 @@ import {
   type ConnectDirection,
   type GenericConnectDeviceName,
 } from "@t3tools/shared/bottega/connect";
-import { type IncomingDevice, sharingClientMetadata } from "~/bottega/access/accessState";
+import {
+  incomingDevices as projectIncomingDevices,
+  type IncomingDevice,
+  sharingClientMetadata,
+} from "~/bottega/access/accessState";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import type { EnvironmentPresentation } from "~/state/environments";
 
@@ -462,6 +467,17 @@ function normalizeMatchKey(
   if (!cleanLabel || cleanLabel === "bottega desktop" || cleanLabel === "bottega web") return null;
   const cleanOs = formatPlatformOs(os)?.toLowerCase() ?? "";
   return `${cleanLabel}::${cleanOs}`;
+}
+
+export function isConnectPeerActive(
+  peer: Pick<ConnectDeviceItem, "compatible" | "status" | "direction" | "connectRefusal">,
+): boolean {
+  return (
+    peer.compatible &&
+    peer.status === "online" &&
+    peer.direction !== "disconnected" &&
+    peer.connectRefusal == null
+  );
 }
 
 export function buildConnectDeviceList(input: {
@@ -915,11 +931,43 @@ export function buildConnectDeviceList(input: {
   peers.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 
   const all = host ? [host, ...peers] : peers;
-  const onlinePeerCount = peers.filter(
-    (peer) => peer.online && peer.status !== "disconnected" && peer.status !== "pending-approval",
-  ).length;
+  const onlinePeerCount = peers.filter(isConnectPeerActive).length;
 
   return { host, peers, all, onlinePeerCount };
+}
+
+const SIDEBAR_GENERIC_DEVICE_NAMES = {
+  iphone: "iPhone",
+  ipad: "iPad",
+  "android-phone": "Android phone",
+  "android-tablet": "Android tablet",
+  phone: "Phone",
+  tablet: "Tablet",
+} as const satisfies Readonly<Record<GenericConnectDeviceName, string>>;
+
+export function resolveSidebarConnectedDeviceCount(input: {
+  readonly primaryEnvironmentId: EnvironmentId | null;
+  readonly hostEnvironment: EnvironmentPresentation | null;
+  readonly hostControllerOnly: boolean;
+  readonly environments: ReadonlyArray<EnvironmentPresentation>;
+  readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
+  readonly accessSnapshot: AuthAccessSnapshot | null;
+  readonly removedEnvironmentIds: ReadonlySet<EnvironmentId>;
+}): number {
+  return buildConnectDeviceList({
+    primaryEnvironmentId: input.primaryEnvironmentId,
+    hostEnvironment: input.hostEnvironment,
+    hostConfig: input.hostEnvironment?.serverConfig ?? null,
+    hostControllerOnly: input.hostControllerOnly,
+    hostUpdateVersion: null,
+    environments: input.environments,
+    discoveredEnvironments: input.discoveredEnvironments,
+    incomingDevices: projectIncomingDevices(input.accessSnapshot, false),
+    pendingRequests: [],
+    removedEnvironmentIds: input.removedEnvironmentIds,
+    hostFallbackName: "",
+    genericDeviceNames: SIDEBAR_GENERIC_DEVICE_NAMES,
+  }).onlinePeerCount;
 }
 
 /** True when a device belongs to the Connect account and supports account-wide sign-out. */

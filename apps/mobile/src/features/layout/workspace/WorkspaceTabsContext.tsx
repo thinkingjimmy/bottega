@@ -89,6 +89,8 @@ function createWorkspaceTabsModel(selectedTab?: WorkspaceTab) {
     pullRequests: 0,
     issues: 0,
     workflows: 0,
+    // bottega: Space workspace tab scroll offset entry.
+    space: 0,
     settings: 0,
   };
   return {

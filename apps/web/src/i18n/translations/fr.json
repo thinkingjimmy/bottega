@@ -1304,6 +1304,7 @@
   "0d6cde0671caea11": "Méthode de configuration de Codex",
   "0d6d366bbbfd7ebe": "Retour en arrière dans la conversation",
   "0d6e856d1fabda98": "Impossible de créer le projet",
+  "0d7af6c2d7ffc533": "Ajoutez ou importez un projet ici, ou revenez à tous les environnements.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1829,6 +1830,7 @@
     }
   ],
   "14172f88d51d8511": "Échec",
+  "141d0e73a7427c39": "Aucun projet dans cet environnement",
   "142615b813f083e3": "Statut HTTP",
   "14311a17b2e814d5": [
     "Bottega n'a pas pu supprimer le simulateur ",
@@ -2249,6 +2251,7 @@
   "179f379d4573d10f": "ex. dsh",
   "17a0b5c6314db438": "Réduire la transparence",
   "17a26127d9e6c769": "Créer un groupe",
+  "17a979afc16e8ed0": "Ajoutez un projet ou importez-en d'existants pour gérer leur nom, leur icône, leurs checkouts et leurs actions.",
   "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Actualiser les fichiers",
   "17b9971826e92fef": "Connecté, mais pas de retour dans Bottega",
@@ -4869,6 +4872,16 @@
   "331d927b0401fd43": "Les inclusions du thème sont trop imbriquées.",
   "331f9006b4859f9c": "Plus récentes affichées",
   "331f996f662b518c": "En attente de revue",
+  "3321040e701a65ff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 appareil connecté",
+        "other": [["count"], " appareils connectés"]
+      }
+    ]
+  ],
   "3326a14ee3ac5341": "Ajouter à la discussion",
   "3328b44c964ef58d": "ghq clone destination hôte propriétaire dépôt racine disposition",
   "333a6d73b8942321": "Ce modèle peut écouter les enregistrements vocaux",
@@ -14368,7 +14381,6 @@
   "8e06c110d8bdbf7b": ["Utiliser ", ["model"]],
   "8e13d7c081a05ceb": "Modifier le groupe",
   "8e204ff0a93b163a": "Hors de la discussion, dans un fichier privé que les commandes de cet agent peuvent lire pendant 24 heures",
-  "8e312c92e9aaa529": "Choisissez un projet pour gérer son nom, son icône, ses checkouts et ses actions.",
   "8e331bd08e2e005e": "Change le canal de version de l’app hébergée.",
   "8e3378b526d615f4": "Associer plusieurs…",
   "8e36744e6d4d7f62": "Relâchez pour ouvrir",
@@ -18806,16 +18818,6 @@
   "bb56069503753420": "Dans les dossiers de projet, vos éléments sont regroupés sur la ligne de titre et la seconde ligne.",
   "bb587c71ad619254": "Impossible de charger les sous-agents",
   "bb5a5ea74c0d66a4": "Fast et Ultrafast ne sont pas disponibles avec cette connexion ChatGPT. Utilisez une connexion Codex CLI existante pour les options de vitesse prises en charge par votre compte.",
-  "bb5dcad15d36d4fd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "1 device online",
-        "other": [["count"], " devices online"]
-      }
-    ]
-  ],
   "bb60a3700a8053c6": "D’autres résultats sont disponibles. Affinez votre recherche.",
   "bb65b41e1b95fb8b": "Directe",
   "bb69c6da3dbdb8cd": "Bottega ne reconnaît pas encore cette condition. Vous pouvez l’enregistrer, mais elle ne correspondra peut-être pas, sauf si l’environnement d’exécution la fournit.",
@@ -21266,6 +21268,7 @@
   "d3d17822e1244e3f": "Ajouter ce backend ?",
   "d3d4906c67de01ee": "Explorateur de fichiers",
   "d3d4ee48c1a1c271": "Impossible d’annuler le téléchargement",
+  "d3d96aecefe0f360": "Ajoutez un projet pour gérer son nom, son icône, ses checkouts et ses actions.",
   "d3dc6f7fe4fbba8a": "Épinglés uniquement",
   "d3df966d083d470a": ["Adresse ", ["address"]],
   "d3e7281c3d7f33f1": "Fusion automatique",
@@ -22066,6 +22069,7 @@
   "da6b32170d640ab8": "Modèle par défaut des nouveaux fils. Les projets peuvent le remplacer.",
   "da6bce4c454f4d87": ["La mise à jour Bottega ", ["version"], " a été validée."],
   "da71f3e542e592d1": "Préparation de la lecture",
+  "da72e95677ffa38b": "Connectez un environnement pour importer des projets.",
   "da775c6c76a38780": [
     [
       "count",
@@ -25656,6 +25660,7 @@
   "ff97ee611373f57a": "fins de tâche",
   "ff9d14c71cfe9ba0": "Appareil de l’agent",
   "ffa3406e387d44ee": "Aucune police trouvée.",
+  "ffa866a416a6681c": "Ajoutez un projet ici ou revenez à tous les environnements.",
   "ffa97dd5c4bd21b8": "Région pour Gemini Enterprise ou Agent Platform.",
   "ffa99661c1bed786": "Réinitialiser la police à chasse fixe à la valeur par défaut",
   "ffabe82493bb2edc": "Sélection trop longue pour être citée",

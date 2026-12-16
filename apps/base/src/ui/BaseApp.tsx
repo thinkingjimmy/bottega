@@ -46,6 +46,7 @@ export function BaseApp() {
   const [bottomInset, setBottomInset] = useState(sdk.context.bottomInset);
   const nativeHeader = Boolean(sdk.ui.setHeader);
   const nativeDock = Boolean(sdk.ui.setDock);
+  const nativeMenu = Boolean(sdk.ui.setMenu);
   const nativeSearch = Boolean(sdk.ui.setSearch);
   const catalog = useCatalog();
   const usesTablePages = useSyncExternalStore(
@@ -87,7 +88,10 @@ export function BaseApp() {
     if ((ready || catalog.error) && nativeDock && (!activeName || !usesTablePages)) {
       void sdk.ui.setDock?.({ mode: "hidden" }).catch(() => undefined);
     }
-  }, [ready, catalog.error, nativeHeader, nativeDock, activeName, usesTablePages]);
+    if ((ready || catalog.error) && nativeMenu && (!activeName || !usesTablePages)) {
+      void sdk.ui.setMenu?.({ mode: "hidden" }).catch(() => undefined);
+    }
+  }, [ready, catalog.error, nativeHeader, nativeDock, nativeMenu, activeName, usesTablePages]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -212,6 +216,7 @@ export function BaseApp() {
             mobileLayout={usesTablePages}
             nativeHeader={nativeHeader}
             nativeDock={nativeDock}
+            nativeMenu={nativeMenu}
             nativeSearch={nativeSearch}
             pin={pin}
             onTogglePin={

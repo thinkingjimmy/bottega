@@ -11,17 +11,26 @@ import { expect, it, vi } from "vite-plus/test";
 import { WorkspaceTabDock } from "../../layout/workspace/WorkspaceTabDock.ios";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import type { DeviceType } from "../../../lib/device-type";
-import { resolveHomeDockSlots } from "./homeDockSlots.logic";
+import {
+  HOME_DOCK_SPACE_TARGET,
+  resolveHomeDockSlots,
+  type HomeDockDirectSlots,
+} from "./homeDockSlots.logic";
 import { IosHomeDock } from "./IosHomeDock";
+import { IosSpaceHeaderCreateAction } from "./IosSpaceHeaderCreateAction";
+import { registerSpaceCreateHandler } from "../space/spaceCreateTrigger";
 import {
   resolveIosWorkspaceTabBar,
   useIosAppBarCompose,
   useIosColumnDetailCompose,
+  useIosDockOwnsCompose,
 } from "./useIosWorkspaceTabBar";
+import { useSystemWorkspaceTabBar } from "../../layout/workspace/useSystemWorkspaceTabBar";
 
 const state = vi.hoisted(() => ({
   selectedTab: "threads" as NavigationTab,
   settingsOpen: false,
+  directSlots: undefined as HomeDockDirectSlots | undefined,
   deviceType: "phone" as DeviceType,
   usesSplitView: false,
   nativeColumns: true,
@@ -89,13 +98,20 @@ vi.mock("./IosWorkspaceComposeButton", () => ({
     onPress,
     bottom,
     size,
+    kind = "compose",
   }: {
     onPress: () => void;
     bottom: number;
     size: number;
+    kind?: "compose" | "space-create";
   }) => (
-    <button data-bottom={String(bottom)} data-size={String(size)} onClick={onPress}>
-      New chat
+    <button
+      data-bottom={String(bottom)}
+      data-size={String(size)}
+      data-kind={kind}
+      onClick={onPress}
+    >
+      {kind === "space-create" ? "Create" : "New chat"}
     </button>
   ),
 }));
@@ -140,6 +156,33 @@ vi.mock("../../layout/workspace/WorkspaceTabsContext", () => ({
 vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
   useSelectWorkspaceTab: () => state.selectTab,
 }));
+vi.mock("../../../components/ui/Toolbar", () => ({
+  Toolbar: Object.assign(
+    ({ placement, children }: { readonly placement?: string; readonly children?: ReactNode }) => (
+      <div data-toolbar-placement={placement}>{children}</div>
+    ),
+    {
+      Button: ({
+        identifier,
+        accessibilityLabel,
+        icon,
+        onPress,
+      }: {
+        readonly identifier?: string;
+        readonly accessibilityLabel?: string;
+        readonly icon?: string;
+        readonly onPress?: () => void;
+      }) => (
+        <button
+          data-testid={identifier}
+          data-icon={icon}
+          aria-label={accessibilityLabel}
+          onClick={onPress}
+        />
+      ),
+    },
+  ),
+}));
 vi.mock("./HomeDockMenus", () => ({
   HomeDockOverflowMenu: () => null,
   HomeDockSlotReplaceMenu: () => null,
@@ -149,12 +192,15 @@ vi.mock("./useHomeDockSlots", () => ({
     readonly enabledTabs: readonly NavigationTab[];
     readonly selectedTab: NavigationTab | "settings";
     readonly settingsOpen: boolean;
-    readonly onSelectTab: (tab: "threads" | "pullRequests" | "issues" | "settings") => void;
+    readonly onSelectTab: (
+      tab: "threads" | "pullRequests" | "issues" | "space" | "settings",
+    ) => void;
   }) => {
     const dock = resolveHomeDockSlots({
       enabledTabs: options.enabledTabs,
       selectedTab: options.selectedTab,
       settingsOpen: options.settingsOpen,
+      directSlots: state.directSlots,
       pinnedApps: [],
       labels: {
         chats: "Chats",
@@ -162,6 +208,8 @@ vi.mock("./useHomeDockSlots", () => ({
         issues: "Issues",
         settings: "Settings",
         base: "Base",
+        space: "Space",
+        apps: "Apps",
       },
     });
     return {
@@ -180,7 +228,9 @@ vi.mock("./useHomeDockSlots", () => ({
       getReplaceOptions: () => [],
       openTarget: (target: { readonly kind: string; readonly tab?: string }) => {
         if (target.kind === "tab" && target.tab) {
-          options.onSelectTab(target.tab as "threads" | "pullRequests" | "issues" | "settings");
+          options.onSelectTab(
+            target.tab as "threads" | "pullRequests" | "issues" | "space" | "settings",
+          );
         }
       },
       replaceSlot: () => undefined,
@@ -193,6 +243,7 @@ function resetState(
   overrides: Partial<{
     selectedTab: NavigationTab;
     settingsOpen: boolean;
+    directSlots: HomeDockDirectSlots | undefined;
     deviceType: DeviceType;
     usesSplitView: boolean;
     nativeColumns: boolean;
@@ -202,6 +253,7 @@ function resetState(
 ) {
   state.selectedTab = overrides.selectedTab ?? "threads";
   state.settingsOpen = overrides.settingsOpen ?? false;
+  state.directSlots = overrides.directSlots;
   state.deviceType = overrides.deviceType ?? "phone";
   state.usesSplitView = overrides.usesSplitView ?? false;
   state.nativeColumns = overrides.nativeColumns ?? true;
@@ -465,3 +517,101 @@ it.each([
     expect(probe?.getAttribute("data-column")).toBe(String(expectedColumnCompose));
   },
 );
+
+it.each([
+  {
+    label: "phone Space",
+    deviceType: "phone" as const,
+    usesSplitView: false,
+  },
+  {
+    label: "portrait Duo Space",
+    deviceType: "duo-unfolded" as const,
+    usesSplitView: true,
+  },
+])(
+  "keeps the custom iOS dock active with Space Create on $label",
+  async ({ deviceType, usesSplitView }) => {
+    resetState({
+      deviceType,
+      usesSplitView,
+      verticalBarEdge: "none",
+      selectedTab: "space",
+      settingsOpen: false,
+      directSlots: [HOME_DOCK_SPACE_TARGET, { kind: "tab", tab: "issues" }],
+    });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+    const openCreate = vi.fn();
+    const unregister = registerSpaceCreateHandler(openCreate);
+    using _unregister = { [Symbol.dispose]: () => unregister() };
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+
+    function DockWithProbe() {
+      const systemTabBar = useSystemWorkspaceTabBar();
+      const dockOwnsCompose = useIosDockOwnsCompose();
+      return (
+        <>
+          <div
+            data-testid="duo-dock-probe"
+            data-system-tab-bar={String(systemTabBar)}
+            data-dock-owns-compose={String(dockOwnsCompose)}
+          />
+          <WorkspaceTabDock placement="window" />
+          <IosSpaceHeaderCreateAction />
+        </>
+      );
+    }
+
+    await act(async () => root.render(<DockWithProbe />));
+
+    const probe = host.querySelector('[data-testid="duo-dock-probe"]');
+    expect(probe?.getAttribute("data-system-tab-bar")).toBe("false");
+    expect(probe?.getAttribute("data-dock-owns-compose")).toBe("true");
+    expect(host.querySelector('[data-testid="workspace-space-create"]')).toBeNull();
+
+    const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "space", "issues", "settings"]);
+    expect(tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent).toBe(
+      "space",
+    );
+
+    const trailing = host.querySelector<HTMLButtonElement>("button[data-bottom]");
+    expect(trailing?.getAttribute("data-kind")).toBe("space-create");
+    expect(trailing?.textContent).toBe("Create");
+    await act(async () => trailing?.click());
+    expect(openCreate).toHaveBeenCalledOnce();
+    expect(state.startNewTask).not.toHaveBeenCalled();
+  },
+);
+
+it("renders the header Space Create button when UIKit's vertical rail replaces the floating dock", async () => {
+  resetState({
+    deviceType: "duo-unfolded",
+    usesSplitView: true,
+    verticalBarEdge: "left",
+    selectedTab: "space",
+    settingsOpen: false,
+  });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  const openCreate = vi.fn();
+  const unregister = registerSpaceCreateHandler(openCreate);
+  using _unregister = { [Symbol.dispose]: () => unregister() };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+
+  await act(async () => root.render(<IosSpaceHeaderCreateAction />));
+
+  const createButton = host.querySelector<HTMLButtonElement>(
+    '[data-testid="workspace-space-create"]',
+  );
+  expect(createButton).not.toBeNull();
+  expect(createButton?.getAttribute("data-icon")).toBe("plus");
+  expect(createButton?.getAttribute("aria-label")).toBe("Create");
+  await act(async () => createButton?.click());
+  expect(openCreate).toHaveBeenCalledOnce();
+});

@@ -308,6 +308,7 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
   ];
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
   const docks: unknown[] = [];
+  const menus: unknown[] = [];
   const headers: unknown[] = [];
   const searches: unknown[] = [];
   const mockQuery = async <Row extends SqlRow>(sql: string) => {
@@ -325,6 +326,9 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
       },
       setDock: async (dock: unknown) => {
         docks.push(dock);
+      },
+      setMenu: async (menu: unknown) => {
+        menus.push(menu);
       },
       setSearch: async (state: unknown) => {
         searches.push(state);
@@ -358,11 +362,14 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
   const previousSetHeader = sdk.ui.setHeader;
   const hadSetDock = Object.hasOwn(sdk.ui, "setDock");
   const previousSetDock = sdk.ui.setDock;
+  const hadSetMenu = Object.hasOwn(sdk.ui, "setMenu");
+  const previousSetMenu = sdk.ui.setMenu;
   const hadSetSearch = Object.hasOwn(sdk.ui, "setSearch");
   const previousSetSearch = sdk.ui.setSearch;
   if (sdk !== (stubSdk as unknown)) {
     (sdk.ui as { setHeader?: (header: unknown) => Promise<void> }).setHeader = stubSdk.ui.setHeader;
     (sdk.ui as { setDock?: (dock: unknown) => Promise<void> }).setDock = stubSdk.ui.setDock;
+    (sdk.ui as { setMenu?: (menu: unknown) => Promise<void> }).setMenu = stubSdk.ui.setMenu;
     (sdk.ui as { setSearch?: (state: unknown) => Promise<void> }).setSearch = stubSdk.ui.setSearch;
   }
   using _cleanup = {
@@ -379,6 +386,11 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
           (sdk.ui as { setDock?: unknown }).setDock = previousSetDock;
         } else {
           delete (sdk.ui as { setDock?: unknown }).setDock;
+        }
+        if (hadSetMenu) {
+          (sdk.ui as { setMenu?: unknown }).setMenu = previousSetMenu;
+        } else {
+          delete (sdk.ui as { setMenu?: unknown }).setMenu;
         }
         if (hadSetSearch) {
           (sdk.ui as { setSearch?: unknown }).setSearch = previousSetSearch;
@@ -400,7 +412,11 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
   });
   const noop = () => {};
 
-  const renderNativeWorkbench = (nextTable: BaseTable, withNativeSearch: boolean) => (
+  const renderNativeWorkbench = (
+    nextTable: BaseTable,
+    withNativeSearch: boolean,
+    withNativeMenu = false,
+  ) => (
     <BaseLocaleProvider>
       <TooltipProvider>
         <Workbench
@@ -408,6 +424,7 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
           mobileLayout
           nativeHeader
           nativeDock
+          nativeMenu={withNativeMenu}
           nativeSearch={withNativeSearch}
           pin={{ canToggle: true, pinned: false }}
           onTogglePin={noop}
@@ -440,14 +457,63 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
     canAdd: true,
   });
 
-  // Hosts with nativeSearch move search to the header and omit Find from the native dock.
-  await screen.rerender(renderNativeWorkbench(table, true));
-  expect(headers.at(-1)).toMatchObject({ narrow: true, supportsNativeSearch: true });
+  // Hosts with nativeSearch and nativeMenu move search and More sheet chrome to native components.
+  await screen.rerender(renderNativeWorkbench(table, true, true));
+  expect(headers.at(-1)).toMatchObject({
+    narrow: true,
+    supportsNativeSearch: true,
+    supportsNativeMenu: true,
+  });
+  expect(menus.at(-1)).toEqual({
+    mode: "table",
+    tableName: table.name,
+    description: table.description,
+    canSwitchTable: true,
+    canWrite: true,
+    writable: true,
+  });
   expect(docks.at(-1)).toEqual({
     mode: "actions",
     items: [{ id: "group" }, { id: "filter" }, { id: "fields" }, { id: "select" }],
     canAdd: true,
   });
+
+  // With nativeMenu enabled, openmenu no longer mounts the WebView MobileMoreSheet, while menuaction opens and replaces read-only dialogs.
+  await act(() => {
+    emit("openmenu");
+  });
+  expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull();
+
+  await act(() => {
+    emit("menuaction", "column-stats");
+  });
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+
+  await act(() => {
+    emit("menuaction", "rename-table");
+  });
+  expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull();
+
+  // Conflicting menu actions must not discard an unfinished row draft in an open editor dialog.
+  await act(() => {
+    emit("dockaction", "add");
+  });
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  const draftField = page.getByRole("dialog").getByRole("textbox").first();
+  await userEvent.type(draftField, "Draft entry");
+
+  await act(() => {
+    emit("menuaction", "column-stats");
+    emit("menuaction", "rename-table");
+    emit("menuaction", "switch-table");
+  });
+  await expect.element(draftField).toHaveValue("Draft entry");
+  expect(document.querySelectorAll('[role="dialog"][data-state="open"]')).toHaveLength(1);
+
+  await act(() => {
+    emit("back");
+  });
+  expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull();
 
   // Native search commands query matching rows over the bridge, hide the dock, and open selected rows.
   await act(() => {

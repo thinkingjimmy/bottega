@@ -12,7 +12,8 @@ import { msg, type Msg } from "gt-react-native";
 // bottega: Usage is a Settings page on mobile as it is on desktop.
 export const NAVIGATION_TAB_ORDER = ["threads", "pullRequests", "issues"] as const;
 /** Built, but left out of the tab bar while workflows are a soft launch on web. */
-type UnlistedTab = "workflows";
+// bottega: Space is a workspace tab kept outside upstream NAVIGATION_TAB_ORDER so the customizable dock places it cleanly.
+type UnlistedTab = "workflows" | "space";
 export type NavigationTab = (typeof NAVIGATION_TAB_ORDER)[number] | UnlistedTab;
 
 const SHARED_SLOT_TABS = ["pullRequests", "issues"] as const;
@@ -42,6 +43,8 @@ export const NAVIGATION_TAB_LABELS: Readonly<Record<NavigationTab, string | Msg>
   pullRequests: msg({ context: "navigation tab, pull requests" })`Pulls`,
   issues: msg({ context: "navigation tab, issues from an issue tracker" })`Issues`,
   workflows: msg({ context: "navigation tab, durable workflow runs" })`Workflows`,
+  // bottega: Space workspace tab title.
+  space: msg("Space"),
 };
 
 function isNavigationTab(value: unknown): value is NavigationTab {
@@ -119,6 +122,8 @@ export function resolveSelectedNavigationTab(
   hidden: readonly unknown[] | undefined,
   selected: NavigationTab,
 ) {
+  // bottega: Space stays selectable even though it lives outside upstream NAVIGATION_TAB_ORDER.
+  if (selected === "space") return selected;
   const enabled = enabledNavigationTabs(saved, hidden);
   return enabled.includes(selected) ? selected : enabled[0];
 }

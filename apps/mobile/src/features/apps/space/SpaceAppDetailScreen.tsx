@@ -19,6 +19,7 @@ import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
+import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
 import { SpaceBrandIcon, SpaceCreationTileArtwork } from "./SpaceArtwork";
 import { spaceTilePalette } from "./spaceScreen.logic";
@@ -28,6 +29,7 @@ const PREVIEW_KINDS = ["base", "docs", "slides", "design"] as const;
 export function SpaceAppDetailScreen() {
   const gt = useGT();
   const navigation = useNavigation();
+  const selectWorkspaceTab = useSelectWorkspaceTab();
   const insets = useSafeAreaInsets();
   const top = useBarOverlap();
   const { colorScheme } = useControlTheme();
@@ -75,7 +77,7 @@ export function SpaceAppDetailScreen() {
               testID="space-detail-open-button"
               accessibilityRole="button"
               accessibilityLabel={gt`Open`}
-              onPress={() => navigation.navigate("BottegaSpace")}
+              onPress={() => selectWorkspaceTab("space")}
               style={{
                 flex: 1,
                 minHeight: 44,

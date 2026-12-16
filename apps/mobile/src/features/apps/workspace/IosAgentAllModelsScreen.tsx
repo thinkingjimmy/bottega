@@ -7,7 +7,7 @@
 import type { LegendListRenderItemProps } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { part, plural, useGT } from "gt-react-native";
-import { use, useEffect, useEffectEvent, type ReactNode } from "react";
+import { use, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -203,9 +203,12 @@ function DirectoryModelRow(props: {
   readonly onToggleHidden: () => void;
 }) {
   const gt = useGT();
+  const [pressedKey, setPressedKey] = useState<string | null>(null);
   const badge = props.option.providerBadge;
   const providerNameLabel = props.showProvider && badge?.showBadge ? badge.displayName : null;
   const subtitle = [providerNameLabel, props.option.subtitle].filter(Boolean).join(" · ");
+  const rowSurface =
+    pressedKey === props.option.key ? props.surface.pressedBg : props.surface.cardBg;
 
   return (
     <View
@@ -215,7 +218,7 @@ function DirectoryModelRow(props: {
         props.isLast && "rounded-b-[22px]",
       )}
       style={{
-        backgroundColor: props.selected ? props.surface.selectedBg : props.surface.cardBg,
+        backgroundColor: rowSurface,
         borderLeftWidth: StyleSheet.hairlineWidth,
         borderRightWidth: StyleSheet.hairlineWidth,
         borderTopWidth: props.isFirst ? StyleSheet.hairlineWidth : 0,
@@ -237,8 +240,10 @@ function DirectoryModelRow(props: {
             checked: props.selected,
             disabled: props.option.isUnavailable === true || props.option.isHidden === true,
           }}
-          className="min-h-[48px] min-w-0 flex-1 flex-row items-center gap-2.5 py-2 active:opacity-70"
+          className="min-h-[48px] min-w-0 flex-1 flex-row items-center gap-2.5 py-2"
           disabled={props.option.isUnavailable || props.option.isHidden}
+          onPressIn={() => setPressedKey(props.option.key)}
+          onPressOut={() => setPressedKey(null)}
           onPress={props.onPress}
         >
           {props.showProvider ? (
@@ -249,6 +254,7 @@ function DirectoryModelRow(props: {
                   provider={props.option.providerDriver}
                   displayName={badge.displayName}
                   accentColor={badge.accentColor}
+                  surfaceColor={rowSurface}
                   showBadge
                   size={16}
                 />
@@ -307,7 +313,7 @@ function DirectoryModelRow(props: {
           {props.selected ? (
             <SymbolView
               name="checkmark"
-              size={16}
+              size={17}
               tintColorClassName="accent-icon"
               type="monochrome"
               weight="semibold"
@@ -575,7 +581,7 @@ export function IosAgentAllModelsScreen(props: IosAgentAllModelsScreenProps) {
         contentInsetAdjustmentBehavior="automatic"
         data={listItems}
         estimatedItemSize={ROW_MIN_HEIGHT.item}
-        extraData={[surface.cardBg, props.manageHidden]}
+        extraData={[surface.cardBg, surface.pressedBg, props.manageHidden, props.isDisplayed]}
         getItemType={(item) =>
           item.kind === "model" && item.showProvider ? "favoriteModel" : item.kind
         }

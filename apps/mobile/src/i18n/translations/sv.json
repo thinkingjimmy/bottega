@@ -63,6 +63,7 @@
   "008cfd4cecc13fd4": ["Stoppa arbetsflödet ", ["label"]],
   "009cca2f3dd7fb4d": "Chatt",
   "00a81a460be9ba18": ["Öppna godkännande från ", ["title"]],
+  "00c92148c1dabfc4": "Ta bort tabell",
   "00dc6c25d399e444": "Kunde inte stoppa agenten",
   "00e01016036ec853": "Anteckningar för det här stoppet",
   "00e45eebc0b6d35f": "Rensa cookies",
@@ -825,6 +826,7 @@
   "1074b03709914a69": "Söker efter en aktiv länk…",
   "1076a1951e6b3b7a": "Att skriva till den här ärendehanteraren kräver skrivomfånget för versionshantering.",
   "107ff5d9c23c6c12": "Fäst",
+  "108311e9b0020267": "Tabellbeskrivning",
   "108fa6b54798773b": "Etiketter",
   "10970e64555d9978": "Ärendestatus",
   "10a08bee0ec77b65": "Tidsgränsen nåddes när miljöns autentiseringsuppgift skulle förnyas.",
@@ -1503,6 +1505,7 @@
   "1d14864a4e15c953": "Kunde inte slutföra röstinspelningen.",
   "1d1e6fb25d47cdb5": "Läser in grenstatus…",
   "1d27750e85c2b8dc": "Konto",
+  "1d3665e2e7b7fb97": "Byt namn på tabell",
   "1d4678e717f592ad": "Kunde inte läsa in videon.",
   "1d5449700a1a967e": [
     "Återställs",
@@ -4830,6 +4833,7 @@
     ]
   ],
   "593ab30020cdb089": "Konfigurationsskriptet misslyckades",
+  "59422743d061f9d6": "Byt tabell",
   "594e7e2af13a8e52": "Telefoner visar de fyra första aktiverade avsnitten; Android-surfplattors sidolist visar alla aktiverade avsnitt. Återstående avsnitt visas överst i Inställningar. Dolda avsnitt visas bara här. Inställningar ligger alltid sist. Sparas på den här enheten.",
   "5957c075ecbc3906": "Förhandsvisningen misslyckades",
   "59601915851e1f9c": [
@@ -8762,6 +8766,7 @@
   ],
   "99a86c1ad3985d94": "Uppdatera Bottega-trådens metadata",
   "99bb2928628f0d6e": "grenprefix",
+  "99cb693b5ab5d2f4": "Kolumnstatistik",
   "99cbd8bf436ad5dd": "Visa i aktivitet",
   "99cddd640ca89e9f": "Slå på den för att länka utan parkopplingskod.",
   "99cecd2c46bc6ed7": "Fork skapad",
@@ -10958,6 +10963,7 @@
   "c19358bac32e58e8": "Den här anslutningen kan inte styra uppgiften. Du kan fortfarande redigera ditt utkast.",
   "c1b092ee7c07bdf9": "Återkoppling till Bottega-teamet",
   "c1b3a8d67bf48697": "Fråga agenten först",
+  "c1b814a739c4b5a3": "Importera CSV",
   "c1c6ad0af2449a09": "Texten sträcker sig utanför ritytan.",
   "c1cd09e3403de64f": [
     "Status för ",
@@ -12665,6 +12671,7 @@
   "dea49c81fa97b424": "Labs-funktioner är inte stabila",
   "dea79845757b440c": "Kunde inte ta bort länken till relämiljön.",
   "deb41defe99b5896": "Anslut alla datorer med det här projektet för att ändra detta.",
+  "ded255d459177077": "Exportera CSV",
   "ded43a280aed9f20": "Öppna tråd",
   "dee7577532a78229": "Byt konto",
   "defd1e4eedbc1afe": [

@@ -63,6 +63,7 @@
   "008cfd4cecc13fd4": ["Arrêter le workflow ", ["label"]],
   "009cca2f3dd7fb4d": "Discussion",
   "00a81a460be9ba18": ["Ouvrir l’approbation de ", ["title"]],
+  "00c92148c1dabfc4": "Supprimer la table",
   "00dc6c25d399e444": "Impossible d’arrêter l’agent",
   "00e01016036ec853": "Notes sur cette étape",
   "00e45eebc0b6d35f": "Effacer les cookies",
@@ -836,6 +837,7 @@
   "1074b03709914a69": "Recherche d'un lien actif…",
   "1076a1951e6b3b7a": "L’écriture dans ce gestionnaire de tickets nécessite l’autorisation d’écriture sur la gestion de versions.",
   "107ff5d9c23c6c12": "Épingler",
+  "108311e9b0020267": "Description de la table",
   "108fa6b54798773b": "Libellés",
   "10970e64555d9978": "État du ticket",
   "10a08bee0ec77b65": "Délai dépassé lors du renouvellement des identifiants de l’environnement.",
@@ -1518,6 +1520,7 @@
   "1d14864a4e15c953": "Impossible de terminer l’enregistrement vocal.",
   "1d1e6fb25d47cdb5": "Chargement du statut de la branche…",
   "1d27750e85c2b8dc": "Compte",
+  "1d3665e2e7b7fb97": "Renommer la table",
   "1d4678e717f592ad": "Impossible de charger cette vidéo.",
   "1d5449700a1a967e": [
     "Réinitialisation",
@@ -4884,6 +4887,7 @@
     ]
   ],
   "593ab30020cdb089": "Le script de configuration a échoué",
+  "59422743d061f9d6": "Changer de table",
   "594e7e2af13a8e52": "Les téléphones affichent les quatre premières sections activées ; les barres latérales des tablettes Android affichent toutes les sections activées. Les sections restantes apparaissent en haut des Paramètres. Les sections masquées n’apparaissent qu’ici. Paramètres reste toujours en dernier. Enregistré sur cet appareil.",
   "5957c075ecbc3906": "Échec de l’aperçu",
   "59601915851e1f9c": [
@@ -8850,6 +8854,7 @@
   ],
   "99a86c1ad3985d94": "Mettre à jour les métadonnées d’un fil Bottega",
   "99bb2928628f0d6e": "préfixe de branche",
+  "99cb693b5ab5d2f4": "Statistiques de la colonne",
   "99cbd8bf436ad5dd": "Afficher dans l’activité",
   "99cddd640ca89e9f": "Activez-le pour associer sans code d’appairage.",
   "99cecd2c46bc6ed7": "Fil dupliqué",
@@ -11061,6 +11066,7 @@
   "c19358bac32e58e8": "Cette connexion ne peut pas contrôler cette tâche. Vous pouvez toujours modifier votre brouillon.",
   "c1b092ee7c07bdf9": "Retour pour l'équipe Bottega",
   "c1b3a8d67bf48697": "Demander d’abord à l’agent",
+  "c1b814a739c4b5a3": "Importer un CSV",
   "c1c6ad0af2449a09": "Le texte dépasse de la zone de dessin.",
   "c1cd09e3403de64f": [
     "Statut de la ",
@@ -12789,6 +12795,7 @@
   "dea49c81fa97b424": "Les fonctionnalités Labs ne sont pas stables",
   "dea79845757b440c": "Impossible de dissocier l’environnement du relais.",
   "deb41defe99b5896": "Connectez chaque machine qui a ce projet pour modifier ce paramètre.",
+  "ded255d459177077": "Exporter en CSV",
   "ded43a280aed9f20": "Ouvrir le fil",
   "dee7577532a78229": "Changer de compte",
   "defd1e4eedbc1afe": [

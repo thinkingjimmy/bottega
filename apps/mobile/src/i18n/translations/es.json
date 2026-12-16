@@ -63,6 +63,7 @@
   "008cfd4cecc13fd4": ["Detener el flujo de trabajo ", ["label"]],
   "009cca2f3dd7fb4d": "Chat",
   "00a81a460be9ba18": ["Abrir la aprobación de ", ["title"]],
+  "00c92148c1dabfc4": "Eliminar tabla",
   "00dc6c25d399e444": "No se pudo detener el agente",
   "00e01016036ec853": "Notas de esta parada",
   "00e45eebc0b6d35f": "Borrar cookies",
@@ -823,6 +824,7 @@
   "1074b03709914a69": "Comprobando si hay un enlace activo…",
   "1076a1951e6b3b7a": "Para escribir en este gestor de issues se necesita el permiso de escritura de control de versiones.",
   "107ff5d9c23c6c12": "Fijar",
+  "108311e9b0020267": "Descripción de la tabla",
   "108fa6b54798773b": "Etiquetas",
   "10970e64555d9978": "Estado de la issue",
   "10a08bee0ec77b65": "Se agotó el tiempo al renovar la credencial del entorno.",
@@ -1501,6 +1503,7 @@
   "1d14864a4e15c953": "No se pudo terminar la grabación de voz.",
   "1d1e6fb25d47cdb5": "Cargando el estado de la rama…",
   "1d27750e85c2b8dc": "Cuenta",
+  "1d3665e2e7b7fb97": "Cambiar nombre de la tabla",
   "1d4678e717f592ad": "No se pudo cargar este vídeo.",
   "1d5449700a1a967e": [
     "Se restablece",
@@ -4858,6 +4861,7 @@
     ]
   ],
   "593ab30020cdb089": "Falló el script de configuración",
+  "59422743d061f9d6": "Cambiar de tabla",
   "594e7e2af13a8e52": "Los teléfonos muestran las cuatro primeras secciones activadas; las barras de las tabletas Android muestran todas las activadas. Las secciones restantes aparecen arriba en Ajustes. Las secciones ocultas solo aparecen aquí. Ajustes siempre queda al final. Se guarda en este dispositivo.",
   "5957c075ecbc3906": "Falló la vista previa",
   "59601915851e1f9c": [
@@ -8821,6 +8825,7 @@
   ],
   "99a86c1ad3985d94": "Actualizar los metadatos del hilo de Bottega",
   "99bb2928628f0d6e": "prefijo de ramas",
+  "99cb693b5ab5d2f4": "Estadísticas de columna",
   "99cbd8bf436ad5dd": "Mostrar en la actividad",
   "99cddd640ca89e9f": "Actívalo para vincular sin un código de emparejamiento.",
   "99cecd2c46bc6ed7": "Bifurcación creada",
@@ -11047,6 +11052,7 @@
   "c19358bac32e58e8": "Esta conexión no puede controlar esta tarea. Aún puedes editar tu borrador.",
   "c1b092ee7c07bdf9": "Comentarios para el equipo de Bottega",
   "c1b3a8d67bf48697": "Preguntar antes al agente",
+  "c1b814a739c4b5a3": "Importar CSV",
   "c1c6ad0af2449a09": "El texto se extiende fuera del lienzo.",
   "c1cd09e3403de64f": [
     "Estado de la ",
@@ -12768,6 +12774,7 @@
   "dea49c81fa97b424": "Las funciones de Labs no son estables",
   "dea79845757b440c": "No se pudo desvincular el entorno del relay.",
   "deb41defe99b5896": "Conecta todas las máquinas con este proyecto para cambiar esto.",
+  "ded255d459177077": "Exportar CSV",
   "ded43a280aed9f20": "Abrir hilo",
   "dee7577532a78229": "Cambiar de cuenta",
   "defd1e4eedbc1afe": [

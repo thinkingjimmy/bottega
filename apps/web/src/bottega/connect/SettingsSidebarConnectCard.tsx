@@ -1,13 +1,14 @@
 /**
- * [INPUT]: Clerk auth/load-failure state, primary host cloud link state, relay discovery state, online device counts, active Settings route, and themed mobile sky artwork.
- * [OUTPUT]: Settings sidebar account card sharing ConnectAccountCard's recovery rules and mobile sky background.
+ * [INPUT]: Clerk auth/load-failure state, primary host cloud link state, environments, relay discovery, host incoming access snapshot, active Settings route, and themed mobile sky artwork.
+ * [OUTPUT]: Settings sidebar account card sharing ConnectAccountCard's recovery rules, buildConnectDeviceList connected peer counts, and mobile sky background.
  * [POS]: Mounted in SettingsSidebarNav.tsx above all settings groups.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAuth, useUser } from "@clerk/react";
+import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthRelayReadScope } from "@t3tools/contracts";
+import { AuthAccessReadScope, AuthRelayReadScope } from "@t3tools/contracts";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -20,19 +21,26 @@ import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
 import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
 import { useClerkLoadFailed } from "~/components/clerk/clerkLoadFailure";
+import { environmentCatalog } from "~/connection/catalog";
 import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
+import { authEnvironment } from "~/state/auth";
 import {
   useEnvironments,
+  usePrimaryEnvironment,
   usePrimaryEnvironmentId,
   useRelayEnvironmentDiscovery,
   useRetainedRelayEnvironments,
 } from "~/state/environments";
+import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentScope } from "~/state/session";
-import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { part, plural, useGT, useMessages } from "gt-react";
-import { resolveSidebarConnectCardMode, type SidebarConnectCardMode } from "./connectDevices.logic";
+import {
+  resolveSidebarConnectCardMode,
+  resolveSidebarConnectedDeviceCount,
+  type SidebarConnectCardMode,
+} from "./connectDevices.logic";
 
 interface SettingsSidebarConnectCardProps {
   readonly active: boolean;
@@ -82,7 +90,7 @@ function UnconfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) 
       displayName={null}
       initial="B"
       avatar={null}
-      onlineCount={0}
+      connectedCount={0}
     />
   );
 }
@@ -93,29 +101,33 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
   const clerkLoadFailed = useClerkLoadFailed();
   const { user } = useUser();
   const primaryId = usePrimaryEnvironmentId();
+  const primaryEnvironment = usePrimaryEnvironment();
   const primaryCloudLink = usePrimaryCloudLinkState();
   const canReadRelay = useEnvironmentScope(primaryId, AuthRelayReadScope);
+  const canReadAccess = useEnvironmentScope(primaryId, AuthAccessReadScope);
   const turnOn = useT3ConnectTurnOn(primaryId);
   const { environments } = useEnvironments();
   const discovery = useRelayEnvironmentDiscovery();
   const relayEnvs = useRetainedRelayEnvironments();
-
-  const onlineIds = new Set<string>();
-  for (const env of environments) {
-    if (
-      env.environmentId !== primaryId &&
-      !isDesktopLocalConnectionTarget(env.entry.target) &&
-      env.entry.enabled &&
-      env.connection.phase === "connected"
-    ) {
-      onlineIds.add(env.environmentId);
-    }
-  }
-  for (const [id, entry] of relayEnvs) {
-    if (id !== primaryId && entry.availability === "online") {
-      onlineIds.add(id);
-    }
-  }
+  const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
+  const viewerSignedIn = Boolean(isSignedIn);
+  const access = useEnvironmentQuery(
+    primaryId && viewerSignedIn && canReadAccess
+      ? authEnvironment.accessChanges({ environmentId: primaryId, input: null })
+      : null,
+    m,
+  );
+  const accessSnapshot = access.data?.type === "snapshot" ? access.data.payload : null;
+  const controllerOnly = isLocalEnvironmentDisabled();
+  const connectedCount = resolveSidebarConnectedDeviceCount({
+    primaryEnvironmentId: primaryId,
+    hostEnvironment: primaryEnvironment,
+    hostControllerOnly: controllerOnly,
+    environments,
+    discoveredEnvironments: relayEnvs,
+    accessSnapshot,
+    removedEnvironmentIds,
+  });
 
   const identity = resolveConnectAccountIdentity(user);
   const linkData = primaryCloudLink.data;
@@ -125,7 +137,6 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
     : undefined;
   const hostActive = linkData ? isManagedTunnelActive(linkData, relayProviderKind) : false;
   const hostLoading = canReadRelay && linkData === null && primaryCloudLink.error === null;
-  const viewerSignedIn = Boolean(isSignedIn);
   const viewerUserIdKnown = Boolean(user?.id);
   const viewerMatchesHost = Boolean(
     hostLinked && viewerSignedIn && user?.id && linkData?.cloudUserId === user.id,
@@ -138,7 +149,7 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
 
   const mode = resolveSidebarConnectCardMode({
     hosted: primaryId === null,
-    controllerOnly: isLocalEnvironmentDisabled(),
+    controllerOnly,
     signInStatus,
     viewerSignedIn,
     viewerUserIdKnown,
@@ -161,7 +172,7 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
       displayName={identity.displayName}
       initial={identity.initial}
       avatar={identity.avatarUrl}
-      onlineCount={onlineIds.size}
+      connectedCount={connectedCount}
     />
   );
 }
@@ -173,7 +184,7 @@ function SidebarConnectCardShell({
   displayName,
   initial,
   avatar,
-  onlineCount,
+  connectedCount,
   onSelect,
   onPreload,
 }: SettingsSidebarConnectCardProps & {
@@ -182,7 +193,7 @@ function SidebarConnectCardShell({
   readonly displayName: string | null;
   readonly initial: string;
   readonly avatar: string | null;
-  readonly onlineCount: number;
+  readonly connectedCount: number;
 }) {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
@@ -223,12 +234,12 @@ function SidebarConnectCardShell({
         return gt`Can't load your other devices`;
       case null:
         return signedIn
-          ? onlineCount > 0
+          ? connectedCount > 0
             ? gt`${plural(
-                { count: onlineCount },
+                { count: connectedCount },
                 {
-                  one: "1 device online",
-                  other: part`${{ count: onlineCount }} devices online`,
+                  one: "1 device connected",
+                  other: part`${{ count: connectedCount }} devices connected`,
                 },
               )}`
             : gt`Ready to connect`

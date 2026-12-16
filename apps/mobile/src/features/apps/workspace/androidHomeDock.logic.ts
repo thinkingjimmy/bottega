@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-const ANDROID_HOME_PRIMARY_TABS = ["threads", "pullRequests", "issues"] as const;
+const ANDROID_HOME_PRIMARY_TABS = ["threads", "pullRequests", "issues", "space"] as const;
 export type AndroidHomePrimaryTab = (typeof ANDROID_HOME_PRIMARY_TABS)[number];
 export type AndroidHomeDockTab = AndroidHomePrimaryTab | "settings";
 export type AndroidGlassTier = "liquid-glass" | "blur" | "translucent";

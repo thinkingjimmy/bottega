@@ -392,7 +392,7 @@ function CreateSpaceItemDialog({
                             )
                           }
                           className={cn(
-                            "h-7 rounded-md px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
+                            "h-7 rounded-md px-2 text-xs font-medium transition-colors outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
                             active
                               ? "bg-background text-foreground shadow-xs"
                               : "text-muted-foreground hover:text-foreground",

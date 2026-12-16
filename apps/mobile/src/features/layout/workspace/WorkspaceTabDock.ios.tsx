@@ -7,6 +7,8 @@ import type {
   IosNativeTabDescriptor,
   IosTabLongPressEvent,
 } from "../../apps/workspace/iosHomeDockDescriptors";
+// bottega: Trigger Space's Create sheet from the trailing dock button while Space is active.
+import { triggerSpaceCreate } from "../../apps/space/spaceCreateTrigger";
 import { IosWorkspaceComposeButton } from "../../apps/workspace/IosWorkspaceComposeButton";
 import {
   IOS_HOME_SELECTED_SYMBOLS,
@@ -67,6 +69,10 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   const compactTabStyle = iosCompactTabBarStyle(tabs.length);
   const { colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
+  // bottega: Switch the trailing dock button to Space Create while the Space tab is active.
+  const isSpaceTab = !settingsOpen && selectedTab === "space";
+  const dockActionKind = isSpaceTab ? "space-create" : "compose";
+  const dockActionPress = isSpaceTab ? triggerSpaceCreate : compose;
   // bottega: Phone, iPad, and portrait Duo docks pair tabs with New chat.
   const compact = useIosDockOwnsCompose();
   // bottega: Only a floating sidebar needs an explicit width. Phones use the full pane.
@@ -128,13 +134,14 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
                 }
           }
         />
-        {compact && compose ? (
+        {compact && dockActionPress ? (
           <IosWorkspaceComposeButton
             size={composeSize}
             bottom={
               row ? row.bottom + (row.height - composeSize) / 2 : Math.max(8, insets.bottom - 12)
             }
-            onPress={compose}
+            kind={dockActionKind}
+            onPress={dockActionPress}
           />
         ) : null}
       </View>
