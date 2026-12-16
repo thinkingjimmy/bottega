@@ -635,6 +635,8 @@ export const WS_METHODS = {
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
   assetsCreateUrl: "assets.createUrl",
+  // bottega: Read small immutable inline HTML renders directly over the compressed RPC socket.
+  assetsReadInlineHtml: "assets.readInlineHtml",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
   attachmentsDelete: "attachments.delete",
@@ -2262,6 +2264,13 @@ const WsAssetsCreateUrlRpc = Rpc.make(WS_METHODS.assetsCreateUrl, {
   error: Schema.Union([AssetAccessError, EnvironmentAuthorizationError]),
 });
 
+// bottega: Read small immutable inline HTML renders directly over the compressed RPC socket.
+const WsAssetsReadInlineHtmlRpc = Rpc.make(WS_METHODS.assetsReadInlineHtml, {
+  payload: Apps.AssetReadInlineHtmlInput,
+  success: Apps.AssetReadInlineHtmlResult,
+  error: Schema.Union([AssetAccessError, EnvironmentAuthorizationError]),
+});
+
 const WsAssetsPersistChatAttachmentsRpc = Rpc.make(WS_METHODS.assetsPersistChatAttachments, {
   payload: PersistChatAttachmentsInput,
   success: PersistChatAttachmentsResult,
@@ -3324,6 +3333,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,
+  // bottega: Register direct inline HTML render reads over the compressed RPC socket.
+  WsAssetsReadInlineHtmlRpc,
   WsAssetsPersistChatAttachmentsRpc,
   WsAttachmentsCreateUploadUrlRpc,
   WsAttachmentsDeleteRpc,

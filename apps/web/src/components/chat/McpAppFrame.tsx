@@ -27,6 +27,11 @@ import { useEffect, useRef, useState, type FocusEvent, type ToggleEvent } from "
 import { flushSync } from "react-dom";
 
 import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
+// bottega: Show a delayed skeleton while remote MCP app frames load.
+import {
+  HtmlRenderLoadingSkeleton,
+  useFrameReadiness,
+} from "~/bottega/htmlRender/HtmlRenderLoadingSkeleton";
 import { APP_BASE_NAME, APP_VERSION } from "~/branding";
 import { isConfirmDialogActive, requestConfirmDialog } from "~/confirmDialog";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
@@ -139,6 +144,10 @@ export function McpAppFrame(props: {
   };
   // The frame keeps its first URL: a re-minted one would reload the app.
   const [appDocument, setAppDocument] = useState<{ src: string; proof: string } | null>(null);
+  // bottega: Track iframe load readiness so the delayed loading skeleton clears on paint.
+  const { isLoaded: frameLoaded, markLoaded: markFrameLoaded } = useFrameReadiness(
+    appDocument?.src ?? null,
+  );
   const asset = useLongLivedAssetUrl(appDocument === null ? props.environmentId : null, resource);
   if (appDocument === null && asset._tag === "Success" && asset.mcpAppDocumentProof !== undefined) {
     // The app paints before `ui/initialize`, so it reads the initial scheme from its URL.
@@ -428,6 +437,8 @@ export function McpAppFrame(props: {
         });
       },
       onSizeChanged: (size) => {
+        // bottega: Clear the loading skeleton once the app measures itself.
+        markFrameLoaded();
         // Ignore fullscreen height when restoring inline sizing.
         if (readLive().displayMode === "fullscreen") return;
         if (size.height !== undefined) setHeight(clampMcpAppHeight(size.height));
@@ -498,11 +509,11 @@ export function McpAppFrame(props: {
     // Preserve inline row height during fullscreen to prevent timeline jumps.
     <div
       // Content-box keeps the iframe at the height the app reported.
-      className={
-        app.prefersBorder === true
-          ? "box-content overflow-hidden rounded-lg border border-border"
-          : undefined
-      }
+      // bottega: Keep this outer wrapper positioned so the inline loading skeleton stays within the app bounds while the inner box is static.
+      className={cn(
+        "relative",
+        app.prefersBorder === true && "box-content overflow-hidden rounded-lg border border-border",
+      )}
       style={{ height }}
     >
       <div
@@ -552,7 +563,13 @@ export function McpAppFrame(props: {
             // Omitting allow-same-origin isolates the app from the session.
             sandbox="allow-scripts allow-forms"
             allow={mcpAppAllowAttribute(app.permissions)}
-            className={cn("block w-full border-0", fullscreen ? "min-h-0 flex-1" : "h-full")}
+            // bottega: Clear the delayed loading skeleton once the iframe finishes loading.
+            onLoad={markFrameLoaded}
+            className={cn(
+              "block w-full border-0",
+              fullscreen ? "min-h-0 flex-1" : "h-full",
+              !frameLoaded && "opacity-0",
+            )}
             style={{ colorScheme: theme.appearance }}
           />
         ) : asset._tag === "Failure" ? (
@@ -562,6 +579,12 @@ export function McpAppFrame(props: {
             </T>
           </p>
         ) : null}
+        {/* bottega: Delayed skeleton covers slow remote loads without flashing locally. */}
+        <HtmlRenderLoadingSkeleton
+          loading={!navigatedAway && asset._tag !== "Failure" && !frameLoaded}
+          title={app.server}
+          height={height}
+        />
       </div>
     </div>
   );

@@ -10,6 +10,8 @@ import { readAloudController } from "../../speech/readAloud";
 import { readAloudSourceAt, setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { toastReadAloudError } from "./ReadAloudButton";
 import { T, useGT, useMessages, Var } from "gt-react";
+// bottega: Prefetch recent inline HTML renders and preconnect remote origins ahead of virtualized mount.
+import { useTimelineHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPrefetch";
 import type { MessageEditControls } from "~/bottega/messageEdit/MessageEditPopover";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import {
@@ -404,6 +406,8 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
     },
     [props.routeThreadKey],
   );
+  // bottega: Preconnect active remote origin and prefetch recent inline HTML renders.
+  useTimelineHtmlRenderPrefetch(props.activeThreadEnvironmentId, props.timelineEntries);
   const find = useContext(ThreadFindTimelineContext);
   const findOpen = find?.findOpen ?? props.findOpen;
   return (

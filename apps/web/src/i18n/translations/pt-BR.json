@@ -10184,6 +10184,7 @@
   "66a7329b9fd2f45f": "Mostrando o valor completo.",
   "66a753ad66627601": "Já passou hoje",
   "66afbc53d179fdf9": "Nenhuma tarefa agendada",
+  "66b259b17cecf438": ["Carregando ", ["title"]],
   "66b633e464dd79a9": [
     "Fazer merge de ",
     ["base"],
