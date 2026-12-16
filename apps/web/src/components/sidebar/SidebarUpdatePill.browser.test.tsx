@@ -217,16 +217,50 @@ describe("SidebarUpdatePill upgrade list", () => {
     const list = page.getByRole("dialog", { name: "Software updates" });
     const chosen = list.getByRole("button", { name: /Upgrade.*Development server/ });
     const other = list.getByRole("button", { name: /Upgrade.*Build server/ });
+    // bottega: Server upgrades confirm inline in the row rather than opening a popover.
     await userEvent.click(chosen);
-    const confirmation = page.getByRole("dialog", { name: /Upgrade Bottega/ });
-    await expect.element(confirmation.getByText(/Development server.*restart/)).toBeVisible();
-    await expect.element(confirmation.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await expect
+      .element(list.getByText("Server will restart. Running threads may stop."))
+      .toBeVisible();
+    await expect.element(list.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await expect.element(other).toBeVisible();
     await userEvent.keyboard("{Escape}");
+    await expect.element(list).toBeVisible();
     await expect.element(chosen).toHaveFocus();
     expect(mocks.updateServer).not.toHaveBeenCalled();
 
+    // Clicking Cancel disarms and returns focus to Upgrade.
     await userEvent.click(chosen);
-    await userEvent.click(confirmation.getByRole("button", { name: "Continue upgrade" }));
+    await userEvent.click(list.getByRole("button", { name: "Cancel" }));
+    await expect.element(chosen).toHaveFocus();
+    expect(mocks.updateServer).not.toHaveBeenCalled();
+
+    // Tabbing between Cancel and Restart stays armed; tabbing out of the row disarms it.
+    await userEvent.click(chosen);
+    const confirmChosen = list.getByRole("button", {
+      name: /Restart and upgrade.*Development server/,
+    });
+    await userEvent.keyboard("{Tab}");
+    await expect.element(confirmChosen).toHaveFocus();
+    await expect
+      .element(list.getByText("Server will restart. Running threads may stop."))
+      .toBeVisible();
+    await userEvent.keyboard("{Tab}");
+    await expect.element(other).toHaveFocus();
+    await expect
+      .element(list.getByText("Server will restart. Running threads may stop."))
+      .not.toBeInTheDocument();
+
+    // Arming another machine disarms the previous row without dropping the click.
+    await userEvent.click(chosen);
+    await userEvent.click(other);
+    await expect
+      .element(list.getByRole("button", { name: /Restart and upgrade.*Build server/ }))
+      .toBeVisible();
+    await expect.element(chosen).toBeVisible();
+
+    await userEvent.click(chosen);
+    await userEvent.click(confirmChosen);
     await expect.element(list.getByText("Upgrading…")).toBeVisible();
     await expect.element(other).toBeEnabled();
     expect(mocks.updateServer).toHaveBeenCalledExactlyOnceWith(first);

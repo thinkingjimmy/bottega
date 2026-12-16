@@ -5252,7 +5252,6 @@
   "36b8560ca1dc69c1": "Erneut pushen",
   "36c667ef3056f8c7": "Unbekannter Fehler beim Öffnen der Datei.",
   "36e52cafc2686202": "Verbinde dich mit dieser Umgebung, um ihr Symbol zu ändern.",
-  "36e53f1fc647b681": "Bottega wird auf diesem Computer neu gestartet. Laufende Chats können unterbrochen werden.",
   "36e77667a9ed5c1a": "Lila",
   "36e79f10e316305e": "Vorschau auf 1.000 Seiten begrenzt.",
   "36ece9a6a959f73c": "Das Klonen konnte nicht gestartet werden.",
@@ -9766,7 +9765,6 @@
   "6218c3fb8624cbcd": "Nur Benachrichtigungen",
   "621b9cb6cfa5b290": "Direkt koppeln",
   "621bd3cfb98d4ac9": "rot grün blau orange hinzufügungen löschungen änderungen anzahl palette farbenblind",
-  "62233650b554bee9": [["name"], " auf ", ["version"], " aktualisieren?"],
   "62297bf6e823e548": [["name"], " auf ", ["machine"], " aktualisieren"],
   "623482ca8f86ccef": "Auf die Datei konnte nicht zugegriffen werden, oder sie konnte nicht gelesen werden. Sie fehlt möglicherweise oder ist nicht zugänglich.",
   "6235ffd3f9e6e53e": "Die Zwischenablage-API ist beim Kopieren des Plans nicht verfügbar.",
@@ -9806,6 +9804,7 @@
   "62b4e3182bebeb65": "So liest man die Linien",
   "62b5ae473fdf126c": [["url"], " aus dem Verlauf entfernen"],
   "62b66356b58cb841": "Pull Requests öffnen",
+  "62c032abd0648884": "Bottega startet dort neu. Laufende Chats können stoppen.",
   "62c207851d05f9f0": [["time"], ", ", ["date"]],
   "62c756d18cdfaa1a": "Kopplung fehlgeschlagen",
   "62c80476f98a9d00": "Verbinde dieses Gerät mit dem Internet. Bottega verbindet sich von selbst neu.",
@@ -13220,6 +13219,7 @@
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Keine Adresse, die ein anderer Rechner erreichen kann",
   "82421569f3db4125": "Genehmigung abgelehnt. Deine Nachricht hat sich geändert und wurde daher nicht gesendet.",
+  "8243218da65c1b64": "Bottega startet neu. Laufende Chats können stoppen.",
   "8244be81de37ed4b": [["label"], " exportieren"],
   "82468d7445fd0340": [
     "in ",
@@ -15140,7 +15140,6 @@
   "97040363f1f62ee7": "Details anzeigen",
   "97041f24cb34b781": "Das Reset-Guthaben konnte nicht verwendet werden.",
   "97159b8f9c3349a4": "nutzung kontingent rate limit zurücksetzen wiederherstellen fortsetzen",
-  "9717473d234a5c5d": "Update fortsetzen",
   "971b21465081ce11": "Wird gesendet, sobald bereit",
   "97338960aeefa5d8": "Worktree-Bereinigung",
   "9734646e5b74dc5a": "Kopplungscode abgelehnt",
@@ -18213,6 +18212,7 @@
   "b4f559305d53abfa": "Bezeichnung",
   "b4f7b1026cc9d789": "Repositorys werden geladen...",
   "b4fec19564e34b1e": "Anbieterstatus nicht verfügbar. Öffne die Einstellungen zur Versionskontrolle und suche erneut.",
+  "b4feff3d0ca5b1f2": "Neu starten & aktualisieren",
   "b50416697e3ad34f": [
     "Diagramm kann nicht gerendert werden: ",
     {
@@ -18598,6 +18598,7 @@
   "b971c34c2a6001c1": "Geschwindigkeit",
   "b9738f9cabe3e03e": "Bereich füllen",
   "b979489374076690": "Anzeige leerer Listen verbessern",
+  "b97d91046d3be3f9": "Server startet neu. Laufende Chats können stoppen.",
   "b982e147a6e551d4": "Design-JSON",
   "b987a78de71290c0": [
     [
@@ -22802,7 +22803,6 @@
   "e2e8254c030c566c": "Vor Agent verborgen",
   "e2e8d16bb34d30c9": "Sehr hoch",
   "e2efa801a5814a3b": "Terminal vertikal teilen",
-  "e2f1cd44e58233de": [["name"], " aktualisieren?"],
   "e2f5a9cd643cda50": [["computer"], " ist bereit"],
   "e2f91d4dfb703df5": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff auf dieses Repository hast.",
   "e2fe96d6d0d0df20": "Start fehlgeschlagen",
@@ -23289,6 +23289,7 @@
   "e86e515f1ecc08b7": "Diese Umgebungssitzung wurde widerrufen. Kopple dieses Gerät erneut, um den Zugriff wiederherzustellen.",
   "e87047c865c6386e": "Erlaubt begrenzte Hintergrundprüfungen, solange ein abonnierter Client verbunden ist.",
   "e885cc2ac1bb69a0": "Verbundene Geräte",
+  "e89238c602c3f5af": [["name"], " auf ", ["machine"], " neu starten und aktualisieren"],
   "e892aae5c8e4bd94": "Neue Geräte warten vor dem Verbinden hier auf deine Bestätigung.",
   "e89641b1ab544173": "Dieses Tabellenblatt konnte nicht geöffnet werden.",
   "e89974d6fdbe5552": "Aus diesem Thread entfernen",

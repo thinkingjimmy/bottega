@@ -5189,7 +5189,6 @@
   "36b8560ca1dc69c1": "Retry push",
   "36c667ef3056f8c7": "Unknown error opening file.",
   "36e52cafc2686202": "Connect to this environment to change its icon.",
-  "36e53f1fc647b681": "Bottega will restart on this computer. Running threads may be interrupted.",
   "36e77667a9ed5c1a": "Purple",
   "36e79f10e316305e": "Preview limited to 1,000 pages.",
   "36ece9a6a959f73c": "Could not start the clone.",
@@ -9604,7 +9603,6 @@
   "6218c3fb8624cbcd": "Notifications only",
   "621b9cb6cfa5b290": "Pair directly",
   "621bd3cfb98d4ac9": "red green blue orange additions deletions changes counts palette colorblind",
-  "62233650b554bee9": ["Upgrade ", ["name"], " to ", ["version"], "?"],
   "62297bf6e823e548": ["Upgrade ", ["name"], " on ", ["machine"]],
   "623482ca8f86ccef": "The file could not be accessed or read. It may be missing or inaccessible.",
   "6235ffd3f9e6e53e": "Clipboard API is unavailable while copying plan.",
@@ -9644,6 +9642,7 @@
   "62b4e3182bebeb65": "How to read the lines",
   "62b5ae473fdf126c": ["Remove ", ["url"], " from history"],
   "62b66356b58cb841": "Open pull requests",
+  "62c032abd0648884": "Bottega will restart there. Running threads may stop.",
   "62c207851d05f9f0": [["time"], ", ", ["date"]],
   "62c756d18cdfaa1a": "Pairing failed",
   "62c80476f98a9d00": "Connect this device to the internet. Bottega reconnects on its own.",
@@ -13011,6 +13010,7 @@
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "No address another machine can reach",
   "82421569f3db4125": "Approval declined. Your message changed, so it wasn't sent.",
+  "8243218da65c1b64": "Bottega will restart. Running threads may stop.",
   "8244be81de37ed4b": ["Export ", ["label"]],
   "82468d7445fd0340": [
     "in ",
@@ -14904,7 +14904,6 @@
   "97040363f1f62ee7": "Show details",
   "97041f24cb34b781": "Could not use the reset credit.",
   "97159b8f9c3349a4": "usage quota rate limit reset recover continue",
-  "9717473d234a5c5d": "Continue upgrade",
   "971b21465081ce11": "Sending when ready",
   "97338960aeefa5d8": "Worktree cleanup",
   "9734646e5b74dc5a": "Pairing code refused",
@@ -17925,6 +17924,7 @@
   "b4f559305d53abfa": "Label",
   "b4f7b1026cc9d789": "Loading repositories...",
   "b4fec19564e34b1e": "Provider status unavailable. Open Source Control settings and rescan.",
+  "b4feff3d0ca5b1f2": "Restart & upgrade",
   "b50416697e3ad34f": [
     "Unable to render diagram: ",
     {
@@ -18306,6 +18306,7 @@
   "b971c34c2a6001c1": "Speed",
   "b9738f9cabe3e03e": "Fill panel",
   "b979489374076690": "Improve the empty list",
+  "b97d91046d3be3f9": "Server will restart. Running threads may stop.",
   "b982e147a6e551d4": "Theme JSON",
   "b987a78de71290c0": [
     [
@@ -22440,7 +22441,6 @@
   "e2e8254c030c566c": "Hidden from agent",
   "e2e8d16bb34d30c9": "Extra High",
   "e2efa801a5814a3b": "Split Terminal Vertically",
-  "e2f1cd44e58233de": ["Upgrade ", ["name"], "?"],
   "e2f5a9cd643cda50": [["computer"], " is ready"],
   "e2f91d4dfb703df5": "The host refused it. Check that you have write access to this repository.",
   "e2fe96d6d0d0df20": "Couldn’t start",
@@ -22920,6 +22920,7 @@
   "e86e515f1ecc08b7": "This environment session was revoked. Pair this device again to restore access.",
   "e87047c865c6386e": "Allows scoped background probes while any subscribed client remains connected.",
   "e885cc2ac1bb69a0": "Connected devices",
+  "e89238c602c3f5af": ["Restart and upgrade ", ["name"], " on ", ["machine"]],
   "e892aae5c8e4bd94": "New devices wait for your confirmation here before connecting.",
   "e89641b1ab544173": "This sheet could not be opened.",
   "e89974d6fdbe5552": "Remove from this thread",

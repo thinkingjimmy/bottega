@@ -5241,7 +5241,6 @@
   "36b8560ca1dc69c1": "Reintentar envío",
   "36c667ef3056f8c7": "Error desconocido al abrir el archivo.",
   "36e52cafc2686202": "Conéctate a este entorno para cambiar su icono.",
-  "36e53f1fc647b681": "Bottega se reiniciará en este equipo. Las conversaciones activas podrían interrumpirse.",
   "36e77667a9ed5c1a": "Morado",
   "36e79f10e316305e": "La vista previa se limita a 1000 páginas.",
   "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
@@ -9740,7 +9739,6 @@
   "6218c3fb8624cbcd": "Solo notificaciones",
   "621b9cb6cfa5b290": "Emparejar directamente",
   "621bd3cfb98d4ac9": "rojo verde azul naranja adiciones eliminaciones cambios recuentos paleta daltonismo",
-  "62233650b554bee9": ["¿Actualizar ", ["name"], " a ", ["version"], "?"],
   "62297bf6e823e548": ["Actualizar ", ["name"], " en ", ["machine"]],
   "623482ca8f86ccef": "No se pudo acceder al archivo ni leerlo. Puede que falte o que no sea accesible.",
   "6235ffd3f9e6e53e": "La API del portapapeles no está disponible al copiar el plan.",
@@ -9780,6 +9778,7 @@
   "62b4e3182bebeb65": "Cómo leer las líneas",
   "62b5ae473fdf126c": ["Quitar ", ["url"], " del historial"],
   "62b66356b58cb841": "Abrir pull requests",
+  "62c032abd0648884": "Bottega se reiniciará allí. Las conversaciones activas pueden detenerse.",
   "62c207851d05f9f0": [["time"], ", ", ["date"]],
   "62c756d18cdfaa1a": "Falló el emparejamiento",
   "62c80476f98a9d00": "Conecta este dispositivo a internet. Bottega se vuelve a conectar solo.",
@@ -13199,6 +13198,7 @@
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Ninguna dirección a la que pueda llegar otra máquina",
   "82421569f3db4125": "Aprobación rechazada. Tu mensaje cambió, así que no se envió.",
+  "8243218da65c1b64": "Bottega se reiniciará. Las conversaciones activas pueden detenerse.",
   "8244be81de37ed4b": ["Exportar ", ["label"]],
   "82468d7445fd0340": [
     "en ",
@@ -15115,7 +15115,6 @@
   "97040363f1f62ee7": "Mostrar detalles",
   "97041f24cb34b781": "No se pudo usar el crédito de restablecimiento.",
   "97159b8f9c3349a4": "uso cuota límite de uso restablecer recuperar continuar",
-  "9717473d234a5c5d": "Continuar actualización",
   "971b21465081ce11": "Se enviará cuando esté listo",
   "97338960aeefa5d8": "Limpieza de worktrees",
   "9734646e5b74dc5a": "Código de emparejamiento rechazado",
@@ -18180,6 +18179,7 @@
   "b4f559305d53abfa": "Etiqueta",
   "b4f7b1026cc9d789": "Cargando repositorios...",
   "b4fec19564e34b1e": "El estado del proveedor no está disponible. Abre los ajustes de Control de versiones y vuelve a escanear.",
+  "b4feff3d0ca5b1f2": "Reiniciar y actualizar",
   "b50416697e3ad34f": [
     "No se puede renderizar el diagrama: ",
     {
@@ -18565,6 +18565,7 @@
   "b971c34c2a6001c1": "Velocidad",
   "b9738f9cabe3e03e": "Llenar panel",
   "b979489374076690": "Mejorar la lista vacía",
+  "b97d91046d3be3f9": "El servidor se reiniciará. Las conversaciones activas pueden detenerse.",
   "b982e147a6e551d4": "JSON del tema",
   "b987a78de71290c0": [
     [
@@ -22738,7 +22739,6 @@
   "e2e8254c030c566c": "Oculto para el agente",
   "e2e8d16bb34d30c9": "Muy alto",
   "e2efa801a5814a3b": "Dividir la terminal verticalmente",
-  "e2f1cd44e58233de": ["¿Actualizar ", ["name"], "?"],
   "e2f5a9cd643cda50": [["computer"], " está listo"],
   "e2f91d4dfb703df5": "El host lo rechazó. Comprueba que tienes acceso de escritura a este repositorio.",
   "e2fe96d6d0d0df20": "No se pudo iniciar",
@@ -23229,6 +23229,7 @@
   "e86e515f1ecc08b7": "Esta sesión del entorno fue revocada. Empareja este dispositivo de nuevo para restaurar el acceso.",
   "e87047c865c6386e": "Permite comprobaciones en segundo plano acotadas mientras haya algún cliente suscrito conectado.",
   "e885cc2ac1bb69a0": "Dispositivos conectados",
+  "e89238c602c3f5af": ["Reiniciar y actualizar ", ["name"], " en ", ["machine"]],
   "e892aae5c8e4bd94": "Los dispositivos nuevos esperan aquí tu confirmación antes de conectarse.",
   "e89641b1ab544173": "No se pudo abrir esta hoja.",
   "e89974d6fdbe5552": "Quitar de este hilo",

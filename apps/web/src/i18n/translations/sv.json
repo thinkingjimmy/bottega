@@ -5222,7 +5222,6 @@
   "36b8560ca1dc69c1": "Försök pusha igen",
   "36c667ef3056f8c7": "Okänt fel när filen öppnades.",
   "36e52cafc2686202": "Anslut till den här miljön för att ändra dess ikon.",
-  "36e53f1fc647b681": "Bottega startas om på den här datorn. Pågående trådar kan avbrytas.",
   "36e77667a9ed5c1a": "Lila",
   "36e79f10e316305e": "Förhandsvisningen är begränsad till 1 000 sidor.",
   "36ece9a6a959f73c": "Kunde inte starta kloningen.",
@@ -9671,7 +9670,6 @@
   "6218c3fb8624cbcd": "Bara aviseringar",
   "621b9cb6cfa5b290": "Parkoppla direkt",
   "621bd3cfb98d4ac9": "röd grön blå orange tillägg borttagningar ändringar antal palett färgblind",
-  "62233650b554bee9": ["Uppdatera ", ["name"], " till ", ["version"], "?"],
   "62297bf6e823e548": ["Uppdatera ", ["name"], " på ", ["machine"]],
   "623482ca8f86ccef": "Det gick inte att komma åt eller läsa filen. Den kan saknas eller vara otillgänglig.",
   "6235ffd3f9e6e53e": "Urklipps-API:t är inte tillgängligt vid kopiering av planen.",
@@ -9711,6 +9709,7 @@
   "62b4e3182bebeb65": "Så läser du linjerna",
   "62b5ae473fdf126c": ["Ta bort ", ["url"], " från historiken"],
   "62b66356b58cb841": "Öppna pull requests",
+  "62c032abd0648884": "Bottega startas om där. Pågående trådar kan avbrytas.",
   "62c207851d05f9f0": [["time"], ", ", ["date"]],
   "62c756d18cdfaa1a": "Parkopplingen misslyckades",
   "62c80476f98a9d00": "Anslut den här enheten till internet. Bottega återansluter av sig själv.",
@@ -13105,6 +13104,7 @@
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Ingen adress som en annan dator kan nå",
   "82421569f3db4125": "Godkännandet avböjdes. Ditt meddelande ändrades, så det skickades inte.",
+  "8243218da65c1b64": "Bottega startas om. Pågående trådar kan avbrytas.",
   "8244be81de37ed4b": ["Exportera ", ["label"]],
   "82468d7445fd0340": [
     "i ",
@@ -15011,7 +15011,6 @@
   "97040363f1f62ee7": "Visa detaljer",
   "97041f24cb34b781": "Kunde inte använda återställningskrediten.",
   "97159b8f9c3349a4": "användning kvot hastighetsbegränsning återställning återhämta fortsätt",
-  "9717473d234a5c5d": "Fortsätt uppdateringen",
   "971b21465081ce11": "Skickar när det är klart",
   "97338960aeefa5d8": "Rensning av worktrees",
   "9734646e5b74dc5a": "Parkopplingskoden nekades",
@@ -18040,6 +18039,7 @@
   "b4f559305d53abfa": "Etikett",
   "b4f7b1026cc9d789": "Läser in repon...",
   "b4fec19564e34b1e": "Leverantörens status är inte tillgänglig. Öppna inställningarna för versionshantering och sök igen.",
+  "b4feff3d0ca5b1f2": "Starta om och uppdatera",
   "b50416697e3ad34f": [
     "Det gick inte att rendera diagrammet: ",
     {
@@ -18428,6 +18428,7 @@
   "b971c34c2a6001c1": "Hastighet",
   "b9738f9cabe3e03e": "Fyll panelen",
   "b979489374076690": "Förbättra visningen av tomma listor",
+  "b97d91046d3be3f9": "Servern startas om. Pågående trådar kan avbrytas.",
   "b982e147a6e551d4": "Tema-JSON",
   "b987a78de71290c0": [
     [
@@ -22601,7 +22602,6 @@
   "e2e8254c030c566c": "Dolt för agenten",
   "e2e8d16bb34d30c9": "Extra hög",
   "e2efa801a5814a3b": "Dela terminalen vertikalt",
-  "e2f1cd44e58233de": ["Uppdatera ", ["name"], "?"],
   "e2f5a9cd643cda50": [["computer"], " är redo"],
   "e2f91d4dfb703df5": "Värden nekade. Kontrollera att du har skrivåtkomst till det här repot.",
   "e2fe96d6d0d0df20": "Kunde inte starta",
@@ -23081,6 +23081,7 @@
   "e86e515f1ecc08b7": "Den här miljösessionen har återkallats. Parkoppla den här enheten igen för att återställa åtkomsten.",
   "e87047c865c6386e": "Tillåter avgränsade bakgrundskontroller så länge någon prenumererande klient är ansluten.",
   "e885cc2ac1bb69a0": "Anslutna enheter",
+  "e89238c602c3f5af": ["Starta om och uppdatera ", ["name"], " på ", ["machine"]],
   "e892aae5c8e4bd94": "Nya enheter väntar på din bekräftelse här innan de ansluter.",
   "e89641b1ab544173": "Bladet kunde inte öppnas.",
   "e89974d6fdbe5552": "Ta bort från den här tråden",
