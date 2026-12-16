@@ -12,6 +12,7 @@ import {
   openArtifactTypeForComposerSkill,
   type BottegaAppEditTarget,
   type BottegaComposerSkillId,
+  type BottegaDesignOptions,
   type BottegaSkillContextRecord,
   type ScopedProjectRef,
 } from "@t3tools/contracts";
@@ -29,7 +30,15 @@ import {
   captureComposerDraftInsertion,
   getComposerDraftSnapshot,
   insertComposerDraftContext,
+  setComposerDraftContext,
 } from "../../state/use-composer-drafts";
+import {
+  formatMobileDesignSkillChipLabel,
+  isDesignOptionsSkillRecord,
+  updateDesignOptionsRecords,
+} from "./composer/designSkill.logic";
+
+export { formatMobileDesignSkillChipLabel, isDesignOptionsSkillRecord };
 
 export const mobileComposerSkills = BOTTEGA_COMPOSER_SKILLS.filter(isComposerSkillVisible).map(
   (skillId) => {
@@ -44,7 +53,7 @@ export const mobileComposerSkills = BOTTEGA_COMPOSER_SKILLS.filter(isComposerSki
 
 const MOBILE_CREATION_ENTRIES = {
   "create-app": { title: msg("App"), icon: "macwindow" },
-  "design-options": { title: msg("Design options"), icon: "square.grid.2x2" },
+  "design-options": { title: msg("Design"), icon: "square.grid.2x2" },
   "open-artifact-create-slides": { title: msg("Slides"), icon: "rectangle.on.rectangle" },
   "open-artifact-create-docs": { title: msg("Document"), icon: "doc.text" },
   "open-artifact-create-whiteboard": { title: msg("Whiteboard"), icon: "paintbrush.pointed" },
@@ -130,6 +139,18 @@ export function insertAppSkill(
       selection ?? (target ? { start: 0, end: 0 } : undefined),
     ),
   );
+}
+
+export function updateComposerDesignOptions(
+  draftKey: string,
+  contextId: string,
+  designOptions: BottegaDesignOptions | undefined,
+): void {
+  const draft = getComposerDraftSnapshot(draftKey);
+  if (!draft.context) return;
+  const updated = updateDesignOptionsRecords(draft.context.records, contextId, designOptions);
+  if (!updated.changed) return;
+  setComposerDraftContext(draftKey, { ...draft.context, records: updated.records });
 }
 
 export type AppEditIntent = { readonly appId: string; readonly repair: boolean };

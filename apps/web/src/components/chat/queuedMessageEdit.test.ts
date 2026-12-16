@@ -148,12 +148,37 @@ describe("queued message file edits", () => {
       replyTo: structuredClone(reply),
       result: "clean",
     },
+    {
+      edit: "changed Design style",
+      originalReplyTo: null,
+      replyTo: null,
+      originalDesignOptions: { style: "apple" as const },
+      designOptions: { style: "stripe" as const },
+      result: "kept",
+    },
+    {
+      edit: "unchanged Design style",
+      originalReplyTo: null,
+      replyTo: null,
+      originalDesignOptions: { style: "apple" as const },
+      designOptions: { style: "apple" as const },
+      result: "clean",
+    },
   ])(
     "reports $result for a queued edit with $edit",
-    ({ originalReplyTo, replyTo, originalText = "Original message", modelSelection, result }) => {
+    ({
+      originalReplyTo,
+      replyTo,
+      originalText = "Original message",
+      modelSelection,
+      originalDesignOptions = null,
+      designOptions = null,
+      result,
+    }) => {
       const store = useComposerDraftStore.getState();
       store.setPrompt(editTarget, originalText);
       store.setReplyTo(editTarget, replyTo);
+      if (designOptions) store.setDesignOptions(editTarget, designOptions);
       if (modelSelection) store.setModelSelection(editTarget, modelSelection, { explicit: true });
       expect(
         recoverQueuedMessageEdit({
@@ -162,6 +187,7 @@ describe("queued message file edits", () => {
           originalText,
           originalReplyTo,
           originalModelSelection,
+          originalDesignOptions,
         }),
       ).toBe(result);
       if (result === "kept" && modelSelection) {
@@ -171,7 +197,13 @@ describe("queued message file edits", () => {
       }
       expect(store.getComposerDraft(editTarget)).toBeNull();
       expect(store.getComposerDraft(threadTarget)).toEqual(
-        result === "kept" ? expect.objectContaining({ prompt: originalText, replyTo }) : null,
+        result === "kept"
+          ? expect.objectContaining({
+              prompt: originalText,
+              replyTo,
+              ...(designOptions ? { designOptions } : {}),
+            })
+          : null,
       );
     },
   );

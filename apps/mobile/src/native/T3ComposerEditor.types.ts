@@ -31,6 +31,8 @@ export interface ComposerEditorProps {
   readonly ref?: Ref<ComposerEditorHandle>;
   readonly value: string;
   readonly context?: OrchestrationMessageContext;
+  // bottega: Drives live Design chip summary formatting against the active project's ./DESIGN.md default.
+  readonly hasProjectDesignFile?: boolean | undefined;
   readonly clipboardFragment?: string;
   readonly onPasteContext?: (
     clipboard: ComposerTextPaste & {

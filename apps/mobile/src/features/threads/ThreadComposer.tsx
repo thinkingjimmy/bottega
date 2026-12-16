@@ -1011,6 +1011,9 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                     hidden={props.hidden}
                     draftKey={composerDraftKey}
                     environmentId={props.environmentId}
+                    // bottega: Pass active project and worktree for Design ./DESIGN.md detection.
+                    projectId={props.selectedThread.projectId}
+                    worktreePath={props.selectedThread.worktreePath}
                     onOpenMention={(path) => {
                       Keyboard.dismiss();
                       if (props.isDraft) {

@@ -3000,6 +3000,7 @@
   "36372bd5ec7f80c7": "Modèle Google Docs",
   "363ac2c20d8ab7c3": "Utiliser le navigateur d’aperçu",
   "363c45212a7c270b": [["count"], " machines sont surchargées"],
+  "364129bd8b51b457": "Style",
   "3643c52a8a8c82e8": "Lire les diagnostics des processus, l’historique des ressources et les totaux d’utilisation.",
   "366f45c9a43941f7": "Ouvre le fil de cet agent. Appuyez longuement pour copier.",
   "3676d2dcea905d5c": "Sur un environnement",
@@ -3148,6 +3149,7 @@
     " tunnels gérés. Dissociez un environnement pour en libérer un."
   ],
   "394673f8222519ae": "ou collez une clé d’API",
+  "394a06ac8dbb6004": "Pistes côte à côte · Commentez pour choisir",
   "394b8854a9fa8262": "Documentation incorrecte",
   "39521aab44a1af98": "Relire une pull request",
   "3961708dd5257576": "Supprimer la vue",
@@ -4695,6 +4697,7 @@
   ],
   "561e086ad1cd4960": "coupure des mots",
   "561f8e3097bf9636": ["Réduire les détails de ", ["environment"]],
+  "561fad3d033344d7": "Libre",
   "5622387b1ada1068": "dernier projet",
   "562eeedc0de805fe": "Aucun autre dépôt",
   "56388d93abb92245": "Ce fil n’a pas encore de racine d’espace de travail, il n’y a donc nulle part où ouvrir un shell.",
@@ -4804,6 +4807,7 @@
   "5887433c45d03e78": "Fil copié",
   "58973c03fe59a1a8": ["Période : ", ["range"]],
   "589f0207741dde84": "Envoyer la réponse",
+  "58a0c7c744c4c7e2": "Parcours principal + prototype de branches et cas limites",
   "58b82eb1b1c08051": [["fileName"], " téléchargé"],
   "58bba35acd5e6ed1": ["Type d’image non pris en charge pour « ", ["name"], " »."],
   "58ca2fa0558f5710": "Terminé",
@@ -4907,7 +4911,6 @@
       }
     ]
   ],
-  "5acc6ead688684be": "Explorer d’abord des pistes de design",
   "5adf4a9b90f2f182": ["A travaillé pendant ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -5098,6 +5101,7 @@
   "5f26aef235acd5f7": "mode clair",
   "5f452876d6f22e93": "Impossible de créer la preuve DPoP du jeton du relais.",
   "5f4b5c713e83e97f": "Terminaux en cours",
+  "5f57f3ac58f21b31": "Mode",
   "5f6a1e43c1257d01": "Envoie les enregistrements terminés à cet environnement.",
   "5f8a3e7eb86b1879": "Fermer la recherche",
   "5f8eaa146e285169": "Se déconnecter ?",
@@ -5628,6 +5632,7 @@
   "69ab232e17f6e4b2": "Désinscrire",
   "69b2b255571329bf": "Impossible de réveiller le fil",
   "69b4919df47f81df": "Vérifiez la connexion et réessayez.",
+  "69ba1deb3531b2fc": "Flux en parcours · Écran unique en 3 options",
   "69cb2e4ce24a942c": "Cloner un dépôt",
   "69d9229628160937": ["Il n’est plus sur votre compte ", ["connect"], "."],
   "69da2e5010a95425": "Travail des agents en cours",
@@ -6624,6 +6629,7 @@
     ["host"],
     " a envoyé une mise à jour de la configuration du serveur que ce client n’a pas pu lire."
   ],
+  "79b7c6cb7b5ba6e9": "3 options",
   "79b89bde5872dc29": "Connectez-vous à Bottega Connect avant d’ajouter ou de refuser une machine.",
   "79be67c8885af022": "Se reconnecter",
   "79c1175191d93fb9": "Le travail attend un processeur libre la plupart du temps, les agents et les builds sont donc lents.",
@@ -6736,7 +6742,6 @@
   "7ac271fd763812bc": "Message en file d’attente",
   "7ac83c5d3de4625e": [["names"], " et ", ["count"], " de plus"],
   "7acc2ac75f054354": "Détails de connexion",
-  "7ad1d2ae5351e708": "Options de design",
   "7ad36fe589384935": "Conserve tout l’historique",
   "7ad97e99a67c320a": "restaurer",
   "7ada7a6638c1a35e": "Scannez un code QR d’association affiché dans Bottega sur votre ordinateur.",
@@ -6904,6 +6909,7 @@
     ", ou laissez vide."
   ],
   "7e412765fa4a470d": "Une image collée dépasse la limite de 10 Mo par pièce jointe.",
+  "7e42ba5a68cca2de": "Introuvable",
   "7e59fcb08a09e02e": ["Les environnements associés sont désactivés sur ", ["via"]],
   "7e5e2d5fb7782e28": ["Vérification de ", ["model"], "…"],
   "7e6a42242727cb0a": ["Type de fichier non pris en charge pour « ", ["name"], " »."],
@@ -7030,6 +7036,7 @@
   "809a44f7d19a7a67": "Gérer l’utilisation",
   "809ad4bcb44ffae0": "Réécrire le guide",
   "809d0e3585ae77f9": "Les fils de sous-agents ne peuvent pas lancer de discussions annexes.",
+  "80a405cece3f5468": "Parcours UI",
   "80aef62df7099103": "Prévisualiser une page HTML",
   "80b18b870e99f87f": "Ajoutez-les dans le gestionnaire de tickets pour les utiliser ici.",
   "80b2d0995e0674a7": "Impossible de se connecter à l’environnement du relais.",
@@ -8823,6 +8830,7 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Réveiller",
+  "9a598edc765bd02b": "Préréglage du projet",
   "9a5caf3922e3c49e": [
     "Cet ordinateur exécute une ancienne version de Bottega (",
     ["version"],
@@ -10524,6 +10532,7 @@
   "ba013365eeb16a3c": "Ouvrir un dossier ou cloner un dépôt",
   "ba2b444c4aebc6ec": "Cette connexion ne peut pas mettre à jour la branche du fil.",
   "ba2f91d150210d07": "Lecture en arrière-plan",
+  "ba30007427030d21": "Aucun",
   "ba3fa151a0d1cbad": "Charger les commentaires plus anciens",
   "ba513bd51a61d626": "Authentifié",
   "ba5546045af86fc2": "Taille de police",
@@ -11387,6 +11396,7 @@
   "cae675e4fe1f0bae": ["réinitialisation dans ", ["duration"]],
   "caf3f25b645c4205": "Objectif atteint",
   "caf735e5a127b2cf": "Retirer la clé de l’environnement",
+  "caf9568007bac953": "Préréglages intégrés",
   "cafc2ce42bda1f8e": [
     [
       "status",
@@ -12427,6 +12437,7 @@
   "db75c621532c2eac": "État",
   "db921bb452fb64db": "Prêt à configurer",
   "dba32c047867fc75": "Système de design",
+  "dba6aca151bdb6df": "Configurer les options de design",
   "dba9c00ab2c89e1a": "Auteur inconnu",
   "dbaa6ddcfa533973": "Nouvelle table Base",
   "dbad2ceec7c05bac": [

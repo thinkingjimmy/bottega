@@ -22,6 +22,8 @@ import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
 } from "@t3tools/contracts";
 import type {
+  // bottega: Carry optional design mode and style preset selection into outgoing bottega-skill records.
+  BottegaDesignOptions,
   ChatFileAttachment,
   ChatImageAttachment,
   ComposerContextId,
@@ -653,6 +655,8 @@ export function buildMessageContext(input: {
   text?: string;
   project?: ScopedProjectRef | undefined;
   originalContext?: OrchestrationMessageContext | undefined;
+  // bottega: Attach selected Design mode/style preset onto the design-options skill record.
+  designOptions?: BottegaDesignOptions | null | undefined;
   terminalContexts: ReadonlyArray<TerminalContextDraft>;
   reviewComments: ReadonlyArray<ReviewCommentContext>;
   previewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
@@ -668,7 +672,12 @@ export function buildMessageContext(input: {
   );
   const records: ComposerContextRecord[] = [
     // bottega: The wire carries the selected IDs and no skill bodies.
-    ...composerSkillRecords(input.text ?? "", input.project, input.originalContext?.records),
+    ...composerSkillRecords(
+      input.text ?? "",
+      input.project,
+      input.originalContext?.records,
+      input.designOptions,
+    ),
     ...input.terminalContexts.map(terminalContextRecord),
     ...input.reviewComments.map(reviewCommentContextRecord),
     ...(input.threadContexts ?? []),

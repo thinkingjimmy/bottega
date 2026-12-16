@@ -389,6 +389,8 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
           kind={record.kind}
           contextId={record.contextId}
           referenceLabel={record.label}
+          // bottega: Show Design mode/style badge on sent skill chips.
+          designOptions={record.kind === "bottega-skill" ? record.designOptions : undefined}
         />
       ),
     },

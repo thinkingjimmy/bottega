@@ -15,6 +15,7 @@ import {
   OpenArtifactId,
   OpenArtifactSelectionSnapshot,
   OpenArtifactUnavailableError,
+  type BottegaSkillContextRecord,
   type OpenArtifactTypeId,
   ThreadId,
   TurnItemId,
@@ -22,6 +23,7 @@ import {
   type PreviewOpenInput,
   type PreviewResolveArtifactInput,
 } from "@t3tools/contracts";
+import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -31,6 +33,7 @@ import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import { isArtifactFeedbackOverBudget } from "./FeedbackAuthorization.ts";
+import type { PendingDesignOptionsStore } from "./PendingDesignOptionsStore.ts";
 
 const hostOpen = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -142,7 +145,9 @@ function feedbackEntries(source: typeof wakeSource.Type): ReadonlyArray<OpenArti
   return fallback.length > 0 ? fallback : [legacyFeedback];
 }
 
-export const make = Effect.fn("ThreadArtifacts.make")(function* () {
+export const make = Effect.fn("ThreadArtifacts.make")(function* (
+  pendingDesign?: Pick<PendingDesignOptionsStore, "peek" | "consume">,
+) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const events = yield* EventSink.EventSinkV2;
   const ids = yield* IdAllocator.IdAllocatorV2;
@@ -316,6 +321,24 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* () {
         entries: feedbackEntries(source),
       };
     }
+    let pendingDesignRecord: BottegaSkillContextRecord | undefined;
+    if (ownerFeedback && pendingDesign !== undefined) {
+      const savedDesign = yield* pendingDesign.peek(id, threadId);
+      if (savedDesign !== undefined) {
+        if (thread.latestRunId != null || thread.activeRunId != null) {
+          yield* pendingDesign.consume(id);
+        } else {
+          pendingDesignRecord = {
+            version: 1,
+            kind: "bottega-skill",
+            contextId: toKindScopedComposerContextId("bottega-skill", "design-options"),
+            label: "Design",
+            skillId: "design-options",
+            designOptions: { ...savedDesign, artifactId: id },
+          };
+        }
+      }
+    }
     const { delivery } = yield* threads.sendToThread({
       threadId,
       projectId: thread.projectId,
@@ -326,10 +349,19 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* () {
       attachments: [],
       ...(feedback === undefined
         ? {}
-        : { context: { version: 1, records: [], artifactFeedback: feedback } }),
+        : {
+            context: {
+              version: 1,
+              records: pendingDesignRecord ? [pendingDesignRecord] : [],
+              artifactFeedback: feedback,
+            },
+          }),
       createdBy: task ? "agent" : "user",
       creationSource: "server",
     });
+    if (pendingDesignRecord !== undefined && pendingDesign !== undefined) {
+      yield* pendingDesign.consume(id);
+    }
     return { status: delivery === "queued" ? "queued" : "resumed" };
   });
 

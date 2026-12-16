@@ -1,7 +1,8 @@
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
-// bottega: Clipboard and stash restores use the same source attachment download.
+// bottega: Clipboard and stash restores use the same source attachment download and Design skill helpers.
 import { useDownloadComposerAttachment } from "~/bottega/composer/downloadComposerAttachment";
+import { applyRestoredDesignOptions } from "~/bottega/skills/composerSkills";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { RefObject } from "react";
 import type { ChatComposerProps } from "./ChatComposer";
@@ -11,6 +12,8 @@ import {
   type ComposerContextRecord,
   type EnvironmentId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  // bottega: Preserve artifact targets only when pasting into the same conversation.
+  type ThreadId,
 } from "@t3tools/contracts";
 import {
   type ComposerFileAttachment,
@@ -130,6 +133,8 @@ export function useComposerContextImport(input: {
   const addComposerDraftEnvironmentContexts = useComposerDraftStore(
     (store) => store.addEnvironmentContexts,
   );
+  // bottega: Restore pasted Design mode/style options from clipboard context fragments.
+  const setComposerDraftDesignOptions = useComposerDraftStore((store) => store.setDesignOptions);
   const loadThreadTranscript = useAtomCommand(orchestrationEnvironment.threadTranscript, {
     reportFailure: false,
   });
@@ -345,6 +350,8 @@ export function useComposerContextImport(input: {
     records: ReadonlyArray<ComposerContextRecord>,
     sourceEnvironmentId: EnvironmentId | null,
     threadDraftTarget = attachmentDraftTarget,
+    // bottega: Carry source thread identity from clipboard fragments to scope artifact targets.
+    sourceThreadId?: ThreadId,
   ): ReadonlyMap<string, string> => {
     const rewritten = new Map<string, string>();
     const dependentAttachmentLocalIds = new Map<string, string>();
@@ -528,6 +535,28 @@ export function useComposerContextImport(input: {
           void importAttachmentRecord(record, localId, sourceEnvironmentId);
           break;
         }
+        case "bottega-skill": {
+          // bottega: Restore copied Design options (and clear stale options on default chips) via the shared Bottega helper.
+          if (
+            record.skillId === "design-options" &&
+            questionAttachmentTarget === null &&
+            sourceEnvironmentId !== null
+          ) {
+            const currentDraft = getComposerDraft(composerDraftTarget);
+            applyRestoredDesignOptions({
+              target: composerDraftTarget,
+              incomingHasDesignChip: true,
+              incomingOptions: record.designOptions ?? null,
+              currentPrompt: currentDraft?.prompt ?? "",
+              currentOptions: currentDraft?.designOptions,
+              sourceEnvironmentId,
+              sourceThreadId,
+              setDesignOptions: setComposerDraftDesignOptions,
+            });
+          }
+          rewritten.set(record.contextId, record.contextId);
+          break;
+        }
         default:
           break;
       }
@@ -537,7 +566,13 @@ export function useComposerContextImport(input: {
   const importContextFragment = (
     fragment: ComposerContextClipboardFragment,
   ): ReadonlyMap<string, string> =>
-    importContextRecords(fragment.records, fragment.source.environmentId);
+    // bottega: Pass source threadId so copied Design artifact targets stay scoped to their source thread.
+    importContextRecords(
+      fragment.records,
+      fragment.source.environmentId,
+      undefined,
+      fragment.source.threadId,
+    );
   const importContextFragmentStable = useStableCallback(importContextFragment);
 
   return {

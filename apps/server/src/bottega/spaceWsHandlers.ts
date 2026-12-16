@@ -13,6 +13,7 @@ import {
   type OpenArtifactDeleteInput,
   type OpenArtifactListInput,
   type OpenArtifactOpenInput,
+  type OpenArtifactProjectDesignInput,
   type OpenArtifactResolveChatInput,
   type OpenArtifactRestoreInput,
   type OpenArtifactSetToolbarInput,
@@ -26,7 +27,11 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type { AppRegistry } from "../apps/AppRegistry.ts";
 import type { OpenArtifact } from "../openArtifact/Adapter.ts";
+import type * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import type { ProjectDb } from "../projectDb/ProjectDb.ts";
+import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import type * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
+import { probeWorkspaceDesignFile } from "./projectDesignFile.ts";
 
 const artifactsUnavailable = () =>
   Effect.fail(
@@ -40,9 +45,12 @@ export function makeSpaceWsHandlers(deps: {
   readonly projectDb: ProjectDb["Service"];
   readonly apps: AppRegistry["Service"];
   readonly artifacts: OpenArtifact["Service"] | undefined;
+  readonly projectStore?: ProjectStore.ProjectStoreV2["Service"] | undefined;
+  readonly knownWorkspaces?: KnownWorkspaces.KnownWorkspaces["Service"] | undefined;
+  readonly git?: GitVcsDriver.GitVcsDriver["Service"] | undefined;
   readonly currentSessionId: string;
 }) {
-  const { projectDb, apps, artifacts, currentSessionId } = deps;
+  const { projectDb, apps, artifacts, projectStore, knownWorkspaces, git, currentSessionId } = deps;
   return {
     [WS_METHODS.projectDbCreateBlankTable]: (input: ProjectDbCreateBlankTableInput) =>
       projectDb
@@ -62,6 +70,15 @@ export function makeSpaceWsHandlers(deps: {
         .pipe(Effect.tap(() => apps.notifyRegistryChanged(input.projectId, BOTTEGA_BASE_APP_ID))),
     [WS_METHODS.openArtifactsList]: (input: OpenArtifactListInput) =>
       artifacts?.listArtifacts(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsProjectDesign]: (input: OpenArtifactProjectDesignInput) =>
+      probeWorkspaceDesignFile(input, {
+        projectStore,
+        knownWorkspaces,
+        listProjectWorktrees: git
+          ? (cwd) =>
+              git.listWorktreePaths(cwd).pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []))
+          : undefined,
+      }),
     [WS_METHODS.openArtifactsCreate]: (input: OpenArtifactCreateInput) =>
       artifacts?.createArtifact(input) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsUpdate]: (input: OpenArtifactUpdateInput) =>

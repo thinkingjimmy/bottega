@@ -2007,6 +2007,11 @@ export const layerWsRpc = (
       const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
       const projectStore = yield* ProjectStore.ProjectStoreV2;
       const projectService = yield* ProjectService.ProjectService;
+      // bottega: Check known worktree paths and project ownership when probing ./DESIGN.md.
+      const knownWorkspaces = Option.getOrUndefined(
+        yield* Effect.serviceOption(KnownWorkspaces.KnownWorkspaces),
+      );
+      const gitVcs = Option.getOrUndefined(yield* Effect.serviceOption(GitVcsDriver.GitVcsDriver));
       // bottega: Share project connections with the Base toolkit.
       const projectDb = yield* ProjectDb;
       // bottega: Save and take from the shared host stash.
@@ -3908,7 +3913,15 @@ export const layerWsRpc = (
         [WS_METHODS.projectDbTables]: projectDb.tables,
         [WS_METHODS.projectDbSubscribe]: projectDb.subscribe,
         // bottega: Dispatch Space Base table CRUD and Open Artifact library RPCs from a Bottega module.
-        ...makeSpaceWsHandlers({ projectDb, apps, artifacts, currentSessionId }),
+        ...makeSpaceWsHandlers({
+          projectDb,
+          apps,
+          artifacts,
+          projectStore,
+          knownWorkspaces,
+          git: gitVcs,
+          currentSessionId,
+        }),
         [WS_METHODS.appsList]: apps.list,
         [WS_METHODS.appsGet]: apps.get,
         [WS_METHODS.appsPin]: apps.pin,

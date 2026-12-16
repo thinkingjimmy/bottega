@@ -31,6 +31,8 @@ import { appAtomRegistry } from "./atom-registry";
 import { abortComposerDraftOperations } from "./composerDraftOperations";
 import { queuedEditDraftKey } from "./queued-edit-draft-key";
 import { setThreadComposerError } from "./thread-composer-error";
+// bottega: Detect mode-only or style-only Design option edits during queued-run recovery.
+import { designOptionsRecordsChanged } from "../features/apps/composer/designSkill.logic";
 import {
   clearComposerDraft,
   getComposerDraftSnapshot,
@@ -118,6 +120,8 @@ function exitQueuedRunEdit(threadKey: string, edit: QueuedRunEdit): void {
   const recovery = resolveQueuedEditExit({
     editChanged:
       modelChanged ||
+      // bottega: Treat mode-only or style-only Design changes as real edits when recovering.
+      designOptionsRecordsChanged(edit.context?.records, editDraft.context?.records) ||
       editDraft.text !== edit.originalText ||
       editDraft.attachments.length > 0 ||
       edit.removedExistingAttachment === true,

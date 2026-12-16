@@ -3,6 +3,7 @@ import {
   COMPOSER_CONTEXT_MAX_RECORDS,
   ComposerContextId,
   EnvironmentId,
+  OpenArtifactId,
   ThreadId,
 } from "@t3tools/contracts";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
@@ -281,5 +282,82 @@ describe("mobile context clipboard imports", () => {
         new AbortController().signal,
       ),
     ).toBeNull();
+  });
+
+  it("strips cross-conversation Design artifactId targets while preserving mode and style on paste", async () => {
+    const envA = EnvironmentId.make("env-a");
+    const envB = EnvironmentId.make("env-b");
+    const threadA = ThreadId.make("thread-a");
+    const threadB = ThreadId.make("thread-b");
+    const artifactId = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f1");
+    const configuredRecord = {
+      version: 1 as const,
+      kind: "bottega-skill" as const,
+      contextId: ComposerContextId.make("bottega-skill_design-options"),
+      label: "Design",
+      skillId: "design-options" as const,
+      designOptions: { mode: "ui-journey" as const, style: "linear" as const, artifactId },
+    };
+    const artifactOnlyRecord = {
+      ...configuredRecord,
+      designOptions: { artifactId },
+    };
+    const text = formatComposerContextReference(configuredRecord);
+    const makeClipboard = (record: typeof configuredRecord | typeof artifactOnlyRecord) => ({
+      text,
+      fragment: encodeComposerContextFragment({
+        version: 1,
+        source: { environmentId: envA, threadId: threadA },
+        records: [record],
+      })!,
+      html: "",
+    });
+
+    // Different thread on the same environment: strip artifactId, keep mode and style.
+    const sameEnvOtherThread = await importComposerContextClipboard(
+      makeClipboard(configuredRecord),
+      0,
+      new AbortController().signal,
+      0,
+      envA,
+      new Map(),
+      new Set(),
+      threadB,
+    );
+    expect(sameEnvOtherThread!.context.records[0]).toMatchObject({
+      kind: "bottega-skill",
+      skillId: "design-options",
+      designOptions: { mode: "ui-journey", style: "linear" },
+    });
+
+    // Different environment with artifactId-only options: drop designOptions completely.
+    const otherEnvArtifactOnly = await importComposerContextClipboard(
+      makeClipboard(artifactOnlyRecord),
+      0,
+      new AbortController().signal,
+      0,
+      envB,
+      new Map(),
+      new Set(),
+      threadA,
+    );
+    expect(otherEnvArtifactOnly!.context.records[0]).not.toHaveProperty("designOptions");
+
+    // Same environment and same thread: keep artifactId target intact.
+    const sameConversation = await importComposerContextClipboard(
+      makeClipboard(configuredRecord),
+      0,
+      new AbortController().signal,
+      0,
+      envA,
+      new Map(),
+      new Set(),
+      threadA,
+    );
+    expect(sameConversation!.context.records[0]).toMatchObject({
+      kind: "bottega-skill",
+      skillId: "design-options",
+      designOptions: { mode: "ui-journey", style: "linear", artifactId },
+    });
   });
 });

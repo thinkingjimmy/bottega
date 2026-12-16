@@ -2981,6 +2981,7 @@
   "36372bd5ec7f80c7": "Plantilla de Google Docs",
   "363ac2c20d8ab7c3": "Usar el navegador de vista previa",
   "363c45212a7c270b": [["count"], " máquinas están sobrecargadas"],
+  "364129bd8b51b457": "Estilo",
   "3643c52a8a8c82e8": "Leer el diagnóstico de procesos, el historial de recursos y los totales de uso.",
   "366f45c9a43941f7": "Abre el hilo de este agente. Mantén pulsado para copiar.",
   "3676d2dcea905d5c": "En un entorno",
@@ -3128,6 +3129,7 @@
     " túneles gestionados. Desvincula un entorno para liberar uno."
   ],
   "394673f8222519ae": "o pega una clave de API",
+  "394a06ac8dbb6004": "Direcciones en paralelo · Comenta para elegir",
   "394b8854a9fa8262": "Documentación incorrecta",
   "39521aab44a1af98": "Revisar una pull request",
   "3961708dd5257576": "Eliminar vista",
@@ -4669,6 +4671,7 @@
   ],
   "561e086ad1cd4960": "salto de línea",
   "561f8e3097bf9636": ["Contraer los detalles de ", ["environment"]],
+  "561fad3d033344d7": "Libre",
   "5622387b1ada1068": "último proyecto",
   "562eeedc0de805fe": "No hay otros repositorios",
   "56388d93abb92245": "Este hilo aún no tiene raíz de espacio de trabajo, así que no hay dónde abrir un shell.",
@@ -4778,6 +4781,7 @@
   "5887433c45d03e78": "Hilo copiado",
   "58973c03fe59a1a8": ["Periodo: ", ["range"]],
   "589f0207741dde84": "Enviar respuesta",
+  "58a0c7c744c4c7e2": "Flujo principal + prototipo de ramas y estados límite",
   "58b82eb1b1c08051": ["Se descargó ", ["fileName"]],
   "58bba35acd5e6ed1": ["Tipo de imagen no compatible para '", ["name"], "'."],
   "58ca2fa0558f5710": "Hecho",
@@ -4881,7 +4885,6 @@
       }
     ]
   ],
-  "5acc6ead688684be": "Explorar opciones de diseño primero",
   "5adf4a9b90f2f182": ["Trabajó durante ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -5072,6 +5075,7 @@
   "5f26aef235acd5f7": "modo claro",
   "5f452876d6f22e93": "No se pudo crear la prueba DPoP del token del relay.",
   "5f4b5c713e83e97f": "Terminales en ejecución",
+  "5f57f3ac58f21b31": "Modo",
   "5f6a1e43c1257d01": "Envía las grabaciones terminadas a este entorno.",
   "5f8a3e7eb86b1879": "Cerrar búsqueda",
   "5f8eaa146e285169": "¿Cerrar sesión?",
@@ -5604,6 +5608,7 @@
   "69ab232e17f6e4b2": "Dar de baja",
   "69b2b255571329bf": "No se pudo reactivar el hilo",
   "69b4919df47f81df": "Comprueba la conexión e inténtalo de nuevo.",
+  "69ba1deb3531b2fc": "Flujos como recorrido · Pantalla única en 3 opciones",
   "69cb2e4ce24a942c": "Clonar un repositorio",
   "69d9229628160937": ["Ya no está en tu cuenta de ", ["connect"], "."],
   "69da2e5010a95425": "Trabajo de agentes en curso",
@@ -6596,6 +6601,7 @@
     ["host"],
     " envió una actualización de la configuración del servidor que este cliente no pudo leer."
   ],
+  "79b7c6cb7b5ba6e9": "3 opciones",
   "79b89bde5872dc29": "Inicia sesión en Bottega Connect antes de añadir o rechazar una máquina.",
   "79be67c8885af022": "Volver a conectar",
   "79c1175191d93fb9": "El trabajo espera una CPU libre la mayor parte del tiempo, así que los agentes y las compilaciones van lentos.",
@@ -6704,7 +6710,6 @@
   "7ac271fd763812bc": "Mensaje en cola",
   "7ac83c5d3de4625e": [["names"], " y ", ["count"], " más"],
   "7acc2ac75f054354": "Detalles de conexión",
-  "7ad1d2ae5351e708": "Opciones de diseño",
   "7ad36fe589384935": "Conserva el historial completo",
   "7ad97e99a67c320a": "restaurar",
   "7ada7a6638c1a35e": "Escanea un código QR de vinculación de Bottega en tu equipo.",
@@ -6868,6 +6873,7 @@
   "7e37fce6a8b4eb6f": "No se completó el inicio de sesión. Inténtalo de nuevo o continúa con tu correo.",
   "7e3fe38a53ce718a": ["Introduce minutos enteros del 1 al ", ["max"], ", o déjalo en blanco."],
   "7e412765fa4a470d": "Una imagen pegada supera el límite de 10 MB por adjunto.",
+  "7e42ba5a68cca2de": "No encontrado",
   "7e59fcb08a09e02e": ["Entornos vinculados está desactivado en ", ["via"]],
   "7e5e2d5fb7782e28": ["Verificando ", ["model"], "…"],
   "7e6a42242727cb0a": ["Tipo de archivo no compatible para «", ["name"], "»."],
@@ -6997,6 +7003,7 @@
   "809a44f7d19a7a67": "Gestionar uso",
   "809ad4bcb44ffae0": "Reescribir guía",
   "809d0e3585ae77f9": "Los hilos de subagentes no pueden iniciar chats laterales.",
+  "80a405cece3f5468": "Recorrido de UI",
   "80aef62df7099103": "Previsualizar una página HTML",
   "80b18b870e99f87f": "Añádelas en el gestor de issues para usarlas aquí.",
   "80b2d0995e0674a7": "No se pudo conectar el entorno del relay.",
@@ -8794,6 +8801,7 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Reactivar",
+  "9a598edc765bd02b": "Ajuste del proyecto",
   "9a5caf3922e3c49e": [
     "Este ordenador ejecuta una versión anterior de Bottega (",
     ["version"],
@@ -10504,6 +10512,7 @@
   "ba013365eeb16a3c": "Abre una carpeta o clona un repositorio",
   "ba2b444c4aebc6ec": "Esta conexión no puede actualizar la rama del hilo.",
   "ba2f91d150210d07": "Reproducción en segundo plano",
+  "ba30007427030d21": "Ninguno",
   "ba3fa151a0d1cbad": "Cargar comentarios anteriores",
   "ba513bd51a61d626": "Autenticado",
   "ba5546045af86fc2": "Tamaño de fuente",
@@ -11370,6 +11379,7 @@
   "cae675e4fe1f0bae": ["se restablece en ", ["duration"]],
   "caf3f25b645c4205": "Objetivo completado",
   "caf735e5a127b2cf": "Quitar la clave del entorno",
+  "caf9568007bac953": "Estilos integrados",
   "cafc2ce42bda1f8e": [
     [
       "status",
@@ -12406,6 +12416,7 @@
   "db75c621532c2eac": "Estado",
   "db921bb452fb64db": "Listo para configurar",
   "dba32c047867fc75": "Sistema de diseño",
+  "dba6aca151bdb6df": "Configurar opciones de diseño",
   "dba9c00ab2c89e1a": "Autor desconocido",
   "dbaa6ddcfa533973": "Nueva tabla de Base",
   "dbad2ceec7c05bac": [

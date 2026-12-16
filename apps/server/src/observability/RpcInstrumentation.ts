@@ -236,6 +236,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.projectDbSubscribe]: "projectDb",
   // bottega: Group Open Artifact library traffic separately from project databases and Apps.
   [WS_METHODS.openArtifactsList]: "openArtifacts",
+  [WS_METHODS.openArtifactsProjectDesign]: "openArtifacts",
   [WS_METHODS.openArtifactsCreate]: "openArtifacts",
   [WS_METHODS.openArtifactsUpdate]: "openArtifacts",
   [WS_METHODS.openArtifactsDelete]: "openArtifacts",

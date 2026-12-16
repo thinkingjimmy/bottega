@@ -177,7 +177,10 @@ vi.mock("../features/sharing/incoming-share-storage", () => ({
 }));
 
 import type { DraftComposerAttachment } from "../lib/composerImages";
-import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
+import {
+  formatComposerContextReference,
+  toKindScopedComposerContextId,
+} from "@t3tools/shared/composerContextReferences";
 import { appAtomRegistry } from "./atom-registry";
 import { moveQuestionAttachmentsToThread } from "./question-attachment-preparation";
 import { threadOutboxManager } from "./thread-outbox";
@@ -1867,5 +1870,64 @@ describe("mobile composer drafts", () => {
       },
     });
     expect(composerAttachmentCleanupMocks.remove).not.toHaveBeenCalled();
+  });
+
+  it("resets project-relative Design style while preserving mode and built-in presets on retarget", () => {
+    const key = "new-task:design-retarget";
+    const envId = EnvironmentId.make("env-1");
+    const projectA = ProjectId.make("proj-a");
+    const projectB = ProjectId.make("proj-b");
+    const contextId = toKindScopedComposerContextId("bottega-skill", "design-options");
+
+    retargetNewTaskDraft(key, { environmentId: envId, projectId: projectA });
+    const withProjectStyle = {
+      version: 1 as const,
+      kind: "bottega-skill" as const,
+      contextId,
+      label: "Design",
+      skillId: "design-options" as const,
+      designOptions: { mode: "options" as const, style: "none" as const },
+    };
+    insertComposerDraftContext(key, {
+      text: `${formatComposerContextReference(withProjectStyle)} Redesign settings`,
+      context: { version: 1, records: [withProjectStyle] },
+    });
+
+    retargetNewTaskDraft(key, { environmentId: envId, projectId: projectB });
+    expect(getComposerDraftSnapshot(key).context?.records).toEqual([
+      {
+        version: 1,
+        kind: "bottega-skill",
+        contextId,
+        label: "Design",
+        skillId: "design-options",
+        designOptions: { mode: "options" },
+      },
+    ]);
+
+    setComposerDraftContext(key, {
+      version: 1,
+      records: [
+        {
+          version: 1,
+          kind: "bottega-skill",
+          contextId,
+          label: "Design",
+          skillId: "design-options",
+          designOptions: { mode: "options", style: "apple" },
+        },
+      ],
+    });
+    retargetNewTaskDraft(key, { environmentId: envId, projectId: projectA });
+    expect(getComposerDraftSnapshot(key).context?.records).toEqual([
+      {
+        version: 1,
+        kind: "bottega-skill",
+        contextId,
+        label: "Design",
+        skillId: "design-options",
+        designOptions: { mode: "options", style: "apple" },
+      },
+    ]);
   });
 });

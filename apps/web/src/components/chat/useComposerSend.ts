@@ -675,6 +675,10 @@ export function useComposerSend(input: ComposerSendInput) {
     if (onSideChat && sendCtx && sideChatCommand && sideChatDisabledReason === null) {
       const replyTo =
         useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;
+      // bottega: Capture selected Design mode/style before clearing the draft for a side chat.
+      const sideChatDesignOptions =
+        useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.designOptions ??
+        null;
       const prompt = withReplyReference(sideChatCommand.prompt, replyTo);
       const { sendableTerminalContexts, hasSendableContent } = deriveComposerSendState({
         prompt,
@@ -714,6 +718,8 @@ export function useComposerSend(input: ComposerSendInput) {
         prompt,
         sendableTerminalContexts,
         replyTo,
+        // bottega: Carry side-chat Design options into the send snapshot.
+        designOptions: sideChatDesignOptions,
       });
       const capabilities = liveAttachmentCapabilities(environmentId, snapshot.files);
       if (capabilities.fileBlockReason !== null) {
@@ -751,6 +757,8 @@ export function useComposerSend(input: ComposerSendInput) {
               // bottega: Side chats can start with a skill selected in the composer.
               text: snapshot.messageText,
               project: scopeProjectRef(activeThread.environmentId, activeThread.projectId),
+              // bottega: Include Design options in serialized side-chat message context.
+              designOptions: snapshot.designOptions,
               attachments: snapshot.attachments.map((attachment, index) => ({
                 attachment,
                 attachmentId: attachmentIds[index]!,
@@ -878,6 +886,9 @@ export function useComposerSend(input: ComposerSendInput) {
       : promptAtSend;
     const replyTo =
       useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;
+    // bottega: Capture Design mode/style selection for this send.
+    const composerDesignOptions =
+      useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.designOptions ?? null;
     const promptForSend = withReplyReference(draftPrompt, replyTo);
     if (warnStrandedThreadContext(promptForSend, composerThreadContexts)) return;
     if (queuedRunEdit.isEditing) {
@@ -908,6 +919,8 @@ export function useComposerSend(input: ComposerSendInput) {
           threadContexts: composerThreadContexts,
           environmentContexts: composerEnvironmentContexts,
           replyTo,
+          // bottega: Carry Design options into follow-up sends.
+          designOptions: composerDesignOptions,
         },
         setThreadError,
         { dispatchMode, submissionIntent },
@@ -1051,6 +1064,8 @@ export function useComposerSend(input: ComposerSendInput) {
       threadContexts: composerThreadContexts,
       environmentContexts: composerEnvironmentContexts,
       replyTo,
+      // bottega: Carry Design options into the primary send snapshot.
+      designOptions: composerDesignOptions,
     });
     const {
       files: composerFilesSnapshot,
@@ -1186,6 +1201,8 @@ export function useComposerSend(input: ComposerSendInput) {
         // bottega: Every target gets the IDs selected in the same draft.
         text: messageTextForSend,
         project: scopeProjectRef(activeProject.environmentId, activeProject.id),
+        // bottega: Include Design options in serialized message context.
+        designOptions: sendSnapshot.designOptions,
         terminalContexts: composerTerminalContextsSnapshot,
         reviewComments: composerReviewCommentsSnapshot,
         previewAnnotations: composerPreviewAnnotationsSnapshot,

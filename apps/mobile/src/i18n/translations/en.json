@@ -2952,6 +2952,7 @@
   "36372bd5ec7f80c7": "Google Doc template",
   "363ac2c20d8ab7c3": "Use the preview browser",
   "363c45212a7c270b": [["count"], " machines are overloaded"],
+  "364129bd8b51b457": "Style",
   "3643c52a8a8c82e8": "Read process diagnostics, resource history, and usage totals.",
   "366f45c9a43941f7": "Opens this agent's thread. Long press to copy.",
   "3676d2dcea905d5c": "On an environment",
@@ -3096,6 +3097,7 @@
     " managed tunnels. Unlink an environment to free one up."
   ],
   "394673f8222519ae": "or paste an API key",
+  "394a06ac8dbb6004": "Side-by-side directions · Comment to pick",
   "394b8854a9fa8262": "Wrong docs",
   "39521aab44a1af98": "Review a pull request",
   "3961708dd5257576": "Delete view",
@@ -4624,6 +4626,7 @@
   ],
   "561e086ad1cd4960": "word break",
   "561f8e3097bf9636": ["Collapse details for ", ["environment"]],
+  "561fad3d033344d7": "Freeform",
   "5622387b1ada1068": "last project",
   "562eeedc0de805fe": "No other repositories",
   "56388d93abb92245": "This thread does not have a workspace root yet, so there is nowhere to open a shell.",
@@ -4728,6 +4731,7 @@
   "5887433c45d03e78": "Thread copied",
   "58973c03fe59a1a8": ["Time range: ", ["range"]],
   "589f0207741dde84": "Send response",
+  "58a0c7c744c4c7e2": "Main path + branch & edge-state prototype",
   "58b82eb1b1c08051": ["Downloaded ", ["fileName"]],
   "58bba35acd5e6ed1": ["Unsupported image type for '", ["name"], "'."],
   "58ca2fa0558f5710": "Done",
@@ -4831,7 +4835,6 @@
       }
     ]
   ],
-  "5acc6ead688684be": "Design options first",
   "5adf4a9b90f2f182": ["Worked for ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -5022,6 +5025,7 @@
   "5f26aef235acd5f7": "light mode",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5f4b5c713e83e97f": "Running terminals",
+  "5f57f3ac58f21b31": "Mode",
   "5f6a1e43c1257d01": "Send finished recordings to this environment.",
   "5f8a3e7eb86b1879": "Close search",
   "5f8eaa146e285169": "Sign out?",
@@ -5550,6 +5554,7 @@
   "69ab232e17f6e4b2": "Deregister",
   "69b2b255571329bf": "Could not wake thread",
   "69b4919df47f81df": "Check the connection and try again.",
+  "69ba1deb3531b2fc": "Flows as journey · Single screen as 3 options",
   "69cb2e4ce24a942c": "Clone a repository",
   "69d9229628160937": ["It's no longer on your ", ["connect"], " account."],
   "69da2e5010a95425": "Agent work in progress",
@@ -6520,6 +6525,7 @@
     ]
   ],
   "7998b80e7bd5c098": [["host"], " sent a server configuration update this client could not read."],
+  "79b7c6cb7b5ba6e9": "3 Options",
   "79b89bde5872dc29": "Sign in to Bottega Connect before adding or rejecting a machine.",
   "79be67c8885af022": "Reconnect",
   "79c1175191d93fb9": "Work waits for a free CPU most of the time, so agents and builds run slowly.",
@@ -6628,7 +6634,6 @@
   "7ac271fd763812bc": "Queued message",
   "7ac83c5d3de4625e": [["names"], " and ", ["count"], " more"],
   "7acc2ac75f054354": "Connection details",
-  "7ad1d2ae5351e708": "Design options",
   "7ad36fe589384935": "Keeps the full history",
   "7ad97e99a67c320a": "restore",
   "7ada7a6638c1a35e": "Scan a pairing QR code from Bottega on your computer.",
@@ -6792,6 +6797,7 @@
   "7e37fce6a8b4eb6f": "Sign-in was not completed. Try again or continue with email.",
   "7e3fe38a53ce718a": ["Enter whole minutes from 1 to ", ["max"], ", or leave it blank."],
   "7e412765fa4a470d": "A pasted image exceeds the 10 MB attachment limit.",
+  "7e42ba5a68cca2de": "Not found",
   "7e59fcb08a09e02e": ["Linked environments is off on ", ["via"]],
   "7e5e2d5fb7782e28": ["Verifying ", ["model"], "…"],
   "7e6a42242727cb0a": ["Unsupported file type for '", ["name"], "'."],
@@ -6915,6 +6921,7 @@
   "809a44f7d19a7a67": "Manage usage",
   "809ad4bcb44ffae0": "Rewrite guide",
   "809d0e3585ae77f9": "Subagent threads cannot start side chats.",
+  "80a405cece3f5468": "UI Journey",
   "80aef62df7099103": "Preview an HTML page",
   "80b18b870e99f87f": "Add them on the tracker to use them here.",
   "80b2d0995e0674a7": "Could not connect relay environment.",
@@ -8698,6 +8705,7 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Wake",
+  "9a598edc765bd02b": "Project preset",
   "9a5caf3922e3c49e": [
     "This computer is running an older version of Bottega (",
     ["version"],
@@ -10367,6 +10375,7 @@
   "ba013365eeb16a3c": "Open a folder or clone a repository",
   "ba2b444c4aebc6ec": "This connection cannot update the thread's branch.",
   "ba2f91d150210d07": "Background playback",
+  "ba30007427030d21": "None",
   "ba3fa151a0d1cbad": "Load older comments",
   "ba513bd51a61d626": "Authenticated",
   "ba5546045af86fc2": "Font size",
@@ -11214,6 +11223,7 @@
   "cae675e4fe1f0bae": ["resets in ", ["duration"]],
   "caf3f25b645c4205": "Goal complete",
   "caf735e5a127b2cf": "Remove key from environment",
+  "caf9568007bac953": "Built-in presets",
   "cafc2ce42bda1f8e": [
     [
       "status",
@@ -12241,6 +12251,7 @@
   "db75c621532c2eac": "State",
   "db921bb452fb64db": "Ready to configure",
   "dba32c047867fc75": "Design System",
+  "dba6aca151bdb6df": "Configure Design options",
   "dba9c00ab2c89e1a": "Unknown author",
   "dbaa6ddcfa533973": "New Base table",
   "dbad2ceec7c05bac": [

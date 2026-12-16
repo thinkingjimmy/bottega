@@ -6,10 +6,15 @@
  */
 
 import { composerCreationCommands } from "@t3tools/client-runtime/bottega/composer-slash-menu";
-import { openArtifactTypeForComposerSkill, type BottegaComposerSkillId } from "@t3tools/contracts";
+import {
+  openArtifactTypeForComposerSkill,
+  type BottegaComposerSkillId,
+  type BottegaDesignOptions,
+} from "@t3tools/contracts";
+import { formatBottegaDesignChipLabel } from "@t3tools/shared/bottega/designOptionsCopy";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { T, useGT, useMessages } from "gt-react";
-import { createElement } from "react";
+import { createElement, use } from "react";
 import {
   AppWindowIcon,
   AtSignIcon,
@@ -39,6 +44,7 @@ import {
 } from "~/components/ui/menu";
 import { type ComposerContextReference } from "~/lib/composerContextReferences";
 import { artifactTypeIcons } from "../artifacts/artifactTypeIcons";
+import { BottegaDesignChipContext, DesignOptionsChipMenu } from "./DesignOptionsMenu";
 import { composerSkillByReference, visibleComposerSkills } from "./composerSkills";
 
 export function ComposerSkillIcon({
@@ -203,16 +209,39 @@ export function BottegaSkillChip({
   kind,
   contextId,
   referenceLabel,
+  designOptions,
   remove,
 }: {
   kind: string;
   contextId: string;
   referenceLabel: string;
+  designOptions?: BottegaDesignOptions | undefined;
   remove?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const translate = useMessages();
+  const designContext = use(BottegaDesignChipContext);
   const skill = composerSkillByReference(kind, contextId);
+  if (skill?.skillId === "design-options") {
+    if (designContext?.editable) {
+      return (
+        <DesignOptionsChipMenu
+          icon={<ComposerSkillIcon skillId="design-options" />}
+          designOptions={designContext.designOptions}
+          hasProjectDesignFile={designContext.hasProjectDesignFile}
+          onChangeDesignOptions={designContext.onChangeDesignOptions}
+          remove={remove}
+        />
+      );
+    }
+    const label = formatBottegaDesignChipLabel(designOptions, undefined, translate);
+    return (
+      <ContextChip kind="skill">
+        <ComposerSkillIcon skillId="design-options" />
+        <ContextChipLabel>{label}</ContextChipLabel>
+      </ContextChip>
+    );
+  }
   const label = skill ? translate(skill.label) : referenceLabel;
   return (
     <ContextChip kind="skill">

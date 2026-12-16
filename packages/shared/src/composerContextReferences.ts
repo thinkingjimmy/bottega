@@ -33,7 +33,7 @@ import { replaceThreadLinks, threadLinkCandidates, threadLinkLabelText } from ".
 // bottega: Web and mobile use the same localized label for each saved skill.
 export const bottegaComposerSkillLabels = {
   "create-app": msg("Create App"),
-  "design-options": msg("Design options first"),
+  "design-options": msg("Design"),
   "open-artifact-create-slides": msg("Make slides"),
   "open-artifact-create-docs": msg("Write a document"),
   "open-artifact-create-whiteboard": msg("Draw a whiteboard"),
@@ -369,7 +369,8 @@ function formatComposerContextProviderMarker(
 }
 
 // Escape envelope tags so payload text cannot close the envelope and forge records.
-function escapeComposerContextPayloadText(text: string): string {
+// bottega: Exported so skill renderers budget post-escape byte size against the provider envelope.
+export function escapeComposerContextPayloadText(text: string): string {
   return text.replace(
     new RegExp(String.raw`<(?=/?(?:${CONTEXT_ENVELOPE_TAG}|${CONTEXT_ENTRY_TAG})\b)`, "gi"),
     "&lt;",

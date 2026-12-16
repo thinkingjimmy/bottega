@@ -24,6 +24,8 @@ import {
 } from "./baseSchemas.ts";
 import {
   AppRef,
+  // bottega: Share Bottega Design option schemas from the Bottega contract module.
+  BottegaDesignOptions,
   // bottega: Stashed prompts retain portable attachments and their context records.
   PersistedComposerFileAttachment,
   PersistedComposerImageAttachment,
@@ -297,6 +299,8 @@ export const BottegaSkillContextRecord = Schema.Struct({
       projectId: Schema.optionalKey(AppRef.fields.projectId),
     }),
   ),
+  // bottega: Optional design layout mode and style preset for the design-options skill.
+  designOptions: Schema.optionalKey(BottegaDesignOptions),
 });
 export type BottegaSkillContextRecord = typeof BottegaSkillContextRecord.Type;
 

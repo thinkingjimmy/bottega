@@ -114,7 +114,9 @@ export function beginMessageEdit(
       record.kind === "thread" ||
       record.kind === "environment" ||
       record.kind === "response" ||
-      record.kind === "skill",
+      record.kind === "skill" ||
+      // bottega: Keep built-in skill options (e.g. design-options) when editing a sent message.
+      record.kind === "bottega-skill",
   );
   const replacementRefs = new Map(
     sourceRecords.flatMap((record) => {
@@ -184,6 +186,22 @@ export function beginMessageEdit(
     }
   }
   if (reply) store.setReplyTo(draftId, reply);
+  // bottega: Restore design-options mode/style when editing a sent Design message.
+  const designSkillRecord = context.find(
+    (record) =>
+      record.kind === "bottega-skill" &&
+      "skillId" in record &&
+      record.skillId === "design-options" &&
+      record.designOptions !== undefined,
+  );
+  if (
+    designSkillRecord &&
+    designSkillRecord.kind === "bottega-skill" &&
+    "designOptions" in designSkillRecord &&
+    designSkillRecord.designOptions
+  ) {
+    store.setDesignOptions(draftId, designSkillRecord.designOptions);
+  }
   store.addImages(draftId, images, { allowDuplicates: true });
   store.addFiles(draftId, files, { allowDuplicates: true });
   appAtomRegistry.set(messageEditAtom(scopedThreadKey(threadRef)), {

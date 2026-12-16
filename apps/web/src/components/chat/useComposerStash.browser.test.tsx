@@ -1,5 +1,8 @@
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
+import {
+  formatComposerContextReference,
+  toKindScopedComposerContextId,
+} from "@t3tools/shared/composerContextReferences";
 import { expect, it, vi } from "vite-plus/test";
 
 import { act, render } from "../../../test/render";
@@ -377,4 +380,91 @@ it("leaves the composer draft alone on Mod+S while a file editor outside the com
       "Draft stashed from the composer",
     ]);
   });
+});
+
+it("clears Design options on stash and restores the chosen entry instead of keeping stale options", async () => {
+  const target = DraftId.make("stash-design-options-two-entries");
+  using _draft = {
+    [Symbol.dispose]: () => useComposerDraftStore.getState().clearComposerContent(target),
+  };
+  using _stash = {
+    [Symbol.dispose]: () => {
+      writePromptStashStorageForTest("");
+      removeLocalStorageItem(PROMPT_STASH_STORAGE_KEY);
+    },
+  };
+  const designRef = formatComposerContextReference({
+    kind: "bottega-skill",
+    contextId: toKindScopedComposerContextId("bottega-skill", "design-options"),
+    label: "Design",
+  });
+  const promptRef = { current: `${designRef} Apple landing` };
+  function DesignStashHarness() {
+    const { restoreStashEntryStable, stashQueue } = useComposerStash(
+      queuedEditInput(target, promptRef),
+    );
+    return (
+      <>
+        {stashQueue.map((entry) => (
+          <button key={entry.id} type="button" onClick={() => void restoreStashEntryStable(entry)}>
+            {entry.prompt}
+          </button>
+        ))}
+      </>
+    );
+  }
+
+  useComposerDraftStore.getState().setPrompt(target, promptRef.current);
+  useComposerDraftStore.getState().setDesignOptions(target, { style: "apple" });
+  await using screen = await render(<DesignStashHarness />);
+
+  // Stash Apple -> composer clears prompt and designOptions.
+  await act(pressStashShortcut);
+  await vi.waitFor(() => expect(promptRef.current).toBe(""));
+  expect(
+    useComposerDraftStore.getState().getComposerDraft(target)?.designOptions ?? null,
+  ).toBeNull();
+
+  // Stash Stripe -> composer clears prompt and designOptions again.
+  promptRef.current = `${designRef} Stripe pricing`;
+  useComposerDraftStore.getState().setPrompt(target, promptRef.current);
+  useComposerDraftStore.getState().setDesignOptions(target, { style: "stripe" });
+  await act(pressStashShortcut);
+  await vi.waitFor(() => expect(usePromptStashStore.getState().entries).toHaveLength(2));
+  expect(
+    useComposerDraftStore.getState().getComposerDraft(target)?.designOptions ?? null,
+  ).toBeNull();
+
+  // Restore Apple into the empty composer -> Apple wins (not Stripe).
+  const appleButton = screen.getByRole("button", { name: /Apple landing/ });
+  await act(async () => {
+    await appleButton.click();
+  });
+  await vi.waitFor(() =>
+    expect(useComposerDraftStore.getState().getComposerDraft(target)?.designOptions).toEqual({
+      style: "apple",
+    }),
+  );
+
+  // Stash a default Design chip (no custom options), simulate stale designOptions left after deleting a chip,
+  // then restore the default Design chip -> stale options are cleared to null.
+  promptRef.current = `${designRef} Default canvas`;
+  useComposerDraftStore.getState().setPrompt(target, promptRef.current);
+  useComposerDraftStore.getState().setDesignOptions(target, null);
+  await act(pressStashShortcut);
+  await vi.waitFor(() =>
+    expect(
+      usePromptStashStore.getState().entries.some((e) => e.prompt.includes("Default canvas")),
+    ).toBe(true),
+  );
+  useComposerDraftStore.getState().setDesignOptions(target, { style: "linear" });
+  const defaultButton = screen.getByRole("button", { name: /Default canvas/ });
+  await act(async () => {
+    await defaultButton.click();
+  });
+  await vi.waitFor(() =>
+    expect(
+      useComposerDraftStore.getState().getComposerDraft(target)?.designOptions ?? null,
+    ).toBeNull(),
+  );
 });

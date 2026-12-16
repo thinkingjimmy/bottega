@@ -6,13 +6,20 @@
  */
 
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, OpenArtifactId, ProjectId, ThreadId } from "@t3tools/contracts";
 import {
   formatComposerContextReference,
   toKindScopedComposerContextId,
 } from "@t3tools/shared/composerContextReferences";
 import { expect, it } from "vite-plus/test";
-import { appSkillPrompt, composerSkillRecords } from "./composerSkills";
+import {
+  DESIGN_SKILL_CONTEXT_ID,
+  appSkillPrompt,
+  applyRestoredDesignOptions,
+  composerSkillRecords,
+  designSkillClipboardRecord,
+  designSkillStashRecords,
+} from "./composerSkills";
 
 it("keeps an App edit reference scoped to its original host and project", () => {
   const primary = EnvironmentId.make("local");
@@ -45,4 +52,101 @@ it("resolves a ui-review chip reference into a BottegaSkillContextRecord", () =>
       label: "Review UI",
     },
   ]);
+});
+
+it("serializes explicit Design options independently of probe state and exports clipboard records", () => {
+  const prompt = `${formatComposerContextReference({
+    kind: "bottega-skill",
+    contextId: DESIGN_SKILL_CONTEXT_ID,
+    label: "Design",
+  })} Redesign settings`;
+
+  expect(composerSkillRecords(prompt, undefined, [], null)[0]?.designOptions).toBeUndefined();
+  expect(composerSkillRecords(prompt, undefined, [], { style: "none" })[0]?.designOptions).toEqual({
+    style: "none",
+  });
+  expect(
+    composerSkillRecords(prompt, undefined, [], { mode: "ui-journey", style: "linear" })[0]
+      ?.designOptions,
+  ).toEqual({ mode: "ui-journey", style: "linear" });
+
+  const artifactId = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f1");
+  expect(
+    designSkillClipboardRecord({
+      wanted: new Set([DESIGN_SKILL_CONTEXT_ID]),
+      designOptions: { mode: "options", style: "apple", artifactId },
+      label: "Design",
+    }),
+  ).toMatchObject({
+    kind: "bottega-skill",
+    skillId: "design-options",
+    designOptions: { mode: "options", style: "apple", artifactId },
+  });
+  // Default Design chip still emits a clipboard record so pasting clears stale draft options.
+  expect(
+    designSkillClipboardRecord({
+      wanted: new Set([DESIGN_SKILL_CONTEXT_ID]),
+      designOptions: null,
+      label: "Design",
+    }),
+  ).toEqual({
+    version: 1,
+    kind: "bottega-skill",
+    contextId: DESIGN_SKILL_CONTEXT_ID,
+    label: "Design",
+    skillId: "design-options",
+  });
+  // Stash records keep mode/style but drop conversation-scoped artifactId.
+  expect(
+    designSkillStashRecords(prompt, { mode: "ui-journey", style: "stripe", artifactId })[0]
+      ?.designOptions,
+  ).toEqual({ mode: "ui-journey", style: "stripe" });
+
+  // Restoration keeps artifactId only for the same environment+thread, strips it elsewhere, and clears stale options on default chip restore.
+  const envA = EnvironmentId.make("env-a");
+  const envB = EnvironmentId.make("env-b");
+  const threadA = ThreadId.make("thread-a");
+  const threadB = ThreadId.make("thread-b");
+  let saved: unknown = "unset";
+  applyRestoredDesignOptions({
+    target: { environmentId: envA, threadId: threadA },
+    incomingHasDesignChip: true,
+    incomingOptions: { style: "apple", artifactId },
+    currentPrompt: "",
+    currentOptions: { style: "stripe" },
+    sourceEnvironmentId: envA,
+    sourceThreadId: threadA,
+    setDesignOptions: (_t, next) => {
+      saved = next;
+    },
+  });
+  expect(saved).toEqual({ style: "apple", artifactId });
+
+  applyRestoredDesignOptions({
+    target: { environmentId: envB, threadId: threadB },
+    incomingHasDesignChip: true,
+    incomingOptions: { style: "apple", artifactId },
+    currentPrompt: "",
+    currentOptions: null,
+    sourceEnvironmentId: envA,
+    sourceThreadId: threadA,
+    setDesignOptions: (_t, next) => {
+      saved = next;
+    },
+  });
+  expect(saved).toEqual({ style: "apple" });
+
+  applyRestoredDesignOptions({
+    target: { environmentId: envA, threadId: threadA },
+    incomingHasDesignChip: true,
+    incomingOptions: null,
+    currentPrompt: "",
+    currentOptions: { style: "stripe" },
+    sourceEnvironmentId: envA,
+    sourceThreadId: threadA,
+    setDesignOptions: (_t, next) => {
+      saved = next;
+    },
+  });
+  expect(saved).toBeNull();
 });

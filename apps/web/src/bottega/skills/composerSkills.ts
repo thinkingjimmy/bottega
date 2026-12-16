@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Built-in skill IDs, translated labels, composer references, and saved skill records.
- * [OUTPUT]: Skill definitions and project-bound App edit records for selected chips.
- * [POS]: Keeps the plus menu and draft projection on the same catalog.
+ * [INPUT]: Built-in skill IDs, translated labels, composer references, Design option overrides, and saved skill records.
+ * [OUTPUT]: Skill definitions, project-bound App edit records, and Design skill draft/stash/clipboard helpers.
+ * [POS]: Keeps the plus menu, draft projection, stash, queued edit, and clipboard on the same Bottega skill catalog.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -12,10 +12,15 @@ import {
   openArtifactCreationKey,
   openArtifactTypeForComposerSkill,
   type BottegaAppEditTarget,
+  type BottegaDesignOptions,
   type BottegaSkillContextRecord,
   type ComposerContextRecord,
+  type EnvironmentId,
   type ScopedProjectRef,
+  type ScopedThreadRef,
+  type ThreadId,
 } from "@t3tools/contracts";
+import { serializeBottegaDesignOptions } from "@t3tools/shared/bottega/designOptions";
 import { isComposerSkillVisible } from "@t3tools/shared/bottegaFeatures";
 import {
   appIdFromComposerAppEditContextId,
@@ -41,7 +46,118 @@ export const visibleComposerSkills = composerSkills.filter(({ skillId }) =>
   isComposerSkillVisible(skillId),
 );
 const appPrefix = toKindScopedComposerContextId("bottega-skill", "create-app");
+export const DESIGN_SKILL_CONTEXT_ID = toKindScopedComposerContextId(
+  "bottega-skill",
+  "design-options",
+);
+const DESIGN_SKILL_REFERENCE_MARKER = `](t3-context://v1/bottega-skill/${DESIGN_SKILL_CONTEXT_ID})`;
 const validTarget = Schema.is(AppCreate.fields.id);
+
+export function hasDesignSkillChipInPrompt(prompt: string): boolean {
+  return prompt.includes(DESIGN_SKILL_REFERENCE_MARKER);
+}
+
+export function extractDesignOptionsFromRecords(
+  records: ReadonlyArray<ComposerContextRecord> | undefined,
+): BottegaDesignOptions | null {
+  const match = records?.find(
+    (record): record is BottegaSkillContextRecord =>
+      record.kind === "bottega-skill" &&
+      "skillId" in record &&
+      record.skillId === "design-options" &&
+      record.designOptions !== undefined,
+  );
+  return match?.designOptions ?? null;
+}
+
+function stripArtifactIdFromDesignOptions(
+  options: BottegaDesignOptions | null | undefined,
+): BottegaDesignOptions | null {
+  if (!options) return null;
+  const { artifactId: _artifactId, ...rest } = options;
+  return serializeBottegaDesignOptions(rest) ?? null;
+}
+
+function resolveRestoredDesignOptions(input: {
+  readonly incomingHasDesignChip: boolean;
+  readonly incomingOptions: BottegaDesignOptions | null | undefined;
+  readonly currentPrompt: string;
+  readonly currentOptions: BottegaDesignOptions | null | undefined;
+  readonly preserveArtifactId: boolean;
+}): {
+  readonly shouldUpdate: boolean;
+  readonly nextOptions: BottegaDesignOptions | null;
+} {
+  if (!input.incomingHasDesignChip) {
+    return { shouldUpdate: false, nextOptions: null };
+  }
+  const destinationHasLiveChip = hasDesignSkillChipInPrompt(input.currentPrompt);
+  if (destinationHasLiveChip && input.currentOptions) {
+    return { shouldUpdate: false, nextOptions: null };
+  }
+  const nextOptions = input.preserveArtifactId
+    ? (serializeBottegaDesignOptions(input.incomingOptions) ?? null)
+    : stripArtifactIdFromDesignOptions(input.incomingOptions);
+  if (destinationHasLiveChip && nextOptions === null) {
+    return { shouldUpdate: false, nextOptions: null };
+  }
+  return { shouldUpdate: true, nextOptions };
+}
+
+export function applyRestoredDesignOptions<TTarget extends string | ScopedThreadRef>(input: {
+  readonly target: TTarget;
+  readonly incomingHasDesignChip: boolean;
+  readonly incomingOptions: BottegaDesignOptions | null | undefined;
+  readonly currentPrompt: string;
+  readonly currentOptions: BottegaDesignOptions | null | undefined;
+  readonly sourceEnvironmentId?: EnvironmentId | null;
+  readonly sourceThreadId?: ThreadId | undefined;
+  readonly setDesignOptions: (target: TTarget, options: BottegaDesignOptions | null) => void;
+}): void {
+  const preserveArtifactId =
+    typeof input.target !== "string" &&
+    input.sourceEnvironmentId !== undefined &&
+    input.sourceEnvironmentId !== null &&
+    input.sourceEnvironmentId === input.target.environmentId &&
+    input.sourceThreadId !== undefined &&
+    input.sourceThreadId === input.target.threadId;
+  const result = resolveRestoredDesignOptions({
+    incomingHasDesignChip: input.incomingHasDesignChip,
+    incomingOptions: input.incomingOptions,
+    currentPrompt: input.currentPrompt,
+    currentOptions: input.currentOptions,
+    preserveArtifactId,
+  });
+  if (result.shouldUpdate) {
+    input.setDesignOptions(input.target, result.nextOptions);
+  }
+}
+
+export function designSkillClipboardRecord(input: {
+  readonly wanted: ReadonlySet<string>;
+  readonly designOptions: BottegaDesignOptions | null | undefined;
+  readonly label: string;
+}): BottegaSkillContextRecord | null {
+  if (!input.wanted.has(DESIGN_SKILL_CONTEXT_ID)) return null;
+  const serialized = serializeBottegaDesignOptions(input.designOptions);
+  return {
+    version: 1,
+    kind: "bottega-skill",
+    contextId: DESIGN_SKILL_CONTEXT_ID,
+    label: input.label,
+    skillId: "design-options",
+    ...(serialized !== undefined ? { designOptions: serialized } : {}),
+  };
+}
+
+export function designSkillStashRecords(
+  prompt: string,
+  designOptions: BottegaDesignOptions | null | undefined,
+): BottegaSkillContextRecord[] {
+  const stripped = stripArtifactIdFromDesignOptions(designOptions);
+  if (!stripped || !hasDesignSkillChipInPrompt(prompt)) return [];
+  return composerSkillRecords(prompt, undefined, [], stripped);
+}
 
 export function appSkillPrompt(label: string, target?: BottegaAppEditTarget, text?: string) {
   const contextId = target ? composerAppEditContextId(target) : appPrefix;
@@ -68,6 +184,7 @@ export function composerSkillRecords(
   text: string,
   project?: ScopedProjectRef,
   originalRecords: ReadonlyArray<ComposerContextRecord> = [],
+  designOptions?: BottegaDesignOptions | null | undefined,
 ): BottegaSkillContextRecord[] {
   if (!text.includes("](t3-context://v1/bottega-skill/")) return [];
   const originals = new Map(
@@ -78,12 +195,26 @@ export function composerSkillRecords(
     ),
   );
   const records = new Map<string, BottegaSkillContextRecord>();
+  const hasExplicitDesignOptions = designOptions !== undefined;
+  const serializedDesignOptions = hasExplicitDesignOptions
+    ? serializeBottegaDesignOptions(designOptions)
+    : undefined;
   for (const reference of collectComposerContextReferences(text)) {
     if (reference.kind !== "bottega-skill") continue;
     const original = originals.get(reference.contextId);
     if (original !== undefined) {
       if (isBottegaSkillForProject(original, project)) {
-        records.set(original.contextId, original);
+        if (original.skillId === "design-options" && hasExplicitDesignOptions) {
+          const { designOptions: _previousDesignOptions, ...rest } = original;
+          records.set(original.contextId, {
+            ...rest,
+            ...(serializedDesignOptions !== undefined
+              ? { designOptions: serializedDesignOptions }
+              : {}),
+          });
+        } else {
+          records.set(original.contextId, original);
+        }
       }
       continue;
     }
@@ -92,6 +223,10 @@ export function composerSkillRecords(
     const target = project && skill.appId ? { ...project, appId: skill.appId } : undefined;
     if (skill.appId && (!target || composerAppEditContextId(target) !== reference.contextId))
       continue;
+    const recordDesignOptions =
+      skill.skillId === "design-options" && hasExplicitDesignOptions
+        ? serializedDesignOptions
+        : undefined;
     records.set(reference.contextId, {
       version: 1,
       kind: "bottega-skill",
@@ -99,6 +234,7 @@ export function composerSkillRecords(
       label: reference.label,
       skillId: skill.skillId,
       ...(target ? { target } : {}),
+      ...(recordDesignOptions !== undefined ? { designOptions: recordDesignOptions } : {}),
     });
   }
   return [...records.values()];

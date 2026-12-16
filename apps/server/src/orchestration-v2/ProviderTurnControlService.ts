@@ -442,9 +442,8 @@ export const layer: Layer.Layer<
             mcpAppModelContext,
             input.threadId,
           );
-          const editThread = message.context?.records.some(
-            (record) => record.kind === "bottega-skill" && "target" in record && record.target,
-          )
+          // bottega: Load the thread whenever a steered skill needs workspace or project scope.
+          const editThread = ComposerSkills.needsThreadForProjection(message)
             ? (yield* projections.getThreadRecords(input.threadId, [])).thread
             : undefined;
           yield* loaded.session.value

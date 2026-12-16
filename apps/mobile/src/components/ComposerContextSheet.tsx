@@ -17,6 +17,13 @@ import { useFormattingLocale } from "../i18n/formattingLocale";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../lib/changeRequestTerm";
 import { videoMimeType } from "@t3tools/shared/video";
+// bottega: Format read-only Design skill options inside sent-message context sheets.
+import { DEFAULT_BOTTEGA_DESIGN_MODE } from "@t3tools/shared/bottega/designOptions";
+import {
+  BOTTEGA_DESIGN_COPY,
+  formatBottegaDesignModeLabel,
+  formatBottegaDesignStyleSummary,
+} from "@t3tools/shared/bottega/designOptionsCopy";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -404,6 +411,26 @@ export function ComposerContextSheet(props: {
             ) : null}
             {record.kind === "environment" ? (
               <ContextField label={gt({ context: "computer" })`Machine`} value={record.label} />
+            ) : null}
+            {record.kind === "bottega-skill" &&
+            "skillId" in record &&
+            record.skillId === "design-options" ? (
+              // bottega: Show the sent message's Design mode and style selection.
+              <View className="gap-3">
+                <ContextField
+                  label={messages(BOTTEGA_DESIGN_COPY.modeHeading)}
+                  value={formatBottegaDesignModeLabel(
+                    record.designOptions?.mode ?? DEFAULT_BOTTEGA_DESIGN_MODE,
+                    messages,
+                  )}
+                />
+                {record.designOptions?.style ? (
+                  <ContextField
+                    label={messages(BOTTEGA_DESIGN_COPY.styleHeading)}
+                    value={formatBottegaDesignStyleSummary(record.designOptions.style, messages)}
+                  />
+                ) : null}
+              </View>
             ) : null}
             {record.kind === "skill" ? (
               <View className="gap-3">

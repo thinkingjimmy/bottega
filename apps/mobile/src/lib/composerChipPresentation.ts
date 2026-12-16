@@ -44,6 +44,8 @@ const CONTEXT_CHIP_PRESENTATIONS = {
     icon: "git-pull-request-arrow",
   },
   skill: { accent: "#b261be", icon: "skill" },
+  // bottega: Style first-party Bottega skill chips with the skill accent and icon.
+  "bottega-skill": { accent: "#b261be", icon: "skill" },
   thread: {
     accent: "#009c96",
     icon: "messages-square",

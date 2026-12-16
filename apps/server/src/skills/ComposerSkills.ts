@@ -38,6 +38,11 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as ServerConfig from "../config.ts";
 import { ServerEnvironmentIdentity } from "../environment/ServerEnvironment.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
+// bottega: On-demand design mode & style preset injection for design-options.
+import { renderDesignSkillBody } from "../bottega/designSkillInjection.ts";
+import { resolveProjectDesignWorkspaceRoot } from "../bottega/projectDesignFile.ts";
 
 const bodyLimit = 16 * 1024;
 const storedSkill = Schema.decodeUnknownOption(Schema.fromJsonString(BottegaSkillContextRecord));
@@ -53,6 +58,19 @@ const serverEnvironmentId = Effect.serviceOption(ServerEnvironmentIdentity).pipe
 
 export function supportsNativeGoalPrompt(driver: ProviderDriverKind, capability?: boolean) {
   return driver === "codex" || driver === "claudeAgent" || capability === true;
+}
+
+export function needsThreadForProjection(
+  message: Pick<OrchestrationV2ConversationMessage, "context">,
+): boolean {
+  return (
+    message.context?.records.some(
+      (record) =>
+        record.kind === "bottega-skill" &&
+        (("target" in record && record.target !== undefined) ||
+          ("skillId" in record && record.skillId === "design-options")),
+    ) ?? false
+  );
 }
 
 const readUsedSkills = Effect.fn("ComposerSkills.readUsedSkills")(function* (
@@ -103,6 +121,12 @@ const readUsedSkills = Effect.fn("ComposerSkills.readUsedSkills")(function* (
     }
     const previous = used.get(skill.value.skillId);
     if (previous?.messageId === message_id && previous.skill.target && !skill.value.target)
+      continue;
+    if (
+      previous?.messageId === message_id &&
+      previous.skill.designOptions &&
+      !skill.value.designOptions
+    )
       continue;
     used.set(skill.value.skillId, { skill: skill.value, messageId: message_id });
   }
@@ -229,6 +253,7 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
     )
       continue;
     if (!record.target && current.get(record.skillId)?.target) continue;
+    if (!record.designOptions && current.get(record.skillId)?.designOptions) continue;
     current.set(record.skillId, record);
   }
   const hasCurrentArtifactSelection = [...current.keys()].some(
@@ -271,6 +296,41 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
       continue;
     }
     let body = typeUrl ? contents.body.replaceAll("{{typeUrl}}", typeUrl) : contents.body;
+    if (record.skillId === "design-options") {
+      let workspaceRoot: string | undefined;
+      if (thread) {
+        const projectStore = Option.getOrUndefined(
+          yield* Effect.serviceOption(ProjectStore.ProjectStoreV2),
+        );
+        const knownWorkspaces = Option.getOrUndefined(
+          yield* Effect.serviceOption(KnownWorkspaces.KnownWorkspaces),
+        );
+        const git = Option.getOrUndefined(yield* Effect.serviceOption(GitVcsDriver.GitVcsDriver));
+        workspaceRoot = yield* resolveProjectDesignWorkspaceRoot(
+          { projectId: thread.projectId, worktreePath: thread.worktreePath },
+          {
+            projectStore,
+            knownWorkspaces,
+            listProjectWorktrees: git
+              ? (cwd) =>
+                  git
+                    .listWorktreePaths(cwd)
+                    .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []))
+              : undefined,
+          },
+        );
+      }
+      body = yield* Effect.tryPromise({
+        try: () =>
+          renderDesignSkillBody({
+            body,
+            skillDir: contents.path,
+            designOptions: record.designOptions,
+            workspaceRoot,
+          }),
+        catch: () => body,
+      }).pipe(Effect.orElseSucceed(() => body));
+    }
     if (record.target) {
       if (!thread) continue;
       const { appId } = record.target;

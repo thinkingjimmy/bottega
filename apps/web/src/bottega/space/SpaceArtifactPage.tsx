@@ -30,7 +30,7 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Atom } from "effect/reactivity";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import {
   ChevronLeftIcon,
   EllipsisIcon,
@@ -80,7 +80,12 @@ import {
   type SpaceDesktopToolbarDragRegionDetail,
 } from "../artifacts/artifactWebviewBridge";
 import { artifactPreviewRuntime } from "../artifacts/openArtifactPreview";
+import { bottegaComposerSkillLabels } from "@t3tools/shared/composerContextReferences";
 import { RenameItemDialog } from "./RenameItemDialog";
+import {
+  consumePendingSpaceDesignOptions,
+  seedSpaceArtifactDesignDraft,
+} from "./spaceDesignDefaults";
 import { SpaceAskAgentControl } from "./SpaceAskAgentControl";
 import { SpaceChatPane } from "./SpaceChatPane";
 import { SpaceTypeIcon } from "./spaceTypes";
@@ -344,6 +349,7 @@ function SpaceArtifactWorkbench({
   fromSpace: boolean;
 }) {
   const gt = useGT();
+  const translate = useMessages();
   const registry = useContext(RegistryContext);
   const navigate = useNavigate();
   const previewAvailable = usePreviewAvailable(environmentId);
@@ -595,6 +601,24 @@ function SpaceArtifactWorkbench({
         type: resolved.artifact.type,
         summary: resolved.artifact,
       }));
+      if (resolved.artifact.type === "design") {
+        if (!pending) {
+          const pendingDesignOptions = consumePendingSpaceDesignOptions(
+            environmentId,
+            targetArtifactId,
+          );
+          if (pendingDesignOptions) {
+            seedSpaceArtifactDesignDraft({
+              environmentId,
+              threadId: resolved.threadId,
+              designOptions: { ...pendingDesignOptions, artifactId: targetArtifactId },
+              chipLabel: translate(bottegaComposerSkillLabels["design-options"]),
+            });
+          }
+        } else if (resolved.pendingFeedbackDelivered === true) {
+          consumePendingSpaceDesignOptions(environmentId, targetArtifactId);
+        }
+      }
       focusChat(resolved.threadId);
       if (resolved.pendingFeedbackDelivered === false) {
         toastManager.add({
@@ -826,6 +850,9 @@ function SpaceArtifactWorkbench({
         toggleIfActive: true,
       });
     } else if (event.reason === "comment_sent" && mergedThreadId !== null) {
+      if (environmentId && activeArtifactTab.type === "design") {
+        consumePendingSpaceDesignOptions(environmentId, activeArtifactTab.artifactId);
+      }
       focusChat(mergedThreadId);
     } else if (event.reason === "comment_needs_chat") {
       triggerAskFlow({
@@ -993,6 +1020,9 @@ function SpaceArtifactWorkbench({
   const handleDesktopCommentSentEvent = useEffectEvent((event: Event) => {
     const detail = (event as CustomEvent<{ readonly artifactId?: string }>).detail;
     if (!activeArtifactTab || detail?.artifactId !== activeArtifactTab.artifactId) return;
+    if (environmentId && activeArtifactTab.type === "design") {
+      consumePendingSpaceDesignOptions(environmentId, activeArtifactTab.artifactId);
+    }
     if (liveThreadId !== null) {
       focusChat(liveThreadId);
     }

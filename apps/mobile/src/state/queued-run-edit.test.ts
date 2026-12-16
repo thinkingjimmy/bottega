@@ -21,9 +21,14 @@ import { threadComposerErrorsAtom } from "./thread-composer-error";
 import {
   flushComposerDrafts,
   getComposerDraftSnapshot,
+  setComposerDraftContext,
   setComposerDraftText,
   waitForComposerDraftsLoaded,
 } from "./use-composer-drafts";
+import {
+  formatComposerContextReference,
+  toKindScopedComposerContextId,
+} from "@t3tools/shared/composerContextReferences";
 
 vi.mock("../components/ui/Dialog", () => ({ alert: vi.fn() }));
 vi.mock("./session", () => ({ readEnvironmentScope: () => false }));
@@ -171,6 +176,61 @@ describe("beginQueuedRunEdit", () => {
     expect(getComposerDraftSnapshot(threadKey).text).toBe("other work");
     expect(appAtomRegistry.get(threadComposerErrorsAtom)[threadKey]?.message).toBe(
       "That message already started, so the edit was discarded.",
+    );
+  });
+
+  it("recovers a Design style-only queued edit into an empty thread draft", async () => {
+    await waitForComposerDraftsLoaded();
+    const threadKey = "env-exit:thread-design-edit-recover";
+    const runId = RunId.make("run-1");
+    const runs = Atom.make<ReadonlyArray<{ readonly id: RunId; readonly status: string }> | null>([
+      { id: runId, status: "queued" },
+    ]);
+    const designContextId = toKindScopedComposerContextId("bottega-skill", "design-options");
+    const originalContext: OrchestrationMessageContext = {
+      version: 1,
+      records: [
+        {
+          version: 1,
+          kind: "bottega-skill",
+          contextId: designContextId,
+          label: "Design",
+          skillId: "design-options",
+          designOptions: { style: "apple" },
+        },
+      ],
+    };
+    const editedContext: OrchestrationMessageContext = {
+      version: 1,
+      records: [
+        {
+          version: 1,
+          kind: "bottega-skill",
+          contextId: designContextId,
+          label: "Design",
+          skillId: "design-options",
+          designOptions: { style: "stripe" },
+        },
+      ],
+    };
+    const designRef = formatComposerContextReference({
+      kind: "bottega-skill",
+      contextId: designContextId,
+      label: "Design",
+    });
+    const originalText = `${designRef} original`;
+    beginQueuedRunEdit(threadKey, { ...edit([]), originalText, context: originalContext }, runs);
+    const editKey = queuedEditDraftKey(threadKey, runId);
+    setComposerDraftText(editKey, originalText);
+    setComposerDraftContext(editKey, editedContext);
+
+    appAtomRegistry.set(runs, [{ id: runId, status: "running" }]);
+    await flushComposerDrafts();
+
+    expect(getQueuedRunEdit(threadKey)).toBeNull();
+    expect(getComposerDraftSnapshot(threadKey).context?.records).toEqual(editedContext.records);
+    expect(appAtomRegistry.get(threadComposerErrorsAtom)[threadKey]?.message).toBe(
+      "That message already started. Your edit is back in the composer.",
     );
   });
 });
