@@ -13,11 +13,6 @@ const pathSearchState = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
-vi.mock("../../native/ProjectChipIconImages", () => ({
-  projectGlyphImageAtom: vi.fn(),
-  projectGlyphKey: vi.fn(),
-}));
-vi.mock("../../state/assets", () => ({ projectFaviconUrlAtom: vi.fn() }));
 vi.mock("../../state/orchestration", () => ({ orchestrationEnvironment: {} }));
 vi.mock("../../state/projects", () => ({
   environmentProjects: {},
