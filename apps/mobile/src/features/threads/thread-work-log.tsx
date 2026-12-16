@@ -72,6 +72,7 @@ import { workspacePreparationRetryRunIds } from "@t3tools/client-runtime/state/t
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
+import { commandNotificationLabel } from "@t3tools/shared/toolActivity";
 import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
 import { useMarkdownCodeHighlight } from "./markdownCodeHighlightState";
 import { highlightCommand, type HighlightedLines, withTokenStarts } from "../../lib/highlights";
@@ -1241,6 +1242,10 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
     workEntryRowLabel(row.workEntry, expanded || reasoning !== null, messages);
   const reasoningPreview =
     reasoning && !expanded && previewText !== displayText ? previewText : null;
+  const commandNotice =
+    row.projectedItem.item.type === "notification" && row.projectedItem.item.summary === displayText
+      ? commandNotificationLabel(row.projectedItem.item)
+      : undefined;
   const isSystemNotice = row.projectedItem.item.type === "system_notice";
   const isUsageLimit =
     row.projectedItem.item.type === "error" &&
@@ -1348,7 +1353,16 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                 />
               )}
             </WorkLogIconSlot>
-            {answerPreview ? (
+            {commandNotice ? (
+              <View className="min-w-0 flex-1 flex-row items-baseline">
+                <Text numberOfLines={1} className="shrink text-sm text-foreground-muted">
+                  {commandNotice.label}
+                </Text>
+                <Text numberOfLines={1} className="text-sm text-foreground-muted">
+                  {commandNotice.suffix}
+                </Text>
+              </View>
+            ) : answerPreview ? (
               <View className="min-w-0 flex-1 flex-row items-baseline gap-1.5">
                 <Text numberOfLines={1} className="shrink text-sm text-foreground-muted">
                   {displayText}

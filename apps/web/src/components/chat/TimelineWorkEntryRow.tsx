@@ -43,7 +43,7 @@ import {
   turnItemDetailRevision,
   turnItemNeedsDetailFetch,
 } from "@t3tools/client-runtime/work-log/item-detail";
-import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
+import { claudeSkillInvocation, commandNotificationLabel } from "@t3tools/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
 import { memo, use, useState } from "react";
 import { observeResize } from "../../lib/observeResize";
@@ -469,6 +469,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   };
   const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
   const selectableLabel = wrapLabel || opensFileName;
+  const commandNotice =
+    !wrapLabel && item?.type === "notification" && item.summary === previewText
+      ? commandNotificationLabel(item)
+      : undefined;
   const notice = workEntry.structuredPayload;
   // bottega: Keep the MCP sign-in card behind the mcp-gateway feature gate.
   // The sign-in that finishes a server an agent added for the user; other notices stay rows.
@@ -674,7 +678,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             </>
           ) : (
             <span
-              ref={labelRef}
+              ref={commandNotice ? undefined : labelRef}
               onClick={
                 selectableLabel
                   ? (event) => {
@@ -693,12 +697,23 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               }
               className={cn(
                 answerPreview ? "min-w-0" : "min-w-0 flex-1",
-                wrapLabel ? "whitespace-pre-wrap wrap-anywhere" : "truncate",
+                wrapLabel
+                  ? "whitespace-pre-wrap wrap-anywhere"
+                  : commandNotice
+                    ? "flex"
+                    : "truncate",
                 selectableLabel && "select-text!",
                 headingClass,
               )}
             >
-              {threadLabel ? (
+              {commandNotice ? (
+                <>
+                  <span ref={labelRef} className="truncate">
+                    {commandNotice.label}
+                  </span>
+                  <span className="shrink-0">{commandNotice.suffix}</span>
+                </>
+              ) : threadLabel ? (
                 <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
               ) : (
                 previewText
