@@ -429,8 +429,6 @@ export function TopTabBar() {
     now: preciseNow,
     scopedProjectKeys,
     delegatedUnderParent,
-    snoozeEnvironmentIds: serverConfigs,
-    settlementEnvironmentIds: serverConfigs,
     workingShelfEnabled,
     sortActiveBySend: boringSidebarEnabled,
     isWorking: inboxObservation.isWorking,
