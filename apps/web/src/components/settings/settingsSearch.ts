@@ -858,16 +858,17 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg("speech transcription polish clean provider prompt post-processing"),
     ],
   },
-  // bottega: Gate direct voice-note recording behind hidden feature flag pending product decision.
+  // bottega: Gate direct voice-note recording behind hidden feature flag and use plain copy for non-technical users.
   ...(isHidden("voice-model-audio-notes")
     ? []
     : [
         {
           id: "voice-raw-audio",
-          title: msg("Raw audio"),
+          title: msg("Send voice notes directly"),
           to: "/settings/voice" as const,
           searchTerms: [
-            msg("Attach a recording instead of transcribing it when the model supports audio."),
+            msg("Raw audio"),
+            msg("voice note recording audio direct microphone transcribe"),
           ],
         },
       ]),
@@ -1366,6 +1367,8 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "provider-auto-update",
     title: msg("Automatically update provider CLIs"),
     to: "/settings/providers",
+    // bottega: Surface provider CLI auto-update alongside software update searches.
+    searchTerms: [msg("auto update software updates upgrade cli background idle")],
     providerSettingsOnly: true,
   },
   {

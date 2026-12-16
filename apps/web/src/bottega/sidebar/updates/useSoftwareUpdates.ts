@@ -49,11 +49,13 @@ export interface SoftwareUpdateRow extends UpdateDetails {
 export interface SoftwareUpdateGroup extends UpdateDevice {
   readonly rows: ReadonlyArray<SoftwareUpdateRow>;
   readonly unavailable: string | null;
+  readonly autoUpdateProviders?: boolean | undefined;
 }
 
 interface MutableUpdateGroup extends UpdateDevice {
   rows: SoftwareUpdateRow[];
   unavailable: string | null;
+  autoUpdateProviders?: boolean | undefined;
 }
 
 interface UpdateTarget extends UpdateDetails {
@@ -187,7 +189,15 @@ export function useSoftwareUpdates(
   const groupFor = (device: UpdateDevice) => {
     const found = groups.get(device.id);
     if (found) return found;
-    const group: MutableUpdateGroup = { ...device, rows: [], unavailable: null };
+    const autoUpdateProviders = device.id
+      ? devices.get(device.id)?.serverConfig?.settings.autoUpdateProviders
+      : undefined;
+    const group: MutableUpdateGroup = {
+      ...device,
+      rows: [],
+      unavailable: null,
+      autoUpdateProviders,
+    };
     groups.set(device.id, group);
     return group;
   };

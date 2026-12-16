@@ -207,6 +207,8 @@ import {
   useEnvironmentSpeechInput,
   type VoiceInputPersistentDraft,
 } from "../../speech/useEnvironmentSpeechInput";
+// bottega: Surface a clear tooltip hint when direct voice notes are enabled on a model without audio support.
+import { useRawAudioChoice } from "../../speech/voiceConsent";
 import {
   ComposerDictationLevelPill,
   ComposerSpeechControls,
@@ -2333,7 +2335,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             }),
         })
       : undefined;
-  // bottega: Gate direct voice-note recording behind hidden feature flag pending product decision.
+  // bottega: Gate direct voice-note recording behind hidden feature flag and track model fallback for clear mic hints.
+  const [rawAudioChoice] = useRawAudioChoice();
   const acceptsAudio =
     !isHidden("voice-model-audio-notes") &&
     !activePendingProgress &&
@@ -2343,6 +2346,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     selectedProviderStatus.models.some(
       (model) => model.slug === selectedModel && model.supportsAudioInput === true,
     );
+  const rawAudioFallback =
+    !isHidden("voice-model-audio-notes") &&
+    rawAudioChoice === true &&
+    !acceptsAudio &&
+    !activePendingProgress &&
+    fileStagingLimit !== null &&
+    multipleModelSelections === null &&
+    selectedProviderStatus !== null;
   const speechInput = useEnvironmentSpeechInput({
     acceptsAudio,
     attachAudio: async (wav) => {
@@ -2526,6 +2537,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             state={speechInput.state}
             shortcutLabel={dictationShortcutLabel}
             rawAudio={speechInput.rawAudio}
+            rawAudioFallback={rawAudioFallback}
             disabled={dictationDisabled || speechInput.busyElsewhere}
             onStart={() => void speechInput.start()}
             onPrewarm={speechInput.prewarm}

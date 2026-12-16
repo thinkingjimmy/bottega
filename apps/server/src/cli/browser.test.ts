@@ -149,7 +149,8 @@ it.effect.each([
     expect(result.loads).toEqual([LOAD]);
     expect(result.profile).toBe(input.written);
     expect(result.output).toContain(input.said);
-    expect(result.output).toContain("This host is ready for T3's browser.");
+    // bottega: Browser CLI output uses Bottega naming.
+    expect(result.output).toContain("This host is ready for Bottega's browser.");
   }),
 );
 

@@ -772,4 +772,48 @@ describe("UnifiedSidebarUpdateControl", () => {
       .element(screen.getByRole("button", { name: "Manual update required" }))
       .toBeVisible();
   });
+
+  it("links provider updates in SoftwareUpdatesDialog to per-environment CLI auto-update settings", async () => {
+    using _fixture = acquireFixture();
+    const codex = makeProviderCandidate("codex");
+    mocks.machines = mocks.machines.map((machine) =>
+      machine.environmentId === LOCAL_ENV
+        ? {
+            ...machine,
+            serverConfig: {
+              settings: { autoUpdateProviders: true },
+            } as unknown as UpdateEverythingMachine["serverConfig"],
+          }
+        : machine,
+    );
+    mocks.providerMachines = [
+      { environmentId: LOCAL_ENV, label: "MacBook Pro", candidates: [codex] },
+    ];
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill />
+        </ul>
+      </RegistryContext.Provider>,
+    );
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(anchor);
+    const list = page.getByRole("dialog", { name: "Software updates" });
+    await expect.element(list).toBeVisible();
+
+    const autoUpdateLink = list.getByRole("button", { name: "Auto-update CLIs: On" });
+    await expect.element(autoUpdateLink).toBeVisible();
+    await userEvent.click(autoUpdateLink);
+
+    await expect.element(list).not.toBeInTheDocument();
+    expect(screen.router?.state.location).toMatchObject({
+      pathname: "/settings/providers",
+      search: { environmentId: LOCAL_ENV },
+      hash: "provider-auto-update",
+    });
+  });
 });

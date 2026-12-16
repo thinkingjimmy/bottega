@@ -1055,8 +1055,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const sidebarThreadGroupTint = useClientSettings((settings) => settings.sidebarThreadGroupTint);
-  // bottega: Hide thread group background tint until product decision.
-  const groupTintEnabled = !isHidden("thread-group-appearance") && sidebarThreadGroupTint;
+  // bottega: Keep thread group background tint hidden for a calm sidebar while icon and color stay open.
+  const groupTintEnabled = !isHidden("thread-group-background-tint") && sidebarThreadGroupTint;
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;

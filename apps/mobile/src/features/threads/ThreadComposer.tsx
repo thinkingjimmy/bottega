@@ -604,9 +604,10 @@ function EditableThreadComposer(props: ThreadComposerProps) {
       showingAudioHint.current = false;
     };
     void savePreferences({ rawAudioEnabled: false });
+    // bottega: Explain default transcription and direct voice notes in plain language on first use.
     Dialog.alert(
-      gt`Raw audio`,
-      gt`This model accepts audio. You can turn on raw audio in Voice settings.`,
+      gt`Send voice notes directly?`,
+      gt`This model can listen to voice recordings. Voice input transcribes to text by default. Turn on Send voice notes directly in Voice settings to send recordings to models that accept audio.`,
       [
         { text: gt`Cancel`, style: "cancel", onPress: dismiss },
         {

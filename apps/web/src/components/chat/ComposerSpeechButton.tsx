@@ -80,6 +80,8 @@ export function StopGlyph() {
 type SpeechControlsProps = {
   state: VoiceInputState;
   rawAudio?: boolean | undefined;
+  // bottega: Tell users when direct voice notes are enabled but the current model transcribes to text instead.
+  rawAudioFallback?: boolean | undefined;
   shortcutLabel?: string | null | undefined;
   disabled?: boolean | undefined;
   /** Compact matches the `xs` buttons beside text-field editors. */
@@ -116,8 +118,9 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
   const label = idle
     ? retries
       ? gt`Retry transcription`
-      : props.rawAudio
-        ? gt`Record audio`
+      : // bottega: Use plain "Record voice note" copy instead of technical "Record audio".
+        props.rawAudio
+        ? gt`Record voice note`
         : gt`Start voice input`
     : recording
       ? gt`Stop voice input`
@@ -158,7 +161,14 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
             {label}
             {showsShortcut ? ` (${props.shortcutLabel})` : ""}
           </div>
-          {recording ? <div>{gt`Esc discards the recording`}</div> : null}
+          {/* bottega: Clarify direct voice-note mode and transcription fallback on unsupported models. */}
+          {recording ? (
+            <div>{gt`Esc discards the recording`}</div>
+          ) : idle && props.rawAudio ? (
+            <div>{gt`Sends your recording directly to this model`}</div>
+          ) : idle && props.rawAudioFallback ? (
+            <div>{gt`This model doesn’t accept audio. Recording transcribes to text instead.`}</div>
+          ) : null}
         </>
       }
     >

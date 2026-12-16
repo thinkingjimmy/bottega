@@ -365,12 +365,12 @@ export function SettingsVoiceRouteScreen() {
             />
           </SettingsSection>
         ) : null}
-        {/* bottega: Gate direct voice-note recording behind hidden feature flag pending product decision. */}
+        {/* bottega: Gate direct voice-note recording behind hidden feature flag and use plain copy for non-technical users. */}
         {hasEnvironmentVoiceCapture && !isHidden("voice-model-audio-notes") ? (
           <SettingsSection>
             <SettingsSwitchRow
-              label={gt`Raw audio`}
-              subtitle={gt`Attach a recording instead of transcribing it when the model supports audio.`}
+              label={gt`Send voice notes directly`}
+              subtitle={gt`Off by default; voice input transcribes to text. When on, attaches your recording for models that accept audio and still transcribes for other models.`}
               value={
                 AsyncResult.isSuccess(preferences) && preferences.value.rawAudioEnabled === true
               }

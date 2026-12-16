@@ -131,8 +131,8 @@ function LabsSettings() {
         <TopTabBarLabRow />
         {/* bottega: Thread groups stays hidden until Bottega decides on the feature. */}
         {!isHidden("thread-groups") ? <ThreadGroupsRow /> : null}
-        {/* bottega: Thread group background tint stays hidden until product decision. */}
-        {!isHidden("thread-groups") && !isHidden("thread-group-appearance") ? (
+        {/* bottega: Thread group background tint stays hidden to keep the sidebar calm. */}
+        {!isHidden("thread-groups") && !isHidden("thread-group-background-tint") ? (
           <ThreadGroupTintRow />
         ) : null}
         {/* bottega: Thread pop-out windows stays hidden until Bottega decides on the feature. */}
