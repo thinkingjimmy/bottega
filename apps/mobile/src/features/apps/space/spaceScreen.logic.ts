@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Host Base catalogs, Open Artifact items, Space filter/sort state, and table name inputs.
- * [OUTPUT]: Pure Space feed aggregation, filtering/sorting, palette tokens, and Base table SQL helpers.
+ * [OUTPUT]: Pure Space feed aggregation, filtering/sorting, palette tokens, thumbnail fit rules, and Base table SQL helpers.
  * [POS]: Testable core logic shared by SpaceScreen, SpaceFilterSheet, and SpaceCreateBaseModal.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,6 +9,7 @@ import type {
   AppSummary,
   EnvironmentId,
   OpenArtifactSummary,
+  OpenArtifactTypeId,
   ProjectId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -46,72 +47,84 @@ export const DEFAULT_SPACE_FILTER_STATE: SpaceFilterState = {
 export interface SpaceTilePalette {
   readonly wash: string;
   readonly ink: string;
-  readonly previewBg: string;
   readonly barStrong: string;
   readonly barSoft: string;
+}
+
+export interface SpaceThumbnailImageFit {
+  readonly contentFit: "contain" | "cover";
+  readonly contentPosition: "center" | "top" | "top left";
+}
+
+export function spaceThumbnailImageFit(type: OpenArtifactTypeId): SpaceThumbnailImageFit {
+  switch (type) {
+    case "design":
+    case "slides":
+    case "motion":
+      return { contentFit: "contain", contentPosition: "center" };
+    case "whiteboard":
+      return { contentFit: "cover", contentPosition: "center" };
+    case "sheets":
+      return { contentFit: "cover", contentPosition: "top left" };
+    case "docs":
+    case "data":
+    case "design-system":
+      return { contentFit: "cover", contentPosition: "top" };
+  }
 }
 
 const LIGHT_TILE_PALETTES: Readonly<Record<SpaceCreationKind, SpaceTilePalette>> = {
   base: {
     wash: "#d8e5ff",
     ink: "#1d4298",
-    previewBg: "#edf3ff",
     barStrong: "#345fbc",
     barSoft: "#93b4f5",
   },
   docs: {
     wash: "#cce3fd",
     ink: "#1757ac",
-    previewBg: "#edf6ff",
     barStrong: "#3f8ef0",
     barSoft: "#93c5fd",
   },
   slides: {
     wash: "#f7d9ca",
     ink: "#903710",
-    previewBg: "#fdf0ea",
     barStrong: "#e8703a",
     barSoft: "#f6b18f",
   },
   sheets: {
     wash: "#caecc8",
     ink: "#016c0f",
-    previewBg: "#eef9ed",
     barStrong: "#1f8f33",
     barSoft: "#86d491",
   },
   design: {
     wash: "#e4deff",
     ink: "#5437b8",
-    previewBg: "#f4f1ff",
     barStrong: "#7a5cf0",
     barSoft: "#c4b5fd",
   },
   data: {
     wash: "#fbd4d4",
     ink: "#a42528",
-    previewBg: "#fef0f0",
     barStrong: "#d94145",
     barSoft: "#f6a5a7",
   },
   whiteboard: {
     wash: "#fbd6e5",
     ink: "#902552",
-    previewBg: "#fdf0f6",
     barStrong: "#d6409f",
     barSoft: "#f4a8d2",
   },
   motion: {
     wash: "#bfeee5",
     ink: "#006458",
-    previewBg: "#ecfbf8",
     barStrong: "#0f9483",
     barSoft: "#7fd7c9",
   },
   "design-system": {
     wash: "#fbe6bd",
     ink: "#865400",
-    previewBg: "#fef7ea",
     barStrong: "#c78312",
     barSoft: "#f0c774",
   },
@@ -121,63 +134,54 @@ const DARK_TILE_PALETTES: Readonly<Record<SpaceCreationKind, SpaceTilePalette>> 
   base: {
     wash: "#1f2e4f",
     ink: "#a9c7ff",
-    previewBg: "#172033",
     barStrong: "#345fbc",
     barSoft: "#5980d6",
   },
   docs: {
     wash: "#1b2c44",
     ink: "#93c5fd",
-    previewBg: "#162233",
     barStrong: "#3f8ef0",
     barSoft: "#60a5fa",
   },
   slides: {
     wash: "#3f2318",
     ink: "#fdb897",
-    previewBg: "#2d1c15",
     barStrong: "#e8703a",
     barSoft: "#c46b42",
   },
   sheets: {
     wash: "#16331b",
     ink: "#86efac",
-    previewBg: "#132617",
     barStrong: "#2ca342",
     barSoft: "#4e9d5c",
   },
   design: {
     wash: "#2a204d",
     ink: "#c4b5fd",
-    previewBg: "#211c36",
     barStrong: "#7a5cf0",
     barSoft: "#9e89f4",
   },
   data: {
     wash: "#411c1e",
     ink: "#fca5a5",
-    previewBg: "#2f1718",
     barStrong: "#e05256",
     barSoft: "#b55a5c",
   },
   whiteboard: {
     wash: "#421d31",
     ink: "#f9a8d4",
-    previewBg: "#2d1825",
     barStrong: "#d6409f",
     barSoft: "#b85c93",
   },
   motion: {
     wash: "#123632",
     ink: "#5eead4",
-    previewBg: "#102825",
     barStrong: "#19a996",
     barSoft: "#499c91",
   },
   "design-system": {
     wash: "#3d2c12",
     ink: "#fcd34d",
-    previewBg: "#2b2010",
     barStrong: "#d9941f",
     barSoft: "#ad8237",
   },

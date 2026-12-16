@@ -6,7 +6,6 @@
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, part, plural, useGT, useLocale, useMessages } from "gt-react";
@@ -29,9 +28,7 @@ import { SidebarInset } from "~/components/ui/sidebar";
 import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
-import { observeIntersection } from "~/lib/observeIntersection";
 import { cn } from "~/lib/utils";
-import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import * as Schema from "effect/Schema";
 import {
@@ -45,6 +42,7 @@ import {
   updateOpenArtifact,
 } from "../apps/appRpc";
 import { RenameItemDialog } from "./RenameItemDialog";
+import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { SpaceCreateMenu } from "./SpaceCreateMenu";
 import { SpaceSortFilterMenu, useSpaceOpenedWindowOptions } from "./SpaceSortFilterMenu";
 import {
@@ -74,89 +72,6 @@ function formatRelativeTime(iso: string | null | undefined, locale: string): str
   if (absSeconds < 2_592_000) return rtf.format(Math.round(diffSeconds / 86_400), "day");
   return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(
     new Date(timestamp),
-  );
-}
-
-function SpaceCardThumbnail({ item, typeLabel }: { item: SpaceItem; typeLabel: string }) {
-  const httpBaseUrl = useEnvironmentHttpBaseUrl(item.environmentId);
-  const [inView, setInView] = useState(() => typeof IntersectionObserver === "undefined");
-  const [loaded, setLoaded] = useState(false);
-  const meta = SPACE_TYPE_META[item.kind === "base" ? "base" : item.type];
-  const url =
-    item.kind === "artifact" && item.thumbnailUrl && httpBaseUrl
-      ? resolveAssetUrl(httpBaseUrl, item.thumbnailUrl)
-      : null;
-  const ready = url !== null && loaded;
-  const showWholeFrame =
-    item.kind === "artifact" &&
-    (item.type === "design" || item.type === "slides" || item.type === "motion");
-
-  return (
-    <div
-      aria-hidden="true"
-      ref={
-        !url || inView
-          ? undefined
-          : (node) => {
-              if (!node) return;
-              return observeIntersection(node, (entry) => {
-                if (entry.isIntersecting) setInView(true);
-              });
-            }
-      }
-      className={cn(
-        "relative aspect-[2/1] w-full overflow-hidden px-5 pt-3.5",
-        meta.previewBgClass,
-      )}
-    >
-      {inView && url ? (
-        <img
-          src={url}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
-          onError={() => setLoaded(false)}
-          className={cn(
-            "absolute inset-0 size-full",
-            showWholeFrame ? "object-contain" : "object-cover object-top",
-            !ready && "invisible",
-          )}
-        />
-      ) : null}
-      {!ready ? (
-        <div className="flex size-full flex-col gap-1.5 rounded-t-lg border border-b-0 border-border/80 bg-background px-3 py-2.5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-2xs font-semibold text-foreground">
-              {item.kind === "base" && item.description ? item.description : item.title}
-            </span>
-            <span
-              className={cn(
-                "shrink-0 rounded px-1.5 py-0.5 text-3xs font-semibold leading-tight",
-                meta.washClass,
-              )}
-            >
-              {typeLabel}
-            </span>
-          </div>
-          <div className="flex gap-1.5">
-            <span
-              className="h-1.5 flex-[1.4] rounded-xs"
-              style={{ backgroundColor: meta.barStrong }}
-            />
-            <span className="h-1.5 flex-[0.9] rounded-xs bg-border" />
-          </div>
-          <div className="flex gap-1.5">
-            <span className="h-1.5 flex-1 rounded-xs bg-border" />
-            <span
-              className="h-1.5 flex-[0.6] rounded-xs"
-              style={{ backgroundColor: meta.barSoft }}
-            />
-          </div>
-        </div>
-      ) : null}
-    </div>
   );
 }
 
@@ -504,51 +419,54 @@ export function SpacePage() {
             {/* Feed Content */}
             {visibleItems.length > 0 ? (
               layout === "grid" ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(252px,100%),1fr))] gap-4.5">
                   {visibleItems.map((item) => {
                     const typeId = item.kind === "base" ? "base" : item.type;
                     const meta = SPACE_TYPE_META[typeId];
-                    const typeLabel = translate(meta.label);
                     return (
                       <article
                         key={item.id}
-                        className="group/card relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/20"
+                        className="group/card relative flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-[border-color,box-shadow] duration-150 hover:border-foreground/22 hover:shadow-sm focus-within:border-foreground/22 dark:hover:border-foreground/24"
                       >
                         <button
                           type="button"
                           onClick={() => handleOpenItem(item)}
                           className="flex flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                         >
-                          <SpaceCardThumbnail item={item} typeLabel={typeLabel} />
-                          <div className="flex items-center gap-2.5 px-3.5 py-3 pr-10">
+                          <SpaceCardThumbnail item={item} />
+                          <div className="flex items-center gap-2.5 px-3 py-2.5 pr-9">
                             <span
                               className={cn(
-                                "grid size-7 shrink-0 place-items-center rounded-md",
+                                "grid size-6 shrink-0 place-items-center rounded-md",
                                 meta.washClass,
                               )}
                             >
-                              <SpaceTypeIcon type={typeId} className="size-4" strokeWidth={1.7} />
+                              <SpaceTypeIcon
+                                type={typeId}
+                                className="size-3.5"
+                                strokeWidth={1.75}
+                              />
                             </span>
                             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                               <span className="flex min-w-0 items-center gap-1.5">
-                                <span className="truncate text-sm font-semibold text-foreground">
+                                <span className="truncate text-sm font-medium leading-snug text-foreground">
                                   {item.title}
                                 </span>
                                 {item.pinned ? (
                                   <PinIcon
                                     aria-label={gt`Pinned`}
-                                    className="size-3 shrink-0 text-muted-foreground"
+                                    className="size-3 shrink-0 text-muted-foreground/80"
                                   />
                                 ) : null}
                               </span>
-                              <span className="truncate text-2xs text-muted-foreground">
+                              <span className="truncate text-2xs leading-snug text-muted-foreground">
                                 {itemMetaText(item)}
                               </span>
                             </div>
                           </div>
                         </button>
 
-                        <div className="absolute right-2 bottom-2.5 opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100 sm:group-focus-within/card:opacity-100 sm:has-data-popup-open:opacity-100">
+                        <div className="absolute right-2 bottom-3 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover/card:opacity-100 sm:group-focus-within/card:opacity-100 sm:has-data-popup-open:opacity-100">
                           <SpaceItemMenu
                             item={item}
                             onTogglePin={() => void handleTogglePin(item)}

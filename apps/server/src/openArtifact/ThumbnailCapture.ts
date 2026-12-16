@@ -14,6 +14,7 @@ import * as RcRef from "effect/RcRef";
 import type { BrowserContext, Page, Request } from "playwright-core";
 import { PreviewBrowser } from "../preview/PreviewBrowser.ts";
 import { sandboxDisabled } from "../preview/PreviewBrowserHost.ts";
+import { computeThumbnailClip, thumbnailCaptureStyle } from "./thumbnailClip.ts";
 
 const viewport = { width: 1280, height: 800 };
 // The packaged server needs Playwright's files on disk.
@@ -109,15 +110,12 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
   await subject.first().waitFor();
   await Promise.all(page.frames().map((frame) => frame.waitForLoadState("load")));
   // Preserve the arrangement of visible boards. Limit long documents to the initial viewport.
-  const boxes = await Promise.all(
-    (await subject.all()).slice(0, 8).map((part) => part.boundingBox()),
-  );
+  const parts = await subject.all();
+  const targets = type === "design" ? parts : parts.slice(0, 8);
+  const boxes = await Promise.all(targets.map((part) => part.boundingBox()));
   const visible = boxes.filter((box) => box !== null);
-  const x = Math.max(0, Math.min(...visible.map((box) => box.x)));
-  const y = Math.max(0, Math.min(...visible.map((box) => box.y)));
-  const right = Math.min(viewport.width, Math.max(...visible.map((box) => box.x + box.width)));
-  const bottom = Math.min(viewport.height, Math.max(...visible.map((box) => box.y + box.height)));
-  if (right <= x || bottom <= y) throw captureFailed();
+  const clip = computeThumbnailClip(type, visible, viewport);
+  if (!clip) throw captureFailed();
   // Slides can request project images and fonts after the frame loads. Never cache a partial cover.
   await Promise.all(
     assets.map(async (request) => {
@@ -125,21 +123,13 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
       if (!response?.ok() || (await response.finished())) throw captureFailed();
     }),
   );
+  const style = thumbnailCaptureStyle(type);
   return page.screenshot({
     type: "jpeg",
     quality: 82,
     animations: "disabled",
-    ...(type === "whiteboard"
-      ? {
-          style:
-            '[data-wb-region="zoom"], [data-wb-region="toolbar"] { visibility: hidden !important }',
-        }
-      : {}),
-    // Keep the first few rows and columns legible at card size.
-    clip:
-      type === "sheets"
-        ? { x, y, width: Math.min(600, right - x), height: Math.min(300, bottom - y) }
-        : { x, y, width: right - x, height: bottom - y },
+    ...(style ? { style } : {}),
+    clip,
   });
 }
 

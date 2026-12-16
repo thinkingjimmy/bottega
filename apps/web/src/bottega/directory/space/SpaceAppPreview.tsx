@@ -67,8 +67,8 @@ export function SpaceCoverPreview() {
 
         <div className="grid grid-cols-2 gap-2">
           <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="h-13.5 overflow-hidden bg-space-surface px-2.5 pt-2">
-              <div className="flex h-full flex-col gap-1.5 rounded-t-sm border border-b-0 border-border bg-background px-2 py-1.5">
+            <div className="h-13.5 overflow-hidden border-b border-border/80 bg-muted p-2">
+              <div className="flex h-full flex-col gap-1.5 rounded-sm border border-border/80 bg-background px-2 py-1.5">
                 <div className="flex gap-1">
                   <span className="h-1 flex-[1.4] rounded-xs bg-space-accent" />
                   <span className="h-1 flex-[0.7] rounded-xs bg-border" />
@@ -80,7 +80,7 @@ export function SpaceCoverPreview() {
               </div>
             </div>
             <div className="flex flex-col gap-0.5 px-2.5 py-1.5">
-              <span className="truncate text-2xs font-semibold">
+              <span className="truncate text-2xs font-medium">
                 <T>Roadmap tracker</T>
               </span>
               <span className="truncate text-3xs text-muted-foreground">
@@ -90,14 +90,14 @@ export function SpaceCoverPreview() {
           </div>
 
           <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="h-13.5 overflow-hidden bg-space-design-surface px-2.5 pt-2">
-              <div className="flex h-full items-stretch gap-1.5 rounded-t-sm border border-b-0 border-border bg-background px-2 py-1.5">
-                <span className="flex-[1.2] rounded-xs bg-space-design-accent" />
-                <span className="mt-1.5 flex-[0.8] rounded-xs bg-muted" />
-              </div>
+            <div className="flex h-13.5 items-stretch gap-1.5 overflow-hidden border-b border-border/80 bg-muted p-2">
+              <span className="flex-[1.2] rounded-sm border border-border/80 bg-background p-1">
+                <span className="block h-2.5 w-full rounded-xs bg-space-design-accent" />
+              </span>
+              <span className="flex-[0.8] rounded-sm border border-border/80 bg-background" />
             </div>
             <div className="flex flex-col gap-0.5 px-2.5 py-1.5">
-              <span className="truncate text-2xs font-semibold">
+              <span className="truncate text-2xs font-medium">
                 <T>Product prototype</T>
               </span>
               <span className="truncate text-3xs text-muted-foreground">
