@@ -124,6 +124,9 @@ import { deriveHomeEmptyState } from "./home-empty-state";
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
 // bottega: Keep split sidebars from inheriting full-window centering padding before column layout settles.
 import { resolveHomeListGutter } from "../apps/workspace/homeListGutter";
+// bottega: Enable Threads pull-down Pinned second floor on iOS phones and split sidebars.
+import type { PinnedHeaderFilterState } from "../apps/space/pinnedFloor.logic";
+import { useIosThreadsPinnedPull } from "../apps/space/useIosThreadsPinnedPull";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -138,6 +141,8 @@ interface HomeScreenProps {
   readonly searchQuery: string;
   readonly selectedEnvironmentId: EnvironmentId | null;
   readonly selectedProjectKey: string | null;
+  // bottega: Real header filter visibility and badge mirrored in the Pinned second floor transition.
+  readonly pinnedHeaderFilter?: PinnedHeaderFilterState;
   readonly projectScopes: readonly HomeProjectScope[];
   readonly onSearchQueryChange: (query: string) => void;
   readonly onAddConnection: () => void;
@@ -218,6 +223,8 @@ function HomeScrollView(props: ComponentProps<typeof ScrollView>) {
     <ScrollViewMarker style={{ flex: 1 }}>
       <ScrollView
         {...props}
+        // bottega: Always allow vertical pull-down overscroll on iOS Threads (phone and split sidebar) so the Pinned second floor opens even with few threads.
+        alwaysBounceVertical
         // UIKit's scroll-edge material needs the scroll view's own surface color.
         className={cn(props.className, sidebarSurface ? "bg-drawer" : "bg-screen")}
       />
@@ -363,6 +370,16 @@ export function HomeScreen(props: HomeScreenProps) {
   const { swipeEnabled, scrollGateHandlers } = useSwipeableScrollGate({
     onScroll: handleListScroll,
     onScrollBeginDrag: handleScrollBeginDrag,
+  });
+  // bottega: Track iOS pull-down overscroll from the top of Threads (compact phone and split sidebar) to open the Variant A Pinned floor.
+  const pinnedPull = useIosThreadsPinnedPull({
+    enabled: !hasSearchQuery,
+    contentTopInset,
+    visible: props.visible,
+    headerFilter: props.pinnedHeaderFilter ?? { hasChoices: false, activeCount: 0 },
+    columnWidth: columnMetrics?.width,
+    inSidebar: sidebarSurface,
+    scrollGateHandlers,
   });
 
   // bottega: Reuse the same logical projects as the workspace filter.
@@ -798,47 +815,60 @@ export function HomeScreen(props: HomeScreenProps) {
   // bottega: Environment selection lives inside the top-right filter sheet instead of an inline strip.
   if (!hasAnyThreads) {
     return (
-      <View className={containerClassName}>
+      // bottega: Keep the pull-down Pinned second floor reachable even when Threads is empty.
+      <View ref={(node) => pinnedPull.bindHost(node)} className={containerClassName}>
         <ScreenContent surface={sidebarSurface ? "drawer" : "screen"}>
-          <View
-            className={cn(
-              "flex-1 items-center justify-center px-8",
-              Platform.OS !== "android" && contentBackground,
-            )}
-            style={{
-              paddingBottom:
-                Platform.OS === "ios" ? iosBottomClearance : Math.max(insets.bottom, 24),
-              paddingTop: emptyTopInset,
-              paddingLeft: 32 + (contentSideInsets?.left ?? 0),
-              paddingRight: 32 + (contentSideInsets?.right ?? 0),
-            }}
+          {/* bottega: Use an overscroll-enabled scroll surface so users with pinned Apps/Base can pull down without threads. */}
+          <HomeScrollView
+            contentInsetAdjustmentBehavior="never"
+            contentContainerStyle={{ flexGrow: 1 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            scrollEventThrottle={16}
+            {...pinnedPull.emptyScrollHandlers}
           >
-            <View className="w-full max-w-[430px]">
-              <EmptyState
-                title={emptyState.title}
-                detail={emptyState.detail}
-                actionLabel={emptyState.showsAddEnvironment ? gt`Add environment` : undefined}
-                onAction={emptyState.showsAddEnvironment ? props.onAddConnection : undefined}
-                action={
-                  Platform.OS === "android" && emptyState.showsAddEnvironment ? (
-                    <FloatingActionButton
-                      label={gt`Add environment`}
-                      icon="plus"
-                      variant="extended"
-                      tone="primary"
-                      onPress={props.onAddConnection}
-                    />
-                  ) : undefined
-                }
-                variant="plain"
-              />
-              {emptyState.loading ? (
-                <View className="mt-4 items-center">
-                  <AppActivityIndicator colorClassName="accent-icon-muted" />
-                </View>
-              ) : null}
+            <View
+              className={cn(
+                "flex-1 items-center justify-center px-8",
+                Platform.OS !== "android" && contentBackground,
+              )}
+              style={{
+                paddingBottom:
+                  Platform.OS === "ios" ? iosBottomClearance : Math.max(insets.bottom, 24),
+                paddingTop: emptyTopInset,
+                paddingLeft: 32 + (contentSideInsets?.left ?? 0),
+                paddingRight: 32 + (contentSideInsets?.right ?? 0),
+              }}
+            >
+              <View className="w-full max-w-[430px]">
+                <EmptyState
+                  title={emptyState.title}
+                  detail={emptyState.detail}
+                  actionLabel={emptyState.showsAddEnvironment ? gt`Add environment` : undefined}
+                  onAction={emptyState.showsAddEnvironment ? props.onAddConnection : undefined}
+                  action={
+                    Platform.OS === "android" && emptyState.showsAddEnvironment ? (
+                      <FloatingActionButton
+                        label={gt`Add environment`}
+                        icon="plus"
+                        variant="extended"
+                        tone="primary"
+                        onPress={props.onAddConnection}
+                      />
+                    ) : undefined
+                  }
+                  variant="plain"
+                />
+                {emptyState.loading ? (
+                  <View className="mt-4 items-center">
+                    <AppActivityIndicator colorClassName="accent-icon-muted" />
+                  </View>
+                ) : null}
+              </View>
             </View>
-          </View>
+          </HomeScrollView>
+          {/* bottega: Mount the pull-down header transition and Variant A Pinned second floor overlay. */}
+          {pinnedPull.overlay}
         </ScreenContent>
       </View>
     );
@@ -900,7 +930,8 @@ export function HomeScreen(props: HomeScreenProps) {
   }
 
   return (
-    <View className={containerClassName}>
+    // bottega: Measure split-column bounds for the column-scoped iOS Pinned second floor.
+    <View ref={(node) => pinnedPull.bindHost(node)} className={containerClassName}>
       <ScreenContent surface="screen">
         <View
           ref={bindContainer}
@@ -959,7 +990,8 @@ export function HomeScreen(props: HomeScreenProps) {
                 showsVerticalScrollIndicator={false}
                 keyboardDismissMode="on-drag"
                 keyboardShouldPersistTaps="handled"
-                {...scrollGateHandlers}
+                // bottega: Compose pull-down overscroll handlers with the swipeable scroll gate.
+                {...pinnedPull.scrollHandlers}
                 scrollEventThrottle={16}
                 contentContainerStyle={{
                   paddingLeft: (contentSideInsets?.left ?? 0) + listGutter,
@@ -974,6 +1006,8 @@ export function HomeScreen(props: HomeScreenProps) {
               />
             </GestureDetector>
           </SwipeableScrollGateProvider>
+          {/* bottega: Pull-down header transition and Variant A Pinned second floor overlay. */}
+          {pinnedPull.overlay}
         </View>
       </ScreenContent>
     </View>

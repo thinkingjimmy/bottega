@@ -30,6 +30,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+// bottega: Read the fallback iOS sidebar bar inset for Threads pull-down Pinned overscroll math.
+import { useBarInset } from "../../components/ui/useBarInset";
 import { scopedProjectKey, scopedThreadKey } from "../../lib/scopedEntities";
 import { useProjects } from "../../state/entities";
 import {
@@ -105,7 +107,6 @@ import {
 } from "./threadList";
 import { useThreadListScrollAnchor } from "./thread-list-scroll-anchor";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
-import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 // bottega: The Android home and expanded sidebar share the conversation workspace.
 import {
   THREAD_HOME_ACTIONS_HEIGHT,
@@ -114,6 +115,16 @@ import {
 } from "../apps/workspace/ThreadHomeChrome";
 // bottega: Wrap the Android thread list in BlurTargetView so the floating dock renders live frosted glass.
 import { AndroidHomeDockHost } from "../apps/workspace/AndroidHomeDock";
+// bottega: Pull down Threads (phone and split sidebar) to open the Variant A Pinned second floor.
+import {
+  AndroidPinnedPullSurface,
+  useAndroidThreadsPinnedPull,
+} from "../apps/space/AndroidPinnedPullHost";
+import { PinnedFloorWorkspaceNavigationProvider } from "../apps/space/pinnedFloorNavigationContext";
+import {
+  renderIosPinnedSidebarScrollView,
+  useIosThreadsPinnedPull,
+} from "../apps/space/useIosThreadsPinnedPull";
 // bottega: Share the full-screen ThreadSearchModal across Android and fallback iOS split sidebars.
 import { ThreadSearchModal } from "../apps/workspace/ThreadSearchModal";
 import {
@@ -163,9 +174,12 @@ interface ThreadNavigationSidebarProps {
 export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
   return (
     <ThreadPrDemandProvider visible={props.visible}>
-      <WorkspaceSidebarColumn width={props.width}>
-        <ThreadNavigationSidebarPane {...props} />
-      </WorkspaceSidebarColumn>
+      {/* bottega: Capture workspace-root navigation and overlay state before WorkspaceSidebarColumn enters StandaloneStack. */}
+      <PinnedFloorWorkspaceNavigationProvider>
+        <WorkspaceSidebarColumn width={props.width}>
+          <ThreadNavigationSidebarPane {...props} />
+        </WorkspaceSidebarColumn>
+      </PinnedFloorWorkspaceNavigationProvider>
     </ThreadPrDemandProvider>
   );
 }
@@ -487,6 +501,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     openSwipeableRef.current?.close();
   };
   const onFabScroll = useFabScroll();
+  // bottega: Read the fallback iOS sidebar header inset for pull-down Pinned overscroll math.
+  const iosBarInset = useBarInset();
   const { swipeEnabled, scrollGateHandlers } = useSwipeableScrollGate({
     onScroll: onFabScroll,
     onScrollBeginDrag: handleScrollBeginDrag,
@@ -760,6 +776,28 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     threads: launchingThreads,
     pendingTasks,
   });
+  // bottega: Support pull-down Pinned second floor inside the iPadOS 18–25 JS split sidebar.
+  const iosPinnedPull = useIosThreadsPinnedPull({
+    enabled: Platform.OS === "ios" && !searching && !searchOpen && !iosFilterOpen,
+    contentTopInset: iosBarInset,
+    visible: props.visible,
+    headerFilter: {
+      hasChoices: threadFilter.hasChoices,
+      activeCount: threadFilter.activeCount,
+    },
+    columnWidth: props.width,
+    inSidebar: true,
+    scrollGateHandlers,
+    upstreamHostRef: bindContainer,
+  });
+  // bottega: Support pull-down Pinned second floor on Android phones and foldable/tablet split sidebars.
+  const androidPinnedPull = useAndroidThreadsPinnedPull({
+    enabled: Platform.OS === "android" && !searching && !searchOpen && !androidSettingsOpen,
+    visible: props.visible,
+    isEmpty: listItems.length === 0,
+    scrollGesture: sidebarScrollGesture,
+    scrollGateHandlers,
+  });
   const header = (
     <WorkspaceListHeader
       accessibilityLabel={gt`${{ appName: "Bottega" }}, Threads`}
@@ -870,12 +908,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     return (
       <>
         {header}
-        <View ref={bindContainer} className="flex-1">
+        {/* bottega: Measure fallback iOS split-column bounds while keeping bindContainer wired. */}
+        <View ref={(node) => iosPinnedPull.bindHost(node)} className="flex-1">
           <SwipeableScrollGateProvider enabled={swipeEnabled}>
             <GestureDetector gesture={sidebarScrollGesture}>
               <AnimatedLegendList
                 ref={listRef}
-                renderScrollComponent={NativeScrollView}
+                // bottega: Keep vertical overscroll enabled so short fallback iOS sidebar lists can pull down into Pinned.
+                renderScrollComponent={renderIosPinnedSidebarScrollView}
                 itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
                 data={listItems}
                 drawDistance={500}
@@ -898,7 +938,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 ]}
                 keyboardDismissMode="on-drag"
                 keyboardShouldPersistTaps="handled"
-                {...scrollGateHandlers}
+                // bottega: Compose pull-down overscroll handlers with the swipeable scroll gate.
+                {...iosPinnedPull.scrollHandlers}
                 recycleItems
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
@@ -907,6 +948,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
               />
             </GestureDetector>
           </SwipeableScrollGateProvider>
+          {/* bottega: Column-scoped pull-down header transition and Pinned second floor on fallback iOS split sidebars. */}
+          {iosPinnedPull.overlay}
           <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
         </View>
         {iosFilterOpen ? (
@@ -923,12 +966,15 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       testID="thread-navigation-sidebar"
       className="bg-drawer"
       dock={
-        <ThreadHomeActions
-          bottom={insets.bottom}
-          canCompose={catalogState.hasReadyEnvironment}
-          onNewThread={props.onStartNewTask}
-          onSettings={props.onOpenSettings}
-        />
+        // bottega: Hide the floating bottom dock while the real Android Threads header is parked at the bottom of the Pinned second floor.
+        androidPinnedPull.open ? null : (
+          <ThreadHomeActions
+            bottom={insets.bottom}
+            canCompose={catalogState.hasReadyEnvironment}
+            onNewThread={props.onStartNewTask}
+            onSettings={props.onOpenSettings}
+          />
+        )
       }
       overlay={
         <>
@@ -937,49 +983,53 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         </>
       }
     >
-      <View className="flex-1 bg-drawer">
-        <AndroidThreadHomeHeader
-          filter={threadFilter}
-          onSearch={openSearch}
-          onOpenEnvironments={props.onOpenEnvironmentSettings}
-        />
-        <View ref={bindContainer} className="flex-1">
-          {listItems.length === 0 ? (
-            <View className="flex-1 items-center justify-center">{listEmpty}</View>
-          ) : (
-            <SwipeableScrollGateProvider enabled={swipeEnabled}>
-              <GestureDetector gesture={sidebarScrollGesture}>
-                {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- The Android sidebar has no native header to register with. */}
-                <AnimatedLegendList
-                  ref={listRef}
-                  itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
-                  data={listItems}
-                  drawDistance={500}
-                  estimatedItemSize={54}
-                  maintainVisibleContentPosition={maintainVisibleContentPosition}
-                  extraData={listExtraData}
-                  getItemType={(item) => item.type}
-                  itemsAreEqual={sidebarItemsAreEqual}
-                  keyExtractor={(item) => item.key}
-                  renderItem={renderListItem}
-                  contentContainerStyle={{
-                    paddingBottom: insets.bottom + THREAD_HOME_ACTIONS_HEIGHT,
-                    paddingTop: 4,
-                  }}
-                  keyboardDismissMode="on-drag"
-                  keyboardShouldPersistTaps="handled"
-                  {...scrollGateHandlers}
-                  recycleItems
-                  scrollEventThrottle={16}
-                  showsVerticalScrollIndicator={false}
-                  style={styles.threadList}
-                  ListEmptyComponent={listEmpty}
-                />
-              </GestureDetector>
-            </SwipeableScrollGateProvider>
-          )}
+      {/* bottega: Pull down the real Android Threads header and list into the Variant A Pinned second floor. */}
+      <AndroidPinnedPullSurface controller={androidPinnedPull}>
+        <View className="flex-1 bg-drawer">
+          <AndroidThreadHomeHeader
+            filter={threadFilter}
+            onSearch={openSearch}
+            onOpenEnvironments={props.onOpenEnvironmentSettings}
+          />
+          <View ref={bindContainer} className="flex-1">
+            {listItems.length === 0 ? (
+              <View className="flex-1 items-center justify-center">{listEmpty}</View>
+            ) : (
+              <SwipeableScrollGateProvider enabled={swipeEnabled}>
+                <GestureDetector gesture={sidebarScrollGesture}>
+                  {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- The Android sidebar has no native header to register with. */}
+                  <AnimatedLegendList
+                    ref={listRef}
+                    itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
+                    data={listItems}
+                    drawDistance={500}
+                    estimatedItemSize={54}
+                    maintainVisibleContentPosition={maintainVisibleContentPosition}
+                    extraData={listExtraData}
+                    getItemType={(item) => item.type}
+                    itemsAreEqual={sidebarItemsAreEqual}
+                    keyExtractor={(item) => item.key}
+                    renderItem={renderListItem}
+                    contentContainerStyle={{
+                      paddingBottom: insets.bottom + THREAD_HOME_ACTIONS_HEIGHT,
+                      paddingTop: 4,
+                    }}
+                    keyboardDismissMode="on-drag"
+                    keyboardShouldPersistTaps="handled"
+                    // bottega: Track Android list top-of-scroll state alongside the swipeable scroll gate.
+                    {...androidPinnedPull.scrollHandlers}
+                    recycleItems
+                    scrollEventThrottle={16}
+                    showsVerticalScrollIndicator={false}
+                    style={styles.threadList}
+                    ListEmptyComponent={listEmpty}
+                  />
+                </GestureDetector>
+              </SwipeableScrollGateProvider>
+            )}
+          </View>
         </View>
-      </View>
+      </AndroidPinnedPullSurface>
     </AndroidHomeDockHost>
   );
 }
