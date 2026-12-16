@@ -41,7 +41,7 @@ public final class T3NativeControlsModule: Module {
     View(T3SidebarTabBarView.self) {
       ViewName("SidebarTabBar")
       // bottega: Compose has its own accessible button at the other edge of the workspace.
-      Events("onSelectionChange", "onTabRowLayout", "onTabLongPress")
+      Events("onSelectionChange", "onTabRowLayout")
       Prop("tabs") { (view: T3SidebarTabBarView, value: [String]) in view.tabs = value }
       Prop("tabDescriptors") { (view: T3SidebarTabBarView, value: [[String: Any]]) in
         view.tabDescriptors = value

@@ -10,19 +10,19 @@ import { Platform } from "react-native";
 
 import { AppText as Text } from "../../../components/ui/AppText";
 import { useAndroidControlSizing } from "../../../components/ui/useAndroidControlSizing";
+// bottega: Proposal 1 top-header PRs | Issues capsule for the merged Track tab.
+import { TrackHeaderTitle } from "../../apps/workspace/TrackHeaderTitle";
 import type { SharedSlotTab } from "./navigation-tab-order";
 
-const TITLES = {
-  pullRequests: msg("Pull requests"),
-  issues: msg({ context: "screen title, list of issues" })`Issues`,
-  // bottega: Space uses the same top-level workspace title style as Pull requests and Issues.
-  space: msg("Space"),
-} as const;
+const SPACE_TITLE = msg("Space");
 
 export function SharedSlotTitle(props: { readonly tab: SharedSlotTab | "space" }) {
   const messages = useMessages();
   const { scale } = useAndroidControlSizing();
-  // bottega: Pull requests and Issues each have their own bottom-dock tab.
+  // bottega: Keep Space's existing bold workspace title untouched; PRs and Issues share the Track header capsule.
+  if (props.tab !== "space") {
+    return <TrackHeaderTitle tab={props.tab} />;
+  }
   return (
     <Text
       allowFontScaling={Platform.OS === "ios"}
@@ -31,7 +31,7 @@ export function SharedSlotTitle(props: { readonly tab: SharedSlotTab | "space" }
       className="font-t3-bold text-foreground"
       style={{ fontSize: 20 * scale, letterSpacing: -0.4 * scale }}
     >
-      {messages(TITLES[props.tab])}
+      {messages(SPACE_TITLE)}
     </Text>
   );
 }

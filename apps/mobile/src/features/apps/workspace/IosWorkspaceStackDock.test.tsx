@@ -209,10 +209,6 @@ vi.mock("../../layout/workspace/navigation-tabs", () => ({
 vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
   useSelectWorkspaceTab: () => vi.fn(),
 }));
-vi.mock("./HomeDockMenus", () => ({
-  HomeDockOverflowMenu: () => null,
-  HomeDockSlotReplaceMenu: () => null,
-}));
 vi.mock("./useHomeDockSlots", () => ({
   useHomeDockSlots: (options: {
     readonly enabledTabs: readonly string[];
@@ -230,48 +226,37 @@ vi.mock("./useHomeDockSlots", () => ({
           target: { kind: "tab", tab: "threads" },
           icon: "text.bubble",
           selectedIcon: "text.bubble.fill",
-          showSwitcherChevron: false,
           label: "Chats",
           active: !options.settingsOpen && options.selectedTab === "threads",
         },
         {
-          slotRole: "overflow",
+          slotRole: "space",
+          key: "tab:space",
+          target: { kind: "tab", tab: "space" },
+          icon: "rectangle.3.group",
+          selectedIcon: "rectangle.3.group",
+          label: "Space",
+          active: !options.settingsOpen && options.selectedTab === "space",
+        },
+        {
+          slotRole: "settings",
           key: "tab:settings",
           target: { kind: "tab", tab: "settings" },
           icon: "gearshape",
           selectedIcon: "gearshape.fill",
-          showSwitcherChevron: true,
           label: "Settings",
           active: options.settingsOpen,
         },
       ],
-      direct: [null, null],
-      remembered: { kind: "tab", tab: "settings" },
-      activeIndex: options.settingsOpen ? 1 : 0,
+      activeIndex: options.settingsOpen ? 2 : options.selectedTab === "space" ? 1 : 0,
       showCompose: options.enabledTabs.includes("threads"),
-      tabPillMaxWidth: 192,
+      tabPillMaxWidth: 248,
     },
-    overflowOptions: {
-      items: [],
-      settingsItem: {
-        key: "tab:settings",
-        target: { kind: "tab", tab: "settings" },
-        label: "Settings",
-        icon: "gearshape",
-        isSelected: true,
-        isSettings: true,
-      },
+    openSlot: (slot: { readonly target: { readonly tab: string } }) => {
+      options.onSelectTab(
+        slot.target.tab as "threads" | "pullRequests" | "issues" | "space" | "settings",
+      );
     },
-    getReplaceOptions: () => [],
-    openTarget: (target: { readonly kind: string; readonly tab?: string }) => {
-      if (target.kind === "tab" && target.tab) {
-        options.onSelectTab(
-          target.tab as "threads" | "pullRequests" | "issues" | "space" | "settings",
-        );
-      }
-    },
-    replaceSlot: () => undefined,
-    selectOverflowOption: () => undefined,
   }),
 }));
 vi.mock("../../layout/workspace/WorkspaceTabsContext", () => {
