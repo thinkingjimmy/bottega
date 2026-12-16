@@ -17,6 +17,7 @@ import {
   type HomeDockDirectSlots,
 } from "./homeDockSlots.logic";
 import { IosHomeDock } from "./IosHomeDock";
+import { IosSpaceHeaderCreateAction } from "./IosSpaceHeaderCreateAction";
 import { registerSpaceCreateHandler } from "../space/spaceCreateTrigger";
 import {
   resolveIosWorkspaceTabBar,
@@ -154,6 +155,33 @@ vi.mock("../../layout/workspace/WorkspaceTabsContext", () => ({
 }));
 vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
   useSelectWorkspaceTab: () => state.selectTab,
+}));
+vi.mock("../../../components/ui/Toolbar", () => ({
+  Toolbar: Object.assign(
+    ({ placement, children }: { readonly placement?: string; readonly children?: ReactNode }) => (
+      <div data-toolbar-placement={placement}>{children}</div>
+    ),
+    {
+      Button: ({
+        identifier,
+        accessibilityLabel,
+        icon,
+        onPress,
+      }: {
+        readonly identifier?: string;
+        readonly accessibilityLabel?: string;
+        readonly icon?: string;
+        readonly onPress?: () => void;
+      }) => (
+        <button
+          data-testid={identifier}
+          data-icon={icon}
+          aria-label={accessibilityLabel}
+          onClick={onPress}
+        />
+      ),
+    },
+  ),
 }));
 vi.mock("./HomeDockMenus", () => ({
   HomeDockOverflowMenu: () => null,
@@ -532,6 +560,7 @@ it.each([
             data-dock-owns-compose={String(dockOwnsCompose)}
           />
           <WorkspaceTabDock placement="window" />
+          <IosSpaceHeaderCreateAction />
         </>
       );
     }
@@ -541,6 +570,7 @@ it.each([
     const probe = host.querySelector('[data-testid="duo-dock-probe"]');
     expect(probe?.getAttribute("data-system-tab-bar")).toBe("false");
     expect(probe?.getAttribute("data-dock-owns-compose")).toBe("true");
+    expect(host.querySelector('[data-testid="workspace-space-create"]')).toBeNull();
 
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "space", "issues", "settings"]);
@@ -556,3 +586,32 @@ it.each([
     expect(state.startNewTask).not.toHaveBeenCalled();
   },
 );
+
+it("renders the header Space Create button when UIKit's vertical rail replaces the floating dock", async () => {
+  resetState({
+    deviceType: "duo-unfolded",
+    usesSplitView: true,
+    verticalBarEdge: "left",
+    selectedTab: "space",
+    settingsOpen: false,
+  });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  const openCreate = vi.fn();
+  const unregister = registerSpaceCreateHandler(openCreate);
+  using _unregister = { [Symbol.dispose]: () => unregister() };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+
+  await act(async () => root.render(<IosSpaceHeaderCreateAction />));
+
+  const createButton = host.querySelector<HTMLButtonElement>(
+    '[data-testid="workspace-space-create"]',
+  );
+  expect(createButton).not.toBeNull();
+  expect(createButton?.getAttribute("data-icon")).toBe("plus");
+  expect(createButton?.getAttribute("aria-label")).toBe("Create");
+  await act(async () => createButton?.click());
+  expect(openCreate).toHaveBeenCalledOnce();
+});

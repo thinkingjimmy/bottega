@@ -33,9 +33,9 @@ import {
   useNativeColumnLayoutMetrics,
   useNativeLayoutMetrics,
 } from "../../../native/native-layout-metrics";
-// bottega: Render Space as a first-class workspace tab and reserve dock clearance on portrait Duo.
+// bottega: Render Space as a first-class workspace tab and preserve its Create button under UIKit's vertical rail.
 import { SpaceScreen } from "../../apps/space/SpaceScreen";
-import { useIosPortraitDuoNoRail } from "../../apps/workspace/useIosWorkspaceTabBar";
+import { IosSpaceHeaderCreateAction } from "../../apps/workspace/IosSpaceHeaderCreateAction";
 // bottega: Use the static Bottega wordmark in the iOS thread home header.
 import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
@@ -58,6 +58,7 @@ import {
 import { WorkspaceTabDock } from "./WorkspaceTabDock";
 import {
   useCompactWorkspaceTabs,
+  useIosPortraitDuoNoRail,
   useSidebarWorkspaceTabs,
   useSystemWorkspaceTabBar,
 } from "./useSystemWorkspaceTabBar";
@@ -186,6 +187,7 @@ function WorkspaceRootContent() {
             width,
             sidebarNavigation,
             nativeThreadHome,
+            systemTabBar,
             enabled.length,
           ]}
           options={{
@@ -200,10 +202,15 @@ function WorkspaceRootContent() {
               ? { backgroundColor: "transparent" }
               : undefined,
             contentStyle: undefined,
-            // bottega: Space keeps its header clean without search bar or trailing + (Create lives in the dock).
-            ...(enabled.length === 0 || spaceTab
+            // bottega: Keep Space's header clean when the dock owns Create; let IosSpaceHeaderCreateAction own right items under the system vertical rail.
+            ...(enabled.length === 0
               ? { headerSearchBarOptions: undefined, unstable_headerRightItems: () => [] }
-              : {}),
+              : spaceTab
+                ? {
+                    headerSearchBarOptions: undefined,
+                    ...(!systemTabBar ? { unstable_headerRightItems: () => [] } : {}),
+                  }
+                : {}),
             unstable_headerLeftItems: () => [],
             // bottega: Settings uses its native title in both compact and split layouts.
             headerTitle:
@@ -249,6 +256,9 @@ function WorkspaceRootContent() {
         (enabled.length === 0 && !settingsOpen && !spaceTab) ? null : settingsOpen ||
           workspaceUsesColumns(state.selectedTab) ? (
           <WorkspaceToolbar sidebar={sidebarNavigation} />
+        ) : spaceTab ? (
+          // bottega: Keep Space's Create action reachable in the header when UIKit's system vertical rail replaces the floating dock.
+          <IosSpaceHeaderCreateAction />
         ) : (
           <WorkspaceSectionToolbar onNewTask={startNewTask} showCompose={false} />
         )}

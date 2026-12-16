@@ -4,8 +4,6 @@ import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 import { useDeviceType, useNativeLayoutMetrics } from "../../../native/native-layout-metrics";
 import { useWorkspaceTabControls, useWorkspaceTabsSelector } from "./WorkspaceTabsContext";
 import { workspaceUsesColumns } from "./workspace-tabs-state";
-// bottega: Keep portrait Duo on the floating Bottega dock for single-page tabs like Space.
-import { useIosPortraitDuoNoRail } from "../../apps/workspace/useIosWorkspaceTabBar";
 
 function useWorkspacePage() {
   const settingsOpen = useWorkspaceTabControls()?.settingsOpen ?? false;
@@ -37,6 +35,19 @@ export function useCompactWorkspaceTabs() {
     deviceType !== "pad" &&
     !layout.usesSplitView &&
     !isDuoDevice(deviceType)
+  );
+}
+
+// bottega: Portrait Duo has no system vertical rail, so single-page tabs like Space keep the floating Bottega dock.
+export function useIosPortraitDuoNoRail(): boolean {
+  const { layout } = useAdaptiveWorkspaceLayout();
+  const deviceType = useDeviceType();
+  const metrics = useNativeLayoutMetrics();
+  return (
+    Platform.OS === "ios" &&
+    layout.usesSplitView &&
+    deviceType === "duo-unfolded" &&
+    (metrics?.verticalBarEdge ?? "none") === "none"
   );
 }
 

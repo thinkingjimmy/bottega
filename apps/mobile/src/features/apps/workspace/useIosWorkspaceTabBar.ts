@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Platform, PlatformColor, type ViewStyle } from "react-native";
 import { isDuoDevice } from "../../../lib/device-type";
-import { useDeviceType, useNativeLayoutMetrics } from "../../../native/native-layout-metrics";
+import { useDeviceType } from "../../../native/native-layout-metrics";
 import { useNativeWorkspaceColumnsSupported } from "../../../native/NativeWorkspaceColumns";
 import {
   useAdaptiveWorkspaceLayout,
@@ -22,6 +22,7 @@ import type { NavigationTab } from "../../layout/workspace/navigation-tab-order"
 import { useEnabledNavigationTabs } from "../../layout/workspace/navigation-tabs";
 import {
   useCompactWorkspaceTabs,
+  useIosPortraitDuoNoRail,
   useSidebarWorkspaceTabs,
 } from "../../layout/workspace/useSystemWorkspaceTabBar";
 import { workspaceUsesColumns } from "../../layout/workspace/workspace-tabs-state";
@@ -94,18 +95,6 @@ export function useCachedIosTabRowLayout(placement: "column" | "window", bottomI
     setMeasured({ key, layout: next });
   };
   return { row, onTabRowLayout };
-}
-
-export function useIosPortraitDuoNoRail(): boolean {
-  const { layout } = useAdaptiveWorkspaceLayout();
-  const deviceType = useDeviceType();
-  const metrics = useNativeLayoutMetrics();
-  return (
-    Platform.OS === "ios" &&
-    layout.usesSplitView &&
-    deviceType === "duo-unfolded" &&
-    (metrics?.verticalBarEdge ?? "none") === "none"
-  );
 }
 
 export function useIosDockOwnsCompose(): boolean {

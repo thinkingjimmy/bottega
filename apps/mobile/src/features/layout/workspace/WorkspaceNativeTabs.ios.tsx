@@ -34,7 +34,11 @@ import {
   WorkspaceSlotOptionsContext,
 } from "../../../native/v5-workspace-context";
 import type { NativeLayoutMetrics } from "../../../lib/reserved-regions";
-import { useCompactWorkspaceTabs, useSystemWorkspaceTabBar } from "./useSystemWorkspaceTabBar";
+import {
+  useCompactWorkspaceTabs,
+  useIosPortraitDuoNoRail,
+  useSystemWorkspaceTabBar,
+} from "./useSystemWorkspaceTabBar";
 import { useDeviceType } from "../../../native/native-layout-metrics";
 import { WorkspaceTabDock } from "./WorkspaceTabDock";
 // bottega: Keep the phone's dock mounted so a completed return can reveal both controls together.
@@ -44,7 +48,6 @@ import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 // bottega: The home tab bar omits developer sections even when they are enabled.
 import {
   IOS_HOME_SELECTED_SYMBOLS,
-  useIosPortraitDuoNoRail,
   useIosWorkspaceTabBar,
 } from "../../apps/workspace/useIosWorkspaceTabBar";
 
