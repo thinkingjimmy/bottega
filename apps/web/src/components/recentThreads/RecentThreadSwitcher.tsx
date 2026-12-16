@@ -387,7 +387,8 @@ function RecentThreadRow(props: {
       role="option"
       aria-selected={selected}
       aria-label={spoken}
-      className="flex cursor-default select-none items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground"
+      // bottega: Match Command Palette 8px row radius and active contrast ring.
+      className="flex cursor-default select-none items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:ring-1 aria-selected:ring-inset aria-selected:ring-ring"
       onClick={() => dispatch({ type: "choose", index })}
       // On macOS a primary click with Ctrl held, as the list is, is a context menu.
       onContextMenu={(event) => {

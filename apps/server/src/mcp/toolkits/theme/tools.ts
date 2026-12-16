@@ -4,8 +4,6 @@ import {
   EnvironmentThemeId,
   OrchestratorMcpFailure,
 } from "@t3tools/contracts";
-// bottega: Hide upstream Sync 14 agent-sidebar-row-layout tool guidance pending product decision.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 import * as EnvironmentTheme from "../../../environmentTheme.ts";
@@ -29,10 +27,8 @@ const shared = {
 
 const ThemeReadTool = Tool.make("t3_theme_read", {
   ...shared,
-  // bottega: Hide sidebar row layout guidance until product decision.
-  description: isHidden("agent-sidebar-row-layout")
-    ? "Read Bottega's own themes and the guide to restyle it: color roles and CSS selectors. Call before `t3_theme_set`."
-    : "Read Bottega's own themes, sidebar row layout, and the guide to change them: color roles, CSS selectors, row items. Call before `t3_theme_set`.",
+  description:
+    "Read Bottega's own themes, sidebar row layout, and the guide to change them: color roles, CSS selectors, row items. Call before `t3_theme_set`.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(
       EnvironmentThemeId.annotate({ description: "Also return this published theme's file." }),
@@ -60,10 +56,8 @@ const ThemeReadTool = Tool.make("t3_theme_read", {
 
 const ThemeSetTool = Tool.make("t3_theme_set", {
   ...shared,
-  // bottega: Hide sidebar row layout guidance until product decision.
-  description: isHidden("agent-sidebar-row-layout")
-    ? "Restyle Bottega itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. Live full-access or default caller thread only."
-    : "Restyle Bottega itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows in the sidebar and mobile list; see `t3_theme_read`'s guide. Live full-access or default caller thread only.",
+  description:
+    "Restyle Bottega itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows in the sidebar and mobile list; see `t3_theme_read`'s guide. Live full-access or default caller thread only.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(EnvironmentThemeId),
     theme: Schema.optionalKey(EnvironmentThemeFile),

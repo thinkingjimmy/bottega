@@ -1418,38 +1418,35 @@ export function ChatSettingsPanel() {
         />
       </SettingsSection>
 
-      {/* bottega: Hide open-thread-at-last-message setting until product decision. */}
-      {!isHidden("open-thread-at-last-message") ? (
-        <SettingsSection id="opening-threads" title={gt`Opening threads`}>
-          <SettingsRow
-            {...setting("open-threads-at-last-user-message")}
-            description={gt`Show your last message at the top with the reply below it, instead of jumping to the end.`}
-            resetAction={
-              settings.openThreadsAtLastUserMessage !==
-              DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage ? (
-                <SettingResetButton
-                  ariaLabel={gt`Reset open threads at your last message to default`}
-                  onClick={() =>
-                    updateSettings({
-                      openThreadsAtLastUserMessage:
-                        DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
-                    })
-                  }
-                />
-              ) : null
-            }
-            control={
-              <Switch
-                checked={settings.openThreadsAtLastUserMessage}
-                onCheckedChange={(checked) =>
-                  updateSettings({ openThreadsAtLastUserMessage: Boolean(checked) })
+      <SettingsSection id="opening-threads" title={gt`Opening threads`}>
+        <SettingsRow
+          {...setting("open-threads-at-last-user-message")}
+          description={gt`Show your last message at the top with the reply below it, instead of jumping to the end.`}
+          resetAction={
+            settings.openThreadsAtLastUserMessage !==
+            DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset open threads at your last message to default`}
+                onClick={() =>
+                  updateSettings({
+                    openThreadsAtLastUserMessage:
+                      DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
+                  })
                 }
-                aria-label={gt`Open threads at your last message`}
               />
-            }
-          />
-        </SettingsSection>
-      ) : null}
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.openThreadsAtLastUserMessage}
+              onCheckedChange={(checked) =>
+                updateSettings({ openThreadsAtLastUserMessage: Boolean(checked) })
+              }
+              aria-label={gt`Open threads at your last message`}
+            />
+          }
+        />
+      </SettingsSection>
 
       <SettingsSection id="activity" title={gt`Activity`}>
         <ToolCallVisibilityRow />

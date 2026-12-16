@@ -865,24 +865,15 @@ export function resolveSidebarThreadStatus(
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
+  // bottega: Share Bottega's quiet connection status presentation with RecentThreadSwitcher.
   const topStatus =
-    status === "connecting" || status === "reconnecting" || status === "offline"
-      ? {
-          label:
-            status === "connecting"
-              ? gt`Connecting`
-              : status === "reconnecting"
-                ? gt`Reconnecting`
-                : gt`Offline`,
-          icon: "connection" as const,
-          className: "text-muted-foreground",
-        }
-      : resolveThreadStatusPresentation(gt, {
-          status,
-          goal: thread.goal?.status === "active",
-          woke: isWoke,
-          unread: isUnread,
-        });
+    resolveSidebarConnectionTopStatus(status, gt) ??
+    resolveThreadStatusPresentation(gt, {
+      status,
+      goal: thread.goal?.status === "active",
+      woke: isWoke,
+      unread: isUnread,
+    });
   return { status, topStatus, isWoke, isUnread };
 }
 
@@ -900,7 +891,14 @@ export function ThreadTopStatusLabel(props: {
         : null;
   return (
     <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
-      <TopStatusIcon icon={topStatus.icon} className="size-3.5" />
+      {/* bottega: Pass host availability so RecentThreadSwitcher shares Bottega's quiet connection dot. */}
+      <TopStatusIcon
+        icon={topStatus.icon}
+        className="size-3.5"
+        connectionAvailability={
+          topStatus.icon === "connection" ? topStatus.availability : undefined
+        }
+      />
       {/* Not a live region: a collapsed sidebar is inert, so
           BackgroundThreadAnnouncer and the open thread's
           timeline speak status changes instead. */}

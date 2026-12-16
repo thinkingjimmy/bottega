@@ -79,18 +79,10 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Compact single-column iOS layouts always open the home thread list when switching to Chats.
   "mobile-ios-chats-tab-return-to-chat",
   // Upstream Sync 14 features waiting for a product decision before exposing entry points.
-  "host-pressure-agent-memory",
   "voice-model-audio-notes",
-  "open-thread-at-last-message",
-  "agent-sidebar-row-layout",
-  "recent-thread-switcher",
   "thread-group-appearance",
-  "effort-cycle-default-shortcuts",
-  "bitbucket-api-token-link",
   "provider-auto-update",
-  "toggle-thread-read-shortcut",
   "home-screen-widgets",
-  "thread-pr-sort",
   "terminal-browser-command",
 ]);
 
