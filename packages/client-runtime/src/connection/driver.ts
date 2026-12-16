@@ -110,6 +110,7 @@ export class ConnectionDriver extends Context.Service<
   }
 >()("@t3tools/client-runtime/connection/driver/ConnectionDriver") {}
 
+// bottega: Keep exported for Bottega's mixed-route Connect refusal tests in driver.test.ts.
 export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(function* <R>(
   entry: ConnectionCatalogEntry,
   checkRoute: (route: ConnectionRoute) => Effect.Effect<RouteCheck>,
@@ -229,7 +230,7 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   );
 });
 
-export const preflightRoute = (
+const preflightRoute = (
   check: Effect.Effect<RouteCheck>,
   prepare: Effect.Effect<unknown, ConnectionAttemptError>,
 ): Effect.Effect<RoutePreflight> =>
