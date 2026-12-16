@@ -1,6 +1,6 @@
 /**
  * [INPUT]: useMediaQuery from ~/hooks/useMediaQuery, cn from ~/lib/utils, and the toast-solid utility in index.css.
- * [OUTPUT]: Provides the toast card, dismiss button and its clearance, error badge, title styles, and useToastPlacement.
+ * [OUTPUT]: Provides the toast card, dismiss button and its clearance, body stack and description classes, error badge, title styles, and useToastPlacement.
  * [POS]: apps/web/src/bottega/toast's look and placement; components/ui/toast.tsx renders global and anchored toasts with them.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,11 +18,27 @@ export const TOAST_DISMISS_CLASS = cn(
 export const TOAST_ERROR_BADGE_CLASS =
   "-my-1 flex size-7 shrink-0 items-center justify-center rounded-lg bg-(--error-surface) text-destructive [&>svg]:size-4 [&_svg]:pointer-events-none";
 
-/** End padding for content beside the dismiss button. */
+/** End padding for the title row beside the corner dismiss button. */
 export const TOAST_DISMISS_PADDING_CLASS = "pr-7";
 
+/** Clears the 24px corner dismiss button before full-width body content starts below the title. */
+export const TOAST_BODY_STACK_CLASS = "flex min-h-0 min-w-0 flex-col gap-1";
+
 /** Lines the description up with the title, past the 28px badge and its 8px gap. */
-export const TOAST_ERROR_TEXT_INDENT_CLASS = "pl-9";
+const TOAST_ERROR_TEXT_INDENT_CLASS = "pl-9";
+
+/** Below the title row, descriptions and expandable panels use the card's full inner width;
+ * reserve dismiss-button clearance only when no title row sits above them. */
+export function toastDescriptionWrapClass(options: {
+  readonly errorBadge: boolean;
+  readonly expandableDescriptionTrigger: boolean;
+}) {
+  return cn(
+    "flex min-w-0 flex-col gap-1 empty:hidden peer-empty:pr-7",
+    options.expandableDescriptionTrigger && "mt-0.5 peer-empty:mt-0",
+    options.errorBadge && TOAST_ERROR_TEXT_INDENT_CLASS,
+  );
+}
 
 export function toastTitleClass(type: unknown) {
   return type === "error" ? "font-semibold" : "font-medium";
