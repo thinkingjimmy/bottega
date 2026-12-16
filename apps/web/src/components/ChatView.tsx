@@ -3597,7 +3597,7 @@ export default function ChatView(props: ChatViewProps) {
     if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
   });
 
-  useChatShortcuts({
+  const findStepRef = useChatShortcuts({
     enabled: activeThreadId !== null && !backgroundThread,
     embedded,
     composerElement: inlineComposerHost ?? composerOverlayElement,
@@ -3605,6 +3605,7 @@ export default function ChatView(props: ChatViewProps) {
     scriptKeybindings,
     getShortcutContext,
     threadFindActive: isThreadFindActive,
+    threadFindKey: threadFindEnabled ? activeThreadKey : null,
     composerRef,
     branchToolbarRef,
     closeThreadFind: () => {
@@ -4900,7 +4901,7 @@ export default function ChatView(props: ChatViewProps) {
                   onDrop: workspaceFileDropHandlers.onDrop,
                 })}
           >
-            <ThreadFind onClose={focusComposerStable} />
+            <ThreadFind stepRef={findStepRef} onClose={focusComposerStable} />
             {/* bottega: The drop overlay goes with the handlers the remote-control bar suspends. */}
             {isWorkspaceFileDragActive && !showRemoteControlComposerBar ? (
               <WorkspaceFileDropOverlay />
