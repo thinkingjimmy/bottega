@@ -16,8 +16,8 @@ import type { DockAppSummary } from "./homeDockPinCache";
 import type { SpaceArtifactItem } from "../space/spaceTypes";
 
 export type HomeDockDirectTab = "pullRequests" | "issues";
-export type HomeDockBuiltInTab = HomeDockDirectTab | "settings";
-export type HomeDockScreen = "space" | "apps";
+export type HomeDockBuiltInTab = HomeDockDirectTab | "space" | "settings";
+export type HomeDockScreen = "apps";
 export type HomeDockAppKind = "base" | "table" | "app" | "artifact";
 
 export interface HomeDockScreenTarget {
@@ -110,11 +110,11 @@ export interface ResolvedHomeDockState {
 }
 
 export const DEFAULT_OVERFLOW_TARGET: HomeDockTabTarget = { kind: "tab", tab: "settings" };
-export const HOME_DOCK_SPACE_TARGET: HomeDockScreenTarget = { kind: "screen", screen: "space" };
+export const HOME_DOCK_SPACE_TARGET: HomeDockTabTarget = { kind: "tab", tab: "space" };
 export const HOME_DOCK_APPS_TARGET: HomeDockScreenTarget = { kind: "screen", screen: "apps" };
 
 function isHomeDockScreen(value: unknown): value is HomeDockScreen {
-  return value === "space" || value === "apps";
+  return value === "apps";
 }
 
 export function sanitizeSpacePinnedPreference(value: unknown): boolean | undefined {
@@ -126,7 +126,9 @@ function isHomeDockAppKind(value: unknown): value is Exclude<HomeDockAppKind, "a
 }
 
 function isHomeDockBuiltInTab(value: unknown): value is HomeDockBuiltInTab {
-  return value === "pullRequests" || value === "issues" || value === "settings";
+  return (
+    value === "pullRequests" || value === "issues" || value === "space" || value === "settings"
+  );
 }
 
 export function isHomeDockDirectTab(value: unknown): value is HomeDockDirectTab {
@@ -183,6 +185,8 @@ export function sanitizeHomeDockSlotTarget(
     return { kind: "tab", tab: record.tab };
   }
   if (record.kind === "screen") {
+    // Migrate persisted Space screen slots to the built-in Space workspace tab.
+    if (record.screen === "space") return HOME_DOCK_SPACE_TARGET;
     if (!isHomeDockScreen(record.screen)) return null;
     return { kind: "screen", screen: record.screen };
   }
@@ -496,6 +500,13 @@ function resolveTargetPresentation(
         label: labels.issues,
       };
     }
+    if (target.tab === "space") {
+      return {
+        icon: "rectangle.3.group",
+        selectedIcon: "rectangle.3.group",
+        label: labels.space ?? "",
+      };
+    }
     return {
       icon: "gearshape",
       selectedIcon: "gearshape.fill",
@@ -504,13 +515,6 @@ function resolveTargetPresentation(
   }
 
   if (target.kind === "screen") {
-    if (target.screen === "space") {
-      return {
-        icon: "rectangle.3.group",
-        selectedIcon: "rectangle.3.group",
-        label: labels.space ?? "",
-      };
-    }
     return {
       icon: "square.grid.2x2",
       selectedIcon: "square.grid.2x2",
@@ -549,7 +553,7 @@ function isTargetAvailable(
   knownEnvironmentIds?: ReadonlySet<EnvironmentId>,
 ): boolean {
   if (target.kind === "tab") {
-    return target.tab === "settings" || enabledTabs.includes(target.tab);
+    return target.tab === "settings" || target.tab === "space" || enabledTabs.includes(target.tab);
   }
   if (target.kind === "screen") {
     return true;
@@ -597,7 +601,10 @@ export function resolveHomeDockSlots(options: {
   const resolveDirectCandidate = (target: HomeDockSlotTarget | null): HomeDockSlotTarget | null => {
     if (!target) return null;
     if (target.kind === "tab") {
-      return target.tab !== "settings" && enabledTabs.includes(target.tab) ? target : null;
+      return target.tab !== "settings" &&
+        (target.tab === "space" || enabledTabs.includes(target.tab))
+        ? target
+        : null;
     }
     return isTargetAvailable(
       target,
@@ -642,15 +649,30 @@ export function resolveHomeDockSlots(options: {
     ) &&
     !isHomeDockTargetEqual(candidateOverflow, direct[0]) &&
     !isHomeDockTargetEqual(candidateOverflow, direct[1]);
-  const remembered: HomeDockSlotTarget = overflowUsable
+  const rememberedBase: HomeDockSlotTarget = overflowUsable
     ? candidateOverflow
     : DEFAULT_OVERFLOW_TARGET;
+
+  // When Space is opened outside the dock (for example from Apps) or displaced from Slot 2/3
+  // while active, show Space in Slot 4 so the active tab matches the screen rather than a stale
+  // overflow item. Leave other displaced tabs (e.g. Pull requests) on Settings so tapping Slot 4
+  // still opens Settings.
+  const spaceDisplacedToOverflow =
+    !settingsOpen &&
+    options.selectedTab === "space" &&
+    !isHomeDockTargetEqual(HOME_DOCK_SPACE_TARGET, direct[0]) &&
+    !isHomeDockTargetEqual(HOME_DOCK_SPACE_TARGET, direct[1]);
+  const remembered: HomeDockSlotTarget = spaceDisplacedToOverflow
+    ? HOME_DOCK_SPACE_TARGET
+    : rememberedBase;
 
   const activeTargetKey = settingsOpen
     ? "tab:settings"
     : options.selectedTab === "threads"
       ? "tab:threads"
-      : options.selectedTab === "pullRequests" || options.selectedTab === "issues"
+      : options.selectedTab === "pullRequests" ||
+          options.selectedTab === "issues" ||
+          options.selectedTab === "space"
         ? `tab:${options.selectedTab}`
         : "tab:settings";
 

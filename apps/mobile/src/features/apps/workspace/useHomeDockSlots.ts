@@ -115,7 +115,7 @@ export function useHomeDockSlots(options: {
   readonly enabledTabs: readonly NavigationTab[];
   readonly selectedTab: NavigationTab | "settings";
   readonly settingsOpen: boolean;
-  readonly onSelectTab: (tab: "threads" | "pullRequests" | "issues" | "settings") => void;
+  readonly onSelectTab: (tab: "threads" | "pullRequests" | "issues" | "space" | "settings") => void;
 }) {
   const gt = useGT();
   const navigation = useNavigation();
@@ -212,7 +212,7 @@ export function useHomeDockSlots(options: {
       return;
     }
     if (target.kind === "screen") {
-      navigation.navigate(target.screen === "space" ? "BottegaSpace" : "BottegaApps");
+      navigation.navigate("BottegaApps");
       return;
     }
     openAppTarget(target);

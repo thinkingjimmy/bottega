@@ -84,7 +84,10 @@ export function WorkspaceToolbar(props: {
   const tab = workspace.state.tabs[selectedTab];
   // bottega: Align iOS Home and Settings search with the shared full-screen ThreadSearchModal.
   const usesThreadSearchModal = selectedTab === "threads" || selectedTab === "settings";
-  const searchLabel = m(SEARCH_LABELS[selectedTab === "workflows" ? "threads" : selectedTab]);
+  // bottega: Space manages its own inline search field, so fall back to the default toolbar label.
+  const searchLabel = m(
+    SEARCH_LABELS[selectedTab === "workflows" || selectedTab === "space" ? "threads" : selectedTab],
+  );
   const { isTabActive: isListTabActive } = workspace;
   // A retained tab slot stays mounted while another is shown.
   const isTabActive = (tab: typeof selectedTab) =>

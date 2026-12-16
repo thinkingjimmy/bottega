@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Connected host Base catalogs, Space artifact library adapter, project list, and mobile navigation.
- * [OUTPUT]: Mobile Space (创作空间) screen with native AppBar, 4-col quick create, 3x3 create sheet, unified gallery/list feed, sort/filter sheet, and trash undo toast.
- * [POS]: Main cross-project creation hub reached from Apps Directory, Space Detail, and Home Dock long-press menus.
+ * [INPUT]: Connected host Base catalogs, Space artifact library adapter, project list, and mobile workspace tab controls.
+ * [OUTPUT]: Mobile Space (创作空间) screen with workspace tab header, 4-col quick create, 3x3 create sheet, unified gallery/list feed, sort/filter sheet, and trash undo toast.
+ * [POS]: Top-level Space workspace tab reached from the home dock, Apps directory, and Space detail.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -17,7 +17,7 @@ import {
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import * as Haptics from "expo-haptics";
 import { useGT, useMessages } from "gt-react-native";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
@@ -30,14 +30,17 @@ import { Menu } from "../../../components/ui/Menu";
 import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
 import { SearchField } from "../../../components/ui/SearchField";
 import { Toast } from "../../../components/ui/Toast";
-import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { uuidv4 } from "../../../lib/uuid";
+import { NativeWorkspaceTabActivityContext } from "../../../native/v5-workspace-context";
 import { useProjects } from "../../../state/entities";
 import { useEnvironmentsWithScope } from "../../../state/session";
 import { createNewTaskDraft } from "../../../state/use-composer-drafts";
+import {
+  useWorkspaceTabControls,
+  useWorkspaceTabsSelector,
+} from "../../layout/workspace/WorkspaceTabsContext";
 import { insertAppSkill, mobileComposerSkills } from "../composerSkills";
-import { SettingsAppBar } from "../settings/SettingsAppBar";
 import { SpaceCreationIcon, SpaceCreationTileArtwork, SpaceMoreTileArtwork } from "./SpaceArtwork";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { SpaceCreateBaseSheet } from "./SpaceCreateBaseSheet";
@@ -45,6 +48,7 @@ import { SpaceCreateSheet } from "./SpaceCreateSheet";
 import { SpaceFilterSheet } from "./SpaceFilterSheet";
 import { useSpaceLabels } from "./SpaceLabels";
 import { SpaceRenameSheet } from "./SpaceRenameSheet";
+import { registerSpaceCreateHandler } from "./spaceCreateTrigger";
 import {
   createSpaceArtifact,
   createSpaceBaseTable,
@@ -140,8 +144,13 @@ export function SpaceScreen() {
   const resolveMessage = useMessages();
   const navigation = useNavigation();
   const focused = useIsFocused();
+  const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
+  const active = focused && tabActive;
+  const workspace = useWorkspaceTabControls();
+  const searchMode = useWorkspaceTabsSelector((state) => state.tabs.space.searchMode) ?? "resting";
+  const searchQuery = useWorkspaceTabsSelector((state) => state.tabs.space.query) ?? "";
+  const searchOpen = searchMode !== "resting";
   const insets = useSafeAreaInsets();
-  const top = useBarOverlap();
   const { colorScheme, colors } = useControlTheme();
   const { kindLabel } = useSpaceLabels();
   const isDark = colorScheme === "dark";
@@ -155,7 +164,6 @@ export function SpaceScreen() {
 
   const [filter, setFilter] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTER_STATE);
   const [viewMode, setViewMode] = useState<SpaceViewMode>("grid");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [createBaseOpen, setCreateBaseOpen] = useState(false);
@@ -170,14 +178,20 @@ export function SpaceScreen() {
   const pendingTrashRef = useRef<SpacePendingTrashEntry | null>(null);
   const searchInputRef = useRef<TextInputInstance>(null);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronously tracks screen focus/mount so stale async open or create responses cannot navigate after leaving Space
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronously tracks screen focus and retained tab activity so stale async open or create responses cannot navigate after leaving Space
   useLayoutEffect(() => {
     const guard = openGuardRef.current;
-    guard.setActive(focused);
+    guard.setActive(active);
     return () => {
       guard.setActive(false);
     };
-  }, [focused]);
+  }, [active]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- binds the bottom workspace dock's Create button while Space is the active workspace tab
+  useLayoutEffect(() => {
+    if (!active) return;
+    return registerSpaceCreateHandler(() => setCreateSheetOpen(true));
+  }, [active]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears any active trash-undo dismissal timer on unmount
   useEffect(() => {
@@ -193,7 +207,7 @@ export function SpaceScreen() {
   const baseItems = buildBaseSpaceItems(baseCatalogState.catalogs, openedAtByKey);
   const allItems = mergeSpaceItems(baseItems, artifactItems, trashedKeys);
   const projectOptions = collectSpaceProjectOptions(projects, allItems);
-  const visibleItems = filterAndSortSpaceItems(allItems, filter);
+  const visibleItems = filterAndSortSpaceItems(allItems, { ...filter, query: searchQuery });
   const activeFilterCount = countActiveSpaceFilters(filter);
 
   const activeFilterSummary = (() => {
@@ -551,25 +565,17 @@ export function SpaceScreen() {
       : "#1d4298"
     : colors["--color-foreground-muted"];
 
-  return (
-    <View className="flex-1 bg-screen" style={{ paddingTop: top }}>
-      <SettingsAppBar
-        title={gt`Space`}
-        onBack={() => navigation.goBack()}
-        actions={[
-          {
-            icon: "plus",
-            accessibilityLabel: gt`Create`,
-            onPress: () => setCreateSheetOpen(true),
-          },
-        ]}
-      />
+  const scrollBottomPadding = Math.max((workspace?.bottomClearance ?? 0) + 12, insets.bottom + 96);
+  const toastBottom = Math.max((workspace?.bottomClearance ?? 0) - 4, insets.bottom + 92);
 
+  return (
+    <View className="flex-1 bg-screen">
       <ScreenScrollView
+        className="bg-screen"
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-5 px-4 pt-2"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 84, 96) }}
+        contentContainerStyle={{ paddingBottom: scrollBottomPadding }}
       >
         {/* Redesigned Create Section: Clean 4-Column Quick Row (Zero templates, zero onboarding hints) */}
         <View className="gap-2.5">
@@ -682,12 +688,11 @@ export function SpaceScreen() {
                 accessibilityLabel={gt`Search`}
                 accessibilityState={{ selected: searchOpen }}
                 onPress={() => {
-                  setSearchOpen((open) => {
-                    if (open && filter.query) {
-                      setFilter((current) => ({ ...current, query: "" }));
-                    }
-                    return !open;
-                  });
+                  workspace?.dispatch(
+                    searchOpen
+                      ? { type: "cancel", tab: "space" }
+                      : { type: "search", tab: "space" },
+                  );
                 }}
                 style={{
                   width: 44,
@@ -764,8 +769,8 @@ export function SpaceScreen() {
               accessibilityLabel={gt`Search creations`}
               clearAccessibilityLabel={gt`Clear search`}
               placeholder={gt`Search Base tables or artifacts`}
-              value={filter.query}
-              onChangeText={(query) => setFilter((current) => ({ ...current, query }))}
+              value={searchQuery}
+              onChangeText={(query) => workspace?.dispatch({ type: "query", tab: "space", query })}
               autoFocus
             />
           ) : null}
@@ -784,7 +789,10 @@ export function SpaceScreen() {
                 <Pressable
                   testID="space-empty-clear-filters"
                   accessibilityRole="button"
-                  onPress={() => setFilter(DEFAULT_SPACE_FILTER_STATE)}
+                  onPress={() => {
+                    setFilter(DEFAULT_SPACE_FILTER_STATE);
+                    workspace?.dispatch({ type: "query", tab: "space", query: "" });
+                  }}
                   className="min-h-[36px] justify-center rounded-lg px-3 active:opacity-70"
                 >
                   <AppText className="text-[13px] font-t3-medium text-primary-text">
@@ -979,7 +987,7 @@ export function SpaceScreen() {
         <View
           pointerEvents="box-none"
           className="absolute inset-x-4 z-20"
-          style={{ bottom: Math.max(insets.bottom + 12, 16) }}
+          style={{ bottom: toastBottom }}
         >
           <Toast
             key={pendingTrash.id}

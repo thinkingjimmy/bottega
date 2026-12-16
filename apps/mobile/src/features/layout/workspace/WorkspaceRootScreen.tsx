@@ -33,6 +33,9 @@ import {
   useNativeColumnLayoutMetrics,
   useNativeLayoutMetrics,
 } from "../../../native/native-layout-metrics";
+// bottega: Render Space as a first-class workspace tab and reserve dock clearance on portrait Duo.
+import { SpaceScreen } from "../../apps/space/SpaceScreen";
+import { useIosPortraitDuoNoRail } from "../../apps/workspace/useIosWorkspaceTabBar";
 // bottega: Use the static Bottega wordmark in the iOS thread home header.
 import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
@@ -90,7 +93,8 @@ function WorkspaceRootTitle(props: {
     <View style={{ width: maxWidth, minHeight: 32, justifyContent: "center" }}>
       <WorkspaceConnectionTitle
         brand={
-          isSharedSlotTab(state.selectedTab) ? (
+          // bottega: Space uses the same top-level workspace title as Pull requests and Issues.
+          isSharedSlotTab(state.selectedTab) || state.selectedTab === "space" ? (
             <SharedSlotTitle tab={state.selectedTab} />
           ) : (
             <CompactBrandTitle
@@ -118,6 +122,8 @@ function WorkspaceRootContent() {
   const deviceType = useDeviceType();
   const systemTabBar = useSystemWorkspaceTabBar();
   const compactTabs = useCompactWorkspaceTabs();
+  // bottega: Portrait Duo keeps the floating dock on Space and needs its bottom clearance.
+  const portraitDuo = useIosPortraitDuoNoRail();
   const enabled = useEnabledNavigationTabs();
   const sidebarTabs = useSidebarWorkspaceTabs();
   const sidebarPicker = sidebarTabs === "picker" || (deviceType === "pad" && layout.usesSplitView);
@@ -139,6 +145,8 @@ function WorkspaceRootContent() {
   const threadHome =
     !settingsOpen && enabled.includes("threads") && state.selectedTab === "threads";
   const nativeThreadHome = threadHome && (!layout.usesSplitView || primaryColumn !== null);
+  // bottega: Space uses the workspace header with no back button and moves Create to the dock.
+  const spaceTab = !settingsOpen && state.selectedTab === "space";
   const renderHeaderTitle = () => (
     <WorkspaceRootTitle
       columnWidth={width}
@@ -146,7 +154,8 @@ function WorkspaceRootContent() {
     />
   );
   const bottomClearance =
-    layout.variant === "medium" && !workspaceUsesColumns(state.selectedTab)
+    // bottega: Reserve floating dock clearance on portrait Duo single-page tabs like Space.
+    (layout.variant === "medium" || portraitDuo) && !workspaceUsesColumns(state.selectedTab)
       ? workspaceDockBottomClearance({ bottomInset: insets.bottom, keyboardHeight })
       : isDuoDevice(deviceType)
         ? // The column's safe area holds the Duo's search toolbar, but not the sidebar's own tab bar.
@@ -182,7 +191,7 @@ function WorkspaceRootContent() {
           options={{
             title: settingsOpen
               ? gt`Settings`
-              : enabled.length
+              : spaceTab || enabled.length
                 ? m(TAB_TITLES[state.selectedTab])
                 : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`,
             headerShown: true,
@@ -191,13 +200,15 @@ function WorkspaceRootContent() {
               ? { backgroundColor: "transparent" }
               : undefined,
             contentStyle: undefined,
-            ...(enabled.length === 0
+            // bottega: Space keeps its header clean without search bar or trailing + (Create lives in the dock).
+            ...(enabled.length === 0 || spaceTab
               ? { headerSearchBarOptions: undefined, unstable_headerRightItems: () => [] }
               : {}),
             unstable_headerLeftItems: () => [],
             // bottega: Settings uses its native title in both compact and split layouts.
             headerTitle:
-              !settingsOpen && (sidebarNavigation || workspaceUsesColumns(state.selectedTab))
+              !settingsOpen &&
+              (sidebarNavigation || workspaceUsesColumns(state.selectedTab) || spaceTab)
                 ? renderHeaderTitle
                 : undefined,
           }}
@@ -205,6 +216,9 @@ function WorkspaceRootContent() {
         <SafeAreaInsetsContext value={compactTabs ? { ...insets, bottom: 0 } : insets}>
           {headerOnly ? null : settingsOpen ? (
             <WorkspaceSettingsList />
+          ) : spaceTab ? (
+            // bottega: Render Space in-place as a top-level workspace tab.
+            <SpaceScreen />
           ) : enabled.length === 0 ? (
             <WorkspaceNoTabs />
           ) : state.selectedTab === "threads" ? (
@@ -232,7 +246,7 @@ function WorkspaceRootContent() {
           <WorkspaceTabDock placement="column" />
         ) : null}
         {(nativeThreadHome && !headerOnly) ||
-        (enabled.length === 0 && !settingsOpen) ? null : settingsOpen ||
+        (enabled.length === 0 && !settingsOpen && !spaceTab) ? null : settingsOpen ||
           workspaceUsesColumns(state.selectedTab) ? (
           <WorkspaceToolbar sidebar={sidebarNavigation} />
         ) : (

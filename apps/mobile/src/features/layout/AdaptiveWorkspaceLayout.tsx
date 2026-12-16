@@ -639,8 +639,13 @@ function AdaptiveWorkspaceLayoutContent(
     handleSelectDetail({ name: "Thread", params });
 
   const projects = useProjects();
+  // bottega: Space uses AndroidHomeDockPane on split view instead of upstream's legacy floating tabs.
   const showWorkspacePageTabs =
-    floatingTabsEnabled && layout.usesSplitView && workspacePage && !androidSettingsOpen;
+    floatingTabsEnabled &&
+    layout.usesSplitView &&
+    workspacePage &&
+    !androidSettingsOpen &&
+    !homeDockTabSelected;
   // Reads the open page when pressed, so the layout context doesn't change on every navigation.
   const handleStartNewTask = () => {
     const state = rootStackState(navigation);

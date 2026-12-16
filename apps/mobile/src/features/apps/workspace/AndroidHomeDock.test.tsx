@@ -11,7 +11,9 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
+import { registerSpaceCreateHandler } from "../space/spaceCreateTrigger";
 import {
+  HOME_DOCK_SPACE_TARGET,
   resolveHomeDockSlots,
   resolveOverflowSwitcherOptions,
   resolveSlotReplaceOptions,
@@ -104,6 +106,7 @@ vi.mock("react-native", () => ({
     onLongPress,
     accessibilityRole,
     accessibilityLabel,
+    accessibilityState,
     testID,
   }: {
     readonly children?: ReactNode;
@@ -111,12 +114,14 @@ vi.mock("react-native", () => ({
     readonly onLongPress?: () => void;
     readonly accessibilityRole?: string;
     readonly accessibilityLabel?: string;
+    readonly accessibilityState?: { readonly selected?: boolean; readonly disabled?: boolean };
     readonly testID?: string;
   }) => (
     <button
       data-testid={testID}
       role={accessibilityRole}
       aria-label={accessibilityLabel}
+      aria-selected={accessibilityState?.selected}
       onClick={onPress}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -230,7 +235,9 @@ vi.mock("./useHomeDockSlots", () => ({
     readonly enabledTabs: readonly NavigationTab[];
     readonly selectedTab: NavigationTab | "settings";
     readonly settingsOpen: boolean;
-    readonly onSelectTab: (tab: "threads" | "pullRequests" | "issues" | "settings") => void;
+    readonly onSelectTab: (
+      tab: "threads" | "pullRequests" | "issues" | "space" | "settings",
+    ) => void;
   }) => {
     const labels = {
       chats: "Chats",
@@ -277,7 +284,9 @@ vi.mock("./useHomeDockSlots", () => ({
           target.kind === "tab" &&
           "tab" in target
         ) {
-          options.onSelectTab(target.tab as "threads" | "pullRequests" | "issues" | "settings");
+          options.onSelectTab(
+            target.tab as "threads" | "pullRequests" | "issues" | "space" | "settings",
+          );
         }
       },
       replaceSlot: (slotIndex: 0 | 1, target: HomeDockSlotTarget) => {
@@ -452,7 +461,7 @@ it("opens Slot 4 E2 switcher and Slot 2 pure replacement popover on long-press",
   await act(async () => {
     slot4!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   });
-  expect(host.querySelector('[data-testid="home-dock-menu-item-screen:space"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="home-dock-menu-item-tab:space"]')).not.toBeNull();
   expect(host.querySelector('[data-testid="home-dock-menu-item-screen:apps"]')).not.toBeNull();
   const baseMenuItem = host.querySelector<HTMLButtonElement>(
     `[data-testid="home-dock-menu-item-${BASE_PINNED.key}"]`,
@@ -510,4 +519,55 @@ it("still opens Settings when Slot 4 holds fallback highlight for a displaced ac
     slot4!.click();
   });
   expect(onSelectTab).toHaveBeenCalledWith("settings");
+});
+
+it("turns the trailing dock button into Space Create and highlights Space when active", async () => {
+  resetState({
+    selectedTab: "space",
+    directSlots: [HOME_DOCK_SPACE_TARGET, { kind: "tab", tab: "issues" }],
+  });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+  const onNewThread = vi.fn();
+  const openCreate = vi.fn();
+  const unregister = registerSpaceCreateHandler(openCreate);
+  using _unregister = { [Symbol.dispose]: () => unregister() };
+
+  await act(async () =>
+    root.render(
+      <AndroidHomeDock
+        selectedTab="space"
+        bottom={0}
+        canCompose={false}
+        onSelectTab={vi.fn()}
+        onNewThread={onNewThread}
+      />,
+    ),
+  );
+  await act(async () => state.lastTrackLayout?.({ nativeEvent: { layout: { width: 304 } } }));
+
+  const spaceTab = host.querySelector<HTMLButtonElement>('[data-testid="android-home-space"]');
+  expect(spaceTab?.getAttribute("aria-selected")).toBe("true");
+  expect(state.lastIndicatorStyle?.transform).toEqual([{ translateX: 74 }]);
+
+  const createButton = host.querySelector<HTMLButtonElement>('[data-testid="space-home-create"]');
+  expect(createButton).not.toBeNull();
+  expect(createButton?.getAttribute("aria-label")).toBe("Create");
+  expect(host.querySelector('[data-testid="thread-home-new-thread"]')).toBeNull();
+
+  await act(async () => {
+    createButton!.click();
+  });
+  expect(openCreate).toHaveBeenCalledOnce();
+  expect(onNewThread).not.toHaveBeenCalled();
+
+  // After Space unregisters its active create handler, pressing Create is a safe no-op.
+  unregister();
+  await act(async () => {
+    createButton!.click();
+  });
+  expect(openCreate).toHaveBeenCalledOnce();
 });

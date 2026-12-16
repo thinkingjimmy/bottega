@@ -5,7 +5,10 @@ import { WorkspaceRootScreen } from "./WorkspaceRootScreen.android";
 import {
   initialWorkspaceTabsState,
   workspaceTabsReducer,
+  // bottega: Check Space single-page column behavior alongside tab reducer tests.
+  workspaceUsesColumns,
   type WorkspaceTab,
+  type WorkspaceTabsAction,
   type WorkspaceTabsState,
 } from "./workspace-tabs-state";
 
@@ -46,6 +49,8 @@ const mocks = vi.hoisted(() => ({
   split: false,
   floating: false,
   state: undefined as WorkspaceTabsState | undefined,
+  // bottega: Capture workspace tab dispatches from AndroidSpacePane search Back handling.
+  dispatched: [] as WorkspaceTabsAction[],
   openWorkspaceTab: (_tab: string) => {},
   backListeners: new Set<() => boolean>(),
 }));
@@ -75,7 +80,11 @@ vi.mock("../AdaptiveWorkspaceLayout", () => ({
     startNewTask: () => undefined,
   }),
 }));
-vi.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
+// bottega: Provide useNavigation for AndroidSpacePane's AppBar environment title callback.
+vi.mock("@react-navigation/native", () => ({
+  useIsFocused: () => true,
+  useNavigation: () => ({ navigate: () => undefined }),
+}));
 vi.mock("../adaptive-workspace-context", () => ({
   useAdaptiveWorkspaceLayout: () => ({ openWorkspaceTab: mocks.openWorkspaceTab }),
 }));
@@ -84,8 +93,20 @@ vi.mock("./navigation-tabs", () => ({
 }));
 vi.mock("./WorkspaceTabsContext", () => ({
   WorkspaceTabsContext: createContext(null),
-  useWorkspaceTabs: () => ({ state: mocks.state, dispatch: () => undefined }),
-  useWorkspaceTabControls: () => ({ dispatch: () => undefined }),
+  // bottega: Route mock dispatches through workspaceTabsReducer so AndroidSpacePane search Back updates state.
+  useWorkspaceTabs: () => ({
+    state: mocks.state,
+    dispatch: (action: WorkspaceTabsAction) => {
+      mocks.dispatched.push(action);
+      if (mocks.state) mocks.state = workspaceTabsReducer(mocks.state, action);
+    },
+  }),
+  useWorkspaceTabControls: () => ({
+    dispatch: (action: WorkspaceTabsAction) => {
+      mocks.dispatched.push(action);
+      if (mocks.state) mocks.state = workspaceTabsReducer(mocks.state, action);
+    },
+  }),
   useWorkspaceTabsSelector: <A>(select: (state: WorkspaceTabsState) => A) =>
     mocks.state ? select(mocks.state) : undefined,
 }));
@@ -110,6 +131,14 @@ vi.mock("../../pull-requests/PullRequestFilterMenuContext", () => ({
   PullRequestFilterMenuProvider: ({ children }: { children: ReactNode }) =>
     createElement("div", null, children),
 }));
+// bottega: Keep AndroidSpacePane live so its Back listener coordinates with WorkspaceRootScreen.
+vi.mock("../../apps/space/SpaceScreen", () => ({ SpaceScreen: () => null }));
+vi.mock("../../apps/workspace/AndroidHomeDockPane", () => ({
+  AndroidHomeDockPane: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("../../home/WorkspaceConnectionTitle", () => ({ WorkspaceConnectionTitle: () => null }));
+vi.mock("./SharedSlotTitle", () => ({ SharedSlotTitle: () => null }));
+vi.mock("../../settings/settings-navigation", () => ({ openSettings: () => undefined }));
 vi.mock("../../pull-requests/PullRequestsScreen", () => ({ PullRequestsScreen: () => null }));
 vi.mock("../../issues/IssuesScreen", () => ({ IssuesScreen: () => null }));
 vi.mock("./ListSearchToolbar.android", () => ({ ListSearchToolbar: () => null }));
@@ -129,6 +158,8 @@ function setup(split: boolean, floating: boolean, state: WorkspaceTabsState) {
   mocks.split = split;
   mocks.floating = floating;
   mocks.state = state;
+  // bottega: Reset captured workspace tab actions between tests.
+  mocks.dispatched = [];
   mocks.openWorkspaceTab = () => undefined;
   mocks.backListeners.clear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -152,6 +183,37 @@ it("Back from the Pulls tab returns to Threads instead of leaving the app", asyn
   using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
   await act(async () => root.render(createElement(WorkspaceRootScreen)));
 
+  expect(pressBack()).toBe(true);
+  expect(opened).toEqual(["threads"]);
+});
+
+// bottega: Verify Space stays single-page and closes retained search before returning to Threads on Android Back.
+it("Back from Space closes retained search across tab switches before returning to Threads", async () => {
+  expect(workspaceUsesColumns("space")).toBe(false);
+  expect(workspaceUsesColumns("space", true)).toBe(true);
+
+  const spaceWithSearch = workspaceTabsReducer(selected("space"), { type: "search", tab: "space" });
+  using _actEnvironment = setup(false, false, spaceWithSearch);
+  const opened: string[] = [];
+  mocks.openWorkspaceTab = (tab) => opened.push(tab);
+  const root = createRoot(document.createElement("div"));
+  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+  const render = () => act(async () => root.render(createElement(WorkspaceRootScreen)));
+
+  await render();
+  // Leave Space for Threads while Space search stays open, then return to Space.
+  mocks.state = workspaceTabsReducer(mocks.state!, { type: "select", tab: "threads" });
+  await render();
+  mocks.state = workspaceTabsReducer(mocks.state!, { type: "select", tab: "space" });
+  await render();
+
+  // First Back closes Space search without switching to Threads.
+  expect(pressBack()).toBe(true);
+  expect(mocks.dispatched).toEqual([{ type: "cancel", tab: "space" }]);
+  expect(opened).toEqual([]);
+
+  // After search returns to resting, the next Back returns to Threads.
+  await render();
   expect(pressBack()).toBe(true);
   expect(opened).toEqual(["threads"]);
 });

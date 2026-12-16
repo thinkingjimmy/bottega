@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Platform, PlatformColor, type ViewStyle } from "react-native";
 import { isDuoDevice } from "../../../lib/device-type";
-import { useDeviceType } from "../../../native/native-layout-metrics";
+import { useDeviceType, useNativeLayoutMetrics } from "../../../native/native-layout-metrics";
 import { useNativeWorkspaceColumnsSupported } from "../../../native/NativeWorkspaceColumns";
 import {
   useAdaptiveWorkspaceLayout,
@@ -96,11 +96,29 @@ export function useCachedIosTabRowLayout(placement: "column" | "window", bottomI
   return { row, onTabRowLayout };
 }
 
+export function useIosPortraitDuoNoRail(): boolean {
+  const { layout } = useAdaptiveWorkspaceLayout();
+  const deviceType = useDeviceType();
+  const metrics = useNativeLayoutMetrics();
+  return (
+    Platform.OS === "ios" &&
+    layout.usesSplitView &&
+    deviceType === "duo-unfolded" &&
+    (metrics?.verticalBarEdge ?? "none") === "none"
+  );
+}
+
 export function useIosDockOwnsCompose(): boolean {
   const deviceType = useDeviceType();
   const compactTabs = useCompactWorkspaceTabs();
   const sidebarTabs = useSidebarWorkspaceTabs();
-  return compactTabs || sidebarTabs === "picker" || (Platform.OS === "ios" && deviceType === "pad");
+  const portraitDuo = useIosPortraitDuoNoRail();
+  return (
+    compactTabs ||
+    sidebarTabs === "picker" ||
+    portraitDuo ||
+    (Platform.OS === "ios" && deviceType === "pad")
+  );
 }
 
 export function useIosColumnDetailCompose(

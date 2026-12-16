@@ -44,6 +44,7 @@ import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 // bottega: The home tab bar omits developer sections even when they are enabled.
 import {
   IOS_HOME_SELECTED_SYMBOLS,
+  useIosPortraitDuoNoRail,
   useIosWorkspaceTabBar,
 } from "../../apps/workspace/useIosWorkspaceTabBar";
 
@@ -175,12 +176,14 @@ export function WorkspaceNativeTabs(props: {
   const selectTab = useSelectWorkspaceTab();
   const [provenance, setProvenance] = useState(0);
   const systemTabBar = useSystemWorkspaceTabBar();
-  // bottega: Behind a separate dock, keep an independent stack for each enabled section.
+  // bottega: Behind a separate dock, keep an independent stack for each enabled section plus Space.
   const primaryTabs: readonly NavigationTab[] = systemTabBar
     ? tabBar.primary
-    : tabBar.enabled.slice(0, 4);
+    : [...tabBar.enabled.filter((tab) => tab !== "space").slice(0, 3), "space"];
   const deviceType = useDeviceType();
   const compactTabs = useCompactWorkspaceTabs();
+  // bottega: Keep the floating Bottega dock mounted on portrait Duo for single-page tabs like Space.
+  const portraitDuo = useIosPortraitDuoNoRail();
   const { layout } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   // The tabs belong to the sidebar; over a page with the sidebar hidden they'd cover the composer.
@@ -304,7 +307,7 @@ export function WorkspaceNativeTabs(props: {
       {compactTabs ? (
         <IosHomeDock visible={!props.hidden} />
       ) : (deviceType === "pad" ||
-          (layout.variant === "medium" &&
+          ((layout.variant === "medium" || portraitDuo) &&
             !workspaceUsesColumns(selectedTab, workspace.settingsOpen))) &&
         !props.hidden &&
         !props.tabsInSidebarColumn &&

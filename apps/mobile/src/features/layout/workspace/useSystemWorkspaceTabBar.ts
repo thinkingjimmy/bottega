@@ -4,6 +4,8 @@ import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 import { useDeviceType, useNativeLayoutMetrics } from "../../../native/native-layout-metrics";
 import { useWorkspaceTabControls, useWorkspaceTabsSelector } from "./WorkspaceTabsContext";
 import { workspaceUsesColumns } from "./workspace-tabs-state";
+// bottega: Keep portrait Duo on the floating Bottega dock for single-page tabs like Space.
+import { useIosPortraitDuoNoRail } from "../../apps/workspace/useIosWorkspaceTabBar";
 
 function useWorkspacePage() {
   const settingsOpen = useWorkspaceTabControls()?.settingsOpen ?? false;
@@ -43,11 +45,14 @@ export function useSystemWorkspaceTabBar() {
   const { layout } = useAdaptiveWorkspaceLayout();
   const sidebarTabs = useSidebarWorkspaceTabs();
   const compactTabs = useCompactWorkspaceTabs();
+  // bottega: Portrait Duo has no system rail even when showing a single-page tab like Space.
+  const portraitDuo = useIosPortraitDuoNoRail();
   return (
     Platform.OS === "ios" &&
     deviceType !== "pad" &&
     layout.variant !== "medium" &&
     sidebarTabs === null &&
-    !compactTabs
+    !compactTabs &&
+    !portraitDuo
   );
 }

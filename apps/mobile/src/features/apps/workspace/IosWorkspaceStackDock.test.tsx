@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ParamListBase, StackNavigationState } from "@react-navigation/native";
-import { act, createContext, type ComponentProps, type ReactNode } from "react";
+import { act, createContext, use, type ComponentProps, type Context, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Stack as NativeStack } from "react-native-screens";
 import { expect, it, vi } from "vite-plus/test";
@@ -16,6 +16,12 @@ type RouteEntry = { readonly key: string; readonly name: string; readonly presen
 const harness = vi.hoisted(() => ({
   screens: new Map<string, ScreenProps>(),
   routes: [] as RouteEntry[],
+  selectedTab: "threads" as "threads" | "space",
+  tabsContext: null as Context<{
+    readonly state: { readonly selectedTab: "threads" | "space" };
+    readonly settingsOpen: boolean;
+  } | null> | null,
+  tabsContextInNavigationContent: false,
   usesSplitView: false,
   toggleAuxiliaryPane: vi.fn(),
   splitHostProps: null as {
@@ -91,7 +97,11 @@ vi.mock("react-native-screens", () => ({
   },
 }));
 vi.mock("@react-navigation/native", () => {
-  const NavigationContent = ({ children }: { readonly children?: ReactNode }) => children;
+  const NavigationContent = ({ children }: { readonly children?: ReactNode }) => {
+    const ctx = harness.tabsContext;
+    harness.tabsContextInNavigationContent = ctx !== null && use(ctx) !== null;
+    return children;
+  };
   return {
     createNavigatorFactory: (Navigator: unknown) => () => ({ Navigator }),
     NavigationContext: createContext(undefined),
@@ -208,7 +218,9 @@ vi.mock("./useHomeDockSlots", () => ({
     readonly enabledTabs: readonly string[];
     readonly selectedTab: string;
     readonly settingsOpen: boolean;
-    readonly onSelectTab: (tab: "threads" | "pullRequests" | "issues" | "settings") => void;
+    readonly onSelectTab: (
+      tab: "threads" | "pullRequests" | "issues" | "space" | "settings",
+    ) => void;
   }) => ({
     dock: {
       slots: [
@@ -253,7 +265,9 @@ vi.mock("./useHomeDockSlots", () => ({
     getReplaceOptions: () => [],
     openTarget: (target: { readonly kind: string; readonly tab?: string }) => {
       if (target.kind === "tab" && target.tab) {
-        options.onSelectTab(target.tab as "threads" | "pullRequests" | "issues" | "settings");
+        options.onSelectTab(
+          target.tab as "threads" | "pullRequests" | "issues" | "space" | "settings",
+        );
       }
     },
     replaceSlot: () => undefined,
@@ -262,9 +276,10 @@ vi.mock("./useHomeDockSlots", () => ({
 }));
 vi.mock("../../layout/workspace/WorkspaceTabsContext", () => {
   const ctx = createContext<{
-    readonly state: { readonly selectedTab: "threads" };
+    readonly state: { readonly selectedTab: "threads" | "space" };
     readonly settingsOpen: boolean;
   } | null>(null);
+  harness.tabsContext = ctx;
   return {
     WorkspaceTabsProvider: ({
       settingsOpen = false,
@@ -273,19 +288,20 @@ vi.mock("../../layout/workspace/WorkspaceTabsContext", () => {
       readonly settingsOpen?: boolean;
       readonly children?: ReactNode;
     }) => (
-      <ctx.Provider value={{ state: { selectedTab: "threads" }, settingsOpen }}>
+      <ctx.Provider value={{ state: { selectedTab: harness.selectedTab }, settingsOpen }}>
         {children}
       </ctx.Provider>
     ),
     useWorkspaceTabs: () => ({
-      state: { selectedTab: "threads" },
+      state: { selectedTab: harness.selectedTab },
       settingsOpen: harness.routes.some((route) => route.name === "Settings"),
     }),
     useWorkspaceTabControls: () => ({
       settingsOpen: harness.routes.some((route) => route.name === "Settings"),
     }),
-    useWorkspaceTabsSelector: (select: (state: { readonly selectedTab: "threads" }) => unknown) =>
-      select({ selectedTab: "threads" }),
+    useWorkspaceTabsSelector: (
+      select: (state: { readonly selectedTab: "threads" | "space" }) => unknown,
+    ) => select({ selectedTab: harness.selectedTab }),
   };
 });
 vi.mock("../../layout/workspace/WorkspaceNativeTabs.ios", async () => {
@@ -295,7 +311,7 @@ vi.mock("../../layout/workspace/WorkspaceNativeTabs.ios", async () => {
       readonly hidden: boolean;
       readonly children: (
         workspace: {
-          readonly state: { readonly selectedTab: "threads" };
+          readonly state: { readonly selectedTab: "threads" | "space" };
           readonly settingsOpen: boolean;
         },
         headerOnly: boolean,
@@ -304,7 +320,7 @@ vi.mock("../../layout/workspace/WorkspaceNativeTabs.ios", async () => {
       <>
         {props.children(
           {
-            state: { selectedTab: "threads" },
+            state: { selectedTab: harness.selectedTab },
             settingsOpen: harness.routes.some((route) => route.name === "Settings"),
           },
           false,
@@ -361,6 +377,7 @@ function mountNavigator(
   initialRoutes: RouteEntry[],
   options?: {
     readonly usesSplitView?: boolean;
+    readonly selectedTab?: "threads" | "space";
     readonly tabActive?: boolean;
     readonly inspector?: {
       readonly content: { readonly active: string; readonly panes: readonly [] } | undefined;
@@ -371,6 +388,8 @@ function mountNavigator(
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   harness.screens.clear();
   harness.routes = initialRoutes;
+  harness.selectedTab = options?.selectedTab ?? "threads";
+  harness.tabsContextInNavigationContent = false;
   harness.usesSplitView = options?.usesSplitView ?? false;
   harness.toggleAuxiliaryPane.mockReset();
   harness.splitHostProps = null;
@@ -402,6 +421,7 @@ function mountNavigator(
     },
     [Symbol.dispose]() {
       act(() => root.unmount());
+      harness.selectedTab = "threads";
       harness.usesSplitView = false;
       vi.unstubAllGlobals();
     },
@@ -485,4 +505,18 @@ it("scopes shared iOS split inspector content and visibility to the active works
     harness.splitHostProps?.onInspectorHide?.();
     expect(harness.toggleAuxiliaryPane).toHaveBeenCalledTimes(1);
   }
+});
+
+it("exposes WorkspaceTabsContext to NavigationContent and hides the window dock over routes pushed from Space in split view", () => {
+  const homeRoutes = [{ key: "home", name: "Home" }];
+  using nav = mountNavigator(homeRoutes, { usesSplitView: true, selectedTab: "space" });
+  expect(harness.tabsContextInNavigationContent).toBe(true);
+  expect(nav.dockMounted()).toBe(true);
+
+  nav.setRoutes([...homeRoutes, { key: "thread-1", name: "Thread" }]);
+  expect(nav.dockMounted()).toBe(false);
+
+  nav.setRoutes(homeRoutes);
+  fire("home", "onDidAppear");
+  expect(nav.dockMounted()).toBe(true);
 });

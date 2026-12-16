@@ -444,8 +444,11 @@ describe("resolveHomeDockSlots & menus", () => {
     ]);
     expect(homeDockTargetKey(appTarget)).toBe(homeDockTargetKey({ ...appTarget, label: "Other" }));
 
-    // Screen (Space / Apps) and Artifact targets sanitize cleanly.
+    // Space migrates from legacy screen target to built-in tab; Apps stays a screen target.
     expect(sanitizeHomeDockSlotTarget(HOME_DOCK_SPACE_TARGET)).toEqual(HOME_DOCK_SPACE_TARGET);
+    expect(sanitizeHomeDockSlotTarget({ kind: "screen", screen: "space" })).toEqual(
+      HOME_DOCK_SPACE_TARGET,
+    );
     expect(sanitizeHomeDockSlotTarget(HOME_DOCK_APPS_TARGET)).toEqual(HOME_DOCK_APPS_TARGET);
     expect(sanitizeHomeDockSlotTarget({ kind: "screen", screen: "unknown" })).toBeNull();
 
@@ -518,15 +521,91 @@ describe("resolveHomeDockSlots & menus", () => {
     expect(state.slots).toHaveLength(4);
     expect(state.slots.map((slot) => [slot.slotRole, slot.key, slot.label])).toEqual([
       ["chats", "tab:threads", "Chats"],
-      ["direct-0", "screen:space", "Space"],
+      ["direct-0", "tab:space", "Space"],
       ["direct-1", "tab:issues", "Issues"],
       ["overflow", "screen:apps", "Apps"],
     ]);
 
-    // iOS native descriptors treat Space and Apps as transient selections.
+    // Space stays selected as a workspace tab while Apps remains a transient screen push.
     const descriptors = toIosNativeTabDescriptors(state.slots);
-    expect(descriptors[1]?.transientSelection).toBe(true);
+    expect(descriptors[1]?.id).toBe("space");
+    expect(descriptors[1]?.transientSelection).toBe(false);
     expect(descriptors[3]?.transientSelection).toBe(true);
+
+    // Selecting Space highlights its dock slot directly (whether in Slot 2/3 or Slot 4).
+    const spaceActive = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "space",
+      settingsOpen: false,
+      directSlots: [HOME_DOCK_SPACE_TARGET, { kind: "tab", tab: "issues" }],
+      overflowSelection: HOME_DOCK_APPS_TARGET,
+      pinnedApps: collectedArtifacts,
+      readyEnvironmentIds: new Set([ENV]),
+      labels: LABELS,
+    });
+    expect(spaceActive.activeIndex).toBe(1);
+    expect(spaceActive.slots[1]?.active).toBe(true);
+
+    const spaceOverflowActive = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "space",
+      settingsOpen: false,
+      directSlots: [
+        { kind: "tab", tab: "pullRequests" },
+        { kind: "tab", tab: "issues" },
+      ],
+      overflowSelection: HOME_DOCK_SPACE_TARGET,
+      pinnedApps: [],
+      labels: LABELS,
+    });
+    expect(spaceOverflowActive.activeIndex).toBe(3);
+    expect(spaceOverflowActive.slots[3]?.active).toBe(true);
+
+    // Opening Space when it is not in Slot 2/3 (e.g. from Apps directory or after replacing
+    // its direct slot) surfaces Space in Slot 4 instead of highlighting a stale overflow target,
+    // while displaced non-Space tabs (e.g. Pull requests) keep Settings in Slot 4.
+    const spaceFromAppsDirectory = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "space",
+      settingsOpen: false,
+      directSlots: [
+        { kind: "tab", tab: "pullRequests" },
+        { kind: "tab", tab: "issues" },
+      ],
+      overflowSelection: HOME_DOCK_APPS_TARGET,
+      pinnedApps: [],
+      labels: LABELS,
+    });
+    expect(spaceFromAppsDirectory.activeIndex).toBe(3);
+    expect(spaceFromAppsDirectory.slots[3]?.key).toBe("tab:space");
+    expect(spaceFromAppsDirectory.slots[3]?.label).toBe("Space");
+    expect(spaceFromAppsDirectory.slots[3]?.active).toBe(true);
+    expect(spaceFromAppsDirectory.remembered).toEqual(HOME_DOCK_SPACE_TARGET);
+
+    const spaceWithSettingsOpen = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "space",
+      settingsOpen: true,
+      directSlots: [
+        { kind: "tab", tab: "pullRequests" },
+        { kind: "tab", tab: "issues" },
+      ],
+      pinnedApps: [],
+      labels: LABELS,
+    });
+    expect(spaceWithSettingsOpen.slots[3]?.key).toBe("tab:settings");
+    expect(spaceWithSettingsOpen.slots[3]?.active).toBe(true);
+
+    const displacedPullRequests = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "pullRequests",
+      settingsOpen: false,
+      directSlots: [HOME_DOCK_SPACE_TARGET, { kind: "tab", tab: "issues" }],
+      pinnedApps: [],
+      labels: LABELS,
+    });
+    expect(displacedPullRequests.slots[3]?.key).toBe("tab:settings");
+    expect(displacedPullRequests.slots[3]?.active).toBe(true);
 
     // Overflow switcher excludes Space (already in Slot 2) and highlights Apps.
     const overflow = resolveOverflowSwitcherOptions({

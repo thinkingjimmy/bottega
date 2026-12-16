@@ -99,7 +99,7 @@ export function MobileAppsDirectoryScreen() {
               testID="mobile-apps-open-space-button"
               accessibilityRole="button"
               accessibilityLabel={gt`Open Space`}
-              onPress={() => navigation.navigate("BottegaSpace")}
+              onPress={() => selectWorkspaceTab("space")}
               style={{
                 minHeight: 44,
                 borderRadius: 11,
