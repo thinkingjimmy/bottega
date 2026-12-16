@@ -9,6 +9,8 @@ import type {
   BaseDock,
   BaseDockAction,
   BaseHeader,
+  BaseMenu,
+  BaseMenuAction,
   BasePinState,
   BaseSearchCommand,
   BaseSearchResultItem,
@@ -32,6 +34,8 @@ export type {
   BaseDock,
   BaseDockAction,
   BaseHeader,
+  BaseMenu,
+  BaseMenuAction,
   BasePinState,
   BaseSearchCommand,
   BaseSearchResultItem,
@@ -55,6 +59,7 @@ type Events = {
   back: undefined;
   pinchange: BasePinState;
   dockaction: BaseDockAction;
+  menuaction: BaseMenuAction;
   searchcommand: BaseSearchCommand;
   bottominsetchange: number;
 };
@@ -70,6 +75,7 @@ type Sdk = {
     shareCsv?(name: string, text: string): Promise<void>;
     setHeader?(header: BaseHeader): Promise<void>;
     setDock?(dock: BaseDock): Promise<void>;
+    setMenu?(menu: BaseMenu): Promise<void>;
     setSearch?(state: BaseSearchState): Promise<void>;
     togglePin?(): Promise<void>;
   };

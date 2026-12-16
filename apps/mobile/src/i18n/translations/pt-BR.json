@@ -63,6 +63,7 @@
   "008cfd4cecc13fd4": ["Parar o workflow ", ["label"]],
   "009cca2f3dd7fb4d": "Chat",
   "00a81a460be9ba18": ["Abrir aprovação de ", ["title"]],
+  "00c92148c1dabfc4": "Excluir tabela",
   "00dc6c25d399e444": "Não foi possível parar o agente",
   "00e01016036ec853": "Notas desta parada",
   "00e45eebc0b6d35f": "Limpar cookies",
@@ -832,6 +833,7 @@
   "1074b03709914a69": "Verificando se há um link ativo…",
   "1076a1951e6b3b7a": "Escrever neste rastreador exige a permissão de escrita no controle de versão.",
   "107ff5d9c23c6c12": "Fixar",
+  "108311e9b0020267": "Descrição da tabela",
   "108fa6b54798773b": "Rótulos",
   "10970e64555d9978": "Estado da issue",
   "10a08bee0ec77b65": "Tempo esgotado ao renovar a credencial do ambiente.",
@@ -1509,6 +1511,7 @@
   "1d14864a4e15c953": "Não foi possível concluir a gravação de voz.",
   "1d1e6fb25d47cdb5": "Carregando status do branch…",
   "1d27750e85c2b8dc": "Conta",
+  "1d3665e2e7b7fb97": "Renomear tabela",
   "1d4678e717f592ad": "Não foi possível carregar este vídeo.",
   "1d5449700a1a967e": [
     "Redefine",
@@ -4864,6 +4867,7 @@
     ]
   ],
   "593ab30020cdb089": "O script de setup falhou",
+  "59422743d061f9d6": "Trocar tabela",
   "594e7e2af13a8e52": "Os celulares mostram as quatro primeiras seções ativadas; as barras laterais dos tablets Android mostram todas as seções ativadas. As seções restantes aparecem no topo de Configurações. As seções ocultas aparecem só aqui. Configurações sempre fica por último. Salvo neste dispositivo.",
   "5957c075ecbc3906": "A pré-visualização falhou",
   "59601915851e1f9c": [
@@ -8818,6 +8822,7 @@
   ],
   "99a86c1ad3985d94": "Atualizar os metadados da thread do Bottega",
   "99bb2928628f0d6e": "prefixo de branch",
+  "99cb693b5ab5d2f4": "Estatísticas de coluna",
   "99cbd8bf436ad5dd": "Mostrar na atividade",
   "99cddd640ca89e9f": "Ative-o para vincular sem um código de pareamento.",
   "99cecd2c46bc6ed7": "Ramificação criada",
@@ -11031,6 +11036,7 @@
   "c19358bac32e58e8": "Esta conexão não pode controlar esta tarefa. Você ainda pode editar seu rascunho.",
   "c1b092ee7c07bdf9": "Feedback para a equipe do Bottega",
   "c1b3a8d67bf48697": "Perguntar ao agente primeiro",
+  "c1b814a739c4b5a3": "Importar CSV",
   "c1c6ad0af2449a09": "O texto ultrapassa os limites da tela.",
   "c1cd09e3403de64f": [
     "Status ",
@@ -12756,6 +12762,7 @@
   "dea49c81fa97b424": "Os recursos do Labs não são estáveis",
   "dea79845757b440c": "Não foi possível desvincular o ambiente do relay.",
   "deb41defe99b5896": "Conecte todas as máquinas com este projeto para alterar isso.",
+  "ded255d459177077": "Exportar CSV",
   "ded43a280aed9f20": "Abrir thread",
   "dee7577532a78229": "Trocar de conta",
   "defd1e4eedbc1afe": [

@@ -8,6 +8,7 @@
 import {
   baseRecordToken,
   maxBaseHeaderTextLength,
+  maxBaseMenuDescriptionLength,
   maxBaseSearchItems,
   maxBaseSearchTextLength,
   maxBaseTableNameLength,
@@ -27,7 +28,7 @@ import {
 import { tableHasPrimaryKey, type BaseTable } from "../data/catalog";
 import { useResource } from "../data/live";
 import { exportCsv } from "../data/schema/csv";
-import { sdk, type BasePinState, type BaseSearchCommand } from "../data/sdk";
+import { sdk, type BaseMenuAction, type BasePinState, type BaseSearchCommand } from "../data/sdk";
 import { ColumnStats } from "./editors/table/ColumnStats";
 import type { StructureAction } from "../data/schema/structure";
 import { deleteRow, deleteRows, saveView, updateRow, updateSelectOption } from "../data/mutations";
@@ -69,8 +70,10 @@ class ViewErrorBoundary extends Component<
 }
 
 type Patch = { id: string; values: SqlRow | null; until: number };
-const OPEN_OVERLAY_SELECTOR =
-  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"], .table-cell-input';
+const NON_EDITABLE_OVERLAY_SELECTOR =
+  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]';
+const OPEN_OVERLAY_SELECTOR = `${NON_EDITABLE_OVERLAY_SELECTOR}, .table-cell-input`;
+const EDITABLE_OVERLAY_SELECTOR = '[data-base-form-dialog][data-state="open"], .table-cell-input';
 const withFilter = (view: View, filter: Filter[]): View =>
   ({ ...view, config: { ...view.config, filter } }) as View;
 const withSort = <T extends Extract<View, { kind: "table" | "list" | "kanban" }>>(
@@ -84,6 +87,7 @@ export function Workbench({
   mobileLayout = false,
   nativeHeader = false,
   nativeDock = false,
+  nativeMenu = false,
   nativeSearch = false,
   pin,
   onTogglePin,
@@ -105,6 +109,7 @@ export function Workbench({
   mobileLayout?: boolean;
   nativeHeader?: boolean;
   nativeDock?: boolean;
+  nativeMenu?: boolean;
   nativeSearch?: boolean;
   pin?: BasePinState | undefined;
   onTogglePin?: (() => void) | undefined;
@@ -398,9 +403,108 @@ export function Workbench({
         narrow: true,
         hasOverlay,
         ...(nativeSearch ? { supportsNativeSearch: true } : {}),
+        ...(nativeMenu ? { supportsNativeMenu: true } : {}),
       })
       .catch(() => undefined);
-  }, [mobileLayout, nativeHeader, nativeSearch, table.name, rowCountLabel, hasOverlay]);
+  }, [mobileLayout, nativeHeader, nativeMenu, nativeSearch, table.name, rowCountLabel, hasOverlay]);
+
+  const canSwitchTable = Boolean(onBackToTables);
+  useEffect(() => {
+    if (!mobileLayout || !nativeMenu) return;
+    const description = table.description.trim().slice(0, maxBaseMenuDescriptionLength);
+    void sdk.ui
+      .setMenu?.({
+        mode: "table",
+        tableName: table.name.slice(0, maxBaseTableNameLength),
+        ...(description ? { description } : {}),
+        ...(canSwitchTable ? { canSwitchTable: true } : {}),
+        canWrite,
+        writable,
+        ...(exporting ? { exporting: true } : {}),
+      })
+      .catch(() => undefined);
+  }, [
+    mobileLayout,
+    nativeMenu,
+    table.name,
+    table.description,
+    canSwitchTable,
+    canWrite,
+    writable,
+    exporting,
+  ]);
+
+  useEffect(() => {
+    if (!mobileLayout || !nativeMenu) return;
+    return () => {
+      void sdk.ui.setMenu?.({ mode: "hidden" }).catch(() => undefined);
+    };
+  }, [mobileLayout, nativeMenu]);
+
+  const hasEditableOverlay = useEffectEvent(
+    () =>
+      Boolean(editing) ||
+      Boolean(targetRecord) ||
+      confirmMobileDelete ||
+      document.querySelector(EDITABLE_OVERLAY_SELECTOR) !== null,
+  );
+
+  const dismissNonEditableOverlays = useEffectEvent(() => {
+    setMoreOpen(false);
+    setBrowsing(false);
+    setStats(false);
+    if (document.querySelector(NON_EDITABLE_OVERLAY_SELECTOR)) {
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }
+  });
+
+  const handleMenuAction = useEffectEvent((action: BaseMenuAction) => {
+    if (action === "export-csv") {
+      if (exporting) return;
+      void downloadCsv();
+      return;
+    }
+    if (hasEditableOverlay()) return;
+    switch (action) {
+      case "switch-table":
+        if (!onBackToTables) return;
+        dismissNonEditableOverlays();
+        setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+        onBackToTables();
+        break;
+      case "column-stats":
+        dismissNonEditableOverlays();
+        setStats(true);
+        break;
+      case "rename-table":
+        if (!writable) return;
+        dismissNonEditableOverlays();
+        changeStructure("renameTable");
+        break;
+      case "import-csv":
+        if (!canWrite) return;
+        dismissNonEditableOverlays();
+        importCsv();
+        break;
+      case "delete-table":
+        if (!writable) return;
+        dismissNonEditableOverlays();
+        changeStructure("deleteTable");
+        break;
+    }
+  });
+
+  useEffect(() => {
+    if (!mobileLayout || !nativeMenu) return;
+    return sdk.on("menuaction", handleMenuAction);
+  }, [mobileLayout, nativeMenu]);
 
   const runNativeSearchQuery = useEffectEvent(
     (requestId: number, rawQuery: string, offset: number, limit: number) => {
@@ -548,9 +652,9 @@ export function Workbench({
   }, [activeSearchViewKey, mobileLayout, nativeSearch, nativeSearchOpen]);
 
   useEffect(() => {
-    if (!mobileLayout || !nativeHeader) return;
+    if (!mobileLayout || !nativeHeader || nativeMenu) return;
     return sdk.on("openmenu", () => setMoreOpen(true));
-  }, [mobileLayout, nativeHeader]);
+  }, [mobileLayout, nativeHeader, nativeMenu]);
 
   useEffect(() => {
     if (!mobileLayout || !nativeHeader) return;
@@ -781,7 +885,7 @@ export function Workbench({
           </span>
         </p>
       )}
-      {mobileLayout ? (
+      {mobileLayout && !nativeMenu ? (
         <MobileMoreSheet
           open={moreOpen}
           onOpenChange={setMoreOpen}

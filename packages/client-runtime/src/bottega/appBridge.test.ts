@@ -73,6 +73,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     using _registry = { [Symbol.dispose]: () => registry.dispose() };
     const headers: unknown[] = [];
     const docks: unknown[] = [];
+    const menus: unknown[] = [];
     const searches: unknown[] = [];
     let pinToggles = 0;
     const bridge = createAppBridge({
@@ -100,6 +101,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onTask: () => {},
       onHeader: (header) => headers.push(header),
       onDock: (dock) => docks.push(dock),
+      onMenu: (menu) => menus.push(menu),
       onSearch: (state) => searches.push(state),
       onTogglePin: () => {
         pinToggles += 1;
@@ -122,7 +124,15 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(messages[0]).toMatchObject({
       result:
         appId === BOTTEGA_BASE_APP_ID
-          ? { capabilities: { setHeader: true, setDock: true, setSearch: true, togglePin: true } }
+          ? {
+              capabilities: {
+                setHeader: true,
+                setDock: true,
+                setMenu: true,
+                setSearch: true,
+                togglePin: true,
+              },
+            }
           : { appId },
     });
     if (appId !== BOTTEGA_BASE_APP_ID) {
@@ -189,6 +199,18 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
     expect(
+      await call("ui.setMenu", {
+        mode: "table",
+        tableName: "Expenses",
+        description: "Track expenses",
+        canSwitchTable: true,
+        canWrite: true,
+        writable: true,
+      }),
+    ).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(
       await call("ui.setSearch", {
         requestId: 1,
         tableName: "Expenses",
@@ -225,6 +247,20 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
           ]
         : [],
     );
+    expect(menus).toEqual(
+      appId === BOTTEGA_BASE_APP_ID
+        ? [
+            {
+              mode: "table",
+              tableName: "Expenses",
+              description: "Track expenses",
+              canSwitchTable: true,
+              canWrite: true,
+              writable: true,
+            },
+          ]
+        : [],
+    );
     expect(searches).toEqual(
       appId === BOTTEGA_BASE_APP_ID
         ? [
@@ -248,6 +284,13 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       type: "event",
       event: "dockaction",
       payload: "filter",
+    });
+    bridge.menuAction("rename-table");
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "menuaction",
+      payload: "rename-table",
     });
     bridge.searchCommand({ kind: "query", requestId: 2, query: "tea", offset: 0, limit: 50 });
     expect(messages.at(-1)).toEqual({

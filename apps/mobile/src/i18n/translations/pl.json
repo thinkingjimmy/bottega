@@ -69,6 +69,7 @@
   "008cfd4cecc13fd4": ["Zatrzymaj workflow ", ["label"]],
   "009cca2f3dd7fb4d": "Czat",
   "00a81a460be9ba18": ["Otwórz zatwierdzenie od ", ["title"]],
+  "00c92148c1dabfc4": "Usuń tabelę",
   "00dc6c25d399e444": "Nie udało się zatrzymać agenta",
   "00e01016036ec853": "Uwagi o tym punkcie",
   "00e45eebc0b6d35f": "Wyczyść pliki cookie",
@@ -842,6 +843,7 @@
   "1074b03709914a69": "Sprawdzanie aktywnego linku…",
   "1076a1951e6b3b7a": "Zapis do tego trackera wymaga zakresu zapisu kontroli wersji.",
   "107ff5d9c23c6c12": "Przypnij",
+  "108311e9b0020267": "Opis tabeli",
   "108fa6b54798773b": "Etykiety",
   "10970e64555d9978": "Stan zgłoszenia",
   "10a08bee0ec77b65": "Przekroczono limit czasu odnawiania poświadczenia środowiska.",
@@ -1549,6 +1551,7 @@
   "1d14864a4e15c953": "Nie udało się zakończyć nagrywania głosu.",
   "1d1e6fb25d47cdb5": "Ładowanie statusu gałęzi…",
   "1d27750e85c2b8dc": "Konto",
+  "1d3665e2e7b7fb97": "Zmień nazwę tabeli",
   "1d4678e717f592ad": "Nie udało się wczytać tego wideo.",
   "1d5449700a1a967e": [
     "Resetuje",
@@ -5082,6 +5085,7 @@
     ]
   ],
   "593ab30020cdb089": "Skrypt konfiguracji nie powiódł się",
+  "59422743d061f9d6": "Zmień tabelę",
   "594e7e2af13a8e52": "Telefony pokazują pierwsze cztery włączone sekcje; paski tabletów Android pokazują wszystkie włączone sekcje. Pozostałe sekcje pojawiają się na górze Ustawień. Ukryte sekcje pojawiają się tylko tutaj. Ustawienia zawsze są na końcu. Zapisane na tym urządzeniu.",
   "5957c075ecbc3906": "Podgląd nie powiódł się",
   "59601915851e1f9c": [
@@ -9446,6 +9450,7 @@
   ],
   "99a86c1ad3985d94": "Zaktualizuj metadane wątku T3",
   "99bb2928628f0d6e": "prefiks gałęzi",
+  "99cb693b5ab5d2f4": "Statystyki kolumn",
   "99cbd8bf436ad5dd": "Pokazuj w aktywności",
   "99cddd640ca89e9f": "Włącz je, aby połączyć bez kodu parowania.",
   "99cecd2c46bc6ed7": "Utworzono forka",
@@ -11802,6 +11807,7 @@
   "c19358bac32e58e8": "To połączenie nie może kontrolować tego zadania. Nadal możesz edytować szkic.",
   "c1b092ee7c07bdf9": "Feedback for the Bottega team",
   "c1b3a8d67bf48697": "Najpierw zapytaj agenta",
+  "c1b814a739c4b5a3": "Importuj CSV",
   "c1c6ad0af2449a09": "The text extends beyond the canvas.",
   "c1cd09e3403de64f": [
     "Stan ",
@@ -13696,6 +13702,7 @@
   "dea49c81fa97b424": "Funkcje Labs nie są stabilne",
   "dea79845757b440c": "Nie udało się odłączyć środowiska relaya.",
   "deb41defe99b5896": "Połącz każdą maszynę z tym projektem, aby to zmienić.",
+  "ded255d459177077": "Eksportuj CSV",
   "ded43a280aed9f20": "Otwórz wątek",
   "dee7577532a78229": "Zmień konto",
   "defd1e4eedbc1afe": [
