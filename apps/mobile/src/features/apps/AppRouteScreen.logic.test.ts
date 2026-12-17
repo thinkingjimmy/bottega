@@ -5,9 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_BASE_APP_ID, ProjectId, type AppSummary } from "@t3tools/contracts";
+import {
+  AppId,
+  BOTTEGA_BASE_APP_ID,
+  EnvironmentId,
+  ProjectId,
+  ThreadId,
+  type AppSummary,
+} from "@t3tools/contracts";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { expect, it } from "vite-plus/test";
-import { resolveAppShortcutPin, resolveBaseAppBarState } from "./AppRouteScreen.logic";
+import {
+  resolveAppShortcutPin,
+  resolveBaseAppBarState,
+  resolveMobileBaseSideThread,
+} from "./AppRouteScreen.logic";
 
 it("reads Base pins from the active project in a host-wide catalog", () => {
   const app: AppSummary = {
@@ -238,4 +250,82 @@ it("resolves Base's single top bar only when narrow table chrome is active", () 
     usesNativeMore: false,
     showsPinButton: false,
   });
+});
+
+it("resolves existing Base side threads on mobile prioritizing active pending approvals over newer idle or settled threads", () => {
+  const environmentId = EnvironmentId.make("env-1");
+  const projectId = ProjectId.make("proj-1");
+  const makeShell = (
+    id: string,
+    overrides: Partial<EnvironmentThreadShell> = {},
+  ): EnvironmentThreadShell =>
+    ({
+      environmentId,
+      id: ThreadId.make(id),
+      projectId,
+      title: id,
+      hasPendingApprovals: false,
+      hasPendingUserInput: false,
+      pendingSubagentRequest: null,
+      archivedAt: null,
+      deletedAt: null,
+      settledAt: null,
+      settledOverride: null,
+      updatedAt: "2026-12-16T10:00:00.000Z",
+      origin: {
+        kind: "app",
+        appId: AppId.make(BOTTEGA_BASE_APP_ID),
+        baseTable: "Ledger",
+        baseTableId: "tbl-ledger",
+      },
+      ...overrides,
+    }) as unknown as EnvironmentThreadShell;
+
+  const settled = makeShell("thread-settled", {
+    updatedAt: "2026-12-16T12:00:00.000Z",
+    settledAt: "2026-12-16T12:00:00.000Z",
+  });
+  const idleActive = makeShell("thread-idle", { updatedAt: "2026-12-16T11:00:00.000Z" });
+  const approvalActive = makeShell("thread-approval", {
+    updatedAt: "2026-12-16T09:00:00.000Z",
+    hasPendingApprovals: true,
+  });
+  const otherTable = makeShell("thread-other", {
+    origin: {
+      kind: "app",
+      appId: AppId.make(BOTTEGA_BASE_APP_ID),
+      baseTable: "Ledger",
+      baseTableId: "tbl-reused",
+    },
+  });
+
+  expect(
+    resolveMobileBaseSideThread({
+      environmentId,
+      projectId,
+      tableName: "Expenses",
+      tableId: "tbl-ledger",
+      threads: [settled, idleActive, approvalActive, otherTable],
+    })?.id,
+  ).toBe(approvalActive.id);
+
+  expect(
+    resolveMobileBaseSideThread({
+      environmentId,
+      projectId,
+      tableName: "Expenses",
+      tableId: "tbl-ledger",
+      threads: [settled, otherTable],
+    })?.id,
+  ).toBe(settled.id);
+
+  expect(
+    resolveMobileBaseSideThread({
+      environmentId,
+      projectId,
+      tableName: "Ledger",
+      tableId: "tbl-brand-new",
+      threads: [settled, idleActive, approvalActive],
+    }),
+  ).toBeNull();
 });

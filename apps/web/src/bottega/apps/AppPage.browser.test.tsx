@@ -406,6 +406,67 @@ it("renders one merged header and forwards pin, More, and Back on narrow mobile 
   });
   expect(screen.container.querySelector("header")?.dataset.baseMobileHeader).toBe("merged");
 
+  // Existing Base side conversations (including pending approvals) remain reachable on narrow phone screens
+  // via the merged header control, opening a full-width overlay with a way back to the table.
+  await act(() => {
+    state.setShells([
+      {
+        environmentId,
+        id: ThreadId.make("thread-mobile-approval"),
+        projectId: baseApp.projectId,
+        title: "Ledger approval",
+        hasPendingApprovals: true,
+        hasPendingUserInput: false,
+        pendingSubagentRequest: null,
+        pendingGuestMessageCount: 0,
+        runtime: null,
+        blockedOnThreadWait: false,
+        connectionPhase: "connected",
+        remoteWorking: false,
+        pendingBackgroundTasks: [],
+        archivedAt: null,
+        deletedAt: null,
+        settledAt: null,
+        settledOverride: null,
+        updatedAt: "2026-12-16T10:00:00.000Z",
+        origin: {
+          kind: "app",
+          appId: AppId.make(BOTTEGA_BASE_APP_ID),
+          baseTable: "Ledger",
+          baseTableId: "tbl-ledger",
+        },
+        lineage: {
+          parentThreadId: null,
+          relationshipToParent: null,
+          rootThreadId: ThreadId.make("thread-mobile-approval"),
+          sideChat: true,
+        },
+      } as unknown as EnvironmentThreadShell,
+    ]);
+  });
+  const narrowChatToggle = screen.getByRole("button", { name: "Open conversation" });
+  await expect.element(narrowChatToggle).toBeVisible();
+  expect(
+    screen.container
+      .querySelector("[data-base-chat-narrow-toggle] [data-base-table-status]")
+      ?.getAttribute("data-base-table-status"),
+  ).toBe("attention");
+  await userEvent.click(narrowChatToggle);
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-thread-id", "thread-mobile-approval");
+  expect(
+    screen.container
+      .querySelector("[data-base-chat-pane]")
+      ?.getAttribute("data-base-chat-presentation"),
+  ).toBe("overlay");
+  await userEvent.click(
+    screen.container.querySelector(
+      '[data-base-chat-pane] button[aria-label="Hide conversation"]',
+    ) as HTMLElement,
+  );
+  await expect.element(screen.getByLabelText("Conversation")).not.toBeInTheDocument();
+
   await act(() => {
     state.emitStatus?.("failed");
   });
@@ -552,6 +613,110 @@ it("toggles the third-column chat pane on pinned Base tables, remembers open sta
   await expect
     .element(screen.getByTestId("chat-view-stub"))
     .toHaveAttribute("data-route-kind", "draft");
+  // Launching a fresh thread keeps it mounted before its shell arrives, retires the pending handoff
+  // once its shell lands, and falls back to New thread when that thread later settles or is deleted.
+  const freshOnThreadCreated = currentChatProps()!.embedded!.baseChat!.onThreadCreated;
+  const freshThreadId = ThreadId.make("thread-fresh-lifecycle");
+  await act(() => {
+    freshOnThreadCreated(freshThreadId);
+  });
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-route-kind", "server");
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-thread-id", freshThreadId);
+  const freshShell = {
+    environmentId,
+    id: freshThreadId,
+    projectId: baseApp.projectId,
+    title: "Fresh lifecycle thread",
+    hasPendingApprovals: false,
+    hasPendingUserInput: false,
+    pendingSubagentRequest: null,
+    pendingGuestMessageCount: 0,
+    runtime: null,
+    blockedOnThreadWait: false,
+    connectionPhase: "connected",
+    remoteWorking: false,
+    pendingBackgroundTasks: [],
+    archivedAt: null,
+    deletedAt: null,
+    settledAt: null,
+    settledOverride: null,
+    updatedAt: "2026-12-16T11:00:00.000Z",
+    origin: {
+      kind: "app",
+      appId: AppId.make(BOTTEGA_BASE_APP_ID),
+      baseTable: "Ledger",
+      baseTableId: "tbl-ledger",
+    },
+    lineage: {
+      parentThreadId: null,
+      relationshipToParent: null,
+      rootThreadId: freshThreadId,
+      sideChat: true,
+    },
+  } as unknown as EnvironmentThreadShell;
+  await act(() => {
+    state.setShells([freshShell]);
+  });
+  await act(() => {
+    state.setShells([
+      {
+        ...freshShell,
+        settledAt: "2026-12-16T11:05:00.000Z",
+        settledOverride: "settled",
+      } as unknown as EnvironmentThreadShell,
+    ]);
+  });
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-route-kind", "draft");
+  // Removing the shell completely (deleted/purged) must not re-engage the retired pre-shell handoff.
+  await act(() => {
+    state.setShells([]);
+  });
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-route-kind", "draft");
+  // Restore existing active thread for pop-out and viewport checks below.
+  await act(() => {
+    state.setShells([
+      {
+        environmentId,
+        id: ThreadId.make("thread-ledger-existing"),
+        projectId: baseApp.projectId,
+        title: "Monthly ledger check",
+        hasPendingApprovals: false,
+        hasPendingUserInput: false,
+        pendingSubagentRequest: null,
+        pendingGuestMessageCount: 0,
+        runtime: null,
+        blockedOnThreadWait: false,
+        connectionPhase: "connected",
+        remoteWorking: false,
+        pendingBackgroundTasks: [],
+        archivedAt: null,
+        deletedAt: null,
+        settledAt: null,
+        settledOverride: null,
+        updatedAt: "2026-12-16T10:00:00.000Z",
+        origin: {
+          kind: "app",
+          appId: AppId.make(BOTTEGA_BASE_APP_ID),
+          baseTable: "Ledger",
+          baseTableId: "tbl-ledger",
+        },
+        lineage: {
+          parentThreadId: null,
+          relationshipToParent: null,
+          rootThreadId: ThreadId.make("thread-ledger-existing"),
+          sideChat: true,
+        },
+      } as unknown as EnvironmentThreadShell,
+    ]);
+  });
   await userEvent.click(screen.getByRole("button", { name: "Switch conversation" }));
   await userEvent.click(screen.getByRole("menuitem", { name: /Monthly ledger check/ }));
 
@@ -582,12 +747,29 @@ it("toggles the third-column chat pane on pinned Base tables, remembers open sta
   await userEvent.click(screen.getByRole("button", { name: "Hide conversation" }));
   expect(screen.container.querySelector("[data-base-chat-pane]")).toBeNull();
 
-  // Reopen Ledger, then shrink below desktop width: both pane and toggle hide together.
+  // Reopen Ledger, then shrink below desktop width: split pane collapses while narrow header toggle
+  // remains available to open an overlay conversation and close back out to the table.
   await userEvent.click(screen.getByRole("button", { name: "Open conversation" }));
   await expect.element(screen.getByLabelText("Conversation")).toBeVisible();
   await page.viewport(640, 800);
   await expect.element(screen.getByLabelText("Conversation")).not.toBeInTheDocument();
-  expect(screen.container.querySelector("[data-base-chat-toggle-anchor]")).toBeNull();
+  const narrowFallbackToggle = screen.container.querySelector(
+    "[data-base-chat-narrow-toggle]",
+  ) as HTMLElement;
+  expect(narrowFallbackToggle).not.toBeNull();
+  await userEvent.click(narrowFallbackToggle);
+  await expect.element(screen.getByLabelText("Conversation")).toBeVisible();
+  expect(
+    screen.container
+      .querySelector("[data-base-chat-pane]")
+      ?.getAttribute("data-base-chat-presentation"),
+  ).toBe("overlay");
+  await userEvent.click(
+    screen.container.querySelector(
+      '[data-base-chat-pane] button[aria-label="Hide conversation"]',
+    ) as HTMLElement,
+  );
+  await expect.element(screen.getByLabelText("Conversation")).not.toBeInTheDocument();
   await page.viewport(1280, 800);
   await expect.element(screen.getByLabelText("Conversation")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Hide conversation" }));

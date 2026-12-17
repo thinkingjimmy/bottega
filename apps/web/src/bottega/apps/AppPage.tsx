@@ -18,7 +18,7 @@ import {
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { AppWindow, ChevronLeft, Ellipsis, PanelRightIcon } from "lucide-react";
+import { AppWindow, ChevronLeft, Ellipsis, MessageSquareIcon, PanelRightIcon } from "lucide-react";
 import { useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "../../components/ui/button";
 import { SidebarInset } from "../../components/ui/sidebar";
@@ -37,7 +37,9 @@ import { useBaseChatStore } from "../base/baseChatStore";
 import {
   baseTableNameKey,
   baseTableScopeKey,
+  baseTableSideThreadAttention,
   isBaseTableSideThread,
+  type BaseTableAttentionState,
 } from "../base/baseChatStore.logic";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame";
 import { AppFrame } from "./AppFrame";
@@ -77,17 +79,56 @@ function useCanHostBaseChat(hostRef: RefObject<HTMLDivElement | null>, enabled: 
       setEligible(element.clientWidth >= minWidth);
     };
     const stopObserving = observeResize(element, update);
-    const frame =
-      typeof ResizeObserver === "undefined" ? window.requestAnimationFrame(update) : null;
+    const frame = window.requestAnimationFrame(update);
     coarseQuery?.addEventListener("change", update);
     return () => {
       stopObserving();
-      if (frame !== null) window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(frame);
       coarseQuery?.removeEventListener("change", update);
     };
   }, [enabled, hostRef]);
 
   return enabled && eligible;
+}
+
+interface NarrowBaseChatControl {
+  readonly open: boolean;
+  readonly attention: BaseTableAttentionState;
+  readonly onToggle: () => void;
+}
+
+function NarrowBaseChatButton({
+  control,
+  className,
+}: {
+  readonly control: NarrowBaseChatControl;
+  readonly className?: string;
+}) {
+  const gt = useGT();
+  return (
+    <Button
+      type="button"
+      size="icon-xs"
+      variant={control.open ? "secondary" : "ghost-muted"}
+      className={cn("relative [-webkit-app-region:no-drag] shrink-0", className)}
+      aria-label={control.open ? gt`Hide conversation` : gt`Open conversation`}
+      aria-pressed={control.open}
+      data-base-chat-narrow-toggle=""
+      onClick={control.onToggle}
+    >
+      <MessageSquareIcon className="size-4" />
+      {control.attention ? (
+        <span
+          data-base-table-status={control.attention}
+          aria-hidden="true"
+          className={cn(
+            "absolute top-0.5 right-0.5 size-1.5 rounded-full",
+            control.attention === "attention" ? "bg-warning" : "animate-pulse bg-info",
+          )}
+        />
+      ) : null}
+    </Button>
+  );
 }
 
 function AppPageHeader({
@@ -97,6 +138,7 @@ function AppPageHeader({
   reloadKey,
   sidebar,
   baseHeader,
+  narrowBaseChat,
   visitedTableList = false,
   onBaseBack,
   onBaseMore,
@@ -109,6 +151,7 @@ function AppPageHeader({
   reloadKey: string;
   sidebar: ReturnType<typeof useAppSidebarToggle>;
   baseHeader?: BaseHeader | undefined;
+  narrowBaseChat?: NarrowBaseChatControl | undefined;
   visitedTableList?: boolean;
   onBaseBack?: (() => void) | undefined;
   onBaseMore?: (() => void) | undefined;
@@ -179,6 +222,7 @@ function AppPageHeader({
           reloadKey={reloadKey}
           placement="header"
         />
+        {narrowBaseChat ? <NarrowBaseChatButton control={narrowBaseChat} /> : null}
         <Button
           type="button"
           size="icon-xs"
@@ -215,6 +259,9 @@ function AppPageHeader({
         reloadKey={reloadKey}
         placement="header"
       />
+      {narrowBaseChat ? (
+        <NarrowBaseChatButton control={narrowBaseChat} className="md:hidden" />
+      ) : null}
       <div className="[-webkit-app-region:no-drag]">
         <AppMenu app={app} environmentId={environmentId} route={route} />
       </div>
@@ -265,6 +312,7 @@ function LoadedAppView({
   const [openMenuSignal, setOpenMenuSignal] = useState(0);
   const [backSignal, setBackSignal] = useState(0);
   const [chatFocusSignal, setChatFocusSignal] = useState(0);
+  const [narrowChatTableKey, setNarrowChatTableKey] = useState<string | null>(null);
   const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
   const hostRef = useRef<HTMLDivElement | null>(null);
   const isBasePage = surface === "page" && current.appId === BOTTEGA_BASE_APP_ID;
@@ -285,33 +333,114 @@ function LoadedAppView({
     tableKey ? (store.byTable[tableKey]?.open ?? false) : false,
   );
   const toggleChatOpen = useBaseChatStore((store) => store.toggleOpen);
-  const hasBaseSideThreads =
-    tableIdentity !== null &&
-    shells.some((shell) =>
-      isBaseTableSideThread(shell, environmentId, current.projectId, tableIdentity),
-    );
-  const hostCanShowBaseChat = useCanHostBaseChat(
-    hostRef,
-    Boolean(
-      isBasePage &&
-      currentTable &&
-      currentTableId &&
-      !frameFailed &&
-      (sidebar?.added || hasBaseSideThreads),
-    ),
+  const baseSideThreads =
+    tableIdentity !== null
+      ? shells.filter((shell) =>
+          isBaseTableSideThread(shell, environmentId, current.projectId, tableIdentity),
+        )
+      : [];
+  const hasBaseSideThreads = baseSideThreads.length > 0;
+  const baseChatAttention = baseTableSideThreadAttention(baseSideThreads);
+  const canAccessBaseChat = Boolean(
+    isBasePage &&
+    currentTable &&
+    currentTableId &&
+    !frameFailed &&
+    (sidebar?.added || hasBaseSideThreads),
   );
-  const showBaseChatControl = hostCanShowBaseChat;
-  const showBaseChatPane = showBaseChatControl && chatOpen;
+  const hostCanSplitBaseChat = useCanHostBaseChat(hostRef, canAccessBaseChat);
+  const narrowChatOpen =
+    canAccessBaseChat &&
+    !hostCanSplitBaseChat &&
+    tableKey !== null &&
+    narrowChatTableKey === tableKey;
+  const narrowMergedBase = Boolean(
+    isBasePage && !frameFailed && baseHeader.narrow && baseHeader.title,
+  );
+  const showSplitBaseChatPane = canAccessBaseChat && hostCanSplitBaseChat && chatOpen;
+  const showOverlayBaseChatPane = narrowChatOpen;
+  const showBaseChatPane = showSplitBaseChatPane || showOverlayBaseChatPane;
+  // Wide desktop split mode and wide coarse-pointer tablets (>= md, non-merged header) use the Row 1 toggle;
+  // phone merged headers and narrow viewports (< md) surface the toggle inside AppPageHeader.
+  const showAnchoredBaseChatToggle =
+    canAccessBaseChat && (hostCanSplitBaseChat || !narrowMergedBase);
+  const showHeaderBaseChatToggle = canAccessBaseChat && !hostCanSplitBaseChat;
   const reloadKey = routeKey ?? appReloadKey(surface, environmentId, current);
-  const handleToggleChat = () => {
+  const handleToggleSplitChat = () => {
     if (!tableKey) return;
     if (!chatOpen) setChatFocusSignal((count) => count + 1);
     toggleChatOpen(tableKey);
   };
+  const handleToggleNarrowChat = () => {
+    if (!tableKey) return;
+    setNarrowChatTableKey((currentKey) => {
+      const nextKey = currentKey === tableKey ? null : tableKey;
+      if (nextKey !== null) setChatFocusSignal((count) => count + 1);
+      return nextKey;
+    });
+  };
+  const handleAnchoredToggle = hostCanSplitBaseChat
+    ? handleToggleSplitChat
+    : handleToggleNarrowChat;
   const handleOpenBaseRoute = (nextRoute: string) => {
+    setNarrowChatTableKey(null);
     setActiveRoute(nextRoute);
     onRoute?.(nextRoute);
   };
+  const appFrame = (
+    <AppFrame
+      app={current}
+      environmentId={environmentId}
+      surface={surface}
+      reloadKey={reloadKey}
+      route={route}
+      routeRevision={routeRevision}
+      pin={
+        isBasePage && sidebar ? { canToggle: sidebar.available, pinned: sidebar.added } : undefined
+      }
+      openMenuSignal={isBasePage ? openMenuSignal : 0}
+      backSignal={isBasePage ? backSignal : 0}
+      onHeader={isBasePage ? setBaseHeader : undefined}
+      onTogglePin={isBasePage && sidebar ? sidebar.toggle : undefined}
+      onStatusChange={(status) => {
+        if (status === "ready") {
+          setFrameFailed(false);
+          if (isBasePage && currentTable && !currentTableId) {
+            refreshDetail();
+          }
+        } else {
+          setBaseHeader({});
+          if (status === "failed" || status === "navigated") {
+            setFrameFailed(true);
+          }
+        }
+      }}
+      reportRoute={(next) => {
+        if (isBasePage && !baseTableFromRoute(next)) {
+          setVisitedTableList(true);
+          setBaseHeader({});
+        }
+        if (routeKey) {
+          useAppPanelRoutes.getState().report(routeKey, next);
+        } else {
+          setActiveRoute(next);
+          onRoute?.(next);
+        }
+      }}
+      renewAccess={async (assetMount) => {
+        if (!target) return;
+        const access = await runAppCommand(registry, getAppAccess, {
+          ...target,
+          input: {
+            ...target.input,
+            ...(assetMount ? { renewAssetMount: assetMount } : {}),
+          },
+        });
+        if (access.snapshotId === current.snapshotId) return access;
+        refreshDetail();
+      }}
+    />
+  );
   return (
     <div ref={hostRef} className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-view={surface}>
       {surface === "window" ? <title>{current.name}</title> : null}
@@ -323,6 +452,15 @@ function LoadedAppView({
           reloadKey={reloadKey}
           sidebar={sidebar}
           baseHeader={isBasePage ? baseHeader : undefined}
+          narrowBaseChat={
+            showHeaderBaseChatToggle
+              ? {
+                  open: narrowChatOpen,
+                  attention: baseChatAttention,
+                  onToggle: handleToggleNarrowChat,
+                }
+              : undefined
+          }
           visitedTableList={visitedTableList}
           onBaseBack={() => setBackSignal((count) => count + 1)}
           onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
@@ -349,102 +487,56 @@ function LoadedAppView({
           />
         </div>
       ) : null}
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <AppFrame
-            app={current}
-            environmentId={environmentId}
-            surface={surface}
-            reloadKey={reloadKey}
-            route={route}
-            routeRevision={routeRevision}
-            pin={
-              isBasePage && sidebar
-                ? { canToggle: sidebar.available, pinned: sidebar.added }
-                : undefined
-            }
-            openMenuSignal={isBasePage ? openMenuSignal : 0}
-            backSignal={isBasePage ? backSignal : 0}
-            onHeader={isBasePage ? setBaseHeader : undefined}
-            onTogglePin={isBasePage && sidebar ? sidebar.toggle : undefined}
-            onStatusChange={(status) => {
-              if (status === "ready") {
-                setFrameFailed(false);
-                if (isBasePage && currentTable && !currentTableId) {
-                  refreshDetail();
-                }
-              } else {
-                setBaseHeader({});
-                if (status === "failed" || status === "navigated") {
-                  setFrameFailed(true);
-                }
-              }
-            }}
-            reportRoute={(next) => {
-              if (isBasePage && !baseTableFromRoute(next)) {
-                setVisitedTableList(true);
-                setBaseHeader({});
-              }
-              if (routeKey) {
-                useAppPanelRoutes.getState().report(routeKey, next);
-              } else {
-                setActiveRoute(next);
-                onRoute?.(next);
-              }
-            }}
-            renewAccess={async (assetMount) => {
-              if (!target) return;
-              const access = await runAppCommand(registry, getAppAccess, {
-                ...target,
-                input: {
-                  ...target.input,
-                  ...(assetMount ? { renewAssetMount: assetMount } : {}),
-                },
-              });
-              if (access.snapshotId === current.snapshotId) return access;
-              refreshDetail();
-            }}
-          />
+      {isBasePage ? (
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
+          {showBaseChatPane && currentTable && currentTableId ? (
+            <BaseChatPane
+              key={tableKey ?? currentTableId}
+              environmentId={environmentId}
+              projectId={current.projectId}
+              tableName={currentTable}
+              tableId={currentTableId}
+              createdByThreadId={currentTableEntry?.createdByThread}
+              focusSignal={chatFocusSignal}
+              presentation={showOverlayBaseChatPane ? "overlay" : "split"}
+              onClose={showOverlayBaseChatPane ? () => setNarrowChatTableKey(null) : undefined}
+              onOpenBaseRoute={handleOpenBaseRoute}
+            />
+          ) : null}
+          {showAnchoredBaseChatToggle ? (
+            <div
+              data-base-chat-toggle-anchor=""
+              className={cn(
+                "pointer-events-none absolute top-0 right-3 z-40 h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
+                hostCanSplitBaseChat ? "flex" : "hidden md:flex",
+              )}
+            >
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Toggle
+                      variant="ghost"
+                      size="sm"
+                      pressed={showBaseChatPane}
+                      onPressedChange={handleAnchoredToggle}
+                      aria-label={showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`}
+                      className="pointer-events-auto"
+                    />
+                  }
+                >
+                  <PanelRightIcon className="size-4" />
+                </TooltipTrigger>
+                <TooltipPopup side="bottom">
+                  {showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`}
+                </TooltipPopup>
+              </Tooltip>
+            </div>
+          ) : null}
         </div>
-        {showBaseChatPane && currentTable && currentTableId ? (
-          <BaseChatPane
-            key={tableKey ?? currentTableId}
-            environmentId={environmentId}
-            projectId={current.projectId}
-            tableName={currentTable}
-            tableId={currentTableId}
-            createdByThreadId={currentTableEntry?.createdByThread}
-            focusSignal={chatFocusSignal}
-            onOpenBaseRoute={handleOpenBaseRoute}
-          />
-        ) : null}
-        {showBaseChatControl ? (
-          <div
-            data-base-chat-toggle-anchor=""
-            className="pointer-events-none absolute top-0 right-3 z-30 flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]"
-          >
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Toggle
-                    variant="ghost"
-                    size="sm"
-                    pressed={showBaseChatPane}
-                    onPressedChange={handleToggleChat}
-                    aria-label={showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`}
-                    className="pointer-events-auto"
-                  />
-                }
-              >
-                <PanelRightIcon className="size-4" />
-              </TooltipTrigger>
-              <TooltipPopup side="bottom">
-                {showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`}
-              </TooltipPopup>
-            </Tooltip>
-          </div>
-        ) : null}
-      </div>
+      ) : (
+        appFrame
+      )}
     </div>
   );
 }

@@ -22,6 +22,7 @@ import {
   MessageSquareIcon,
   PlusIcon,
   SquarePenIcon,
+  XIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ChatView from "~/components/ChatView";
@@ -66,6 +67,8 @@ export function BaseChatPane({
   tableId,
   createdByThreadId,
   focusSignal,
+  presentation = "split",
+  onClose,
   onOpenBaseRoute,
 }: {
   readonly environmentId: EnvironmentId;
@@ -74,6 +77,8 @@ export function BaseChatPane({
   readonly tableId: string;
   readonly createdByThreadId?: ThreadId | undefined;
   readonly focusSignal: number;
+  readonly presentation?: "split" | "overlay";
+  readonly onClose?: (() => void) | undefined;
   readonly onOpenBaseRoute?: ((route: string) => void) | undefined;
 }) {
   const gt = useGT();
@@ -106,15 +111,28 @@ export function BaseChatPane({
   });
 
   const activeThread = selection.kind === "thread" ? selection.thread : null;
-  // Keep a freshly launched thread mounted in server mode during the tick before its shell arrives.
+  const launchedThreadShell =
+    launchedThreadId !== null
+      ? (shells.find(
+          (shell) => shell.environmentId === environmentId && shell.id === launchedThreadId,
+        ) ?? readThreadShell(scopeThreadRef(environmentId, launchedThreadId)))
+      : null;
+
+  // Retire the pre-shell launch handoff as soon as the thread shell arrives so later settle, archive,
+  // or delete restores New thread cleanly instead of falling back to the retired launch ID.
+  if (launchedThreadId !== null && launchedThreadShell !== null) {
+    setLaunchedThreadId(null);
+  }
+
+  // Keep a freshly launched thread mounted in server mode only during the tick before its shell arrives.
   const pendingServerThreadId =
-    activeThread === null &&
     tableState.mode === "thread" &&
     tableState.threadId !== null &&
-    tableState.threadId === launchedThreadId
+    tableState.threadId === launchedThreadId &&
+    launchedThreadShell === null
       ? launchedThreadId
       : null;
-  const activeThreadId = activeThread?.id ?? pendingServerThreadId;
+  const activeThreadId = pendingServerThreadId ?? activeThread?.id ?? null;
   const activeThreadRef = activeThreadId ? scopeThreadRef(environmentId, activeThreadId) : null;
   const activeThreadPoppedOut = useThreadPopout(activeThreadRef) !== undefined;
 
@@ -198,14 +216,25 @@ export function BaseChatPane({
   const headerTitle =
     activeThreadId !== null ? activeThread?.title || gt`Conversation` : gt`New thread`;
 
+  const isOverlay = presentation === "overlay";
+
   return (
     <aside
       data-side-chat-pane=""
       data-base-chat-pane={tableName}
+      data-base-chat-presentation={presentation}
       aria-label={gt`Conversation`}
-      className="flex min-h-0 min-w-0 shrink-0 flex-col border-s border-border bg-background w-[380px] xl:w-[420px]"
+      className={
+        isOverlay
+          ? "absolute inset-0 z-30 flex min-h-0 min-w-0 flex-col bg-background"
+          : "flex min-h-0 min-w-0 shrink-0 flex-col border-s border-border bg-background w-[380px] xl:w-[420px]"
+      }
     >
-      <div className="flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center justify-between gap-2 border-b border-border/70 pl-2 pr-11">
+      <div
+        className={`flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center justify-between gap-2 border-b border-border/70 pl-2 ${
+          onClose ? "pr-2" : "pr-11"
+        }`}
+      >
         <Menu>
           <MenuTrigger
             render={
@@ -329,27 +358,40 @@ export function BaseChatPane({
           </MenuPopup>
         </Menu>
 
-        {!isNewThread ? (
+        {!isNewThread || onClose ? (
           <div className="flex shrink-0 items-center gap-1.5">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost-muted"
-                    aria-label={gt`New thread`}
-                    onClick={handleStartNew}
-                  />
-                }
+            {!isNewThread ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost-muted"
+                      aria-label={gt`New thread`}
+                      onClick={handleStartNew}
+                    />
+                  }
+                >
+                  <PlusIcon className="size-4" />
+                </TooltipTrigger>
+                <TooltipPopup side="bottom">
+                  <T>New thread</T>
+                </TooltipPopup>
+              </Tooltip>
+            ) : null}
+            {!isNewThread ? <span aria-hidden="true" className="h-3.5 w-px bg-border" /> : null}
+            {onClose ? (
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost-muted"
+                aria-label={gt`Hide conversation`}
+                onClick={onClose}
               >
-                <PlusIcon className="size-4" />
-              </TooltipTrigger>
-              <TooltipPopup side="bottom">
-                <T>New thread</T>
-              </TooltipPopup>
-            </Tooltip>
-            <span aria-hidden="true" className="h-3.5 w-px bg-border" />
+                <XIcon className="size-4" />
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>

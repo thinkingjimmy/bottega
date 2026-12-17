@@ -42,11 +42,15 @@ import { useBarOverlap } from "../../components/ui/useBarInset";
 import { useHardwareBack } from "../../lib/backHandler";
 import { uuidv4 } from "../../lib/uuid";
 import { useNativeLayoutMetrics } from "../../native/native-layout-metrics";
-import { useEnvironmentServerConfig } from "../../state/entities";
+import { useEnvironmentServerConfig, useThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { resolveAppShortcutPin, resolveBaseAppBarState } from "./AppRouteScreen.logic";
+import {
+  resolveAppShortcutPin,
+  resolveBaseAppBarState,
+  resolveMobileBaseSideThread,
+} from "./AppRouteScreen.logic";
 import { AppWebView } from "./AppWebView";
 import { BaseNativeDockHost } from "./BaseNativeDock";
 import {
@@ -362,6 +366,35 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     triggerBaseBack();
     return true;
   });
+  const threads = useThreadShells();
+  const activeTableEntry =
+    isBase && activeTable
+      ? detail.data?.baseTables?.find(
+          (entry) =>
+            entry.name.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) ===
+            activeTable.replace(/[A-Z]/g, (letter) => letter.toLowerCase()),
+        )
+      : undefined;
+  const baseSideThread = isBase
+    ? resolveMobileBaseSideThread({
+        environmentId,
+        projectId,
+        tableName: activeTable,
+        tableId: activeTableEntry?.tableId,
+        threads,
+      })
+    : null;
+  const baseChatAction: AppBarAction | null = baseSideThread
+    ? {
+        icon: "bubble.left",
+        accessibilityLabel: gt`Conversation`,
+        separateBackground: false,
+        onPress: () =>
+          navigation.dispatch(
+            StackActions.push("Thread", { environmentId, threadId: baseSideThread.id }),
+          ),
+      }
+    : null;
   const baseSearchAction: AppBarAction | null =
     isBase && baseBar.showsSearchButton
       ? {
@@ -455,10 +488,15 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           onBack={() => (baseBar.interceptsBack ? triggerBaseBack() : navigation.goBack())}
           actions={
             baseMoreAction
-              ? [...(baseSearchAction ? [baseSearchAction] : []), baseMoreAction]
-              : baseBar.showsPinButton && shortcutState.action
-                ? [shortcutState.action]
-                : []
+              ? [
+                  ...(baseChatAction ? [baseChatAction] : []),
+                  ...(baseSearchAction ? [baseSearchAction] : []),
+                  baseMoreAction,
+                ]
+              : [
+                  ...(baseChatAction ? [baseChatAction] : []),
+                  ...(baseBar.showsPinButton && shortcutState.action ? [shortcutState.action] : []),
+                ]
           }
         />
       ) : (
