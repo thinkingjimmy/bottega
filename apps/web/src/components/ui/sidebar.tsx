@@ -40,6 +40,8 @@ import { startSidebarDragGesture } from "~/bottega/sidebar/sidebarDragGesture";
 import {
   WORKSPACE_CARD_CLASS,
   WORKSPACE_DIVIDER_HIGHLIGHT_CLASS,
+  WORKSPACE_SIDEBAR_CONTAINER_CLASS,
+  WORKSPACE_WRAPPER_CLASS,
 } from "~/bottega/sidebar/workspaceFrame";
 
 const SIDEBAR_WIDTH = "16rem";
@@ -50,7 +52,7 @@ const SIDEBAR_COLLAPSE_DRAG_RATIO = 0.75;
 // bottega: A wrapper with data-sidebar-motion slides the sidebar even when panel animations are
 // off. --sidebar-motion-duration equals the panel duration when that is on, so the rules agree.
 const SIDEBAR_MOTION_CLASS =
-  "[[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing)";
+  "motion-safe:[[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) motion-safe:[[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing)";
 
 type SidebarContextProps = {
   state: ResponsiveSidebarState;
@@ -286,8 +288,8 @@ function SidebarProvider({
         <div
           className={cn(
             "group/sidebar-wrapper flex min-h-svh w-full",
-            // bottega: In the card frame the window shows the sidebar color around the page.
-            "md:data-[workspace-frame=card]:bg-sidebar",
+            // bottega: In the card frame the window shows the sidebar color around the page and honors reduced motion.
+            WORKSPACE_WRAPPER_CLASS,
             className,
           )}
           data-sidebar-state={state}
@@ -467,8 +469,8 @@ function Sidebar({
             variant === "floating" || variant === "inset"
               ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
               : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
-            // bottega: In the card frame the page's own edge separates it from the sidebar.
-            "[[data-workspace-frame=card]_&]:border-transparent",
+            // bottega: In the card frame the page card glides over a stationary sidebar instead of sliding it offscreen.
+            WORKSPACE_SIDEBAR_CONTAINER_CLASS,
             className,
           )}
           data-slot="sidebar-container"

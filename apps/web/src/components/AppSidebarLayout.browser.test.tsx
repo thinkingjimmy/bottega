@@ -106,6 +106,126 @@ describe("sidebar toggle shortcut", () => {
     await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("collapsed"));
   });
 
+  // bottega: Collapsing keeps the sidebar stationary behind the sliding card and restores the resize rail once clear.
+  it("keeps the sidebar behind the sliding workspace card and restores rail hits when reopened", async () => {
+    await page.viewport(1280, 800);
+    const previousOpen = localStorage.getItem("chat_thread_sidebar_open");
+    localStorage.removeItem("chat_thread_sidebar_open");
+    try {
+      await using screen = await render(
+        <AppSidebarLayout>
+          <SidebarInset>
+            <div className="h-full w-full" />
+          </SidebarInset>
+        </AppSidebarLayout>,
+      );
+      const wrapper = screen.container.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!;
+      const gap = wrapper.querySelector<HTMLElement>('[data-slot="sidebar-gap"]')!;
+      const sidebarContainer = wrapper.querySelector<HTMLElement>(
+        '[data-slot="sidebar-container"]',
+      )!;
+      const inset = wrapper.querySelector<HTMLElement>('[data-slot="sidebar-inset"]')!;
+      const trigger = screen.getByRole("button", { name: "Toggle main sidebar" });
+
+      wrapper.style.setProperty("--sidebar-motion-duration", "1000ms");
+      const openWidth = sidebarContainer.getBoundingClientRect().width;
+      const runningTransitions = () =>
+        [gap, sidebarContainer, inset].flatMap((element) =>
+          element
+            .getAnimations()
+            .filter((animation): animation is CSSTransition => animation instanceof CSSTransition),
+        );
+      const seekTransitions = (timeMs: number) => {
+        for (const animation of runningTransitions()) {
+          animation.pause();
+          animation.currentTime = timeMs;
+        }
+      };
+      const finishTransitions = () => {
+        for (const animation of runningTransitions()) animation.finish();
+      };
+
+      await userEvent.click(trigger);
+      await vi.waitFor(() =>
+        expect(
+          gap
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation instanceof CSSTransition && animation.transitionProperty === "width",
+            ),
+        ).toBe(true),
+      );
+      seekTransitions(500);
+      const midCollapseLeft = inset.getBoundingClientRect().left;
+      expect(sidebarContainer.getBoundingClientRect().left).toBe(0);
+      expect(inset.contains(document.elementFromPoint(midCollapseLeft + 16, 400))).toBe(true);
+      finishTransitions();
+      expect(sidebarContainer.checkVisibility({ visibilityProperty: true })).toBe(false);
+
+      await userEvent.click(trigger);
+      await vi.waitFor(() =>
+        expect(
+          gap
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation instanceof CSSTransition && animation.transitionProperty === "width",
+            ),
+        ).toBe(true),
+      );
+      seekTransitions(500);
+      const midExpandLeft = inset.getBoundingClientRect().left;
+      expect(sidebarContainer.getBoundingClientRect().left).toBe(0);
+      expect(inset.contains(document.elementFromPoint(midExpandLeft + 16, 400))).toBe(true);
+      expect(sidebarContainer.contains(document.elementFromPoint(16, 400))).toBe(true);
+      finishTransitions();
+      const rail = screen.getByRole("button", { name: "Resize Sidebar" }).element();
+      const railRect = rail.getBoundingClientRect();
+      expect(
+        rail.contains(
+          document.elementFromPoint(
+            railRect.left + railRect.width / 2,
+            railRect.top + railRect.height / 2,
+          ),
+        ),
+      ).toBe(true);
+
+      // Drag-collapse also keeps the sidebar pinned at x = 0 despite the rail's inline left offset.
+      rail.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerId: 1,
+          pointerType: "mouse",
+          clientX: openWidth,
+        }),
+      );
+      rail.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          pointerId: 1,
+          pointerType: "mouse",
+          clientX: 50,
+        }),
+      );
+      await vi.waitFor(() => expect(wrapper.dataset.sidebarDragState).toBe("collapsed"));
+      expect(sidebarContainer.getBoundingClientRect().left).toBe(0);
+      rail.dispatchEvent(
+        new PointerEvent("pointerup", {
+          bubbles: true,
+          pointerId: 1,
+          pointerType: "mouse",
+          clientX: 50,
+        }),
+      );
+      await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("collapsed"));
+      expect(sidebarContainer.getBoundingClientRect().left).toBe(0);
+    } finally {
+      if (previousOpen === null) localStorage.removeItem("chat_thread_sidebar_open");
+      else localStorage.setItem("chat_thread_sidebar_open", previousOpen);
+    }
+  });
+
   // bottega: Keep card headers and fixed window controls vertically centered on the same topbar row.
   it("aligns the inset card header and top-right controls with the sidebar toggle button", async () => {
     await page.viewport(1280, 800);
