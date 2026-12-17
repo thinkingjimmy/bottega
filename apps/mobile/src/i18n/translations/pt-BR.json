@@ -2716,6 +2716,7 @@
   "30da3cd3e5597bc9": "O que tentar",
   "30ddc1e7b6b674a5": "O rascunho mudou durante a entrada de voz. A transcrição não foi adicionada.",
   "30eb15110eddb5cc": ["Abrir no ", ["provider"]],
+  "30f41c93c9685968": "Na fila",
   "30fce0881e60f363": ["Parar o agente ", ["label"]],
   "311f529785cd0043": "Mostrar arquivos de teste",
   "314c0ce228e82d6e": "Destino do clone",
@@ -2849,6 +2850,16 @@
     ]
   ],
   "33568e1ec527ca9b": "Reiniciando e reconectando…",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " chat paralelo"],
+        "other": [["count"], " chats paralelos"]
+      }
+    ]
+  ],
   "338147cdb95ab166": "Continuar em outra máquina",
   "3399ff8d8652ca56": "As threads continuam nas listas atuais.",
   "339b42e29c635290": "Criar um sistema de design",
@@ -6071,6 +6082,7 @@
   "6e83fbbb615c4c51": "Mantenha pressionado para remover deste dispositivo",
   "6e8b9059989646de": "Abre o diagrama em tela cheia",
   "6e92f493282cda43": ["Não foi possível remover ", ["labels"]],
+  "6e9b4ff40564b4a5": "Abre a lista de chats paralelos desta conversa",
   "6e9c741639752270": "No computers online",
   "6eb1047712a33b30": [
     [
@@ -7973,6 +7985,7 @@
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
   "8e44c311b0060c14": "Falhou",
   "8e52844c1ee827e5": ["A conexão com ", ["host"], " falhou inesperadamente."],
+  "8e87a705b94895b2": "Em execução",
   "8e922e5211799412": ["Ações de ", ["title"]],
   "8ec1488d8a12fa68": [
     "Não foi possível pesquisar \"",
@@ -9194,6 +9207,7 @@
   "9f0a7987478b5887": "Agendamento",
   "9f18808ae1cd9c06": "É preciso ter um visualizador compatível instalado. Verifique sua conexão e tente novamente.",
   "9f1dabe030d1d7d5": ["De ", ["branchName"]],
+  "9f2a43af80632028": "Novo chat paralelo",
   "9f2be60c5c4088af": "comando",
   "9f2c6d51d49ab51c": "Não foi possível definir o modo de permissão do chat paralelo.",
   "9f42e4d4e7c6d292": "Verificou os pull requests vinculados",
@@ -13994,6 +14008,7 @@
       }
     ]
   ],
+  "f3867dc4375508d8": "Chats paralelos",
   "f398cfc4acb7b80c": ["Nenhuma thread em ", ["name"]],
   "f3ab6e5bf749dd05": "O objetivo atingiu o orçamento de tokens",
   "f3b26c9b5a357a8a": [

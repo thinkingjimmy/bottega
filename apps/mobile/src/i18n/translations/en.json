@@ -2676,6 +2676,7 @@
   "30da3cd3e5597bc9": "What to try",
   "30ddc1e7b6b674a5": "The draft changed while voice input was running. The transcript was not added.",
   "30eb15110eddb5cc": ["Open on ", ["provider"]],
+  "30f41c93c9685968": "Queued",
   "30fce0881e60f363": ["Stop agent ", ["label"]],
   "311f529785cd0043": "Show test files",
   "314c0ce228e82d6e": "Clone destination",
@@ -2809,6 +2810,16 @@
     ]
   ],
   "33568e1ec527ca9b": "Restarting and reconnecting…",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " side chat"],
+        "other": [["count"], " side chats"]
+      }
+    ]
+  ],
   "338147cdb95ab166": "Continue on another machine",
   "3399ff8d8652ca56": "Threads stay in their current lists.",
   "339b42e29c635290": "Create a design system",
@@ -6009,6 +6020,7 @@
   "6e83fbbb615c4c51": "Long press to remove from this device",
   "6e8b9059989646de": "Opens the diagram full screen",
   "6e92f493282cda43": ["Couldn't remove ", ["labels"]],
+  "6e9b4ff40564b4a5": "Opens the list of side chats for this conversation",
   "6e9c741639752270": "No computers online",
   "6eb1047712a33b30": [
     [
@@ -7891,6 +7903,7 @@
   "8e4409d2062d8f3d": "Could not get a pairing code there",
   "8e44c311b0060c14": "Failed",
   "8e52844c1ee827e5": [["host"], " connection failed unexpectedly."],
+  "8e87a705b94895b2": "Running",
   "8e922e5211799412": ["Actions for ", ["title"]],
   "8ec1488d8a12fa68": [
     "Couldn't search messages for \"",
@@ -9100,6 +9113,7 @@
   "9f0a7987478b5887": "Schedule",
   "9f18808ae1cd9c06": "A compatible viewer must be installed. Check your connection and try again.",
   "9f1dabe030d1d7d5": ["From ", ["branchName"]],
+  "9f2a43af80632028": "New side chat",
   "9f2be60c5c4088af": "command",
   "9f2c6d51d49ab51c": "Could not set the side chat's permission mode.",
   "9f42e4d4e7c6d292": "Checked linked pull requests",
@@ -13812,6 +13826,7 @@
       }
     ]
   ],
+  "f3867dc4375508d8": "Side chats",
   "f398cfc4acb7b80c": ["No threads in ", ["name"]],
   "f3ab6e5bf749dd05": "Goal reached its token budget",
   "f3b26c9b5a357a8a": [

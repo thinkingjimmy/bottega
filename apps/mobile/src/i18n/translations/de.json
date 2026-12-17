@@ -2712,6 +2712,7 @@
   "30da3cd3e5597bc9": "Was du versuchen kannst",
   "30ddc1e7b6b674a5": "Der Entwurf hat sich während der Spracheingabe geändert. Das Transkript wurde nicht eingefügt.",
   "30eb15110eddb5cc": ["Auf ", ["provider"], " öffnen"],
+  "30f41c93c9685968": "In der Warteschlange",
   "30fce0881e60f363": ["Agent ", ["label"], " stoppen"],
   "311f529785cd0043": "Testdateien anzeigen",
   "314c0ce228e82d6e": "Klonziel",
@@ -2845,6 +2846,16 @@
     ]
   ],
   "33568e1ec527ca9b": "Wird neu gestartet und neu verbunden…",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Nebenchat"],
+        "other": [["count"], " Nebenchats"]
+      }
+    ]
+  ],
   "338147cdb95ab166": "Auf einem anderen Rechner fortsetzen",
   "3399ff8d8652ca56": "Die Threads bleiben in ihren aktuellen Listen.",
   "339b42e29c635290": "Designsystem erstellen",
@@ -6102,6 +6113,7 @@
   "6e83fbbb615c4c51": "Lange drücken, um von diesem Gerät zu entfernen",
   "6e8b9059989646de": "Öffnet das Diagramm im Vollbild",
   "6e92f493282cda43": [["labels"], " konnte nicht entfernt werden"],
+  "6e9b4ff40564b4a5": "Öffnet die Liste der Nebenchats für diese Unterhaltung",
   "6e9c741639752270": "No computers online",
   "6eb1047712a33b30": [
     [
@@ -7993,6 +8005,7 @@
   "8e4409d2062d8f3d": "Dort konnte kein Kopplungscode erstellt werden",
   "8e44c311b0060c14": "Fehlgeschlagen",
   "8e52844c1ee827e5": ["Die Verbindung zu ", ["host"], " ist unerwartet fehlgeschlagen."],
+  "8e87a705b94895b2": "Läuft",
   "8e922e5211799412": ["Aktionen für ", ["title"]],
   "8ec1488d8a12fa68": [
     "Nachrichten konnten nicht nach „",
@@ -9202,6 +9215,7 @@
   "9f0a7987478b5887": "Zeitplan",
   "9f18808ae1cd9c06": "Ein kompatibler Viewer muss installiert sein. Prüfe deine Verbindung und versuch es erneut.",
   "9f1dabe030d1d7d5": ["Von ", ["branchName"]],
+  "9f2a43af80632028": "Neuer Nebenchat",
   "9f2be60c5c4088af": "Befehl",
   "9f2c6d51d49ab51c": "Der Berechtigungsmodus des Nebenchats konnte nicht festgelegt werden.",
   "9f42e4d4e7c6d292": "Verknüpfte Pull Requests geprüft",
@@ -14045,6 +14059,7 @@
       }
     ]
   ],
+  "f3867dc4375508d8": "Nebenchats",
   "f398cfc4acb7b80c": ["Keine Threads in ", ["name"]],
   "f3ab6e5bf749dd05": "Ziel hat sein Token-Budget erreicht",
   "f3b26c9b5a357a8a": [

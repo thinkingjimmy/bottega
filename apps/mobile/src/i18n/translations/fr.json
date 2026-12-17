@@ -2720,6 +2720,7 @@
   "30da3cd3e5597bc9": "À essayer",
   "30ddc1e7b6b674a5": "Le brouillon a changé pendant la saisie vocale. La transcription n’a pas été ajoutée.",
   "30eb15110eddb5cc": ["Ouvrir sur ", ["provider"]],
+  "30f41c93c9685968": "En file d’attente",
   "30fce0881e60f363": ["Arrêter l’agent ", ["label"]],
   "311f529785cd0043": "Afficher les fichiers de test",
   "314c0ce228e82d6e": "Destination du clone",
@@ -2853,6 +2854,16 @@
     ]
   ],
   "33568e1ec527ca9b": "Redémarrage et reconnexion…",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " discussion annexe"],
+        "other": [["count"], " discussions annexes"]
+      }
+    ]
+  ],
   "338147cdb95ab166": "Continuer sur une autre machine",
   "3399ff8d8652ca56": "Les fils restent dans leurs listes actuelles.",
   "339b42e29c635290": "Créer un système de design",
@@ -6101,6 +6112,7 @@
   "6e83fbbb615c4c51": "Appuyez longuement pour retirer de cet appareil",
   "6e8b9059989646de": "Ouvre le diagramme en plein écran",
   "6e92f493282cda43": ["Impossible de retirer ", ["labels"]],
+  "6e9b4ff40564b4a5": "Ouvre la liste des discussions annexes de cette conversation",
   "6e9c741639752270": "No computers online",
   "6eb1047712a33b30": [
     [
@@ -8010,6 +8022,7 @@
   "8e4409d2062d8f3d": "Impossible d’obtenir un code d’appairage là-bas",
   "8e44c311b0060c14": "Échec",
   "8e52844c1ee827e5": ["La connexion à ", ["host"], " a échoué de manière inattendue."],
+  "8e87a705b94895b2": "En cours",
   "8e922e5211799412": ["Actions pour ", ["title"]],
   "8ec1488d8a12fa68": [
     "Impossible de rechercher « ",
@@ -9225,6 +9238,7 @@
   "9f0a7987478b5887": "Planification",
   "9f18808ae1cd9c06": "Un lecteur compatible doit être installé. Vérifiez votre connexion et réessayez.",
   "9f1dabe030d1d7d5": ["Depuis ", ["branchName"]],
+  "9f2a43af80632028": "Nouvelle discussion annexe",
   "9f2be60c5c4088af": "commande",
   "9f2c6d51d49ab51c": "Impossible de définir le mode d’autorisation de la discussion annexe.",
   "9f42e4d4e7c6d292": "Pull requests associées vérifiées",
@@ -14045,6 +14059,7 @@
       }
     ]
   ],
+  "f3867dc4375508d8": "Discussions annexes",
   "f398cfc4acb7b80c": ["Aucun fil dans ", ["name"]],
   "f3ab6e5bf749dd05": "L’objectif a atteint son budget de tokens",
   "f3b26c9b5a357a8a": [
