@@ -4388,6 +4388,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         activeThreadId,
         m(msg("The pasted image has not finished copying. Paste again in a moment.")),
       );
+      if (appendAtEnd) focusComposer();
       return { handled: true };
     }
     const plainText = clipboardData.getData("text/plain");

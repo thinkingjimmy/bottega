@@ -1,5 +1,5 @@
 import {
-  pasteTextToFocusComposer,
+  shouldPasteToFocusComposer,
   shouldRedirectInputToComposer,
   wslImagePasteReader,
 } from "./composerFocusRedirect";
@@ -37,13 +37,12 @@ export function usePasteToFocusComposer(
       if (isCommandPaletteOpen(view) || isInSideChatPane(event.target)) return;
       if (getTerminalFocusOwner(view.document) !== null) return;
       if (composerRef.current?.isModelPickerOpen()) return;
-      const text = pasteTextToFocusComposer(event);
       const clipboardData = event.clipboardData;
       if (clipboardData === null) return;
       const canPasteWslImage =
         shouldRedirectInputToComposer(event) &&
         Boolean(wslImagePasteReader(clipboardData, event.isTrusted));
-      if (text === null && !canPasteWslImage) return;
+      if (!shouldPasteToFocusComposer(event) && !canPasteWslImage) return;
       const bypassAutoAttachment = Date.now() <= pasteAsTextShortcutUntilRef.current;
       pasteAsTextShortcutUntilRef.current = 0;
       if (
