@@ -34,7 +34,10 @@ export function HomePageView({ locale }: { locale: Locale }) {
       <section className="site-hero" id="top" aria-labelledby="hero-title">
         <HeroSky />
         <div className="hero-intro">
-          <h1 id="hero-title">{hero.title}</h1>
+          <h1 id="hero-title">
+            <span className="hero-title-line">{hero.title[0]}</span>{" "}
+            <span className="hero-title-line">{hero.title[1]}</span>
+          </h1>
           <p>{hero.description}</p>
           <DownloadButton copy={catalog.download} variant="hero" />
         </div>

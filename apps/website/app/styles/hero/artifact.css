@@ -171,6 +171,11 @@
   outline-offset: 2px;
 }
 
+.win-panel .artifact-page-picker:has(select:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--app-fg) 30%, transparent);
+  outline-offset: 2px;
+}
+
 .artifact-toolbar,
 .artifact-tool-dock {
   display: flex;
@@ -223,6 +228,11 @@
   color: var(--app-info-fg);
 }
 
+.win-panel .artifact-selected-tool {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
 .artifact-ask-tool {
   padding-inline: 8px;
   background: var(--app-accent);
@@ -258,11 +268,6 @@
 
 .artifact-artboard[data-board="mobile"] {
   --artboard-width: 232px;
-}
-
-.artifact-artboard[data-playing="false"] {
-  outline: 1px solid var(--app-info-fg);
-  outline-offset: 3px;
 }
 
 .artifact-canvas-body[data-zoomed="true"] .artifact-artboard {
@@ -305,9 +310,11 @@
   font-size: 9px;
 }
 
-.artifact-site-header > img {
-  flex: none;
+.artifact-site-header > .bottega-wordmark {
+  width: 52px;
+  height: 20px;
   margin-inline-end: auto;
+  translate: 0 -1px;
 }
 
 .artifact-site-nav {
@@ -592,7 +599,7 @@ button.artifact-site-theme {
   }
 
   .artifact-site-intro h3 {
-    max-inline-size: 11em;
+    max-inline-size: none;
     text-wrap: balance;
   }
 }

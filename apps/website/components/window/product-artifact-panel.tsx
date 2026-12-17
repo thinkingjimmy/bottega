@@ -7,7 +7,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import Image from "next/image";
 import { useState } from "react";
 import { ARTIFACT_BOARDS, type ArtifactBoard, type DemoData } from "@/lib/agents";
 import { AgentLogo, BottegaWordmark, D, Stroke } from "../icons";
@@ -65,12 +64,6 @@ export function ProductArtifactPanel({
             <span className="artifact-editor-actions" aria-hidden="true">
               <Stroke d={D.history} size={15} width={1.7} />
               <Stroke d={D.messageCircle} size={15} width={1.7} />
-              <span className="artifact-ask-agent">
-                <span>
-                  <Stroke d={D.message} size={15} width={1.7} />
-                </span>
-                <span className="artifact-ask-label">{copy.askAgent}</span>
-              </span>
               <Stroke d={D.refreshCw} size={15} width={1.7} />
             </span>
           </div>
@@ -102,7 +95,6 @@ export function ProductArtifactPanel({
               <Stroke d={D.hash} size={15} />
               <Stroke d={D.stickyNote} size={15} />
               <Stroke d={D.pencilLine} size={15} />
-              <span className="artifact-ask-tool">{copy.askAgent}</span>
             </div>
           </div>
         </div>
@@ -145,7 +137,7 @@ function ArtifactPreview({ board, demo }: { board: ArtifactBoard; demo: DemoData
         </button>
       </div>
       <div className="artifact-canvas-body" data-zoomed={zoomed}>
-        <figure className="artifact-artboard" data-board={board} data-playing={preview !== null}>
+        <figure className="artifact-artboard" data-board={board}>
           <figcaption>{copy.boards[board].title}</figcaption>
           <WebsiteArtboard
             demo={demo}
@@ -181,7 +173,7 @@ function WebsiteArtboard({
   return (
     <section className="artifact-website" data-theme={theme}>
       <header className="artifact-site-header">
-        <Image src="/mark.png" width={21} height={21} alt="Bottega" />
+        <BottegaWordmark />
         <div className="artifact-site-nav" aria-hidden="true">
           <span>
             {nav.features} <Stroke d={D.chevronDown} size={8} />
@@ -208,7 +200,10 @@ function WebsiteArtboard({
 
       <div className="artifact-site-hero">
         <div className="artifact-site-intro">
-          <h3>{hero.title}</h3>
+          <h3>
+            <span className="hero-title-line">{hero.title[0]}</span>{" "}
+            <span className="hero-title-line">{hero.title[1]}</span>
+          </h3>
           <p>{hero.description}</p>
           <span className="artifact-site-download" aria-hidden="true">
             {downloadMac}
@@ -258,9 +253,8 @@ function WebsiteArtboard({
           )}
         </div>
         <div className="artifact-site-tabs" aria-hidden="true">
-          <span>{hero.chatChip}</span>
           <span>{hero.artifactChip}</span>
-          <span>{hero.appChip}</span>
+          <span>{mobile ? hero.chatChipCompact : hero.chatChip}</span>
         </div>
       </div>
     </section>

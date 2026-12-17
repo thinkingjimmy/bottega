@@ -1,18 +1,17 @@
 /**
- * [INPUT]: Uses the current locale, site copy (with optional download copy), feature links, repository URL, and the App icon.
- * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with navigation, GitHub link, and optional download control.
+ * [INPUT]: Uses the current locale, site copy (with optional download copy), feature links, repository URL, and the shared Bottega wordmark and icons.
+ * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with the Bottega wordmark home link, navigation, GitHub link, and optional download control.
  * [POS]: Persistent navigation at the top of every website page, including utility routes that omit the download action.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import Image from "next/image";
 import Link from "next/link";
 
 import type { FeatureRecord } from "./features/catalog";
 import { FeatureIcon } from "./features/feature-icon";
 import { Disclosure } from "./disclosure";
 import { DownloadButton } from "./download";
-import { D, Glyph, Stroke, glyph } from "./icons";
+import { BottegaWordmark, D, Glyph, Stroke, glyph } from "./icons";
 import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { REPO } from "@/lib/release";
@@ -30,8 +29,8 @@ export function SiteHeader({
 }) {
   return (
     <header className="site-header">
-      <Link className="site-header-brand" href={localizedPath(locale, "/")}>
-        <Image src="/mark.png" width={32} height={32} alt="Bottega" loading="eager" />
+      <Link className="site-header-brand" href={localizedPath(locale, "/")} aria-label="Bottega">
+        <BottegaWordmark decorative />
       </Link>
       <nav>
         {/* 这一层是客户端的，只为了「点空白处收起」与 Esc；里面的四条仍是

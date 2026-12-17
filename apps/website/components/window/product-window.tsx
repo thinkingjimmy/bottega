@@ -13,6 +13,7 @@ import { AgentLogo, BottegaWordmark, D, Stroke } from "../icons";
 import { AppsGallery } from "./product-apps";
 import { ProductComposer } from "./product-composer";
 import { ProductArtifactPanel } from "./product-artifact-panel";
+import { ProductSidebarFooter } from "./product-sidebar-footer";
 import { ProductTranscript } from "./product-transcript";
 
 const THREAD_STATUS_ICONS = {
@@ -91,11 +92,19 @@ export function ThreadCard({
 
 export function ProductSidebar({
   chrome,
+  footerCopy,
+  interactiveFooter = false,
+  previewTheme = null,
+  onPreviewThemeChange,
   appsOn,
   onApps,
   children,
 }: {
   chrome: DemoData["copy"]["chrome"];
+  footerCopy?: DemoData["copy"]["sidebarFooter"];
+  interactiveFooter?: boolean;
+  previewTheme?: "light" | "dark" | null;
+  onPreviewThemeChange?: (theme: "light" | "dark") => void;
   appsOn?: boolean;
   onApps?: () => void;
   children: ReactNode;
@@ -132,14 +141,23 @@ export function ProductSidebar({
         <span>0</span>
         <Stroke d={D.chevronRight} size={12} />
       </div>
-      <div className="sidebar-foot" aria-hidden="true">
-        <span className="icon-slot" title={chrome.settings}>
-          <Stroke d={D.settings} size={16} width={1.9} />
-        </span>
-        <span className="icon-slot" title={chrome.usage}>
-          <Stroke d={D.chartColumn} size={16} width={1.9} />
-        </span>
-      </div>
+      {interactiveFooter && footerCopy ? (
+        <ProductSidebarFooter
+          chrome={chrome}
+          footerCopy={footerCopy}
+          previewTheme={previewTheme}
+          onPreviewThemeChange={onPreviewThemeChange}
+        />
+      ) : (
+        <div className="sidebar-foot" aria-hidden="true">
+          <span className="icon-slot" title={chrome.settings}>
+            <Stroke d={D.settings} size={16} width={1.9} />
+          </span>
+          <span className="icon-slot" title={chrome.usage}>
+            <Stroke d={D.chartColumn} size={16} width={1.9} />
+          </span>
+        </div>
+      )}
     </>
   );
 }
@@ -199,6 +217,8 @@ export function ProductWindow({
   onOpenApp,
   appOpen,
   appLead,
+  previewTheme,
+  onPreviewThemeChange,
   demo,
 }: {
   pinnedModelPicker?: boolean;
@@ -212,6 +232,8 @@ export function ProductWindow({
   onOpenApp?: (app: App) => void;
   appOpen?: boolean;
   appLead?: boolean;
+  previewTheme?: "light" | "dark" | null;
+  onPreviewThemeChange?: (theme: "light" | "dark") => void;
   demo: DemoData;
 }) {
   /* 一个 chat 的 agent/模型/档位是它自己的属性，不是选择器的局部状态：
@@ -246,6 +268,10 @@ export function ProductWindow({
       sidebar={
         <ProductSidebar
           chrome={chrome}
+          footerCopy={demo.copy.sidebarFooter}
+          interactiveFooter={Boolean(onSurface)}
+          previewTheme={previewTheme}
+          onPreviewThemeChange={onPreviewThemeChange}
           appsOn={isApp}
           onApps={onSurface ? () => onSurface("app") : undefined}
         >
