@@ -46,7 +46,8 @@ export function AndroidWorkspaceSidebar() {
   // bottega: Reserve space for the frosted four-tab home dock in the split sidebar.
   const bottomClearance = insets.bottom + ANDROID_HOME_DOCK_CLEARANCE;
   const context = { ...controls, bottomClearance };
-  if (enabled.length === 0) return <WorkspaceNoTabs />;
+  // bottega: Keep Space accessible in the split sidebar even when all optional navigation tabs are hidden.
+  if (enabled.length === 0 && selectedTab !== "space") return <WorkspaceNoTabs />;
   return (
     // bottega: The thread list already draws its own sidebar header.
     <WorkspaceAppBarScope enabled={selectedTab !== "threads"}>
