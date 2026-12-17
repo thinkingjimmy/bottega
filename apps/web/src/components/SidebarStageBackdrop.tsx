@@ -2,8 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentIdentificationMode } from "@t3tools/contracts";
 import { useId } from "react";
 
+// bottega: Wipe the top stage artwork in step with the sliding workspace card.
+import { WORKSPACE_SIDEBAR_STAGE_BACKDROP_CLASS } from "../bottega/sidebar/workspaceFrame";
 import { APP_STAGE_LABEL } from "../branding";
 import { resolveServerBackedAppStageLabel } from "../branding.logic";
+import { cn } from "../lib/utils";
 import { primaryServerConfigAtom } from "../state/server";
 
 export type SidebarStageBackdropVariant = "nightly" | "dev";
@@ -55,7 +58,11 @@ export function SidebarStageBackdrop({ variant }: { variant: SidebarStageBackdro
   return (
     <div
       aria-hidden
-      className="sidebar-stage-backdrop pointer-events-none absolute inset-x-0 top-0 z-0 h-20 select-none overflow-hidden"
+      className={cn(
+        "sidebar-stage-backdrop pointer-events-none absolute inset-x-0 top-0 z-0 h-20 select-none overflow-hidden",
+        // bottega: Wipe the top stage artwork in step with the sliding card so no 4 px strip overhangs it.
+        WORKSPACE_SIDEBAR_STAGE_BACKDROP_CLASS,
+      )}
     >
       <StageBackdropArt variant={variant} />
     </div>

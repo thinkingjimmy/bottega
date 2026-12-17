@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The panel animation settings and top-tab-bar state that AppSidebarLayout reads.
- * [OUTPUT]: Workspace frame props, the main card class, top-tab fixed control offsets, and the shared divider highlight.
+ * [OUTPUT]: Workspace frame props, card/sidebar/backdrop motion classes, top-tab fixed control offsets, and the shared divider highlight.
  * [POS]: apps/web/src/bottega/sidebar's window frame: the sidebar or top tab bar sits on the window and the page is a rounded card beside or below it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -56,6 +56,9 @@ export function workspaceFrameProps(
   } as const;
 }
 
+export const WORKSPACE_WRAPPER_CLASS =
+  "md:data-[workspace-frame=card]:bg-sidebar motion-reduce:data-[workspace-frame=card]:[--sidebar-motion-duration:0ms]!";
+
 /**
  * The page card beside the sidebar (or below the top tab bar) on desktop widths. It touches the
  * sidebar while the sidebar is open, keeps a margin on every side while it is collapsed, and moves
@@ -63,7 +66,7 @@ export function workspaceFrameProps(
  * stay centered on the same horizontal line as the window traffic lights and sidebar toggle.
  */
 export const WORKSPACE_CARD_CLASS =
-  "md:[[data-workspace-frame=card]_&]:m-1 md:[[data-workspace-frame=card]_&]:ms-0 md:[[data-workspace-frame=card][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:ms-1 md:[[data-workspace-frame=card][data-sidebar-drag-state=collapsed]_&]:ms-1 md:[[data-workspace-frame=card]_&]:h-[calc(100dvh-0.5rem)]! md:[[data-workspace-frame=card]_&]:min-h-0 md:[[data-workspace-frame=card]_&]:overflow-hidden md:[[data-workspace-frame=card]_&]:rounded-xl md:[[data-workspace-frame=card]_&]:border md:[[data-workspace-frame=card]_&]:border-border/80 md:[[data-workspace-frame=card]_&]:shadow-sm/5 md:[[data-workspace-frame=card]_&]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)_-_0.5rem_-_2px)] md:[[data-workspace-top-tabs=true]_&]:m-1 md:[[data-workspace-top-tabs=true]_&]:mt-0 md:[[data-workspace-top-tabs=true][data-top-tabs-settings=true]_&]:ms-0 md:[[data-workspace-top-tabs=true]_&]:h-[calc(100dvh-var(--workspace-top-tabs-height)-0.25rem)]! motion-safe:[[data-sidebar-motion=true]_&]:transition-[margin] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-sidebar-drag-state]_&]:transition-none!";
+  "md:[[data-workspace-frame=card]_&]:m-1 md:[[data-workspace-frame=card]_&]:ms-0 md:[[data-workspace-frame=card][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:ms-1 md:[[data-workspace-frame=card][data-sidebar-drag-state=collapsed]_&]:ms-1 md:[[data-workspace-frame=card]_&]:h-[calc(100dvh-0.5rem)]! md:[[data-workspace-frame=card]_&]:min-h-0 md:[[data-workspace-frame=card]_&]:overflow-hidden md:[[data-workspace-frame=card]_&]:rounded-xl md:[[data-workspace-frame=card]_&]:border md:[[data-workspace-frame=card]_&]:border-border/80 md:[[data-workspace-frame=card]_&]:shadow-sm/5 md:[[data-workspace-frame=card]_&]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)_-_0.5rem_-_2px)] md:[[data-workspace-top-tabs=true]_&]:m-1 md:[[data-workspace-top-tabs=true]_&]:mt-0 md:[[data-workspace-top-tabs=true][data-top-tabs-settings=true]_&]:ms-0 md:[[data-workspace-top-tabs=true]_&]:h-[calc(100dvh-var(--workspace-top-tabs-height)-0.25rem)]! motion-safe:[[data-sidebar-motion=true]_&]:transition-[margin] motion-safe:[[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) motion-safe:[[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-sidebar-drag-state]_&]:transition-none!";
 
 /**
  * Shifts fixed top-right titlebar controls below the top tab bar so they remain centered on the
@@ -74,3 +77,36 @@ export const TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS =
 
 export const WORKSPACE_DIVIDER_HIGHLIGHT_CLASS =
   "after:w-[2px] hover:after:bg-sidebar-border [[data-workspace-frame=card]_&]:after:inset-y-[calc(--spacing(1)+var(--radius-xl)*2)] [[data-workspace-frame=card]_&]:after:[mask-image:linear-gradient(to_bottom,transparent,#000_40px,#000_calc(100%-40px),transparent)]";
+
+/**
+ * Parks the desktop offcanvas sidebar in place under the sliding card.
+ * Stacking drops on collapse (step-start) and returns once clear (step-end); visibility reverses.
+ */
+export const WORKSPACE_SIDEBAR_CONTAINER_CLASS = [
+  "[[data-workspace-frame=card]_&]:border-transparent",
+  "[[data-workspace-frame=card]_[data-collapsible-mode=offcanvas][data-side=left]_&]:left-0!",
+  "[[data-workspace-frame=card]_[data-collapsible-mode=offcanvas][data-side=right]_&]:right-0!",
+  "[[data-workspace-frame=card][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_[data-collapsible-mode=offcanvas]_&]:z-0",
+  "[[data-workspace-frame=card][data-sidebar-drag-state=collapsed]_[data-collapsible-mode=offcanvas]_&]:z-0",
+  "[[data-workspace-frame=card][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_[data-collapsible-mode=offcanvas]_&]:invisible",
+  "[[data-workspace-frame=card][data-sidebar-drag-state=collapsed]_[data-collapsible-mode=offcanvas]_&]:invisible",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true]_[data-collapsible-mode=offcanvas]_&]:[transition-property:width,z-index,visibility]",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true]_[data-collapsible-mode=offcanvas]_&]:[transition-duration:var(--sidebar-motion-duration)]",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true]_[data-collapsible-mode=offcanvas]_&]:[transition-timing-function:var(--sidebar-motion-easing),step-end,step-start]",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_[data-collapsible-mode=offcanvas]_&]:[transition-timing-function:var(--sidebar-motion-easing),step-start,step-end]",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true][data-sidebar-drag-state=collapsed]_[data-collapsible-mode=offcanvas]_&]:[transition-timing-function:var(--sidebar-motion-easing),step-start,step-end]",
+].join(" ");
+
+/**
+ * Wipes the sidebar's top stage artwork in lockstep with the sliding card so no 4 px strip
+ * overhangs the card's top margin while it covers or uncovers the sidebar.
+ */
+export const WORKSPACE_SIDEBAR_STAGE_BACKDROP_CLASS = [
+  "[[data-workspace-frame=card]_[data-collapsible-mode=offcanvas]_&]:[clip-path:inset(0_0%_0_0)]",
+  "[[data-workspace-frame=card][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_[data-collapsible-mode=offcanvas]_&]:[clip-path:inset(0_100%_0_0)]",
+  "[[data-workspace-frame=card][data-sidebar-drag-state=collapsed]_[data-collapsible-mode=offcanvas]_&]:[clip-path:inset(0_100%_0_0)]",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true]_[data-collapsible-mode=offcanvas]_&]:[transition-property:clip-path]",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true]_[data-collapsible-mode=offcanvas]_&]:[transition-duration:var(--sidebar-motion-duration)]",
+  "motion-safe:[[data-workspace-frame=card][data-sidebar-motion=true]_[data-collapsible-mode=offcanvas]_&]:[transition-timing-function:var(--sidebar-motion-easing)]",
+  "[[data-workspace-frame=card][data-sidebar-state=collapsed][data-sidebar-drag-state]_[data-collapsible-mode=offcanvas]_&]:transition-none!",
+].join(" ");
