@@ -107,6 +107,20 @@ export function SettingsLabsRouteScreen() {
         contentContainerClassName="gap-6 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
+        {/* bottega: Thread group background tint stays hidden until Bottega decides on the feature. */}
+        {!isHidden("thread-group-background-tint") ? (
+          <SettingsSection title={gt`Sidebar`}>
+            <SettingsSwitchRow
+              icon="paintbrush"
+              label={gt`Group color background`}
+              value={
+                AsyncResult.isSuccess(preferences) &&
+                preferences.value.sidebarThreadGroupTint === true
+              }
+              onValueChange={(value) => void savePreferences({ sidebarThreadGroupTint: value })}
+            />
+          </SettingsSection>
+        ) : null}
         {/* bottega: Thread groups stays hidden until Bottega decides on the feature. */}
         {!isHidden("thread-groups") ? (
           <MachineBetaSection
