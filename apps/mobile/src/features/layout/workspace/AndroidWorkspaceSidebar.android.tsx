@@ -25,9 +25,14 @@ import {
 import { WorkspaceTabPanes } from "./WorkspaceTabPanes";
 import { WorkspaceThreadSidebar } from "./WorkspaceThreadSidebar";
 import { WorkspaceAppBarScope } from "../../../components/ui/WorkspaceAppBar.android";
-// bottega: Reuse the four-tab frosted dock in the split sidebar for Pull requests and Issues.
+// bottega: Reuse the four-tab frosted dock in the split sidebar for Pull requests, Issues, and Space.
 import { AndroidHomeDockPane } from "../../apps/workspace/AndroidHomeDockPane";
+import { AndroidSpacePane } from "../../apps/workspace/AndroidSpacePane.android";
 import { ANDROID_HOME_DOCK_CLEARANCE } from "../../apps/workspace/androidHomeDock.logic";
+import type { WorkspaceTab } from "./workspace-tabs-state";
+
+// bottega: Keep Space mounted alongside Chats, Pull requests, and Issues as a retained Android split sidebar pane.
+const TABS: readonly WorkspaceTab[] = [...NAVIGATION_TAB_ORDER, "space"];
 
 /** The Home route in the sidebar column: the selected tab's list. */
 export function AndroidWorkspaceSidebar() {
@@ -46,13 +51,19 @@ export function AndroidWorkspaceSidebar() {
     // bottega: The thread list already draws its own sidebar header.
     <WorkspaceAppBarScope enabled={selectedTab !== "threads"}>
       <WorkspaceTabPanes
-        tabs={NAVIGATION_TAB_ORDER}
+        tabs={TABS}
         selected={selectedTab}
         renderTab={(tab) =>
           tab === "threads" ? (
             <WorkspaceThreadSidebar />
-          ) : // bottega: Space is a single-page tab with no split sidebar column.
-          tab === "workflows" || tab === "space" ? (
+          ) : tab === "space" ? (
+            // bottega: Render Space as a compact split sidebar with the anchored four-tab dock.
+            <WorkspaceTabsContext value={context}>
+              <View className="flex-1 bg-drawer">
+                <AndroidSpacePane sidebar />
+              </View>
+            </WorkspaceTabsContext>
+          ) : tab === "workflows" ? (
             <View className="flex-1 bg-screen" />
           ) : (
             <WorkspaceTabsContext value={context}>

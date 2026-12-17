@@ -151,6 +151,8 @@ import {
 } from "./workspace/workspace-tabs-state";
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { SettingsWorkspaceLayout } from "../settings/SettingsWorkspaceLayout";
+// bottega: Render Space's compact sidebar with its column dock in iPadOS 18-25 JS split columns when Space is active.
+import { IosSpaceSplitSidebar } from "../apps/space/IosSpaceSplitSidebar";
 import { WorkspaceThreadSidebar } from "./workspace/WorkspaceThreadSidebar";
 import { MOBILE_SHAPE } from "../../lib/designTokens";
 
@@ -311,6 +313,10 @@ function AdaptiveWorkspaceLayoutContent(
   const selectedTabUsesColumns = useWorkspaceTabsSelector((state) =>
     workspaceUsesColumns(state.selectedTab),
   );
+  // bottega: Track active non-Settings Space selection for iPadOS 18-25 JS split sidebar swapping.
+  const spaceTabActive =
+    useWorkspaceTabsSelector((state) => state.selectedTab === "space") === true;
+  const spaceTabSelected = spaceTabActive && !(workspace?.settingsOpen ?? false);
   // bottega: Chats, Pull requests, and Issues share the frosted sidebar dock on split Android.
   const homeDockTabSelected = useWorkspaceTabsSelector((state) =>
     isAndroidHomePrimaryTab(state.selectedTab),
@@ -1104,8 +1110,13 @@ function AdaptiveWorkspaceLayoutContent(
                     />
                   )}
                 >
-                  {/* Without a sidebar route (iPadOS before 26) the columns draw the thread list. */}
-                  {sidebar ?? <WorkspaceThreadSidebar />}
+                  {/* bottega: Without a sidebar route (iPadOS before 26) the columns draw the thread or Space list. */}
+                  {sidebar ??
+                    (Platform.OS === "ios" && spaceTabSelected ? (
+                      <IosSpaceSplitSidebar width={layout.listPaneWidth} />
+                    ) : (
+                      <WorkspaceThreadSidebar />
+                    ))}
                 </RenderErrorBoundary>
               </PaneContext>
               {/* Keep the pill under the content throughout the sidebar's clipping animation. */}

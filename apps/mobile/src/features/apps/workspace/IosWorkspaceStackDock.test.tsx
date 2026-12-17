@@ -33,6 +33,15 @@ const harness = vi.hoisted(() => ({
     readonly overlay?: ReactNode;
     readonly onClose?: () => void;
   } | null,
+  navigationContext: null as Context<unknown> | null,
+  navigationRouteContext: null as Context<
+    { readonly key: string; readonly name: string } | undefined
+  > | null,
+  spacePreviewContext: null as {
+    readonly paneRole: string | null;
+    readonly routeKey: string | undefined;
+    readonly hasNavigation: boolean;
+  } | null,
 }));
 
 vi.mock("expo", () => ({
@@ -92,7 +101,9 @@ vi.mock("react-native-screens", () => ({
     Host: ({ children }: { readonly children?: ReactNode }) => children,
     Screen: (props: ScreenProps) => {
       harness.screens.set(props.screenKey, props);
-      return null;
+      return props.screenKey === "workspace-empty" && props.activityMode === "attached"
+        ? props.children
+        : null;
     },
   },
 }));
@@ -102,10 +113,16 @@ vi.mock("@react-navigation/native", () => {
     harness.tabsContextInNavigationContent = ctx !== null && use(ctx) !== null;
     return children;
   };
+  const NavigationContext = createContext<unknown>(undefined);
+  const NavigationRouteContext = createContext<
+    { readonly key: string; readonly name: string } | undefined
+  >(undefined);
+  harness.navigationContext = NavigationContext;
+  harness.navigationRouteContext = NavigationRouteContext;
   return {
     createNavigatorFactory: (Navigator: unknown) => () => ({ Navigator }),
-    NavigationContext: createContext(undefined),
-    NavigationRouteContext: createContext(undefined),
+    NavigationContext,
+    NavigationRouteContext,
     StackRouter: {},
     useNavigation: () => ({ navigate: vi.fn(), dispatch: vi.fn() }),
     usePreventRemoveContext: () => ({ preventedRoutes: {} }),
@@ -329,6 +346,24 @@ vi.mock("../../layout/inspector-host", () => ({
   },
 }));
 vi.mock("../../layout/WorkspaceEmptyDetail", () => ({ WorkspaceEmptyDetail: () => null }));
+vi.mock("../space/SpaceSplitPreviewPane", async () => {
+  const { usePaneRole } = await import("../../../components/ui/Pane");
+  return {
+    SpaceSplitPreviewPane: () => {
+      const paneRole = usePaneRole();
+      const nav = harness.navigationContext ? use(harness.navigationContext) : undefined;
+      const route = harness.navigationRouteContext
+        ? use(harness.navigationRouteContext)
+        : undefined;
+      harness.spacePreviewContext = {
+        paneRole,
+        routeKey: route?.key,
+        hasNavigation: nav !== undefined,
+      };
+      return <div data-testid="space-split-preview" />;
+    },
+  };
+});
 vi.mock("../../layout/workspace-pane-divider", () => ({ WorkspacePaneDivider: () => null }));
 vi.mock("../../layout/useCollapsedSplitColumn", () => ({
   useCollapsedSplitColumn: () => ({
@@ -492,16 +527,30 @@ it("scopes shared iOS split inspector content and visibility to the active works
   }
 });
 
-it("exposes WorkspaceTabsContext to NavigationContent and hides the window dock over routes pushed from Space in split view", () => {
+it("exposes WorkspaceTabsContext, keeps iPad Space inside split columns, and hides compact Space dock over pushed routes", () => {
   const homeRoutes = [{ key: "home", name: "Home" }];
-  using nav = mountNavigator(homeRoutes, { usesSplitView: true, selectedTab: "space" });
-  expect(harness.tabsContextInNavigationContent).toBe(true);
-  expect(nav.dockMounted()).toBe(true);
 
-  nav.setRoutes([...homeRoutes, { key: "thread-1", name: "Thread" }]);
-  expect(nav.dockMounted()).toBe(false);
+  {
+    harness.spacePreviewContext = null;
+    using _splitNav = mountNavigator(homeRoutes, { usesSplitView: true, selectedTab: "space" });
+    expect(harness.tabsContextInNavigationContent).toBe(true);
+    expect(harness.splitHostProps).not.toBeNull();
+    expect(harness.spacePreviewContext).toEqual({
+      paneRole: "content",
+      routeKey: "home",
+      hasNavigation: true,
+    });
+  }
 
-  nav.setRoutes(homeRoutes);
-  fire("home", "onDidAppear");
-  expect(nav.dockMounted()).toBe(true);
+  {
+    using compactNav = mountNavigator(homeRoutes, { usesSplitView: false, selectedTab: "space" });
+    expect(compactNav.dockMounted()).toBe(true);
+
+    compactNav.setRoutes([...homeRoutes, { key: "thread-1", name: "Thread" }]);
+    expect(compactNav.dockMounted()).toBe(false);
+
+    compactNav.setRoutes(homeRoutes);
+    fire("home", "onDidAppear");
+    expect(compactNav.dockMounted()).toBe(true);
+  }
 });

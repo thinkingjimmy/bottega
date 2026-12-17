@@ -528,15 +528,23 @@ it.each([
     label: "phone Space",
     deviceType: "phone" as const,
     usesSplitView: false,
+    placement: "window" as const,
+  },
+  {
+    label: "iPad split Space",
+    deviceType: "pad" as const,
+    usesSplitView: true,
+    placement: "column" as const,
   },
   {
     label: "portrait Duo Space",
     deviceType: "duo-unfolded" as const,
     usesSplitView: true,
+    placement: "column" as const,
   },
 ])(
   "keeps the custom iOS dock active with Space Create on $label",
-  async ({ deviceType, usesSplitView }) => {
+  async ({ deviceType, usesSplitView, placement }) => {
     resetState({
       deviceType,
       usesSplitView,
@@ -563,7 +571,7 @@ it.each([
             data-system-tab-bar={String(systemTabBar)}
             data-dock-owns-compose={String(dockOwnsCompose)}
           />
-          <WorkspaceTabDock placement="window" />
+          <WorkspaceTabDock placement={placement} />
           <IosSpaceHeaderCreateAction />
         </>
       );

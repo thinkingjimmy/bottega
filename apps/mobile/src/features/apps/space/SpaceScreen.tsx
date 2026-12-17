@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Connected host Base catalogs, Space artifact library adapter, project list, and mobile workspace tab controls.
- * [OUTPUT]: Mobile Space (创作空间) screen with workspace tab header, 4-col quick create, 3x3 create sheet, unified gallery/list feed, sort/filter sheet, and trash undo toast.
+ * [INPUT]: Connected host Base catalogs, Space artifact library adapter, project list, split sidebar flag, and mobile workspace tab controls.
+ * [OUTPUT]: Mobile Space (创作空间) screen supporting compact phone gallery/list mode and Option-C split sidebar master list mode.
  * [POS]: Top-level Space workspace tab reached from the home dock, Apps directory, and Space detail.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,11 +31,13 @@ import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
 import { SearchField } from "../../../components/ui/SearchField";
 import { Toast } from "../../../components/ui/Toast";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
+import { rootStackState } from "../../../lib/root-stack-reset";
 import { uuidv4 } from "../../../lib/uuid";
 import { NativeWorkspaceTabActivityContext } from "../../../native/v5-workspace-context";
 import { useProjects } from "../../../state/entities";
 import { useEnvironmentsWithScope } from "../../../state/session";
 import { createNewTaskDraft } from "../../../state/use-composer-drafts";
+import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
@@ -75,8 +77,21 @@ import {
   createSpaceOpenGuard,
   filterAndSortSpaceItems,
   mergeSpaceItems,
+  spaceArtifactItemKey,
+  spaceBaseItemKey,
   spaceTilePalette,
 } from "./spaceScreen.logic";
+import {
+  cacheSpaceSplitArtifactUrl,
+  publishSpaceSplitVisibleItems,
+  selectSpaceSplitItem,
+  spaceSplitSelectedKeyAtom,
+} from "./spaceSplitState";
+import {
+  resolveNextSpaceSelectionAfterTrash,
+  resolveSelectedSpaceSplitItem,
+  revealCreatedSpaceItemFilters,
+} from "./spaceSplitWorkbench.logic";
 import {
   SPACE_QUICK_CREATE_KINDS,
   type SpaceCreationKind,
@@ -139,14 +154,31 @@ function ViewModeGlyph(props: { readonly mode: SpaceViewMode; readonly color: st
   );
 }
 
-export function SpaceScreen() {
+const useSpaceHostNavigation = () => useNavigation();
+type SpaceHostNavigation = ReturnType<typeof useSpaceHostNavigation>;
+
+export function SpaceScreen(
+  props: {
+    readonly sidebar?: boolean;
+    readonly hostNavigation?: SpaceHostNavigation;
+  } = {},
+) {
+  const isSidebar = props.sidebar === true;
   const gt = useGT();
   const resolveMessage = useMessages();
-  const navigation = useNavigation();
+  const localNavigation = useNavigation();
+  const navigation = props.hostNavigation ?? localNavigation;
   const focused = useIsFocused();
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
-  const active = focused && tabActive;
+  const { layout, openWorkspaceTab, setPrimarySidebarVisible } = useAdaptiveWorkspaceLayout();
   const workspace = useWorkspaceTabControls();
+  const selectedTab = useWorkspaceTabsSelector((state) => state.selectedTab) ?? "threads";
+  const settingsOpen = workspace?.settingsOpen ?? false;
+  // In split sidebar mode, keep sidebar actions and the dock Create trigger live while a detail
+  // route (such as a Thread opened from Ask agent) sits beside the sidebar.
+  const active = isSidebar
+    ? tabActive && !settingsOpen && selectedTab === "space"
+    : focused && tabActive;
   const searchMode = useWorkspaceTabsSelector((state) => state.tabs.space.searchMode) ?? "resting";
   const searchQuery = useWorkspaceTabsSelector((state) => state.tabs.space.query) ?? "";
   const searchOpen = searchMode !== "resting";
@@ -161,6 +193,7 @@ export function SpaceScreen() {
   const artifactItems = artifactCatalogState.items;
   const openedAtByKey = useAtomValue(spaceOpenedAtAtom);
   const trashedKeys = useAtomValue(spaceOptimisticTrashedKeysAtom);
+  const splitSelectedKey = useAtomValue(spaceSplitSelectedKeyAtom);
 
   const [filter, setFilter] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTER_STATE);
   const [viewMode, setViewMode] = useState<SpaceViewMode>("grid");
@@ -208,7 +241,22 @@ export function SpaceScreen() {
   const allItems = mergeSpaceItems(baseItems, artifactItems, trashedKeys);
   const projectOptions = collectSpaceProjectOptions(projects, allItems);
   const visibleItems = filterAndSortSpaceItems(allItems, { ...filter, query: searchQuery });
+  const sidebarScopeItems = isSidebar
+    ? filterAndSortSpaceItems(allItems, { ...filter, pinnedOnly: false, query: searchQuery })
+    : visibleItems;
+  const sidebarAllCount = sidebarScopeItems.length;
+  const sidebarPinnedCount = sidebarScopeItems.filter((entry) => entry.pinned).length;
+  const activeSplitItem = isSidebar
+    ? resolveSelectedSpaceSplitItem(visibleItems, splitSelectedKey)
+    : null;
   const activeFilterCount = countActiveSpaceFilters(filter);
+  const sidebarNonPinnedFilterCount = countActiveSpaceFilters({ ...filter, pinnedOnly: false });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shares the split sidebar's filtered/sorted Space list with SpaceSplitPreviewPane across native columns
+  useLayoutEffect(() => {
+    if (!isSidebar) return;
+    publishSpaceSplitVisibleItems(visibleItems);
+  }, [isSidebar, visibleItems]);
 
   const activeFilterSummary = (() => {
     const parts: string[] = [];
@@ -219,7 +267,7 @@ export function SpaceScreen() {
     if (filter.typeFilter !== "all") {
       parts.push(kindLabel(filter.typeFilter));
     }
-    if (filter.pinnedOnly) {
+    if (!isSidebar && filter.pinnedOnly) {
       parts.push(gt`Pinned`);
     }
     return parts.join(" · ");
@@ -268,7 +316,7 @@ export function SpaceScreen() {
       navigation.navigate("ThreadLocalPreview", {
         environmentId: item.environmentId,
         url: result.value.url,
-        sessionKey: `artifact:${item.environmentId}:${item.artifactId}`,
+        sessionKey: spaceArtifactItemKey(item.environmentId, item.artifactId),
         spaceArtifact: { artifact: result.value.artifact, openedFrom: "space" },
       });
       return;
@@ -277,7 +325,7 @@ export function SpaceScreen() {
       navigation.navigate("ThreadLocalPreview", {
         environmentId: item.environmentId,
         url: item.fallbackArtifact.url,
-        sessionKey: `artifact:${item.environmentId}:${item.artifactId}`,
+        sessionKey: spaceArtifactItemKey(item.environmentId, item.artifactId),
         spaceArtifact: { artifact: item.fallbackArtifact, openedFrom: "space" },
       });
       return;
@@ -288,8 +336,55 @@ export function SpaceScreen() {
     );
   };
 
+  const currentTopRoute = () => {
+    const stackState = rootStackState(navigation);
+    return stackState?.routes[stackState.index];
+  };
+
+  const focusSplitWorkbench = (
+    itemKey: string,
+    options?: { readonly expectedTopRouteKey?: string | null },
+  ) => {
+    selectSpaceSplitItem(itemKey);
+    const topRoute = currentTopRoute();
+    const sameRouteAsInitiated =
+      options?.expectedTopRouteKey === undefined ||
+      (topRoute?.key ?? null) === options.expectedTopRouteKey;
+    if (topRoute && topRoute.name !== "Home" && sameRouteAsInitiated) {
+      openWorkspaceTab("space");
+    }
+    if (layout.variant === "medium" && sameRouteAsInitiated) {
+      setPrimarySidebarVisible(false);
+    }
+  };
+
+  const revealCreatedItemInSidebar = (
+    created: {
+      readonly key: string;
+      readonly kind: SpaceCreationKind;
+      readonly projectKey: string;
+      readonly pinned: boolean;
+    },
+    expectedTopRouteKey: string | null,
+  ) => {
+    recordSpaceItemOpened(created.key);
+    const revealed = revealCreatedSpaceItemFilters(filter, searchQuery, created);
+    if (revealed.filterChanged) {
+      setFilter(revealed.nextFilter);
+    }
+    if (revealed.clearSearch) {
+      workspace?.dispatch({ type: "cancel", tab: "space" });
+    }
+    focusSplitWorkbench(created.key, { expectedTopRouteKey });
+  };
+
   const openItem = (item: SpaceItem) => {
+    openGuardRef.current.invalidate();
     recordSpaceItemOpened(item.key);
+    if (isSidebar) {
+      focusSplitWorkbench(item.key);
+      return;
+    }
     if (item.kind === "base") {
       openBaseTable({
         environmentId: item.environmentId,
@@ -352,6 +447,7 @@ export function SpaceScreen() {
     const guard = openGuardRef.current;
     const createToken = guard.begin(`create:${kind}`);
     if (createToken === null) return;
+    const startTopRouteKey = currentTopRoute()?.key ?? null;
     void createSpaceArtifact({
       environmentId: preferredProject.environmentId,
       projectId: preferredProject.projectId,
@@ -359,6 +455,21 @@ export function SpaceScreen() {
     }).then((result) => {
       if (!guard.finish(createToken)) return;
       if (result.ok) {
+        if (isSidebar) {
+          if (result.value.url) {
+            cacheSpaceSplitArtifactUrl(result.value.key, result.value.url);
+          }
+          revealCreatedItemInSidebar(
+            {
+              key: result.value.key,
+              kind,
+              projectKey: preferredProject.key,
+              pinned: result.value.pinned,
+            },
+            startTopRouteKey,
+          );
+          return;
+        }
         void launchArtifactPreview({
           key: result.value.key,
           environmentId: result.value.environmentId,
@@ -391,6 +502,7 @@ export function SpaceScreen() {
     const guard = openGuardRef.current;
     const createToken = guard.begin(`create-base:${input.project.key}:${input.tableName.trim()}`);
     if (createToken === null) return;
+    const startTopRouteKey = currentTopRoute()?.key ?? null;
     setCreatingBase(true);
     setCreateBaseError(null);
     const result = await createSpaceBaseTable({
@@ -406,6 +518,22 @@ export function SpaceScreen() {
       return;
     }
     setCreateBaseOpen(false);
+    if (isSidebar) {
+      revealCreatedItemInSidebar(
+        {
+          key: spaceBaseItemKey(
+            input.project.environmentId,
+            input.project.projectId,
+            result.value.tableName,
+          ),
+          kind: "base",
+          projectKey: input.project.key,
+          pinned: input.pin,
+        },
+        startTopRouteKey,
+      );
+      return;
+    }
     openBaseTable({
       environmentId: input.project.environmentId,
       projectId: input.project.projectId,
@@ -483,6 +611,11 @@ export function SpaceScreen() {
       ...(trashId !== undefined ? { trashId } : {}),
       createdAt: Date.now(),
     };
+    if (isSidebar) {
+      selectSpaceSplitItem(
+        resolveNextSpaceSelectionAfterTrash(visibleItems, item.key, activeSplitItem?.key ?? null),
+      );
+    }
     pendingTrashRef.current = entry;
     setPendingTrash(entry);
     trashTimerRef.current = setTimeout(() => {
@@ -507,6 +640,8 @@ export function SpaceScreen() {
             gt`Could not restore table`,
             result.message ?? gt`Please check the host connection and try again.`,
           );
+        } else if (isSidebar) {
+          selectSpaceSplitItem(entry.item.key);
         }
       }
       return;
@@ -520,6 +655,8 @@ export function SpaceScreen() {
         gt`Could not restore artifact`,
         result.message ?? gt`Please check the host connection and try again.`,
       );
+    } else if (isSidebar) {
+      selectSpaceSplitItem(entry.item.key);
     }
   };
 
@@ -557,7 +694,8 @@ export function SpaceScreen() {
     }
   };
 
-  const filterActive = activeFilterCount > 0 || filterSheetOpen;
+  const filterActive =
+    (isSidebar ? sidebarNonPinnedFilterCount : activeFilterCount) > 0 || filterSheetOpen;
   const filterIconBg = filterActive ? (isDark ? "#1f2e4f" : "#edf3ff") : "transparent";
   const filterIconColor = filterActive
     ? isDark
@@ -569,38 +707,40 @@ export function SpaceScreen() {
   const toastBottom = Math.max((workspace?.bottomClearance ?? 0) - 4, insets.bottom + 92);
 
   return (
-    <View className="flex-1 bg-screen">
+    <View className={isSidebar ? "flex-1 bg-drawer" : "flex-1 bg-screen"}>
       <ScreenScrollView
-        className="bg-screen"
+        className={isSidebar ? "bg-drawer" : "bg-screen"}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-5 px-4 pt-2"
+        contentContainerClassName={isSidebar ? "gap-3.5 px-3 pt-1.5" : "gap-5 px-4 pt-2"}
         contentContainerStyle={{ paddingBottom: scrollBottomPadding }}
       >
-        {/* Redesigned Create Section: Clean 4-Column Quick Row (Zero templates, zero onboarding hints) */}
-        <View className="gap-2.5">
-          <View className="flex-row items-center justify-between">
-            <AppText className="text-[13px] font-t3-medium text-foreground-muted">
-              {gt`Create`}
-            </AppText>
-            <Pressable
-              testID="space-create-all-9"
-              accessibilityRole="button"
-              accessibilityLabel={gt`All 9`}
-              hitSlop={6}
-              onPress={() => setCreateSheetOpen(true)}
-              className="min-h-[32px] flex-row items-center gap-0.5 rounded-lg px-2 active:opacity-70"
-            >
-              <AppText className="text-xs text-foreground-muted">{gt`All 9`}</AppText>
-              <SymbolView
-                name="chevron.right"
-                size={11}
-                tintColorClassName="accent-foreground-muted"
-              />
-            </Pressable>
-          </View>
+        {/* Create Section: Clean 4-Column Quick Row (mobile-proportioned inside split sidebar and phones) */}
+        <View className={isSidebar ? "gap-2" : "gap-2.5"}>
+          {isSidebar ? null : (
+            <View className="flex-row items-center justify-between">
+              <AppText className="text-[13px] font-t3-medium text-foreground-muted">
+                {gt`Create`}
+              </AppText>
+              <Pressable
+                testID="space-create-all-9"
+                accessibilityRole="button"
+                accessibilityLabel={gt`All 9`}
+                hitSlop={6}
+                onPress={() => setCreateSheetOpen(true)}
+                className="min-h-[32px] flex-row items-center gap-0.5 rounded-lg px-2 active:opacity-70"
+              >
+                <AppText className="text-xs text-foreground-muted">{gt`All 9`}</AppText>
+                <SymbolView
+                  name="chevron.right"
+                  size={11}
+                  tintColorClassName="accent-foreground-muted"
+                />
+              </Pressable>
+            </View>
+          )}
 
-          <View className="flex-row gap-2.5">
+          <View className={isSidebar ? "flex-row gap-2" : "flex-row gap-2.5"}>
             {SPACE_QUICK_CREATE_KINDS.map((kind) => {
               const label = kindLabel(kind);
               const isArtifact = kind !== "base";
@@ -622,10 +762,26 @@ export function SpaceScreen() {
                         }
                       : undefined
                   }
-                  className="flex-1 items-center gap-1.5 active:opacity-75"
+                  className={
+                    isSidebar
+                      ? "flex-1 items-center gap-1 active:opacity-75"
+                      : "flex-1 items-center gap-1.5 active:opacity-75"
+                  }
                 >
-                  <SpaceCreationTileArtwork kind={kind} isDark={isDark} iconSize={27} radius={13} />
-                  <AppText numberOfLines={1} className="text-xs font-t3-medium text-foreground">
+                  <SpaceCreationTileArtwork
+                    kind={kind}
+                    isDark={isDark}
+                    iconSize={isSidebar ? 22 : 27}
+                    radius={isSidebar ? 11 : 13}
+                  />
+                  <AppText
+                    numberOfLines={1}
+                    className={
+                      isSidebar
+                        ? "text-[11px] font-t3-medium text-foreground"
+                        : "text-xs font-t3-medium text-foreground"
+                    }
+                  >
                     {label}
                   </AppText>
                 </Pressable>
@@ -637,10 +793,21 @@ export function SpaceScreen() {
               accessibilityRole="button"
               accessibilityLabel={gt`More`}
               onPress={() => setCreateSheetOpen(true)}
-              className="flex-1 items-center gap-1.5 active:opacity-75"
+              className={
+                isSidebar
+                  ? "flex-1 items-center gap-1 active:opacity-75"
+                  : "flex-1 items-center gap-1.5 active:opacity-75"
+              }
             >
-              <SpaceMoreTileArtwork isDark={isDark} radius={13} />
-              <AppText numberOfLines={1} className="text-xs font-t3-medium text-foreground-muted">
+              <SpaceMoreTileArtwork isDark={isDark} radius={isSidebar ? 11 : 13} />
+              <AppText
+                numberOfLines={1}
+                className={
+                  isSidebar
+                    ? "text-[11px] font-t3-medium text-foreground-muted"
+                    : "text-xs font-t3-medium text-foreground-muted"
+                }
+              >
                 {gt`More`}
               </AppText>
             </Pressable>
@@ -649,119 +816,269 @@ export function SpaceScreen() {
 
         {/* All Creations Row & Controls */}
         <View className="gap-2.5">
-          <View className="flex-row items-center justify-between gap-2">
-            <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5">
-              <AppText className="text-[13px] font-t3-medium text-foreground-muted">
-                {gt`All creations`}
-              </AppText>
-              <AppText className="text-xs text-foreground-muted">{visibleItems.length}</AppText>
-              {activeFilterSummary ? (
-                <Pressable
-                  testID="space-active-filter-clear"
-                  accessibilityRole="button"
-                  onPress={() => setFilter(clearSpaceFilters(filter))}
-                  style={{
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: "#345fbc",
-                    backgroundColor: isDark ? "#1f2e4f" : "#edf3ff",
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                  }}
-                >
-                  <AppText
-                    numberOfLines={1}
-                    style={{ color: isDark ? "#a9c7ff" : "#1d4298" }}
-                    className="text-[11px] font-t3-medium"
+          {isSidebar ? (
+            <View className="gap-2">
+              <View className="flex-row items-center justify-between gap-2">
+                {/* Inline All / Pinned Segmented Switch */}
+                <View className="flex-row items-center rounded-[10px] bg-subtle p-0.5">
+                  <Pressable
+                    testID="space-sidebar-scope-all"
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: !filter.pinnedOnly }}
+                    onPress={() => setFilter((current) => ({ ...current, pinnedOnly: false }))}
+                    className={
+                      !filter.pinnedOnly
+                        ? "min-h-[30px] flex-row items-center gap-1 rounded-[8px] bg-surface px-2.5"
+                        : "min-h-[30px] flex-row items-center gap-1 rounded-[8px] px-2.5 active:opacity-70"
+                    }
                   >
-                    {activeFilterSummary}
-                  </AppText>
-                </Pressable>
+                    <AppText
+                      className={
+                        !filter.pinnedOnly
+                          ? "text-xs font-t3-semibold text-foreground"
+                          : "text-xs font-t3-medium text-foreground-muted"
+                      }
+                    >
+                      {gt`All`}
+                    </AppText>
+                    <AppText className="text-[11px] text-foreground-muted">
+                      {sidebarAllCount}
+                    </AppText>
+                  </Pressable>
+                  <Pressable
+                    testID="space-sidebar-scope-pinned"
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: filter.pinnedOnly }}
+                    onPress={() => setFilter((current) => ({ ...current, pinnedOnly: true }))}
+                    className={
+                      filter.pinnedOnly
+                        ? "min-h-[30px] flex-row items-center gap-1 rounded-[8px] bg-surface px-2.5"
+                        : "min-h-[30px] flex-row items-center gap-1 rounded-[8px] px-2.5 active:opacity-70"
+                    }
+                  >
+                    <AppText
+                      className={
+                        filter.pinnedOnly
+                          ? "text-xs font-t3-semibold text-foreground"
+                          : "text-xs font-t3-medium text-foreground-muted"
+                      }
+                    >
+                      {gt`Pinned`}
+                    </AppText>
+                    <AppText className="text-[11px] text-foreground-muted">
+                      {sidebarPinnedCount}
+                    </AppText>
+                  </Pressable>
+                </View>
+
+                <View className="-mr-1 flex-row items-center">
+                  <Pressable
+                    testID="space-search-toggle"
+                    accessibilityRole="button"
+                    accessibilityLabel={gt`Search`}
+                    accessibilityState={{ selected: searchOpen }}
+                    onPress={() => {
+                      workspace?.dispatch(
+                        searchOpen
+                          ? { type: "cancel", tab: "space" }
+                          : { type: "search", tab: "space" },
+                      );
+                    }}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: searchOpen
+                        ? isDark
+                          ? "#1f2e4f"
+                          : "#edf3ff"
+                        : "transparent",
+                    }}
+                    className="active:opacity-70"
+                  >
+                    <SymbolView
+                      name="magnifyingglass"
+                      size={16}
+                      tintColor={
+                        searchOpen
+                          ? isDark
+                            ? "#a9c7ff"
+                            : "#1d4298"
+                          : colors["--color-foreground-muted"]
+                      }
+                      type="monochrome"
+                    />
+                  </Pressable>
+
+                  <Pressable
+                    testID="space-filter-toggle"
+                    accessibilityRole="button"
+                    accessibilityLabel={gt`Sort & filter`}
+                    accessibilityState={{ selected: filterActive }}
+                    onPress={() => setFilterSheetOpen(true)}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: filterIconBg,
+                    }}
+                    className="active:opacity-70"
+                  >
+                    <SymbolView
+                      name="line.3.horizontal.decrease"
+                      size={16}
+                      tintColor={filterIconColor}
+                      type="monochrome"
+                    />
+                  </Pressable>
+                </View>
+              </View>
+
+              {activeFilterSummary ? (
+                <View className="flex-row flex-wrap items-center gap-1.5">
+                  <Pressable
+                    testID="space-active-filter-clear"
+                    accessibilityRole="button"
+                    onPress={() => setFilter(clearSpaceFilters(filter))}
+                    style={{
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: "#345fbc",
+                      backgroundColor: isDark ? "#1f2e4f" : "#edf3ff",
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                    }}
+                  >
+                    <AppText
+                      numberOfLines={1}
+                      style={{ color: isDark ? "#a9c7ff" : "#1d4298" }}
+                      className="text-[11px] font-t3-medium"
+                    >
+                      {activeFilterSummary} ×
+                    </AppText>
+                  </Pressable>
+                </View>
               ) : null}
             </View>
+          ) : (
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5">
+                <AppText className="text-[13px] font-t3-medium text-foreground-muted">
+                  {gt`All creations`}
+                </AppText>
+                <AppText className="text-xs text-foreground-muted">{visibleItems.length}</AppText>
+                {activeFilterSummary ? (
+                  <Pressable
+                    testID="space-active-filter-clear"
+                    accessibilityRole="button"
+                    onPress={() => setFilter(clearSpaceFilters(filter))}
+                    style={{
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: "#345fbc",
+                      backgroundColor: isDark ? "#1f2e4f" : "#edf3ff",
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                    }}
+                  >
+                    <AppText
+                      numberOfLines={1}
+                      style={{ color: isDark ? "#a9c7ff" : "#1d4298" }}
+                      className="text-[11px] font-t3-medium"
+                    >
+                      {activeFilterSummary}
+                    </AppText>
+                  </Pressable>
+                ) : null}
+              </View>
 
-            {/* 3 Icon Controls (>= 44px touch targets) */}
-            <View className="-mr-2.5 flex-row items-center">
-              <Pressable
-                testID="space-search-toggle"
-                accessibilityRole="button"
-                accessibilityLabel={gt`Search`}
-                accessibilityState={{ selected: searchOpen }}
-                onPress={() => {
-                  workspace?.dispatch(
-                    searchOpen
-                      ? { type: "cancel", tab: "space" }
-                      : { type: "search", tab: "space" },
-                  );
-                }}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: searchOpen ? (isDark ? "#1f2e4f" : "#edf3ff") : "transparent",
-                }}
-                className="active:opacity-70"
-              >
-                <SymbolView
-                  name="magnifyingglass"
-                  size={17}
-                  tintColor={
-                    searchOpen
-                      ? isDark
-                        ? "#a9c7ff"
-                        : "#1d4298"
-                      : colors["--color-foreground-muted"]
+              {/* 3 Icon Controls (>= 44px touch targets) */}
+              <View className="-mr-2.5 flex-row items-center">
+                <Pressable
+                  testID="space-search-toggle"
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`Search`}
+                  accessibilityState={{ selected: searchOpen }}
+                  onPress={() => {
+                    workspace?.dispatch(
+                      searchOpen
+                        ? { type: "cancel", tab: "space" }
+                        : { type: "search", tab: "space" },
+                    );
+                  }}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: searchOpen ? (isDark ? "#1f2e4f" : "#edf3ff") : "transparent",
+                  }}
+                  className="active:opacity-70"
+                >
+                  <SymbolView
+                    name="magnifyingglass"
+                    size={17}
+                    tintColor={
+                      searchOpen
+                        ? isDark
+                          ? "#a9c7ff"
+                          : "#1d4298"
+                        : colors["--color-foreground-muted"]
+                    }
+                    type="monochrome"
+                  />
+                </Pressable>
+
+                <Pressable
+                  testID="space-filter-toggle"
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`Sort & filter`}
+                  accessibilityState={{ selected: filterActive }}
+                  onPress={() => setFilterSheetOpen(true)}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: filterIconBg,
+                  }}
+                  className="active:opacity-70"
+                >
+                  <SymbolView
+                    name="line.3.horizontal.decrease"
+                    size={17}
+                    tintColor={filterIconColor}
+                    type="monochrome"
+                  />
+                </Pressable>
+
+                <Pressable
+                  testID="space-view-toggle"
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    viewMode === "grid" ? gt`Switch to list view` : gt`Switch to card view`
                   }
-                  type="monochrome"
-                />
-              </Pressable>
-
-              <Pressable
-                testID="space-filter-toggle"
-                accessibilityRole="button"
-                accessibilityLabel={gt`Sort & filter`}
-                accessibilityState={{ selected: filterActive }}
-                onPress={() => setFilterSheetOpen(true)}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: filterIconBg,
-                }}
-                className="active:opacity-70"
-              >
-                <SymbolView
-                  name="line.3.horizontal.decrease"
-                  size={17}
-                  tintColor={filterIconColor}
-                  type="monochrome"
-                />
-              </Pressable>
-
-              <Pressable
-                testID="space-view-toggle"
-                accessibilityRole="button"
-                accessibilityLabel={
-                  viewMode === "grid" ? gt`Switch to list view` : gt`Switch to card view`
-                }
-                onPress={() => setViewMode((current) => (current === "grid" ? "list" : "grid"))}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-                className="active:opacity-70"
-              >
-                <ViewModeGlyph mode={viewMode} color={colors["--color-foreground-muted"]} />
-              </Pressable>
+                  onPress={() => setViewMode((current) => (current === "grid" ? "list" : "grid"))}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                  className="active:opacity-70"
+                >
+                  <ViewModeGlyph mode={viewMode} color={colors["--color-foreground-muted"]} />
+                </Pressable>
+              </View>
             </View>
-          </View>
+          )}
 
           {searchOpen ? (
             <SearchField
@@ -800,6 +1117,107 @@ export function SpaceScreen() {
                   </AppText>
                 </Pressable>
               ) : null}
+            </View>
+          ) : isSidebar ? (
+            <View className="gap-1">
+              {visibleItems.map((item) => {
+                const palette = spaceTilePalette(item.creationKind, isDark);
+                const typeText = kindLabel(item.creationKind);
+                const projectLabel = item.projectName || gt`Personal drafts`;
+                const selected = activeSplitItem?.key === item.key;
+                return (
+                  <View
+                    key={item.key}
+                    className={
+                      selected
+                        ? "min-h-[58px] flex-row items-center rounded-xl bg-thread-selected py-1.5 pr-0.5 pl-2"
+                        : "min-h-[58px] flex-row items-center rounded-xl py-1.5 pr-0.5 pl-2"
+                    }
+                  >
+                    <Pressable
+                      testID={`space-split-item-${item.key}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.title}
+                      accessibilityState={{ selected }}
+                      onPress={() => openItem(item)}
+                      className="min-w-0 flex-1 flex-row items-center gap-2.5 active:opacity-75"
+                    >
+                      <View
+                        style={{
+                          width: 48,
+                          height: 34,
+                          borderRadius: 8,
+                          backgroundColor: isDark ? "rgba(255,255,255,0.04)" : "#ffffff",
+                          borderWidth: 1,
+                          borderColor: isDark ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.07)",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: 6,
+                            backgroundColor: palette.wash,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <SpaceCreationIcon
+                            kind={item.creationKind}
+                            size={13}
+                            color={palette.ink}
+                          />
+                        </View>
+                      </View>
+
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <View className="flex-row items-center gap-1">
+                          <AppText
+                            numberOfLines={1}
+                            className="shrink text-[13px] font-t3-semibold text-foreground"
+                          >
+                            {item.title}
+                          </AppText>
+                          {item.pinned ? (
+                            <SymbolView
+                              name="pin"
+                              size={11}
+                              tintColorClassName="accent-foreground-muted"
+                            />
+                          ) : null}
+                        </View>
+                        <AppText numberOfLines={1} className="text-[11px] text-foreground-muted">
+                          {projectLabel} · {typeText}
+                        </AppText>
+                      </View>
+                    </Pressable>
+
+                    <Menu
+                      actions={menuActionsForItem(item)}
+                      onPressAction={({ nativeEvent }) =>
+                        handleItemMenuAction(item, nativeEvent.event)
+                      }
+                    >
+                      <Pressable
+                        testID={`space-item-menu-${item.key}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={gt`More actions`}
+                        hitSlop={4}
+                        className="size-9 items-center justify-center rounded-lg active:opacity-65"
+                      >
+                        <SymbolView
+                          name="ellipsis"
+                          size={15}
+                          tintColorClassName="accent-foreground-muted"
+                          type="monochrome"
+                        />
+                      </Pressable>
+                    </Menu>
+                  </View>
+                );
+              })}
             </View>
           ) : viewMode === "grid" ? (
             <View className="gap-3">

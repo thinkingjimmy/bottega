@@ -24,6 +24,8 @@ import { HeaderItemsWidthContext } from "../../../native/header-items-width";
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import {
   NativePrimaryColumnContext,
+  // bottega: Distinguish native iPadOS 26+ split columns from iPadOS 18-25 JS split for Space.
+  NativeWorkspaceModeContext,
   NativeWorkspaceTabActivityContext,
 } from "../../../native/v5-workspace-context";
 import { isDuoDevice } from "../../../lib/device-type";
@@ -33,8 +35,13 @@ import {
   useNativeColumnLayoutMetrics,
   useNativeLayoutMetrics,
 } from "../../../native/native-layout-metrics";
-// bottega: Render Space as a first-class workspace tab and preserve its Create button under UIKit's vertical rail.
+// bottega: Render Space as a split master-detail workspace tab and preserve its Create button under UIKit's vertical rail.
 import { SpaceScreen } from "../../apps/space/SpaceScreen";
+import { SpaceSplitPreviewPane } from "../../apps/space/SpaceSplitPreviewPane";
+import {
+  isIosJsSplitSpaceDetail,
+  isIosSplitRootDrawerSurface,
+} from "../../apps/space/spaceSplitLayout";
 import { IosSpaceHeaderCreateAction } from "../../apps/workspace/IosSpaceHeaderCreateAction";
 // bottega: Use the static Bottega wordmark in the iOS thread home header.
 import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
@@ -117,6 +124,8 @@ function WorkspaceRootContent() {
   const navigation = useNavigation();
   const { width: windowWidth } = useWindowDimensions();
   const { layout, startNewTask } = useAdaptiveWorkspaceLayout();
+  // bottega: Distinguish native iPadOS 26+ split from iPadOS 18-25 JS split when hosting Space.
+  const nativeWorkspace = use(NativeWorkspaceModeContext);
   const primaryColumn = use(NativePrimaryColumnContext);
   const columnMetrics = useNativeColumnLayoutMetrics();
   const nativeMetrics = useNativeLayoutMetrics();
@@ -148,6 +157,12 @@ function WorkspaceRootContent() {
   const nativeThreadHome = threadHome && (!layout.usesSplitView || primaryColumn !== null);
   // bottega: Space uses the workspace header with no back button and moves Create to the dock.
   const spaceTab = !settingsOpen && state.selectedTab === "space";
+  // bottega: On iPadOS 18-25 JS split, WorkspaceRootScreen occupies the right detail column while AdaptiveWorkspaceLayout hosts Space's sidebar.
+  const spaceSplitDetail = isIosJsSplitSpaceDetail({
+    spaceTab,
+    usesSplitView: layout.usesSplitView,
+    nativeWorkspace,
+  });
   const renderHeaderTitle = () => (
     <WorkspaceRootTitle
       columnWidth={width}
@@ -173,9 +188,15 @@ function WorkspaceRootContent() {
 
   return (
     <WorkspaceTabsContext value={context}>
+      {/* bottega: Paint bg-drawer on split Space sidebar surfaces and bg-screen on detail/compact surfaces. */}
       <View
         className={
-          sidebarPicker || (layout.usesSplitView && state.selectedTab === "threads")
+          isIosSplitRootDrawerSurface({
+            sidebarPicker,
+            usesSplitView: layout.usesSplitView,
+            selectedTab: state.selectedTab,
+            spaceSplitDetail,
+          })
             ? "flex-1 bg-drawer"
             : "flex-1 bg-screen"
         }
@@ -189,6 +210,8 @@ function WorkspaceRootContent() {
             nativeThreadHome,
             systemTabBar,
             enabled.length,
+            // bottega: Re-apply native header visibility when entering or leaving iPadOS 18-25 JS split Space detail.
+            spaceSplitDetail,
           ]}
           options={{
             title: settingsOpen
@@ -196,7 +219,8 @@ function WorkspaceRootContent() {
               : spaceTab || enabled.length
                 ? m(TAB_TITLES[state.selectedTab])
                 : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`,
-            headerShown: true,
+            // bottega: SpaceSplitPreviewPane owns its workbench header on iPadOS 18-25 JS split.
+            headerShown: !spaceSplitDetail,
             headerTransparent: NATIVE_LIQUID_GLASS_SUPPORTED,
             headerStyle: NATIVE_LIQUID_GLASS_SUPPORTED
               ? { backgroundColor: "transparent" }
@@ -224,8 +248,12 @@ function WorkspaceRootContent() {
           {headerOnly ? null : settingsOpen ? (
             <WorkspaceSettingsList />
           ) : spaceTab ? (
-            // bottega: Render Space in-place as a top-level workspace tab.
-            <SpaceScreen />
+            // bottega: Render the live Space preview pane in iPadOS 18-25 JS split and the Space sidebar/phone list elsewhere.
+            spaceSplitDetail ? (
+              <SpaceSplitPreviewPane />
+            ) : (
+              <SpaceScreen sidebar={layout.usesSplitView} />
+            )
           ) : enabled.length === 0 ? (
             <WorkspaceNoTabs />
           ) : state.selectedTab === "threads" ? (
@@ -253,12 +281,11 @@ function WorkspaceRootContent() {
           <WorkspaceTabDock placement="column" />
         ) : null}
         {(nativeThreadHome && !headerOnly) ||
-        (enabled.length === 0 && !settingsOpen && !spaceTab) ? null : settingsOpen ||
-          workspaceUsesColumns(state.selectedTab) ? (
-          <WorkspaceToolbar sidebar={sidebarNavigation} />
-        ) : spaceTab ? (
+        (enabled.length === 0 && !settingsOpen && !spaceTab) ? null : spaceTab ? (
           // bottega: Keep Space's Create action reachable in the header when UIKit's system vertical rail replaces the floating dock.
           <IosSpaceHeaderCreateAction />
+        ) : settingsOpen || workspaceUsesColumns(state.selectedTab) ? (
+          <WorkspaceToolbar sidebar={sidebarNavigation} />
         ) : (
           <WorkspaceSectionToolbar onNewTask={startNewTask} showCompose={false} />
         )}

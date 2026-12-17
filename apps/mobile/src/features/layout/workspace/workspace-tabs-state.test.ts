@@ -133,6 +133,9 @@ vi.mock("../../pull-requests/PullRequestFilterMenuContext", () => ({
 }));
 // bottega: Keep AndroidSpacePane live so its Back listener coordinates with WorkspaceRootScreen.
 vi.mock("../../apps/space/SpaceScreen", () => ({ SpaceScreen: () => null }));
+vi.mock("../../apps/workspace/AndroidSpaceDetailPane.android", () => ({
+  AndroidSpaceDetailPane: () => createElement("div", { "data-testid": "space-split-preview" }),
+}));
 vi.mock("../../apps/workspace/AndroidHomeDockPane", () => ({
   AndroidHomeDockPane: ({ children }: { children: ReactNode }) => children,
 }));
@@ -187,16 +190,17 @@ it("Back from the Pulls tab returns to Threads instead of leaving the app", asyn
   expect(opened).toEqual(["threads"]);
 });
 
-// bottega: Verify Space stays single-page and closes retained search before returning to Threads on Android Back.
+// bottega: Verify Space uses split columns on wide displays and closes retained search before returning to Threads on Android Back.
 it("Back from Space closes retained search across tab switches before returning to Threads", async () => {
-  expect(workspaceUsesColumns("space")).toBe(false);
+  expect(workspaceUsesColumns("space")).toBe(true);
   expect(workspaceUsesColumns("space", true)).toBe(true);
 
   const spaceWithSearch = workspaceTabsReducer(selected("space"), { type: "search", tab: "space" });
   using _actEnvironment = setup(false, false, spaceWithSearch);
   const opened: string[] = [];
   mocks.openWorkspaceTab = (tab) => opened.push(tab);
-  const root = createRoot(document.createElement("div"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
   using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
   const render = () => act(async () => root.render(createElement(WorkspaceRootScreen)));
 
@@ -216,4 +220,10 @@ it("Back from Space closes retained search across tab switches before returning 
   await render();
   expect(pressBack()).toBe(true);
   expect(opened).toEqual(["threads"]);
+
+  // In split view, Android's detail root mounts SpaceSplitPreviewPane beside the Space sidebar.
+  mocks.split = true;
+  mocks.state = selected("space");
+  await render();
+  expect(host.querySelector('[data-testid="space-split-preview"]')).not.toBeNull();
 });
