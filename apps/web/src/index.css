@@ -260,6 +260,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --animate-check-draw: check-draw 200ms ease-out;
   /* bottega: Smooth bounded sweep for indeterminate setup progress bars. */
   --animate-bottega-indeterminate: bottega-indeterminate 1.4s ease-in-out infinite;
+  /* The voice level's bars grow in once when its capsule appears. */
+  --animate-voice-level-in: voice-level-in 240ms ease-out;
   --color-warning-foreground: var(--warning-foreground);
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
@@ -400,6 +402,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
     100% {
       transform: translateX(0%);
+    }
+  }
+  @keyframes voice-level-in {
+    from {
+      opacity: 0;
+      scale: 1 0.2;
     }
   }
   @keyframes status-ping {
