@@ -22,7 +22,6 @@ import {
   GitBranchIcon,
   LaptopIcon,
   ListFilterIcon,
-  PinIcon,
   SearchIcon,
   SettingsIcon,
   SmartphoneIcon,
@@ -606,9 +605,6 @@ export function SidebarPreviewStage({
         )}
       >
         <span className="flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap)">
-          {thread.pinned ? (
-            <PinIcon aria-hidden className="size-2.5 shrink-0 text-sidebar-muted-foreground/80" />
-          ) : null}
           {lane.topItems}
           {lane.slotContent !== null ? (
             <span className="ms-auto inline-flex shrink-0 items-center">{lane.slotContent}</span>
