@@ -16352,6 +16352,7 @@
   "a39d28427152ff07": "Den här Device Hub tillhandahåller inga fasta skärmflöden för Duo.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Öppna Bottega i skrivbordsappen för att använda förhandsvisningen i appen.",
+  "a3a757da09429992": "Bakgrundsarbete",
   "a3b693fb7ca3174e": "Extra CLI-argument som skickas när sessionen startar.",
   "a3b707c624e9216c": "Vissa lokala simulatorer eller emulatorer kanske inte visas. Kontrollera igen eller be en agent åtgärda miljön.",
   "a3bbbf319e38df99": "Välj ett alternativ ovan",
@@ -21933,6 +21934,7 @@
       }
     ]
   ],
+  "d95c0ec500affcbd": "Dölj",
   "d963b815412a7698": "Kopiera kortkommando",
   "d967b0104ee266d8": "Har konflikter",
   "d972423789f4ffea": ["Låt en annan dator styra ", ["computer"]],

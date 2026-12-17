@@ -16462,6 +16462,7 @@
   "a39d28427152ff07": "Este Device Hub no ofrece transmisiones fijas de las pantallas del Duo.",
   "a3a314ba1c5a1eb1": "Estado",
   "a3a63e171927822b": "Abre Bottega en la app de escritorio para usar la vista previa integrada.",
+  "a3a757da09429992": "Trabajo en segundo plano",
   "a3b693fb7ca3174e": "Argumentos de CLI adicionales que se pasan al iniciar la sesión.",
   "a3b707c624e9216c": "Es posible que algunos simuladores o emuladores locales no aparezcan. Comprueba de nuevo o pide a un agente que repare el entorno.",
   "a3bbbf319e38df99": "Elige una opción de arriba",
@@ -22074,6 +22075,7 @@
       }
     ]
   ],
+  "d95c0ec500affcbd": "Ocultar",
   "d963b815412a7698": "Copiar atajo",
   "d967b0104ee266d8": "Tiene conflictos",
   "d972423789f4ffea": ["Deja que otro ordenador controle ", ["computer"]],

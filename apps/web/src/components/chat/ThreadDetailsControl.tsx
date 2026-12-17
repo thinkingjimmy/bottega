@@ -22,6 +22,8 @@ const titleRow = cn(
 
 const parts = {
   row: THREAD_DETAILS_PANEL_ROW_CLASS,
+  backgroundAgent:
+    "group/subagent h-5.5 pointer-coarse:h-8 w-full min-w-0 justify-start gap-1.5 rounded-md border-transparent bg-transparent px-1.5 text-left text-xs font-normal text-muted-foreground shadow-none hover:!bg-black/[0.035] data-pressed:!bg-black/[0.035] dark:hover:!bg-white/[0.08] dark:data-pressed:!bg-white/[0.08] data-popup-open:bg-black/[0.035] dark:data-popup-open:bg-white/[0.08]",
   title: titleRow,
   // bottega: The watch button uses the last track so the status can use the full row.
   summaryTitle: cn(

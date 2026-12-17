@@ -17425,6 +17425,7 @@
   "a39d28427152ff07": "Ten Device Hub nie udostępnia stałych strumieni obrazu Duo.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Otwórz Bottega w aplikacji desktopowej, aby korzystać z podglądu w aplikacji.",
+  "a3a757da09429992": "Praca w tle",
   "a3b693fb7ca3174e": "Dodatkowe argumenty CLI przekazywane przy starcie sesji.",
   "a3b707c624e9216c": "Niektóre lokalne symulatory lub emulatory mogą się nie wyświetlać. Sprawdź ponownie lub poproś agenta o naprawę środowiska.",
   "a3bbbf319e38df99": "Wybierz opcję powyżej",
@@ -23527,6 +23528,7 @@
       }
     ]
   ],
+  "d95c0ec500affcbd": "Ukryj",
   "d963b815412a7698": "Kopiuj skrót",
   "d967b0104ee266d8": "Z konfliktami",
   "d972423789f4ffea": ["Pozwól innemu komputerowi sterować komputerem ", ["computer"]],

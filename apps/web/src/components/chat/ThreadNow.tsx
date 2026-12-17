@@ -5,13 +5,38 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { CircleAlertIcon, RefreshCwIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, use, useId, useState, type ReactNode } from "react";
 
 import type { ThreadSyncPhase } from "@t3tools/client-runtime/state/threads";
 
 import { threadSyncLabel } from "../../threadSync";
 import { cn } from "~/lib/utils";
 import { useMessages } from "gt-react";
+
+interface ThreadNowDisclosureState {
+  readonly open: boolean;
+  readonly setOpen: (open: boolean) => void;
+  readonly panelId: string;
+}
+
+const ThreadNowDisclosureContext = createContext<ThreadNowDisclosureState | null>(null);
+
+export function ThreadNowDisclosure({ children }: { readonly children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <ThreadNowDisclosureContext value={{ open, setOpen, panelId }}>
+      {children}
+    </ThreadNowDisclosureContext>
+  );
+}
+
+export function useThreadNowDisclosure(): ThreadNowDisclosureState {
+  const ctx = use(ThreadNowDisclosureContext);
+  const [fallbackOpen, setFallbackOpen] = useState(false);
+  const fallbackPanelId = useId();
+  return ctx ?? { open: fallbackOpen, setOpen: setFallbackOpen, panelId: fallbackPanelId };
+}
 
 /** A line of thread state for the end of the timeline. */
 export interface ThreadNowItem {
@@ -20,6 +45,7 @@ export interface ThreadNowItem {
   readonly title: ReactNode;
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
+  readonly details?: ReactNode;
 }
 
 /** Matches ThreadStatusLine, so every line at the end of the timeline reads as one family. */
@@ -29,6 +55,48 @@ const lineClassName = cn(
   "pointer-coarse:[&_[data-slot=inline-button]]:relative pointer-coarse:[&_[data-slot=inline-button]]:after:absolute pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-x-1.5 pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-y-3.5",
   "transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none",
 );
+
+function ThreadNowLineContent({
+  item,
+  announce = false,
+}: {
+  readonly item: ThreadNowItem;
+  /** Announces the line when it appears; only for something that needs the user. */
+  readonly announce?: boolean;
+}) {
+  const { open } = useThreadNowDisclosure();
+  return (
+    <div className="mx-auto w-full max-w-(--chat-content-max-width)">
+      <div
+        role={announce ? "alert" : undefined}
+        className={cn(lineClassName, "items-baseline", open && item.details && "pb-0.5")}
+        data-thread-now-line="true"
+      >
+        <span
+          aria-hidden
+          className="flex size-3.5 shrink-0 self-center items-center justify-center"
+        >
+          {item.icon}
+        </span>
+        <span className="min-w-0 truncate">
+          {item.title}
+          {item.description ? (
+            <>
+              {" "}
+              <span className="ms-0.5 text-muted-foreground/60 light:text-muted-foreground/80">
+                {item.description}
+              </span>
+            </>
+          ) : null}
+        </span>
+        {item.actions ? (
+          <span className="ms-1.5 flex shrink-0 items-baseline gap-2.5">{item.actions}</span>
+        ) : null}
+      </div>
+      {item.details}
+    </div>
+  );
+}
 
 /** One line of thread state at the end of the timeline: icon, title, detail, then actions. */
 function ThreadNowLine({
@@ -40,29 +108,9 @@ function ThreadNowLine({
   readonly announce?: boolean;
 }) {
   return (
-    <div
-      role={announce ? "alert" : undefined}
-      className={cn(lineClassName, "items-baseline")}
-      data-thread-now-line="true"
-    >
-      <span aria-hidden className="flex size-3.5 shrink-0 self-center items-center justify-center">
-        {item.icon}
-      </span>
-      <span className="min-w-0 truncate">
-        {item.title}
-        {item.description ? (
-          <>
-            {" "}
-            <span className="ms-0.5 text-muted-foreground/60 light:text-muted-foreground/80">
-              {item.description}
-            </span>
-          </>
-        ) : null}
-      </span>
-      {item.actions ? (
-        <span className="ms-1.5 flex shrink-0 items-baseline gap-2.5">{item.actions}</span>
-      ) : null}
-    </div>
+    <ThreadNowDisclosure>
+      <ThreadNowLineContent item={item} announce={announce} />
+    </ThreadNowDisclosure>
   );
 }
 

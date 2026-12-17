@@ -16470,6 +16470,7 @@
   "a39d28427152ff07": "Este Device Hub não fornece feeds fixos das telas do Duo.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Abra o Bottega no app para desktop para usar a pré-visualização no app.",
+  "a3a757da09429992": "Trabalho em segundo plano",
   "a3b693fb7ca3174e": "Argumentos de CLI adicionais passados no início da sessão.",
   "a3b707c624e9216c": "Alguns simuladores ou emuladores locais podem não aparecer. Verifique novamente ou peça a um agente para corrigir o ambiente.",
   "a3bbbf319e38df99": "Escolha uma opção acima",
@@ -22094,6 +22095,7 @@
       }
     ]
   ],
+  "d95c0ec500affcbd": "Ocultar",
   "d963b815412a7698": "Copiar atalho",
   "d967b0104ee266d8": "Tem conflitos",
   "d972423789f4ffea": ["Deixe outro computador controlar ", ["computer"]],

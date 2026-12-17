@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Resolved background work rows, the dialog trigger, and live command output.
+ * [INPUT]: Resolved background work rows, inline disclosure state, and live command output.
  * [OUTPUT]: BackgroundWorkDetails with named command groups, full invocations, output, and child-thread links.
- * [POS]: The details dialog opened from the composer's background work shelf.
+ * [POS]: The inline details region expanded under the composer's background work shelf.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type {
@@ -14,22 +14,43 @@ import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { T, useGT } from "gt-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-// bottega: The shelf and the dialog share each task's command and output identity.
+// bottega: The shelf and the inline details share each task's command and output identity.
 import type { BackgroundWorkRow } from "~/bottega/composer/backgroundWork/rows";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { Button } from "../ui/button";
-import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
 import { ShellCommandBlock } from "./ShellCommandBlock";
+import { useThreadNowDisclosure } from "./ThreadNow";
+
+function BackgroundWorkBranchRow({
+  isLast,
+  children,
+}: {
+  readonly isLast: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="relative ps-6">
+      {/* One opacity group so the spine and rounded branch never double-darken where they meet. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute start-2.5 -top-px bottom-0 w-3 text-muted-foreground opacity-45"
+      >
+        {isLast ? null : <span className="absolute inset-y-0 start-0 w-px bg-current" />}
+        <span className="absolute start-0 top-0 h-[calc(50%+1px)] w-full rounded-es-md border-s border-b border-current" />
+      </span>
+      {children}
+    </div>
+  );
+}
 
 function RemoteSubagentOpenButton(props: {
   readonly parentRef: ScopedThreadRef;
   readonly remoteChild: OrchestrationV2RemoteTaskChild;
   readonly title: string;
-  readonly onOpened: () => void;
 }) {
   const opener = useLinkedThreadOpener(props.parentRef, props.remoteChild, props.title);
   const trigger = useSideThreadTrigger();
@@ -38,24 +59,18 @@ function RemoteSubagentOpenButton(props: {
     <Button
       size="sm"
       variant="outline"
-      {...trigger(
-        (intent) => {
-          props.onOpened();
-          opener.open(intent);
-        },
-        { panel: opener.mode === "linked" },
-      )}
+      {...trigger((intent) => opener.open(intent), { panel: opener.mode === "linked" })}
     >
       <T>Open subagent</T>
     </Button>
   );
 }
 
-export function BackgroundWorkDetails(props: {
+function BackgroundWorkDetailsContent(props: {
+  readonly panelId: string;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly rows: ReadonlyArray<BackgroundWorkRow>;
-  readonly children: ReactNode;
   readonly onOpenThread: (
     threadId: ThreadId,
     environmentId?: EnvironmentId,
@@ -64,40 +79,37 @@ export function BackgroundWorkDetails(props: {
 }) {
   const gt = useGT();
   const trigger = useSideThreadTrigger();
-  const [open, setOpen] = useState(false);
   const streamsOutput = useCommandOutputStreaming(props.environmentId);
   const parentRef = scopeThreadRef(props.environmentId, props.threadId);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {props.children}
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>
-            <T>Background work</T>
-          </DialogTitle>
-        </DialogHeader>
-        <DialogPanel>
-          <div className="space-y-5">
-            {props.rows.map(({ task, item, command, label, isCommandLabel, progress }) => {
-              // bottega: Headings distinguish grouped terminals while a longer invocation stays available below.
-              const commandHeading = isCommandLabel && props.rows.length > 1;
-              const title =
-                isCommandLabel && !commandHeading
-                  ? gt({ context: "title of a background shell command" })`Command`
-                  : label;
-              const itemId =
-                task.itemId ?? (item?.type === "command_execution" ? item.id : undefined);
-              const showCommand = Boolean(command && !(commandHeading && command === label));
-              const showOutput = Boolean(itemId && streamsOutput && item?.status === "running");
-              const childThreadId = task.kind === "subagent" ? task.childThreadId : undefined;
-              const remoteChild =
-                task.kind === "subagent" && item?.type === "subagent"
-                  ? item.remoteChild
-                  : undefined;
-              return (
-                <section key={task.taskId} className="space-y-2 text-sm">
+    <div
+      id={props.panelId}
+      role="region"
+      aria-label={gt`Background work`}
+      className="grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity] duration-200 ease-out starting:grid-rows-[0fr] starting:opacity-0 motion-reduce:transition-none"
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className="mb-1.5 max-h-96 overflow-y-auto px-2 pe-2.5 [&>section:not(:first-child)]:pt-1">
+          {props.rows.map(({ task, item, command, label, isCommandLabel, progress }, index) => {
+            // bottega: Headings distinguish grouped terminals while a longer invocation stays available below.
+            const commandHeading = isCommandLabel && props.rows.length > 1;
+            const title =
+              isCommandLabel && !commandHeading
+                ? gt({ context: "title of a background shell command" })`Command`
+                : label;
+            const itemId =
+              task.itemId ?? (item?.type === "command_execution" ? item.id : undefined);
+            const showCommand = Boolean(command && !(commandHeading && command === label));
+            const showOutput = Boolean(itemId && streamsOutput && item?.status === "running");
+            const childThreadId = task.kind === "subagent" ? task.childThreadId : undefined;
+            const remoteChild =
+              task.kind === "subagent" && item?.type === "subagent" ? item.remoteChild : undefined;
+            const isLast = index === props.rows.length - 1;
+            return (
+              <BackgroundWorkBranchRow key={task.taskId} isLast={isLast}>
+                <section className="space-y-1.5 px-1.5 py-1 text-xs">
                   <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="min-w-0 wrap-anywhere font-medium">
+                    <h3 className="min-w-0 wrap-anywhere font-medium text-foreground">
                       {commandHeading ? (
                         <code className="whitespace-pre-wrap">{label}</code>
                       ) : (
@@ -126,10 +138,7 @@ export function BackgroundWorkDetails(props: {
                     <Button
                       size="sm"
                       variant="outline"
-                      {...trigger((intent) => {
-                        setOpen(false);
-                        props.onOpenThread(childThreadId, undefined, intent);
-                      })}
+                      {...trigger((intent) => props.onOpenThread(childThreadId, undefined, intent))}
                     >
                       <T>Open subagent</T>
                     </Button>
@@ -138,15 +147,29 @@ export function BackgroundWorkDetails(props: {
                       parentRef={parentRef}
                       remoteChild={remoteChild}
                       title={title}
-                      onOpened={() => setOpen(false)}
                     />
                   ) : null}
                 </section>
-              );
-            })}
-          </div>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+              </BackgroundWorkBranchRow>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
+}
+
+export function BackgroundWorkDetails(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly rows: ReadonlyArray<BackgroundWorkRow>;
+  readonly onOpenThread: (
+    threadId: ThreadId,
+    environmentId?: EnvironmentId,
+    intent?: SideThreadOpenIntent,
+  ) => void;
+}) {
+  const { open, panelId } = useThreadNowDisclosure();
+  if (!open) return null;
+  return <BackgroundWorkDetailsContent {...props} panelId={panelId} />;
 }

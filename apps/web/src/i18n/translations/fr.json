@@ -16533,6 +16533,7 @@
   "a39d28427152ff07": "Ce Device Hub ne fournit pas de flux d’affichage Duo fixes.",
   "a3a314ba1c5a1eb1": "Statut",
   "a3a63e171927822b": "Ouvrez Bottega dans l’app desktop pour utiliser l’aperçu intégré.",
+  "a3a757da09429992": "Travail en arrière-plan",
   "a3b693fb7ca3174e": "Arguments CLI supplémentaires passés au démarrage de la session.",
   "a3b707c624e9216c": "Certains simulateurs ou émulateurs locaux peuvent ne pas apparaître. Vérifiez à nouveau ou demandez à un agent de réparer l'environnement.",
   "a3bbbf319e38df99": "Choisissez une option ci-dessus",
@@ -22175,6 +22176,7 @@
       }
     ]
   ],
+  "d95c0ec500affcbd": "Masquer",
   "d963b815412a7698": "Copier le raccourci",
   "d967b0104ee266d8": "A des conflits",
   "d972423789f4ffea": ["Laissez un autre ordinateur contrôler ", ["computer"]],

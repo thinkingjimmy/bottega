@@ -16240,6 +16240,7 @@
   "a39d28427152ff07": "This Device Hub does not provide fixed Duo display feeds.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Open Bottega in the desktop app to use the in-app preview.",
+  "a3a757da09429992": "Background work",
   "a3b693fb7ca3174e": "Additional CLI arguments passed on session start.",
   "a3b707c624e9216c": "Some local simulators or emulators may not appear. Check again or ask an agent to fix the environment.",
   "a3bbbf319e38df99": "Choose an option above",
@@ -21786,6 +21787,7 @@
       }
     ]
   ],
+  "d95c0ec500affcbd": "Hide",
   "d963b815412a7698": "Copy shortcut",
   "d967b0104ee266d8": "Has conflicts",
   "d972423789f4ffea": ["Let another computer control ", ["computer"]],
