@@ -63,7 +63,7 @@ it.effect.each(["openai", "xai", "elevenlabs"] as const)(
             ...DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
             speechLanguage: "en",
             speechCustomWords: ["Bottega", ...words].map((term) => ({ term, aliases: [] })),
-            speechHints: ["Server"],
+            speechHints: ["Server", "Bottega"],
           })
           .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
       yield* service.setKey(provider === "openai" ? "xai" : "openai", Redacted.make("other"));
