@@ -53,6 +53,9 @@ import {
   usePrimaryEnvironmentId,
 } from "../state/environments";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
+// bottega: Read operate scope and distinguish the unpin mutation in pinned-row hover tests.
+import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
+import { threadEnvironment } from "../state/threads";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
@@ -798,8 +801,10 @@ describe("sidebar thread card layout", () => {
 
   async function renderCardWithLayout(
     layout: Record<string, ReadonlyArray<string>>,
-    thread = layoutThread(),
+    // bottega: Allow multi-row fixtures for pinned card and grouped outline hover checks.
+    threads: EnvironmentThreadShell | ReadonlyArray<EnvironmentThreadShell> = layoutThread(),
   ) {
+    const threadList = Array.isArray(threads) ? threads : [threads];
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     await page.viewport(1280, 800);
     const style = document.createElement("style");
@@ -815,7 +820,8 @@ describe("sidebar thread card layout", () => {
     } as unknown as EnvironmentServerConfig;
     vi.mocked(useServerConfigs).mockReturnValue(new Map([[environmentId, serverConfig]]));
     vi.mocked(useProjects).mockReturnValue([shortProject]);
-    vi.mocked(useQuietThreadShells).mockReturnValue([thread]);
+    // bottega: Pass the normalized thread list for multi-row layout fixtures.
+    vi.mocked(useQuietThreadShells).mockReturnValue(threadList);
     vi.mocked(useThreadRouteTarget).mockReturnValue(null);
     vi.mocked(useHandleNewThread).mockReturnValue({
       activeDraftThread: null,
@@ -896,6 +902,126 @@ describe("sidebar thread card layout", () => {
       vi.mocked(readThreadShell).mockRestore();
       useUiStateStore.setState({ threadLastVisitedAtById: previousVisits });
     }
+  });
+
+  // bottega: Reveal an unpin icon button left of Snooze on hover/focus without overlapping grouped titles.
+  it("reveals Unpin left of Snooze on hover and keyboard focus and dispatches unpin", async () => {
+    using stack = new DisposableStack();
+    const unpinCommand = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+    const otherCommand = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+    const pinnedThread = {
+      ...layoutThread(),
+      id: ThreadId.make("thread-pinned"),
+      title: "Pinned task with a long title",
+      pinnedAt: "2026-01-01T09:00:00.000Z",
+    };
+    const groupedPinnedThread = {
+      ...layoutThread(),
+      id: ThreadId.make("thread-grouped-pinned"),
+      title: "Grouped pinned task with a very long title to check overlap",
+      pinnedAt: "2026-01-01T08:00:00.000Z",
+      group: { id: "grp-pinned", name: "Pinned Group" },
+    };
+    const groupedPeerThread = {
+      ...layoutThread(),
+      id: ThreadId.make("thread-grouped-peer"),
+      title: "Grouped peer task",
+      pinnedAt: "2026-01-01T07:00:00.000Z",
+      group: { id: "grp-pinned", name: "Pinned Group" },
+    };
+    const allThreads = [pinnedThread, groupedPinnedThread, groupedPeerThread];
+    const pinnedKey = scopedThreadKey(scopeThreadRef(pinnedThread.environmentId, pinnedThread.id));
+    vi.mocked(readEnvironmentServerConfigLoaded).mockReturnValue(true);
+    vi.mocked(useEnvironmentScope).mockReturnValue(true);
+    vi.mocked(readEnvironmentScope).mockReturnValue(true);
+    vi.mocked(readThreadShell).mockImplementation(
+      (ref) => allThreads.find((thread) => thread.id === ref.threadId) ?? null,
+    );
+    vi.mocked(useOrchestrationCommand).mockImplementation((mutation) =>
+      mutation === threadEnvironment.unpin ? unpinCommand : otherCommand,
+    );
+    stack.defer(() => {
+      ThreadUndo.invalidate("pin", pinnedKey);
+      vi.mocked(readEnvironmentServerConfigLoaded).mockRestore();
+      vi.mocked(useEnvironmentScope).mockRestore();
+      vi.mocked(readEnvironmentScope).mockRestore();
+      vi.mocked(readThreadShell).mockRestore();
+      vi.mocked(useOrchestrationCommand).mockReset();
+    });
+
+    await using rendered = await renderCardWithLayout(
+      {
+        top: ["projectIcon", "title", "spacer", "time"],
+        middle: [],
+        bottom: [],
+        hidden: [
+          "projectName",
+          "environment:wide",
+          "branch:wide",
+          "terminals",
+          "devices",
+          "subagents",
+          "pullRequest",
+          "issues",
+          "agents",
+        ],
+      },
+      allThreads,
+    );
+    const { screen } = rendered;
+    const pinnedCard = page.elementLocator(
+      screen.container.querySelector('[data-thread-item$="thread-pinned"] [data-sidebar-row]')!,
+    );
+    const unpinButton = pinnedCard.getByRole("button", { name: "Unpin thread" });
+    const snoozeButton = pinnedCard.getByRole("button", { name: "Snooze thread" });
+    expect(unpinButton.element().checkVisibility({ opacityProperty: true })).toBe(false);
+
+    // Hovering reveals Unpin to the left of Snooze and clicking it dispatches only the unpin mutation.
+    await userEvent.hover(pinnedCard);
+    expect(unpinButton.element().checkVisibility({ opacityProperty: true })).toBe(true);
+    expect(snoozeButton.element().checkVisibility({ opacityProperty: true })).toBe(true);
+    expect(unpinButton.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      snoozeButton.element().getBoundingClientRect().left,
+    );
+
+    await userEvent.click(unpinButton);
+    await vi.waitFor(() => {
+      expect(unpinCommand).toHaveBeenCalledWith(
+        expect.objectContaining({
+          environmentId: pinnedThread.environmentId,
+          input: { threadId: pinnedThread.id },
+        }),
+      );
+    });
+    expect(otherCommand).not.toHaveBeenCalled();
+
+    // Keyboard focus reveals Unpin first when tabbing from the pinned row.
+    await commands.resetPointer();
+    expect(unpinButton.element().checkVisibility({ opacityProperty: true })).toBe(false);
+    (pinnedCard.element() as HTMLElement).focus();
+    await userEvent.tab();
+    await expect.element(unpinButton).toHaveFocus();
+    expect(unpinButton.element().checkVisibility({ opacityProperty: true })).toBe(true);
+
+    // Grouped pinned outline rows expand their hover action slot so Unpin does not overlap the title.
+    const outlineRow = page.elementLocator(
+      screen.container.querySelector(
+        '[data-thread-item$="thread-grouped-pinned"] [data-sidebar-row]',
+      )!,
+    );
+    const outlineUnpin = outlineRow.getByRole("button", { name: "Unpin thread" });
+    const outlineSnooze = outlineRow.getByRole("button", { name: "Snooze thread" });
+    const outlineTitle = outlineRow.getByText(groupedPinnedThread.title, { exact: true });
+    await userEvent.hover(outlineRow);
+    await vi.waitFor(() => {
+      expect(outlineUnpin.element().checkVisibility({ opacityProperty: true })).toBe(true);
+    });
+    expect(outlineUnpin.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      outlineSnooze.element().getBoundingClientRect().left,
+    );
+    expect(outlineTitle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      outlineUnpin.element().getBoundingClientRect().left,
+    );
   });
 
   it("a customized layout hides and moves items", async () => {

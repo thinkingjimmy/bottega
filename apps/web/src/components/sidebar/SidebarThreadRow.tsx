@@ -36,6 +36,8 @@ import {
 } from "~/bottega/sidebar/rows/LaneRowContent";
 // bottega: Center the status text and elapsed time together beside the icon.
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
+// bottega: Hover-revealed unpin icon button placed left of Snooze.
+import { SidebarThreadUnpinButton } from "~/bottega/sidebar/rows/SidebarThreadUnpinButton";
 // bottega: Warm remote origins and prefetch cached HTML renders when hovering sidebar threads.
 import { useSidebarThreadHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPrefetch";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
@@ -1615,44 +1617,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       onThreadActivate={onThreadActivate}
     />
   );
-  const showPin =
-    props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
   // bottega: Hide inline host pressure warning icon in sidebar rows; HostPressureToastCoordinator and hover tooltips surface pressure.
   const hostPressureIcon = isHidden("sidebar-host-pressure") ? null : (
     <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
   );
 
-  const pinIndicator = showPin ? (
-    props.pinningSupported && canOperateThread && !sortable?.isDragging ? (
-      <SharedTooltipTrigger
-        holdPositionOnExit
-        render={
-          <button
-            type="button"
-            aria-label={gt`Unpin thread`}
-            onClick={handleUnpinClick}
-            className="group/unpin inline-flex cursor-pointer items-center rounded-sm text-muted-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          />
-        }
-        label={<T>Unpin thread</T>}
-      >
-        <PinIcon
-          aria-hidden
-          className="size-3 shrink-0 group-hover/unpin:hidden group-focus-visible/unpin:hidden"
-        />
-        <PinOffIcon
-          aria-hidden
-          className="hidden size-3 shrink-0 group-hover/unpin:block group-focus-visible/unpin:block"
-        />
-      </SharedTooltipTrigger>
-    ) : (
-      <PinIcon
-        aria-label={gt`Pinned`}
-        role="img"
-        className="size-3 shrink-0 text-muted-foreground/65"
-      />
-    )
-  ) : null;
+  // bottega: Show an unpin button beside Snooze on hover instead of a persistent left pin icon.
+  const unpinButton =
+    props.isPinned && props.pinningSupported && canOperateThread && !sortable?.isDragging ? (
+      <SidebarThreadUnpinButton onClick={handleUnpinClick} />
+    ) : null;
 
   const diff = latestRunDiff(thread);
   // bottega: Reserve card space for task branches and worktree indicators.
@@ -1905,7 +1879,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             </Button>
           )
         : settlementButton;
-    const hasRowActions = showFolderSnoozeButton || Boolean(primaryAction);
+    // bottega: Count the hover unpin action and expand the action slot on pinned rows so controls never overlap the title.
+    const hasRowActions = unpinButton !== null || showFolderSnoozeButton || Boolean(primaryAction);
+    const expandHoverActions = props.boringSidebarEnabled || unpinButton !== null;
     return (
       <li
         data-thread-item={threadKey}
@@ -2024,7 +2000,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {title}
               {multiline && metaLineEmpty && laneContent === null ? identityIcons : null}
               {multiline && laneContent !== null ? laneContent.middleItems : null}
-              {pinIndicator}
               {hostPressureIcon}
               {multiline || !laneShows("terminals") ? null : terminalStatusIcon}
               {/* bottega: Running simulator and compact host availability indicators on single-line rows. */}
@@ -2055,11 +2030,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     className={cn(
                       "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
                       hasRowActions &&
-                        (props.boringSidebarEnabled
+                        (expandHoverActions
                           ? "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:sr-only group-has-[:focus-visible]/sidebar-status-slot:pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:sr-only"
                           : "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:opacity-0 group-has-[:focus-visible]/sidebar-status-slot:pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:opacity-0"),
                       snoozeMenuOpen &&
-                        (props.boringSidebarEnabled
+                        (expandHoverActions
                           ? "pointer-events-none sr-only"
                           : "pointer-events-none opacity-0"),
                     )}
@@ -2112,13 +2087,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <span
                       className={cn(
                         "pointer-events-none absolute inset-y-0 right-0 flex h-full items-center self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                        props.boringSidebarEnabled &&
+                        expandHoverActions &&
                           "has-[:focus-visible]:static group-any-hover/sidebar-row:static",
                         snoozeMenuOpen && "pointer-events-auto static opacity-100",
                         "gap-0.5 pointer-coarse:gap-6",
                         touchMenuVisibility,
                       )}
                     >
+                      {/* bottega: Place the hover unpin action to the left of Snooze. */}
+                      {unpinButton}
                       {showFolderSnoozeButton ? (
                         <SnoozeMenuButton
                           open={snoozeMenuOpen}
@@ -2154,7 +2131,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     );
   }
 
-  const hasCardHoverActions = settlementButton !== null || showSnoozeButton;
+  // bottega: Include the hover unpin button so pinned cards reveal actions on hover.
+  const hasCardHoverActions = unpinButton !== null || settlementButton !== null || showSnoozeButton;
 
   return (
     <li
@@ -2203,7 +2181,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             <div className="flex h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
               {laneContent !== null ? (
                 <>
-                  {pinIndicator}
                   {hostPressureIcon}
                   {laneContent.topItems}
                 </>
@@ -2216,9 +2193,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       className="size-4 shrink-0"
                     />
                   ) : null}
-                  {/* Left of the status slot, the pin would slide when hover swaps the
-                    label for the wider row controls. */}
-                  {pinIndicator}
                   {hostPressureIcon}
                   {props.projectDisplayName ? (
                     <span
@@ -2266,6 +2240,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         snoozeMenuOpen && "pointer-events-auto static opacity-100",
                       )}
                     >
+                      {/* bottega: Place the hover unpin action to the left of Snooze. */}
+                      {unpinButton}
                       {showSnoozeButton ? (
                         <SnoozeMenuButton
                           open={snoozeMenuOpen}
