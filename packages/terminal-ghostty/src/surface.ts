@@ -446,7 +446,7 @@ function isTerminalPasteShortcut(
 ) {
   const keys = resolveEventKeys(event);
   if (keys.has("insert") && !isMacPlatform(platform)) {
-    return event.shiftKey && !event.ctrlKey && !event.metaKey;
+    return event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
   }
   if (!keys.has("v")) return false;
   if (isMacPlatform(platform)) {
@@ -454,7 +454,7 @@ function isTerminalPasteShortcut(
   }
   // Windows terminals paste on Ctrl+V; Linux terminals keep it for the shell's ^V.
   if (isWindowsPlatform(platform)) return event.ctrlKey && !event.altKey && !event.metaKey;
-  return event.ctrlKey && event.shiftKey;
+  return event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
 }
 
 // X11/Wayland expects middle-click paste; macOS and Windows use it for autoscroll.
