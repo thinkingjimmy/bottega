@@ -4,6 +4,8 @@
  * [POS]: Connects the shared web and desktop sidebar to the current workspace page.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Resolve mutually exclusive Labs desktop workspace layout.
+import { resolveDesktopWorkspaceLayout } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import * as Schema from "effect/Schema";
@@ -471,10 +473,14 @@ export function AppSidebarLayout({
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
   const [brandWidth, setBrandWidth] = useState(0);
   const interfaceFontSize = useClientSettings((settings) => settings.fontSizeInterface);
-  // bottega: Desktop top tab bar replaces the left sidebar when enabled in Settings -> Labs.
+  // bottega: Desktop top tab bar replaces the left sidebar when selected in Settings -> Labs (mutually exclusive with multi-column).
+  const desktopWorkspaceLayout = useClientSettings((settings) => settings.desktopWorkspaceLayout);
   const topTabBarEnabled = useClientSettings((settings) => settings.topTabBarEnabled);
   const isMobileViewport = useMediaQuery("(max-width: 767px)");
-  const topTabsActive = showSidebar && topTabBarEnabled && !isMobileViewport;
+  const topTabsActive =
+    showSidebar &&
+    resolveDesktopWorkspaceLayout({ desktopWorkspaceLayout, topTabBarEnabled }) === "top-tab-bar" &&
+    !isMobileViewport;
   const settingsOpen = isSettingsPage(renderedPathname);
   const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth, interfaceFontSize);
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);

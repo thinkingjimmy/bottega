@@ -114,6 +114,21 @@ export const SidebarUsageStyle = Schema.Literals(["button", "rings"]);
 export type SidebarUsageStyle = typeof SidebarUsageStyle.Type;
 const DEFAULT_SIDEBAR_USAGE_STYLE: SidebarUsageStyle = "rings";
 
+// bottega: Mutually exclusive Labs desktop workspace layouts (classic, top tab bar, multi-column cards).
+export const DesktopWorkspaceLayout = Schema.Literals(["default", "top-tab-bar", "multi-column"]);
+export type DesktopWorkspaceLayout = typeof DesktopWorkspaceLayout.Type;
+const DEFAULT_DESKTOP_WORKSPACE_LAYOUT: DesktopWorkspaceLayout = "default";
+
+export function resolveDesktopWorkspaceLayout(
+  settings: Pick<ClientSettings, "desktopWorkspaceLayout" | "topTabBarEnabled">,
+): DesktopWorkspaceLayout {
+  if (settings.desktopWorkspaceLayout === "multi-column") return "multi-column";
+  if (settings.desktopWorkspaceLayout === "top-tab-bar" || settings.topTabBarEnabled) {
+    return "top-tab-bar";
+  }
+  return "default";
+}
+
 export const SidebarThreadSortOrder = Schema.Literals(["updated_at", "created_at"]);
 export type SidebarThreadSortOrder = typeof SidebarThreadSortOrder.Type;
 const DEFAULT_SIDEBAR_THREAD_SORT_ORDER: SidebarThreadSortOrder = "updated_at";
@@ -642,8 +657,12 @@ export const ClientSettingsSchema = Schema.Struct({
   deviceFlatFrame: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEVICE_FLAT_FRAME)),
   ),
-  // bottega: Labs toggle that arranges the desktop sidebar as a horizontal top tab bar.
+  // bottega: Labs toggle that arranges the desktop sidebar as a horizontal top tab bar (legacy flag kept synced with desktopWorkspaceLayout).
   topTabBarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // bottega: Labs workspace layout mode, mutually exclusive between top tab bar and multi-column cards.
+  desktopWorkspaceLayout: DesktopWorkspaceLayout.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DESKTOP_WORKSPACE_LAYOUT)),
+  ),
   // bottega: Desktop Labs toggle enabling View -> Use Custom Frontend in the application menu.
   customDesktopFrontendEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),

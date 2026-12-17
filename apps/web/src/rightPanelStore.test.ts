@@ -1,6 +1,11 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+// bottega: Exercise Multi-column direct reveal quota enforcement, sticky container fallback, and preview toggle.
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { toggleMultiColumnPreview } from "./bottega/panel/multiColumnActions.logic";
+import { registerMultiColumnQuotaHost } from "./bottega/panel/multiColumnStore.logic";
+import { readThreadPreviewState } from "./previewStateStore";
 
 import { useClosedViewStore } from "./closedViewStore";
 import {
@@ -1005,5 +1010,186 @@ describe("rightPanelStore", () => {
       "diff",
       "file:src/next.ts",
     ]);
+  });
+
+  // bottega: Cover minimize/restore lifecycle, auto-restore on open, and persistence pruning.
+  it("minimizes, restores, auto-restores on reopen, and prunes minimized surfaces across persistence", async () => {
+    const store = useRightPanelStore.getState();
+    const state = () =>
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+
+    store.open(refA, "diff");
+    store.openBrowser(refA, "tab-1");
+    store.openFile(refA, "src/index.ts");
+
+    store.minimizeSurfaces(refA, ["browser:tab-1"]);
+    expect(state().isOpen).toBe(true);
+    expect(state().minimizedSurfaceIds).toEqual(["browser:tab-1"]);
+
+    await reloadRightPanelStore();
+    expect(state().minimizedSurfaceIds).toEqual(["browser:tab-1"]);
+
+    // Reopening a minimized browser tab restores it automatically.
+    useRightPanelStore.getState().openBrowser(refA, "tab-1");
+    expect(state().minimizedSurfaceIds).toBeUndefined();
+    expect(state().activeSurfaceId).toBe("browser:tab-1");
+
+    // Minimizing and then explicitly restoring works and updates activeSurfaceId.
+    useRightPanelStore.getState().minimizeSurfaces(refA, ["diff", "file:src/index.ts"]);
+    expect(state().minimizedSurfaceIds).toEqual(["diff", "file:src/index.ts"]);
+    useRightPanelStore.getState().restoreSurfaces(refA, ["file:src/index.ts"], "file:src/index.ts");
+    expect(state().minimizedSurfaceIds).toEqual(["diff"]);
+    expect(state().activeSurfaceId).toBe("file:src/index.ts");
+
+    // Closing a minimized surface prunes it from minimizedSurfaceIds.
+    useRightPanelStore.getState().closeSurface(refA, "diff");
+    expect(state().minimizedSurfaceIds).toBeUndefined();
+
+    // Closing a visible surface skips a minimized neighbor and selects the next visible surface.
+    useRightPanelStore.getState().open(refA, "diff");
+    useRightPanelStore.getState().minimizeSurfaces(refA, ["browser:tab-1"]);
+    useRightPanelStore.getState().activateSurface(refA, "file:src/index.ts");
+    useRightPanelStore
+      .getState()
+      .reorderSurfaces(refA, ["file:src/index.ts", "browser:tab-1", "diff"]);
+    useRightPanelStore.getState().closeSurface(refA, "file:src/index.ts");
+    expect(state().activeSurfaceId).toBe("diff");
+    expect(state().minimizedSurfaceIds).toEqual(["browser:tab-1"]);
+
+    // Minimizing the last visible surface clears activeSurfaceId instead of pointing at a hidden card.
+    useRightPanelStore.getState().minimizeSurfaces(refA, ["diff"]);
+    expect(state().activeSurfaceId).toBeNull();
+    expect(state().minimizedSurfaceIds).toEqual(["browser:tab-1", "diff"]);
+
+    // Minimizing or closing another card resolves fallback focus through the container's remembered child.
+    useRightPanelStore.getState().closeAllSurfaces(refA);
+    useRightPanelStore.getState().openFile(refA, "src/a.ts");
+    useRightPanelStore.getState().openFile(refA, "src/b.ts");
+    useRightPanelStore.getState().open(refA, "diff");
+    useRightPanelStore.getState().activateSurface(refA, "file:src/a.ts");
+    useRightPanelStore.getState().activateSurface(refA, "diff");
+    useRightPanelStore.getState().minimizeSurfaces(refA, ["diff"]);
+    expect(state().activeSurfaceId).toBe("file:src/a.ts");
+    useRightPanelStore.getState().restoreSurfaces(refA, ["diff"], "diff");
+    useRightPanelStore.getState().closeSurface(refA, "diff");
+    expect(state().activeSurfaceId).toBe("file:src/a.ts");
+
+    // Cold reload with hydrated file A selected preserves A after activating and minimizing Diff.
+    useRightPanelStore.setState((prev) => ({
+      ...prev,
+      byThreadKey: {
+        ...prev.byThreadKey,
+        "env-1:thread-B": {
+          isOpen: true,
+          activeSurfaceId: "file:src/a.ts",
+          surfaces: [
+            {
+              id: "file:src/a.ts",
+              kind: "file",
+              relativePath: "src/a.ts",
+              revealLine: null,
+              revealRequestId: 1,
+            },
+            {
+              id: "file:src/b.ts",
+              kind: "file",
+              relativePath: "src/b.ts",
+              revealLine: null,
+              revealRequestId: 2,
+            },
+            { id: "diff", kind: "diff" },
+          ],
+        },
+      },
+    }));
+    useRightPanelStore.getState().activateSurface(refB, "diff");
+    useRightPanelStore.getState().minimizeSurfaces(refB, ["diff"]);
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refB).activeSurfaceId,
+    ).toBe("file:src/a.ts");
+
+    // Without an active Multi-column card host (e.g. narrow sheet, pop-out, or default layout),
+    // opening or selecting a 3rd browser is never minimized or blocked.
+    useRightPanelStore.getState().closeAllSurfaces(refA);
+    useRightPanelStore.getState().openBrowser(refA, "legacy-1");
+    useRightPanelStore.getState().openBrowser(refA, "legacy-2");
+    useRightPanelStore.getState().openBrowser(refA, "legacy-3");
+    useRightPanelStore.getState().activateSurface(refA, "browser:legacy-1");
+    expect(state().activeSurfaceId).toBe("browser:legacy-1");
+    expect(state().minimizedSurfaceIds).toBeUndefined();
+    useRightPanelStore.getState().close(refA);
+
+    // Register an active Multi-column card host for refA -> quotas apply only while active.
+    const unregisterQuotaHost = registerMultiColumnQuotaHost("env-1:thread-A", {
+      getPreviewSessions: () => readThreadPreviewState(refA).sessions,
+    });
+    try {
+      // Reopening an existing browser while the card layout is active trims legacy overflow to 2/2.
+      useRightPanelStore.getState().openBrowser(refA, "legacy-1");
+      expect(state().activeSurfaceId).toBe("browser:legacy-1");
+      const openLegacyBrowsers = state().surfaces.filter(
+        (surface) => !(state().minimizedSurfaceIds ?? []).includes(surface.id),
+      );
+      expect(openLegacyBrowsers).toHaveLength(2);
+      expect(state().minimizedSurfaceIds).toEqual(["browser:legacy-2"]);
+
+      useRightPanelStore.getState().closeAllSurfaces(refA);
+      useRightPanelStore.getState().openBrowser(refA, "web-a");
+      useRightPanelStore.getState().openBrowser(refA, "web-b");
+      useRightPanelStore.getState().minimizeSurfaces(refA, ["browser:web-a"]);
+      useRightPanelStore.getState().openBrowser(refA, "web-c");
+      // Direct reopen via openBrowser must stay blocked at 2/2 instead of showing 3 visible browsers.
+      useRightPanelStore.getState().openBrowser(refA, "web-a");
+      expect(state().minimizedSurfaceIds).toEqual(["browser:web-a"]);
+      expect(state().activeSurfaceId).toBe("browser:web-c");
+
+      // Collapsing with one retained browser and toggling preview reopens the workspace without creating a second browser.
+      useRightPanelStore.getState().closeAllSurfaces(refA);
+      useRightPanelStore.getState().openBrowser(refA, "web-solo");
+      useRightPanelStore.getState().close(refA);
+      const createSpy = vi.fn();
+      toggleMultiColumnPreview({
+        threadRef: refA,
+        previewState: readThreadPreviewState(refA),
+        canOperatePreview: true,
+        createBrowserSurface: createSpy,
+      });
+      expect(createSpy).not.toHaveBeenCalled();
+      expect(state().isOpen).toBe(true);
+      expect(state().surfaces.map((surface) => surface.id)).toEqual(["browser:web-solo"]);
+    } finally {
+      unregisterQuotaHost();
+    }
+
+    // Widening from narrow sheet (3 unminimized browsers) into an active card host trims overflow via reconcileMultiColumnQuotas.
+    useRightPanelStore.getState().closeAllSurfaces(refA);
+    useRightPanelStore.getState().openBrowser(refA, "sheet-1");
+    useRightPanelStore.getState().openBrowser(refA, "sheet-2");
+    useRightPanelStore.getState().openBrowser(refA, "sheet-3");
+    useRightPanelStore.getState().activateSurface(refA, "browser:sheet-1");
+    expect(state().minimizedSurfaceIds).toBeUndefined();
+    const unregisterAfterWiden = registerMultiColumnQuotaHost("env-1:thread-A", {
+      getPreviewSessions: () => readThreadPreviewState(refA).sessions,
+    });
+    try {
+      useRightPanelStore.getState().reconcileMultiColumnQuotas(refA);
+      expect(state().activeSurfaceId).toBe("browser:sheet-1");
+      expect(state().minimizedSurfaceIds).toEqual(["browser:sheet-2"]);
+    } finally {
+      unregisterAfterWiden();
+    }
+
+    // Migration drops stale minimizedSurfaceIds that no longer belong to surfaces.
+    const migrated = migratePersistedRightPanelState({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: true,
+          activeSurfaceId: "diff",
+          surfaces: [{ id: "diff", kind: "diff" }],
+          minimizedSurfaceIds: ["diff", "diff", "missing-id"],
+        },
+      },
+    });
+    expect(migrated.byThreadKey["env-1:thread-A"]?.minimizedSurfaceIds).toEqual(["diff"]);
   });
 });

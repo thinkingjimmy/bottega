@@ -47,6 +47,8 @@ export function DevicePanel(props: {
   readonly threadRef: ScopedThreadRef;
   readonly surface: Extract<RightPanelSurface, { kind: "device" }>;
   readonly visible: boolean;
+  // bottega: Minimize only this device card on float when rendered inside Multi-column mode.
+  readonly cardEmbedded?: boolean;
   readonly onDismissSetup: () => void;
 }) {
   const { environmentId, threadId } = props.threadRef;
@@ -196,6 +198,11 @@ export function DevicePanel(props: {
       platform: device.platform,
       name: device.name,
     });
+    // bottega: Minimize only this device card in Multi-column mode instead of closing unrelated cards.
+    if (props.cardEmbedded) {
+      useRightPanelStore.getState().minimizeSurfaces(props.threadRef, [props.surface.id]);
+      return;
+    }
     useRightPanelStore.getState().close(props.threadRef);
   };
 

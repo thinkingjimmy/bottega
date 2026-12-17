@@ -632,10 +632,12 @@ export function AppPanelSurfaces({
   surfaces,
   activeSurfaceId,
   threadRef,
+  cardEmbedded = false,
 }: {
   surfaces: ReadonlyArray<RightPanelSurface>;
   activeSurfaceId: string | null;
   threadRef: ScopedThreadRef;
+  cardEmbedded?: boolean;
 }) {
   return surfaces.map((surface) => {
     if (surface.kind !== "app") return null;
@@ -648,7 +650,7 @@ export function AppPanelSurfaces({
           selected
             ? cn(
                 "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background",
-                INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
+                !cardEmbedded && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
               )
             : undefined
         }

@@ -704,13 +704,15 @@ export const SETTINGS_SEARCH_ITEMS = [
       ),
     ],
   },
-  // bottega: Labs entry for the horizontal top tab bar workspace layout.
+  // bottega: Labs entry for mutually exclusive desktop workspace layouts (top tab bar and multi-column cards).
   {
     id: "top-tab-bar-beta",
-    title: msg("Top tab bar"),
+    title: msg("Workspace layout"),
     to: "/settings/labs",
     searchTerms: [
-      msg("beta top tab bar horizontal sidebar chrome tabs layout open artifact width"),
+      msg(
+        "beta workspace layout top tab bar horizontal sidebar chrome tabs multi column cards shelf add minimize open artifact width",
+      ),
     ],
   },
   {

@@ -108,6 +108,10 @@ type RightPanelSurfaceContentProps = {
   readonly onOpenInMainView?:
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
     | undefined;
+  // bottega: Multi-column card props forwarded to preview, side-chat, and app surfaces.
+  readonly cardEmbedded?: boolean;
+  readonly layoutVersion?: string | number | undefined;
+  readonly actionBusActive?: boolean;
 };
 
 // bottega: App tabs own a document for the lifetime of their open tab.
@@ -121,6 +125,8 @@ export function RightPanelSurfaceContent(
         surfaces={props.surfaces}
         activeSurfaceId={props.surface?.id ?? null}
         threadRef={props.threadRef}
+        // bottega: Omit duplicate inset border when rendered inside a Multi-column card.
+        cardEmbedded={props.cardEmbedded === true}
       />
     </>
   );
@@ -128,6 +134,8 @@ export function RightPanelSurfaceContent(
 
 function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
   const { surface, threadRef, visible, onCloseSurface } = props;
+  // bottega: Gate card-owned keyboard shortcuts on the active card while keeping all cards visible.
+  const shortcutsActive = visible && (props.actionBusActive ?? true);
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
@@ -142,6 +150,10 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
             tabId={surface.resourceId}
             configuredUrls={getConfiguredPreviewUrls(props.previewScripts)}
             visible={visible}
+            // bottega: Forward Multi-column card framing, reorder layout version, and active action-bus routing.
+            cardEmbedded={props.cardEmbedded === true}
+            {...(props.layoutVersion !== undefined ? { layoutVersion: props.layoutVersion } : {})}
+            actionBusActive={props.actionBusActive ?? true}
             onSendAnnotation={props.onSendAnnotation}
           />
         </Suspense>
@@ -183,7 +195,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
         <Suspense fallback={null}>
           <PullRequestDetailPanel
             getShortcutContext={props.getShortcutContext}
-            shortcutsEnabled={visible && props.activeSurfaceId === surface.id}
+            // bottega: Only the active card handles pull-request shortcuts when multiple cards are visible.
+            shortcutsEnabled={shortcutsActive && props.activeSurfaceId === surface.id}
             key={`${scopedThreadKey(threadRef)}:${surface.id}`}
             environmentId={
               (surface.environmentId as EnvironmentId | undefined) ?? props.environmentId
@@ -300,6 +313,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
           onOpenInMainView={
             props.onOpenInMainView ? () => props.onOpenInMainView?.(surface) : undefined
           }
+          // bottega: Omit duplicate inset border and close button inside a Multi-column card.
+          cardEmbedded={props.cardEmbedded === true}
         />
       );
     case "linked-thread":
@@ -325,6 +340,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
             key={surface.id}
             surface={surface}
             visible={visible}
+            // bottega: Keep floating device actions scoped to this card in Multi-column mode.
+            cardEmbedded={props.cardEmbedded === true}
             onDismissSetup={() => {
               props.onCloseSurface(surface);
               useRightPanelStore.getState().show(threadRef);
@@ -351,7 +368,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
             composerDraftTarget={props.composerDraftTarget}
             keybindings={props.keybindings}
             availableEditors={files.availableEditors}
-            openInShortcutEnabled={visible}
+            // bottega: Only the active card handles open-in-editor file shortcuts when multiple cards are visible.
+            openInShortcutEnabled={shortcutsActive}
             relativePath={surface.kind === "file" ? surface.relativePath : null}
             {...(attachment ? { attachment } : {})}
             revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
