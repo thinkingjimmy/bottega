@@ -113,7 +113,7 @@ export function FoldableStory({
 
   return (
     <Story
-      number="05"
+      number="06"
       eyebrow={copy.eyebrow}
       title={copy.title}
       body={copy.body}

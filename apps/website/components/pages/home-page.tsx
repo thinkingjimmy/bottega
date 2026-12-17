@@ -14,6 +14,7 @@ import { AgentsSection } from "../home/agents-section";
 import { AppsSection } from "../home/apps-section";
 import { FaqSection } from "../home/faq-section";
 import { TrustSection } from "../home/trust-section";
+import { WorkflowSection } from "../home/workflow-section";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { featuresFor } from "../features/catalog";
@@ -44,6 +45,7 @@ export function HomePageView({ locale }: { locale: Locale }) {
         <Hero demo={demo} copy={hero} />
       </section>
       <div className="content">
+        <WorkflowSection demo={demo} catalog={catalog} locale={locale} />
         <AgentsSection demo={demo} catalog={catalog} locale={locale} />
         <TrustSection demo={demo} catalog={catalog} locale={locale} />
         {!BOTTEGA_HIDDEN_FEATURES.has("home-apps") && (

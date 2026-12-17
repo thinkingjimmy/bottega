@@ -73,7 +73,7 @@ export function TrustSection({
 
         <div className="stories stories--table">
           <Story
-            number="04"
+            number="05"
             eyebrow={copy.sync.eyebrow}
             title={copy.sync.title}
             body={copy.sync.body}
@@ -98,7 +98,7 @@ export function TrustSection({
             inner={<FoldableFigure demo={demo} time={phoneTime} layout="inner" />}
           />
           <Story
-            number="06"
+            number="07"
             eyebrow={copy.source.eyebrow}
             title={copy.source.title}
             body={copy.source.body}

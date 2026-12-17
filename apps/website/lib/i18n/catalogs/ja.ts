@@ -77,25 +77,30 @@ export const ja = {
       chatChipCompact: "チャット",
       artifactChip: "UI デザイン",
     },
-    agents: {
-      title: ["いつもの Agent をそのまま。", "プランもそのまま。"],
-      lede: "Codex、Claude Code、Kimi Code、OpenCode などをひとつのワークスペースに集約。お持ちのアカウントや API キーでそのまま接続できます。",
-      roster: {
-        codex: "公式 Codex CLI。お使いのアカウント・モデル・承認ルールをそのまま利用できます。",
-        claude: "ローカルの Claude Code をそのまま利用。ご自身のプランと全モデルが使えます。",
-        kimi: "公式 Kimi Code CLI。お使いのアカウントでそのままサインインできます。",
-        opencode: "OpenCode に対応。設定済みのモデルプロバイダーをそのまま使えます。",
-      },
-      more: {
-        title: "その他の Agent",
-        connection: "直接追加 / ACP 対応",
-        description:
-          "Pi の追加に加え、ローカル ACP で Hermes Agent や DeepSeek Harness も接続できます。",
-      },
-      handoff: {
-        eyebrow: "Agent 連携",
-        title: "設計はこの Agent、実装は別の Agent。",
-        body: "Claude が Canvas でデザインし、実装は Codex、モバイル確認は Kimi へ。結果はすべて同じチャットに集まります。",
+    workflow: {
+      title: ["設計、動作確認、UI 検収まで。", "アイデアを一歩ずつプロダクトに。"],
+      lede: "黒いターミナルや大量の差分を読む必要はありません。同じワークスペースで Canvas 上に画面を設計し、シミュレーターやブラウザーで動きを試し、Review UI で検収し、文書・スライド・共有データまでまとめられます。",
+      stages: {
+        design: {
+          title: "設計を決める",
+          note: "Design キャンバス",
+          body: "実装前に Canvas 上でレイアウトと画面遷移を確認し、要素ごとにコメントを残して合意できます。",
+        },
+        preview: {
+          title: "動きを試す",
+          note: "デバイス・ブラウザー",
+          body: "チャットの隣で iOS・Android や Web をすぐ動かし、画面の要素をクリックして修正を指示できます。",
+        },
+        verify: {
+          title: "画面を検収",
+          note: "/review-ui",
+          body: "主経路と例外状態を自動で操作して撮影し、オフラインで見返せる UI Journey マップと証跡を作成します。",
+        },
+        docsBase: {
+          title: "文書とデータ",
+          note: "Open Artifact・Base",
+          body: "仕様書・スライド・表計算、そして全 Agent で共有できる Base テーブルも同じ場所に残せます。",
+        },
       },
       build: {
         eyebrow: "アプリ開発",
@@ -113,6 +118,28 @@ export const ja = {
           browser: {
             name: "ブラウザー",
             description: "要素をクリックして修正指示",
+          },
+        },
+      },
+      reviewUi: {
+        eyebrow: "UI 検収",
+        title: "実画面を歩いて、検収を 1 枚のマップに。",
+        body: "{command} と入力するだけで、Agent がブラウザーやシミュレーターを操作して主経路と例外分岐を撮影。ライト／ダーク両対応のオフライン UI Journey マップと正直な証跡レポートを届けます。",
+        themeSwitchLabel: "ビューアーの外観切り替え",
+        themeLight: "ライト表示",
+        themeDark: "ダーク表示",
+        cases: {
+          journey: {
+            name: "主経路マップ",
+            description: "実画面キャプチャで遷移を一望",
+          },
+          branch: {
+            name: "例外と分岐",
+            description: "オフライン再試行や空状態を展開",
+          },
+          evidence: {
+            name: "正直な証跡",
+            description: "検証済みと未検証を明確に分離",
           },
         },
       },
@@ -138,6 +165,27 @@ export const ja = {
             description: "全 Agent で共有するデータ",
           },
         },
+      },
+    },
+    agents: {
+      title: ["いつもの Agent をそのまま。", "プランもそのまま。"],
+      lede: "Codex、Claude Code、Kimi Code、OpenCode などをひとつのワークスペースに集約。お持ちのアカウントや API キーでそのまま接続できます。",
+      roster: {
+        codex: "公式 Codex CLI。お使いのアカウント・モデル・承認ルールをそのまま利用できます。",
+        claude: "ローカルの Claude Code をそのまま利用。ご自身のプランと全モデルが使えます。",
+        kimi: "公式 Kimi Code CLI。お使いのアカウントでそのままサインインできます。",
+        opencode: "OpenCode に対応。設定済みのモデルプロバイダーをそのまま使えます。",
+      },
+      more: {
+        title: "その他の Agent",
+        connection: "直接追加 / ACP 対応",
+        description:
+          "Pi の追加に加え、ローカル ACP で Hermes Agent や DeepSeek Harness も接続できます。",
+      },
+      handoff: {
+        eyebrow: "Agent 連携",
+        title: "設計はこの Agent、実装は別の Agent。",
+        body: "Claude が Canvas でデザインし、実装は Codex、モバイル確認は Kimi へ。結果はすべて同じチャットに集まります。",
       },
     },
     trust: {
@@ -407,6 +455,58 @@ export const ja = {
       menuCopy: "Codex、Claude、Kimi、OpenCode",
       title: "Agent を替えても、ワークスペースはそのまま。",
       deck: "Codex、Claude Code、Kimi Code、OpenCode、ローカル ACP Agent をひとつのワークスペースで実行。公式 CLI とお持ちのプランをそのまま使えます。",
+    },
+    "review-ui": {
+      metaTitle: "Review UI — 実画面キャプチャによるオフライン UI 検収マップ",
+      metaDescription:
+        "/review-ui で Web・iOS・Android の実画面を自動操作し、ライト／ダークの実写キャプチャ、例外分岐、正直な証跡レポートをオフライン検収マップにまとめます。",
+      label: "Review UI",
+      menuCopy: "オフライン検収マップで実画面を確認",
+      title: "実画面を歩いて、検収を 1 枚のマップに。",
+      deck: "コード差分を読まなくても、すべての画面と例外状態が正しく動くかひと目で確認できます。/review-ui を実行すると、ブラウザーやシミュレーターを実操作し、オフラインで拡大確認できる UI Journey マップと証跡を届けます。",
+      pillars: [
+        {
+          title: "実写のみ。偽造や色反転は一切なし",
+          body: "すべての画像は Browser・Device パネルからの実撮影。未実装画面を描き足したり、ライト画面を反転してダーク風に見せたりしません。",
+        },
+        {
+          title: "検証済みと未検証を正直に明記",
+          body: "ソースの commit、端末サイズ、言語、Fixture の有無、環境制約で試せなかった経路まで自動で記録します。",
+        },
+        {
+          title: "読み取り専用で、オフラインでいつでも再確認",
+          body: "検収中はアプリコードを書き換えません。出力は .bottega/ui-reviews/ に外部通信なしの静的バンドルとして保存されます。",
+        },
+      ],
+      stories: [
+        {
+          eyebrow: "実ブラウザー・実機キャプチャ",
+          title: "実画面を操作し、ライトとダークを対で撮影。",
+          body: "Agent が Bottega の Browser・Device パネルで実際にタップや入力、外観切り替えを行って撮影。両テーマ対応のアプリならマップ全体をワンクリックで切り替えられます。",
+          points: [
+            "デスクトップ Web、モバイル幅、iOS・Android シミュレーターに対応",
+            "各スクリーンショットのサイズと SHA-256 チェックサムを自動検証",
+          ],
+        },
+        {
+          eyebrow: "主経路と折りたたみ例外分岐",
+          title: "正常フローを見やすく保ちつつ、境界状態も漏らさない。",
+          body: "不具合の多くは空状態、オフライン再試行、入力エラーに潜みます。Review UI は最短の主経路を横に並べ、例外分岐を発生元の下に折りたたんで整理します。",
+          points: [
+            "重なりのない自動レイアウトとスムーズなズーム・キーボード移動",
+            "失敗状態も隠さずそのまま撮影し、原因とあわせて記録",
+          ],
+        },
+        {
+          eyebrow: "正直な証跡レポート",
+          title: "何が検証できて、何が未検証かを一目で把握。",
+          body: "ビューアー内の Evidence モーダルに加え、読みやすい REVIEW.md と構造化された journey.json を同梱し、実測結果と環境上の制約を明確に分けます。",
+          points: [
+            "ローカル Fixture か本番バックエンドかを明示して誤解を防止",
+            "気になる箇所はチャットへ戻して修正し、そのまま再撮影で検収",
+          ],
+        },
+      ],
     },
     apps: {
       metaTitle: "AI エージェントでアプリを構築・インストール",
@@ -1035,6 +1135,70 @@ export const ja = {
         reply:
           "Base の{table}に 16 行追加しました。合計は {sum} です。次からはどの Agent でも読めます。",
         link: "テーブルを開く",
+      },
+    },
+    reviewUi: {
+      chatTitle: "Weekend Atlas を検収",
+      openMapLink: "検収マップを開く",
+      viewerTitle: "Weekend Atlas · ルート詳細検収",
+      viewerSubtitle: "iOS 26 · オフラインバンドル",
+      themeLight: "ライト表示",
+      themeDark: "ダーク表示",
+      evidenceLabel: "証跡",
+      verifiedBadge: "検証済み",
+      testedBadge: "実測済み",
+      chats: {
+        journey: {
+          request: "/review-ui Explore・Trail・Saved の主経路を実操作して検収マップを作って。",
+          reply:
+            "iPhone 18 Pro シミュレーターで主要 3 画面をライト／ダーク両方で撮影し、右側のブラウザーパネルでオフライン検収マップを開きました。",
+        },
+        branch: {
+          request: "/review-ui オフライン再試行と保存リストの空状態も省かず確認して。",
+          reply:
+            "02 Trail 配下の例外分岐を展開しました。オフライン時はキャッシュ表示と再試行バーが機能し、空状態から Explore へ戻れます。",
+        },
+        evidence: {
+          request: "/review-ui 検証できた点と環境制約で未検証の点を証跡レポートにまとめて。",
+          reply:
+            "REVIEW.md と journey.json を出力しました。5 状態の SHA-256 検証が完了し、サンドボックス認証のない実決済のみ未検証として明記しています。",
+        },
+      },
+      screens: {
+        explore: "ホーム一覧 · 402×874",
+        trail: "詳細と保存 · 分岐起点",
+        saved: "保存一覧 · オフライン対応",
+      },
+      edges: ["詳細へ", "保存"],
+      branchPill: "↳ 分岐: オフライン再試行・空状態 (+2 ノード)",
+      branchMeta: "実写 5 枚 · モック 0",
+      branchPanelTitle: "02 Trail · 例外と境界分岐（2 件展開）",
+      branchPanelTag: "実機キャプチャ",
+      branches: [
+        {
+          title: "オフライン読み込み失敗",
+          body: "取得済みの標高情報を残したまま上部に再試行バーを表示し、白画面を防ぎます。",
+        },
+        {
+          title: "保存リストの空状態",
+          body: "保存をすべて解除すると案内文と「ルートを探す」ボタンを表示し、01 Explore に戻ります。",
+        },
+      ],
+      evidence: {
+        title: "Evidence · 正直な証跡レポート",
+        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
+        fixtureBadge: "Fixture データ",
+        verifiedHeading: "検証済み (3)",
+        verified: [
+          "Explore → Trail → Saved の画面遷移と保存状態の同期",
+          "主要 3 画面のライト／ダーク実写キャプチャ（色反転なし）",
+          "オフライン再試行からの復帰と保存空状態の導線を確認",
+        ],
+        unverifiedHeading: "未検証と環境制約 (2)",
+        unverified: "Apple Pay の実決済コールバック（ローカルにサンドボックス認証なし）",
+        limitation: "本番のリアルタイム天気 API ではなくローカル Fixture データで撮影",
+        runtime: "runtime: Bottega Device Panel",
+        checksum: "locale: ja · SHA-256 検証済み",
       },
     },
     baseVisual: {

@@ -3,7 +3,7 @@
 /**
  * [INPUT]: Uses the shared thread header, Composer frame, Agent models and logos, localized Chat chrome, and the Handoff elapsed-time formatter.
  * [OUTPUT]: Exports StoryWindow, which scales one sidebar-less product window into its figure card (and to its height when the card sets one), and StoryChat, the Chat column inside it.
- * [POS]: Shared frame for the Build apps (02) and Docs & data (03) stories.
+ * [POS]: Shared frame for the Build apps (01), Review UI (02), and Docs & data (03) stories.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -20,7 +20,15 @@ import { ProductThreadHeader } from "../../../window/product-window";
 const NATURAL_WIDTH = 1000;
 const MIN_HEIGHT = 480;
 
-export function StoryWindow({ chat, panel }: { chat: ReactNode; panel: ReactNode }) {
+export function StoryWindow({
+  chat,
+  panel,
+  minHeight = MIN_HEIGHT,
+}: {
+  chat: ReactNode;
+  panel: ReactNode;
+  minHeight?: number;
+}) {
   const fit = useRef<HTMLDivElement>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The zoom and height follow the card's measured size.
@@ -29,13 +37,13 @@ export function StoryWindow({ chat, panel }: { chat: ReactNode; panel: ReactNode
     if (!node) return;
     const observer = new ResizeObserver(([entry]) => {
       const { inlineSize, blockSize } = entry.contentBoxSize[0];
-      const zoom = Math.min(1, inlineSize / NATURAL_WIDTH, blockSize / MIN_HEIGHT);
+      const zoom = Math.min(1, inlineSize / NATURAL_WIDTH, blockSize / minHeight);
       node.style.setProperty("--ws-zoom", String(zoom));
       node.style.setProperty("--ws-height", `${blockSize / zoom}px`);
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [minHeight]);
 
   return (
     <div className="ws-fit" ref={fit} aria-hidden="true" inert>

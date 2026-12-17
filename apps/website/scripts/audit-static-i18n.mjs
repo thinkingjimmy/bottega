@@ -26,6 +26,7 @@ const logicalPaths = [
   "/compare/claude-desktop/",
   "/compare/cursor/",
   "/features/agents/",
+  "/features/review-ui/",
   "/features/apps/",
   "/features/customizable/",
   "/features/base/",

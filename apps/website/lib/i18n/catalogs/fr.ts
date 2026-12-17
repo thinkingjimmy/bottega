@@ -78,25 +78,30 @@ export const fr = {
       chatChipCompact: "Chat",
       artifactChip: "Design UI",
     },
-    agents: {
-      title: ["Utilisez vos Agents habituels.", "Gardez vos abonnements actuels."],
-      lede: "Réunissez Codex, Claude Code, Kimi Code, OpenCode et d’autres dans un seul espace, avec vos propres comptes ou clés API.",
-      roster: {
-        codex:
-          "La CLI Codex officielle, avec votre compte, vos modèles et vos règles d’approbation.",
-        claude: "Votre Claude Code local, avec votre abonnement et tous ses modèles.",
-        kimi: "La CLI Kimi Code officielle, connectée avec votre propre compte.",
-        opencode: "OpenCode avec tous les fournisseurs de modèles déjà configurés.",
-      },
-      more: {
-        title: "Autres Agents",
-        connection: "Direct ou via ACP",
-        description: "Ajoutez Pi ou connectez Hermes Agent et DeepSeek Harness en ACP local.",
-      },
-      handoff: {
-        eyebrow: "Relais",
-        title: "Concevez avec un Agent. Codez avec un autre.",
-        body: "Claude crée le design dans Canvas, puis confie le code à Codex et la revue mobile à Kimi. Tout revient dans le même Chat.",
+    workflow: {
+      title: ["Concevez, testez, validez.", "Faites naître votre produit étape par étape."],
+      lede: "Oubliez les murs de terminal et les diffs illisibles. Alignez vos écrans sur Canvas, testez-les en direct sur simulateur ou navigateur, vérifiez chaque parcours avec Review UI et gardez vos documents et données au même endroit.",
+      stages: {
+        design: {
+          title: "Concevoir",
+          note: "Canvas",
+          body: "Explorez la mise en page et les parcours sur Canvas, commentez visuellement et validez avant de coder.",
+        },
+        preview: {
+          title: "Tester en direct",
+          note: "Appareil & Navigateur",
+          body: "Lancez vos aperçus iOS, Android et web à côté du Chat et cliquez sur n’importe quel élément pour demander un ajustement.",
+        },
+        verify: {
+          title: "Valider l’UI",
+          note: "/review-ui",
+          body: "Parcourez automatiquement les flux réels et cas limites pour produire une carte UI Journey hors ligne et des preuves honnêtes.",
+        },
+        docsBase: {
+          title: "Docs & Données",
+          note: "Open Artifact & Base",
+          body: "Gardez notes, présentations, tableurs et tables Base partagées juste à côté du produit.",
+        },
       },
       build: {
         eyebrow: "Créer des apps",
@@ -114,6 +119,28 @@ export const fr = {
           browser: {
             name: "Navigateur",
             description: "Cliquez pour laisser une note",
+          },
+        },
+      },
+      reviewUi: {
+        eyebrow: "Review UI",
+        title: "Parcourez la vraie app. Validez sur une carte.",
+        body: "Tapez {command} et votre Agent pilote le vrai navigateur ou simulateur sur le parcours principal et ses branches limites, avec captures clair/sombre et rapport de preuves hors ligne.",
+        themeSwitchLabel: "Apparence de la visionneuse",
+        themeLight: "Vue claire",
+        themeDark: "Vue sombre",
+        cases: {
+          journey: {
+            name: "Carte du parcours",
+            description: "Captures réelles du flux principal",
+          },
+          branch: {
+            name: "Branches limites",
+            description: "Hors ligne, reprise et états vides",
+          },
+          evidence: {
+            name: "Preuves honnêtes",
+            description: "Distingue vérifié et non testé",
           },
         },
       },
@@ -139,6 +166,27 @@ export const fr = {
             description: "Données partagées",
           },
         },
+      },
+    },
+    agents: {
+      title: ["Utilisez vos Agents habituels.", "Gardez vos abonnements actuels."],
+      lede: "Réunissez Codex, Claude Code, Kimi Code, OpenCode et d’autres dans un seul espace, avec vos propres comptes ou clés API.",
+      roster: {
+        codex:
+          "La CLI Codex officielle, avec votre compte, vos modèles et vos règles d’approbation.",
+        claude: "Votre Claude Code local, avec votre abonnement et tous ses modèles.",
+        kimi: "La CLI Kimi Code officielle, connectée avec votre propre compte.",
+        opencode: "OpenCode avec tous les fournisseurs de modèles déjà configurés.",
+      },
+      more: {
+        title: "Autres Agents",
+        connection: "Direct ou via ACP",
+        description: "Ajoutez Pi ou connectez Hermes Agent et DeepSeek Harness en ACP local.",
+      },
+      handoff: {
+        eyebrow: "Relais",
+        title: "Concevez avec un Agent. Codez avec un autre.",
+        body: "Claude crée le design dans Canvas, puis confie le code à Codex et la revue mobile à Kimi. Tout revient dans le même Chat.",
       },
     },
     trust: {
@@ -410,6 +458,58 @@ export const fr = {
       menuCopy: "Codex, Claude, Kimi et OpenCode",
       title: "Changez d’Agent, gardez votre espace.",
       deck: "Exécutez Codex, Claude Code, Kimi Code, OpenCode et vos Agents ACP locaux côte à côte — avec leurs CLI officielles et vos abonnements actuels.",
+    },
+    "review-ui": {
+      metaTitle: "Review UI — Carte de validation UI hors ligne",
+      metaDescription:
+        "Lancez /review-ui pour parcourir vos flux web, iOS et Android réels, capturer les thèmes clair/sombre, déplier les cas limites et consulter des preuves honnêtes.",
+      label: "Review UI",
+      menuCopy: "Validez les vrais écrans sur une carte hors ligne",
+      title: "Parcourez la vraie app. Validez sur une carte.",
+      deck: "Plus besoin de lire des diffs de code pour savoir si chaque écran fonctionne. Tapez /review-ui : Bottega pilote le vrai navigateur ou simulateur et livre une carte interactive UI Journey hors ligne avec preuves vérifiées.",
+      pillars: [
+        {
+          title: "Des captures réelles, jamais simulées",
+          body: "Chaque image provient d’une vraie exécution Browser ou Device : jamais de maquette inventée ni de thème clair inversé pour simuler le mode sombre.",
+        },
+        {
+          title: "Vérifié et non testé clairement séparés",
+          body: "Chaque revue enregistre le commit, l’appareil, la langue, l’usage de fixtures et les parcours que l’environnement n’a pas permis de tester.",
+        },
+        {
+          title: "Lecture seule et consultable hors ligne",
+          body: "La revue ne modifie jamais le code applicatif et enregistre un bundle statique autonome dans .bottega/ui-reviews/.",
+        },
+      ],
+      stories: [
+        {
+          eyebrow: "Capture navigateur et appareil réel",
+          title: "Pilotez la vraie interface en mode clair et sombre.",
+          body: "Votre Agent clique, saisit, bascule l’apparence et capture chaque état dans les panneaux Browser et Device de Bottega. Comparez toute la carte en un clic.",
+          points: [
+            "Couvre le web desktop, les largeurs mobiles et les simulateurs iOS/Android",
+            "Enregistre dimensions exactes et empreintes SHA-256 pour chaque capture",
+          ],
+        },
+        {
+          eyebrow: "Parcours principal et branches repliables",
+          title: "Un flux principal limpide, tous les cas limites sous la main.",
+          body: "Les régressions se cachent dans les états vides, reprises hors ligne et erreurs de saisie. Review UI aligne le parcours principal et replie chaque branche juste dessous.",
+          points: [
+            "Mise en page automatique sans chevauchement, zoom fluide et navigation clavier",
+            "Les états cassés sont capturés honnêtement au lieu d’être masqués",
+          ],
+        },
+        {
+          eyebrow: "Rapport de preuves honnête",
+          title: "Sachez ce qui a vraiment été prouvé — et ce qui ne l’a pas été.",
+          body: "Chaque revue inclut la fenêtre Evidence ainsi que REVIEW.md et journey.json, séparant clairement les tests réels des limites d’environnement.",
+          points: [
+            "Signale les données fixture locales face aux services réels",
+            "Renvoyez un détail perfectible au Chat pour corriger et recapturer",
+          ],
+        },
+      ],
     },
     apps: {
       metaTitle: "Créer des applications avec vos agents IA",
@@ -1079,6 +1179,70 @@ export const fr = {
         reply:
           "J’ai ajouté 16 lignes au {table} dans Base. Le total est de {sum}, et n’importe quel Agent pourra les relire.",
         link: "Ouvrir la table",
+      },
+    },
+    reviewUi: {
+      chatTitle: "Valider Weekend Atlas",
+      openMapLink: "Ouvrir la carte",
+      viewerTitle: "Weekend Atlas · Revue du parcours",
+      viewerSubtitle: "iOS 26 · Bundle hors ligne",
+      themeLight: "Clair",
+      themeDark: "Sombre",
+      evidenceLabel: "Preuves",
+      verifiedBadge: "Vérifié",
+      testedBadge: "Testé",
+      chats: {
+        journey: {
+          request: "/review-ui Parcours Explore, Trail et Saved pour créer la carte de validation.",
+          reply:
+            "Les 3 écrans principaux ont été capturés sur iPhone 18 Pro en clair et sombre, puis ouverts dans le panneau navigateur.",
+        },
+        branch: {
+          request: "/review-ui Vérifie aussi la reprise hors ligne et l’état vide des favoris.",
+          reply:
+            "Branches déployées sous 02 Trail : le mode hors ligne conserve le dénivelé avec un bandeau de reprise, et l’état vide renvoie vers Explore.",
+        },
+        evidence: {
+          request: "/review-ui Joins un rapport Evidence distinguant ce qui est prouvé ou non.",
+          reply:
+            "REVIEW.md et journey.json générés : 5 états validés par SHA-256 ; le paiement réel reste marqué non vérifié faute d’accès sandbox.",
+        },
+      },
+      screens: {
+        explore: "Accueil · 402×874",
+        trail: "Détail & favori · Embranchement",
+        saved: "Favoris · Cache hors ligne",
+      },
+      edges: ["Ouvrir", "Enregistrer"],
+      branchPill: "↳ Branches : reprise hors ligne & état vide (+2 nœuds)",
+      branchMeta: "5 captures réelles · 0 maquette",
+      branchPanelTitle: "02 Trail · Branches limites (2 dépliées)",
+      branchPanelTag: "Capture réelle",
+      branches: [
+        {
+          title: "Erreur réseau hors ligne",
+          body: "Conserve les infos en cache et affiche un bandeau Réessayer au lieu d’un écran vide.",
+        },
+        {
+          title: "Liste Favoris vide",
+          body: "Supprimer tous les favoris affiche un état vide clair avec un bouton de retour vers 01 Explore.",
+        },
+      ],
+      evidence: {
+        title: "Evidence · Rapport de vérification",
+        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
+        fixtureBadge: "Données fixture",
+        verifiedHeading: "Vérifié (3)",
+        verified: [
+          "Navigation complète Explore → Trail → Saved et synchronisation des favoris",
+          "Captures clair et sombre appariées sur les 3 écrans principaux",
+          "Reprise hors ligne et guidage d’état vide vérifiés en direct",
+        ],
+        unverifiedHeading: "Non vérifié et limites (2)",
+        unverified: "Rappel Apple Pay réel (identifiants sandbox absents en local)",
+        limitation: "Capturé sur des sentiers fixture locaux et non sur l’API météo réelle",
+        runtime: "runtime : Bottega Device Panel",
+        checksum: "locale : fr · SHA-256 vérifié",
       },
     },
     baseVisual: {

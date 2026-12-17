@@ -3,7 +3,7 @@
 /**
  * [INPUT]: Uses localized Docs & data copy and DemoData, useCarousel and usePlayWhenSeen, Story/FigureCard/Cases, StoryWindow/StoryChat, the editor screenshots, and BaseWorkspace.
  * [OUTPUT]: Exports DocsStory, whose Docs, Slides, Sheets, and Base cases switch the Chat and panel in one product window, with inline Open Artifact credit.
- * [POS]: Story 03 in the homepage Agents section.
+ * [POS]: Story 03 in the homepage Workflow section.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -34,7 +34,7 @@ export function DocsStory({
   locale,
   readMore,
 }: {
-  copy: SiteCatalog["home"]["agents"]["docs"];
+  copy: SiteCatalog["home"]["workflow"]["docs"];
   demo: DemoData;
   locale: Locale;
   readMore: string;
