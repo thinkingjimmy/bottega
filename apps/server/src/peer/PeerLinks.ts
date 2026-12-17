@@ -645,8 +645,8 @@ const make = Effect.gen(function* () {
         }),
       )
       .pipe(Effect.onError(() => secrets.remove(secretName).pipe(Effect.ignore)));
-    // Linking again replaces the old token. A racing link may leave its own
-    // behind; it is unused either way.
+    // Linking again replaces the old token and ends its session there, as unlinking does.
+    // A racing link may leave its own behind; it is unused either way.
     // bottega: Revoke the superseded peer-link session when replacing or downgrading a link, and surface incomplete revocation.
     let previousRevoked: boolean | undefined;
     let replacementError: string | null = null;
