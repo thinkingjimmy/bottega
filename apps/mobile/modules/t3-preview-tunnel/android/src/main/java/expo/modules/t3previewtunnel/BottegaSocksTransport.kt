@@ -40,14 +40,17 @@ internal object BottegaSocksTransport {
   ) {
     // Always verify live upstream service identity before any cache read, cache write, or rewrite.
     var retriedAccess = false
+    var retryUrl: String? = null
     while (true) {
-      val cached = if (!retriedAccess && environmentId.isNotEmpty()) {
+      val reuseUrl = retryUrl
+      retryUrl = null
+      val cached = if (reuseUrl == null && !retriedAccess && environmentId.isNotEmpty()) {
         BottegaTunnelAccessCache.validEntry(environmentId)
       } else {
         null
       }
       val fromCache = cached != null
-      val baseUrl = cached?.url ?: requestAccess()
+      val baseUrl = reuseUrl ?: cached?.url ?: requestAccess()
       if (baseUrl == null) {
         setLastFailure(TunnelFailure.ENVIRONMENT)
         runCatching { output.write(reply(false)) }
@@ -66,9 +69,15 @@ internal object BottegaSocksTransport {
 
       var retryFreshAccess = false
       if (muxClient != null && useMux) {
+        val openFuture = muxClient.openStream(port, baseUrl)
         val openResult = runCatching {
-          muxClient.openStream(port, baseUrl).get(15, TimeUnit.SECONDS)
-        }.getOrElse { BottegaMuxOpenResult.Failed(BottegaMuxOpenFailure.ENVIRONMENT) }
+          openFuture.get(25, TimeUnit.SECONDS)
+        }.getOrElse {
+          if (!openFuture.cancel(false) && openFuture.isDone && !openFuture.isCancelled) {
+            (openFuture.getNow(null) as? BottegaMuxOpenResult.Opened)?.stream?.close(sendReset = true)
+          }
+          BottegaMuxOpenResult.Failed(BottegaMuxOpenFailure.ENVIRONMENT)
+        }
 
         when (openResult) {
           is BottegaMuxOpenResult.Opened -> {
@@ -116,6 +125,22 @@ internal object BottegaSocksTransport {
                 setLastFailure(TunnelFailure.OUTDATED)
                 runCatching { output.write(reply(false)) }
                 return
+              }
+
+              BottegaMuxOpenFailure.STALE_CONNECTION -> {
+                if (!retriedAccess) {
+                  retriedAccess = true
+                  if (fromCache && environmentId.isNotEmpty()) {
+                    BottegaTunnelAccessCache.invalidate(environmentId)
+                  } else {
+                    retryUrl = baseUrl
+                  }
+                  retryFreshAccess = true
+                } else {
+                  setLastFailure(TunnelFailure.ENVIRONMENT)
+                  runCatching { output.write(reply(false)) }
+                  return
+                }
               }
 
               BottegaMuxOpenFailure.ENVIRONMENT -> {

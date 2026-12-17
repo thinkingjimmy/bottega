@@ -364,6 +364,15 @@ final class MockMuxTunnelServer: @unchecked Sendable {
 
   private var muxUpgradeCount = 0
   private var legacyUpgradeCount = 0
+  private var muxUpgradeWaiters: [(minTotal: Int, semaphore: DispatchSemaphore)] = []
+  private var activeMuxConnections: [ObjectIdentifier: NWConnection] = [:]
+  private var blackholedConnections: Set<ObjectIdentifier> = []
+  private var blackholeAllOpens = false
+  private var stallNextMuxHandshakes = 0
+  private var stalledConnections: [NWConnection] = []
+  private var dropOnNextOpenConnections: Set<ObjectIdentifier> = []
+  private var dropOnNextPingConnections: Set<ObjectIdentifier> = []
+  private var receivedPingCount = 0
   private var openPorts: [UInt16] = []
   private var receivedWindows: [UInt32: UInt32] = [:]
   private var windowWaiters: [(minTotal: UInt32, semaphore: DispatchSemaphore)] = []
@@ -384,9 +393,53 @@ final class MockMuxTunnelServer: @unchecked Sendable {
 
   var muxUpgrades: Int { lock.withLock { muxUpgradeCount } }
   var legacyUpgrades: Int { lock.withLock { legacyUpgradeCount } }
+  var pingCount: Int { lock.withLock { receivedPingCount } }
   var openedPorts: [UInt16] { lock.withLock { openPorts } }
   var windows: [UInt32: UInt32] { lock.withLock { receivedWindows } }
   var requests: [String] { lock.withLock { seenRequests } }
+
+  func blackholeCurrentMuxConnections() {
+    lock.withLock {
+      for id in activeMuxConnections.keys {
+        blackholedConnections.insert(id)
+      }
+    }
+  }
+
+  func setBlackholeAllOpens(_ enabled: Bool) {
+    lock.withLock { blackholeAllOpens = enabled }
+  }
+
+  func setStallNextMuxHandshakes(_ count: Int) {
+    lock.withLock { stallNextMuxHandshakes = count }
+  }
+
+  func dropNextOpenOnCurrentMuxConnections() {
+    lock.withLock {
+      for id in activeMuxConnections.keys {
+        dropOnNextOpenConnections.insert(id)
+      }
+    }
+  }
+
+  func dropNextPingOnCurrentMuxConnections() {
+    lock.withLock {
+      for id in activeMuxConnections.keys {
+        dropOnNextPingConnections.insert(id)
+      }
+    }
+  }
+
+  func waitForMuxUpgrades(atLeast minTotal: Int, timeout: TimeInterval = 5) -> Bool {
+    let sem = DispatchSemaphore(value: 0)
+    let alreadyMet: Bool = lock.withLock {
+      if muxUpgradeCount >= minTotal { return true }
+      muxUpgradeWaiters.append((minTotal, sem))
+      return false
+    }
+    if alreadyMet { return true }
+    return sem.wait(timeout: .now() + timeout) == .success
+  }
 
   func revokeArtifactPort(_ port: UInt16) {
     lock.withLock { _ = artifactPorts.remove(port) }
@@ -424,7 +477,15 @@ final class MockMuxTunnelServer: @unchecked Sendable {
     return boundPort
   }
 
-  func stop() { listener?.cancel() }
+  func stop() {
+    listener?.cancel()
+    let stalled = lock.withLock {
+      let current = stalledConnections
+      stalledConnections.removeAll()
+      return current
+    }
+    for conn in stalled { conn.cancel() }
+  }
 
   private func serve(_ conn: NWConnection) {
     conn.start(queue: queue)
@@ -438,14 +499,40 @@ final class MockMuxTunnelServer: @unchecked Sendable {
         let lines = headerText.components(separatedBy: "\r\n")
         let path = lines.first?.split(separator: " ").dropFirst().first.map(String.init) ?? ""
         let isMux = path.hasPrefix("/api/preview/tunnel/mux")
+        if isMux && self.lock.withLock({
+          if self.stallNextMuxHandshakes > 0 {
+            self.stallNextMuxHandshakes -= 1
+            self.stalledConnections.append(conn)
+            return true
+          }
+          return false
+        }) {
+          // Intentionally keep the TCP socket open without sending HTTP 101.
+          return
+        }
         if isMux && self.rejectMuxWith404 {
           let resp = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
           conn.send(content: Data(resp.utf8), completion: .contentProcessed { _ in conn.cancel() })
           return
         }
-        self.lock.withLock {
-          if isMux { self.muxUpgradeCount += 1 } else { self.legacyUpgradeCount += 1 }
+        let upgradeWaitersToSignal: [DispatchSemaphore] = self.lock.withLock {
+          if isMux {
+            self.muxUpgradeCount += 1
+            self.activeMuxConnections[ObjectIdentifier(conn)] = conn
+          } else {
+            self.legacyUpgradeCount += 1
+          }
+          var ready: [DispatchSemaphore] = []
+          self.muxUpgradeWaiters.removeAll { waiter in
+            if self.muxUpgradeCount >= waiter.minTotal {
+              ready.append(waiter.semaphore)
+              return true
+            }
+            return false
+          }
+          return ready
         }
+        for sem in upgradeWaitersToSignal { sem.signal() }
         let keyLine = lines.first { $0.lowercased().hasPrefix("sec-websocket-key:") } ?? ""
         let key = keyLine.split(separator: ":", maxSplits: 1).last?.trimmingCharacters(in: .whitespaces) ?? ""
         let acceptDigest = Insecure.SHA1.hash(data: Data((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").utf8))
@@ -520,8 +607,20 @@ final class MockMuxTunnelServer: @unchecked Sendable {
     let streamId = (UInt32(frame[1]) << 24) | (UInt32(frame[2]) << 16) | (UInt32(frame[3]) << 8) | UInt32(frame[4])
     let payload = Data(frame.dropFirst(5))
 
+    let connId = ObjectIdentifier(conn)
+    if lock.withLock({ blackholedConnections.contains(connId) || (type == 0x01 && blackholeAllOpens) }) {
+      if type == 0x08 {
+        lock.withLock { receivedPingCount += 1 }
+      }
+      return
+    }
+
     switch type {
     case 0x01: // OPEN
+      if lock.withLock({ dropOnNextOpenConnections.remove(connId) != nil }) {
+        conn.cancel()
+        return
+      }
       guard payload.count >= 2 else { return }
       let port = (UInt16(payload[0]) << 8) | UInt16(payload[1])
       lock.withLock { openPorts.append(port) }
@@ -581,6 +680,14 @@ final class MockMuxTunnelServer: @unchecked Sendable {
         return ready
       }
       for sem in toSignal { sem.signal() }
+    case 0x08: // PING
+      lock.withLock { receivedPingCount += 1 }
+      if lock.withLock({ dropOnNextPingConnections.remove(connId) != nil }) {
+        conn.cancel()
+        return
+      }
+      let pong = BottegaTunnelMuxClient.encodeFrame(type: 0x09, streamId: 0, payload: payload)
+      conn.send(content: Self.makeWsBinaryFrame(pong), completion: .idempotent)
     default:
       break
     }
@@ -856,6 +963,241 @@ do {
   )
   check(res.socksStatus == 0 && res.response.contains("legacy-ok"), "Mux 404 should transparently fall back to legacy tunnel")
   check(server.legacyUpgrades == 1, "Expected 1 legacy fallback WebSocket upgrade, got \(server.legacyUpgrades)")
+}
+
+// 7. Verify a dead pre-existing mux socket transparently reconnects ONCE even when access was not from cache (`fromCache == false`).
+do {
+  let muxClient = BottegaTunnelMuxClient()
+  defer { muxClient.stop() }
+  let server = MockMuxTunnelServer { _, _ in
+    let body = "reconnected-ok"
+    return (Data("HTTP/1.1 200 OK\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)".utf8), false)
+  }
+  let tunnelPort = server.start()
+  defer { server.stop() }
+
+  let socksReady = DispatchSemaphore(value: 0)
+  var socksPort: UInt16 = 0
+  let listener = T3SocksListener(environmentId: "test-env-stale-drop", muxClient: muxClient) { completion in
+    completion("ws://127.0.0.1:\(tunnelPort)/api/preview/tunnel")
+  }
+  listener.start(onReady: { port in
+    socksPort = port
+    socksReady.signal()
+  })
+  defer { listener.stop() }
+  check(socksReady.wait(timeout: .now() + 5) == .success, "Stale-drop test listener failed to bind")
+
+  let first = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /one HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(first.socksStatus == 0 && first.response.contains("reconnected-ok"), "Initial mux request failed")
+  check(server.muxUpgrades == 1, "Expected 1 initial mux upgrade, got \(server.muxUpgrades)")
+
+  // Simulate the remote/NAT killing the idle mux connection right when the next OPEN arrives.
+  server.dropNextOpenOnCurrentMuxConnections()
+  let second = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /two HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(second.socksStatus == 0 && second.response.contains("reconnected-ok"), "Stale mux drop should transparently reconnect even when fromCache == false (status=\(second.socksStatus))")
+  check(server.muxUpgrades == 2, "Expected 2 mux upgrades after stale reconnect, got \(server.muxUpgrades)")
+}
+
+// 8. Verify a half-open (blackholed) mux socket times out on OPEN, tears down, and reconnects once (and shares one retry budget with cached access).
+do {
+  let muxClient = BottegaTunnelMuxClient(connectTimeout: 2, openTimeout: 0.25, pingInterval: 0, pingTimeout: 0.2)
+  defer { muxClient.stop() }
+  let server = MockMuxTunnelServer { _, _ in
+    let body = "timeout-recovered-ok"
+    return (Data("HTTP/1.1 200 OK\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)".utf8), false)
+  }
+  let tunnelPort = server.start()
+  defer { server.stop() }
+
+  let envId = "test-env-stale-timeout"
+  let baseUrl = "ws://127.0.0.1:\(tunnelPort)/api/preview/tunnel"
+  let socksReady = DispatchSemaphore(value: 0)
+  var socksPort: UInt16 = 0
+  let listener = T3SocksListener(environmentId: envId, muxClient: muxClient) { completion in
+    completion(baseUrl)
+  }
+  listener.start(onReady: { port in
+    socksPort = port
+    socksReady.signal()
+  })
+  defer { listener.stop() }
+  check(socksReady.wait(timeout: .now() + 5) == .success, "Stale-timeout test listener failed to bind")
+
+  let first = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /one HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(first.socksStatus == 0 && first.response.contains("timeout-recovered-ok"), "Initial request failed")
+
+  // Blackhole the active connection so OPEN writes succeed locally but OPEN_OK never arrives.
+  server.blackholeCurrentMuxConnections()
+  let second = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /two HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(second.socksStatus == 0 && second.response.contains("timeout-recovered-ok"), "Half-open mux socket should recover after openTimeout (status=\(second.socksStatus))")
+  check(server.muxUpgrades == 2, "Expected 2 mux upgrades after half-open timeout recovery, got \(server.muxUpgrades)")
+
+  // With cached access AND a blackholed replacement socket, mux + SOCKS share a single retry budget (1 replacement upgrade, not 2).
+  BottegaTunnelAccessCache.shared.update(
+    environmentId: envId,
+    url: baseUrl,
+    expiresAtMs: Date().timeIntervalSince1970 * 1000 + 300_000,
+    muxSupported: true
+  )
+  defer { BottegaTunnelAccessCache.shared.invalidate(environmentId: envId) }
+  server.setBlackholeAllOpens(true)
+  let third = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /three HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(third.socksStatus == 1, "Expected SOCKS5 failure when replacement mux socket also blackholes")
+  check(server.muxUpgrades == 3, "Cached stale retry must share one retry budget (expected 3 total upgrades, got \(server.muxUpgrades))")
+}
+
+// 9. Verify handleForeground probes a dead mux socket (both pingTimeout and immediate close-on-PING) and proactively reconnects.
+do {
+  let muxClient = BottegaTunnelMuxClient(connectTimeout: 2, openTimeout: 2, pingInterval: 0, pingTimeout: 0.2)
+  defer { muxClient.stop() }
+  let server = MockMuxTunnelServer { _, _ in
+    let body = "foreground-ok"
+    return (Data("HTTP/1.1 200 OK\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)".utf8), false)
+  }
+  let tunnelPort = server.start()
+  defer { server.stop() }
+
+  let baseUrl = "ws://127.0.0.1:\(tunnelPort)/api/preview/tunnel"
+  let socksReady = DispatchSemaphore(value: 0)
+  var socksPort: UInt16 = 0
+  let listener = T3SocksListener(environmentId: "test-env-fg-probe", muxClient: muxClient) { completion in
+    completion(baseUrl)
+  }
+  listener.start(onReady: { port in
+    socksPort = port
+    socksReady.signal()
+  })
+  defer { listener.stop() }
+  check(socksReady.wait(timeout: .now() + 5) == .success, "Foreground probe listener failed to bind")
+
+  let first = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /one HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(first.socksStatus == 0 && first.response.contains("foreground-ok"), "Initial foreground probe request failed")
+
+  // 9a: blackholed socket triggers pingTimeout -> proactive reconnect.
+  server.blackholeCurrentMuxConnections()
+  muxClient.handleForeground(baseUrl: baseUrl)
+  check(server.waitForMuxUpgrades(atLeast: 2, timeout: 3), "handleForeground should probe blackholed mux socket and proactively reconnect")
+  check(server.pingCount >= 1, "Expected foreground liveness PING to be sent, got \(server.pingCount)")
+
+  let second = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /two HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(second.socksStatus == 0 && second.response.contains("foreground-ok"), "Request after foreground ping-timeout reconnect failed")
+  check(server.muxUpgrades == 2, "Expected reused healthy reconnected mux socket, got \(server.muxUpgrades)")
+
+  // 9b: peer closes immediately on PING (receiveLoop fails before pingTimeout) -> proactive reconnect still fires.
+  server.dropNextPingOnCurrentMuxConnections()
+  muxClient.handleForeground(baseUrl: baseUrl)
+  check(server.waitForMuxUpgrades(atLeast: 3, timeout: 3), "handleForeground should proactively reconnect when peer closes on PING")
+
+  let third = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /three HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(third.socksStatus == 0 && third.response.contains("foreground-ok"), "Request after close-on-PING foreground reconnect failed")
+  check(server.muxUpgrades == 3, "Expected reused socket after close-on-PING foreground reconnect, got \(server.muxUpgrades)")
+}
+
+// 10. Verify a stalled WebSocket upgrade times out cleanly and the next request recovers, and a fresh blackholed OPEN does not loop.
+do {
+  let muxClient = BottegaTunnelMuxClient(connectTimeout: 0.25, openTimeout: 0.25, pingInterval: 0, pingTimeout: 0.2)
+  defer { muxClient.stop() }
+  let server = MockMuxTunnelServer { _, _ in
+    let body = "post-stall-ok"
+    return (Data("HTTP/1.1 200 OK\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)".utf8), false)
+  }
+  server.setStallNextMuxHandshakes(1)
+  let tunnelPort = server.start()
+  defer { server.stop() }
+
+  let socksReady = DispatchSemaphore(value: 0)
+  var socksPort: UInt16 = 0
+  let listener = T3SocksListener(environmentId: "test-env-stall-handshake", muxClient: muxClient) { completion in
+    completion("ws://127.0.0.1:\(tunnelPort)/api/preview/tunnel")
+  }
+  listener.start(onReady: { port in
+    socksPort = port
+    socksReady.signal()
+  })
+  defer { listener.stop() }
+  check(socksReady.wait(timeout: .now() + 5) == .success, "Stall-handshake test listener failed to bind")
+
+  let stalled = runSocksHttp(socksPort: socksPort, host: "t3lo.test", destPort: 57077, httpRequest: "")
+  check(stalled.socksStatus == 1, "Stalled WebSocket upgrade should fail cleanly after connectTimeout")
+  check(listener.lastFailure == .environment, "Expected .environment failure on stalled WebSocket upgrade")
+
+  let recovered = runSocksHttp(
+    socksPort: socksPort,
+    host: "t3lo.test",
+    destPort: 57077,
+    httpRequest: "GET /after-stall HTTP/1.1\r\nHost: t3lo.test:57077\r\nConnection: close\r\n\r\n"
+  )
+  check(recovered.socksStatus == 0 && recovered.response.contains("post-stall-ok"), "Next request after stalled WebSocket upgrade must recover cleanly")
+  check(server.muxUpgrades == 1, "Expected 1 completed mux upgrade after stalled handshake, got \(server.muxUpgrades)")
+}
+
+do {
+  let muxClient = BottegaTunnelMuxClient(connectTimeout: 2, openTimeout: 0.25, pingInterval: 0, pingTimeout: 0.2)
+  defer { muxClient.stop() }
+  let server = MockMuxTunnelServer { _, _ in
+    return (Data(), false)
+  }
+  server.setBlackholeAllOpens(true)
+  let tunnelPort = server.start()
+  defer { server.stop() }
+
+  let socksReady = DispatchSemaphore(value: 0)
+  var socksPort: UInt16 = 0
+  let listener = T3SocksListener(environmentId: "test-env-fresh-timeout", muxClient: muxClient) { completion in
+    completion("ws://127.0.0.1:\(tunnelPort)/api/preview/tunnel")
+  }
+  listener.start(onReady: { port in
+    socksPort = port
+    socksReady.signal()
+  })
+  defer { listener.stop() }
+  check(socksReady.wait(timeout: .now() + 5) == .success, "Fresh-timeout test listener failed to bind")
+
+  let res = runSocksHttp(socksPort: socksPort, host: "t3lo.test", destPort: 57077, httpRequest: "")
+  check(res.socksStatus == 1, "Expected SOCKS5 failure 1 when fresh mux open times out, got \(res.socksStatus)")
+  check(listener.lastFailure == .environment, "Expected .environment failure on fresh mux open timeout, got \(String(describing: listener.lastFailure))")
+  check(server.muxUpgrades == 1, "Fresh mux open timeout must NOT retry in a loop (upgrades=\(server.muxUpgrades))")
 }
 
 print("preview-tunnel iOS tests passed")

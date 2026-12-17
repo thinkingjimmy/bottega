@@ -2696,6 +2696,36 @@ it.effect("a request whose frame is not available yet is not a main navigation",
         input: {},
       });
       expect(status.loading).toBe(false);
+
+      // bottega: Frameless navigation failures must also not throw while guarded Back is pending.
+      const browser = yield* ServerBrowser.ServerBrowser;
+      const viewer = yield* browser.attachViewer(viewerInput(tabId, true));
+      const viewerCdp = contexts[0]!.sessions.at(-1)!;
+      const baseSend = viewerCdp.send.getMockImplementation()!;
+      const backStarted = Promise.withResolvers<void>();
+      viewerCdp.send.mockImplementation(async (method, input) => {
+        if (method === "Page.getNavigationHistory") {
+          return {
+            currentIndex: 2,
+            entries: [
+              { id: 1, url: "about:blank" },
+              { id: 2, url: "http://127.0.0.1:49730/a/art_1" },
+              { id: 3, url: "http://127.0.0.1:49730/a/art_1/page-2" },
+            ],
+          };
+        }
+        if (method === "Page.navigateToHistoryEntry") {
+          backStarted.resolve();
+          return {};
+        }
+        return baseSend(method, input);
+      });
+      yield* viewer.input({ type: "takeControl" });
+      yield* viewer.input({ type: "history", delta: -1 });
+      yield* Effect.promise(() => backStarted.promise);
+      expect(() => page.emit("request", frameless)).not.toThrow();
+      expect(() => page.emit("requestfailed", frameless)).not.toThrow();
+      page.emit("framenavigated", page);
     }),
   ).pipe(Effect.provide(layer)),
 );
@@ -4214,6 +4244,133 @@ it.effect.each(["timeout", "full-queue"] as const)(
       }),
     ).pipe(Effect.provide(spaceLayer));
   },
+);
+
+// bottega: Verify leading about:blank history filtering and entryId-verified Back navigation end to end.
+it.effect(
+  "ignores Chromium's initial about:blank history entry for canGoBack and viewer back navigation",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { browser, tabId } = yield* ready;
+        const manager = yield* Manager.PreviewManager;
+        const events = yield* manager.subscribeEvents;
+        const { page, sessions } = contexts[0]!;
+        let history: Record<string, unknown> | Error = {
+          currentIndex: 1,
+          entries: [
+            { id: 1, url: "about:blank" },
+            { id: 2, url: "http://127.0.0.1:49730/a/art_1" },
+          ],
+        };
+        const navigatedEntryIds: Array<number> = [];
+        const installHistoryMock = (cdp: ReturnType<typeof makeSession>) => {
+          const baseSend = cdp.send.getMockImplementation()!;
+          cdp.send.mockImplementation(async (method, input) => {
+            if (method === "Page.getNavigationHistory") {
+              if (history instanceof Error) throw history;
+              return history;
+            }
+            if (method === "Page.navigateToHistoryEntry") {
+              navigatedEntryIds.push((input as { entryId: number }).entryId);
+              page.emit("framenavigated", page);
+              return {};
+            }
+            return baseSend(method, input);
+          });
+        };
+        installHistoryMock(sessions[0]!);
+
+        const viewer = yield* browser.attachViewer(viewerInput(tabId, true));
+        installHistoryMock(sessions.at(-1)!);
+        yield* viewer.input({ type: "takeControl" });
+
+        page.commit("http://127.0.0.1:49730/a/art_1");
+        page.emit("load");
+        let loaded = yield* PubSub.take(events);
+        while (
+          loaded.type !== "navigated" ||
+          loaded.snapshot.navStatus._tag !== "Success" ||
+          loaded.snapshot.navStatus.url !== "http://127.0.0.1:49730/a/art_1"
+        ) {
+          loaded = yield* PubSub.take(events);
+        }
+        expect(loaded.snapshot.canGoBack).toBe(false);
+
+        yield* viewer.input({ type: "history", delta: -1 });
+        expect(page.goBack).not.toHaveBeenCalled();
+        expect(navigatedEntryIds).toEqual([]);
+
+        // Failed history lookup must not fall through to unguarded goBack().
+        history = new Error("history unavailable");
+        yield* viewer.input({ type: "history", delta: -1 });
+        expect(page.goBack).not.toHaveBeenCalled();
+        expect(navigatedEntryIds).toEqual([]);
+
+        history = {
+          currentIndex: 2,
+          entries: [
+            { id: 1, url: "about:blank" },
+            { id: 2, url: "http://127.0.0.1:49730/a/art_1" },
+            { id: 3, url: "http://127.0.0.1:49730/a/art_1/page-2" },
+          ],
+        };
+        page.commit("http://127.0.0.1:49730/a/art_1/page-2");
+        page.emit("load");
+        loaded = yield* PubSub.take(events);
+        while (
+          loaded.type !== "navigated" ||
+          loaded.snapshot.navStatus._tag !== "Success" ||
+          loaded.snapshot.navStatus.url !== "http://127.0.0.1:49730/a/art_1/page-2"
+        ) {
+          loaded = yield* PubSub.take(events);
+        }
+        expect(loaded.snapshot.canGoBack).toBe(true);
+
+        yield* viewer.input({ type: "history", delta: -1 });
+        expect(page.goBack).not.toHaveBeenCalled();
+        expect(navigatedEntryIds).toEqual([2]);
+      }),
+    ).pipe(Effect.provide(layer)),
+);
+
+// bottega: Verify viewers stay in connecting state until initial navigation leaves about:blank.
+it.effect("waits to stream a first frame until initial navigation leaves about:blank", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const browser = yield* ServerBrowser.ServerBrowser;
+      const manager = yield* Manager.PreviewManager;
+      const commitGate = Promise.withResolvers<void>();
+      yield* Effect.addFinalizer(() => Effect.sync(() => commitGate.resolve()));
+      initialNavigation = () => commitGate.promise;
+
+      const opened = yield* manager.open({
+        threadId: scope.thread.threadId,
+        url: "http://127.0.0.1:49730/a/art_loading",
+        runtime: "server",
+      });
+      const captureSpy = vi.spyOn(ServerBrowserPage, "captureViewport");
+      yield* Effect.addFinalizer(() => Effect.sync(() => captureSpy.mockRestore()));
+
+      const viewer = yield* browser.attachViewer(viewerInput(opened.tabId, true));
+      const viewerCdp = contexts[0]!.sessions.at(-1)!;
+      viewerCdp.emit("Page.screencastFrame", {
+        data: Buffer.from("blank-frame").toString("base64"),
+        sessionId: 77,
+        metadata: {},
+      });
+      const preCommitItems = yield* Queue.clear(viewer.output);
+      expect(preCommitItems.filter((item) => item._tag === "frame")).toEqual([]);
+      expect(captureSpy).not.toHaveBeenCalled();
+
+      commitGate.resolve();
+      const firstFrame = yield* Stream.fromQueue(viewer.output).pipe(
+        Stream.filter((item) => item._tag === "frame"),
+        Stream.runHead,
+      );
+      expect(Option.isSome(firstFrame)).toBe(true);
+    }),
+  ).pipe(Effect.provide(layer)),
 );
 
 it.live(
