@@ -1,6 +1,6 @@
 /**
- * [INPUT]: SpaceArtifactToolbarConfig for an active Space Open Artifact workbench tab.
- * [OUTPUT]: Self-contained, XSS-safe DOM script helpers that inject Back and More controls into the Open Artifact Shell toolbar and measure its blank draggable span.
+ * [INPUT]: SpaceArtifactToolbarConfig for an active Space workbench tab or merged Multi-column thread artifact card.
+ * [OUTPUT]: Self-contained, XSS-safe DOM script helpers that apply toolbar insets/height, optionally inject Space Back/More controls, and measure the blank draggable span.
  * [POS]: Shared between Electron Desktop webview bridging and Playwright Server Browser stream bridging.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -756,91 +756,97 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
         const leftGroup = reactChildren[0] || null;
         const rightGroup = reactChildren.length > 1 ? reactChildren[reactChildren.length - 1] : null;
 
-        if (!backWrap) {
-          backWrap = document.createElement("div");
-          backWrap.setAttribute("data-bottega-space-back-wrap", "");
-          const backBtn = document.createElement("button");
-          backBtn.type = "button";
-          backBtn.setAttribute("data-bottega-space-back", "");
-          backBtn.appendChild(makeIcon("chevron-left"));
-          const labelSpan = document.createElement("span");
-          labelSpan.setAttribute("data-bottega-space-back-label", "");
-          backBtn.appendChild(labelSpan);
-          backBtn.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            closeMenu(false);
-            state.onAction("space_back");
-          });
-          const sep = document.createElement("span");
-          sep.setAttribute("data-bottega-space-back-sep", "");
-          sep.setAttribute("aria-hidden", "true");
-          backWrap.appendChild(backBtn);
-          backWrap.appendChild(sep);
-        }
-        if (leftGroup && backWrap.nextElementSibling !== leftGroup) {
-          header.insertBefore(backWrap, leftGroup);
-        } else if (!leftGroup && !backWrap.isConnected) {
-          header.prepend(backWrap);
-        }
-        backWrap.hidden = !cfg.showBack;
-        const backBtn = backWrap.querySelector("[data-bottega-space-back]");
-        const backLabel = backWrap.querySelector("[data-bottega-space-back-label]");
-        if (backBtn) {
-          backBtn.setAttribute("aria-label", cfg.labels.backAriaLabel || cfg.labels.back);
-          backBtn.setAttribute("title", cfg.labels.backAriaLabel || cfg.labels.back);
-        }
-        if (backLabel && backLabel.textContent !== cfg.labels.back) {
-          backLabel.textContent = cfg.labels.back;
-        }
-
-        if (!moreWrap) {
-          moreWrap = document.createElement("div");
-          moreWrap.setAttribute("data-bottega-space-more-wrap", "");
-          const moreBtn = document.createElement("button");
-          moreBtn.type = "button";
-          moreBtn.setAttribute("data-bottega-space-more", "");
-          moreBtn.setAttribute("aria-haspopup", "menu");
-          moreBtn.setAttribute("aria-expanded", "false");
-          moreBtn.appendChild(makeIcon("ellipsis"));
-          moreBtn.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (state.menuOpen) closeMenu(false);
-            else openMenu(event.detail === 0 ? "first" : false);
-          });
-          moreBtn.addEventListener("keydown", (event) => {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (cfg.showBack) {
+          if (!backWrap) {
+            backWrap = document.createElement("div");
+            backWrap.setAttribute("data-bottega-space-back-wrap", "");
+            const backBtn = document.createElement("button");
+            backBtn.type = "button";
+            backBtn.setAttribute("data-bottega-space-back", "");
+            backBtn.appendChild(makeIcon("chevron-left"));
+            const labelSpan = document.createElement("span");
+            labelSpan.setAttribute("data-bottega-space-back-label", "");
+            backBtn.appendChild(labelSpan);
+            backBtn.addEventListener("click", (event) => {
               event.preventDefault();
               event.stopPropagation();
-              const focusTarget = event.key === "ArrowUp" ? "last" : "first";
-              if (!state.menuOpen) {
-                openMenu(focusTarget);
-              } else if (state.menuEl) {
-                const buttons = Array.from(state.menuEl.querySelectorAll('button[role="menuitem"]'));
-                const next = focusTarget === "last" ? buttons[buttons.length - 1] : buttons[0];
-                next?.focus();
+              closeMenu(false);
+              state.onAction("space_back");
+            });
+            const sep = document.createElement("span");
+            sep.setAttribute("data-bottega-space-back-sep", "");
+            sep.setAttribute("aria-hidden", "true");
+            backWrap.appendChild(backBtn);
+            backWrap.appendChild(sep);
+          }
+          if (leftGroup && backWrap.nextElementSibling !== leftGroup) {
+            header.insertBefore(backWrap, leftGroup);
+          } else if (!leftGroup && !backWrap.isConnected) {
+            header.prepend(backWrap);
+          }
+          backWrap.hidden = false;
+          const backBtn = backWrap.querySelector("[data-bottega-space-back]");
+          const backLabel = backWrap.querySelector("[data-bottega-space-back-label]");
+          if (backBtn) {
+            backBtn.setAttribute("aria-label", cfg.labels.backAriaLabel || cfg.labels.back);
+            backBtn.setAttribute("title", cfg.labels.backAriaLabel || cfg.labels.back);
+          }
+          if (backLabel && backLabel.textContent !== cfg.labels.back) {
+            backLabel.textContent = cfg.labels.back;
+          }
+        } else if (backWrap) {
+          backWrap.hidden = true;
+        }
+
+        if (cfg.showMore) {
+          if (!moreWrap) {
+            moreWrap = document.createElement("div");
+            moreWrap.setAttribute("data-bottega-space-more-wrap", "");
+            const moreBtn = document.createElement("button");
+            moreBtn.type = "button";
+            moreBtn.setAttribute("data-bottega-space-more", "");
+            moreBtn.setAttribute("aria-haspopup", "menu");
+            moreBtn.setAttribute("aria-expanded", "false");
+            moreBtn.appendChild(makeIcon("ellipsis"));
+            moreBtn.addEventListener("click", (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (state.menuOpen) closeMenu(false);
+              else openMenu(event.detail === 0 ? "first" : false);
+            });
+            moreBtn.addEventListener("keydown", (event) => {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                event.stopPropagation();
+                const focusTarget = event.key === "ArrowUp" ? "last" : "first";
+                if (!state.menuOpen) {
+                  openMenu(focusTarget);
+                } else if (state.menuEl) {
+                  const buttons = Array.from(state.menuEl.querySelectorAll('button[role="menuitem"]'));
+                  const next = focusTarget === "last" ? buttons[buttons.length - 1] : buttons[0];
+                  next?.focus();
+                }
               }
-            }
-          });
-          moreWrap.appendChild(moreBtn);
-          state.moreBtnEl = moreBtn;
+            });
+            moreWrap.appendChild(moreBtn);
+            state.moreBtnEl = moreBtn;
+          } else {
+            state.moreBtnEl = moreWrap.querySelector("[data-bottega-space-more]");
+          }
+          if (rightGroup && moreWrap.nextElementSibling !== rightGroup) {
+            header.insertBefore(moreWrap, rightGroup);
+          } else if (!rightGroup && !moreWrap.isConnected) {
+            header.appendChild(moreWrap);
+          }
+          moreWrap.hidden = false;
+          moreWrap.setAttribute("data-has-siblings", hasVisibleRightButtons(rightGroup) ? "true" : "false");
+          if (state.moreBtnEl) {
+            state.moreBtnEl.setAttribute("aria-label", cfg.labels.more);
+            state.moreBtnEl.setAttribute("title", cfg.labels.more);
+          }
         } else {
-          state.moreBtnEl = moreWrap.querySelector("[data-bottega-space-more]");
-        }
-        if (rightGroup && moreWrap.nextElementSibling !== rightGroup) {
-          header.insertBefore(moreWrap, rightGroup);
-        } else if (!rightGroup && !moreWrap.isConnected) {
-          header.appendChild(moreWrap);
-        }
-        moreWrap.hidden = !cfg.showMore;
-        moreWrap.setAttribute("data-has-siblings", hasVisibleRightButtons(rightGroup) ? "true" : "false");
-        if (!cfg.showMore) {
+          if (moreWrap) moreWrap.hidden = true;
           closeMenu(false);
-        }
-        if (state.moreBtnEl) {
-          state.moreBtnEl.setAttribute("aria-label", cfg.labels.more);
-          state.moreBtnEl.setAttribute("title", cfg.labels.more);
         }
         if (state.menuOpen && configChanged) {
           rebuildMenuItems();

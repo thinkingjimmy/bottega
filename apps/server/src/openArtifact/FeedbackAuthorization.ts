@@ -196,6 +196,14 @@ export interface ArtifactInteractionBridge {
   }) => Promise<ArtifactSendDecision>;
 }
 
+function sanitizeToolbarForMode(
+  mode: ArtifactPreviewSurfaceMode,
+  toolbar: SpaceArtifactToolbarConfig | null,
+): SpaceArtifactToolbarConfig | null {
+  if (!toolbar) return null;
+  return mode === "thread" ? { ...toolbar, showBack: false, showMore: false } : toolbar;
+}
+
 export function artifactShellBridgeScript(
   mode: ArtifactPreviewSurfaceMode,
   initialSpaceToolbar: SpaceArtifactToolbarConfig | null = null,
@@ -206,7 +214,7 @@ export function artifactShellBridgeScript(
       : '[data-bottega-ask], [data-testid="ask-dock"], [data-bottega-hidden-inline-ask] { display: none !important; }';
   return `(() => {
     const mode = ${JSON.stringify(mode)};
-    const initialSpaceToolbar = ${JSON.stringify(mode === "space" ? initialSpaceToolbar : null)};
+    const initialSpaceToolbar = ${JSON.stringify(sanitizeToolbarForMode(mode, initialSpaceToolbar))};
     const styleRule = ${JSON.stringify(styleRule)};
     const askLabelRe = /^(?:ask\\s+agent|询问\\s*agent|问\\s*agent)$/i;
     const isAskButton = (el) => {
@@ -304,7 +312,7 @@ export function artifactShellBridgeScript(
     }
     ${buildSpaceArtifactToolbarRuntimeHelper()}
     const spaceToolbarController =
-      mode === "space" && window === window.top ? ensureSpaceToolbarController() : null;
+      window === window.top ? ensureSpaceToolbarController() : null;
     const applyDomRules = (root) => {
       try {
         ensureStyle();
@@ -318,12 +326,13 @@ export function artifactShellBridgeScript(
         spaceToolbarController.sync(
           initialSpaceToolbar,
           (action) => {
+            if (mode !== "space") return;
             const trigger = globalThis.__bottegaSpaceToolbarAction;
             if (typeof trigger === "function") void trigger(action);
           },
           "server",
         );
-        if (typeof spaceToolbarController.setLifecycleListener === "function") {
+        if (mode === "space" && typeof spaceToolbarController.setLifecycleListener === "function") {
           spaceToolbarController.setLifecycleListener("server", (status) => {
             const trigger =
               status === "error"
@@ -400,14 +409,27 @@ export class FeedbackAuthorization extends Context.Service<
       readonly spaceToolbar: SpaceArtifactToolbarConfig | null;
       readonly ownerSessionId?: string | null | undefined;
     }) => void;
+    readonly registerThreadToolbar: (input: {
+      readonly url: string;
+      readonly tabId: string;
+    }) => void;
     readonly clearSpaceToolbar: (input: {
       readonly artifactId: typeof OpenArtifactId.Type;
       readonly tabId: string;
+    }) => void;
+    readonly clearThreadToolbar: (tabId: string) => void;
+    readonly syncThreadToolbarController: (input: {
+      readonly tabId: string;
+      readonly controllerSessionId: string | null;
+      readonly controllerViewerId: string | null;
+      readonly controlGeneration: number;
     }) => void;
     readonly setSpaceToolbar: (input: {
       readonly artifactId: typeof OpenArtifactId.Type;
       readonly tabId: string;
       readonly spaceToolbar: SpaceArtifactToolbarConfig | null;
+      readonly callerSessionId?: string | null | undefined;
+      readonly controlGeneration?: number | undefined;
     }) => Effect.Effect<void, OpenArtifactLibraryError>;
     readonly guardStream: (
       page: Page,
@@ -419,6 +441,7 @@ export class FeedbackAuthorization extends Context.Service<
         readonly sourceThreadId?: ThreadId | undefined;
         readonly resolveSessionId?: () => Promise<string | null> | string | null;
         readonly resolveNavigationSessionId?: () => Promise<string | null> | string | null;
+        readonly resolveControlGeneration?: () => number;
         readonly onToolbarReady?: () => void;
       },
     ) => Promise<void>;
@@ -451,19 +474,43 @@ const make = Effect.gen(function* () {
   const spaceToolbars = new Map<
     string,
     {
+      readonly tabId: string;
       page?: Page | undefined;
       shell?: URL | undefined;
+      mode?: ArtifactPreviewSurfaceMode | undefined;
       toolbar: SpaceArtifactToolbarConfig | null;
       ownerSessionId?: string | null | undefined;
+      ownerControlGeneration?: number | undefined;
+      controllerSessionId?: string | null | undefined;
+      controllerViewerId?: string | null | undefined;
+      controlGeneration?: number | undefined;
+      resolveControllerSessionId?: (() => Promise<string | null> | string | null) | undefined;
+      resolveControlGeneration?: (() => number) | undefined;
     }
   >();
   const spacePageKey = (artifactId: string, tabId: string) => `${artifactId}:${tabId}`;
+  const extractLoopbackArtifactId = (url: string): string | null => {
+    const parsed = URL.parse(url);
+    if (
+      !parsed ||
+      parsed.protocol !== "http:" ||
+      parsed.hostname !== "127.0.0.1" ||
+      !parsed.port ||
+      !parsed.pathname.startsWith("/a/")
+    ) {
+      return null;
+    }
+    const artifactId = parsed.pathname.slice("/a/".length);
+    return isArtifactId(artifactId) ? artifactId : null;
+  };
   const pushToolbarToPage = async (
     page: Page,
     shell: URL,
+    mode: ArtifactPreviewSurfaceMode,
     toolbar: SpaceArtifactToolbarConfig | null,
     strict: boolean,
   ): Promise<void> => {
+    const effectiveToolbar = sanitizeToolbarForMode(mode, toolbar);
     if (typeof page.isClosed === "function" && page.isClosed()) {
       if (strict) throw new Error("Preview page is closed.");
       return;
@@ -480,13 +527,13 @@ const make = Effect.gen(function* () {
     const updateAndCheck = `(() => {
       if (window !== window.top) return true;
       if (!globalThis[Symbol.for("__bottegaSpaceToolbar")]) return false;
-      ${buildSpaceArtifactToolbarUpdateScript(toolbar)}
+      ${buildSpaceArtifactToolbarUpdateScript(effectiveToolbar)}
       return true;
     })()`;
     try {
       const updated = await mainFrame.evaluate(updateAndCheck);
       if (updated === false) {
-        await mainFrame.evaluate(artifactShellBridgeScript("space", toolbar));
+        await mainFrame.evaluate(artifactShellBridgeScript(mode, effectiveToolbar));
       }
     } catch (error) {
       if (strict) throw error;
@@ -668,40 +715,142 @@ const make = Effect.gen(function* () {
         }
       } else {
         spaceToolbars.set(key, {
+          tabId,
           toolbar: spaceToolbar,
           ...(ownerSessionId !== undefined ? { ownerSessionId } : {}),
         });
       }
     },
+    registerThreadToolbar({ url, tabId }) {
+      const artifactId = extractLoopbackArtifactId(url);
+      if (!artifactId) return;
+      const key = spacePageKey(artifactId, tabId);
+      if (spaceToolbars.has(key)) return;
+      spaceToolbars.set(key, {
+        tabId,
+        mode: "thread",
+        toolbar: null,
+      });
+    },
     clearSpaceToolbar({ artifactId, tabId }) {
       spaceToolbars.delete(spacePageKey(artifactId, tabId));
     },
-    setSpaceToolbar({ artifactId, tabId, spaceToolbar }) {
+    clearThreadToolbar(tabId) {
+      for (const [key, entry] of spaceToolbars) {
+        if (entry.tabId === tabId && entry.mode === "thread") {
+          spaceToolbars.delete(key);
+        }
+      }
+    },
+    syncThreadToolbarController({
+      tabId,
+      controllerSessionId,
+      controllerViewerId,
+      controlGeneration,
+    }) {
+      for (const entry of spaceToolbars.values()) {
+        if (entry.tabId !== tabId || entry.mode !== "thread") continue;
+        const previousViewerId = entry.controllerViewerId;
+        const previousSessionId = entry.controllerSessionId;
+        const previousGeneration = entry.controlGeneration;
+        entry.controllerSessionId = controllerSessionId;
+        entry.controllerViewerId = controllerViewerId;
+        entry.controlGeneration = controlGeneration;
+        const controllerChanged =
+          (previousViewerId !== undefined && previousViewerId !== controllerViewerId) ||
+          (previousSessionId !== undefined && previousSessionId !== controllerSessionId) ||
+          (previousGeneration !== undefined && previousGeneration !== controlGeneration) ||
+          (entry.ownerControlGeneration !== undefined &&
+            entry.ownerControlGeneration !== controlGeneration) ||
+          (entry.ownerSessionId !== undefined && entry.ownerSessionId !== controllerSessionId);
+        if (controllerChanged && entry.toolbar !== null) {
+          entry.toolbar = null;
+          entry.ownerSessionId = undefined;
+          entry.ownerControlGeneration = undefined;
+          if (entry.page && entry.shell) {
+            void pushToolbarToPage(entry.page, entry.shell, "thread", null, false);
+          }
+        }
+      }
+    },
+    setSpaceToolbar: Effect.fn("FeedbackAuthorization.setSpaceToolbar")(function* ({
+      artifactId,
+      tabId,
+      spaceToolbar,
+      callerSessionId,
+      controlGeneration,
+    }) {
       const key = spacePageKey(artifactId, tabId);
       const existing = spaceToolbars.get(key);
       if (!existing) {
-        return Effect.fail(
-          new OpenArtifactLibraryError({
-            code: "not_found",
-            message: "Artifact preview session is not active.",
-          }),
-        );
+        return yield* new OpenArtifactLibraryError({
+          code: "not_found",
+          message: "Artifact preview session is not active.",
+        });
       }
-      existing.toolbar = spaceToolbar;
+      const effectiveMode: ArtifactPreviewSurfaceMode = existing.mode ?? "space";
+      const sanitizedToolbar = sanitizeToolbarForMode(effectiveMode, spaceToolbar);
+      if (effectiveMode === "thread" && callerSessionId !== undefined) {
+        const currentGenerationBefore =
+          existing.resolveControlGeneration?.() ?? existing.controlGeneration;
+        const activeControllerSessionId = existing.resolveControllerSessionId
+          ? yield* Effect.promise(() => Promise.resolve(existing.resolveControllerSessionId!()))
+          : (existing.controllerSessionId ?? null);
+        const currentGenerationAfter =
+          existing.resolveControlGeneration?.() ?? existing.controlGeneration;
+        const generationChangedDuringLookup =
+          currentGenerationBefore !== undefined &&
+          currentGenerationAfter !== undefined &&
+          currentGenerationBefore !== currentGenerationAfter;
+        const generationMismatch =
+          controlGeneration !== undefined &&
+          currentGenerationAfter !== undefined &&
+          controlGeneration !== currentGenerationAfter;
+        const isAuthorizedController =
+          activeControllerSessionId !== null &&
+          callerSessionId === activeControllerSessionId &&
+          !generationChangedDuringLookup &&
+          !generationMismatch;
+        if (sanitizedToolbar !== null) {
+          if (!isAuthorizedController) {
+            return yield* new OpenArtifactLibraryError({
+              code: "invalid_request",
+              message: "Only the controlling viewer can update the artifact toolbar.",
+            });
+          }
+          existing.ownerSessionId = callerSessionId;
+          existing.ownerControlGeneration = currentGenerationAfter;
+        } else {
+          if (
+            !isAuthorizedController ||
+            (existing.ownerSessionId !== undefined &&
+              existing.ownerSessionId !== callerSessionId) ||
+            (existing.ownerControlGeneration !== undefined &&
+              currentGenerationAfter !== undefined &&
+              existing.ownerControlGeneration !== currentGenerationAfter)
+          ) {
+            return;
+          }
+          existing.ownerSessionId = undefined;
+          existing.ownerControlGeneration = undefined;
+        }
+      }
+      existing.toolbar = sanitizedToolbar;
       if (!existing.page || !existing.shell) {
-        return Effect.void;
+        return;
       }
       const targetPage = existing.page;
       const targetShell = existing.shell;
-      return Effect.tryPromise({
-        try: () => pushToolbarToPage(targetPage, targetShell, spaceToolbar, true),
+      yield* Effect.tryPromise({
+        try: () =>
+          pushToolbarToPage(targetPage, targetShell, effectiveMode, sanitizedToolbar, true),
         catch: () =>
           new OpenArtifactLibraryError({
             code: "unavailable",
             message: "Could not update the artifact toolbar.",
           }),
       });
-    },
+    }),
     replayPendingRequest,
     async guardStream(page, shell, canSend, options) {
       const artifactId = shell.pathname.slice("/a/".length);
@@ -769,24 +918,45 @@ const make = Effect.gen(function* () {
       };
       const spaceKey =
         mode === "space" && options?.tabId ? spacePageKey(artifactId, options.tabId) : null;
-      const existingEntry = spaceKey ? spaceToolbars.get(spaceKey) : undefined;
-      const initialSpaceToolbar = mode === "space" ? (existingEntry?.toolbar ?? null) : null;
-      if (spaceKey) {
-        const entry = existingEntry ?? { toolbar: initialSpaceToolbar };
+      const toolbarKey = options?.tabId ? spacePageKey(artifactId, options.tabId) : null;
+      const existingEntry = toolbarKey ? spaceToolbars.get(toolbarKey) : undefined;
+      const initialSpaceToolbar = sanitizeToolbarForMode(mode, existingEntry?.toolbar ?? null);
+      if (toolbarKey && options?.tabId) {
+        const entry = existingEntry ?? { tabId: options.tabId, toolbar: initialSpaceToolbar };
         entry.page = page;
         entry.shell = shell;
-        spaceToolbars.set(spaceKey, entry);
+        entry.mode = mode;
+        entry.toolbar = sanitizeToolbarForMode(mode, entry.toolbar);
+        const controllerResolver = options.resolveNavigationSessionId ?? options.resolveSessionId;
+        if (controllerResolver) {
+          entry.resolveControllerSessionId = controllerResolver;
+        }
+        if (options.resolveControlGeneration) {
+          entry.resolveControlGeneration = options.resolveControlGeneration;
+          entry.controlGeneration = options.resolveControlGeneration();
+        }
+        spaceToolbars.set(toolbarKey, entry);
         if (typeof page.on === "function") {
           page.on("domcontentloaded", () => {
-            void pushToolbarToPage(page, shell, entry.toolbar, false);
+            void pushToolbarToPage(
+              page,
+              shell,
+              entry.mode ?? mode,
+              sanitizeToolbarForMode(entry.mode ?? mode, entry.toolbar),
+              false,
+            );
           });
         }
         if (typeof page.once === "function") {
           page.once("close", () => {
-            const current = spaceToolbars.get(spaceKey);
+            const current = spaceToolbars.get(toolbarKey);
             if (current && current.page === page) {
-              current.page = undefined;
-              current.shell = undefined;
+              if (mode === "thread") {
+                spaceToolbars.delete(toolbarKey);
+              } else {
+                current.page = undefined;
+                current.shell = undefined;
+              }
             }
           });
         }
@@ -870,12 +1040,12 @@ const make = Effect.gen(function* () {
         ) {
           const mainFrame = typeof page.mainFrame === "function" ? page.mainFrame() : null;
           if (mainFrame && typeof mainFrame.evaluate === "function") {
-            const latestToolbar =
-              mode === "space"
-                ? spaceKey
-                  ? (spaceToolbars.get(spaceKey)?.toolbar ?? initialSpaceToolbar)
-                  : initialSpaceToolbar
-                : null;
+            const latestToolbar = sanitizeToolbarForMode(
+              mode,
+              toolbarKey
+                ? (spaceToolbars.get(toolbarKey)?.toolbar ?? initialSpaceToolbar)
+                : initialSpaceToolbar,
+            );
             await mainFrame
               .evaluate(artifactShellBridgeScript(mode, latestToolbar))
               .catch(constVoid);

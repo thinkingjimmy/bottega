@@ -9,6 +9,7 @@ import type {
   BaseDock,
   BaseDockAction,
   BaseHeader,
+  BaseHeaderInsets,
   BaseMenu,
   BaseMenuAction,
   BasePinState,
@@ -34,6 +35,7 @@ export type {
   BaseDock,
   BaseDockAction,
   BaseHeader,
+  BaseHeaderInsets,
   BaseMenu,
   BaseMenuAction,
   BasePinState,
@@ -48,6 +50,7 @@ type Context = {
   canWrite: boolean;
   pin?: BasePinState;
   bottomInset?: number;
+  headerInsets?: BaseHeaderInsets;
 };
 type Events = {
   localechange: Context["locale"];
@@ -62,6 +65,7 @@ type Events = {
   menuaction: BaseMenuAction;
   searchcommand: BaseSearchCommand;
   bottominsetchange: number;
+  headerinsetschange: BaseHeaderInsets;
 };
 type WriteGuard =
   | { kind: "delete"; table: string; version: string }
@@ -78,6 +82,7 @@ type Sdk = {
     setMenu?(menu: BaseMenu): Promise<void>;
     setSearch?(state: BaseSearchState): Promise<void>;
     togglePin?(): Promise<void>;
+    openInNewWindow?(): Promise<void>;
   };
   db: {
     tables(): Promise<TableSchema[]>;

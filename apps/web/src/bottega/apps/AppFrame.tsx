@@ -11,6 +11,7 @@ import {
   BOTTEGA_BASE_APP_ID,
   type AppDetail,
   type BaseHeader,
+  type BaseHeaderInsets,
   type BasePinState,
   type EnvironmentId,
 } from "@t3tools/contracts";
@@ -39,10 +40,12 @@ type FrameProps = {
   route?: string | undefined;
   routeRevision?: number | undefined;
   pin?: BasePinState | undefined;
+  headerInsets?: BaseHeaderInsets | undefined;
   openMenuSignal?: number | undefined;
   backSignal?: number | undefined;
   onHeader?: ((header: BaseHeader) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
+  onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
   reportRoute?: ((route: string) => void) | undefined;
   onStatusChange?: ((status: AppFrameStatus) => void) | undefined;
   renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
@@ -97,10 +100,12 @@ function AppDocument({
   route = "",
   routeRevision = 0,
   pin,
+  headerInsets,
   openMenuSignal = 0,
   backSignal = 0,
   onHeader,
   onTogglePin,
+  onOpenInNewWindow,
   reportRoute,
   onStatusChange,
   renewAccess,
@@ -174,12 +179,16 @@ function AppDocument({
     routeRevision,
     canWrite,
     ...(pin ? { pin } : {}),
+    ...(headerInsets ? { headerInsets } : {}),
   }));
   const refreshInEffect = useEffectEvent(refreshAccess);
   const reportRouteInEffect = useEffectEvent((next: string) => reportRoute?.(next));
   const handleHeader = useEffectEvent((header: BaseHeader) => onHeader?.(header));
   const handleTogglePin = useEffectEvent(async () => {
     await onTogglePin?.();
+  });
+  const handleOpenInNewWindow = useEffectEvent(async () => {
+    await onOpenInNewWindow?.();
   });
   const mount = useEffectEvent((frame: HTMLIFrameElement, onReady: () => void) =>
     attachAppBridge({
@@ -196,6 +205,7 @@ function AppDocument({
       onRoute: reportRouteInEffect,
       ...(onHeader ? { onHeader: handleHeader } : {}),
       ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
+      ...(onOpenInNewWindow ? { onOpenInNewWindow: handleOpenInNewWindow } : {}),
     }),
   );
 
@@ -264,6 +274,12 @@ function AppDocument({
     bridge.current?.setTheme(theme);
   }, [theme]);
 
+  const pinCanToggle = pin?.canToggle;
+  const pinPinned = pin?.pinned;
+  const headerInsetLeft = headerInsets?.left;
+  const headerInsetRight = headerInsets?.right;
+  const headerInsetHeight = headerInsets?.height;
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the sandbox's context current without reloading the document.
   useEffect(() => {
     bridge.current?.updateContext({
@@ -271,9 +287,30 @@ function AppDocument({
       routeRevision,
       locale,
       canWrite,
-      ...(pin ? { pin } : {}),
+      ...(pinCanToggle !== undefined && pinPinned !== undefined
+        ? { pin: { canToggle: pinCanToggle, pinned: pinPinned } }
+        : {}),
+      ...(headerInsetLeft !== undefined && headerInsetRight !== undefined
+        ? {
+            headerInsets: {
+              left: headerInsetLeft,
+              right: headerInsetRight,
+              ...(headerInsetHeight !== undefined ? { height: headerInsetHeight } : {}),
+            },
+          }
+        : {}),
     });
-  }, [route, routeRevision, locale, canWrite, pin]);
+  }, [
+    route,
+    routeRevision,
+    locale,
+    canWrite,
+    pinCanToggle,
+    pinPinned,
+    headerInsetLeft,
+    headerInsetRight,
+    headerInsetHeight,
+  ]);
 
   const lastMenuSignal = useRef(openMenuSignal);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward narrow host header More taps into the Base document.

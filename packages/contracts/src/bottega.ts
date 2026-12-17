@@ -565,6 +565,7 @@ export {
   type BaseDockActionId,
   type BaseDockItem,
   type BaseHeader,
+  type BaseHeaderInsets,
   type BaseMenu,
   type BaseMenuAction,
   type BasePinState,
@@ -998,6 +999,7 @@ export const OpenArtifactSetToolbarInput = Schema.Struct({
   id: OpenArtifactId,
   tabId: PreviewTabId,
   spaceToolbar: Schema.NullOr(SpaceArtifactToolbarConfigSchema),
+  controlGeneration: Schema.optionalKey(Schema.Finite),
 });
 export type OpenArtifactSetToolbarInput = typeof OpenArtifactSetToolbarInput.Type;
 

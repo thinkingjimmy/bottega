@@ -51,8 +51,11 @@ import {
   INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
   INSET_RIGHT_PANEL_CONTENT_RADIUS,
 } from "~/bottega/panel/insetPanelFrame";
-// bottega: Notify thread preview tabs when settled conversations block Open Artifact feedback sends.
-import { useThreadArtifactSettledNotice } from "~/bottega/artifacts/artifactWebviewBridge";
+// bottega: Notify thread preview tabs when settled conversations block Open Artifact feedback sends and sync merged Multi-column artifact toolbars.
+import {
+  useMultiColumnArtifactToolbarSync,
+  useThreadArtifactSettledNotice,
+} from "~/bottega/artifacts/artifactWebviewBridge";
 // bottega: Type for Space loading-cover stream readiness handoff.
 import type { SpaceStreamLifecycleState } from "~/bottega/space/spaceStreamReadiness.logic";
 import { PreviewReleaseMenu } from "~/bottega/panel/PreviewControlMenu";
@@ -297,8 +300,11 @@ export function PreviewView({
       setServerToolbarWidth(Math.max(1, Math.round(entry?.contentRect.width ?? 0))),
     );
   }, [serverToolbarShown]);
-  const [serverControlledTabId, setServerControlledTabId] = useState<string | null>(null);
-  const hasServerControl = runtimeTabId !== null && serverControlledTabId === runtimeTabId;
+  const [serverControl, setServerControl] = useState<{
+    readonly tabId: string;
+    readonly generation: number;
+  } | null>(null);
+  const hasServerControl = runtimeTabId !== null && serverControl?.tabId === runtimeTabId;
   const serverInputDisabled = (isServerTab || nativeAgentControls) && !hasServerControl;
   const [serverStreamSettledTabId, setServerStreamSettledTabId] = useState<string | null>(null);
   // A desktop page that mounted before its tab went headless leaves its stale state here.
@@ -314,10 +320,21 @@ export function PreviewView({
   const isUnreachable = navStatus._tag === "LoadFailed";
   const showEmptyState = navStatus._tag === "Idle";
   const showBrowserChrome = snapshot?.artifactItemId === undefined;
+  const viewport = snapshot?.viewport ?? FILL_PREVIEW_VIEWPORT;
   const serverStreamPending =
     isServerTab && !showEmptyState && !isUnreachable && serverStreamSettledTabId !== runtimeTabId;
   const controller = desktopOverlay?.controller ?? "none";
-  const viewport = snapshot?.viewport ?? FILL_PREVIEW_VIEWPORT;
+  // bottega: Sync merged Multi-column card header insets into thread Open Artifact toolbars.
+  const mergedArtifactInsetsActive = useMultiColumnArtifactToolbarSync({
+    threadRef,
+    runtimeTabId,
+    tabId,
+    snapshot,
+    viewport,
+    canControlServerToolbar: nativeServerTab ? controller === "none" : hasServerControl,
+    serverControlGeneration: isServerTab && hasServerControl ? serverControl.generation : undefined,
+    streamSettled: nativeServerTab ? Boolean(desktopOverlay?.hasWebContents) : !serverStreamPending,
+  });
   const serverLockedAspectRatio = lockedViewportAspectRatio(serverAspectRatio, viewport);
   if (viewport._tag !== "fill" && serverLockedAspectRatio !== serverAspectRatio) {
     setServerAspectRatio(serverLockedAspectRatio);
@@ -1197,7 +1214,11 @@ export function PreviewView({
                 // bottega: Forward post-toolbar frame readiness, stalls, and retry resets for Space covers.
                 {...(onSpaceStreamState ? { onSpaceStreamState } : {})}
                 onControl={(control) =>
-                  setServerControlledTabId(control?.controller === "you" ? runtimeTabId : null)
+                  setServerControl(
+                    control?.controller === "you"
+                      ? { tabId: runtimeTabId, generation: control.generation }
+                      : null,
+                  )
                 }
                 onPopup={(popupTabId) => showPreviewPopup(threadRef, popupTabId, "panel")}
                 // Stays connected under the empty state so a URL picked there reaches the page.
@@ -1212,9 +1233,15 @@ export function PreviewView({
                 key={runtimeTabId}
                 tabId={runtimeTabId}
                 visible={visible && !isUnreachable}
-                // bottega: Match rounded Multi-column card bottom corners and re-present bounds after card reorder.
+                // bottega: Match rounded Multi-column card corners (all 4 when merged header fills top) and re-present bounds after card reorder.
                 cornerRadius={
-                  cardEmbedded ? "0px 0px 11px 11px" : framed ? INSET_RIGHT_PANEL_CONTENT_RADIUS : 0
+                  cardEmbedded
+                    ? mergedArtifactInsetsActive
+                      ? "11px"
+                      : "0px 0px 11px 11px"
+                    : framed
+                      ? INSET_RIGHT_PANEL_CONTENT_RADIUS
+                      : 0
                 }
                 clipToInset={!framed && !cardEmbedded}
                 {...(layoutVersion !== undefined ? { layoutVersion } : {})}
@@ -1233,7 +1260,11 @@ export function PreviewView({
                   showHalo={!isUnreachable}
                   controlsOnly
                   onControl={(control) =>
-                    setServerControlledTabId(control?.controller === "you" ? runtimeTabId : null)
+                    setServerControl(
+                      control?.controller === "you"
+                        ? { tabId: runtimeTabId, generation: control.generation }
+                        : null,
+                    )
                   }
                   className="pointer-events-none absolute inset-0 z-[35]"
                 />

@@ -5,13 +5,23 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import "~/index.css";
+
+import {
+  BOTTEGA_BASE_APP_ID,
+  EnvironmentId,
+  ThreadId,
+  baseTableRoute,
+  type BaseHeaderInsets,
+  type BasePinState,
+} from "@t3tools/contracts";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { AppPanelSurfaces } from "./AppPage";
 import { appSurface } from "./appFixtures.ts";
+import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
 import {
   MultiColumnWorkspaceShell,
   useMultiColumnWorkspace,
@@ -20,20 +30,43 @@ import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
 
 const DRAFT_IFRAME_SRCDOC = "<!doctype html><html><body><input id='draft' /></body></html>";
+const mockState = vi.hoisted(() => ({
+  lastBaseFrameProps: null as null | {
+    readonly pin?: BasePinState | undefined;
+    readonly headerInsets?: BaseHeaderInsets | undefined;
+  },
+  resetBaseFrameProps() {
+    this.lastBaseFrameProps = null;
+  },
+  readBaseFrameProps() {
+    return this.lastBaseFrameProps;
+  },
+}));
 
 vi.mock("./AppFrame", () => ({
-  AppFrame: ({ app }: { app: { appId: string } }) =>
-    app.appId === "draft-app" ? (
+  AppFrame: (props: {
+    app: { appId: string };
+    pin?: BasePinState | undefined;
+    headerInsets?: BaseHeaderInsets | undefined;
+  }) => {
+    if (props.app.appId === "bottega.base") {
+      mockState.lastBaseFrameProps = {
+        pin: props.pin,
+        headerInsets: props.headerInsets,
+      };
+    }
+    return props.app.appId === "draft-app" || props.app.appId === "bottega.base" ? (
       <iframe
         data-testid="app-frame"
-        data-app-id={app.appId}
-        title="Draft app"
+        data-app-id={props.app.appId}
+        title={props.app.appId === "bottega.base" ? "Base" : "Draft app"}
         sandbox="allow-same-origin"
         srcDoc={DRAFT_IFRAME_SRCDOC}
       />
     ) : (
-      <div data-testid="app-frame" data-app-id={app.appId} />
-    ),
+      <div data-testid="app-frame" data-app-id={props.app.appId} />
+    );
+  },
 }));
 vi.mock("./AppProblem", () => ({
   AppProblemIndicator: () => null,
@@ -44,11 +77,17 @@ vi.mock("./appNavigation", async () => {
   const { appDetailFixture } = await import("./appFixtures.ts");
   return {
     AppMenu: () => null,
-    AppPanelTabMenu: () => null,
+    AppPanelTabMenu: () => <button type="button" data-testid="app-tab-menu-btn" />,
     AppPanelTabExtras: ({ children }: { children: unknown }) => children,
     useAppDetail: (app: { appId: string }) => ({
       target: null,
       detail: { data: appDetailFixture(app) },
+    }),
+    useAppSidebarToggle: (_app: unknown, _environmentId: unknown, route?: string) => ({
+      visible: Boolean(route),
+      available: Boolean(route),
+      added: route === "table/pinned_table",
+      toggle: vi.fn(),
     }),
   };
 });
@@ -284,6 +323,74 @@ it("keeps App frames mounted with the same DOM element through Multi-column mini
   }
 });
 
+function ResponsiveAppHarness({ compactSheet = false }: { readonly compactSheet?: boolean }) {
+  const state = useRightPanelStore((store) =>
+    selectThreadRightPanelState(store.byThreadKey, threadRef),
+  );
+  const workspace = useMultiColumnWorkspace({
+    embedded: false,
+    poppedOut: false,
+    compactSheet,
+    threadRef,
+    rightPanelState: state,
+    previewSessions: {},
+  });
+  return (
+    <div className="flex h-dvh w-screen overflow-hidden">
+      <MultiColumnWorkspaceShell
+        workspace={workspace}
+        mainThreadTitle="Main"
+        activeSurfaceId={state.activeSurfaceId}
+        rightPanelOpen={state.isOpen}
+        previewSessions={{}}
+        desktopByTabId={{}}
+        terminalLabelsById={new Map()}
+        addActions={{
+          browserAvailable: false,
+          terminalAvailable: false,
+          diffAvailable: true,
+          filesAvailable: false,
+          pullRequestAvailable: false,
+          pullRequestsAvailable: false,
+          deviceAvailable: false,
+          subagentsAvailable: false,
+          sideChatAvailable: false,
+          onAddBrowser: () => {},
+          onAddBrowserInProfile: () => {},
+          onAddTerminal: () => {},
+          onAddDiff: () => {},
+          onAddFiles: () => {},
+          onAddPullRequest: () => {},
+          onAddPullRequests: () => {},
+          onAddDevice: () => {},
+        }}
+        onCloseSheet={() => useRightPanelStore.getState().close(threadRef)}
+        onCloseSurface={(entry) => useRightPanelStore.getState().closeSurface(threadRef, entry.id)}
+        onCloseSelectedSurfaces={(entries) =>
+          useRightPanelStore.getState().closeSurfaces(
+            threadRef,
+            entries.map((entry) => entry.id),
+          )
+        }
+        renderCardSurface={({ surface: cardSurface }) =>
+          cardSurface.kind === "app" ? (
+            <AppPanelSurfaces
+              surfaces={[cardSurface]}
+              activeSurfaceId={cardSurface.id}
+              threadRef={threadRef}
+              cardEmbedded
+            />
+          ) : (
+            <div>Diff</div>
+          )
+        }
+      >
+        <div>Main</div>
+      </MultiColumnWorkspaceShell>
+    </div>
+  );
+}
+
 // bottega: Preserve real App iframe documents and unsaved in-memory drafts across the 980px responsive breakpoint.
 it("preserves a live App iframe document and in-memory draft across wide cards and narrow sheet transitions", async () => {
   const draftApp = surface("draft-app");
@@ -305,76 +412,6 @@ it("preserves a live App iframe document and in-memory draft across wide cards a
     userActionRevisionByThreadKey: {},
     closeRevisionByThreadKey: {},
   });
-
-  function ResponsiveAppHarness({ compactSheet }: { readonly compactSheet: boolean }) {
-    const state = useRightPanelStore((store) =>
-      selectThreadRightPanelState(store.byThreadKey, threadRef),
-    );
-    const workspace = useMultiColumnWorkspace({
-      embedded: false,
-      poppedOut: false,
-      compactSheet,
-      threadRef,
-      rightPanelState: state,
-      previewSessions: {},
-    });
-    return (
-      <div className="flex h-dvh w-screen overflow-hidden">
-        <MultiColumnWorkspaceShell
-          workspace={workspace}
-          mainThreadTitle="Main"
-          activeSurfaceId={state.activeSurfaceId}
-          rightPanelOpen={state.isOpen}
-          previewSessions={{}}
-          desktopByTabId={{}}
-          terminalLabelsById={new Map()}
-          addActions={{
-            browserAvailable: false,
-            terminalAvailable: false,
-            diffAvailable: true,
-            filesAvailable: false,
-            pullRequestAvailable: false,
-            pullRequestsAvailable: false,
-            deviceAvailable: false,
-            subagentsAvailable: false,
-            sideChatAvailable: false,
-            onAddBrowser: () => {},
-            onAddBrowserInProfile: () => {},
-            onAddTerminal: () => {},
-            onAddDiff: () => {},
-            onAddFiles: () => {},
-            onAddPullRequest: () => {},
-            onAddPullRequests: () => {},
-            onAddDevice: () => {},
-          }}
-          onCloseSheet={() => useRightPanelStore.getState().close(threadRef)}
-          onCloseSurface={(entry) =>
-            useRightPanelStore.getState().closeSurface(threadRef, entry.id)
-          }
-          onCloseSelectedSurfaces={(entries) =>
-            useRightPanelStore.getState().closeSurfaces(
-              threadRef,
-              entries.map((entry) => entry.id),
-            )
-          }
-          renderCardSurface={({ surface: cardSurface }) =>
-            cardSurface.kind === "app" ? (
-              <AppPanelSurfaces
-                surfaces={[cardSurface]}
-                activeSurfaceId={cardSurface.id}
-                threadRef={threadRef}
-                cardEmbedded
-              />
-            ) : (
-              <div>Diff</div>
-            )
-          }
-        >
-          <div>Main</div>
-        </MultiColumnWorkspaceShell>
-      </div>
-    );
-  }
 
   try {
     await using screen = await render(<ResponsiveAppHarness compactSheet={false} />);
@@ -457,6 +494,106 @@ it("preserves a live App iframe document and in-memory draft across wide cards a
     );
     observer.disconnect();
   } finally {
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+  }
+});
+
+// bottega: Keep Base's merged Multi-column header, live measured insets, empty-table host menu fallback, and iframe DOM identity stable across transitions.
+it("merges Base's Multi-column header with measured insets, keeps host menu when no table is active, and never detaches the iframe", async () => {
+  const baseCardSurface = {
+    ...surface(BOTTEGA_BASE_APP_ID),
+    route: baseTableRoute("roadmap_tasks"),
+  };
+  mockState.resetBaseFrameProps();
+  useAppPanelRoutes.setState({ routes: {} });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    desktopWorkspaceLayout: "multi-column",
+    topTabBarEnabled: false,
+  });
+  useRightPanelStore.setState({
+    byThreadKey: {
+      [`${threadRef.environmentId}:${threadRef.threadId}`]: {
+        isOpen: true,
+        activeSurfaceId: baseCardSurface.id,
+        surfaces: [baseCardSurface],
+      },
+    },
+    threadPanelVisibilityByThreadKey: {},
+    terminalObservationsByThreadKey: {},
+    userActionRevisionByThreadKey: {},
+    closeRevisionByThreadKey: {},
+  });
+
+  try {
+    await using screen = await render(<ResponsiveAppHarness compactSheet={false} />);
+    const iframe = screen.container.querySelector<HTMLIFrameElement>(
+      'iframe[data-app-id="bottega.base"]',
+    )!;
+    expect(iframe).not.toBeNull();
+    const card = iframe.closest<HTMLElement>("[data-multi-column-card]")!;
+    expect(card.querySelector('[data-multi-column-merged-header="base"]')).not.toBeNull();
+    expect(card.querySelector("[data-multi-column-drag-handle]")).not.toBeNull();
+    // Before Base confirms a live table via sdk.ui.routeChanged (loading / error), keep host App menu visible.
+    expect(card.querySelector("[data-app-tab-menu]")).not.toBeNull();
+    expect(mockState.readBaseFrameProps()?.pin).toEqual({ canToggle: true, pinned: false });
+
+    // Once Base confirms a live table route, host App menu hides and pin state follows the active table.
+    const routeKey = appPanelRouteKey(scopedThreadKey(threadRef), baseCardSurface.id);
+    useAppPanelRoutes.getState().report(routeKey, baseTableRoute("pinned_table"));
+    await vi.waitFor(() => {
+      expect(mockState.readBaseFrameProps()?.pin).toEqual({ canToggle: true, pinned: true });
+      expect(card.querySelector("[data-app-tab-menu]")).toBeNull();
+    });
+    const twoColInsets = mockState.readBaseFrameProps()?.headerInsets;
+    expect(twoColInsets?.height).toBe(40);
+    expect(twoColInsets?.left ?? 0).toBeGreaterThanOrEqual(34);
+    expect(twoColInsets?.right ?? 0).toBeGreaterThanOrEqual(56);
+
+    // Clearing the table route (empty DB / last table deleted) restores the host App menu.
+    useAppPanelRoutes.getState().report(routeKey, "");
+    await vi.waitFor(() => {
+      expect(card.querySelector("[data-app-tab-menu]")).not.toBeNull();
+    });
+    useAppPanelRoutes.getState().report(routeKey, baseTableRoute("pinned_table"));
+    await vi.waitFor(() => {
+      expect(card.querySelector("[data-app-tab-menu]")).toBeNull();
+    });
+
+    let iframeDetached = false;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.removedNodes) {
+          if (node === iframe || (node instanceof Element && node.contains(iframe))) {
+            iframeDetached = true;
+          }
+        }
+      }
+    });
+    observer.observe(screen.container, { childList: true, subtree: true });
+
+    // Opening a 3rd column collapses Minimize/Close into More and tightens measured right inset without detaching the iframe.
+    useRightPanelStore.getState().open(threadRef, "diff");
+    await vi.waitFor(() => {
+      expect(card.querySelector("[data-multi-column-card-more]")).not.toBeNull();
+      expect(mockState.readBaseFrameProps()?.headerInsets?.right ?? Infinity).toBeLessThan(
+        twoColInsets?.right ?? 0,
+      );
+    });
+    expect(iframeDetached).toBe(false);
+
+    // Crossing into narrow sheet mode restores the sheet App menu and zeroes merged insets without detaching the iframe.
+    useRightPanelStore.getState().activateSurface(threadRef, baseCardSurface.id);
+    await screen.rerender(<ResponsiveAppHarness compactSheet />);
+    await vi.waitFor(() => {
+      expect(card.querySelector('[data-multi-column-merged-header="base"]')).toBeNull();
+      expect(card.querySelector("[data-app-tab-menu]")).not.toBeNull();
+      expect(mockState.readBaseFrameProps()?.headerInsets).toEqual({ left: 0, right: 0 });
+    });
+    expect(iframeDetached).toBe(false);
+    observer.disconnect();
+  } finally {
+    useAppPanelRoutes.setState({ routes: {} });
     __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
   }
 });

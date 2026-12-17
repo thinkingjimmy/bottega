@@ -30,6 +30,8 @@ import { ArrowLeftIcon, ArrowUpRightIcon, SquareIcon, Trash2Icon, XIcon } from "
 import { useEffect, useState, type ReactNode } from "react";
 
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
+// bottega: Portal Multi-column side-chat header actions beside the card title.
+import { SideChatCardTitleAction } from "~/bottega/panel/PreviewControlMenu";
 import { useClosedViewStore } from "../../closedViewStore";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { ComposerHandleContext } from "../../composerHandleContext";
@@ -360,7 +362,10 @@ export default function SideThreadPane(props: {
         !props.cardEmbedded && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
       )}
     >
-      {isSideChat ? (
+      {isSideChat && props.cardEmbedded ? (
+        // bottega: In Multi-column cards, place Add to chat beside the card title and hide the delete button.
+        <SideChatCardTitleAction canAddToChat={canAddToChat} onAddToChat={addToChat} />
+      ) : isSideChat ? (
         <div
           className="flex h-9 shrink-0 items-center justify-between gap-2 px-2"
           role="group"

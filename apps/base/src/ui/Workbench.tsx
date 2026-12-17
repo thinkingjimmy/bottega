@@ -79,12 +79,14 @@ export function Workbench({
   table,
   compactLayout = false,
   mobileLayout = false,
+  mergedCardHeader = false,
   nativeHeader = false,
   nativeDock = false,
   nativeMenu = false,
   nativeSearch = false,
   pin,
   onTogglePin,
+  onOpenInNewWindow,
   onBackToTables,
   revision,
   refresh,
@@ -101,12 +103,14 @@ export function Workbench({
   table: BaseTable;
   compactLayout?: boolean;
   mobileLayout?: boolean;
+  mergedCardHeader?: boolean;
   nativeHeader?: boolean;
   nativeDock?: boolean;
   nativeMenu?: boolean;
   nativeSearch?: boolean;
   pin?: BasePinState | undefined;
   onTogglePin?: (() => void) | undefined;
+  onOpenInNewWindow?: (() => void) | undefined;
   onBackToTables?: (() => void) | undefined;
   switcher: ReactNode;
   changeStructure: (action: StructureAction, column?: string) => void;
@@ -691,7 +695,19 @@ export function Workbench({
           />
         )
       ) : (
-        <TableHeader switcher={switcher} table={table} compact={compactLayout} {...tableActions} />
+        <TableHeader
+          switcher={switcher}
+          table={table}
+          compact={compactLayout}
+          {...tableActions}
+          {...(mergedCardHeader
+            ? {
+                hostPin: pin,
+                onTogglePin,
+                onOpenInNewWindow,
+              }
+            : {})}
+        />
       )}
       <ViewToolbar
         table={table}

@@ -12,6 +12,7 @@ import {
   type AppDetail,
   type AppRef,
   type BaseHeader,
+  type BaseHeaderInsets,
   type EnvironmentId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -46,7 +47,9 @@ import { AppFrame } from "./AppFrame";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppSurface } from "./appBridge";
 import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
+import { MultiColumnBaseCardContext } from "./baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
+import { appWindowPath } from "./routes/appWindowPath";
 import { appErrors, getAppAccess, runAppCommand } from "./appRpc";
 
 // Keep the page header hidden for pinned Base tables while the desktop sidebar is visible
@@ -59,6 +62,7 @@ const PINNED_BASE_PAGE_HEADER_CLASS =
 // Unsplit host width needed to place Base's third column beside the table without pushing touch screens into narrow mode (> 640px left for Base at xl's 420px pane width).
 const BASE_CHAT_DESKTOP_MIN_WIDTH = 768;
 const BASE_CHAT_COARSE_MIN_WIDTH = 1064;
+const ZERO_BASE_HEADER_INSETS: BaseHeaderInsets = { left: 0, right: 0 };
 
 function useCanHostBaseChat(hostRef: RefObject<HTMLDivElement | null>, enabled: boolean) {
   const [eligible, setEligible] = useState(false);
@@ -294,10 +298,14 @@ function LoadedAppView({
   onRoute,
   fromSpace,
   sidebar,
+  headerInsets,
+  onOpenInNewWindow,
   activeRoute: controlledActiveRoute,
   onActiveRoute,
 }: LoadedAppViewProps & {
   sidebar?: ReturnType<typeof useAppSidebarToggle> | undefined;
+  headerInsets?: BaseHeaderInsets | undefined;
+  onOpenInNewWindow?: (() => void) | undefined;
   activeRoute?: string | undefined;
   onActiveRoute?: ((route: string) => void) | undefined;
 }) {
@@ -315,7 +323,8 @@ function LoadedAppView({
   const [narrowChatTableKey, setNarrowChatTableKey] = useState<string | null>(null);
   const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const isBasePage = surface === "page" && current.appId === BOTTEGA_BASE_APP_ID;
+  const isBase = current.appId === BOTTEGA_BASE_APP_ID;
+  const isBasePage = surface === "page" && isBase;
   const currentRoute = onRoute ? route || activeRoute : (activeRoute ?? route);
   const currentTable = isBasePage && currentRoute ? baseTableFromRoute(currentRoute) : undefined;
   const currentTableEntry = currentTable
@@ -395,13 +404,13 @@ function LoadedAppView({
       reloadKey={reloadKey}
       route={route}
       routeRevision={routeRevision}
-      pin={
-        isBasePage && sidebar ? { canToggle: sidebar.available, pinned: sidebar.added } : undefined
-      }
+      pin={isBase && sidebar ? { canToggle: sidebar.available, pinned: sidebar.added } : undefined}
+      headerInsets={headerInsets}
       openMenuSignal={isBasePage ? openMenuSignal : 0}
       backSignal={isBasePage ? backSignal : 0}
       onHeader={isBasePage ? setBaseHeader : undefined}
-      onTogglePin={isBasePage && sidebar ? sidebar.toggle : undefined}
+      onTogglePin={isBase && sidebar ? sidebar.toggle : undefined}
+      onOpenInNewWindow={onOpenInNewWindow}
       onStatusChange={(status) => {
         if (status === "ready") {
           setFrameFailed(false);
@@ -559,6 +568,43 @@ function LoadedPageView(props: LoadedAppViewProps) {
   );
 }
 
+function LoadedBasePanelView(props: LoadedAppViewProps) {
+  const headerInsets = useContext(MultiColumnBaseCardContext) ?? ZERO_BASE_HEADER_INSETS;
+  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
+  const reportedRoute = useAppPanelRoutes((state) =>
+    props.routeKey ? state.routes[props.routeKey] : undefined,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clears confirmed Base table route on unmount so reopening Base shows host fallback menu until Base confirms a live table.
+  useEffect(() => {
+    const key = props.routeKey;
+    if (!key) return;
+    return () => {
+      useAppPanelRoutes.getState().clear(key);
+    };
+  }, [props.routeKey]);
+  const currentRoute = reportedRoute ?? props.route;
+  const sidebar = useAppSidebarToggle(props.current, props.environmentId, currentRoute);
+  const openInNewWindow = () => {
+    window.open(
+      appWindowPath(
+        props.current,
+        props.environmentId === primaryEnvironmentId ? undefined : props.environmentId,
+        currentRoute,
+      ),
+      "_blank",
+      "popup,noopener,width=900,height=720",
+    );
+  };
+  return (
+    <LoadedAppView
+      {...props}
+      sidebar={sidebar}
+      headerInsets={headerInsets}
+      onOpenInNewWindow={openInNewWindow}
+    />
+  );
+}
+
 export function AppView({
   app,
   environmentId,
@@ -568,6 +614,7 @@ export function AppView({
   routeKey,
   onRoute,
   fromSpace,
+  cardEmbedded = false,
 }: {
   app: AppRef;
   environmentId: EnvironmentId | null;
@@ -577,6 +624,7 @@ export function AppView({
   routeKey?: string | undefined;
   onRoute?: ((route: string) => void) | undefined;
   fromSpace?: boolean | undefined;
+  cardEmbedded?: boolean;
 }) {
   const { target, detail } = useAppDetail(app, environmentId);
   if (detail.error || !detail.data || !environmentId) {
@@ -625,7 +673,11 @@ export function AppView({
     onRoute,
     fromSpace,
   };
-  return surface === "page" ? <LoadedPageView {...viewProps} /> : <LoadedAppView {...viewProps} />;
+  if (surface === "page") return <LoadedPageView {...viewProps} />;
+  if (surface === "panel" && cardEmbedded && detail.data.appId === BOTTEGA_BASE_APP_ID) {
+    return <LoadedBasePanelView {...viewProps} />;
+  }
+  return <LoadedAppView {...viewProps} />;
 }
 
 export function AppPanelSurfaces({
@@ -662,6 +714,7 @@ export function AppPanelSurfaces({
           routeKey={appPanelRouteKey(scopedThreadKey(threadRef), surface.id)}
           route={surface.route}
           routeRevision={surface.routeRevision}
+          cardEmbedded={cardEmbedded}
         />
       </div>
     );

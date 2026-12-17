@@ -121,10 +121,10 @@
   display: flex;
   flex: none;
   align-items: center;
-  height: 42px;
-  min-height: 42px;
+  height: var(--bottega-header-height, 42px);
+  min-height: var(--bottega-header-height, 42px);
   padding-block: 0;
-  padding-inline: 12px 52px;
+  padding-inline: var(--bottega-header-inset-left, 12px) var(--bottega-header-inset-right, 52px);
   background: var(--bg);
   border-block-end: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
 }
@@ -1170,7 +1170,7 @@ th[aria-sort] .sort-column {
     padding-inline: 6px;
   }
   .desktop-table-bar {
-    padding-inline: 8px 44px;
+    padding-inline: var(--bottega-header-inset-left, 8px) var(--bottega-header-inset-right, 44px);
   }
   .add-row-label {
     position: absolute;

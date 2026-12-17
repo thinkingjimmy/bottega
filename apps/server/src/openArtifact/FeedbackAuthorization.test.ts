@@ -518,6 +518,264 @@ it.live(
           hasSpaceBack: false,
           hasSpaceMore: false,
         });
+        // Thread-mode toolbar sync applies Multi-column card insets/height while never creating Space Back/More controls.
+        const threadHeaderMetrics = yield* Effect.promise(
+          () =>
+            threadPage.evaluate(`(() => {
+              const h = document.querySelector("header[data-bottega-toolbar]");
+              return {
+                activeAttr: h.getAttribute("data-bottega-space-toolbar"),
+                insetLeft: h.style.getPropertyValue("--bottega-space-inset-left"),
+                insetRight: h.style.getPropertyValue("--bottega-space-inset-right"),
+                height: h.style.getPropertyValue("--bottega-space-toolbar-height"),
+              };
+            })()`) as Promise<{
+              activeAttr: string | null;
+              insetLeft: string;
+              insetRight: string;
+              height: string;
+            }>,
+        );
+        expect(threadHeaderMetrics).toEqual({
+          activeAttr: "active",
+          insetLeft: "0px",
+          insetRight: "0px",
+          height: "42px",
+        });
+        yield* Effect.promise(() =>
+          threadPage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 30,
+              insetRight: 60,
+              toolbarHeight: 40,
+            }),
+          ),
+        );
+        const threadUpdatedMetrics = yield* Effect.promise(
+          () =>
+            threadPage.evaluate(`(() => {
+              const h = document.querySelector("header[data-bottega-toolbar]");
+              return {
+                insetLeft: h.style.getPropertyValue("--bottega-space-inset-left"),
+                insetRight: h.style.getPropertyValue("--bottega-space-inset-right"),
+                height: h.style.getPropertyValue("--bottega-space-toolbar-height"),
+                hasSpaceBack: document.querySelector("[data-bottega-space-back]") !== null,
+                hasSpaceMore: document.querySelector("[data-bottega-space-more]") !== null,
+              };
+            })()`) as Promise<{
+              insetLeft: string;
+              insetRight: string;
+              height: string;
+              hasSpaceBack: boolean;
+              hasSpaceMore: boolean;
+            }>,
+        );
+        expect(threadUpdatedMetrics).toEqual({
+          insetLeft: "30px",
+          insetRight: "60px",
+          height: "40px",
+          hasSpaceBack: false,
+          hasSpaceMore: false,
+        });
+
+        // Verify live thread-mode ownership, control-generation validation, and real Chromium DOM updates
+        // (including clearing insets on release/handoff and rejecting stale/uncontrolled updates).
+        const readThreadToolbarDom = () =>
+          threadPage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            return {
+              active: h?.getAttribute("data-bottega-space-toolbar") ?? null,
+              insetLeft: h?.style.getPropertyValue("--bottega-space-inset-left") ?? "",
+              insetRight: h?.style.getPropertyValue("--bottega-space-inset-right") ?? "",
+              height: h?.style.getPropertyValue("--bottega-space-toolbar-height") ?? "",
+              hasSpaceBack: document.querySelector("[data-bottega-space-back]") !== null,
+              hasSpaceMore: document.querySelector("[data-bottega-space-more]") !== null,
+            };
+          })()`) as Promise<{
+            active: string | null;
+            insetLeft: string;
+            insetRight: string;
+            height: string;
+            hasSpaceBack: boolean;
+            hasSpaceMore: boolean;
+          }>;
+        let threadControllerSession: string | null = "session-a";
+        let threadControlGen = 1;
+        yield* Effect.promise(async () => {
+          await threadPage.route(shell.href, (route) =>
+            route.fulfill({ contentType: "text/html", body: fixtureHtml }),
+          );
+          await threadPage.goto(shell.href);
+        });
+        authorization.registerThreadToolbar({ url: shell.href, tabId: "tab-thread-1" });
+        yield* Effect.promise(() =>
+          authorization.guardStream(threadPage, shell, () => true, {
+            mode: "thread",
+            tabId: "tab-thread-1",
+            resolveNavigationSessionId: () => threadControllerSession,
+            resolveControlGeneration: () => threadControlGen,
+          }),
+        );
+        yield* authorization.setSpaceToolbar({
+          artifactId: artifactIdTyped,
+          tabId: "tab-thread-1",
+          callerSessionId: "session-a",
+          controlGeneration: 1,
+          spaceToolbar: {
+            ...spaceToolbarFixture,
+            showBack: true,
+            showMore: true,
+            insetLeft: 30,
+            insetRight: 60,
+            toolbarHeight: 40,
+          },
+        });
+        expect(yield* Effect.promise(readThreadToolbarDom)).toEqual({
+          active: "active",
+          insetLeft: "30px",
+          insetRight: "60px",
+          height: "40px",
+          hasSpaceBack: false,
+          hasSpaceMore: false,
+        });
+
+        // A non-controlling session cannot overwrite or clear the controlling session's thread toolbar.
+        const foreignSet = yield* authorization
+          .setSpaceToolbar({
+            artifactId: artifactIdTyped,
+            tabId: "tab-thread-1",
+            callerSessionId: "session-b",
+            controlGeneration: 1,
+            spaceToolbar: {
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 12,
+              insetRight: 20,
+              toolbarHeight: 40,
+            },
+          })
+          .pipe(Effect.flip);
+        expect(foreignSet.code).toBe("invalid_request");
+        yield* authorization.setSpaceToolbar({
+          artifactId: artifactIdTyped,
+          tabId: "tab-thread-1",
+          callerSessionId: "session-b",
+          controlGeneration: 1,
+          spaceToolbar: null,
+        });
+        expect((yield* Effect.promise(readThreadToolbarDom)).insetRight).toBe("60px");
+
+        // Releasing control clears insets in the live DOM and rejects delayed requests while uncontrolled.
+        threadControllerSession = null;
+        threadControlGen = 2;
+        authorization.syncThreadToolbarController({
+          tabId: "tab-thread-1",
+          controllerSessionId: null,
+          controllerViewerId: null,
+          controlGeneration: 2,
+        });
+        yield* Effect.promise(() =>
+          threadPage.waitForFunction(
+            'document.querySelector("header[data-bottega-toolbar]")?.getAttribute("data-bottega-space-toolbar") === null',
+          ),
+        );
+        expect(yield* Effect.promise(readThreadToolbarDom)).toEqual({
+          active: null,
+          insetLeft: "",
+          insetRight: "",
+          height: "",
+          hasSpaceBack: false,
+          hasSpaceMore: false,
+        });
+        const delayedAfterRelease = yield* authorization
+          .setSpaceToolbar({
+            artifactId: artifactIdTyped,
+            tabId: "tab-thread-1",
+            callerSessionId: "session-a",
+            controlGeneration: 1,
+            spaceToolbar: {
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 30,
+              insetRight: 60,
+              toolbarHeight: 40,
+            },
+          })
+          .pipe(Effect.flip);
+        expect(delayedAfterRelease.code).toBe("invalid_request");
+
+        // A new controller sharing the same session cookie advances controlGeneration; stale generation updates/clears are rejected.
+        threadControllerSession = "session-a";
+        threadControlGen = 3;
+        authorization.syncThreadToolbarController({
+          tabId: "tab-thread-1",
+          controllerSessionId: "session-a",
+          controllerViewerId: "viewer-2",
+          controlGeneration: 3,
+        });
+        yield* authorization.setSpaceToolbar({
+          artifactId: artifactIdTyped,
+          tabId: "tab-thread-1",
+          callerSessionId: "session-a",
+          controlGeneration: 3,
+          spaceToolbar: {
+            ...spaceToolbarFixture,
+            showBack: true,
+            showMore: true,
+            insetLeft: 24,
+            insetRight: 36,
+            toolbarHeight: 44,
+          },
+        });
+        expect(yield* Effect.promise(readThreadToolbarDom)).toEqual({
+          active: "active",
+          insetLeft: "24px",
+          insetRight: "36px",
+          height: "44px",
+          hasSpaceBack: false,
+          hasSpaceMore: false,
+        });
+        const staleSameSession = yield* authorization
+          .setSpaceToolbar({
+            artifactId: artifactIdTyped,
+            tabId: "tab-thread-1",
+            callerSessionId: "session-a",
+            controlGeneration: 1,
+            spaceToolbar: {
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 10,
+              insetRight: 10,
+              toolbarHeight: 40,
+            },
+          })
+          .pipe(Effect.flip);
+        expect(staleSameSession.code).toBe("invalid_request");
+        yield* authorization.setSpaceToolbar({
+          artifactId: artifactIdTyped,
+          tabId: "tab-thread-1",
+          callerSessionId: "session-a",
+          controlGeneration: 1,
+          spaceToolbar: null,
+        });
+        expect((yield* Effect.promise(readThreadToolbarDom)).insetRight).toBe("36px");
+
+        // Closing the thread page removes its registered toolbar entry cleanly.
+        yield* Effect.promise(() => threadPage.close());
+        const afterThreadClose = yield* authorization
+          .setSpaceToolbar({
+            artifactId: artifactIdTyped,
+            tabId: "tab-thread-1",
+            spaceToolbar: null,
+          })
+          .pipe(Effect.flip);
+        expect(afterThreadClose.code).toBe("not_found");
 
         const spacePage = yield* Effect.acquireRelease(
           Effect.promise(() => browser.newPage()),

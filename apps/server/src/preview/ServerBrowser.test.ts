@@ -4147,7 +4147,10 @@ it.effect.each(["timeout", "full-queue"] as const)(
             setBridge: () => {},
             replayPendingRequest: () => Effect.succeed(false),
             registerSpaceToolbar: () => {},
+            registerThreadToolbar: () => {},
             clearSpaceToolbar: () => {},
+            clearThreadToolbar: () => {},
+            syncThreadToolbarController: () => {},
             setSpaceToolbar: () => Effect.void,
             guardStream: async (_page, _shell, _canSend, options) => {
               onToolbarReady = options?.onToolbarReady;

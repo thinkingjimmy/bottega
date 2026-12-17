@@ -24,6 +24,7 @@ import {
   type BaseDock,
   type BaseDockAction,
   type BaseHeader,
+  type BaseHeaderInsets,
   type BaseMenu,
   type BaseMenuAction,
   type BasePinState,
@@ -55,6 +56,7 @@ export type AppContextUpdates = {
   canWrite: boolean;
   pin?: BasePinState | undefined;
   bottomInset?: number | undefined;
+  headerInsets?: BaseHeaderInsets | undefined;
 };
 type BridgeError = { code: BottegaErrorCode; message: string };
 export type AppBridgePort = { send: (data: unknown) => void; close: () => void };
@@ -171,6 +173,7 @@ export type AppBridgeOptions = {
   onMenu?: ((menu: BaseMenu) => void) | undefined;
   onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
+  onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
 };
 
 export function createAppBridge(input: AppBridgeOptions) {
@@ -372,6 +375,12 @@ export function createAppBridge(input: AppBridgeOptions) {
         await input.onTogglePin();
         return {};
       }
+      case "ui.openInNewWindow": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onOpenInNewWindow)
+          throw failed("method_not_found", "Opening in a new window is available in Base.");
+        await input.onOpenInNewWindow();
+        return {};
+      }
       default:
         throw failed("method_not_found", "The App host does not support this method.");
     }
@@ -463,13 +472,19 @@ export function createAppBridge(input: AppBridgeOptions) {
     generation++;
     const capabilities: BaseChromeCapabilities | undefined =
       appId === BOTTEGA_BASE_APP_ID &&
-      (input.onHeader || input.onDock || input.onMenu || input.onSearch || input.onTogglePin)
+      (input.onHeader ||
+        input.onDock ||
+        input.onMenu ||
+        input.onSearch ||
+        input.onTogglePin ||
+        input.onOpenInNewWindow)
         ? {
             ...(input.onHeader ? { setHeader: true } : {}),
             ...(input.onDock ? { setDock: true } : {}),
             ...(input.onMenu ? { setMenu: true } : {}),
             ...(input.onSearch ? { setSearch: true } : {}),
             ...(input.onTogglePin ? { togglePin: true } : {}),
+            ...(input.onOpenInNewWindow ? { openInNewWindow: true } : {}),
           }
         : undefined;
     port.send({
@@ -544,6 +559,19 @@ export function createAppBridge(input: AppBridgeOptions) {
           type: "event",
           event: "bottominsetchange",
           payload: next.bottomInset,
+        });
+      }
+      if (
+        next.headerInsets?.left !== context.headerInsets?.left ||
+        next.headerInsets?.right !== context.headerInsets?.right ||
+        next.headerInsets?.height !== context.headerInsets?.height
+      ) {
+        const payload: BaseHeaderInsets = next.headerInsets ?? { left: 0, right: 0 };
+        port.send({
+          bottega: 1,
+          type: "event",
+          event: "headerinsetschange",
+          payload,
         });
       }
       channel.context = next;

@@ -135,6 +135,101 @@ it("renders a two-row desktop header and keeps view tabs visible inside a 302 px
   await expect.element(screen.getByRole("button", { name: "All entries" })).toBeVisible();
 });
 
+it("merges host sidebar and window actions into TableActionsMenu and applies merged header inset CSS variables", async () => {
+  await initBaseLocale("en");
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    width: "460px",
+    containerType: "inline-size",
+  });
+  container.style.setProperty("--bottega-header-inset-left", "36px");
+  container.style.setProperty("--bottega-header-inset-right", "68px");
+  container.style.setProperty("--bottega-header-height", "40px");
+  const noop = () => {};
+  const togglePin = vi.fn();
+  const openInNewWindow = vi.fn();
+
+  await using screen = await render(
+    <BaseLocaleProvider>
+      <TooltipProvider>
+        <section className="workbench" data-compact="">
+          <TableHeader
+            table={table}
+            compact
+            switcher={<TableSwitcher tables={[table]} active={table} select={noop} create={noop} />}
+            canWrite
+            writable
+            exporting={false}
+            exportCsv={noop}
+            importCsv={noop}
+            showStats={noop}
+            changeStructure={noop}
+            hostPin={{ canToggle: true, pinned: false }}
+            onTogglePin={togglePin}
+            onOpenInNewWindow={openInNewWindow}
+          />
+        </section>
+      </TooltipProvider>
+    </BaseLocaleProvider>,
+    { container },
+  );
+
+  const bar = container.querySelector<HTMLElement>(".desktop-table-bar")!;
+  const style = window.getComputedStyle(bar);
+  expect(bar.getBoundingClientRect().height).toBe(40);
+  expect(style.paddingLeft).toBe("36px");
+  expect(style.paddingRight).toBe("68px");
+
+  // Below the 460 px container query, merged header insets must still win over narrow default padding.
+  container.style.width = "380px";
+  const narrowMergedStyle = window.getComputedStyle(bar);
+  expect(narrowMergedStyle.paddingLeft).toBe("36px");
+  expect(narrowMergedStyle.paddingRight).toBe("68px");
+  container.style.removeProperty("--bottega-header-inset-left");
+  container.style.removeProperty("--bottega-header-inset-right");
+  const narrowDefaultStyle = window.getComputedStyle(bar);
+  expect(narrowDefaultStyle.paddingLeft).toBe("8px");
+  expect(narrowDefaultStyle.paddingRight).toBe("44px");
+  container.style.setProperty("--bottega-header-inset-left", "36px");
+  container.style.setProperty("--bottega-header-inset-right", "68px");
+  container.style.width = "460px";
+
+  await userEvent.click(screen.getByRole("button", { name: "Table actions" }));
+  await expect.element(page.getByRole("menuitem", { name: "Add to sidebar" })).toBeVisible();
+  await expect.element(page.getByRole("menuitem", { name: "Open in new window" })).toBeVisible();
+  await userEvent.click(page.getByRole("menuitem", { name: "Add to sidebar" }));
+  expect(togglePin).toHaveBeenCalledTimes(1);
+
+  await screen.rerender(
+    <BaseLocaleProvider>
+      <TooltipProvider>
+        <section className="workbench" data-compact="">
+          <TableHeader
+            table={table}
+            compact
+            switcher={<TableSwitcher tables={[table]} active={table} select={noop} create={noop} />}
+            canWrite
+            writable
+            exporting={false}
+            exportCsv={noop}
+            importCsv={noop}
+            showStats={noop}
+            changeStructure={noop}
+            hostPin={{ canToggle: true, pinned: true }}
+            onTogglePin={togglePin}
+            onOpenInNewWindow={openInNewWindow}
+          />
+        </section>
+      </TooltipProvider>
+    </BaseLocaleProvider>,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Table actions" }));
+  await expect.element(page.getByRole("menuitem", { name: "Remove from sidebar" })).toBeVisible();
+  await userEvent.click(page.getByRole("menuitem", { name: "Open in new window" }));
+  expect(openInNewWindow).toHaveBeenCalledTimes(1);
+});
+
 it("selects rows through mobile Workbench, clears selection across view switches, fits at 320 px, and lets Back dismiss sheets first", async () => {
   const rows = [
     { id: 1, title: "Coffee", __base_storage: "it" },

@@ -5,11 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { RegistryContext } from "@effect/atom-react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  OpenArtifactId,
+  OpenArtifactLibraryError,
+  ThreadId,
   TurnItemId,
   WS_METHODS,
+  type OpenArtifactSetToolbarInput,
   type OrchestrationV2TurnItem,
   type PreviewOpenInput,
   type PreviewSessionSnapshot,
@@ -21,12 +26,16 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+import { MultiColumnArtifactCardContext } from "~/bottega/artifacts/artifactCardContext";
+import { useMultiColumnArtifactToolbarSync } from "~/bottega/artifacts/artifactWebviewBridge";
 // Load the lazy route before the test starts so its first transform cannot delay the render.
 import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import "~/index.css";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { usePrimaryEnvironmentId } from "~/state/environments";
 import {
   ENVIRONMENT_ID,
   answerRpc,
@@ -194,12 +203,95 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
     expect(artifactCard?.getAttribute("aria-label")).toBe(`Artifact / ${artifact.title}`);
   });
 
-  // Minimize the side-chat artifact -> chip in top shelf resolves its title from artifactThreadId.
-  const minimizeBtn = document.querySelector<HTMLButtonElement>(
-    `${artifactCardSelector} button[aria-label^="Minimize"]`,
+  // Thread details toggle lives inside the main thread card header, not in the top shelf.
+  const topShelf = document.querySelector<HTMLElement>("[data-multi-column-top-shelf]");
+  const chatHeader = document.querySelector<HTMLElement>("[data-chat-column] [data-chat-header]");
+  const chatColumn = document.querySelector<HTMLElement>("[data-chat-column]");
+  const sidebarInset = document.querySelector<HTMLElement>('[data-slot="sidebar-inset"]');
+  expect(topShelf).not.toBeNull();
+  expect(chatHeader).not.toBeNull();
+  expect(chatColumn).not.toBeNull();
+  expect(sidebarInset).not.toBeNull();
+  expect(topShelf!.querySelector("[data-thread-panel-toggle]")).toBeNull();
+
+  const threadDetailsButton = chatHeader!.querySelector<HTMLButtonElement>(
+    '[data-thread-panel-toggle] button[aria-label="Toggle thread details panel"]',
   );
-  expect(minimizeBtn).not.toBeNull();
-  await userEvent.click(minimizeBtn!);
+  expect(threadDetailsButton).not.toBeNull();
+  const headerRect = chatHeader!.getBoundingClientRect();
+  const detailsButtonRect = threadDetailsButton!.getBoundingClientRect();
+  expect(detailsButtonRect.top).toBeGreaterThanOrEqual(headerRect.top);
+  expect(detailsButtonRect.bottom).toBeLessThanOrEqual(headerRect.bottom);
+
+  // Active multi-column unwraps the outer SidebarInset card and places cards flush under the shelf and beside the sidebar.
+  const insetStyle = getComputedStyle(sidebarInset!);
+  expect(insetStyle.borderTopWidth).toBe("0px");
+  expect(insetStyle.borderRadius).toBe("0px");
+  expect(insetStyle.marginTop).toBe("0px");
+  expect(insetStyle.marginLeft).toBe("0px");
+  const shelfRect = topShelf!.getBoundingClientRect();
+  const chatColumnRect = chatColumn!.getBoundingClientRect();
+  const insetRect = sidebarInset!.getBoundingClientRect();
+  expect(Math.abs(chatColumnRect.top - shelfRect.bottom)).toBeLessThanOrEqual(1);
+  expect(Math.abs(chatColumnRect.left - insetRect.left)).toBeLessThanOrEqual(1);
+
+  await userEvent.click(threadDetailsButton!);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-thread-details-card]")).not.toBeNull();
+  });
+  await userEvent.click(threadDetailsButton!);
+
+  // Side chat card puts Add to chat right after its title, hides Delete, and omits any nested rounded border on its embedded chat column.
+  const sideCardHeader = document.querySelector<HTMLElement>(
+    `[data-multi-column-card-header="thread:${side.id}"]`,
+  );
+  const sideCardTitle = document.querySelector<HTMLElement>(
+    `[data-multi-column-card-title="thread:${side.id}"]`,
+  );
+  const sideCard = document.querySelector<HTMLElement>(
+    `[data-multi-column-card="thread:${side.id}"]`,
+  );
+  const embeddedChatColumn = sideCard?.querySelector<HTMLElement>("[data-chat-column]");
+  expect(sideCardHeader).not.toBeNull();
+  expect(sideCardTitle).not.toBeNull();
+  const addToChatButton = Array.from(sideCardHeader!.querySelectorAll("button")).find((button) =>
+    button.textContent?.includes("Add to chat"),
+  );
+  expect(addToChatButton).not.toBeUndefined();
+  expect(
+    Math.abs(
+      addToChatButton!.getBoundingClientRect().left - sideCardTitle!.getBoundingClientRect().right,
+    ),
+  ).toBeLessThanOrEqual(12);
+  expect(sideCard?.querySelector('button[aria-label="Delete side chat"]')).toBeNull();
+  expect(embeddedChatColumn).not.toBeNull();
+  expect(getComputedStyle(embeddedChatColumn!).borderTopWidth).toBe("0px");
+  expect(getComputedStyle(embeddedChatColumn!).borderRadius).toBe("0px");
+
+  // With 3 columns (parent + side chat + artifact), Minimize and Close collapse into a More menu on all cards.
+  expect(
+    document.querySelector(
+      `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Minimize"]`,
+    ),
+  ).toBeNull();
+  expect(
+    document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`),
+  ).not.toBeNull();
+
+  // Without preview availability or server control (e.g. read-only/unavailable client), Open Artifact keeps its separate host header instead of overlaying unpadded content.
+  const artifactCard = document.querySelector<HTMLElement>(artifactCardSelector);
+  expect(artifactCard).not.toBeNull();
+  expect(artifactCard!.querySelector('[data-multi-column-merged-header="artifact"]')).toBeNull();
+  expect(artifactCard!.querySelector("[data-multi-column-drag-handle]")).not.toBeNull();
+  expect(artifactCard!.querySelector("[data-multi-column-card-title]")).not.toBeNull();
+
+  // Minimize the side-chat artifact via its More menu -> chip resolves its title and remaining card returns to inline buttons.
+  const artifactMoreBtn = document.querySelector<HTMLButtonElement>(
+    `[data-multi-column-card-more="browser:${preview.tabId}"]`,
+  );
+  expect(artifactMoreBtn).not.toBeNull();
+  await userEvent.click(artifactMoreBtn!);
+  await userEvent.click(page.getByRole("menuitem", { name: "Minimize" }));
 
   await vi.waitFor(() => {
     const chip = document.querySelector(
@@ -207,5 +299,182 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
     );
     expect(chip).not.toBeNull();
     expect(chip?.textContent).toContain(artifact.title);
+    expect(
+      document.querySelector(
+        `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Minimize"]`,
+      ),
+    ).not.toBeNull();
+    expect(document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`)).toBeNull();
   });
+});
+
+// bottega: Verify Server thread artifact merged-header sync retries after an initial Loading/not_found failure, reconciles pending RPCs on rapid switches or exit, and stays silent for non-controlling viewers.
+it("retries failed initial Server toolbar sync, reconciles pending updates on exit, and suppresses sync for non-controlling viewers", async () => {
+  using _environment = installFakeEnvironment([]);
+  const serverArtifactId = OpenArtifactId.make("art_serverretry123");
+  const threadOnlyRef = scopeThreadRef(ENVIRONMENT_ID, ThreadId.make("thread-server-retry"));
+  const threadTabId = "tab-server-retry-1";
+  const threadRuntimeTabId = "runtime-server-retry-1";
+  let callIndex = 0;
+  let holdSecondResolve: (() => void) | null = null;
+  const setToolbarCalls: OpenArtifactSetToolbarInput[] = [];
+  using _rpc = answerRpc(
+    WS_METHODS.openArtifactsSetToolbar,
+    (input: OpenArtifactSetToolbarInput) => {
+      setToolbarCalls.push(input);
+      callIndex += 1;
+      if (callIndex === 1) {
+        return Effect.fail(
+          new OpenArtifactLibraryError({
+            code: "not_found",
+            message: "Artifact preview session is not active.",
+          }),
+        );
+      }
+      if (callIndex === 2) {
+        return Effect.promise(
+          () =>
+            new Promise<Record<string, never>>((resolve) => {
+              holdSecondResolve = () => resolve({});
+            }),
+        );
+      }
+      return Effect.succeed({});
+    },
+  );
+
+  const makeSnapshot = (status: "Loading" | "Success") => ({
+    threadId: threadOnlyRef.threadId,
+    tabId: threadTabId,
+    navStatus:
+      status === "Loading"
+        ? ({
+            _tag: "Loading",
+            url: `http://127.0.0.1:41234/a/${serverArtifactId}`,
+            title: "",
+          } as const)
+        : ({
+            _tag: "Success",
+            url: `http://127.0.0.1:41234/a/${serverArtifactId}`,
+            title: "Design Deck",
+          } as const),
+    canGoBack: false,
+    canGoForward: false,
+    viewport: { _tag: "fill" as const },
+    runtime: "server" as const,
+    headless: true,
+    reveal: false,
+    artifactItemId: TurnItemId.make("item-artifact-server-1"),
+    updatedAt: "2026-12-15T00:00:00.000Z",
+  });
+
+  const controlReports: Array<readonly [string, boolean]> = [];
+  const onServerControlChange = (reportedTabId: string, controlled: boolean) => {
+    controlReports.push([reportedTabId, controlled]);
+  };
+  const twoColInsets = { insetLeft: 30, insetRight: 60, toolbarHeight: 40 };
+
+  function ServerArtifactHarness(props: {
+    readonly status: "Loading" | "Success";
+    readonly canControlServerToolbar: boolean;
+    readonly controlGeneration?: number | undefined;
+    readonly streamSettled: boolean;
+  }) {
+    const primaryEnvId = usePrimaryEnvironmentId();
+    const snapshot = makeSnapshot(props.status);
+    useMultiColumnArtifactToolbarSync({
+      threadRef: threadOnlyRef,
+      runtimeTabId: threadRuntimeTabId,
+      tabId: threadTabId,
+      snapshot,
+      viewport: snapshot.viewport,
+      canControlServerToolbar: props.canControlServerToolbar && primaryEnvId === ENVIRONMENT_ID,
+      serverControlGeneration: props.controlGeneration,
+      streamSettled: props.streamSettled,
+    });
+    return <div data-env-ready={primaryEnvId === ENVIRONMENT_ID ? "true" : "false"} />;
+  }
+
+  const renderServer = (props: {
+    readonly status: "Loading" | "Success";
+    readonly canControlServerToolbar: boolean;
+    readonly controlGeneration?: number | undefined;
+    readonly streamSettled: boolean;
+    readonly merged?: boolean;
+  }) => (
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <MultiColumnArtifactCardContext.Provider
+        value={props.merged === false ? null : { insets: twoColInsets, onServerControlChange }}
+      >
+        <ServerArtifactHarness
+          status={props.status}
+          canControlServerToolbar={props.canControlServerToolbar}
+          controlGeneration={props.controlGeneration}
+          streamSettled={props.streamSettled}
+        />
+      </MultiColumnArtifactCardContext.Provider>
+    </RegistryContext.Provider>
+  );
+
+  // Non-controlling viewer never sends toolbar updates.
+  await using screen = await render(
+    renderServer({ status: "Loading", canControlServerToolbar: false, streamSettled: false }),
+  );
+  expect(setToolbarCalls).toHaveLength(0);
+  expect(controlReports.at(-1)).toEqual([threadTabId, false]);
+
+  // Controlling viewer hits transient not_found while Loading -> must NOT cache failure and MUST retry when settled.
+  await screen.rerender(
+    renderServer({
+      status: "Loading",
+      canControlServerToolbar: true,
+      controlGeneration: 4,
+      streamSettled: false,
+    }),
+  );
+  await vi.waitFor(() => {
+    expect(setToolbarCalls).toHaveLength(1);
+    expect(setToolbarCalls[0]?.controlGeneration).toBe(4);
+  });
+  await screen.rerender(
+    renderServer({
+      status: "Success",
+      canControlServerToolbar: true,
+      controlGeneration: 4,
+      streamSettled: true,
+    }),
+  );
+  await vi.waitFor(() => {
+    expect(setToolbarCalls).toHaveLength(2);
+    expect(holdSecondResolve).not.toBeNull();
+  });
+
+  // Leaving merged mode while the second RPC is still in flight must reconcile and clear to null once it resolves.
+  await screen.rerender(
+    renderServer({
+      status: "Success",
+      canControlServerToolbar: true,
+      controlGeneration: 4,
+      streamSettled: true,
+      merged: false,
+    }),
+  );
+  expect(setToolbarCalls).toHaveLength(2);
+  holdSecondResolve!();
+  await vi.waitFor(() => {
+    expect(setToolbarCalls).toHaveLength(3);
+    expect(setToolbarCalls[2]?.spaceToolbar).toBeNull();
+    expect(setToolbarCalls[2]?.controlGeneration).toBe(4);
+  });
+
+  // Losing control to another viewer does not send another clear.
+  await screen.rerender(
+    renderServer({
+      status: "Success",
+      canControlServerToolbar: false,
+      streamSettled: true,
+      merged: true,
+    }),
+  );
+  expect(setToolbarCalls).toHaveLength(3);
 });

@@ -1,13 +1,12 @@
 /**
- * [INPUT]: Active thread title, minimized MultiColumnCards, artifact thumbnails, thread details control, and the + Add menu props.
- * [OUTPUT]: Full-width top shelf shown when multi-column mode has at least one visible or minimized card.
- * [POS]: Sits above the rounded multi-column card stage so minimized chips and + Add have generous horizontal space.
+ * [INPUT]: Active thread title, minimized MultiColumnCards, artifact thumbnails, and the + Add menu props.
+ * [OUTPUT]: Full-width top shelf sitting directly on the sidebar canvas when multi-column mode has at least one visible or minimized card.
+ * [POS]: Sits flush above the multi-column cards so minimized chips and + Add have generous horizontal space without a card-in-card wrapper.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { PreviewSessionSnapshot, ScopedThreadRef } from "@t3tools/contracts";
 import { MessageSquareIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { isElectron } from "~/env";
@@ -28,7 +27,6 @@ export function MultiColumnTopShelf(props: {
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
   readonly artifactThumbnailByArtifactId: ReadonlyMap<string, string>;
-  readonly threadDetailsControl?: ReactNode;
   readonly addMenuProps: MultiColumnAddMenuProps;
   readonly onRestoreCard: (card: MultiColumnCard) => void;
   readonly onCloseCard: (card: MultiColumnCard) => void;
@@ -38,7 +36,7 @@ export function MultiColumnTopShelf(props: {
     <div
       data-multi-column-top-shelf=""
       className={cn(
-        "flex h-11 min-h-11 shrink-0 items-center gap-2 border-b border-border/60 bg-muted/50 px-3 dark:bg-sidebar/75",
+        "flex h-[max(2.75rem,calc(var(--workspace-window-topbar-height)/2+1.125rem))] min-h-11 shrink-0 items-end gap-2 bg-transparent pl-0 pr-1 motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing)",
         isElectron && "drag-region wco:pr-(--workspace-native-controls-inset)",
         COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         props.className,
@@ -48,7 +46,7 @@ export function MultiColumnTopShelf(props: {
         label={props.mainThreadTitle}
         side="bottom"
         render={
-          <div className="flex h-7 max-w-60 shrink-0 items-center gap-1.5 rounded-full border border-border/75 bg-background/85 px-3 text-xs font-medium text-foreground shadow-xs/5 [-webkit-app-region:no-drag]">
+          <div className="mb-1 flex h-7 max-w-60 shrink-0 items-center gap-1.5 rounded-full border border-border/75 bg-background/85 px-3 text-xs font-medium text-foreground shadow-xs/5 [-webkit-app-region:no-drag]">
             <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="min-w-0 truncate" dir={textDirection(props.mainThreadTitle)}>
               {props.mainThreadTitle}
@@ -58,7 +56,7 @@ export function MultiColumnTopShelf(props: {
       />
 
       <div
-        className="flex min-w-0 flex-1 items-center justify-end gap-2.5 overflow-x-auto px-1.5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 flex-1 items-end justify-end gap-2.5 overflow-x-auto px-1.5 pt-1.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-multi-column-minimized-dock=""
       >
         {props.deck.minimizedCards.map((card) => (
@@ -77,12 +75,7 @@ export function MultiColumnTopShelf(props: {
         ))}
       </div>
 
-      {props.deck.minimizedCards.length > 0 ? (
-        <span aria-hidden className="h-5 w-px shrink-0 bg-border/80" />
-      ) : null}
-
-      <div className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
-        {props.threadDetailsControl}
+      <div className="mb-1 flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
         <MultiColumnAddMenu {...props.addMenuProps} />
       </div>
     </div>
