@@ -9,6 +9,7 @@ import { isMacPlatform } from "../../lib/utils";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { getTerminalFocusOwner } from "../../lib/terminalFocus";
 import { isInSideChatPane } from "../../lib/sideChatPane";
+import { isPreviewFocused } from "../../lib/previewFocus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ComposerHandleRef } from "../../composerHandleContext";
@@ -34,8 +35,11 @@ export function usePasteToFocusComposer(
       }
     };
     const handler = (event: ClipboardEvent) => {
+      // Consumed by any paste, routed or not, so it cannot leak into the next one.
+      const bypassAutoAttachment = Date.now() <= pasteAsTextShortcutUntilRef.current;
+      pasteAsTextShortcutUntilRef.current = 0;
       if (isCommandPaletteOpen(view) || isInSideChatPane(event.target)) return;
-      if (getTerminalFocusOwner(view.document) !== null) return;
+      if (getTerminalFocusOwner(view.document) !== null || isPreviewFocused(view.document)) return;
       if (composerRef.current?.isModelPickerOpen()) return;
       const clipboardData = event.clipboardData;
       if (clipboardData === null) return;
@@ -43,8 +47,6 @@ export function usePasteToFocusComposer(
         shouldRedirectInputToComposer(event) &&
         Boolean(wslImagePasteReader(clipboardData, event.isTrusted));
       if (!shouldPasteToFocusComposer(event) && !canPasteWslImage) return;
-      const bypassAutoAttachment = Date.now() <= pasteAsTextShortcutUntilRef.current;
-      pasteAsTextShortcutUntilRef.current = 0;
       if (
         composerRef.current?.pasteTextAtEnd(clipboardData, {
           bypassAutoAttachment,
