@@ -6,6 +6,7 @@
   "exports": {
     "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
+    "./list-format": "./src/listFormat.ts",
     "./read-aloud": "./src/readAloud.ts",
     "./bottega/app-bridge": {
       "types": "./src/bottega/appBridge.ts",
