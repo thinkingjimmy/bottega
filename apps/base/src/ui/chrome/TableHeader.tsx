@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The active table, the table switcher, write permissions, and the table-level actions.
- * [OUTPUT]: TableHeader for narrow touch Base, plus TableActionsMenu and TableDescriptionInfo shared with the single-row desktop toolbar.
+ * [OUTPUT]: TableHeader for desktop Row 1 and narrow Base, plus TableActionsMenu, TableDescriptionInfo, and MobileTableBar.
  * [POS]: Table-level chrome shared across touch and desktop Base layouts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -183,12 +183,25 @@ export function MobileTableBar({
 export function TableHeader({
   switcher,
   table,
+  compact = false,
   ...actions
 }: TableActionMenuProps & {
   switcher: ReactNode;
   table: BaseTable;
 }) {
   const [expanded, setExpanded] = useState(false);
+  if (compact) {
+    return (
+      <header className="table-header desktop-table-bar">
+        <h1 className="sr-only">{table.name}</h1>
+        <div className="table-header-row">
+          {switcher}
+          {table.description ? <TableDescriptionInfo description={table.description} /> : null}
+          <TableActionsMenu {...actions} compact />
+        </div>
+      </header>
+    );
+  }
   return (
     <header className="table-header">
       <h1 className="sr-only">{table.name}</h1>

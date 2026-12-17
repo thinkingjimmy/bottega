@@ -40,7 +40,9 @@ export interface BaseCatalog {
   readonly tables: ReadonlyArray<{
     readonly name: string;
     readonly description: string;
+    readonly tableId?: string;
     readonly createdAt?: string;
+    readonly createdByThread?: string;
   }>;
   readonly moves: ReadonlyArray<ReadonlyArray<TableMove>>;
 }
@@ -81,6 +83,7 @@ export function makeConnection({
       name              TEXT PRIMARY KEY,
       description       TEXT NOT NULL,
       group_label       TEXT,
+      table_id          TEXT,
       created_by_thread TEXT,
       created_by_app    TEXT,
       created_at        TEXT NOT NULL
@@ -105,6 +108,7 @@ export function makeConnection({
       trashed_name      TEXT NOT NULL UNIQUE,
       description       TEXT NOT NULL,
       group_label       TEXT,
+      table_id          TEXT,
       created_by_thread TEXT,
       created_by_app    TEXT,
       created_at        TEXT NOT NULL,
@@ -112,6 +116,24 @@ export function makeConnection({
       trashed_at        TEXT NOT NULL
     ) WITHOUT ROWID;
   `;
+
+  function ensureTableIds(db: NodeSqlite.DatabaseSync) {
+    for (const table of ["_bottega_tables", "_bottega_trashed_tables"]) {
+      const columns = db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all();
+      if (!columns.some((column) => column.name === "table_id")) {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN table_id TEXT`);
+      }
+    }
+    const missing = db
+      .prepare("SELECT name FROM _bottega_tables WHERE table_id IS NULL OR table_id = ''")
+      .all();
+    if (missing.length > 0) {
+      const assign = db.prepare("UPDATE _bottega_tables SET table_id = ? WHERE name = ?");
+      for (const row of missing) {
+        assign.run(newConnectionId(), String(row.name));
+      }
+    }
+  }
 
   function safeInteger(value: number | bigint): number | string {
     const number = Number(value);
@@ -138,12 +160,12 @@ export function makeConnection({
         .map(({ moves }) => JSON.parse(String(moves)) as readonly TableMove[]);
       const tables = db
         .prepare(`
-          SELECT s.name, coalesce(c.description, '') AS description, c.created_at AS createdAt
+          SELECT s.name, coalesce(c.description, '') AS description, c.table_id AS tableId, c.created_at AS createdAt, c.created_by_thread AS createdByThread
           FROM sqlite_schema s LEFT JOIN _bottega_tables c ON c.name = s.name
           WHERE s.type = 'table' ORDER BY s.name COLLATE NOCASE, s.name
         `)
         .all()
-        .flatMap(({ name, description, createdAt }) => {
+        .flatMap(({ name, description, tableId, createdAt, createdByThread }) => {
           const table = String(name);
           return policy.isReserved(table) || policy.isInternal(table)
             ? []
@@ -151,7 +173,11 @@ export function makeConnection({
                 {
                   name: table,
                   description: String(description),
+                  ...(typeof tableId === "string" && tableId ? { tableId } : {}),
                   ...(typeof createdAt === "string" && createdAt ? { createdAt } : {}),
+                  ...(typeof createdByThread === "string" && createdByThread
+                    ? { createdByThread }
+                    : {}),
                 },
               ];
         });
@@ -757,6 +783,7 @@ export function makeConnection({
         | {
             description?: string;
             group_label?: string | null;
+            table_id?: string | null;
             created_by_thread?: string | null;
             created_by_app?: string | null;
             created_at?: string;
@@ -765,14 +792,15 @@ export function makeConnection({
       const now = new Date().toISOString();
       db.prepare(`
         INSERT INTO _bottega_trashed_tables
-          (id, original_name, trashed_name, description, group_label, created_by_thread, created_by_app, created_at, was_pinned, trashed_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (id, original_name, trashed_name, description, group_label, table_id, created_by_thread, created_by_app, created_at, was_pinned, trashed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         trashId,
         exactName,
         trashedName,
         meta?.description ?? "",
         meta?.group_label ?? null,
+        meta?.table_id ?? null,
         meta?.created_by_thread ?? null,
         meta?.created_by_app ?? null,
         meta?.created_at ?? now,
@@ -810,6 +838,7 @@ export function makeConnection({
             trashed_name: string;
             description: string;
             group_label: string | null;
+            table_id: string | null;
             created_by_thread: string | null;
             created_by_app: string | null;
             created_at: string;
@@ -839,12 +868,13 @@ export function makeConnection({
       );
       db.prepare(`
         INSERT OR REPLACE INTO _bottega_tables
-          (name, description, group_label, created_by_thread, created_by_app, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
+          (name, description, group_label, table_id, created_by_thread, created_by_app, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(
         entry.original_name,
         entry.description,
         entry.group_label,
+        entry.table_id ?? newConnectionId(),
         entry.created_by_thread,
         entry.created_by_app,
         entry.created_at,
@@ -979,7 +1009,12 @@ export function makeConnection({
         if (check.empty) emptyCopy(writer);
       }
       await run(() => writer.exec(settings + (check ? "" : " PRAGMA journal_mode = WAL;")));
-      await run(() => policy.inTransaction(writer, false, () => writer.exec(initializeSchema)));
+      await run(() =>
+        policy.inTransaction(writer, false, () => {
+          writer.exec(initializeSchema);
+          ensureTableIds(writer);
+        }),
+      );
       const readConnection = new sqlite.DatabaseSync(database, check ? {} : { readOnly: true });
       reader = readConnection;
       await run(() => readConnection.exec(settings));

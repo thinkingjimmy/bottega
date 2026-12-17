@@ -27,6 +27,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
+import { baseTableDraftLogicalKey } from "../base/baseChatStore.logic";
 import { workspaceFrameProps } from "../sidebar/workspaceFrame";
 import { WorkspaceTitlebarControls } from "../../components/chat/PanelLayoutControls";
 import { SidebarInset } from "../../components/ui/sidebar";
@@ -536,6 +537,15 @@ describe("TopTabBar", () => {
       .getState()
       .setProjectDraftThreadId(scopeProjectRef(envId, projA), draftId);
     useComposerDraftStore.getState().setPrompt(draftId, "Refine artifact canvas toolbar");
+    const baseDraftId = DraftId.make("draft-base-table-1");
+    useComposerDraftStore
+      .getState()
+      .setLogicalProjectDraftThreadId(
+        baseTableDraftLogicalKey(envId, projA, { tableId: "tbl-ledger" }),
+        scopeProjectRef(envId, projA),
+        baseDraftId,
+      );
+    useComposerDraftStore.getState().setPrompt(baseDraftId, "Base-only draft prompt");
 
     await page.viewport(1280, 800);
     await using screen = await render(
@@ -547,6 +557,7 @@ describe("TopTabBar", () => {
     const draftBtn = screen.container.querySelector(`[data-top-tab-draft="${draftId}"]`);
     expect(draftBtn).not.toBeNull();
     expect(draftBtn?.textContent).toContain("Refine artifact canvas toolbar");
+    expect(screen.container.querySelector(`[data-top-tab-draft="${baseDraftId}"]`)).toBeNull();
   });
 
   it("navigates across top tabs via thread.next, thread.previous, and thread.jump shortcuts", async () => {

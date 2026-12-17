@@ -6,8 +6,9 @@
  */
 
 import { OrchestrationMessageContext } from "./composerContext.ts";
-// bottega: Share App thread origins and saved artifact card types.
+// bottega: Share App thread origins, Base table bounds, and saved artifact card types.
 import { AppThreadOrigin, OpenArtifactTypeIdSchema } from "./bottega.ts";
+import { maxBaseTableNameLength } from "./baseRoutes.ts";
 import { withRecordIdTable } from "./orchestrationV2IdTable.ts";
 import { withCompactShellWire } from "./orchestrationV2ShellWire.ts";
 import * as DateTime from "effect/DateTime";
@@ -4531,6 +4532,11 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
   ]),
   /** The group a new thread starts in. Ignored for an existing thread or while Thread groups is off. */
   group: Schema.optional(ThreadGroup),
+  // bottega: Scopes a new Base third-column conversation to its table and hides it from the main sidebar.
+  baseTable: Schema.optionalKey(
+    Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(maxBaseTableNameLength)),
+  ),
+  baseTableId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
   initialMessage: Schema.optional(
     Schema.Struct({
       messageId: Schema.optional(MessageId),

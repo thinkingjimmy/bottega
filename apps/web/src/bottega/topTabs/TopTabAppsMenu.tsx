@@ -40,6 +40,11 @@ import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { useEnvironmentsWithScope } from "~/state/session";
 import { listedApps } from "../apps/AppsPage";
 import {
+  baseTableSideThreadAttention,
+  isBaseTableSideThread,
+  type BaseTableAttentionState,
+} from "../base/baseChatStore.logic";
+import {
   DEVELOPER_APP_ENTRIES,
   developerAppLinks,
   useDirectorySidebarEntry,
@@ -133,6 +138,7 @@ export function TopTabAppsMenu() {
     label: string;
     isTable: boolean;
     isActive: boolean;
+    attention?: BaseTableAttentionState;
     onSelect: () => void;
     appTasks?: ReadonlyArray<EnvironmentThreadShell>;
     envId: EnvironmentId;
@@ -144,6 +150,7 @@ export function TopTabAppsMenu() {
     const taskGroups = new Map<string, EnvironmentThreadShell[]>();
     for (const thread of threads) {
       if (!thread.origin || thread.projectId === null) continue;
+      if (thread.origin.appId === BOTTEGA_BASE_APP_ID) continue;
       const key = appKey(thread.projectId, thread.origin.appId);
       const list = taskGroups.get(key) ?? [];
       list.push(thread);
@@ -155,6 +162,12 @@ export function TopTabAppsMenu() {
         for (const table of app.baseTablePins ?? []) {
           const tableRoute = baseTableRoute(table);
           const label = (tableNames.get(table) ?? 0) > 1 ? `${table} · ${app.projectName}` : table;
+          const tableIdentity = { tableName: table, tableId: app.baseTablePinIds?.[table] };
+          const attention = baseTableSideThreadAttention(
+            threads.filter((thread) =>
+              isBaseTableSideThread(thread, envId, app.projectId, tableIdentity),
+            ),
+          );
           pinnedEntries.push({
             key: `table:${envId}:${app.projectId}:${table}`,
             label,
@@ -162,6 +175,7 @@ export function TopTabAppsMenu() {
             isActive:
               activePath === `/apps/${encodeURIComponent(app.projectId)}/${app.appId}` &&
               activeTable === table,
+            ...(attention ? { attention } : {}),
             envId,
             onSelect: () =>
               void navigate({
@@ -251,6 +265,18 @@ export function TopTabAppsMenu() {
                       <AppWindow className="size-4 shrink-0" />
                     )}
                     <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                    {entry.attention ? (
+                      <span
+                        data-base-table-status={entry.attention}
+                        aria-label={
+                          entry.attention === "attention" ? gt`Needs attention` : gt`Working`
+                        }
+                        className={cn(
+                          "size-2 shrink-0 rounded-full",
+                          entry.attention === "attention" ? "bg-warning" : "animate-pulse bg-info",
+                        )}
+                      />
+                    ) : null}
                     {entry.isActive ? (
                       <CheckIcon aria-hidden className="ms-auto size-3.5 shrink-0 text-primary" />
                     ) : null}

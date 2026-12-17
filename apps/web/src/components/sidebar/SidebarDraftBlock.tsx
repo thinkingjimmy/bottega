@@ -35,6 +35,8 @@ import {
   type ComposerThreadDraftState,
   type DraftSessionState,
 } from "../../composerDraftStore";
+// bottega: Keep unsent Base third-column drafts scoped to their table instead of listing them in the main sidebar.
+import { isBaseTableDraftLogicalKey } from "../../bottega/base/baseChatStore.logic";
 import {
   SIDEBAR_DRAFT_STATUS,
   SidebarDraftTimestamp,
@@ -240,7 +242,12 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
       const session = draftThreadsByThreadKey[draftId];
       const composer = draftsByThreadKey[draftId];
       row =
-        session && session.promotedTo == null && composer && composerDraftHasUserContent(composer)
+        session &&
+        session.promotedTo == null &&
+        // bottega: Keep Base third-column drafts excluded even if their draftId matches routeDraftId.
+        !isBaseTableDraftLogicalKey(session.logicalProjectKey) &&
+        composer &&
+        composerDraftHasUserContent(composer)
           ? { draftId, session, composer }
           : null;
     }
@@ -250,6 +257,10 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
     const rows: SidebarDraftRowData[] = [];
     for (const [draftKey, session] of Object.entries(draftThreadsByThreadKey)) {
       if (session.promotedTo != null) {
+        continue;
+      }
+      // bottega: Exclude Base third-column drafts from the global sidebar draft list.
+      if (isBaseTableDraftLogicalKey(session.logicalProjectKey)) {
         continue;
       }
       if (

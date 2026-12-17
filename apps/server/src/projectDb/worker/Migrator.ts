@@ -386,8 +386,8 @@ export function makeMigrator({
     );
     const save = db.prepare(`
       INSERT INTO _bottega_tables
-        (name, description, group_label, created_by_thread, created_by_app, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)
+        (name, description, group_label, table_id, created_by_thread, created_by_app, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
     const describe = db.prepare("SELECT * FROM _bottega_tables WHERE name = ?");
     const remove = db.prepare("DELETE FROM _bottega_tables WHERE name = ?");
@@ -410,6 +410,9 @@ export function makeMigrator({
           table.name,
           previous.description ?? null,
           previous.group_label ?? null,
+          typeof previous.table_id === "string" && previous.table_id
+            ? previous.table_id
+            : crypto.randomUUID(),
           previous.created_by_thread ?? null,
           previous.created_by_app ?? null,
           previous.created_at ?? null,
@@ -426,6 +429,7 @@ export function makeMigrator({
         table.name,
         description.description,
         description.groupLabel ?? null,
+        crypto.randomUUID(),
         threadId ?? null,
         source.startsWith("app:") ? source.slice(4) : null,
         new Date().toISOString(),

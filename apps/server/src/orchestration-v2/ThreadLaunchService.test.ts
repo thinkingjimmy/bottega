@@ -1,7 +1,12 @@
 import { assert, it } from "@effect/vitest";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import {
+  // bottega: Base side-chat launch test helpers.
+  AppId,
+  BOTTEGA_BASE_APP_ID,
   CommandId,
+  // bottega: Assert Base side threads are hidden from listed sidebar lineage.
+  isListedThreadLineage,
   MessageId,
   ProjectId,
   ProviderDriverKind,
@@ -782,5 +787,38 @@ it.effect("refuses an App's third running conversation until one of them ends", 
       assert.isTrue(Result.isSuccess(yield* Effect.result(run("ledger", "Four"))));
       assert.isTrue(Result.isFailure(yield* Effect.result(run("ledger", "Five"))));
     }).pipe(Effect.provide(layerAgent));
+  }),
+);
+// bottega: Base third-column threads stamp sideChat lineage so they stay out of the main sidebar.
+it.live("marks Base table side threads as sideChat while keeping ordinary threads listed", () =>
+  withGitRepo("launch-base-table-", ({ repo }) => {
+    const fixture = makeLaunchFixture({ workspaceRoot: repo });
+    return Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const baseOrigin = {
+        kind: "app" as const,
+        appId: AppId.make(BOTTEGA_BASE_APP_ID),
+        baseTable: "Ledger",
+        baseTableId: "tbl-ledger",
+      };
+      const baseSide = yield* launches.launch({
+        ...launchInput({ command: "command:launch:base-side", message: "Summarize Ledger" }),
+        origin: baseOrigin,
+      });
+      const regular = yield* launches.launch(
+        launchInput({ command: "command:launch:regular", message: "Regular thread" }),
+      );
+
+      const baseProjection = yield* threads.getThreadProjection(baseSide.threadId);
+      const regularProjection = yield* threads.getThreadProjection(regular.threadId);
+
+      assert.deepStrictEqual(baseProjection.thread.origin, baseOrigin);
+      assert.equal(baseProjection.thread.lineage.sideChat, true);
+      assert.equal(isListedThreadLineage(baseProjection.thread.lineage), false);
+
+      assert.equal(regularProjection.thread.lineage.sideChat, undefined);
+      assert.equal(isListedThreadLineage(regularProjection.thread.lineage), true);
+    }).pipe(Effect.provide(fixture.layer));
   }),
 );

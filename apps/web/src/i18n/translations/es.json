@@ -3487,6 +3487,7 @@
   "253b49d79f6c9a18": "No se pudo cancelar la fusión automática de la pila",
   "253f6d9237b130af": "La URL actual deja de funcionar.",
   "25432b92f63341de": "Aleatorio",
+  "2543655df54b5176": "Activos",
   "254a0df29d26ca17": "Mixto",
   "25514bc3306419ab": "Iniciar el backend de WSL",
   "2554f7aab4b81424": [
@@ -4884,6 +4885,7 @@
   "3392a38671707f35": "Guardar vista actual…",
   "339470bb57105486": "Plegar dispositivo",
   "339b42e29c635290": "Crear un sistema de diseño",
+  "33a34961292640e4": "Cambiar conversación",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "No se pudo descargar la actualización. Comprueba tu conexión y reintenta.",
   "33c02c55555d380f": "A esta instalación le faltan archivos necesarios para iniciarse. Reinstálala para solucionar el problema.",
@@ -14050,6 +14052,7 @@
   "8ac7383058617d75": "Disponible",
   "8acdb96ca18744ad": "Traducir al inglés",
   "8ad0c5cca6bc8209": "Cargando imagen",
+  "8ad66ffd65de6c2e": "Ocultar conversación",
   "8ad6e11f6c70f005": "Ver en el host",
   "8ad71d41ce8a808e": "Progreso de instalación del cliente del relay",
   "8adb8d5bf0dd8021": "Carga del equipo",
@@ -17433,6 +17436,7 @@
     " para actualizar y se conectará automáticamente."
   ],
   "aecd9dc9516169d2": "Selector de archivos",
+  "aecfa12498cf6ec4": "Abrir conversación",
   "aed00530c8bb0c82": ["¿Añadir el backend en ", ["origin"], "?"],
   "aed147971ae54e39": "No se pudo copiar",
   "aed3c03f29d8a756": "Este hilo no tiene una ruta de espacio de trabajo para copiar.",
@@ -17450,6 +17454,7 @@
       }
     ]
   ],
+  "aed763efb0a6d555": "Nuevo hilo",
   "aeddc34d9d320a6c": "Unir este ordenador",
   "aee0d3fc14ca731a": "Introduce un token de emparejamiento para continuar.",
   "aee22143bb614c5a": [
@@ -24441,6 +24446,7 @@
       }
     ]
   ],
+  "f3bcfdb45a006756": "¿Qué construimos?",
   "f3ccff9ed3620d1d": ["No se pudo abrir en ", ["editor"]],
   "f3cd1ab45268f350": "acceso de lectura y escritura a pull requests y contenido",
   "f3d22b20bb1626fd": "No se pudo iniciar el comando de actualización del proveedor.",

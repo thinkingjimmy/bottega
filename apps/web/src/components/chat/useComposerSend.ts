@@ -9,6 +9,11 @@ import { type M, useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
+// bottega: Reuse Base third-column launch metadata type and bootstrap builder from Bottega's Base module.
+import {
+  baseChatLaunchBootstrap,
+  type BaseChatLaunchContext,
+} from "../../bottega/base/baseChatStore.logic";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
@@ -338,6 +343,8 @@ interface ComposerSendInput {
   }) => Promise<AtomCommandResult<void, unknown>>;
   /** Links a checked-out pull request to its thread; best effort, failures only logged. */
   readonly linkCheckoutPullRequest: (threadRef: ScopedThreadRef, url: string) => void;
+  // bottega: Embedded Base third-column drafts stamp table identity on launch and hand off in place.
+  readonly baseChat?: BaseChatLaunchContext | undefined;
 }
 
 /**
@@ -424,6 +431,8 @@ export function useComposerSend(input: ComposerSendInput) {
     handleNewThreadInActiveProject,
     persistThreadSettingsForNextTurn,
     linkCheckoutPullRequest,
+    // bottega: Scopes Base third-column draft send handling cleanly to Base launches.
+    baseChat,
   } = input;
   const linkedEnvironments = useLinkedEnvironments(environmentId);
   const handleNewThread = useNewThreadHandler();
@@ -1719,6 +1728,8 @@ export function useComposerSend(input: ComposerSendInput) {
                       worktreePath: activeThread.worktreePath,
                       createdAt: activeThread.createdAt,
                       ...(sendGroup ? { group: sendGroup } : {}),
+                      // bottega: Scope newly launched Base third-column threads to their table identity.
+                      ...baseChatLaunchBootstrap(baseChat),
                     },
                   }
                 : {
@@ -1743,7 +1754,8 @@ export function useComposerSend(input: ComposerSendInput) {
             }
           : undefined;
       const backgroundThreadRef =
-        submissionIntent === "background" && isLocalDraftThread
+        // bottega: Base third-column launches stay inside their host pane instead of opening background tabs.
+        !baseChat && submissionIntent === "background" && isLocalDraftThread
           ? scopeThreadRef(environmentId, threadIdForSend)
           : null;
       // Read the live session, not the render snapshot: the draft is finalized away once the
@@ -1838,11 +1850,18 @@ export function useComposerSend(input: ComposerSendInput) {
         acknowledgeActiveThreadWoke();
         // A draft still on screen finalizes once its thread route takes over.
         if (sentDraftThreadRef) {
-          if (backgroundDraftOpened || currentRouteThreadKeyRef.current !== routeThreadKey) {
+          if (
+            // bottega: Finalize Base third-column drafts once their server thread is created.
+            baseChat !== undefined ||
+            backgroundDraftOpened ||
+            currentRouteThreadKeyRef.current !== routeThreadKey
+          ) {
             finalizePromotedDraftThreadByRef(sentDraftThreadRef);
           } else {
             clearBackgroundDraftSubmissionByRef(sentDraftThreadRef);
           }
+          // bottega: Hand the launched Base side-chat thread directly to its host pane.
+          baseChat?.onThreadCreated(threadIdForSend);
         }
         if (backgroundThreadRef) {
           if (backgroundDraftOpened) {
@@ -1861,7 +1880,8 @@ export function useComposerSend(input: ComposerSendInput) {
               },
             });
           }
-        } else if (currentRouteThreadKeyRef.current === routeThreadKey) {
+          // bottega: Keep Base third-column launches on the Base page instead of navigating to a new draft.
+        } else if (!baseChat && currentRouteThreadKeyRef.current === routeThreadKey) {
           if (submissionIntent === "background") handleNewThreadInActiveProject();
           else advanceToNextThread?.();
         }

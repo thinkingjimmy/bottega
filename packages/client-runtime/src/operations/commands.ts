@@ -203,6 +203,9 @@ interface StartThreadBootstrap {
     readonly createdAt: string;
     /** The group the new thread starts in. */
     readonly group?: ThreadGroup;
+    // bottega: Scopes a new Base third-column conversation to its table and stable table ID.
+    readonly baseTable?: string;
+    readonly baseTableId?: string;
   };
   /**
    * Avoids a round trip to fetch thread metadata when preparing a worktree for a loaded thread.
@@ -953,6 +956,9 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       interactionMode: input.interactionMode,
       workspaceStrategy,
       ...(bootstrap?.group === undefined ? {} : { group: bootstrap.group }),
+      // bottega: Forward Base side-chat table scope to launchThread.
+      ...(bootstrap?.baseTable === undefined ? {} : { baseTable: bootstrap.baseTable }),
+      ...(bootstrap?.baseTableId === undefined ? {} : { baseTableId: bootstrap.baseTableId }),
       initialMessage: {
         messageId: input.message.messageId,
         text: input.message.text,

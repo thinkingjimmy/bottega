@@ -24,6 +24,8 @@ import {
 } from "@t3tools/shared/orchestrationV2ThreadError";
 import { isListedThreadLineage, sameThreadGroup, threadIssueKeysEqual } from "@t3tools/contracts";
 import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
+// bottega: Keep Base side-chat origin predicate outside inherited Orchestrator.ts.
+import { isBaseTableOrigin } from "../bottega/baseSideChatOrigin.ts";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
   normalizeThreadPullRequestKey,
@@ -4597,6 +4599,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         relationshipToParent: null,
         rootThreadId: command.threadId,
         ...(command.workflowRun === undefined ? {} : { workflowStep: true }),
+        // bottega: Base table side chats stay scoped to their table instead of cluttering the main sidebar.
+        ...(isBaseTableOrigin(command.origin) ? { sideChat: true } : {}),
       },
       forkedFrom: null,
       createdAt: now,

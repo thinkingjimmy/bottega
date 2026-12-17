@@ -1,11 +1,19 @@
 /**
- * [INPUT]: The active App, selected Base table or unresolved target, host catalog, write permission, and mobile Base header state.
- * [OUTPUT]: Pin decisions and unified single-bar Base navigation chrome state.
+ * [INPUT]: The active App, selected Base table or unresolved target, host catalog, thread shells, write permission, and mobile Base header state.
+ * [OUTPUT]: Pin decisions, unified single-bar Base navigation chrome state, and mobile Base side-thread resolution.
  * [POS]: Pure route-bar logic shared by AppRouteScreen and its unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { baseTableRoute, type AppSummary, type BaseHeader } from "@t3tools/contracts";
+import {
+  BOTTEGA_BASE_APP_ID,
+  baseTableRoute,
+  type AppSummary,
+  type BaseHeader,
+  type EnvironmentId,
+  type ProjectId,
+} from "@t3tools/contracts";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
 export function resolveAppShortcutPin(
   app: AppSummary | null,
@@ -58,4 +66,61 @@ export function resolveBaseAppBarState(input: {
     usesNativeMore: Boolean(useMergedBar && header.supportsNativeMenu),
     showsPinButton: !pendingOrNarrowTable && !unresolvedTarget,
   };
+}
+
+function baseTableNameKey(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
+function isSettledShell(thread: Pick<EnvironmentThreadShell, "settledAt" | "settledOverride">) {
+  return thread.settledAt !== null || thread.settledOverride === "settled";
+}
+
+function needsAttention(
+  thread: Pick<
+    EnvironmentThreadShell,
+    "hasPendingApprovals" | "hasPendingUserInput" | "pendingSubagentRequest"
+  >,
+) {
+  return (
+    thread.hasPendingApprovals ||
+    thread.hasPendingUserInput ||
+    thread.pendingSubagentRequest !== null
+  );
+}
+
+export function resolveMobileBaseSideThread(input: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly tableName: string | undefined;
+  readonly tableId?: string | undefined;
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+}): EnvironmentThreadShell | null {
+  const { environmentId, projectId, tableName, tableId, threads } = input;
+  if (!tableName) return null;
+  const targetNameKey = baseTableNameKey(tableName);
+  const matching = threads.filter((thread) => {
+    if (thread.archivedAt !== null || thread.deletedAt !== null) return false;
+    if (thread.environmentId !== environmentId || thread.projectId !== projectId) return false;
+    if (thread.origin?.kind !== "app" || thread.origin.appId !== BOTTEGA_BASE_APP_ID) return false;
+    const originTableId = thread.origin.baseTableId;
+    if (originTableId) {
+      return tableId !== undefined && tableId.length > 0 && originTableId === tableId;
+    }
+    return (
+      thread.origin.baseTable !== undefined &&
+      baseTableNameKey(thread.origin.baseTable) === targetNameKey
+    );
+  });
+  if (matching.length === 0) return null;
+  matching.sort((left, right) => {
+    const leftSettled = isSettledShell(left) ? 1 : 0;
+    const rightSettled = isSettledShell(right) ? 1 : 0;
+    if (leftSettled !== rightSettled) return leftSettled - rightSettled;
+    const leftAttention = needsAttention(left) ? 0 : 1;
+    const rightAttention = needsAttention(right) ? 0 : 1;
+    if (leftAttention !== rightAttention) return leftAttention - rightAttention;
+    return right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id);
+  });
+  return matching[0] ?? null;
 }

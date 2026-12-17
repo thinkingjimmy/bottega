@@ -204,10 +204,14 @@ const make = Effect.gen(function* () {
               readBaseIndex(root),
               BuiltIn.builtInPinned(root, app.manifest.id).catch(() => false),
             ]);
+            const pinnedTables = index?.filter((table) => table.pinned) ?? [];
+            const baseTablePinIds = Object.fromEntries(
+              pinnedTables.flatMap((table) => (table.tableId ? [[table.name, table.tableId]] : [])),
+            );
             apps.push({
               ...toSummary(project, { ...app, pinned }),
-              baseTablePins:
-                index?.filter((table) => table.pinned).map((table) => table.name) ?? [],
+              baseTablePins: pinnedTables.map((table) => table.name),
+              ...(Object.keys(baseTablePinIds).length > 0 ? { baseTablePinIds } : {}),
               ...(baseCatalog && index ? { baseTables: index } : {}),
             });
           } else {
@@ -335,17 +339,27 @@ const make = Effect.gen(function* () {
     const prefix = encodeURIComponent(input.projectId);
     const mount = `~${payload}.${signature}`;
     const entry = app.manifest.entry.split("/").map(encodeURIComponent).join("/");
-    const baseTablePins =
+    const baseTables =
       app.manifest.id === BOTTEGA_BASE_APP_ID
-        ? ((yield* io(() => readBaseIndex(project.workspaceRoot)).pipe(
+        ? yield* io(() => readBaseIndex(project.workspaceRoot)).pipe(
             Effect.orElseSucceed(() => undefined),
-          ))
-            ?.filter((table) => table.pinned)
-            .map((table) => table.name) ?? [])
+          )
         : undefined;
+    const pinnedTables =
+      app.manifest.id === BOTTEGA_BASE_APP_ID
+        ? (baseTables?.filter((table) => table.pinned) ?? [])
+        : undefined;
+    const baseTablePins = pinnedTables?.map((table) => table.name);
+    const baseTablePinIds = pinnedTables
+      ? Object.fromEntries(
+          pinnedTables.flatMap((table) => (table.tableId ? [[table.name, table.tableId]] : [])),
+        )
+      : undefined;
     return {
       ...toSummary(project, app),
       ...(baseTablePins !== undefined ? { baseTablePins } : {}),
+      ...(baseTablePinIds && Object.keys(baseTablePinIds).length > 0 ? { baseTablePinIds } : {}),
+      ...(baseTables !== undefined ? { baseTables } : {}),
       manifest: app.manifest,
       version: app.version,
       snapshotId: app.snapshotId,

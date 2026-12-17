@@ -307,6 +307,8 @@ import {
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
 import { SidebarDraftBlock } from "./sidebar/SidebarDraftBlock";
+// bottega: Exclude Base third-column drafts from global sidebar empty-state checks.
+import { isBaseTableDraftLogicalKey } from "~/bottega/base/baseChatStore.logic";
 import {
   SidebarProjectFolderHeader,
   sidebarFolderRowId,
@@ -2278,6 +2280,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       !Object.entries(store.draftThreadsByThreadKey).some(
         ([draftKey, session]) =>
           session.promotedTo == null &&
+          // bottega: Base third-column drafts are not shown in the main sidebar.
+          !isBaseTableDraftLogicalKey(session.logicalProjectKey) &&
           (scopedProjectKeys === null ||
             scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
           composerDraftHasUserContent(store.draftsByThreadKey[draftKey]),

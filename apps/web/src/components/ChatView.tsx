@@ -539,7 +539,8 @@ type ChatViewProps =
       onDiffPanelOpen?: () => void;
       reserveTitleBarControlInset?: boolean;
       forceExpandedMobileComposer?: boolean;
-      embedded?: never;
+      // bottega: Allow Base's third column to host an embedded draft conversation beside the table.
+      embedded?: SideChatParentPanel;
       routeKind: "draft";
       draftId: DraftId;
     };
@@ -1691,7 +1692,12 @@ export default function ChatView(props: ChatViewProps) {
   // rule out a started thread: one whose machine is offline never loads its
   // messages, so it would otherwise be offered a machine picker that does nothing.
   const canChangeEnvironment =
-    hasMultipleEnvironments && !envLocked && draftId !== null && !draftThread?.promotedTo;
+    hasMultipleEnvironments &&
+    !envLocked &&
+    // bottega: Embedded Base drafts stay bound to the table's environment and project.
+    !parentPanel?.lockProject &&
+    draftId !== null &&
+    !draftThread?.promotedTo;
 
   const loadBalancingSettings = useClientSettings((settings) => ({
     loadBalancingEnabled: settings.loadBalancingEnabled,
@@ -1701,6 +1707,8 @@ export default function ChatView(props: ChatViewProps) {
     clientSettingsHydrated &&
     draftId &&
     !envLocked &&
+    // bottega: Keep project-locked embedded Base drafts bound to the table's environment.
+    !parentPanel?.lockProject &&
     canAutoBalanceEnvironments &&
     loadBalancingSettings.loadBalancingEnabled &&
     draftThread?.environmentSelection !== "manual" &&
@@ -3721,6 +3729,8 @@ export default function ChatView(props: ChatViewProps) {
     handleNewThreadInActiveProject,
     persistThreadSettingsForNextTurn,
     linkCheckoutPullRequest,
+    // bottega: Forward Base side-chat launch metadata and completion callback for embedded Base drafts.
+    baseChat: parentPanel?.baseChat,
   });
 
   const onWorktreeSetupWorkLocally = () => {
@@ -4204,6 +4214,8 @@ export default function ChatView(props: ChatViewProps) {
           reportedModelSelection={reportedModelSelection}
           multipleModelSelections={multipleModelSelections}
           supportsMultipleModels={
+            // bottega: Embedded side-chat drafts do not launch multi-model worktree fanout.
+            !embedded &&
             worktreesAvailable &&
             serverConfig?.environment.capabilities.requiredWorktreeBootstrap === true
           }
@@ -4510,9 +4522,14 @@ export default function ChatView(props: ChatViewProps) {
                     ? { onAskAssistantTextInSideChat: askInSideChatStable }
                     : {})}
                   onReplyToResponse={replyToResponseStable}
-                  {...(activeProject && !runsOutsideHostCheckout
-                    ? { onRunShellCommand: parentPanel?.runShellCommand ?? runShellCommandStable }
-                    : {})}
+                  {
+                    // bottega: Hide shell-run action when an embedded pane omits runShellCommand.
+                    ...(activeProject &&
+                    !runsOutsideHostCheckout &&
+                    (!embedded || parentPanel?.runShellCommand !== undefined)
+                      ? { onRunShellCommand: parentPanel?.runShellCommand ?? runShellCommandStable }
+                      : {})
+                  }
                   isWorking={isWorking}
                   runlessWorkActive={runlessWorkStartedAt !== null}
                   isCompacting={isCompacting}
@@ -4565,9 +4582,12 @@ export default function ChatView(props: ChatViewProps) {
                   routeThreadKey={displayedTimelineKey}
                   displayThreadKey={displayedTimelineKey}
                   announceTurnStatus={!isProviderSubagent}
-                  {...(!isHidden("diff")
-                    ? { onOpenToolDiff: parentPanel?.openToolDiff ?? onOpenToolDiffStable }
-                    : {})}
+                  {
+                    // bottega: Hide diff action when an embedded pane omits openToolDiff.
+                    ...(!isHidden("diff") && (!embedded || parentPanel?.openToolDiff !== undefined)
+                      ? { onOpenToolDiff: parentPanel?.openToolDiff ?? onOpenToolDiffStable }
+                      : {})
+                  }
                   // A fork would promote the side chat.
                   {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                   onOpenThread={onOpenRelatedThreadStable}
@@ -4672,6 +4692,8 @@ export default function ChatView(props: ChatViewProps) {
                           draftId={draftId}
                           activeProjectRef={activeProjectRef}
                           activeProjectTitle={activeProject?.title ?? null}
+                          // bottega: Lock embedded Base drafts to their table's project.
+                          lockProject={parentPanel?.lockProject === true}
                         />
                       </div>
                     </div>

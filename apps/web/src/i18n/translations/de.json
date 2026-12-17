@@ -3486,6 +3486,7 @@
   "253b49d79f6c9a18": "Auto-Merge für den Stack konnte nicht abgebrochen werden",
   "253f6d9237b130af": "Die aktuelle URL funktioniert dann nicht mehr.",
   "25432b92f63341de": "Zufällig",
+  "2543655df54b5176": "Aktiv",
   "254a0df29d26ca17": "Gemischt",
   "25514bc3306419ab": "WSL-Backend starten",
   "2554f7aab4b81424": [
@@ -4890,6 +4891,7 @@
   "3392a38671707f35": "Aktuelle Ansicht speichern…",
   "339470bb57105486": "Gerät falten",
   "339b42e29c635290": "Designsystem erstellen",
+  "33a34961292640e4": "Unterhaltung wechseln",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "Update konnte nicht heruntergeladen werden. Prüfe deine Verbindung und versuche es erneut.",
   "33c02c55555d380f": "Dieser Installation fehlen Dateien, die zum Starten benötigt werden. Installiere sie erneut, um das Problem zu beheben.",
@@ -14063,6 +14065,7 @@
   "8ac7383058617d75": "Verfügbar",
   "8acdb96ca18744ad": "Ins Englische übersetzen",
   "8ad0c5cca6bc8209": "Bild wird geladen",
+  "8ad66ffd65de6c2e": "Unterhaltung ausblenden",
   "8ad6e11f6c70f005": "Auf dem Host ansehen",
   "8ad71d41ce8a808e": "Installationsfortschritt des Relay-Clients",
   "8adb8d5bf0dd8021": "Rechnerauslastung",
@@ -17473,6 +17476,7 @@
     ", um zu aktualisieren; die Verbindung erfolgt automatisch."
   ],
   "aecd9dc9516169d2": "Dateiauswahl",
+  "aecfa12498cf6ec4": "Unterhaltung öffnen",
   "aed00530c8bb0c82": ["Das Backend unter ", ["origin"], " hinzufügen?"],
   "aed147971ae54e39": "Kopieren fehlgeschlagen",
   "aed3c03f29d8a756": "Dieser Thread hat keinen Arbeitsbereichspfad zum Kopieren.",
@@ -17490,6 +17494,7 @@
       }
     ]
   ],
+  "aed763efb0a6d555": "Neuer Thread",
   "aeddc34d9d320a6c": "Diesen Computer beitreten lassen",
   "aee0d3fc14ca731a": "Gib ein Kopplungstoken ein, um fortzufahren.",
   "aee22143bb614c5a": [
@@ -24484,6 +24489,7 @@
       }
     ]
   ],
+  "f3bcfdb45a006756": "Was sollen wir bauen?",
   "f3ccff9ed3620d1d": ["Konnte nicht in ", ["editor"], " geöffnet werden"],
   "f3cd1ab45268f350": "Lese- und Schreibzugriff auf Pull Requests und Inhalte",
   "f3d22b20bb1626fd": "Der Update-Befehl des Anbieters konnte nicht gestartet werden.",

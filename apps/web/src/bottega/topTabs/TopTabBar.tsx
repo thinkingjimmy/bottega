@@ -135,6 +135,7 @@ import { resolveProjectExpanded, useUiStateStore } from "~/uiStateStore";
 import { playSettleConfetti } from "../sidebar/confetti/settleConfetti";
 import { isSettingsPage } from "../sidebar/SidebarSurfaces";
 import { TopTabAppsMenu } from "./TopTabAppsMenu";
+import { isBaseTableDraftLogicalKey } from "../base/baseChatStore.logic";
 import {
   TOP_TAB_GROUP_VISIBLE_LIMIT,
   buildTopTabBarModel,
@@ -195,6 +196,7 @@ function TopTabDraftChips({
   const entries: Array<{ draftId: DraftId; label: string; session: DraftSessionState }> = [];
   for (const [draftKey, session] of Object.entries(draftThreadsByThreadKey)) {
     if (session.promotedTo != null) continue;
+    if (isBaseTableDraftLogicalKey(session.logicalProjectKey)) continue;
     const composer = draftsByThreadKey[draftKey];
     if (!composer || !composerDraftHasUserContent(composer)) continue;
     if (
