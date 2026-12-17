@@ -2832,6 +2832,7 @@ describe("AcpAdapter", () => {
       assert.deepEqual(fetchItem?.type === "web_search" ? fetchItem.results : null, [
         { url: "https://t3.codes", snippet: "Bottega page" },
       ]);
+      assert.equal(fetchItem?.title, "Fetch: https://t3.codes");
 
       const completedCompaction = items.find(
         (i) =>
