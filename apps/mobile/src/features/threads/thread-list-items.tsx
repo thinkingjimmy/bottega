@@ -45,6 +45,8 @@ import { toServerClock } from "@t3tools/client-runtime/clock";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { canSnooze, type SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
+// bottega: Keep Mark unread eligibility shared with Bottega's swipe actions (threadSelection.ts is not in Bottega).
+import { canMarkThreadUnread } from "../apps/settings/threadSwipeActions.logic";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useNavigation } from "@react-navigation/native";
@@ -1459,6 +1461,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       ...(grouped ? [{ id: "group:remove", title: gt`Remove from group`, image: "minus" }] : []),
     ];
   }, [gt, props.canGroupThreads, props.threadGroups, thread.group]);
+  const canMarkUnread = canMarkThreadUnread(thread);
   const titleMenuItems = useMemo<MenuAction[]>(
     () => [
       {
@@ -1473,7 +1476,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         },
         m,
       ),
-      ...(thread.latestRun?.completedAt != null && threadCanArchive(thread.runtime)
+      ...(canMarkUnread
         ? [{ id: "mark-unread", title: gt`Mark unread`, image: "envelope.badge" }]
         : []),
       ...(canTurnIntoProject
@@ -1488,11 +1491,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         : []),
     ],
     [
+      canMarkUnread,
       canTurnIntoProject,
       gt,
       m,
       props.titleRegenerationSupported,
-      thread.latestRun,
       thread.runtime,
       isRegeneratingTitle,
     ],
