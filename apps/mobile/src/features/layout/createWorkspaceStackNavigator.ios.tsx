@@ -61,6 +61,9 @@ import { isSettingsRoute, settingsOpenIn } from "../settings/settings-navigation
 import { SETTINGS_DETAIL_PANEL_RADIUS } from "../apps/settings/iosSettingsStyle";
 // bottega: Join the iOS middle column flush against an open inspector workspace panel.
 import { resolveIosWorkspacePanelJoinedEdge } from "../apps/workspace/inspectorChrome.logic";
+// bottega: Render the live Option-C Space preview workbench and manage split Space dock placement on iOS.
+import { SpaceSplitPreviewPane } from "../apps/space/SpaceSplitPreviewPane";
+import { isIosSplitSpaceSidebarDock } from "../apps/space/spaceSplitLayout";
 import { WORKSPACE_PANEL_GUTTER } from "../../lib/designTokens";
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { setNativelyPoppingWorkspaceRoute } from "./workspace/workspace-detail-selection";
@@ -461,20 +464,42 @@ function WorkspaceColumns(
             screenKey="workspace-empty"
             activityMode={layout.usesSplitView && !activeDetailKey ? "attached" : "detached"}
           >
+            {/* bottega: Bind workspace-empty (including SpaceSplitPreviewPane) to Home's navigation and content contexts for focus and sidebar toggle parity. */}
             <PaneContext value="content">
-              <EmptyDetailHeader onCompose={detailCompose} />
+              <NavigationContext value={primary.navigation}>
+                <NavigationRouteContext value={primary.route}>
+                  {!settingsOpen && selectedTab === "space" ? (
+                    // bottega: SpaceSplitPreviewPane owns its integrated workbench header inside the framed detail panel.
+                    <V5StackHeader
+                      options={{ headerShown: false, title: "" }}
+                      canGoBack={false}
+                      column="detail"
+                    />
+                  ) : (
+                    <EmptyDetailHeader onCompose={detailCompose} />
+                  )}
+                  <ColumnContent
+                    column="empty-detail"
+                    // bottega: Frame split Space in the same inset workspace panel as Threads and Settings.
+                    workspacePanel={
+                      settingsOpen || selectedTab === "threads" || selectedTab === "space"
+                    }
+                    // bottega: Keep the empty Settings detail frame concentric with 20px Settings cards.
+                    workspacePanelRadius={settingsOpen ? SETTINGS_DETAIL_PANEL_RADIUS : undefined}
+                  >
+                    {!settingsOpen && selectedTab === "space" ? (
+                      // bottega: Pair the split Space sidebar with a live Base/Artifact preview stage.
+                      <SpaceSplitPreviewPane />
+                    ) : (
+                      <WorkspaceEmptyDetail
+                        tab={settingsOpen ? "settings" : selectedTab}
+                        onStartNewTask={detailCompose ? undefined : openNewTask}
+                      />
+                    )}
+                  </ColumnContent>
+                </NavigationRouteContext>
+              </NavigationContext>
             </PaneContext>
-            <ColumnContent
-              column="empty-detail"
-              workspacePanel={settingsOpen || selectedTab === "threads"}
-              // bottega: Keep the empty Settings detail frame concentric with 20px Settings cards.
-              workspacePanelRadius={settingsOpen ? SETTINGS_DETAIL_PANEL_RADIUS : undefined}
-            >
-              <WorkspaceEmptyDetail
-                tab={settingsOpen ? "settings" : selectedTab}
-                onStartNewTask={detailCompose ? undefined : openNewTask}
-              />
-            </ColumnContent>
           </Stack.Screen>
           {screens.routes.map((route) => {
             const descriptor = props.descriptors[route.key] ?? screens.descriptors[route.key];
@@ -574,7 +599,15 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
     options: { headerShown: false, statusBarStyle: primaryDescriptor.options.statusBarStyle },
     render: () => (
       <WorkspaceNativeTabs
-        tabsInSidebarColumn={props.nativeColumns && !workspacePage && deviceType === "pad"}
+        // bottega: Keep the iPad Space dock inside the sidebar column on both native (iPadOS 26+) and JS (iPadOS 18-25) splits.
+        tabsInSidebarColumn={isIosSplitSpaceSidebarDock({
+          usesSplitView: layout.usesSplitView,
+          nativeColumns: props.nativeColumns,
+          settingsOpen: workspace.settingsOpen,
+          selectedTab: workspace.state.selectedTab,
+          deviceType,
+          workspacePage,
+        })}
         hidden={
           // bottega: Hide the window dock when a pushed page covers a single-page tab like Space even in split view.
           dock.hidden &&

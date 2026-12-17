@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Workspace navigation, Android hardware back state, and active Space tab search state.
- * [OUTPUT]: Android Space workspace tab pane combining the frosted home dock, Space AppBar, and Space search Back coordination.
- * [POS]: Mounted by WorkspaceRootScreen.android when the Space tab is visited so SpaceScreen stays platform-neutral.
+ * [INPUT]: Workspace navigation, Android hardware back state, sidebar layout flag, and active Space tab search state.
+ * [OUTPUT]: Android Space workspace tab pane combining the frosted home dock, Space AppBar, and Space search Back coordination in compact or split sidebar mode.
+ * [POS]: Mounted by WorkspaceRootScreen.android (compact) and AndroidWorkspaceSidebar.android (split) so SpaceScreen stays platform-neutral.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -20,7 +20,8 @@ import { openSettings } from "../../settings/settings-navigation";
 import { SpaceScreen } from "../space/SpaceScreen";
 import { AndroidHomeDockPane } from "./AndroidHomeDockPane";
 
-export function AndroidSpacePane() {
+export function AndroidSpacePane(props: { readonly sidebar?: boolean } = {}) {
+  const isSidebar = props.sidebar === true;
   const navigation = useNavigation();
   const workspace = useWorkspaceTabControls();
   const searchOpen =
@@ -43,7 +44,7 @@ export function AndroidSpacePane() {
           />
         }
       />
-      <SpaceScreen />
+      <SpaceScreen sidebar={isSidebar} />
     </AndroidHomeDockPane>
   );
 }

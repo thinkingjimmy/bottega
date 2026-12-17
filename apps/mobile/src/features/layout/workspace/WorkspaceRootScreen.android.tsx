@@ -39,8 +39,9 @@ import { WorkspaceThreadSidebar } from "./WorkspaceThreadSidebar";
 import { workspaceUsesColumns, type WorkspaceTab } from "./workspace-tabs-state";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 import { useHardwareBack } from "../../../lib/backHandler";
-// bottega: Share the frosted AndroidHomeDock across compact Chats, Pull requests, Issues, and Space panes.
+// bottega: Share the frosted AndroidHomeDock across compact Chats, Pull requests, Issues, and Space panes, and host AndroidSpaceDetailPane in split view.
 import { AndroidHomeDockPane } from "../../apps/workspace/AndroidHomeDockPane";
+import { AndroidSpaceDetailPane } from "../../apps/workspace/AndroidSpaceDetailPane.android";
 import { AndroidSpacePane } from "../../apps/workspace/AndroidSpacePane.android";
 import {
   ANDROID_HOME_DOCK_CLEARANCE,
@@ -70,19 +71,17 @@ function WorkspaceRoot() {
   // and hidden panes do not re-render.
   const panes = useMemo(() => {
     const paneFor = (paneTab: WorkspaceTab) => {
-      // bottega: Compact Chats, Pull requests, Issues, and Space (compact + split) share the frosted AndroidHomeDock.
+      // bottega: Compact Chats, Pull requests, Issues, and Space share the frosted AndroidHomeDock; split Space uses the sidebar dock.
       const bottomClearance =
         paneTab === "threads"
           ? 0
-          : paneTab === "space"
-            ? insets.bottom + ANDROID_HOME_DOCK_CLEARANCE
-            : layout.usesSplitView
-              ? controls.bottomClearance
-              : isAndroidHomePrimaryTab(paneTab)
-                ? insets.bottom + ANDROID_HOME_DOCK_CLEARANCE
-                : floatingTabsEnabled
-                  ? insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + fabSize
-                  : 16;
+          : layout.usesSplitView
+            ? controls.bottomClearance
+            : isAndroidHomePrimaryTab(paneTab)
+              ? insets.bottom + ANDROID_HOME_DOCK_CLEARANCE
+              : floatingTabsEnabled
+                ? insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + fabSize
+                : 16;
       return {
         context: { ...controls, bottomClearance },
         insets:
@@ -119,8 +118,13 @@ function WorkspaceRoot() {
         <WorkspaceThreadSidebar />
       )
     ) : tab === "space" ? (
-      // bottega: Render Space as a full-screen workspace tab with the frosted bottom dock and Create button.
-      <AndroidSpacePane />
+      layout.usesSplitView ? (
+        // bottega: Render Space's live Option-C preview workbench in the inset detail panel beside the split sidebar.
+        <AndroidSpaceDetailPane />
+      ) : (
+        // bottega: Render Space as a full-screen workspace tab with the frosted bottom dock and Create button on compact phones.
+        <AndroidSpacePane />
+      )
     ) : tab === "workflows" ? (
       <WorkspacePageFrame width={workspacePageWidth ?? null}>
         <WorkspaceExtraTab />
@@ -163,9 +167,9 @@ function WorkspaceRoot() {
       </AndroidHomeDockPane>
     );
 
-  // bottega: Compact Pull requests, Issues, and Space (compact + split) use a flat full-bleed bg-screen surface matching Settings and iOS.
+  // bottega: Compact Pull requests, Issues, and Space use a flat full-bleed bg-screen surface matching Settings and iOS.
   const usesFlatScreenSurface =
-    (!layout.usesSplitView && (tab === "pullRequests" || tab === "issues")) || tab === "space";
+    !layout.usesSplitView && (tab === "pullRequests" || tab === "issues" || tab === "space");
 
   return (
     <WorkspaceTabsContext value={panes[tab].context}>
@@ -184,7 +188,7 @@ function WorkspaceRoot() {
         ) : (
           // bottega: The thread home draws its own bar and applies the status bar inset.
           <WorkspaceAppBarScope
-            enabled={tab === "space" || (!layout.usesSplitView && tab !== "threads")}
+            enabled={!layout.usesSplitView && tab !== "threads"}
             surface={usesFlatScreenSurface ? "screen" : "header"}
           >
             <WorkspaceTabPanes
