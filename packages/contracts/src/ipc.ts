@@ -1565,6 +1565,7 @@ export interface ConfirmDialogOptions {
 // bottega: The client controls the appearance of its in-app menus.
 export interface ContextMenuOptions {
   readonly shadow?: boolean;
+  readonly minWidth?: number;
 }
 
 export interface LocalApi {

@@ -295,6 +295,7 @@ export function showContextMenuFallback<T extends string>(
   source?: ContextMenuSource,
   options?: ContextMenuOptions,
   m: M = mSource,
+  minWidth?: number,
 ): Promise<T | null> {
   dismissContextMenu();
   return new Promise<T | null>((resolve) => {
@@ -475,12 +476,16 @@ export function showContextMenuFallback<T extends string>(
       menu.className =
         "dropdown-glass fixed z-[10000] min-w-32 max-w-sm overflow-hidden rounded-lg bg-clip-padding text-popover-foreground outline-none";
       menu.style.cssText =
-        "position:fixed;z-index:10000;min-width:8rem;max-width:24rem;overflow:hidden;border-radius:var(--radius-lg);background-clip:padding-box;color:var(--contrast-popover-foreground);outline:none;pointer-events:auto;";
+        "position:fixed;z-index:10000;min-width:8rem;max-width:min(24rem, calc(100vw - 0.5rem));overflow:hidden;border-radius:var(--radius-lg);background-clip:padding-box;color:var(--contrast-popover-foreground);outline:none;pointer-events:auto;";
       // bottega: Keep in-app menus clickable over desktop window drag regions.
       menu.style.cssText += "-webkit-app-region:no-drag;";
       // bottega: Apply the same soft elevation to the main menu and its submenus.
       if (options?.shadow !== false) {
         menu.className += " shadow-dropdown dark:shadow-dropdown-dark";
+      }
+      const resolvedMinWidth = minWidth ?? options?.minWidth;
+      if (level === 0 && resolvedMinWidth !== undefined) {
+        menu.style.minWidth = `min(${resolvedMinWidth}px, calc(100vw - 0.5rem))`;
       }
       menu.style.left = `${preferredLeft}px`;
       menu.style.top = `${preferredTop}px`;

@@ -63,7 +63,7 @@ export function createLocalApi(): LocalApi {
       // bottega: Desktop uses the in-app menu too, so right-click menus match the app's own menus.
       show: async (items, position, source, options) => {
         const m = await getMessages();
-        return showContextMenuFallback(items, position, source, options, m);
+        return showContextMenuFallback(items, position, source, options, m, options?.minWidth);
       },
       // Unlike native menus, the DOM fallback needs dismissal when underlying state disappears.
       close: async () => {
