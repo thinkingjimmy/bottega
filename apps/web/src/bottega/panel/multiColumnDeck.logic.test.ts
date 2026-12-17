@@ -258,4 +258,56 @@ describe("multiColumnDeck.logic", () => {
     ]);
     expect(reorderMultiColumnSurfaces(surfaces, deck.visibleCards, "diff", "diff")).toBeNull();
   });
+
+  it("exposes all cards, keeps inactive Apps mounted, and disables quotas in compact sheet mode", () => {
+    const surfaces: RightPanelSurface[] = [
+      { id: "browser:web-1", kind: "preview", resourceId: "web-1" },
+      { id: "browser:web-2", kind: "preview", resourceId: "web-2" },
+      { id: "browser:web-3", kind: "preview", resourceId: "web-3" },
+      {
+        id: "app:project-1:ledger",
+        kind: "app",
+        projectId: ProjectId.make("project-1"),
+        appId: "ledger",
+        name: "Ledger",
+      },
+    ];
+    const previewSessions = {
+      "web-1": previewSnapshot("web-1"),
+      "web-2": previewSnapshot("web-2"),
+      "web-3": previewSnapshot("web-3"),
+    };
+
+    const sheetDeck = deriveMultiColumnDeck({
+      surfaces,
+      minimizedSurfaceIds: ["browser:web-1"],
+      activeSurfaceId: "browser:web-2",
+      rightPanelOpen: true,
+      compactSheet: true,
+      previewSessions,
+    });
+    expect(sheetDeck.shelfActive).toBe(false);
+    expect(sheetDeck.allCards.map((card) => card.id)).toEqual([
+      "browser:web-1",
+      "browser:web-2",
+      "browser:web-3",
+      "app:project-1:ledger",
+    ]);
+    expect(sheetDeck.visibleCards.map((card) => card.id)).toEqual(["browser:web-2"]);
+    expect(sheetDeck.mountedCards).toEqual([
+      expect.objectContaining({
+        card: expect.objectContaining({ id: "browser:web-2" }),
+        hidden: false,
+      }),
+      expect.objectContaining({
+        card: expect.objectContaining({ id: "app:project-1:ledger" }),
+        hidden: true,
+      }),
+    ]);
+
+    const menuWithoutQuotas = resolveAddMenuState(sheetDeck, { enforceQuotas: false });
+    expect(menuWithoutQuotas.browser).toMatchObject({ limit: null, canAddNew: true });
+    expect(menuWithoutQuotas.app).toMatchObject({ limit: null, canAddNew: true });
+    expect(menuWithoutQuotas.device).toMatchObject({ limit: null, canAddNew: true });
+  });
 });

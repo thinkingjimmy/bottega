@@ -87,6 +87,10 @@ export interface MultiColumnAddMenuProps {
   readonly onAddSideChat?: (() => void) | undefined;
   readonly onRestoreCard: (card: MultiColumnCard) => void;
   readonly onFocusCard: (card: MultiColumnCard) => void;
+  /** Disables card-deck quotas when hosted in the narrow-screen sheet drawer. */
+  readonly enforceQuotas?: boolean | undefined;
+  /** Compact icon trigger for the narrow-screen sheet tab bar. */
+  readonly compactTrigger?: boolean | undefined;
 }
 
 function SingletonStatusBadge({ status }: { readonly status: MultiColumnSingletonStatus }) {
@@ -145,7 +149,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const appSubmenuTriggerRef = useRef<HTMLDivElement>(null);
   const browserDefaults = useBrowserDefaults();
-  const addState = resolveAddMenuState(props.deck);
+  const addState = resolveAddMenuState(props.deck, { enforceQuotas: props.enforceQuotas });
   const turnItems = useTimelineVisibleTurnItems(props.threadRef);
   const canOpenArtifact = useEnvironmentScope(
     props.threadRef.environmentId,
@@ -232,8 +236,8 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
         render={
           <Button
             ref={triggerRef}
-            variant="default"
-            size="sm-pill"
+            variant={props.compactTrigger ? "ghost-muted" : "default"}
+            size={props.compactTrigger ? "icon-xs" : "sm-pill"}
             className="[-webkit-app-region:no-drag]"
             data-multi-column-add-button=""
             aria-label={gt`Add card`}
@@ -241,9 +245,11 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
         }
       >
         <PlusIcon className="size-3.5" />
-        <span>
-          <T>Add</T>
-        </span>
+        {props.compactTrigger ? null : (
+          <span>
+            <T>Add</T>
+          </span>
+        )}
       </MenuTrigger>
       <MenuPopup align="end" side="bottom" sideOffset={6} className="min-w-52">
         {showSideChat ? (

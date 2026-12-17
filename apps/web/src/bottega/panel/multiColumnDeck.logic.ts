@@ -43,14 +43,16 @@ export interface MultiColumnMountedCard {
 }
 
 export interface MultiColumnDeck {
-  /** Cards currently displayed in the card stage (empty when rightPanelOpen is false). */
+  /** Cards currently displayed in the card stage (or the active sheet card in narrow mode). */
   readonly visibleCards: readonly MultiColumnCard[];
-  /** Minimized cards currently shown in the top shelf (empty when rightPanelOpen is false). */
+  /** Minimized cards currently shown in the top shelf (empty when collapsed or in narrow sheet mode). */
   readonly minimizedCards: readonly MultiColumnCard[];
   /** Non-minimized cards retained in the store (counts toward quotas even while the workspace is collapsed). */
   readonly openCards: readonly MultiColumnCard[];
   /** All minimized cards retained in the store (even while collapsed). */
   readonly allMinimizedCards: readonly MultiColumnCard[];
+  /** Every open and minimized card in surface order (used by the narrow-screen sheet tab strip). */
+  readonly allCards: readonly MultiColumnCard[];
   /** Visible cards plus hidden App cards in stable surface order so App iframes never detach or move in the DOM. */
   readonly mountedCards: readonly MultiColumnMountedCard[];
   /** True when the workspace is collapsed (`rightPanelOpen === false`) while cards remain retained. */
@@ -98,6 +100,7 @@ export const EMPTY_MULTI_COLUMN_DECK: MultiColumnDeck = {
   minimizedCards: [],
   openCards: [],
   allMinimizedCards: [],
+  allCards: [],
   mountedCards: [],
   collapsedWithRetained: false,
   retainedCount: 0,
@@ -172,6 +175,7 @@ export function deriveMultiColumnDeck(input: {
   readonly minimizedSurfaceIds: ReadonlyArray<string>;
   readonly activeSurfaceId: string | null;
   readonly rightPanelOpen?: boolean | undefined;
+  readonly compactSheet?: boolean | undefined;
   readonly selectedSurfaceIdByContainer?: Readonly<Record<string, string>> | undefined;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly sideChatThreadIds?: ReadonlySet<string> | undefined;
@@ -181,6 +185,7 @@ export function deriveMultiColumnDeck(input: {
     minimizedSurfaceIds,
     activeSurfaceId,
     rightPanelOpen = true,
+    compactSheet = false,
     selectedSurfaceIdByContainer,
     previewSessions,
     sideChatThreadIds,
@@ -217,6 +222,7 @@ export function deriveMultiColumnDeck(input: {
     }
   }
 
+  const allCards: MultiColumnCard[] = [];
   const openCards: MultiColumnCard[] = [];
   const minimizedWithOrder: Array<{ readonly order: number; readonly card: MultiColumnCard }> = [];
   const mountedCards: MultiColumnMountedCard[] = [];
@@ -225,7 +231,7 @@ export function deriveMultiColumnDeck(input: {
     const surfaceIds = group.entries.map((entry) => entry.id);
     const visibleEntries = group.entries.filter((entry) => !minimizedIndexById.has(entry.id));
     const isMinimized = visibleEntries.length === 0;
-    const pool = isMinimized ? group.entries : visibleEntries;
+    const pool = compactSheet || isMinimized ? group.entries : visibleEntries;
     const preferredId = selectedSurfaceIdByContainer?.[group.id];
     const representative =
       pool.find((entry) => entry.id === activeSurfaceId) ??
@@ -241,36 +247,69 @@ export function deriveMultiColumnDeck(input: {
       surfaceIds,
       container: group.container,
     };
+    allCards.push(card);
 
     if (isMinimized) {
       const order = Math.min(
         ...surfaceIds.map((id) => minimizedIndexById.get(id) ?? Number.MAX_SAFE_INTEGER),
       );
       minimizedWithOrder.push({ order, card });
-      if (card.category === "app") {
+      if (!compactSheet && card.category === "app") {
         mountedCards.push({ card, hidden: true });
       }
     } else {
       openCards.push(card);
-      if (rightPanelOpen) {
-        mountedCards.push({ card, hidden: false });
-      } else if (card.category === "app") {
-        mountedCards.push({ card, hidden: true });
+      if (!compactSheet) {
+        if (rightPanelOpen) {
+          mountedCards.push({ card, hidden: false });
+        } else if (card.category === "app") {
+          mountedCards.push({ card, hidden: true });
+        }
       }
     }
   }
 
   minimizedWithOrder.sort((left, right) => left.order - right.order);
   const allMinimizedCards = minimizedWithOrder.map((entry) => entry.card);
+  const retainedCount = openCards.length + allMinimizedCards.length;
+
+  if (compactSheet) {
+    const activeSheetCard =
+      allCards.find(
+        (card) => activeSurfaceId !== null && card.surfaceIds.includes(activeSurfaceId),
+      ) ??
+      allCards.at(-1) ??
+      null;
+    const sheetMountedCards: MultiColumnMountedCard[] = [];
+    for (const card of allCards) {
+      if (rightPanelOpen && activeSheetCard && card.id === activeSheetCard.id) {
+        sheetMountedCards.push({ card, hidden: false });
+      } else if (card.category === "app") {
+        sheetMountedCards.push({ card, hidden: true });
+      }
+    }
+    return {
+      visibleCards: rightPanelOpen && activeSheetCard ? [activeSheetCard] : [],
+      minimizedCards: [],
+      openCards,
+      allMinimizedCards,
+      allCards,
+      mountedCards: sheetMountedCards,
+      collapsedWithRetained: !rightPanelOpen && retainedCount > 0,
+      retainedCount,
+      shelfActive: false,
+    };
+  }
+
   const visibleCards = rightPanelOpen ? openCards : [];
   const minimizedCards = rightPanelOpen ? allMinimizedCards : [];
-  const retainedCount = openCards.length + allMinimizedCards.length;
 
   return {
     visibleCards,
     minimizedCards,
     openCards,
     allMinimizedCards,
+    allCards,
     mountedCards,
     collapsedWithRetained: !rightPanelOpen && retainedCount > 0,
     retainedCount,
@@ -299,9 +338,21 @@ export function canRevealMultiColumnCard(
   };
 }
 
-function buildQuota(deck: MultiColumnDeck, category: MultiColumnCardCategory): MultiColumnQuota {
+function buildQuota(
+  deck: MultiColumnDeck,
+  category: MultiColumnCardCategory,
+  enforceQuotas: boolean,
+): MultiColumnQuota {
   const check = canRevealMultiColumnCard(deck, category);
   const minimizedCount = deck.allMinimizedCards.filter((card) => card.category === category).length;
+  if (!enforceQuotas) {
+    return {
+      visibleCount: check.visibleCount,
+      minimizedCount,
+      limit: null,
+      canAddNew: true,
+    };
+  }
   return {
     visibleCount: check.visibleCount,
     minimizedCount,
@@ -321,13 +372,17 @@ function buildSingletonStatus(
   return { state: "none", card: null };
 }
 
-export function resolveAddMenuState(deck: MultiColumnDeck): MultiColumnAddMenuState {
+export function resolveAddMenuState(
+  deck: MultiColumnDeck,
+  options?: { readonly enforceQuotas?: boolean | undefined },
+): MultiColumnAddMenuState {
+  const enforceQuotas = options?.enforceQuotas ?? true;
   return {
-    chat: buildQuota(deck, "chat"),
-    artifact: buildQuota(deck, "artifact"),
-    browser: buildQuota(deck, "browser"),
-    app: buildQuota(deck, "app"),
-    device: buildQuota(deck, "device"),
+    chat: buildQuota(deck, "chat", enforceQuotas),
+    artifact: buildQuota(deck, "artifact", enforceQuotas),
+    browser: buildQuota(deck, "browser", enforceQuotas),
+    app: buildQuota(deck, "app", enforceQuotas),
+    device: buildQuota(deck, "device", enforceQuotas),
     files: buildSingletonStatus(deck, "files"),
     diff: buildSingletonStatus(deck, "diff"),
     terminal: buildSingletonStatus(deck, "terminal"),

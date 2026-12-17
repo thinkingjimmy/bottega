@@ -1,29 +1,40 @@
 /**
- * [INPUT]: Active thread panel state, preview metadata, launcher actions, and surface renderer.
- * [OUTPUT]: Shared Multi-column deck hook, container selection persistence, header controls, top shelf, card deck wrapper, and grid container helpers.
- * [POS]: Entry boundary called from ChatView when Labs Workspace layout is set to Multi-column.
+ * [INPUT]: Active thread panel state, responsive breakpoint state, preview metadata, launcher actions, main conversation children, and fallback right panel.
+ * [OUTPUT]: Unified Multi-column workspace hook (with effective-layout quota host sync), framing CSS constants, header control, and MultiColumnWorkspaceShell hosting both wide equal-width cards and the narrow-screen sheet under one stable tree.
+ * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type {
-  PreviewSessionSnapshot,
-  ResolvedKeybindingsConfig,
-  ScopedThreadRef,
+import {
+  resolveDesktopWorkspaceLayout,
+  type PreviewSessionSnapshot,
+  type ResolvedKeybindingsConfig,
+  type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { T, useGT } from "gt-react";
 import { PanelRightOpenIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import { openArtifactList } from "~/bottega/apps/appRpc";
+import { isVisiblePanel } from "~/bottega/featureVisibility";
 import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPreviews";
 import { Button } from "~/components/ui/button";
+import { useClientSettings } from "~/hooks/useSettings";
 import type { ShortcutMatchContext } from "~/keybindings";
-import { cn } from "~/lib/utils";
-import { setActivePreviewTab, type DesktopPreviewOverlay } from "~/previewStateStore";
-import { type RightPanelSurface, useRightPanelStore } from "~/rightPanelStore";
+import {
+  readActivePreviewSessions,
+  setActivePreviewTab,
+  type DesktopPreviewOverlay,
+} from "~/previewStateStore";
+import {
+  type RightPanelSurface,
+  type ThreadRightPanelState,
+  useRightPanelStore,
+} from "~/rightPanelStore";
 import { useEnvironmentQuery } from "~/state/query";
 import { environmentThreadShells } from "~/state/threads";
 
@@ -37,6 +48,7 @@ import {
   type MultiColumnCard,
   type MultiColumnDeck,
 } from "./multiColumnDeck.logic";
+import { registerMultiColumnQuotaHost } from "./multiColumnStore.logic";
 import { MultiColumnTopShelf } from "./MultiColumnTopShelf";
 
 export type MultiColumnAddActionProps = Omit<
@@ -48,14 +60,30 @@ export type MultiColumnAddActionProps = Omit<
   | "getShortcutContext"
   | "onRestoreCard"
   | "onFocusCard"
+  | "enforceQuotas"
+  | "compactTrigger"
 >;
 
-export interface MultiColumnWorkspaceShellProps {
-  readonly threadRef: ScopedThreadRef;
-  readonly mainThreadTitle: string;
+export interface MultiColumnWorkspaceState {
+  /** True whenever Labs Multi-column is selected on a desktop/web main thread (both wide cards and narrow sheet). */
+  readonly selected: boolean;
+  /** True only when the equal-width card layout is actively rendered (wide viewport, not narrow sheet). */
+  readonly cardsActive: boolean;
+  /** True when the viewport is at or below the narrow sheet breakpoint while Multi-column is selected. */
+  readonly compactSheet: boolean;
+  /** True when the full-width Multi-column top shelf is shown above the card grid. */
+  readonly shelfActive: boolean;
+  readonly threadRef: ScopedThreadRef | null;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
-  readonly activeSurfaceId: string | null;
   readonly deck: MultiColumnDeck;
+}
+
+export interface MultiColumnWorkspaceShellProps {
+  readonly workspace: MultiColumnWorkspaceState;
+  readonly containerRef?: Ref<HTMLDivElement> | undefined;
+  readonly mainThreadTitle: string;
+  readonly activeSurfaceId: string | null;
+  readonly rightPanelOpen: boolean;
   readonly previewServerEpoch?: string | null | undefined;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
@@ -64,30 +92,45 @@ export interface MultiColumnWorkspaceShellProps {
   readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
   readonly addActions: MultiColumnAddActionProps;
   readonly threadDetailsControl?: ReactNode;
+  readonly onCloseSheet?: (() => void) | undefined;
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
-  readonly onReorderSurfaces: (orderedSurfaceIds: readonly string[]) => void;
+  readonly onReorderSurfaces?: ((orderedSurfaceIds: readonly string[]) => void) | undefined;
   readonly renderCardSurface: (input: {
     readonly surface: RightPanelSurface;
     readonly active: boolean;
     readonly hidden: boolean;
     readonly layoutVersion: string;
   }) => ReactNode;
-  readonly mainColumn: ReactNode;
+  readonly children: ReactNode;
 }
+
+/**
+ * Frames ChatView's main conversation column as a rounded card when the Multi-column top shelf is active.
+ */
+export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
+  "[[data-multi-column-workspace=active]_&]:overflow-hidden [[data-multi-column-workspace=active]_&]:rounded-xl [[data-multi-column-workspace=active]_&]:border [[data-multi-column-workspace=active]_&]:border-border/80 [[data-multi-column-workspace=active]_&]:bg-background [[data-multi-column-workspace=active]_&]:shadow-xs/5";
+
+/**
+ * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the window titlebar.
+ */
+export const MULTI_COLUMN_CHAT_HEADER_CLASS =
+  "[[data-multi-column-workspace=active]_&]:h-10! [[data-multi-column-workspace=active]_&]:min-h-10! [[data-multi-column-workspace=active]_&]:border-b [[data-multi-column-workspace=active]_&]:border-border/60 [[data-multi-column-workspace=active]_&]:pl-3! [[data-multi-column-workspace=active]_&]:pr-3! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag]";
 
 const EMPTY_SIDE_CHATS: ReadonlyArray<EnvironmentThreadShell> = [];
 const EMPTY_SIDE_CHATS_ATOM = Atom.make(EMPTY_SIDE_CHATS);
+const EMPTY_SURFACES: ReadonlyArray<RightPanelSurface> = [];
 
 /**
- * Shared restore action enforcing the same category quota as + Add.
+ * Shared restore action enforcing the same category quota as + Add when cards are active.
  */
 function restoreMultiColumnCard(
   threadRef: ScopedThreadRef,
   deck: MultiColumnDeck,
   card: MultiColumnCard,
+  enforceQuotas: boolean,
 ): boolean {
-  if (!canRevealMultiColumnCard(deck, card.category).allowed) return false;
+  if (enforceQuotas && !canRevealMultiColumnCard(deck, card.category).allowed) return false;
   useRightPanelStore.getState().restoreSurfaces(threadRef, card.surfaceIds, card.surface.id);
   dockFloatingPreviewInPanel(threadRef);
   if (card.surface.kind === "preview" && card.surface.resourceId) {
@@ -104,7 +147,7 @@ function focusMultiColumnCard(threadRef: ScopedThreadRef, card: MultiColumnCard)
   }
 }
 
-export function multiColumnWorkspaceContainerProps(
+function multiColumnWorkspaceContainerProps(
   shelfActive: boolean,
   visibleCardCount: number,
 ): { readonly className: string; readonly style: CSSProperties | undefined } {
@@ -124,8 +167,9 @@ export function multiColumnWorkspaceContainerProps(
   };
 }
 
-export function useMultiColumnDeck(input: {
+function useMultiColumnDeck(input: {
   readonly enabled: boolean;
+  readonly compactSheet?: boolean | undefined;
   readonly threadRef: ScopedThreadRef | null;
   readonly rightPanelOpen: boolean;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
@@ -151,51 +195,109 @@ export function useMultiColumnDeck(input: {
     selectedSurfaceIdByContainer,
     activeSurfaceId: input.activeSurfaceId,
     rightPanelOpen: input.rightPanelOpen,
+    compactSheet: input.compactSheet,
     previewSessions: input.previewSessions,
     sideChatThreadIds,
   });
 }
 
+/**
+ * Single hook called by ChatView to derive Multi-column workspace state and sync
+ * effective card-layout quota registration with rightPanelStore.
+ */
+export function useMultiColumnWorkspace(input: {
+  readonly embedded: boolean;
+  readonly poppedOut: boolean;
+  readonly compactSheet: boolean;
+  readonly threadRef: ScopedThreadRef | null;
+  readonly rightPanelState: ThreadRightPanelState;
+  readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
+}): MultiColumnWorkspaceState {
+  const layout = useClientSettings((settings) => resolveDesktopWorkspaceLayout(settings));
+  const selected = !input.embedded && !input.poppedOut && layout === "multi-column";
+  const cardsActive = selected && !input.compactSheet;
+  const surfaces = selected
+    ? input.rightPanelState.surfaces.filter((surface) => isVisiblePanel(surface.kind))
+    : EMPTY_SURFACES;
+  const deck = useMultiColumnDeck({
+    enabled: selected,
+    compactSheet: input.compactSheet,
+    threadRef: input.threadRef,
+    rightPanelOpen: input.rightPanelState.isOpen,
+    surfaces,
+    minimizedSurfaceIds: input.rightPanelState.minimizedSurfaceIds ?? [],
+    activeSurfaceId: input.rightPanelState.activeSurfaceId,
+    previewSessions: input.previewSessions,
+  });
+
+  const environmentId = input.threadRef?.environmentId ?? null;
+  const threadId = input.threadRef?.threadId ?? null;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this thread's active card host with rightPanelStore so quotas apply only while the card layout is actually active
+  useLayoutEffect(() => {
+    if (!cardsActive || environmentId === null || threadId === null) return;
+    const ref = scopeThreadRef(environmentId, threadId);
+    const threadKey = scopedThreadKey(ref);
+    const unregister = registerMultiColumnQuotaHost(threadKey, {
+      getPreviewSessions: () => readActivePreviewSessions()[threadKey]?.sessions ?? {},
+    });
+    useRightPanelStore.getState().reconcileMultiColumnQuotas(ref);
+    return unregister;
+  }, [cardsActive, environmentId, threadId]);
+
+  return {
+    selected,
+    cardsActive,
+    compactSheet: selected && input.compactSheet,
+    shelfActive: cardsActive && deck.shelfActive,
+    threadRef: input.threadRef,
+    surfaces,
+    deck,
+  };
+}
+
 export function MultiColumnHeaderAddTrigger(props: {
-  readonly threadRef: ScopedThreadRef;
-  readonly deck: MultiColumnDeck;
+  readonly workspace: MultiColumnWorkspaceState;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly keybindings?: ResolvedKeybindingsConfig | undefined;
   readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
   readonly addActions: MultiColumnAddActionProps;
 }) {
   const gt = useGT();
+  const threadRef = props.workspace.threadRef;
+  if (!props.workspace.cardsActive || threadRef === null) return null;
+  const deck = props.workspace.deck;
   return (
     <div className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
-      {props.deck.collapsedWithRetained ? (
+      {deck.collapsedWithRetained ? (
         <Button
           variant="outline"
           size="sm-pill"
           data-multi-column-restore-workspace=""
-          aria-label={gt`Restore cards (${{ count: props.deck.retainedCount }})`}
-          onClick={() => useRightPanelStore.getState().show(props.threadRef)}
+          aria-label={gt`Restore cards (${{ count: deck.retainedCount }})`}
+          onClick={() => useRightPanelStore.getState().show(threadRef)}
         >
           <PanelRightOpenIcon className="size-3.5" />
           <span>
-            <T>Restore</T> ({props.deck.retainedCount})
+            <T>Restore</T> ({deck.retainedCount})
           </span>
         </Button>
       ) : null}
       <MultiColumnAddMenu
         {...props.addActions}
-        threadRef={props.threadRef}
-        deck={props.deck}
+        threadRef={threadRef}
+        deck={deck}
         previewSessions={props.previewSessions}
         keybindings={props.keybindings}
         getShortcutContext={props.getShortcutContext}
-        onRestoreCard={(card) => restoreMultiColumnCard(props.threadRef, props.deck, card)}
-        onFocusCard={(card) => focusMultiColumnCard(props.threadRef, card)}
+        onRestoreCard={(card) => restoreMultiColumnCard(threadRef, deck, card, true)}
+        onFocusCard={(card) => focusMultiColumnCard(threadRef, card)}
       />
     </div>
   );
 }
 
-export function MultiColumnWorkspaceShelfSlot(props: {
+function MultiColumnWorkspaceShelfSlot(props: {
   readonly threadRef: ScopedThreadRef;
   readonly mainThreadTitle: string;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
@@ -245,7 +347,7 @@ export function MultiColumnWorkspaceShelfSlot(props: {
     previewSessions: props.previewSessions,
     keybindings: props.keybindings,
     getShortcutContext: props.getShortcutContext,
-    onRestoreCard: (card) => restoreMultiColumnCard(props.threadRef, props.deck, card),
+    onRestoreCard: (card) => restoreMultiColumnCard(props.threadRef, props.deck, card, true),
     onFocusCard: (card) => focusMultiColumnCard(props.threadRef, card),
   };
 
@@ -260,22 +362,28 @@ export function MultiColumnWorkspaceShelfSlot(props: {
       artifactThumbnailByArtifactId={artifactThumbnailByArtifactId}
       threadDetailsControl={props.threadDetailsControl}
       addMenuProps={addMenuProps}
-      onRestoreCard={(card) => restoreMultiColumnCard(props.threadRef, props.deck, card)}
+      onRestoreCard={(card) => restoreMultiColumnCard(props.threadRef, props.deck, card, true)}
       onCloseCard={handleCloseCard}
       className={props.className}
     />
   );
 }
 
-export function MultiColumnWorkspaceDeckSlot(props: {
+function MultiColumnWorkspaceDeckSlot(props: {
   readonly threadRef: ScopedThreadRef;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly activeSurfaceId: string | null;
   readonly deck: MultiColumnDeck;
+  readonly compactSheet: boolean;
+  readonly sheetOpen: boolean;
   readonly previewServerEpoch?: string | null | undefined;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
+  readonly keybindings?: ResolvedKeybindingsConfig | undefined;
+  readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
+  readonly addActions: MultiColumnAddActionProps;
+  readonly onCloseSheet?: (() => void) | undefined;
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
   readonly onReorderSurfaces: (orderedSurfaceIds: readonly string[]) => void;
@@ -286,7 +394,7 @@ export function MultiColumnWorkspaceDeckSlot(props: {
     readonly layoutVersion: string;
   }) => ReactNode;
 }) {
-  if (props.deck.mountedCards.length === 0) return null;
+  if (props.deck.mountedCards.length === 0 && !(props.compactSheet && props.sheetOpen)) return null;
 
   const activeCardId =
     props.deck.visibleCards.find(
@@ -305,18 +413,37 @@ export function MultiColumnWorkspaceDeckSlot(props: {
     props.onCloseSelectedSurfaces(owned);
   };
 
+  const sheetAddMenuProps: MultiColumnAddMenuProps | undefined = props.compactSheet
+    ? {
+        ...props.addActions,
+        threadRef: props.threadRef,
+        deck: props.deck,
+        previewSessions: props.previewSessions,
+        keybindings: props.keybindings,
+        getShortcutContext: props.getShortcutContext,
+        enforceQuotas: false,
+        onRestoreCard: (card) => restoreMultiColumnCard(props.threadRef, props.deck, card, false),
+        onFocusCard: (card) => focusMultiColumnCard(props.threadRef, card),
+      }
+    : undefined;
+
   return (
     <MultiColumnCardDeck
       threadRef={props.threadRef}
       surfaces={props.surfaces}
+      allCards={props.deck.allCards}
       visibleCards={props.deck.visibleCards}
       mountedCards={props.deck.mountedCards}
       activeCardId={activeCardId}
       shelfActive={props.deck.shelfActive}
+      compactSheet={props.compactSheet}
+      sheetOpen={props.sheetOpen}
       previewServerEpoch={props.previewServerEpoch ?? null}
       previewSessions={props.previewSessions}
       desktopByTabId={props.desktopByTabId}
       terminalLabelsById={props.terminalLabelsById}
+      addMenuProps={sheetAddMenuProps}
+      onCloseSheet={props.onCloseSheet}
       onFocusCard={(card) => focusMultiColumnCard(props.threadRef, card)}
       onSelectContainerSurface={(_card, surface) => {
         useRightPanelStore.getState().activateSurface(props.threadRef, surface.id);
@@ -337,56 +464,110 @@ export function MultiColumnWorkspaceDeckSlot(props: {
   );
 }
 
-export function MultiColumnWorkspaceShell(props: MultiColumnWorkspaceShellProps) {
+export function MultiColumnWorkspaceShell({
+  workspace,
+  containerRef,
+  mainThreadTitle,
+  activeSurfaceId,
+  rightPanelOpen,
+  previewServerEpoch,
+  previewSessions,
+  desktopByTabId,
+  terminalLabelsById,
+  keybindings,
+  getShortcutContext,
+  addActions,
+  threadDetailsControl,
+  onCloseSheet,
+  onCloseSurface,
+  onCloseSelectedSurfaces,
+  onReorderSurfaces,
+  renderCardSurface,
+  children,
+}: MultiColumnWorkspaceShellProps) {
+  if (!workspace.selected) {
+    return (
+      <div
+        ref={containerRef}
+        className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
+      >
+        {children}
+      </div>
+    );
+  }
+
   const container = multiColumnWorkspaceContainerProps(
-    props.deck.shelfActive,
-    props.deck.visibleCards.length,
+    workspace.shelfActive,
+    workspace.deck.visibleCards.length,
   );
+  const threadRef = workspace.threadRef;
+  const handleReorderSurfaces =
+    onReorderSurfaces ??
+    ((orderedIds: readonly string[]) => {
+      if (threadRef) useRightPanelStore.getState().reorderSurfaces(threadRef, orderedIds);
+    });
+
   return (
     <div
-      data-multi-column-workspace={props.deck.shelfActive ? "active" : "idle"}
+      ref={containerRef}
+      data-multi-column-workspace={
+        workspace.cardsActive ? (workspace.shelfActive ? "active" : "idle") : "sheet"
+      }
       className={container.className}
       style={container.style}
     >
-      <MultiColumnWorkspaceShelfSlot
-        threadRef={props.threadRef}
-        mainThreadTitle={props.mainThreadTitle}
-        surfaces={props.surfaces}
-        deck={props.deck}
-        previewSessions={props.previewSessions}
-        desktopByTabId={props.desktopByTabId}
-        terminalLabelsById={props.terminalLabelsById}
-        keybindings={props.keybindings}
-        getShortcutContext={props.getShortcutContext}
-        addActions={props.addActions}
-        threadDetailsControl={props.threadDetailsControl}
-        onCloseSurface={props.onCloseSurface}
-        onCloseSelectedSurfaces={props.onCloseSelectedSurfaces}
-        className="col-span-full -mx-2"
-      />
-      <div
-        data-multi-column-main-card={props.deck.shelfActive ? "framed" : "plain"}
-        className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background",
-          props.deck.shelfActive && "rounded-xl border border-border/80 shadow-xs/5",
-        )}
-      >
-        {props.mainColumn}
-      </div>
-      <MultiColumnWorkspaceDeckSlot
-        threadRef={props.threadRef}
-        surfaces={props.surfaces}
-        activeSurfaceId={props.activeSurfaceId}
-        deck={props.deck}
-        previewServerEpoch={props.previewServerEpoch}
-        previewSessions={props.previewSessions}
-        desktopByTabId={props.desktopByTabId}
-        terminalLabelsById={props.terminalLabelsById}
-        onCloseSurface={props.onCloseSurface}
-        onCloseSelectedSurfaces={props.onCloseSelectedSurfaces}
-        onReorderSurfaces={props.onReorderSurfaces}
-        renderCardSurface={props.renderCardSurface}
-      />
+      {workspace.cardsActive && threadRef ? (
+        <MultiColumnWorkspaceShelfSlot
+          threadRef={threadRef}
+          mainThreadTitle={mainThreadTitle}
+          surfaces={workspace.surfaces}
+          deck={workspace.deck}
+          previewSessions={previewSessions}
+          desktopByTabId={desktopByTabId}
+          terminalLabelsById={terminalLabelsById}
+          keybindings={keybindings}
+          getShortcutContext={getShortcutContext}
+          addActions={addActions}
+          threadDetailsControl={threadDetailsControl}
+          onCloseSurface={onCloseSurface}
+          onCloseSelectedSurfaces={onCloseSelectedSurfaces}
+          className="col-span-full -mx-2"
+        />
+      ) : null}
+
+      {children}
+
+      {threadRef ? (
+        <MultiColumnWorkspaceDeckSlot
+          threadRef={threadRef}
+          surfaces={workspace.surfaces}
+          activeSurfaceId={activeSurfaceId}
+          deck={workspace.deck}
+          compactSheet={workspace.compactSheet}
+          sheetOpen={rightPanelOpen}
+          previewServerEpoch={previewServerEpoch}
+          previewSessions={previewSessions}
+          desktopByTabId={desktopByTabId}
+          terminalLabelsById={terminalLabelsById}
+          keybindings={keybindings}
+          getShortcutContext={getShortcutContext}
+          addActions={addActions}
+          onCloseSheet={onCloseSheet}
+          onCloseSurface={onCloseSurface}
+          onCloseSelectedSurfaces={onCloseSelectedSurfaces}
+          onReorderSurfaces={handleReorderSurfaces}
+          renderCardSurface={renderCardSurface}
+        />
+      ) : null}
+
+      {workspace.compactSheet && rightPanelOpen ? (
+        <div
+          data-multi-column-sheet-backdrop=""
+          aria-hidden
+          onClick={onCloseSheet}
+          className="fixed inset-0 z-[45] bg-background/60 backdrop-blur-xs"
+        />
+      ) : null}
     </div>
   );
 }

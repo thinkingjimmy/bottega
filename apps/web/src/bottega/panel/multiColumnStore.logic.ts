@@ -1,15 +1,17 @@
 /**
- * [INPUT]: ThreadRightPanelState snapshots, thread keys, surface IDs, client workspace layout setting, and active preview sessions.
- * [OUTPUT]: Pure minimize, restore, reorder, persistence sanitization, sticky container fallback, and Multi-column quota enforcement helpers for rightPanelStore.
- * [POS]: Bottega store helper module isolating Multi-column state transitions from inherited rightPanelStore.ts.
+ * [INPUT]: ThreadRightPanelState snapshots, thread keys, surface IDs, and per-thread effective Multi-column quota host registrations.
+ * [OUTPUT]: Pure minimize, restore, reorder, persistence sanitization, sticky container fallback, and effective-layout Multi-column quota helpers for rightPanelStore.
+ * [POS]: Bottega leaf store helper module isolating Multi-column state transitions from inherited rightPanelStore.ts without pulling settings or preview stores into the store graph.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { resolveDesktopWorkspaceLayout, type PreviewSessionSnapshot } from "@t3tools/contracts";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts";
 
-import { getClientSettings } from "~/hooks/useSettings";
-import { readActivePreviewSessions } from "~/previewStateStore";
 import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
+
+export interface MultiColumnQuotaHost {
+  readonly getPreviewSessions: () => Readonly<Record<string, PreviewSessionSnapshot>>;
+}
 
 const MULTI_COLUMN_STORE_QUOTA_LIMITS: Readonly<Record<string, number>> = {
   artifact: 2,
@@ -17,6 +19,25 @@ const MULTI_COLUMN_STORE_QUOTA_LIMITS: Readonly<Record<string, number>> = {
   app: 2,
   device: 1,
 };
+
+const activeMultiColumnHostsByThreadKey = new Map<string, MultiColumnQuotaHost>();
+
+/**
+ * Registers the active Multi-column card host for a thread so quota enforcement runs
+ * only while the card layout is actually active (never on narrow-screen sheets, pop-outs,
+ * or non-multi-column layouts).
+ */
+export function registerMultiColumnQuotaHost(
+  threadKey: string,
+  host: MultiColumnQuotaHost,
+): () => void {
+  activeMultiColumnHostsByThreadKey.set(threadKey, host);
+  return () => {
+    if (activeMultiColumnHostsByThreadKey.get(threadKey) === host) {
+      activeMultiColumnHostsByThreadKey.delete(threadKey);
+    }
+  };
+}
 
 const EMPTY_CONTAINER_SELECTION: Readonly<Record<string, string>> = {};
 const containerSelectionByThreadKey = new Map<string, Readonly<Record<string, string>>>();
@@ -230,11 +251,12 @@ function enforceMultiColumnQuotaOnReveal(
   prunedMinimized: string[],
   preferredByContainer: Readonly<Record<string, string>> | undefined,
 ): { readonly minimized: string[]; readonly activeSurfaceId: string | null } {
-  if (resolveDesktopWorkspaceLayout(getClientSettings()) !== "multi-column") {
+  const host = activeMultiColumnHostsByThreadKey.get(threadKey);
+  if (!host || !next.isOpen) {
     return { minimized: prunedMinimized, activeSurfaceId: next.activeSurfaceId };
   }
 
-  const previewSessions = readActivePreviewSessions()[threadKey]?.sessions ?? {};
+  const previewSessions = host.getPreviewSessions();
   const prevMinimizedSet = new Set<string>(current.minimizedSurfaceIds ?? []);
   const prevSurfaceIds = new Set<string>(current.surfaces.map((surface) => surface.id));
   const minimizedSet = new Set<string>(prunedMinimized);
@@ -472,4 +494,34 @@ export function applyReorderSurfaces(
     return current;
   }
   return { ...current, surfaces: reordered };
+}
+
+/**
+ * Trims any over-quota visible surfaces when the Multi-column card layout becomes active
+ * (e.g. widening back from the narrow sheet where quotas were not active).
+ */
+export function applyMultiColumnQuotaTrim(
+  threadKey: string,
+  current: ThreadRightPanelState,
+): ThreadRightPanelState {
+  if (!current.isOpen || !activeMultiColumnHostsByThreadKey.has(threadKey)) return current;
+  const validIds = new Set<string>(current.surfaces.map((surface) => surface.id));
+  const rawMinimized = current.minimizedSurfaceIds ?? [];
+  const pruned = rawMinimized.filter((id) => validIds.has(id));
+  const preferredByContainer = seedPreferredFromCurrent(threadKey, current);
+  const adjusted = enforceMultiColumnQuotaOnReveal(
+    threadKey,
+    current,
+    current,
+    pruned,
+    preferredByContainer,
+  );
+  const sameList =
+    adjusted.minimized.length === rawMinimized.length &&
+    adjusted.minimized.every((id, index) => id === rawMinimized[index]);
+  if (sameList && adjusted.activeSurfaceId === current.activeSurfaceId) return current;
+  return withOptionalMinimizedIds(
+    { ...current, activeSurfaceId: adjusted.activeSurfaceId },
+    adjusted.minimized,
+  );
 }

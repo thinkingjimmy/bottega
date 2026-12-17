@@ -36,6 +36,7 @@ import { replaceDeviceSurfaceWithPicker } from "./bottega/device/devicePanelSurf
 // bottega: Keep Multi-column minimize, restore, reorder, and visible-fallback logic in a Bottega helper.
 import {
   applyMinimizeSurfaces,
+  applyMultiColumnQuotaTrim,
   applyReorderSurfaces,
   applyRestoreSurfaces,
   reconcileMinimizedPanelState,
@@ -346,6 +347,7 @@ interface RightPanelStoreState {
     activateId?: string,
   ) => void;
   reorderSurfaces: (ref: ScopedThreadRef, orderedSurfaceIds: readonly string[]) => void;
+  reconcileMultiColumnQuotas: (ref: ScopedThreadRef) => void;
   reconcileBrowserSurfaces: (
     ref: ScopedThreadRef,
     tabIds: readonly string[],
@@ -1609,6 +1611,14 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             applyReorderSurfaces(current, orderedSurfaceIds),
           ),
         ),
+      reconcileMultiColumnQuotas: (ref) => {
+        const threadKey = scopedThreadKey(ref);
+        set((state) =>
+          updateThread(state, threadKey, (current) =>
+            applyMultiColumnQuotaTrim(threadKey, current),
+          ),
+        );
+      },
       reconcileBrowserSurfaces: (ref, tabIds, hiddenTabIds, openerTabIds) => {
         const state = get();
         const next = automaticUpdate(state, scopedThreadKey(ref), (current) => {

@@ -1,11 +1,10 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 // bottega: Exercise Multi-column direct reveal quota enforcement, sticky container fallback, and preview toggle.
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { toggleMultiColumnPreview } from "./bottega/panel/multiColumnActions.logic";
-import { __setClientSettingsForTests } from "./hooks/useSettings";
+import { registerMultiColumnQuotaHost } from "./bottega/panel/multiColumnStore.logic";
 import { readThreadPreviewState } from "./previewStateStore";
 
 import { useClosedViewStore } from "./closedViewStore";
@@ -1109,22 +1108,23 @@ describe("rightPanelStore", () => {
       selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refB).activeSurfaceId,
     ).toBe("file:src/a.ts");
 
-    // In Multi-column mode, direct openBrowser enforces the 2/2 visible quota (including legacy
-    // overflow from single-panel mode) and toggling preview on a collapsed workspace with one
-    // retained browser reopens it without duplicating.
+    // Without an active Multi-column card host (e.g. narrow sheet, pop-out, or default layout),
+    // opening or selecting a 3rd browser is never minimized or blocked.
     useRightPanelStore.getState().closeAllSurfaces(refA);
     useRightPanelStore.getState().openBrowser(refA, "legacy-1");
     useRightPanelStore.getState().openBrowser(refA, "legacy-2");
     useRightPanelStore.getState().openBrowser(refA, "legacy-3");
+    useRightPanelStore.getState().activateSurface(refA, "browser:legacy-1");
+    expect(state().activeSurfaceId).toBe("browser:legacy-1");
+    expect(state().minimizedSurfaceIds).toBeUndefined();
     useRightPanelStore.getState().close(refA);
 
-    __setClientSettingsForTests({
-      ...DEFAULT_CLIENT_SETTINGS,
-      desktopWorkspaceLayout: "multi-column",
-      topTabBarEnabled: false,
+    // Register an active Multi-column card host for refA -> quotas apply only while active.
+    const unregisterQuotaHost = registerMultiColumnQuotaHost("env-1:thread-A", {
+      getPreviewSessions: () => readThreadPreviewState(refA).sessions,
     });
     try {
-      // Reopening an existing browser after switching from single-panel mode trims excess open browsers to 2/2.
+      // Reopening an existing browser while the card layout is active trims legacy overflow to 2/2.
       useRightPanelStore.getState().openBrowser(refA, "legacy-1");
       expect(state().activeSurfaceId).toBe("browser:legacy-1");
       const openLegacyBrowsers = state().surfaces.filter(
@@ -1158,7 +1158,25 @@ describe("rightPanelStore", () => {
       expect(state().isOpen).toBe(true);
       expect(state().surfaces.map((surface) => surface.id)).toEqual(["browser:web-solo"]);
     } finally {
-      __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+      unregisterQuotaHost();
+    }
+
+    // Widening from narrow sheet (3 unminimized browsers) into an active card host trims overflow via reconcileMultiColumnQuotas.
+    useRightPanelStore.getState().closeAllSurfaces(refA);
+    useRightPanelStore.getState().openBrowser(refA, "sheet-1");
+    useRightPanelStore.getState().openBrowser(refA, "sheet-2");
+    useRightPanelStore.getState().openBrowser(refA, "sheet-3");
+    useRightPanelStore.getState().activateSurface(refA, "browser:sheet-1");
+    expect(state().minimizedSurfaceIds).toBeUndefined();
+    const unregisterAfterWiden = registerMultiColumnQuotaHost("env-1:thread-A", {
+      getPreviewSessions: () => readThreadPreviewState(refA).sessions,
+    });
+    try {
+      useRightPanelStore.getState().reconcileMultiColumnQuotas(refA);
+      expect(state().activeSurfaceId).toBe("browser:sheet-1");
+      expect(state().minimizedSurfaceIds).toEqual(["browser:sheet-2"]);
+    } finally {
+      unregisterAfterWiden();
     }
 
     // Migration drops stale minimizedSurfaceIds that no longer belong to surfaces.

@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Mounted MultiColumnCards (visible + hidden retained Apps), active card ID, preview metadata, and card lifecycle callbacks.
- * [OUTPUT]: MultiColumnCardDeck rendering equal-width draggable rounded cards with Type / Title headers, container child selectors, App controls, workspace focus boundaries, and desktop webview focus routing.
- * [POS]: Hosts all multi-column cards beside the main conversation when Labs Multi-column workspace layout is active.
+ * [INPUT]: Mounted MultiColumnCards (visible + hidden retained Apps), responsive sheet state, active card ID, preview metadata, and card lifecycle callbacks.
+ * [OUTPUT]: MultiColumnCardDeck rendering equal-width draggable rounded cards on desktop widths and a single-panel overlay sheet on narrow widths under one stable DOM host so App iframes never reload across breakpoints.
+ * [POS]: Hosts all multi-column cards and responsive narrow-screen sheet beside the main conversation when Labs Multi-column workspace layout is selected.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -17,7 +17,7 @@ import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { PreviewSessionSnapshot, ScopedThreadRef } from "@t3tools/contracts";
-import { useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { GripVerticalIcon, MinusIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 
@@ -34,6 +34,7 @@ import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import type { RightPanelSurface } from "~/rightPanelStore";
 import { textDirection } from "~/textDirection";
 
+import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import {
   reorderMultiColumnSurfaces,
   type MultiColumnCard,
@@ -48,10 +49,75 @@ import {
 
 const DRAG_MODIFIERS = [restrictToHorizontalAxis];
 
+function MultiColumnCompactSheetTab(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly card: MultiColumnCard;
+  readonly active: boolean;
+  readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
+  readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
+  readonly terminalLabelsById: ReadonlyMap<string, string>;
+  readonly onActivate: (card: MultiColumnCard) => void;
+  readonly onClose: (card: MultiColumnCard) => void;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const threadShell = useCardThreadShell(props.threadRef.environmentId, props.card);
+  const artifactInfo = useCardArtifactInfo(
+    props.threadRef,
+    props.card,
+    props.previewSessions,
+    messages,
+  );
+  const display = resolveCardDisplay({
+    card: props.card,
+    previewSessions: props.previewSessions,
+    desktopByTabId: props.desktopByTabId,
+    terminalLabelsById: props.terminalLabelsById,
+    artifactInfo,
+    threadShell,
+    resolve: messages,
+  });
+  const label = display.title || display.typeLabel;
+
+  return (
+    <div
+      data-multi-column-sheet-tab={props.card.id}
+      data-active={props.active ? "true" : "false"}
+      className={cn(
+        "group/tab flex h-7 max-w-44 shrink-0 items-center gap-1 rounded-md pr-1 pl-2 text-xs transition-colors",
+        props.active
+          ? "bg-accent font-medium text-foreground"
+          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => props.onActivate(props.card)}
+        className="min-w-0 flex-1 cursor-pointer truncate text-left focus-visible:outline-none"
+        dir={textDirection(label)}
+      >
+        {label}
+      </button>
+      <button
+        type="button"
+        aria-label={gt`Close ${{ title: `${display.typeLabel} / ${display.title}` }}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          props.onClose(props.card);
+        }}
+        className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-60 transition-opacity hover:bg-background/70 hover:text-foreground group-hover/tab:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
+      >
+        <XIcon className="size-2.5" />
+      </button>
+    </div>
+  );
+}
+
 function MultiColumnCardFrame(props: {
   readonly threadRef: ScopedThreadRef;
   readonly card: MultiColumnCard;
   readonly hidden: boolean;
+  readonly compactSheet: boolean;
   readonly visualOrder: number | undefined;
   readonly active: boolean;
   readonly layoutVersion: string;
@@ -92,7 +158,7 @@ function MultiColumnCardFrame(props: {
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: props.card.id,
-    disabled: props.hidden,
+    disabled: props.hidden || props.compactSheet,
   });
 
   const fullTitle = `${display.typeLabel} / ${display.title}`;
@@ -109,13 +175,13 @@ function MultiColumnCardFrame(props: {
       data-multi-column-retained-app={props.hidden ? props.card.id : undefined}
       data-multi-column-card-category={props.card.category}
       data-multi-column-card-active={!props.hidden && props.active ? "true" : "false"}
-      data-preview-panel-mode={props.hidden ? undefined : "inline"}
+      data-preview-panel-mode={props.hidden ? undefined : props.compactSheet ? "sheet" : "inline"}
       data-workspace-focus-key={
         props.hidden ? undefined : `panel:${props.threadRef.environmentId}:${props.card.id}`
       }
       {...(activePanelArea ?? { "aria-label": fullTitle })}
       style={
-        props.hidden
+        props.hidden || props.compactSheet
           ? undefined
           : {
               order: props.visualOrder,
@@ -132,14 +198,16 @@ function MultiColumnCardFrame(props: {
       className={
         props.hidden
           ? "hidden"
-          : cn(
-              "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background shadow-xs/5",
-              props.active ? "border-border" : "border-border/75",
-              isDragging && "z-20 opacity-90 shadow-md",
-            )
+          : props.compactSheet
+            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
+            : cn(
+                "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background shadow-xs/5",
+                props.active ? "border-border" : "border-border/75",
+                isDragging && "z-20 opacity-90 shadow-md",
+              )
       }
     >
-      {!props.hidden ? (
+      {!props.hidden && !props.compactSheet ? (
         <div
           data-multi-column-card-header={props.card.id}
           className="flex h-10 min-h-10 shrink-0 items-center gap-1.5 border-b border-border/60 px-2.5"
@@ -218,6 +286,31 @@ function MultiColumnCardFrame(props: {
         </div>
       ) : null}
 
+      {!props.hidden && props.compactSheet && props.card.surface.kind === "app" ? (
+        <div className="flex shrink-0 items-center justify-end gap-0.5 border-b border-border/50 px-2 py-1">
+          <AppPanelTabExtras>
+            <AppPanelTabProblem
+              app={props.card.surface}
+              surfaceId={props.card.surface.id}
+              threadRef={props.threadRef}
+            />
+            <span data-app-tab-menu className="ml-0.5 flex shrink-0">
+              <AppPanelTabMenu
+                app={props.card.surface}
+                surfaceId={props.card.surface.id}
+                threadRef={props.threadRef}
+              />
+            </span>
+          </AppPanelTabExtras>
+        </div>
+      ) : null}
+      {!props.hidden && props.compactSheet && props.card.surface.kind !== "app" ? (
+        <div
+          ref={setPreviewMenuTarget}
+          className="flex shrink-0 items-center justify-end border-b border-border/50 px-2 py-1 empty:hidden"
+        />
+      ) : null}
+
       {showContainerChildren ? (
         <div
           data-multi-column-container-tabs={props.card.id}
@@ -286,14 +379,19 @@ function MultiColumnCardFrame(props: {
 export function MultiColumnCardDeck(props: {
   readonly threadRef: ScopedThreadRef;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
+  readonly allCards: ReadonlyArray<MultiColumnCard>;
   readonly visibleCards: ReadonlyArray<MultiColumnCard>;
   readonly mountedCards: ReadonlyArray<MultiColumnMountedCard>;
   readonly activeCardId: string | null;
   readonly shelfActive: boolean;
+  readonly compactSheet: boolean;
+  readonly sheetOpen: boolean;
   readonly previewServerEpoch: string | null;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
+  readonly addMenuProps?: MultiColumnAddMenuProps | undefined;
+  readonly onCloseSheet?: (() => void) | undefined;
   readonly onFocusCard: (card: MultiColumnCard) => void;
   readonly onSelectContainerSurface: (card: MultiColumnCard, surface: RightPanelSurface) => void;
   readonly onCloseSingleSurface: (surface: RightPanelSurface) => void;
@@ -307,6 +405,7 @@ export function MultiColumnCardDeck(props: {
     readonly layoutVersion: string;
   }) => ReactNode;
 }) {
+  const gt = useGT();
   const view = useOwnerWindow();
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -333,6 +432,12 @@ export function MultiColumnCardDeck(props: {
     }
   });
 
+  const handleSheetEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.repeat || event.defaultPrevented) return;
+    if (view.document.querySelector('[role="menu"], [data-base-ui-portal] [data-open]')) return;
+    props.onCloseSheet?.();
+  });
+
   const hasVisiblePreviewCard = props.visibleCards.some(
     (card) => card.surface.kind === "preview" && card.surface.resourceId !== undefined,
   );
@@ -347,18 +452,29 @@ export function MultiColumnCardDeck(props: {
     };
   }, [hasVisiblePreviewCard, view]);
 
-  if (props.mountedCards.length === 0) return null;
+  const sheetDismissActive =
+    props.compactSheet && props.sheetOpen && props.onCloseSheet !== undefined;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes Escape key dismissal while the responsive narrow sheet is open
+  useEffect(() => {
+    if (!sheetDismissActive) return;
+    view.addEventListener("keydown", handleSheetEscape);
+    return () => {
+      view.removeEventListener("keydown", handleSheetEscape);
+    };
+  }, [sheetDismissActive, view]);
+
+  if (props.mountedCards.length === 0 && !(props.compactSheet && props.sheetOpen)) return null;
 
   const visibleCardIds = props.visibleCards.map((card) => card.id);
   const visibleOrderById = new Map<string, number>(
     props.visibleCards.map((card, index) => [card.id, index + 1]),
   );
   // Keep mounted card DOM order fixed by card ID and apply visual order with CSS so
-  // reordering or minimizing never moves an App iframe in the DOM and reloads its draft.
+  // reordering, minimizing, or crossing the narrow-sheet breakpoint never moves an App iframe in the DOM.
   const stableMountedCards = [...props.mountedCards].toSorted((left, right) =>
     left.card.id < right.card.id ? -1 : left.card.id > right.card.id ? 1 : 0,
   );
-  const layoutVersion = `${props.shelfActive ? "shelf" : "plain"}:${visibleCardIds.join(",")}`;
+  const layoutVersion = `${props.compactSheet ? "sheet" : props.shelfActive ? "shelf" : "plain"}:${visibleCardIds.join(",")}`;
 
   const handleDragEnd = (event: DragEndEvent) => {
     const overId = event.over?.id;
@@ -373,36 +489,113 @@ export function MultiColumnCardDeck(props: {
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      modifiers={DRAG_MODIFIERS}
-      onDragEnd={handleDragEnd}
+    <div
+      data-multi-column-sheet-frame={
+        props.compactSheet ? (props.sheetOpen ? "open" : "closed") : "cards"
+      }
+      role={props.compactSheet && props.sheetOpen ? "dialog" : undefined}
+      aria-label={props.compactSheet && props.sheetOpen ? gt`Workspace panel` : undefined}
+      hidden={props.compactSheet && !props.sheetOpen}
+      className={
+        props.compactSheet
+          ? props.sheetOpen
+            ? "fixed inset-y-0 right-0 z-(--z-sheet) flex w-[min(42vw,28rem)] min-w-80 max-w-[28rem] flex-col border-l border-border bg-background shadow-lg max-[760px]:w-[min(88vw,24rem)] max-[760px]:min-w-0 wco:mt-(--workspace-topbar-height) wco:h-[calc(100%-var(--workspace-topbar-height))] [-webkit-app-region:no-drag]"
+            : "hidden"
+          : "contents"
+      }
     >
-      <SortableContext items={visibleCardIds} strategy={horizontalListSortingStrategy}>
-        <div data-multi-column-deck="" className="contents">
-          {stableMountedCards.map(({ card, hidden }) => (
-            <MultiColumnCardFrame
-              key={card.id}
-              threadRef={props.threadRef}
-              card={card}
-              hidden={hidden}
-              visualOrder={hidden ? undefined : visibleOrderById.get(card.id)}
-              active={!hidden && card.id === props.activeCardId}
-              layoutVersion={layoutVersion}
-              previewSessions={props.previewSessions}
-              desktopByTabId={props.desktopByTabId}
-              terminalLabelsById={props.terminalLabelsById}
-              onFocus={props.onFocusCard}
-              onSelectContainerSurface={props.onSelectContainerSurface}
-              onCloseSingleSurface={props.onCloseSingleSurface}
-              onMinimize={props.onMinimizeCard}
-              onClose={props.onCloseCard}
-              renderSurface={props.renderSurface}
-            />
-          ))}
+      {props.compactSheet && props.sheetOpen ? (
+        <div
+          data-multi-column-sheet-header=""
+          className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 px-2"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {props.allCards.map((card) => (
+              <MultiColumnCompactSheetTab
+                key={card.id}
+                threadRef={props.threadRef}
+                card={card}
+                active={card.id === props.activeCardId}
+                previewSessions={props.previewSessions}
+                desktopByTabId={props.desktopByTabId}
+                terminalLabelsById={props.terminalLabelsById}
+                onActivate={props.onFocusCard}
+                onClose={props.onCloseCard}
+              />
+            ))}
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            {props.addMenuProps ? (
+              <MultiColumnAddMenu
+                {...props.addMenuProps}
+                enforceQuotas={false}
+                compactTrigger={props.allCards.length > 0}
+              />
+            ) : null}
+            {props.onCloseSheet ? (
+              <Button
+                variant="ghost-muted"
+                size="icon-xs"
+                aria-label={gt`Close`}
+                onClick={props.onCloseSheet}
+              >
+                <XIcon />
+              </Button>
+            ) : null}
+          </div>
         </div>
-      </SortableContext>
-    </DndContext>
+      ) : null}
+
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        modifiers={DRAG_MODIFIERS}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext items={visibleCardIds} strategy={horizontalListSortingStrategy}>
+          <div
+            data-multi-column-deck=""
+            className={
+              props.compactSheet
+                ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                : "contents"
+            }
+          >
+            {stableMountedCards.map(({ card, hidden }) => (
+              <MultiColumnCardFrame
+                key={card.id}
+                threadRef={props.threadRef}
+                card={card}
+                hidden={hidden}
+                compactSheet={props.compactSheet}
+                visualOrder={
+                  hidden || props.compactSheet ? undefined : visibleOrderById.get(card.id)
+                }
+                active={!hidden && card.id === props.activeCardId}
+                layoutVersion={layoutVersion}
+                previewSessions={props.previewSessions}
+                desktopByTabId={props.desktopByTabId}
+                terminalLabelsById={props.terminalLabelsById}
+                onFocus={props.onFocusCard}
+                onSelectContainerSurface={props.onSelectContainerSurface}
+                onCloseSingleSurface={props.onCloseSingleSurface}
+                onMinimize={props.onMinimizeCard}
+                onClose={props.onCloseCard}
+                renderSurface={props.renderSurface}
+              />
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
+
+      {props.compactSheet && props.sheetOpen && props.visibleCards.length === 0 ? (
+        <div
+          data-multi-column-sheet-empty=""
+          className="grid flex-1 place-items-center p-6 text-center text-sm text-muted-foreground"
+        >
+          <T>Workspace panel</T>
+        </div>
+      ) : null}
+    </div>
   );
 }

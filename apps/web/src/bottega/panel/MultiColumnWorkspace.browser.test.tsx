@@ -27,9 +27,10 @@ import {
 import { render } from "../../../test/render";
 
 import {
+  MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MultiColumnHeaderAddTrigger,
   MultiColumnWorkspaceShell,
-  useMultiColumnDeck,
+  useMultiColumnWorkspace,
   type MultiColumnAddActionProps,
 } from "./MultiColumnWorkspaceShell";
 
@@ -79,19 +80,20 @@ function resetState() {
 
 function TestMultiColumnHarness({
   previewSessions,
+  compactSheet = false,
 }: {
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
+  readonly compactSheet?: boolean;
 }) {
   const rightPanelState = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, THREAD_REF),
   );
-  const deck = useMultiColumnDeck({
-    enabled: true,
+  const workspace = useMultiColumnWorkspace({
+    embedded: false,
+    poppedOut: false,
+    compactSheet,
     threadRef: THREAD_REF,
-    rightPanelOpen: rightPanelState.isOpen,
-    surfaces: rightPanelState.surfaces,
-    minimizedSurfaceIds: rightPanelState.minimizedSurfaceIds ?? [],
-    activeSurfaceId: rightPanelState.activeSurfaceId,
+    rightPanelState,
     previewSessions,
   });
 
@@ -129,15 +131,15 @@ function TestMultiColumnHarness({
   return (
     <div className="flex h-dvh w-screen overflow-hidden">
       <MultiColumnWorkspaceShell
-        threadRef={THREAD_REF}
+        workspace={workspace}
         mainThreadTitle="Build multi-column layout"
-        surfaces={rightPanelState.surfaces}
         activeSurfaceId={rightPanelState.activeSurfaceId}
-        deck={deck}
+        rightPanelOpen={rightPanelState.isOpen}
         previewSessions={previewSessions}
         desktopByTabId={{}}
         terminalLabelsById={new Map()}
         addActions={addActions}
+        onCloseSheet={() => useRightPanelStore.getState().close(THREAD_REF)}
         onCloseSurface={(surface: RightPanelSurface) =>
           useRightPanelStore.getState().closeSurface(THREAD_REF, surface.id)
         }
@@ -155,23 +157,21 @@ function TestMultiColumnHarness({
             Surface: {surface.id}
           </div>
         )}
-        mainColumn={
-          <div className="flex flex-1 flex-col">
-            <header className="flex h-10 items-center justify-between border-b px-3">
-              <span>Main chat</span>
-              {!deck.shelfActive ? (
-                <MultiColumnHeaderAddTrigger
-                  threadRef={THREAD_REF}
-                  deck={deck}
-                  previewSessions={previewSessions}
-                  addActions={addActions}
-                />
-              ) : null}
-            </header>
-            <div className="flex-1 p-3">Main conversation body</div>
-          </div>
-        }
-      />
+      >
+        <div className={`flex flex-1 flex-col ${MULTI_COLUMN_CHAT_COLUMN_CLASS}`}>
+          <header className="flex h-10 items-center justify-between border-b px-3">
+            <span>Main chat</span>
+            {!workspace.shelfActive ? (
+              <MultiColumnHeaderAddTrigger
+                workspace={workspace}
+                previewSessions={previewSessions}
+                addActions={addActions}
+              />
+            ) : null}
+          </header>
+          <div className="flex-1 p-3">Main conversation body</div>
+        </div>
+      </MultiColumnWorkspaceShell>
     </div>
   );
 }
@@ -288,6 +288,52 @@ describe("MultiColumnWorkspaceShell", () => {
     await vi.waitFor(() => {
       expect(document.querySelector("[data-multi-column-top-shelf]")).toBeNull();
       expect(document.querySelectorAll("[data-multi-column-card]").length).toBe(0);
+    });
+  });
+
+  it("bypasses card quotas in the narrow-screen sheet and trims excess browsers when widening back", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+
+    const previewSessions = {
+      "web-1": makePreview("web-1", { url: "https://getbottega.app", title: "Bottega" }),
+      "web-2": makePreview("web-2", { url: "https://docs.getbottega.app", title: "Docs" }),
+      "web-3": makePreview("web-3", { url: "https://blog.getbottega.app", title: "Blog" }),
+    };
+
+    useRightPanelStore.getState().openBrowser(THREAD_REF, "web-1");
+    useRightPanelStore.getState().openBrowser(THREAD_REF, "web-2");
+    useRightPanelStore.getState().minimizeSurfaces(THREAD_REF, ["browser:web-1"]);
+    useRightPanelStore.getState().openBrowser(THREAD_REF, "web-3");
+
+    await using screen = await render(
+      <TestMultiColumnHarness previewSessions={previewSessions} compactSheet={true} />,
+    );
+
+    // Narrow sheet shows all 3 retained browsers and lets the user activate web-1 without quota re-minimizing it.
+    expect(document.querySelector('[data-multi-column-sheet-frame="open"]')).not.toBeNull();
+    const web1Tab = document.querySelector<HTMLButtonElement>(
+      '[data-multi-column-sheet-tab="browser:web-1"] button',
+    );
+    expect(web1Tab).not.toBeNull();
+    await userEvent.click(web1Tab!);
+    await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, THREAD_REF)
+        .minimizedSurfaceIds,
+    ).toBeUndefined();
+
+    // Widening back to Multi-column card layout trims excess browsers down to 2 visible + 1 minimized chip,
+    // keeping the active browser (web-1) visible.
+    await screen.rerender(
+      <TestMultiColumnHarness previewSessions={previewSessions} compactSheet={false} />,
+    );
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll('[data-multi-column-card^="browser:"]').length).toBe(2);
+      expect(document.querySelector('[data-multi-column-card="browser:web-1"]')).not.toBeNull();
+      expect(
+        document.querySelector('[data-multi-column-minimized-chip="browser:web-2"]'),
+      ).not.toBeNull();
     });
   });
 });

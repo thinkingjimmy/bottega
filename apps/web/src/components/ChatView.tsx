@@ -7,13 +7,13 @@
 
 // bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
 import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
-// bottega: Labs Multi-column cards workspace slots, + Add trigger, and grid container helper.
+// bottega: Labs Multi-column workspace shell, hook, and card framing classes.
 import {
+  MULTI_COLUMN_CHAT_COLUMN_CLASS,
+  MULTI_COLUMN_CHAT_HEADER_CLASS,
   MultiColumnHeaderAddTrigger,
-  MultiColumnWorkspaceDeckSlot,
-  MultiColumnWorkspaceShelfSlot,
-  multiColumnWorkspaceContainerProps,
-  useMultiColumnDeck,
+  MultiColumnWorkspaceShell,
+  useMultiColumnWorkspace,
 } from "~/bottega/panel/MultiColumnWorkspaceShell";
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -148,8 +148,6 @@ import {
   type ScopedThreadRef,
   type ThreadId,
   ProviderInteractionMode,
-  // bottega: Resolve mutually exclusive Labs desktop workspace layout.
-  resolveDesktopWorkspaceLayout,
   resolveIdleCompaction,
   RuntimeMode,
 } from "@t3tools/contracts";
@@ -1436,25 +1434,15 @@ export default function ChatView(props: ChatViewProps) {
   const canReuseTerminal = activeThreadKnownSessionsRaw !== null;
   const previewPanelOpen = activeRightPanelSurface?.kind === "preview" && browserAvailable;
   const rightPanelOpen = rightPanelState.isOpen;
-  // bottega: Labs Multi-column cards layout replaces the single right panel on desktop widths independent of panel maximization.
-  const multiColumnActive =
-    !embedded &&
-    !poppedOut &&
-    !prefersPlanSidebarSheet &&
-    resolveDesktopWorkspaceLayout(settings) === "multi-column";
-  const multiColumnSurfaces = rightPanelState.surfaces.filter((surface) =>
-    isVisiblePanel(surface.kind),
-  );
-  const multiColumnDeck = useMultiColumnDeck({
-    enabled: multiColumnActive,
+  // bottega: Resolve Labs Multi-column workspace state and sync effective card-layout quotas.
+  const multiColumn = useMultiColumnWorkspace({
+    embedded,
+    poppedOut,
+    compactSheet: prefersPlanSidebarSheet,
     threadRef: activeThreadRef,
-    rightPanelOpen,
-    surfaces: multiColumnSurfaces,
-    minimizedSurfaceIds: rightPanelState.minimizedSurfaceIds ?? [],
-    activeSurfaceId: rightPanelState.activeSurfaceId,
+    rightPanelState,
     previewSessions: activePreviewState.sessions,
   });
-  const multiColumnShelfActive = multiColumnActive && multiColumnDeck.shelfActive;
   // bottega: Electron draws the browser outside the thread, so it needs the thread's visibility.
   const hiddenThread = use(HiddenThreadContext);
   const rightPanelVisible = rightPanelOpen && !hiddenThread;
@@ -1472,11 +1460,11 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelPresent = rightPanelPresence.present;
   // bottega: Collapsing the panel retains the App documents for its open tabs.
   const retainAppTabs = rightPanelState.surfaces.some(({ kind }) => kind === "app");
-  // bottega: Disable single-panel titlebar/maximize ownership while Multi-column layout is active.
+  // bottega: Disable single-panel titlebar/maximize ownership while Multi-column shell owns the workspace.
   const rightPanelControlsInPanel =
-    !multiColumnActive && shouldUsePlanSidebarSheet && rightPanelPresent && rightPanelOpen;
+    !multiColumn.selected && shouldUsePlanSidebarSheet && rightPanelPresent && rightPanelOpen;
   const rightPanelControlsAtRoot =
-    !multiColumnActive && rightPanelPresent && !shouldUsePlanSidebarSheet;
+    !multiColumn.selected && rightPanelPresent && !shouldUsePlanSidebarSheet;
   // What the panel draws, which outlives `rightPanelState` while the panel animates closed.
   const renderedRightPanelState =
     rightPanelPresence.value !== null && poppedOut
@@ -1493,13 +1481,13 @@ export default function ChatView(props: ChatViewProps) {
     renderedRightPanelSurface,
   );
   // bottega: Multi-column cards are not individually maximized as a single right panel.
-  const canMaximizeRightPanel = rightPanelOpen && !multiColumnActive;
+  const canMaximizeRightPanel = rightPanelOpen && !multiColumn.selected;
   // An embedded side chat has no panel; a stale maximized flag would hide its own column.
   const rightPanelMaximized =
     !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
-  // bottega: Inline right panel does not own the title bar while Multi-column is active.
+  // bottega: Inline right panel does not own the title bar while Multi-column shell owns the workspace.
   const inlineRightPanelOwnsTitleBar =
-    !multiColumnActive && rightPanelOpen && !shouldUsePlanSidebarSheet;
+    !multiColumn.selected && rightPanelOpen && !shouldUsePlanSidebarSheet;
   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
   const [chatCanvasStore] = useState(createChatCanvasStore);
 
@@ -3024,8 +3012,8 @@ export default function ChatView(props: ChatViewProps) {
     diffOpen,
     previewPanelOpen,
     rightPanelOpen,
-    // bottega: Keep Diff and Browser toggles scoped per card in Multi-column mode.
-    multiColumnActive,
+    // bottega: Keep Diff and Browser toggles scoped per card while Multi-column cards are active.
+    multiColumnActive: multiColumn.cardsActive,
     canMaximizeRightPanel,
     rightPanelMaximized,
     supportsPullRequests,
@@ -4195,13 +4183,12 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
-    // bottega: Replace the third-column toggle button with + Add (and Restore when collapsed) in Multi-column mode.
-    ...(multiColumnActive && activeThreadRef
+    // bottega: Replace the third-column toggle button with + Add / Restore while Multi-column cards are active.
+    ...(multiColumn.cardsActive && activeThreadRef
       ? {
           rightPanelControlOverride: (
             <MultiColumnHeaderAddTrigger
-              threadRef={activeThreadRef}
-              deck={multiColumnDeck}
+              workspace={multiColumn}
               previewSessions={activePreviewState.sessions}
               keybindings={keybindings}
               getShortcutContext={getShortcutContextStable}
@@ -4226,13 +4213,16 @@ export default function ChatView(props: ChatViewProps) {
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
   // bottega: A new thread shows no panel toggles until a panel is open; Multi-column shows + Add in the header until the top shelf activates.
-  const showPanelLayoutControls = multiColumnActive
-    ? !multiColumnShelfActive && activeThreadRef !== null
-    : !isDraftHeroState || rightPanelOpen || threadPanelOpen;
+  const showPanelLayoutControls = multiColumn.cardsActive
+    ? !multiColumn.shelfActive && activeThreadRef !== null
+    : !isDraftHeroState ||
+      rightPanelOpen ||
+      threadPanelOpen ||
+      (multiColumn.selected && multiColumn.deck.retainedCount > 0);
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
-      // bottega: Hide the single-panel maximize button while Multi-column layout is active.
-      showMaximizeControl={!shouldUsePlanSidebarSheet && !multiColumnActive}
+      // bottega: Hide the single-panel maximize button while Multi-column shell owns the workspace.
+      showMaximizeControl={!shouldUsePlanSidebarSheet && !multiColumn.selected}
       rightPanelOpen={rightPanelOpen}
       animationsActive={panelAnimationsActive}
       maximized={rightPanelMaximized}
@@ -4456,18 +4446,44 @@ export default function ChatView(props: ChatViewProps) {
   } = activeThread;
   const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
 
-  // bottega: Switch workspace container to equal-width card grid when Multi-column cards are open.
-  const multiColumnContainer = multiColumnWorkspaceContainerProps(
-    multiColumnShelfActive,
-    multiColumnDeck.visibleCards.length,
-  );
+  // bottega: Delegate Multi-column shelf, equal-width card deck, and responsive narrow-sheet composition to the Bottega shell.
   const content = (
-    <div
-      ref={setWorkspaceLayoutElement}
-      className={multiColumnContainer.className}
-      style={multiColumnContainer.style}
-      data-multi-column-workspace={
-        multiColumnActive ? (multiColumnShelfActive ? "active" : "idle") : undefined
+    <MultiColumnWorkspaceShell
+      workspace={multiColumn}
+      containerRef={setWorkspaceLayoutElement}
+      mainThreadTitle={activeThread.title}
+      activeSurfaceId={rightPanelState.activeSurfaceId}
+      rightPanelOpen={rightPanelOpen}
+      previewServerEpoch={activePreviewState.serverEpoch}
+      previewSessions={activePreviewState.sessions}
+      desktopByTabId={activePreviewState.desktopByTabId}
+      terminalLabelsById={activeTerminalLabelsById}
+      keybindings={keybindings}
+      getShortcutContext={getShortcutContextStable}
+      addActions={panelLauncherProps}
+      threadDetailsControl={
+        <PanelLayoutControls
+          {...panelToggleControlProps}
+          showTerminalControl={false}
+          showRightPanelControl={false}
+        />
+      }
+      onCloseSheet={closePreviewPanelStable}
+      onCloseSurface={closeRightPanelSurfaceStable}
+      onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
+      renderCardSurface={({ surface, active, hidden, layoutVersion }) =>
+        sharedRightPanelSurfaceProps ? (
+          <RightPanelSurfaceContent
+            {...sharedRightPanelSurfaceProps}
+            surface={surface}
+            surfaces={[surface]}
+            activeSurfaceId={surface.id}
+            visible={!hiddenThread && !hidden}
+            cardEmbedded
+            layoutVersion={layoutVersion}
+            actionBusActive={active}
+          />
+        ) : null
       }
     >
       {embedded ? null : (
@@ -4480,38 +4496,12 @@ export default function ChatView(props: ChatViewProps) {
       {rightPanelControlsAtRoot && !embedded && showPanelLayoutControls
         ? panelLayoutControls
         : null}
-      {/* bottega: Full-width top shelf spanning all Multi-column cards when at least one card is open or minimized. */}
-      {multiColumnActive && activeThreadRef ? (
-        <MultiColumnWorkspaceShelfSlot
-          threadRef={activeThreadRef}
-          mainThreadTitle={activeThread.title}
-          surfaces={multiColumnSurfaces}
-          deck={multiColumnDeck}
-          previewSessions={activePreviewState.sessions}
-          desktopByTabId={activePreviewState.desktopByTabId}
-          terminalLabelsById={activeTerminalLabelsById}
-          keybindings={keybindings}
-          getShortcutContext={getShortcutContextStable}
-          addActions={panelLauncherProps}
-          threadDetailsControl={
-            <PanelLayoutControls
-              {...panelToggleControlProps}
-              showTerminalControl={false}
-              showRightPanelControl={false}
-            />
-          }
-          onCloseSurface={closeRightPanelSurfaceStable}
-          onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
-          className="col-span-full -mx-2"
-        />
-      ) : null}
       <div
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
-          // bottega: Frame the main conversation as a rounded card beside Multi-column cards.
-          multiColumnShelfActive &&
-            "overflow-hidden rounded-xl border border-border/80 bg-background shadow-xs/5",
+          // bottega: Frame the main conversation as a rounded card when the Multi-column top shelf is active.
+          MULTI_COLUMN_CHAT_COLUMN_CLASS,
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
         data-chat-column
@@ -4520,7 +4510,7 @@ export default function ChatView(props: ChatViewProps) {
             "--chat-header-height": embedded
               ? "0px"
               : // bottega: Match card header height when the Multi-column top shelf sits above.
-                multiColumnShelfActive
+                multiColumn.shelfActive
                 ? "2.5rem"
                 : "var(--workspace-topbar-height)",
           } as CSSProperties
@@ -4534,20 +4524,17 @@ export default function ChatView(props: ChatViewProps) {
             data-chat-header
             className={cn(
               "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
-              // bottega: Compact card header when Multi-column top shelf owns the window titlebar.
-              multiColumnShelfActive
-                ? "flex h-10 min-h-10 shrink-0 items-center border-b border-border/60 px-3"
-                : cn(
-                    isElectron
-                      ? cn(
-                          "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
-                          reserveTitleBarControlInset &&
-                            !inlineRightPanelOwnsTitleBar &&
-                            "wco:pr-(--workspace-native-controls-inset)",
-                        )
-                      : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
-                    COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
-                  ),
+              isElectron
+                ? cn(
+                    "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
+                    reserveTitleBarControlInset &&
+                      !inlineRightPanelOwnsTitleBar &&
+                      "wco:pr-(--workspace-native-controls-inset)",
+                  )
+                : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
+              COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
+              // bottega: Compact card header while the Multi-column top shelf owns the window titlebar.
+              MULTI_COLUMN_CHAT_HEADER_CLASS,
             )}
           >
             {isElectron && rightPanelControlsAtRoot ? (
@@ -5067,42 +5054,11 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
-      {/* bottega: Render Multi-column equal-width cards (plus hidden retained Apps) beside the main chat. */}
-      {multiColumnActive && activeThreadRef && sharedRightPanelSurfaceProps ? (
-        <MultiColumnWorkspaceDeckSlot
-          threadRef={activeThreadRef}
-          surfaces={multiColumnSurfaces}
-          activeSurfaceId={rightPanelState.activeSurfaceId}
-          deck={multiColumnDeck}
-          previewServerEpoch={activePreviewState.serverEpoch}
-          previewSessions={activePreviewState.sessions}
-          desktopByTabId={activePreviewState.desktopByTabId}
-          terminalLabelsById={activeTerminalLabelsById}
-          onCloseSurface={closeRightPanelSurfaceStable}
-          onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
-          onReorderSurfaces={(orderedIds) =>
-            useRightPanelStore.getState().reorderSurfaces(activeThreadRef, orderedIds)
-          }
-          renderCardSurface={({ surface, active, hidden, layoutVersion }) => (
-            <RightPanelSurfaceContent
-              {...sharedRightPanelSurfaceProps}
-              surface={surface}
-              surfaces={[surface]}
-              activeSurfaceId={surface.id}
-              visible={!hiddenThread && !hidden}
-              cardEmbedded
-              layoutVersion={layoutVersion}
-              actionBusActive={active}
-            />
-          )}
-        />
-      ) : null}
-
       {/* bottega: Keep the existing panel container around the sandboxed App iframe when not in Multi-column mode. */}
       {(rightPanelPresent || retainAppTabs) &&
       activeThreadRef &&
       !embedded &&
-      !multiColumnActive ? (
+      !multiColumn.selected ? (
         <ChatRightPanel
           ref={rightPanelTabsRef}
           sheet={shouldUsePlanSidebarSheet}
@@ -5191,7 +5147,7 @@ export default function ChatView(props: ChatViewProps) {
         threadKey={routeThreadKey}
         onAttachFile={canAttachPreviewFile ? onAttachPreviewFile : undefined}
       />
-    </div>
+    </MultiColumnWorkspaceShell>
   );
   return (
     <FileMetadataThreadProvider
