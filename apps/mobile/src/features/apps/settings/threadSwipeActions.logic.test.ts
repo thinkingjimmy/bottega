@@ -161,5 +161,14 @@ describe("threadSwipeActions.logic", () => {
         false,
       ),
     ).toEqual({ primary: null, secondary: null });
+    expect(
+      resolveThreadSwipeButtons(
+        defaults,
+        pinAndUnread,
+        { ...IDLE_COMPLETED_THREAD, source: { latestRunQuiet: true } },
+        true,
+        true,
+      ),
+    ).toEqual({ primary: "pin", secondary: null });
   });
 });

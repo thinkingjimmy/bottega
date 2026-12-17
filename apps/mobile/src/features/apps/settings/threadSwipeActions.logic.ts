@@ -113,16 +113,20 @@ export type ResolvedThreadSwipeButton =
 
 /**
  * Mark unread rewinds the visit to just before the latest run ended, and a stopped or cancelled
- * run never reads as unread, so only a run that finished on its own can be marked unread.
+ * run or a scheduled check that said nothing never reads as unread, so none of those can be
+ * marked unread.
  */
 export function canMarkThreadUnread(
-  thread: Pick<EnvironmentThreadShell, "latestRun" | "runtime">,
+  thread: Pick<EnvironmentThreadShell, "latestRun" | "runtime"> & {
+    readonly source?: Pick<EnvironmentThreadShell["source"], "latestRunQuiet"> | undefined;
+  },
 ): boolean {
   const run = thread.latestRun;
   return (
     run?.completedAt != null &&
     run.status !== "interrupted" &&
     run.status !== "cancelled" &&
+    thread.source?.latestRunQuiet !== true &&
     threadRuntimeCanArchive(thread.runtime)
   );
 }
@@ -130,7 +134,9 @@ export function canMarkThreadUnread(
 export function resolveThreadSwipeButtons(
   defaults: DefaultThreadSwipeActions,
   preferences: ThreadSwipePreferences = DEFAULT_THREAD_SWIPES,
-  thread: Pick<EnvironmentThreadShell, "pinnedAt" | "latestRun" | "runtime">,
+  thread: Pick<EnvironmentThreadShell, "pinnedAt" | "latestRun" | "runtime"> & {
+    readonly source?: Pick<EnvironmentThreadShell["source"], "latestRunQuiet"> | undefined;
+  },
   canOperate: boolean,
   pinningSupported: boolean,
 ): {
