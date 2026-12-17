@@ -2,6 +2,23 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-17 — v0.2.3
+
+- En el ordenador, elige «Multicolumna» en Ajustes → Experimentos → Diseño del espacio de trabajo para ver juntos la conversación, un chat lateral y una vista previa.
+- Abre una tabla de Base fijada en el ordenador para iniciar o retomar una conversación sobre ella en el panel derecho.
+  ![Ledger está fijada en la barra lateral, con la tabla de Base en el centro y una nueva conversación a la derecha.](/changelog/v0.2.3/base-chat.png)
+- En el ordenador, pasa el cursor sobre una conversación fijada en la barra lateral para ver el botón «Desfijar hilo».
+- En los ajustes de Bottega para ordenador, Bottega Connect ahora incluye los móviles y las tabletas en el recuento de dispositivos conectados.
+- En el ordenador, los menús de conversaciones y borradores ya aparecen en el idioma que has elegido.
+- Al volver a Espacio en el ordenador, las miniaturas reaparecen sin recargar toda la galería.
+- En Actualizaciones de software, confirma o cancela la actualización de la aplicación de escritorio o del servidor en su propia fila.
+- En el móvil, abre Espacio desde la barra inferior y alterna entre pull requests e issues en Seguimiento.
+- En la parte superior de la lista de chats del móvil, desliza el dedo hacia abajo para abrir las tablas de Base, las apps y las creaciones que has fijado.
+- En el iPad y en los móviles plegables abiertos, explora Espacio a la izquierda mientras editas una tabla o un documento a la derecha.
+- En el móvil, toca el título del chat lateral sobre el cuadro de texto para volver a abrirlo o toca el número para elegir entre varios chats.
+- En el iPad, los filtros de Todos los modelos aparecen junto a la búsqueda.
+- En la vista previa de páginas web en el móvil, el botón Atrás solo aparece cuando hay una página anterior.
+
 ## 2026-12-16 — v0.2.2
 
 - En el móvil, abre Espacio desde Apps para buscar tablas de Base y creaciones de distintos proyectos.

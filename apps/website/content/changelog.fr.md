@@ -2,6 +2,23 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-17 — v0.2.3
+
+- Sur ordinateur, choisissez « Multi-colonnes » dans Paramètres → Labs → Disposition de l’espace de travail pour afficher côte à côte une discussion, une discussion annexe et un aperçu.
+- Sur ordinateur, ouvrez une table Base épinglée pour démarrer ou reprendre une discussion à son sujet dans le volet de droite.
+  ![La table Ledger est épinglée dans la barre latérale, avec la table Base au centre et une nouvelle discussion à droite.](/changelog/v0.2.3/base-chat.png)
+- Sur ordinateur, survolez une discussion épinglée dans la barre latérale pour voir le bouton « Désépingler le fil ».
+- Dans les paramètres de Bottega sur ordinateur, Bottega Connect inclut désormais les téléphones et les tablettes dans le nombre d’appareils connectés.
+- Sur ordinateur, les menus des discussions et des brouillons s’affichent désormais dans la langue de votre choix.
+- Quand vous revenez dans l’Espace sur ordinateur, les vignettes réapparaissent sans recharger toute la galerie.
+- Dans « Mises à jour logicielles », confirmez ou annulez la mise à jour de l’application de bureau ou du serveur sur la ligne correspondante.
+- Sur mobile, ouvrez l’Espace depuis la barre du bas et passez des pull requests aux tickets dans l’onglet Suivi.
+- Sur mobile, faites glisser le haut de la liste des discussions vers le bas pour ouvrir les tables Base, les apps et les créations que vous avez épinglées.
+- Sur iPad ou sur l’écran déployé d’un téléphone pliable, parcourez l’Espace à gauche tout en modifiant une table ou un document à droite.
+- Sur mobile, touchez le titre de la discussion annexe au-dessus du champ de saisie pour la rouvrir ou touchez le nombre pour choisir parmi plusieurs discussions.
+- Sur iPad, les filtres de « Tous les modèles » se trouvent à côté de la recherche.
+- Dans l’aperçu des pages web sur mobile, le bouton Retour apparaît uniquement si vous pouvez revenir à la page précédente.
+
 ## 2026-12-16 — v0.2.2
 
 - Sur mobile, ouvrez l’Espace depuis Apps pour rechercher des tables Base et des créations dans tous vos projets.
