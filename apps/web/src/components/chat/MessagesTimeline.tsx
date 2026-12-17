@@ -613,6 +613,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const citationThreadRef = parseScopedThreadKey(routeThreadKey);
   const openPullRequest = useOpenPrLink(citationThreadRef ?? undefined);
   const [minimapStripMap] = useState(() => new Map<string, HTMLSpanElement>());
+  const visibleMinimapStrips = useRef(new Set<HTMLSpanElement>());
   const normalizedFindQuery = findQuery.trim();
   const findActive = findExpanded;
 
@@ -1116,8 +1117,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
         : state.scroll;
     const visibleRange = resolveTimelineMinimapVisibleRange({ ...state, scroll });
     // bottega: Light the daily marker if any of its turns is visible.
+    const stripsInView = new Set<HTMLSpanElement>();
     for (const marker of minimapMarkers) {
-      const strip = minimapStripMap.get(marker.id);
       const inView = marker.turnIndices.some((index) =>
         isTimelineMinimapTurnVisible(
           minimapItems[index]!.rowIndex,
@@ -1126,12 +1127,17 @@ const ConversationTimeline = memo(function ConversationTimeline({
           visibleRange.end,
         ),
       );
-      const next = inView ? "true" : "false";
-      // Avoid dirtying style state on every scroll tick for unchanged strips.
-      if (strip && strip.dataset.inView !== next) {
-        strip.dataset.inView = next;
-      }
+      if (!inView) continue;
+      const strip = minimapStripMap.get(marker.id);
+      if (strip) stripsInView.add(strip);
     }
+    for (const strip of visibleMinimapStrips.current) {
+      if (!stripsInView.has(strip)) strip.dataset.inView = "false";
+    }
+    for (const strip of stripsInView) {
+      if (strip.dataset.inView !== "true") strip.dataset.inView = "true";
+    }
+    visibleMinimapStrips.current = stripsInView;
     // Ignore rows ending within the offset minimap navigation leaves above its target, or
     // Next turn keeps retargeting the same row. 1px absorbs device-pixel scroll rounding.
     const currentInset = TIMELINE_MINIMAP_TARGET_OFFSET + 1;
