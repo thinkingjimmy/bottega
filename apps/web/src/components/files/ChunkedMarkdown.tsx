@@ -476,7 +476,12 @@ export function ChunkedMarkdown(props: {
   const math = useClientSettings((settings) => settings.mathRenderingEnabled);
   // bottega: Resolve environmentId and position key when threadRef is omitted in standalone previews.
   const environmentId = props.threadRef?.environmentId ?? props.environmentId ?? null;
-  const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const configAtom = serverEnvironment.configValueAtom(environmentId);
+  const homeDirectory = useAtomValue(configAtom, (config) => config?.homeDirectory);
+  const windowsDrivePaths = useAtomValue(
+    configAtom,
+    (config) => config?.environment.capabilities.windowsDrivePaths,
+  );
   const positionKey = previewPositionKey(
     environmentId ?? "standalone",
     props.threadRef?.threadId ?? "standalone",
@@ -497,8 +502,8 @@ export function ChunkedMarkdown(props: {
   const linkBase: LinkBase = {
     cwd: props.cwd,
     dir: fileMarkdownBaseDir(props.cwd, props.relativePath),
-    homeDirectory: config?.homeDirectory,
-    windowsDrivePaths: config?.environment.capabilities.windowsDrivePaths,
+    homeDirectory,
+    windowsDrivePaths,
   };
   const findText = (row: number) => {
     const item = items[row];
