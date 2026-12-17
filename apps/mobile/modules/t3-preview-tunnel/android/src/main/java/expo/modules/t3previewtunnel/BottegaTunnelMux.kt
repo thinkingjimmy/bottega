@@ -1,12 +1,16 @@
 // [INPUT]: Ticketed preview tunnel URLs and local SOCKS loopback streams per environment on Android.
-// [OUTPUT]: Single persistent multiplexed WebSocket client (`/api/preview/tunnel/mux`) with raw-deflate decompression, bidirectional per-stream flow control, verified Open Artifact service flags, and legacy fallback detection.
+// [OUTPUT]: Single persistent multiplexed WebSocket client (`/api/preview/tunnel/mux`) with raw-deflate decompression, bidirectional per-stream flow control, verified Open Artifact service flags, keepalive liveness probes, bounded connect/open timeouts, stale-connection classification, and legacy fallback detection.
 // [POS]: Eliminates per-TCP-connection TLS+WebSocket handshakes on Android preview tunnels.
 // [PROTOCOL]: Update this header when making changes.
 
 package expo.modules.t3previewtunnel
 
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.Inflater
@@ -38,11 +42,16 @@ private const val MUX_MAX_SEND_CHUNK_BYTES = 32 * 1024
 private const val MUX_MAX_DEFLATE_RAW_BYTES = 128 * 1024
 private const val MUX_WINDOW_REFILL_THRESHOLD = 128 * 1024
 private const val MUX_SEND_HIGH_WATER_BYTES = 2L * 1024 * 1024
+private const val MUX_DEFAULT_CONNECT_TIMEOUT_MS = 15_000L
+private const val MUX_DEFAULT_OPEN_TIMEOUT_MS = 10_000L
+private const val MUX_DEFAULT_PING_INTERVAL_MS = 30_000L
+private const val MUX_DEFAULT_PING_TIMEOUT_MS = 4_000L
 
 internal enum class BottegaMuxOpenFailure {
   UNSUPPORTED,
   PORT_REFUSED,
   ENVIRONMENT,
+  STALE_CONNECTION,
   OUTDATED
 }
 
@@ -139,17 +148,29 @@ internal class BottegaMuxStream(
 }
 
 /** Manages one persistent `/api/preview/tunnel/mux` WebSocket for an environment. */
-internal class BottegaTunnelMuxClient {
+internal class BottegaTunnelMuxClient(
+  private val connectTimeoutMs: Long = MUX_DEFAULT_CONNECT_TIMEOUT_MS,
+  private val openTimeoutMs: Long = MUX_DEFAULT_OPEN_TIMEOUT_MS,
+  private val pingIntervalMs: Long = MUX_DEFAULT_PING_INTERVAL_MS,
+  private val pingTimeoutMs: Long = MUX_DEFAULT_PING_TIMEOUT_MS
+) {
   private data class PendingOpen(
     val port: Int,
     val future: CompletableFuture<BottegaMuxOpenResult>
   )
 
   private class ActiveStream(
+    val onReusedConnection: Boolean,
     val stream: BottegaMuxStream,
     val openFuture: CompletableFuture<BottegaMuxOpenResult>
   ) {
     @Volatile var opened = false
+    var openTimeoutFuture: ScheduledFuture<*>? = null
+
+    fun cancelOpenTimeout() {
+      openTimeoutFuture?.cancel(false)
+      openTimeoutFuture = null
+    }
   }
 
   private val lock = Any()
@@ -159,6 +180,12 @@ internal class BottegaTunnelMuxClient {
   private var connected = false
   private var activeBaseKey: String? = null
   private var unsupportedBaseKey: String? = null
+  private var lastReceivedAtMs = 0L
+  private var connectTimeoutFuture: ScheduledFuture<*>? = null
+  private var pingFuture: ScheduledFuture<*>? = null
+  private var pingTimeoutFuture: ScheduledFuture<*>? = null
+  private var pendingReconnectBaseUrl: String? = null
+  private var pendingReconnectBaseKey: String? = null
   private var nextStreamId = 1
   private val pendingOpens = mutableListOf<PendingOpen>()
   private val streams = mutableMapOf<Int, ActiveStream>()
@@ -167,9 +194,15 @@ internal class BottegaTunnelMuxClient {
     synchronized(lock) {
       val key = baseOriginKey(baseUrl)
       if (unsupportedBaseKey == key) return
-      if ((connected || connecting) && activeBaseKey == key) return
+      if (connected && activeBaseKey == key) {
+        if (pingIntervalMs > 0L && nowMs() - lastReceivedAtMs >= pingIntervalMs) {
+          sendLivenessPingLocked(connectionGeneration, baseUrl, key)
+        }
+        return
+      }
+      if (connecting && activeBaseKey == key) return
       if (activeBaseKey != null && activeBaseKey != key) {
-        teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT)
+        teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = false)
       }
       connectMuxLocked(baseUrl, key)
     }
@@ -184,10 +217,10 @@ internal class BottegaTunnelMuxClient {
         return future
       }
       if (activeBaseKey != null && activeBaseKey != key) {
-        teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT)
+        teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = false)
       }
       if (connected && webSocket != null) {
-        sendOpenLocked(port, future)
+        sendOpenLocked(port, future, onReusedConnection = true)
         return future
       }
       pendingOpens.add(PendingOpen(port, future))
@@ -200,7 +233,7 @@ internal class BottegaTunnelMuxClient {
 
   fun stop() {
     synchronized(lock) {
-      teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT)
+      teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = false)
     }
   }
 
@@ -238,6 +271,7 @@ internal class BottegaTunnelMuxClient {
   internal fun closeStream(streamId: Int, sendReset: Boolean) {
     val ws = synchronized(lock) {
       val removed = streams.remove(streamId) ?: return
+      removed.cancelOpenTimeout()
       removed.openFuture.complete(BottegaMuxOpenResult.Failed(BottegaMuxOpenFailure.ENVIRONMENT))
       if (sendReset && connected) webSocket else null
     }
@@ -250,6 +284,8 @@ internal class BottegaTunnelMuxClient {
       failPendingLocked(BottegaMuxOpenFailure.UNSUPPORTED)
       return
     }
+    connectTimeoutFuture?.cancel(false)
+    connectTimeoutFuture = null
     webSocket?.cancel()
     webSocket = null
     connectionGeneration += 1L
@@ -257,6 +293,19 @@ internal class BottegaTunnelMuxClient {
     connecting = true
     connected = false
     activeBaseKey = baseKey
+
+    if (connectTimeoutMs > 0L) {
+      connectTimeoutFuture = scheduler.schedule(
+        {
+          synchronized(lock) {
+            if (connectionGeneration != generation || !connecting) return@synchronized
+            teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = false)
+          }
+        },
+        connectTimeoutMs,
+        TimeUnit.MILLISECONDS
+      )
+    }
 
     webSocket = BottegaTunnelHttpClient.shared.newWebSocket(
       Request.Builder().url(muxUrl).build(),
@@ -267,12 +316,17 @@ internal class BottegaTunnelMuxClient {
               webSocket.cancel()
               return
             }
+            connectTimeoutFuture?.cancel(false)
+            connectTimeoutFuture = null
             connecting = false
             connected = true
+            lastReceivedAtMs = nowMs()
+            scheduleKeepaliveLocked(generation, pingIntervalMs)
             val queued = pendingOpens.toList()
             pendingOpens.clear()
             for (item in queued) {
-              sendOpenLocked(item.port, item.future)
+              if (item.future.isCancelled) continue
+              sendOpenLocked(item.port, item.future, onReusedConnection = false)
             }
           }
         }
@@ -291,7 +345,7 @@ internal class BottegaTunnelMuxClient {
             if (connectionGeneration != generation || this@BottegaTunnelMuxClient.webSocket !== webSocket) {
               return
             }
-            teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT)
+            teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = connected)
           }
         }
 
@@ -300,6 +354,7 @@ internal class BottegaTunnelMuxClient {
             if (connectionGeneration != generation || this@BottegaTunnelMuxClient.webSocket !== webSocket) {
               return
             }
+            val wasConnected = connected
             val status = response?.code
             val isDisabled = response?.header("x-t3-tunnel-disabled") != null
             val failure = if (!isDisabled && status != null && (status in 200..299 || status == 404)) {
@@ -308,34 +363,113 @@ internal class BottegaTunnelMuxClient {
             } else {
               BottegaMuxOpenFailure.ENVIRONMENT
             }
-            teardownLocked(failure)
+            teardownLocked(failure, allowProactiveReconnect = wasConnected)
           }
         }
       }
     )
   }
 
-  private fun sendOpenLocked(port: Int, future: CompletableFuture<BottegaMuxOpenResult>) {
+  private fun scheduleKeepaliveLocked(generation: Long, delayMs: Long) {
+    pingFuture?.cancel(false)
+    pingFuture = null
+    if (pingIntervalMs <= 0L) return
+    pingFuture = scheduler.schedule(
+      {
+        synchronized(lock) {
+          if (connectionGeneration != generation || !connected) return@synchronized
+          val elapsedMs = nowMs() - lastReceivedAtMs
+          if (elapsedMs + 50L >= pingIntervalMs) {
+            sendLivenessPingLocked(generation, null, null)
+            scheduleKeepaliveLocked(generation, pingIntervalMs)
+          } else {
+            scheduleKeepaliveLocked(generation, (pingIntervalMs - elapsedMs).coerceAtLeast(50L))
+          }
+        }
+      },
+      delayMs.coerceAtLeast(50L),
+      TimeUnit.MILLISECONDS
+    )
+  }
+
+  private fun sendLivenessPingLocked(
+    generation: Long,
+    reconnectBaseUrl: String?,
+    reconnectBaseKey: String?
+  ) {
+    val ws = webSocket
+    if (!connected || ws == null || connectionGeneration != generation) return
+    if (reconnectBaseUrl != null && reconnectBaseKey != null) {
+      pendingReconnectBaseUrl = reconnectBaseUrl
+      pendingReconnectBaseKey = reconnectBaseKey
+    }
+    if (pingTimeoutFuture != null) return
+    if (pingTimeoutMs > 0L) {
+      pingTimeoutFuture = scheduler.schedule(
+        {
+          synchronized(lock) {
+            if (connectionGeneration != generation || !connected) return@synchronized
+            teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = true)
+          }
+        },
+        pingTimeoutMs,
+        TimeUnit.MILLISECONDS
+      )
+    }
+    if (!ws.send(encodeFrame(MUX_FRAME_PING, 0, EMPTY_BYTES, 0, 0))) {
+      teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = true)
+    }
+  }
+
+  private fun sendOpenLocked(
+    port: Int,
+    future: CompletableFuture<BottegaMuxOpenResult>,
+    onReusedConnection: Boolean
+  ) {
     val ws = webSocket
     if (ws == null) {
       future.complete(BottegaMuxOpenResult.Failed(BottegaMuxOpenFailure.ENVIRONMENT))
       return
     }
+    val generation = connectionGeneration
     while (nextStreamId == 0 || streams.containsKey(nextStreamId)) {
       nextStreamId = if (nextStreamId == Int.MAX_VALUE) 1 else nextStreamId + 1
     }
     val streamId = nextStreamId
     nextStreamId = if (nextStreamId == Int.MAX_VALUE) 1 else nextStreamId + 1
     val stream = BottegaMuxStream(streamId, this)
-    streams[streamId] = ActiveStream(stream, future)
+    val entry = ActiveStream(onReusedConnection, stream, future)
+    if (openTimeoutMs > 0L) {
+      entry.openTimeoutFuture = scheduler.schedule(
+        {
+          synchronized(lock) {
+            if (connectionGeneration != generation) return@synchronized
+            val current = streams[streamId] ?: return@synchronized
+            if (current !== entry || current.opened) return@synchronized
+            teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = true)
+          }
+        },
+        openTimeoutMs,
+        TimeUnit.MILLISECONDS
+      )
+    }
+    streams[streamId] = entry
     val payload = byteArrayOf(((port ushr 8) and 0xff).toByte(), (port and 0xff).toByte())
     if (!ws.send(encodeFrame(MUX_FRAME_OPEN, streamId, payload, 0, payload.size))) {
-      teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT)
+      teardownLocked(BottegaMuxOpenFailure.ENVIRONMENT, allowProactiveReconnect = true)
     }
   }
 
   private fun handleIncomingFrame(generation: Long, frame: ByteArray) {
     if (frame.size < 5) return
+    synchronized(lock) {
+      if (connectionGeneration != generation) return
+      lastReceivedAtMs = nowMs()
+      pingTimeoutFuture?.cancel(false)
+      pingTimeoutFuture = null
+      pendingReconnectBaseUrl = null
+      pendingReconnectBaseKey = null
+    }
     val type = frame[0]
     val streamId =
       ((frame[1].toInt() and 0xff) shl 24) or
@@ -348,20 +482,23 @@ internal class BottegaTunnelMuxClient {
       MUX_FRAME_OPEN_OK -> {
         val active = synchronized(lock) {
           if (connectionGeneration != generation) return
-          streams[streamId]
-        } ?: return
-        if (!active.opened) {
-          active.opened = true
-          val flags = if (payloadLen > 0) frame[5].toInt() and 0xff else 0
-          val isArtifactService = (flags and MUX_OPEN_FLAG_ARTIFACT_SERVICE) != 0
-          active.openFuture.complete(BottegaMuxOpenResult.Opened(active.stream, isArtifactService))
+          val entry = streams[streamId] ?: return
+          if (entry.opened) return
+          entry.cancelOpenTimeout()
+          entry.opened = true
+          entry
+        }
+        val flags = if (payloadLen > 0) frame[5].toInt() and 0xff else 0
+        val isArtifactService = (flags and MUX_OPEN_FLAG_ARTIFACT_SERVICE) != 0
+        if (!active.openFuture.complete(BottegaMuxOpenResult.Opened(active.stream, isArtifactService))) {
+          active.stream.close(sendReset = true)
         }
       }
 
       MUX_FRAME_OPEN_ERR -> {
         val active = synchronized(lock) {
           if (connectionGeneration != generation) return
-          streams.remove(streamId)
+          streams.remove(streamId)?.also { it.cancelOpenTimeout() }
         } ?: return
         active.stream.markClosedFromRemote()
         val code = if (payloadLen > 0) frame[5].toInt() and 0xff else 0
@@ -435,7 +572,7 @@ internal class BottegaTunnelMuxClient {
       MUX_FRAME_RESET -> {
         val active = synchronized(lock) {
           if (connectionGeneration != generation) return
-          streams.remove(streamId)
+          streams.remove(streamId)?.also { it.cancelOpenTimeout() }
         } ?: return
         active.stream.markClosedFromRemote()
         if (!active.opened) {
@@ -448,11 +585,23 @@ internal class BottegaTunnelMuxClient {
         val payload = if (payloadLen > 0) frame.copyOfRange(5, frame.size) else EMPTY_BYTES
         sendControl(MUX_FRAME_PONG, 0, payload)
       }
+
+      MUX_FRAME_PONG -> Unit
     }
   }
 
-  private fun teardownLocked(failure: BottegaMuxOpenFailure) {
+  private fun teardownLocked(failure: BottegaMuxOpenFailure, allowProactiveReconnect: Boolean) {
     connectionGeneration += 1L
+    connectTimeoutFuture?.cancel(false)
+    connectTimeoutFuture = null
+    pingFuture?.cancel(false)
+    pingFuture = null
+    pingTimeoutFuture?.cancel(false)
+    pingTimeoutFuture = null
+    val reconnectUrl = pendingReconnectBaseUrl
+    val reconnectKey = pendingReconnectBaseKey
+    pendingReconnectBaseUrl = null
+    pendingReconnectBaseKey = null
     webSocket?.cancel()
     webSocket = null
     connecting = false
@@ -461,13 +610,31 @@ internal class BottegaTunnelMuxClient {
     failPendingLocked(failure)
     val active = streams.values.toList()
     streams.clear()
+    var hadUnopenedReusedStream = false
     for (entry in active) {
+      entry.cancelOpenTimeout()
       entry.stream.markClosedFromRemote()
       if (entry.opened) {
         entry.stream.enqueue(BottegaMuxEvent.Reset)
+      } else if (failure == BottegaMuxOpenFailure.ENVIRONMENT && entry.onReusedConnection) {
+        hadUnopenedReusedStream = true
+        entry.openFuture.complete(BottegaMuxOpenResult.Failed(BottegaMuxOpenFailure.STALE_CONNECTION))
       } else {
         entry.openFuture.complete(BottegaMuxOpenResult.Failed(failure))
       }
+    }
+    if (
+      allowProactiveReconnect &&
+      !hadUnopenedReusedStream &&
+      failure == BottegaMuxOpenFailure.ENVIRONMENT &&
+      !connecting &&
+      !connected &&
+      pendingOpens.isEmpty() &&
+      reconnectUrl != null &&
+      reconnectKey != null &&
+      unsupportedBaseKey != reconnectKey
+    ) {
+      connectMuxLocked(reconnectUrl, reconnectKey)
     }
   }
 
@@ -481,6 +648,11 @@ internal class BottegaTunnelMuxClient {
 
   companion object {
     private val EMPTY_BYTES = ByteArray(0)
+    private val scheduler: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { runnable ->
+      Thread(runnable, "bottega-preview-mux-timer").apply { isDaemon = true }
+    }
+
+    private fun nowMs(): Long = System.nanoTime() / 1_000_000L
 
     internal fun encodeFrame(
       type: Byte,

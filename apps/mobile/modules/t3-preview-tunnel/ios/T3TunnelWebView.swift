@@ -356,7 +356,8 @@ internal final class T3EnvironmentProxy {
     ) { _ in
       for proxy in proxies.values {
         proxy.ensureListening { _ in }
-        proxy.prewarmMuxIfCached()
+        // bottega: Probe existing mux sockets on foreground resume and replace dead ones proactively.
+        proxy.handleForeground()
       }
     }
     let proxy = T3EnvironmentProxy(environmentId: environmentId)
@@ -388,6 +389,13 @@ internal final class T3EnvironmentProxy {
       entry.muxSupported
     else { return }
     muxClient.prewarm(baseUrl: entry.url)
+  }
+
+  // bottega: Probe an open mux socket on foreground resume even if the native ticket cache expired.
+  private func handleForeground() {
+    let entry = BottegaTunnelAccessCache.shared.validEntry(for: environmentId)
+    let baseUrl = entry?.muxSupported == true ? entry?.url : nil
+    muxClient.handleForeground(baseUrl: baseUrl)
   }
 
   func store(proxyPort: UInt16) -> WKWebsiteDataStore {

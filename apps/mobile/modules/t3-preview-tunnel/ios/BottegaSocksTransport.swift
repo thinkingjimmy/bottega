@@ -328,6 +328,19 @@ final class BottegaSocksStream {
           case .outdated:
             self.onOutcome(.outdated)
             self.failConnect()
+          case .staleConnection:
+            if !self.retriedAccess {
+              self.retriedAccess = true
+              if fromCache && !self.environmentId.isEmpty {
+                BottegaTunnelAccessCache.shared.invalidate(environmentId: self.environmentId)
+                self.resolveAndOpenUpstream(forceRefresh: true)
+              } else {
+                self.openMux(muxClient: muxClient, baseUrl: baseUrl, fromCache: false)
+              }
+            } else {
+              self.onOutcome(.environment)
+              self.failConnect()
+            }
           case .environment:
             if fromCache && !self.retriedAccess && !self.environmentId.isEmpty {
               self.retriedAccess = true

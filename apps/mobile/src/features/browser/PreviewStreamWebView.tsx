@@ -432,6 +432,8 @@ function PreviewStreamDocumentView({
             if (message === null) return;
             switch (message.type) {
               case "control": {
+                // bottega: Clear the WebView bootstrap timeout once live stream state arrives while keeping the connecting overlay until first paint.
+                clearBootstrapTimer();
                 setControl(message);
                 if (message.controller !== "you") setSelectMenu(null);
                 const previousDialog = dialogRef.current;
@@ -460,6 +462,8 @@ function PreviewStreamDocumentView({
                 fail(previewStreamHostSetupMessage(message, messages));
                 return;
               case "viewport":
+                // bottega: Clear the WebView bootstrap timeout once live stream state arrives while keeping the connecting overlay until first paint.
+                clearBootstrapTimer();
                 onViewport?.(message);
                 return;
               case "scroll":

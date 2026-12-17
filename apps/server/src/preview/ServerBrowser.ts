@@ -107,6 +107,13 @@ import {
   createSpacePreviewViewerReadiness,
   notifyTabSpaceToolbarReady,
 } from "../bottega/spacePreviewReadiness.ts";
+// bottega: Exclude Chromium's initial about:blank placeholder from history and pre-commit frames.
+import {
+  createInitialCommitFrameGate,
+  navigateBackAvoidingBlank,
+  notifyTabInitialNavigationSettled,
+  resolveNavigationHistoryFlags,
+} from "../bottega/serverBrowserHistory.ts";
 import * as FeedbackAuthorization from "../openArtifact/FeedbackAuthorization.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
@@ -493,6 +500,8 @@ interface ViewerState {
   readonly push: (output: ServerBrowserViewerOutput) => void;
   // bottega: Signals a Space viewer in-band before pushing a fresh post-toolbar frame.
   readonly notifySpaceToolbarReady?: () => void;
+  // bottega: Pushes a first still once initial navigation leaves about:blank if no live frame arrived.
+  readonly notifyInitialNavigationSettled?: () => void;
   readonly pause: () => Promise<void>;
   readonly resume: () => Promise<void>;
   paused: boolean;
@@ -1071,15 +1080,15 @@ const make = Effect.gen(function* () {
           (tab.navigationGeneration !== generation || tab.loadError !== loadError)
         )
           return;
-        const index = history?.currentIndex ?? 0;
-        const count = history?.entries.length ?? 0;
+        // bottega: Exclude Chromium's initial about:blank placeholder from back/forward flags.
+        const { canGoBack, canGoForward } = resolveNavigationHistoryFlags(history);
         const input = {
           threadId: tab.threadId,
           tabId: tab.tabId,
           serverControlled: true,
           navStatus,
-          canGoBack: index > 0,
-          canGoForward: index < count - 1,
+          canGoBack,
+          canGoForward,
         };
         if (NodeUtil.isDeepStrictEqual(tab.lastReport, input)) return;
         tab.lastReport = input;
@@ -1743,6 +1752,8 @@ const make = Effect.gen(function* () {
     page.on("load", () => {
       tab.pendingInitialRequestUrl = null;
       tab.loading = false;
+      // bottega: Release any viewer waiting for initial navigation to leave about:blank.
+      notifyTabInitialNavigationSettled(tab);
       void reportLoaded(tab);
     });
     // frameNavigated is cross-document only; a select's handle dies with its document.
@@ -1757,7 +1768,11 @@ const make = Effect.gen(function* () {
         });
       }
       // Same-document navigations (SPA routes) fire no load event.
-      if (frame === page.mainFrame() && !tab.loading) void reportLoaded(tab);
+      if (frame === page.mainFrame()) {
+        // bottega: Release any viewer waiting for initial navigation to commit off about:blank.
+        notifyTabInitialNavigationSettled(tab);
+        if (!tab.loading) void reportLoaded(tab);
+      }
       if (!desktop) void recordFrameCopies(tab, frame);
     });
     // An adopted popup's frames may have loaded before the tab listened.
@@ -1797,6 +1812,8 @@ const make = Effect.gen(function* () {
         return;
       }
       tab.loading = false;
+      // bottega: Release any viewer waiting for initial navigation so the error page can paint.
+      notifyTabInitialNavigationSettled(tab);
       const { code, description } = ServerBrowserPage.parseNetError(errorText);
       const url = ServerBrowserPage.withoutDataPayload(request.url()).slice(0, 2048);
       tab.loadError = { url, code, description };
@@ -1909,6 +1926,8 @@ const make = Effect.gen(function* () {
     if (tab.navigationGeneration !== generation || !tab.loading) return;
     clearAbortedNavigation(tab);
     tab.loading = false;
+    // bottega: Release any viewer waiting on initial navigation after stop.
+    notifyTabInitialNavigationSettled(tab);
     if (tab.page.url() === "about:blank") report(tab, { _tag: "Idle" });
     else void reportLoaded(tab);
   };
@@ -1929,6 +1948,8 @@ const make = Effect.gen(function* () {
   ) => {
     if (tab.navigationGeneration !== generation) return;
     tab.loading = false;
+    // bottega: Release any viewer waiting on initial navigation after abort.
+    notifyTabInitialNavigationSettled(tab);
     if (tab.page.url() !== "about:blank") {
       void reportLoaded(tab);
       return;
@@ -3884,17 +3905,24 @@ const make = Effect.gen(function* () {
           );
         }
         return;
-      case "history":
+      case "history": {
         tab.pendingInitialRequestUrl = null;
         await leaveBusyPage(tab, session);
+        const delta = num(message.delta);
         tab.control.trackUntilHandoff(
           settleOnAuth(tab, () =>
-            num(message.delta) < 0
-              ? tab.page.goBack(VIEWER_NAVIGATION_OPTIONS)
+            // bottega: Verify non-blank back target by entryId so Back never lands on about:blank.
+            delta < 0
+              ? navigateBackAvoidingBlank({
+                  page: tab.page,
+                  session,
+                  timeoutMs: VIEWER_NAVIGATION_OPTIONS.timeout,
+                })
               : tab.page.goForward(VIEWER_NAVIGATION_OPTIONS),
           ),
         );
         return;
+      }
       case "stopLoading": {
         await stopNavigation(tab, session);
         return;
@@ -4000,6 +4028,8 @@ const make = Effect.gen(function* () {
     let streamGeneration = 0;
     // bottega: Gate pre-toolbar screencast frames and bound post-toolbar still recovery retries.
     const spaceReadiness = createSpacePreviewViewerReadiness();
+    // bottega: Defer first still frame while a newly opened tab has not left about:blank yet.
+    const initialCommitGate = createInitialCommitFrameGate(tab);
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
     let viewerClosed = false;
     let liveFrameGeneration = 0;
@@ -4193,6 +4223,13 @@ const make = Effect.gen(function* () {
           requestStill: () => void pushStill(true),
         });
       },
+      // bottega: Push the first still once initial navigation leaves about:blank if no live frame arrived.
+      notifyInitialNavigationSettled: () => {
+        initialCommitGate.onNavigationSettled({
+          canPushStill: !controlsOnly && !viewerClosed && !streamPaused && lastFrameData === null,
+          pushStill: () => void pushStill(false),
+        });
+      },
       paused: streamPaused,
       scrolledAt: 0,
       requestedSize: null,
@@ -4230,13 +4267,19 @@ const make = Effect.gen(function* () {
     );
     if (!controlsOnly)
       session.on("Page.screencastFrame", (frame) => {
-        // bottega: Also drop pre-toolbar screencast frames while the post-toolbar still is in flight.
-        if (viewerClosed || streamPaused || spaceReadiness.shouldDropLiveFrame()) {
+        // bottega: Drop pre-toolbar frames and pre-commit about:blank frames while initial navigation is in flight.
+        if (
+          viewerClosed ||
+          streamPaused ||
+          spaceReadiness.shouldDropLiveFrame() ||
+          initialCommitGate.shouldDropLiveFrame()
+        ) {
           void session
             .send("Page.screencastFrameAck", { sessionId: frame.sessionId })
             .catch(constVoid);
           return;
         }
+        initialCommitGate.onLiveFrameAccepted();
         const hadInFlight = framesInFlight > 0;
         framesInFlight += 1;
         const data = Buffer.from(frame.data, "base64");
@@ -4287,7 +4330,13 @@ const make = Effect.gen(function* () {
         yield* Effect.promise(() => startScreencast(1));
         // An idle page does not repaint for a new screencast, so the viewer
         // starts from a still unless a live frame beat it.
-        if (!viewerClosed && !streamPaused && liveFrameGeneration === generationBeforeStart) {
+        // bottega: Keep viewers in connecting state instead of painting a blank about:blank still during initial load.
+        if (
+          !viewerClosed &&
+          !streamPaused &&
+          liveFrameGeneration === generationBeforeStart &&
+          initialCommitGate.shouldCaptureStill()
+        ) {
           yield* Effect.forkScoped(Effect.promise(() => pushStill(false)));
         }
       }
@@ -4303,6 +4352,7 @@ const make = Effect.gen(function* () {
           if (paused) {
             // bottega: Clear any pending post-toolbar still gate while paused; resume captures fresh frames.
             spaceReadiness.onPaused();
+            initialCommitGate.onPaused();
             if (settleTimer !== null) {
               clearTimeout(settleTimer);
               settleTimer = null;
@@ -4326,11 +4376,13 @@ const make = Effect.gen(function* () {
           lastFrameData = null;
           const generationBeforeStart = liveFrameGeneration;
           await startScreencast(1);
+          // bottega: Wait for initial navigation to commit before painting a first still.
           if (
             !viewerClosed &&
             !streamPaused &&
             streamGeneration === currentStreamGeneration &&
-            liveFrameGeneration === generationBeforeStart
+            liveFrameGeneration === generationBeforeStart &&
+            initialCommitGate.shouldCaptureStill()
           ) {
             void pushStill(false);
           }
@@ -4348,11 +4400,13 @@ const make = Effect.gen(function* () {
           const currentStreamGeneration = streamGeneration;
           const generationBeforeStart = liveFrameGeneration;
           await startScreencast(screencastScale);
+          // bottega: Wait for initial navigation to commit before painting a first still.
           if (
             !viewerClosed &&
             !streamPaused &&
             streamGeneration === currentStreamGeneration &&
-            liveFrameGeneration === generationBeforeStart
+            liveFrameGeneration === generationBeforeStart &&
+            initialCommitGate.shouldCaptureStill()
           ) {
             void pushStill(false);
           }
