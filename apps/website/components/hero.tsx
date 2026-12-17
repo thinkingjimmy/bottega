@@ -3,7 +3,7 @@
 /**
  * [INPUT]: Uses the shared onboarding sky, browser observers, localized copy, and product windows.
  * [OUTPUT]: Exports the animated background and interactive product preview of the homepage hero.
- * [POS]: Owns the ambient sky and switches the showcase between Chat, Canvas Artifacts, and Apps.
+ * [POS]: Owns the ambient sky and switches the showcase between UI Design (Canvas) and Multi-device (Chat + Phone) with preserved transitions.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -24,11 +24,12 @@ export function HeroSky() {
 }
 
 export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]["hero"] }) {
-  const [surface, setSurface] = useState<DemoSurface>("chat");
+  const [surface, setSurface] = useState<DemoSurface>("artifact");
   const [board, setBoard] = useState<ArtifactBoard | null>(null);
   const [openApp, setOpenApp] = useState<App | null>(null);
   const [lead, setLead] = useState<"app" | "artifact" | null>(null);
   const [run, setRun] = useState(0);
+  const [previewTheme, setPreviewTheme] = useState<"light" | "dark" | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const artifactLead = lead === "artifact";
 
@@ -87,6 +88,7 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
         ref={stageRef}
         data-surface={surface}
         data-artifact-phase={surface === "artifact" ? (artifactLead ? "intro" : "open") : undefined}
+        data-theme={previewTheme ?? undefined}
       >
         <ProductWindow
           surface={surface}
@@ -97,6 +99,8 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
           onOpenApp={openNow}
           appOpen={openApp !== null}
           appLead={lead === "app"}
+          previewTheme={previewTheme}
+          onPreviewThemeChange={setPreviewTheme}
           demo={demo}
         />
         {surface === "app" && openApp ? (
@@ -113,15 +117,6 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
         <button
           type="button"
           className="chip"
-          onClick={() => show("chat")}
-          aria-pressed={surface === "chat"}
-        >
-          <Stroke d={D.message} size={15} />
-          <span>{copy.chatChip}</span>
-        </button>
-        <button
-          type="button"
-          className="chip"
           onClick={showArtifact}
           aria-pressed={surface === "artifact"}
         >
@@ -131,11 +126,17 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
         <button
           type="button"
           className="chip"
-          onClick={() => show("app")}
-          aria-pressed={surface === "app"}
+          onClick={() => show("chat")}
+          aria-pressed={surface === "chat"}
         >
-          <Stroke d={D.grid} size={15} />
-          <span>{copy.appChip}</span>
+          <span className="chip-wide">
+            <Stroke d={D.smartphone} size={15} />
+            <span>{copy.chatChip}</span>
+          </span>
+          <span className="chip-narrow">
+            <Stroke d={D.message} size={15} />
+            <span>{copy.chatChipCompact}</span>
+          </span>
         </button>
       </div>
     </div>

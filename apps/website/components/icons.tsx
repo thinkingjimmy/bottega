@@ -115,8 +115,12 @@ export function Glyph({ d, size = 16 }: { d: string; size?: number }) {
   );
 }
 
-export function BottegaWordmark() {
-  return <span className="bottega-wordmark" role="img" aria-label="Bottega" />;
+export function BottegaWordmark({ decorative = false }: { decorative?: boolean } = {}) {
+  return decorative ? (
+    <span className="bottega-wordmark" aria-hidden="true" />
+  ) : (
+    <span className="bottega-wordmark" role="img" aria-label="Bottega" />
+  );
 }
 
 /* lucide 的原始路径。产品用哪一枚，这里就抄哪一枚——换一个近似的图形，

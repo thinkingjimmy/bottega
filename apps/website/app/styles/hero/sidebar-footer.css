@@ -1,0 +1,479 @@
+/**
+ * [INPUT]: Uses shared --app-* palette tokens from ../tokens.css and sidebar geometry from ./shell.css.
+ * [OUTPUT]: Styles the Hero sidebar footer's settings shortcut, per-agent quota rings, cascade usage popover, and settings card.
+ * [POS]: Presentation layer for ProductSidebarFooter matching the desktop product's SidebarUsageEntry.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.sidebar-foot-host {
+  flex: none;
+}
+
+.sidebar-foot-host .sidebar-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 8px;
+}
+
+.sf-btn,
+.sf-ring-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.sf-btn {
+  color: var(--app-muted-fg);
+}
+
+.sf-ring-btn {
+  color: color-mix(in srgb, var(--app-fg) 84%, transparent);
+}
+
+.sf-btn:hover,
+.sf-ring-btn:hover {
+  background: var(--app-sidebar-selected);
+  color: var(--app-fg);
+}
+
+.sf-btn[data-active="true"],
+.sf-ring-btn[data-active="true"] {
+  background: var(--app-sidebar-selected);
+  color: var(--app-fg);
+  box-shadow: inset 0 0 0 1px var(--app-border);
+}
+
+.sf-btn:focus-visible,
+.sf-ring-btn:focus-visible,
+.su-row:focus-visible,
+.su-close-btn:focus-visible,
+.sf-seg-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-fg) 32%, transparent);
+  outline-offset: -1px;
+}
+
+.sf-rings {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sf-ring-glyph {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.sf-ring-svg {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+
+.sf-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--app-muted-fg) 22%, transparent);
+  stroke-width: 1.5;
+}
+
+.sf-ring-arc {
+  fill: none;
+  stroke: color-mix(in srgb, var(--app-fg) 68%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition: stroke 140ms ease;
+}
+
+.sf-ring-btn:hover .sf-ring-arc,
+.sf-ring-btn[data-active="true"] .sf-ring-arc {
+  stroke: color-mix(in srgb, var(--app-fg) 88%, transparent);
+}
+
+.sf-ring-logo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sf-antigravity-img {
+  display: block;
+  object-fit: contain;
+}
+
+.sf-popover-anchor {
+  position: absolute;
+  bottom: 44px;
+  left: 10px;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+}
+
+.sf-glass-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--app-bg) 95%, transparent);
+  color: var(--app-fg);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.su-list-card {
+  width: 318px;
+  min-width: 0;
+}
+
+.su-detail-card {
+  width: 288px;
+  min-width: 0;
+}
+
+.su-listbox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+}
+
+.su-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-fg);
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+  transition: background 110ms ease;
+}
+
+.su-row:hover {
+  background: var(--app-accent);
+}
+
+.su-row[aria-selected="true"] {
+  background: var(--app-sidebar-selected);
+}
+
+.su-row-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.su-row-name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.su-row-title {
+  color: var(--app-fg);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.su-row-plan {
+  overflow: hidden;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.su-row-reset {
+  flex: none;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.su-mini-bar {
+  flex: none;
+  width: 26px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-muted-fg) 18%, transparent);
+}
+
+.su-mini-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-fg) 78%, transparent);
+}
+
+.su-row-pct {
+  flex: none;
+  width: 30px;
+  color: var(--app-fg);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.su-row-chev {
+  display: inline-flex;
+  flex: none;
+  color: color-mix(in srgb, var(--app-muted-fg) 72%, transparent);
+}
+
+.su-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 6px 10px;
+  border-top: 1px solid color-mix(in srgb, var(--app-border) 70%, transparent);
+}
+
+.su-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
+}
+
+.su-close-btn:hover {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
+.su-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 70%, transparent);
+}
+
+.su-detail-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.su-detail-name {
+  color: var(--app-fg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.su-detail-updated {
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.su-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.su-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.su-meter-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.su-meter-label,
+.su-meter-left {
+  color: var(--app-fg);
+  font-weight: 500;
+}
+
+.su-meter-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-muted-fg) 18%, transparent);
+}
+
+.su-meter-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-fg) 80%, transparent);
+}
+
+.su-meter-tick {
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 10px;
+  background: color-mix(in srgb, var(--app-fg) 70%, transparent);
+  transform: translateX(-50%);
+}
+
+.su-meter-sub {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-settings-card {
+  width: 264px;
+}
+
+.sf-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 70%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sf-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+
+.sf-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.sf-setting-key {
+  color: var(--app-fg);
+  font-weight: 500;
+}
+
+.sf-setting-val {
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  text-align: end;
+}
+
+.sf-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-accent);
+}
+
+.sf-seg-btn {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sf-seg-btn[aria-pressed="true"] {
+  background: var(--app-bg);
+  color: var(--app-fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+/* Keep nested preview theme overrides isolated from the document's <html data-theme>. */
+.scene-body[data-theme="light"] :is(.ph-back, .ph-actions) {
+  background: var(--app-bg);
+}
+
+.scene-body[data-theme="dark"] :is(.ph-back, .ph-actions) {
+  background: var(--app-accent);
+}
+
+.scene-body[data-theme="dark"] .thread-card[aria-pressed="true"],
+.scene-body[data-theme="dark"] .composer {
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .sf-popover-anchor {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-btn,
+  .sf-ring-btn,
+  .sf-ring-arc,
+  .su-row,
+  .su-close-btn {
+    transition: none;
+  }
+}

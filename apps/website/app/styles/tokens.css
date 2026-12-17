@@ -58,6 +58,7 @@ p {
  * 唯一的彩色是 app 图标上那颗橙点（amber-700）：只给故事编号，别处不用。
  * ============================================================ */
 :root,
+[data-theme="light"],
 .artifact-website {
   color-scheme: light;
 

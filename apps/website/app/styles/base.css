@@ -68,6 +68,7 @@ h3 {
   width: 83px;
   height: 31px;
   background: currentColor;
+  -webkit-mask: url("/bottega-wordmark.png") left center / contain no-repeat;
   mask: url("/bottega-wordmark.png") left center / contain no-repeat;
   forced-color-adjust: none;
 }
@@ -127,12 +128,21 @@ h3 {
   display: inline-flex;
   justify-self: start;
   align-items: center;
-  min-height: 40px;
+  min-height: 36px;
+  margin-inline-start: -4px;
+  padding-inline: 4px;
   border-radius: 6px;
+  color: var(--ink);
+  transition: opacity 160ms ease;
 }
 
-.site-header-brand img {
-  border-radius: 7px;
+.site-header-brand:hover {
+  opacity: 0.76;
+}
+
+/* Shift up 2px so the lettering (not the taller brush handle) centers optically beside the nav items. */
+.site-header-brand .bottega-wordmark {
+  translate: 0 -2px;
 }
 
 .site-header nav {
@@ -202,6 +212,21 @@ h3 {
 
   .header-github span {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .site-header-brand .bottega-wordmark {
+    width: 76px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header-brand,
+  .header-github,
+  .nav-link {
+    transition: none;
   }
 }
 
