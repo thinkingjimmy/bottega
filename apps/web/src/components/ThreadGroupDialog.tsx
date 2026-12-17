@@ -9,7 +9,10 @@ import {
 } from "@t3tools/client-runtime/state/thread-groups";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 // bottega: Share group changes with drag, archive and delete actions.
-import { useSetThreadGroups } from "../bottega/panel/useSetThreadGroups";
+import {
+  useSetThreadGroups,
+  useSetThreadGroupsWithFailures,
+} from "../bottega/panel/useSetThreadGroups";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import * as Atom from "effect/reactivity/Atom";
 import { T, useGT } from "gt-react";
@@ -135,7 +138,12 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   // A new group is in the list before the reply, but the dialog that makes it must not offer it.
   const [groups, setOfferedGroups] = useState(listedGroups);
   if (!busy && groups !== listedGroups) setOfferedGroups(listedGroups);
-  const setGroups = useSetThreadGroups();
+  // After a partial failure, retry only the threads that did not move: the moved ones no longer
+  // match their snapshot group, so resending them would fail the server's membership check.
+  const [pendingThreads, setPendingThreads] = useState(
+    request.kind === "add" ? request.threads : [],
+  );
+  const setGroups = useSetThreadGroupsWithFailures();
   const removing = request.kind === "dissolve";
   // Match only offered groups so typing a name cannot silently reopen a settled group.
   const namedGroup =
@@ -149,10 +157,15 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
     // A rename or ungroup covers every member, including threads a filter or the archive hides.
     const targets =
       request.kind === "add"
-        ? request.threads
+        ? pendingThreads
         : readThreadShells().filter((thread) => thread.group?.id === request.group.id);
-    await setGroups(targets.map((thread) => ({ thread, group: target })));
-    close();
+    const failed = await setGroups(targets.map((thread) => ({ thread, group: target })));
+    if (failed.length === 0) {
+      close();
+      return;
+    }
+    setPendingThreads(failed.map((change) => change.thread));
+    setBusy(false);
   };
 
   // bottega: Hide group icon/color editor UI until product decision.
