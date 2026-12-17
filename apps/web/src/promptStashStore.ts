@@ -25,6 +25,7 @@ const StashEntrySchema = Schema.Struct({
   // bottega: Device-only fields keep an unfinished or offline prompt safe until its host accepts it.
   ...StashedPrompt.fields,
   environmentId: Schema.optionalKey(EnvironmentId),
+  secretEnvironmentId: Schema.optionalKey(EnvironmentId),
   sharingWith: Schema.optionalKey(EnvironmentId),
   restoreRequestId: Schema.optionalKey(Schema.String),
   preparing: Schema.optionalKey(Schema.Boolean), // Older entries used one flag for both operations.

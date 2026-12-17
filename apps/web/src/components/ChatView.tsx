@@ -492,6 +492,7 @@ import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
 import { RightPanelTerminalReconciler } from "./PersistentThreadTerminals";
 import { ChatRightPanel } from "./chat/ChatRightPanel";
 import type { RightPanelTabsHandle } from "./RightPanelTabs";
+import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
 import { useDraftEnvironmentRouting } from "./chat/useDraftEnvironmentRouting";
 import { branchMismatchBannerItem, extensionStatusBannerItem } from "./chat/ThreadActivityBanners";
 import { ThreadNow, ThreadSyncStatus } from "./chat/ThreadNow";
@@ -1708,19 +1709,25 @@ export default function ChatView(props: ChatViewProps) {
     attachmentEnvironmentConfig,
     Option.getOrNull(usePreparedConnection(environmentId)),
   );
-  const envLocked =
+  const hasSecuredKeys = useComposerDraftStore(
+    (store) =>
+      draftId !== null &&
+      pastedSecretReferenceFiles(store.getComposerDraft(draftId)?.prompt ?? "").length > 0,
+  );
+  const workspaceLocked =
     Boolean(activeThread) &&
     isThreadEnvironmentLocked({
       messageCount: activeMessageCount,
       hasRuntime: activeRuntime !== null,
       activeProviderThreadId: serverThread?.activeProviderThreadId ?? null,
     });
-  // onEnvironmentChange only retargets an unsent draft. envLocked alone does not
+  const machineLocked = workspaceLocked || hasSecuredKeys;
+  // onEnvironmentChange only retargets an unsent draft. machineLocked alone does not
   // rule out a started thread: one whose machine is offline never loads its
   // messages, so it would otherwise be offered a machine picker that does nothing.
   const canChangeEnvironment =
     hasMultipleEnvironments &&
-    !envLocked &&
+    !machineLocked &&
     // bottega: Embedded Base drafts stay bound to the table's environment and project.
     !parentPanel?.lockProject &&
     draftId !== null &&
@@ -1732,7 +1739,7 @@ export default function ChatView(props: ChatViewProps) {
   }));
   const canAutoBalanceDraft = Boolean(
     draftId &&
-    !envLocked &&
+    !machineLocked &&
     // bottega: Keep project-locked embedded Base drafts bound to the table's environment.
     !parentPanel?.lockProject &&
     canAutoBalanceEnvironments &&
@@ -2352,7 +2359,7 @@ export default function ChatView(props: ChatViewProps) {
   } = useDraftEnvironmentRouting({
     draftId,
     draftThread,
-    envLocked,
+    envLocked: machineLocked,
     automaticEnvironment,
     logicalProjectEnvironments,
     environmentById,
@@ -2816,7 +2823,7 @@ export default function ChatView(props: ChatViewProps) {
     activeThread &&
     activeMessageCount === 0 &&
     activeThread.worktreePath === null &&
-    !envLocked,
+    !workspaceLocked,
   );
   if (
     !canOverrideServerThreadEnvMode &&
@@ -4890,7 +4897,8 @@ export default function ChatView(props: ChatViewProps) {
                                   onActiveThreadBranchOverrideChange: setPendingServerThreadBranch,
                                 }
                               : {})}
-                            envLocked={envLocked}
+                            envLocked={workspaceLocked}
+                            machineLocked={machineLocked}
                             onComposerFocusRequest={scheduleComposerFocusStable}
                             {...(canCheckoutPullRequestIntoThread
                               ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
@@ -4901,7 +4909,7 @@ export default function ChatView(props: ChatViewProps) {
                             autoEnvironmentLabel={autoEnvironmentLabel}
                             onAutoEnvironment={
                               draftId &&
-                              !envLocked &&
+                              !machineLocked &&
                               canAutoBalanceEnvironments &&
                               loadBalancingSettings.loadBalancingEnabled
                                 ? onAutoEnvironmentStable
@@ -5016,12 +5024,13 @@ export default function ChatView(props: ChatViewProps) {
                   workspaceMutationId={workspaceRevision.revision}
                   isGitRepo={isGitRepo}
                   offersWorkspaceModes={workspaceModesOffered}
-                  envLocked={envLocked}
+                  envLocked={workspaceLocked}
+                  machineLocked={machineLocked}
                   availableEnvironments={logicalProjectEnvironments}
                   autoEnvironmentLabel={autoEnvironmentLabel}
                   onAutoEnvironment={
                     draftId &&
-                    !envLocked &&
+                    !machineLocked &&
                     canAutoBalanceEnvironments &&
                     loadBalancingSettings.loadBalancingEnabled
                       ? onAutoEnvironmentStable
