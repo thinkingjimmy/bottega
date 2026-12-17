@@ -10,9 +10,8 @@ import { T, useGT } from "gt-react";
 import { ChevronRightIcon, FileDiffIcon } from "~/bottega/icons";
 import { useId } from "react";
 
-import { useFormattingLocale } from "~/i18n/I18nProvider";
-
 import { ChangeBreakdownGrid } from "~/components/pullRequest/ChangeBreakdownGrid";
+import { useDiffTotalFormat } from "~/components/chat/DiffStatLabel";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -38,7 +37,7 @@ export function ThreadDetailsChangesRow({
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
   const gt = useGT();
-  const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
+  const formatDiffTotal = useDiffTotalFormat();
   const labelId = useId();
   const baseId = useId();
   const countsId = useId();
@@ -93,7 +92,7 @@ export function ThreadDetailsChangesRow({
               changesTotals.insertions ? "text-diff-addition-foreground" : "text-muted-foreground"
             }
           >
-            +{formatDiffCount(changesTotals.insertions)}
+            +{formatDiffTotal(changesTotals.insertions)}
           </span>
           <span
             aria-hidden="true"
@@ -101,7 +100,7 @@ export function ThreadDetailsChangesRow({
               changesTotals.deletions ? "text-diff-deletion-foreground" : "text-muted-foreground"
             }
           >
-            -{formatDiffCount(changesTotals.deletions)}
+            -{formatDiffTotal(changesTotals.deletions)}
           </span>
         </span>
         {onOpenChanges ? (

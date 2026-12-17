@@ -33,6 +33,7 @@ import { memo, useState, type ComponentProps, type ReactNode } from "react";
 
 import { BranchToolbar } from "~/components/BranchToolbar";
 import ThreadGitActionsControl, { GitActionsControl } from "~/components/GitActionsControl";
+import { useDiffTotalFormat } from "~/components/chat/DiffStatLabel";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { ThreadDetailsPrRow } from "~/components/chat/ThreadDetailsPrRow";
 import {
@@ -44,7 +45,6 @@ import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "~/compone
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import type { ComposerThreadTarget, DraftId } from "~/composerDraftStore";
 import { useDiffPanelStore } from "~/diffPanelStore";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
@@ -236,7 +236,7 @@ function RepoGroupHeader({
   readonly onToggle: () => void;
 }) {
   const gt = useGT();
-  const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
+  const formatDiffTotal = useDiffTotalFormat();
   const hasDiff = changedFiles > 0 || insertions > 0 || deletions > 0;
   return (
     <ThreadDetailsControl
@@ -255,9 +255,9 @@ function RepoGroupHeader({
         <FolderGitIcon className="size-3.5" />
       </span>
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-        <span className="max-w-2/3 shrink-0 truncate">{name}</span>
+        <span className="min-w-0 max-w-2/3 truncate">{name}</span>
         {!expanded ? (
-          <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
             {isRepository === null
               ? (statusError ?? "")
               : !isRepository
@@ -279,14 +279,14 @@ function RepoGroupHeader({
                     insertions > 0 ? "text-diff-addition-foreground" : "text-muted-foreground"
                   }
                 >
-                  +{formatDiffCount(insertions)}
+                  +{formatDiffTotal(insertions)}
                 </span>
                 <span
                   className={
                     deletions > 0 ? "text-diff-deletion-foreground" : "text-muted-foreground"
                   }
                 >
-                  -{formatDiffCount(deletions)}
+                  -{formatDiffTotal(deletions)}
                 </span>
               </>
             ) : null}
