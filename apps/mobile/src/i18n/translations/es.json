@@ -2705,6 +2705,7 @@
   "30da3cd3e5597bc9": "Qué probar",
   "30ddc1e7b6b674a5": "El borrador cambió mientras la entrada de voz estaba activa. No se añadió la transcripción.",
   "30eb15110eddb5cc": ["Abrir en ", ["provider"]],
+  "30f41c93c9685968": "En cola",
   "30fce0881e60f363": ["Detener el agente ", ["label"]],
   "311f529785cd0043": "Mostrar archivos de prueba",
   "314c0ce228e82d6e": "Destino del clon",
@@ -2838,6 +2839,16 @@
     ]
   ],
   "33568e1ec527ca9b": "Reiniciando y reconectando…",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " chat lateral"],
+        "other": [["count"], " chats laterales"]
+      }
+    ]
+  ],
   "338147cdb95ab166": "Continuar en otra máquina",
   "3399ff8d8652ca56": "Los hilos se quedan en sus listas actuales.",
   "339b42e29c635290": "Crear un sistema de diseño",
@@ -6071,6 +6082,7 @@
   "6e83fbbb615c4c51": "Mantén pulsado para quitarlo de este dispositivo",
   "6e8b9059989646de": "Abre el diagrama a pantalla completa",
   "6e92f493282cda43": ["No se pudo quitar ", ["labels"]],
+  "6e9b4ff40564b4a5": "Abre la lista de chats laterales de esta conversación",
   "6e9c741639752270": "No computers online",
   "6eb1047712a33b30": [
     [
@@ -7981,6 +7993,7 @@
   "8e4409d2062d8f3d": "No se pudo obtener un código de emparejamiento allí",
   "8e44c311b0060c14": "Falló",
   "8e52844c1ee827e5": ["La conexión con ", ["host"], " falló de forma inesperada."],
+  "8e87a705b94895b2": "En curso",
   "8e922e5211799412": ["Acciones de ", ["title"]],
   "8ec1488d8a12fa68": [
     "No se pudo buscar \"",
@@ -9196,6 +9209,7 @@
   "9f0a7987478b5887": "Programación",
   "9f18808ae1cd9c06": "Debe haber un visor compatible instalado. Revisa tu conexión e inténtalo de nuevo.",
   "9f1dabe030d1d7d5": ["Desde ", ["branchName"]],
+  "9f2a43af80632028": "Nuevo chat lateral",
   "9f2be60c5c4088af": "comando",
   "9f2c6d51d49ab51c": "No se pudo definir el modo de permisos del chat lateral.",
   "9f42e4d4e7c6d292": "Consultó las pull requests vinculadas",
@@ -14019,6 +14033,7 @@
       }
     ]
   ],
+  "f3867dc4375508d8": "Chats laterales",
   "f398cfc4acb7b80c": ["No hay hilos en ", ["name"]],
   "f3ab6e5bf749dd05": "El objetivo alcanzó su presupuesto de tokens",
   "f3b26c9b5a357a8a": [

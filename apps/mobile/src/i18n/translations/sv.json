@@ -2694,6 +2694,7 @@
   "30da3cd3e5597bc9": "Vad du kan prova",
   "30ddc1e7b6b674a5": "Utkastet ändrades medan röstinmatningen pågick. Transkriptionen lades inte till.",
   "30eb15110eddb5cc": ["Öppna på ", ["provider"]],
+  "30f41c93c9685968": "I kö",
   "30fce0881e60f363": ["Stoppa agenten ", ["label"]],
   "311f529785cd0043": "Visa testfiler",
   "314c0ce228e82d6e": "Mål för kloning",
@@ -2827,6 +2828,16 @@
     ]
   ],
   "33568e1ec527ca9b": "Startar om och återansluter…",
+  "335c96010fc1e5a6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sidochatt"],
+        "other": [["count"], " sidochattar"]
+      }
+    ]
+  ],
   "338147cdb95ab166": "Fortsätt på en annan dator",
   "3399ff8d8652ca56": "Trådarna stannar i sina nuvarande listor.",
   "339b42e29c635290": "Skapa ett designsystem",
@@ -6031,6 +6042,7 @@
   "6e83fbbb615c4c51": "Tryck länge för att ta bort från den här enheten",
   "6e8b9059989646de": "Öppnar diagrammet i helskärm",
   "6e92f493282cda43": ["Kunde inte ta bort ", ["labels"]],
+  "6e9b4ff40564b4a5": "Öppnar listan med sidochattar för den här konversationen",
   "6e9c741639752270": "No computers online",
   "6eb1047712a33b30": [
     [
@@ -7925,6 +7937,7 @@
   "8e4409d2062d8f3d": "Kunde inte hämta en parkopplingskod där",
   "8e44c311b0060c14": "Misslyckades",
   "8e52844c1ee827e5": ["Anslutningen till ", ["host"], " misslyckades oväntat."],
+  "8e87a705b94895b2": "Körs",
   "8e922e5211799412": ["Åtgärder för ", ["title"]],
   "8ec1488d8a12fa68": [
     "Kunde inte söka efter ”",
@@ -9137,6 +9150,7 @@
   "9f0a7987478b5887": "Schema",
   "9f18808ae1cd9c06": "En kompatibel visare måste vara installerad. Kontrollera anslutningen och försök igen.",
   "9f1dabe030d1d7d5": ["Från ", ["branchName"]],
+  "9f2a43af80632028": "Ny sidochatt",
   "9f2be60c5c4088af": "kommando",
   "9f2c6d51d49ab51c": "Kunde inte ange sidochattens behörighetsläge.",
   "9f42e4d4e7c6d292": "Kontrollerade länkade pull requests",
@@ -13886,6 +13900,7 @@
       }
     ]
   ],
+  "f3867dc4375508d8": "Sidochattar",
   "f398cfc4acb7b80c": ["Inga trådar i ", ["name"]],
   "f3ab6e5bf749dd05": "Målet nådde sin tokenbudget",
   "f3b26c9b5a357a8a": [

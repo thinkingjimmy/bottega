@@ -256,7 +256,8 @@ import { useThreadHasSubagents } from "./ThreadAgentsSheet";
 import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
 import { useThreadQueuedCount } from "./ThreadQueueControl";
 import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
-import { ThreadSideChatsRow } from "./ThreadSideChatsRow";
+// bottega: Present side chats in FloatingWorkingControl and a native sheet instead of an opaque strip above the composer.
+import { useThreadSideChatsCapsule } from "../apps/workspace/ThreadSideChatsCapsule";
 import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
 import type { ThreadContentPresentation } from "./threadContentPresentation";
 import { resolveThreadFeedSubmissionAnchor } from "./thread-feed-scroll-position";
@@ -1050,9 +1051,34 @@ function ThreadDetailBody(
     }
     return null;
   })();
+  // bottega: Merge side chats into FloatingWorkingControl's capsule and reserve bottom feed clearance.
+  const sideChatsCapsule = useThreadSideChatsCapsule({
+    threadRef: props.selectedThreadDetailRef,
+    canDelete: props.canOperateThread,
+    offersSideChat: props.offersSideChat,
+    isDraft: Boolean(props.draftMode),
+    hasQueuedRunEdit: props.queuedRunEdit !== null,
+    isSavingQueuedEdit: props.isSavingQueuedEdit,
+    hasPendingApproval: props.activePendingApproval !== null,
+    hasPendingUserInput: props.activePendingUserInput !== null,
+    showSettledComposer,
+    isProviderSubagent,
+    composerSlotHidden,
+    composerDraftKey: props.composerDraftKey,
+    pendingSendOwnerKey,
+    composerEditorRef,
+    onChangeDraftMessage: props.onChangeDraftMessage,
+    onOpenSideChat: (threadId) =>
+      openLinkedThread({ environmentId: props.environmentId, threadId }),
+  });
   const showWorkingControl = floatingStatus !== null;
+  // bottega: Reserve floating-control clearance while side chats are rendered in the capsule.
   const showFloatingStatus =
-    showWorkingControl || queuedCount > 0 || devicePreviewCount > 0 || browserTabCount > 0;
+    showWorkingControl ||
+    queuedCount > 0 ||
+    devicePreviewCount > 0 ||
+    browserTabCount > 0 ||
+    sideChatsCapsule.hasSideChats;
   const selectedThreadFeed = props.selectedThreadFeed;
   // A palette message result opens the thread at that message: earlier
   // history loads until the message is in the feed, which then scrolls to it.
@@ -1913,6 +1939,8 @@ function ThreadDetailBody(
                       showScrollToEnd={showScrollToEndButton}
                       onScrollToEnd={handleScrollToEnd}
                       queuedCount={queuedCount}
+                      // bottega: Render side chats inside the shared floating Liquid Glass capsule.
+                      sideChats={sideChatsCapsule.controlProps}
                       onOpenQueue={() => {
                         Keyboard.dismiss();
                         navigation.navigate("ThreadQueue", {
@@ -1965,12 +1993,7 @@ function ThreadDetailBody(
                         threadRef={props.selectedThreadDetailRef}
                         canOperateThread={props.canOperateThread}
                       />
-                      {props.draftMode ? null : (
-                        <ThreadSideChatsRow
-                          environmentId={props.environmentId}
-                          threadId={props.selectedThread.id}
-                        />
-                      )}
+                      {/* bottega: Side chats moved into FloatingWorkingControl above to eliminate the opaque strip above the composer. */}
                       {props.feedbackSubmissions.map((submission) => (
                         <ComposerFeedback
                           key={submission.id}
@@ -2294,6 +2317,8 @@ function ThreadDetailBody(
           {...(canClearGoal ? { onClear: () => void runGoalCommand("/goal clear") } : {})}
         />
       ) : null}
+      {/* bottega: Native sheet listing a thread's side chats when tapped from FloatingWorkingControl. */}
+      {sideChatsCapsule.sheet}
     </View>
   );
 }

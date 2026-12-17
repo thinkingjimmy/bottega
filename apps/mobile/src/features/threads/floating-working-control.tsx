@@ -39,6 +39,12 @@ import {
   resolveFloatingControlMetrics,
 } from "../apps/workspace/AndroidFloatingWorkingControl";
 import type { AndroidGlassBackdropHandle } from "../apps/workspace/AndroidLiquidGlass";
+// bottega: Merge side chats into the shared Liquid Glass floating control capsule.
+import {
+  FloatingSideChatsButton,
+  type FloatingSideChatsControlProps,
+} from "../apps/workspace/ThreadSideChatsCapsule";
+import { resolveFloatingSideChatsMetrics } from "../apps/workspace/threadSideChatsCapsule.logic";
 import { BrowserPreviewButton } from "../browser/browser-preview-button";
 import { DevicePreviewButton } from "../devices/device-preview-button";
 import type { FloatingStatusAction, FloatingWorkingStatus } from "./floating-working-status";
@@ -94,6 +100,8 @@ export function FloatingWorkingControl(props: {
   readonly onScrollToEnd: () => void;
   readonly queuedCount: number;
   readonly onOpenQueue: () => void;
+  // bottega: Side chats share the floating capsule instead of an opaque strip above the composer.
+  readonly sideChats?: FloatingSideChatsControlProps | null;
   readonly lift?: SharedValue<number>;
   // bottega: Sibling Android backdrop handle so floating controls render live Liquid Glass on API 33+ and BlurView on API 31-32.
   readonly androidBackdrop?: AndroidGlassBackdropHandle | null;
@@ -117,12 +125,18 @@ export function FloatingWorkingControl(props: {
         : [];
   const hasQueue = props.queuedCount > 0;
   const hasPreview = props.devicePreview !== null || props.browserPreview !== null;
+  // bottega: Account for side chats sharing the floating capsule alongside previews and status.
+  const hasSideChats = props.sideChats != null && props.sideChats.items.length > 0;
   const [previewWidth, setPreviewWidth] = useState(0);
+  // bottega: Measure the side-chats segment so status labels yield space without clipping.
+  const [sideChatsWidth, setSideChatsWidth] = useState(0);
   const rowWidth = Math.min(overlayWidth, windowWidth);
+  // bottega: Include the side-chats segment width in accessory space reserved from status labels.
   const accessoryWidth =
     (actions.length > 0 ? actionWidth : 0) +
     (hasQueue ? queueWidth : 0) +
-    (hasPreview ? previewWidth : 0);
+    (hasPreview ? previewWidth : 0) +
+    (hasSideChats ? sideChatsWidth : 0);
   // bottega: Android uses a 44dp circular icon-only scroll button matching the capsule height.
   const scrollControlWidth = android ? ANDROID_FLOATING_CONTROL_HEIGHT : CONTROL_HEIGHT;
   const reservedWidth = props.showScrollToEnd ? scrollControlWidth + 32 : 16;
@@ -162,7 +176,8 @@ export function FloatingWorkingControl(props: {
     capsuleWidth.set(first ? width : withTiming(width, CONTROL_TIMING));
   };
   const hasStatus = props.status !== null;
-  const hasCapsule = hasStatus || hasQueue || hasPreview;
+  // bottega: Keep the capsule visible whenever side chats are present.
+  const hasCapsule = hasStatus || hasQueue || hasPreview || hasSideChats;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the Reanimated capsule width value and measured width when the status goes away
   useEffect(() => {
     if (!hasStatus) {
@@ -183,15 +198,35 @@ export function FloatingWorkingControl(props: {
     return null;
   }
 
-  const previewCompact =
-    hasStatus || hasQueue || (props.devicePreview !== null && props.browserPreview !== null);
+  // bottega: Delegate side-chat sizing, preview compaction, and dividers to the Bottega workspace module.
+  const sideChatsMetrics = resolveFloatingSideChatsMetrics({
+    sideChatCount: props.sideChats?.items.length ?? 0,
+    hasStatus,
+    hasExtensionStatus: extensionStatus !== null,
+    hasActions: actions.length > 0,
+    hasQueue,
+    hasDevicePreview: props.devicePreview !== null,
+    hasBrowserPreview: props.browserPreview !== null,
+    controlHeight: CONTROL_HEIGHT,
+    rowWidth,
+    reservedWidth,
+    previewWidth,
+    queueWidth,
+  });
+  const previewCompact = sideChatsMetrics.previewCompact;
   const statusInteractive =
     props.status?.kind === "connection" ||
     props.status?.kind === "extension" ||
     props.status?.kind === "child-input" ||
     props.status?.kind === "goal";
+  // bottega: Keep the capsule interactive when side chats are shown inside it.
   const capsuleInteractive =
-    statusInteractive || extensionStatus !== null || actions.length > 0 || hasQueue || hasPreview;
+    statusInteractive ||
+    extensionStatus !== null ||
+    actions.length > 0 ||
+    sideChatsMetrics.hasSideChats ||
+    hasQueue ||
+    hasPreview;
   const statusContent =
     props.status !== null ? (
       <View
@@ -260,12 +295,27 @@ export function FloatingWorkingControl(props: {
           ))}
         </View>
       ) : null}
+      {/* bottega: Render side chats as a native segment inside the floating Liquid Glass capsule. */}
+      {sideChatsMetrics.hasSideChats && props.sideChats != null ? (
+        <View
+          className="h-11 flex-row items-center"
+          onLayout={(event) => setSideChatsWidth(settleWidth(event.nativeEvent.layout.width))}
+        >
+          {sideChatsMetrics.dividerBeforeSideChats ? <View className="h-4 w-px bg-border" /> : null}
+          <FloatingSideChatsButton
+            {...props.sideChats}
+            crowded={sideChatsMetrics.crowded}
+            availableWidth={sideChatsMetrics.availableWidth}
+          />
+        </View>
+      ) : null}
       {hasPreview ? (
         <View
           className="h-11 flex-row items-center"
           onLayout={(event) => setPreviewWidth(settleWidth(event.nativeEvent.layout.width))}
         >
-          {hasStatus ? <View className="h-4 w-px bg-border" /> : null}
+          {/* bottega: Separate previews from leading status or side-chat segments. */}
+          {sideChatsMetrics.dividerBeforePreview ? <View className="h-4 w-px bg-border" /> : null}
           {props.devicePreview !== null ? (
             <DevicePreviewButton {...props.devicePreview} compact={previewCompact} />
           ) : null}
@@ -284,7 +334,10 @@ export function FloatingWorkingControl(props: {
           style={{ maxWidth: Math.min(overlayWidth, windowWidth) * 0.45 }}
           className="h-11 flex-row items-center gap-2 px-3 active:opacity-70"
         >
-          {hasStatus || hasPreview ? <View className="absolute left-0 h-4 w-px bg-border" /> : null}
+          {/* bottega: Separate the queue segment from leading status, side chats, or previews. */}
+          {sideChatsMetrics.dividerBeforeQueue ? (
+            <View className="absolute left-0 h-4 w-px bg-border" />
+          ) : null}
           <SymbolView name="list.number" size={13} tintColorClassName="accent-foreground" />
           <Text className="shrink font-t3-medium text-xs tabular-nums" numberOfLines={1}>
             {gt`${plural({ count: props.queuedCount }, { other: part`${{ count: props.queuedCount }} queued` })}`}

@@ -134,8 +134,11 @@
       "ignore": ["content/blog/**/*.mdx"],
     },
     "apps/mobile": {
-      // bottega: Keep the inherited model-control file while both iOS and Android use the Agent usage ring button.
-      "ignore": ["src/components/ComposerModelControl.tsx"],
+      // bottega: Keep inherited mobile components replaced by Bottega's Agent usage ring and floating side-chat capsule.
+      "ignore": [
+        "src/components/ComposerModelControl.tsx",
+        "src/features/threads/ThreadSideChatsRow.tsx",
+      ],
       // Expo loads plugins and the fingerprint config by string; Metro embeds the browser entry in the native WebView.
       "entry": [
         "index.ts!",
