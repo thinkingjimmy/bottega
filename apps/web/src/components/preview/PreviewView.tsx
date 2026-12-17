@@ -82,7 +82,8 @@ import { usePreviewStreamAccess } from "~/state/previewStream";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { browserMiniPlayerSource, usePreviewMiniPlayerStore } from "~/previewMiniPlayerStore";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
-import { useRightPanelStore } from "~/rightPanelStore";
+// bottega: Look up the owning preview surface when floating a card in Multi-column mode.
+import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
 
 import { effectiveShortcutsForCommand, shortcutLabelForCommand } from "~/keybindings";
 import { randomUUID } from "~/lib/utils";
@@ -147,6 +148,10 @@ interface Props {
   visible: boolean;
   // bottega: Full-page Space artifact views render edge-to-edge without the right-panel card wrapper.
   framed?: boolean;
+  // bottega: Multi-column cards provide their own outer frame, layout version, and per-card action bus guard.
+  cardEmbedded?: boolean;
+  layoutVersion?: string | number | undefined;
+  actionBusActive?: boolean;
   // bottega: Forwards Space post-toolbar stream readiness, stalls, and retry resets from ServerBrowserSurface.
   onSpaceStreamState?: (state: SpaceStreamLifecycleState) => void;
   onSendAnnotation?: (
@@ -215,6 +220,10 @@ export function PreviewView({
   configuredUrls,
   visible,
   framed = true,
+  // bottega: Destructure Multi-column card framing, layout version, and action bus ownership.
+  cardEmbedded = false,
+  layoutVersion,
+  actionBusActive = true,
   // bottega: Space stream readiness callback passed through to ServerBrowserSurface.
   onSpaceStreamState,
   onSendAnnotation,
@@ -566,6 +575,17 @@ export function PreviewView({
   const handlePictureInPicture = () => {
     if (!tabId) return;
     usePreviewMiniPlayerStore.getState().open(threadRef, browserMiniPlayerSource(tabId));
+    // bottega: Minimize only this browser card in Multi-column mode instead of closing unrelated cards.
+    if (cardEmbedded) {
+      const surface = selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        threadRef,
+      ).surfaces.find((entry) => entry.kind === "preview" && entry.resourceId === tabId);
+      if (surface) {
+        useRightPanelStore.getState().minimizeSurfaces(threadRef, [surface.id]);
+        return;
+      }
+    }
     useRightPanelStore.getState().close(threadRef);
   };
 
@@ -985,7 +1005,8 @@ export function PreviewView({
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to preview and desktop menu actions while the view is visible
   useEffect(() => {
-    if (!visible) return;
+    // bottega: In multi-column mode, only the active card handles shared preview bus actions.
+    if (!visible || !actionBusActive) return;
     const unsubscribeAction = subscribePreviewAction((action) => onPreviewAction(action), view);
     // A focused page swallows its own keydowns, so the desktop forwards these
     // shortcuts from the guest as menu actions instead. The guest is in the main window.
@@ -1002,7 +1023,7 @@ export function PreviewView({
       unsubscribeAction();
       unsubscribeMenu?.();
     };
-  }, [visible, view]);
+  }, [actionBusActive, visible, view]);
 
   const desktopSlotShown = Boolean(
     runtimeTabId && snapshot && !isServerTab && !showEmptyState && previewBridge,
@@ -1129,7 +1150,7 @@ export function PreviewView({
         className={cn(
           "relative min-h-0 flex-1 overflow-hidden",
           // bottega: Frame the whole artifact, including its own title bar, only inside panel surfaces.
-          framed && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
+          framed && !cardEmbedded && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
         )}
       >
         {runtimeTabId && snapshot && isServerTab ? (
@@ -1191,8 +1212,12 @@ export function PreviewView({
                 key={runtimeTabId}
                 tabId={runtimeTabId}
                 visible={visible && !isUnreachable}
-                cornerRadius={framed ? INSET_RIGHT_PANEL_CONTENT_RADIUS : 0}
-                clipToInset={!framed}
+                // bottega: Match rounded Multi-column card bottom corners and re-present bounds after card reorder.
+                cornerRadius={
+                  cardEmbedded ? "0px 0px 11px 11px" : framed ? INSET_RIGHT_PANEL_CONTENT_RADIUS : 0
+                }
+                clipToInset={!framed && !cardEmbedded}
+                {...(layoutVersion !== undefined ? { layoutVersion } : {})}
                 className="absolute inset-0 h-full w-full"
               >
                 {pageOverlays}

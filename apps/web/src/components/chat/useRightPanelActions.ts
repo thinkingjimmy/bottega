@@ -28,6 +28,11 @@ import {
 import { useDiffPanelStore } from "../../diffPanelStore";
 // bottega: Mirror DiffPanel's repository-switch base reset when opening Changes from ThreadDetailsPanel.
 import { selectThreadDiffRepositoryForChanges } from "~/bottega/composer/openThreadChangesInDiffPanel";
+// bottega: Keep per-card Diff and Browser toggle logic for Labs Multi-column mode in a Bottega helper.
+import {
+  toggleMultiColumnDiff,
+  toggleMultiColumnPreview,
+} from "~/bottega/panel/multiColumnActions.logic";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
   selectSelectedRightPanelSurface,
@@ -76,6 +81,8 @@ interface RightPanelActionsInput {
   readonly diffOpen: boolean;
   readonly previewPanelOpen: boolean;
   readonly rightPanelOpen: boolean;
+  // bottega: Scope Diff and Browser toggles per card when Labs Multi-column layout is active.
+  readonly multiColumnActive?: boolean;
   readonly canMaximizeRightPanel: boolean;
   readonly rightPanelMaximized: boolean;
   readonly supportsPullRequests: boolean;
@@ -117,6 +124,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     diffOpen,
     previewPanelOpen,
     rightPanelOpen,
+    // bottega: Keep Diff, Browser, and maximize shortcuts scoped for Labs Multi-column layout.
+    multiColumnActive = false,
     canMaximizeRightPanel,
     rightPanelMaximized,
     supportsPullRequests,
@@ -140,6 +149,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       useDiffPanelStore.getState().byThreadKey[scopedThreadKey(activeThreadRef)]?.kind ===
         "tool-call";
     if (!diffAvailable && !diffOpen && !retainsToolCallDiff) return false;
+    // bottega: Toggle only the Diff card in Multi-column mode instead of closing unrelated cards.
+    if (multiColumnActive) {
+      toggleMultiColumnDiff(activeThreadRef, onDiffPanelOpen);
+      return;
+    }
     if (diffOpen) return close(activeThreadRef);
     onDiffPanelOpen?.();
     open(activeThreadRef, "diff");
@@ -240,6 +254,16 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const closePreviewPanelStable = useStableCallback(closePreviewPanel);
   const togglePreviewPanel = () => {
     if (!activeThreadRef || !browserAvailable) return;
+    // bottega: Toggle only a Browser card in Multi-column mode instead of closing unrelated cards.
+    if (multiColumnActive) {
+      toggleMultiColumnPreview({
+        threadRef: activeThreadRef,
+        previewState: activePreviewState,
+        canOperatePreview,
+        createBrowserSurface,
+      });
+      return;
+    }
     if (previewPanelOpen) {
       closePreviewPanel();
       return;
@@ -319,6 +343,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const toggleThreadPanelStable = useStableCallback(toggleThreadPanel);
   const toggleRightPanelMaximized = () => {
     if (!activeThreadRef) return;
+    // bottega: Multi-column layout does not support single-panel maximization; return before queuing a stale request.
+    if (multiColumnActive) return;
     if (!rightPanelOpen) {
       // A closed panel opens straight into maximized.
       requestWorkspaceFocus({ area: "panel" }, view.document);

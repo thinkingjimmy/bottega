@@ -147,6 +147,8 @@ export default function SideThreadPane(props: {
   readonly onClose: () => void;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?: (() => void) | undefined;
+  // bottega: Multi-column cards already render their own rounded frame and Close button.
+  readonly cardEmbedded?: boolean;
 }) {
   const { parentRef, surface } = props;
   const { threadId } = surface;
@@ -355,7 +357,7 @@ export default function SideThreadPane(props: {
       className={cn(
         "flex min-h-0 flex-1 flex-col overflow-hidden",
         // bottega: Frame side chats and subagents consistently inside the inset right-panel card.
-        INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
+        !props.cardEmbedded && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
       )}
     >
       {isSideChat ? (
@@ -388,14 +390,17 @@ export default function SideThreadPane(props: {
                 </TooltipPopup>
               </Tooltip>
             ) : null}
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={gt`Close side chat`}
-              onClick={props.onClose}
-            >
-              <XIcon />
-            </Button>
+            {/* bottega: Multi-column card header owns the Close action when embedded. */}
+            {!props.cardEmbedded ? (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={gt`Close side chat`}
+                onClick={props.onClose}
+              >
+                <XIcon />
+              </Button>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -403,7 +408,8 @@ export default function SideThreadPane(props: {
           title={title}
           onBackToSubagents={props.onBackToSubagents}
           onOpenInMainView={thread !== null ? props.onOpenInMainView : undefined}
-          onClose={props.onClose}
+          // bottega: Multi-column card header owns the Close action when embedded.
+          onClose={props.cardEmbedded ? undefined : props.onClose}
           leading={
             <ThreadRelationshipIcon
               driver={subagentDriver}

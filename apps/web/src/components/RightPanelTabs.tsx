@@ -112,11 +112,12 @@ import { isPreviewFileSurface, type RightPanelSurface } from "~/rightPanelStore"
 import { cn } from "~/lib/utils";
 import { issueStatePresentation } from "~/components/issue/issuePresentation";
 import { issueEnvironment } from "~/state/issues";
+import { shortcutLabelForCommand, type ShortcutMatchContext } from "~/keybindings";
+// bottega: Share rightPanel.new shortcut and popup blocking guards with MultiColumnAddMenu.
 import {
-  resolveShortcutCommand,
-  shortcutLabelForCommand,
-  type ShortcutMatchContext,
-} from "~/keybindings";
+  LAUNCHER_SHORTCUT_BLOCKING_LAYERS,
+  useRightPanelNewShortcut,
+} from "~/bottega/panel/useRightPanelNewShortcut";
 import { readLocalApi } from "~/localApi";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { Button } from "~/components/ui/button";
@@ -258,21 +259,6 @@ const SURFACE_DISABLED_REASONS = {
   subagents: msg("This thread has no subagents yet."),
   sideChat: msg("Side chats start after the first message."),
 } as const;
-
-// Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
-const LAUNCHER_SHORTCUT_BLOCKING_LAYERS = [
-  "dialog-popup",
-  "alert-dialog-popup",
-  "command-dialog-popup",
-  "menu-popup",
-  "select-popup",
-  "popover-popup",
-  "combobox-popup",
-  "autocomplete-popup",
-]
-  .map((slot) => `[data-slot="${slot}"]:is([data-open],[data-ending-style])`)
-  .concat('[data-context-menu="true"]')
-  .join(",");
 
 const SURFACE_UNAVAILABLE_HINTS = {
   browser: msg("Only available in the desktop app."),
@@ -1569,48 +1555,21 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     setAppSubmenuOpen(false);
   }
 
-  // The panel's own window: a thread pop-out's panel must not take the main window's keys.
+  // The panel's own window: thumb navigation and shortcut handlers target this window.
   const view = useOwnerWindow();
   // The panel is open whenever this button shows, so the label resolves the binding as open.
   const addSurfaceShortcutLabel = shortcutLabelForCommand(props.keybindings, "rightPanel.new", {
     context: { rightPanelOpen: true, terminalFocus: false },
   });
-  const addSurfaceMenuBlocked = () =>
-    !addSurfaceMenuOpen && view.document.querySelector(LAUNCHER_SHORTCUT_BLOCKING_LAYERS) !== null;
-  const onNewSurfaceKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing) return;
-    if (
-      resolveShortcutCommand(event, props.keybindings, {
-        matchCommand: (candidate) => candidate === "rightPanel.new",
-        readContext: () => ({ ...props.getShortcutContext(), rightPanelOpen: true }),
-      }) !== "rightPanel.new"
-    )
-      return;
-    if (addSurfaceMenuBlocked()) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat && !addSurfaceMenuOpen) {
-      addSurfaceTriggerRef.current?.focus();
-      setAddSurfaceMenuOpen(true);
-    }
+  // bottega: Share rightPanel.new shortcut handling and popup guards with Multi-column mode.
+  useRightPanelNewShortcut({
+    enabled: props.open !== false && canAddSurface,
+    menuOpen: addSurfaceMenuOpen,
+    setMenuOpen: setAddSurfaceMenuOpen,
+    triggerRef: addSurfaceTriggerRef,
+    keybindings: props.keybindings,
+    getShortcutContext: props.getShortcutContext,
   });
-  // Forwarded from a focused browser page. Focusing the trigger here would let ChatView's
-  // window-focus handler see a plain button and refocus the composer, closing the menu.
-  const onMenuAction = useEffectEvent((action: string) => {
-    if (action === "rightPanel.new" && !addSurfaceMenuBlocked()) setAddSurfaceMenuOpen(true);
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes document keydown and the desktop menu action (forwarded from a focused browser page) for the new surface shortcut while the panel is open and can add a surface
-  useEffect(() => {
-    if (props.open === false || !canAddSurface) return;
-    view.document.addEventListener("keydown", onNewSurfaceKeyDown, true);
-    // The browser page that forwards the action is in the main window.
-    const unsubscribe =
-      view === window ? window.desktopBridge?.onMenuAction(onMenuAction) : undefined;
-    return () => {
-      view.document.removeEventListener("keydown", onNewSurfaceKeyDown, true);
-      unsubscribe?.();
-    };
-  }, [props.open, canAddSurface, view]);
 
   const handleAddSurfaceMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     // bottega: Leave submenu typing untouched while the App submenu is open.

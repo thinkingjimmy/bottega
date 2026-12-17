@@ -7,6 +7,14 @@
 
 // bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
 import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
+// bottega: Labs Multi-column cards workspace slots, + Add trigger, and grid container helper.
+import {
+  MultiColumnHeaderAddTrigger,
+  MultiColumnWorkspaceDeckSlot,
+  MultiColumnWorkspaceShelfSlot,
+  multiColumnWorkspaceContainerProps,
+  useMultiColumnDeck,
+} from "~/bottega/panel/MultiColumnWorkspaceShell";
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
@@ -140,6 +148,8 @@ import {
   type ScopedThreadRef,
   type ThreadId,
   ProviderInteractionMode,
+  // bottega: Resolve mutually exclusive Labs desktop workspace layout.
+  resolveDesktopWorkspaceLayout,
   resolveIdleCompaction,
   RuntimeMode,
 } from "@t3tools/contracts";
@@ -1426,6 +1436,25 @@ export default function ChatView(props: ChatViewProps) {
   const canReuseTerminal = activeThreadKnownSessionsRaw !== null;
   const previewPanelOpen = activeRightPanelSurface?.kind === "preview" && browserAvailable;
   const rightPanelOpen = rightPanelState.isOpen;
+  // bottega: Labs Multi-column cards layout replaces the single right panel on desktop widths independent of panel maximization.
+  const multiColumnActive =
+    !embedded &&
+    !poppedOut &&
+    !prefersPlanSidebarSheet &&
+    resolveDesktopWorkspaceLayout(settings) === "multi-column";
+  const multiColumnSurfaces = rightPanelState.surfaces.filter((surface) =>
+    isVisiblePanel(surface.kind),
+  );
+  const multiColumnDeck = useMultiColumnDeck({
+    enabled: multiColumnActive,
+    threadRef: activeThreadRef,
+    rightPanelOpen,
+    surfaces: multiColumnSurfaces,
+    minimizedSurfaceIds: rightPanelState.minimizedSurfaceIds ?? [],
+    activeSurfaceId: rightPanelState.activeSurfaceId,
+    previewSessions: activePreviewState.sessions,
+  });
+  const multiColumnShelfActive = multiColumnActive && multiColumnDeck.shelfActive;
   // bottega: Electron draws the browser outside the thread, so it needs the thread's visibility.
   const hiddenThread = use(HiddenThreadContext);
   const rightPanelVisible = rightPanelOpen && !hiddenThread;
@@ -1443,9 +1472,11 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelPresent = rightPanelPresence.present;
   // bottega: Collapsing the panel retains the App documents for its open tabs.
   const retainAppTabs = rightPanelState.surfaces.some(({ kind }) => kind === "app");
+  // bottega: Disable single-panel titlebar/maximize ownership while Multi-column layout is active.
   const rightPanelControlsInPanel =
-    shouldUsePlanSidebarSheet && rightPanelPresent && rightPanelOpen;
-  const rightPanelControlsAtRoot = rightPanelPresent && !shouldUsePlanSidebarSheet;
+    !multiColumnActive && shouldUsePlanSidebarSheet && rightPanelPresent && rightPanelOpen;
+  const rightPanelControlsAtRoot =
+    !multiColumnActive && rightPanelPresent && !shouldUsePlanSidebarSheet;
   // What the panel draws, which outlives `rightPanelState` while the panel animates closed.
   const renderedRightPanelState =
     rightPanelPresence.value !== null && poppedOut
@@ -1461,11 +1492,14 @@ export default function ChatView(props: ChatViewProps) {
     activePreviewMiniPlayer?.source ?? null,
     renderedRightPanelSurface,
   );
-  const canMaximizeRightPanel = rightPanelOpen;
+  // bottega: Multi-column cards are not individually maximized as a single right panel.
+  const canMaximizeRightPanel = rightPanelOpen && !multiColumnActive;
   // An embedded side chat has no panel; a stale maximized flag would hide its own column.
   const rightPanelMaximized =
     !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
-  const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
+  // bottega: Inline right panel does not own the title bar while Multi-column is active.
+  const inlineRightPanelOwnsTitleBar =
+    !multiColumnActive && rightPanelOpen && !shouldUsePlanSidebarSheet;
   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
   const [chatCanvasStore] = useState(createChatCanvasStore);
 
@@ -2990,6 +3024,8 @@ export default function ChatView(props: ChatViewProps) {
     diffOpen,
     previewPanelOpen,
     rightPanelOpen,
+    // bottega: Keep Diff and Browser toggles scoped per card in Multi-column mode.
+    multiColumnActive,
     canMaximizeRightPanel,
     rightPanelMaximized,
     supportsPullRequests,
@@ -4052,66 +4088,100 @@ export default function ChatView(props: ChatViewProps) {
     return embedded ? null : <NoActiveThreadState />;
   }
 
-  const rightPanelContent = activeThreadRef ? (
+  // bottega: Share surface renderer props between ChatRightPanel and Multi-column cards.
+  const sharedRightPanelSurfaceProps = activeThreadRef
+    ? {
+        threadRef: activeThreadRef,
+        serverThreadRef: routeKind === "server" ? routeThreadRef : null,
+        environmentId: activeThread.environmentId,
+        composerDraftTarget,
+        keybindings,
+        previewScripts: activeProject ? activeProjectScripts : undefined,
+        workspaceMutationId: filesMutationId,
+        workspaceRevision: workspaceRevision.revision,
+        getShortcutContext: getShortcutContextStable,
+        onSendAnnotation: sendPreviewAnnotationStable,
+        onCloseSurface: closeRightPanelSurface,
+        sideChatParentPanel,
+        onBackToSubagents: subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined,
+        onOpenInMainView: openSurfaceInMainView,
+        terminal: {
+          launchContext: activeTerminalLaunchContext ?? null,
+          keybindings,
+          onAddTerminalContext: addTerminalContextToDraftStable,
+          onSplitTerminal: splitPanelTerminalStable,
+          onSplitTerminalVertical: splitPanelTerminalVerticalStable,
+          onNewTerminal: addTerminalSurfaceStable,
+          onActiveTerminalChange: activatePanelTerminalStable,
+          onCloseTerminal: closePanelTerminalStable,
+          splitShortcutLabel: splitTerminalShortcutLabel ?? undefined,
+          splitVerticalShortcutLabel: splitTerminalVerticalShortcutLabel ?? undefined,
+          newShortcutLabel: newTerminalShortcutLabel ?? undefined,
+          closeShortcutLabel: closeTerminalShortcutLabel ?? undefined,
+        },
+        pullRequest: {
+          capabilityKnown: pullRequestsCapabilityKnown,
+          supported: supportsPullRequests,
+          projectId: activeThread.projectId,
+          pullRequests: visiblePullRequests,
+          linkedPullRequest: linkedThreadPullRequest,
+          branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
+          onBack:
+            pullRequestsSurfaceAvailable && visiblePullRequestCount > 1
+              ? addPullRequestsSurfaceStable
+              : undefined,
+        },
+        issuesSupported: serverConfig?.environment.capabilities.issues === true,
+        files: {
+          projectId: activeProject?.id,
+          projectName: activeProject?.title ?? null,
+          workspaceRoot: activeWorkspaceRoot,
+          availableEditors,
+          pendingSurfaceIds: pendingFileSurfaceIds,
+          onOpenFile: openFileSurfaceStable,
+          onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
+          onPendingChange: handleFilePendingChangeStable,
+        },
+      }
+    : null;
+  const rightPanelContent = sharedRightPanelSurfaceProps ? (
     <RightPanelSurfaceContent
+      {...sharedRightPanelSurfaceProps}
       surface={renderedRightPanelSurface}
       // bottega: Separate App tabs keep their iframe state while another tab is selected.
       surfaces={renderedRightPanelSurfaces}
       activeSurfaceId={activeRightPanelSurface?.id ?? null}
-      threadRef={activeThreadRef}
-      serverThreadRef={routeKind === "server" ? routeThreadRef : null}
-      environmentId={activeThread.environmentId}
       visible={rightPanelVisible}
-      composerDraftTarget={composerDraftTarget}
-      keybindings={keybindings}
-      previewScripts={activeProject ? activeProjectScripts : undefined}
-      workspaceMutationId={filesMutationId}
-      workspaceRevision={workspaceRevision.revision}
-      getShortcutContext={getShortcutContextStable}
-      onSendAnnotation={sendPreviewAnnotationStable}
-      onCloseSurface={closeRightPanelSurface}
-      sideChatParentPanel={sideChatParentPanel}
-      onBackToSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined}
-      onOpenInMainView={openSurfaceInMainView}
-      terminal={{
-        launchContext: activeTerminalLaunchContext ?? null,
-        keybindings,
-        onAddTerminalContext: addTerminalContextToDraftStable,
-        onSplitTerminal: splitPanelTerminalStable,
-        onSplitTerminalVertical: splitPanelTerminalVerticalStable,
-        onNewTerminal: addTerminalSurfaceStable,
-        onActiveTerminalChange: activatePanelTerminalStable,
-        onCloseTerminal: closePanelTerminalStable,
-        splitShortcutLabel: splitTerminalShortcutLabel ?? undefined,
-        splitVerticalShortcutLabel: splitTerminalVerticalShortcutLabel ?? undefined,
-        newShortcutLabel: newTerminalShortcutLabel ?? undefined,
-        closeShortcutLabel: closeTerminalShortcutLabel ?? undefined,
-      }}
-      pullRequest={{
-        capabilityKnown: pullRequestsCapabilityKnown,
-        supported: supportsPullRequests,
-        projectId: activeThread.projectId,
-        pullRequests: visiblePullRequests,
-        linkedPullRequest: linkedThreadPullRequest,
-        branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
-        onBack:
-          pullRequestsSurfaceAvailable && visiblePullRequestCount > 1
-            ? addPullRequestsSurfaceStable
-            : undefined,
-      }}
-      issuesSupported={serverConfig?.environment.capabilities.issues === true}
-      files={{
-        projectId: activeProject?.id,
-        projectName: activeProject?.title ?? null,
-        workspaceRoot: activeWorkspaceRoot,
-        availableEditors,
-        pendingSurfaceIds: pendingFileSurfaceIds,
-        onOpenFile: openFileSurfaceStable,
-        onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
-        onPendingChange: handleFilePendingChangeStable,
-      }}
     />
   ) : null;
+  // bottega: Share launcher availability and callbacks between ChatRightPanel and Multi-column + Add menu.
+  const panelLauncherProps = {
+    onAddBrowser: () => createBrowserSurface(),
+    onAddBrowserInProfile: createBrowserSurfaceStable,
+    onAddTerminal: addTerminalSurfaceStable,
+    onAddDiff: addDiffSurfaceStable,
+    onAddFiles: addFilesSurfaceStable,
+    onAddPullRequest: addPullRequestSurfaceStable,
+    onAddPullRequests: addPullRequestsSurfaceStable,
+    onAddDevice: addDeviceSurfaceStable,
+    onAddSubagents: isServerThread ? addSubagentsSurfaceStable : undefined,
+    onAddSideChat: sideChatsOffered ? openSideChatStable : undefined,
+    // bottega: The picker lists only Apps from the thread's project.
+    appTarget:
+      activeThreadRef && activeThreadProjectId
+        ? { threadRef: activeThreadRef, projectId: activeThreadProjectId }
+        : undefined,
+    browserAvailable: canOperatePreview && browserAvailable,
+    terminalAvailable: !isHidden("terminal") && activeProject !== null && canOperateTerminal,
+    diffAvailable,
+    filesAvailable: activeProject !== null,
+    pullRequestAvailable: pullRequestSurfaceAvailable,
+    pullRequestsAvailable: linkedItemsSurfaceAvailable,
+    deviceAvailable: activeThreadRef !== null,
+    subagentsAvailable: subagentsSurfaceAvailable,
+    sideChatAvailable: sideChat.available,
+    sideChatDisabledReason,
+  };
   const panelToggleControlProps = {
     // bottega: The terminal opens from the right panel launcher, not from the header.
     showTerminalControl: !isHidden("terminal-drawer-toggle"),
@@ -4125,6 +4195,21 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
+    // bottega: Replace the third-column toggle button with + Add (and Restore when collapsed) in Multi-column mode.
+    ...(multiColumnActive && activeThreadRef
+      ? {
+          rightPanelControlOverride: (
+            <MultiColumnHeaderAddTrigger
+              threadRef={activeThreadRef}
+              deck={multiColumnDeck}
+              previewSessions={activePreviewState.sessions}
+              keybindings={keybindings}
+              getShortcutContext={getShortcutContextStable}
+              addActions={panelLauncherProps}
+            />
+          ),
+        }
+      : {}),
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
@@ -4140,11 +4225,14 @@ export default function ChatView(props: ChatViewProps) {
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
-  // bottega: A new thread shows no panel toggles until a panel is open, so it can still close.
-  const showPanelLayoutControls = !isDraftHeroState || rightPanelOpen || threadPanelOpen;
+  // bottega: A new thread shows no panel toggles until a panel is open; Multi-column shows + Add in the header until the top shelf activates.
+  const showPanelLayoutControls = multiColumnActive
+    ? !multiColumnShelfActive && activeThreadRef !== null
+    : !isDraftHeroState || rightPanelOpen || threadPanelOpen;
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
-      showMaximizeControl={!shouldUsePlanSidebarSheet}
+      // bottega: Hide the single-panel maximize button while Multi-column layout is active.
+      showMaximizeControl={!shouldUsePlanSidebarSheet && !multiColumnActive}
       rightPanelOpen={rightPanelOpen}
       animationsActive={panelAnimationsActive}
       maximized={rightPanelMaximized}
@@ -4368,10 +4456,19 @@ export default function ChatView(props: ChatViewProps) {
   } = activeThread;
   const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
 
+  // bottega: Switch workspace container to equal-width card grid when Multi-column cards are open.
+  const multiColumnContainer = multiColumnWorkspaceContainerProps(
+    multiColumnShelfActive,
+    multiColumnDeck.visibleCards.length,
+  );
   const content = (
     <div
       ref={setWorkspaceLayoutElement}
-      className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
+      className={multiColumnContainer.className}
+      style={multiColumnContainer.style}
+      data-multi-column-workspace={
+        multiColumnActive ? (multiColumnShelfActive ? "active" : "idle") : undefined
+      }
     >
       {embedded ? null : (
         <>
@@ -4383,16 +4480,49 @@ export default function ChatView(props: ChatViewProps) {
       {rightPanelControlsAtRoot && !embedded && showPanelLayoutControls
         ? panelLayoutControls
         : null}
+      {/* bottega: Full-width top shelf spanning all Multi-column cards when at least one card is open or minimized. */}
+      {multiColumnActive && activeThreadRef ? (
+        <MultiColumnWorkspaceShelfSlot
+          threadRef={activeThreadRef}
+          mainThreadTitle={activeThread.title}
+          surfaces={multiColumnSurfaces}
+          deck={multiColumnDeck}
+          previewSessions={activePreviewState.sessions}
+          desktopByTabId={activePreviewState.desktopByTabId}
+          terminalLabelsById={activeTerminalLabelsById}
+          keybindings={keybindings}
+          getShortcutContext={getShortcutContextStable}
+          addActions={panelLauncherProps}
+          threadDetailsControl={
+            <PanelLayoutControls
+              {...panelToggleControlProps}
+              showTerminalControl={false}
+              showRightPanelControl={false}
+            />
+          }
+          onCloseSurface={closeRightPanelSurfaceStable}
+          onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
+          className="col-span-full -mx-2"
+        />
+      ) : null}
       <div
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
+          // bottega: Frame the main conversation as a rounded card beside Multi-column cards.
+          multiColumnShelfActive &&
+            "overflow-hidden rounded-xl border border-border/80 bg-background shadow-xs/5",
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
         data-chat-column
         style={
           {
-            "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
+            "--chat-header-height": embedded
+              ? "0px"
+              : // bottega: Match card header height when the Multi-column top shelf sits above.
+                multiColumnShelfActive
+                ? "2.5rem"
+                : "var(--workspace-topbar-height)",
           } as CSSProperties
         }
         inert={rightPanelMaximized}
@@ -4404,15 +4534,20 @@ export default function ChatView(props: ChatViewProps) {
             data-chat-header
             className={cn(
               "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
-              isElectron
-                ? cn(
-                    "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
-                    reserveTitleBarControlInset &&
-                      !inlineRightPanelOwnsTitleBar &&
-                      "wco:pr-(--workspace-native-controls-inset)",
-                  )
-                : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
-              COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
+              // bottega: Compact card header when Multi-column top shelf owns the window titlebar.
+              multiColumnShelfActive
+                ? "flex h-10 min-h-10 shrink-0 items-center border-b border-border/60 px-3"
+                : cn(
+                    isElectron
+                      ? cn(
+                          "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
+                          reserveTitleBarControlInset &&
+                            !inlineRightPanelOwnsTitleBar &&
+                            "wco:pr-(--workspace-native-controls-inset)",
+                        )
+                      : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
+                    COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
+                  ),
             )}
           >
             {isElectron && rightPanelControlsAtRoot ? (
@@ -4932,8 +5067,42 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
-      {/* bottega: Keep the existing panel container around the sandboxed App iframe. */}
-      {(rightPanelPresent || retainAppTabs) && activeThreadRef && !embedded ? (
+      {/* bottega: Render Multi-column equal-width cards (plus hidden retained Apps) beside the main chat. */}
+      {multiColumnActive && activeThreadRef && sharedRightPanelSurfaceProps ? (
+        <MultiColumnWorkspaceDeckSlot
+          threadRef={activeThreadRef}
+          surfaces={multiColumnSurfaces}
+          activeSurfaceId={rightPanelState.activeSurfaceId}
+          deck={multiColumnDeck}
+          previewServerEpoch={activePreviewState.serverEpoch}
+          previewSessions={activePreviewState.sessions}
+          desktopByTabId={activePreviewState.desktopByTabId}
+          terminalLabelsById={activeTerminalLabelsById}
+          onCloseSurface={closeRightPanelSurfaceStable}
+          onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
+          onReorderSurfaces={(orderedIds) =>
+            useRightPanelStore.getState().reorderSurfaces(activeThreadRef, orderedIds)
+          }
+          renderCardSurface={({ surface, active, hidden, layoutVersion }) => (
+            <RightPanelSurfaceContent
+              {...sharedRightPanelSurfaceProps}
+              surface={surface}
+              surfaces={[surface]}
+              activeSurfaceId={surface.id}
+              visible={!hiddenThread && !hidden}
+              cardEmbedded
+              layoutVersion={layoutVersion}
+              actionBusActive={active}
+            />
+          )}
+        />
+      ) : null}
+
+      {/* bottega: Keep the existing panel container around the sandboxed App iframe when not in Multi-column mode. */}
+      {(rightPanelPresent || retainAppTabs) &&
+      activeThreadRef &&
+      !embedded &&
+      !multiColumnActive ? (
         <ChatRightPanel
           ref={rightPanelTabsRef}
           sheet={shouldUsePlanSidebarSheet}
@@ -4991,34 +5160,10 @@ export default function ChatView(props: ChatViewProps) {
           onCloseAllSurfaces={closeAllRightPanelSurfacesStable}
           onMoveSurfaces={moveRightPanelSurfacesStable}
           onCopyFilePath={copyRightPanelFilePathStable}
-          onAddBrowser={() => createBrowserSurface()}
-          onAddBrowserInProfile={createBrowserSurfaceStable}
+          // bottega: Reuse shared launcher availability and callbacks with Multi-column mode.
+          {...panelLauncherProps}
           onDuplicateBrowser={duplicateBrowserSurfaceStable}
-          onAddTerminal={addTerminalSurfaceStable}
-          onAddDiff={addDiffSurfaceStable}
-          onAddFiles={addFilesSurfaceStable}
-          onAddPullRequest={addPullRequestSurfaceStable}
-          onAddPullRequests={addPullRequestsSurfaceStable}
-          onAddDevice={addDeviceSurfaceStable}
-          onAddSubagents={isServerThread ? addSubagentsSurfaceStable : undefined}
-          onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
-          // bottega: The picker lists only Apps from the thread's project.
-          appTarget={
-            activeThreadProjectId
-              ? { threadRef: activeThreadRef, projectId: activeThreadProjectId }
-              : undefined
-          }
-          browserAvailable={canOperatePreview && browserAvailable}
-          terminalAvailable={!isHidden("terminal") && activeProject !== null && canOperateTerminal}
-          diffAvailable={diffAvailable}
-          filesAvailable={activeProject !== null}
-          pullRequestAvailable={pullRequestSurfaceAvailable}
-          pullRequestsAvailable={linkedItemsSurfaceAvailable}
-          deviceAvailable={activeThreadRef !== null}
-          subagentsAvailable={subagentsSurfaceAvailable}
           subagentsStatus={subagentsTabStatus}
-          sideChatAvailable={sideChat.available}
-          sideChatDisabledReason={sideChatDisabledReason}
         >
           {rightPanelContent}
         </ChatRightPanel>

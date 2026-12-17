@@ -39,6 +39,8 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
+  // bottega: Allow Labs Multi-column layout to replace the third-column toggle button with + Add.
+  rightPanelControlOverride?: ReactNode;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -59,6 +61,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
+  // bottega: Allow Labs Multi-column layout to replace the third-column toggle button.
+  rightPanelControlOverride,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
@@ -130,44 +134,49 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
         </SharedTooltipTrigger>
       ) : null}
       {showRightPanelControl ? (
-        <SharedTooltipTrigger
-          render={<span className="flex shrink-0" />}
-          label={
-            rightPanelAvailable
-              ? rightPanelShortcutLabel
-                ? gt`Toggle right panel (${{ shortcut: rightPanelShortcutLabel }})`
-                : gt`Toggle right panel`
-              : (rightPanelUnavailableLabel ?? gt`Right panel is unavailable`)
-          }
-          side="bottom"
-        >
-          <Toggle
-            className="shrink-0 [-webkit-app-region:no-drag]"
-            pressed={rightPanelOpen}
-            onPointerDown={() => {
-              // The press moves focus onto this button, so read where it was first.
-              closeFromPanelByPointer.current =
-                rightPanelOpen &&
-                ownerDocument.activeElement?.closest('[data-workspace-area="panel"]') != null;
-            }}
-            onPressedChange={(_pressed, { event }) => {
-              // Not `instanceof MouseEvent`: a click in a thread pop-out is that window's event.
-              const isPointerClick =
-                "detail" in event && typeof event.detail === "number" && event.detail > 0;
-              const shouldFocusChat = isPointerClick && closeFromPanelByPointer.current;
-              closeFromPanelByPointer.current = false;
-              onToggleRightPanel();
-              if (shouldFocusChat) requestWorkspaceContentFocus(ownerDocument);
-            }}
-            aria-label={gt`Toggle right panel`}
-            data-right-panel-toggle
-            variant="ghost"
-            size="sm"
-            disabled={!rightPanelAvailable}
+        // bottega: Render the Labs Multi-column + Add trigger in place of the single right-panel toggle.
+        rightPanelControlOverride !== undefined ? (
+          rightPanelControlOverride
+        ) : (
+          <SharedTooltipTrigger
+            render={<span className="flex shrink-0" />}
+            label={
+              rightPanelAvailable
+                ? rightPanelShortcutLabel
+                  ? gt`Toggle right panel (${{ shortcut: rightPanelShortcutLabel }})`
+                  : gt`Toggle right panel`
+                : (rightPanelUnavailableLabel ?? gt`Right panel is unavailable`)
+            }
+            side="bottom"
           >
-            <PanelRightIcon className="size-4" />
-          </Toggle>
-        </SharedTooltipTrigger>
+            <Toggle
+              className="shrink-0 [-webkit-app-region:no-drag]"
+              pressed={rightPanelOpen}
+              onPointerDown={() => {
+                // The press moves focus onto this button, so read where it was first.
+                closeFromPanelByPointer.current =
+                  rightPanelOpen &&
+                  ownerDocument.activeElement?.closest('[data-workspace-area="panel"]') != null;
+              }}
+              onPressedChange={(_pressed, { event }) => {
+                // Not `instanceof MouseEvent`: a click in a thread pop-out is that window's event.
+                const isPointerClick =
+                  "detail" in event && typeof event.detail === "number" && event.detail > 0;
+                const shouldFocusChat = isPointerClick && closeFromPanelByPointer.current;
+                closeFromPanelByPointer.current = false;
+                onToggleRightPanel();
+                if (shouldFocusChat) requestWorkspaceContentFocus(ownerDocument);
+              }}
+              aria-label={gt`Toggle right panel`}
+              data-right-panel-toggle
+              variant="ghost"
+              size="sm"
+              disabled={!rightPanelAvailable}
+            >
+              <PanelRightIcon className="size-4" />
+            </Toggle>
+          </SharedTooltipTrigger>
+        )
       ) : null}
     </div>
   );

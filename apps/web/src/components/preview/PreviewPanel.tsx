@@ -28,6 +28,10 @@ interface Props {
   tabId?: string | null;
   configuredUrls?: ReadonlyArray<string> | undefined;
   visible: boolean;
+  // bottega: Support multi-column cards with independent layout sync, action routing, and flush framing.
+  cardEmbedded?: boolean;
+  layoutVersion?: string | number | undefined;
+  actionBusActive?: boolean;
   onSendAnnotation?: (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -40,6 +44,10 @@ export function PreviewPanel({
   tabId,
   configuredUrls,
   visible,
+  // bottega: Forward Multi-column card framing, layout version, and active action-bus ownership.
+  cardEmbedded = false,
+  layoutVersion,
+  actionBusActive = true,
   onSendAnnotation,
 }: Props) {
   const available = usePreviewAvailable(threadRef.environmentId);
@@ -91,6 +99,10 @@ export function PreviewPanel({
         {...(tabId !== undefined ? { tabId } : {})}
         configuredUrls={configuredUrls}
         visible={visible}
+        // bottega: Forward Multi-column card framing, layout version, and action routing to PreviewView.
+        cardEmbedded={cardEmbedded}
+        {...(layoutVersion !== undefined ? { layoutVersion } : {})}
+        actionBusActive={actionBusActive}
         {...(onSendAnnotation ? { onSendAnnotation } : {})}
       />
     </PreviewPanelShell>

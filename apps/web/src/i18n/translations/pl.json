@@ -771,6 +771,14 @@
   ],
   "0802d64f4f238b65": "Użyj strzałek, aby przenieść ten element: w lewo i w prawo w obrębie linii, w górę i w dół do innej linii.",
   "080ef65b235039f8": "Nieprawidłowy token parowania. Sprawdź token i spróbuj ponownie.",
+  "081c181c3fb475c2": [
+    ["title"],
+    ": osiągnięto limit (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Najpierw zminimalizuj lub zamknij jedną z nich."
+  ],
   "08247dd39b0c85ff": "Przypisany",
   "082c6baa31baf1c7": "Usuń model niestandardowy",
   "08313078e159e90b": "Wybierz referencję",
@@ -1194,6 +1202,7 @@
   "0bfd940ca0057c26": "przewiń",
   "0bfeccb3889fefd7": "Skomentuj",
   "0c026221dcd2820b": "Dodaj źródło limitów HTTP",
+  "0c03164f7ad43ad4": "Minimalizuj",
   "0c034466ee848dbd": "Brak dostępnej łatki dla tego zaznaczenia.",
   "0c09a0edd1762e4d": "Brak danych",
   "0c109a1384b0701b": "Continue with Google",
@@ -1837,6 +1846,7 @@
   "134f15fef3d90829": "Następna strona",
   "1353c99d1abbf66b": ["Instancja o nazwie '", ["id"], "' już istnieje."],
   "1357cc5fe3b18206": "To połączenie wymaga uprawnienia do wyświetlania i zarządzania ustawieniami Bottega Connect.",
+  "135d656ac62d59d1": "Klasyczny pasek boczny z jednym prawym panelem z kartami obok rozmowy.",
   "135da465e56d2ce3": [["count"], " z ", ["total"]],
   "135dc50eb50cd920": "Nie udało się zapomnieć powiązania",
   "1361771d4805f012": [
@@ -3542,6 +3552,7 @@
   ],
   "238e97d628be7d44": "Pełne",
   "23a019c5631983d3": "Przesłany plik wygasł.",
+  "23a9c15713cc081c": "Zminimalizowana",
   "23aec268bfdb8bfa": "Nazwa jest wymagana.",
   "23af08cd040b3075": "Pokazuj ukończone akapity",
   "23b1fad21c8fe444": ["Zainstaluj, aby kontynuować na ", ["host"]],
@@ -4769,6 +4780,7 @@
   "2fe2e8bfed08e676": "Strona niedostępna",
   "2fe52a7e71cfd348": "Zamknij z komentarzem",
   "2fe72cbd7ed565b9": "Wysyłaj powiadomienia o agentach na telefon",
+  "2feeef6a21e8c086": ["Przeciągnij, aby zmienić kolejność ", ["title"]],
   "2ff57f87e8109ebd": "Logowanie u dostawcy nie powiodło się. Spróbuj ponownie.",
   "2ffd304d8c1d42b1": "Podaj identyfikator modelu.",
   "300065c53d4e60d0": ["Podziel terminal w pionie (", ["shortcut"], ")"],
@@ -5962,6 +5974,7 @@
   "3a8efe91af5691da": "Uwzględnia pliki ignorowane, poza node_modules.",
   "3a962d28552f422c": "Strona przeglądarki",
   "3a97a41c9347fe28": "Create an animation",
+  "3a9d353e2d71301a": ["Przywróć karty (", ["count"], ")"],
   "3aad6cdcde3e8ddf": [
     [
       "count",
@@ -8430,7 +8443,7 @@
   "4fb6d432e2ccd043": "Zamknij pasek narzędzi urządzenia",
   "4fb8f22ba6bb3b31": "Wyszukiwanie nie powiodło się",
   "4fc09b0b8e318d50": ["Konflikty z ", ["baseBranch"]],
-  "4fc630d6b2bf647f": "Restore",
+  "4fc630d6b2bf647f": "Przywróć",
   "4fc92c62a4361578": [
     "Zaufane od",
     " ",
@@ -10566,6 +10579,7 @@
   "645318050ff9cf71": "Myśl",
   "64565bcf0b25ff9e": "Konto Google i Gemini Enterprise korzystają z Twojego obecnego planu. Klucz API Gemini i Agent Platform naliczają opłaty za użycie na Twój klucz lub projekt Google Cloud.",
   "645676fc6c700192": "Zamknij oddzielne okno podglądu",
+  "645b5f906101bec1": "Powiązane elementy",
   "64629676edaa5096": "zmienił nazwę",
   "6468f143714ade18": [
     [
@@ -11427,6 +11441,7 @@
   "6b499328e2821246": "Wczytaj pominięte elementy",
   "6b4bbecf3df324fa": "Ponów logowanie",
   "6b51a7f49ba4aec0": "Commity niedostępne",
+  "6b533dbb98777b44": "Wielokolumnowy",
   "6b5f4968cdc321b8": [["count"], " zatrzymanych"],
   "6b608cfb8e3d6161": "Pull request w stacku",
   "6b66574410eb43ef": "Żądanie statusu środowiska relay przekroczyło limit czasu.",
@@ -11673,6 +11688,7 @@
   "6d55f7af5d5b5d2c": "Otwórz",
   "6d59e1e516e53d17": "Wyświetl licencje",
   "6d64b21d97b4db50": "Bottega account · This computer is ready to connect",
+  "6d65d2df0bcb514f": "beta układ przestrzeni roboczej górny pasek kart poziomy pasek boczny wielokolumnowy karty półka dodaj minimalizuj open artifact szerokość",
   "6d67f965a43149e6": "Choose a computer",
   "6d68e5b480f74ad2": [
     "Nie udało się wczytać",
@@ -13728,6 +13744,7 @@
   "7f1ecb85ce32596b": "Nie udało się skopiować gałęzi",
   "7f209eb6bb209579": "Trasy",
   "7f29049c25857579": ["Wylogowano z ", ["server"]],
+  "7f293b2001d3c37d": "Przeglądarka",
   "7f2b2636c421ddf9": ["Użyj ", ["label"], " w trybie jasnym, obecnie aktywne"],
   "7f312331e19e4fea": "Transkrypcja na żywo przestała odpowiadać.",
   "7f44e2f331919f16": "Ta orientacja TIFF nie jest obsługiwana.",
@@ -13913,7 +13930,6 @@
     ]
   ],
   "8145f55f903eb788": "Example data",
-  "814d81763fb2f8ea": "beta top tab bar horizontal sidebar chrome tabs layout open artifact width",
   "814f90c6276141ed": "Konfiguracja",
   "814fc53dfb629524": "wygląd jasny ciemny systemowy tryb",
   "81637e5d81ca080e": "Łączenie",
@@ -15389,6 +15405,7 @@
   "90a9287acbfc9f3c": "Stop all",
   "90affb45e8855742": ["Otwórz na ", ["host"]],
   "90b0f565b2ad6d1a": "Kod",
+  "90b78a4372cfd64e": "Osiągnięto limit otwartych kart aplikacji. Najpierw zminimalizuj lub zamknij jedną z nich.",
   "90bdd3b254b5264a": "Span",
   "90c04a12582f36c6": ["Zaloguj się, aby kontynuować na ", ["host"]],
   "90c3a382ecefa0ce": "Brak pasujących poleceń, projektów ani wątków.",
@@ -16509,6 +16526,7 @@
   "9d13d5e6e4b955c8": "Dodaj urządzenie",
   "9d1ac088112b7b51": "Uruchamianie oficjalnego instalatora…",
   "9d1b5fc49478c312": "Rozpoczęty przez pierwsze uruchomienie",
+  "9d1c65bf768ada62": "Dodawaj karty obok siebie za pomocą „+ Dodaj”, zmieniaj ich kolejność przeciąganiem i minimalizuj je na górną półkę.",
   "9d272cd97e977ff6": [["host"], " nie odpowiedział na kontrolę stanu połączenia."],
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
   "9d32746c0e493ffb": "Beta",
@@ -16870,6 +16888,7 @@
     " z tego urządzenia i dodaj go ponownie."
   ],
   "a0723eefb9a880c7": "Umiejętność dostawcy",
+  "a07301ca6548448c": "Osiągnięto limit otwartych kart artefaktów. Najpierw zminimalizuj lub zamknij jedną z nich.",
   "a07b4fee59a129dc": "Połączone komputery",
   "a07cfe14a1b67ee4": ["Nie udało się wczytać powłoki: ", ["cause"]],
   "a08041ce01ad26cd": "Szukaj modeli",
@@ -18704,6 +18723,7 @@
   "b04661ee57be5a4b": "Wpisz slug modelu.",
   "b04d07a7e53f477b": "Model OpenRouter, który transkrybuje Twoje dyktowanie.",
   "b0526919863fa87e": "Nie udało się zaktualizować zaplanowanego zadania",
+  "b05931f157569956": "Dodaj kartę",
   "b05986334730cc93": ["Aktualizacja ", ["provider"], " ", ["version"], " nie powiodła się"],
   "b05ae817465ddd3d": "Interfejs API schowka jest niedostępny podczas kopiowania linku zgłoszenia.",
   "b05ec52a0eda3bc3": "vs",
@@ -18757,6 +18777,7 @@
   "b0e31fd17b86d6cb": "Uspiony",
   "b0e5817c14c6f615": ["Próbkowanie co ", ["ms"], " ms"],
   "b0e67819483ba238": "Nie udało się skopiować wzmianki",
+  "b0e84e35de44a0c3": "Terminal",
   "b0ee53f27b5d15c8": ["Nowy wątek na ", ["branch"]],
   "b0f02ddec2025ee5": "Otwiera się przez SSH. Wymaga Twojego klucza na tym komputerze",
   "b0f0eb1ac68d5dc8": "Clipboard API jest niedostępne.",
@@ -20851,6 +20872,7 @@
     ]
   ],
   "c45431083208136c": ["Uruchom ", ["title"], " teraz"],
+  "c45458479459e3f9": "Czat",
   "c45575c537bfaa12": ["Pobieranie aktualizacji (", ["percent"], "%)"],
   "c46600b6a15c453d": "podgląd skala strony karty procent",
   "c46db0d198f29fb3": "Skrót zapisany.",
@@ -21153,6 +21175,7 @@
   "c6cf90f7bf8cd51f": "Submoduły worktree",
   "c6d95913632d30f9": "Merging",
   "c6f1cf8fa65bd731": "Zapytaj agenta o te linie…",
+  "c6f8ad8eb55f0ca1": ["Minimalizuj ", ["title"]],
   "c6f9bb1c747cc0f0": "Zawijaj wiersze",
   "c6fcc247fc1ddb08": "Przywróć domyślne ustawienie sugerowania następnego promptu",
   "c6fd2848c9e031cd": ["Wpis licencji ", ["number"], " nie jest obiektem."],
@@ -21598,6 +21621,7 @@
   "ca6cfe1b46fe1045": "Urządzenia połączone przez sieć lokalną zostaną rozłączone. Istniejące tunele, takie jak Bottega Connect czy Tailscale HTTPS, będą nadal działać. Bottega uruchomi się ponownie.",
   "ca73498157ef75e0": ["Nagraj skrót snapshotu, obecnie ", ["shortcut"]],
   "ca77d995e6f1d5a0": ["Użyj ", ["label"], " na ", ["host"]],
+  "ca7992a9097a028a": "Nowy czat",
   "ca7beefc67c1d98b": "Add to queue",
   "ca81a81ea1106af9": "Prefiksy Conventional Commits, z krótkimi tytułami i opisami pull requestów.",
   "ca834f7ebabb9f37": [
@@ -21910,6 +21934,7 @@
   "cdda050d769e26c1": "Przełącz panel szczegółów wątku",
   "cddc988a3dec56bf": "Używa najnowszego commita gałęzi zdalnej śledzonej przez gałąź bazową, nawet gdy jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie na origin. Jeśli takiej gałęzi zdalnej nie ma, używa Twojej gałęzi lokalnej.",
   "cddefc89c74b753c": "Aktualizacje dostawców nie powiodły się",
+  "cdf1acc35d738b49": "Urządzenie",
   "cdf3d054142d3cdc": [
     ["label"],
     ": wykorzystano ",
@@ -22550,6 +22575,7 @@
   "d33f7093cbebf21c": "Zresetuj układ diffów do domyślnego",
   "d34613bf880c6c24": "Nic do zaktualizowania",
   "d3502e7db0cdb998": "Skrót klawiszowy",
+  "d3525873a1d4f72a": "Nowa karta",
   "d3552539c76d387a": "Osiągnięto limit skanowania. Niektóre projekty lub rozmowy mogą nie zostać uwzględnione.",
   "d356add77d113720": "Rozłącz",
   "d359c0e820b71a1f": "Punkt końcowy trace'ów",
@@ -23043,6 +23069,7 @@
   "d71f604a01deec35": "Błąd",
   "d72471303c3d1414": "Rozpoznawanie",
   "d724ac4919368a30": "Tło aktualizacji",
+  "d72587f37c0886ec": "Układ przestrzeni roboczej",
   "d72c13c30407b66f": "Zarządzany tunel",
   "d732f806391636c1": "Importuj",
   "d73be50d0ec65421": "Nie udało się skopiować kodu parowania",
@@ -23203,6 +23230,7 @@
   "d87189f4efe88d9a": "Spróbuj ponownie za chwilę.",
   "d87195520fdeccd9": "Usunąć wątek \\\"ten wątek\\\"?",
   "d87b38032676a512": "Wybierz repozytoria, nad którymi pracuje ten wątek",
+  "d87f14c8d9a1e099": "Przegląd",
   "d884ad0270324bcf": "Nie udało się przekonwertować obrazu na PNG.",
   "d8865a052fc68f70": [
     [
@@ -23874,6 +23902,7 @@
   ],
   "defe064067aaf23a": "Zapisany sekret, wprowadź nową wartość, aby go zastąpić",
   "df0b1926f0b24578": "Dodaj dostawcę",
+  "df0f764c756cc253": "Osiągnięto limit otwartych kart urządzeń. Najpierw zminimalizuj lub zamknij jedną z nich.",
   "df131db9261d633e": "Float device over chat",
   "df16ec348abc57fe": ["Przekierowano na :", ["port"]],
   "df1f1c41bacb6f2f": "https://… lub myapp://",
@@ -25219,6 +25248,7 @@
   ],
   "ebd8fcabd21bedb9": "Tylko do odczytu. Do 50 kolumn i 1024 znaków na komórkę. Zawartość obiektów blob jest pomijana.",
   "ebe3d7c09c1fc470": ["Pobrano aktualizację ", ["version"]],
+  "ebfb8b0bf0c186d9": "Osiągnięto limit otwartych kart przeglądarki. Najpierw zminimalizuj lub zamknij jedną z nich.",
   "ec010ae84682fb57": "Instalacja klienta relay zakończyła się bez statusu końcowego.",
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
   "ec06bd68825fefed": "Ten dokument zawiera nieobsługiwane deklaracje XML.",
@@ -25266,6 +25296,7 @@
   "ec93a8cc01dd0f08": "Zaktualizuj swoje serwery Bottega, aby przeglądać pull requesty.",
   "eca00c837b4b287f": ["Token ", ["host"]],
   "eca8f0f5e82dca02": "Diagnostyka",
+  "ecb840de2fc249ba": "Pull request",
   "ecb9684abcb07322": [
     "Aktywne konto ",
     {
@@ -26737,6 +26768,7 @@
   ],
   "fb40a2a667440af9": "Uruchom tam Bottega, a następnie połącz ponownie, aby powiązać automatycznie.",
   "fb4516dffeebe159": "Gotowe",
+  "fb451f7b6ea0f82a": ["Przywróć ", ["title"]],
   "fb46d4e1b2737a47": "Dodaj ten komputer",
   "fb4b8ea4d23ff2ea": ["Bottega ", ["version"]],
   "fb581dbaf544ca9c": [
@@ -26877,6 +26909,7 @@
   "fcb3e06b291f007b": "Tytuł projektu nie może być pusty",
   "fcb59aa57586e96b": "Wykonaj rebase stacku",
   "fcb5f3c4d4753326": "To połączenie nie może zatwierdzać poleceń. Użyj klienta, który może korzystać z terminala.",
+  "fcbce7a967704a9e": "Diff",
   "fcc3128b08de70fe": "Wybierz projekt",
   "fcc675dbe55a5611": "Autor",
   "fccf8a01b9edab46": "Domyślne się różnią. Wybierz jedno środowisko albo wspólny model, aby edytować wysiłek.",

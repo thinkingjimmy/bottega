@@ -33,6 +33,15 @@ import {
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 // bottega: Keep device picker return logic in a Bottega helper.
 import { replaceDeviceSurfaceWithPicker } from "./bottega/device/devicePanelSurface";
+// bottega: Keep Multi-column minimize, restore, reorder, and visible-fallback logic in a Bottega helper.
+import {
+  applyMinimizeSurfaces,
+  applyReorderSurfaces,
+  applyRestoreSurfaces,
+  reconcileMinimizedPanelState,
+  sanitizePersistedMinimizedIds,
+  unminimizePanelSurface,
+} from "./bottega/panel/multiColumnStore.logic";
 import type { ChatFileAttachment } from "./types";
 
 const RIGHT_PANEL_KINDS = [
@@ -171,7 +180,8 @@ export function decodeThreadSurface(surface: object): ThreadSurface | null {
 }
 
 const RIGHT_PANEL_STORAGE_KEY = "t3code:right-panel-state:v2";
-const RIGHT_PANEL_STORAGE_VERSION = 16;
+// bottega: v17 persists optional minimizedSurfaceIds for Labs Multi-column cards.
+const RIGHT_PANEL_STORAGE_VERSION = 17;
 
 export const PULL_REQUESTS_PANEL_REF = scopeThreadRef(
   EnvironmentId.make("pull-requests-panel"),
@@ -197,6 +207,8 @@ export interface ThreadRightPanelState {
   isOpen: boolean;
   activeSurfaceId: string | null;
   surfaces: RightPanelSurface[];
+  // bottega: Surface IDs minimized into the Labs Multi-column top shelf.
+  minimizedSurfaceIds?: string[];
   dismissedDeviceSurfaceIds?: string[];
   maximized?: true;
   proactiveDiffTurnId?: RunId;
@@ -326,6 +338,14 @@ interface RightPanelStoreState {
   closeAllSurfaces: (ref: ScopedThreadRef) => void;
   moveSurface: (ref: ScopedThreadRef, surfaceId: string, toIndex: number) => void;
   moveSurfaces: (ref: ScopedThreadRef, surfaceIds: readonly string[], targetId: string) => void;
+  // bottega: Minimize, restore, and reorder cards in Labs Multi-column workspace mode.
+  minimizeSurfaces: (ref: ScopedThreadRef, surfaceIds: readonly string[]) => void;
+  restoreSurfaces: (
+    ref: ScopedThreadRef,
+    surfaceIds: readonly string[],
+    activateId?: string,
+  ) => void;
+  reorderSurfaces: (ref: ScopedThreadRef, orderedSurfaceIds: readonly string[]) => void;
   reconcileBrowserSurfaces: (
     ref: ScopedThreadRef,
     tabIds: readonly string[],
@@ -531,14 +551,19 @@ const upsertSurface = (
   current: ThreadRightPanelState,
   surface: RightPanelSurface,
   activate = true,
-): ThreadRightPanelState => ({
-  ...current,
-  isOpen: true,
-  surfaces: current.surfaces.some((entry) => entry.id === surface.id)
-    ? current.surfaces
-    : [...current.surfaces, surface],
-  activeSurfaceId: activate ? surface.id : current.activeSurfaceId,
-});
+): ThreadRightPanelState =>
+  // bottega: Restoring or reopening a minimized surface unminimizes it in Multi-column mode.
+  unminimizePanelSurface(
+    {
+      ...current,
+      isOpen: true,
+      surfaces: current.surfaces.some((entry) => entry.id === surface.id)
+        ? current.surfaces
+        : [...current.surfaces, surface],
+      activeSurfaceId: activate ? surface.id : current.activeSurfaceId,
+    },
+    surface.id,
+  );
 
 const updateThreadStateMap = (
   byThreadKey: Record<string, ThreadRightPanelState>,
@@ -546,11 +571,14 @@ const updateThreadStateMap = (
   updater: (current: ThreadRightPanelState) => ThreadRightPanelState,
 ): Record<string, ThreadRightPanelState> => {
   const current = byThreadKey[threadKey] ?? EMPTY_THREAD_STATE;
-  const next = updater(current);
+  // bottega: Prune minimized IDs, enforce Multi-column quotas, and keep activeSurfaceId on a visible surface.
+  const next = reconcileMinimizedPanelState(threadKey, current, updater(current));
   if (
     !next.isOpen &&
     next.activeSurfaceId === null &&
     next.surfaces.length === 0 &&
+    // bottega: Retain thread state only if minimized IDs remain.
+    !next.minimizedSurfaceIds?.length &&
     !next.dismissedDeviceSurfaceIds?.length &&
     next.proactiveDiffTurnId === undefined &&
     next.proactiveSubagentsKey === undefined &&
@@ -746,7 +774,8 @@ const withoutTerminal = (
 
 const activated = (current: ThreadRightPanelState, surfaceId: string): ThreadRightPanelState =>
   current.surfaces.some((surface) => surface.id === surfaceId)
-    ? { ...current, isOpen: true, activeSurfaceId: surfaceId }
+    ? // bottega: Activating a minimized surface restores it in Multi-column mode.
+      unminimizePanelSurface({ ...current, isOpen: true, activeSurfaceId: surfaceId }, surfaceId)
     : current;
 
 const closeAction = (
@@ -933,6 +962,8 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                   isOpen,
                   surfaces,
                   activeSurfaceId,
+                  // bottega: Sanitize persisted minimizedSurfaceIds against decoded surfaces.
+                  ...sanitizePersistedMinimizedIds(surfaces, validThreadState?.minimizedSurfaceIds),
                   ...(typeof validThreadState?.proactiveDiffTurnId === "string"
                     ? { proactiveDiffTurnId: RunId.make(validThreadState.proactiveDiffTurnId) }
                     : {}),
@@ -1328,20 +1359,24 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             const previewIndex = preview
               ? withoutStandaloneExplorer.findIndex(isPreviewFileSurface)
               : -1;
-            return {
-              ...current,
-              isOpen: true,
-              activeSurfaceId: surface.id,
-              surfaces: existing
-                ? withoutStandaloneExplorer.map((entry) =>
-                    entry.id === surface.id ? surface : entry,
-                  )
-                : previewIndex < 0
-                  ? [...withoutStandaloneExplorer, surface]
-                  : withoutStandaloneExplorer.map((entry, index) =>
-                      index === previewIndex ? surface : entry,
-                    ),
-            };
+            // bottega: Opening a file restores it if it was minimized in Multi-column mode.
+            return unminimizePanelSurface(
+              {
+                ...current,
+                isOpen: true,
+                activeSurfaceId: surface.id,
+                surfaces: existing
+                  ? withoutStandaloneExplorer.map((entry) =>
+                      entry.id === surface.id ? surface : entry,
+                    )
+                  : previewIndex < 0
+                    ? [...withoutStandaloneExplorer, surface]
+                    : withoutStandaloneExplorer.map((entry, index) =>
+                        index === previewIndex ? surface : entry,
+                      ),
+              },
+              surface.id,
+            );
           }),
         ),
       keepFile: (ref, requestedPath) =>
@@ -1384,7 +1419,11 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 ? []
                 : [surface];
             });
-            return { ...current, isOpen: true, activeSurfaceId: target.id, surfaces };
+            // bottega: Navigating to a folder/file restores the target if it was minimized.
+            return unminimizePanelSurface(
+              { ...current, isOpen: true, activeSurfaceId: target.id, surfaces },
+              target.id,
+            );
           }),
         ),
       openAttachment: (ref, attachment) =>
@@ -1548,6 +1587,27 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             surfaces.splice(insertIndex, 0, ...moving);
             return { ...current, surfaces };
           }),
+        ),
+      // bottega: Minimize, restore, and reorder cards in Labs Multi-column workspace mode.
+      minimizeSurfaces: (ref, surfaceIds) => {
+        const threadKey = scopedThreadKey(ref);
+        set((state) =>
+          userAction(state, threadKey, (current) =>
+            applyMinimizeSurfaces(threadKey, current, surfaceIds),
+          ),
+        );
+      },
+      restoreSurfaces: (ref, surfaceIds, activateId) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) =>
+            applyRestoreSurfaces(current, surfaceIds, activateId),
+          ),
+        ),
+      reorderSurfaces: (ref, orderedSurfaceIds) =>
+        set((state) =>
+          updateThread(state, scopedThreadKey(ref), (current) =>
+            applyReorderSurfaces(current, orderedSurfaceIds),
+          ),
         ),
       reconcileBrowserSurfaces: (ref, tabIds, hiddenTabIds, openerTabIds) => {
         const state = get();
