@@ -10,7 +10,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import { BaseTableIndexEntry, ProjectDbError } from "@t3tools/contracts";
+import { BaseTableIndexEntry, ProjectDbError, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import type { BaseCatalog } from "../worker/Connection.ts";
 import { nameKey } from "../worker/SqlPolicy.ts";
@@ -90,27 +90,51 @@ export async function refreshBaseIndex(
   );
   const touchedKeys = new Set((options?.touchedTables ?? []).map((name) => nameKey(name)));
   const renamedFrom = new Map<string, string>();
+  const movedAwayKeys = new Set<string>();
   for (const migration of moves) {
     const destinations = migration.flatMap(({ from, to }) => {
+      const fromKey = nameKey(from);
+      movedAwayKeys.add(fromKey);
       if (to !== undefined) {
         const toKey = nameKey(to);
         touchedKeys.add(toKey);
-        renamedFrom.set(toKey, nameKey(from));
+        renamedFrom.set(toKey, fromKey);
       }
-      return pins.delete(nameKey(from)) && to !== undefined ? [nameKey(to)] : [];
+      return pins.delete(fromKey) && to !== undefined ? [nameKey(to)] : [];
     });
     for (const name of destinations) pins.add(name);
   }
   const previousByName = new Map((previous?.tables ?? []).map((row) => [nameKey(row.name), row]));
+  const previousById = new Map(
+    (previous?.tables ?? []).flatMap((row) => (row.tableId ? [[row.tableId, row] as const] : [])),
+  );
   const now = new Date().toISOString();
   const tables = current
     .filter(({ name }) => !nameKey(name).startsWith("_base_"))
-    .map(({ name, description, createdAt }) => {
+    .map(({ name, description, tableId, createdAt, createdByThread }) => {
       const key = nameKey(name);
       const priorKey = renamedFrom.get(key);
-      const prior =
-        previousByName.get(key) ?? (priorKey ? previousByName.get(priorKey) : undefined);
+      const trimmedTableId = tableId?.trim();
+      const matchedById = trimmedTableId ? previousById.get(trimmedTableId) : undefined;
+      const candidatePrior =
+        matchedById ??
+        (priorKey
+          ? previousByName.get(priorKey)
+          : movedAwayKeys.has(key)
+            ? undefined
+            : previousByName.get(key));
+      const sameIdentity =
+        candidatePrior !== undefined &&
+        (trimmedTableId === undefined ||
+          candidatePrior.tableId === undefined ||
+          candidatePrior.tableId === trimmedTableId);
+      const prior = sameIdentity ? candidatePrior : undefined;
+      const resolvedTableId = trimmedTableId || prior?.tableId;
       const resolvedCreatedAt = createdAt ?? prior?.createdAt;
+      const trimmedCreatedByThread = createdByThread?.trim();
+      const resolvedCreatedByThread = trimmedCreatedByThread
+        ? ThreadId.make(trimmedCreatedByThread)
+        : prior?.createdByThread;
       const changed =
         !prior || prior.name !== name || prior.description !== description || touchedKeys.has(key);
       const updatedAt = changed
@@ -118,12 +142,20 @@ export async function refreshBaseIndex(
           ? now
           : prior?.updatedAt
         : (prior?.updatedAt ?? resolvedCreatedAt);
+      const pinned =
+        candidatePrior !== undefined && !sameIdentity
+          ? false
+          : matchedById !== undefined
+            ? pins.has(key) || matchedById.pinned
+            : pins.has(key);
       return {
         name,
         description,
-        pinned: pins.has(key),
+        pinned,
+        ...(resolvedTableId ? { tableId: resolvedTableId } : {}),
         ...(resolvedCreatedAt ? { createdAt: resolvedCreatedAt } : {}),
         ...(updatedAt ? { updatedAt } : {}),
+        ...(resolvedCreatedByThread ? { createdByThread: resolvedCreatedByThread } : {}),
       };
     });
   if (

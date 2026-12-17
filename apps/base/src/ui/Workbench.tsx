@@ -36,13 +36,7 @@ import { pageRows, rowCount } from "../data/queries";
 import type { ColumnActions } from "./chrome/ColumnMenu";
 import { MobileActionDock } from "./chrome/MobileActionDock";
 import { MobileMoreSheet } from "./chrome/MobileMoreSheet";
-import {
-  MobileTableBar,
-  TableActionsMenu,
-  TableDescriptionInfo,
-  TableHeader,
-  type TableActionMenuProps,
-} from "./chrome/TableHeader";
+import { MobileTableBar, TableHeader, type TableActionMenuProps } from "./chrome/TableHeader";
 import { ViewToolbar } from "./chrome/ViewToolbar";
 import { DeferredView, loadChartView, loadMapView } from "./DeferredView";
 import { FormDialog } from "./editors/FormDialog";
@@ -696,8 +690,8 @@ export function Workbench({
             onMore={() => setMoreOpen(true)}
           />
         )
-      ) : compactLayout ? null : (
-        <TableHeader switcher={switcher} table={table} {...tableActions} />
+      ) : (
+        <TableHeader switcher={switcher} table={table} compact={compactLayout} {...tableActions} />
       )}
       <ViewToolbar
         table={table}
@@ -722,16 +716,6 @@ export function Workbench({
         }}
         compact={compactLayout}
         mobile={mobileLayout}
-        heading={compactLayout ? table.name : undefined}
-        leading={
-          compactLayout ? (
-            <div className="panel-table-controls">
-              {switcher}
-              {table.description ? <TableDescriptionInfo description={table.description} /> : null}
-              <TableActionsMenu {...tableActions} compact />
-            </div>
-          ) : undefined
-        }
       />
       {writeError || count?.error ? <ReadError error={writeError || count?.error} /> : null}
       {view.config.missingColumns?.length ? (

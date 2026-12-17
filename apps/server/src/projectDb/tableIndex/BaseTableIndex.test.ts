@@ -25,7 +25,13 @@ async function projectRoot() {
 
 const catalog = (
   migrationId: number,
-  tables: ReadonlyArray<{ name: string; description: string; createdAt?: string }>,
+  tables: ReadonlyArray<{
+    name: string;
+    description: string;
+    tableId?: string;
+    createdAt?: string;
+    createdByThread?: string;
+  }>,
   moves: ReadonlyArray<ReadonlyArray<{ from: string; to?: string }>> = [],
 ) =>
   (() =>
@@ -40,20 +46,95 @@ it("a pin follows its table through a rename migration", async () => {
   try {
     await refreshBaseIndex(
       root,
-      catalog(1, [{ name: "entries", description: "Records a label and amount." }]),
+      catalog(1, [
+        {
+          name: "entries",
+          description: "Records a label and amount.",
+          tableId: "tbl-entries",
+          createdByThread: "thread-origin",
+        },
+      ]),
     );
     await setBaseTablePinned(root, "entries", true);
     await refreshBaseIndex(
       root,
       catalog(
         2,
-        [{ name: "ledger", description: "Records a label and amount." }],
+        [{ name: "ledger", description: "Records a label and amount.", tableId: "tbl-entries" }],
         [[{ from: "entries", to: "ledger" }]],
       ),
     );
     expect(await readBaseIndex(root)).toEqual([
-      { name: "ledger", description: "Records a label and amount.", pinned: true },
+      {
+        name: "ledger",
+        description: "Records a label and amount.",
+        pinned: true,
+        tableId: "tbl-entries",
+        createdByThread: "thread-origin",
+      },
     ]);
+    // Recreating a dropped name with a new tableId drops the old pin and does not inherit thread metadata.
+    await refreshBaseIndex(
+      root,
+      catalog(
+        3,
+        [{ name: "ledger", description: "Fresh ledger.", tableId: "tbl-fresh" }],
+        [[{ from: "ledger" }]],
+      ),
+    );
+    expect(await readBaseIndex(root)).toEqual([
+      {
+        name: "ledger",
+        description: "Fresh ledger.",
+        pinned: false,
+        tableId: "tbl-fresh",
+      },
+    ]);
+
+    // An ID-less legacy index that renames a pinned table and recreates the old name in one refresh
+    // moves the pin to the renamed table without re-pinning the newly created table.
+    const legacyRoot = await projectRoot();
+    try {
+      await refreshBaseIndex(
+        legacyRoot,
+        catalog(1, [
+          {
+            name: "entries",
+            description: "Legacy entries.",
+            createdByThread: "thread-legacy",
+          },
+        ]),
+      );
+      await setBaseTablePinned(legacyRoot, "entries", true);
+      await refreshBaseIndex(
+        legacyRoot,
+        catalog(
+          2,
+          [
+            { name: "ledger", description: "Legacy entries.", tableId: "tbl-legacy-moved" },
+            { name: "entries", description: "Brand new entries.", tableId: "tbl-new-entries" },
+          ],
+          [[{ from: "entries", to: "ledger" }]],
+        ),
+      );
+      expect(await readBaseIndex(legacyRoot)).toEqual([
+        {
+          name: "ledger",
+          description: "Legacy entries.",
+          pinned: true,
+          tableId: "tbl-legacy-moved",
+          createdByThread: "thread-legacy",
+        },
+        {
+          name: "entries",
+          description: "Brand new entries.",
+          pinned: false,
+          tableId: "tbl-new-entries",
+        },
+      ]);
+    } finally {
+      await NodeFSP.rm(legacyRoot, { recursive: true, force: true });
+    }
   } finally {
     await NodeFSP.rm(root, { recursive: true, force: true });
   }

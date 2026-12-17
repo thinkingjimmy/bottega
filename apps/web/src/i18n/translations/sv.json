@@ -3472,6 +3472,7 @@
   "253b49d79f6c9a18": "Kunde inte avbryta automatisk merge för stacken",
   "253f6d9237b130af": "Den nuvarande URL:en slutar fungera.",
   "25432b92f63341de": "Slumpa",
+  "2543655df54b5176": "Aktiva",
   "254a0df29d26ca17": "Blandat",
   "25514bc3306419ab": "Starta WSL-backenden",
   "2554f7aab4b81424": [
@@ -4870,6 +4871,7 @@
   "3392a38671707f35": "Spara aktuell vy…",
   "339470bb57105486": "Vik enheten",
   "339b42e29c635290": "Skapa ett designsystem",
+  "33a34961292640e4": "Byt konversation",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "Kunde inte ladda ned uppdateringen. Kontrollera anslutningen och försök igen.",
   "33c02c55555d380f": "Den här installationen saknar filer som behövs för att starta. Installera om den för att åtgärda problemet.",
@@ -13947,6 +13949,7 @@
   "8ac7383058617d75": "Tillgänglig",
   "8acdb96ca18744ad": "Översätt till engelska",
   "8ad0c5cca6bc8209": "Läser in bild",
+  "8ad66ffd65de6c2e": "Dölj konversation",
   "8ad6e11f6c70f005": "Visa på värden",
   "8ad71d41ce8a808e": "Förlopp för installationen av reläklienten",
   "8adb8d5bf0dd8021": "Datorns belastning",
@@ -17303,6 +17306,7 @@
     " för att uppdatera, så ansluter den automatiskt."
   ],
   "aecd9dc9516169d2": "Filväljare",
+  "aecfa12498cf6ec4": "Öppna konversation",
   "aed00530c8bb0c82": ["Lägga till backenden på ", ["origin"], "?"],
   "aed147971ae54e39": "Kunde inte kopiera",
   "aed3c03f29d8a756": "Den här tråden har ingen sökväg till arbetsytan att kopiera.",
@@ -17320,6 +17324,7 @@
       }
     ]
   ],
+  "aed763efb0a6d555": "Ny tråd",
   "aeddc34d9d320a6c": "Låt den här datorn ansluta",
   "aee0d3fc14ca731a": "Ange en parkopplingstoken för att fortsätta.",
   "aee22143bb614c5a": [
@@ -24282,6 +24287,7 @@
       }
     ]
   ],
+  "f3bcfdb45a006756": "Vad ska vi bygga?",
   "f3ccff9ed3620d1d": ["Kunde inte öppna i ", ["editor"]],
   "f3cd1ab45268f350": "läs- och skrivåtkomst till pull requests och innehåll",
   "f3d22b20bb1626fd": "Leverantörens uppdateringskommando kunde inte startas.",

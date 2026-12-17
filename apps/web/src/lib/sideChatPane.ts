@@ -9,6 +9,8 @@ import type {
   SideThreadOpenTarget,
 } from "@t3tools/contracts";
 
+// bottega: Reuse Base third-column launch metadata type from Bottega's Base module.
+import type { BaseChatLaunchContext } from "../bottega/base/baseChatStore.logic";
 import type { ToolCallDiffTarget } from "../diffPanelStore";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
 import type { useNavigate } from "@tanstack/react-router";
@@ -32,8 +34,12 @@ export function isInSideChatPane(target: EventTarget | null): boolean {
 export interface SideChatParentPanel {
   /** The thread whose panel shows the embedded one. */
   readonly hostRef: ScopedThreadRef;
-  readonly openToolDiff: (target: ToolCallDiffTarget) => void;
-  readonly runShellCommand: (command: string) => void;
+  // bottega: Embedded panes without diff or terminal surfaces can omit these callbacks to hide unsupported actions.
+  readonly openToolDiff?: ((target: ToolCallDiffTarget) => void) | undefined;
+  readonly runShellCommand?: ((command: string) => void) | undefined;
+  // bottega: Embedded Base third-column drafts lock to the table's project and report their launched thread.
+  readonly lockProject?: boolean;
+  readonly baseChat?: BaseChatLaunchContext;
 }
 
 /**

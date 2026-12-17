@@ -3688,6 +3688,7 @@
   "253b49d79f6c9a18": "Nie udało się anulować automatycznego scalania stacku",
   "253f6d9237b130af": "Obecny adres URL przestanie działać.",
   "25432b92f63341de": "Losuj",
+  "2543655df54b5176": "Aktywne",
   "254a0df29d26ca17": "Mieszany",
   "25514bc3306419ab": "Uruchom backend WSL",
   "2554f7aab4b81424": [
@@ -5137,6 +5138,7 @@
   "3392a38671707f35": "Zapisz bieżący widok…",
   "339470bb57105486": "Złóż urządzenie",
   "339b42e29c635290": "Create a design system",
+  "33a34961292640e4": "Przełącz rozmowę",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "Nie udało się pobrać aktualizacji. Sprawdź połączenie i spróbuj ponownie.",
   "33c02c55555d380f": "W tej instalacji brakuje plików potrzebnych do uruchomienia. Zainstaluj ją ponownie, aby rozwiązać problem.",
@@ -14878,6 +14880,7 @@
   "8ac7383058617d75": "Dostępne",
   "8acdb96ca18744ad": "Tłumacz na angielski",
   "8ad0c5cca6bc8209": "Wczytywanie obrazu",
+  "8ad66ffd65de6c2e": "Ukryj rozmowę",
   "8ad6e11f6c70f005": "Zobacz na hoście",
   "8ad71d41ce8a808e": "Postęp instalacji klienta relay",
   "8adb8d5bf0dd8021": "Obciążenie maszyny",
@@ -18486,6 +18489,7 @@
     ", aby zaktualizować — połączy się automatycznie."
   ],
   "aecd9dc9516169d2": "Wybór pliku",
+  "aecfa12498cf6ec4": "Otwórz rozmowę",
   "aed00530c8bb0c82": ["Dodać backend pod ", ["origin"], "?"],
   "aed147971ae54e39": "Nie udało się skopiować",
   "aed3c03f29d8a756": "Ten wątek nie ma ścieżki obszaru roboczego do skopiowania.",
@@ -18503,6 +18507,7 @@
       }
     ]
   ],
+  "aed763efb0a6d555": "Nowy wątek",
   "aeddc34d9d320a6c": "Dodaj ten komputer do konta",
   "aee0d3fc14ca731a": "Podaj token parowania, aby kontynuować.",
   "aee22143bb614c5a": [
@@ -26019,6 +26024,7 @@
       }
     ]
   ],
+  "f3bcfdb45a006756": "Co mamy zbudować?",
   "f3ccff9ed3620d1d": ["Nie udało się otworzyć w ", ["editor"]],
   "f3cd1ab45268f350": "odczyt i zapis pull requestów i zawartości",
   "f3d22b20bb1626fd": "Nie udało się uruchomić polecenia aktualizacji dostawcy.",

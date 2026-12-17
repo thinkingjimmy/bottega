@@ -60,6 +60,8 @@ import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
 import { TriageDraftHero } from "./TriageDraftHero";
+// bottega: Keep locked-project draft hero markup in Bottega's Base directory.
+import { LockedProjectDraftHero } from "~/bottega/base/LockedProjectDraftHero";
 
 const ADD_PROJECT_VALUE = "add-project";
 
@@ -74,12 +76,16 @@ interface DraftHeroHeadlineProps {
   readonly draftId: DraftId | null;
   readonly activeProjectRef: ScopedProjectRef | null;
   readonly activeProjectTitle: string | null;
+  // bottega: Locks embedded Base drafts to the table's owning project without switcher or scratch actions.
+  readonly lockProject?: boolean;
 }
 
 export function DraftHeroHeadline({
   draftId,
   activeProjectRef,
   activeProjectTitle,
+  // bottega: Embedded Base drafts default to unlocked unless hosted by Base's third column.
+  lockProject = false,
 }: DraftHeroHeadlineProps) {
   const gt = useGT();
   const projects = useProjects();
@@ -245,6 +251,13 @@ export function DraftHeroHeadline({
         machineLabel={environment?.label ?? null}
         serverVersion={environment?.serverConfig?.environment.serverVersion ?? null}
       />
+    );
+  }
+
+  // bottega: Embedded Base drafts keep a clean locked-project headline without project switching or scratch links.
+  if (lockProject) {
+    return (
+      <LockedProjectDraftHero isScratchDraft={isScratchDraft} projectTitle={resolvedProjectTitle} />
     );
   }
 

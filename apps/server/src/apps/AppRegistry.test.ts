@@ -43,7 +43,13 @@ it.effect("returns pinned Base tables in AppRegistry.get", () =>
         JSON.stringify({
           version: 1,
           tables: [
-            { name: "Ledger", groupLabel: "Finance", description: "", pinned: true },
+            {
+              name: "Ledger",
+              groupLabel: "Finance",
+              description: "",
+              pinned: true,
+              createdByThread: "thread-ledger",
+            },
             { name: "Budget", groupLabel: "Finance", description: "", pinned: false },
           ],
         }),
@@ -118,6 +124,9 @@ it.effect("returns pinned Base tables in AppRegistry.get", () =>
     }).pipe(Effect.provide(layer));
 
     expect(detail.baseTablePins).toEqual(["Ledger"]);
+    expect(detail.baseTables?.find((table) => table.name === "Ledger")?.createdByThread).toBe(
+      "thread-ledger",
+    );
     expect(detail.pinned).toBe(false);
 
     const afterPin = yield* Effect.gen(function* () {

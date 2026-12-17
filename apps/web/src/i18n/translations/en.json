@@ -3452,6 +3452,7 @@
   "253b49d79f6c9a18": "Could not cancel stack auto-merge",
   "253f6d9237b130af": "The current URL stops working.",
   "25432b92f63341de": "Randomize",
+  "2543655df54b5176": "Active",
   "254a0df29d26ca17": "Mixed",
   "25514bc3306419ab": "Start the WSL backend",
   "2554f7aab4b81424": [
@@ -4831,6 +4832,7 @@
   "3392a38671707f35": "Save current view…",
   "339470bb57105486": "Fold device",
   "339b42e29c635290": "Create a design system",
+  "33a34961292640e4": "Switch conversation",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "Could not download the update. Check your connection and retry.",
   "33c02c55555d380f": "This installation is missing files it needs to start. Reinstall it to fix it.",
@@ -13846,6 +13848,7 @@
   "8ac7383058617d75": "Available",
   "8acdb96ca18744ad": "Translate to English",
   "8ad0c5cca6bc8209": "Loading image",
+  "8ad66ffd65de6c2e": "Hide conversation",
   "8ad6e11f6c70f005": "View on host",
   "8ad71d41ce8a808e": "Relay client installation progress",
   "8adb8d5bf0dd8021": "Machine load",
@@ -17195,6 +17198,7 @@
     " to update, and it will connect automatically."
   ],
   "aecd9dc9516169d2": "File picker",
+  "aecfa12498cf6ec4": "Open conversation",
   "aed00530c8bb0c82": ["Add the backend at ", ["origin"], "?"],
   "aed147971ae54e39": "Failed to copy",
   "aed3c03f29d8a756": "This thread does not have a workspace path to copy.",
@@ -17212,6 +17216,7 @@
       }
     ]
   ],
+  "aed763efb0a6d555": "New thread",
   "aeddc34d9d320a6c": "Let this computer join",
   "aee0d3fc14ca731a": "Enter a pairing token to continue.",
   "aee22143bb614c5a": [
@@ -24120,6 +24125,7 @@
       }
     ]
   ],
+  "f3bcfdb45a006756": "What should we build?",
   "f3ccff9ed3620d1d": ["Could not open in ", ["editor"]],
   "f3cd1ab45268f350": "read and write access to pull requests and contents",
   "f3d22b20bb1626fd": "The provider update command could not be started.",

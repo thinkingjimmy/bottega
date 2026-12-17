@@ -1,11 +1,11 @@
 /**
- * [INPUT]: The table's views, the active view and its save state, write permissions, column actions, and optional compact table controls.
- * [OUTPUT]: View tabs, view actions, list sorting, Kanban grouping, filters, fields, row creation, and the merged single-row desktop toolbar.
- * [POS]: The toolbar above each Base view; on desktop surfaces it merges table switching and view controls into one row.
+ * [INPUT]: The table's views, the active view and its save state, write permissions, and column actions.
+ * [OUTPUT]: View tabs, view actions, list sorting, Kanban grouping, filters, fields, and row creation for desktop Row 2 and mobile view bars.
+ * [POS]: The view-level toolbar beneath TableHeader in Base's two-row desktop header, and the view-tab strip on narrow touch screens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import {
   ChartPie,
   Ellipsis,
@@ -68,8 +68,6 @@ export function ViewToolbar({
   changeGroup,
   compact = false,
   mobile = false,
-  leading,
-  heading,
 }: {
   table: BaseTable;
   views: View[];
@@ -89,14 +87,11 @@ export function ViewToolbar({
   changeGroup: (column: string) => void;
   compact?: boolean | undefined;
   mobile?: boolean | undefined;
-  leading?: ReactNode | undefined;
-  heading?: string | undefined;
 }) {
   const t = useBaseText();
   const activeTabRef = useRef<HTMLDivElement>(null);
   const list = view.kind === "list" ? view.config : undefined;
   const reason = !canWrite ? t("readOnly") : !writable ? t("noPrimaryKey") : undefined;
-  const Container = leading ? "header" : "div";
 
   useEffect(() => {
     if (!mobile) return;
@@ -198,25 +193,16 @@ export function ViewToolbar({
   );
   return (
     <>
-      <Container
+      <div
         className={
-          leading
+          compact
             ? "view-toolbar panel-toolbar"
             : mobile
               ? "view-toolbar mobile-view-tabs-bar"
               : "view-toolbar"
         }
       >
-        {heading ? <h1 className="sr-only">{heading}</h1> : null}
-        {leading ? (
-          <div className="panel-toolbar-main">
-            {leading}
-            <span className="panel-toolbar-sep" aria-hidden />
-            {tabs}
-          </div>
-        ) : (
-          tabs
-        )}
+        {tabs}
         {mobile ? null : (
           <div className="view-actions">
             {list ? (
@@ -319,7 +305,7 @@ export function ViewToolbar({
             </Button>
           </div>
         )}
-      </Container>
+      </div>
       {reason ? (
         <p role="status" className="read-only">
           {reason}

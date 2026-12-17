@@ -13,6 +13,8 @@ import {
 } from "@t3tools/contracts";
 // bottega: Open saved Designs through the existing preview operation.
 import { OpenArtifactUnavailableError } from "@t3tools/contracts";
+// bottega: Stamp Base side-chat launches outside inherited ws.ts.
+import { baseSideChatOrigin } from "./bottega/baseSideChatOrigin.ts";
 // bottega: Keep Space Base table CRUD and Open Artifact WS dispatchers out of inherited ws.ts.
 import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
 // bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
@@ -3709,6 +3711,8 @@ const layerWsRpc = (
                         interactionMode: input.interactionMode,
                         workspaceStrategy,
                         ...(input.group === undefined ? {} : { group: input.group }),
+                        // bottega: Stamp Base table side-chat launches with server-trusted Base origin.
+                        ...baseSideChatOrigin(input),
                         ...(input.initialMessage === undefined
                           ? {}
                           : {

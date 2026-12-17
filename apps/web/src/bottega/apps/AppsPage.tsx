@@ -29,11 +29,13 @@ import {
   useSidebar,
 } from "../../components/ui/sidebar";
 import { toastManager } from "../../components/ui/toast";
+import { cn } from "../../lib/utils";
 import { useConnectedEnvironmentIds } from "../../state/environments";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { useQuietThreadShells } from "../../state/entities";
+import { baseTableSideThreadAttention, isBaseTableSideThread } from "../base/baseChatStore.logic";
 import { SidebarDeveloperApps } from "../directory/SidebarDeveloperApps";
 import { useDirectorySidebarEntry } from "../directory/directorySettings";
 import { RenameItemDialog } from "../space/RenameItemDialog";
@@ -338,9 +340,11 @@ function SidebarEnvironmentApps({
   tableNames: ReadonlyMap<string, number>;
   dismiss: () => void;
 }) {
+  const gt = useGT();
   const taskGroups = new Map<string, EnvironmentThreadShell[]>();
   for (const thread of threads) {
     if (!thread.origin || thread.projectId === null) continue;
+    if (thread.origin.appId === BOTTEGA_BASE_APP_ID) continue;
     const key = appKey(thread.projectId, thread.origin.appId);
     const group = taskGroups.get(key) ?? [];
     group.push(thread);
@@ -353,6 +357,11 @@ function SidebarEnvironmentApps({
         const route = baseTableRoute(table);
         const label = (tableNames.get(table) ?? 0) > 1 ? `${table} · ${app.projectName}` : table;
         const link = appLink(app, isPrimary ? undefined : environmentId);
+        const tableIdentity = { tableName: table, tableId: app.baseTablePinIds?.[table] };
+        const tableThreads = threads.filter((thread) =>
+          isBaseTableSideThread(thread, environmentId, app.projectId, tableIdentity),
+        );
+        const attention = baseTableSideThreadAttention(tableThreads);
         return (
           <SidebarMenuItem key={JSON.stringify([app.projectId, table])}>
             <SidebarAppRow
@@ -367,7 +376,17 @@ function SidebarEnvironmentApps({
               render={<Link {...link} search={{ ...link.search, route }} />}
             >
               <SidebarGridIcon table />
-              <span>{label}</span>
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+              {attention ? (
+                <span
+                  data-base-table-status={attention}
+                  aria-label={attention === "attention" ? gt`Needs attention` : gt`Working`}
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    attention === "attention" ? "bg-warning" : "animate-pulse bg-info",
+                  )}
+                />
+              ) : null}
             </SidebarAppRow>
           </SidebarMenuItem>
         );

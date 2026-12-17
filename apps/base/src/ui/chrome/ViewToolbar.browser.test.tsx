@@ -13,7 +13,7 @@ import { TooltipProvider } from "../../components/overlays/tooltip";
 import type { SqlRow } from "../../core/model/base-values";
 import type { BaseTable } from "../../data/catalog";
 import { BaseLocaleProvider, initBaseLocale } from "../i18n/translate";
-import { TableActionsMenu, TableDescriptionInfo } from "./TableHeader";
+import { TableHeader } from "./TableHeader";
 import { TableSwitcher } from "./TablePicker";
 import { ViewToolbar } from "./ViewToolbar";
 
@@ -70,7 +70,7 @@ const table: BaseTable = {
   ],
 };
 
-it("keeps view tabs visible inside a 302 px panel even with a long table name", async () => {
+it("renders a two-row desktop header and keeps view tabs visible inside a 302 px panel even with a long table name", async () => {
   await initBaseLocale("en");
   const container = document.createElement("div");
   Object.assign(container.style, { width: "302px", containerType: "inline-size" });
@@ -81,6 +81,18 @@ it("keeps view tabs visible inside a 302 px panel even with a long table name", 
     <BaseLocaleProvider>
       <TooltipProvider>
         <section className="workbench" data-compact="">
+          <TableHeader
+            table={table}
+            compact
+            switcher={<TableSwitcher tables={[table]} active={table} select={noop} create={noop} />}
+            canWrite
+            writable
+            exporting={false}
+            exportCsv={noop}
+            importCsv={noop}
+            showStats={noop}
+            changeStructure={noop}
+          />
           <ViewToolbar
             table={table}
             views={[view]}
@@ -89,23 +101,6 @@ it("keeps view tabs visible inside a 302 px panel even with a long table name", 
             canWrite
             writable
             compact
-            heading={table.name}
-            leading={
-              <div className="panel-table-controls">
-                <TableSwitcher tables={[table]} active={table} select={noop} create={noop} />
-                <TableDescriptionInfo description={table.description} />
-                <TableActionsMenu
-                  canWrite
-                  writable
-                  exporting={false}
-                  exportCsv={noop}
-                  importCsv={noop}
-                  showStats={noop}
-                  changeStructure={noop}
-                  compact
-                />
-              </div>
-            }
             columnActions={{
               writable: true,
               canWrite: true,
@@ -129,7 +124,13 @@ it("keeps view tabs visible inside a 302 px panel even with a long table name", 
     { container },
   );
 
+  const row1 = container.querySelector<HTMLElement>(".desktop-table-bar")!;
+  const row2 = container.querySelector<HTMLElement>(".panel-toolbar")!;
   const tabs = container.querySelector<HTMLElement>(".view-tabs")!;
+  expect(row1.getBoundingClientRect().height).toBe(42);
+  expect(row2.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    row1.getBoundingClientRect().bottom - 1,
+  );
   expect(tabs.getBoundingClientRect().width).toBeGreaterThanOrEqual(60);
   await expect.element(screen.getByRole("button", { name: "All entries" })).toBeVisible();
 });

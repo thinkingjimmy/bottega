@@ -8,36 +8,171 @@
 import "~/index.css";
 
 import {
+  AppId,
   BOTTEGA_BASE_APP_ID,
   EnvironmentId,
   ProjectId,
+  ThreadId,
   baseTableRoute,
   type BaseHeader,
   type BasePinState,
 } from "@t3tools/contracts";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { useContext, useSyncExternalStore } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
 import { SidebarProvider } from "../../components/ui/sidebar";
+import { restoreFailedDraftThread, useComposerDraftStore } from "../../composerDraftStore";
+import { useThreadPopoutStore, type ThreadPopout } from "../../threadPopoutStore";
+import { useBaseChatStore } from "../base/baseChatStore";
+import { SpaceWorkbenchCardTargetContext } from "../space/spaceWorkbenchContext";
 import { AppPage } from "./AppPage";
+
+const DEFAULT_BASE_TABLES = [
+  { name: "Ledger", description: "Ledger entries", pinned: true, tableId: "tbl-ledger" },
+  { name: "Reading", description: "Reading list", pinned: true, tableId: "tbl-reading" },
+  { name: "Budget", description: "Budget plan", pinned: false, tableId: "tbl-budget" },
+  { name: "Expenses", description: "Expense log", pinned: false, tableId: "tbl-expenses" },
+];
 
 const state = vi.hoisted(() => ({
   baseTablePins: ["Ledger"] as string[],
+  baseTables: [
+    { name: "Ledger", description: "Ledger entries", pinned: true, tableId: "tbl-ledger" },
+    { name: "Reading", description: "Reading list", pinned: true, tableId: "tbl-reading" },
+    { name: "Budget", description: "Budget plan", pinned: false, tableId: "tbl-budget" },
+    { name: "Expenses", description: "Expense log", pinned: false, tableId: "tbl-expenses" },
+  ] as Array<{
+    name: string;
+    description: string;
+    pinned: boolean;
+    tableId?: string;
+  }>,
+  shells: [] as EnvironmentThreadShell[],
+  shellListeners: new Set<() => void>(),
+  setShells(next: EnvironmentThreadShell[]) {
+    state.shells = next;
+    for (const listener of state.shellListeners) listener();
+  },
+  detailVersion: 0,
+  detailListeners: new Set<() => void>(),
+  setBaseTables(
+    next: Array<{
+      name: string;
+      description: string;
+      pinned: boolean;
+      tableId?: string;
+    }>,
+  ) {
+    state.baseTables = next;
+    state.detailVersion += 1;
+    for (const listener of state.detailListeners) listener();
+  },
   togglePin: vi.fn(),
+  refreshDetail: vi.fn(),
   emitStatus: undefined as
     | ((status: "loading" | "ready" | "failed" | "navigated") => void)
     | undefined,
   emitHeader: undefined as ((header: BaseHeader) => void) | undefined,
   emitRoute: undefined as ((route: string) => void) | undefined,
   framePin: undefined as BasePinState | undefined,
+  frameRoute: undefined as string | undefined,
   frameOnTogglePin: undefined as (() => Promise<void> | void) | undefined,
   openMenuSignal: 0,
   backSignal: 0,
+  lastChatProps: null as null | {
+    readonly routeKind: "server" | "draft";
+    readonly threadId: ThreadId;
+    readonly draftId?: string | undefined;
+    readonly embedded?: {
+      readonly lockProject?: boolean | undefined;
+      readonly baseChat?: {
+        readonly tableName: string;
+        readonly tableId: string;
+        readonly onThreadCreated: (threadId: ThreadId) => void;
+      };
+    };
+  },
+}));
+
+vi.mock("../../state/entities", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../state/entities")>();
+  return {
+    ...actual,
+    useQuietThreadShells: () =>
+      useSyncExternalStore(
+        (listener) => {
+          state.shellListeners.add(listener);
+          return () => state.shellListeners.delete(listener);
+        },
+        () => state.shells,
+      ),
+    readThreadShell: (ref: { environmentId: EnvironmentId; threadId: ThreadId }) =>
+      state.shells.find(
+        (shell) => shell.environmentId === ref.environmentId && shell.id === ref.threadId,
+      ) ?? null,
+  };
+});
+vi.mock("../../components/ChatView", () => ({
+  default: function ChatViewStub(props: {
+    readonly routeKind: "server" | "draft";
+    readonly threadId: ThreadId;
+    readonly draftId?: string | undefined;
+    readonly embedded?: {
+      readonly lockProject?: boolean | undefined;
+      readonly baseChat?: {
+        readonly tableName: string;
+        readonly tableId: string;
+        readonly onThreadCreated: (threadId: ThreadId) => void;
+      };
+    };
+  }) {
+    state.lastChatProps = props;
+    const target = useContext(SpaceWorkbenchCardTargetContext);
+    return (
+      <div
+        data-testid="chat-view-stub"
+        data-route-kind={props.routeKind}
+        data-thread-id={props.threadId}
+        data-draft-id={props.draftId ?? ""}
+      >
+        <button
+          type="button"
+          data-testid="trigger-base-card"
+          onClick={() =>
+            target?.openBase({
+              projectId: baseApp.projectId,
+              route: baseTableRoute("Expenses"),
+              title: "Expenses",
+            })
+          }
+        >
+          Open card
+        </button>
+        <button
+          type="button"
+          data-testid="trigger-same-table-card"
+          onClick={() =>
+            target?.openBase({
+              projectId: baseApp.projectId,
+              route: baseTableRoute("Ledger"),
+              title: "Ledger",
+            })
+          }
+        >
+          Open current table
+        </button>
+      </div>
+    );
+  },
 }));
 
 vi.mock("./AppFrame", () => ({
   AppFrame: ({
     app,
+    route,
     pin,
     openMenuSignal = 0,
     backSignal = 0,
@@ -47,6 +182,7 @@ vi.mock("./AppFrame", () => ({
     onStatusChange,
   }: {
     app: { appId: string };
+    route?: string;
     pin?: BasePinState;
     openMenuSignal?: number;
     backSignal?: number;
@@ -58,6 +194,7 @@ vi.mock("./AppFrame", () => ({
     state.emitStatus = onStatusChange;
     state.emitHeader = onHeader;
     state.emitRoute = reportRoute;
+    state.frameRoute = route;
     state.framePin = pin;
     state.frameOnTogglePin = onTogglePin;
     state.openMenuSignal = openMenuSignal;
@@ -73,16 +210,27 @@ vi.mock("./appNavigation", async () => {
   const { appDetailFixture } = await import("./appFixtures.ts");
   return {
     AppMenu: () => <button type="button">App options</button>,
-    useAppDetail: (app: { appId: string }) => ({
-      target: null,
-      detail: {
-        data: {
-          ...appDetailFixture(app),
-          builtIn: app.appId === BOTTEGA_BASE_APP_ID,
-          baseTablePins: state.baseTablePins,
+    useAppDetail: (app: { appId: string }) => {
+      useSyncExternalStore(
+        (listener) => {
+          state.detailListeners.add(listener);
+          return () => state.detailListeners.delete(listener);
         },
-      },
-    }),
+        () => state.detailVersion,
+      );
+      return {
+        target: null,
+        detail: {
+          refresh: state.refreshDetail,
+          data: {
+            ...appDetailFixture(app),
+            builtIn: app.appId === BOTTEGA_BASE_APP_ID,
+            baseTablePins: state.baseTablePins,
+            baseTables: state.baseTables,
+          },
+        },
+      };
+    },
     useAppSidebarToggle: (_app: unknown, _env: unknown, route?: string) => {
       const table = route?.startsWith("table/") ? decodeURIComponent(route.slice(6)) : undefined;
       return {
@@ -135,9 +283,44 @@ function FramedBasePage({
   );
 }
 
-it("hides the page header for a pinned Base table when the desktop sidebar is open, and restores it otherwise", async () => {
-  await page.viewport(1280, 800);
+function setup() {
+  const initialDraftState = useComposerDraftStore.getState();
+  const initialChatState = useBaseChatStore.getState();
+  const initialPopoutState = useThreadPopoutStore.getState();
   state.baseTablePins = ["Ledger"];
+  state.baseTables = DEFAULT_BASE_TABLES.map((table) => ({ ...table }));
+  state.shells = [];
+  state.togglePin.mockReset();
+  state.refreshDetail.mockReset();
+  state.emitStatus = undefined;
+  state.emitHeader = undefined;
+  state.emitRoute = undefined;
+  state.framePin = undefined;
+  state.frameRoute = undefined;
+  state.frameOnTogglePin = undefined;
+  state.openMenuSignal = 0;
+  state.backSignal = 0;
+  state.lastChatProps = null;
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
+  });
+  useBaseChatStore.setState({ byTable: {}, selectionVersionByTable: {} });
+  useThreadPopoutStore.setState({ popouts: [], citations: {}, workingKey: null });
+  return {
+    [Symbol.dispose]() {
+      state.setShells([]);
+      useComposerDraftStore.setState(initialDraftState, true);
+      useBaseChatStore.setState(initialChatState, true);
+      useThreadPopoutStore.setState(initialPopoutState, true);
+    },
+  };
+}
+
+it("hides the page header for a pinned Base table when the desktop sidebar is open, and restores it otherwise", async () => {
+  using _env = setup();
+  await page.viewport(1280, 800);
 
   await using screen = await render(<FramedBasePage route={baseTableRoute("Ledger")} />);
   const header = () => screen.container.querySelector("header")!;
@@ -189,9 +372,8 @@ it("hides the page header for a pinned Base table when the desktop sidebar is op
 });
 
 it("renders one merged header and forwards pin, More, and Back on narrow mobile web Base", async () => {
+  using _env = setup();
   await page.viewport(390, 844);
-  state.baseTablePins = ["Ledger"];
-  state.togglePin.mockReset();
 
   await using screen = await render(<FramedBasePage route="" />);
   await act(() => {
@@ -228,4 +410,236 @@ it("renders one merged header and forwards pin, More, and Back on narrow mobile 
     state.emitStatus?.("failed");
   });
   expect(screen.container.querySelector("header")?.dataset.baseMobileHeader).toBeUndefined();
+});
+
+it("toggles the third-column chat pane on pinned Base tables, remembers open state per table, and preserves access for unpinned tables with history", async () => {
+  using _env = setup();
+  await page.viewport(1280, 800);
+  state.baseTablePins = ["Ledger", "Reading"];
+
+  // Before a table receives its stable tableId, Base keeps the third column unavailable and refreshes on ready.
+  state.baseTables = [{ name: "Ledger", description: "Legacy", pinned: true }];
+  await using screen = await render(<FramedBasePage route={baseTableRoute("Ledger")} />);
+  expect(screen.container.querySelector("[data-base-chat-toggle-anchor]")).toBeNull();
+  await act(() => {
+    state.emitStatus?.("ready");
+  });
+  expect(state.refreshDetail).toHaveBeenCalledTimes(1);
+
+  await act(() => {
+    state.setBaseTables(DEFAULT_BASE_TABLES.map((table) => ({ ...table })));
+  });
+
+  const openButton = screen.getByRole("button", { name: "Open conversation" });
+  await expect.element(openButton).toBeVisible();
+  expect(screen.container.querySelector("[data-base-chat-pane]")).toBeNull();
+
+  // Opening on Ledger expands the real third column with a locked-project draft and pressed toggle.
+  await userEvent.click(openButton);
+  const hideButton = screen.getByRole("button", { name: "Hide conversation" });
+  await expect.element(hideButton).toBeVisible();
+  expect(
+    screen.container.querySelector("[data-base-chat-pane]")?.getAttribute("data-base-chat-pane"),
+  ).toBe("Ledger");
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-route-kind", "draft");
+  const currentChatProps = () => state.lastChatProps;
+  const firstDraftId = currentChatProps()!.draftId!;
+  const firstDraftThreadId = currentChatProps()!.threadId;
+  expect(currentChatProps()?.embedded?.lockProject).toBe(true);
+  expect(currentChatProps()?.embedded?.baseChat?.tableId).toBe("tbl-ledger");
+
+  // Unsent draft text survives switching to an existing conversation and back, and survives a delayed launch failure.
+  await act(() => {
+    useComposerDraftStore.getState().setPrompt(firstDraftId as never, "Keep unsent ledger note");
+    state.setShells([
+      {
+        environmentId,
+        id: ThreadId.make("thread-ledger-existing"),
+        projectId: baseApp.projectId,
+        title: "Monthly ledger check",
+        hasPendingApprovals: false,
+        hasPendingUserInput: false,
+        pendingSubagentRequest: null,
+        pendingGuestMessageCount: 0,
+        runtime: null,
+        blockedOnThreadWait: false,
+        connectionPhase: "connected",
+        remoteWorking: false,
+        pendingBackgroundTasks: [],
+        archivedAt: null,
+        deletedAt: null,
+        settledAt: null,
+        settledOverride: null,
+        updatedAt: "2026-12-16T10:00:00.000Z",
+        origin: {
+          kind: "app",
+          appId: AppId.make(BOTTEGA_BASE_APP_ID),
+          baseTable: "Ledger",
+          baseTableId: "tbl-ledger",
+        },
+        lineage: {
+          parentThreadId: null,
+          relationshipToParent: null,
+          rootThreadId: ThreadId.make("thread-ledger-existing"),
+          sideChat: true,
+        },
+      } as unknown as EnvironmentThreadShell,
+    ]);
+  });
+  // Base automatically adopts the active side thread; switching back to New thread restores the unsent draft.
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-thread-id", "thread-ledger-existing");
+
+  // Base cards navigate via router search params without leaving a stuck frame override after same-table clicks.
+  const navigateSpy = vi.spyOn(screen.router!, "navigate").mockResolvedValue(undefined as never);
+  await userEvent.click(screen.getByTestId("trigger-base-card"));
+  expect(navigateSpy).toHaveBeenCalledTimes(1);
+  const firstSearchFn = (
+    navigateSpy.mock.calls[0]?.[0] as { search?: (prev: Record<string, unknown>) => unknown }
+  )?.search;
+  expect(firstSearchFn?.({})).toEqual({ route: baseTableRoute("Expenses") });
+  // Clicking a card for the already-open table without any iframe report must not block later sidebar navigation.
+  await userEvent.click(screen.getByTestId("trigger-same-table-card"));
+  await screen.rerender(<FramedBasePage route={baseTableRoute("Reading")} />);
+  expect(state.frameRoute).toBe(baseTableRoute("Reading"));
+  expect(screen.container.querySelector("[data-base-chat-pane]")).toBeNull();
+  await screen.rerender(<FramedBasePage route={baseTableRoute("Ledger")} />);
+  expect(state.frameRoute).toBe(baseTableRoute("Ledger"));
+  navigateSpy.mockRestore();
+
+  await userEvent.click(screen.getByRole("button", { name: "New thread" }));
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-draft-id", firstDraftId);
+  expect(useComposerDraftStore.getState().getComposerDraft(firstDraftId as never)?.prompt).toBe(
+    "Keep unsent ledger note",
+  );
+
+  const onThreadCreated = currentChatProps()!.embedded!.baseChat!.onThreadCreated;
+  await act(() => {
+    useComposerDraftStore.getState().markDraftThreadPromoting(firstDraftId as never);
+  });
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-draft-id", firstDraftId);
+  const promoted = useComposerDraftStore.getState().draftThreadsByThreadKey[firstDraftId]!;
+  await act(() => {
+    restoreFailedDraftThread(firstDraftId as never, promoted, firstDraftThreadId);
+  });
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-draft-id", firstDraftId);
+  expect(useComposerDraftStore.getState().getComposerDraft(firstDraftId as never)?.prompt).toBe(
+    "Keep unsent ledger note",
+  );
+
+  // Late launch completion after switching to another thread or selecting New thread does not steal selection.
+  await userEvent.click(screen.getByRole("button", { name: "Switch conversation" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: /Monthly ledger check/ }));
+  await act(() => {
+    onThreadCreated(ThreadId.make("thread-late-launch"));
+  });
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-thread-id", "thread-ledger-existing");
+  await userEvent.click(screen.getByRole("button", { name: "New thread" }));
+  await act(() => {
+    onThreadCreated(ThreadId.make("thread-late-after-new"));
+  });
+  await expect
+    .element(screen.getByTestId("chat-view-stub"))
+    .toHaveAttribute("data-route-kind", "draft");
+  await userEvent.click(screen.getByRole("button", { name: "Switch conversation" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: /Monthly ledger check/ }));
+
+  // Popped-out threads render the pop-out placeholder instead of mounting a second ChatView.
+  const existingRef = scopeThreadRef(environmentId, ThreadId.make("thread-ledger-existing"));
+  await act(() => {
+    useThreadPopoutStore.setState({
+      popouts: [
+        {
+          key: scopedThreadKey(existingRef),
+          name: "popout-ledger",
+          threadRef: existingRef,
+          window,
+          chat: document.createElement("div"),
+          popups: document.createElement("div"),
+          ChatView: (() => null) as unknown as ThreadPopout["ChatView"],
+          stopMirroringStyles: () => {},
+        },
+      ],
+    });
+  });
+  expect(screen.container.querySelector('[data-testid="chat-view-stub"]')).toBeNull();
+  await act(() => {
+    useThreadPopoutStore.setState({ popouts: [] });
+  });
+
+  // Clicking the anchored toggle again collapses the third column.
+  await userEvent.click(screen.getByRole("button", { name: "Hide conversation" }));
+  expect(screen.container.querySelector("[data-base-chat-pane]")).toBeNull();
+
+  // Reopen Ledger, then shrink below desktop width: both pane and toggle hide together.
+  await userEvent.click(screen.getByRole("button", { name: "Open conversation" }));
+  await expect.element(screen.getByLabelText("Conversation")).toBeVisible();
+  await page.viewport(640, 800);
+  await expect.element(screen.getByLabelText("Conversation")).not.toBeInTheDocument();
+  expect(screen.container.querySelector("[data-base-chat-toggle-anchor]")).toBeNull();
+  await page.viewport(1280, 800);
+  await expect.element(screen.getByLabelText("Conversation")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Hide conversation" }));
+
+  // An unpinned table without Base side-chat history hides the toggle; existing history keeps it reachable
+  // and anchors the toggle inside the table split below AppPageHeader rather than in the Space bar.
+  state.baseTablePins = [];
+  await screen.rerender(<FramedBasePage route={baseTableRoute("Budget")} />);
+  expect(screen.container.querySelector("[data-base-chat-toggle-anchor]")).toBeNull();
+
+  await act(() => {
+    state.setShells([
+      {
+        environmentId,
+        id: ThreadId.make("thread-budget-side"),
+        projectId: baseApp.projectId,
+        title: "Budget summary",
+        hasPendingApprovals: false,
+        hasPendingUserInput: false,
+        pendingSubagentRequest: null,
+        pendingGuestMessageCount: 0,
+        runtime: null,
+        blockedOnThreadWait: false,
+        connectionPhase: "connected",
+        remoteWorking: false,
+        pendingBackgroundTasks: [],
+        archivedAt: null,
+        deletedAt: null,
+        settledAt: null,
+        settledOverride: null,
+        updatedAt: "2026-12-16T10:00:00.000Z",
+        origin: {
+          kind: "app",
+          appId: AppId.make(BOTTEGA_BASE_APP_ID),
+          baseTable: "Budget",
+          baseTableId: "tbl-budget",
+        },
+        lineage: {
+          parentThreadId: null,
+          relationshipToParent: null,
+          rootThreadId: ThreadId.make("thread-budget-side"),
+          sideChat: true,
+        },
+      } as unknown as EnvironmentThreadShell,
+    ]);
+  });
+  await expect.element(screen.getByRole("button", { name: "Open conversation" })).toBeVisible();
+  const visibleHeader = screen.container.querySelector("header");
+  const toggleAnchor = screen.container.querySelector("[data-base-chat-toggle-anchor]");
+  expect(visibleHeader).not.toBeNull();
+  expect(toggleAnchor).not.toBeNull();
+  expect(toggleAnchor!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    visibleHeader!.getBoundingClientRect().bottom - 1,
+  );
 });

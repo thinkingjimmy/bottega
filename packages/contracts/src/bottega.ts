@@ -490,8 +490,10 @@ export const BaseTableIndexEntry = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
   pinned: Schema.Boolean,
+  tableId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
   createdAt: Schema.optionalKey(IsoDateTime),
   updatedAt: Schema.optionalKey(IsoDateTime),
+  createdByThread: Schema.optionalKey(ThreadId),
 });
 export const ProjectDbCreateBlankTableInput = Schema.Struct({
   projectId: ProjectId,
@@ -644,6 +646,7 @@ export const AppSummary = Schema.Struct({
   pinned: Schema.Boolean,
   builtIn: Schema.Boolean,
   baseTablePins: Schema.optionalKey(Schema.Array(Schema.String)),
+  baseTablePinIds: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   baseTables: Schema.optionalKey(Schema.Array(BaseTableIndexEntry)),
 });
 export type AppSummary = typeof AppSummary.Type;
@@ -734,7 +737,14 @@ export const AppAgentRun = Schema.Struct({
   title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
 });
 export const AppAgentStarted = Schema.Struct({ threadId: ThreadId });
-export const AppThreadOrigin = Schema.Struct({ kind: Schema.Literal("app"), appId: AppId });
+export const AppThreadOrigin = Schema.Struct({
+  kind: Schema.Literal("app"),
+  appId: AppId,
+  baseTable: Schema.optionalKey(
+    Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(maxBaseTableNameLength)),
+  ),
+  baseTableId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
+});
 export type AppThreadOrigin = typeof AppThreadOrigin.Type;
 export const AppChanged = Schema.Struct({
   projectId: Schema.optionalKey(ProjectId),

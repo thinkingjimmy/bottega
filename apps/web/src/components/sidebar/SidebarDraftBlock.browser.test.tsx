@@ -7,6 +7,8 @@ import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
+// bottega: Verify Base third-column drafts stay out of the main sidebar.
+import { baseTableDraftLogicalKey } from "../../bottega/base/baseChatStore.logic";
 import { formatAssistantCitationForComposer } from "../../composer-logic";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { SidebarDraftBlock } from "./SidebarDraftBlock";
@@ -25,6 +27,8 @@ it("keeps draft previews current through edits, promotion and removal", async ()
   const projectRef = scopeProjectRef(environmentId, ProjectId.make("draft-preview-project"));
   const draftId = DraftId.make("draft-preview");
   const threadId = ThreadId.make("draft-preview-thread");
+  // bottega: Keep a populated Base third-column draft out of the global sidebar across edits, promotion, and removal.
+  const baseDraftId = DraftId.make("draft-base-table");
   const onRender = vi.fn();
   await using screen = await render(
     <Profiler id="draft-block" onRender={onRender}>
@@ -46,8 +50,20 @@ it("keeps draft previews current through edits, promotion and removal", async ()
   await act(() => {
     initial.setProjectDraftThreadId(projectRef, draftId, { threadId });
     initial.setPrompt(draftId, "First draft preview");
+    // bottega: Seed a populated Base third-column draft alongside the regular draft.
+    initial.setLogicalProjectDraftThreadId(
+      baseTableDraftLogicalKey(environmentId, projectRef.projectId, {
+        tableId: "tbl-ledger",
+      }),
+      projectRef,
+      baseDraftId,
+      { threadId: ThreadId.make("draft-base-thread") },
+    );
+    initial.setPrompt(baseDraftId, "Summarize Ledger spending");
   });
   await expect.element(row).toHaveAccessibleName("First draft preview, Unsent draft");
+  // bottega: Base third-column drafts must stay absent from the main sidebar draft list.
+  await expect.element(screen.getByText("Summarize Ledger spending")).not.toBeInTheDocument();
 
   const rendersBeforeOtherComposer = onRender.mock.calls.length;
   await act(() =>
@@ -72,9 +88,20 @@ it("keeps draft previews current through edits, promotion and removal", async ()
   await act(() => initial.setPrompt(draftId, `${citation}Why per worktree?`));
   await expect.element(row).toHaveAccessibleName(`${quote} Why per worktree?, Unsent draft`);
 
-  await act(() => initial.markDraftThreadPromoting(draftId));
+  await act(() => {
+    initial.markDraftThreadPromoting(draftId);
+    // bottega: Verify Base drafts remain hidden through promotion and removal.
+    initial.markDraftThreadPromoting(baseDraftId);
+  });
   await expect.element(row).not.toBeInTheDocument();
-  await act(() => initial.clearDraftThread(draftId));
+  // bottega: Base third-column draft stays excluded after promotion.
+  await expect.element(screen.getByText("Summarize Ledger spending")).not.toBeInTheDocument();
+  await act(() => {
+    initial.clearDraftThread(draftId);
+    // bottega: Clean up Base draft and re-assert absence.
+    initial.clearDraftThread(baseDraftId);
+  });
+  await expect.element(screen.getByText("Summarize Ledger spending")).not.toBeInTheDocument();
 
   const nextDraftId = DraftId.make("next-draft-preview");
   await act(() => {

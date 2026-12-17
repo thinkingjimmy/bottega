@@ -3496,6 +3496,7 @@
   "253b49d79f6c9a18": "Não foi possível cancelar o merge automático da pilha",
   "253f6d9237b130af": "A URL atual deixa de funcionar.",
   "25432b92f63341de": "Aleatório",
+  "2543655df54b5176": "Ativas",
   "254a0df29d26ca17": "Misto",
   "25514bc3306419ab": "Iniciar o backend do WSL",
   "2554f7aab4b81424": [
@@ -4885,6 +4886,7 @@
   "3392a38671707f35": "Salvar visualização atual…",
   "339470bb57105486": "Dobrar o dispositivo",
   "339b42e29c635290": "Criar um sistema de design",
+  "33a34961292640e4": "Trocar conversa",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "Não foi possível baixar a atualização. Verifique sua conexão e tente novamente.",
   "33c02c55555d380f": "Faltam arquivos necessários para iniciar esta instalação. Reinstale-a para corrigir o problema.",
@@ -14050,6 +14052,7 @@
   "8ac7383058617d75": "Disponível",
   "8acdb96ca18744ad": "Traduzir para o inglês",
   "8ad0c5cca6bc8209": "Carregando imagem",
+  "8ad66ffd65de6c2e": "Ocultar conversa",
   "8ad6e11f6c70f005": "Ver no host",
   "8ad71d41ce8a808e": "Progresso da instalação do cliente do relay",
   "8adb8d5bf0dd8021": "Carga da máquina",
@@ -17443,6 +17446,7 @@
     " para atualizar e ele se conectará automaticamente."
   ],
   "aecd9dc9516169d2": "Seletor de arquivos",
+  "aecfa12498cf6ec4": "Abrir conversa",
   "aed00530c8bb0c82": ["Adicionar o backend em ", ["origin"], "?"],
   "aed147971ae54e39": "Falha ao copiar",
   "aed3c03f29d8a756": "Esta thread não tem um caminho de workspace para copiar.",
@@ -17460,6 +17464,7 @@
       }
     ]
   ],
+  "aed763efb0a6d555": "Nova thread",
   "aeddc34d9d320a6c": "Adicionar este computador",
   "aee0d3fc14ca731a": "Informe um token de pareamento para continuar.",
   "aee22143bb614c5a": [
@@ -24458,6 +24463,7 @@
       }
     ]
   ],
+  "f3bcfdb45a006756": "O que vamos construir?",
   "f3ccff9ed3620d1d": ["Não foi possível abrir no ", ["editor"]],
   "f3cd1ab45268f350": "acesso de leitura e gravação a pull requests e conteúdo",
   "f3d22b20bb1626fd": "Não foi possível iniciar o comando de atualização do provedor.",
