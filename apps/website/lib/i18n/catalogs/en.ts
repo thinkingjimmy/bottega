@@ -83,24 +83,30 @@ export const en = {
       chatChipCompact: "Chat",
       artifactChip: "UI Design",
     },
-    agents: {
-      title: ["Bring the Agents you already use.", "Keep the plans you already pay for."],
-      lede: "Run Codex, Claude Code, Kimi Code, OpenCode, and more in one place—with your own accounts or API keys.",
-      roster: {
-        codex: "Official Codex CLI with your account, models, and approval rules.",
-        claude: "Your local Claude Code, with your subscription and all its models.",
-        kimi: "Official Kimi Code CLI, signed in with your own account.",
-        opencode: "OpenCode with every model provider you’ve already configured.",
-      },
-      more: {
-        title: "More Agents",
-        connection: "Built-in or via ACP",
-        description: "Add Pi, or connect Hermes Agent and DeepSeek Harness via local ACP.",
-      },
-      handoff: {
-        eyebrow: "Handoff",
-        title: "Design with one Agent. Build with another.",
-        body: "Claude designs in Canvas, then hands the build to Codex and the mobile review to Kimi. Everything reports back to the same Chat.",
+    workflow: {
+      title: ["Design, preview, and verify.", "Bring your product to life step by step."],
+      lede: "Skip the terminal walls and raw diffs. Align on visual screens on a Canvas, try them live in a simulator or browser, verify every screen with Review UI, and keep docs, slides, and shared data in the same workspace.",
+      stages: {
+        design: {
+          title: "Design",
+          note: "Canvas",
+          body: "Review layouts and full screen flows on a Canvas, drop visual comments, and confirm before code is written.",
+        },
+        preview: {
+          title: "Try it live",
+          note: "Device & Browser",
+          body: "Run iOS, Android, and web previews right beside the Chat, and click any element to point at what to change.",
+        },
+        verify: {
+          title: "Verify UI",
+          note: "/review-ui",
+          body: "Walk real user flows and edge states automatically to generate an offline zoomable journey map and honest evidence.",
+        },
+        docsBase: {
+          title: "Docs & Data",
+          note: "Open Artifact & Base",
+          body: "Keep specs, slide decks, spreadsheets, and cross-Agent Base tables right beside the product you build.",
+        },
       },
       build: {
         eyebrow: "Build apps",
@@ -118,6 +124,28 @@ export const en = {
           browser: {
             name: "Browser",
             description: "Click an element, leave a note",
+          },
+        },
+      },
+      reviewUi: {
+        eyebrow: "Review UI",
+        title: "Walk the real app. Turn sign-off into a map.",
+        body: "Type {command} and your Agent drives the real browser or simulator through the main path and edge branches, capturing paired light and dark screens into an offline UI Journey map with honest evidence.",
+        themeSwitchLabel: "Review viewer appearance",
+        themeLight: "Light viewer",
+        themeDark: "Dark viewer",
+        cases: {
+          journey: {
+            name: "Journey map",
+            description: "Real captures across the main path",
+          },
+          branch: {
+            name: "Edge branches",
+            description: "Offline, retry, and empty states",
+          },
+          evidence: {
+            name: "Honest evidence",
+            description: "Separates verified from unverified",
           },
         },
       },
@@ -143,6 +171,26 @@ export const en = {
             description: "Shared data",
           },
         },
+      },
+    },
+    agents: {
+      title: ["Bring the Agents you already use.", "Keep the plans you already pay for."],
+      lede: "Run Codex, Claude Code, Kimi Code, OpenCode, and more in one place—with your own accounts or API keys.",
+      roster: {
+        codex: "Official Codex CLI with your account, models, and approval rules.",
+        claude: "Your local Claude Code, with your subscription and all its models.",
+        kimi: "Official Kimi Code CLI, signed in with your own account.",
+        opencode: "OpenCode with every model provider you’ve already configured.",
+      },
+      more: {
+        title: "More Agents",
+        connection: "Built-in or via ACP",
+        description: "Add Pi, or connect Hermes Agent and DeepSeek Harness via local ACP.",
+      },
+      handoff: {
+        eyebrow: "Handoff",
+        title: "Design with one Agent. Build with another.",
+        body: "Claude designs in Canvas, then hands the build to Codex and the mobile review to Kimi. Everything reports back to the same Chat.",
       },
     },
     trust: {
@@ -412,6 +460,58 @@ export const en = {
       menuCopy: "Codex, Claude, Kimi, and OpenCode",
       title: "Switch Agents, keep your workspace.",
       deck: "Run Codex, Claude Code, Kimi Code, OpenCode, and local ACP Agents side by side—with their official CLIs and the plans you already pay for.",
+    },
+    "review-ui": {
+      metaTitle: "Review UI — Interactive Offline UI Journey Sign-off",
+      metaDescription:
+        "Walk real web, iOS, and Android flows with /review-ui to capture paired light/dark screenshots, collapsible edge branches, and an honest Evidence report.",
+      label: "Review UI",
+      menuCopy: "Verify real screens with offline journey maps",
+      title: "Walk the real app. Turn sign-off into a map.",
+      deck: "You shouldn’t have to read code diffs to know every screen works. Type /review-ui and Bottega drives the real browser or simulator through your flow, delivering an offline interactive UI Journey map and honest evidence.",
+      pillars: [
+        {
+          title: "Real captures, never faked",
+          body: "Every screenshot comes from a live Browser or Device panel run—never mocked artboards and never color-inverted light captures pretending to be dark mode.",
+        },
+        {
+          title: "Proved vs. unverified, clearly split",
+          body: "Each review records the commit, device, locale, fixture status, and any paths environment limits kept unverified.",
+        },
+        {
+          title: "Read-only and offline forever",
+          body: "Review runs leave application code untouched and save a zero-network static bundle inside .bottega/ui-reviews/.",
+        },
+      ],
+      stories: [
+        {
+          eyebrow: "Real browser & device capture",
+          title: "Drive the live interface and pair light and dark captures.",
+          body: "Your Agent taps, types, switches appearance, and captures real frames in Bottega’s Browser and Device panels. Toggle the whole journey between light and dark with one click.",
+          points: [
+            "Covers desktop web, narrow mobile viewports, and iOS/Android simulators",
+            "Records exact dimensions and SHA-256 checksums for every captured image",
+          ],
+        },
+        {
+          eyebrow: "Main spine & collapsible branches",
+          title: "Keep the happy path clear while inspecting every edge state.",
+          body: "Most product regressions hide in empty states, offline retries, and validation errors. Review UI lays out the main flow left to right and folds edge branches right beneath the step that triggers them.",
+          points: [
+            "Automatic non-overlapping layout with smooth pan, zoom, and keyboard jumps",
+            "Broken states are captured honestly instead of silently skipped",
+          ],
+        },
+        {
+          eyebrow: "Honest evidence report",
+          title: "Know what was actually tested—and what wasn’t.",
+          body: "Every review bundles an Evidence modal alongside readable REVIEW.md and structured journey.json files, clearly separating verified behavior from environment limitations.",
+          points: [
+            "Flags local fixture data vs. live backends so nothing is misread",
+            "Send any rough edge straight back to Chat to fix and re-capture",
+          ],
+        },
+      ],
     },
     apps: {
       metaTitle: "Build AI Apps with Your Coding Agents",
@@ -1058,6 +1158,71 @@ export const en = {
         reply:
           "Added 16 rows to {table} in Base. The total comes to {sum}, and any Agent can read them next time.",
         link: "Open table",
+      },
+    },
+    reviewUi: {
+      chatTitle: "Verify Weekend Atlas",
+      openMapLink: "Open review map",
+      viewerTitle: "Weekend Atlas · Trail flow review",
+      viewerSubtitle: "iOS 26 · Offline bundle",
+      themeLight: "Light",
+      themeDark: "Dark",
+      evidenceLabel: "Evidence",
+      verifiedBadge: "Verified",
+      testedBadge: "Tested",
+      chats: {
+        journey: {
+          request: "/review-ui Walk Explore, Trail, and Saved and build the sign-off map.",
+          reply:
+            "Captured all 3 main screens on iPhone 18 Pro in both light and dark themes and opened the offline review map in the browser panel.",
+        },
+        branch: {
+          request:
+            "/review-ui Also check offline retry and empty Saved states—don’t skip edge cases.",
+          reply:
+            "Expanded the edge branches under 02 Trail: offline mode keeps cached elevation with a working retry bar, and empty Saved routes back to Explore.",
+        },
+        evidence: {
+          request: "/review-ui Include an Evidence report showing what was proved vs. skipped.",
+          reply:
+            "Generated REVIEW.md and journey.json: 5 captured states passed SHA-256 checks; live payment callbacks are marked unverified without sandbox credentials.",
+        },
+      },
+      screens: {
+        explore: "Home feed · 402×874",
+        trail: "Detail & save · Branch point",
+        saved: "Saved list · Offline cache",
+      },
+      edges: ["Open trail", "Save"],
+      branchPill: "↳ Branches: offline retry & empty state (+2 nodes)",
+      branchMeta: "5 real captures · 0 mocked",
+      branchPanelTitle: "02 Trail · Edge branches (2 expanded)",
+      branchPanelTag: "Authentic capture",
+      branches: [
+        {
+          title: "Offline load error",
+          body: "Keeps cached elevation details and shows an inline retry banner instead of a blank screen.",
+        },
+        {
+          title: "Empty Saved list",
+          body: "Clearing all saved routes shows a clear empty state with a primary button back to 01 Explore.",
+        },
+      ],
+      evidence: {
+        title: "Evidence · Honest verification report",
+        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
+        fixtureBadge: "Fixture Data",
+        verifiedHeading: "Verified (3)",
+        verified: [
+          "Full Explore → Trail → Saved navigation and save-state sync",
+          "Paired light and dark screenshots across all 3 main screens",
+          "Offline retry recovery and empty Saved guidance verified live",
+        ],
+        unverifiedHeading: "Unverified & limitations (2)",
+        unverified: "Live Apple Pay callback (sandbox credentials unavailable locally)",
+        limitation: "Captured against local fixture trails rather than live weather API",
+        runtime: "runtime: Bottega Device Panel",
+        checksum: "locale: en-US · SHA-256 verified",
       },
     },
     baseVisual: {

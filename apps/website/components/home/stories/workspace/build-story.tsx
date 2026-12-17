@@ -3,7 +3,7 @@
 /**
  * [INPUT]: Uses localized Build apps copy and DemoData, useCarousel and usePlayWhenSeen, Story/FigureCard/Cases, StoryWindow/StoryChat, and the three build panels.
  * [OUTPUT]: Exports BuildStory, whose Canvas, Device, and Browser cases switch the Chat and panel in one product window.
- * [POS]: Story 02 in the homepage Agents section.
+ * [POS]: Story 01 in the homepage Workflow section.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -31,7 +31,7 @@ export function BuildStory({
   locale,
   readMore,
 }: {
-  copy: SiteCatalog["home"]["agents"]["build"];
+  copy: SiteCatalog["home"]["workflow"]["build"];
   demo: DemoData;
   locale: Locale;
   readMore: string;
@@ -48,7 +48,7 @@ export function BuildStory({
     <section className="ws-story" aria-label={copy.eyebrow}>
       <div ref={frame}>
         <Story
-          number="02"
+          number="01"
           eyebrow={copy.eyebrow}
           title={copy.title}
           body={copy.body}

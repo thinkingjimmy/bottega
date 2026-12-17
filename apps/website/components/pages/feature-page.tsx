@@ -12,6 +12,7 @@ import { DownloadSection } from "../download-section";
 import { AgentsFeatureArticle } from "../features/agents-feature-article";
 import { baseSectionFigures } from "../features/base-feature-visuals";
 import { DocumentFeatureArticle } from "../features/document-feature-article";
+import { ReviewUiFeatureArticle } from "../features/review-ui-feature-article";
 import { featureBySlug, featuresFor } from "../features/catalog";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
@@ -37,6 +38,8 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
       <SiteHeader locale={locale} catalog={catalog} features={features} />
       {feature.layout === "agents" ? (
         <AgentsFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
+      ) : feature.layout === "review-ui" ? (
+        <ReviewUiFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
       ) : (
         <DocumentFeatureArticle
           feature={feature}

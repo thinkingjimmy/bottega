@@ -78,24 +78,30 @@ export const es = {
       chatChipCompact: "Chat",
       artifactChip: "Diseño UI",
     },
-    agents: {
-      title: ["Trae los Agentes que ya usas.", "Conserva el plan que ya pagas."],
-      lede: "Reúne Codex, Claude Code, Kimi Code, OpenCode y más en un solo espacio, con tus propias cuentas o claves de API.",
-      roster: {
-        codex: "La CLI oficial de Codex, con tu cuenta, modelos y reglas de aprobación.",
-        claude: "Tu Claude Code local, con tu suscripción y todos sus modelos.",
-        kimi: "La CLI oficial de Kimi Code, conectada con tu propia cuenta.",
-        opencode: "OpenCode con todos los proveedores de modelos que ya configuraste.",
-      },
-      more: {
-        title: "Más Agentes",
-        connection: "Directo o vía ACP",
-        description: "Añade Pi o conecta Hermes Agent y DeepSeek Harness mediante ACP local.",
-      },
-      handoff: {
-        eyebrow: "Relevo",
-        title: "Diseña con un Agente. Construye con otro.",
-        body: "Claude diseña en Canvas, pasa el código a Codex y la revisión móvil a Kimi. Todo vuelve al mismo Chat.",
+    workflow: {
+      title: ["Diseña, prueba y valida.", "Da vida a tu producto paso a paso."],
+      lede: "Olvida las pantallas de terminal y los diffs interminables. Acuerda las vistas en Canvas, pruébalas en vivo en el simulador o navegador, valida cada pantalla con Review UI y guarda docs, presentaciones y datos en el mismo espacio.",
+      stages: {
+        design: {
+          title: "Diseñar",
+          note: "Canvas",
+          body: "Revisa diseños y flujos completos en Canvas, deja comentarios visuales y confirma antes de escribir código.",
+        },
+        preview: {
+          title: "Probar en vivo",
+          note: "Dispositivo y Navegador",
+          body: "Ejecuta vistas previas en iOS, Android y web junto al Chat, y haz clic en cualquier elemento para pedir cambios.",
+        },
+        verify: {
+          title: "Validar UI",
+          note: "/review-ui",
+          body: "Recorre automáticamente flujos reales y casos límite para generar un mapa UI Journey sin conexión y pruebas honestas.",
+        },
+        docsBase: {
+          title: "Docs y Datos",
+          note: "Open Artifact y Base",
+          body: "Mantén especificaciones, presentaciones, hojas de cálculo y tablas Base compartidas junto al producto.",
+        },
       },
       build: {
         eyebrow: "Crear apps",
@@ -113,6 +119,28 @@ export const es = {
           browser: {
             name: "Navegador",
             description: "Haz clic y deja una nota",
+          },
+        },
+      },
+      reviewUi: {
+        eyebrow: "Review UI",
+        title: "Recorre la app real. Valida en un mapa.",
+        body: "Escribe {command} y tu Agente recorre el navegador o simulador real por la ruta principal y los casos límite, capturando modo claro/oscuro en un mapa UI Journey sin conexión con evidencia honesta.",
+        themeSwitchLabel: "Apariencia del visor",
+        themeLight: "Vista clara",
+        themeDark: "Vista oscura",
+        cases: {
+          journey: {
+            name: "Mapa del recorrido",
+            description: "Capturas reales del flujo principal",
+          },
+          branch: {
+            name: "Ramas límite",
+            description: "Sin conexión, reintentos y vacíos",
+          },
+          evidence: {
+            name: "Evidencia honesta",
+            description: "Separa verificado de no probado",
           },
         },
       },
@@ -138,6 +166,26 @@ export const es = {
             description: "Datos compartidos",
           },
         },
+      },
+    },
+    agents: {
+      title: ["Trae los Agentes que ya usas.", "Conserva el plan que ya pagas."],
+      lede: "Reúne Codex, Claude Code, Kimi Code, OpenCode y más en un solo espacio, con tus propias cuentas o claves de API.",
+      roster: {
+        codex: "La CLI oficial de Codex, con tu cuenta, modelos y reglas de aprobación.",
+        claude: "Tu Claude Code local, con tu suscripción y todos sus modelos.",
+        kimi: "La CLI oficial de Kimi Code, conectada con tu propia cuenta.",
+        opencode: "OpenCode con todos los proveedores de modelos que ya configuraste.",
+      },
+      more: {
+        title: "Más Agentes",
+        connection: "Directo o vía ACP",
+        description: "Añade Pi o conecta Hermes Agent y DeepSeek Harness mediante ACP local.",
+      },
+      handoff: {
+        eyebrow: "Relevo",
+        title: "Diseña con un Agente. Construye con otro.",
+        body: "Claude diseña en Canvas, pasa el código a Codex y la revisión móvil a Kimi. Todo vuelve al mismo Chat.",
       },
     },
     trust: {
@@ -409,6 +457,58 @@ export const es = {
       menuCopy: "Codex, Claude, Kimi y OpenCode",
       title: "Cambia de Agente, conserva tu espacio.",
       deck: "Ejecuta Codex, Claude Code, Kimi Code, OpenCode y Agentes ACP locales lado a lado, con sus CLI oficiales y los planes que ya pagas.",
+    },
+    "review-ui": {
+      metaTitle: "Review UI — Mapa interactivo sin conexión para validar UI",
+      metaDescription:
+        "Ejecuta /review-ui para recorrer flujos reales en web, iOS y Android, capturar claro y oscuro, desplegar ramas límite y revisar evidencia honesta.",
+      label: "Review UI",
+      menuCopy: "Valida pantallas reales con mapas sin conexión",
+      title: "Recorre la app real. Valida en un mapa.",
+      deck: "No tienes que leer diffs de código para saber que cada pantalla funciona. Escribe /review-ui y Bottega recorre el navegador o simulador real para entregar un mapa UI Journey sin conexión con evidencia verificada.",
+      pillars: [
+        {
+          title: "Capturas reales, nunca fingidas",
+          body: "Cada imagen sale de una ejecución real en Browser o Device: sin maquetas inventadas ni capturas claras invertidas para simular el modo oscuro.",
+        },
+        {
+          title: "Probado y no probado bien separados",
+          body: "Cada revisión registra commit, dispositivo, idioma, datos fixture y cualquier ruta que las limitaciones del entorno impidieron probar.",
+        },
+        {
+          title: "Solo lectura y consultable sin conexión",
+          body: "La revisión no toca el código de tu app y guarda un paquete estático sin red en .bottega/ui-reviews/.",
+        },
+      ],
+      stories: [
+        {
+          eyebrow: "Captura real en navegador y dispositivo",
+          title: "Recorre la interfaz real en modo claro y oscuro.",
+          body: "Tu Agente pulsa, escribe, cambia la apariencia y guarda capturas reales desde los paneles Browser y Device de Bottega. Alterna todo el mapa con un clic.",
+          points: [
+            "Cubre web de escritorio, vistas móviles y simuladores de iOS y Android",
+            "Registra dimensiones exactas y sumas SHA-256 de cada captura",
+          ],
+        },
+        {
+          eyebrow: "Ruta principal y ramas plegables",
+          title: "Flujo principal claro, todos los casos límite a mano.",
+          body: "La mayoría de fallos se esconden en estados vacíos, reintentos sin red y errores de validación. Review UI despliega la ruta principal y pliega cada rama justo debajo.",
+          points: [
+            "Distribución automática sin solapamientos, zoom fluido y saltos con teclado",
+            "Los estados rotos se capturan tal cual en lugar de ocultarse",
+          ],
+        },
+        {
+          eyebrow: "Informe honesto de evidencia",
+          title: "Sabe qué se verificó de verdad y qué quedó pendiente.",
+          body: "Cada revisión incluye el modal Evidence junto a REVIEW.md y journey.json, separando con claridad las pruebas reales de las limitaciones del entorno.",
+          points: [
+            "Distingue datos fixture locales de servicios reales en producción",
+            "Envía cualquier detalle visual al Chat para corregirlo y recapturar",
+          ],
+        },
+      ],
     },
     apps: {
       metaTitle: "Crea aplicaciones con tus agentes de IA",
@@ -1068,6 +1168,71 @@ export const es = {
         reply:
           "Añadí 16 filas a {table} en Base. El total es {sum} y cualquier Agente podrá leerlas la próxima vez.",
         link: "Abrir tabla",
+      },
+    },
+    reviewUi: {
+      chatTitle: "Validar Weekend Atlas",
+      openMapLink: "Abrir mapa",
+      viewerTitle: "Weekend Atlas · Revisión de rutas",
+      viewerSubtitle: "iOS 26 · Paquete sin conexión",
+      themeLight: "Claro",
+      themeDark: "Oscuro",
+      evidenceLabel: "Evidencia",
+      verifiedBadge: "Verificado",
+      testedBadge: "Probado",
+      chats: {
+        journey: {
+          request: "/review-ui Recorre Explore, Trail y Saved y genera el mapa de validación.",
+          reply:
+            "Se capturaron las 3 pantallas principales en iPhone 18 Pro en claro y oscuro y se abrió el mapa sin conexión en el panel navegador.",
+        },
+        branch: {
+          request:
+            "/review-ui Comprueba también el reintento sin red y la lista de guardados vacía.",
+          reply:
+            "Ramas desplegadas bajo 02 Trail: sin conexión conserva la elevación con barra de reintento y la lista vacía devuelve a Explore.",
+        },
+        evidence: {
+          request: "/review-ui Incluye un informe Evidence que separe lo probado de lo omitido.",
+          reply:
+            "REVIEW.md y journey.json listos: 5 estados validados con SHA-256; el pago real figura como no verificado sin credenciales sandbox.",
+        },
+      },
+      screens: {
+        explore: "Inicio · 402×874",
+        trail: "Detalle y guardar · Bifurcación",
+        saved: "Guardados · Caché local",
+      },
+      edges: ["Abrir ruta", "Guardar"],
+      branchPill: "↳ Ramas: reintento sin red y estado vacío (+2 nodos)",
+      branchMeta: "5 capturas reales · 0 simuladas",
+      branchPanelTitle: "02 Trail · Ramas límite (2 desplegadas)",
+      branchPanelTag: "Captura real",
+      branches: [
+        {
+          title: "Error de carga sin red",
+          body: "Mantiene los datos en caché y muestra una barra Reintentar en lugar de pantalla blanca.",
+        },
+        {
+          title: "Lista Guardados vacía",
+          body: "Al vaciar guardados muestra una guía clara con botón principal de vuelta a 01 Explore.",
+        },
+      ],
+      evidence: {
+        title: "Evidence · Informe honesto de verificación",
+        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
+        fixtureBadge: "Datos fixture",
+        verifiedHeading: "Verificado (3)",
+        verified: [
+          "Navegación completa Explore → Trail → Saved y sincronización de guardados",
+          "Capturas en modo claro y oscuro emparejadas en las 3 pantallas principales",
+          "Recuperación sin red y guía de estado vacío verificadas en vivo",
+        ],
+        unverifiedHeading: "No verificado y limitaciones (2)",
+        unverified: "Callback real de Apple Pay (sin credenciales sandbox locales)",
+        limitation: "Capturado con rutas fixture locales y no con la API de clima en vivo",
+        runtime: "runtime: Bottega Device Panel",
+        checksum: "locale: es · SHA-256 verificado",
       },
     },
     baseVisual: {

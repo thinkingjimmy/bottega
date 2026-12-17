@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses BACKENDS, localized SiteCatalog and DemoData, AgentLogo, Reveal, HandoffReel, BuildStory, DocsStory, and Story.
- * [OUTPUT]: Exports AgentsSection with Agent cards and the Handoff, Build apps, and Docs & data stories as rows of the same table.
- * [POS]: First home section after the hero
+ * [INPUT]: Uses BACKENDS, localized SiteCatalog and DemoData, AgentLogo, Reveal, HandoffReel, and Story.
+ * [OUTPUT]: Exports AgentsSection with Agent cards and the Handoff (04) story row.
+ * [POS]: Second homepage section after WorkflowSection, focused on multi-agent accounts and handoff.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,8 +11,6 @@ import type { Locale } from "@/lib/i18n/locale";
 import { AgentLogo } from "../icons";
 import { Reveal } from "../reveal";
 import { HandoffReel } from "./stories/handoff/handoff-reel";
-import { BuildStory } from "./stories/workspace/build-story";
-import { DocsStory } from "./stories/workspace/docs-story";
 import { Story } from "./story";
 
 export function AgentsSection({
@@ -63,7 +61,7 @@ export function AgentsSection({
 
         <div className="stories stories--table">
           <Story
-            number="01"
+            number="04"
             eyebrow={copy.handoff.eyebrow}
             title={copy.handoff.title}
             body={copy.handoff.body}
@@ -72,8 +70,6 @@ export function AgentsSection({
             readMore={readMore}
             figure={<HandoffReel demo={demo} locale={locale} />}
           />
-          <BuildStory copy={copy.build} demo={demo} locale={locale} readMore={readMore} />
-          <DocsStory copy={copy.docs} demo={demo} locale={locale} readMore={readMore} />
         </div>
       </Reveal>
     </section>

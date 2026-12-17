@@ -75,24 +75,30 @@ export const zhCN = {
       chatChipCompact: "对话",
       artifactChip: "界面设计",
     },
-    agents: {
-      title: ["继续用你熟悉的 Agent。", "订阅还是你自己的。"],
-      lede: "在一个工作台里使用 Codex、Claude Code、Kimi Code、OpenCode 等 Agent。登录你自己的账号，或填入 API Key 即可。",
-      roster: {
-        codex: "官方 Codex CLI，沿用你的账号、模型和审批权限。",
-        claude: "直接调用本地 Claude Code，沿用你的订阅和全部模型。",
-        kimi: "官方 Kimi Code CLI，直接登录你已有的账号。",
-        opencode: "支持 OpenCode 及你配置好的所有模型服务商。",
-      },
-      more: {
-        title: "更多 Agent",
-        connection: "内置或通过 ACP 接入",
-        description: "支持添加 Pi，也可通过本地 ACP 接入 Hermes Agent 和 DeepSeek Harness。",
-      },
-      handoff: {
-        eyebrow: "多 Agent 协作",
-        title: "一个做设计，另一个来开发。",
-        body: "Claude 在 Canvas 定稿后，把开发交给 Codex、移动端检查交给 Kimi。所有结果都汇总回同一个对话。",
+    workflow: {
+      title: ["定设计、试效果、验界面，", "一步步把想法做成产品。"],
+      lede: "不用面对满屏代码与终端。在同一个工作台里，先在画布对齐界面设计，在真机模拟器与浏览器里直接试效果，用 Review UI 把关交付，再顺手整理文档、PPT 与共享数据。",
+      stages: {
+        design: {
+          title: "定设计",
+          note: "Design 画布",
+          body: "先在画布上看界面方案与完整流程，点选区块留批注，定稿再动工。",
+        },
+        preview: {
+          title: "试效果",
+          note: "真机模拟器 · 浏览器",
+          body: "在对话旁的 iOS / Android 模拟器与内置浏览器里直接运行，指哪改哪。",
+        },
+        verify: {
+          title: "验界面",
+          note: "/review-ui",
+          body: "自动跑完真实主路径与异常分支，生成离线可缩放验收地图与诚实证据。",
+        },
+        docsBase: {
+          title: "文档与数据",
+          note: "Open Artifact · Base",
+          body: "产品文档、PPT、表格和跨 Agent 共享的本地 Base 数据留在同一工作台。",
+        },
       },
       build: {
         eyebrow: "构建应用",
@@ -110,6 +116,28 @@ export const zhCN = {
           browser: {
             name: "浏览器",
             description: "点选元素，直接提修改",
+          },
+        },
+      },
+      reviewUi: {
+        eyebrow: "界面验收",
+        title: "跑一遍真实界面，把验收变成一张地图。",
+        body: "输入 {command}，Agent 自动驱动真实浏览器与手机模拟器走完主路径和异常分支，成对截取浅深双色真图，输出离线可缩放的 UI Journey 验收地图与诚实证据清单。",
+        themeSwitchLabel: "切换验收地图外观",
+        themeLight: "浅色画布",
+        themeDark: "深色画布",
+        cases: {
+          journey: {
+            name: "主路径地图",
+            description: "真实截图串起完整用户旅程",
+          },
+          branch: {
+            name: "异常与分支",
+            description: "弱网重试与空状态折叠展开",
+          },
+          evidence: {
+            name: "诚实证据",
+            description: "写明测过什么、没测什么",
           },
         },
       },
@@ -135,6 +163,26 @@ export const zhCN = {
             description: "多 Agent 共享数据",
           },
         },
+      },
+    },
+    agents: {
+      title: ["继续用你熟悉的 Agent。", "订阅还是你自己的。"],
+      lede: "在一个工作台里使用 Codex、Claude Code、Kimi Code、OpenCode 等 Agent。登录你自己的账号，或填入 API Key 即可。",
+      roster: {
+        codex: "官方 Codex CLI，沿用你的账号、模型和审批权限。",
+        claude: "直接调用本地 Claude Code，沿用你的订阅和全部模型。",
+        kimi: "官方 Kimi Code CLI，直接登录你已有的账号。",
+        opencode: "支持 OpenCode 及你配置好的所有模型服务商。",
+      },
+      more: {
+        title: "更多 Agent",
+        connection: "内置或通过 ACP 接入",
+        description: "支持添加 Pi，也可通过本地 ACP 接入 Hermes Agent 和 DeepSeek Harness。",
+      },
+      handoff: {
+        eyebrow: "多 Agent 协作",
+        title: "一个做设计，另一个来开发。",
+        body: "Claude 在 Canvas 定稿后，把开发交给 Codex、移动端检查交给 Kimi。所有结果都汇总回同一个对话。",
       },
     },
     trust: {
@@ -394,6 +442,58 @@ export const zhCN = {
       menuCopy: "Codex、Claude、Kimi 和 OpenCode",
       title: "换 Agent，不换工作台。",
       deck: "在同一个本地工作台里并排运行 Codex、Claude Code、Kimi Code、OpenCode 与本地 ACP Agent——直接调用官方 CLI，沿用你已有的订阅。",
+    },
+    "review-ui": {
+      metaTitle: "Review UI — 真实界面交互式离线验收地图",
+      metaDescription:
+        "在 Bottega 对话中输入 /review-ui，驱动真实浏览器与手机模拟器走完主路径与异常分支，生成浅深双色 UI Journey 验收地图与诚实证据清单。",
+      label: "Review UI",
+      menuCopy: "用离线验收地图验证真实界面",
+      title: "跑一遍真实界面，把验收变成一张可回看的地图。",
+      deck: "不懂代码，也能一眼确认每个页面和异常状态是否真的正常。在对话框输入 /review-ui，Bottega 会驱动内置浏览器或手机模拟器走完真实流程，交付离线可缩放的交互式验收地图与诚实证据清单。",
+      pillars: [
+        {
+          title: "绝不造假、绝不滤镜伪造深色",
+          body: "每张截图都来自真实运行的 Browser 面板或 iOS / Android 模拟器；未实现页面绝不硬画占位图，深色真图必须切换真实外观拍摄。",
+        },
+        {
+          title: "写明测过什么，也写明没测什么",
+          body: "自动记录源码 commit、设备分辨率、语言、是否使用 Fixture 数据，以及因环境限制未能验证的路径。",
+        },
+        {
+          title: "默认只读验收，离线永久可回看",
+          body: "验收过程默认不改动业务代码；生成的离线单包保存在 .bottega/ui-reviews/，零外部请求即可随时打开复查。",
+        },
+      ],
+      stories: [
+        {
+          eyebrow: "真机与浏览器实跑",
+          title: "驱动真实界面，成对截取浅色与深色画面。",
+          body: "Agent 使用内置 Browser 面板与 Device 面板真实点击、输入、切换外观并保存截图。若产品同时支持浅深双色，验收地图可整张画布一键切换对比。",
+          points: [
+            "覆盖桌面 Web、响应式窄屏以及 iOS / Android 模拟器",
+            "自动校验每张截图的尺寸与 SHA-256，防止图文错配",
+          ],
+        },
+        {
+          eyebrow: "主路径与异常分支",
+          title: "正常流程一眼看清，异常与边界分支按需展开。",
+          body: "体验问题最常出现在空状态、校验失败、弱网超时和权限拒绝。Review UI 把主路径横向铺开，把所有异常分支折叠挂在对应节点下方，既干净又不遗漏。",
+          points: [
+            "自动计算非重叠网格排版，支持平滑缩放与键盘跳转",
+            "遇到未跑通的坏状态绝不掩盖，如实截图并记录原因",
+          ],
+        },
+        {
+          eyebrow: "诚实证据清单",
+          title: "分清「确实测通」与「环境所限没测到」。",
+          body: "Review UI 强制把验收结果拆成已验证、未验证、环境限制与录制来源四栏，并同步输出可读的 REVIEW.md 与结构化 journey.json，让你一眼看懂真实把握度。",
+          points: [
+            "标明是否使用本地 Fixture，避免把模拟数据当线上环境",
+            "发现瑕疵直接在对话里指着节点发回修复，修完再复验",
+          ],
+        },
+      ],
     },
     apps: {
       metaTitle: "用 AI Agent 构建与安装应用",
@@ -995,6 +1095,70 @@ export const zhCN = {
         request: "把这些票据记进我的{table}。",
         reply: "已在 Base 的{table}里新增 16 行，合计 {sum}。下次任何 Agent 都能直接读到。",
         link: "打开表格",
+      },
+    },
+    reviewUi: {
+      chatTitle: "验收 Weekend Atlas",
+      openMapLink: "打开验收地图",
+      viewerTitle: "Weekend Atlas · 路线详情验收",
+      viewerSubtitle: "iOS 26 · 离线单包",
+      themeLight: "浅色画布",
+      themeDark: "深色画布",
+      evidenceLabel: "证据清单",
+      verifiedBadge: "已验证",
+      testedBadge: "已实测",
+      chats: {
+        journey: {
+          request: "/review-ui 帮我跑一遍 Weekend Atlas 探索、详情与收藏流程，生成验收地图。",
+          reply:
+            "已在 iPhone 18 Pro 模拟器实跑 3 个主屏，成对保存浅/深截图并在右侧浏览器打开离线验收地图。",
+        },
+        branch: {
+          request: "/review-ui 再检查弱网断连重试和收藏空状态，不要跳过异常态。",
+          reply:
+            "已展开 02 Trail 下的异常分支：弱网加载失败保留缓存并给出重试入口，收藏空状态正确引导回 Explore。",
+        },
+        evidence: {
+          request: "/review-ui 整理一份证据清单，明确写清楚哪些测过、哪些没测到。",
+          reply:
+            "已输出 REVIEW.md 与 journey.json：实测 5 个状态通过 SHA-256 校验，真实扣款因无沙盒凭据标记为未验证。",
+        },
+      },
+      screens: {
+        explore: "首屏路线列表 · 402×874",
+        trail: "详情与收藏 · 分支起点",
+        saved: "收藏列表 · 离线缓存",
+      },
+      edges: ["点路线", "点收藏"],
+      branchPill: "↳ 分支：弱网加载失败与重试 · 空状态（+2 节点）",
+      branchMeta: "5 张真实截图 · 0 伪造",
+      branchPanelTitle: "02 Trail · 异常与边界分支（已展开 2 项）",
+      branchPanelTag: "诚实录制",
+      branches: [
+        {
+          title: "弱网加载失败",
+          body: "断网后保留已读海拔信息，顶部出现「网络中断 · 点击重试」条，不白屏。",
+        },
+        {
+          title: "收藏夹空状态",
+          body: "清空全部收藏后展示空态说明与「去发现路线」按钮，点击跳回 01 Explore。",
+        },
+      ],
+      evidence: {
+        title: "Evidence · 诚实证据清单",
+        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
+        fixtureBadge: "Fixture 数据",
+        verifiedHeading: "已实测验证 (3)",
+        verified: [
+          "Explore → Trail → Saved 完整主路径点击与页面切换",
+          "3 个主屏幕成对截取浅色 / 深色真图（零滤镜伪造）",
+          "断网异常提示与一键重试恢复、收藏夹空状态引导",
+        ],
+        unverifiedHeading: "未验证与环境限制 (2)",
+        unverified: "Apple Pay 真实扣款回调（本地缺少线上沙盒凭据）",
+        limitation: "路线数据来自本地种子 Fixture，非线上实时天气接口",
+        runtime: "runtime: Bottega Device Panel",
+        checksum: "locale: zh-CN · SHA-256 已校验",
       },
     },
     baseVisual: {

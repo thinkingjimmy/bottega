@@ -43,6 +43,7 @@
 @import "./styles/home/stories.css";
 @import "./styles/home/figures.css";
 @import "./styles/home/workspace.css";
+@import "./styles/home/review-ui.css";
 @import "./styles/home/dock.css";
 @import "./styles/home/source.css";
 @import "./styles/home/faq.css";

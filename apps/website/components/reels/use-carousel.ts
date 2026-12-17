@@ -31,14 +31,14 @@ export function useCarousel(count: number, armed = true) {
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
 
   useEffect(() => {
-    if (!armed) return;
+    if (!armed || !auto) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       setAuto(false);
       return;
     }
     timer.current = setInterval(() => setActive((at) => (at + 1) % count), DWELL);
     return () => clearInterval(timer.current);
-  }, [armed, count]);
+  }, [armed, auto, count]);
 
   const pick = (index: number) => {
     clearInterval(timer.current);

@@ -70,6 +70,10 @@
   left: 0;
   display: block;
   width: 352px;
+  max-height: calc(100vh - var(--site-header-height) - 16px);
+  max-height: calc(100dvh - var(--site-header-height) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 12px;

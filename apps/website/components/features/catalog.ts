@@ -8,7 +8,7 @@
 import type { SiteCatalog } from "@/lib/i18n";
 import type { GlyphName } from "../icons";
 
-export const FEATURE_SLUGS = ["agents", "apps", "customizable", "base"] as const;
+export const FEATURE_SLUGS = ["agents", "review-ui", "apps", "customizable", "base"] as const;
 export type FeatureSlug = (typeof FEATURE_SLUGS)[number];
 
 type FeatureSection = {
@@ -31,6 +31,11 @@ export type AgentsFeatureRecord = FeatureIdentity & {
   layout: "agents";
 };
 
+export type ReviewUiFeatureRecord = FeatureIdentity & {
+  slug: "review-ui";
+  layout: "review-ui";
+};
+
 /* 截图是一样东西的三个部分（路径、替代文本、图注），它们从来一起出现、
    一起缺席——拆成三个平行字段，「Base 没有截图」就得写成三个 undefined。
    合成一个可选对象之后，「有没有截图」只有一个答案。 */
@@ -47,7 +52,7 @@ export type DocumentFeatureRecord = FeatureIdentity & {
   sections: FeatureSection[];
 };
 
-export type FeatureRecord = AgentsFeatureRecord | DocumentFeatureRecord;
+export type FeatureRecord = AgentsFeatureRecord | ReviewUiFeatureRecord | DocumentFeatureRecord;
 
 /* 结构型而不是 `SiteCatalog["features"]["base"]`：目录是 as const 的字面量，
    每一页的 points 各自是定长元组，拿其中一页的类型去收另一页必然对不上长度。
@@ -65,7 +70,7 @@ type DocumentCopy = {
 };
 
 function documentFeature(
-  slug: Exclude<FeatureSlug, "agents">,
+  slug: Exclude<FeatureSlug, "agents" | "review-ui">,
   icon: GlyphName,
   copy: DocumentCopy,
   screenshot?: FeatureScreenshot,
@@ -89,6 +94,7 @@ function documentFeature(
 
 export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
   const { agents, apps, customizable, base } = catalog.features;
+  const reviewUi = catalog.features["review-ui"];
   return [
     {
       slug: "agents",
@@ -98,6 +104,15 @@ export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
       menuCopy: agents.menuCopy,
       title: agents.title,
       deck: agents.deck,
+    },
+    {
+      slug: "review-ui",
+      layout: "review-ui",
+      icon: "shieldCheck",
+      label: reviewUi.label,
+      menuCopy: reviewUi.menuCopy,
+      title: reviewUi.title,
+      deck: reviewUi.deck,
     },
     documentFeature("apps", "grid", apps, {
       src: "/features/apps-library.jpg",
