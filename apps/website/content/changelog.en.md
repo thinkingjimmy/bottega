@@ -4,6 +4,23 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-17 — v0.2.3
+
+- On desktop, choose Multi-column in Settings → Labs → Workspace layout to view your main conversation, a side chat and a preview together.
+- Open a pinned Base table on desktop to start or resume a conversation about it in the right panel.
+  ![Ledger is pinned in the sidebar, with its Base table in the middle and a new conversation on the right.](/changelog/v0.2.3/base-chat.png)
+- Hover over a pinned conversation in the desktop sidebar to reveal the Unpin thread button.
+- In desktop settings, the Bottega Connect device count now includes connected phones and tablets.
+- On desktop, the menus for conversations and drafts now use your selected language.
+- When you return to Space on desktop, thumbnails reappear without reloading the whole gallery.
+- In Software updates, confirm or cancel a desktop or server upgrade directly in its row.
+- On mobile, open Space from the bottom bar and switch between pull requests and issues in Track.
+- Pull down from the top of the mobile chat list to open pinned Base tables, apps and creations.
+- On iPad and on foldable phones with the screen open, browse Space on the left while editing a table or document on the right.
+- On mobile, tap the side chat title above the message box to reopen it, or tap the count to choose from several chats.
+- On iPad, the filters in All models are now next to search.
+- In mobile web previews, the Back button appears only when there’s a previous page to visit.
+
 ## 2026-12-16 — v0.2.2
 
 - On mobile, open Space from Apps to search for Base tables and creations across projects.
