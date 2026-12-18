@@ -263,6 +263,20 @@ describe("extractTerminalLinks", () => {
   });
 
   it.each([
+    ["a.texi:6: unknown command `foo'", "a.texi:6"],
+    ["manual.texinfo:3: @xref reference to nonexistent node `Nowhere'", "manual.texinfo:3"],
+    ["a.txi:4: unmatched `@end itemize'", "a.txi:4"],
+  ])("opens the Texinfo manual in %j at its line", (line, text) => {
+    expect(extractTerminalLinks(line)).toEqual([
+      { kind: "path", text, start: 0, end: text.length },
+    ]);
+  });
+
+  it("leaves a Texinfo manual name without a line message unlinked", () => {
+    expect(extractTerminalLinks("see a.texi:6 for details")).toEqual([]);
+  });
+
+  it.each([
     ["lua: main.lua:12: attempt to call a nil value (global 'foo')", "main.lua:12"],
     ["\tmain.lua:12: in main chunk", "main.lua:12"],
   ])("opens the Lua file in %j at its line", (line, text) => {
