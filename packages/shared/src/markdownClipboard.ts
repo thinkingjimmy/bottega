@@ -966,7 +966,7 @@ const COLLAPSIBLE_WHITESPACE = /[ \t\n\r\f]+/g;
  * A plain number in <sup> or <sub> as Unicode script digits, so 10<sup>9</sup> stays
  * distinct from 109 in plain text. Anything else returns null.
  */
-function scriptNumber(tagName: string, text: string): string | null {
+export function scriptNumber(tagName: string, text: string): string | null {
   const tag = tagName.toLowerCase();
   if ((tag !== "sup" && tag !== "sub") || !/^[+−-]?\d+$/u.test(text)) return null;
   const [digits, plus, minus] = tag === "sup" ? ["⁰¹²³⁴⁵⁶⁷⁸⁹", "⁺", "⁻"] : ["₀₁₂₃₄₅₆₇₈₉", "₊", "₋"];

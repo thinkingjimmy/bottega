@@ -1650,6 +1650,7 @@ function ThreadDetailBody(
         scope.aborted ||
         Platform.OS !== "ios" ||
         !hasUserMessage ||
+        !isAtEnd ||
         !KeyboardController.isVisible()
       )
         return;
