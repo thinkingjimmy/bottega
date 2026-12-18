@@ -314,63 +314,98 @@ export const ja = {
       },
     },
     agents: {
-      title: ["いつもの Agent をそのまま。", "プランもそのまま。"],
-      lede: "Codex、Claude Code、Kimi Code、OpenCode などをひとつのワークスペースに集約。お持ちのアカウントや API キーでそのまま接続できます。",
-      roster: {
-        codex: "公式 Codex CLI。お使いのアカウント・モデル・承認ルールをそのまま利用できます。",
-        claude: "ローカルの Claude Code をそのまま利用。ご自身のプランと全モデルが使えます。",
-        kimi: "公式 Kimi Code CLI。お使いのアカウントでそのままサインインできます。",
-        opencode: "OpenCode に対応。設定済みのモデルプロバイダーをそのまま使えます。",
-      },
-      more: {
-        title: "その他の Agent",
-        connection: "直接追加 / ACP 対応",
-        description:
-          "Pi の追加に加え、ローカル ACP で Hermes Agent や DeepSeek Harness も接続できます。",
-      },
-      handoff: {
-        eyebrow: "Agent 連携",
-        title: "設計はこの Agent、実装は別の Agent。",
-        body: "Claude が Canvas でデザインし、実装は Codex、モバイル確認は Kimi へ。結果はすべて同じチャットに集まります。",
+      title: ["スマホからパソコンへ指示を出し、", "いつもの Agent とプランで動かす。"],
+      lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。裏側ではパソコンにログイン済みの Codex、Claude Code、Kimi Code などの公式 CLI をそのまま呼び出すため、追加契約は不要でファイルも手元に残ります。",
+      showcase: {
+        ariaLabel: "リモート操作とマルチ Agent 機能",
+        autoplayPause: "自動再生",
+        autoplayResume: "再生を再開",
+        steps: {
+          remote: {
+            title: "スマホでパソコンを遠隔操作",
+            description:
+              "席を離れていてもスマホから指示を送り、ファイル変更を確認してコマンドを承認できます。Bottega Connect は通信を転送するだけで、会話やプロジェクトファイルを中央保存しません。",
+          },
+          plans: {
+            title: "お持ちの Agent プランをそのまま",
+            description:
+              "パソコンに導入済みの Codex、Claude Code、Kimi Code、OpenCode やローカル ACP に直接接続。二重の契約は不要です。",
+          },
+          handoff: {
+            title: "マルチ Agent の連携リレー",
+            description:
+              "Claude が Canvas で設計し、実装は Codex、モバイル確認は Kimi へ。進捗も結果もすべて同じチャットに集まります。",
+          },
+        },
+        bridgePanel: {
+          phoneBeacon: "外出中 · iPhone 5G",
+          threadTitle: "オフラインルート保存",
+          phoneHost: "MacBook Pro に接続中",
+          prompt: "オフライン時の案内バナーを追加して、終わったら Mac でテストを実行して。",
+          approvalTitle: "ローカルコマンドの承認",
+          approvedBadge: "✓ スマホで承認済み",
+          phoneStatus: "MacBook Pro が受信 · テストを実行中…",
+          phonePlaceholder: "+ 次の指示を送る…",
+          relayTitle: "転送のみ",
+          relaySub: "会話は保存せず",
+          macBeacon: "自宅 / 職場 · MacBook Pro",
+          macSynced: "✓ iPhone の承認を受信 · Codex が続行",
+          justNow: "たった今",
+          diffTitle: "ローカル変更（3 ファイル）",
+          testPass: "✓ 14 passed (1.8s) · オフライン退避と再試行を通過",
+          testSyncedBack: "→ 結果を iPhone へ同期済み、次の指示を待機中",
+          localCli: "ローカル Codex CLI",
+          filesStayLocal: "ファイルはパソコンのディスクに保持",
+        },
+        hubPanel: {
+          eyebrow: "既存のプランと公式 CLI ログイン",
+          status: "公式 CLI へ直結 · 追加契約なし",
+          moreTitle: "その他の Agent",
+          moreSub: "Pi・ローカル ACP",
+          hubTitle: "Bottega ローカルワークスペース",
+          hubSubtitle: "お使いのパソコン上で公式 CLI を直接起動。中継も上乗せもなし",
+          badges: ["公式 CLI ログイン", "スマホからも操作"],
+          pillars: [
+            {
+              title: "追加サブスク不要",
+              body: "契約済みの ChatGPT / Claude / Kimi プランや API キーをそのまま活用できます。",
+            },
+            {
+              title: "Agent を変えても文脈を維持",
+              body: "仕様書・Canvas・Base はローカルフォルダーに保存され、別モデルでもすぐ引き継げます。",
+            },
+            {
+              title: "CLI の対応機能をそのまま",
+              body: "お使いの CLI が対応するモデル、MCP ツール、ローカル承認ルールをそのまま使えます。",
+            },
+          ],
+        },
       },
     },
     trust: {
-      title: ["データは自分のパソコンに。", "スマホからも作業の続きを。"],
-      lede: "作業はあなたのパソコンに保存されます。同期は任意で、接続する端末は自分で選べます。",
-      comingSoon: "近日公開",
+      title: ["オープンソース。ローカル保存。", "テレメトリーはゼロ。"],
+      lede: "Bottega 独自のコードは MIT ライセンスで公開されており、分析・追跡・クラッシュ送信は一切含みません。ファイルは選んだフォルダーに保存され、各 Agent は公式アカウントで直接ログイン。Bottega Connect のリモート接続も転送のみで、会話やプロジェクトファイルの中央保存は行いません。",
       claims: {
         folder: {
           title: "自分のフォルダー",
           body: "選んだフォルダーに保存。Bottega なしでも開けて、コピーだけでバックアップできます。",
         },
+        relayOnly: {
+          title: "Connect は転送のみ",
+          body: "リモート接続時のサーバーは端末間の通信を中継するだけで、会話やプロジェクトファイルを中央保存しません。",
+        },
         noTelemetry: {
           title: "テレメトリーなし",
           body: "追跡コードは一切ありません。利用状況が私たちのサーバーに送られることはありません。",
         },
-        openSource: {
-          title: "オープンソース",
-          body: "Bottega のソースコードは公開されており、誰でも確認・監査できます。",
-        },
         accounts: {
           title: "自分のアカウント",
-          body: "各 Agent は公式 CLI からあなたのアカウントで直接動作。Bottega が仲介しません。",
+          body: "各 Agent は公式 CLI からあなたのアカウントで直接ログイン。Bottega が認証情報を保存・記録することはありません。",
         },
-        encrypted: {
-          title: "暗号化同期",
-          body: "チャットを送信前にパソコンで暗号化し、トンネルの提供元が内容を読めないようにする予定です。",
+        openSource: {
+          title: "オープンソース",
+          body: "Bottega 独自のコードは MIT ライセンスで公開されており、誰でも確認・ビルドできます。",
         },
-      },
-      sync: {
-        eyebrow: "同期とリモート操作",
-        title: "パソコン上の Agent をスマホで操作。",
-        body: "Web やスマホでチャットを開けます。スマホからタスクを開始し、進捗を確認して、変更を承認できます。",
-        encryption: "エンドツーエンド暗号化",
-      },
-      foldables: {
-        eyebrow: "折りたたみスマホ",
-        title: "開くと、広いワークスペースに。",
-        body: "開いた内側の画面では、チャット一覧と会話が並んで表示されます。閉じてもそのまま同じ会話を続けられます。",
-        replay: "開くアニメーションをもう一度再生",
       },
       source: {
         eyebrow: "ソースとプライバシー",
@@ -952,6 +987,7 @@ export const ja = {
       ageMinutes: "{count}分",
       ageHours: "{count}時間",
       ageDays: "{count}日",
+      device: "MacBook Pro",
     },
     sidebarFooter: {
       ringAriaLabel: "{agent} の使用量: 残り {left}%",
@@ -1124,16 +1160,6 @@ export const ja = {
       exercises: "1324 種目",
       showing: "1–24 を表示",
       groups: ["胸", "大腿", "背中", "肩", "腕"],
-    },
-    sync: {
-      device: "MacBook Pro",
-      phone: "iPhone",
-      ask: "計画を承認して書いて。",
-      handledOn: "{device} で処理済み",
-      edited: "編集済み",
-      editing: "CHANGELOG.md を編集中",
-      protectedInTransit: "通信経路を保護",
-      runningOn: "現在は {device} で実行中",
     },
     widgets: {
       limits: "AI 利用上限",

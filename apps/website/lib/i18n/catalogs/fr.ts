@@ -314,63 +314,101 @@ export const fr = {
       },
     },
     agents: {
-      title: ["Utilisez vos Agents habituels.", "Gardez vos abonnements actuels."],
-      lede: "Réunissez Codex, Claude Code, Kimi Code, OpenCode et d’autres dans un seul espace, avec vos propres comptes ou clés API.",
-      roster: {
-        codex:
-          "La CLI Codex officielle, avec votre compte, vos modèles et vos règles d’approbation.",
-        claude: "Votre Claude Code local, avec votre abonnement et tous ses modèles.",
-        kimi: "La CLI Kimi Code officielle, connectée avec votre propre compte.",
-        opencode: "OpenCode avec tous les fournisseurs de modèles déjà configurés.",
-      },
-      more: {
-        title: "Autres Agents",
-        connection: "Direct ou via ACP",
-        description: "Ajoutez Pi ou connectez Hermes Agent et DeepSeek Harness en ACP local.",
-      },
-      handoff: {
-        eyebrow: "Relais",
-        title: "Concevez avec un Agent. Codez avec un autre.",
-        body: "Claude crée le design dans Canvas, puis confie le code à Codex et la revue mobile à Kimi. Tout revient dans le même Chat.",
+      title: [
+        "Pilotez votre ordinateur depuis votre téléphone.",
+        "Avec les Agents que vous payez déjà.",
+      ],
+      lede: "Lancez des tâches, suivez l’avancement en direct et approuvez les modifications depuis votre téléphone. Chaque Agent tourne localement sur votre ordinateur via vos propres CLI et abonnements, et vos fichiers restent sur votre machine.",
+      showcase: {
+        ariaLabel: "Contrôle à distance et multi-Agents",
+        autoplayPause: "Lecture auto",
+        autoplayResume: "Reprendre",
+        steps: {
+          remote: {
+            title: "Piloter votre PC au téléphone",
+            description:
+              "Envoyez une tâche, suivez les fichiers modifiés et approuvez une commande à distance. Bottega Connect relaie le trafic sans stockage centralisé de vos chats ni de vos fichiers.",
+          },
+          plans: {
+            title: "Garder vos abonnements d’Agent",
+            description:
+              "Branchez directement vos CLI Codex, Claude Code, Kimi Code, OpenCode ou ACP déjà connectées sur votre ordinateur, sans payer deux fois.",
+          },
+          handoff: {
+            title: "Relais multi-Agents",
+            description:
+              "Claude conçoit dans Canvas, puis confie le code à Codex et la revue mobile à Kimi. Tout revient dans le même Chat.",
+          },
+        },
+        bridgePanel: {
+          phoneBeacon: "En déplacement · iPhone 5G",
+          threadTitle: "Cartes hors ligne",
+          phoneHost: "Connecté au MacBook Pro",
+          prompt: "Ajoute le bandeau hors ligne et lance les tests sur mon Mac juste après.",
+          approvalTitle: "Approbation locale",
+          approvedBadge: "✓ Approuvé sur iPhone",
+          phoneStatus: "Reçu par MacBook Pro · Tests en cours…",
+          phonePlaceholder: "+ Envoyer la suite…",
+          relayTitle: "Relais seul",
+          relaySub: "Chats non stockés",
+          macBeacon: "Maison / Bureau · MacBook Pro",
+          macSynced: "✓ Approbation iPhone reçue · Codex a repris",
+          justNow: "À l’instant",
+          diffTitle: "Modifications locales (3 fichiers)",
+          testPass: "✓ 14 passed (1.8s) · repli hors ligne validé",
+          testSyncedBack: "→ Résultats renvoyés sur l’iPhone, prêt pour la suite",
+          localCli: "Codex CLI local",
+          filesStayLocal: "Les fichiers restent sur le disque",
+        },
+        hubPanel: {
+          eyebrow: "VOS ABONNEMENTS ET CLI EXISTANTS",
+          status: "CLI officielles directes · Aucun surcoût",
+          moreTitle: "Autres Agents",
+          moreSub: "Pi · ACP local",
+          hubTitle: "Espace local Bottega",
+          hubSubtitle: "Lance vos CLI officielles sur votre ordinateur — sans proxy ni marge",
+          badges: ["Connexion CLI officielle", "Pilotable sur mobile"],
+          pillars: [
+            {
+              title: "Aucun double abonnement",
+              body: "Réutilisez vos forfaits ChatGPT, Claude, Kimi ou vos clés API existantes.",
+            },
+            {
+              title: "Changez d’Agent sans perdre le fil",
+              body: "Specs, Canvas et Base restent dans votre dossier local, lisibles par chaque modèle.",
+            },
+            {
+              title: "Capacités prises en charge",
+              body: "Gardez vos outils MCP, vos règles d’approbation locales et les modèles pris en charge par vos CLI.",
+            },
+          ],
+        },
       },
     },
     trust: {
-      title: ["Votre travail, sur votre ordinateur.", "À portée de main sur votre téléphone."],
-      lede: "Votre travail reste sur votre ordinateur. La synchronisation est facultative et vous choisissez les appareils à connecter.",
-      comingSoon: "Bientôt disponible",
+      title: ["Open source. Fichiers locaux.", "Zéro télémétrie."],
+      lede: "Le code propre à Bottega est sous licence MIT, sans analytique, suivi ni rapport de plantage. Vos fichiers restent dans le dossier de votre choix, chaque Agent se connecte avec votre propre compte, et Bottega Connect relaie le trafic entre vos appareils sans stockage centralisé de vos chats ni de vos fichiers.",
       claims: {
         folder: {
           title: "Votre dossier",
           body: "Tout reste dans le dossier de votre choix. Ouvrez vos fichiers sans Bottega et sauvegardez par simple copie.",
         },
+        relayOnly: {
+          title: "Connect en relais seul",
+          body: "La connexion à distance relaie les échanges entre vos appareils sans stockage centralisé de vos chats ni de vos fichiers.",
+        },
         noTelemetry: {
           title: "Aucune télémétrie",
           body: "Aucun code de suivi ni d’analytique. Votre utilisation n’est jamais envoyée à nos serveurs.",
         },
-        openSource: {
-          title: "Open source",
-          body: "Le code source de Bottega est public : chacun peut le lire et l’auditer.",
-        },
         accounts: {
           title: "Vos comptes",
-          body: "Chaque Agent passe par sa propre CLI avec votre compte. Bottega ne s’interpose jamais.",
+          body: "Chaque Agent passe par sa CLI officielle avec votre compte ; Bottega ne stocke ni ne journalise vos identifiants.",
         },
-        encrypted: {
-          title: "Synchro chiffrée",
-          body: "Votre ordinateur chiffrera vos Chats avant de les envoyer. Le fournisseur du tunnel ne verra que des données chiffrées.",
+        openSource: {
+          title: "Open source",
+          body: "Le code propre à Bottega est sous licence MIT : chacun peut le lire, l’auditer et le compiler.",
         },
-      },
-      sync: {
-        eyebrow: "Synchro et contrôle à distance",
-        title: "Pilotez vos Agents depuis votre téléphone.",
-        body: "Retrouvez vos Chats sur le Web et sur mobile. Depuis votre téléphone, lancez des tâches, suivez leur progression et approuvez les modifications.",
-        encryption: "Chiffrement de bout en bout",
-      },
-      foldables: {
-        eyebrow: "Téléphones pliables",
-        title: "Dépliez pour voir plus grand.",
-        body: "Sur le grand écran intérieur, la liste des Chats s’affiche à côté de la conversation. Repliez et continuez sans interruption.",
-        replay: "Rejouer le dépliage",
       },
       source: {
         eyebrow: "Code et confidentialité",
@@ -956,6 +994,7 @@ export const fr = {
       ageMinutes: "{count} min",
       ageHours: "{count} h",
       ageDays: "{count} j",
+      device: "MacBook Pro",
     },
     sidebarFooter: {
       ringAriaLabel: "Utilisation {agent} : {left} % restants",
@@ -1144,16 +1183,6 @@ export const fr = {
       exercises: "1324 exercices",
       showing: "Affichage 1–24",
       groups: ["Pectoraux", "Haut des jambes", "Dos", "Épaules", "Bras"],
-    },
-    sync: {
-      device: "MacBook Pro",
-      phone: "iPhone",
-      ask: "Approuve le plan et rédige-le.",
-      handledOn: "Traité sur {device}",
-      edited: "Modifié",
-      editing: "Modification de CHANGELOG.md",
-      protectedInTransit: "Protégé en transit",
-      runningOn: "Exécution sur {device}",
     },
     widgets: {
       limits: "Limites IA",

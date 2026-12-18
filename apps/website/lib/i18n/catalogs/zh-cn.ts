@@ -306,62 +306,98 @@ export const zhCN = {
       },
     },
     agents: {
-      title: ["继续用你熟悉的 Agent。", "订阅还是你自己的。"],
-      lede: "在一个工作台里使用 Codex、Claude Code、Kimi Code、OpenCode 等 Agent。登录你自己的账号，或填入 API Key 即可。",
-      roster: {
-        codex: "官方 Codex CLI，沿用你的账号、模型和审批权限。",
-        claude: "直接调用本地 Claude Code，沿用你的订阅和全部模型。",
-        kimi: "官方 Kimi Code CLI，直接登录你已有的账号。",
-        opencode: "支持 OpenCode 及你配置好的所有模型服务商。",
-      },
-      more: {
-        title: "更多 Agent",
-        connection: "内置或通过 ACP 接入",
-        description: "支持添加 Pi，也可通过本地 ACP 接入 Hermes Agent 和 DeepSeek Harness。",
-      },
-      handoff: {
-        eyebrow: "多 Agent 协作",
-        title: "一个做设计，另一个来开发。",
-        body: "Claude 在 Canvas 定稿后，把开发交给 Codex、移动端检查交给 Kimi。所有结果都汇总回同一个对话。",
+      title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅。"],
+      lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。背后直接连你电脑里已登录的 Codex、Claude Code、Kimi Code 等官方 CLI，不用另买订阅，项目文件也始终留在你的电脑里。",
+      showcase: {
+        ariaLabel: "远程控制与多 Agent 能力",
+        autoplayPause: "自动播放",
+        autoplayResume: "继续播放",
+        steps: {
+          remote: {
+            title: "手机遥控电脑",
+            description:
+              "人在外面也能用手机发任务、看实时文件改动、批准本机命令；Bottega Connect 只负责转发传输，不对对话和项目文件做中心化存储。",
+          },
+          plans: {
+            title: "沿用已有 Agent 订阅",
+            description:
+              "直接登录你电脑里装好的 Codex、Claude Code、Kimi Code、OpenCode 等官方 CLI，或通过 ACP 接入更多 Agent，不用重复付费。",
+          },
+          handoff: {
+            title: "多 Agent 接力协作",
+            description:
+              "Claude 在 Canvas 定稿后交给 Codex 写代码、Kimi 跑移动端检查，所有过程与结果都汇总回同一个对话。",
+          },
+        },
+        bridgePanel: {
+          phoneBeacon: "外出中 · iPhone 5G",
+          threadTitle: "离线轨迹下载",
+          phoneHost: "连至 MacBook Pro",
+          prompt: "补上离线缓存降级提示，改完顺手跑单测。",
+          approvalTitle: "本机命令审批",
+          approvedBadge: "✓ 已在手机批准",
+          phoneStatus: "MacBook Pro 已收到 · 正在执行测试…",
+          phonePlaceholder: "+ 继续派活…",
+          relayTitle: "仅转发传输",
+          relaySub: "不存对话文件",
+          macBeacon: "家中 / 公司 · MacBook Pro 本机执行",
+          macSynced: "✓ 收到 iPhone 批准 · Codex 已继续执行",
+          justNow: "刚刚",
+          diffTitle: "本机文件改动（3 个文件）",
+          testPass: "✓ 14 passed (1.8s) · 断网降级与重连恢复全绿",
+          testSyncedBack: "→ 已同步结果回 iPhone，等待你的下一步指令",
+          localCli: "本机 Codex CLI",
+          filesStayLocal: "项目文件始终留在本机磁盘",
+        },
+        hubPanel: {
+          eyebrow: "沿用你已登录的官方 CLI 与订阅",
+          status: "直连官方 CLI · 0 额外订阅",
+          moreTitle: "更多 Agent",
+          moreSub: "Pi 与本地 ACP",
+          hubTitle: "Bottega 本地工作台",
+          hubSubtitle: "在你的电脑上直接拉起官方 CLI，不经中转、不加价",
+          badges: ["官方 CLI 登录", "手机也能调度"],
+          pillars: [
+            {
+              title: "不用重买套餐",
+              body: "直接复用你已经付费的 ChatGPT / Claude / Kimi 订阅或 API Key。",
+            },
+            {
+              title: "换 Agent 不丢上下文",
+              body: "需求文档、画布和 Base 都存在本地项目目录里，随时切换模型接着干。",
+            },
+            {
+              title: "沿用 CLI 已有能力",
+              body: "沿用你在各 CLI 中已支持的模型、MCP 工具和本地审批规则。",
+            },
+          ],
+        },
       },
     },
     trust: {
-      title: ["数据留在你的电脑。", "在手机上也能接着做。"],
-      lede: "工作保存在你的电脑上。你可以按需开启同步，并选择要连接的设备。",
-      comingSoon: "即将推出",
+      title: ["代码开源，数据留在本机，", "不收集任何使用信息。"],
+      lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。项目文件保存在你指定的本地文件夹，Agent 直接用你的官方账号登录；使用 Bottega Connect 远程连接时，服务端只负责转发传输，不对对话和项目文件做中心化存储。",
       claims: {
         folder: {
           title: "你的文件夹",
           body: "保存在你指定的文件夹里。不用 Bottega 也能打开，直接复制就能备份。",
         },
+        relayOnly: {
+          title: "Connect 仅做转发",
+          body: "远程连接时服务端只转发设备间通信，不对对话和项目文件做中心化存储。",
+        },
         noTelemetry: {
           title: "无遥测",
           body: "不含任何统计和追踪代码，你的使用数据绝不会上传到我们的服务器。",
         },
-        openSource: {
-          title: "开源",
-          body: "Bottega 源码完全公开，任何人都可以查看和审计。",
-        },
         accounts: {
           title: "你的账号",
-          body: "每个 Agent 都直接通过官方 CLI 登录你的账号，Bottega 不做中转。",
+          body: "每个 Agent 直接通过官方 CLI 登录你的账号，Bottega 不保存也不记录你的凭证。",
         },
-        encrypted: {
-          title: "加密同步",
-          body: "推出后，对话会先在你的电脑上加密再发送。隧道服务商只能看到密文。",
+        openSource: {
+          title: "开源",
+          body: "Bottega 自研代码 MIT 开源，任何人都可以查看、核对和自己编译。",
         },
-      },
-      sync: {
-        eyebrow: "同步与远程控制",
-        title: "用手机操控电脑上的 Agent。",
-        body: "在网页或手机上打开对话。你可以用手机发起任务、查看进度和批准变更。",
-        encryption: "端到端加密",
-      },
-      foldables: {
-        eyebrow: "折叠屏适配",
-        title: "展开手机，工作区更宽。",
-        body: "展开内屏，对话列表和聊天内容并排呈现；合上手机，无缝回到当前对话继续。",
-        replay: "重播展开动效",
       },
       source: {
         eyebrow: "源码与隐私",
@@ -933,6 +969,7 @@ export const zhCN = {
       ageMinutes: "{count} 分钟",
       ageHours: "{count} 小时",
       ageDays: "{count} 天",
+      device: "MacBook Pro",
     },
     sidebarFooter: {
       ringAriaLabel: "{agent} 用量：剩余 {left}%",
@@ -1100,16 +1137,6 @@ export const zhCN = {
       exercises: "1324 个动作",
       showing: "显示 1–24",
       groups: ["胸部", "大腿", "背部", "肩部", "手臂"],
-    },
-    sync: {
-      device: "MacBook Pro",
-      phone: "iPhone",
-      ask: "批准这份计划并开始写。",
-      handledOn: "已在 {device} 处理",
-      edited: "已编辑",
-      editing: "正在编辑 CHANGELOG.md",
-      protectedInTransit: "传输中受保护",
-      runningOn: "现在由 {device} 执行",
     },
     widgets: {
       limits: "AI 额度",

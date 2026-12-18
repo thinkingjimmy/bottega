@@ -1,17 +1,20 @@
 /**
- * [INPUT]: Uses the figure card, shared product window and Handoff transcript styles, and the reel's measured size and shot state.
- * [OUTPUT]: Lays out one desktop workspace on its wallpaper, frames it with a camera (the scene or a close-up without the sidebar), and places replay inside the card.
- * [POS]: Scoped presentation for the homepage Handoff reel.
+ * [INPUT]: Uses the shared product window and Handoff transcript styles, and the reel's measured size and shot state.
+ * [OUTPUT]: Lays out one desktop workspace on its wallpaper, frames it with a camera (the scene or a close-up without the sidebar), and places replay inside the stage.
+ * [POS]: Scoped presentation for the homepage Handoff reel inside RemoteAgentsShowcase.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-:global(.figure-card--flow):has(> .reel) {
+.embedded {
+  position: relative;
+  display: grid;
   grid-template-areas: "reel";
   align-content: stretch;
-  padding: 0;
+  inline-size: 100%;
+  block-size: 100%;
 }
 
-/* The reel measures the card (--cw, --ch) and picks the stage width (--w0), in unitless pixels. */
+/* The reel measures the stage (--cw, --ch) and picks the stage width (--w0), in unitless pixels. */
 .reel {
   --cw: 580;
   --ch: 432;
@@ -20,16 +23,13 @@
   position: relative;
   grid-area: reel;
   container: handoff-reel / inline-size;
-  min-block-size: 432px;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
   overflow: clip;
   color: var(--app-fg);
   font-size: 13px;
   line-height: 1.5;
-}
-
-/* The reel draws its own wallpaper and inset, so it skips the Agents table's figure padding. */
-:global(.stories--table .story > .figure-card--flow):has(> .reel) {
-  padding: 0;
 }
 
 .reel + :global(.figure-playback) {
@@ -316,10 +316,10 @@
   color: var(--app-ok-fg);
 }
 
-@container handoff-reel (width < 440px) {
+@container handoff-reel (width < 600px) {
   .camera {
-    --sb: 180;
-    --iw: 260;
+    --sb: 170;
+    --iw: 240;
     --inset: 14;
   }
 

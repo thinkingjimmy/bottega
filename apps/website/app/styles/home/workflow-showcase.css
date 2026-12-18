@@ -206,7 +206,7 @@
 
 .wf-progress-bar[data-running="on"] {
   background: var(--ink);
-  animation: wf-dwell 5000ms linear both;
+  animation: wf-dwell var(--wf-dwell-ms, 5000ms) linear both;
 }
 
 .wf-progress-bar[data-running="off"] {

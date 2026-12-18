@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses the compact ProductTranscript, active thread project, localized device data, and product icons.
- * [OUTPUT]: Exports ProductPhone and the shared read-only PhoneComposer.
- * [POS]: Compact mobile preview for the hero and sync illustration. PhoneComposer also serves the foldable preview.
+ * [OUTPUT]: Exports ProductPhone.
+ * [POS]: Compact mobile preview for the hero.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -23,9 +23,9 @@ export function ProductPhone({
   time: string;
   className?: string;
 }) {
-  const { chrome, sync } = demo.copy;
+  const { chrome } = demo.copy;
   const { project } = chat;
-  const context = project ? `${project.name} · ${sync.device}` : sync.device;
+  const context = project ? `${project.name} · ${chrome.device}` : chrome.device;
 
   return (
     <div className={`phone${className ? ` ${className}` : ""}`} inert aria-hidden="true">
@@ -65,13 +65,7 @@ export function ProductPhone({
   );
 }
 
-export function PhoneComposer({
-  agent,
-  placeholder,
-}: {
-  agent: Chat["agent"];
-  placeholder: string;
-}) {
+function PhoneComposer({ agent, placeholder }: { agent: Chat["agent"]; placeholder: string }) {
   return (
     <div className="ph-composer">
       <Stroke d={D.plus} size={16} width={1.8} />
