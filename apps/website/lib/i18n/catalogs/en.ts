@@ -91,8 +91,6 @@ export const en = {
       lede: "No more switching between docs, design tools, simulators, and tables. Your specs, screens, captures, and data all live in one place, so your AI keeps the full picture and never loses context.",
       showcase: {
         ariaLabel: "Five product development stages",
-        autoplayPause: "Autoplay",
-        autoplayResume: "Resume",
         steps: {
           docs: {
             title: "Write product specs",
@@ -171,8 +169,6 @@ export const en = {
         },
         reviewPanel: {
           subtitle: "Weekend Atlas · Offline trail sign-off",
-          lightLabel: "Light canvas",
-          darkLabel: "Dark canvas",
           offlineBypass: "No signal · Cached fallback",
           exploreState: "Landing · Nearby trails",
           trailState: "Detail · Save offline",
@@ -183,11 +179,6 @@ export const en = {
           edgeOnline: "Online",
           edgeSave: "Save",
           branchesButton: "Edge states",
-          closeBranches: "Collapse branches",
-          branch1Title: "Offline load error",
-          branch1Body: "Keeps cached elevation with a top Retry banner.",
-          branch2Title: "Empty Saved list",
-          branch2Body: "Shows an empty state routing back to Explore.",
         },
         dataPanel: {
           baseTitle: "Project Base · Weekend Atlas Backlog",
@@ -328,8 +319,6 @@ export const en = {
       lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer through your own CLI logins and subscriptions, and your project files stay on your machine.",
       showcase: {
         ariaLabel: "Remote control and multi-Agent capabilities",
-        autoplayPause: "Autoplay",
-        autoplayResume: "Resume",
         steps: {
           remote: {
             title: "Remote control from your phone",
@@ -348,47 +337,30 @@ export const en = {
           },
         },
         bridgePanel: {
-          phoneBeacon: "Away · iPhone 5G",
-          threadTitle: "Offline trail downloads",
-          phoneHost: "Connected to MacBook Pro",
-          prompt: "Add the offline fallback banner and run the tests on my Mac when done.",
-          approvalTitle: "Local command approval",
-          approvedBadge: "✓ Approved on iPhone",
-          phoneStatus: "Received by MacBook Pro · Running tests…",
-          phonePlaceholder: "+ Send next task…",
+          threadTitle: "Offline trails",
+          prompt: "Add the offline fallback banner and run the tests on my Mac.",
+          phoneIntro: "Ready to edit the banner and run the local offline test suite.",
+          approvalEyebrow: "Approval needed",
+          approvalHeading: "Run command",
+          commandLabel: "Command",
+          allowOnce: "Allow once",
+          allowed: "✓ Allowed",
+          allowSession: "Allow session",
+          decline: "Decline",
+          desktopApprovalTitle: "Command approval",
+          approve: "Approve",
+          phoneRunning: "Running pnpm test:offline…",
+          desktopRunning: "Running locally on MacBook Pro…",
+          workedFor: "Worked for 1 min 18 sec",
+          edited: "Edited",
+          ran: "Ran",
+          testsPassed: "14 passed",
+          phoneReply:
+            "Added the offline fallback banner with cached elevation. All 14 offline tests passed on your Mac.",
+          desktopReply:
+            "Added the offline fallback banner with cached elevation and a retry bar. All 14 offline tests passed locally on your Mac.",
           relayTitle: "Relay only",
           relaySub: "No chat storage",
-          macBeacon: "Home / Office · MacBook Pro",
-          macSynced: "✓ iPhone approval received · Codex resumed",
-          justNow: "Just now",
-          diffTitle: "Local file changes (3 files)",
-          testPass: "✓ 14 passed (1.8s) · offline fallback & retry green",
-          testSyncedBack: "→ Results synced back to iPhone, ready for next step",
-          localCli: "Local Codex CLI",
-          filesStayLocal: "Project files stay on disk",
-        },
-        hubPanel: {
-          eyebrow: "YOUR EXISTING PLANS & CLI LOGINS",
-          status: "Direct official CLIs · No extra subscription",
-          moreTitle: "More Agents",
-          moreSub: "Pi & local ACP",
-          hubTitle: "Bottega local workspace",
-          hubSubtitle: "Launches your official CLIs directly on your machine—no proxy, no markup",
-          badges: ["Official CLI sign-in", "Steer from your phone"],
-          pillars: [
-            {
-              title: "No duplicate plans",
-              body: "Reuse the ChatGPT, Claude, Kimi, or API plans you already pay for.",
-            },
-            {
-              title: "Switch Agents, keep context",
-              body: "Specs, Canvas, and Base stay in your local project folder for any Agent to read.",
-            },
-            {
-              title: "Supported CLI capabilities",
-              body: "Keep your MCP tools, local approval rules, and the supported models from your signed-in CLIs.",
-            },
-          ],
         },
       },
     },

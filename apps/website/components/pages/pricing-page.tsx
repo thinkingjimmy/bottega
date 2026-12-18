@@ -105,15 +105,9 @@ export function PricingPageView({ locale }: { locale: Locale }) {
                   >
                     {plan.cta}
                   </a>
-                  <p className="pricing-plan-note">{plan.note}</p>
                 </div>
               </article>
             ))}
-          </div>
-
-          <div className="pricing-billing-bar">
-            <span>{copy.billingBar[0]}</span>
-            <span>{copy.billingBar[1]}</span>
           </div>
         </section>
 

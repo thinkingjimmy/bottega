@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site theme tokens (--ground, --card, --ink, --line, --accent, --green, --app-*, --wall) and the shared .wf-* accordion grammar from ./workflow-showcase.css.
- * [OUTPUT]: Styles RemoteAgentsShowcase, the Option 4A phone-to-Mac command bridge, the conceptual Agent CLI hub diagram, and the full-bleed embedded HandoffReel stage.
+ * [OUTPUT]: Styles RemoteAgentsShowcase, the animated real-UI phone-to-Mac command bridge, the real composer Agent/Model Picker window, and the full-bleed embedded HandoffReel stage.
  * [POS]: Home-only presentation for components/home/remote-agents/, imported after workflow-showcase.css in app/globals.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,6 +17,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
+  min-width: 0;
   height: 100%;
   padding: 28px;
 }
@@ -37,220 +38,499 @@
   font-family: var(--font-mono);
 }
 
-.ra-dot {
-  display: block;
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-}
-
-.ra-dot--blue {
-  background: #2563eb;
-}
-
-.ra-dot--green {
-  background: #10b981;
-}
-
-/* ── Step 01: Option 4A — Phone -> Relay Bridge -> MacBook Pro ────── */
+/* ── Step 01: Real-UI iPhone Approval -> Relay -> MacBook Pro ─────── */
 .ra-bridge {
+  --ra-warn: #bb4d00;
+  --ra-warn-dot: #d97706;
+  --ra-danger-bg: #faebeb;
+  --ra-danger-fg: #c10007;
+  --ra-del: #dc2626;
+
   display: grid;
-  grid-template-columns: 236px 94px minmax(0, 1fr);
+  grid-template-columns: 224px 84px 552px;
   align-items: center;
-  width: 100%;
+  width: 860px;
   color: var(--app-fg);
 }
 
-.ra-endpoint {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+[data-theme="dark"] .ra-bridge {
+  --ra-warn: #fbbf24;
+  --ra-warn-dot: #fbbf24;
+  --ra-danger-bg: rgba(239, 68, 68, 0.16);
+  --ra-danger-fg: #f87171;
+  --ra-del: #f87171;
 }
 
-.ra-endpoint--phone {
-  align-items: center;
+.ra-bridge :is(.thread-project-favicon, .thread-project-badge, .thread-project-fallback) {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  font-size: 6.5px;
 }
 
-.ra-beacon-row {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.ra-beacon {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card) 94%, transparent);
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-/* iPhone frame */
-.ra-iphone {
-  width: 232px;
-  padding: 8px;
-  border-radius: 38px;
-  background: #1c1c1e;
+/* Left: Real Bottega iPhone */
+.ra-phone {
+  position: relative;
+  width: 224px;
+  height: 472px;
+  padding: 4px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #4a4a4d, #2b2b2e 45%, #3a3a3d);
   box-shadow:
-    inset 0 0 0 1.5px #48484a,
-    0 28px 54px -20px rgba(0, 0, 0, 0.44);
+    inset 0 0 0 1px rgb(255 255 255 / 28%),
+    0 0 0 1px rgb(0 0 0 / 28%),
+    0 2px 6px rgb(0 0 0 / 20%),
+    0 38px 66px -26px rgb(0 0 0 / 56%);
 }
 
-.ra-iphone-screen {
+.ra-phone-screen {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 454px;
+  height: 100%;
   overflow: hidden;
   border-radius: 30px;
   background: var(--app-bg);
   color: var(--app-fg);
+  line-height: 1.4;
 }
 
-.ra-iphone-island {
+.ra-ph-island {
   position: absolute;
   top: 8px;
   left: 50%;
-  width: 58px;
-  height: 16px;
-  border-radius: 9px;
-  background: #000000;
+  width: 52px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #1c1c1e;
   transform: translateX(-50%);
 }
 
-.ra-iphone-status {
+.ra-ph-status {
   display: flex;
+  flex: none;
+  align-items: center;
   justify-content: space-between;
   height: 32px;
-  padding: 8px 16px 0;
+  padding: 2px 19px 0;
+  color: var(--app-muted-fg);
   font-size: 10.5px;
   font-weight: 600;
 }
 
-.ra-iphone-net {
-  color: var(--app-muted-fg);
+.ra-ph-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 9px;
 }
 
-.ra-iphone-head {
+.ra-ph-signal i {
+  display: block;
+  width: 2.2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.ra-ph-signal i:nth-child(1) {
+  height: 3.5px;
+}
+
+.ra-ph-signal i:nth-child(2) {
+  height: 5.5px;
+}
+
+.ra-ph-signal i:nth-child(3) {
+  height: 7.5px;
+}
+
+.ra-ph-signal i:nth-child(4) {
+  height: 9px;
+}
+
+.ra-ph-head {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px 7px;
+}
+
+.ra-ph-back,
+.ra-ph-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--app-border);
+  justify-content: center;
+  gap: 5px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--app-bg);
+  box-shadow: 0 3px 14px rgb(0 0 0 / 10%);
+  color: var(--app-fg);
 }
 
-.ra-iphone-title {
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.3;
+[data-theme="dark"] :is(.ra-ph-back, .ra-ph-actions) {
+  background: var(--app-accent);
 }
 
-.ra-iphone-sub {
+.ra-ph-back {
+  width: 24px;
+}
+
+.ra-ph-actions {
+  padding-inline: 5px;
   color: var(--app-muted-fg);
-  font-size: 10px;
 }
 
-.ra-iphone-body {
+.ra-ph-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ra-ph-title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ra-ph-title {
+  overflow: hidden;
+  color: var(--app-fg);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-ph-context {
+  overflow: hidden;
+  color: var(--app-muted-fg);
+  font-size: 8.8px;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-ph-chat {
   display: flex;
   flex: 1;
+  min-height: 0;
   flex-direction: column;
   gap: 9px;
-  padding: 11px;
+  padding: 6px 10px 8px;
+  overflow: hidden;
+}
+
+.ra-bubble {
+  margin-inline-start: auto;
+  max-width: 90%;
+  padding: 7.5px 9.5px;
+  border-radius: 13px;
+  background: var(--app-accent);
+  color: var(--app-fg);
   font-size: 11px;
-  line-height: 1.48;
+  line-height: 1.44;
 }
 
-.ra-iphone-prompt {
-  align-self: flex-end;
-  max-width: 92%;
-  padding: 8px 10px;
-  border-radius: 11px;
-  background: var(--ink);
-  color: var(--ground);
+.ra-bubble--dt {
+  max-width: 84%;
+  padding: 8.5px 11px;
+  font-size: 12px;
 }
 
-.ra-approve-card {
+.ra-ph-intro {
+  color: var(--app-fg);
+  font-size: 11px;
+  line-height: 1.46;
+}
+
+.ra-ph-done {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.ra-shimmer-row {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  padding: 10px;
+  min-width: 0;
+}
+
+.ra-shimmer-orb {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--app-fg);
+  opacity: 0.72;
+}
+
+.ra-shimmer {
+  display: inline-block;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 450;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-image: linear-gradient(
+    90deg,
+    var(--app-muted-fg) 35%,
+    var(--app-fg) 50%,
+    var(--app-muted-fg) 65%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ra-shimmer--dt {
+  font-size: 11.5px;
+}
+
+.ra-worked {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-muted-fg);
+  font-size: 10.5px;
+}
+
+.ra-worked--dt {
+  font-size: 11.5px;
+}
+
+/* Mobile bottom dock: User-Input / Approval sheet -> Composer */
+.ra-ph-dock {
+  position: relative;
+  flex: none;
+  padding: 0 8px 6px;
+}
+
+.ra-ph-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 9px;
   border: 1px solid var(--app-border);
-  border-radius: 11px;
+  border-radius: 18px;
+  background: var(--app-bg);
+  box-shadow: 0 -2px 14px rgb(0 0 0 / 5%);
+}
+
+[data-theme="dark"] .ra-ph-sheet {
+  background: var(--app-sidebar);
+  box-shadow: 0 -2px 16px rgb(0 0 0 / 32%);
+}
+
+.ra-ph-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ra-ph-sheet-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  min-width: 0;
+}
+
+.ra-ph-eyebrow {
+  color: var(--app-muted-fg);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.ra-ph-sheet-title {
+  color: var(--app-fg);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ra-ph-sheet-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.ra-ph-circle-btn {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 9999px;
+  background: var(--app-accent);
+  color: var(--app-muted-fg);
+}
+
+.ra-ph-circle-btn--stop {
+  background: var(--ra-danger-bg);
+  color: var(--ra-danger-fg);
+}
+
+.ra-ph-cmd-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
   background: var(--app-sidebar);
 }
 
-.ra-approve-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.ra-approve-head strong {
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
-.ra-approve-agent {
-  color: var(--accent);
-  font-size: 9.5px;
-}
-
-.ra-approve-cmd {
-  padding: 5px 7px;
-  border: 1px solid var(--app-border);
-  border-radius: 6px;
+[data-theme="dark"] .ra-ph-cmd-box {
   background: var(--app-bg);
-  font-size: 10px;
 }
 
-.ra-approve-ok {
-  padding: 6px;
-  border-radius: 7px;
-  background: #047857;
-  color: #ffffff;
-  font-size: 10.5px;
-  font-weight: 600;
-  text-align: center;
+.ra-ph-cmd-label {
+  color: var(--app-muted-fg);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.ra-iphone-sync {
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, #10b981 12%, transparent);
-  color: var(--green);
+.ra-ph-cmd-code {
+  color: var(--ra-warn);
   font-size: 10.5px;
   font-weight: 500;
 }
 
-.ra-iphone-input {
+.ra-ph-pills {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 9px 11px;
-  padding: 6px 9px;
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  color: var(--app-muted-fg);
-  font-size: 10.5px;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.ra-iphone-send {
+.ra-ph-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 28px;
+  padding-inline: 10px;
+  overflow: hidden;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.ra-ph-pill--primary {
+  background: var(--app-primary);
+  color: var(--app-primary-fg);
+}
+
+.ra-ph-pill--secondary {
+  height: 25px;
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
+.ra-ph-pill--danger {
+  height: 25px;
+  background: var(--ra-danger-bg);
+  color: var(--ra-danger-fg);
+}
+
+.ra-bridge[data-phase="tap"] .ra-ph-pill--primary {
+  background: #047857;
+  color: #ffffff;
+  transform: scale(0.955);
+}
+
+.ra-tap-ring {
+  position: absolute;
+  top: 50%;
+  left: 52%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 28%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ra-ph-composer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 5px 4px 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 17px;
+  background: var(--app-bg);
+  color: var(--app-muted-fg);
+}
+
+.ra-ph-field {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-ph-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--app-fg);
+}
+
+.ra-ph-shield {
+  display: inline-flex;
+  color: var(--app-muted-fg);
+}
+
+.ra-ph-send {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--ground);
-  font-size: 11px;
+  background: color-mix(in srgb, var(--app-fg) 13%, var(--app-bg));
+  color: var(--app-muted-fg);
+}
+
+.ra-ph-home {
+  flex: none;
+  align-self: center;
+  width: 82px;
+  height: 4px;
+  margin: 1px 0 6px;
+  border-radius: 9999px;
+  background: var(--app-fg);
+  opacity: 0.85;
 }
 
 /* Center directional relay bridge */
@@ -258,8 +538,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding-top: 22px;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ra-link-track {
+  width: 64px;
+  height: 20px;
 }
 
 .ra-link-line {
@@ -270,415 +555,657 @@
   stroke: var(--ink);
 }
 
-.ra-link-pulse {
+.ra-link-packet {
+  opacity: 0;
+}
+
+.ra-link-halo {
+  fill: color-mix(in srgb, var(--green) 24%, transparent);
+}
+
+.ra-link-core {
   fill: var(--green);
-}
-
-.ra-link-pulse--2 {
-  opacity: 0.62;
-}
-
-.ra-link-pulse--3 {
-  opacity: 0.3;
 }
 
 .ra-link-pill {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 4px 8px;
+  padding: 4px 7px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: color-mix(in srgb, var(--card) 94%, transparent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
   text-align: center;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.ra-bridge[data-phase="relay"] .ra-link-pill {
+  border-color: color-mix(in srgb, var(--green) 42%, transparent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--green) 16%, transparent);
 }
 
 .ra-link-pill strong {
   color: var(--ink);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .ra-link-pill span {
   color: var(--ink-3);
-  font-size: 9px;
+  font-size: 8px;
   white-space: nowrap;
 }
 
-/* Right MacBook Pro local execution window */
-.ra-mac {
+/* Right: Real Bottega Desktop window with Sidebar (no Terminal) */
+.ra-win {
   display: flex;
-  height: 454px;
-  padding: 4px;
+  width: 552px;
+  height: 472px;
+  overflow: hidden;
   border-radius: 14px;
   background: var(--app-sidebar);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.06),
-    0 38px 78px -28px rgba(0, 0, 0, 0.34);
+  box-shadow: var(--app-shadow);
 }
 
-.ra-mac-inner {
+.ra-sb {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 162px;
+  min-height: 0;
+}
+
+.ra-sb-traffic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 11px;
+}
+
+.ra-sb-traffic i {
+  display: block;
+  width: 9.5px;
+  height: 9.5px;
+  border-radius: 50%;
+}
+
+.ra-sb-toggle {
+  display: grid;
+  place-items: center;
+  margin-inline-start: 5px;
+  color: var(--app-muted-fg);
+}
+
+.ra-sb-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  margin-bottom: 4px;
+  padding: 0 8px 0 12px;
+}
+
+.ra-sb-brand .bottega-wordmark {
+  width: 56px;
+  height: 21px;
+  margin-inline-end: auto;
+  translate: 0 -1px;
+}
+
+.ra-sb-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--app-muted-fg);
+}
+
+.ra-sb-nav {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 6px 5px;
+}
+
+.ra-sb-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--app-muted-fg);
+  font-size: 11.5px;
+}
+
+.ra-sb-list {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 2px 6px;
+  overflow: hidden;
+}
+
+.ra-sb-thread {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--app-fg) 76%, transparent);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.ra-sb-thread--active {
+  background: var(--app-sidebar-selected);
+  color: var(--app-fg);
+  font-weight: 500;
+}
+
+[data-theme="light"] .ra-sb-thread--active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-border) 70%, transparent);
+}
+
+.ra-sb-thread-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-sb-thread-time {
+  flex: none;
+  color: var(--app-muted-fg);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-sb-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ra-warn-dot);
+  transition: background 240ms ease;
+}
+
+.ra-bridge[data-phase="running"] .ra-sb-dot,
+.ra-bridge[data-phase="done"] .ra-sb-dot {
+  background: var(--app-ok-fg);
+}
+
+.ra-sb-settled {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-inline: 12px;
+  color: var(--app-muted-fg);
+  font-size: 10.5px;
+}
+
+.ra-sb-settled > :first-child {
+  margin-inline-end: auto;
+}
+
+.ra-sb-foot {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 2px 8px 7px;
+}
+
+.ra-ws {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 4px 4px 4px 0;
   overflow: hidden;
   border: 1px solid var(--app-border);
   border-radius: 11px;
   background: var(--app-bg);
 }
 
-.ra-mac-head {
+.ra-ws-main {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--app-border);
-}
-
-.ra-mac-head-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
-.ra-mac-traffic {
+.ra-ws-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px 0 14px;
+}
+
+.ra-ws-project {
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
-  margin-inline-end: 0;
+  color: var(--app-muted-fg);
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
-.ra-mac-traffic i {
-  width: 9px;
-  height: 9px;
-}
-
-.ra-mac-title {
+.ra-ws-title {
   overflow: hidden;
-  font-size: 12.5px;
-  font-weight: 600;
+  color: var(--app-fg);
+  font-size: 12px;
+  font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ra-mac-path {
+.ra-ws-actions {
+  display: flex;
   flex: none;
-  padding: 2px 8px;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: auto;
+  color: var(--app-muted-fg);
+}
+
+.ra-diff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   background: var(--app-sidebar);
-  color: var(--app-muted-fg);
-  font-size: 10.5px;
+  font-size: 10px;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition:
+    opacity 280ms ease,
+    transform 280ms ease;
 }
 
-.ra-mac-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
-  font-size: 12px;
-  line-height: 1.55;
+.ra-diff-badge[data-visible] {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.ra-mac-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px;
-  border: 1px solid color-mix(in srgb, #10b981 26%, transparent);
-  border-radius: 9px;
-  background: color-mix(in srgb, #10b981 10%, transparent);
-  color: var(--green);
+.ra-plus {
+  color: var(--app-ok-fg);
   font-weight: 600;
 }
 
-.ra-mac-time {
-  flex: none;
-  font-size: 10.5px;
-  font-weight: 500;
+.ra-minus {
+  color: var(--ra-del);
 }
 
-.ra-diff-card {
-  overflow: hidden;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-}
-
-.ra-diff-head {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--app-border);
-  background: var(--app-sidebar);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-.ra-diff-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 9px 12px;
-  font-size: 11.5px;
-}
-
-.ra-diff-row + .ra-diff-row {
-  border-top: 1px solid var(--app-border);
-}
-
-.ra-diff-plus {
-  color: var(--green);
-}
-
-.ra-diff-minus {
+.ra-minus-muted {
   color: var(--app-muted-fg);
 }
 
-.ra-term {
+.ra-ws-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--app-muted-fg);
+}
+
+.ra-dt-chat {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 11px;
+  padding: 10px 16px 8px;
+  overflow: hidden;
+}
+
+/* Real Bottega Desktop TimelinePendingApprovalRow */
+.ra-dt-approval {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 11px 13px;
+  gap: 8px;
+  padding: 10px 11px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: 12px;
+  background: var(--app-bg);
+}
+
+[data-theme="dark"] .ra-dt-approval {
   background: var(--app-sidebar);
-  font-size: 11.5px;
 }
 
-.ra-term-prompt {
-  margin-inline-end: 6px;
-  color: var(--green);
-}
-
-.ra-term-pass {
-  color: var(--green);
-}
-
-.ra-term-next {
-  color: var(--app-muted-fg);
-}
-
-.ra-mac-foot {
+.ra-dt-approval-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 30px;
-  padding: 0 14px;
-  border-top: 1px solid var(--app-border);
-  background: var(--app-sidebar);
+  gap: 6px;
+  color: var(--app-fg);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.ra-dt-approval-shield {
+  display: inline-flex;
+  color: var(--ra-warn-dot);
+}
+
+.ra-dt-approval-provider {
   color: var(--app-muted-fg);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.ra-dt-approval-cmd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-sidebar);
+}
+
+[data-theme="dark"] .ra-dt-approval-cmd {
+  background: var(--app-bg);
+}
+
+.ra-dt-approval-cmd span {
+  color: var(--app-muted-fg);
+  font-size: 9.5px;
+}
+
+.ra-dt-approval-cmd code {
+  color: var(--app-fg);
   font-size: 11px;
 }
 
-.ra-mac-cli {
+.ra-dt-approval-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ra-dt-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ra-dt-btn--outline {
+  border: 1px solid var(--app-border);
+  background: var(--app-bg);
   color: var(--app-fg);
 }
 
-/* ── Step 02: Conceptual Bring-Your-Own-Agents Hub Diagram ────────── */
-.ra-hub {
+.ra-dt-btn--primary {
+  background: var(--app-primary);
+  color: var(--app-primary-fg);
+}
+
+/* Desktop WorkLog + Reply */
+.ra-dt-work {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 820px;
-  padding: 26px 28px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--card) 96%, transparent);
-  color: var(--ink);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent),
-    0 36px 80px -28px rgba(0, 0, 0, 0.28);
+  gap: 8px;
 }
 
-.ra-hub-head {
+.ra-work-log {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  flex-direction: column;
+  gap: 6px;
 }
 
-.ra-hub-eyebrow {
-  color: var(--ink-3);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-}
-
-.ra-hub-status {
-  display: inline-flex;
+.ra-work-row {
+  display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ra-hub-agents {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+.ra-work-row[data-visible] {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.ra-hub-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 14px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--ground);
-  text-align: center;
-}
-
-.ra-hub-logo {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--ink);
-}
-
-.ra-hub-logo--multi {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: auto;
-  min-width: 58px;
-  padding-inline: 8px;
-}
-
-.ra-hub-tile strong {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.ra-hub-cmd {
-  color: var(--ink-3);
-  font-size: 10px;
-}
-
-.ra-hub-lines {
-  display: block;
-  width: 100%;
-  height: 44px;
-}
-
-.ra-hub-stroke {
-  stroke: color-mix(in srgb, var(--ink) 20%, transparent);
-}
-
-.ra-hub-stroke-main {
-  stroke: var(--ink);
-}
-
-.ra-hub-node {
-  fill: var(--ink);
-}
-
-.ra-hub-core {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  border-radius: 13px;
-  background: var(--ink);
-  color: var(--ground);
-}
-
-.ra-hub-core-main {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-width: 0;
-}
-
-.ra-hub-mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  background: #ffffff;
-}
-
-.ra-hub-mark img {
-  display: block;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-}
-
-.ra-hub-core-main strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.ra-hub-core-main span {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  opacity: 0.72;
-}
-
-.ra-hub-badges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 7px;
-}
-
-.ra-hub-badges span {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ground) 14%, transparent);
-  font-size: 11.5px;
+.ra-work-row code {
+  overflow: hidden;
+  color: var(--app-fg);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ra-hub-pillars {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-2);
-  font-size: 12.5px;
-  line-height: 1.55;
+.ra-work-delta {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 10px;
 }
 
-.ra-hub-pillars strong {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--ink);
+.ra-ok-badge {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--app-ok-bg);
+  color: var(--app-ok-fg);
+  font-size: 9.5px;
   font-weight: 600;
+}
+
+.ra-dt-reply {
+  color: var(--app-fg);
+  font-size: 12px;
+  line-height: 1.56;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ra-dt-reply[data-visible] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Real Bottega Desktop Composer (no Terminal) */
+.ra-composer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 82px;
+  margin: 0 14px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 15px;
+  background: var(--app-bg);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 4%);
+}
+
+.ra-composer-field {
+  flex: 1;
+  padding: 10px 12px 2px;
+  color: var(--app-muted-fg);
+  font-size: 12px;
+}
+
+.ra-composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px 7px;
+}
+
+.ra-tool-round {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--app-muted-fg);
+}
+
+.ra-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.ra-tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--app-fg);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ra-send-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--app-fg) 13%, var(--app-bg));
+  color: var(--app-muted-fg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ra-shimmer-orb,
+  .ra-bridge[data-phase="running"] .ra-sb-dot {
+    animation: ra-orb-pulse 1.25s ease-in-out infinite;
+  }
+
+  .ra-shimmer {
+    animation: bt-shimmer 1.8s linear infinite;
+  }
+
+  .ra-bridge[data-phase="tap"] .ra-tap-ring {
+    animation: ra-ios-tap 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .ra-bridge[data-phase="relay"] .ra-link-packet {
+    animation: ra-packet-fly 650ms cubic-bezier(0.35, 0, 0.25, 1) forwards;
+  }
+
+  .ra-ph-composer {
+    animation: ra-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes ra-orb-pulse {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.84);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+}
+
+@keyframes ra-ios-tap {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes ra-packet-fly {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes ra-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Step 02: Real Bottega Desktop Composer & Agent/Model Picker ─── */
+.ra-picker-window {
+  display: flex;
+  width: 100%;
+  max-width: 860px;
+  height: 556px;
+}
+
+.ra-picker-window > .window {
+  --sidebar-width: clamp(192px, 25%, 220px);
+
+  width: 100%;
+  height: 100%;
+  animation: none;
+}
+
+.ra-picker-window .model-panel {
+  max-height: 436px;
 }
 
 /* ── Responsive ───────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .ra-stage {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 860 / 610;
+    height: 596px;
+    min-height: 596px;
   }
 
   .ra-stage-pad {
@@ -691,8 +1218,21 @@
 }
 
 @media (max-width: 640px) {
+  .ra-stage {
+    height: 548px;
+    min-height: 548px;
+  }
+
   .ra-stage-pad {
     padding: 14px;
+  }
+
+  .ra-picker-window {
+    height: 520px;
+  }
+
+  .ra-picker-window .model-panel {
+    max-height: 396px;
   }
 
   .ra-split .wf-item[data-active] .wf-step-title {

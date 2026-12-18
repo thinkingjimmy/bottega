@@ -19,7 +19,6 @@ export interface PricingPlanCard {
     readonly kind: "included" | "highlight" | "excluded";
   }[];
   readonly cta: string;
-  readonly note: string;
 }
 
 export interface PricingFaqItem {
@@ -43,7 +42,6 @@ export interface PricingCatalog {
     readonly note: string;
   };
   readonly plans: readonly [PricingPlanCard, PricingPlanCard, PricingPlanCard];
-  readonly billingBar: readonly [string, string];
   readonly connect: {
     readonly title: string;
     readonly description: string;
@@ -74,14 +72,6 @@ export interface PricingCatalog {
     readonly slot2ActiveNote: string;
     readonly slot3ActiveTitle: string;
     readonly slot3ActiveNote: string;
-    readonly footBasic: string;
-    readonly footPro: string;
-    readonly footTransfer: string;
-    readonly takeaways: readonly [
-      { readonly title: string; readonly body: string },
-      { readonly title: string; readonly body: string },
-      { readonly title: string; readonly body: string },
-    ];
   };
   readonly faq: {
     readonly title: string;

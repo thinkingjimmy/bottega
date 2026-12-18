@@ -19,7 +19,7 @@ import {
 import { MODELS, type AgentId, type DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
-import { AgentLogo, D, Glyph, Stroke } from "../../icons";
+import { AgentLogo, D, Stroke } from "../../icons";
 import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
 import { ProductComposerFrame } from "../../window/product-composer";
 import { ProductThreadHeader } from "../../window/product-window";
@@ -170,16 +170,12 @@ export function WorkflowShowcase({
   const { frame, play } = usePlayWhenSeen();
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
   const [active, setActive] = useState(0);
-  const [autoOverride, setAutoOverride] = useState<boolean | null>(null);
+  const [autoStopped, setAutoStopped] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
-  const [reviewTheme, setReviewTheme] = useState<"light" | "dark">("light");
-  const [branchOpen, setBranchOpen] = useState(false);
   const stageId = useId();
-  const branchesId = useId();
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
 
-  const auto = autoOverride ?? !reducedMotion;
-  const running = play && auto && !focusPaused;
+  const running = play && !autoStopped && !reducedMotion && !focusPaused;
 
   useEffect(() => {
     if (!running) return;
@@ -191,20 +187,8 @@ export function WorkflowShowcase({
 
   const pick = (index: number) => {
     clearInterval(timer.current);
-    setAutoOverride(false);
+    setAutoStopped(true);
     setActive(index);
-  };
-
-  const pauseAuto = () => {
-    clearInterval(timer.current);
-    setAutoOverride(false);
-  };
-
-  const toggleAuto = () => {
-    clearInterval(timer.current);
-    const next = !auto;
-    setAutoOverride(next);
-    if (next) setFocusPaused(false);
   };
 
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
@@ -219,19 +203,8 @@ export function WorkflowShowcase({
     }
   };
 
-  const pickReviewTheme = (next: "light" | "dark") => {
-    pauseAuto();
-    setReviewTheme(next);
-  };
-
-  const toggleBranches = () => {
-    pauseAuto();
-    setBranchOpen((open) => !open);
-  };
-
   const currentStep = STEPS[active];
   const currentMeta = copy.steps[currentStep.id];
-  const counter = `${currentStep.num} / 0${STEPS.length}`;
 
   let rightStage: ReactNode;
   if (currentStep.id === "data") {
@@ -245,14 +218,7 @@ export function WorkflowShowcase({
     } else if (currentStep.id === "device") {
       panel = <DevicePanel />;
     } else {
-      panel = (
-        <WorkflowReviewPanel
-          copy={copy.reviewPanel}
-          canvasTheme={reviewTheme}
-          branchOpen={branchOpen}
-          branchesId={branchesId}
-        />
-      );
+      panel = <WorkflowReviewPanel copy={copy.reviewPanel} />;
     }
 
     rightStage = (
@@ -313,57 +279,10 @@ export function WorkflowShowcase({
             );
           })}
         </div>
-
-        <div className="wf-rail-foot">
-          <button type="button" className="wf-auto-btn" aria-pressed={auto} onClick={toggleAuto}>
-            <Glyph d={auto ? D.pause : D.play} size={10} />
-            <span>{auto ? copy.autoplayPause : copy.autoplayResume}</span>
-          </button>
-          <span className="wf-counter">{counter}</span>
-        </div>
       </div>
 
       <div className="wf-stage" id={stageId} role="region" aria-label={currentMeta.title}>
         <StageScaler>{rightStage}</StageScaler>
-        <div className="wf-stage-controls-slot">
-          {currentStep.id === "review" ? (
-            <div className="wf-stage-controls">
-              <div className="wf-stage-group" role="group" aria-label={copy.reviewPanel.subtitle}>
-                <button
-                  type="button"
-                  className="wf-stage-btn"
-                  aria-pressed={reviewTheme === "light"}
-                  onClick={() => pickReviewTheme("light")}
-                >
-                  <Stroke d={D.sun} size={14} width={2} />
-                  <span>{copy.reviewPanel.lightLabel}</span>
-                </button>
-                <button
-                  type="button"
-                  className="wf-stage-btn"
-                  aria-pressed={reviewTheme === "dark"}
-                  onClick={() => pickReviewTheme("dark")}
-                >
-                  <Glyph d={D.moon} size={13} />
-                  <span>{copy.reviewPanel.darkLabel}</span>
-                </button>
-              </div>
-              <button
-                type="button"
-                className="wf-stage-btn wf-stage-branch-btn"
-                aria-expanded={branchOpen}
-                aria-controls={branchOpen ? branchesId : undefined}
-                aria-label={branchOpen ? copy.reviewPanel.closeBranches : undefined}
-                onClick={toggleBranches}
-              >
-                <span>{copy.reviewPanel.branchesButton}</span>
-                <span className="wf-ujr-branch-caret" data-open={branchOpen || undefined}>
-                  <Stroke d={D.chevronRight} size={12} width={2} />
-                </span>
-              </button>
-            </div>
-          ) : null}
-        </div>
       </div>
     </div>
   );

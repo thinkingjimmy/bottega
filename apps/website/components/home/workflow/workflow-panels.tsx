@@ -9,13 +9,12 @@
 
 import Image from "next/image";
 import type { SiteCatalog } from "@/lib/i18n";
-import { D, Glyph, Stroke } from "../../icons";
+import { D, Stroke } from "../../icons";
 
 type ShowcaseCopy = SiteCatalog["home"]["workflow"]["showcase"];
 
 /* Demo product content uses English screen labels like the app captures themselves. */
 const SCREEN_NAMES = { explore: "Explore", trail: "Trail", saved: "Saved" } as const;
-const REVIEW_URL = "localhost:49730/ui-reviews/weekend-atlas";
 
 const DATA_ROW_TONES = ["ok", "info", "ok", "ok", "warn"] as const;
 const DATA_ROW_AGENTS = ["Claude", "Codex", "Claude", "Claude", "Kimi"] as const;
@@ -108,48 +107,14 @@ function FlowArrow({ label }: { label: string }) {
   );
 }
 
-export function WorkflowReviewPanel({
-  copy,
-  canvasTheme,
-  branchOpen,
-  branchesId,
-}: {
-  copy: ShowcaseCopy["reviewPanel"];
-  canvasTheme: "light" | "dark";
-  branchOpen: boolean;
-  branchesId: string;
-}) {
+export function WorkflowReviewPanel({ copy }: { copy: ShowcaseCopy["reviewPanel"] }) {
   return (
     <div className="ws-browser wf-review">
-      <div className="ws-chrome wf-review-chrome" aria-hidden="true">
-        <span className="ws-icon-btn">
-          <Stroke d={D.arrowLeft} size={14} width={1.8} />
-        </span>
-        <span className="ws-icon-btn">
-          <Stroke d={D.refreshCw} size={13} width={1.8} />
-        </span>
-        <span className="ws-url">
-          <span className="ws-favicon" />
-          <span>{REVIEW_URL}</span>
-        </span>
-        <span className="ws-icon-btn">
-          <Stroke d={D.camera} size={14} width={1.8} />
-        </span>
-      </div>
-
-      <div className="wf-ujr" data-canvas-theme={canvasTheme}>
+      <div className="wf-ujr">
         <div className="wf-ujr-header" aria-hidden="true">
           <div className="wf-ujr-titles">
             <span className="wf-ujr-name">UI Journey Review</span>
             <span className="wf-ujr-sub">{copy.subtitle}</span>
-          </div>
-          <div className="wf-ujr-theme">
-            <span className="wf-ujr-theme-btn" data-active={canvasTheme === "light" || undefined}>
-              <Stroke d={D.sun} size={14} width={2} />
-            </span>
-            <span className="wf-ujr-theme-btn" data-active={canvasTheme === "dark" || undefined}>
-              <Glyph d={D.moon} size={13} />
-            </span>
           </div>
         </div>
 
@@ -168,7 +133,7 @@ export function WorkflowReviewPanel({
               </div>
               <span className="wf-ujr-branch-btn">
                 <span>{copy.branchesButton}</span>
-                <span className="wf-ujr-branch-caret" data-open={branchOpen || undefined}>
+                <span className="wf-ujr-branch-caret">
                   <Stroke d={D.chevronRight} size={10} width={2.2} />
                 </span>
               </span>
@@ -179,8 +144,8 @@ export function WorkflowReviewPanel({
             <div className="wf-ujr-decision">
               <div className="wf-ujr-stem" />
               <div className="wf-ujr-hex">
-                <svg width="84" height="52" viewBox="0 0 84 52" aria-hidden="true">
-                  <polygon points="13,1 71,1 83,26 71,51 13,51 1,26" strokeWidth="1.2" />
+                <svg width="76" height="48" viewBox="0 0 76 48" aria-hidden="true">
+                  <polygon points="12,1 64,1 75,24 64,47 12,47 1,24" strokeWidth="1.2" />
                 </svg>
                 <span>
                   {copy.decisionLine1}
@@ -210,26 +175,6 @@ export function WorkflowReviewPanel({
               </div>
             </div>
           </div>
-
-          {branchOpen ? (
-            <div
-              className="wf-ujr-branch-tray"
-              id={branchesId}
-              role="region"
-              aria-label={copy.branchesButton}
-            >
-              <div className="wf-ujr-branch-grid">
-                <div className="wf-ujr-branch-card">
-                  <strong>{copy.branch1Title}</strong>
-                  <span>{copy.branch1Body}</span>
-                </div>
-                <div className="wf-ujr-branch-card">
-                  <strong>{copy.branch2Title}</strong>
-                  <span>{copy.branch2Body}</span>
-                </div>
-              </div>
-            </div>
-          ) : null}
         </div>
 
         <div className="wf-ujr-minimap" aria-hidden="true">

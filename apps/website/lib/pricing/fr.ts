@@ -34,7 +34,6 @@ export const pricingFr: PricingCatalog = {
         { text: "Sans connexion inter-appareils Bottega Connect", kind: "excluded" },
       ],
       cta: "Télécharger l’app bureau",
-      note: "Utilisable en local même sans compte",
     },
     {
       id: "basic",
@@ -57,7 +56,6 @@ export const pricingFr: PricingCatalog = {
         { text: "Sans prélèvement automatique ; rappel avant expiration", kind: "included" },
       ],
       cta: "Télécharger l’app bureau",
-      note: "Connectez-vous sur ordinateur : 7 jours d’essai gratuit sans carte",
     },
     {
       id: "pro",
@@ -70,23 +68,9 @@ export const pricingFr: PricingCatalog = {
       features: [
         { text: "Tout ce qui est inclus dans Free", kind: "included" },
         { text: "3 emplacements ordinateur accessibles simultanément", kind: "highlight" },
-        {
-          text: "Accédez aux 3 ordinateurs depuis votre téléphone et transférez des tâches entre eux",
-          kind: "included",
-        },
-        { text: "Réattribuez vos emplacements à tout moment", kind: "included" },
-        {
-          text: "Besoin de plus de 3 ordinateurs ? Écrivez à support@getbottega.app",
-          kind: "included",
-        },
       ],
       cta: "Télécharger l’app bureau",
-      note: "Achat dans Bottega bureau ; acheté pendant l’essai, l’année démarre après",
     },
-  ],
-  billingBar: [
-    "Paiement : carte bancaire, Apple Pay, Google Pay, plus Alipay et WeChat Pay en Chine continentale.",
-    "Prix hors taxes. Commandes traitées par Waffo, notre revendeur officiel (Merchant of Record), qui envoie le reçu.",
   ],
   connect: {
     title: "Que signifie un « emplacement » ordinateur ?",
@@ -119,25 +103,6 @@ export const pricingFr: PricingCatalog = {
     slot2ActiveNote: "Emplacement 2 · Joignable à distance et relais entre postes",
     slot3ActiveTitle: "Labo · Station Linux",
     slot3ActiveNote: "Emplacement 3 · Joignable pour vos builds à distance",
-    footBasic:
-      "Basic (30 $/an) : 1 ordinateur principal accepte les connexions tandis que votre téléphone et votre second portable le pilotent.",
-    footPro:
-      "Pro (50 $/an) : vos 3 ordinateurs acceptent tous les connexions depuis votre téléphone et se passent le relais.",
-    footTransfer: "Déplacez un emplacement vers un nouvel ordinateur dans Réglages",
-    takeaways: [
-      {
-        title: "Même règle en Wi‑Fi domestique qu’en 5G",
-        body: "Chaque connexion entre appareils passe par Bottega Connect et nécessite un essai gratuit ou une formule, sur tout réseau.",
-      },
-      {
-        title: "En cas d’expiration, le local continue",
-        body: "Aucun renouvellement automatique. Sans renouvellement, seul Connect se met en pause ; Bottega reste actif en local et connecté.",
-      },
-      {
-        title: "L’emplacement suit votre compte, pas la machine",
-        body: "Transférez-le sur un nouvel ordinateur quand vous changez de matériel. L’ancien reste connecté et peut toujours utiliser le nouveau.",
-      },
-    ],
   },
   faq: {
     title: "Questions fréquentes sur les tarifs",

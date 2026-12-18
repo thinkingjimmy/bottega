@@ -85,8 +85,6 @@ export const ja = {
       lede: "仕様書、デザインツール、シミュレーター、表の間を行き来する必要はありません。仕様、画面案、検収キャプチャ、データまで同じ場所にそろっているので、AI が文脈を見失わず全体を読み続けられます。",
       showcase: {
         ariaLabel: "プロダクト開発の 5 つのステップ",
-        autoplayPause: "自動再生",
-        autoplayResume: "再開",
         steps: {
           docs: {
             title: "仕様・要件を書く",
@@ -165,8 +163,6 @@ export const ja = {
         },
         reviewPanel: {
           subtitle: "Weekend Atlas · オフライン軌跡の検収マップ",
-          lightLabel: "ライト表示",
-          darkLabel: "ダーク表示",
           offlineBypass: "圏外 · キャッシュ表示へ切替",
           exploreState: "トップ · 周辺ルート一覧",
           trailState: "詳細 · 標高とオフライン保存",
@@ -177,11 +173,6 @@ export const ja = {
           edgeOnline: "オンライン",
           edgeSave: "保存",
           branchesButton: "例外・空状態",
-          closeBranches: "分岐を閉じる",
-          branch1Title: "圏外での読み込み失敗",
-          branch1Body: "標高キャッシュを残し、上部に再試行バーを表示。",
-          branch2Title: "Saved の空状態",
-          branch2Body: "Explore へ戻る案内ボタン付きの空状態を表示。",
         },
         dataPanel: {
           baseTitle: "Project Base · Weekend Atlas 進捗管理",
@@ -319,8 +310,6 @@ export const ja = {
       lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。裏側ではパソコンにログイン済みの Codex、Claude Code、Kimi Code などの公式 CLI をそのまま呼び出すため、追加契約は不要でファイルも手元に残ります。",
       showcase: {
         ariaLabel: "リモート操作とマルチ Agent 機能",
-        autoplayPause: "自動再生",
-        autoplayResume: "再生を再開",
         steps: {
           remote: {
             title: "スマホでパソコンを遠隔操作",
@@ -339,47 +328,30 @@ export const ja = {
           },
         },
         bridgePanel: {
-          phoneBeacon: "外出中 · iPhone 5G",
-          threadTitle: "オフラインルート保存",
-          phoneHost: "MacBook Pro に接続中",
-          prompt: "オフライン時の案内バナーを追加して、終わったら Mac でテストを実行して。",
-          approvalTitle: "ローカルコマンドの承認",
-          approvedBadge: "✓ スマホで承認済み",
-          phoneStatus: "MacBook Pro が受信 · テストを実行中…",
-          phonePlaceholder: "+ 次の指示を送る…",
+          threadTitle: "オフライン地図",
+          prompt: "オフライン案内バナーを追加して、Mac でテストを実行して。",
+          phoneIntro: "バナーを編集し、ローカルのオフラインテストを実行する準備が整いました。",
+          approvalEyebrow: "承認が必要",
+          approvalHeading: "コマンドを実行",
+          commandLabel: "コマンド",
+          allowOnce: "今回のみ許可",
+          allowed: "✓ 許可済み",
+          allowSession: "このセッションで許可",
+          decline: "拒否",
+          desktopApprovalTitle: "コマンドの承認",
+          approve: "承認",
+          phoneRunning: "pnpm test:offline を実行中…",
+          desktopRunning: "MacBook Pro でローカル実行中…",
+          workedFor: "1分18秒 作業しました",
+          edited: "編集",
+          ran: "実行",
+          testsPassed: "14件 合格",
+          phoneReply:
+            "キャッシュ標高付きのオフラインバナーを追加しました。Mac で14件のテストがすべて通過しました。",
+          desktopReply:
+            "キャッシュ標高と再試行バー付きのオフラインバナーを追加しました。14件のオフラインテストが Mac 上ですべて合格しました。",
           relayTitle: "転送のみ",
           relaySub: "会話は保存せず",
-          macBeacon: "自宅 / 職場 · MacBook Pro",
-          macSynced: "✓ iPhone の承認を受信 · Codex が続行",
-          justNow: "たった今",
-          diffTitle: "ローカル変更（3 ファイル）",
-          testPass: "✓ 14 passed (1.8s) · オフライン退避と再試行を通過",
-          testSyncedBack: "→ 結果を iPhone へ同期済み、次の指示を待機中",
-          localCli: "ローカル Codex CLI",
-          filesStayLocal: "ファイルはパソコンのディスクに保持",
-        },
-        hubPanel: {
-          eyebrow: "既存のプランと公式 CLI ログイン",
-          status: "公式 CLI へ直結 · 追加契約なし",
-          moreTitle: "その他の Agent",
-          moreSub: "Pi・ローカル ACP",
-          hubTitle: "Bottega ローカルワークスペース",
-          hubSubtitle: "お使いのパソコン上で公式 CLI を直接起動。中継も上乗せもなし",
-          badges: ["公式 CLI ログイン", "スマホからも操作"],
-          pillars: [
-            {
-              title: "追加サブスク不要",
-              body: "契約済みの ChatGPT / Claude / Kimi プランや API キーをそのまま活用できます。",
-            },
-            {
-              title: "Agent を変えても文脈を維持",
-              body: "仕様書・Canvas・Base はローカルフォルダーに保存され、別モデルでもすぐ引き継げます。",
-            },
-            {
-              title: "CLI の対応機能をそのまま",
-              body: "お使いの CLI が対応するモデル、MCP ツール、ローカル承認ルールをそのまま使えます。",
-            },
-          ],
         },
       },
     },
