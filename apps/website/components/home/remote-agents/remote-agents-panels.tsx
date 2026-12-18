@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * [INPUT]: Uses React state/timers, MODELS, DemoData, localized SiteCatalog agents showcase copy, shared icons/wordmark, and ProductWindow/ProjectIcon.
- * [OUTPUT]: Exports RemoteBridgePanel (animated real-UI iPhone approval -> Relay -> MacBook Pro auto-run) and BringYourAgentsPanel (real Bottega Desktop composer with pinned Agent/Model Picker).
- * [POS]: Step 01 and Step 02 visual panels rendered inside RemoteAgentsShowcase in components/home/remote-agents/remote-agents-showcase.tsx.
+ * [INPUT]: Uses React state/timers, MODELS, DemoData, localized SiteCatalog agents showcase copy, shared icons/wordmark, and ProjectIcon.
+ * [OUTPUT]: Exports RemoteBridgePanel (animated real-UI iPhone approval -> directional packet arrow -> MacBook Pro auto-run).
+ * [POS]: Step 01 visual panel rendered inside RemoteAgentsShowcase in components/home/remote-agents/remote-agents-showcase.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { MODELS, type DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
 import { AgentLogo, BottegaWordmark, D, Stroke } from "../../icons";
-import { ProductWindow, ProjectIcon } from "../../window/product-window";
+import { ProjectIcon } from "../../window/product-window";
 
 type RemoteShowcaseCopy = SiteCatalog["home"]["agents"]["showcase"];
 
@@ -259,7 +259,7 @@ export function RemoteBridgePanel({
         </div>
       </div>
 
-      {/* Center: Relay-Only Bridge */}
+      {/* Center: Directional Bridge */}
       <div className="ra-link">
         <svg className="ra-link-track" viewBox="0 0 64 20" fill="none" aria-hidden="true">
           <line
@@ -283,10 +283,6 @@ export function RemoteBridgePanel({
             <circle cx="6" cy="10" r="3" className="ra-link-core" />
           </g>
         </svg>
-        <div className="ra-link-pill">
-          <strong>{copy.relayTitle}</strong>
-          <span>{copy.relaySub}</span>
-        </div>
       </div>
 
       {/* Right: Real Bottega Desktop Window with Sidebar (no Terminal) */}
@@ -481,27 +477,6 @@ export function RemoteBridgePanel({
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function BringYourAgentsPanel({
-  demo,
-  onInteract,
-}: {
-  demo: DemoData;
-  onInteract?: () => void;
-}) {
-  const chats = demo.chats.map(({ question: _question, ...chat }) => chat);
-
-  return (
-    <div
-      className="ra-picker-window"
-      onPointerDown={onInteract}
-      onKeyDown={onInteract}
-      aria-label={demo.copy.agentsVisual.pickerLabel}
-    >
-      <ProductWindow chats={chats} pinnedModelPicker surface="chat" demo={demo} />
     </div>
   );
 }

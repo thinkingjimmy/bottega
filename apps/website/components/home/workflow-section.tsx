@@ -1,13 +1,15 @@
 /**
- * [INPUT]: Uses localized SiteCatalog and DemoData, Reveal, and WorkflowShowcase.
- * [OUTPUT]: Exports WorkflowSection with the editorial header and the 5-step interactive workflow showcase.
+ * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and WorkflowShowcase.
+ * [OUTPUT]: Exports WorkflowSection with the editorial header, inline blog link to /blog/why-all-in-one/, and the 5-step interactive workflow showcase.
  * [POS]: First homepage section after the hero, showing specs, Canvas design, live iPhone preview, UI review, and Base/Slides all in one place.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import Link from "next/link";
 import type { DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n/locale";
+import { localizedPath, type Locale } from "@/lib/i18n/locale";
+import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
 import { WorkflowShowcase } from "./workflow/workflow-showcase";
 
@@ -31,6 +33,10 @@ export function WorkflowSection({
           {copy.title[1]}
         </h2>
         <p className="home-lede">{copy.lede}</p>
+        <Link className="home-section-cta" href={localizedPath(locale, "/blog/why-all-in-one/")}>
+          <span>{copy.blogCta}</span>
+          <Stroke d={D.arrowRight} size={14} width={1.8} />
+        </Link>
 
         <WorkflowShowcase copy={copy.showcase} demo={demo} locale={locale} />
       </Reveal>

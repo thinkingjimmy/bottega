@@ -83,6 +83,7 @@ export const es = {
     workflow: {
       title: ["Planifica, diseña y valida.", "Todo en un mismo lugar."],
       lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores y tablas. Tus especificaciones, pantallas, capturas y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
+      blogCta: "Leer el blog: Por qué Bottega apuesta por el todo en uno",
       showcase: {
         ariaLabel: "Cinco etapas de desarrollo de producto",
         steps: {
@@ -313,6 +314,9 @@ export const es = {
       lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con tus propias CLI y suscripciones, y los archivos del proyecto permanecen siempre en tu equipo.",
       showcase: {
         ariaLabel: "Control remoto y capacidades multi-Agente",
+        plansReelDescription:
+          "Animación del espacio de trabajo de Bottega abriendo el selector de modelos del Composer, cambiando de Codex a Claude Opus 5 en mitad de la conversación y volviendo a la vista completa.",
+        replayPlans: "Repetir el cambio de modelo",
         steps: {
           remote: {
             title: "Controla tu PC desde el móvil",
@@ -353,8 +357,6 @@ export const es = {
             "Se añadió el aviso sin conexión con desnivel en caché. Las 14 pruebas sin conexión pasaron en tu Mac.",
           desktopReply:
             "Se añadió el aviso sin conexión con desnivel en caché y barra de reintento. Las 14 pruebas sin conexión pasaron en local en tu Mac.",
-          relayTitle: "Solo reenvío",
-          relaySub: "Sin guardar chats",
         },
       },
     },

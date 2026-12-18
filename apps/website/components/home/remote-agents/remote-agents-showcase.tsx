@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * [INPUT]: Uses React, localized DemoData and SiteCatalog agents showcase copy, usePlayWhenSeen, shared icons, RemoteBridgePanel, BringYourAgentsPanel, and HandoffReel.
- * [OUTPUT]: Exports RemoteAgentsShowcase, the 3-step split autoplay accordion covering mobile remote control (Option 4A), existing Agent subscriptions, and original multi-Agent handoff.
+ * [INPUT]: Uses React, localized DemoData and SiteCatalog agents showcase copy, usePlayWhenSeen, shared icons, RemoteBridgePanel, AgentPlansReel, and HandoffReel.
+ * [OUTPUT]: Exports RemoteAgentsShowcase, the 3-step split autoplay accordion covering mobile remote control, animated existing Agent subscription switching, and multi-Agent handoff.
  * [POS]: Core interactive showcase rendered inside AgentsSection on the homepage, matching WorkflowShowcase's 368px rail axis.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,11 +23,8 @@ import type { Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../../icons";
 import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
 import { HandoffReel } from "../stories/handoff/handoff-reel";
-import {
-  BringYourAgentsPanel,
-  REMOTE_BRIDGE_CYCLE_MS,
-  RemoteBridgePanel,
-} from "./remote-agents-panels";
+import { AGENT_PLANS_CYCLE_MS, AgentPlansReel } from "./agent-plans-reel";
+import { REMOTE_BRIDGE_CYCLE_MS, RemoteBridgePanel } from "./remote-agents-panels";
 
 type RemoteShowcaseCopy = SiteCatalog["home"]["agents"]["showcase"];
 
@@ -37,7 +34,7 @@ const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 const STEPS = [
   { id: "remote", num: "01", dwellMs: REMOTE_BRIDGE_CYCLE_MS },
-  { id: "plans", num: "02", dwellMs: 5000 },
+  { id: "plans", num: "02", dwellMs: AGENT_PLANS_CYCLE_MS },
   { id: "handoff", num: "03", dwellMs: 14000 },
 ] as const;
 
@@ -133,7 +130,7 @@ export function RemoteAgentsShowcase({
   };
 
   const currentMeta = copy.steps[currentStep.id];
-  const isHandoff = currentStep.id === "handoff";
+  const isBleed = currentStep.id === "handoff" || currentStep.id === "plans";
 
   return (
     <div className="wf-split ra-split" ref={frame} onFocus={handleFocus} onBlur={handleBlur}>
@@ -183,16 +180,26 @@ export function RemoteAgentsShowcase({
 
       <div
         className="wf-stage ra-stage"
-        data-bleed={isHandoff || undefined}
+        data-bleed={isBleed || undefined}
         id={stageId}
         role="region"
         aria-label={currentMeta.title}
       >
-        {isHandoff ? (
+        {currentStep.id === "handoff" ? (
           <div className="ra-handoff-wrap">
             <HandoffReel demo={demo} locale={locale} onReplay={pauseAuto} />
           </div>
-        ) : currentStep.id === "remote" ? (
+        ) : currentStep.id === "plans" ? (
+          <div className="ra-handoff-wrap">
+            <AgentPlansReel
+              demo={demo}
+              description={copy.plansReelDescription}
+              replayLabel={copy.replayPlans}
+              reducedMotion={reducedMotion}
+              onReplay={pauseAuto}
+            />
+          </div>
+        ) : (
           <div className="ra-stage-pad">
             <StageScaler>
               <RemoteBridgePanel
@@ -204,10 +211,6 @@ export function RemoteAgentsShowcase({
                 loop={!running}
               />
             </StageScaler>
-          </div>
-        ) : (
-          <div className="ra-stage-pad">
-            <BringYourAgentsPanel demo={demo} onInteract={pauseAuto} />
           </div>
         )}
       </div>

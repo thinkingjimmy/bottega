@@ -114,6 +114,35 @@
 }
 
 /* ── Blog detail article & MDX prose ─────────────────────────── */
+.blog-layout {
+  grid-template-columns: minmax(0, 1fr) 264px;
+}
+
+.blog-layout .feature-aside {
+  padding: 64px var(--edge) 64px 28px;
+}
+
+.blog-article {
+  padding: 64px clamp(28px, 5vw, 64px) 96px;
+}
+
+.blog-article-inner {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.blog-article h1 {
+  max-width: none;
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
+
+.blog-article .feature-deck {
+  max-width: none;
+}
+
 .blog-article .eyebrow a:hover {
   color: var(--ink);
 }
@@ -129,12 +158,12 @@
 }
 
 .blog-post-divider {
-  margin: 36px 0 40px;
+  margin: 32px 0 40px;
   border-top: 1px solid var(--line);
 }
 
 .blog-mdx {
-  max-width: 68ch;
+  max-width: none;
   color: var(--ink-2);
   font-size: 16.5px;
   line-height: 1.78;
@@ -324,6 +353,16 @@
 
 .blog-post-back a:hover {
   color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .blog-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .blog-article {
+    padding: 40px var(--edge) 72px;
+  }
 }
 
 @media (max-width: 820px) {

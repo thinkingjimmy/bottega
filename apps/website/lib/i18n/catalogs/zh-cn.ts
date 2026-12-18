@@ -80,6 +80,7 @@ export const zhCN = {
     workflow: {
       title: ["从写需求、做设计，到验收上线，", "都在一个地方完成。"],
       lede: "不用在文档、画布、模拟器和表格之间来回切换。需求、设计稿、验收截图和业务数据都放在同一个地方，AI 随时能读到全部内容，不会丢掉上下文。",
+      blogCta: "阅读博客：为什么 Bottega 要做 All-in-one",
       showcase: {
         ariaLabel: "产品开发 5 个步骤",
         steps: {
@@ -302,6 +303,9 @@ export const zhCN = {
       lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。背后直接连你电脑里已登录的 Codex、Claude Code、Kimi Code 等官方 CLI，不用另买订阅，项目文件也始终留在你的电脑里。",
       showcase: {
         ariaLabel: "远程控制与多 Agent 能力",
+        plansReelDescription:
+          "Bottega 桌面工作区演示：在对话中途打开 Composer 模型选择器，从 Codex 切换到 Claude Opus 5，并保留当前上下文。",
+        replayPlans: "重播模型切换演示",
         steps: {
           remote: {
             title: "手机遥控电脑",
@@ -341,8 +345,6 @@ export const zhCN = {
           phoneReply: "已补上离线降级横幅与缓存海拔，14 项离线测试均在你的 Mac 上通过。",
           desktopReply:
             "已补上带缓存海拔和重试条的离线降级横幅，14 项离线测试均已在你的 Mac 本机通过。",
-          relayTitle: "仅转发传输",
-          relaySub: "不存对话文件",
         },
       },
     },

@@ -37,39 +37,41 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
         description={post.description}
       />
       <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
-      <div className="feature-layout">
+      <div className="feature-layout blog-layout">
         <article className="feature-article blog-article">
-          <p className="mono eyebrow">
-            <Link href={localizedPath(locale, "/blog/")}>{copy.eyebrow}</Link>
-            {post.category ? ` / ${post.category}` : null}
-          </p>
-          <h1>{post.title}</h1>
-          <p className="feature-deck">{post.description}</p>
-          <div className="mono blog-post-meta">
-            <span>{post.author}</span>
-            {post.date ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <time dateTime={post.date}>{post.date}</time>
-              </>
-            ) : null}
-            {post.readingTime ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{post.readingTime}</span>
-              </>
-            ) : null}
-          </div>
+          <div className="blog-article-inner">
+            <p className="mono eyebrow">
+              <Link href={localizedPath(locale, "/blog/")}>{copy.eyebrow}</Link>
+              {post.category ? ` / ${post.category}` : null}
+            </p>
+            <h1>{post.title}</h1>
+            <p className="feature-deck">{post.description}</p>
+            <div className="mono blog-post-meta">
+              <span>{post.author}</span>
+              {post.date ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <time dateTime={post.date}>{post.date}</time>
+                </>
+              ) : null}
+              {post.readingTime ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{post.readingTime}</span>
+                </>
+              ) : null}
+            </div>
 
-          <div className="blog-post-divider" />
+            <div className="blog-post-divider" />
 
-          <MdxContent source={post.body} />
+            <MdxContent source={post.body} />
 
-          <div className="blog-post-back">
-            <Link href={localizedPath(locale, "/blog/")}>
-              <Stroke d={D.arrowLeft} size={14} width={1.8} />
-              <span>{copy.backToBlog}</span>
-            </Link>
+            <div className="blog-post-back">
+              <Link href={localizedPath(locale, "/blog/")}>
+                <Stroke d={D.arrowLeft} size={14} width={1.8} />
+                <span>{copy.backToBlog}</span>
+              </Link>
+            </div>
           </div>
         </article>
         <FeatureSidebar label={catalog.features.onThisPage} sections={post.headings} />
