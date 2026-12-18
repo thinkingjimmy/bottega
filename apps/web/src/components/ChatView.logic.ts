@@ -21,8 +21,7 @@ import {
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { turnChanges } from "@t3tools/client-runtime/state/thread-repositories";
 import { COMPACT_COMMAND_PATTERN } from "@t3tools/client-runtime/state/context-window";
-// bottega: Web and native clients identify work from earlier turns the same way.
-export { deriveThreadPendingBackgroundTasks } from "@t3tools/client-runtime/state/thread-execution";
+// bottega: Web and native clients identify work from earlier turns the same way (moved to thread-execution).
 import * as Option from "effect/Option";
 import type { SetStateAction } from "react";
 import {
@@ -108,7 +107,7 @@ import {
   formatInlineContextReference,
   removeInlineContextReference,
   stripInlineContextReferences,
-} from "~/lib/composerContextReferences";
+} from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import {
   previewAnnotationContextLabel,
   reviewCommentContextLabel,

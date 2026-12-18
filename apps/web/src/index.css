@@ -10,6 +10,8 @@
 @import "tailwindcss";
 /* bottega: Share the App runtime tokens with the shell. */
 @import "@t3tools/shared/bottega/tokens.css" layer(theme);
+/* The terminal surface builds its DOM with utility classes from the shared package. */
+@source "../../../packages/terminal-ghostty/src";
 
 /* Resizing changes this value every frame. Only width consumers opt into inheriting it. */
 @property --resizable-width {

@@ -125,7 +125,7 @@ export function makeThreadOpenLedger(): ThreadOpenLedger {
 export const appThreadOpens = makeThreadOpenLedger();
 export const threadSearchSubject = appThreadOpens.subject;
 export const threadSearchRecency = appThreadOpens.recency;
-export const claimThreadOpen = appThreadOpens.claim;
+// bottega: apps/mobile-nitro is stripped; web and mobile call threadOpens.claim directly.
 
 /** The client's open ledger, for clients that read client-runtime without atoms. */
 export class ThreadOpens extends Context.Service<ThreadOpens, ThreadOpenLedger>()(

@@ -79,6 +79,7 @@ import {
   useComposerPullRequestSearch,
   useThreadSearch,
 } from "../../state/queries";
+import { threadOpens } from "../../state/threadOpens";
 import type { ModelOption } from "../../lib/modelOptions";
 import type { ComposerCommandItem } from "./composerCommandItem";
 import { insertAppSkill } from "../apps/composerSkills";
@@ -348,6 +349,7 @@ export function useComposerCommandMenu({
         modelOptions,
         modelProviders,
         now,
+        threadOpens,
         // bottega: Withhold stale previous-query path entries while an edited sheet search is pending.
         paths: resolveComposerSheetPathEntries(pathSearch.entries, {
           hasSheetSearchOverride: searchQueryOverride !== null,

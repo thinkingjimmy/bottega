@@ -1,6 +1,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { issueEventSentence, issueWriteAccess } from "@t3tools/client-runtime/issue-presentation";
 import { createIssueCommentPager } from "@t3tools/client-runtime/state/issues";
+import { workflowRunsAboutIssue } from "@t3tools/client-runtime/workflows";
 import {
   issueAssigneeHeld,
   issueAssigneeSearchView,
@@ -825,12 +826,7 @@ export function IssueDetailPanel({
           </PullRequestMetaLine>
 
           {!isHidden("workflows") ? (
-            <WorkflowRunsAbout
-              item={{
-                subject: detail.url,
-                issue: { ...reference, host: reference.host ?? detail.host },
-              }}
-            />
+            <WorkflowRunsAbout item={workflowRunsAboutIssue(reference, detail)} />
           ) : null}
         </div>
 

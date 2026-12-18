@@ -76,6 +76,7 @@ const state = vi.hoisted(() => ({
   toast: vi.fn(),
   scan: vi.fn<typeof import("../../onboarding/useProjectScans").useProjectScans>(),
   importThreads: vi.fn(),
+  refreshFavicon: vi.fn(),
 }));
 
 // Session grants come from the server; each test drives them through these atoms.
@@ -91,6 +92,10 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
     })) as typeof actual.createEnvironmentSessionAtoms,
   };
 });
+vi.mock(import("../../state/assets"), async (original) => ({
+  ...(await original()),
+  refreshProjectFaviconUrl: state.refreshFavicon,
+}));
 vi.mock(import("~/state/environments"), async (original) => ({
   ...(await original()),
   useEnvironments: (() => ({ environments: state.environments })) as never,

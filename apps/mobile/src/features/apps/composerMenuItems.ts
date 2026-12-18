@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { buildComposerSlashActions } from "@t3tools/client-runtime/bottega/composer-slash-menu";
+import type { ThreadOpenLedger } from "@t3tools/client-runtime/state/thread-search";
 import {
   browseComposerEnvironmentItems,
   browseComposerProjectItems,
@@ -261,6 +262,7 @@ export function buildComposerMenuItems(
     modelOptions,
     modelProviders,
     now,
+    threadOpens,
     paths,
   }: {
     readonly trigger: ComposerTrigger;
@@ -283,6 +285,7 @@ export function buildComposerMenuItems(
     readonly modelOptions: ReadonlyArray<ModelOption> | undefined;
     readonly modelProviders: ReadonlyArray<ServerProvider> | undefined;
     readonly now: number;
+    readonly threadOpens: ThreadOpenLedger;
     readonly paths: ReadonlyArray<ProjectEntry>;
   },
   messages: MessageResolver,
@@ -371,6 +374,7 @@ export function buildComposerMenuItems(
               excludeThreadId: currentThreadId,
               query: trigger.query,
               now,
+              threadOpens,
             },
             messages,
           )
