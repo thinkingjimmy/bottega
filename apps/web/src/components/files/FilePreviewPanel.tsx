@@ -16,6 +16,7 @@ import {
   Table2Icon,
 } from "lucide-react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { shortcutLabelForCommand } from "~/keybindings";
 import { type MessageResolver } from "~/i18n/messages";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -2047,7 +2048,10 @@ function FilePreviewPanelContent({
               remoteOpenState.mode !== "local-exec") ? (
               <OpenInPicker
                 environmentId={environmentId}
-                keybindings={keybindings}
+                openFavoriteEditorShortcutLabel={shortcutLabelForCommand(
+                  keybindings,
+                  "editor.openFavorite",
+                )}
                 availableEditors={availableEditors}
                 enableShortcut={openInShortcutEnabled}
                 openInCwd={absolutePath}
