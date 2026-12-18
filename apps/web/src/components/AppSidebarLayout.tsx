@@ -103,7 +103,7 @@ function readViewportWidth(): number {
 let windowFullscreenSnapshot: boolean | null = null;
 
 function macosDesktopBridge() {
-  if (!isElectron || !isMacPlatform(navigator.platform)) return null;
+  if (!isMacPlatform(navigator.platform)) return null;
   return window.desktopBridge ?? null;
 }
 
@@ -465,7 +465,7 @@ export function AppSidebarLayout({
     panelAnimationsActive,
   );
   const routePanelAnimationsActive = panelAnimationsActive && !panelAnimationsSuppressed;
-  const isMacosDesktop = isElectron && isMacPlatform(navigator.platform);
+  const isMacosDesktop = macosDesktopBridge() !== null;
   const [sidebarWidth, setSidebarWidth] = useState(readInitialThreadSidebarWidth);
   // bottega: The width this device keeps returning to; drags snap to it.
   const sidebarWidthPreference = useSidebarWidthPreference();
@@ -527,6 +527,7 @@ export function AppSidebarLayout({
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         {...(showSidebar ? frameAttributes : {})}
         {...(topTabsActive ? { "data-sidebar-state": "expanded" } : {})}
+        data-window-fullscreen={isWindowFullscreen ? "" : undefined}
         storageKey="chat_thread_sidebar_open"
         style={{ ...sidebarProviderStyle, ...frameStyle }}
       >
