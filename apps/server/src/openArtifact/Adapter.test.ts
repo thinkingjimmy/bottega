@@ -151,7 +151,10 @@ it.effect(
           daemonEnv: {},
           setBridge: () => {},
           registerSpaceToolbar: () => {},
+          registerThreadToolbar: () => {},
           clearSpaceToolbar: () => {},
+          clearThreadToolbar: () => {},
+          syncThreadToolbarController: () => {},
           setSpaceToolbar: () => Effect.void,
           replayPendingRequest: () => Effect.succeed(false),
           guardStream: async () => {},
@@ -557,7 +560,10 @@ it.effect(
             registeredBridge = next;
           },
           registerSpaceToolbar: () => {},
+          registerThreadToolbar: () => {},
           clearSpaceToolbar: () => {},
+          clearThreadToolbar: () => {},
+          syncThreadToolbarController: () => {},
           setSpaceToolbar: () => Effect.void,
           replayPendingRequest: (input) =>
             Effect.sync(() => {

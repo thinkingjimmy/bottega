@@ -10,6 +10,7 @@ import { create } from "zustand";
 interface AppPanelRoutesState {
   readonly routes: Readonly<Record<string, string>>;
   readonly report: (key: string, route: string) => void;
+  readonly clear: (key: string) => void;
 }
 
 export const appPanelRouteKey = (threadKey: string, surfaceId: string) =>
@@ -21,4 +22,11 @@ export const useAppPanelRoutes = create<AppPanelRoutesState>()((set) => ({
     set((state) =>
       state.routes[key] === route ? state : { routes: { ...state.routes, [key]: route } },
     ),
+  clear: (key) =>
+    set((state) => {
+      if (!(key in state.routes)) return state;
+      const next = { ...state.routes };
+      delete next[key];
+      return { routes: next };
+    }),
 }));

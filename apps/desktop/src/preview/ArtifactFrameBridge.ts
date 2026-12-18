@@ -238,10 +238,16 @@ function buildDesktopArtifactFrameScript(
         cfg.artifactId ||
         (location.pathname.startsWith("/a/") ? location.pathname.slice("/a/".length) : "");
       if (configChanged) {
+        const effectiveToolbar =
+          cfg.spaceToolbar && cfg.mode === "thread"
+            ? { ...cfg.spaceToolbar, showBack: false, showMore: false }
+            : cfg.mode === "space"
+              ? cfg.spaceToolbar
+              : null;
         spaceToolbarController.sync(
-          cfg.mode === "space" ? cfg.spaceToolbar : null,
+          effectiveToolbar,
           (action) => {
-            if (resolvedId) sharedState.emitHostEvent(action, resolvedId);
+            if (cfg.mode === "space" && resolvedId) sharedState.emitHostEvent(action, resolvedId);
           },
           "desktop",
         );

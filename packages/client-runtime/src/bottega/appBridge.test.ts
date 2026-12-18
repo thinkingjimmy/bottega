@@ -76,6 +76,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     const menus: unknown[] = [];
     const searches: unknown[] = [];
     let pinToggles = 0;
+    let windowOpens = 0;
     const bridge = createAppBridge({
       rpc,
       registry,
@@ -106,6 +107,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onTogglePin: () => {
         pinToggles += 1;
       },
+      onOpenInNewWindow: () => {
+        windowOpens += 1;
+      },
     });
     using _bridge = { [Symbol.dispose]: () => bridge.close() };
     let pending: ((response: unknown) => void) | undefined;
@@ -131,6 +135,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
                 setMenu: true,
                 setSearch: true,
                 togglePin: true,
+                openInNewWindow: true,
               },
             }
           : { appId },
@@ -227,6 +232,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(await call("ui.togglePin", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
+    expect(await call("ui.openInNewWindow", {})).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
     expect(headers).toEqual(
       appId === BOTTEGA_BASE_APP_ID
         ? [{ title: "Expenses", subtitle: "2 rows", narrow: true }]
@@ -278,6 +286,32 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         : [],
     );
     expect(pinToggles).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
+    expect(windowOpens).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
+    bridge.updateContext({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+      headerInsets: { left: 36, right: 68, height: 40 },
+    });
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "headerinsetschange",
+      payload: { left: 36, right: 68, height: 40 },
+    });
+    bridge.updateContext({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+    });
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "headerinsetschange",
+      payload: { left: 0, right: 0 },
+    });
     bridge.dockAction("filter");
     expect(messages.at(-1)).toEqual({
       bottega: 1,

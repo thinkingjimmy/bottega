@@ -90,7 +90,7 @@ export function makeSpaceWsHandlers(deps: {
     [WS_METHODS.openArtifactsOpen]: (input: OpenArtifactOpenInput) =>
       artifacts?.openArtifact(input, currentSessionId) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsSetToolbar]: (input: OpenArtifactSetToolbarInput) =>
-      artifacts?.setToolbar(input) ?? artifactsUnavailable(),
+      artifacts?.setToolbar(input, currentSessionId) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsResolveChat]: (input: OpenArtifactResolveChatInput) =>
       artifacts?.resolveChat(input, currentSessionId) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsSubscribe]: () =>

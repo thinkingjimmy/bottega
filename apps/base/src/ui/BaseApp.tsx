@@ -44,15 +44,20 @@ export function BaseApp() {
   const [theme, setTheme] = useState(sdk.context.theme);
   const [pin, setPin] = useState(sdk.context.pin);
   const [bottomInset, setBottomInset] = useState(sdk.context.bottomInset);
+  const [headerInsets, setHeaderInsets] = useState(sdk.context.headerInsets);
   const nativeHeader = Boolean(sdk.ui.setHeader);
   const nativeDock = Boolean(sdk.ui.setDock);
   const nativeMenu = Boolean(sdk.ui.setMenu);
   const nativeSearch = Boolean(sdk.ui.setSearch);
+  const mergedCardHeader = Boolean(
+    headerInsets && (headerInsets.left > 0 || headerInsets.right > 0),
+  );
   const catalog = useCatalog();
-  const usesTablePages = useSyncExternalStore(
+  const narrowTouchMatches = useSyncExternalStore(
     subscribeToNarrowTouch,
     () => window.matchMedia(narrowTouch).matches,
   );
+  const usesTablePages = narrowTouchMatches && !mergedCardHeader;
   // A saved view has a project-wide ID even when the chat did not receive its table name.
   const targetTable =
     target.table ??
@@ -105,11 +110,44 @@ export function BaseApp() {
   }, [bottomInset]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (!mergedCardHeader || !headerInsets) {
+      root.style.removeProperty("--bottega-header-inset-left");
+      root.style.removeProperty("--bottega-header-inset-right");
+      root.style.removeProperty("--bottega-header-height");
+      return;
+    }
+    const left = Number.isFinite(headerInsets.left)
+      ? Math.max(0, Math.round(headerInsets.left))
+      : 0;
+    const right = Number.isFinite(headerInsets.right)
+      ? Math.max(0, Math.round(headerInsets.right))
+      : 0;
+    root.style.setProperty("--bottega-header-inset-left", `${left}px`);
+    root.style.setProperty("--bottega-header-inset-right", `${right}px`);
+    if (
+      typeof headerInsets.height === "number" &&
+      Number.isFinite(headerInsets.height) &&
+      headerInsets.height > 0
+    ) {
+      root.style.setProperty("--bottega-header-height", `${Math.round(headerInsets.height)}px`);
+    } else {
+      root.style.removeProperty("--bottega-header-height");
+    }
+    return () => {
+      root.style.removeProperty("--bottega-header-inset-left");
+      root.style.removeProperty("--bottega-header-inset-right");
+      root.style.removeProperty("--bottega-header-height");
+    };
+  }, [mergedCardHeader, headerInsets]);
+
+  useEffect(() => {
     const select = sdk.on("navigate", (route) => setTarget(baseTargetFromRoute(route)));
     const updatePermission = sdk.on("permissionschange", setCanWrite);
     const updateTheme = sdk.on("themechange", setTheme);
     const updatePin = sdk.on("pinchange", setPin);
     const updateBottomInset = sdk.on("bottominsetchange", setBottomInset);
+    const updateHeaderInsets = sdk.on("headerinsetschange", setHeaderInsets);
     const updateLocale = sdk.on("localechange", (locale) => {
       const language = baseLocale(locale);
       document.documentElement.lang = language;
@@ -121,6 +159,7 @@ export function BaseApp() {
       updateTheme();
       updatePin();
       updateBottomInset();
+      updateHeaderInsets();
       updateLocale();
     };
   }, []);
@@ -214,6 +253,7 @@ export function BaseApp() {
             table={active}
             compactLayout={!usesTablePages}
             mobileLayout={usesTablePages}
+            mergedCardHeader={mergedCardHeader}
             nativeHeader={nativeHeader}
             nativeDock={nativeDock}
             nativeMenu={nativeMenu}
@@ -221,6 +261,11 @@ export function BaseApp() {
             pin={pin}
             onTogglePin={
               sdk.ui.togglePin ? () => void sdk.ui.togglePin!().catch(() => undefined) : undefined
+            }
+            onOpenInNewWindow={
+              sdk.ui.openInNewWindow
+                ? () => void sdk.ui.openInNewWindow!().catch(() => undefined)
+                : undefined
             }
             onBackToTables={() => setTarget({})}
             revision={catalog.revision}

@@ -6,6 +6,11 @@
  */
 export type BaseTarget = { table?: string; view?: string; record?: string };
 export type BasePinState = { canToggle: boolean; pinned: boolean };
+export type BaseHeaderInsets = {
+  readonly left: number;
+  readonly right: number;
+  readonly height?: number | undefined;
+};
 export type BaseDockActionId = "group" | "sort" | "find" | "filter" | "fields" | "select";
 export type BaseDockAction = BaseDockActionId | "add" | "selection-clear" | "selection-delete";
 export type BaseDockItem = {
@@ -89,6 +94,7 @@ export type BaseSearchCommand =
 export type BaseChromeCapabilities = {
   setHeader?: true | undefined;
   togglePin?: true | undefined;
+  openInNewWindow?: true | undefined;
   setDock?: true | undefined;
   setSearch?: true | undefined;
   setMenu?: true | undefined;

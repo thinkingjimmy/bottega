@@ -21,12 +21,18 @@ import { applyPreviewServerSnapshot, resetPreviewStateForTests } from "~/preview
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { render, stubGlobal } from "../../../test/render";
 import {
+  clearThreadArtifactToolbarConfig,
   setSpaceArtifactBridgeState,
   useArtifactWebviewBridge,
+  useMultiColumnArtifactToolbarSync,
   type SpaceDesktopToolbarDragRegionDetail,
   type SpaceDesktopToolbarErrorDetail,
   type SpaceDesktopToolbarReadyDetail,
 } from "./artifactWebviewBridge";
+import {
+  MultiColumnArtifactCardContext,
+  type MultiColumnArtifactHeaderInsets,
+} from "./artifactCardContext";
 
 const envId = EnvironmentId.make("env-bridge-1");
 const artifactId = OpenArtifactId.make("art_bridge1234567");
@@ -302,4 +308,129 @@ it("forwards space_toolbar_drag_region bridge events for both desktop- and serve
   ]);
   expect(receivedReady).toEqual([{ artifactId, tabId }]);
   expect(receivedError).toEqual([{ artifactId, tabId }]);
+});
+
+it("syncs merged Multi-column thread artifact insets to Desktop bridge and clears them when leaving merged mode", async () => {
+  const threadOnlyRef = scopeThreadRef(envId, ThreadId.make("thread-merged-artifact"));
+  const threadTabId = "tab-thread-artifact-1";
+  const threadRuntimeTabId = "runtime-thread-artifact-1";
+  const setArtifactBridge = vi.fn(
+    async (_tabId: string, _config: DesktopPreviewArtifactBridgeConfig | null) => {},
+  );
+  using _desktopBridge = stubGlobal("desktopBridge", {
+    preview: {
+      setArtifactBridge,
+      onArtifactBridgeEvent: () => () => {},
+    },
+  });
+  using _cleanup = {
+    [Symbol.dispose]() {
+      clearThreadArtifactToolbarConfig(threadRuntimeTabId);
+      resetPreviewStateForTests();
+    },
+  };
+
+  const snapshot = {
+    threadId: threadOnlyRef.threadId,
+    tabId: threadTabId,
+    navStatus: {
+      _tag: "Success" as const,
+      url: `http://127.0.0.1:41234/a/${artifactId}`,
+      title: "Design Deck",
+    },
+    canGoBack: false,
+    canGoForward: false,
+    viewport: { _tag: "fill" as const },
+    runtime: "desktop" as const,
+    headless: false,
+    reveal: false,
+    artifactItemId: TurnItemId.make("item-artifact-1"),
+    updatedAt: "2026-12-15T00:00:00.000Z",
+  };
+  applyPreviewServerSnapshot(threadOnlyRef, snapshot);
+
+  function ThreadArtifactHarness({
+    insets,
+  }: {
+    readonly insets: MultiColumnArtifactHeaderInsets | null;
+  }) {
+    const webviewRef = useRef<HTMLDivElement | null>(null);
+    useArtifactWebviewBridge({
+      webviewRef,
+      webviewReady: true,
+      threadRef: threadOnlyRef,
+      tabId: threadTabId,
+      runtimeTabId: threadRuntimeTabId,
+      webviewGeneration: 0,
+    });
+    useMultiColumnArtifactToolbarSync({
+      threadRef: threadOnlyRef,
+      runtimeTabId: threadRuntimeTabId,
+      tabId: threadTabId,
+      snapshot,
+      viewport: snapshot.viewport,
+      canControlServerToolbar: false,
+      streamSettled: true,
+    });
+    return <div ref={webviewRef} data-has-insets={insets ? "true" : "false"} />;
+  }
+
+  const renderHarness = (insets: MultiColumnArtifactHeaderInsets | null) => (
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <MultiColumnArtifactCardContext.Provider value={insets ? { insets } : null}>
+        <ThreadArtifactHarness insets={insets} />
+      </MultiColumnArtifactCardContext.Provider>
+    </RegistryContext.Provider>
+  );
+
+  await using screen = await render(
+    renderHarness({ insetLeft: 30, insetRight: 60, toolbarHeight: 40 }),
+  );
+
+  await vi.waitFor(() => {
+    expect(setArtifactBridge).toHaveBeenLastCalledWith(
+      threadRuntimeTabId,
+      expect.objectContaining({
+        mode: "thread",
+        shellOrigin: "http://127.0.0.1:41234",
+        spaceToolbar: expect.objectContaining({
+          showBack: false,
+          showMore: false,
+          insetLeft: 30,
+          insetRight: 60,
+          toolbarHeight: 40,
+        }),
+      }),
+    );
+  });
+
+  await screen.rerender(renderHarness({ insetLeft: 30, insetRight: 36, toolbarHeight: 40 }));
+
+  await vi.waitFor(() => {
+    expect(setArtifactBridge).toHaveBeenLastCalledWith(
+      threadRuntimeTabId,
+      expect.objectContaining({
+        mode: "thread",
+        spaceToolbar: expect.objectContaining({
+          showBack: false,
+          showMore: false,
+          insetLeft: 30,
+          insetRight: 36,
+          toolbarHeight: 40,
+        }),
+      }),
+    );
+  });
+
+  await screen.rerender(renderHarness(null));
+
+  await vi.waitFor(() => {
+    expect(setArtifactBridge).toHaveBeenLastCalledWith(
+      threadRuntimeTabId,
+      expect.objectContaining({
+        mode: "thread",
+        spaceToolbar: null,
+      }),
+    );
+  });
 });

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The active table, the table switcher, write permissions, and the table-level actions.
+ * [INPUT]: The active table, the table switcher, write permissions, and table-level or merged-card host actions.
  * [OUTPUT]: TableHeader for desktop Row 1 and narrow Base, plus TableActionsMenu, TableDescriptionInfo, and MobileTableBar.
  * [POS]: Table-level chrome shared across touch and desktop Base layouts.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,8 +10,11 @@ import {
   ChevronLeft,
   Download,
   Ellipsis,
+  ExternalLink,
   Info,
   Pencil,
+  Pin,
+  PinOff,
   Search,
   Sigma,
   Trash2,
@@ -28,6 +31,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/overlays/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/overlays/tooltip";
 import type { BaseTable } from "../../data/catalog";
+import type { BasePinState } from "../../data/sdk";
 import type { StructureAction } from "../../data/schema/structure";
 import { useBaseText } from "../i18n/translate";
 
@@ -39,6 +43,9 @@ export type TableActionMenuProps = {
   importCsv: () => void;
   showStats: () => void;
   changeStructure: (action: StructureAction) => void;
+  hostPin?: BasePinState | undefined;
+  onTogglePin?: (() => void) | undefined;
+  onOpenInNewWindow?: (() => void) | undefined;
   compact?: boolean | undefined;
 };
 
@@ -50,9 +57,14 @@ export function TableActionsMenu({
   importCsv,
   showStats,
   changeStructure,
+  hostPin,
+  onTogglePin,
+  onOpenInNewWindow,
   compact = false,
 }: TableActionMenuProps) {
   const t = useBaseText();
+  const showSidebarToggle = Boolean(hostPin && onTogglePin);
+  const showOpenInNewWindow = Boolean(onOpenInNewWindow);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -87,6 +99,23 @@ export function TableActionsMenu({
           <Download size={14} />
           {t("exportCsv")}
         </DropdownMenuItem>
+        {showSidebarToggle || showOpenInNewWindow ? (
+          <>
+            <DropdownMenuSeparator />
+            {showSidebarToggle && hostPin && onTogglePin ? (
+              <DropdownMenuItem disabled={!hostPin.canToggle} onSelect={onTogglePin}>
+                {hostPin.pinned ? <PinOff size={14} /> : <Pin size={14} />}
+                {hostPin.pinned ? t("removeFromSidebar") : t("addToSidebar")}
+              </DropdownMenuItem>
+            ) : null}
+            {showOpenInNewWindow && onOpenInNewWindow ? (
+              <DropdownMenuItem onSelect={onOpenInNewWindow}>
+                <ExternalLink size={14} />
+                {t("openInNewWindow")}
+              </DropdownMenuItem>
+            ) : null}
+          </>
+        ) : null}
         {canWrite ? (
           <>
             <DropdownMenuSeparator />

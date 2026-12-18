@@ -156,6 +156,14 @@
       } else if (event === "bottominsetchange" && typeof payload === "number") {
         context = Object.freeze({ ...context, bottomInset: payload });
       } else if (
+        event === "headerinsetschange" &&
+        payload &&
+        typeof payload === "object" &&
+        typeof payload.left === "number" &&
+        typeof payload.right === "number"
+      ) {
+        context = Object.freeze({ ...context, headerInsets: payload });
+      } else if (
         event !== "agentdone" &&
         event !== "openmenu" &&
         event !== "back" &&
@@ -217,6 +225,9 @@
       ...(capabilities?.setMenu ? { setMenu: (menu) => request("ui.setMenu", menu) } : {}),
       ...(capabilities?.setSearch ? { setSearch: (state) => request("ui.setSearch", state) } : {}),
       ...(capabilities?.togglePin ? { togglePin: () => request("ui.togglePin", {}) } : {}),
+      ...(capabilities?.openInNewWindow
+        ? { openInNewWindow: () => request("ui.openInNewWindow", {}) }
+        : {}),
     });
   }
   let ui = makeUi();
@@ -376,6 +387,7 @@
           "menuaction",
           "searchcommand",
           "bottominsetchange",
+          "headerinsetschange",
         ].includes(event) ||
         typeof listener !== "function"
       ) {

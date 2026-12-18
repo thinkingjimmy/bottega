@@ -187,6 +187,7 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
   expect(sdk.ui.shareCsv).toBeUndefined();
   expect(sdk.ui.setHeader).toBeUndefined();
   expect(sdk.ui.togglePin).toBeUndefined();
+  expect(sdk.ui.openInNewWindow).toBeUndefined();
   expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
     ["db.query", { sql: "SELECT amount FROM expenses", params: [], limit: 1, offset: 2 }],
     ["db.exec", { sql: "INSERT INTO expenses VALUES (?)", params: [35], expectedChanges: 1 }],
@@ -302,6 +303,7 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     expect(sdk.ui.setDock).toBeUndefined();
     expect(sdk.ui.setMenu).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
+    expect(sdk.ui.openInNewWindow).toBeUndefined();
   }
 });
 
@@ -316,6 +318,7 @@ it.each([false, true])(
         setMenu: true,
         setSearch: true,
         togglePin: true,
+        openInNewWindow: true,
       },
     });
     const { sdk } = host;
@@ -324,6 +327,7 @@ it.each([false, true])(
     expect(sdk.ui.setMenu).toBeUndefined();
     expect(sdk.ui.setSearch).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
+    expect(sdk.ui.openInNewWindow).toBeUndefined();
     const initial = await sdk.init();
     expect(initial).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
     await sdk.ui.setHeader({ title: "Expenses", subtitle: "2 rows", narrow: true });
@@ -379,6 +383,11 @@ it.each([false, true])(
       method: "ui.togglePin",
       params: {},
     });
+    await sdk.ui.openInNewWindow();
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.openInNewWindow",
+      params: {},
+    });
     let menuOpens = 0;
     let backCalls = 0;
     const pinUpdates = [];
@@ -386,6 +395,7 @@ it.each([false, true])(
     const menuActions = [];
     const searchCommands = [];
     const bottomInsets = [];
+    const headerInsets = [];
     sdk.on("openmenu", () => {
       menuOpens += 1;
     });
@@ -397,6 +407,7 @@ it.each([false, true])(
     sdk.on("menuaction", (action) => menuActions.push(action));
     sdk.on("searchcommand", (command) => searchCommands.push(command));
     sdk.on("bottominsetchange", (inset) => bottomInsets.push(inset));
+    sdk.on("headerinsetschange", (insets) => headerInsets.push(insets));
     host.event("openmenu", undefined);
     host.event("back", undefined);
     host.event("pinchange", { canToggle: true, pinned: true });
@@ -410,6 +421,7 @@ it.each([false, true])(
       limit: 50,
     });
     host.event("bottominsetchange", 34);
+    host.event("headerinsetschange", { left: 36, right: 68, height: 40 });
     await host.flushEvents();
     expect(menuOpens).toBe(1);
     expect(backCalls).toBe(1);
@@ -422,5 +434,7 @@ it.each([false, true])(
     ]);
     expect(bottomInsets).toEqual([34]);
     expect(sdk.context.bottomInset).toBe(34);
+    expect(headerInsets).toEqual([{ left: 36, right: 68, height: 40 }]);
+    expect(sdk.context.headerInsets).toEqual({ left: 36, right: 68, height: 40 });
   },
 );

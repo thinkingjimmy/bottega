@@ -4461,13 +4461,6 @@ export default function ChatView(props: ChatViewProps) {
       keybindings={keybindings}
       getShortcutContext={getShortcutContextStable}
       addActions={panelLauncherProps}
-      threadDetailsControl={
-        <PanelLayoutControls
-          {...panelToggleControlProps}
-          showTerminalControl={false}
-          showRightPanelControl={false}
-        />
-      }
       onCloseSheet={closePreviewPanelStable}
       onCloseSurface={closeRightPanelSurfaceStable}
       onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
@@ -4500,8 +4493,8 @@ export default function ChatView(props: ChatViewProps) {
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
-          // bottega: Frame the main conversation as a rounded card when the Multi-column top shelf is active.
-          MULTI_COLUMN_CHAT_COLUMN_CLASS,
+          // bottega: Frame only the main conversation as a rounded card when the Multi-column top shelf is active.
+          !embedded && MULTI_COLUMN_CHAT_COLUMN_CLASS,
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
         data-chat-column
@@ -4550,7 +4543,10 @@ export default function ChatView(props: ChatViewProps) {
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && showPanelLayoutControls
               ? panelLayoutControls
               : null}
-            {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
+            {/* bottega: Keep the thread details toggle inside the thread card header when Multi-column top shelf is active. */}
+            {inlineRightPanelOwnsTitleBar || multiColumn.shelfActive
+              ? threadPanelHeaderControl
+              : null}
             <ChatHeader
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
@@ -4564,7 +4560,8 @@ export default function ChatView(props: ChatViewProps) {
               activeProject={activeProject ?? null}
               parentThreadLink={headerParentThreadLink}
               onOpenThread={onOpenRelatedThreadStable}
-              rightPanelOpen={inlineRightPanelOwnsTitleBar}
+              // bottega: Reserve single-button header padding when Multi-column top shelf places thread details inside the thread card.
+              rightPanelOpen={inlineRightPanelOwnsTitleBar || multiColumn.shelfActive}
               // A pop-out is pinned to its thread, so its project is a label there.
               {...(poppedOut ? {} : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
               {...(activeDraftLogicalProjectKey

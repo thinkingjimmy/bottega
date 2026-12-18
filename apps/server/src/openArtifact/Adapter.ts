@@ -186,6 +186,7 @@ export class OpenArtifact extends Context.Service<
     ) => Effect.Effect<OpenArtifactOpenResult, OpenArtifactLibraryError>;
     readonly setToolbar: (
       input: OpenArtifactSetToolbarInput,
+      callerSessionId?: string,
     ) => Effect.Effect<Record<string, never>, OpenArtifactLibraryError>;
     readonly resolveChat: (
       input: OpenArtifactResolveChatInput,
@@ -975,11 +976,15 @@ const make = Effect.gen(function* () {
   });
 
   const setToolbar: OpenArtifact["Service"]["setToolbar"] = Effect.fn("OpenArtifact.setToolbar")(
-    function* (input) {
+    function* (input, callerSessionId) {
       yield* authorization.setSpaceToolbar({
         artifactId: input.id,
         tabId: input.tabId,
         spaceToolbar: input.spaceToolbar,
+        ...(callerSessionId !== undefined ? { callerSessionId } : {}),
+        ...(input.controlGeneration !== undefined
+          ? { controlGeneration: input.controlGeneration }
+          : {}),
       });
       return {};
     },

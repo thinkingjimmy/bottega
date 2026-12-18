@@ -17,7 +17,13 @@ import {
 import { Atom } from "effect/reactivity";
 import { T, useGT } from "gt-react";
 import { PanelRightOpenIcon } from "lucide-react";
-import { useLayoutEffect, type CSSProperties, type ReactNode, type Ref } from "react";
+import {
+  useLayoutEffect,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { openArtifactList } from "~/bottega/apps/appRpc";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
@@ -48,6 +54,16 @@ import {
   type MultiColumnCard,
   type MultiColumnDeck,
 } from "./multiColumnDeck.logic";
+import { MultiColumnResizeHandle } from "./MultiColumnResizeHandle";
+import {
+  buildMultiColumnGridTemplateColumns,
+  getMultiColumnWeightsSnapshot,
+  MULTI_COLUMN_CHAT_COLUMN_ID,
+  resetMultiColumnWeights,
+  resolveMultiColumnFractions,
+  setMultiColumnWeights,
+  subscribeMultiColumnWeights,
+} from "./multiColumnResize.logic";
 import { registerMultiColumnQuotaHost } from "./multiColumnStore.logic";
 import { MultiColumnTopShelf } from "./MultiColumnTopShelf";
 
@@ -91,7 +107,6 @@ export interface MultiColumnWorkspaceShellProps {
   readonly keybindings?: ResolvedKeybindingsConfig | undefined;
   readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
   readonly addActions: MultiColumnAddActionProps;
-  readonly threadDetailsControl?: ReactNode;
   readonly onCloseSheet?: (() => void) | undefined;
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
@@ -106,16 +121,18 @@ export interface MultiColumnWorkspaceShellProps {
 }
 
 /**
- * Frames ChatView's main conversation column as a rounded card when the Multi-column top shelf is active.
+ * Frames ChatView's main conversation column as a first-class workspace card on the sidebar canvas
+ * when the Multi-column top shelf is active.
  */
 export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
-  "[[data-multi-column-workspace=active]_&]:overflow-hidden [[data-multi-column-workspace=active]_&]:rounded-xl [[data-multi-column-workspace=active]_&]:border [[data-multi-column-workspace=active]_&]:border-border/80 [[data-multi-column-workspace=active]_&]:bg-background [[data-multi-column-workspace=active]_&]:shadow-xs/5";
+  "[[data-multi-column-workspace=active]>&]:row-start-2 [[data-multi-column-workspace=active]>&]:col-start-1 [[data-multi-column-workspace=active]>&]:overflow-hidden [[data-multi-column-workspace=active]>&]:rounded-xl [[data-multi-column-workspace=active]>&]:border [[data-multi-column-workspace=active]>&]:border-border/80 [[data-multi-column-workspace=active]>&]:bg-background [[data-multi-column-workspace=active]>&]:surface-grain [[data-multi-column-workspace=active]>&]:shadow-sm/5";
 
 /**
- * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the window titlebar.
+ * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the
+ * window titlebar, keeping the thread details toggle centered inside the thread card's top-right.
  */
 export const MULTI_COLUMN_CHAT_HEADER_CLASS =
-  "[[data-multi-column-workspace=active]_&]:h-10! [[data-multi-column-workspace=active]_&]:min-h-10! [[data-multi-column-workspace=active]_&]:border-b [[data-multi-column-workspace=active]_&]:border-border/60 [[data-multi-column-workspace=active]_&]:pl-3! [[data-multi-column-workspace=active]_&]:pr-3! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag]";
+  "[[data-multi-column-workspace=active]_&]:h-10! [[data-multi-column-workspace=active]_&]:min-h-10! [[data-multi-column-workspace=active]_&]:border-b [[data-multi-column-workspace=active]_&]:border-border/60 [[data-multi-column-workspace=active]_&]:pl-3! [[data-multi-column-workspace=active]_&]:pr-3! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag] [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:inset-y-0 [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:right-2.5 [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:h-full";
 
 const EMPTY_SIDE_CHATS: ReadonlyArray<EnvironmentThreadShell> = [];
 const EMPTY_SIDE_CHATS_ATOM = Atom.make(EMPTY_SIDE_CHATS);
@@ -149,7 +166,7 @@ function focusMultiColumnCard(threadRef: ScopedThreadRef, card: MultiColumnCard)
 
 function multiColumnWorkspaceContainerProps(
   shelfActive: boolean,
-  visibleCardCount: number,
+  fractions: readonly number[],
 ): { readonly className: string; readonly style: CSSProperties | undefined } {
   if (!shelfActive) {
     return {
@@ -159,10 +176,10 @@ function multiColumnWorkspaceContainerProps(
   }
   return {
     className:
-      "relative grid min-h-0 min-w-0 flex-1 gap-x-2 gap-y-1.5 overflow-hidden bg-muted/45 px-2 pb-2 dark:bg-sidebar/70",
+      "relative grid min-h-0 min-w-0 flex-1 gap-0 overflow-hidden bg-sidebar surface-grain pl-0 pr-1 pb-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:pl-1 [[data-sidebar-drag-state=collapsed]_&]:pl-1 motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-sidebar-drag-state]_&]:transition-none! [&[data-multi-column-resizing=true]_iframe]:pointer-events-none [&[data-multi-column-resizing=true]_webview]:pointer-events-none",
     style: {
       gridTemplateRows: "auto minmax(0, 1fr)",
-      gridTemplateColumns: `repeat(${1 + visibleCardCount}, minmax(0, 1fr))`,
+      gridTemplateColumns: buildMultiColumnGridTemplateColumns(fractions),
     },
   };
 }
@@ -308,7 +325,6 @@ function MultiColumnWorkspaceShelfSlot(props: {
   readonly keybindings?: ResolvedKeybindingsConfig | undefined;
   readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
   readonly addActions: MultiColumnAddActionProps;
-  readonly threadDetailsControl?: ReactNode;
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
   readonly className?: string | undefined;
@@ -360,7 +376,6 @@ function MultiColumnWorkspaceShelfSlot(props: {
       desktopByTabId={props.desktopByTabId}
       terminalLabelsById={props.terminalLabelsById}
       artifactThumbnailByArtifactId={artifactThumbnailByArtifactId}
-      threadDetailsControl={props.threadDetailsControl}
       addMenuProps={addMenuProps}
       onRestoreCard={(card) => restoreMultiColumnCard(props.threadRef, props.deck, card, true)}
       onCloseCard={handleCloseCard}
@@ -477,7 +492,6 @@ export function MultiColumnWorkspaceShell({
   keybindings,
   getShortcutContext,
   addActions,
-  threadDetailsControl,
   onCloseSheet,
   onCloseSurface,
   onCloseSelectedSurfaces,
@@ -485,6 +499,14 @@ export function MultiColumnWorkspaceShell({
   renderCardSurface,
   children,
 }: MultiColumnWorkspaceShellProps) {
+  const threadRef = workspace.threadRef;
+  const threadKey = threadRef ? scopedThreadKey(threadRef) : null;
+  const weightsById = useSyncExternalStore(
+    subscribeMultiColumnWeights,
+    () => getMultiColumnWeightsSnapshot(threadKey),
+    () => getMultiColumnWeightsSnapshot(null),
+  );
+
   if (!workspace.selected) {
     return (
       <div
@@ -496,11 +518,16 @@ export function MultiColumnWorkspaceShell({
     );
   }
 
-  const container = multiColumnWorkspaceContainerProps(
-    workspace.shelfActive,
-    workspace.deck.visibleCards.length,
-  );
-  const threadRef = workspace.threadRef;
+  const columnIds = [
+    MULTI_COLUMN_CHAT_COLUMN_ID,
+    ...workspace.deck.visibleCards.map((card) => card.id),
+  ];
+  const retainColumnIds = [
+    MULTI_COLUMN_CHAT_COLUMN_ID,
+    ...workspace.deck.allCards.map((card) => card.id),
+  ];
+  const fractions = resolveMultiColumnFractions(columnIds, weightsById);
+  const container = multiColumnWorkspaceContainerProps(workspace.shelfActive, fractions);
   const handleReorderSurfaces =
     onReorderSurfaces ??
     ((orderedIds: readonly string[]) => {
@@ -528,10 +555,9 @@ export function MultiColumnWorkspaceShell({
           keybindings={keybindings}
           getShortcutContext={getShortcutContext}
           addActions={addActions}
-          threadDetailsControl={threadDetailsControl}
           onCloseSurface={onCloseSurface}
           onCloseSelectedSurfaces={onCloseSelectedSurfaces}
-          className="col-span-full -mx-2"
+          className="col-span-full row-start-1 -mr-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:-ml-1 [[data-sidebar-drag-state=collapsed]_&]:-ml-1"
         />
       ) : null}
 
@@ -559,6 +585,21 @@ export function MultiColumnWorkspaceShell({
           renderCardSurface={renderCardSurface}
         />
       ) : null}
+
+      {workspace.shelfActive && threadKey !== null && workspace.deck.visibleCards.length > 0
+        ? workspace.deck.visibleCards.map((card, gapIndex) => (
+            <MultiColumnResizeHandle
+              key={`resize-${card.id}`}
+              gapIndex={gapIndex}
+              columnIds={columnIds}
+              fractions={fractions}
+              onCommitWeights={(nextWeights) =>
+                setMultiColumnWeights(threadKey, nextWeights, retainColumnIds)
+              }
+              onResetWeights={() => resetMultiColumnWeights(threadKey, columnIds)}
+            />
+          ))
+        : null}
 
       {workspace.compactSheet && rightPanelOpen ? (
         <div

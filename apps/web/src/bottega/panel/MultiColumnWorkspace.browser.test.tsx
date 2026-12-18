@@ -26,6 +26,7 @@ import {
 } from "~/rightPanelStore";
 import { render } from "../../../test/render";
 
+import { __resetMultiColumnWeightsStoreForTests } from "./multiColumnResize.logic";
 import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MultiColumnHeaderAddTrigger,
@@ -63,6 +64,7 @@ function makePreview(
 }
 
 function resetState() {
+  __resetMultiColumnWeightsStoreForTests();
   useRightPanelStore.setState({
     byThreadKey: {},
     threadPanelVisibilityByThreadKey: {},
@@ -177,7 +179,7 @@ function TestMultiColumnHarness({
 }
 
 describe("MultiColumnWorkspaceShell", () => {
-  it("enforces quotas across add and restore, preserves container child selection across focus, exposes panel focus boundaries, and restores after collapse", async () => {
+  it("enforces quotas across add and restore and collapses actions into More at >= 3 columns", async () => {
     await page.viewport(1440, 900);
     resetState();
 
@@ -203,19 +205,36 @@ describe("MultiColumnWorkspaceShell", () => {
     expect(
       document.querySelector('[data-multi-column-drag-handle="thread:side-chat-1"]'),
     ).not.toBeNull();
+    // 2 columns total (main + side chat) -> inline Minimize and Close buttons, no More menu.
+    expect(
+      document.querySelector(
+        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Minimize"]',
+      ),
+    ).not.toBeNull();
+    expect(document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]')).toBeNull();
 
-    // Add 2 browsers -> Browser hits 2/2 while Chat stays enabled.
+    // Add 2 browsers -> >= 3 columns collapses Minimize and Close into a More menu on all cards.
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /Browser/ }));
+    await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /Browser/ }));
     await expect.element(screen.getByText("Surface: browser:web-2")).toBeVisible();
+    expect(
+      document.querySelector(
+        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Minimize"]',
+      ),
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]'),
+    ).not.toBeNull();
 
-    // Minimize web-1, refill the slot with web-3 -> restoring web-1 must be blocked at 2/2.
-    const minimizeWeb1 = document.querySelector<HTMLButtonElement>(
-      '[data-multi-column-card="browser:web-1"] button[aria-label^="Minimize"]',
+    // Minimize web-1 via its More dropdown, refill the slot with web-3 -> restoring web-1 must be blocked at 2/2.
+    const moreWeb1 = document.querySelector<HTMLButtonElement>(
+      '[data-multi-column-card-more="browser:web-1"]',
     );
-    await userEvent.click(minimizeWeb1!);
+    await userEvent.click(moreWeb1!);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Minimize" }));
     await vi.waitFor(() => {
       const chip = document.querySelector('[data-multi-column-minimized-chip="browser:web-1"]');
       expect(chip?.textContent).toContain("getbottega.app");
@@ -231,11 +250,12 @@ describe("MultiColumnWorkspaceShell", () => {
     expect(blockedRestoreWeb1?.disabled).toBe(true);
     expect(document.querySelectorAll('[data-multi-column-card^="browser:"]').length).toBe(2);
 
-    // Close web-3 -> web-1 chip re-enables and restores cleanly.
-    const closeWeb3 = document.querySelector<HTMLButtonElement>(
-      '[data-multi-column-card="browser:web-3"] button[aria-label^="Close"]',
+    // Close web-3 via its More dropdown -> web-1 chip re-enables and restores cleanly.
+    const moreWeb3 = document.querySelector<HTMLButtonElement>(
+      '[data-multi-column-card-more="browser:web-3"]',
     );
-    await userEvent.click(closeWeb3!);
+    await userEvent.click(moreWeb3!);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Close" }));
     await vi.waitFor(() => {
       const restoreBtn = document.querySelector<HTMLButtonElement>(
         '[data-multi-column-minimized-chip="browser:web-1"] button[aria-label^="Restore"]',
@@ -247,6 +267,21 @@ describe("MultiColumnWorkspaceShell", () => {
     );
     await userEvent.click(restoreWeb1!);
     await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
+  });
+
+  it("preserves container child selection across focus and restores cleanly after collapse", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+
+    const previewSessions = {
+      "web-1": makePreview("web-1", { url: "https://getbottega.app", title: "Bottega" }),
+      "web-2": makePreview("web-2", { url: "https://docs.getbottega.app", title: "Docs" }),
+    };
+
+    useRightPanelStore.getState().openBrowser(THREAD_REF, "web-1");
+    useRightPanelStore.getState().openBrowser(THREAD_REF, "web-2");
+
+    await using screen = await render(<TestMultiColumnHarness previewSessions={previewSessions} />);
 
     // Container card child selection stays sticky when focus moves to Diff.
     useRightPanelStore.getState().openFile(THREAD_REF, "src/a.ts");
@@ -334,6 +369,93 @@ describe("MultiColumnWorkspaceShell", () => {
       expect(
         document.querySelector('[data-multi-column-minimized-chip="browser:web-2"]'),
       ).not.toBeNull();
+    });
+  });
+
+  it("resizes adjacent columns by dragging the gap handle, supports keyboard resize, and resets to equal widths on double-click", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+
+    useRightPanelStore.getState().openThread(THREAD_REF, ThreadId.make("side-chat-1"));
+    useRightPanelStore.getState().open(THREAD_REF, "diff");
+
+    await using screen = await render(<TestMultiColumnHarness previewSessions={{}} />);
+
+    const mainCol = screen.container.querySelector<HTMLElement>(
+      '[data-multi-column-workspace="active"] > div:not([data-multi-column-top-shelf]):not([data-multi-column-resize-handle])',
+    )!;
+    const sideCard = document.querySelector<HTMLElement>(
+      '[data-multi-column-card="thread:side-chat-1"]',
+    )!;
+    const diffCard = document.querySelector<HTMLElement>('[data-multi-column-card="diff"]')!;
+    const handle0 = document.querySelector<HTMLElement>('[data-multi-column-resize-handle="0"]')!;
+    expect(handle0).not.toBeNull();
+
+    const startMainWidth = mainCol.getBoundingClientRect().width;
+    const startSideWidth = sideCard.getBoundingClientRect().width;
+    const startDiffWidth = diffCard.getBoundingClientRect().width;
+    expect(Math.abs(startMainWidth - startSideWidth)).toBeLessThanOrEqual(2);
+    expect(Math.abs(startSideWidth - startDiffWidth)).toBeLessThanOrEqual(2);
+
+    // Drag gap 0 right by 160px -> main grows, side chat shrinks, diff stays unchanged.
+    using _capture = vi.spyOn(handle0, "setPointerCapture").mockImplementation(() => {});
+    using _release = vi.spyOn(handle0, "releasePointerCapture").mockImplementation(() => {});
+    const handleRect = handle0.getBoundingClientRect();
+    const startX = handleRect.left + handleRect.width / 2;
+    const startY = handleRect.top + handleRect.height / 2;
+    handle0.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        buttons: 1,
+        pointerId: 1,
+        clientX: startX,
+        clientY: startY,
+      }),
+    );
+    handle0.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        buttons: 1,
+        pointerId: 1,
+        clientX: startX + 160,
+        clientY: startY,
+      }),
+    );
+    handle0.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        button: 0,
+        pointerId: 1,
+        clientX: startX + 160,
+        clientY: startY,
+      }),
+    );
+
+    await vi.waitFor(() => {
+      expect(mainCol.getBoundingClientRect().width - startMainWidth).toBeGreaterThan(140);
+      expect(startSideWidth - sideCard.getBoundingClientRect().width).toBeGreaterThan(140);
+      expect(Math.abs(diffCard.getBoundingClientRect().width - startDiffWidth)).toBeLessThanOrEqual(
+        2,
+      );
+    });
+
+    // Double-click gap handle -> resets columns back to equal widths.
+    await userEvent.dblClick(handle0);
+    await vi.waitFor(() => {
+      expect(Math.abs(mainCol.getBoundingClientRect().width - startMainWidth)).toBeLessThanOrEqual(
+        2,
+      );
+      expect(Math.abs(sideCard.getBoundingClientRect().width - startSideWidth)).toBeLessThanOrEqual(
+        2,
+      );
+    });
+
+    // Keyboard ArrowRight resizes adjacent pair cleanly.
+    handle0.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await vi.waitFor(() => {
+      expect(mainCol.getBoundingClientRect().width - startMainWidth).toBeGreaterThan(20);
     });
   });
 });

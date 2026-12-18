@@ -379,8 +379,9 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
     { tabId: "tab-1", kind: "space_delete", artifactId: "art_0123456789ab" },
   ]);
 
-  // Thread-mode tabs reject Space drag-region and toolbar-ready messages.
+  // Thread-mode tabs accept inset-only toolbar config for Multi-column cards while still rejecting all Space actions and Space toolbar events.
   hostSent.length = 0;
+  const beforeThreadInjections = injectedScripts.length;
   controller.setConfig(
     "tab-1",
     {
@@ -388,9 +389,39 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
       artifactId: "art_0123456789ab",
       threadState: "active",
       shellOrigin: "http://127.0.0.1:9180",
+      spaceToolbar: {
+        showBack: true,
+        showMore: true,
+        pinned: false,
+        insetLeft: 30,
+        insetRight: 60,
+        toolbarHeight: 40,
+        labels: {
+          back: "",
+          backAriaLabel: "",
+          more: "",
+          addToSidebar: "",
+          removeFromSidebar: "",
+          rename: "",
+          delete: "",
+        },
+      },
     },
     wc,
   );
+  expect(injectedScripts.length).toBeGreaterThan(beforeThreadInjections);
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_back",
+    artifactId: "art_0123456789ab",
+  });
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "space_toggle_pin",
+    artifactId: "art_0123456789ab",
+  });
   ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
     __bottegaArtifactBridgeEvent: true,
     token: validToken,
