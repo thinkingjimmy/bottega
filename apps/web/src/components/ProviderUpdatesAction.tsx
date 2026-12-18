@@ -17,13 +17,15 @@ import {
 import { useRef, useState } from "react";
 import { useMessages, T, useGT } from "gt-react";
 
-import { useEnvironmentProviders, useEnvironments } from "~/state/environments";
+import {
+  useEnvironmentProvidersIgnoringCheckedAt,
+  useEnvironments,
+  useProviderUpdateCandidates,
+} from "~/state/environments";
 import { serverEnvironment } from "~/state/server";
 import { useEnvironmentsWithScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import {
-  canOneClickUpdateProviderCandidate,
-  collectProviderUpdateCandidates,
   getProviderUpdateRunOutcome,
   getProviderUpdateRunToastView,
   isProviderUpdateActive,
@@ -89,21 +91,20 @@ export function useProviderUpdates() {
   const m = useMessages();
   const { environments } = useEnvironments();
   const manageableIds = useEnvironmentsWithScope(environments, AuthProvidersManageScope);
-  const providersByEnvironment = useEnvironmentProviders();
+  const candidatesByEnvironment = useProviderUpdateCandidates();
+  // bottega: Track environments with active provider updates without re-rendering on checkedAt-only refreshes.
+  const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const updateProvider = useAtomCommand(serverEnvironment.updateProvider, {
     reportFailure: false,
   });
   const machines = environments.flatMap((environment) => {
-    const providers = providersByEnvironment.get(environment.environmentId) ?? [];
     if (
       environment.connection.phase !== "connected" ||
       !manageableIds.has(environment.environmentId)
     ) {
       return [];
     }
-    const candidates = collectProviderUpdateCandidates(providers).filter((candidate) =>
-      canOneClickUpdateProviderCandidate(candidate, providers),
-    );
+    const candidates = candidatesByEnvironment.get(environment.environmentId) ?? [];
     return candidates.length > 0
       ? [{ environmentId: environment.environmentId, label: environment.label, candidates }]
       : [];
