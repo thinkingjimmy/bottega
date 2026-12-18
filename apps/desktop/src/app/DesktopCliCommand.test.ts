@@ -291,8 +291,8 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       const path = yield* Path.Path;
       const home = yield* fs.makeTempDirectoryScoped();
       const launcherDir = DesktopCliShim.launcherPath(
-        environmentFor(path, { home, baseDir: `${home}/.t3`, platform: "win32" }),
-      ).replace(/[\\/]t3\.cmd$/, "");
+        environmentFor(path, { home, baseDir: `${home}/.bottega`, platform: "win32" }),
+      ).replace(/[\\/]bottega\.cmd$/, "");
       const native = { path: "C:\\Tools", fail: false };
       const store: DesktopCliCommand.WindowsUserPathStoreService = {
         read: async () => {
