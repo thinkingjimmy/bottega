@@ -45,6 +45,7 @@ import {
 } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import { OrchestratorV2 } from "../orchestration-v2/Orchestrator.ts";
 import { ProviderAdapterRegistryV2 } from "../orchestration-v2/ProviderAdapterRegistry.ts";
+import { PullRequestSyncReactor } from "../orchestration-v2/PullRequestSyncReactor.ts";
 import { ThreadIssueService } from "../orchestration-v2/ThreadIssueService.ts";
 // bottega: App toolkit registration needs the authoring services.
 import { AppCheck } from "../apps/check/AppCheck.ts";
@@ -130,6 +131,7 @@ const toolHandlerServices = Layer.mergeAll(
   NodeSqliteClient.layer({ filename: ":memory:" }),
   ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-context-budget-" }),
   Layer.mock(HomeWidgetService)({}),
+  Layer.mock(PullRequestSyncReactor)({}),
   Layer.mock(ServerEnvironment)({}),
   Layer.mock(ServerSecretStore)({}),
   Layer.mock(ServerSettingsService)({}),
