@@ -126,7 +126,7 @@ import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmen
 import { resolveHomeListGutter } from "../apps/workspace/homeListGutter";
 // bottega: Enable Threads pull-down Pinned second floor on iOS phones and split sidebars.
 import type { PinnedHeaderFilterState } from "../apps/space/pinnedFloor.logic";
-import { useIosThreadsPinnedPull } from "../apps/space/useIosThreadsPinnedPull";
+import { IosPinnedPullHost, useIosThreadsPinnedPull } from "../apps/space/useIosThreadsPinnedPull";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -818,57 +818,62 @@ export function HomeScreen(props: HomeScreenProps) {
       // bottega: Keep the pull-down Pinned second floor reachable even when Threads is empty.
       <View ref={(node) => pinnedPull.bindHost(node)} className={containerClassName}>
         <ScreenContent surface={sidebarSurface ? "drawer" : "screen"}>
-          {/* bottega: Use an overscroll-enabled scroll surface so users with pinned Apps/Base can pull down without threads. */}
-          <HomeScrollView
-            contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={{ flexGrow: 1 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            scrollEventThrottle={16}
-            {...pinnedPull.emptyScrollHandlers}
+          {/* bottega: Slide the empty scroll surface in lockstep with the Pinned second floor while keeping the native bar untouched during pull. */}
+          <IosPinnedPullHost
+            contentAnimatedStyle={pinnedPull.contentAnimatedStyle}
+            pullIndicator={pinnedPull.pullIndicator}
+            overlay={pinnedPull.overlay}
           >
-            <View
-              className={cn(
-                "flex-1 items-center justify-center px-8",
-                Platform.OS !== "android" && contentBackground,
-              )}
-              style={{
-                paddingBottom:
-                  Platform.OS === "ios" ? iosBottomClearance : Math.max(insets.bottom, 24),
-                paddingTop: emptyTopInset,
-                paddingLeft: 32 + (contentSideInsets?.left ?? 0),
-                paddingRight: 32 + (contentSideInsets?.right ?? 0),
-              }}
+            {/* bottega: Use an overscroll-enabled scroll surface so users with pinned Apps/Base can pull down without threads. */}
+            <HomeScrollView
+              contentInsetAdjustmentBehavior="never"
+              contentContainerStyle={{ flexGrow: 1 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16}
+              {...pinnedPull.emptyScrollHandlers}
             >
-              <View className="w-full max-w-[430px]">
-                <EmptyState
-                  title={emptyState.title}
-                  detail={emptyState.detail}
-                  actionLabel={emptyState.showsAddEnvironment ? gt`Add environment` : undefined}
-                  onAction={emptyState.showsAddEnvironment ? props.onAddConnection : undefined}
-                  action={
-                    Platform.OS === "android" && emptyState.showsAddEnvironment ? (
-                      <FloatingActionButton
-                        label={gt`Add environment`}
-                        icon="plus"
-                        variant="extended"
-                        tone="primary"
-                        onPress={props.onAddConnection}
-                      />
-                    ) : undefined
-                  }
-                  variant="plain"
-                />
-                {emptyState.loading ? (
-                  <View className="mt-4 items-center">
-                    <AppActivityIndicator colorClassName="accent-icon-muted" />
-                  </View>
-                ) : null}
+              <View
+                className={cn(
+                  "flex-1 items-center justify-center px-8",
+                  Platform.OS !== "android" && contentBackground,
+                )}
+                style={{
+                  paddingBottom:
+                    Platform.OS === "ios" ? iosBottomClearance : Math.max(insets.bottom, 24),
+                  paddingTop: emptyTopInset,
+                  paddingLeft: 32 + (contentSideInsets?.left ?? 0),
+                  paddingRight: 32 + (contentSideInsets?.right ?? 0),
+                }}
+              >
+                <View className="w-full max-w-[430px]">
+                  <EmptyState
+                    title={emptyState.title}
+                    detail={emptyState.detail}
+                    actionLabel={emptyState.showsAddEnvironment ? gt`Add environment` : undefined}
+                    onAction={emptyState.showsAddEnvironment ? props.onAddConnection : undefined}
+                    action={
+                      Platform.OS === "android" && emptyState.showsAddEnvironment ? (
+                        <FloatingActionButton
+                          label={gt`Add environment`}
+                          icon="plus"
+                          variant="extended"
+                          tone="primary"
+                          onPress={props.onAddConnection}
+                        />
+                      ) : undefined
+                    }
+                    variant="plain"
+                  />
+                  {emptyState.loading ? (
+                    <View className="mt-4 items-center">
+                      <AppActivityIndicator colorClassName="accent-icon-muted" />
+                    </View>
+                  ) : null}
+                </View>
               </View>
-            </View>
-          </HomeScrollView>
-          {/* bottega: Mount the pull-down header transition and Variant A Pinned second floor overlay. */}
-          {pinnedPull.overlay}
+            </HomeScrollView>
+          </IosPinnedPullHost>
         </ScreenContent>
       </View>
     );
@@ -937,77 +942,82 @@ export function HomeScreen(props: HomeScreenProps) {
           ref={bindContainer}
           className={cn("flex-1", Platform.OS !== "android" && contentBackground)}
         >
-          <SwipeableScrollGateProvider enabled={swipeEnabled} activation={swipeRowActivation}>
-            <GestureDetector gesture={homeScrollGesture}>
-              <AnimatedLegendList
-                itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
-                ref={listRef}
-                onLoad={() => {
-                  settleLaunchSplashHomeRows();
-                  activateVisibleRows(threadListItems);
-                }}
-                onTouchStart={(event) => trackListTouches(event, true)}
-                onTouchEnd={(event) => trackListTouches(event, false)}
-                onTouchCancel={(event) => trackListTouches(event, false)}
-                renderScrollComponent={Platform.OS === "ios" ? renderHomeScrollView : undefined}
-                data={threadListItems}
-                renderItem={renderItem}
-                keyExtractor={keyExtractor}
-                getItemType={(item) => item.type}
-                itemsAreEqual={threadListListItemsAreEqual}
-                estimatedItemSize={ESTIMATED_THREAD_LIST_ROW_HEIGHT}
-                drawDistance={THREAD_LIST_DRAW_DISTANCE}
-                maintainVisibleContentPosition={maintainVisibleContentPosition}
-                recycleItems
-                extraData={extraData}
-                ListHeaderComponent={listHeader}
-                ListFooterComponent={
-                  settledShelfExpanded && threadListLayout.hiddenSettledCount > 0 ? (
-                    <ThreadListShowMoreRow
-                      // bottega: Match sidebar muted styling for the settled footer action.
-                      pane={sidebarSurface ? "sidebar" : "screen"}
-                      hiddenCount={threadListLayout.hiddenSettledCount}
-                      {...(olderSettledShelf.loading
-                        ? { state: "loading" as const }
-                        : olderSettledShelf.failed
-                          ? { state: "failed" as const }
-                          : {})}
-                      onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
-                    />
-                  ) : null
-                }
-                ListEmptyComponent={listEmpty}
-                style={{ flex: 1 }}
-                automaticallyAdjustsScrollIndicatorInsets={Platform.OS === "ios"}
-                contentInsetAdjustmentBehavior="never"
-                contentInset={Platform.OS === "ios" ? { top: contentTopInset } : undefined}
-                initialScrollIndex={remountScrollIndex}
-                initialScrollOffset={
-                  remountScrollIndex === undefined && initialScrollOffset > 0
-                    ? initialScrollOffset - contentTopInset
-                    : undefined
-                }
-                showsVerticalScrollIndicator={false}
-                keyboardDismissMode="on-drag"
-                keyboardShouldPersistTaps="handled"
-                // bottega: Compose pull-down overscroll handlers with the swipeable scroll gate.
-                {...pinnedPull.scrollHandlers}
-                scrollEventThrottle={16}
-                contentContainerStyle={{
-                  paddingLeft: (contentSideInsets?.left ?? 0) + listGutter,
-                  paddingRight: (contentSideInsets?.right ?? 0) + listGutter,
-                  paddingBottom:
-                    Platform.OS === "ios"
-                      ? iosBottomClearance
-                      : (workspace?.bottomClearance ??
-                        Math.max(insets.bottom, 16) +
-                          (Platform.OS === "android" ? fabClearance : 88)),
-                }}
-              />
-            </GestureDetector>
-          </SwipeableScrollGateProvider>
-          {/* bottega: Pull-down header transition and Variant A Pinned second floor overlay. */}
-          {pinnedPull.overlay}
+          {/* bottega: Slide the real Threads list in lockstep with the Pinned second floor and show inline pull dots below the native nav bar. */}
+          <IosPinnedPullHost
+            contentAnimatedStyle={pinnedPull.contentAnimatedStyle}
+            pullIndicator={pinnedPull.pullIndicator}
+            overlay={pinnedPull.overlay}
+          >
+            <SwipeableScrollGateProvider enabled={swipeEnabled} activation={swipeRowActivation}>
+              <GestureDetector gesture={homeScrollGesture}>
+                <AnimatedLegendList
+                  itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
+                  ref={listRef}
+                  onLoad={() => {
+                    settleLaunchSplashHomeRows();
+                    activateVisibleRows(threadListItems);
+                  }}
+                  onTouchStart={(event) => trackListTouches(event, true)}
+                  onTouchEnd={(event) => trackListTouches(event, false)}
+                  onTouchCancel={(event) => trackListTouches(event, false)}
+                  renderScrollComponent={Platform.OS === "ios" ? renderHomeScrollView : undefined}
+                  data={threadListItems}
+                  renderItem={renderItem}
+                  keyExtractor={keyExtractor}
+                  getItemType={(item) => item.type}
+                  itemsAreEqual={threadListListItemsAreEqual}
+                  estimatedItemSize={ESTIMATED_THREAD_LIST_ROW_HEIGHT}
+                  drawDistance={THREAD_LIST_DRAW_DISTANCE}
+                  maintainVisibleContentPosition={maintainVisibleContentPosition}
+                  recycleItems
+                  extraData={extraData}
+                  ListHeaderComponent={listHeader}
+                  ListFooterComponent={
+                    settledShelfExpanded && threadListLayout.hiddenSettledCount > 0 ? (
+                      <ThreadListShowMoreRow
+                        // bottega: Match sidebar muted styling for the settled footer action.
+                        pane={sidebarSurface ? "sidebar" : "screen"}
+                        hiddenCount={threadListLayout.hiddenSettledCount}
+                        {...(olderSettledShelf.loading
+                          ? { state: "loading" as const }
+                          : olderSettledShelf.failed
+                            ? { state: "failed" as const }
+                            : {})}
+                        onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
+                      />
+                    ) : null
+                  }
+                  ListEmptyComponent={listEmpty}
+                  style={{ flex: 1 }}
+                  automaticallyAdjustsScrollIndicatorInsets={Platform.OS === "ios"}
+                  contentInsetAdjustmentBehavior="never"
+                  contentInset={Platform.OS === "ios" ? { top: contentTopInset } : undefined}
+                  initialScrollIndex={remountScrollIndex}
+                  initialScrollOffset={
+                    remountScrollIndex === undefined && initialScrollOffset > 0
+                      ? initialScrollOffset - contentTopInset
+                      : undefined
+                  }
+                  showsVerticalScrollIndicator={false}
+                  keyboardDismissMode="on-drag"
+                  keyboardShouldPersistTaps="handled"
+                  // bottega: Compose pull-down overscroll handlers with the swipeable scroll gate.
+                  {...pinnedPull.scrollHandlers}
+                  scrollEventThrottle={16}
+                  contentContainerStyle={{
+                    paddingLeft: (contentSideInsets?.left ?? 0) + listGutter,
+                    paddingRight: (contentSideInsets?.right ?? 0) + listGutter,
+                    paddingBottom:
+                      Platform.OS === "ios"
+                        ? iosBottomClearance
+                        : (workspace?.bottomClearance ??
+                          Math.max(insets.bottom, 16) +
+                            (Platform.OS === "android" ? fabClearance : 88)),
+                  }}
+                />
+              </GestureDetector>
+            </SwipeableScrollGateProvider>
+          </IosPinnedPullHost>
         </View>
       </ScreenContent>
     </View>

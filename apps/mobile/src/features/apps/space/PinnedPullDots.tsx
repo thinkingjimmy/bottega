@@ -1,30 +1,56 @@
 /**
- * [INPUT]: Live Reanimated pull distance shared value, top inset, and active theme foreground color.
+ * [INPUT]: Live Reanimated pull distance shared value, top inset, optional gap-centering mode, and active theme foreground color.
  * [OUTPUT]: Three minimalist monochrome dots that fade in, spread apart, and pulse subtly when crossing the open threshold.
- * [POS]: Non-intrusive pull-down feedback above the Threads list on iOS and Android with zero idle text or hint chrome.
+ * [POS]: Non-intrusive pull-down feedback above the Threads list (inline below UIKit's nav bar on iOS, behind the sliding sheet on Android) with zero idle text or hint chrome.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
   useAnimatedStyle,
+  useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
 
 import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { PINNED_PULL_DOTS_REVEAL_OFFSET, PINNED_PULL_OPEN_THRESHOLD } from "./pinnedFloor.logic";
+import {
+  PINNED_PULL_DOTS_REVEAL_OFFSET,
+  PINNED_PULL_OPEN_THRESHOLD,
+  resolveIosPullDotsCenterY,
+} from "./pinnedFloor.logic";
 
 const DOT_SIZE = 5;
 
 export function PinnedPullDots(props: {
   readonly pullDistance: SharedValue<number>;
   readonly topInset: number;
+  readonly centerInGap?: boolean | undefined;
 }) {
   const { colors } = useControlTheme();
   const dotColor = colors["--color-foreground"];
-  const { pullDistance, topInset } = props;
+  const { pullDistance, topInset, centerInGap = false } = props;
+  const topInsetValue = useSharedValue(topInset);
+  const centerInGapValue = useSharedValue(centerInGap);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps worklet dot positioning aligned with header inset changes
+  useEffect(() => {
+    topInsetValue.set(topInset);
+    centerInGapValue.set(centerInGap);
+  }, [centerInGap, centerInGapValue, topInset, topInsetValue]);
+
+  const hostAnimatedStyle = useAnimatedStyle(() => {
+    if (!centerInGapValue.value) {
+      return { transform: [{ translateY: topInsetValue.value + 4 }] };
+    }
+    return {
+      transform: [
+        { translateY: resolveIosPullDotsCenterY(pullDistance.value, topInsetValue.value) },
+      ],
+    };
+  });
 
   const containerStyle = useAnimatedStyle(() => {
     const d = pullDistance.value;
@@ -65,9 +91,9 @@ export function PinnedPullDots(props: {
   });
 
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={[styles.host, { top: topInset + 4 }]}
+      style={[styles.host, hostAnimatedStyle]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -76,13 +102,14 @@ export function PinnedPullDots(props: {
         <View style={[styles.dot, { backgroundColor: dotColor }]} />
         <Animated.View style={[styles.dot, { backgroundColor: dotColor }, rightDotStyle]} />
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   host: {
     position: "absolute",
+    top: 0,
     left: 0,
     right: 0,
     height: 32,

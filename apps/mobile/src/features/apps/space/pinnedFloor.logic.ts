@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Space Base/Artifact items, host App catalogs, saved environment labels, localized labels, and pull/dismiss metrics.
- * [OUTPUT]: Pure Variant A Bento pinned-card projections, tone palettes, responsive column grid sizing, and pull/dismiss physics.
+ * [INPUT]: Space Base/Artifact items, host App catalogs, saved environment labels, localized labels, and pull/dismiss or iOS header metrics.
+ * [OUTPUT]: Pure Variant A Bento pinned-card projections, tone palettes, responsive column grid sizing, iOS header/curtain alignment math, and pull/dismiss physics.
  * [POS]: Shared cross-platform logic for the Threads pull-down Pinned second floor on phones, foldables, and iPads.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,10 +22,15 @@ export const PINNED_PULL_OPEN_THRESHOLD = 76;
 export const PINNED_PULL_CLOSE_THRESHOLD = 64;
 export const PINNED_PULL_CLOSE_VELOCITY = -480;
 export const PINNED_PARKED_HEADER_HEIGHT = 60;
+export const PINNED_IOS_NAV_ROW_HEIGHT = 44;
+export const PINNED_IOS_PARKED_TOP_PADDING = 12;
+export const PINNED_IOS_PARKED_HEADER_HEIGHT =
+  PINNED_IOS_PARKED_TOP_PADDING + PINNED_IOS_NAV_ROW_HEIGHT;
 export const PINNED_PULL_DOTS_REVEAL_OFFSET = 8;
 export const PINNED_PULL_MAX_DISTANCE = 156;
 const PINNED_NARROW_GRID_MAX_WIDTH = 320;
 const PINNED_COMPACT_GRID_MAX_WIDTH = 390;
+const PINNED_PULL_DOTS_HOST_HALF_HEIGHT = 16;
 
 export interface PinnedHeaderFilterState {
   readonly hasChoices: boolean;
@@ -340,6 +345,7 @@ export function shouldClosePinnedFloor(deltaY: number, velocityY: number): boole
 }
 
 export function iosPullOverscrollDistance(contentOffsetY: number, contentTopInset: number): number {
+  "worklet";
   return Math.max(0, -(contentOffsetY + contentTopInset));
 }
 
@@ -355,4 +361,74 @@ export function resolveIosScrollTopInset(
     return nativeContentInsetTop;
   }
   return Math.max(0, fallbackTopInset);
+}
+
+export interface IosPinnedHeaderMetrics {
+  readonly restTop: number;
+  readonly restBarHeight: number;
+  readonly parkedTopPadding: number;
+  readonly paddingStart: number;
+  readonly paddingEnd: number;
+}
+
+export function resolveIosPinnedHeaderMetrics(input: {
+  readonly safeAreaTop: number;
+  readonly contentTopInset: number;
+  readonly inSidebar: boolean;
+  readonly surfaceWidth: number;
+}): IosPinnedHeaderMetrics {
+  const safeTop = Math.max(0, Number.isFinite(input.safeAreaTop) ? input.safeAreaTop : 0);
+  const contentTop = Math.max(
+    safeTop + PINNED_IOS_NAV_ROW_HEIGHT,
+    Number.isFinite(input.contentTopInset) ? input.contentTopInset : 0,
+  );
+  const maxRestTop = contentTop - PINNED_IOS_NAV_ROW_HEIGHT;
+  const restTop = input.inSidebar
+    ? Math.min(maxRestTop, Math.max(safeTop + 8, contentTop - 48))
+    : Math.min(safeTop, maxRestTop);
+  const restBarHeight = contentTop - restTop;
+  const narrowSidebar =
+    input.inSidebar && input.surfaceWidth > 0 && input.surfaceWidth < PINNED_NARROW_GRID_MAX_WIDTH;
+  return {
+    restTop,
+    restBarHeight,
+    parkedTopPadding: PINNED_IOS_PARKED_TOP_PADDING,
+    paddingStart: input.inSidebar ? (narrowSidebar ? 14 : 16) : 20,
+    paddingEnd: input.inSidebar ? (narrowSidebar ? 10 : 12) : 20,
+  };
+}
+
+export interface IosCurtainSync {
+  readonly progress: number;
+  readonly headerBandHeight: number;
+  readonly listTranslateY: number;
+}
+
+export function resolveIosCurtainSync(input: {
+  readonly curtainY: number;
+  readonly restTop: number;
+  readonly openOffset: number;
+  readonly restBarHeight: number;
+  readonly parkedHeight: number;
+  readonly overscroll?: number;
+}): IosCurtainSync {
+  "worklet";
+  const travel = Math.max(1, input.openOffset - input.restTop);
+  const rawDelta = Math.max(0, input.curtainY - input.restTop);
+  const progress = Math.min(1, rawDelta / travel);
+  const headerGrowth = Math.max(0, input.parkedHeight - input.restBarHeight) * progress;
+  const overscroll = Math.max(0, input.overscroll ?? 0);
+  return {
+    progress,
+    headerBandHeight: input.restBarHeight + headerGrowth,
+    // Cancel remaining UIKit bounce overscroll once the header meets the list without snapping rows upward on release.
+    listTranslateY: Math.max(0, rawDelta + headerGrowth - overscroll),
+  };
+}
+
+export function resolveIosPullDotsCenterY(pullDistance: number, contentTopInset: number): number {
+  "worklet";
+  const safeTop = Math.max(0, contentTopInset);
+  const clampedPull = Math.max(0, Math.min(pullDistance, PINNED_PULL_MAX_DISTANCE));
+  return safeTop + Math.max(0, clampedPull / 2 - PINNED_PULL_DOTS_HOST_HALF_HEIGHT);
 }

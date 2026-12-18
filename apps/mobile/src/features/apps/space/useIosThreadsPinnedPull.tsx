@@ -1,13 +1,22 @@
 /**
  * [INPUT]: iOS Threads list scroll lifecycle handlers, top content inset, split-view column width, route visibility, and real header filter state.
- * [OUTPUT]: Composed overscroll pull handlers, active-pull header transition portal, and the Variant A Pinned second-floor overlay for compact phones and split-view iPad/Duo sidebars.
+ * [OUTPUT]: Composed overscroll pull handlers, inline pull-dot feedback below the real UIKit navigation bar, synchronized list-slide style, and the Variant A Pinned second-floor overlay for phones and split-view iPad/Duo sidebars.
  * [POS]: Isolates Bottega's iOS Threads pull-down Pinned launcher logic outside inherited HomeScreen.tsx and ThreadNavigationSidebar.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useIsFocused } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
-import { use, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import {
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import {
   Platform,
   StyleSheet,
@@ -15,45 +24,42 @@ import {
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollView,
   type ScrollViewProps,
+  type ViewStyle,
 } from "react-native";
 import Animated, {
   Easing,
-  Extrapolation,
-  interpolate,
+  useAnimatedRef,
   useAnimatedStyle,
+  useScrollOffset,
   useSharedValue,
   withTiming,
+  type AnimatedRef,
+  type AnimatedStyle,
   type SharedValue,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { OverlayPortal } from "../../../components/ui/OverlayPortal";
 import { usePaneRole } from "../../../components/ui/Pane";
-import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
 import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { useNativeColumnLayoutMetrics } from "../../../native/native-layout-metrics";
 import { NativeWorkspaceTabActivityContext } from "../../../native/v5-workspace-context";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import { PinnedPullDots } from "./PinnedPullDots";
+import { PinnedSecondFloorOverlay } from "./PinnedSecondFloorOverlay";
 import {
-  IosPinnedHeaderBar,
-  PINNED_CURTAIN_RADIUS,
-  PinnedSecondFloorOverlay,
-} from "./PinnedSecondFloorOverlay";
-import {
-  PINNED_PARKED_HEADER_HEIGHT,
   iosPullOverscrollDistance,
+  resolveIosCurtainSync,
   resolveIosScrollTopInset,
   shouldArmPinnedPull,
   type PinnedFloorBounds,
   type PinnedHeaderFilterState,
 } from "./pinnedFloor.logic";
+import { useIosPinnedDockProgress } from "./pinnedFloorDockMotion";
 import { usePinnedFloorWorkspaceNavigation } from "./pinnedFloorNavigationContext";
 
-const PULL_OVERLAY_REVEAL_MIN = 2;
-const PULL_BOUNCE_SETTLE_TIMEOUT_MS = 360;
+const PULL_BOUNCE_SETTLE_TIMEOUT_MS = 420;
 
 interface IosScrollGateHandlers {
   readonly onScrollBeginDrag: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -64,6 +70,15 @@ interface IosScrollGateHandlers {
 /** Keeps vertical overscroll enabled in fallback iOS split sidebars so short lists can pull down into Pinned. */
 export function renderIosPinnedSidebarScrollView(props: ScrollViewProps) {
   return <NativeScrollView {...props} alwaysBounceVertical />;
+}
+
+/** Attaches Reanimated's native UI-thread scroll offset listener only while the empty ScrollView is mounted. */
+function IosScrollOffsetTracker(props: {
+  readonly animatedScrollRef: AnimatedRef<ComponentRef<typeof ScrollView>>;
+  readonly scrollOffset: SharedValue<number>;
+}) {
+  useScrollOffset(props.animatedScrollRef, props.scrollOffset);
+  return null;
 }
 
 export function useIosThreadsPinnedPull<
@@ -90,6 +105,7 @@ export function useIosThreadsPinnedPull<
   const isFocused = useIsFocused();
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
   const { hasWorkspaceOverlay } = usePinnedFloorWorkspaceNavigation();
+  const dockProgress = useIosPinnedDockProgress();
 
   const allowed = tabActive && options.enabled && (!layout.usesSplitView || inSidebar);
   const surfaceVisible =
@@ -97,37 +113,61 @@ export function useIosThreadsPinnedPull<
   const active = Platform.OS === "ios" && surfaceVisible;
 
   const pullDistance = useSharedValue(0);
+  const nativeScrollOffset = useSharedValue(0);
+  const entryTopInset = useSharedValue(0);
+  const entryOverscrollActive = useSharedValue(false);
+  const entryOverscrollWeight = useSharedValue(0);
+  const curtainY = useSharedValue(0);
+  const curtainActive = useSharedValue(false);
+  const curtainRestTop = useSharedValue(0);
+  const curtainOpenOffset = useSharedValue(1);
+  const curtainRestBarHeight = useSharedValue(44);
+  const curtainParkedHeight = useSharedValue(44);
+  const emptyScrollRef = useAnimatedRef<ComponentRef<typeof ScrollView>>();
+  const [emptyScrollAttached, setEmptyScrollAttached] = useState(false);
   const draggingRef = useRef(false);
   const bouncingBackRef = useRef(false);
   const startedAtTopRef = useRef(false);
   const armedHapticFiredRef = useRef(false);
   const latestPullRef = useRef(0);
   const latestTopInsetRef = useRef(options.contentTopInset);
-  const bounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pullBounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const entryOverscrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hostViewRef = useRef<ComponentRef<typeof View> | null>(null);
   const [measuredLeft, setMeasuredLeft] = useState<number | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
-  const [pullActive, setPullActive] = useState(false);
-  const [floorState, setFloorState] = useState<{
-    readonly open: boolean;
-    readonly initialOffset: number;
-  }>({ open: false, initialOffset: 0 });
+  const [floorOpen, setFloorOpen] = useState(false);
   const [previousAllowed, setPreviousAllowed] = useState(allowed);
 
   if (previousAllowed !== allowed) {
     setPreviousAllowed(allowed);
-    if (!allowed) {
-      if (floorState.open) setFloorState({ open: false, initialOffset: 0 });
-      if (pullActive) setPullActive(false);
+    if (!allowed && floorOpen) {
+      setFloorOpen(false);
     }
   }
 
-  const clearBounceTimeout = useCallback(() => {
-    if (bounceTimeoutRef.current !== null) {
-      clearTimeout(bounceTimeoutRef.current);
-      bounceTimeoutRef.current = null;
+  const clearPullBounceTimeout = useCallback(() => {
+    if (pullBounceTimeoutRef.current !== null) {
+      clearTimeout(pullBounceTimeoutRef.current);
+      pullBounceTimeoutRef.current = null;
     }
   }, []);
+
+  const clearEntryOverscrollTimeout = useCallback(() => {
+    if (entryOverscrollTimeoutRef.current !== null) {
+      clearTimeout(entryOverscrollTimeoutRef.current);
+      entryOverscrollTimeoutRef.current = null;
+    }
+  }, []);
+
+  const bindEmptyScroll = useCallback(
+    (node: ComponentRef<typeof ScrollView> | null) => {
+      emptyScrollRef(node);
+      const attached = node !== null;
+      setEmptyScrollAttached((current) => (current === attached ? current : attached));
+    },
+    [emptyScrollRef],
+  );
 
   const measureHostBounds = useCallback(() => {
     if (!layout.usesSplitView) return;
@@ -150,45 +190,96 @@ export function useIosThreadsPinnedPull<
     [upstreamHostRef],
   );
 
-  const resetPull = useCallback(() => {
-    clearBounceTimeout();
+  const settlePullDots = useCallback(() => {
+    clearPullBounceTimeout();
     draggingRef.current = false;
     bouncingBackRef.current = false;
     startedAtTopRef.current = false;
     armedHapticFiredRef.current = false;
     latestPullRef.current = 0;
-    pullDistance.set(withTiming(0, { duration: 140, easing: Easing.out(Easing.cubic) }));
-    setPullActive(false);
-  }, [clearBounceTimeout, pullDistance]);
+    if (pullDistance.value > 0) {
+      pullDistance.set(withTiming(0, { duration: 140, easing: Easing.out(Easing.cubic) }));
+    }
+  }, [clearPullBounceTimeout, pullDistance]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears pull refs, bounce timeout, and Reanimated value when leaving Threads or unmounting
+  const settleEntryOverscroll = useCallback(() => {
+    clearEntryOverscrollTimeout();
+    if (!entryOverscrollActive.value) return;
+    entryOverscrollWeight.set(
+      withTiming(0, { duration: 120, easing: Easing.out(Easing.cubic) }, (finished) => {
+        if (finished) {
+          entryOverscrollActive.set(false);
+        }
+      }),
+    );
+  }, [clearEntryOverscrollTimeout, entryOverscrollActive, entryOverscrollWeight]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears pull refs, timeouts, and Reanimated offsets when leaving Threads or closing the overlay without cancelling the entry fallback timeout on open
   useEffect(() => {
     if (!allowed || !options.visible) {
-      clearBounceTimeout();
+      clearPullBounceTimeout();
+      clearEntryOverscrollTimeout();
       draggingRef.current = false;
       bouncingBackRef.current = false;
       startedAtTopRef.current = false;
       armedHapticFiredRef.current = false;
       latestPullRef.current = 0;
       pullDistance.set(0);
+      entryOverscrollActive.set(false);
+      entryOverscrollWeight.set(0);
     }
-    return () => {
-      clearBounceTimeout();
-    };
-  }, [allowed, clearBounceTimeout, options.visible, pullDistance]);
+    if (!floorOpen || !surfaceVisible) {
+      clearEntryOverscrollTimeout();
+      entryOverscrollActive.set(false);
+      entryOverscrollWeight.set(0);
+      curtainActive.set(false);
+      dockProgress?.set(0);
+    }
+  }, [
+    allowed,
+    clearEntryOverscrollTimeout,
+    clearPullBounceTimeout,
+    curtainActive,
+    dockProgress,
+    entryOverscrollActive,
+    entryOverscrollWeight,
+    floorOpen,
+    options.visible,
+    pullDistance,
+    surfaceVisible,
+  ]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pre-measures split-column window bounds so the first pull portal aligns immediately
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- guarantees timers and list/dock transforms reset on unmount
+  useEffect(
+    () => () => {
+      clearPullBounceTimeout();
+      clearEntryOverscrollTimeout();
+      entryOverscrollActive.set(false);
+      entryOverscrollWeight.set(0);
+      curtainActive.set(false);
+      dockProgress?.set(0);
+    },
+    [
+      clearEntryOverscrollTimeout,
+      clearPullBounceTimeout,
+      curtainActive,
+      dockProgress,
+      entryOverscrollActive,
+      entryOverscrollWeight,
+    ],
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pre-measures split-column window bounds so the overlay aligns immediately
   useEffect(() => {
     if (Platform.OS !== "ios" || !layout.usesSplitView || !surfaceVisible) return;
     measureHostBounds();
   }, [layout.usesSplitView, measureHostBounds, surfaceVisible]);
 
-  const pullHeaderStartY = Math.max(0, options.contentTopInset - PINNED_PARKED_HEADER_HEIGHT);
-
   const beginPullDrag = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>, zeroInset: boolean) => {
-      if (!active || floorState.open) return;
-      clearBounceTimeout();
+      if (!active || floorOpen) return;
+      clearPullBounceTimeout();
+      clearEntryOverscrollTimeout();
       measureHostBounds();
       const topInset = zeroInset
         ? 0
@@ -201,12 +292,19 @@ export function useIosThreadsPinnedPull<
       armedHapticFiredRef.current = false;
       latestPullRef.current = 0;
     },
-    [active, clearBounceTimeout, floorState.open, measureHostBounds, options.contentTopInset],
+    [
+      active,
+      clearEntryOverscrollTimeout,
+      clearPullBounceTimeout,
+      floorOpen,
+      measureHostBounds,
+      options.contentTopInset,
+    ],
   );
 
   const updatePullScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>, zeroInset: boolean) => {
-      if (!active || floorState.open) {
+      if (!active || floorOpen) {
         if (pullDistance.value !== 0) pullDistance.set(0);
         return;
       }
@@ -227,15 +325,15 @@ export function useIosThreadsPinnedPull<
       pullDistance.set(distance);
 
       if (bouncingBackRef.current) {
-        if (distance <= 1) {
-          resetPull();
+        if (distance <= 0.5) {
+          clearPullBounceTimeout();
+          bouncingBackRef.current = false;
+          latestPullRef.current = 0;
+          pullDistance.set(0);
         }
         return;
       }
 
-      if (distance > PULL_OVERLAY_REVEAL_MIN) {
-        setPullActive(true);
-      }
       if (shouldArmPinnedPull(distance) && !armedHapticFiredRef.current) {
         armedHapticFiredRef.current = true;
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
@@ -243,7 +341,7 @@ export function useIosThreadsPinnedPull<
         armedHapticFiredRef.current = false;
       }
     },
-    [active, floorState.open, pullDistance, resetPull],
+    [active, clearPullBounceTimeout, floorOpen, pullDistance],
   );
 
   const endPullDrag = useCallback(() => {
@@ -254,33 +352,58 @@ export function useIosThreadsPinnedPull<
     startedAtTopRef.current = false;
     armedHapticFiredRef.current = false;
     if (shouldOpen) {
-      clearBounceTimeout();
+      clearPullBounceTimeout();
+      clearEntryOverscrollTimeout();
       bouncingBackRef.current = false;
       latestPullRef.current = 0;
       pullDistance.set(0);
-      setPullActive(false);
-      setFloorState({ open: true, initialOffset: pullHeaderStartY + finalPull });
+      const livePull = finalPull > 0.5 ? finalPull : 0;
+      entryTopInset.set(latestTopInsetRef.current);
+      entryOverscrollWeight.set(livePull > 0 ? 1 : 0);
+      entryOverscrollActive.set(livePull > 0);
+      if (livePull > 0) {
+        entryOverscrollTimeoutRef.current = setTimeout(() => {
+          settleEntryOverscroll();
+        }, PULL_BOUNCE_SETTLE_TIMEOUT_MS);
+      }
+      setFloorOpen(true);
       return;
     }
-    if (finalPull > PULL_OVERLAY_REVEAL_MIN) {
+    if (finalPull > 0.5) {
       bouncingBackRef.current = true;
-      clearBounceTimeout();
-      bounceTimeoutRef.current = setTimeout(() => {
-        resetPull();
+      clearPullBounceTimeout();
+      pullBounceTimeoutRef.current = setTimeout(() => {
+        settlePullDots();
       }, PULL_BOUNCE_SETTLE_TIMEOUT_MS);
     } else {
-      resetPull();
+      settlePullDots();
     }
-  }, [active, clearBounceTimeout, pullDistance, pullHeaderStartY, resetPull]);
+  }, [
+    active,
+    clearEntryOverscrollTimeout,
+    clearPullBounceTimeout,
+    entryOverscrollActive,
+    entryOverscrollWeight,
+    entryTopInset,
+    pullDistance,
+    settleEntryOverscroll,
+    settlePullDots,
+  ]);
 
   const closeFloor = useCallback(() => {
-    setFloorState({ open: false, initialOffset: 0 });
+    setFloorOpen(false);
   }, []);
+
+  const listSharedValues = useMemo(
+    () => ({ scrollOffset: nativeScrollOffset }),
+    [nativeScrollOffset],
+  );
 
   const { scrollGateHandlers } = options;
   const scrollHandlers = useMemo(
     () => ({
       ...scrollGateHandlers,
+      ...(Platform.OS === "ios" ? { sharedValues: listSharedValues } : {}),
       onScrollBeginDrag: (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
         scrollGateHandlers.onScrollBeginDrag(event);
         beginPullDrag(event, false);
@@ -294,11 +417,12 @@ export function useIosThreadsPinnedPull<
         endPullDrag();
       },
     }),
-    [beginPullDrag, endPullDrag, scrollGateHandlers, updatePullScroll],
+    [beginPullDrag, endPullDrag, listSharedValues, scrollGateHandlers, updatePullScroll],
   );
 
   const emptyScrollHandlers = useMemo(
     () => ({
+      ...(Platform.OS === "ios" ? { ref: bindEmptyScroll, scrollEventThrottle: 1 } : {}),
       onScrollBeginDrag: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
         beginPullDrag(event, true);
       },
@@ -309,7 +433,7 @@ export function useIosThreadsPinnedPull<
         endPullDrag();
       },
     }),
-    [beginPullDrag, endPullDrag, updatePullScroll],
+    [beginPullDrag, bindEmptyScroll, endPullDrag, updatePullScroll],
   );
 
   const fallbackColumnWidth =
@@ -325,22 +449,53 @@ export function useIosThreadsPinnedPull<
       }
     : null;
 
+  const contentAnimatedStyle = useAnimatedStyle(() => {
+    if (!curtainActive.value) {
+      return { transform: [{ translateY: 0 }] };
+    }
+    const liveOverscroll = entryOverscrollActive.value
+      ? iosPullOverscrollDistance(nativeScrollOffset.value, entryTopInset.value) *
+        entryOverscrollWeight.value
+      : 0;
+    const sync = resolveIosCurtainSync({
+      curtainY: curtainY.value,
+      restTop: curtainRestTop.value,
+      openOffset: curtainOpenOffset.value,
+      restBarHeight: curtainRestBarHeight.value,
+      parkedHeight: curtainParkedHeight.value,
+      overscroll: liveOverscroll,
+    });
+    return {
+      transform: [{ translateY: sync.listTranslateY }],
+    };
+  });
+
+  const pullIndicator =
+    active && !floorOpen ? (
+      <PinnedPullDots pullDistance={pullDistance} topInset={options.contentTopInset} centerInGap />
+    ) : null;
+
   const overlay = (
     <>
-      {active && pullActive && !floorState.open ? (
-        <IosPullChromePortal
-          pullDistance={pullDistance}
-          pullHeaderStartY={pullHeaderStartY}
-          headerFilter={options.headerFilter}
-          inSidebar={inSidebar}
-          bounds={bounds}
+      {Platform.OS === "ios" && emptyScrollAttached ? (
+        <IosScrollOffsetTracker
+          animatedScrollRef={emptyScrollRef}
+          scrollOffset={nativeScrollOffset}
         />
       ) : null}
       <PinnedSecondFloorOverlay
-        open={floorState.open}
+        open={floorOpen}
         visible={surfaceVisible}
-        initialOffset={floorState.initialOffset}
-        restOffset={pullHeaderStartY}
+        contentTopInset={options.contentTopInset}
+        curtainMotion={{
+          curtainY,
+          active: curtainActive,
+          restTop: curtainRestTop,
+          openOffset: curtainOpenOffset,
+          restBarHeight: curtainRestBarHeight,
+          parkedHeight: curtainParkedHeight,
+        }}
+        dockProgress={dockProgress}
         headerFilter={options.headerFilter}
         inSidebar={inSidebar}
         bounds={bounds}
@@ -353,116 +508,31 @@ export function useIosThreadsPinnedPull<
     bindHost,
     scrollHandlers,
     emptyScrollHandlers,
+    contentAnimatedStyle,
+    pullIndicator,
     overlay,
   } as const;
 }
 
-function IosPullChromePortal(props: {
-  readonly pullDistance: SharedValue<number>;
-  readonly pullHeaderStartY: number;
-  readonly headerFilter: PinnedHeaderFilterState;
-  readonly inSidebar: boolean;
-  readonly bounds: PinnedFloorBounds | null;
+export function IosPinnedPullHost(props: {
+  readonly contentAnimatedStyle: AnimatedStyle<ViewStyle>;
+  readonly pullIndicator: ReactNode;
+  readonly overlay: ReactNode;
+  readonly children: ReactNode;
 }) {
-  const { pullDistance, pullHeaderStartY, headerFilter, inSidebar, bounds } = props;
-  const { colorScheme, colors } = useControlTheme();
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-
-  const isDark = colorScheme === "dark";
-  const floorBackground = isDark ? colors["--color-screen"] : colors["--color-grouped-card"];
-  const curtainBackground = inSidebar ? colors["--color-drawer"] : colors["--color-screen"];
-  const cardBackground = colors["--color-card"];
-  const cardBorder = colors["--color-border"];
-  const surfaceWidth = bounds ? bounds.width : windowWidth;
-
-  const containerAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      pullDistance.value,
-      [PULL_OVERLAY_REVEAL_MIN, 14],
-      [0, 1],
-      Extrapolation.CLAMP,
-    ),
-  }));
-
-  const backdropAnimatedStyle = useAnimatedStyle(() => ({
-    height: pullHeaderStartY + pullDistance.value + PINNED_CURTAIN_RADIUS,
-  }));
-
-  const headerBandAnimatedStyle = useAnimatedStyle(() => {
-    const d = pullDistance.value;
-    const radius = interpolate(d, [0, 40], [0, PINNED_CURTAIN_RADIUS], Extrapolation.CLAMP);
-    return {
-      transform: [{ translateY: pullHeaderStartY + d }],
-      borderTopLeftRadius: radius,
-      borderTopRightRadius: radius,
-    };
-  });
-
-  const frameStyle = bounds
-    ? {
-        position: "absolute" as const,
-        left: bounds.left,
-        top: bounds.top,
-        width: bounds.width,
-        height: bounds.height,
-        overflow: "hidden" as const,
-        zIndex: 40,
-      }
-    : [StyleSheet.absoluteFill, styles.fullScreenPullFrame];
-
   return (
-    <OverlayPortal>
-      <Animated.View pointerEvents="none" style={[frameStyle, containerAnimatedStyle]}>
-        <Animated.View
-          style={[styles.pullBackdrop, { backgroundColor: floorBackground }, backdropAnimatedStyle]}
-        >
-          <PinnedPullDots pullDistance={pullDistance} topInset={insets.top} />
-        </Animated.View>
-        <Animated.View
-          style={[
-            styles.pullHeaderBand,
-            {
-              backgroundColor: curtainBackground,
-              borderColor: cardBorder,
-            },
-            headerBandAnimatedStyle,
-          ]}
-        >
-          <IosPinnedHeaderBar
-            surfaceWidth={surfaceWidth}
-            headerFilter={headerFilter}
-            isDark={isDark}
-            cardBackground={cardBackground}
-            cardBorder={cardBorder}
-            foregroundColor={colors["--color-foreground"]}
-            grabPillOpacity={0.18}
-          />
-        </Animated.View>
+    <View style={styles.host}>
+      <Animated.View style={[styles.host, props.contentAnimatedStyle]}>
+        {props.children}
       </Animated.View>
-    </OverlayPortal>
+      {props.pullIndicator}
+      {props.overlay}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fullScreenPullFrame: {
-    overflow: "hidden",
-    zIndex: 40,
-  },
-  pullBackdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    overflow: "hidden",
-  },
-  pullHeaderBand: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: PINNED_PARKED_HEADER_HEIGHT,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
+  host: {
+    flex: 1,
   },
 });
