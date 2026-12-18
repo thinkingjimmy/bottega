@@ -152,7 +152,7 @@ jobs:
       - timeout-minutes: 3
         run: pnpm run lint
       - timeout-minutes: 3
-        run: pnpm run html-render:generate -- --check
+        run: pnpm run html-render:generate --check
       - timeout-minutes: 3
         run: pnpm run i18n:check
       # bottega: Run the privacy check directly whenever the Web browser shards will not run.

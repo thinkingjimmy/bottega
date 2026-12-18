@@ -861,9 +861,11 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     ): Effect.fn.Return<OpenSocketResult, ConnectionAttemptError> {
       staleRelayDescriptor = false;
       const socket = createDpopSocket(issued.token, timeoutMs, endpoint).pipe(Effect.result);
-      // bottega: Reuse the persisted HTTPS tunnel descriptor when available so direct WS headers take 0 pre-upgrade RTTs.
+      // bottega: Reuse the persisted HTTPS tunnel descriptor only under direct DPoP WS headers (0 pre-upgrade RTTs); ticket upgrades fetch the live descriptor in parallel at zero extra RTT cost.
       const cachedRelayDescriptor =
-        endpoint === undefined ? canReuseCachedRelayDescriptor(issued.token) : undefined;
+        options.directDpopWebSocketHeaders === true && endpoint === undefined
+          ? canReuseCachedRelayDescriptor(issued.token)
+          : undefined;
       const known = directDescriptor ?? issued.descriptor ?? cachedRelayDescriptor;
       if (known !== undefined) {
         return Result.map(yield* socket, (resolved) => authorized(issued.token, resolved, known));
