@@ -1,6 +1,6 @@
 /**
  * [INPUT]: onboardingSteps.logic.
- * [OUTPUT]: Failure cases for the step list, the shown step, and the projects header checkbox.
+ * [OUTPUT]: Failure cases for the step list, the shown step, the projects header checkbox, and first-run CLI discovery gating.
  * [POS]: Unit tests beside the logic they guard; WelcomePage's browser tests cover the page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,6 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   resolveOnboardingStep,
   resolveOnboardingSteps,
+  shouldDiscoverInstalledProviders,
   toggleAllOnboardingProjects,
 } from "./onboardingSteps.logic";
 
@@ -64,5 +65,38 @@ describe("toggleAllOnboardingProjects", () => {
 
   it("selects every project from an empty selection", () => {
     expect(toggleAllOnboardingProjects(0, keys)).toEqual({ keys, optedOut: false });
+  });
+});
+
+describe("shouldDiscoverInstalledProviders", () => {
+  it("enables discovery only during hydrated first-run onboarding when provider management is allowed", () => {
+    expect(
+      shouldDiscoverInstalledProviders({
+        hydrated: true,
+        onboardingCompletedAt: null,
+        canManageProviders: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldDiscoverInstalledProviders({
+        hydrated: false,
+        onboardingCompletedAt: null,
+        canManageProviders: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldDiscoverInstalledProviders({
+        hydrated: true,
+        onboardingCompletedAt: "2026-09-01T00:00:00.000Z",
+        canManageProviders: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldDiscoverInstalledProviders({
+        hydrated: true,
+        onboardingCompletedAt: null,
+        canManageProviders: false,
+      }),
+    ).toBe(false);
   });
 });

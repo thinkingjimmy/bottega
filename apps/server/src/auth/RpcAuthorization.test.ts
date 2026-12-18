@@ -1052,3 +1052,50 @@ it.effect("requires provider management to send /logout through chat", () =>
     ]);
   }).pipe(Effect.scoped),
 );
+
+// bottega: First-run CLI discovery mutates server settings, so discoverInstalled requires providers:manage.
+it.effect("requires providers:manage when server.refreshProviders requests discoverInstalled", () =>
+  Effect.gen(function* () {
+    const group = WsRpcGroup.omit(
+      ...[...WsRpcGroup.requests.keys()].filter(
+        (
+          tag,
+        ): tag is Exclude<
+          keyof typeof RPC_REQUIRED_SCOPES,
+          typeof WS_METHODS.serverRefreshProviders
+        > => tag !== WS_METHODS.serverRefreshProviders,
+      ),
+    );
+    const calls: Array<boolean> = [];
+    const handler = group.toLayer({
+      [WS_METHODS.serverRefreshProviders]: (input) =>
+        Effect.sync(() => {
+          calls.push(input.discoverInstalled === true);
+          return { providers: [] };
+        }),
+    });
+    const reader = yield* RpcTest.makeClient(group).pipe(
+      Effect.provide(Layer.merge(handler, RpcAuthorization.layer([AuthOrchestrationReadScope]))),
+    );
+    yield* reader[WS_METHODS.serverRefreshProviders]({});
+    expect(
+      yield* reader[WS_METHODS.serverRefreshProviders]({ discoverInstalled: true }).pipe(
+        Effect.flip,
+      ),
+    ).toMatchObject({
+      _tag: "EnvironmentAuthorizationError",
+      requiredPermission: AuthProvidersManageScope,
+    });
+
+    const manager = yield* RpcTest.makeClient(group).pipe(
+      Effect.provide(
+        Layer.merge(
+          handler,
+          RpcAuthorization.layer([AuthOrchestrationReadScope, AuthProvidersManageScope]),
+        ),
+      ),
+    );
+    yield* manager[WS_METHODS.serverRefreshProviders]({ discoverInstalled: true });
+    expect(calls).toEqual([false, true]);
+  }).pipe(Effect.scoped),
+);

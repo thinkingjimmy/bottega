@@ -2466,7 +2466,11 @@ export const layerServerConfigWsRpc = (options: {
                 ? providerRegistry.reloadSecretsAndRefresh(input.instanceId)
                 : input.instanceId !== undefined
                   ? providerRegistry.refreshInstance(input.instanceId)
-                  : providerRegistry.refresh();
+                  : // bottega: Pass onboarding CLI auto-detection flag through to ProviderRegistry.refresh.
+                    providerRegistry.refresh(
+                      undefined,
+                      input.discoverInstalled === true ? { discoverInstalled: true } : undefined,
+                    );
             if (input.refreshModels) {
               const instances = yield* providerInstances.listInstances;
               for (const instance of instances) {

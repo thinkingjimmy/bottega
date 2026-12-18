@@ -189,6 +189,16 @@ export function clientRpcRequiredScopes(
   if (method === WS_METHODS.serverCheckSecretSource) {
     return [AuthSettingsWriteScope, AuthProvidersManageScope];
   }
+  // bottega: Discovering and enabling locally installed CLI providers mutates server provider settings.
+  if (
+    method === WS_METHODS.serverRefreshProviders &&
+    typeof input === "object" &&
+    input !== null &&
+    "discoverInstalled" in input &&
+    (input as { readonly discoverInstalled?: unknown }).discoverInstalled === true
+  ) {
+    return [AuthProvidersManageScope, AuthOrchestrationReadScope];
+  }
   return Object.hasOwn(CLIENT_GUARDED_RPC_SCOPES, method)
     ? [CLIENT_GUARDED_RPC_SCOPES[method as ClientGuardedRpcTag]]
     : [];

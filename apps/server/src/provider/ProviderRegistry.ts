@@ -32,6 +32,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
+// bottega: Auto-enable unconfigured installed CLI providers during first-run onboarding.
+import { makeInstalledCliProviderDiscovery } from "../bottega/detectInstalledProviders.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 import { applyProviderCompatibility } from "./providerCompatibility.ts";
 import * as ServerConfig from "../config.ts";
@@ -68,6 +70,8 @@ export class ProviderRegistry extends Context.Service<
 
     readonly refresh: (
       provider?: ProviderDriverKind,
+      // bottega: First-run onboarding can discover and enable locally installed CLI providers before probing.
+      options?: { readonly discoverInstalled?: boolean },
     ) => Effect.Effect<ReadonlyArray<ServerProvider>>;
 
     /** Unknown instance ids return the cached list without error. */
@@ -889,6 +893,10 @@ export const layer = Layer.effect(
       Effect.cachedWithTTL(Duration.seconds(10)),
     );
     const cacheGenerationRef = yield* Ref.make(0);
+    // bottega: Capture dependencies for first-run onboarding CLI auto-detection.
+    const discoverInstalledProviders = yield* makeInstalledCliProviderDiscovery({
+      onEnabled: Ref.update(cacheGenerationRef, (generation) => generation + 1),
+    });
     const refreshAllInFlightRef = yield* Ref.make<
       Option.Option<{ readonly completion: RefreshAllCompletion; readonly generation: number }>
     >(Option.none());
@@ -896,8 +904,13 @@ export const layer = Layer.effect(
     // What the last full pass could see; a later manifest fetch does not reach providers by itself.
     const probedManifestUpdatedAt = yield* Ref.make(initialManifest.updatedAt);
 
-    const refreshAll = Effect.fn("refreshAll")(function* () {
+    // bottega: Allow onboarding refresh to discover and enable installed local CLIs before probing.
+    const refreshAll = Effect.fn("refreshAll")(function* (options?: {
+      readonly discoverInstalled?: boolean;
+    }) {
       yield* refreshHostPath;
+      // bottega: During first-run onboarding, detect installed local CLIs before probing.
+      if (options?.discoverInstalled === true) yield* discoverInstalledProviders;
       const targetGeneration = yield* Ref.get(cacheGenerationRef);
       while (true) {
         const currentGeneration = yield* Ref.get(cacheGenerationRef);
@@ -968,9 +981,13 @@ export const layer = Layer.effect(
       }
     });
 
-    const refresh = Effect.fn("refresh")(function* (provider?: ProviderDriverKind) {
+    // bottega: Forward optional onboarding discovery flag on full refreshes.
+    const refresh = Effect.fn("refresh")(function* (
+      provider?: ProviderDriverKind,
+      options?: { readonly discoverInstalled?: boolean },
+    ) {
       if (provider === undefined) {
-        return yield* refreshAll();
+        return yield* refreshAll(options);
       }
       return yield* refreshInstance(defaultInstanceIdForDriver(provider));
     });
@@ -1672,8 +1689,11 @@ export const layer = Layer.effect(
 
     return {
       getProviders: Ref.get(providersRef),
-      refresh: (provider?: ProviderDriverKind) =>
-        refresh(provider).pipe(Effect.catchCause(recoverRefreshFailure)),
+      // bottega: Forward optional onboarding discovery flag on full refreshes.
+      refresh: (
+        provider?: ProviderDriverKind,
+        options?: { readonly discoverInstalled?: boolean },
+      ) => refresh(provider, options).pipe(Effect.catchCause(recoverRefreshFailure)),
       refreshInstance: (instanceId: ProviderInstanceId) =>
         refreshInstance(instanceId).pipe(Effect.catchCause(recoverRefreshFailure)),
       reloadSecretsAndRefresh: (instanceId?: ProviderInstanceId) =>

@@ -3531,7 +3531,6 @@
   "25a3381da355603a": "Buscar archivos…",
   "25a4a012dd886310": "Este nombre ya se usa arriba.",
   "25a62c0f3cb82bf9": "Elige un agente",
-  "25a763f8f73f534c": "Predet.",
   "25aabb11cf5057a7": "Pruebas",
   "25acf871e04fd9e1": ["Se moverá a ", ["machine"], " cuando termine este turno"],
   "25bfc71fd9b92d9e": "No se pudo enviar un prompt en segundo plano",
@@ -16414,6 +16413,7 @@
       }
     ]
   ],
+  "a4b0f4fdf6f89d6a": "Estándar",
   "a4b4399b75cd2179": "Muestra tu último mensaje arriba con la respuesta debajo, en lugar de saltar al final.",
   "a4b5b7841fdcc45a": [
     [

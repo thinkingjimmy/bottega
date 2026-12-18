@@ -3493,7 +3493,6 @@
   "25a3381da355603a": "Search files…",
   "25a4a012dd886310": "This name is already used above.",
   "25a62c0f3cb82bf9": "Choose an agent",
-  "25a763f8f73f534c": "Default",
   "25aabb11cf5057a7": "Tests",
   "25acf871e04fd9e1": ["Moving to ", ["machine"], " when this turn ends"],
   "25bfc71fd9b92d9e": "A background prompt could not be sent",
@@ -16192,6 +16191,7 @@
       }
     ]
   ],
+  "a4b0f4fdf6f89d6a": "Standard",
   "a4b4399b75cd2179": "Show your last message at the top with the reply below it, instead of jumping to the end.",
   "a4b5b7841fdcc45a": [
     [

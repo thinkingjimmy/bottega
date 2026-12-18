@@ -129,6 +129,8 @@ interface ServerHostContext {
     ServerQueryKey,
     { readonly atom: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>; detach: () => void }
   >;
+  // bottega: Track background command fibers for overlapping single-flight story tests.
+  readonly pendingCommands: Array<Fiber.Fiber<void, ClientStoryStepError>>;
   update?: {
     readonly fiber: Fiber.Fiber<AsyncResult.AsyncResult<unknown, unknown>>;
     readonly beforeGen: number;
@@ -177,7 +179,7 @@ const hostCtx = (state: ClientStoryState, host: HostRef): ServerHostContext => {
   const { hosts } = storyStore.get(state);
   let ctx = hosts.get(host.environmentId);
   if (ctx === undefined) {
-    ctx = { rpcLogs: new Map(), mountedAtoms: new Map() };
+    ctx = { rpcLogs: new Map(), mountedAtoms: new Map(), pendingCommands: [] };
     hosts.set(host.environmentId, ctx);
   }
   return ctx;
@@ -644,6 +646,46 @@ export const Server = {
         { environmentId: host.environmentId, input },
       );
     });
+  },
+
+  // bottega: Launch a server command in the background so stories can verify overlapping single-flight keys.
+  startCommand<K extends ServerCommandKey>(
+    host: HostRef,
+    key: K,
+    input: ServerCommandInput<K>,
+  ): StoryStep {
+    return doStep(`start ${key} on ${host.environmentId}`, (state) =>
+      Effect.gen(function* () {
+        const { atoms, registry } = booted(state);
+        const fiber = yield* Effect.forkChild(
+          runCommandImpl(
+            key,
+            registry,
+            atoms[key] as Parameters<
+              typeof runAtomCommand<
+                { readonly environmentId: EnvironmentId; readonly input: ServerCommandInput<K> },
+                unknown,
+                unknown
+              >
+            >[1],
+            { environmentId: host.environmentId, input },
+          ),
+        );
+        hostCtx(state, host).pendingCommands.push(fiber);
+      }),
+    );
+  },
+
+  // bottega: Join all commands launched via startCommand on this host.
+  awaitCommands(host: HostRef): StoryStep {
+    return doStep(`await pending commands on ${host.environmentId}`, (state) =>
+      Effect.gen(function* () {
+        const fibers = hostCtx(state, host).pendingCommands.splice(0);
+        for (const fiber of fibers) {
+          yield* Fiber.join(fiber);
+        }
+      }),
+    );
   },
 
   bumpMcpGatewayRevision(host: HostRef): StoryStep {

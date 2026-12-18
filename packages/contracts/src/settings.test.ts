@@ -39,7 +39,7 @@ const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
 const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
 
 describe("storage cleanup settings", () => {
-  it("keeps cleanup disabled for existing installations", () => {
+  it("defaults every automatic rule to off", () => {
     expect(decodeServerSettings({}).worktreeCleanup).toBeNull();
     expect(decodeServerSettings({}).storageCleanup).toEqual({
       worktreeAfterDays: null,
@@ -51,6 +51,9 @@ describe("storage cleanup settings", () => {
       browserArtifactsAfterDays: null,
       logsAfterDays: null,
     });
+    // bottega: Verify updated initial defaults for in-app notifications and keeping open PRs on auto-settle.
+    expect(decodeClientSettings({}).inAppNotificationsEnabled).toBe(true);
+    expect(decodeServerSettings({}).sidebarAutoSettleKeepPullRequests).toBe(true);
   });
 
   it("decodes older custom rules with the default local-file policy", () => {

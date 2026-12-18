@@ -3554,7 +3554,6 @@
   "25a3381da355603a": "Rechercher des fichiers…",
   "25a4a012dd886310": "Ce nom est déjà utilisé plus haut.",
   "25a62c0f3cb82bf9": "Choisir un agent",
-  "25a763f8f73f534c": "Défaut",
   "25aabb11cf5057a7": "Tests",
   "25acf871e04fd9e1": ["Déplacement vers ", ["machine"], " à la fin de ce tour"],
   "25bfc71fd9b92d9e": "Un prompt en arrière-plan n’a pas pu être envoyé",
@@ -16485,6 +16484,7 @@
       }
     ]
   ],
+  "a4b0f4fdf6f89d6a": "Standard",
   "a4b4399b75cd2179": "Affiche votre dernier message en haut avec la réponse en dessous, au lieu d’aller directement à la fin.",
   "a4b5b7841fdcc45a": [
     [

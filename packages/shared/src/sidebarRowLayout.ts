@@ -46,14 +46,15 @@ export type DefaultStoredSidebarRowLayout = Readonly<
 };
 
 // Stored as "id" or "id:form". Spacers may repeat; every other item appears once.
-// The card as it looked before rows could be arranged, so nobody's sidebar changes until they edit
-// it. Running subagents is new; it only shows while a thread runs some.
+// bottega: Start new workspaces with the single-line minimal thread row layout.
 export const DEFAULT_STORED_SIDEBAR_ROW_LAYOUT: DefaultStoredSidebarRowLayout = {
-  top: ["projectIcon", "projectName", "spacer", "time"],
-  middle: ["title"],
-  bottom: [
+  top: ["projectIcon", "title", "spacer", "time"],
+  middle: [],
+  bottom: [],
+  hidden: [
+    "projectName",
     "environment:wide",
-    "spacer",
+    "branch:wide",
     "terminals",
     // bottega: Show running simulators on the thread row's customizable metadata lane.
     "devices",
@@ -62,7 +63,6 @@ export const DEFAULT_STORED_SIDEBAR_ROW_LAYOUT: DefaultStoredSidebarRowLayout = 
     "issues",
     "agents",
   ],
-  hidden: ["branch:wide"],
 };
 
 // Every client receives the layout in server settings, so it stays small.

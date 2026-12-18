@@ -33,6 +33,9 @@ import { approveLayoutCommands, layerTaskFoldersWithGit } from "./workspace/Task
 import * as GitManager from "./git/GitManager.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as Settings from "./serverSettings.ts";
+// bottega: Exercise reopening an existing profile's ServerSettings alongside StorageCleanup.
+import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
+import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import * as PendingSettleScripts from "./orchestration-v2/PendingSettleScripts.ts";
 import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
@@ -2369,6 +2372,40 @@ describe("deleted thread worktrees", () => {
       });
       expect(yield* fixture.fs.exists(fixture.worktree)).toBe(true);
     }).pipe(Effect.provide(cleanupTestLayer)),
+  );
+
+  // bottega: Reopening an existing profile with sparse settings must keep previously retained clean worktrees.
+  it.effect(
+    "keeps a retained clean worktree when reopening an existing profile with sparse settings",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(NOW_MS);
+        const fs = yield* FileSystem.FileSystem;
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-existing-profile-" });
+        const settingsLayer = Settings.layer.pipe(
+          Layer.provide(ServerSecretStore.layer),
+          Layer.provide(ManagedPolicy.layerTest()),
+          Layer.provideMerge(Layer.fresh(Sqlite.layerMemory)),
+          Layer.provideMerge(Layer.fresh(ServerConfig.layerTest(process.cwd(), baseDir))),
+        );
+        const reopenedSettings = yield* Effect.gen(function* () {
+          const config = yield* ServerConfig.ServerConfig;
+          const settings = yield* Settings.ServerSettingsService;
+          yield* fs.writeFileString(config.settingsPath, "{}\n");
+          return yield* settings.getSettings;
+        }).pipe(Effect.provide(settingsLayer));
+
+        expect(reopenedSettings.storageCleanup.worktreeOnDelete).toBe(false);
+        const fixture = yield* cleanupFixture(reopenedSettings.storageCleanup);
+        const deletedOwner = parent(fixture.worktree);
+        fixture.setDeletedThreads([deletedOwner]);
+        fixture.setThreads([]);
+
+        const report = yield* fixture.service.runNow;
+        expect(report.counts.removed).toBe(0);
+        expect(report.entries).toEqual([]);
+        expect(yield* fixture.fs.exists(fixture.worktree)).toBe(true);
+      }).pipe(Effect.provide(cleanupTestLayer)),
   );
 });
 

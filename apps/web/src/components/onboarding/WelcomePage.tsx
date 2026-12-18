@@ -46,6 +46,7 @@ import {
   type OnboardingStep,
   resolveOnboardingStep,
   resolveOnboardingSteps,
+  shouldDiscoverInstalledProviders,
 } from "../../bottega/onboarding/onboardingSteps.logic";
 // bottega: An agent row's one action opens one dialog for its install, sign-in, update or fix.
 import { AgentActionButton } from "../../bottega/onboarding/AgentActionButton";
@@ -66,7 +67,12 @@ import {
 } from "../../bottega/onboarding/OnboardingReady";
 import { MOBILE_APP_URL } from "../../branding";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
+// bottega: Gate installed CLI discovery on hydrated first-run onboarding state.
+import {
+  useClientSettings,
+  useClientSettingsHydrationStatus,
+  usePersistEnvironmentProviderInstanceMutation,
+} from "../../hooks/useSettings";
 import { useCloudLinkState } from "../../cloud/cloudLinkState";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
@@ -579,6 +585,14 @@ function AgentsSection({
   const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  // bottega: Read hydrated onboarding completion state so reopening Welcome from Settings skips CLI auto-discovery.
+  const settingsHydrated = useClientSettingsHydrationStatus() === "ready";
+  const onboardingCompletedAt = useClientSettings((settings) => settings.onboardingCompletedAt);
+  const canDiscoverInstalled = shouldDiscoverInstalledProviders({
+    hydrated: settingsHydrated,
+    onboardingCompletedAt,
+    canManageProviders,
+  });
   const connectionPhase = useEnvironment(environmentId)?.connection.phase;
   // bottega: While the connection is down the list stays, dimmed, so no choice is lost.
   const offline =
@@ -606,13 +620,25 @@ function AgentsSection({
     readonly tone: "ok" | "err";
     readonly text: string;
   } | null>(null);
+  // bottega: First-run onboarding refreshes auto-detect locally installed CLI providers only when hydrated and permitted.
   const check = (instanceId?: ProviderInstanceId) =>
-    refreshProviders({ environmentId, input: instanceId === undefined ? {} : { instanceId } });
+    refreshProviders({
+      environmentId,
+      input:
+        instanceId === undefined
+          ? canDiscoverInstalled
+            ? { discoverInstalled: true }
+            : {}
+          : { instanceId },
+    });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the environment to refresh its provider list when the environment changes
   useEffect(() => {
-    void refreshProviders({ environmentId, input: {} });
-  }, [environmentId, refreshProviders]);
+    void refreshProviders({
+      environmentId,
+      input: canDiscoverInstalled ? { discoverInstalled: true } : {},
+    });
+  }, [canDiscoverInstalled, environmentId, refreshProviders]);
 
   // Opened once the finished checks find nothing, since adding an agent is then the task. A first
   // status can be wrong, so this waits for the checks, and a later check never closes it.

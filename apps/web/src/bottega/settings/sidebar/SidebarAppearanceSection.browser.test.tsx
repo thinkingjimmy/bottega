@@ -39,11 +39,11 @@ describe("SidebarAppearanceSection", () => {
     await page.viewport(1280, 900);
     await using screen = await renderSection();
 
-    const defaultBtn = screen.getByRole("radio", { name: "Default", exact: true });
+    const minimalBtn = screen.getByRole("radio", { name: "Minimal", exact: true });
     const compactBtn = screen.getByRole("radio", { name: "Compact", exact: true });
     const heightSwitch = screen.getByRole("switch", { name: "Uniform card height" });
 
-    await expect.element(defaultBtn).toHaveAttribute("aria-checked", "true");
+    await expect.element(minimalBtn).toHaveAttribute("aria-checked", "true");
     await userEvent.click(compactBtn);
     await expect.element(compactBtn).toHaveAttribute("aria-checked", "true");
 
@@ -79,14 +79,14 @@ describe("SidebarAppearanceSection", () => {
     // Pointer drag reorders a chip directly inside the embedded Level 2 lanes.
     await userEvent.dragAndDrop(
       screen.getByRole("button", { name: "Move Spacer" }).first(),
-      screen.getByRole("button", { name: "Move Project name" }),
+      screen.getByRole("button", { name: "Move Thread title" }),
       { steps: 10 },
     );
 
     const topKeys = resolveSidebarRowLayout(getClientSettings().sidebarRowLayout).top.map(
       (token) => token.key,
     );
-    expect(topKeys).toEqual(["projectIcon", "spacer-0", "projectName", "time"]);
+    expect(topKeys).toEqual(["projectIcon", "spacer-0", "title", "time"]);
 
     // Z1 zoom dock toggles environments and steps between visible sample threads.
     const oneEnvBtn = screen.getByRole("button", { name: "1 env" });
@@ -99,7 +99,7 @@ describe("SidebarAppearanceSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reset", exact: true }));
     expect(
       detectSidebarRowPreset(resolveSidebarRowLayout(getClientSettings().sidebarRowLayout)),
-    ).toBe("default");
+    ).toBe("minimal");
     expect(getClientSettings().sidebarRowLayoutSetAt > beforeResetSetAt).toBe(true);
 
     await userEvent.click(screen.getByRole("button", { name: "Back" }));

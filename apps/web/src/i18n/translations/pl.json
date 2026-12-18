@@ -3731,7 +3731,6 @@
   "25a3381da355603a": "Szukaj plików…",
   "25a4a012dd886310": "Ta nazwa jest już używana powyżej.",
   "25a62c0f3cb82bf9": "Wybierz agenta",
-  "25a763f8f73f534c": "Domyślny",
   "25aabb11cf5057a7": "Testy",
   "25acf871e04fd9e1": ["Przeniesienie na ", ["machine"], " po zakończeniu tej tury"],
   "25bfc71fd9b92d9e": "Prompt w tle nie mógł zostać wysłany",
@@ -17374,6 +17373,7 @@
       }
     ]
   ],
+  "a4b0f4fdf6f89d6a": "Standardowy",
   "a4b4399b75cd2179": "Pokazuje Twoją ostatnią wiadomość u góry, a odpowiedź pod nią, zamiast przewijać na koniec.",
   "a4b5b7841fdcc45a": [
     [

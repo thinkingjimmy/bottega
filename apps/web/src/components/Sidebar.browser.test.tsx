@@ -12,6 +12,8 @@ import {
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
+// bottega: Derive the 3-line Standard preset fixture instead of duplicating its lane tokens.
+import { DEFAULT_SIDEBAR_ROW_LAYOUT, storedSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import * as ThreadUndo from "@t3tools/client-runtime/state/thread-undo";
 import * as shelfHooks from "../state/olderSettledShelf";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -32,6 +34,8 @@ import { useState } from "react";
 
 import { act, fakeTimers, render, stubGlobal } from "../../test/render";
 import { openCommandPalette } from "../commandPaletteBus";
+// bottega: Reuse the Standard preset helper for computer-label lane assertions.
+import { applySidebarRowPreset } from "../bottega/settings/sidebar/sidebarRowPresets";
 import { makeThreadFixture } from "../test-fixtures";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
@@ -851,13 +855,14 @@ describe("sidebar thread card layout", () => {
     };
   }
 
-  it("an empty layout draws the row as before", async () => {
+  // bottega: Empty sidebarRowLayout defaults to the single-line Minimal layout (hiding the project lane).
+  it("an empty layout draws the minimal row by default", async () => {
     await using rendered = await renderCardWithLayout({});
     const { screen } = rendered;
     const card = screen.container.querySelector<HTMLElement>('[data-testid="sidebar-row-card"]');
     expect(card, "a card row renders").not.toBeNull();
     await expect.element(screen.getByText("Thread plain", { exact: true })).toBeInTheDocument();
-    await expect.element(screen.getByText("web", { exact: true })).toBeInTheDocument();
+    expect(card?.textContent).not.toContain("web");
   });
 
   // bottega: Verify Woke hover/focus swaps to the blue Woke alarm menu and falls back locally when a loaded server omits lastVisitedAt.
@@ -1207,6 +1212,15 @@ describe("sidebar folder row actions", () => {
   // bottega: Idle rows on offline, connecting, or reconnecting computers show their status beside the computer label.
   it("shows Offline, Connecting, and Reconnecting indicators on idle rows for non-online computers", async () => {
     using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    // bottega: The default Minimal layout hides the computer lane; use the 3-line Standard preset to verify computer labels alongside status.
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarRowLayout: storedSidebarRowLayout(
+        applySidebarRowPreset(DEFAULT_SIDEBAR_ROW_LAYOUT, "standard"),
+      ),
+    });
     const macMini = EnvironmentId.make("env-mac-mini");
     const macBook = EnvironmentId.make("env-macbook-pro");
     const studioMac = EnvironmentId.make("env-studio-mac");
