@@ -72,13 +72,12 @@ export const fr = {
   common: { readMore: "En savoir plus" },
   home: {
     hero: {
-      title: ["Sans écrire de code,", "du design à la validation."],
+      title: ["Pas besoin de coder", "pour créer d’excellents produits."],
       description:
-        "L’IA écrit le code. Vous décidez du design, testez le résultat et validez chaque écran.",
+        "Utilisez les Agents IA auxquels vous êtes déjà abonné. Concentrez-vous sur les vrais écrans et l’expérience ; l’IA écrit le code.",
       phoneTime: "9:36",
-      chatChip: "Multi-appareil",
-      chatChipCompact: "Chat",
-      artifactChip: "Design UI",
+      chatChip: "Partout",
+      artifactChip: "Tout-en-un",
     },
     workflow: {
       title: ["Concevez, testez, validez.", "Faites naître votre produit étape par étape."],
@@ -1059,7 +1058,38 @@ export const fr = {
         },
       },
     },
+    heroArtifact: {
+      title: "Weekend Atlas · App screens",
+      viewDesign: "Voir l’écran",
+      feedback: "Commentez un écran et choisissez Envoyer à l’Agent pour le revoir.",
+      boards: {
+        explore: {
+          title: "Explore",
+          description:
+            "Recherche de sentiers à proximité avec filtres rapides et cartes de parcours.",
+        },
+        trail: {
+          title: "Trail",
+          description: "Carte topographique, distance, durée, dénivelé et bouton Start walk.",
+        },
+        saved: {
+          title: "Saved",
+          description: "Sentiers enregistrés, filtrables entre parcourus et à essayer.",
+        },
+      },
+    },
     chats: {
+      mobileAppDesign: {
+        title: "Concevoir l’app mobile",
+        ask: "Conçois l’app Weekend Atlas pour iPhone : Explore, Trail et Saved.",
+        trace: [
+          "Examen des notes de sentiers et de la palette de Weekend Atlas",
+          "Création des écrans Explore, Trail et Saved sur Canvas",
+        ],
+        reply:
+          "Les trois écrans sont dans Canvas. Cliquez sur Tester pour passer d’Explore à un sentier.",
+        status: "Ajustement des écrans de l’app",
+      },
       websiteDesign: {
         title: "Concevoir le site de Bottega",
         ask: "Place l’aperçu du produit en haut de la page d’accueil et rends le bouton de téléchargement facile à repérer.",

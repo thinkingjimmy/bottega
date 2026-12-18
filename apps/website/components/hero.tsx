@@ -3,7 +3,7 @@
 /**
  * [INPUT]: Uses the shared onboarding sky, browser observers, localized copy, and product windows.
  * [OUTPUT]: Exports the animated background and interactive product preview of the homepage hero.
- * [POS]: Owns the ambient sky and switches the showcase between UI Design (Canvas) and Multi-device (Chat + Phone) with preserved transitions.
+ * [POS]: Owns the ambient sky and switches the showcase between All-in-one (Canvas) and Anywhere (Chat + Phone) with preserved transitions.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -29,11 +29,13 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
   const [openApp, setOpenApp] = useState<App | null>(null);
   const [lead, setLead] = useState<"app" | "artifact" | null>(null);
   const [run, setRun] = useState(0);
+  const [artifactRun, setArtifactRun] = useState(0);
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark" | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const artifactLead = lead === "artifact";
 
   const show = (next: DemoSurface, nextBoard: ArtifactBoard | null = null) => {
+    if (next === "artifact" && surface !== "artifact") setArtifactRun((at) => at + 1);
     setSurface(next);
     if (next === "artifact") setBoard(nextBoard);
     setOpenApp(null);
@@ -91,9 +93,11 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
         data-theme={previewTheme ?? undefined}
       >
         <ProductWindow
+          chats={demo.heroChats}
           surface={surface}
           board={board}
           artifactLead={artifactLead}
+          artifactSession={artifactRun}
           onSurface={show}
           renderMirror={(chat) => <ProductPhone chat={chat} demo={demo} time={copy.phoneTime} />}
           onOpenApp={openNow}
@@ -129,14 +133,8 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
           onClick={() => show("chat")}
           aria-pressed={surface === "chat"}
         >
-          <span className="chip-wide">
-            <Stroke d={D.smartphone} size={15} />
-            <span>{copy.chatChip}</span>
-          </span>
-          <span className="chip-narrow">
-            <Stroke d={D.message} size={15} />
-            <span>{copy.chatChipCompact}</span>
-          </span>
+          <Stroke d={D.smartphone} size={15} />
+          <span>{copy.chatChip}</span>
         </button>
       </div>
     </div>

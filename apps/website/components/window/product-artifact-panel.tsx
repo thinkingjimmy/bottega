@@ -1,42 +1,51 @@
 "use client";
 
 /**
- * [INPUT]: Uses the localized Canvas artifact, homepage copy and branding, and product icons.
- * [OUTPUT]: Exports the Canvas editor with desktop, mobile, and dark homepage artboards.
- * [POS]: Shows the artifact opened from the current thread or the hero controls.
+ * [INPUT]: Uses the localized Canvas artifact copy, Weekend Atlas screen captures, and product icons.
+ * [OUTPUT]: Exports the interactive Canvas editor with Weekend Atlas Explore, Trail, and Saved artboards and live Play navigation.
+ * [POS]: Shows the artifact opened from the current thread or the hero controls, matching Story 01's Weekend Atlas demo.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import Image from "next/image";
 import { useState } from "react";
 import { ARTIFACT_BOARDS, type ArtifactBoard, type DemoData } from "@/lib/agents";
-import { AgentLogo, BottegaWordmark, D, Stroke } from "../icons";
+import { D, Stroke } from "../icons";
 
-type WebsiteTheme = "light" | "dark";
+type TrailOrigin = "explore" | "saved";
 
 export function ProductArtifactPanel({
   open,
+  session = 0,
   board,
   onPick,
   onClose,
   demo,
 }: {
   open: boolean;
+  session?: number;
   board: ArtifactBoard | null;
   onPick: (board: ArtifactBoard) => void;
   onClose: () => void;
   demo: DemoData;
 }) {
   const copy = demo.copy.artifact;
+  const heroArtifact = demo.copy.heroArtifact;
   const concept = board ?? ARTIFACT_BOARDS[0];
   const pageLabel = (index: number) => copy.page.replace("{number}", String(index + 1));
 
   return (
     <div className="win-panel" data-state={open ? "open" : "closed"}>
-      <aside className="win-panel-face" aria-label={copy.title} aria-hidden={!open} inert={!open}>
+      <aside
+        className="win-panel-face"
+        aria-label={heroArtifact.title}
+        aria-hidden={!open}
+        inert={!open}
+      >
         <div className="artifact-tabs">
-          <span className="artifact-file-tab" title={copy.title} aria-hidden="true">
-            <Stroke d={D.globe} size={14} />
-            <span className="win-title">{copy.title}</span>
+          <span className="artifact-file-tab" title={heroArtifact.title} aria-hidden="true">
+            <Stroke d={D.layoutTemplate} size={14} />
+            <span className="win-title">{heroArtifact.title}</span>
           </span>
           <span className="icon-slot" aria-hidden="true">
             <Stroke d={D.plus} size={15} />
@@ -56,14 +65,20 @@ export function ProductArtifactPanel({
         <div className="artifact-editor">
           <div className="artifact-head">
             <span className="artifact-editor-title">
-              <span className="win-title" title={copy.title}>
-                {copy.title}
+              <span className="win-title" title={heroArtifact.title}>
+                {heroArtifact.title}
               </span>
               <Stroke d={D.chevronDown} size={12} />
             </span>
             <span className="artifact-editor-actions" aria-hidden="true">
               <Stroke d={D.history} size={15} width={1.7} />
               <Stroke d={D.messageCircle} size={15} width={1.7} />
+              <span className="artifact-ask-agent">
+                <span>
+                  <Stroke d={D.message} size={15} width={1.7} />
+                </span>
+                <span className="artifact-ask-label">{copy.askAgent}</span>
+              </span>
               <Stroke d={D.refreshCw} size={15} width={1.7} />
             </span>
           </div>
@@ -80,12 +95,12 @@ export function ProductArtifactPanel({
               >
                 {ARTIFACT_BOARDS.map((key, index) => (
                   <option key={key} value={key}>
-                    {pageLabel(index)} · {copy.boards[key].title}
+                    {pageLabel(index)} · {heroArtifact.boards[key].title}
                   </option>
                 ))}
               </select>
             </label>
-            <ArtifactPreview key={concept} board={concept} demo={demo} />
+            <ArtifactPreview key={session} board={concept} onPick={onPick} demo={demo} />
             <div className="artifact-tool-dock" aria-hidden="true">
               <span className="artifact-selected-tool">
                 <Stroke d={D.mousePointer} size={15} />
@@ -95,6 +110,7 @@ export function ProductArtifactPanel({
               <Stroke d={D.hash} size={15} />
               <Stroke d={D.stickyNote} size={15} />
               <Stroke d={D.pencilLine} size={15} />
+              <span className="artifact-ask-tool">{copy.askAgent}</span>
             </div>
           </div>
         </div>
@@ -103,12 +119,28 @@ export function ProductArtifactPanel({
   );
 }
 
-function ArtifactPreview({ board, demo }: { board: ArtifactBoard; demo: DemoData }) {
-  const [preview, setPreview] = useState<WebsiteTheme | null>(null);
+function ArtifactPreview({
+  board,
+  onPick,
+  demo,
+}: {
+  board: ArtifactBoard;
+  onPick: (board: ArtifactBoard) => void;
+  demo: DemoData;
+}) {
+  const [playing, setPlaying] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [trailOrigin, setTrailOrigin] = useState<TrailOrigin>("explore");
   const copy = demo.copy.artifact;
-  const initialTheme = board === "dark" ? "dark" : "light";
-  const playbackLabel = preview ? copy.stop : copy.play;
+  const boards = demo.copy.heroArtifact.boards;
+  const playbackLabel = playing ? copy.stop : copy.play;
+
+  const navigate = (next: ArtifactBoard) => {
+    if (next === "trail" && (board === "explore" || board === "saved")) {
+      setTrailOrigin(board);
+    }
+    onPick(next);
+  };
 
   return (
     <>
@@ -117,10 +149,11 @@ function ArtifactPreview({ board, demo }: { board: ArtifactBoard; demo: DemoData
           type="button"
           className="artifact-control"
           aria-label={playbackLabel}
+          aria-pressed={playing}
           title={playbackLabel}
-          onClick={() => setPreview(preview ? null : initialTheme)}
+          onClick={() => setPlaying((current) => !current)}
         >
-          <Stroke d={preview ? D.stop : D.play} size={15} width={1.8} />
+          <Stroke d={playing ? D.stop : D.play} size={15} width={1.8} />
         </button>
         <span className="artifact-toolbar-icon" aria-hidden="true">
           <Stroke d={D.sliders} size={15} />
@@ -129,148 +162,137 @@ function ArtifactPreview({ board, demo }: { board: ArtifactBoard; demo: DemoData
           type="button"
           className="artifact-control"
           aria-label={copy.zoom}
-          aria-pressed={zoomed}
-          onClick={() => setZoomed(!zoomed)}
+          aria-pressed={zoomed && !playing}
+          onClick={() => {
+            if (playing) {
+              setPlaying(false);
+              setZoomed(true);
+              return;
+            }
+            setZoomed((current) => !current);
+          }}
         >
-          {zoomed ? "81%" : "65%"}
+          {zoomed && !playing ? "85%" : "50%"}
           <Stroke d={D.chevronDown} size={11} />
         </button>
       </div>
-      <div className="artifact-canvas-body" data-zoomed={zoomed}>
-        <figure className="artifact-artboard" data-board={board}>
-          <figcaption>{copy.boards[board].title}</figcaption>
-          <WebsiteArtboard
-            demo={demo}
-            mobile={board === "mobile"}
-            theme={preview ?? initialTheme}
-            onThemeChange={preview ? setPreview : undefined}
-          />
-        </figure>
+      <div className="artifact-canvas-body" data-playing={playing} data-zoomed={zoomed && !playing}>
+        {playing || zoomed ? (
+          <figure className="artifact-artboard">
+            <figcaption>{boards[board].title}</figcaption>
+            <AppScreenStage
+              board={board}
+              playing={playing}
+              trailOrigin={trailOrigin}
+              onNavigate={navigate}
+              boardsCopy={boards}
+            />
+          </figure>
+        ) : (
+          <div className="artifact-screen-strip">
+            {ARTIFACT_BOARDS.map((screen) => {
+              const selected = screen === board;
+              const title = boards[screen].title;
+              return (
+                <figure className="artifact-screen-board" data-selected={selected} key={screen}>
+                  <figcaption>{title}</figcaption>
+                  <button
+                    type="button"
+                    className="artifact-screen-btn"
+                    aria-pressed={selected}
+                    aria-label={title}
+                    onClick={() => navigate(screen)}
+                  >
+                    <Image
+                      src={`/app-screens/${screen}.webp`}
+                      width={402}
+                      height={874}
+                      alt=""
+                      priority
+                    />
+                  </button>
+                </figure>
+              );
+            })}
+          </div>
+        )}
       </div>
     </>
   );
 }
 
-function WebsiteArtboard({
-  demo,
-  mobile,
-  theme,
-  onThemeChange,
+function AppScreenStage({
+  board,
+  playing,
+  trailOrigin,
+  onNavigate,
+  boardsCopy,
 }: {
-  demo: DemoData;
-  mobile: boolean;
-  theme: WebsiteTheme;
-  onThemeChange?: (theme: WebsiteTheme) => void;
+  board: ArtifactBoard;
+  playing: boolean;
+  trailOrigin: TrailOrigin;
+  onNavigate: (next: ArtifactBoard) => void;
+  boardsCopy: DemoData["copy"]["heroArtifact"]["boards"];
 }) {
-  const { nav, download, downloadMac, theme: themeCopy, hero } = demo.sitePreview;
-  const chat = demo.chats[0];
-  const nextTheme = theme === "light" ? "dark" : "light";
-  const themeLabel = themeCopy.toggle
-    .replace("{current}", themeCopy[theme])
-    .replace("{next}", themeCopy[nextTheme]);
-  const themeIcon = <Stroke d={theme === "light" ? D.moon : D.sun} size={12} />;
-
   return (
-    <section className="artifact-website" data-theme={theme}>
-      <header className="artifact-site-header">
-        <BottegaWordmark />
-        <div className="artifact-site-nav" aria-hidden="true">
-          <span>
-            {nav.features} <Stroke d={D.chevronDown} size={8} />
-          </span>
-          <span>{nav.changelog}</span>
-          <span>GitHub</span>
-        </div>
-        {onThemeChange ? (
-          <button
-            type="button"
-            className="artifact-site-theme"
-            aria-label={themeLabel}
-            onClick={() => onThemeChange(nextTheme)}
-          >
-            {themeIcon}
-          </button>
-        ) : (
-          <span className="artifact-site-theme" aria-hidden="true">
-            {themeIcon}
-          </span>
-        )}
-        <span className="artifact-site-download">{download}</span>
-      </header>
-
-      <div className="artifact-site-hero">
-        <div className="artifact-site-intro">
-          <h3>
-            <span className="hero-title-line">{hero.title[0]}</span>{" "}
-            <span className="hero-title-line">{hero.title[1]}</span>
-          </h3>
-          <p>{hero.description}</p>
-          <span className="artifact-site-download" aria-hidden="true">
-            {downloadMac}
-          </span>
-        </div>
-        <div className="artifact-site-stage" aria-hidden="true">
-          <div className="artifact-site-window">
-            <aside className="artifact-site-sidebar">
-              <span className="artifact-site-traffic">
-                <i />
-                <i />
-                <i />
-              </span>
-              <BottegaWordmark />
-              <div className="artifact-site-threads">
-                {demo.chats.slice(0, 5).map((thread) => (
-                  <div key={thread.id}>
-                    {thread.project?.favicon ? (
-                      <img
-                        src={thread.project.favicon}
-                        alt=""
-                        width={7}
-                        height={7}
-                        className="artifact-site-thread-favicon"
-                      />
-                    ) : (
-                      <i
-                        className="artifact-site-thread-badge"
-                        data-color={thread.project?.color ?? "muted"}
-                      />
-                    )}
-                    <span>{thread.title}</span>
-                    <small>{thread.age}</small>
-                  </div>
-                ))}
-              </div>
-            </aside>
-            <div className="artifact-site-chat">
-              <div className="artifact-site-thread">
-                <AgentLogo backend={chat.agent} size={10} />
-                <span>{chat.title}</span>
-              </div>
-              <p className="artifact-site-ask">{chat.ask}</p>
-              <div className="artifact-site-attachment">
-                <Stroke d={D.layoutTemplate} size={10} />
-                <span>{demo.copy.artifact.title}</span>
-              </div>
-              <div className="artifact-site-composer">
-                {demo.copy.chrome.askAnything}
-                <Stroke d={D.arrowUp} size={10} />
-              </div>
-            </div>
-          </div>
-          {mobile ? null : (
-            <div className="artifact-site-phone">
-              <i />
-              <AgentLogo backend={chat.agent} size={10} />
-              <p>{chat.title}</p>
-              <span>{demo.copy.artifact.title}</span>
-            </div>
-          )}
-        </div>
-        <div className="artifact-site-tabs" aria-hidden="true">
-          <span>{hero.artifactChip}</span>
-          <span>{mobile ? hero.chatChipCompact : hero.chatChip}</span>
-        </div>
-      </div>
-    </section>
+    <div
+      className="artifact-app-stage"
+      data-playing={playing || undefined}
+      data-selected={!playing || undefined}
+    >
+      <Image
+        src={`/app-screens/${board}.webp`}
+        width={402}
+        height={874}
+        alt={boardsCopy[board].title}
+        priority
+      />
+      {playing ? (
+        <>
+          {board === "explore" ? (
+            <button
+              type="button"
+              className="artifact-hotspot artifact-hotspot--pine-card"
+              aria-label={`Pine Loop · ${boardsCopy.trail.title}`}
+              onClick={() => onNavigate("trail")}
+            />
+          ) : null}
+          {board === "trail" ? (
+            <>
+              <button
+                type="button"
+                className="artifact-hotspot artifact-hotspot--back"
+                aria-label={boardsCopy[trailOrigin].title}
+                onClick={() => onNavigate(trailOrigin)}
+              />
+              <button
+                type="button"
+                className="artifact-hotspot artifact-hotspot--bookmark"
+                aria-label={boardsCopy.saved.title}
+                onClick={() => onNavigate("saved")}
+              />
+            </>
+          ) : null}
+          {board === "saved" ? (
+            <button
+              type="button"
+              className="artifact-hotspot artifact-hotspot--pine-row"
+              aria-label={`Pine Loop · ${boardsCopy.trail.title}`}
+              onClick={() => onNavigate("trail")}
+            />
+          ) : null}
+          {ARTIFACT_BOARDS.map((tab, index) => (
+            <button
+              key={tab}
+              type="button"
+              className={`artifact-hotspot artifact-hotspot--tab artifact-hotspot--tab-${index}`}
+              aria-label={boardsCopy[tab].title}
+              aria-current={board === tab ? "page" : undefined}
+              onClick={() => onNavigate(tab)}
+            />
+          ))}
+        </>
+      ) : null}
+    </div>
   );
 }

@@ -202,10 +202,12 @@ export function ProductThreadHeader({
 }
 
 export function ProductWindow({
+  chats: initialChats,
   pinnedModelPicker,
   surface,
   board = null,
   artifactLead,
+  artifactSession = 0,
   onSurface,
   renderMirror,
   onOpenApp,
@@ -215,10 +217,12 @@ export function ProductWindow({
   onPreviewThemeChange,
   demo,
 }: {
+  chats?: Chat[];
   pinnedModelPicker?: boolean;
   surface: DemoSurface;
   board?: ArtifactBoard | null;
   artifactLead?: boolean;
+  artifactSession?: number;
   onSurface?: (surface: DemoSurface, board?: ArtifactBoard | null) => void;
   renderMirror?: (chat: Chat) => ReactNode;
   /* 打开一只 App 得到的是一扇独立的窗，而那扇窗盖在这台机器之外——
@@ -233,8 +237,9 @@ export function ProductWindow({
   /* 一个 chat 的 agent/模型/档位是它自己的属性，不是选择器的局部状态：
      行首那枚 logo、页头那枚 logo、输入框那颗按钮读的都是这一个值，
      所以换 agent 时三处一起变，不必再有第二处去同步。 */
-  const [chats, setChats] = useState<Chat[]>(demo.chats);
-  const [openId, setOpenId] = useState(demo.chats[0].id);
+  const sourceChats = initialChats ?? demo.chats;
+  const [chats, setChats] = useState<Chat[]>(sourceChats);
+  const [openId, setOpenId] = useState(sourceChats[0].id);
   const isArtifact = surface === "artifact";
   const artifactOpen = isArtifact && !artifactLead;
   const activeChat = chats.find((chat) => chat.id === openId) ?? chats[0];
@@ -352,6 +357,7 @@ export function ProductWindow({
       {onSurface ? (
         <ProductArtifactPanel
           open={artifactOpen}
+          session={artifactSession}
           board={board}
           onPick={(next) => onSurface("artifact", next)}
           onClose={closeArtifact}
