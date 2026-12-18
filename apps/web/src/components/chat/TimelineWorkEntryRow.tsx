@@ -55,6 +55,7 @@ import {
 import ChatMarkdown from "../ChatMarkdown";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
+import { findRevealRef } from "./markdownFindContext";
 import { workGroupImageGallery } from "./markdownImageGallery";
 import { useMcpServerIcon } from "./McpServerIconsContext";
 import { McpSignInCard } from "./McpSignInCard";
@@ -778,13 +779,17 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         </WorkLogDetails>
       ) : null}
       {/* bottega: The turn item carries the choices offered with the saved question. */}
-      {expanded && workEntry.questionAnswer ? (
+      {(expanded || ctx.findActive) && workEntry.questionAnswer ? (
         <QuestionAnswerHistory
           environmentId={ctx.activeThreadEnvironmentId}
           answer={workEntry.questionAnswer}
           questions={
             projected?.item.type === "user_input_request" ? projected.item.questions : undefined
           }
+          hidden={!expanded}
+          revealRef={findRevealRef(() => {
+            if (!expanded) toggleExpanded();
+          })}
         />
       ) : null}
       {expanded && isReasoning ? <ReasoningTraceContent entries={[workEntry]} /> : null}

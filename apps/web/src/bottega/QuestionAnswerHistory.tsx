@@ -13,16 +13,21 @@ import type {
 } from "@t3tools/contracts";
 import { T, useMessages } from "gt-react";
 import { useAssetUrls } from "../assets/assetUrls";
+import type { findRevealRef } from "../components/chat/markdownFindContext";
 import { cn } from "../lib/utils";
 
 export function QuestionAnswerHistory({
   environmentId,
   answer,
   questions,
+  hidden,
+  revealRef,
 }: {
   environmentId: EnvironmentId;
   answer: UserInputAttachmentAnswerPayload;
   questions?: ReadonlyArray<OrchestrationV2UserInputQuestion> | undefined;
+  hidden?: boolean;
+  revealRef?: ReturnType<typeof findRevealRef>;
 }) {
   const history = getBottegaQuestionAnswerHistory(answer, questions, useMessages());
   const attachments = history.flatMap((entry) => entry.attachments);
@@ -32,7 +37,12 @@ export function QuestionAnswerHistory({
   );
 
   return (
-    <div className="ms-8 mt-2 flex min-w-0 flex-col gap-3">
+    <div
+      ref={revealRef}
+      hidden={hidden}
+      data-thread-find-text="true"
+      className="ms-8 mt-2 flex min-w-0 flex-col gap-3"
+    >
       {history.map((entry) => (
         <div key={entry.id} className="flex min-w-0 flex-col gap-1.5">
           {entry.question ? (
