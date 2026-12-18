@@ -50,6 +50,7 @@ export const ja = {
   footer: {
     navigation: "フッターナビゲーション",
     tagline: "AI Agent・ビジュアル編集・ローカルデータをひとつにまとめたワークスペース。",
+    contact: "サポート・連絡先",
     groups: {
       product: "プロダクト",
       compare: "比較",

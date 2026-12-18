@@ -48,6 +48,7 @@ export const zhCN = {
   footer: {
     navigation: "页脚导航",
     tagline: "本地优先的多 AI Agent 工作台，集对话、可视化编辑与数据于一体。",
+    contact: "客服与联系",
     groups: {
       product: "产品",
       compare: "产品对比",

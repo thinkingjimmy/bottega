@@ -183,6 +183,54 @@
   line-height: 1.6;
 }
 
+.footer-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.footer-contact-heading {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.footer-contact-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.footer-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 140ms ease;
+}
+
+.footer-contact-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--ink-3);
+  transition: color 140ms ease;
+}
+
+.footer-contact-link:hover .footer-contact-icon {
+  color: var(--ink);
+}
+
 .footer-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -548,8 +596,7 @@
   display: grid;
   grid-template-columns: 172px minmax(0, 1fr);
   gap: 40px;
-  padding: 36px 0 80px;
-  border-top: 1px solid var(--line);
+  padding: 8px 0 80px;
 }
 .legal-footer-body {
   display: flex;
@@ -653,7 +700,7 @@
   .legal-footer {
     grid-template-columns: 1fr;
     gap: 0;
-    padding: 32px 0 64px;
+    padding: 8px 0 64px;
   }
   .download-band-inner {
     padding: 52px var(--edge) 56px;
@@ -679,7 +726,9 @@
   .language-panel,
   .legal-related-link,
   .legal-related-link svg,
-  .legal-email-link {
+  .legal-email-link,
+  .footer-contact-link,
+  .footer-contact-icon {
     transition: none;
   }
 }

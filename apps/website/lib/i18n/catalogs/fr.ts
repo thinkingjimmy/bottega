@@ -50,6 +50,7 @@ export const fr = {
   footer: {
     navigation: "Navigation du pied de page",
     tagline: "Un seul espace local pour vos Agents IA, vos données et vos éditeurs visuels.",
+    contact: "Support et contact",
     groups: {
       product: "Produit",
       compare: "Comparer",

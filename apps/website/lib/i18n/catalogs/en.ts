@@ -53,6 +53,7 @@ export const en = {
   footer: {
     navigation: "Footer navigation",
     tagline: "One local workspace for your AI Agents, data, and visual editors.",
+    contact: "Support",
     groups: {
       product: "Product",
       compare: "Compare",
