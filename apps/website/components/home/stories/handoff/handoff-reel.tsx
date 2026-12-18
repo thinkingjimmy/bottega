@@ -1,20 +1,19 @@
 /**
  * [INPUT]: Uses the shared product window, sidebar, thread cards, Composer frame, Handoff transcript, localized demo data, and one-shot playback.
  * [OUTPUT]: Exports HandoffReel, which films one workspace on its wallpaper: the prompt, a close-up of the reply, the subagent click, the subagent column, and a pull back. Replay appears once the pull back lands.
- * [POS]: Story 01 in the homepage Agents section.
+ * [POS]: Step 03 stage in the homepage RemoteAgentsShowcase.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { Chat, DemoData } from "@/lib/agents";
 import type { Locale } from "@/lib/i18n";
 import { MODELS } from "@/lib/agents";
 import { AgentLogo, D, Stroke } from "../../../icons";
 import { usePlayWhenSeen } from "../../../reels/use-play-when-seen";
 import { HANDOFF_TASKS, HandoffTranscript } from "../../figures/handoff-figure";
-import { FigureCard } from "../../story";
 import { ProductComposerFrame } from "../../../window/product-composer";
 import {
   ProductSidebar,
@@ -50,9 +49,9 @@ const typingIndex = order.indexOf("typing");
 const typingStart = phases.slice(0, typingIndex).reduce((sum, [, duration]) => sum + duration, 0);
 const typingDuration = phases[typingIndex][1];
 
-/* The window keeps one desktop layout and the camera scales it to the card. */
+/* The window keeps one desktop layout and the camera scales it to the stage. */
 function stageWidth(cardWidth: number) {
-  return Math.round(Math.min(1000, Math.max(620, cardWidth * 1.45)));
+  return Math.round(Math.min(1000, Math.max(720, cardWidth * 1.45)));
 }
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -67,10 +66,18 @@ function prefersReducedMotion() {
   return window.matchMedia(motionQuery).matches;
 }
 
-export function HandoffReel({ demo, locale }: { demo: DemoData; locale: Locale }) {
+export function HandoffReel({
+  demo,
+  locale,
+  onReplay,
+}: {
+  demo: DemoData;
+  locale: Locale;
+  onReplay?: () => void;
+}) {
   const copy = demo.copy.handoff;
   const chrome = demo.copy.chrome;
-  const { frame, play, run, ended, replay, markEnded } = usePlayWhenSeen();
+  const { frame, play, run, ended, replay, markEnded } = usePlayWhenSeen(0);
   const reducedMotion = useSyncExternalStore(subscribeMotion, prefersReducedMotion, () => true);
   const playing = play && !reducedMotion && !ended;
 
@@ -132,123 +139,124 @@ export function HandoffReel({ demo, locale }: { demo: DemoData; locale: Locale }
   };
 
   const restart = () => {
+    onReplay?.();
     setPhase("ready");
     setDraft("");
     replay();
   };
 
-  return (
-    <FigureCard
-      position="50% 30%"
-      flow
-      controls={
-        ended &&
-        !reducedMotion && (
-          <button
-            type="button"
-            className="figure-playback"
-            aria-label={copy.reel.replay}
-            title={copy.reel.replay}
-            onClick={restart}
-          >
-            <Stroke d={D.rotateCcw} size={17} />
-          </button>
-        )
-      }
+  const replayButton = ended && !reducedMotion && (
+    <button
+      type="button"
+      className="figure-playback"
+      aria-label={copy.reel.replay}
+      title={copy.reel.replay}
+      onClick={restart}
+    >
+      <Stroke d={D.rotateCcw} size={17} />
+    </button>
+  );
+
+  const reel = (
+    <div
+      ref={frame}
+      className={styles.reel}
+      data-phase={current}
+      data-shot={closeUps.includes(current) ? "workspace" : "scene"}
+      data-panel={reached(current, "open")}
+      data-motion={playing}
+      role="img"
+      aria-label={copy.reel.description}
     >
       <div
-        ref={frame}
-        className={styles.reel}
-        data-phase={current}
-        data-shot={closeUps.includes(current) ? "workspace" : "scene"}
-        data-panel={reached(current, "open")}
-        data-motion={playing}
-        role="img"
-        aria-label={copy.reel.description}
+        className={styles.camera}
+        key={run}
+        aria-hidden="true"
+        inert
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && current === "outro") markEnded();
+        }}
       >
-        <div
-          className={styles.camera}
-          key={run}
-          aria-hidden="true"
-          inert
-          onTransitionEnd={(event) => {
-            if (event.target === event.currentTarget && current === "outro") markEnded();
-          }}
+        <ProductWindowFrame
+          sidebar={
+            <ProductSidebar chrome={chrome}>
+              {showMessage && (
+                <div className={styles.newCard}>
+                  <ThreadCard chat={thread} active />
+                </div>
+              )}
+              {demo.chats.map((chat) => (
+                <ThreadCard key={chat.id} chat={chat} active={false} />
+              ))}
+            </ProductSidebar>
+          }
         >
-          <ProductWindowFrame
-            sidebar={
-              <ProductSidebar chrome={chrome}>
-                {showMessage && (
-                  <div className={styles.newCard}>
-                    <ThreadCard chat={thread} active />
-                  </div>
-                )}
-                {demo.chats.map((chat) => (
-                  <ThreadCard key={chat.id} chat={chat} active={false} />
-                ))}
-              </ProductSidebar>
-            }
+          <div
+            className={`win-main ${styles.thread}`}
+            data-message={showMessage}
+            data-reply={reached(current, "reply")}
+            data-tasks={showTasks}
           >
-            <div
-              className={`win-main ${styles.thread}`}
-              data-message={showMessage}
-              data-reply={reached(current, "reply")}
-              data-tasks={showTasks}
+            <ProductThreadHeader
+              title={showMessage ? copy.chatTitle : chrome.newThread}
+              actions={
+                <span className="icon-slot">
+                  <Stroke d={D.panelRight} size={16} width={1.5} />
+                </span>
+              }
+            />
+            <div className={styles.transcript}>
+              <HandoffTranscript copy={copy} locale={locale} />
+            </div>
+            <ProductComposerFrame
+              placeholder={chrome.askAnything}
+              draft={showDraft ? draft : undefined}
             >
-              <ProductThreadHeader
-                title={showMessage ? copy.chatTitle : chrome.newThread}
-                actions={
-                  <span className="icon-slot">
-                    <Stroke d={D.panelRight} size={16} width={1.5} />
-                  </span>
-                }
-              />
-              <div className={styles.transcript}>
-                <HandoffTranscript copy={copy} locale={locale} />
-              </div>
-              <ProductComposerFrame
-                placeholder={chrome.askAnything}
-                draft={showDraft ? draft : undefined}
-              >
-                <span className="tool">
-                  <AgentLogo backend="claude" size={16} />
-                  <span className="tool-name">{MODELS.claude[0].name}</span>
-                </span>
-                <span className="tool composer-access">
-                  <Stroke d={D.shieldCheck} size={16} />
-                </span>
-              </ProductComposerFrame>
-            </div>
+              <span className="tool">
+                <AgentLogo backend="claude" size={16} />
+                <span className="tool-name">{MODELS.claude[0].name}</span>
+              </span>
+              <span className="tool composer-access">
+                <Stroke d={D.shieldCheck} size={16} />
+              </span>
+            </ProductComposerFrame>
+          </div>
 
-            <div className={styles.panel}>
-              <div className={styles.inspector}>
-                <div className="artifact-tabs">
-                  <div className="artifact-file-tab">
-                    <AgentLogo backend={agent} size={15} />
-                    <span className="win-title">{task.title}</span>
-                  </div>
-                </div>
-                <div className="chat">
-                  <span className={styles.parentThread}>
-                    <Stroke d={D.bot} size={13} />
-                    {copy.inspector.parent} · {copy.chatTitle}
-                  </span>
-                  <div className="reply">
-                    <p>{task.intro}</p>
-                  </div>
-                  <div className="reply">
-                    <p>{task.report}</p>
-                  </div>
-                  <span className={styles.completed}>
-                    <Stroke d={D.circleCheck} size={15} />
-                    {copy.inspector.completed}
-                  </span>
+          <div className={styles.panel}>
+            <div className={styles.inspector}>
+              <div className="artifact-tabs">
+                <div className="artifact-file-tab">
+                  <AgentLogo backend={agent} size={15} />
+                  <span className="win-title">{task.title}</span>
                 </div>
               </div>
+              <div className="chat">
+                <span className={styles.parentThread}>
+                  <Stroke d={D.bot} size={13} />
+                  {copy.inspector.parent} · {copy.chatTitle}
+                </span>
+                <div className="reply">
+                  <p>{task.intro}</p>
+                </div>
+                <div className="reply">
+                  <p>{task.report}</p>
+                </div>
+                <span className={styles.completed}>
+                  <Stroke d={D.circleCheck} size={15} />
+                  {copy.inspector.completed}
+                </span>
+              </div>
             </div>
-          </ProductWindowFrame>
-        </div>
+          </div>
+        </ProductWindowFrame>
       </div>
-    </FigureCard>
+    </div>
+  );
+
+  return (
+    <div className={styles.embedded} style={{ "--wall-pos": "50% 30%" } as CSSProperties}>
+      {reel}
+      {replayButton}
+    </div>
   );
 }

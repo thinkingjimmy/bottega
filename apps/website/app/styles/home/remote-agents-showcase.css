@@ -1,0 +1,711 @@
+/**
+ * [INPUT]: Uses site theme tokens (--ground, --card, --ink, --line, --accent, --green, --app-*, --wall) and the shared .wf-* accordion grammar from ./workflow-showcase.css.
+ * [OUTPUT]: Styles RemoteAgentsShowcase, the Option 4A phone-to-Mac command bridge, the conceptual Agent CLI hub diagram, and the full-bleed embedded HandoffReel stage.
+ * [POS]: Home-only presentation for components/home/remote-agents/, imported after workflow-showcase.css in app/globals.css.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.ra-stage {
+  height: 628px;
+  min-height: 628px;
+  padding: 0;
+  gap: 0;
+}
+
+.ra-stage-pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 28px;
+}
+
+.ra-canvas-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ra-handoff-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ra-mono {
+  font-family: var(--font-mono);
+}
+
+.ra-dot {
+  display: block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.ra-dot--blue {
+  background: #2563eb;
+}
+
+.ra-dot--green {
+  background: #10b981;
+}
+
+/* ── Step 01: Option 4A — Phone -> Relay Bridge -> MacBook Pro ────── */
+.ra-bridge {
+  display: grid;
+  grid-template-columns: 236px 94px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  color: var(--app-fg);
+}
+
+.ra-endpoint {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ra-endpoint--phone {
+  align-items: center;
+}
+
+.ra-beacon-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ra-beacon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* iPhone frame */
+.ra-iphone {
+  width: 232px;
+  padding: 8px;
+  border-radius: 38px;
+  background: #1c1c1e;
+  box-shadow:
+    inset 0 0 0 1.5px #48484a,
+    0 28px 54px -20px rgba(0, 0, 0, 0.44);
+}
+
+.ra-iphone-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 454px;
+  overflow: hidden;
+  border-radius: 30px;
+  background: var(--app-bg);
+  color: var(--app-fg);
+}
+
+.ra-iphone-island {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 58px;
+  height: 16px;
+  border-radius: 9px;
+  background: #000000;
+  transform: translateX(-50%);
+}
+
+.ra-iphone-status {
+  display: flex;
+  justify-content: space-between;
+  height: 32px;
+  padding: 8px 16px 0;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.ra-iphone-net {
+  color: var(--app-muted-fg);
+}
+
+.ra-iphone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.ra-iphone-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ra-iphone-sub {
+  color: var(--app-muted-fg);
+  font-size: 10px;
+}
+
+.ra-iphone-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px;
+  font-size: 11px;
+  line-height: 1.48;
+}
+
+.ra-iphone-prompt {
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.ra-approve-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 11px;
+  background: var(--app-sidebar);
+}
+
+.ra-approve-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ra-approve-head strong {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.ra-approve-agent {
+  color: var(--accent);
+  font-size: 9.5px;
+}
+
+.ra-approve-cmd {
+  padding: 5px 7px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-bg);
+  font-size: 10px;
+}
+
+.ra-approve-ok {
+  padding: 6px;
+  border-radius: 7px;
+  background: #047857;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ra-iphone-sync {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #10b981 12%, transparent);
+  color: var(--green);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ra-iphone-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 9px 11px;
+  padding: 6px 9px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  color: var(--app-muted-fg);
+  font-size: 10.5px;
+}
+
+.ra-iphone-send {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 11px;
+}
+
+/* Center directional relay bridge */
+.ra-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding-top: 22px;
+}
+
+.ra-link-line {
+  stroke: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.ra-link-arrow {
+  stroke: var(--ink);
+}
+
+.ra-link-pulse {
+  fill: var(--green);
+}
+
+.ra-link-pulse--2 {
+  opacity: 0.62;
+}
+
+.ra-link-pulse--3 {
+  opacity: 0.3;
+}
+
+.ra-link-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  text-align: center;
+}
+
+.ra-link-pill strong {
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ra-link-pill span {
+  color: var(--ink-3);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* Right MacBook Pro local execution window */
+.ra-mac {
+  display: flex;
+  height: 454px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--app-sidebar);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    0 38px 78px -28px rgba(0, 0, 0, 0.34);
+}
+
+.ra-mac-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 11px;
+  background: var(--app-bg);
+}
+
+.ra-mac-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.ra-mac-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ra-mac-traffic {
+  gap: 5px;
+  margin-inline-end: 0;
+}
+
+.ra-mac-traffic i {
+  width: 9px;
+  height: 9px;
+}
+
+.ra-mac-title {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-mac-path {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--app-sidebar);
+  color: var(--app-muted-fg);
+  font-size: 10.5px;
+}
+
+.ra-mac-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.ra-mac-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, #10b981 26%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, #10b981 10%, transparent);
+  color: var(--green);
+  font-weight: 600;
+}
+
+.ra-mac-time {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ra-diff-card {
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+}
+
+.ra-diff-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-sidebar);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.ra-diff-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 12px;
+  font-size: 11.5px;
+}
+
+.ra-diff-row + .ra-diff-row {
+  border-top: 1px solid var(--app-border);
+}
+
+.ra-diff-plus {
+  color: var(--green);
+}
+
+.ra-diff-minus {
+  color: var(--app-muted-fg);
+}
+
+.ra-term {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 13px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-sidebar);
+  font-size: 11.5px;
+}
+
+.ra-term-prompt {
+  margin-inline-end: 6px;
+  color: var(--green);
+}
+
+.ra-term-pass {
+  color: var(--green);
+}
+
+.ra-term-next {
+  color: var(--app-muted-fg);
+}
+
+.ra-mac-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px;
+  border-top: 1px solid var(--app-border);
+  background: var(--app-sidebar);
+  color: var(--app-muted-fg);
+  font-size: 11px;
+}
+
+.ra-mac-cli {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--app-fg);
+}
+
+/* ── Step 02: Conceptual Bring-Your-Own-Agents Hub Diagram ────────── */
+.ra-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 820px;
+  padding: 26px 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent),
+    0 36px 80px -28px rgba(0, 0, 0, 0.28);
+}
+
+.ra-hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ra-hub-eyebrow {
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.ra-hub-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ra-hub-agents {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ra-hub-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ground);
+  text-align: center;
+}
+
+.ra-hub-logo {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.ra-hub-logo--multi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-width: 58px;
+  padding-inline: 8px;
+}
+
+.ra-hub-tile strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ra-hub-cmd {
+  color: var(--ink-3);
+  font-size: 10px;
+}
+
+.ra-hub-lines {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+
+.ra-hub-stroke {
+  stroke: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+.ra-hub-stroke-main {
+  stroke: var(--ink);
+}
+
+.ra-hub-node {
+  fill: var(--ink);
+}
+
+.ra-hub-core {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 13px;
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.ra-hub-core-main {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.ra-hub-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.ra-hub-mark img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+}
+
+.ra-hub-core-main strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.ra-hub-core-main span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.ra-hub-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.ra-hub-badges span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ground) 14%, transparent);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.ra-hub-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.ra-hub-pillars strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .ra-stage {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 860 / 610;
+  }
+
+  .ra-stage-pad {
+    padding: 20px;
+  }
+
+  .ra-desc {
+    min-height: calc(3 * 1.72em);
+  }
+}
+
+@media (max-width: 640px) {
+  .ra-stage-pad {
+    padding: 14px;
+  }
+
+  .ra-split .wf-item[data-active] .wf-step-title {
+    font-size: 15px;
+  }
+
+  .ra-desc {
+    min-height: calc(5 * 1.72em);
+  }
+}
+
+@media (max-width: 420px) {
+  .ra-desc {
+    min-height: calc(7 * 1.72em);
+  }
+}

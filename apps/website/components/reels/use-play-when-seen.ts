@@ -42,7 +42,7 @@ const AFTER_REVEAL = 720;
  * 于是重播钮自己不出现，一颗对着静止画面的重播钮本就无话可说。
  * ────────────────────────────────────────────────────────── */
 
-export function usePlayWhenSeen() {
+export function usePlayWhenSeen(delayMs = AFTER_REVEAL) {
   const frame = useRef<HTMLDivElement>(null);
   const [play, setPlay] = useState(false);
   const [run, setRun] = useState(0);
@@ -57,12 +57,16 @@ export function usePlayWhenSeen() {
       setPlay(true);
       return;
     }
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        timer = setTimeout(() => setPlay(true), AFTER_REVEAL);
+        if (delayMs <= 0) {
+          setPlay(true);
+        } else {
+          timer = setTimeout(() => setPlay(true), delayMs);
+        }
       },
       { threshold: 0.35 },
     );
@@ -71,7 +75,7 @@ export function usePlayWhenSeen() {
       observer.disconnect();
       clearTimeout(timer);
     };
-  }, []);
+  }, [delayMs]);
 
   return {
     frame,

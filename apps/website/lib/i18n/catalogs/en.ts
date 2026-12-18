@@ -321,62 +321,101 @@ export const en = {
       },
     },
     agents: {
-      title: ["Bring the Agents you already use.", "Keep the plans you already pay for."],
-      lede: "Run Codex, Claude Code, Kimi Code, OpenCode, and more in one place—with your own accounts or API keys.",
-      roster: {
-        codex: "Official Codex CLI with your account, models, and approval rules.",
-        claude: "Your local Claude Code, with your subscription and all its models.",
-        kimi: "Official Kimi Code CLI, signed in with your own account.",
-        opencode: "OpenCode with every model provider you’ve already configured.",
-      },
-      more: {
-        title: "More Agents",
-        connection: "Built-in or via ACP",
-        description: "Add Pi, or connect Hermes Agent and DeepSeek Harness via local ACP.",
-      },
-      handoff: {
-        eyebrow: "Handoff",
-        title: "Design with one Agent. Build with another.",
-        body: "Claude designs in Canvas, then hands the build to Codex and the mobile review to Kimi. Everything reports back to the same Chat.",
+      title: [
+        "Prompt from your phone. Run on your computer.",
+        "With the Agents you already pay for.",
+      ],
+      lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer through your own CLI logins and subscriptions, and your project files stay on your machine.",
+      showcase: {
+        ariaLabel: "Remote control and multi-Agent capabilities",
+        autoplayPause: "Autoplay",
+        autoplayResume: "Resume",
+        steps: {
+          remote: {
+            title: "Remote control from your phone",
+            description:
+              "Start tasks, watch live file edits, and approve local commands while away from your desk. Bottega Connect relays traffic without centrally storing your chats or project files.",
+          },
+          plans: {
+            title: "Keep your existing Agent plans",
+            description:
+              "Connect straight to the Codex, Claude Code, Kimi Code, OpenCode, or local ACP CLIs already signed in on your computer—no duplicate subscriptions.",
+          },
+          handoff: {
+            title: "Multi-Agent handoff",
+            description:
+              "Claude designs in Canvas, then hands implementation to Codex and mobile checks to Kimi. Every step reports back to the same Chat.",
+          },
+        },
+        bridgePanel: {
+          phoneBeacon: "Away · iPhone 5G",
+          threadTitle: "Offline trail downloads",
+          phoneHost: "Connected to MacBook Pro",
+          prompt: "Add the offline fallback banner and run the tests on my Mac when done.",
+          approvalTitle: "Local command approval",
+          approvedBadge: "✓ Approved on iPhone",
+          phoneStatus: "Received by MacBook Pro · Running tests…",
+          phonePlaceholder: "+ Send next task…",
+          relayTitle: "Relay only",
+          relaySub: "No chat storage",
+          macBeacon: "Home / Office · MacBook Pro",
+          macSynced: "✓ iPhone approval received · Codex resumed",
+          justNow: "Just now",
+          diffTitle: "Local file changes (3 files)",
+          testPass: "✓ 14 passed (1.8s) · offline fallback & retry green",
+          testSyncedBack: "→ Results synced back to iPhone, ready for next step",
+          localCli: "Local Codex CLI",
+          filesStayLocal: "Project files stay on disk",
+        },
+        hubPanel: {
+          eyebrow: "YOUR EXISTING PLANS & CLI LOGINS",
+          status: "Direct official CLIs · No extra subscription",
+          moreTitle: "More Agents",
+          moreSub: "Pi & local ACP",
+          hubTitle: "Bottega local workspace",
+          hubSubtitle: "Launches your official CLIs directly on your machine—no proxy, no markup",
+          badges: ["Official CLI sign-in", "Steer from your phone"],
+          pillars: [
+            {
+              title: "No duplicate plans",
+              body: "Reuse the ChatGPT, Claude, Kimi, or API plans you already pay for.",
+            },
+            {
+              title: "Switch Agents, keep context",
+              body: "Specs, Canvas, and Base stay in your local project folder for any Agent to read.",
+            },
+            {
+              title: "Supported CLI capabilities",
+              body: "Keep your MCP tools, local approval rules, and the supported models from your signed-in CLIs.",
+            },
+          ],
+        },
       },
     },
     trust: {
-      title: ["Yours, on your computer.", "Within reach on your phone."],
-      lede: "Your work stays on your computer. You choose which devices to sync with.",
-      comingSoon: "Coming soon",
+      title: ["Open source. Local files.", "Zero telemetry."],
+      lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Your files stay in a folder you choose, every Agent signs in directly with your own account, and Bottega Connect relays traffic between your devices without centrally storing your chats or project files.",
       claims: {
         folder: {
           title: "Your folder",
           body: "Saved in a folder you choose. Open files without Bottega, and back up by copying.",
         },
+        relayOnly: {
+          title: "Relay-only Connect",
+          body: "Remote connections relay traffic between your devices without centrally storing chats or project files.",
+        },
         noTelemetry: {
           title: "No telemetry",
           body: "No tracking or analytics code. Your usage never gets sent to our servers.",
         },
-        openSource: {
-          title: "Open source",
-          body: "Bottega’s source code is public—anyone can read and audit it.",
-        },
         accounts: {
           title: "Your accounts",
-          body: "Each Agent runs through its own CLI with your login. Bottega never sits in the middle.",
+          body: "Each Agent runs through its official CLI with your own account; Bottega never stores or logs your credentials.",
         },
-        encrypted: {
-          title: "Encrypted sync",
-          body: "Your computer will encrypt Chats before they enter the tunnel.",
+        openSource: {
+          title: "Open source",
+          body: "Bottega’s own code is MIT-licensed—anyone can inspect, audit, and build it themselves.",
         },
-      },
-      sync: {
-        eyebrow: "Sync & remote control",
-        title: "Control your Agents from your phone.",
-        body: "Open your Chats on the web or on mobile. From your phone, start tasks, check progress, and approve changes.",
-        encryption: "End-to-end encryption",
-      },
-      foldables: {
-        eyebrow: "Foldable phones",
-        title: "Unfold for a wider workspace.",
-        body: "On the inner screen, your Chat list sits beside the conversation. Fold the phone to pick up right where you left off.",
-        replay: "Replay unfolding",
       },
       source: {
         eyebrow: "Source & privacy",
@@ -960,6 +999,7 @@ export const en = {
       ageMinutes: "{count}m",
       ageHours: "{count}h",
       ageDays: "{count}d",
+      device: "MacBook Pro",
     },
     sidebarFooter: {
       ringAriaLabel: "{agent} usage: {left}% left",
@@ -1135,16 +1175,6 @@ export const en = {
       exercises: "1324 exercises",
       showing: "Showing 1–24",
       groups: ["Chest", "Upper legs", "Back", "Shoulders", "Arms"],
-    },
-    sync: {
-      device: "MacBook Pro",
-      phone: "iPhone",
-      ask: "Approve the plan and write it.",
-      handledOn: "Handled on {device}",
-      edited: "Edited",
-      editing: "Editing CHANGELOG.md",
-      protectedInTransit: "Protected in transit",
-      runningOn: "Now running on {device}",
     },
     widgets: {
       limits: "AI Limits",

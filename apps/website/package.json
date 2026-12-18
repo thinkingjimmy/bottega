@@ -10,7 +10,6 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "pnpm build",
-    "capture:foldable": "node components/home/stories/foldable/capture-textures.mjs",
     "test:i18n": "node --experimental-strip-types --test lib/i18n/*.test.mjs lib/changelog.test.mjs",
     "audit:i18n": "node --experimental-strip-types scripts/audit-static-i18n.mjs",
     "audit:seo": "node --experimental-strip-types scripts/audit-static-seo.mjs"
@@ -22,14 +21,12 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "remark-gfm": "4.0.1",
-    "thinking-orbs": "0.1.1",
-    "three": "0.180.0"
+    "thinking-orbs": "0.1.1"
   },
   "devDependencies": {
     "@types/node": "^22.20.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/three": "0.180.0",
     "typescript": "5.9.3"
   }
 }

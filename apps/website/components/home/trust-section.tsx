@@ -1,41 +1,29 @@
 /**
- * [INPUT]: Uses localized SiteCatalog and DemoData, the repository URL, Reveal, shared icons, Tile, the Trust figures, and home stories.
- * [OUTPUT]: Exports TrustSection with privacy cards, upcoming encryption labels, and stories for sync, foldable phones, and open source.
- * [POS]: Homepage section for local work and mobile access.
+ * [INPUT]: Uses localized SiteCatalog, the repository URL, Reveal, shared icons, Tile, TerminalFigure, and Story/FigureCard.
+ * [OUTPUT]: Exports TrustSection as the standalone Source & privacy section with five local-first/open-source claims and the terminal build verification row.
+ * [POS]: Third homepage section, dedicated to open source, local files, relay-only Connect transport, and zero telemetry.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
 import { REPO } from "@/lib/release";
 import { D, Glyph, Stroke } from "../icons";
 import { Reveal } from "../reveal";
 import { Tile } from "./figures/dock-marks";
-import { FoldableFigure, SyncFigure } from "./figures/sync-figure";
 import { TerminalFigure } from "./figures/terminal-figure";
-import { FoldableStory } from "./stories/foldable-story";
 import { FigureCard, Story } from "./story";
 
 const CLAIM_TILES = [
   { id: "folder", icon: D.folder, tone: "blue" },
+  { id: "relayOnly", icon: D.shieldCheck, tone: "green" },
   { id: "noTelemetry", icon: D.chartColumn, tone: "graphite" },
   { id: "accounts", icon: D.bot, tone: "fitness" },
-  { id: "encrypted", icon: D.shieldCheck, tone: "green" },
   { id: "openSource", icon: D.gitFork, tone: "violet" },
 ] as const;
 
-export function TrustSection({
-  demo,
-  catalog,
-  locale,
-}: {
-  demo: DemoData;
-  catalog: SiteCatalog;
-  locale: Locale;
-}) {
+export function TrustSection({ catalog, locale }: { catalog: SiteCatalog; locale: Locale }) {
   const copy = catalog.home.trust;
-  const phoneTime = catalog.home.hero.phoneTime;
   return (
     <section className="home-section home-section--table-end" id="local-first">
       <Reveal>
@@ -55,15 +43,7 @@ export function TrustSection({
                   <Tile tone={tone} size={28} lifted>
                     <Stroke d={icon} size={16} width={2.1} />
                   </Tile>
-                  <span>
-                    {claim.title}
-                    {id === "encrypted" && (
-                      <>
-                        {" "}
-                        <span className="coming-soon">{copy.comingSoon}</span>
-                      </>
-                    )}
-                  </span>
+                  <span>{claim.title}</span>
                 </div>
                 <p>{claim.body}</p>
               </div>
@@ -73,32 +53,7 @@ export function TrustSection({
 
         <div className="stories stories--table">
           <Story
-            number="05"
-            eyebrow={copy.sync.eyebrow}
-            title={copy.sync.title}
-            body={copy.sync.body}
-            slug="agents"
-            locale={locale}
-            readMore={catalog.common.readMore}
-            figure={
-              <FigureCard position="55% 60%" fill>
-                <SyncFigure demo={demo} time={phoneTime} />
-              </FigureCard>
-            }
-          >
-            <p>
-              {copy.sync.encryption} <span className="coming-soon">{copy.comingSoon}</span>
-            </p>
-          </Story>
-          <FoldableStory
-            copy={copy.foldables}
-            locale={locale}
-            readMore={catalog.common.readMore}
-            cover={<FoldableFigure demo={demo} time={phoneTime} layout="cover" />}
-            inner={<FoldableFigure demo={demo} time={phoneTime} layout="inner" />}
-          />
-          <Story
-            number="07"
+            number="01"
             eyebrow={copy.source.eyebrow}
             title={copy.source.title}
             body={copy.source.body}
