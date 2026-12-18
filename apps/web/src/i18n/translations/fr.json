@@ -527,6 +527,7 @@
   ],
   "0550e4adbe79adcf": "Impossible de déplacer le message en file d’attente vers le stash",
   "055175efd7248ab4": "Prêt. Continuez pour choisir votre raccourci.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request fusion squash rebase dernière sélection",
   "0570d5c02ae553ab": "Téléchargement local unique ; s’arrête automatiquement à la déconnexion.",
   "0571a101175a0207": [
@@ -10217,6 +10218,7 @@
   "658e08b27c9e0eeb": "Dernière exécution",
   "658f0fb266dfb29d": "Impossible d’ouvrir le fil parent",
   "6594b013f63d2a3a": "Vu",
+  "6595ad358d877e28": "Filtrer les environnements",
   "659c3e2a86becef7": "Vérifier les tickets associés",
   "659c9447469750cf": [
     [

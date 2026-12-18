@@ -11,8 +11,8 @@ import {
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import { part, plural, T, useGT } from "gt-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
 import {
   useReducer,
   useRef,
@@ -22,6 +22,7 @@ import {
 } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
+import { SidebarEnvironmentFilter } from "~/components/sidebar/SidebarEnvironmentFilter";
 import { ProjectRowActions } from "~/components/ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "~/components/ProjectEnvironmentBadge";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
@@ -82,6 +83,10 @@ function ScopeRowIcon(props: { isSelected: boolean; children: ReactNode }) {
 }
 
 export function TopTabProjectScopeMenu({
+  environments,
+  excludedEnvironmentIds,
+  onChangeEnvironmentFilter,
+  hasProjects,
   projectGroups,
   scopedProjectGroups,
   projectScopeKeys,
@@ -91,6 +96,10 @@ export function TopTabProjectScopeMenu({
   onToggleScopeKey,
   onOpenProjectSettings,
 }: {
+  readonly environments: readonly { environmentId: EnvironmentId; label: string }[];
+  readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly onChangeEnvironmentFilter: (next: ReadonlySet<EnvironmentId>) => void;
+  readonly hasProjects: boolean;
   readonly projectGroups: ReadonlyArray<SidebarProjectSnapshot>;
   readonly scopedProjectGroups: ReadonlyArray<SidebarProjectSnapshot>;
   readonly projectScopeKeys: ReadonlyArray<string>;
@@ -101,6 +110,24 @@ export function TopTabProjectScopeMenu({
   readonly onOpenProjectSettings: (group: SidebarProjectSnapshot) => void;
 }) {
   const gt = useGT();
+  const selectedEnvironments = environments.filter(
+    (environment) => !excludedEnvironmentIds.has(environment.environmentId),
+  );
+  const environmentFiltered = selectedEnvironments.length < environments.length;
+  const showEnvironmentFilter = environments.length > 1 || environmentFiltered;
+  const environmentLabel = !environmentFiltered
+    ? gt`All environments`
+    : selectedEnvironments.length === 0
+      ? gt`No environments`
+      : selectedEnvironments.length === 1
+        ? selectedEnvironments[0]!.label
+        : gt`${plural(
+            { count: selectedEnvironments.length },
+            {
+              one: part`${{ count: selectedEnvironments.length }} environments`,
+              other: part`${{ count: selectedEnvironments.length }} environments`,
+            },
+          )}`;
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
   const [menuState, dispatchMenu] = useReducer(reduceSidebarProjectScopeMenuState, {
@@ -126,7 +153,7 @@ export function TopTabProjectScopeMenu({
   ];
   const scopeItems = useOrderWhileOpen(lookupItems, (item) => item.value, menuState.open);
 
-  if (projectGroups.length === 0) {
+  if (!hasProjects) {
     return (
       <SharedTooltipTrigger
         render={
@@ -168,10 +195,13 @@ export function TopTabProjectScopeMenu({
     onOpenProjectSettings(group);
   };
 
-  const buttonLabel =
+  const projectLabel =
     scopedProjectGroups.length > 0
       ? gt`Projects: ${{ projects: scopedProjectGroups.map((p) => p.displayName).join(", ") }}`
       : gt`Projects & add folder`;
+  const buttonLabel = environmentFiltered
+    ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
+    : projectLabel;
 
   return (
     <Combobox
@@ -218,7 +248,7 @@ export function TopTabProjectScopeMenu({
                 aria-label={buttonLabel}
                 data-top-tab-projects=""
                 className={cn(
-                  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors [-webkit-app-region:no-drag] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors [-webkit-app-region:no-drag] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   scopedProjectGroups.length > 0
                     ? "border-border/80 bg-background text-foreground shadow-2xs"
                     : "border-transparent text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
@@ -257,14 +287,21 @@ export function TopTabProjectScopeMenu({
                 />
               </span>
             ) : (
-              <FolderIcon className="size-3.5" />
+              <ListFilterIcon className="size-3.5" />
             )}
+            {environmentFiltered ? (
+              <span
+                aria-hidden
+                className="absolute top-1 right-1 size-1.5 rounded-full bg-warning ring-2 ring-muted dark:ring-sidebar"
+              />
+            ) : null}
           </ComboboxTrigger>
         }
         label={buttonLabel}
         side="bottom"
       />
       <ComboboxPopup
+        maxHeight={showEnvironmentFilter ? "available" : "default"}
         align="start"
         collisionAvoidance={{ side: "flip", align: "shift" }}
         className="w-[min(18rem,var(--available-width))] overflow-hidden"
@@ -386,6 +423,17 @@ export function TopTabProjectScopeMenu({
             );
           }}
         </ComboboxList>
+        {showEnvironmentFilter ? (
+          <SidebarEnvironmentFilter
+            label={environmentLabel}
+            selectedCount={selectedEnvironments.length}
+            environments={environments}
+            excludedEnvironmentIds={excludedEnvironmentIds}
+            machineByEnvironmentId={environmentMachineById}
+            primaryEnvironmentId={primaryEnvironmentId}
+            onChange={onChangeEnvironmentFilter}
+          />
+        ) : null}
       </ComboboxPopup>
     </Combobox>
   );

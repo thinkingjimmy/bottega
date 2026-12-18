@@ -105,7 +105,9 @@ import { registerSettleAndAdvance } from "~/settleAndAdvance";
 import { blockConfirmationShortcut, isInsideKeybindingCapture } from "~/shortcuts/dispatcher";
 import {
   buildSidebarProjectPickerEntries,
+  filterSidebarProjectScopeKeysByEnvironment,
   getSidebarProjectSettingsKey,
+  resolveSidebarProjectScopeKey,
   resolveSidebarProjectScopeKeys,
   type SidebarProjectSnapshot,
 } from "~/sidebarProjectGrouping";
@@ -182,10 +184,12 @@ function readCurrentRouteThreadKey(router: ReturnType<typeof useRouter>): string
 
 function TopTabDraftChips({
   scopedProjectKeys,
+  excludedEnvironmentIds,
   routeDraftId,
   onNavigateToDraft,
 }: {
   readonly scopedProjectKeys: ReadonlySet<string> | null;
+  readonly excludedEnvironmentIds?: ReadonlySet<string>;
   readonly routeDraftId: DraftId | null;
   readonly onNavigateToDraft: (draftId: DraftId) => void;
 }) {
@@ -195,7 +199,7 @@ function TopTabDraftChips({
   const draftsByThreadKey = useComposerDraftStore((store) => store.draftsByThreadKey);
   const entries: Array<{ draftId: DraftId; label: string; session: DraftSessionState }> = [];
   for (const [draftKey, session] of Object.entries(draftThreadsByThreadKey)) {
-    if (session.promotedTo != null) continue;
+    if (session.promotedTo != null || excludedEnvironmentIds?.has(session.environmentId)) continue;
     if (isBaseTableDraftLogicalKey(session.logicalProjectKey)) continue;
     const composer = draftsByThreadKey[draftKey];
     if (!composer || !composerDraftHasUserContent(composer)) continue;
@@ -277,11 +281,17 @@ export function TopTabBar() {
     pathname.startsWith("/apps/") ||
     pathname.startsWith("/projects/");
 
+  const excludedIds = useUiStateStore((s) => s.sidebarExcludedEnvironmentIds);
+  const excludedEnvironmentIds = new Set(excludedIds);
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
-  const serverConfigs = useServerConfigs();
+  const allServerConfigs = useServerConfigs();
+  const serverConfigs =
+    excludedEnvironmentIds.size === 0
+      ? allServerConfigs
+      : new Map([...allServerConfigs].filter(([id]) => !excludedEnvironmentIds.has(id)));
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
-  const projectGroups = useSidebarProjectGroups();
+  const projectGroups = useSidebarProjectGroups(excludedEnvironmentIds);
   const delegatedUnderParent = useDelegatedUnderParent();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const environmentMachineById = useEnvironmentMachines();
@@ -329,7 +339,11 @@ export function TopTabBar() {
     routeDraftRedirect,
   );
 
-  const threads = useQuietThreadShells();
+  const allThreads = useQuietThreadShells();
+  const threads =
+    excludedEnvironmentIds.size === 0
+      ? allThreads
+      : allThreads.filter((thread) => !excludedEnvironmentIds.has(thread.environmentId));
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0
@@ -401,7 +415,20 @@ export function TopTabBar() {
             ),
           ),
         );
-  const projectScopeKey = projectScopeKeys.length === 0 ? null : projectScopeKeys.join("\n");
+  const projectScopeKey = JSON.stringify([projectScopeKeys, excludedIds]);
+  const changeEnvironmentFilter = useStableCallback((next: ReadonlySet<EnvironmentId>) => {
+    const keys = filterSidebarProjectScopeKeysByEnvironment({
+      groups: projectGroups,
+      environmentIds: environments.map((environment) => environment.environmentId),
+      keys: persistedProjectScopeKeys,
+      settings: projectGroupingSettings,
+      excludedEnvironmentIds: next,
+    });
+    useUiStateStore.setState({
+      sidebarExcludedEnvironmentIds: [...next],
+      sidebarProjectScopeKeys: [...keys],
+    });
+  });
 
   // Re-evaluate time-dependent snooze wakes and inbox returns cleanly without polling.
   const nowMinute = useNowMinute();
@@ -728,10 +755,21 @@ export function TopTabBar() {
     });
   });
 
+  const hasEnvironmentFilter = excludedEnvironmentIds.size > 0;
+  const canReuseCurrentProject = shouldCreateNewThreadInCurrentProject(
+    hasEnvironmentFilter,
+    scopeGroups.length,
+    projectGroups.length,
+  );
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
-      scopedProjectGroups: boringSidebarEnabled ? [] : scopedProjectGroups,
+      scopedProjectGroups:
+        hasEnvironmentFilter && scopeGroups.length === 1
+          ? scopeGroups
+          : boringSidebarEnabled
+            ? []
+            : scopedProjectGroups,
       viewed: newThreadContext.activeThread ?? newThreadContext.activeDraftThread,
     });
     if (scopedProjectRef) {
@@ -743,13 +781,7 @@ export function TopTabBar() {
       );
       return;
     }
-    if (
-      shouldCreateNewThreadInCurrentProject(
-        event?.shiftKey ?? false,
-        scopeGroups.length,
-        projectGroups.length,
-      )
-    ) {
+    if (event?.shiftKey || canReuseCurrentProject) {
       void startNewThreadFromContext({
         activeDraftThread: newThreadContext.activeDraftThread,
         activeThread: newThreadContext.activeThread ?? undefined,
@@ -776,16 +808,21 @@ export function TopTabBar() {
   const searchShortcutLabel = shortcutLabelForCommand(keybindings, "commandPalette.toggle");
   const newThreadShortcutLabel =
     shortcutLabelForCommand(keybindings, "chat.new") ??
-    (shouldCreateNewThreadInCurrentProject(false, scopeGroups.length, projectGroups.length)
-      ? shortcutLabelForCommand(keybindings, "chat.newLocal")
-      : undefined);
+    (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
 
   const serverConfigEnvironments = new Set<string>(serverConfigs.keys());
   const toggleScopeKey = (key: string) =>
     setPersistedProjectScopeKeys(
       projectScopeKeys.includes(key)
-        ? projectScopeKeys.filter((candidate) => candidate !== key)
-        : [...projectScopeKeys, key],
+        ? persistedProjectScopeKeys.filter(
+            (candidate) =>
+              resolveSidebarProjectScopeKey({
+                groups: projectGroups,
+                key: candidate,
+                settings: projectGroupingSettings,
+              }) !== key,
+          )
+        : [...persistedProjectScopeKeys, key],
     );
 
   return (
@@ -801,6 +838,10 @@ export function TopTabBar() {
       {/* Left fixed cluster: Add folder / Project scope, Search, Apps */}
       <div className="mb-1 flex h-7 shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]">
         <TopTabProjectScopeMenu
+          environments={environments}
+          excludedEnvironmentIds={excludedEnvironmentIds}
+          onChangeEnvironmentFilter={changeEnvironmentFilter}
+          hasProjects={projects.length > 0 || excludedIds.length > 0}
           projectGroups={projectGroups}
           scopedProjectGroups={scopedProjectGroups}
           projectScopeKeys={projectScopeKeys}
@@ -847,6 +888,7 @@ export function TopTabBar() {
         <TooltipProvider delay={150} closeDelay={0} timeout={400}>
           <TopTabDraftChips
             scopedProjectKeys={scopedProjectKeys}
+            excludedEnvironmentIds={excludedEnvironmentIds}
             routeDraftId={activeTabDraftId}
             onNavigateToDraft={navigateToDraft}
           />

@@ -527,6 +527,7 @@
   ],
   "0550e4adbe79adcf": "Could not move the queued message to the stash",
   "055175efd7248ab4": "Ready. Continue to choose your shortcut.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request merge squash rebase last selected",
   "0570d5c02ae553ab": "One-time local download; stops automatically on sign-out.",
   "0571a101175a0207": [
@@ -10022,6 +10023,7 @@
   "658e08b27c9e0eeb": "Last run",
   "658f0fb266dfb29d": "Could not open the parent thread",
   "6594b013f63d2a3a": "Viewed",
+  "6595ad358d877e28": "Filter environments",
   "659c3e2a86becef7": "Check linked issues",
   "659c9447469750cf": [
     [

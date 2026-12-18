@@ -560,6 +560,7 @@
   ],
   "0550e4adbe79adcf": "Nie udało się przenieść wiadomości z kolejki do schowka",
   "055175efd7248ab4": "Gotowe. Przejdź dalej, aby wybrać swój skrót.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request scalenie squash rebase ostatnio wybrane",
   "0570d5c02ae553ab": "Jednorazowe pobranie lokalne; zatrzymuje się automatycznie po wylogowaniu.",
   "0571a101175a0207": [
@@ -10746,6 +10747,7 @@
   "658e08b27c9e0eeb": "Ostatnie uruchomienie",
   "658f0fb266dfb29d": "Nie udało się otworzyć wątku nadrzędnego",
   "6594b013f63d2a3a": "Przeglągnięte",
+  "6595ad358d877e28": "Filtruj środowiska",
   "659c3e2a86becef7": "Sprawdź powiązane zgłoszenia",
   "659c9447469750cf": [
     [

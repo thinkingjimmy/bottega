@@ -521,6 +521,7 @@
   ],
   "0550e4adbe79adcf": "Não foi possível mover a mensagem da fila para o stash",
   "055175efd7248ab4": "Pronto. Continue para escolher seu atalho.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request merge mesclar squash rebase último selecionado",
   "0570d5c02ae553ab": "Download local único; para automaticamente ao sair da conta.",
   "0571a101175a0207": [
@@ -10146,6 +10147,7 @@
   "658e08b27c9e0eeb": "Última execução",
   "658f0fb266dfb29d": "Não foi possível abrir a thread principal",
   "6594b013f63d2a3a": "Visto",
+  "6595ad358d877e28": "Filtrar ambientes",
   "659c3e2a86becef7": "Verificar as issues vinculadas",
   "659c9447469750cf": [
     [

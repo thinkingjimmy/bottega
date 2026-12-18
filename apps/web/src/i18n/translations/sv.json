@@ -518,6 +518,7 @@
   ],
   "0550e4adbe79adcf": "Det gick inte att flytta det köade meddelandet till stashen",
   "055175efd7248ab4": "Klart. Fortsätt för att välja ditt kortkommando.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request merge squash rebase senast vald",
   "0570d5c02ae553ab": "Engångsnedladdning lokalt; stoppas automatiskt vid utloggning.",
   "0571a101175a0207": [
@@ -10088,6 +10089,7 @@
   "658e08b27c9e0eeb": "Senaste körning",
   "658f0fb266dfb29d": "Kunde inte öppna den överordnade tråden",
   "6594b013f63d2a3a": "Visad",
+  "6595ad358d877e28": "Filtrera miljöer",
   "659c3e2a86becef7": "Kontrollera länkade ärenden",
   "659c9447469750cf": [
     [

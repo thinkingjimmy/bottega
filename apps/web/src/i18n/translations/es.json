@@ -522,6 +522,7 @@
   ],
   "0550e4adbe79adcf": "No se pudo mover el mensaje en cola al stash",
   "055175efd7248ab4": "Listo. Continúa para elegir tu atajo.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request fusionar squash rebase último seleccionado",
   "0570d5c02ae553ab": "Descarga local única; se detiene automáticamente al cerrar sesión.",
   "0571a101175a0207": [
@@ -10157,6 +10158,7 @@
   "658e08b27c9e0eeb": "Última ejecución",
   "658f0fb266dfb29d": "No se pudo abrir el hilo principal",
   "6594b013f63d2a3a": "Visto",
+  "6595ad358d877e28": "Filtrar entornos",
   "659c3e2a86becef7": "Comprobar las issues vinculadas",
   "659c9447469750cf": [
     [
