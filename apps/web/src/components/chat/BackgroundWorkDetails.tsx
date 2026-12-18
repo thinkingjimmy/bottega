@@ -89,7 +89,7 @@ function BackgroundWorkDetailsContent(props: {
       className="grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity] duration-200 ease-out starting:grid-rows-[0fr] starting:opacity-0 motion-reduce:transition-none"
     >
       <div className="min-h-0 overflow-hidden">
-        <div className="mb-1.5 max-h-96 overflow-y-auto px-2 pe-2.5 [&>section:not(:first-child)]:pt-1">
+        <div className="relative mb-1.5 max-h-96 overflow-y-auto px-2 pe-2.5 [&>section:not(:first-child)]:pt-1">
           {props.rows.map(({ task, item, command, label, isCommandLabel, progress }, index) => {
             // bottega: Headings distinguish grouped terminals while a longer invocation stays available below.
             const commandHeading = isCommandLabel && props.rows.length > 1;
