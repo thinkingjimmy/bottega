@@ -130,6 +130,6 @@ export function laneRowTitleFlexClassName(props: {
   return "min-w-0 flex-1";
 }
 
-/** Text items of a lane line share this text size, gap and clipping. */
+/** Text items of a lane line share this text size, gap and clipping, with right margin for corner icon overhang. */
 export const LANE_LINE_CLASS_NAME =
-  "mt-0.5 flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap) overflow-x-clip text-secondary-label text-xs";
+  "mt-0.5 -mr-1 flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap) overflow-x-clip pr-1 text-secondary-label text-xs";

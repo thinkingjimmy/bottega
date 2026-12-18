@@ -1,5 +1,5 @@
 /**
- * [INPUT]: createOnboardingSky, laneRowTitleFlexClassName, renderLaneRowLines, SidebarStatusText, TopStatusIcon, ProviderInstanceIcon, SidebarAgentRingGlyph, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
+ * [INPUT]: createOnboardingSky, laneRowTitleFlexClassName, renderLaneRowLines, SidebarPinnedProjectIcon, SidebarStatusText, TopStatusIcon, ProviderInstanceIcon, SidebarAgentRingGlyph, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
  * [OUTPUT]: SidebarPreviewStage — lane-faithful Bottega sidebar preview with live footer usage display, FLIP reorganization, and Z1 whole-sidebar smooth camera zoom in Level 2.
  * [POS]: Right-hand live preview pane inside apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
  * [PROTOCOL]: Update this header when making changes.
@@ -34,6 +34,7 @@ import {
   laneRowTitleFlexClassName,
   renderLaneRowLines,
 } from "~/bottega/sidebar/rows/LaneRowContent";
+import { SidebarPinnedProjectIcon } from "~/bottega/sidebar/rows/SidebarPinnedProjectIcon";
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 import { SidebarGridIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
@@ -474,14 +475,16 @@ export function SidebarPreviewStage({
 
     return {
       projectIcon: (
-        <span
-          className={cn(
-            "grid size-3.5 shrink-0 place-items-center rounded-sm text-5xs font-bold tracking-tight",
-            PROJECT_BADGE_CLASS[project.color],
-          )}
-        >
-          {project.initials}
-        </span>
+        <SidebarPinnedProjectIcon pinned={Boolean(thread.pinned)} size="sm">
+          <span
+            className={cn(
+              "grid size-3.5 shrink-0 place-items-center rounded-sm text-5xs font-bold tracking-tight",
+              PROJECT_BADGE_CLASS[project.color],
+            )}
+          >
+            {project.initials}
+          </span>
+        </SidebarPinnedProjectIcon>
       ),
       projectName: (
         <span className="min-w-0 truncate text-2xs text-sidebar-muted-foreground">

@@ -38,6 +38,8 @@ import {
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 // bottega: Hover-revealed unpin icon button placed left of Snooze.
 import { SidebarThreadUnpinButton } from "~/bottega/sidebar/rows/SidebarThreadUnpinButton";
+// bottega: Project icon wrapper that overlays a bare corner pin badge on pinned card rows.
+import { SidebarThreadProjectIcon } from "~/bottega/sidebar/rows/SidebarPinnedProjectIcon";
 // bottega: Warm remote origins and prefetch cached HTML renders when hovering sidebar threads.
 import { useSidebarThreadHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPrefetch";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
@@ -1627,6 +1629,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     props.isPinned && props.pinningSupported && canOperateThread && !sortable?.isDragging ? (
       <SidebarThreadUnpinButton onClick={handleUnpinClick} />
     ) : null;
+  // bottega: Reuse one pinned-aware project icon element across default and lane-customized cards.
+  const cardProjectIcon = props.project ? (
+    <SidebarThreadProjectIcon
+      project={props.project}
+      fallbackProjects={projectIconFallbacks}
+      isPinned={props.isPinned}
+      isDragging={Boolean(sortable?.isDragging)}
+      dragOverPinned={props.dragOverPinned}
+      dropVerb={props.dropVerb}
+    />
+  ) : null;
 
   const diff = latestRunDiff(thread);
   // bottega: Reserve card space for task branches and worktree indicators.
@@ -1735,18 +1748,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     laneLayout === null
       ? null
       : {
-          projectIcon: props.project ? (
-            <ProjectFavicon
-              project={props.project}
-              fallbackProjects={projectIconFallbacks}
-              className={cn(
-                "size-4 shrink-0",
-                variant === "outline" &&
-                  variantAction === "unsettle" &&
-                  `transition-opacity ${DIMMED_PROJECT_ICON_CLASS_NAME}`,
-              )}
-            />
-          ) : null,
+          // bottega: Reuse the pinned-aware card project icon when lane layout includes projectIcon.
+          projectIcon: cardProjectIcon,
           projectName: props.projectDisplayName ? (
             <span className="min-w-0 truncate font-normal text-secondary-label text-xs">
               {props.projectDisplayName}
@@ -2186,13 +2189,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 </>
               ) : (
                 <>
-                  {props.project ? (
-                    <ProjectFavicon
-                      project={props.project}
-                      fallbackProjects={projectIconFallbacks}
-                      className="size-4 shrink-0"
-                    />
-                  ) : null}
+                  {/* bottega: Mark pinned thread icons with a bottom-right corner pin badge. */}
+                  {cardProjectIcon}
                   {hostPressureIcon}
                   {props.projectDisplayName ? (
                     <span
