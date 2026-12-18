@@ -114,6 +114,7 @@ import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./time
 import {
   MESSAGE_HEADING_LEVEL,
   MessageAuthorHeading,
+  OwnerMessageAuthorContext,
   TimelineRowTimestamp,
 } from "./TimelineRowParts";
 import { linkPastedSecretReferences } from "@t3tools/client-runtime/secret-request";
@@ -741,6 +742,10 @@ function UserTimelineRow({
   const userMessage = resolveUserMessagePresentation(row.message, m);
   // bottega: Requests from Design keep their original note and card reference in history.
   const artifactFeedback = userMessage.artifactFeedback;
+  const ownerAuthor =
+    use(OwnerMessageAuthorContext) ?? gt({ context: "author of the user's own message" })`You`;
+  // bottega: Use Bottega as the app-authored heading for screen readers.
+  const author = userMessage.attribution === "t3code" ? "Bottega" : ownerAuthor;
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
   const [expanded, setExpanded] = useState(false);
@@ -1198,9 +1203,7 @@ function UserTimelineRow({
         // bottega: The stack uses the space beside the bubble for its disclosure.
         <div className={cn("flex justify-end", stacked ? "max-w-full" : "max-w-[80%]")}>
           {/* The heading leads the media so screen readers reach it before the images. */}
-          <MessageAuthorHeading>
-            {gt({ context: "author of the user's own message" })`You`}
-          </MessageAuthorHeading>
+          <MessageAuthorHeading>{author}</MessageAuthorHeading>
           {mediaBlock}
         </div>
       ) : null}
@@ -1209,11 +1212,7 @@ function UserTimelineRow({
           className="flex max-w-[80%] flex-col items-end gap-1"
           onCopyCapture={onBodyCopyCapture}
         >
-          {mediaAboveText ? null : (
-            <MessageAuthorHeading>
-              {gt({ context: "author of the user's own message" })`You`}
-            </MessageAuthorHeading>
-          )}
+          {mediaAboveText ? null : <MessageAuthorHeading>{author}</MessageAuthorHeading>}
           <UserFileCards files={otherUserFiles} copyMarkdownFor={fileCopyMarkdown} />
         </div>
       ) : null}
@@ -1238,7 +1237,7 @@ function UserTimelineRow({
             {folded
               ? senderLabel
               : userMessage.guestName === undefined
-                ? gt({ context: "author of the user's own message" })`You`
+                ? author
                 : gt`${{ name: userMessage.guestName }} (guest)`}
           </MessageAuthorHeading>
         )}
