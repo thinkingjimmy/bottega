@@ -865,7 +865,7 @@ describe("sidebar thread card layout", () => {
     expect(card?.textContent).not.toContain("web");
   });
 
-  // bottega: Verify Woke hover/focus swaps to the blue Woke alarm menu and falls back locally when a loaded server omits lastVisitedAt.
+  // bottega: Verify Woke hover/focus swaps to a one-click neutral dismiss button, restores Snooze in place, and falls back locally when a loaded server omits lastVisitedAt.
   it("replaces the wake status with row actions on hover and keyboard focus", async () => {
     vi.mocked(useNowMinute).mockReturnValue("2026-01-01T10:01");
     const { lastVisitedAt: _ignored, ...baseThread } = layoutThread();
@@ -883,25 +883,24 @@ describe("sidebar thread card layout", () => {
       await using rendered = await renderCardWithLayout({}, thread);
       const card = rendered.screen.getByTestId("sidebar-row-card");
       const woke = card.getByText("Woke", { exact: true });
-      const snooze = card.getByRole("button", { name: "Woke from snooze" });
+      const dismissWoke = card.getByRole("button", { name: "Dismiss Woke notification" });
       const isWokeVisible = () => woke.element().checkVisibility({ opacityProperty: true });
       expect(isWokeVisible()).toBe(true);
       await userEvent.hover(card);
-      expect(snooze.element().checkVisibility({ opacityProperty: true })).toBe(true);
+      expect(dismissWoke.element().checkVisibility({ opacityProperty: true })).toBe(true);
+      expect(dismissWoke.element().getAttribute("aria-haspopup")).toBeNull();
       expect(isWokeVisible()).toBe(false);
       await commands.resetPointer();
       expect(isWokeVisible()).toBe(true);
       expect(woke.element().closest("button")).toBeNull();
       (card.element() as HTMLElement).focus();
       await userEvent.tab();
-      await expect.element(snooze).toHaveFocus();
+      await expect.element(dismissWoke).toHaveFocus();
       expect(isWokeVisible()).toBe(false);
-      // Opening the Woke alarm menu offers Dismiss Woke notification first and clears Woke.
-      await userEvent.click(snooze);
-      const dismissWoke = page.getByRole("menuitem", { name: "Dismiss Woke notification" });
-      await expect.element(dismissWoke).toBeVisible();
+      // Clicking the one-click dismiss control clears Woke immediately and restores Snooze in place.
       await userEvent.click(dismissWoke);
       await expect.element(card.getByText("Woke", { exact: true })).not.toBeInTheDocument();
+      await expect.element(card.getByRole("button", { name: "Snooze thread" })).toBeInTheDocument();
     } finally {
       vi.mocked(readEnvironmentServerConfigLoaded).mockRestore();
       vi.mocked(readThreadShell).mockRestore();
