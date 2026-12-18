@@ -107,10 +107,12 @@ export function ProductComposer({
 export function ProductComposerFrame({
   placeholder,
   draft,
+  leading,
   children,
 }: {
   placeholder: string;
   draft?: string;
+  leading?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -122,6 +124,7 @@ export function ProductComposerFrame({
         <span className="tool-round" aria-hidden="true">
           <Stroke d={D.plus} size={16} />
         </span>
+        {leading}
         <div className="composer-right">
           {children}
           <span className="send" aria-hidden="true">
