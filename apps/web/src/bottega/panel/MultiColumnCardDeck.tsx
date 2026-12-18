@@ -665,6 +665,7 @@ export function MultiColumnCardDeck(props: {
   readonly shelfActive: boolean;
   readonly compactSheet: boolean;
   readonly sheetOpen: boolean;
+  readonly layoutRevision?: number | undefined;
   readonly previewServerEpoch: string | null;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
@@ -754,7 +755,7 @@ export function MultiColumnCardDeck(props: {
   const stableMountedCards = [...props.mountedCards].toSorted((left, right) =>
     left.card.id < right.card.id ? -1 : left.card.id > right.card.id ? 1 : 0,
   );
-  const layoutVersion = `${props.compactSheet ? "sheet" : props.shelfActive ? "shelf" : "plain"}:${visibleCardIds.join(",")}`;
+  const layoutVersion = `${props.compactSheet ? "sheet" : props.shelfActive ? "shelf" : "plain"}:${visibleCardIds.join(",")}:${props.layoutRevision ?? 0}`;
 
   const handleDragEnd = (event: DragEndEvent) => {
     const overId = event.over?.id;

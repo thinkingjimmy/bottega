@@ -131,6 +131,7 @@ export function MultiColumnResizeHandle(props: {
       }}
       className={cn(
         "relative z-30 h-full w-full cursor-col-resize touch-none select-none outline-none",
+        "[[data-multi-column-transitioning=true]_&]:pointer-events-none [[data-multi-column-transitioning=true]_&]:opacity-0",
         "before:absolute before:inset-y-0 before:-inset-x-[3px] before:content-['']",
         "after:pointer-events-none after:absolute after:inset-y-4 after:left-1/2 after:w-[2px] after:-translate-x-1/2 after:rounded-full after:bg-transparent after:transition-colors after:duration-150",
         "hover:after:bg-sidebar-border focus-visible:after:bg-primary/60 data-[resizing=true]:after:bg-primary/60",

@@ -458,4 +458,163 @@ describe("MultiColumnWorkspaceShell", () => {
       expect(mainCol.getBoundingClientRect().width - startMainWidth).toBeGreaterThan(20);
     });
   });
+
+  it("animates the main column shrinking when adding a card and expanding when collapsing from multiple columns back to single column", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+
+    await using screen = await render(<TestMultiColumnHarness previewSessions={{}} />);
+
+    const shellOf = () =>
+      screen.container.querySelector<HTMLElement>("[data-multi-column-workspace]")!;
+    const mainColOf = () =>
+      screen.container.querySelector<HTMLElement>(
+        "[data-multi-column-workspace] > div:not([data-multi-column-top-shelf]):not([data-multi-column-resize-handle])",
+      )!;
+
+    // Initial mount must not run a layout transition.
+    expect(shellOf().getAnimations()).toHaveLength(0);
+    const idleRect = mainColOf().getBoundingClientRect();
+
+    // 1 column -> 2 columns: main column shrinks horizontally and moves down for the top shelf.
+    await userEvent.click(screen.getByRole("button", { name: "Add card" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Chat" }));
+
+    await vi.waitFor(() => {
+      expect(shellOf().getAttribute("data-multi-column-workspace")).toBe("active");
+    });
+
+    const shrinkAnim = shellOf().getAnimations()[0];
+    expect(shrinkAnim).toBeDefined();
+    shrinkAnim!.pause();
+    shrinkAnim!.currentTime = 0;
+    const shrinkStartRect = mainColOf().getBoundingClientRect();
+    expect(Math.abs(shrinkStartRect.width - idleRect.width)).toBeLessThanOrEqual(4);
+
+    shrinkAnim!.currentTime = 100;
+    const shrinkMidRect = mainColOf().getBoundingClientRect();
+
+    shrinkAnim!.finish();
+    const twoColRect = mainColOf().getBoundingClientRect();
+
+    expect(shrinkMidRect.width).toBeLessThan(idleRect.width - 40);
+    expect(shrinkMidRect.width).toBeGreaterThan(twoColRect.width + 20);
+    expect(shrinkMidRect.top).toBeGreaterThan(idleRect.top + 4);
+    expect(shrinkMidRect.top).toBeLessThan(twoColRect.top - 2);
+
+    // Add a 3rd column, then collapse all cards (3 columns -> 1 column idle).
+    useRightPanelStore.getState().open(THREAD_REF, "diff");
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll("[data-multi-column-card]").length).toBe(2);
+    });
+    for (const anim of shellOf().getAnimations()) anim.finish();
+    const threeColRect = mainColOf().getBoundingClientRect();
+    expect(threeColRect.width).toBeLessThan(twoColRect.width - 80);
+
+    useRightPanelStore.getState().closeAllSurfaces(THREAD_REF);
+    await vi.waitFor(() => {
+      expect(shellOf().getAttribute("data-multi-column-workspace")).toBe("idle");
+      expect(document.querySelectorAll("[data-multi-column-card]").length).toBe(0);
+    });
+
+    const expandAnim = shellOf().getAnimations()[0];
+    expect(expandAnim).toBeDefined();
+    expandAnim!.pause();
+    expandAnim!.currentTime = 0;
+    const expandStartRect = mainColOf().getBoundingClientRect();
+    expect(Math.abs(expandStartRect.width - threeColRect.width)).toBeLessThanOrEqual(4);
+    expect(Math.abs(expandStartRect.top - threeColRect.top)).toBeLessThanOrEqual(2);
+
+    expandAnim!.currentTime = 100;
+    const expandMidRect = mainColOf().getBoundingClientRect();
+
+    expandAnim!.finish();
+    const restoredIdleRect = mainColOf().getBoundingClientRect();
+
+    expect(expandMidRect.width).toBeGreaterThan(threeColRect.width + 60);
+    expect(expandMidRect.width).toBeLessThan(restoredIdleRect.width - 20);
+    expect(expandMidRect.top).toBeLessThan(threeColRect.top - 4);
+    expect(expandMidRect.top).toBeGreaterThan(restoredIdleRect.top + 2);
+    expect(Math.abs(restoredIdleRect.width - idleRect.width)).toBeLessThanOrEqual(2);
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll("[data-multi-column-exit-ghost]").length).toBe(0);
+    });
+
+    // Minimizing the last visible card (2 columns -> 1 column with shelf active) expands smoothly
+    // while keeping the top shelf anchored to the full container width.
+    useRightPanelStore.getState().open(THREAD_REF, "diff");
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-multi-column-card="diff"]')).not.toBeNull();
+    });
+    for (const anim of shellOf().getAnimations()) anim.finish();
+    const beforeMinRect = mainColOf().getBoundingClientRect();
+    const fullShelfWidth = document
+      .querySelector<HTMLElement>("[data-multi-column-top-shelf]")!
+      .getBoundingClientRect().width;
+
+    useRightPanelStore.getState().minimizeSurfaces(THREAD_REF, ["diff"]);
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-multi-column-minimized-chip="diff"]')).not.toBeNull();
+    });
+    const minExpandAnim = shellOf().getAnimations()[0];
+    expect(minExpandAnim).toBeDefined();
+    expect(document.querySelector('[data-multi-column-exit-ghost="diff"]')).not.toBeNull();
+    minExpandAnim!.pause();
+    minExpandAnim!.currentTime = 0;
+    const shelfWidthAtStart = document
+      .querySelector<HTMLElement>("[data-multi-column-top-shelf]")!
+      .getBoundingClientRect().width;
+    expect(Math.abs(shelfWidthAtStart - fullShelfWidth)).toBeLessThanOrEqual(2);
+
+    minExpandAnim!.currentTime = 100;
+    const minExpandMidRect = mainColOf().getBoundingClientRect();
+    const shelfWidthAtMid = document
+      .querySelector<HTMLElement>("[data-multi-column-top-shelf]")!
+      .getBoundingClientRect().width;
+    expect(Math.abs(shelfWidthAtMid - fullShelfWidth)).toBeLessThanOrEqual(2);
+    expect(minExpandMidRect.width).toBeGreaterThan(beforeMinRect.width + 40);
+    expect(minExpandMidRect.width).toBeLessThan(idleRect.width - 20);
+
+    // Interrupting a running collapse by restoring a card preserves live main-column width continuity
+    // instead of snapping to full width.
+    const liveMainWidthBeforeInterrupt = minExpandMidRect.width;
+    useRightPanelStore.getState().restoreSurfaces(THREAD_REF, ["diff"], "diff");
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-multi-column-card="diff"]')).not.toBeNull();
+    });
+    const reversedAnim = shellOf().getAnimations()[0];
+    expect(reversedAnim).toBeDefined();
+    reversedAnim!.pause();
+    reversedAnim!.currentTime = 0;
+    const reversedStartRect = mainColOf().getBoundingClientRect();
+    expect(Math.abs(reversedStartRect.width - liveMainWidthBeforeInterrupt)).toBeLessThanOrEqual(4);
+    reversedAnim!.finish();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll("[data-multi-column-exit-ghost]").length).toBe(0);
+    });
+
+    // Changing root interface font size updates rem-scaled shelf height and idle padding without a vertical jump.
+    const prevRootFontSize = document.documentElement.style.fontSize;
+    try {
+      document.documentElement.style.fontSize = "20px";
+      const beforeFontScaleCloseRect = mainColOf().getBoundingClientRect();
+      useRightPanelStore.getState().closeAllSurfaces(THREAD_REF);
+      await vi.waitFor(() => {
+        expect(shellOf().getAttribute("data-multi-column-workspace")).toBe("idle");
+      });
+      const fontScaleExpandAnim = shellOf().getAnimations()[0];
+      expect(fontScaleExpandAnim).toBeDefined();
+      fontScaleExpandAnim!.pause();
+      fontScaleExpandAnim!.currentTime = 0;
+      const fontScaleStartRect = mainColOf().getBoundingClientRect();
+      expect(Math.abs(fontScaleStartRect.top - beforeFontScaleCloseRect.top)).toBeLessThanOrEqual(
+        2,
+      );
+      fontScaleExpandAnim!.finish();
+      const fontScaleEndRect = mainColOf().getBoundingClientRect();
+      expect(Math.abs(fontScaleEndRect.top - 5)).toBeLessThanOrEqual(1);
+    } finally {
+      document.documentElement.style.fontSize = prevRootFontSize;
+    }
+  });
 });

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active thread panel state, responsive breakpoint state, preview metadata, launcher actions, main conversation children, and fallback right panel.
- * [OUTPUT]: Unified Multi-column workspace hook (with effective-layout quota host sync), framing CSS constants, header control, and MultiColumnWorkspaceShell hosting both wide equal-width cards and the narrow-screen sheet under one stable tree.
+ * [OUTPUT]: Unified Multi-column workspace hook (with effective-layout quota host sync), framing CSS constants, header control, and MultiColumnWorkspaceShell hosting animated equal-width cards and the narrow-screen sheet under one stable tree.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,10 +19,10 @@ import { T, useGT } from "gt-react";
 import { PanelRightOpenIcon } from "lucide-react";
 import {
   useLayoutEffect,
+  useState,
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
-  type Ref,
 } from "react";
 
 import { openArtifactList } from "~/bottega/apps/appRpc";
@@ -31,6 +31,7 @@ import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPrev
 import { Button } from "~/components/ui/button";
 import { useClientSettings } from "~/hooks/useSettings";
 import type { ShortcutMatchContext } from "~/keybindings";
+import { cn } from "~/lib/utils";
 import {
   readActivePreviewSessions,
   setActivePreviewTab,
@@ -54,6 +55,7 @@ import {
   type MultiColumnCard,
   type MultiColumnDeck,
 } from "./multiColumnDeck.logic";
+import { MULTI_COLUMN_TOP_SHELF_HEIGHT } from "./multiColumnMotion.logic";
 import { MultiColumnResizeHandle } from "./MultiColumnResizeHandle";
 import {
   buildMultiColumnGridTemplateColumns,
@@ -66,6 +68,7 @@ import {
 } from "./multiColumnResize.logic";
 import { registerMultiColumnQuotaHost } from "./multiColumnStore.logic";
 import { MultiColumnTopShelf } from "./MultiColumnTopShelf";
+import { useMultiColumnTransition } from "./useMultiColumnTransition";
 
 export type MultiColumnAddActionProps = Omit<
   MultiColumnAddMenuProps,
@@ -96,7 +99,7 @@ export interface MultiColumnWorkspaceState {
 
 export interface MultiColumnWorkspaceShellProps {
   readonly workspace: MultiColumnWorkspaceState;
-  readonly containerRef?: Ref<HTMLDivElement> | undefined;
+  readonly containerRef?: ((node: HTMLDivElement | null) => void) | undefined;
   readonly mainThreadTitle: string;
   readonly activeSurfaceId: string | null;
   readonly rightPanelOpen: boolean;
@@ -122,10 +125,11 @@ export interface MultiColumnWorkspaceShellProps {
 
 /**
  * Frames ChatView's main conversation column as a first-class workspace card on the sidebar canvas
- * when the Multi-column top shelf is active.
+ * whenever Labs Multi-column cards are active (both idle single-column and multi-column) so adding
+ * or closing cards smoothly shrinks and expands the same card element without re-wrapping.
  */
 export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
-  "[[data-multi-column-workspace=active]>&]:row-start-2 [[data-multi-column-workspace=active]>&]:col-start-1 [[data-multi-column-workspace=active]>&]:overflow-hidden [[data-multi-column-workspace=active]>&]:rounded-xl [[data-multi-column-workspace=active]>&]:border [[data-multi-column-workspace=active]>&]:border-border/80 [[data-multi-column-workspace=active]>&]:bg-background [[data-multi-column-workspace=active]>&]:surface-grain [[data-multi-column-workspace=active]>&]:shadow-sm/5";
+  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:col-start-1 [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5";
 
 /**
  * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the
@@ -165,21 +169,33 @@ function focusMultiColumnCard(threadRef: ScopedThreadRef, card: MultiColumnCard)
 }
 
 function multiColumnWorkspaceContainerProps(
+  cardsActive: boolean,
   shelfActive: boolean,
   fractions: readonly number[],
 ): { readonly className: string; readonly style: CSSProperties | undefined } {
-  if (!shelfActive) {
+  if (!cardsActive) {
     return {
       className: "relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background",
       style: undefined,
     };
   }
   return {
-    className:
-      "relative grid min-h-0 min-w-0 flex-1 gap-0 overflow-hidden bg-sidebar surface-grain pl-0 pr-1 pb-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:pl-1 [[data-sidebar-drag-state=collapsed]_&]:pl-1 motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-sidebar-drag-state]_&]:transition-none! [&[data-multi-column-resizing=true]_iframe]:pointer-events-none [&[data-multi-column-resizing=true]_webview]:pointer-events-none",
+    className: cn(
+      "relative grid min-h-0 min-w-0 flex-1 gap-0 overflow-hidden bg-sidebar surface-grain pl-0 pr-1 pb-1",
+      shelfActive
+        ? "pt-0 [--workspace-topbar-height:var(--workspace-window-topbar-height)]"
+        : "pt-1 [--workspace-topbar-height:calc(var(--workspace-window-topbar-height)_-_0.5rem_-_2px)]",
+      "[[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:pl-1 [[data-sidebar-drag-state=collapsed]_&]:pl-1 motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-sidebar-drag-state]_&]:transition-none!",
+      "[&[data-multi-column-transitioning=true]]:isolate",
+      "[&[data-multi-column-resizing=true]_iframe]:pointer-events-none [&[data-multi-column-resizing=true]_webview]:pointer-events-none",
+    ),
     style: {
-      gridTemplateRows: "auto minmax(0, 1fr)",
-      gridTemplateColumns: buildMultiColumnGridTemplateColumns(fractions),
+      gridTemplateRows: shelfActive
+        ? `${MULTI_COLUMN_TOP_SHELF_HEIGHT} minmax(0, 1fr)`
+        : "0px minmax(0, 1fr)",
+      gridTemplateColumns: shelfActive
+        ? buildMultiColumnGridTemplateColumns(fractions)
+        : "minmax(0, 1fr)",
     },
   };
 }
@@ -285,7 +301,10 @@ export function MultiColumnHeaderAddTrigger(props: {
   if (!props.workspace.cardsActive || threadRef === null) return null;
   const deck = props.workspace.deck;
   return (
-    <div className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
+    <div
+      data-multi-column-header-trigger=""
+      className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
+    >
       {deck.collapsedWithRetained ? (
         <Button
           variant="outline"
@@ -391,6 +410,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
   readonly deck: MultiColumnDeck;
   readonly compactSheet: boolean;
   readonly sheetOpen: boolean;
+  readonly layoutRevision: number;
   readonly previewServerEpoch?: string | null | undefined;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
@@ -453,6 +473,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
       shelfActive={props.deck.shelfActive}
       compactSheet={props.compactSheet}
       sheetOpen={props.sheetOpen}
+      layoutRevision={props.layoutRevision}
       previewServerEpoch={props.previewServerEpoch ?? null}
       previewSessions={props.previewSessions}
       desktopByTabId={props.desktopByTabId}
@@ -501,22 +522,12 @@ export function MultiColumnWorkspaceShell({
 }: MultiColumnWorkspaceShellProps) {
   const threadRef = workspace.threadRef;
   const threadKey = threadRef ? scopedThreadKey(threadRef) : null;
+  const [layoutRevision, setLayoutRevision] = useState(0);
   const weightsById = useSyncExternalStore(
     subscribeMultiColumnWeights,
     () => getMultiColumnWeightsSnapshot(threadKey),
     () => getMultiColumnWeightsSnapshot(null),
   );
-
-  if (!workspace.selected) {
-    return (
-      <div
-        ref={containerRef}
-        className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
-      >
-        {children}
-      </div>
-    );
-  }
 
   const columnIds = [
     MULTI_COLUMN_CHAT_COLUMN_ID,
@@ -527,7 +538,46 @@ export function MultiColumnWorkspaceShell({
     ...workspace.deck.allCards.map((card) => card.id),
   ];
   const fractions = resolveMultiColumnFractions(columnIds, weightsById);
-  const container = multiColumnWorkspaceContainerProps(workspace.shelfActive, fractions);
+  const minimizedCardIds = workspace.deck.minimizedCards.map((card) => card.id);
+  const hasVisiblePreviewCard = workspace.deck.visibleCards.some(
+    (card) => card.surface.kind === "preview" && card.surface.resourceId !== undefined,
+  );
+
+  const { shellRef, ghostHostRef } = useMultiColumnTransition({
+    threadKey,
+    cardsActive: workspace.selected && workspace.cardsActive,
+    shelfActive: workspace.selected && workspace.shelfActive,
+    columnIds,
+    fractions,
+    minimizedCardIds,
+    onTransitionSettled: () => {
+      if (hasVisiblePreviewCard) {
+        setLayoutRevision((current) => current + 1);
+      }
+    },
+  });
+
+  const attachShellRef = (node: HTMLDivElement | null) => {
+    shellRef.current = node;
+    containerRef?.(node);
+  };
+
+  if (!workspace.selected) {
+    return (
+      <div
+        ref={attachShellRef}
+        className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
+      >
+        {children}
+      </div>
+    );
+  }
+
+  const container = multiColumnWorkspaceContainerProps(
+    workspace.cardsActive,
+    workspace.shelfActive,
+    fractions,
+  );
   const handleReorderSurfaces =
     onReorderSurfaces ??
     ((orderedIds: readonly string[]) => {
@@ -536,7 +586,8 @@ export function MultiColumnWorkspaceShell({
 
   return (
     <div
-      ref={containerRef}
+      ref={attachShellRef}
+      data-multi-column-canvas={workspace.cardsActive ? "true" : undefined}
       data-multi-column-workspace={
         workspace.cardsActive ? (workspace.shelfActive ? "active" : "idle") : "sheet"
       }
@@ -571,6 +622,7 @@ export function MultiColumnWorkspaceShell({
           deck={workspace.deck}
           compactSheet={workspace.compactSheet}
           sheetOpen={rightPanelOpen}
+          layoutRevision={layoutRevision}
           previewServerEpoch={previewServerEpoch}
           previewSessions={previewSessions}
           desktopByTabId={desktopByTabId}
@@ -600,6 +652,15 @@ export function MultiColumnWorkspaceShell({
             />
           ))
         : null}
+
+      {workspace.cardsActive ? (
+        <span
+          ref={ghostHostRef}
+          aria-hidden="true"
+          data-multi-column-ghost-layer=""
+          className="pointer-events-none absolute inset-0 -z-1 overflow-hidden"
+        />
+      ) : null}
 
       {workspace.compactSheet && rightPanelOpen ? (
         <div
