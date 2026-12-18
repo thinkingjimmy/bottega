@@ -24,6 +24,7 @@ export const en = {
   },
   nav: {
     features: "Features",
+    pricing: "Pricing",
     blog: "Blog",
     changelog: "Changelog",
   },
@@ -60,6 +61,7 @@ export const en = {
       resources: "Resources",
     },
     links: {
+      pricing: "Pricing",
       compare: "All comparisons",
       blog: "Blog",
       changelog: "Changelog",

@@ -23,7 +23,7 @@ export const ja = {
     light: "ライト",
     dark: "ダーク",
   },
-  nav: { features: "機能", blog: "ブログ", changelog: "更新履歴" },
+  nav: { features: "機能", pricing: "料金", blog: "ブログ", changelog: "更新履歴" },
   download: {
     short: "ダウンロード",
     viewRelease: "リリースを見る",
@@ -57,6 +57,7 @@ export const ja = {
       resources: "リソース",
     },
     links: {
+      pricing: "料金",
       compare: "すべての比較",
       blog: "ブログ",
       changelog: "更新履歴",

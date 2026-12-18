@@ -1,0 +1,525 @@
+"use client";
+
+/**
+ * [INPUT]: Uses PricingCatalog["connect"] copy and shared website icons
+ * [OUTPUT]: Exports ConnectDiagram: the interactive Basic/Pro radial hub-and-spoke Connect topology section
+ * [POS]: Section 3 of PricingPageView, visually explaining Bottega Connect computer slots without web-client copy
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import Image from "next/image";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { PricingCatalog } from "@/lib/pricing";
+
+type PlanMode = "basic" | "pro";
+
+interface WireMetrics {
+  inW: number;
+  inH: number;
+  c1Y: number;
+  c2Y: number;
+  hubInY: number;
+  outW: number;
+  outH: number;
+  hubOutY: number;
+  s1Y: number;
+  s2Y: number;
+  s3Y: number;
+}
+
+const DEFAULT_METRICS: WireMetrics = {
+  inW: 76,
+  inH: 336,
+  c1Y: 120,
+  c2Y: 256,
+  hubInY: 186,
+  outW: 76,
+  outH: 336,
+  hubOutY: 186,
+  s1Y: 82,
+  s2Y: 186,
+  s3Y: 290,
+};
+
+function centerY(el: HTMLElement, containerTop: number): number {
+  const rect = el.getBoundingClientRect();
+  return Math.round((rect.top + rect.height / 2 - containerTop) * 10) / 10;
+}
+
+function sameMetrics(a: WireMetrics, b: WireMetrics): boolean {
+  return (
+    a.inW === b.inW &&
+    a.inH === b.inH &&
+    a.c1Y === b.c1Y &&
+    a.c2Y === b.c2Y &&
+    a.hubInY === b.hubInY &&
+    a.outW === b.outW &&
+    a.outH === b.outH &&
+    a.hubOutY === b.hubOutY &&
+    a.s1Y === b.s1Y &&
+    a.s2Y === b.s2Y &&
+    a.s3Y === b.s3Y
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect width="14" height="20" x="5" y="2" rx="2" />
+      <path d="M12 18h.01" />
+    </svg>
+  );
+}
+
+function LaptopIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect width="18" height="12" x="3" y="4" rx="2" />
+      <path d="M2 20h20" />
+    </svg>
+  );
+}
+
+function DesktopIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect width="20" height="14" x="2" y="3" rx="2" />
+      <path d="M8 21h8" />
+      <path d="M12 17v4" />
+    </svg>
+  );
+}
+
+function ServerIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect width="20" height="8" x="2" y="2" rx="2" />
+      <rect width="20" height="8" x="2" y="14" rx="2" />
+      <path d="M6 6h.01" />
+      <path d="M6 18h.01" />
+    </svg>
+  );
+}
+
+function DownArrow({ active = true }: { active?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={
+        active ? "pricing-connect-down pricing-connect-down--active" : "pricing-connect-down"
+      }
+      width="20"
+      height="26"
+      viewBox="0 0 20 26"
+      fill="none"
+    >
+      <path d="M10 1v20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M5 16l5 6 5-6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
+  const [mode, setMode] = useState<PlanMode>("basic");
+  const [metrics, setMetrics] = useState<WireMetrics>(DEFAULT_METRICS);
+  const isPro = mode === "pro";
+
+  const topologyRef = useRef<HTMLDivElement>(null);
+  const wireInRef = useRef<HTMLDivElement>(null);
+  const wireOutRef = useRef<HTMLDivElement>(null);
+  const client1Ref = useRef<HTMLDivElement>(null);
+  const client2Ref = useRef<HTMLDivElement>(null);
+  const hubRef = useRef<HTMLDivElement>(null);
+  const slot1Ref = useRef<HTMLDivElement>(null);
+  const slot2Ref = useRef<HTMLDivElement>(null);
+  const slot3Ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const topology = topologyRef.current;
+    const wireIn = wireInRef.current;
+    const wireOut = wireOutRef.current;
+    const client1 = client1Ref.current;
+    const client2 = client2Ref.current;
+    const hub = hubRef.current;
+    const slot1 = slot1Ref.current;
+    const slot2 = slot2Ref.current;
+    const slot3 = slot3Ref.current;
+    if (
+      !topology ||
+      !wireIn ||
+      !wireOut ||
+      !client1 ||
+      !client2 ||
+      !hub ||
+      !slot1 ||
+      !slot2 ||
+      !slot3
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const measure = () => {
+      if (cancelled) return;
+      const inRect = wireIn.getBoundingClientRect();
+      const outRect = wireOut.getBoundingClientRect();
+      // Skip updates when stacked on smaller viewports where horizontal wires are hidden.
+      if (inRect.width < 20 || inRect.height < 60 || outRect.width < 20 || outRect.height < 60) {
+        return;
+      }
+      const next: WireMetrics = {
+        inW: Math.round(inRect.width),
+        inH: Math.round(inRect.height),
+        c1Y: centerY(client1, inRect.top),
+        c2Y: centerY(client2, inRect.top),
+        hubInY: centerY(hub, inRect.top),
+        outW: Math.round(outRect.width),
+        outH: Math.round(outRect.height),
+        hubOutY: centerY(hub, outRect.top),
+        s1Y: centerY(slot1, outRect.top),
+        s2Y: centerY(slot2, outRect.top),
+        s3Y: centerY(slot3, outRect.top),
+      };
+      setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const el of [topology, client1, client2, hub, slot1, slot2, slot3]) {
+      observer.observe(el);
+    }
+    document.fonts?.ready.then(measure);
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [mode]);
+
+  const inMid = Math.round(metrics.inW * 0.45);
+  const inBusTop = Math.min(metrics.c1Y, metrics.c2Y, metrics.hubInY);
+  const inBusBottom = Math.max(metrics.c1Y, metrics.c2Y, metrics.hubInY);
+  const outMid = Math.round(metrics.outW * 0.45);
+
+  return (
+    <section className="pricing-connect" id="connect" aria-labelledby="pricing-connect-title">
+      <div className="pricing-connect-head">
+        <div className="pricing-connect-intro">
+          <h2 id="pricing-connect-title">{copy.title}</h2>
+          <p>{copy.description}</p>
+        </div>
+
+        <div className="pricing-segmented" role="group" aria-label={copy.switcherLabel}>
+          <button
+            type="button"
+            aria-pressed={!isPro}
+            className={!isPro ? "pricing-segmented-btn is-active" : "pricing-segmented-btn"}
+            onClick={() => setMode("basic")}
+          >
+            {copy.basicTab}
+          </button>
+          <button
+            type="button"
+            aria-pressed={isPro}
+            className={isPro ? "pricing-segmented-btn is-active" : "pricing-segmented-btn"}
+            onClick={() => setMode("pro")}
+          >
+            {copy.proTab}
+          </button>
+        </div>
+      </div>
+
+      <div className="pricing-diagram-card">
+        <div className="pricing-topology" ref={topologyRef}>
+          {/* Column 1: Controlling devices (no slot needed) */}
+          <div className="pricing-topo-col pricing-topo-col--clients">
+            <p className="pricing-topo-label">{copy.clientsHeading}</p>
+            <div className="pricing-topo-stack pricing-topo-stack--clients">
+              <div className="pricing-node pricing-node--client" ref={client1Ref}>
+                <span className="pricing-node-icon">
+                  <PhoneIcon />
+                </span>
+                <div className="pricing-node-text">
+                  <strong>{copy.clientPhoneTitle}</strong>
+                  <span>{copy.clientPhoneNote}</span>
+                </div>
+              </div>
+              <div className="pricing-node pricing-node--client" ref={client2Ref}>
+                <span className="pricing-node-icon">
+                  <LaptopIcon />
+                </span>
+                <div className="pricing-node-text">
+                  <strong>{copy.clientLaptopTitle}</strong>
+                  <span>{copy.clientLaptopNote}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Connector 1: Clients -> Hub (desktop horizontal / mobile vertical) */}
+          <div className="pricing-topo-wire pricing-topo-wire--in" ref={wireInRef}>
+            <svg
+              className="pricing-wire-desktop"
+              role="img"
+              aria-label={copy.arrowInLabel}
+              viewBox={`0 0 ${metrics.inW} ${metrics.inH}`}
+            >
+              <path
+                d={`M 0 ${metrics.c1Y} H ${inMid} M 0 ${metrics.c2Y} H ${inMid} M ${inMid} ${inBusTop} V ${inBusBottom}`}
+                fill="none"
+                stroke="var(--ink-3)"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${inMid} ${metrics.hubInY} H ${metrics.inW - 9}`}
+                fill="none"
+                stroke="var(--ink)"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <polygon
+                points={`${metrics.inW - 11},${metrics.hubInY - 5.5} ${metrics.inW},${metrics.hubInY} ${metrics.inW - 11},${metrics.hubInY + 5.5}`}
+                fill="var(--ink)"
+              />
+            </svg>
+            <div className="pricing-wire-mobile">
+              <DownArrow active={false} />
+            </div>
+          </div>
+
+          {/* Column 3: Bottega Connect Hub */}
+          <div className="pricing-topo-col pricing-topo-col--hub">
+            <div className="pricing-hub-card" ref={hubRef}>
+              <Image
+                src="/app-icon.png"
+                alt=""
+                width={34}
+                height={34}
+                className="pricing-hub-icon"
+              />
+              <div className="pricing-hub-text">
+                <strong>{copy.hubTitle}</strong>
+                <span>{copy.hubSubtitle}</span>
+              </div>
+            </div>
+            <p className="pricing-hub-caption">{copy.hubCaption}</p>
+          </div>
+
+          {/* Connector 2: Hub -> 3 Host Slots */}
+          <div className="pricing-topo-wire pricing-topo-wire--out" ref={wireOutRef}>
+            <svg
+              className="pricing-wire-desktop"
+              role="img"
+              aria-label={
+                isPro
+                  ? `${copy.arrowSlot1Label}; ${copy.arrowSlot2Label}; ${copy.arrowSlot3Label}`
+                  : copy.arrowSlot1Label
+              }
+              viewBox={`0 0 ${metrics.outW} ${metrics.outH}`}
+            >
+              {/* Draw inactive dashed branches underneath active green paths */}
+              {!isPro ? (
+                <>
+                  <path
+                    d={`M ${outMid} ${metrics.hubOutY} V ${metrics.s2Y} H ${metrics.outW - 2}`}
+                    fill="none"
+                    stroke="var(--line-2)"
+                    strokeWidth="1.6"
+                    strokeDasharray="5 5"
+                  />
+                  <path
+                    d={`M ${outMid} ${metrics.hubOutY} V ${metrics.s3Y} H ${metrics.outW - 2}`}
+                    fill="none"
+                    stroke="var(--line-2)"
+                    strokeWidth="1.6"
+                    strokeDasharray="5 5"
+                  />
+                </>
+              ) : null}
+
+              {/* Hub trunk */}
+              <path
+                d={`M 0 ${metrics.hubOutY} H ${outMid}`}
+                fill="none"
+                stroke="var(--green)"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              {/* Slot 1 branch (always active) */}
+              <path
+                d={`M ${outMid} ${metrics.hubOutY} V ${metrics.s1Y} H ${metrics.outW - 9}`}
+                fill="none"
+                stroke="var(--green)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <polygon
+                points={`${metrics.outW - 11},${metrics.s1Y - 5.5} ${metrics.outW},${metrics.s1Y} ${metrics.outW - 11},${metrics.s1Y + 5.5}`}
+                fill="var(--green)"
+              />
+
+              {/* Slots 2 & 3 active branches in Pro */}
+              {isPro ? (
+                <>
+                  <path
+                    d={`M ${outMid} ${metrics.hubOutY} V ${metrics.s2Y} H ${metrics.outW - 9}`}
+                    fill="none"
+                    stroke="var(--green)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <polygon
+                    points={`${metrics.outW - 11},${metrics.s2Y - 5.5} ${metrics.outW},${metrics.s2Y} ${metrics.outW - 11},${metrics.s2Y + 5.5}`}
+                    fill="var(--green)"
+                  />
+                  <path
+                    d={`M ${outMid} ${metrics.hubOutY} V ${metrics.s3Y} H ${metrics.outW - 9}`}
+                    fill="none"
+                    stroke="var(--green)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <polygon
+                    points={`${metrics.outW - 11},${metrics.s3Y - 5.5} ${metrics.outW},${metrics.s3Y} ${metrics.outW - 11},${metrics.s3Y + 5.5}`}
+                    fill="var(--green)"
+                  />
+                </>
+              ) : null}
+            </svg>
+            <div className="pricing-wire-mobile">
+              <DownArrow active />
+            </div>
+          </div>
+
+          {/* Column 5: 3 Host Computer Slot Bays */}
+          <div className="pricing-topo-col pricing-topo-col--hosts">
+            <p className="pricing-topo-label pricing-topo-label--host">
+              {isPro ? copy.hostsHeadingPro : copy.hostsHeadingBasic}
+            </p>
+            <div className="pricing-topo-stack pricing-topo-stack--hosts">
+              <div className="pricing-node pricing-node--host" ref={slot1Ref}>
+                <span className="pricing-node-icon pricing-node-icon--host">
+                  <DesktopIcon />
+                </span>
+                <div className="pricing-node-text">
+                  <strong>{copy.slot1Title}</strong>
+                  <span className="pricing-node-status">{copy.slot1Note}</span>
+                </div>
+              </div>
+
+              <div
+                className={
+                  isPro ? "pricing-node pricing-node--host" : "pricing-node pricing-node--empty"
+                }
+                ref={slot2Ref}
+              >
+                <span
+                  className={
+                    isPro
+                      ? "pricing-node-icon pricing-node-icon--host"
+                      : "pricing-node-icon pricing-node-icon--muted"
+                  }
+                >
+                  <LaptopIcon />
+                </span>
+                <div className="pricing-node-text">
+                  <strong>{isPro ? copy.slot2ActiveTitle : copy.slot2EmptyTitle}</strong>
+                  <span className={isPro ? "pricing-node-status" : undefined}>
+                    {isPro ? copy.slot2ActiveNote : copy.slot2EmptyNote}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                className={
+                  isPro ? "pricing-node pricing-node--host" : "pricing-node pricing-node--empty"
+                }
+                ref={slot3Ref}
+              >
+                <span
+                  className={
+                    isPro
+                      ? "pricing-node-icon pricing-node-icon--host"
+                      : "pricing-node-icon pricing-node-icon--muted"
+                  }
+                >
+                  <ServerIcon />
+                </span>
+                <div className="pricing-node-text">
+                  <strong>{isPro ? copy.slot3ActiveTitle : copy.slot3EmptyTitle}</strong>
+                  <span className={isPro ? "pricing-node-status" : undefined}>
+                    {isPro ? copy.slot3ActiveNote : copy.slot3EmptyNote}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="pricing-diagram-foot">
+          <p>{isPro ? copy.footPro : copy.footBasic}</p>
+          <span>{copy.footTransfer}</span>
+        </div>
+      </div>
+
+      <div className="pricing-takeaways">
+        {copy.takeaways.map((item) => (
+          <div className="pricing-takeaway" key={item.title}>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

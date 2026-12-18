@@ -23,7 +23,7 @@ export const es = {
     light: "claro",
     dark: "oscuro",
   },
-  nav: { features: "Funciones", blog: "Blog", changelog: "Novedades" },
+  nav: { features: "Funciones", pricing: "Precios", blog: "Blog", changelog: "Novedades" },
   download: {
     short: "Descargar",
     viewRelease: "Ver versión",
@@ -57,6 +57,7 @@ export const es = {
       resources: "Recursos",
     },
     links: {
+      pricing: "Precios",
       compare: "Todas las comparativas",
       blog: "Blog",
       changelog: "Novedades",

@@ -22,7 +22,7 @@ export const zhCN = {
     light: "浅色",
     dark: "深色",
   },
-  nav: { features: "功能", blog: "博客", changelog: "更新日志" },
+  nav: { features: "功能", pricing: "定价", blog: "博客", changelog: "更新日志" },
   download: {
     short: "下载",
     viewRelease: "查看发布版本",
@@ -55,6 +55,7 @@ export const zhCN = {
       resources: "资源",
     },
     links: {
+      pricing: "定价",
       compare: "全部对比",
       blog: "博客",
       changelog: "更新日志",
