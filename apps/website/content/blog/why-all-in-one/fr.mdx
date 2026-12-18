@@ -1,0 +1,81 @@
+---
+title: Pourquoi Bottega fait le choix du tout-en-un
+description: Le tout-en-un de Bottega repose sur trois couches : le multi-fournisseurs avec relais entre modèles, un flux complet qui conserve le contexte, et la synchronisation multi-appareils pour piloter votre ordinateur depuis un téléphone ou une tablette.
+date: 2026-12-18
+category: Produit
+author: Jimmy
+readingTime: 5 min de lecture
+---
+
+## Notre tout-en-un est pensé en plusieurs couches
+
+Lorsque l’on entend « tout-en-un », on pense souvent à un logiciel lourd qui veut tout faire et finit par tout faire moyennement. Avant l’arrivée des Agents IA, cette méfiance était largement justifiée.
+
+Mais dès que l’on travaille quotidiennement avec des Agents IA, le vrai frein n’est plus le manque d’une option dans un outil spécialisé : c’est la **fragmentation**. Les données sont dispersées dans différents clients, les spécifications, maquettes, lignes de code et tests sur appareil vivent chacun de leur côté, et à chaque changement d’application, le contexte que vous veniez de construire avec l’IA se retrouve coupé.
+
+Chez Bottega, le tout-en-un ne consiste pas à empiler des fonctionnalités sans lien. Il s’organise en trois couches claires, chacune répondant à une rupture concrète du travail avec l’IA :
+
+1. **La couche multi-fournisseurs et multi-modèles** : réunir tous vos Agents et abonnements dans un même espace, avec la possibilité de passer le relais d’un modèle à l’autre en cours de route.
+2. **La couche de flux produit complet** : rassembler besoins, design, développement, aperçu en direct et vérification d’interface au même endroit pour ne pas perdre le contexte dont les Agents ont besoin.
+3. **La couche de synchronisation multi-appareils** : synchroniser l’espace de travail sur téléphone, tablette et web afin de suivre l’avancement loin de votre bureau et de piloter directement les Agents sur votre ordinateur.
+
+Voici pourquoi nous avons conçu chacune de ces couches ainsi.
+
+## Couche 1 : multi-fournisseurs et relais entre modèles
+
+Les modèles et les Agents de code évoluent à grande vitesse : de nouvelles versions sortent presque toutes les quelques semaines. Un modèle excelle aujourd’hui en conception ou en rédaction de spécifications, tandis qu’un autre prend l’avantage le mois suivant sur la refactorisation complexe ou le tarif.
+
+De plus en plus de personnes souscrivent donc à plusieurs abonnements en parallèle — par exemple Claude Code, Codex et OpenCode. Ouvrir une application différente pour chaque fournisseur disperse votre historique, vos données projet et vos réflexes.
+
+À cette couche, Bottega vise surtout à regrouper les CLI officielles que vous utilisez déjà dans un seul espace (voir [Agents](/fr/features/agents/)). Vous gardez vos propres comptes, vos abonnements et la même interface, et choisissez le modèle le plus adapté à la tâche du moment.
+
+Encore plus concret au quotidien : le **relais entre modèles**.
+
+Presque tous les abonnements IA imposent des quotas glissants, comme des fenêtres de 5 heures ou des plafonds hebdomadaires. Auparavant, atteindre un quota en plein travail obligeait soit à s’arrêter et attendre, soit à basculer vers un autre client.
+
+Dans Bottega, vous suivez le quota restant de chaque fournisseur directement dans la barre latérale. Quand un abonnement arrive à court de crédit, vous basculez vers un autre modèle ou fournisseur en transférant le contexte de la conversation pour reprendre exactement là où vous en étiez :
+
+- **Plus d’arrêt brutal** quand un seul forfait atteint sa limite ;
+- **Une meilleure utilisation de tous vos abonnements**, au lieu d’en saturer un pendant qu’un autre reste sous-exploité ;
+- **Un passage de relais naturel selon les points forts de chaque modèle**, par exemple concevoir avec un Agent puis confier l’implémentation ou la relecture à un autre.
+
+## Couche 2 : du besoin au design, puis du code à la vérification
+
+Dans un flux classique, on passe son temps à sauter d’une application à l’autre : rédiger le besoin dans un éditeur de texte, dessiner les écrans dans un outil de maquette, coder dans un troisième logiciel, tester dans un navigateur ou un simulateur, puis recoller des captures dans un chat pour signaler ce qui ne va pas.
+
+Réunir toutes ces étapes dans Bottega permet bien sûr de **moins changer d’application**. Mais la raison décisive est plus profonde : **garder vos données et tout le contexte au même endroit pour exploiter pleinement les capacités des Agents.**
+
+Les logiciels traditionnels partent du principe que l’humain fait le lien à coups de copier-coller. Pour un Agent IA, chaque changement d’application crée une rupture de contexte : les cas limites notés dans la spec, les commentaires posés sur une maquette et l’état défaillant observé dans un simulateur disparaissent dès que vous changez d’outil. Vous passez votre temps à résumer votre propre travail, et l’Agent finit quand même par manquer des détails.
+
+Prenons un exemple courant :
+
+- **Rédiger le besoin** : écrivez ou affinez la spécification juste à côté du Chat, surlignez un passage pour préciser une règle métier avec l’Agent ; le document comme les données [Base](/fr/features/base/) du projet restent dans le même espace.
+- **Concevoir l’interface** : dans le même espace, l’Agent lit directement ce document et dessine les écrans clés sur **Canvas**. Vous cliquez sur la maquette pour laisser vos commentaires et valider l’interaction avant d’écrire le code.
+- **Développer aussitôt** : une fois le design validé, inutile d’exporter des images, de recopier la spec ou de changer de fenêtre — vous lancez le développement sur place. L’Agent dispose déjà du document, des écrans finalisés et de chaque remarque.
+- **Tester et vérifier en direct** : dès que l’application tourne, vous l’essayez dans le navigateur intégré ou le simulateur iOS/Android à côté du Chat, cliquez sur un élément pour demander un ajustement, puis lancez [`/review-ui`](/fr/features/review-ui/) avant la mise en ligne pour parcourir le flux principal et les cas limites face au besoin initial.
+
+Quand besoins, design, code et écrans réels partagent le même contexte, l’Agent ne devine plus à partir d’une consigne en deux lignes : il travaille sur l’ensemble des décisions prises.
+
+## Couche 3 : synchronisation multi-appareils pour piloter votre ordinateur depuis un mobile ou une tablette
+
+Travailler avec des Agents IA change le rythme habituel : bien souvent, il suffit de formuler une intention, de jeter un œil au résultat ou de valider une étape, puis de laisser l’Agent travailler quelques minutes sur votre ordinateur.
+
+Si votre espace de travail reste cantonné à l’écran de votre ordinateur, dès que vous quittez votre bureau — pour prendre un café, dans les transports ou sur le canapé — tout se met en pause jusqu’à votre retour.
+
+La troisième couche de Bottega comble cette dernière rupture : **la synchronisation multi-appareils et le contrôle à distance.**
+
+- **Synchronisation en temps réel sur téléphone, tablette et web** : une fois la synchronisation activée, vos discussions, l’état de vos projets, vos tables Base et les aperçus de Space restent synchronisés sur iOS, Android, iPad, téléphones pliables et web — y compris en écran scindé sur tablette et pliable pour garder la discussion à côté de l’aperçu.
+- **Pilotage direct des Agents de votre ordinateur** : sans rester collé au bureau, vous lancez de nouvelles tâches, suivez l’avancement, approuvez les demandes d’autorisation, inspectez les aperçus et envoyez vos retours depuis votre téléphone ou votre tablette — tandis que l’exécution reste sur votre ordinateur, avec vos fichiers locaux, votre environnement et vos abonnements.
+- **Continuité entre plusieurs ordinateurs** : si vous travaillez sur plusieurs machines (un fixe à la maison et un portable en déplacement), vous pouvez aussi transférer une discussion d’un ordinateur à l’autre dans le même espace.
+
+Vos données et l’exécution restent sur votre ordinateur, mais votre espace vous suit sur téléphone, tablette ou seconde machine pour ne jamais couper l’élan.
+
+## Les limites du tout-en-un : unifier sans enfermer
+
+Un tout-en-un pose légitimement la question de l’enfermement. Chez Bottega, trois limites restent fermes :
+
+- **Vos fichiers restent des fichiers locaux lisibles** : dossiers projet, documents et données Base vivent sur votre ordinateur. Vous pouvez ouvrir le même répertoire dans Cursor, VS Code ou tout autre éditeur dès que vous voulez éditer du code à la main.
+- **Vos abonnements restent les vôtres** : chaque Agent passe par sa CLI officielle avec votre compte, sans surcoût caché.
+- **Zéro télémétrie** : réunir tout votre flux au même endroit sert à donner le contexte complet à vous et à vos Agents, jamais à collecter des données sur votre usage.
+
+Si vous combinez plusieurs abonnements IA, si vous voulez arrêter de perdre du contexte entre vos applications ou piloter vos Agents depuis votre téléphone ou votre tablette, essayez Bottega et partagez vos retours sur [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).

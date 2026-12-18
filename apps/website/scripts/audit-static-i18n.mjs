@@ -16,6 +16,7 @@ const locales = ["en", "zh-CN", "ja", "fr", "es"];
 const logicalPaths = [
   "/",
   "/blog/",
+  "/blog/why-all-in-one/",
   "/blog/why-i-built-bottega/",
   "/blog/why-we-charge/",
   "/changelog/",

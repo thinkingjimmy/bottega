@@ -1,0 +1,81 @@
+---
+title: Why We Built Bottega as an All-in-One Workspace
+description: Bottega’s all-in-one design works in three layers: multi-provider support with model handoff to get full value from every subscription, an end-to-end workflow that keeps context intact, and multi-device sync so you can steer your computer from a phone or tablet.
+date: 2026-12-18
+category: Product
+author: Jimmy
+readingTime: 5 min read
+---
+
+## Our all-in-one approach has layers
+
+Say “all-in-one” to most builders and their first instinct is bloat—a suite that tries to do everything and ends up mediocre at all of it. In the pre-AI era, that skepticism was well earned.
+
+Once you start working with AI Agents every day, though, the biggest drag on momentum is rarely that one specialist tool lacks a feature. It is **fragmentation**: your data is scattered across separate clients, your specs, interface designs, code, and device testing live in different apps, and every time you switch apps, the context you and your AI just built breaks off.
+
+Bottega’s all-in-one approach is not about stuffing unrelated tools into one shell. It is structured in three layers, each fixing a concrete break in how people work with AI:
+
+1. **Multi-provider and multi-model layer**: bring every Agent and subscription you already pay for into one workspace, with the ability to switch models and hand off mid-task.
+2. **End-to-end product workflow layer**: keep requirements, interface design, coding, live browser/device previews, and pre-release UI verification in one place so the full context stays intact for your Agents.
+3. **Multi-device sync layer**: extend your workspace to your phone, tablet, and browser so you can stay in sync away from your desk and control the Agents running on your computer directly.
+
+Here is why we built each layer this way.
+
+## Layer 1: Multi-provider support and model handoff
+
+Models and coding Agents move fast. A new release lands every few weeks: one provider leads at product thinking and UI design today, while another pulls ahead at deep refactoring or pricing next month.
+
+Because of that pace, many people no longer rely on a single plan—they subscribe to several at once, such as Claude Code, Codex, and OpenCode. Using a separate client for each provider splits your history, project data, and habits into disconnected silos.
+
+At this layer, Bottega focuses on bringing the official CLIs you already use into one workspace (see [Agents](/features/agents/)). Your accounts, subscriptions, and shortcuts stay consistent, so you can pick whichever model fits the job right inside the same sidebar.
+
+Just as important as supporting multiple providers is **model switching and handoff**.
+
+Almost every AI subscription comes with rolling usage limits—such as 5-hour windows or weekly quotas. Previously, hitting a cap halfway through a task meant either stopping and waiting for the reset, or switching to another client.
+
+In Bottega, you can track each provider’s remaining quota right in the sidebar. When one subscription runs low or hits its cap, you can switch to another model or provider and hand off the conversation with its context intact:
+
+- **No dead stops when a single plan hits its limit**—switch to another subscription with quota left and keep moving.
+- **Full value from every plan you pay for**, instead of maxing out one subscription while another sits half-unused at the end of the month.
+- **Natural relay across model strengths**—draft or design with one Agent, then hand off implementation or review to another.
+
+## Layer 2: From requirements and design to development and verification
+
+For most people, building a product still means bouncing between separate tools: write a spec in a doc app, sketch screens in a design tool, switch to a coding app for implementation, test in a browser or simulator, then paste screenshots back into chat when something looks off.
+
+Bringing requirements, design, development, preview, and verification into Bottega certainly **cuts down on app switching**. Yet the far more important reason is **keeping your data and context together so Agents can actually use them**.
+
+Traditional apps assumed a human would act as the glue—copying notes, exporting frames, and translating decisions from one tool into another. For an AI Agent, every app switch is a context cliff. The edge cases you just wrote into a doc, the layout comments you left on a screen, and the broken state you saw in a simulator all vanish the moment you move to another app. You end up summarizing your own work over and over, and the Agent still misses details.
+
+Take a common example:
+
+- **Write the spec**: open or draft a requirements document right beside your Chat, highlight sections to tighten edge cases and field constraints with your Agent, and keep both the doc and your project’s [Base](/features/base/) data in the same workspace.
+- **Design the screens**: in the same workspace, your Agent reads that spec directly and lays out key screens on **Canvas**. You click directly on the canvas to leave comments and lock down the interaction before writing code.
+- **Start building immediately**: once the design is settled, there are no PNG exports, no pasted summaries, and no switching apps—you tell the Agent to build right there. Because the spec, finalized screens, and comments all live in the same workspace, the Agent builds against the real decisions.
+- **Preview and verify live**: as soon as it runs, test it inside the built-in **Browser** or **iOS / Android simulator** beside the Chat, click any element to request a fix, and run [`/review-ui`](/features/review-ui/) before shipping to walk the main path and edge states against your spec.
+
+When specs, designs, code, and live screens share one home, your Agent stops guessing from a two-line prompt and works from the entire chain of decisions.
+
+## Layer 3: Multi-device sync—control your computer from your phone or tablet
+
+Working with AI Agents feels very different from typing code line by line: often you state an idea, glance at a result, or approve a step, while the Agent on your computer spends the next few minutes doing the heavy lifting.
+
+If your workspace only lives on your laptop screen, stepping away from your desk—grabbing coffee, commuting, or sitting on the couch—brings everything to a halt until you walk back and click the next step.
+
+Bottega’s third layer closes that gap: **multi-device data sync and remote control.**
+
+- **Real-time sync across phone, tablet, and web**: with sync enabled, your conversations, project state, Base tables, and Space previews stay synced across iOS, Android, iPad, foldable phones, and the web—including split-view layouts on tablets and foldables so you can read the Chat right beside a preview.
+- **Control the Agents on your computer directly**: start new tasks, follow live progress, approve permission prompts, inspect previews, and send follow-up tweaks from your phone or tablet—while the actual work still runs on your computer using your local files, environment, and Agent subscriptions.
+- **Move seamlessly between your own computers**: if you work across more than one machine (such as a desktop at home and a laptop on the go), you can also hand off a conversation from one computer to another inside the same workspace.
+
+Your data and execution stay on your own computer, while every phone, tablet, or second machine you carry stays synced so your work never pauses just because you stepped away.
+
+## The boundary of all-in-one: unified without lock-in
+
+The other fair concern with any all-in-one workspace is lock-in. We keep three clear boundaries in Bottega:
+
+- **Your files stay plain local files**: projects, docs, and Base data live in a folder on your own machine. Open the same folder in Cursor, VS Code, or any editor whenever you want to edit code line by line.
+- **Your subscriptions stay yours**: every Agent runs through its official CLI with your own login—no bundled black-box markup.
+- **Zero telemetry**: keeping your whole workflow together exists to give _you_ and _your Agents_ full context, never to collect data about how you work.
+
+If you juggle multiple AI subscriptions, are tired of losing context across apps, or want to keep steering the Agents on your computer from your phone or tablet, give Bottega a try and share your workflow or feedback on [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).
