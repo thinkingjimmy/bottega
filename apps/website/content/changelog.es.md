@@ -2,6 +2,26 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-18 — v0.2.4
+
+- En el ordenador y el móvil, despliega la tarjeta de una pull request en el chat para consultar las comprobaciones, leer los comentarios pendientes y fusionarla cuando esté lista.
+  ![Las tarjetas de pull requests, plegadas y desplegadas, muestran las comprobaciones superadas, dos revisiones pendientes y las opciones de fusión.](/changelog/v0.2.4/chat-pr.png)
+- En el diseño «Multicolumna» del ordenador, arrastra el espacio entre dos columnas para ajustar su ancho o haz doble clic para restablecerlo.
+- Al abrir, minimizar o cerrar una tarjeta, las demás columnas se ajustan suavemente al espacio disponible.
+  ![La conversación se estrecha al abrir las tarjetas de archivos y cambios a su lado, y vuelve a ensancharse al cerrarlas.](/changelog/v0.2.4/multi-column.gif)
+- Con tres o más columnas abiertas, encontrarás «Minimizar» y «Cerrar» en el menú ⋯ de la tarjeta.
+- En «Multicolumna», abre el menú de la tabla de Base para elegir «Añadir a la barra lateral» o «Abrir en una ventana nueva».
+- Las rutas de los archivos, los controles de cambios y la barra de direcciones del navegador quedan alineados en tarjetas contiguas.
+- En la barra lateral del ordenador, una chincheta sobre el icono del proyecto identifica cada conversación fijada.
+- Pasa el cursor sobre un hilo marcado como «Reactivado» y haz clic en el despertador tachado para descartar el aviso.
+- Durante la configuración inicial, Bottega detecta más herramientas de línea de comandos instaladas en el ordenador, como OpenCode y Kiro CLI.
+- Los nuevos espacios de trabajo usan el diseño «Mínimo» de la barra lateral, con una conversación por línea.
+- Bottega activa por defecto las sugerencias para continuar la conversación y las notificaciones dentro de la app.
+- Por defecto, los hilos con una pull request abierta siguen activos aunque pase mucho tiempo sin actividad.
+- En instalaciones nuevas, al eliminar una conversación también se elimina por defecto su worktree de Git si ya no se usa y no contiene cambios locales.
+- Si no has elegido un idioma en los ajustes del móvil, Bottega usa el del dispositivo siempre que sea compatible.
+- En el iPhone y el iPad, la barra superior se mantiene fija al deslizar hacia abajo la lista de chats para abrir «Fijados».
+
 ## 2026-12-17 — v0.2.3
 
 - En el ordenador, elige «Multicolumna» en Ajustes → Experimentos → Diseño del espacio de trabajo para ver juntos la conversación, un chat lateral y una vista previa.

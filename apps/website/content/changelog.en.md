@@ -4,6 +4,26 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-18 — v0.2.4
+
+- On desktop and mobile, expand a pull request card in chat to see which checks passed, read unresolved review comments and merge when ready.
+  ![Collapsed and expanded pull request cards show passing checks, two unresolved reviews and the available merge actions.](/changelog/v0.2.4/chat-pr.png)
+- In the desktop Multi-column layout, drag the gap between columns to resize them or double-click it to reset their widths.
+- When you open, minimize or close a card, the other columns now smoothly resize to fill the space.
+  ![The conversation narrows as Files and Diff open beside it, then widens again as those cards close.](/changelog/v0.2.4/multi-column.gif)
+- With three or more columns open, use the ⋯ menu on a card to find Minimize and Close.
+- In Multi-column, open the Base table menu to choose Add to sidebar or Open in new window.
+- File paths, diff controls and the browser address bar now line up across adjacent cards.
+- In the desktop sidebar, a small pin on the project icon marks each pinned conversation.
+- Hover over a conversation marked Woke and click the crossed-out alarm clock to dismiss the reminder.
+- During initial setup, Bottega now detects more command-line tools installed on your computer, including OpenCode and Kiro CLI.
+- New workspaces start with the Minimal sidebar layout, which shows one conversation per line.
+- Follow-up prompt suggestions and in-app notifications are now on by default.
+- By default, Bottega keeps conversations with open pull requests active even if you haven’t used them in a while.
+- On new installations, deleting a conversation also removes its unused Git worktree by default if it has no local changes.
+- If you haven’t picked a language in the mobile app, Bottega uses your device language when it’s supported.
+- On iPhone and iPad, the header stays steady when you pull down on the chat list to open Pinned.
+
 ## 2026-12-17 — v0.2.3
 
 - On desktop, choose Multi-column in Settings → Labs → Workspace layout to view your main conversation, a side chat and a preview together.
