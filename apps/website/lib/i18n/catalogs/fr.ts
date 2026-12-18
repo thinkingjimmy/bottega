@@ -50,6 +50,7 @@ export const fr = {
   footer: {
     navigation: "Navigation du pied de page",
     tagline: "Un seul espace local pour vos Agents IA, vos données et vos éditeurs visuels.",
+    contact: "Support et contact",
     groups: {
       product: "Produit",
       compare: "Comparer",
@@ -424,7 +425,7 @@ export const fr = {
     introduction:
       "Les présentes conditions régissent votre utilisation du site Bottega, des applications de bureau, web et mobiles, ainsi que des services hébergés tels que Bottega Connect. En téléchargeant, en accédant à ou en utilisant Bottega, vous acceptez ces conditions.",
     updated: "Dernière mise à jour : 2026-12-17",
-    privacyNote: "Pour savoir comment Bottega traite vos données, consultez notre",
+    privacyNote: "Découvrez comment Bottega traite vos données et ce qui quitte votre ordinateur.",
     privacyLink: "Politique de confidentialité",
     sections: [
       {

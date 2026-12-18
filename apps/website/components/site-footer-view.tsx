@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses pre-resolved footer/feature/compare labels, locale and logical path, next/link, horizontal wordmark, language/theme controls, and public release links.
+ * [INPUT]: Uses pre-resolved footer/feature/compare labels, locale and logical path, next/link, icons, horizontal wordmark, language/theme controls, and public release and support links.
  * [OUTPUT]: Exports SiteFooterView and SiteFooterCopy for server and client website pages without pulling full translation catalogs into client bundles.
  * [POS]: Pure presentation layer backing SiteFooter across all marketing and utility routes.
  * [PROTOCOL]: Update this header when making changes.
@@ -11,11 +11,14 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { REPO, RELEASES_URL } from "@/lib/release";
 import { FEATURE_SLUGS, type FeatureSlug } from "./features/catalog";
-import { BottegaWordmark } from "./icons";
+import { BottegaWordmark, D, Glyph, Stroke } from "./icons";
 import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme";
 
 const COPYRIGHT = "Bottega © 2026. All rights reserved.";
+const SUPPORT_EMAIL = "support@getbottega.app";
+const DEVELOPER_X_URL = "https://x.com/thinkingjimmy";
+const DEVELOPER_X_HANDLE = "@thinkingjimmy";
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -83,6 +86,29 @@ export function SiteFooterView({
               <BottegaWordmark />
             </Link>
             <p className="footer-tagline">{copy.footer.tagline}</p>
+            <div className="footer-contact">
+              <p className="mono footer-contact-heading">{copy.footer.contact}</p>
+              <div className="footer-contact-links">
+                <a className="footer-contact-link" href={`mailto:${SUPPORT_EMAIL}`}>
+                  <span className="footer-contact-icon">
+                    <Stroke d={D.mail} size={14} width={1.8} />
+                  </span>
+                  <span>{SUPPORT_EMAIL}</span>
+                </a>
+                <a
+                  aria-label={`X (${DEVELOPER_X_HANDLE})`}
+                  className="footer-contact-link"
+                  href={DEVELOPER_X_URL}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <span className="footer-contact-icon">
+                    <Glyph d={D.xSocial} size={12} />
+                  </span>
+                  <span>{DEVELOPER_X_HANDLE}</span>
+                </a>
+              </div>
+            </div>
           </div>
           <div className="footer-brand-bottom">
             <div className="footer-preferences">

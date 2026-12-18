@@ -50,6 +50,7 @@ export const ja = {
   footer: {
     navigation: "フッターナビゲーション",
     tagline: "AI Agent・ビジュアル編集・ローカルデータをひとつにまとめたワークスペース。",
+    contact: "サポート・連絡先",
     groups: {
       product: "プロダクト",
       compare: "比較",
@@ -421,7 +422,7 @@ export const ja = {
     introduction:
       "本規約は、Bottega のウェブサイト、デスクトップ・Web・モバイルアプリ、および Bottega Connect などのホスト型サービスの利用に適用されます。Bottega をダウンロード、アクセス、または利用することで、本規約に同意したものとみなされます。",
     updated: "最終更新：2026-12-17",
-    privacyNote: "データの取り扱いについては、こちらもご確認ください：",
+    privacyNote: "データの取り扱いや、コンピューターの外に出る情報についてはこちらをご覧ください。",
     privacyLink: "プライバシーポリシー",
     sections: [
       {

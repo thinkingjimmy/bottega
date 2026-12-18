@@ -53,6 +53,7 @@ export const en = {
   footer: {
     navigation: "Footer navigation",
     tagline: "One local workspace for your AI Agents, data, and visual editors.",
+    contact: "Support",
     groups: {
       product: "Product",
       compare: "Compare",
@@ -426,7 +427,7 @@ export const en = {
     introduction:
       "These terms govern your use of the Bottega website, desktop, web, and mobile applications, and hosted services such as Bottega Connect. By downloading, accessing, or using Bottega, you agree to these terms.",
     updated: "Last updated: 2026-12-17",
-    privacyNote: "For how Bottega handles your data, see our",
+    privacyNote: "See how Bottega handles your data and what leaves your computer.",
     privacyLink: "Privacy Policy",
     sections: [
       {
