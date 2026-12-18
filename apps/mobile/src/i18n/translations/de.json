@@ -379,6 +379,7 @@
   "06f372b474ad4cc7": "Umgebung offline",
   "0711643f9d3fb731": "Das Relay hat einen abgelaufenen Nachweis zum Veröffentlichen von Agentenaktivität abgelehnt.",
   "071b8c1c6ac06f60": "Sende eine Nachricht, um abzulehnen und den Agenten umzulenken",
+  "07376fb60aafbb40": ["Abgelehnt · ", ["path"]],
   "07627d52520f91af": [
     "Auf ",
     ["environment"],
@@ -794,6 +795,7 @@
   "0f504cbe523e5f00": "Bis es behoben ist",
   "0f76020eb2fe072e": ["Bei ", ["provider"], " anmelden"],
   "0f8f21eb6c71c604": "Das Leeren von Caches entfernt nie Umgebungsverbindungen, Anmeldedaten, Kontodaten oder Darstellungseinstellungen.",
+  "0f8f5455c3cd666f": [["label"], " erstellt"],
   "0f9ee33c83dbc5da": "Jetzt umlenken",
   "0fa16fcdb2476ac4": "Versionskontrollstatus wird aktualisiert",
   "0fa184e38ea1281b": "Geräte-Stream fehlgeschlagen.",
@@ -1236,6 +1238,7 @@
     ")."
   ],
   "18472ab165b6dce3": ["Keine Threads für „", ["query"], "“."],
+  "184a922d82984a2b": "Diese Skill-Anweisungen würden die Nachricht zu lang zum Senden machen. Kürze den Entwurf oder wähle einen kürzeren Skill.",
   "184c8e3ca6fa77ec": ["hinter ", ["branch"]],
   "185e40f146327a75": "Bild wird gespeichert…",
   "1860144bdea16f13": "Zeitüberschreitung beim Auflisten der Relay-Umgebungen.",
@@ -1526,6 +1529,7 @@
   "1d1e6fb25d47cdb5": "Branch-Status wird geladen…",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Tabelle umbenennen",
+  "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "1d4678e717f592ad": "Dieses Video konnte nicht geladen werden.",
   "1d5449700a1a967e": [
     "Zurückgesetzt",
@@ -2507,6 +2511,7 @@
     ]
   ],
   "2c12a2c23d8a9c52": "Alle Client-Caches leeren?",
+  "2c35be7a859941f0": [["label"], " wird erstellt"],
   "2c4482a559531ded": "Der API-Schlüssel konnte nicht entfernt werden.",
   "2c4a1f91841daf05": "Ein Thread, gleiche Unterhaltung",
   "2c5ad3233c3687d6": "Angemeldet",
@@ -5189,6 +5194,7 @@
   "5e946a2bd66ec004": "Zitat",
   "5ed58f4bd714f5b2": "Die Aufgabe konnte nicht im Postausgang gespeichert werden.",
   "5ede12d8455e7071": "Frühere Arbeit",
+  "5ef0f0c490befdec": ["Abgelehnt · ", ["label"]],
   "5f0a36b3db7db055": "Dateien öffnen",
   "5f20ea4e1d582557": "CLI auf dem Computer installieren",
   "5f26a635669705d3": "Bottega-Tools",
@@ -8370,6 +8376,7 @@
   ],
   "9291d0f6e8eeb956": "Fotomediathek",
   "929542200fbf35bf": "Filtern",
+  "929573e3cfc82ae9": "Es kann immer nur ein Modell gleichzeitig heruntergeladen oder geändert werden. Warten Sie, bis der aktuelle Vorgang abgeschlossen ist, und versuchen Sie es dann erneut.",
   "92b38d7625968c1e": "Falsches Passwort. Versuche es erneut.",
   "92bd394f12ce9d85": "Seit der letzten Aktualisierung",
   "92be104537cb5f65": "Thread wird gestartet…",
@@ -8767,6 +8774,7 @@
   "9842880493c5d4b3": "Wartet",
   "98445e1881643eb7": "Frühere Aktivität laden",
   "98523561eba124b7": "Eingereihte Nachrichten verwalten",
+  "9853fc48123a72bc": ["Fehlgeschlagen · ", ["label"]],
   "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Führt ", ["run"], " aus"],
   "985e9f1dac7c604e": "Projekte durchsuchen",
@@ -9893,6 +9901,7 @@
   "ab3dc6c00b89941e": "Bottega Connect hat die Anmeldung dieses Geräts nicht akzeptiert",
   "ab3eb29c2afd79f9": "Eingabe erforderlich",
   "ab5a84914ebe86c8": "Dieses Repository hat keine Labels",
+  "ab679a5ba95bf9b2": [["label"], " konnte nicht erstellt werden"],
   "ab6c5c4ec7614435": "Pushen ist derzeit nicht verfügbar.",
   "ab72d114d0d156a9": "Speichern",
   "ab8222ce9132da09": "Beschreibung",
@@ -10946,6 +10955,7 @@
     },
     " verknüpft. Der Agent kann diese Verknüpfung nutzen; Berechtigungen lassen sich unter Einstellungen → Verbinden ändern."
   ],
+  "be81ceabbb653b72": [["label"], " wird bearbeitet"],
   "be844013061314d2": [
     [
       "messages",
@@ -12823,6 +12833,7 @@
   ],
   "dd60f32ec278b01d": "Agenten-Tools",
   "dd633616606eb095": "Labels durchsuchen",
+  "dd7a0e610bf902ea": ["Gestoppt · ", ["label"]],
   "dd905a924a0fe461": "Beschreibe deine Änderungen…",
   "dd955cc248d3f3c2": [
     "Die Richtlinie von ",
@@ -13295,6 +13306,7 @@
     ["host"],
     " hat den Anmeldenachweis dieses Geräts abgelehnt"
   ],
+  "e33b2780c2056117": [["label"], " bearbeitet"],
   "e35363e1e444e3b5": [
     "Kein Token gespeichert; der Server verwendet ",
     ["envVar"],
@@ -14564,6 +14576,7 @@
     ]
   ],
   "fab1b6c87b210073": "Ohne Antwort schließen",
+  "fab434b13ad60559": ["Gestoppt · ", ["path"]],
   "fabf341453338782": "Tastatur",
   "fac006738a9bb6b1": "Link teilen",
   "fac83bd7643624dd": [["label"], " stoppen?"],
@@ -14872,6 +14885,7 @@
       }
     ]
   ],
+  "ff98175d9ea0ed3b": [["label"], " konnte nicht bearbeitet werden"],
   "ff9b619c19ecf1ff": "Viewport",
   "ffb70d35dc17a8fa": "Repositorys auswählen",
   "ffb84bda27557906": "Sobald dein Computer aktiv und Bottega geöffnet ist, verbindet er sich von selbst. Du musst es hier nicht erneut versuchen.",

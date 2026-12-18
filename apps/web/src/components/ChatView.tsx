@@ -3453,11 +3453,14 @@ export default function ChatView(props: ChatViewProps) {
       "thread.copyReference": ({ event }) => {
         if (!event.repeat) copyActiveThreadReference();
       },
+      // bottega: Hide turn-jump shortcuts while thread-turn-jump-shortcuts waits for a product decision.
       "thread.previousTurn": ({ event }) =>
+        !isHidden("thread-turn-jump-shortcuts") &&
         !event.isComposing &&
         event.keyCode !== 229 &&
         turnNavigationRef.current?.step("previous") === true,
       "thread.nextTurn": ({ event }) =>
+        !isHidden("thread-turn-jump-shortcuts") &&
         !event.isComposing &&
         event.keyCode !== 229 &&
         turnNavigationRef.current?.step("next") === true,

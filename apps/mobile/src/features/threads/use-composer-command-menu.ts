@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
+// bottega: Hide colon skill expansion while composer-colon-skill-expansion waits for a product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Keep platform-specific suggestion building and sheet search normalization outside the shared composer hook.
 import { buildComposerMenuItems } from "../apps/composerMenuItems";
 import {
@@ -260,7 +262,16 @@ export function useComposerCommandMenu({
     if (!enabled || selection.start !== selection.end) {
       return null;
     }
-    return detectComposerMenuTrigger(draftMessage, selection.end);
+    const detected = detectComposerMenuTrigger(draftMessage, selection.end);
+    // bottega: Hide colon skill expansion while composer-colon-skill-expansion waits for a product decision.
+    if (
+      detected &&
+      draftMessage[detected.rangeStart] === ":" &&
+      isHidden("composer-colon-skill-expansion")
+    ) {
+      return null;
+    }
+    return detected;
   })();
   // bottega: Drive server and local suggestion filtering from the expanded sheet's search bar when present.
   const effectiveTrigger = applyComposerSheetSearchOverride(trigger, searchQueryOverride);

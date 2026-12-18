@@ -307,7 +307,7 @@ describe("Pi MCP tool exposure", () => {
     await bridge.handlers.get("session_start")!(event, gatewayContext);
     await bridge.handlers.get("model_select")!(event, discoveryContext);
     await bridge.handlers.get("before_agent_start")!(event, discoveryContext);
-    assert.notInclude(bridge.declaredTools(), "mcp__t3-code__preview_snapshot");
+    assert.notInclude(bridge.declaredTools(), "mcp__bottega__preview_snapshot");
     assert.notInclude(bridge.getActiveTools(), "mcp__t3_code__delegate_task");
     await bridge.handlers.get("model_select")!(event, gatewayContext);
     bridge.restoreActiveTools(["read", "mcp__bottega__task_status"]);

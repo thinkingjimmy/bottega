@@ -1364,7 +1364,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
   );
 
   // Pull request watch updates and delegated task results wake the parent this way.
-  it.effect("marks a T3 notification wake as not typed by the user", () =>
+  it.effect("marks a Bottega notification wake as not typed by the user", () =>
     Effect.gen(function* () {
       const { thread, controller } = yield* openCodexHarness();
       const turn = yield* thread.startTurn("Update on pull request #1", {
@@ -2966,7 +2966,7 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () => 
         const older = yield* openCodexHarness({
           scenario: "codex-bg-compaction-flag-older",
           backgroundCompaction: Effect.succeed(true),
-          client: { userAgent: "T3 Code/0.163.0-alpha.1" },
+          client: { userAgent: "Bottega/0.163.0-alpha.1" },
         });
         const olderStart = older.controller.requests().find((r) => r.method === "thread/start")
           ?.params as {

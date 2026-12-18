@@ -383,6 +383,7 @@
   "06f372b474ad4cc7": "Environnement hors ligne",
   "0711643f9d3fb731": "Le relais a rejeté une preuve de publication d’activité d’agent expirée.",
   "071b8c1c6ac06f60": "Envoyez un message pour refuser et réorienter l’agent",
+  "07376fb60aafbb40": ["Refusé · ", ["path"]],
   "07627d52520f91af": [
     "Rien n’écoute sur le port ",
     ["port"],
@@ -798,6 +799,7 @@
   "0f504cbe523e5f00": "Jusqu’à résolution",
   "0f76020eb2fe072e": ["Se connecter à ", ["provider"]],
   "0f8f21eb6c71c604": "Vider les caches ne supprime jamais les connexions aux environnements, les identifiants, les données du compte ni les préférences d’apparence.",
+  "0f8f5455c3cd666f": ["Fichier créé · ", ["label"]],
   "0f9ee33c83dbc5da": "Réorienter maintenant",
   "0fa16fcdb2476ac4": "Actualisation du statut de la gestion de versions",
   "0fa184e38ea1281b": "Le flux de l’appareil a échoué.",
@@ -1232,6 +1234,7 @@
   "18457433acb0b0d5": ["Réessayer ", ["host"]],
   "1845fe0577248211": ["Aucune activité enregistrée pour ", ["providers"], " (", ["window"], ")."],
   "18472ab165b6dce3": ["Aucun fil ne correspond à « ", ["query"], " »."],
+  "184a922d82984a2b": "Ces instructions de la compétence rendraient le message trop long pour être envoyé. Raccourcissez le brouillon ou choisissez une compétence plus courte.",
   "184c8e3ca6fa77ec": ["en retard sur ", ["branch"]],
   "185e40f146327a75": "Enregistrement de l’image…",
   "1860144bdea16f13": "Délai dépassé pour la liste des environnements du relais.",
@@ -1527,6 +1530,7 @@
   "1d1e6fb25d47cdb5": "Chargement du statut de la branche…",
   "1d27750e85c2b8dc": "Compte",
   "1d3665e2e7b7fb97": "Renommer la table",
+  "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
   "1d4678e717f592ad": "Impossible de charger cette vidéo.",
   "1d5449700a1a967e": [
     "Réinitialisation",
@@ -2511,6 +2515,7 @@
     ]
   ],
   "2c12a2c23d8a9c52": "Vider tous les caches du client ?",
+  "2c35be7a859941f0": ["Création de ", ["label"]],
   "2c4482a559531ded": "Impossible de supprimer la clé d’API.",
   "2c4a1f91841daf05": "Un seul fil, même conversation",
   "2c5ad3233c3687d6": "Connecté",
@@ -5184,6 +5189,7 @@
   "5e946a2bd66ec004": "Citation",
   "5ed58f4bd714f5b2": "La tâche n’a pas pu être enregistrée dans la boîte d’envoi.",
   "5ede12d8455e7071": "Travail antérieur",
+  "5ef0f0c490befdec": ["Refusé · ", ["label"]],
   "5f0a36b3db7db055": "Ouvrir les fichiers",
   "5f20ea4e1d582557": "Installer la CLI sur l’ordinateur",
   "5f26a635669705d3": "Outils Bottega",
@@ -8387,6 +8393,7 @@
   ],
   "9291d0f6e8eeb956": "Photothèque",
   "929542200fbf35bf": "Filtrer",
+  "929573e3cfc82ae9": "Un seul modèle peut être téléchargé ou modifié à la fois. Attendez la fin de l’opération en cours, puis réessayez.",
   "92b38d7625968c1e": "Mot de passe incorrect. Réessayez.",
   "92bd394f12ce9d85": "Depuis la dernière mise à jour",
   "92be104537cb5f65": "Démarrage du fil…",
@@ -8789,6 +8796,7 @@
   "9842880493c5d4b3": "En attente",
   "98445e1881643eb7": "Charger l’activité antérieure",
   "98523561eba124b7": "Gérer les messages en file d’attente",
+  "9853fc48123a72bc": ["Échec · ", ["label"]],
   "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Exécute ", ["run"]],
   "985e9f1dac7c604e": "Rechercher des projets",
@@ -9912,6 +9920,7 @@
   "ab3dc6c00b89941e": "Bottega Connect n’a pas accepté la connexion de cet appareil",
   "ab3eb29c2afd79f9": "Réponse requise",
   "ab5a84914ebe86c8": "Ce dépôt n’a aucun libellé",
+  "ab679a5ba95bf9b2": ["Échec de la création de ", ["label"]],
   "ab6c5c4ec7614435": "Le push est actuellement indisponible.",
   "ab72d114d0d156a9": "Enregistrer",
   "ab8222ce9132da09": "Description",
@@ -10953,6 +10962,7 @@
     },
     ". L’agent peut utiliser ce lien tel quel ; modifiez ses autorisations dans Réglages → Connexion."
   ],
+  "be81ceabbb653b72": ["Modification de ", ["label"]],
   "be844013061314d2": [
     [
       "messages",
@@ -12816,6 +12826,7 @@
   ],
   "dd60f32ec278b01d": "Outils de l’agent",
   "dd633616606eb095": "Rechercher des labels",
+  "dd7a0e610bf902ea": ["Arrêté · ", ["label"]],
   "dd905a924a0fe461": "Décrivez vos modifications…",
   "dd955cc248d3f3c2": [
     "La stratégie de ",
@@ -13286,6 +13297,7 @@
     ["host"],
     " a rejeté la preuve de connexion de cet appareil"
   ],
+  "e33b2780c2056117": ["Fichier modifié · ", ["label"]],
   "e35363e1e444e3b5": [
     "Aucun jeton enregistré ; le serveur utilise ",
     ["envVar"],
@@ -14563,6 +14575,7 @@
     ]
   ],
   "fab1b6c87b210073": "Ignorer sans répondre",
+  "fab434b13ad60559": ["Arrêté · ", ["path"]],
   "fabf341453338782": "Clavier",
   "fac006738a9bb6b1": "Partager le lien",
   "fac83bd7643624dd": ["Arrêter ", ["label"], " ?"],
@@ -14875,6 +14888,7 @@
       }
     ]
   ],
+  "ff98175d9ea0ed3b": ["Échec de la modification de ", ["label"]],
   "ff9b619c19ecf1ff": "Fenêtre d’affichage",
   "ffb70d35dc17a8fa": "Choisir les dépôts",
   "ffb84bda27557906": "Dès que votre ordinateur est actif avec Bottega ouvert, il se connectera tout seul. Inutile de réessayer ici.",

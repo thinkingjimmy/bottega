@@ -390,6 +390,7 @@
   "06f372b474ad4cc7": "Środowisko offline",
   "0711643f9d3fb731": "Relay odrzucił wygasły dowód publikacji aktywności agenta.",
   "071b8c1c6ac06f60": "Wyślij wiadomość, aby odrzucić i przekierować agenta",
+  "07376fb60aafbb40": ["Odrzucono · ", ["path"]],
   "07627d52520f91af": [
     "Nic nie nasłuchuje na porcie ",
     ["port"],
@@ -804,6 +805,7 @@
   "0f504cbe523e5f00": "Do ustąpienia problemu",
   "0f76020eb2fe072e": ["Zaloguj się do ", ["provider"]],
   "0f8f21eb6c71c604": "Czyszczenie pamięci podręcznych nigdy nie usuwa połączeń środowisk, danych uwierzytelniających, danych konta ani preferencji wyglądu.",
+  "0f8f5455c3cd666f": ["Utworzono ", ["label"]],
   "0f9ee33c83dbc5da": "Steruj teraz",
   "0fa16fcdb2476ac4": "Odświeżanie statusu kontroli wersji",
   "0fa184e38ea1281b": "Strumień urządzenia nie powiódł się.",
@@ -1254,6 +1256,7 @@
     ")."
   ],
   "18472ab165b6dce3": ["Brak wątków pasujących do „", ["query"], "”."],
+  "184a922d82984a2b": "Te instrukcje umiejętności sprawiłyby, że wiadomość byłaby zbyt długa do wysłania. Skróć wersję roboczą lub wybierz krótszą umiejętność.",
   "184c8e3ca6fa77ec": ["w tyle za ", ["branch"]],
   "185e40f146327a75": "Zapisywanie obrazu…",
   "1860144bdea16f13": "Przekroczono limit czasu wypisywania środowisk relaya.",
@@ -1558,6 +1561,7 @@
   "1d1e6fb25d47cdb5": "Ładowanie statusu gałęzi…",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Zmień nazwę tabeli",
+  "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "1d4678e717f592ad": "Nie udało się wczytać tego wideo.",
   "1d5449700a1a967e": [
     "Resetuje",
@@ -2589,6 +2593,7 @@
     ]
   ],
   "2c12a2c23d8a9c52": "Wyczyścić całą pamięć podręczną klienta?",
+  "2c35be7a859941f0": ["Tworzenie ", ["label"]],
   "2c4482a559531ded": "Nie udało się usunąć klucza API.",
   "2c4a1f91841daf05": "Jeden wątek, ta sama rozmowa",
   "2c5ad3233c3687d6": "Zalogowano",
@@ -5394,6 +5399,7 @@
   "5e946a2bd66ec004": "Cytat blokowy",
   "5ed58f4bd714f5b2": "Nie udało się zapisać zadania do skrzynki nadawczej.",
   "5ede12d8455e7071": "Wcześniejsza praca",
+  "5ef0f0c490befdec": ["Odrzucono · ", ["label"]],
   "5f0a36b3db7db055": "Otwórz pliki",
   "5f20ea4e1d582557": "Zainstaluj CLI na komputerze",
   "5f26a635669705d3": "Narzędzia Bottega",
@@ -8937,6 +8943,7 @@
   ],
   "9291d0f6e8eeb956": "Biblioteka zdjęć",
   "929542200fbf35bf": "Filtruj",
+  "929573e3cfc82ae9": "Jednocześnie można pobierać lub zmieniać tylko jeden model. Poczekaj na zakończenie bieżącej operacji i spróbuj ponownie.",
   "92b38d7625968c1e": "Nieprawidłowe hasło. Spróbuj ponownie.",
   "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Uruchamianie wątku…",
@@ -9389,6 +9396,7 @@
   "9842880493c5d4b3": "Oczekujące",
   "98445e1881643eb7": "Wczytaj wcześniejszą aktywność",
   "98523561eba124b7": "Zarządzaj wiadomościami w kolejce",
+  "9853fc48123a72bc": ["Niepowodzenie · ", ["label"]],
   "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Uruchamia ", ["run"]],
   "985e9f1dac7c604e": "Wyszukaj projekty",
@@ -10577,6 +10585,7 @@
   "ab3dc6c00b89941e": "Bottega Connect nie zaakceptował logowania tego urządzenia",
   "ab3eb29c2afd79f9": "Needs input",
   "ab5a84914ebe86c8": "To repozytorium nie ma etykiet",
+  "ab679a5ba95bf9b2": ["Nie udało się utworzyć ", ["label"]],
   "ab6c5c4ec7614435": "Push jest obecnie niedostępny.",
   "ab72d114d0d156a9": "Zapisz",
   "ab8222ce9132da09": "Opis",
@@ -11687,6 +11696,7 @@
     },
     ". Agent może użyć tego powiązania; zmień uprawnienia w Ustawienia → Połącz."
   ],
+  "be81ceabbb653b72": ["Edytowanie ", ["label"]],
   "be844013061314d2": [
     [
       "messages",
@@ -13729,6 +13739,7 @@
   ],
   "dd60f32ec278b01d": "Narzędzia agenta",
   "dd633616606eb095": "Szukaj etykiet",
+  "dd7a0e610bf902ea": ["Zatrzymano · ", ["label"]],
   "dd905a924a0fe461": "Opisz swoje zmiany…",
   "dd955cc248d3f3c2": [
     "Polityka ",
@@ -14299,6 +14310,7 @@
     ]
   ],
   "e3389e03ef2c6bcb": ["Bottega na ", ["host"], " odrzucił dowód logowania tego urządzenia"],
+  "e33b2780c2056117": ["Edytowano ", ["label"]],
   "e35363e1e444e3b5": [
     "Brak zapisanego tokenu; serwer używa ",
     ["envVar"],
@@ -15599,6 +15611,7 @@
     ]
   ],
   "fab1b6c87b210073": "Odrzuć bez odpowiadania",
+  "fab434b13ad60559": ["Zatrzymano · ", ["path"]],
   "fabf341453338782": "Klawiatura",
   "fac006738a9bb6b1": "Udostępnij link",
   "fac83bd7643624dd": ["Zatrzymać ", ["label"], "?"],
@@ -15931,6 +15944,7 @@
       }
     ]
   ],
+  "ff98175d9ea0ed3b": ["Nie udało się edytować ", ["label"]],
   "ff9b619c19ecf1ff": "Viewport",
   "ffb70d35dc17a8fa": "Wybierz repozytoria",
   "ffb84bda27557906": "Gdy komputer będzie włączony z otwartym Bottega, połączy się sam. Nie trzeba tu ponawiać próby.",

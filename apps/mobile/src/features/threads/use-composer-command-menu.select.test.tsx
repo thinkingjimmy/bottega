@@ -2,6 +2,15 @@ import { act } from "react";
 import { EnvironmentId, ProjectId, type ProjectEntry } from "@t3tools/contracts";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
+// bottega: Exercise hidden colon skill expansion while its entry points wait for approval.
+vi.mock(import("@t3tools/shared/bottegaFeatures"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    isHidden: (feature: string) =>
+      feature !== "composer-colon-skill-expansion" && actual.isHidden(feature),
+  };
+});
 
 const pathSearchState = vi.hoisted(() => ({
   entries: [] as ReadonlyArray<ProjectEntry>,

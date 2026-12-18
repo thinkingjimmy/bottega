@@ -1339,7 +1339,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const [promptCursorClamper] = useState(createPromptCursorClamper);
   const {
-    trigger: composerTrigger,
+    trigger: rawComposerTrigger,
     setTrigger: setComposerTrigger,
     followCaret: followComposerCaret,
     resolveTrigger: resolveComposerTrigger,
@@ -1348,6 +1348,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   } = useComposerTriggerState(() =>
     isLiteralPendingAnswer ? null : detectComposerTrigger(prompt, prompt.length),
   );
+  // bottega: Hide colon skill expansion while composer-colon-skill-expansion waits for a product decision.
+  const composerTrigger =
+    rawComposerTrigger &&
+    (activePendingProgress?.customAnswer ?? prompt)[rawComposerTrigger.rangeStart] === ":" &&
+    isHidden("composer-colon-skill-expansion")
+      ? null
+      : rawComposerTrigger;
   const [composerHighlightedItemId, setComposerHighlightedItemId] = useState<string | null>(null);
   const composerSuggestionId = useId();
   // bottega: The Stash trigger identifies its portaled list.

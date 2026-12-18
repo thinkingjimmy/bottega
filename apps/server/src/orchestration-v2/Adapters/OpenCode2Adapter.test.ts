@@ -3050,7 +3050,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const uMcp = (s: string) => `t3u-c26f2f1f-${s}`;
+        const uMcp = (s: string) => `bottega-u-c26f2f1f-${s}`;
         const servers = ["alpha", "beta", "gamma", "delta"];
         yield* setMcpSession(mcp, {
           servers: servers.map((name) => ({

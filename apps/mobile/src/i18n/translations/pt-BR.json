@@ -382,6 +382,7 @@
   "06f372b474ad4cc7": "Ambiente offline",
   "0711643f9d3fb731": "O relay rejeitou uma prova de publicação de atividade dos agentes expirada.",
   "071b8c1c6ac06f60": "Envie uma mensagem para recusar e redirecionar o agente",
+  "07376fb60aafbb40": ["Recusado · ", ["path"]],
   "07627d52520f91af": [
     "Nada está escutando na porta ",
     ["port"],
@@ -794,6 +795,7 @@
   "0f504cbe523e5f00": "Até resolver",
   "0f76020eb2fe072e": ["Entrar no ", ["provider"]],
   "0f8f21eb6c71c604": "Limpar os caches nunca remove conexões de ambientes, credenciais, dados da conta ou preferências de aparência.",
+  "0f8f5455c3cd666f": ["Criou ", ["label"]],
   "0f9ee33c83dbc5da": "Direcionar agora",
   "0fa16fcdb2476ac4": "Atualizando o status do controle de versão",
   "0fa184e38ea1281b": "A transmissão do dispositivo falhou.",
@@ -1228,6 +1230,7 @@
   "18457433acb0b0d5": ["Tentar ", ["host"], " novamente"],
   "1845fe0577248211": ["Nenhuma atividade registrada para ", ["providers"], " (", ["window"], ")."],
   "18472ab165b6dce3": ["Nenhuma thread corresponde a \"", ["query"], "\"."],
+  "184a922d82984a2b": "Essas instruções da habilidade deixariam a mensagem longa demais para enviar. Encurte o rascunho ou escolha uma habilidade mais curta.",
   "184c8e3ca6fa77ec": ["atrás de ", ["branch"]],
   "185e40f146327a75": "Salvando imagem…",
   "1860144bdea16f13": "A listagem de ambientes do relay atingiu o tempo limite.",
@@ -1518,6 +1521,7 @@
   "1d1e6fb25d47cdb5": "Carregando status do branch…",
   "1d27750e85c2b8dc": "Conta",
   "1d3665e2e7b7fb97": "Renomear tabela",
+  "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
   "1d4678e717f592ad": "Não foi possível carregar este vídeo.",
   "1d5449700a1a967e": [
     "Redefine",
@@ -2507,6 +2511,7 @@
     ]
   ],
   "2c12a2c23d8a9c52": "Limpar todos os caches do cliente?",
+  "2c35be7a859941f0": ["Criando ", ["label"]],
   "2c4482a559531ded": "Não foi possível remover a chave de API.",
   "2c4a1f91841daf05": "Uma thread, mesma conversa",
   "2c5ad3233c3687d6": "Conectado",
@@ -5164,6 +5169,7 @@
   "5e946a2bd66ec004": "Citação",
   "5ed58f4bd714f5b2": "Não foi possível salvar a tarefa na caixa de saída.",
   "5ede12d8455e7071": "Trabalho anterior",
+  "5ef0f0c490befdec": ["Recusado · ", ["label"]],
   "5f0a36b3db7db055": "Abrir arquivos",
   "5f20ea4e1d582557": "Instalar CLI no computador",
   "5f26a635669705d3": "Ferramentas do Bottega",
@@ -8347,6 +8353,7 @@
   ],
   "9291d0f6e8eeb956": "Biblioteca de Fotos",
   "929542200fbf35bf": "Filtrar",
+  "929573e3cfc82ae9": "Só é possível baixar ou alterar um modelo por vez. Aguarde a conclusão do atual e tente novamente.",
   "92b38d7625968c1e": "Senha incorreta. Tente novamente.",
   "92bd394f12ce9d85": "Desde a última atualização",
   "92be104537cb5f65": "Iniciando a thread…",
@@ -8757,6 +8764,7 @@
   "9842880493c5d4b3": "Aguardando",
   "98445e1881643eb7": "Carregar atividade anterior",
   "98523561eba124b7": "Gerenciar mensagens na fila",
+  "9853fc48123a72bc": ["Falha · ", ["label"]],
   "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Executa ", ["run"]],
   "985e9f1dac7c604e": "Pesquisar projetos",
@@ -9886,6 +9894,7 @@
   "ab3dc6c00b89941e": "O Bottega Connect não aceitou o login deste dispositivo",
   "ab3eb29c2afd79f9": "Precisa de resposta",
   "ab5a84914ebe86c8": "Este repositório não tem rótulos",
+  "ab679a5ba95bf9b2": ["Falha ao criar ", ["label"]],
   "ab6c5c4ec7614435": "O push não está disponível no momento.",
   "ab72d114d0d156a9": "Salvar",
   "ab8222ce9132da09": "Descrição",
@@ -10921,6 +10930,7 @@
     },
     ". O agente pode usar esse vínculo como está; altere as permissões em Configurações → Conectar."
   ],
+  "be81ceabbb653b72": ["Editando ", ["label"]],
   "be844013061314d2": [
     [
       "messages",
@@ -12783,6 +12793,7 @@
   ],
   "dd60f32ec278b01d": "Ferramentas do agente",
   "dd633616606eb095": "Pesquisar rótulos",
+  "dd7a0e610bf902ea": ["Interrompido · ", ["label"]],
   "dd905a924a0fe461": "Descreva suas alterações…",
   "dd955cc248d3f3c2": [
     "A política de ",
@@ -13246,6 +13257,7 @@
     ]
   ],
   "e3389e03ef2c6bcb": ["O Bottega em ", ["host"], " rejeitou a prova de login deste dispositivo"],
+  "e33b2780c2056117": ["Editou ", ["label"]],
   "e35363e1e444e3b5": [
     "Nenhum token salvo; o servidor usa ",
     ["envVar"],
@@ -14512,6 +14524,7 @@
     ]
   ],
   "fab1b6c87b210073": "Dispensar sem responder",
+  "fab434b13ad60559": ["Interrompido · ", ["path"]],
   "fabf341453338782": "Teclado",
   "fac006738a9bb6b1": "Compartilhar link",
   "fac83bd7643624dd": ["Parar ", ["label"], "?"],
@@ -14815,6 +14828,7 @@
       }
     ]
   ],
+  "ff98175d9ea0ed3b": ["Falha ao editar ", ["label"]],
   "ff9b619c19ecf1ff": "Viewport",
   "ffb70d35dc17a8fa": "Escolher repositórios",
   "ffb84bda27557906": "Assim que o computador estiver ativo com o Bottega aberto, ele se conectará sozinho. Não precisa tentar novamente aqui.",

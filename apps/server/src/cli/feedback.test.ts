@@ -30,11 +30,12 @@ const listedPaths = (command: Command.Command.Any, path: string): ReadonlyArray<
   ),
 ];
 
-it("feedback subjects name every listed t3 command", () => {
-  expect([...T3_CLI_COMMANDS].sort()).toEqual(
-    [...listedPaths(makeCli({ cloudEnabled: true }), "t3")].sort(),
-  );
-});
+it.effect("feedback subjects name every listed t3 command", () =>
+  Effect.gen(function* () {
+    const cli = yield* makeCli({ cloudEnabled: true });
+    expect([...T3_CLI_COMMANDS].sort()).toEqual([...listedPaths(cli, "t3")].sort());
+  }),
+);
 
 /** Runs a failing command: stderr gets exactly one line, and the runtime logs nothing more. */
 const expectOneLine = (args: ReadonlyArray<string>, baseDir: string, stderr: string) =>

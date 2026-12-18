@@ -377,6 +377,7 @@
   "06f372b474ad4cc7": "Entorno sin conexión",
   "0711643f9d3fb731": "El relay rechazó una prueba caducada de publicación de actividad de agentes.",
   "071b8c1c6ac06f60": "Envía un mensaje para rechazar y redirigir al agente",
+  "07376fb60aafbb40": ["Rechazado · ", ["path"]],
   "07627d52520f91af": [
     "Nada escucha en el puerto ",
     ["port"],
@@ -785,6 +786,7 @@
   "0f504cbe523e5f00": "Hasta que se resuelva",
   "0f76020eb2fe072e": ["Iniciar sesión en ", ["provider"]],
   "0f8f21eb6c71c604": "Borrar las cachés nunca quita las conexiones de entornos, las credenciales, los datos de la cuenta ni las preferencias de apariencia.",
+  "0f8f5455c3cd666f": ["Se creó ", ["label"]],
   "0f9ee33c83dbc5da": "Redirigir ahora",
   "0fa16fcdb2476ac4": "Actualizando el estado del control de versiones",
   "0fa184e38ea1281b": "Falló la transmisión del dispositivo.",
@@ -1219,6 +1221,7 @@
   "18457433acb0b0d5": ["Reintentar ", ["host"]],
   "1845fe0577248211": ["No hay actividad registrada para ", ["providers"], " (", ["window"], ")."],
   "18472ab165b6dce3": ["Ningún hilo coincide con \"", ["query"], "\"."],
+  "184a922d82984a2b": "Estas instrucciones de la habilidad harían que el mensaje fuera demasiado largo para enviarlo. Acorta el borrador o elige una habilidad más corta.",
   "184c8e3ca6fa77ec": ["por detrás de ", ["branch"]],
   "185e40f146327a75": "Guardando imagen…",
   "1860144bdea16f13": "Se agotó el tiempo al listar los entornos del relay.",
@@ -1510,6 +1513,7 @@
   "1d1e6fb25d47cdb5": "Cargando el estado de la rama…",
   "1d27750e85c2b8dc": "Cuenta",
   "1d3665e2e7b7fb97": "Cambiar nombre de la tabla",
+  "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "1d4678e717f592ad": "No se pudo cargar este vídeo.",
   "1d5449700a1a967e": [
     "Se restablece",
@@ -2496,6 +2500,7 @@
     ]
   ],
   "2c12a2c23d8a9c52": "¿Borrar todas las cachés del cliente?",
+  "2c35be7a859941f0": ["Creando ", ["label"]],
   "2c4482a559531ded": "No se pudo quitar la clave de API.",
   "2c4a1f91841daf05": "Un solo hilo, misma conversación",
   "2c5ad3233c3687d6": "Sesión iniciada",
@@ -5158,6 +5163,7 @@
   "5e946a2bd66ec004": "Cita",
   "5ed58f4bd714f5b2": "No se pudo guardar la tarea en la bandeja de salida.",
   "5ede12d8455e7071": "Trabajo anterior",
+  "5ef0f0c490befdec": ["Rechazado · ", ["label"]],
   "5f0a36b3db7db055": "Abrir archivos",
   "5f20ea4e1d582557": "Instalar CLI en tu equipo",
   "5f26a635669705d3": "Herramientas de Bottega",
@@ -8358,6 +8364,7 @@
   ],
   "9291d0f6e8eeb956": "Fototeca",
   "929542200fbf35bf": "Filtrar",
+  "929573e3cfc82ae9": "Solo se puede descargar o cambiar un modelo a la vez. Espera a que termine el actual y vuelve a intentarlo.",
   "92b38d7625968c1e": "Contraseña incorrecta. Inténtalo de nuevo.",
   "92bd394f12ce9d85": "Desde la última actualización",
   "92be104537cb5f65": "Iniciando el hilo…",
@@ -8760,6 +8767,7 @@
   "9842880493c5d4b3": "Esperando",
   "98445e1881643eb7": "Cargar actividad anterior",
   "98523561eba124b7": "Gestionar mensajes en cola",
+  "9853fc48123a72bc": ["Error · ", ["label"]],
   "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Ejecuta ", ["run"]],
   "985e9f1dac7c604e": "Buscar proyectos",
@@ -9888,6 +9896,7 @@
   "ab3dc6c00b89941e": "Bottega Connect no aceptó el inicio de sesión de este dispositivo",
   "ab3eb29c2afd79f9": "Necesita respuesta",
   "ab5a84914ebe86c8": "Este repositorio no tiene etiquetas",
+  "ab679a5ba95bf9b2": ["No se pudo crear ", ["label"]],
   "ab6c5c4ec7614435": "El push no está disponible en este momento.",
   "ab72d114d0d156a9": "Guardar",
   "ab8222ce9132da09": "Descripción",
@@ -10937,6 +10946,7 @@
     },
     ". El agente puede usar ese vínculo tal cual; cambia sus permisos en Ajustes → Conectar."
   ],
+  "be81ceabbb653b72": ["Editando ", ["label"]],
   "be844013061314d2": [
     [
       "messages",
@@ -12795,6 +12805,7 @@
   ],
   "dd60f32ec278b01d": "Herramientas del agente",
   "dd633616606eb095": "Buscar etiquetas",
+  "dd7a0e610bf902ea": ["Detenido · ", ["label"]],
   "dd905a924a0fe461": "Describe tus cambios…",
   "dd955cc248d3f3c2": [
     "La política de ",
@@ -13264,6 +13275,7 @@
     ["host"],
     " rechazó la prueba de inicio de sesión de este dispositivo"
   ],
+  "e33b2780c2056117": ["Se editó ", ["label"]],
   "e35363e1e444e3b5": [
     "No hay token guardado; el servidor usa ",
     ["envVar"],
@@ -14537,6 +14549,7 @@
     ]
   ],
   "fab1b6c87b210073": "Descartar sin responder",
+  "fab434b13ad60559": ["Detenido · ", ["path"]],
   "fabf341453338782": "Teclado",
   "fac006738a9bb6b1": "Compartir enlace",
   "fac83bd7643624dd": ["¿Detener ", ["label"], "?"],
@@ -14840,6 +14853,7 @@
       }
     ]
   ],
+  "ff98175d9ea0ed3b": ["No se pudo editar ", ["label"]],
   "ff9b619c19ecf1ff": "Viewport",
   "ffb70d35dc17a8fa": "Elegir repositorios",
   "ffb84bda27557906": "Cuando tu ordenador esté encendido y con Bottega abierto, se conectará solo. No hace falta reintentar aquí.",

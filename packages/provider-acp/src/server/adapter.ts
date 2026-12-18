@@ -574,7 +574,7 @@ export interface AcpAdapterFlavor {
   readonly modelOptionArrivesLate?: boolean;
   /** Reopen a session with `session/resume` when the agent offers both it and `session/load`. */
   readonly preferResumeSession?: boolean;
-  /** How long an idle session stays open before T3 releases the agent process. */
+  /** How long an idle session stays open before Bottega releases the agent process. */
   readonly idleTimeoutMs?: number;
   /**
    * Cancel a freshly resumed session before its first restart-continuation prompt when no detached

@@ -376,6 +376,7 @@
   "06f372b474ad4cc7": "Environment offline",
   "0711643f9d3fb731": "Relay rejected an expired agent activity publish proof.",
   "071b8c1c6ac06f60": "Send a message to decline and redirect the agent",
+  "07376fb60aafbb40": ["Declined · ", ["path"]],
   "07627d52520f91af": [
     "Nothing is listening on port ",
     ["port"],
@@ -777,6 +778,7 @@
   "0f504cbe523e5f00": "Until it clears",
   "0f76020eb2fe072e": ["Sign in to ", ["provider"]],
   "0f8f21eb6c71c604": "Clearing caches never removes environment connections, credentials, account data, or appearance preferences.",
+  "0f8f5455c3cd666f": ["Created ", ["label"]],
   "0f9ee33c83dbc5da": "Steer now",
   "0fa16fcdb2476ac4": "Refreshing source control status",
   "0fa184e38ea1281b": "Device stream failed.",
@@ -1208,6 +1210,7 @@
   "18457433acb0b0d5": ["Retry ", ["host"]],
   "1845fe0577248211": ["No recorded activity for ", ["providers"], " (", ["window"], ")."],
   "18472ab165b6dce3": ["No threads matching \"", ["query"], "\"."],
+  "184a922d82984a2b": "These skill instructions would make the message too long to send. Shorten the draft or choose a shorter skill.",
   "184c8e3ca6fa77ec": ["behind ", ["branch"]],
   "185e40f146327a75": "Saving image…",
   "1860144bdea16f13": "Relay environment listing timed out.",
@@ -1498,6 +1501,7 @@
   "1d1e6fb25d47cdb5": "Loading branch status…",
   "1d27750e85c2b8dc": "Account",
   "1d3665e2e7b7fb97": "Rename table",
+  "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "1d4678e717f592ad": "Could not load this video.",
   "1d5449700a1a967e": [
     "Resets",
@@ -2471,6 +2475,7 @@
     ]
   ],
   "2c12a2c23d8a9c52": "Clear all client caches?",
+  "2c35be7a859941f0": ["Creating ", ["label"]],
   "2c4482a559531ded": "Could not remove the API key.",
   "2c4a1f91841daf05": "One thread, same conversation",
   "2c5ad3233c3687d6": "Signed in",
@@ -5108,6 +5113,7 @@
   "5e946a2bd66ec004": "Blockquote",
   "5ed58f4bd714f5b2": "The task could not be saved to the outbox.",
   "5ede12d8455e7071": "Earlier work",
+  "5ef0f0c490befdec": ["Declined · ", ["label"]],
   "5f0a36b3db7db055": "Open files",
   "5f20ea4e1d582557": "Install CLI on your computer",
   "5f26a635669705d3": "Bottega tools",
@@ -8262,6 +8268,7 @@
   ],
   "9291d0f6e8eeb956": "Photo Library",
   "929542200fbf35bf": "Filter",
+  "929573e3cfc82ae9": "Only one model can be downloaded or changed at a time. Wait for the current one to finish, then try again.",
   "92b38d7625968c1e": "Incorrect password. Try again.",
   "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Starting the thread…",
@@ -8664,6 +8671,7 @@
   "9842880493c5d4b3": "Waiting",
   "98445e1881643eb7": "Load earlier activity",
   "98523561eba124b7": "Manage queued messages",
+  "9853fc48123a72bc": ["Failed · ", ["label"]],
   "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Runs ", ["run"]],
   "985e9f1dac7c604e": "Search projects",
@@ -9779,6 +9787,7 @@
   "ab3dc6c00b89941e": "Bottega Connect did not accept this device's sign-in",
   "ab3eb29c2afd79f9": "Needs input",
   "ab5a84914ebe86c8": "This repository has no labels",
+  "ab679a5ba95bf9b2": ["Failed to create ", ["label"]],
   "ab6c5c4ec7614435": "Push is currently unavailable.",
   "ab72d114d0d156a9": "Save",
   "ab8222ce9132da09": "Description",
@@ -10790,6 +10799,7 @@
     },
     ". The agent can use that link as it is; change its permissions in Settings → Connect."
   ],
+  "be81ceabbb653b72": ["Editing ", ["label"]],
   "be844013061314d2": [
     [
       "messages",
@@ -12621,6 +12631,7 @@
   "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
   "dd60f32ec278b01d": "Agent tools",
   "dd633616606eb095": "Search labels",
+  "dd7a0e610bf902ea": ["Stopped · ", ["label"]],
   "dd905a924a0fe461": "Describe your changes…",
   "dd955cc248d3f3c2": [
     ["organization"],
@@ -13089,6 +13100,7 @@
     ]
   ],
   "e3389e03ef2c6bcb": ["Bottega on ", ["host"], " rejected this device's sign-in proof"],
+  "e33b2780c2056117": ["Edited ", ["label"]],
   "e35363e1e444e3b5": [
     "No token saved; the server uses ",
     ["envVar"],
@@ -14317,6 +14329,7 @@
     ]
   ],
   "fab1b6c87b210073": "Dismiss without answering",
+  "fab434b13ad60559": ["Stopped · ", ["path"]],
   "fabf341453338782": "Keyboard",
   "fac006738a9bb6b1": "Share link",
   "fac83bd7643624dd": ["Stop ", ["label"], "?"],
@@ -14620,6 +14633,7 @@
       }
     ]
   ],
+  "ff98175d9ea0ed3b": ["Failed to edit ", ["label"]],
   "ff9b619c19ecf1ff": "Viewport",
   "ffb70d35dc17a8fa": "Choose repositories",
   "ffb84bda27557906": "Once your computer is awake with Bottega open, it will connect on its own. No need to retry here.",

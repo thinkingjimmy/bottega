@@ -75,7 +75,9 @@ import * as RuntimeRequestService from "./RuntimeRequestService.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ThreadTitleRegenerationService from "./ThreadTitleRegenerationService.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { CodexProviderCapabilities } from "./Adapters/CodexAdapter.ts";
+import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
+import * as DelegateLaunches from "./DelegateLaunches.ts";
 import * as ProjectionMaintenance from "./ProjectionMaintenance.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -190,6 +192,7 @@ function startWithMissingWorktree(
         Layer.mock(EventSink.EventSinkV2)({ writeIfRunCurrent }),
         IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
         BackgroundCompactionService.layer,
+        DelegateLaunches.layer.pipe(Layer.provide(ProviderInstanceRegistry.layerEmpty)),
         Layer.mock(TurnItemPositionStore.TurnItemPositionStoreV2)({}),
         FileSystem.layerNoop({
           exists: () => Effect.succeed(worktreeExists),
@@ -224,6 +227,13 @@ function startWithMissingWorktree(
         }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
           getForkSourceRunIds: () => Effect.succeed(projection.runs.map((run) => run.id)),
+          getNodeErrorItems: (_threadId, runId, nodeId) =>
+            Effect.succeed(
+              projection.turnItems.filter(
+                (item): item is Extract<OrchestrationV2TurnItem, { readonly type: "error" }> =>
+                  item.type === "error" && item.runId === runId && item.nodeId === nodeId,
+              ),
+            ),
           getThreadRecords: () => {
             projectionReadCount += 1;
             return Effect.succeed(projection);
@@ -1616,6 +1626,7 @@ function makeLocalCommandHarness(input: {
         }),
         IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
         BackgroundCompactionService.layer,
+        DelegateLaunches.layer.pipe(Layer.provide(ProviderInstanceRegistry.layerEmpty)),
         Layer.mock(TurnItemPositionStore.TurnItemPositionStoreV2)({
           allocate: () => Effect.sync(() => allocatedPositionCount++),
         }),
@@ -1665,6 +1676,13 @@ function makeLocalCommandHarness(input: {
         }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
           getForkSourceRunIds,
+          getNodeErrorItems: (_threadId, runId, nodeId) =>
+            Effect.succeed(
+              projection.turnItems.filter(
+                (item): item is Extract<OrchestrationV2TurnItem, { readonly type: "error" }> =>
+                  item.type === "error" && item.runId === runId && item.nodeId === nodeId,
+              ),
+            ),
           getThreadRecords,
           getTurnStartContext,
           getTurnItem: () => Effect.succeed(null),
