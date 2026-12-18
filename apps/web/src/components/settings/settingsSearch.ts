@@ -572,6 +572,12 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   // bottega: Sidebar preferences and layout selection live in Appearance.
   {
+    id: "shared-panel-width",
+    title: msg("Shared panel width"),
+    to: "/settings/appearance",
+    searchTerms: [msg("right side panel diff changes browser resize size every all threads")],
+  },
+  {
     id: "project-grouping",
     title: msg("Project grouping"),
     to: "/settings/appearance",
