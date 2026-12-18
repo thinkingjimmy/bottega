@@ -4,7 +4,7 @@ import { randomUUID } from "../lib/utils";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { listedThreadGroups } from "@t3tools/client-runtime/state/thread-groups";
+import { useAtomValue } from "@effect/atom-react";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import type { ThreadGroup } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
@@ -12,13 +12,13 @@ import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { create } from "zustand";
 
+import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
   readEnvironmentThreadGroupsEnabled,
-  readThreadShells,
   useThreadShells,
   useDelegatedUnderParent,
 } from "../state/entities";
-import { threadEnvironment } from "../state/threads";
+import { environmentThreadShells, threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { textDirection } from "../textDirection";
 import { Button } from "./ui/button";
@@ -81,9 +81,9 @@ export function joinableGroups(threads: readonly Thread[]): ThreadGroup[] | null
   if (isHidden("thread-groups")) return null;
   if (!threads.every((thread) => readEnvironmentThreadGroupsEnabled(thread.environmentId)))
     return null;
-  return listedThreadGroups(filterVisibleThreadListThreads(readThreadShells())).filter((group) =>
-    threads.some((thread) => thread.group?.id !== group.id),
-  );
+  return appAtomRegistry
+    .get(environmentThreadShells.listedThreadGroupsAtom)
+    .filter((group) => threads.some((thread) => thread.group?.id !== group.id));
 }
 
 /**
@@ -122,7 +122,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   const all = filterVisibleThreadListThreads(shells, {
     delegatedUnderParent: useDelegatedUnderParent(),
   });
-  const groups = listedThreadGroups(all);
+  const groups = useAtomValue(environmentThreadShells.listedThreadGroupsAtom);
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");
   // The heading may miss the icon when a filter hides the member that holds it.
   const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(
