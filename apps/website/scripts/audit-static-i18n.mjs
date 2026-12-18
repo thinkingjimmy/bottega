@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the completed out/ static export, shared production origin, and known locale/logical route matrix
  * [OUTPUT]: Fails on missing pages, wrong lang/canonical/hreflang, weak metadata, invalid English prefixes, sitemap drift, or key leaks
- * [POS]: Post-build static i18n audit for six unprefixed English and twenty-four prefixed pages
+ * [POS]: Post-build static i18n audit across all unprefixed English and prefixed localized pages
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -17,6 +17,7 @@ const logicalPaths = [
   "/",
   "/blog/",
   "/blog/why-i-built-bottega/",
+  "/blog/why-we-charge/",
   "/changelog/",
   "/privacy-policy/",
   "/terms-of-service/",
