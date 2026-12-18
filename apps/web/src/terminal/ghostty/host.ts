@@ -6,6 +6,7 @@ import { isMonospaceFamily } from "../../appearanceFonts";
 import { loadRecommendedFont } from "../../bottega/fonts/recommendedFonts";
 import { SELECTION_MULTI_CLICK_INTERVAL_MS } from "../../lib/selectionActions";
 import { observeResize } from "../../lib/observeResize";
+import { isPressMove } from "../../lib/pressPointer";
 
 type TerminalLabels = ReturnType<GhosttyHost["labels"]>;
 
@@ -39,4 +40,5 @@ export const webGhosttyHost: GhosttyHost = {
   selectionMultiClickIntervalMs: SELECTION_MULTI_CLICK_INTERVAL_MS,
   primaryPasteEnabled: () => window.desktopBridge?.getPrimaryPasteEnabled?.() !== false,
   loadFont: (family) => loadRecommendedFont(family).catch(() => undefined),
+  isPressMove,
 };

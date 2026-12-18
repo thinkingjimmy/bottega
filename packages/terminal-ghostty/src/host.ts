@@ -14,6 +14,11 @@ export interface GhosttyHost {
   readonly primaryPasteEnabled: () => boolean;
   // bottega: Optional host font loader so Bottega's recommended fonts register before measuring.
   readonly loadFont?: (family: string) => Promise<void>;
+  /** Whether a pointer move belongs to a press, for platforms that move with another pointer. */
+  readonly isPressMove: (
+    press: { readonly pointerId: number; readonly pointerType: string },
+    move: PointerEvent,
+  ) => boolean;
 }
 
 export const defaultGhosttyHost: GhosttyHost = {
@@ -27,6 +32,7 @@ export const defaultGhosttyHost: GhosttyHost = {
   subscribeLabels: () => () => {},
   selectionMultiClickIntervalMs: 500,
   primaryPasteEnabled: () => true,
+  isPressMove: (press, move) => move.pointerId === press.pointerId,
 };
 
 export const resolveGhosttyHost = (overrides: Partial<GhosttyHost> | undefined): GhosttyHost =>
