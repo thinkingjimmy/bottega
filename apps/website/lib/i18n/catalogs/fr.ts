@@ -701,6 +701,10 @@ export const fr = {
       recommended: "Recommandé",
       anotherApproach: "Aucune de ces réponses ; indiquez une autre approche à l’Agent",
       workedFor: "A travaillé {duration}",
+      ageNow: "maint.",
+      ageMinutes: "{count} min",
+      ageHours: "{count} h",
+      ageDays: "{count} j",
     },
     sidebarFooter: {
       ringAriaLabel: "Utilisation {agent} : {left} % restants",

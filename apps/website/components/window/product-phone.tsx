@@ -10,6 +10,7 @@
 import type { Chat, DemoData } from "@/lib/agents";
 import { AgentLogo, D, Stroke } from "../icons";
 import { ProductTranscript } from "./product-transcript";
+import { ProjectIcon } from "./product-window";
 
 export function ProductPhone({
   chat,
@@ -45,11 +46,7 @@ export function ProductPhone({
           </span>
           <div className="ph-heading">
             <div className="ph-title-row">
-              {project ? (
-                <span className="thread-project-badge" data-color={project.color}>
-                  {project.initials}
-                </span>
-              ) : null}
+              {project ? <ProjectIcon project={project} /> : null}
               <span className="ph-title">{chat.title}</span>
             </div>
             <span className="ph-context">{context}</span>

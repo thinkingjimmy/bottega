@@ -219,10 +219,24 @@ function WebsiteArtboard({
               </span>
               <BottegaWordmark />
               <div className="artifact-site-threads">
-                {demo.chats.slice(0, 3).map((thread) => (
+                {demo.chats.slice(0, 5).map((thread) => (
                   <div key={thread.id}>
-                    <small>{thread.project?.name}</small>
+                    {thread.project?.favicon ? (
+                      <img
+                        src={thread.project.favicon}
+                        alt=""
+                        width={7}
+                        height={7}
+                        className="artifact-site-thread-favicon"
+                      />
+                    ) : (
+                      <i
+                        className="artifact-site-thread-badge"
+                        data-color={thread.project?.color ?? "muted"}
+                      />
+                    )}
                     <span>{thread.title}</span>
+                    <small>{thread.age}</small>
                   </div>
                 ))}
               </div>

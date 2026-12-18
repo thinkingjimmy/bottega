@@ -696,6 +696,10 @@ export const ja = {
       recommended: "おすすめ",
       anotherApproach: "どれにも当てはまらない。別の方法を Agent に伝える",
       workedFor: "作業時間 {duration}",
+      ageNow: "今",
+      ageMinutes: "{count}分",
+      ageHours: "{count}時間",
+      ageDays: "{count}日",
     },
     sidebarFooter: {
       ringAriaLabel: "{agent} の使用量: 残り {left}%",

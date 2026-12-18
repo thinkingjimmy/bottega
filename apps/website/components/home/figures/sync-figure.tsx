@@ -60,7 +60,7 @@ export function SyncFigure({ demo, time }: { demo: DemoData; time: string }) {
           sidebar={
             <ProductSidebar chrome={chrome}>
               {demo.chats.map((item) => (
-                <ThreadCard key={item.id} chat={item} active={item.id === chat.id} copy={chrome} />
+                <ThreadCard key={item.id} chat={item} active={item.id === chat.id} />
               ))}
             </ProductSidebar>
           }

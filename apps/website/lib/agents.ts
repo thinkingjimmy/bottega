@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses SiteCatalog demo copy while keeping product IDs, metrics, and icons locale-neutral
- * [OUTPUT]: Exports CLI names and sign-in commands, Agent and model contracts, Canvas Artifact concepts, and localized demos with per-thread projects.
+ * [OUTPUT]: Exports CLI names and sign-in commands, Agent and model contracts, Canvas Artifact concepts, and localized demos with per-thread projects and relative ages.
  * [POS]: Typed boundary between stable product facts and translated website demonstrations
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -71,14 +71,33 @@ export type Question = {
   options: { label: string; description: string; recommended?: boolean }[];
 };
 
-const PROJECTS = {
-  site: { name: "Bottega Site", initials: "BS", color: "green" },
-  desktop: { name: "Desktop App", initials: "DA", color: "blue" },
+export type Project = {
+  readonly name: string;
+  readonly initials: string;
+  readonly color: "green" | "blue" | "violet" | "amber" | "teal";
+  readonly favicon?: string;
+};
+
+const PROJECTS: Record<
+  "site" | "desktop" | "console" | "releases" | "runtime" | "mobile",
+  Project
+> = {
+  site: { name: "Bottega Site", initials: "BS", color: "green", favicon: "/mark.png" },
+  desktop: { name: "Desktop App", initials: "DA", color: "blue", favicon: "/mark.png" },
   console: { name: "Control UI", initials: "CU", color: "violet" },
   releases: { name: "Release Tools", initials: "RT", color: "amber" },
   runtime: { name: "Agent Runtime", initials: "AR", color: "green" },
   mobile: { name: "Mobile App", initials: "MA", color: "teal" },
-} as const;
+};
+
+type RelativeAgeSpec = readonly [count: number, unit: "m" | "h" | "d"];
+
+function formatChatAge(spec: RelativeAgeSpec, chrome: SiteCatalog["demo"]["chrome"]): string {
+  const [count, unit] = spec;
+  const template =
+    unit === "m" ? chrome.ageMinutes : unit === "h" ? chrome.ageHours : chrome.ageDays;
+  return template.replace("{count}", String(count));
+}
 
 export type Chat = {
   id: string;
@@ -86,7 +105,8 @@ export type Chat = {
   agent: AgentId;
   model: string;
   effort: string;
-  project: (typeof PROJECTS)[keyof typeof PROJECTS] | null;
+  project: Project | null;
+  age: string;
   ask: string;
   worked: string;
   trace: { icon: string; label: string }[];
@@ -133,6 +153,7 @@ const CHAT_SHELLS = [
     "GPT-6.2-Sol",
     "max",
     "site",
+    [2, "m"],
     "14m 40s",
     [I_READ, I_EDIT],
   ],
@@ -143,10 +164,11 @@ const CHAT_SHELLS = [
     "Opus 5",
     "high",
     "console",
+    [18, "m"],
     "22s",
     [I_READ, I_SEARCH],
   ],
-  ["changelog", "changelog", "kimi", "K3", "high", "releases", "19s", [I_READ, I_EDIT]],
+  ["changelog", "changelog", "kimi", "K3", "high", "releases", [3, "h"], "19s", [I_READ, I_EDIT]],
   [
     "importTests",
     "import-tests",
@@ -154,6 +176,7 @@ const CHAT_SHELLS = [
     "opencode/grok-code",
     "",
     "runtime",
+    [12, "h"],
     "2m 4s",
     [I_READ, I_TEST],
   ],
@@ -164,6 +187,7 @@ const CHAT_SHELLS = [
     "GPT-6.1-Sol",
     "high",
     "mobile",
+    [1, "d"],
     "36s",
     [I_READ, I_EDIT],
   ],
@@ -174,6 +198,7 @@ const CHAT_SHELLS = [
     "Sonnet 5",
     "high",
     "desktop",
+    [2, "d"],
     "1m 31s",
     [I_SEARCH, I_TEST],
   ],
@@ -184,11 +209,32 @@ const CHAT_SHELLS = [
     "K3-256k",
     "high",
     "console",
+    [3, "d"],
     "27s",
     [I_SEARCH, I_EDIT],
   ],
-  ["iconGrid", "icon-grid", "codex", "GPT-6.2-Sol", "max", null, "22s", [I_SEARCH, I_READ]],
-  ["acp", "acp-handshake", "claude", "Haiku 4.5", "", "runtime", "11s", [I_READ, I_SEARCH]],
+  [
+    "iconGrid",
+    "icon-grid",
+    "codex",
+    "GPT-6.2-Sol",
+    "max",
+    null,
+    [3, "d"],
+    "22s",
+    [I_SEARCH, I_READ],
+  ],
+  [
+    "acp",
+    "acp-handshake",
+    "claude",
+    "Haiku 4.5",
+    "",
+    "runtime",
+    [4, "d"],
+    "11s",
+    [I_READ, I_SEARCH],
+  ],
 ] as const;
 
 /* icon 是产品 manifest 里那枚 emoji，只在复刻产品窗口的地方出现。站点
@@ -288,9 +334,13 @@ export const MUSCLE_HEAT: Record<string, number> = {
 
 const VIEW_ICONS = ["table", "chartPie", "images", "map"];
 
-function createChats(copy: SiteCatalog["demo"]["chats"], artifact: ArtifactCopy): Chat[] {
+function createChats(
+  copy: SiteCatalog["demo"]["chats"],
+  chrome: SiteCatalog["demo"]["chrome"],
+  artifact: ArtifactCopy,
+): Chat[] {
   return CHAT_SHELLS.map((shell) => {
-    const [key, id, agent, model, effort, project, worked, icons] = shell;
+    const [key, id, agent, model, effort, project, age, worked, icons] = shell;
     const value = copy[key];
     const question =
       "question" in value
@@ -310,6 +360,7 @@ function createChats(copy: SiteCatalog["demo"]["chats"], artifact: ArtifactCopy)
       model,
       effort,
       project: project ? PROJECTS[project] : null,
+      age: formatChatAge(age, chrome),
       ask: value.ask,
       worked,
       trace: value.trace.map((label, index) => ({ icon: icons[index], label })),
@@ -415,7 +466,7 @@ export function createDemoData(catalog: SiteCatalog) {
     galleryApps: [...apps].reverse(),
     designApp: apps.find((app) => app.id === "design-canvas")!,
     designAppWindowTitle: "Bottega Design Canvas",
-    chats: createChats(copy.chats, copy.artifact),
+    chats: createChats(copy.chats, copy.chrome, copy.artifact),
     ledgerLong,
     ledgerLongSum: ledgerSum(LEDGER_ROWS),
     ledgerApp,

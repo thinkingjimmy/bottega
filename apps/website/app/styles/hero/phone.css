@@ -130,11 +130,12 @@
   min-width: 0;
 }
 
-.ph-title-row .thread-project-badge {
+.ph-title-row :is(.thread-project-badge, .thread-project-favicon) {
   align-self: start;
   margin-top: 2px;
   width: 12px;
   height: 12px;
+  border-radius: 3px;
   font-size: 7px;
 }
 

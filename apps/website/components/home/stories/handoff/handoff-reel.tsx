@@ -128,9 +128,7 @@ export function HandoffReel({ demo, locale }: { demo: DemoData; locale: Locale }
     ...demo.chats[0],
     id: "handoff",
     title: copy.chatTitle,
-    agent: "claude",
-    question: undefined,
-    status: showTasks ? undefined : chrome.working,
+    age: chrome.ageNow,
   };
 
   const restart = () => {
@@ -182,11 +180,11 @@ export function HandoffReel({ demo, locale }: { demo: DemoData; locale: Locale }
               <ProductSidebar chrome={chrome}>
                 {showMessage && (
                   <div className={styles.newCard}>
-                    <ThreadCard chat={thread} active copy={chrome} />
+                    <ThreadCard chat={thread} active />
                   </div>
                 )}
                 {demo.chats.map((chat) => (
-                  <ThreadCard key={chat.id} chat={chat} active={false} copy={chrome} />
+                  <ThreadCard key={chat.id} chat={chat} active={false} />
                 ))}
               </ProductSidebar>
             }

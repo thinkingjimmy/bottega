@@ -683,6 +683,10 @@ export const zhCN = {
       recommended: "推荐",
       anotherApproach: "都不合适；告诉 Agent 另一种方案",
       workedFor: "工作了 {duration}",
+      ageNow: "刚刚",
+      ageMinutes: "{count} 分钟",
+      ageHours: "{count} 小时",
+      ageDays: "{count} 天",
     },
     sidebarFooter: {
       ringAriaLabel: "{agent} 用量：剩余 {left}%",

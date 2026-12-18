@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the shared page geometry, preview palette, wallpaper, and wordmark styles.
- * [OUTPUT]: Defines the hero introduction, overlapping device tracks, and thread cards.
+ * [OUTPUT]: Defines the hero introduction, overlapping device tracks, and minimal sidebar rows.
  * [POS]: Structural styles shared by the home showcase and the Agents feature preview.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -336,8 +336,8 @@
   display: flex;
   flex: none;
   align-items: center;
-  height: 48px;
-  margin-block-end: 10px;
+  height: 40px;
+  margin-block-end: 6px;
   padding-inline: calc(var(--sidebar-pad) + var(--sidebar-gutter)) var(--sidebar-pad);
 }
 
@@ -380,12 +380,18 @@
 }
 
 .sidebar-nav {
+  display: flex;
   flex: none;
-  padding: 0 var(--sidebar-pad) 8px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--sidebar-pad) 6px;
 }
 
 .sidebar-scroll {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 4px;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
@@ -421,7 +427,10 @@
 .row,
 .thread-card {
   display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
   padding-inline: var(--sidebar-gutter);
   border: 0;
   border-radius: 6px;
@@ -429,11 +438,12 @@
   color: var(--app-fg);
   font-size: 14px;
   text-align: start;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .row {
-  align-items: center;
-  gap: 8px;
   height: 32px;
   color: var(--app-muted-fg);
 }
@@ -443,23 +453,25 @@ button.row,
   cursor: pointer;
 }
 
-button.row:hover,
-.thread-card:hover,
+button.row:not([aria-pressed="true"]):hover,
+.thread-card:not([aria-pressed="true"]):hover {
+  background: color-mix(in srgb, var(--app-fg) 4.5%, transparent);
+  color: var(--app-fg);
+}
+
 .row[aria-pressed="true"],
 .thread-card[aria-pressed="true"] {
   background: var(--app-sidebar-selected);
-}
-
-.row[aria-pressed="true"] {
   color: var(--app-fg);
   font-weight: 500;
 }
 
 .thread-card {
-  flex-direction: column;
-  gap: 4px;
+  flex: none;
   padding-block: 8px;
-  font-weight: 500;
+  color: color-mix(in srgb, var(--app-fg) 78%, transparent);
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .thread-card:focus-visible {
@@ -467,29 +479,20 @@ button.row:hover,
 }
 
 [data-theme="light"] .thread-card[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--app-border);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-border) 70%, transparent);
 }
 
-.thread-meta,
-.thread-heading,
-.thread-project,
-.thread-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+.thread-project-favicon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
 }
 
-.thread-meta,
-.thread-heading {
-  justify-content: space-between;
-  min-height: 20px;
-}
-
-.thread-meta {
-  color: var(--app-muted-fg);
-  font-size: 12px;
-  font-weight: 400;
+[data-theme="dark"] .thread-project-favicon {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
 }
 
 .thread-project-badge {
@@ -498,13 +501,16 @@ button.row:hover,
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--project-color) 13%, var(--app-sidebar));
+  background: color-mix(in srgb, var(--project-color) 14%, transparent);
   color: var(--project-color);
-  font-size: 8px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .thread-project-badge[data-color="blue"] {
@@ -523,32 +529,24 @@ button.row:hover,
   --project-color: light-dark(#0e7490, #67e8f9);
 }
 
-.thread-project svg,
-.thread-status,
-.thread-agent {
+.thread-project-fallback {
+  display: inline-flex;
   flex: none;
-}
-
-.thread-status {
-  gap: 4px;
-  font-weight: 500;
-}
-
-.thread-status[data-status="needsInput"] {
-  color: var(--app-input-fg);
-}
-
-.thread-status[data-status="done"] {
-  color: var(--app-ok-fg);
-}
-
-.thread-status[data-status="working"] {
-  color: var(--app-info-fg);
-}
-
-.thread-agent {
-  display: flex;
   align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--app-muted-fg);
+}
+
+.thread-time {
+  flex: none;
+  color: var(--app-muted-fg);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .mark {
@@ -569,6 +567,10 @@ button.row:hover,
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.thread-card .title {
+  flex: 1;
 }
 
 .win-workspace {
@@ -619,6 +621,13 @@ button.row:hover,
 
 .win-project svg {
   flex: none;
+}
+
+.win-project :is(.thread-project-badge, .thread-project-favicon) {
+  width: 14px;
+  height: 14px;
+  border-radius: 3.5px;
+  font-size: 7.5px;
 }
 
 .win-project-name,
@@ -779,7 +788,9 @@ button.row:hover,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chip {
+  .chip,
+  .row,
+  .thread-card {
     transition: none;
   }
 }

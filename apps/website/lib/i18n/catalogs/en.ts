@@ -703,6 +703,10 @@ export const en = {
       recommended: "Recommended",
       anotherApproach: "None of these; tell the Agent another approach",
       workedFor: "Worked for {duration}",
+      ageNow: "now",
+      ageMinutes: "{count}m",
+      ageHours: "{count}h",
+      ageDays: "{count}d",
     },
     sidebarFooter: {
       ringAriaLabel: "{agent} usage: {left}% left",

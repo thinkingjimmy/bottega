@@ -1,26 +1,47 @@
 "use client";
 
 /**
- * [INPUT]: Uses React state, localized thread projects and statuses, window modules, and product icons and wordmark.
- * [OUTPUT]: Exports the workspace with thread, Canvas Artifact, and Apps views and an optional phone mirror. Exports the shared window frame, sidebar, thread card, and thread header.
+ * [INPUT]: Uses React state, localized thread projects and ages, window modules, and product icons and wordmark.
+ * [OUTPUT]: Exports the workspace with thread, Canvas Artifact, and Apps views and an optional phone mirror. Exports the shared window frame, sidebar, project icon, minimal thread row, and thread header.
  * [POS]: Shared product window for the home preview and the Agents illustration.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useState, type ReactNode } from "react";
-import type { App, ArtifactBoard, Chat, DemoData, DemoSurface } from "@/lib/agents";
-import { AgentLogo, BottegaWordmark, D, Stroke } from "../icons";
+import type { App, ArtifactBoard, Chat, DemoData, DemoSurface, Project } from "@/lib/agents";
+import { BottegaWordmark, D, Stroke } from "../icons";
 import { AppsGallery } from "./product-apps";
 import { ProductComposer } from "./product-composer";
 import { ProductArtifactPanel } from "./product-artifact-panel";
 import { ProductSidebarFooter } from "./product-sidebar-footer";
 import { ProductTranscript } from "./product-transcript";
 
-const THREAD_STATUS_ICONS = {
-  working: D.circleDashed,
-  needsInput: D.messageCircleQuestion,
-  done: D.circleCheck,
-};
+export function ProjectIcon({ project }: { project: Project | null }) {
+  if (project?.favicon) {
+    return (
+      <img
+        src={project.favicon}
+        alt=""
+        aria-hidden="true"
+        width={16}
+        height={16}
+        className="thread-project-favicon"
+      />
+    );
+  }
+  if (project) {
+    return (
+      <span className="thread-project-badge" data-color={project.color} aria-hidden="true">
+        {project.initials}
+      </span>
+    );
+  }
+  return (
+    <span className="thread-project-fallback" aria-hidden="true">
+      <Stroke d={D.folder} size={14} width={1.8} />
+    </span>
+  );
+}
 
 function Row({
   mark,
@@ -51,41 +72,17 @@ function Row({
 export function ThreadCard({
   chat,
   active,
-  copy,
   onClick,
 }: {
   chat: Chat;
   active: boolean;
-  copy: DemoData["copy"]["chrome"];
   onClick?: () => void;
 }) {
-  const { project } = chat;
-  const status = chat.question ? "needsInput" : chat.status ? "working" : "done";
-
   return (
     <button type="button" className="thread-card" aria-pressed={active} onClick={onClick}>
-      <span className="thread-meta">
-        <span className="thread-project">
-          {project ? (
-            <span className="thread-project-badge" data-color={project.color} aria-hidden="true">
-              {project.initials}
-            </span>
-          ) : (
-            <Stroke d={D.folder} size={14} />
-          )}
-          <span className="title">{project?.name ?? copy.noProject}</span>
-        </span>
-        <span className="thread-status" data-status={status}>
-          <Stroke d={THREAD_STATUS_ICONS[status]} />
-          {copy[status]}
-        </span>
-      </span>
-      <span className="thread-heading">
-        <span className="title">{chat.title}</span>
-        <span className="thread-agent">
-          <AgentLogo backend={chat.agent} size={14} />
-        </span>
-      </span>
+      <ProjectIcon project={chat.project} />
+      <span className="title">{chat.title}</span>
+      <span className="thread-time">{chat.age}</span>
     </button>
   );
 }
@@ -114,10 +111,7 @@ export function ProductSidebar({
       <div className="brand">
         <BottegaWordmark />
         <span className="icon-slot">
-          <Stroke d={D.listFilter} size={16} width={1.8} />
-        </span>
-        <span className="icon-slot">
-          <Stroke d={D.folderPlus} size={16} width={1.9} />
+          <Stroke d={D.folder} size={16} width={1.8} />
         </span>
         <span className="icon-slot">
           <Stroke d={D.search} size={16} width={1.9} />
@@ -280,7 +274,6 @@ export function ProductWindow({
               key={chat.id}
               chat={chat}
               active={!isApp && chat.id === open.id}
-              copy={chrome}
               onClick={() => pick(chat.id)}
             />
           ))}
@@ -296,13 +289,7 @@ export function ProductWindow({
               <Stroke d={D.grid} size={16} width={1.9} />
             ) : open.project ? (
               <span className="win-project">
-                <span
-                  className="thread-project-badge"
-                  data-color={open.project.color}
-                  aria-hidden="true"
-                >
-                  {open.project.initials}
-                </span>
+                <ProjectIcon project={open.project} />
                 <span className="win-project-name">{open.project.name}</span>
                 <span className="win-project-separator" aria-hidden="true">
                   /

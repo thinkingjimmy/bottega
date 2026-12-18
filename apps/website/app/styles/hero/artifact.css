@@ -443,25 +443,79 @@ button.artifact-site-theme {
 
 .artifact-site-threads {
   flex-direction: column;
+  gap: 2px;
 }
 
 .artifact-site-threads > div {
-  display: grid;
-  gap: 2px;
-  padding: 3px 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2.5px 4px;
   border-radius: 3px;
-  color: var(--app-fg);
-  font-size: 7px;
-  line-height: 1.25;
+  color: color-mix(in srgb, var(--app-fg) 78%, transparent);
+  font-size: 6.5px;
+  line-height: 1.3;
 }
 
 .artifact-site-threads > div:first-child {
   background: var(--app-sidebar-selected);
+  color: var(--app-fg);
+  font-weight: 500;
+}
+
+.artifact-site-thread-favicon {
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  object-fit: contain;
+}
+
+.artifact-website[data-theme="dark"] .artifact-site-thread-favicon {
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 16%);
+}
+
+.artifact-site-thread-badge {
+  --mini-color: var(--app-ok-fg);
+
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mini-color) 28%, transparent);
+}
+
+.artifact-site-thread-badge[data-color="blue"] {
+  --mini-color: var(--app-info-fg);
+}
+
+.artifact-site-thread-badge[data-color="amber"] {
+  --mini-color: var(--amber);
+}
+
+.artifact-site-thread-badge[data-color="violet"] {
+  --mini-color: light-dark(#6d28d9, #c4b5fd);
+}
+
+.artifact-site-thread-badge[data-color="teal"] {
+  --mini-color: light-dark(#0e7490, #67e8f9);
+}
+
+.artifact-site-thread-badge[data-color="muted"] {
+  --mini-color: var(--app-muted-fg);
+}
+
+.artifact-site-threads > div > span {
+  flex: 1;
 }
 
 .artifact-site-threads small {
+  flex: none;
   color: var(--app-muted-fg);
-  font-size: 6px;
+  font-size: 5.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .artifact-site-threads :is(small, span),
