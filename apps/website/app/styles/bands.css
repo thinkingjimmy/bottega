@@ -544,6 +544,79 @@
   background: var(--card);
 }
 
+.legal-footer {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 40px;
+  padding: 36px 0 80px;
+  border-top: 1px solid var(--line);
+}
+.legal-footer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.legal-related {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.legal-related-copy {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.legal-related-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--site-control-radius);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+.legal-related-link:hover {
+  background: var(--ground-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.legal-related-link svg {
+  transition: transform 140ms ease;
+}
+.legal-related-link:hover svg {
+  transform: translateX(2px);
+}
+.legal-updated {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+.legal-email-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 140ms ease;
+}
+.legal-email-link:hover {
+  text-decoration-color: var(--ink);
+}
+
 /* 两栏只在图那一栏（540px）旁边还剩得下一栏文字时才成立。1300 是从标题
    倒推的：内容宽 ≈ 0.87vw − 16，减去 540 + 90 之后要给 56px/16ch 的标题
    留下约 520px，解出 vw ≥ 1340；取 1300 收在这一档上。
@@ -577,6 +650,11 @@
 }
 
 @media (max-width: 900px) {
+  .legal-footer {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 32px 0 64px;
+  }
   .download-band-inner {
     padding: 52px var(--edge) 56px;
   }
@@ -598,7 +676,10 @@
   .download-band-github,
   .download-band-github svg:last-child,
   .language-trigger svg,
-  .language-panel {
+  .language-panel,
+  .legal-related-link,
+  .legal-related-link svg,
+  .legal-email-link {
     transition: none;
   }
 }

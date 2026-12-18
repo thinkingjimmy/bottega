@@ -410,7 +410,7 @@ export const zhCN = {
     introduction:
       "本条款适用于你对 Bottega 网站、桌面端、网页端、移动端应用以及 Bottega Connect 等托管服务的使用。下载、访问或使用 Bottega，即表示你同意遵守本条款。",
     updated: "最后更新：2026-12-17",
-    privacyNote: "关于 Bottega 如何处理你的数据，请查看",
+    privacyNote: "了解 Bottega 如何处理你的数据，以及哪些内容会离开你的电脑。",
     privacyLink: "隐私政策",
     sections: [
       {

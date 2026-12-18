@@ -13,15 +13,7 @@ export function LegalText({ text }: { text: string }) {
 
   return parts.map((part, index) =>
     index % 2 === 1 ? (
-      <a
-        href={`mailto:${part}`}
-        key={`${part}-${index}`}
-        style={{
-          color: "var(--ink)",
-          textDecoration: "underline",
-          textUnderlineOffset: 3,
-        }}
-      >
+      <a className="legal-email-link" href={`mailto:${part}`} key={`${part}-${index}`}>
         {part}
       </a>
     ) : (

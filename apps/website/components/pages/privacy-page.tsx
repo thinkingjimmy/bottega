@@ -70,9 +70,12 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
               </article>
             ))}
           </div>
-          <p className="mono" style={{ marginTop: 40, fontSize: 13, color: "var(--ink-3)" }}>
-            {copy.updated}
-          </p>
+          <div className="legal-footer">
+            <div />
+            <div className="legal-footer-body">
+              <p className="mono legal-updated">{copy.updated}</p>
+            </div>
+          </div>
         </div>
       </section>
       <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} />
