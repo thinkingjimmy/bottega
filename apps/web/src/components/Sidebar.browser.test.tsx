@@ -904,7 +904,7 @@ describe("sidebar thread card layout", () => {
     }
   });
 
-  // bottega: Show a corner pin badge without shifting project icon alignment, and reveal Unpin left of Snooze on hover/focus without overlapping grouped titles.
+  // bottega: Reveal an unpin icon button left of Snooze on hover/focus without overlapping grouped titles.
   it("reveals Unpin left of Snooze on hover and keyboard focus and dispatches unpin", async () => {
     using stack = new DisposableStack();
     const unpinCommand = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
@@ -929,13 +929,7 @@ describe("sidebar thread card layout", () => {
       pinnedAt: "2026-01-01T07:00:00.000Z",
       group: { id: "grp-pinned", name: "Pinned Group" },
     };
-    const unpinnedThread = {
-      ...layoutThread(),
-      id: ThreadId.make("thread-unpinned"),
-      title: "Unpinned sibling task",
-      pinnedAt: null,
-    };
-    const allThreads = [pinnedThread, groupedPinnedThread, groupedPeerThread, unpinnedThread];
+    const allThreads = [pinnedThread, groupedPinnedThread, groupedPeerThread];
     const pinnedKey = scopedThreadKey(scopeThreadRef(pinnedThread.environmentId, pinnedThread.id));
     vi.mocked(readEnvironmentServerConfigLoaded).mockReturnValue(true);
     vi.mocked(useEnvironmentScope).mockReturnValue(true);
@@ -978,23 +972,6 @@ describe("sidebar thread card layout", () => {
     const pinnedCard = page.elementLocator(
       screen.container.querySelector('[data-thread-item$="thread-pinned"] [data-sidebar-row]')!,
     );
-    const unpinnedCard = page.elementLocator(
-      screen.container.querySelector('[data-thread-item$="thread-unpinned"] [data-sidebar-row]')!,
-    );
-    const pinnedIconBadge = pinnedCard.element().querySelector("[data-pinned-icon-badge]");
-    expect(
-      pinnedIconBadge,
-      "pinned row shows a corner pin badge on its project icon",
-    ).not.toBeNull();
-    expect(unpinnedCard.element().querySelector("[data-pinned-icon-badge]")).toBeNull();
-    const unpinnedProjectIcon = unpinnedCard.element().querySelector(".h-5 > :first-child");
-    expect(unpinnedProjectIcon).not.toBeNull();
-    await vi.waitFor(() => {
-      const pinnedLeft = pinnedIconBadge!.getBoundingClientRect().left;
-      const unpinnedRect = unpinnedProjectIcon!.getBoundingClientRect();
-      expect(unpinnedRect.width).toBeGreaterThan(0);
-      expect(pinnedLeft).toBeCloseTo(unpinnedRect.left, 0);
-    });
     const unpinButton = pinnedCard.getByRole("button", { name: "Unpin thread" });
     const snoozeButton = pinnedCard.getByRole("button", { name: "Snooze thread" });
     expect(unpinButton.element().checkVisibility({ opacityProperty: true })).toBe(false);

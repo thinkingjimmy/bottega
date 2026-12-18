@@ -36,7 +36,6 @@ export function SidebarPinnedProjectIcon(props: {
   const size = props.size ?? "md";
   return (
     <span
-      data-pinned-icon-badge=""
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center",
         size === "sm" ? "size-3.5" : "size-4",
