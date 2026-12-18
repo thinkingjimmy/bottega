@@ -59,6 +59,7 @@ export function buildComposerSlashCommandItems(
     readonly offersUsageLimits?: boolean;
     /** T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live. */
     readonly offersFreshSession?: boolean;
+    readonly offersFork?: boolean;
     readonly offersSideChat?: boolean;
     readonly groupSideChatAliases?: boolean;
     readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
@@ -99,6 +100,15 @@ export function buildComposerSlashCommandItems(
       });
     }
   }
+  if (input.offersFork && "fork".includes(query)) {
+    items.push({
+      id: "cmd:fork",
+      type: "slash-command",
+      command: "fork",
+      label: "/fork",
+      description: resolve(msg("Fork from the last response")),
+    });
+  }
   if (input.offersFreshSession && "clear".includes(query)) {
     items.push({
       id: "cmd:clear",
@@ -109,7 +119,9 @@ export function buildComposerSlashCommandItems(
     });
   }
   for (const command of input.selectedProviderStatus?.slashCommands ?? []) {
-    if (!command.name.toLowerCase().includes(query)) continue;
+    const name = command.name.toLowerCase();
+    if (!name.includes(query)) continue;
+    if (name === "fork") continue;
     if (command.name === "clear" && input.offersFreshSession) continue;
     if (command.name === "compact" && !input.hasCompactableConversation) continue;
     if (command.name === USAGE_LIMITS_COMMAND.name && input.offersUsageLimits && !input.hasThread) {
@@ -252,6 +264,7 @@ export function buildComposerMenuItems(
     hasCompactableConversation,
     offersUsageLimits,
     offersFreshSession,
+    offersFork,
     offersSideChat,
     environmentId,
     currentThreadId,
@@ -275,6 +288,7 @@ export function buildComposerMenuItems(
     readonly hasCompactableConversation: boolean;
     readonly offersUsageLimits: boolean;
     readonly offersFreshSession: boolean;
+    readonly offersFork?: boolean;
     readonly offersSideChat: boolean;
     readonly environmentId: EnvironmentId | null;
     readonly currentThreadId: ThreadId | null;
@@ -301,6 +315,7 @@ export function buildComposerMenuItems(
         hasCompactableConversation,
         offersUsageLimits,
         offersFreshSession,
+        ...(offersFork === undefined ? {} : { offersFork }),
         offersSideChat,
         groupSideChatAliases: !!slashActions,
         selectedProviderStatus: selectedProviderStatus
