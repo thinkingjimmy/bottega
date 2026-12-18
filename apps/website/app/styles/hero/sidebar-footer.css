@@ -458,7 +458,8 @@
 }
 
 .scene-body[data-theme="dark"] .thread-card[aria-pressed="true"],
-.scene-body[data-theme="dark"] .composer {
+.scene-body[data-theme="dark"] .composer,
+.scene-body[data-theme="light"] .thread-project-favicon {
   box-shadow: none;
 }
 

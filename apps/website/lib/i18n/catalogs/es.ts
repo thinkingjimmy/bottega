@@ -705,6 +705,10 @@ export const es = {
       recommended: "Recomendado",
       anotherApproach: "Ninguna; indica al Agente otro enfoque",
       workedFor: "Trabajó durante {duration}",
+      ageNow: "ahora",
+      ageMinutes: "{count} min",
+      ageHours: "{count} h",
+      ageDays: "{count} d",
     },
     sidebarFooter: {
       ringAriaLabel: "Uso de {agent}: {left}% restante",
