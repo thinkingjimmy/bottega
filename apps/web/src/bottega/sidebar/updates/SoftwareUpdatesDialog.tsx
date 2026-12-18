@@ -56,7 +56,7 @@ export function SoftwareUpdatesDialog({
         initialFocus={popupRef}
         finalFocus={(interaction) => interaction === "keyboard"}
         bottomStickOnMobile={false}
-        className="max-h-[calc(100dvh-2rem)] sm:max-w-[27rem]"
+        className="max-h-[calc(100dvh-2rem)] max-w-[38rem]"
       >
         <header className="shrink-0 ps-5 pe-12 pt-4 pb-3">
           <DialogTitle>
