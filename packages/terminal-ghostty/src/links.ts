@@ -57,6 +57,11 @@ const BARE_CHAR = String.raw`(?:[\p{L}\p{M}\p{N}._$+@-]|(?<=[\p{L}\p{N}])’(?=[
 const MAKE_LOCATION = String.raw`^(?:GNUmakefile|[Mm]akefile|${BARE_CHAR}+\.mk):\d+(?=: \*{3} )`;
 // Perl's `die` and `warn` name a script or module without a slash, e.g. `Died at app.pl line 3.`.
 const PERL_LOCATION = String.raw`(?<=\bat )${BARE_CHAR}+\.(?:p[lm]|t)(?= line \d+[.,])`;
+// valgrind names a frame's source file after its function, e.g. `==12==    by 0x4018FA: main (m.c:3)`.
+const VALGRIND_FRAME_LOCATION_PATTERN = new RegExp(
+  String.raw`^==\d+== +(?:at|by) 0x[\dA-F]+: .+ \((${BARE_CHAR}+\.\p{L}[\p{L}\p{M}\p{N}_-]*:\d+)\)$`,
+  "du",
+);
 // Bare paths start only at a segment boundary: hover detection runs this on
 // every frame, so separator-free output must not be rescanned at every suffix.
 // A parenthesized segment needs a slash after it (compiler locations), unless a Next.js `(..)` route prefix.
@@ -525,10 +530,18 @@ export function extractTerminalLinks(
       : [];
   // A line cut off by the viewport does not show where its message ends.
   const dashScript = continues ? null : DASH_SCRIPT_NAME_PATTERN.exec(separatedLine);
+  const valgrindFrame = continues ? null : VALGRIND_FRAME_LOCATION_PATTERN.exec(separatedLine);
+  const valgrindFrameFile = valgrindFrame?.indices?.[1]
+    ? { 0: valgrindFrame[1] ?? "", index: valgrindFrame.indices[1][0] }
+    : null;
   const bareMatches = collectMatches(
     line,
     "path",
-    [...(dashScript ? [dashScript] : []), ...separatedLine.matchAll(FILE_PATH_PATTERN)],
+    [
+      ...(dashScript ? [dashScript] : []),
+      ...(valgrindFrameFile ? [valgrindFrameFile] : []),
+      ...separatedLine.matchAll(FILE_PATH_PATTERN),
+    ],
     [...promptMatches, ...urlMatches, ...folderMatches],
     continues,
   );
