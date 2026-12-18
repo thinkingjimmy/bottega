@@ -47,6 +47,8 @@ const LINK_CHAR = /(?:[^\s"'`<>“”‘’«»„‟‹›]|(?<=[\p{L}\p{N}])�
 const URL_PATTERN = new RegExp(String.raw`https?://${LINK_CHAR}+`, "giu");
 // The default PowerShell prompt delimits its unquoted path with `PS ` and `>`.
 const POWERSHELL_PROMPT_PATH_PATTERN = /^PS ((?:[A-Za-z]:[\\/]|\\\\|\/)[^>\r\n]*)>/u;
+// Go prints each stack frame as a tab, an absolute path with its line and maybe a `+0x1d` offset.
+const GO_FRAME_PATTERN = /^\s+((?:\/(?!\/)|[A-Za-z]:\/)[^:]+\.go:\d+)(?: \+0x[0-9a-f]+)?$/du;
 // The zero width (non-)joiner a word may hold between letters, as Persian `گزارش‌ها` does.
 const JOINER = /(?<=[\p{L}\p{M}])[\u200C\u200D](?=[\p{L}\p{M}])/u.source;
 // A bare path keeps ’ between letters or digits, as in `docs/team’s-notes.md`.
@@ -499,9 +501,15 @@ export function extractTerminalLinks(
   const isPath = (match: TerminalLinkMatch) =>
     !nonPathRanges.some((range) => overlaps(match, range)) &&
     !remoteTails.some((tail) => match.start >= tail.start && match.end <= tail.end);
-  const isProse = (match: TerminalLinkMatch) => QUOTED_PROSE_PATTERN.test(match.text);
+  const quoted = [...quotedPathCandidates(line)];
+  // A quoted name inside an indented line keeps its own link rather than one Go frame around it.
+  const goFrame = continues || quoted.length > 0 ? undefined : GO_FRAME_PATTERN.exec(line)?.indices;
+  const spaced = goFrame?.[1] ? { 0: line.slice(...goFrame[1]), index: goFrame[1][0] } : null;
+  // Any space in a Go frame may instead separate a build prefix or other paths, so its bare paths stay fallbacks.
+  const isProse = (match: TerminalLinkMatch) =>
+    match.start === spaced?.index || QUOTED_PROSE_PATTERN.test(match.text);
   // Prose that cannot be a path leaves the paths inside it to link on their own.
-  const quotedMatches = collectMatches(line, "path", quotedPathCandidates(line), [
+  const quotedMatches = collectMatches(line, "path", spaced ? [spaced, ...quoted] : quoted, [
     ...promptMatches,
     ...urlMatches,
   ]).filter((match) => !isProse(match) || isPath(match));
