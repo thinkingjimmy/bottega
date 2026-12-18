@@ -4,9 +4,11 @@
  * [POS]: Composer-embedded entry point for checking context fill and provider usage limits at a glance.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { useAtomValue } from "@effect/atom-react";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import { useRef, useState } from "react";
 
@@ -20,6 +22,7 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
 import { cn } from "~/lib/utils";
+import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "~/state/server";
 import { useThreadContextMetrics } from "./ThreadContextWindow";
 import {
   type ComposerUsageRingState,
@@ -153,6 +156,7 @@ function ComposerUsagePopoverBody({
   environmentId,
   state,
   usage,
+  providers,
   contextSnapshot,
   contextMetrics,
   now,
@@ -162,6 +166,7 @@ function ComposerUsagePopoverBody({
   readonly environmentId: EnvironmentId;
   readonly state: ComposerUsageRingState;
   readonly usage: ThreadDetailsUsageInput;
+  readonly providers: readonly ServerProvider[];
   readonly contextSnapshot: ContextWindowSnapshot | null;
   readonly contextMetrics: ReturnType<typeof useThreadContextMetrics>;
   readonly now: number;
@@ -169,7 +174,7 @@ function ComposerUsagePopoverBody({
   readonly onAskAccess: () => void;
 }) {
   const verdict = useVerdictCopy(state, contextSnapshot);
-  const provider = usage.providers.find((entry) => entry.instanceId === usage.providerInstanceId);
+  const provider = providers.find((entry) => entry.instanceId === usage.providerInstanceId);
   return (
     <div className="flex flex-col text-xs" data-composer-usage-popover="true">
       <div className="flex flex-col gap-1 px-3.5 py-3">
@@ -237,10 +242,12 @@ export function ComposerUsageRing({
         autoCompactThreshold: contextMetrics.threshold ?? null,
       }
     : null;
+  const providers =
+    useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
   const state = deriveComposerUsageRingState({
     providerInstanceId: usage.providerInstanceId,
     model: usage.model,
-    providers: usage.providers,
+    providers,
     sources: usage.sources,
     contextWindow: contextSnapshot,
     now,
@@ -248,7 +255,7 @@ export function ComposerUsageRing({
 
   if (!state) return null;
   const accessProvider = state.needsUsageAccess
-    ? usage.providers.find((entry) => entry.instanceId === usage.providerInstanceId)
+    ? providers.find((entry) => entry.instanceId === usage.providerInstanceId)
     : undefined;
   const usageAccessPrompt = accessProvider
     ? {
@@ -331,6 +338,7 @@ export function ComposerUsageRing({
           environmentId={environmentId}
           state={state}
           usage={usage}
+          providers={providers}
           contextSnapshot={contextSnapshot}
           contextMetrics={contextMetrics}
           now={now}

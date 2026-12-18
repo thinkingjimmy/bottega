@@ -4492,7 +4492,6 @@ export default function ChatView(props: ChatViewProps) {
   const threadDetailsUsage: ThreadDetailsUsageInput = {
     providerInstanceId: activeProviderInstanceId,
     model: activeUsageModel,
-    providers: providerStatuses,
     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
     contextWindow: activeContextWindow,
     // bottega: Only the conversation that owns the report can be compacted here.
