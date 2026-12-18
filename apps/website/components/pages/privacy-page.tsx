@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses one Locale, its SiteCatalog privacy section, page structured data, and shared site chrome
+ * [INPUT]: Uses one Locale, its SiteCatalog privacy section, page structured data, LegalText, and shared site chrome
  * [OUTPUT]: Exports PrivacyPageView: the privacy statement as titled sections of paragraphs and lists, for all five locales
  * [POS]: Locale-neutral privacy page composition; the facts mirror docs/bottega/privacy.md in the product repository
  * [PROTOCOL]: Update this header when making changes.
@@ -9,6 +9,7 @@ import { getCatalog, type Locale } from "@/lib/i18n";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { featuresFor } from "../features/catalog";
+import { LegalText } from "./legal-text";
 import { PageStructuredData } from "./structured-data";
 
 const LOGICAL_PATH = "/privacy-policy/";
@@ -60,7 +61,9 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
                   ))}
                   <ul>
                     {section.items.map((item) => (
-                      <li key={item}>{item}</li>
+                      <li key={item}>
+                        <LegalText text={item} />
+                      </li>
                     ))}
                   </ul>
                 </div>

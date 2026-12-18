@@ -60,6 +60,7 @@ export const fr = {
       blog: "Blog",
       changelog: "Nouveautés",
       privacy: "Confidentialité",
+      terms: "Conditions",
       thanks: "Remerciements",
       docs: "Documentation",
       github: "GitHub",
@@ -362,7 +363,7 @@ export const fr = {
     title: "Votre travail reste le vôtre.",
     introduction:
       "Bottega ne collecte aucune donnée sur votre utilisation. Le code qui enverrait ces données n’existe pas dans le produit : il n’y a donc rien à désactiver.",
-    updated: "Dernière mise à jour : 2026-12-08",
+    updated: "Dernière mise à jour : 2026-12-17",
     sections: [
       {
         title: "Ce que nous ne collectons pas",
@@ -408,8 +409,114 @@ export const fr = {
           "Le trafic entre votre téléphone et votre ordinateur passe par un tunnel jusqu’à votre ordinateur. Le programme du relais n’est pas sur ce chemin. Le relais enregistre l’état du service, comme les taux d’erreur et les durées. Il n’enregistre pas qui l’utilise.",
         ],
         items: [
-          "Une question ou une correction : ouvrez une issue dans le dépôt Bottega sur GitHub.",
+          "Une question ou une correction : écrivez à privacy@getbottega.app ou ouvrez une issue dans le dépôt Bottega sur GitHub.",
           "Toute modification de cette page y apparaît avec une nouvelle date.",
+        ],
+      },
+    ],
+  },
+  terms: {
+    metaTitle: "Conditions d’utilisation",
+    metaDescription:
+      "Règles d’utilisation, licences logicielles, facturation, politique sans remboursement, responsabilité en cas de manquement et clauses de non-responsabilité de Bottega et Bottega Connect.",
+    eyebrow: "Conditions d’utilisation",
+    title: "Des règles claires pour utiliser Bottega.",
+    introduction:
+      "Les présentes conditions régissent votre utilisation du site Bottega, des applications de bureau, web et mobiles, ainsi que des services hébergés tels que Bottega Connect. En téléchargeant, en accédant à ou en utilisant Bottega, vous acceptez ces conditions.",
+    updated: "Dernière mise à jour : 2026-12-17",
+    privacyNote: "Pour savoir comment Bottega traite vos données, consultez notre",
+    privacyLink: "Politique de confidentialité",
+    sections: [
+      {
+        title: "Champ d’application et acceptation",
+        paragraphs: [
+          "Bottega fournit un logiciel d’espace de travail local-first ainsi que des services hébergés facultatifs, dont Bottega Connect pour l’accès à distance entre vos appareils.",
+        ],
+        items: [
+          "En téléchargeant, en accédant à ou en utilisant Bottega, ou en créant un compte Bottega Connect, vous acceptez les présentes conditions et confirmez disposer de la capacité juridique pour les conclure.",
+          "Si vous utilisez Bottega au nom d’une entreprise ou d’une organisation, vous déclarez avoir l’autorité nécessaire pour engager cette organisation.",
+          "Certains forfaits payants ou fonctions facultatives peuvent afficher des conditions supplémentaires lors du paiement ou dans l’application ; celles-ci s’appliquent conjointement avec cette page.",
+        ],
+      },
+      {
+        title: "Règles d’utilisation et comptes",
+        paragraphs: [
+          "Vous êtes responsable de la configuration de Bottega, de la sécurité de vos identifiants et de l’usage des agents IA ou services de relais connectés.",
+        ],
+        items: [
+          "Sécurité du compte et des appareils : protégez vos identifiants Bottega Connect, ordinateurs et appareils associés, jetons d’appairage et clés API tierces, et révoquez immédiatement tout accès en cas de compromission.",
+          "Usage acceptable : n’utilisez pas Bottega ou Bottega Connect à des fins illégales, pour diffuser des logiciels malveillants, accéder sans autorisation à des systèmes tiers ou nuire à autrui.",
+          "Intégrité des services hébergés : n’attaquez pas, ne surchargez pas, ne revendez pas sans autorisation et ne contournez pas les limites d’appareils, de tunnels ou de connexions de Bottega Connect et de son infrastructure de relais.",
+          "Fournisseurs d’IA tiers : Bottega se connecte aux agents IA et services externes que vous choisissez et installez (comme Codex, Claude Code, OpenCode, Cursor ou Kimi Code). Leur utilisation relève de leurs propres conditions, tarifs et limites.",
+        ],
+      },
+      {
+        title: "Licences logicielles et vos contenus",
+        paragraphs: [
+          "Vos fichiers sont stockés localement sur vos appareils (tandis que les requêtes et le code envoyés aux agents IA sont traités par les fournisseurs que vous choisissez), et les composants intégrés demeurent soumis à leurs licences respectives.",
+        ],
+        items: [
+          "Vos contenus vous appartiennent : vous conservez tous les droits et la propriété sur vos conversations, code, fichiers, données Base, documents et Apps. Bottega ne revendique aucun droit de propriété sur votre travail.",
+          "Licences des composants : le code propre à Bottega est distribué sous licence MIT, tandis que les composants intégrés conservent leurs propres licences. En particulier, les éditeurs Canvas, Slides et Design System relèvent de la BaoCut Community License et nécessitent une autorisation écrite distincte de leurs titulaires de droits pour toute redistribution commerciale, intégration dans un logiciel commercial ou hébergement commercial.",
+          "Marque et site web : le nom Bottega, le logo et le design du site ne peuvent pas être utilisés pour suggérer un parrainage officiel ni induire les utilisateurs en erreur sur l’origine d’une distribution modifiée.",
+        ],
+      },
+      {
+        title: "Services payants et facturation",
+        paragraphs: [
+          "L’application locale Bottega est gratuite et fonctionne avec vos propres abonnements d’Agents. Des services hébergés facultatifs ou des forfaits payants peuvent être proposés en paiement unique ou par abonnement récurrent.",
+        ],
+        items: [
+          "Informations avant paiement : le contenu du forfait, la période de facturation, les taxes applicables et le montant total sont affichés avant la confirmation du paiement.",
+          "Traitement des paiements : les paiements sont traités par des prestataires de paiement tiers ou par la boutique d’applications concernée. En souscrivant un abonnement, vous autorisez les prélèvements récurrents selon la périodicité choisie jusqu’à résiliation.",
+          "Résiliation : vous pouvez résilier un abonnement récurrent à tout moment avant la date de renouvellement suivante pour arrêter les facturations futures. L’accès payant reste actif jusqu’à la fin de la période déjà réglée.",
+          "Évolution des offres et tarifs : nous pouvons faire évoluer les caractéristiques des forfaits ou ajuster les tarifs futurs avec un préavis avant le renouvellement suivant.",
+        ],
+      },
+      {
+        title: "Politique de remboursement",
+        paragraphs: [
+          "Tous les achats, abonnements et renouvellements de services payants Bottega sont définitifs et non remboursables.",
+        ],
+        items: [
+          "Aucun remboursement : nous n’accordons ni remboursement total ou partiel, ni avoir au prorata, ni échange une fois le paiement effectué.",
+          "Périodes non utilisées et renouvellements : aucun remboursement n’est accordé pour une période non utilisée, un mois ou une année entamés, un changement vers un forfait inférieur ou un oubli de résiliation avant le renouvellement.",
+          "Vérification avant achat : veuillez évaluer les fonctions gratuites ou tout essai disponible avant d’acheter, et vérifier le forfait ainsi que la période de facturation au moment du paiement.",
+          "Lois impératives et boutiques d’applications : la présente politique ne limite pas les droits auxquels la loi impérative applicable interdit de déroger. Pour les abonnements facturés via l’Apple App Store ou Google Play, la facturation est gérée par la plateforme concernée et Bottega n’émet pas de remboursement séparé.",
+        ],
+      },
+      {
+        title: "Manquement de l’utilisateur et résiliation du service",
+        paragraphs: [
+          "Toute violation des présentes conditions ou tout abus des services hébergés entraîne des mesures d’application directes et engage votre responsabilité pour les dommages causés.",
+        ],
+        items: [
+          "Suspension et résiliation : si vous enfreignez ces conditions, abusez de Bottega Connect ou de son infrastructure de relais, tentez de contourner les limites techniques ou de facturation ou manquez au paiement des frais dus, nous pouvons limiter, suspendre ou résilier votre compte et vos accès hébergés, avec ou sans préavis et sans remboursement.",
+          "Responsabilité en cas de manquement : vous êtes responsable des pertes, réclamations, obligations ou frais raisonnables résultant de votre violation de ces conditions, d’un usage illégal du service, d’une atteinte aux droits de tiers ou des actions exécutées via vos comptes, appareils ou agents connectés.",
+          "Fichiers locaux préservés : la suspension ou la résiliation d’un compte hébergé coupe l’accès à Bottega Connect et aux services hébergés associés, mais ne supprime aucun fichier stocké localement sur votre ordinateur.",
+        ],
+      },
+      {
+        title: "Exclusions de garantie et limitation de responsabilité",
+        paragraphs: [
+          "Le logiciel Bottega et les services hébergés (y compris les fonctions bêta et Bottega Connect) sont fournis « en l’état » et « selon disponibilité », sans garantie d’aucune sorte, expresse ou implicite.",
+        ],
+        items: [
+          "Risque d’exécution locale : Bottega exécute des agents de code, des terminaux et des outils sur votre ordinateur avec les privilèges de votre compte système ; il ne s’agit pas d’un bac à sable. Vous êtes seul responsable de la vérification des commandes, de vos sauvegardes et de toute modification apportée à vos fichiers, systèmes ou services externes.",
+          "Sorties de l’IA et disponibilité : les modèles d’IA peuvent produire des résultats inexacts, incomplets ou risqués, et les fournisseurs tiers ou infrastructures de tunnel peuvent subir des pannes. Bottega ne garantit ni l’exactitude des sorties ni une disponibilité ininterrompue.",
+          "Interfaces personnalisées et extensions : le chargement d’interfaces personnalisées, de serveurs MCP tiers ou de skills externes se fait à vos propres risques.",
+          "Limitation de responsabilité : dans toute la mesure permise par la loi applicable, Bottega ainsi que ses mainteneurs et contributeurs ne sauraient être tenus responsables des dommages indirects, accessoires, spéciaux, consécutifs ou punitifs, ni des pertes de données, de profits ou d’activité. La responsabilité totale cumulée pour toute réclamation liée à Bottega ne dépassera pas le montant que vous avez effectivement payé à Bottega pour le service payant au cours des 12 mois précédant la réclamation (ou zéro si vous n’avez utilisé que des fonctions gratuites).",
+        ],
+      },
+      {
+        title: "Modifications des conditions et contact",
+        paragraphs: [
+          "Nous pouvons faire évoluer les fonctionnalités de Bottega, modifier ou interrompre des services hébergés ou bêta, et mettre à jour ces conditions au fil du temps.",
+        ],
+        items: [
+          "Mises à jour : les conditions révisées prennent effet dès leur publication sur cette page avec une nouvelle date. Continuer à utiliser Bottega après leur prise d’effet vaut acceptation des conditions mises à jour.",
+          "Divisibilité : si une disposition des présentes conditions est jugée inapplicable en vertu de la loi applicable, les autres dispositions restent pleinement en vigueur.",
+          "Contact : pour toute question relative à votre compte, à la facturation ou à ces conditions, écrivez à support@getbottega.app ; pour les questions générales sur le produit, vous pouvez aussi ouvrir une issue dans le dépôt Bottega sur GitHub.",
         ],
       },
     ],

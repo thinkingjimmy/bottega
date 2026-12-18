@@ -21,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getBlogSlugs().map((slug) => `/blog/${slug}/`),
     "/changelog/",
     "/privacy-policy/",
+    "/terms-of-service/",
     "/thanks/",
     "/compare/",
     ...COMPARE_SLUGS.map((slug) => `/compare/${slug}/`),

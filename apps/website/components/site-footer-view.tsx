@@ -65,6 +65,7 @@ export function SiteFooterView({
       links: [
         { label: copy.footer.links.blog, href: localizedPath(locale, "/blog/") },
         { label: copy.footer.links.privacy, href: localizedPath(locale, "/privacy-policy/") },
+        { label: copy.footer.links.terms, href: localizedPath(locale, "/terms-of-service/") },
         { label: copy.footer.links.thanks, href: localizedPath(locale, "/thanks/") },
         { label: copy.footer.links.docs, href: `${REPO}/tree/main/docs`, external: true },
         { label: copy.footer.links.github, href: REPO, external: true },

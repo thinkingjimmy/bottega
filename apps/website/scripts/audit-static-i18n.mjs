@@ -19,6 +19,7 @@ const logicalPaths = [
   "/blog/why-i-built-bottega/",
   "/changelog/",
   "/privacy-policy/",
+  "/terms-of-service/",
   "/thanks/",
   "/compare/",
   "/compare/t3-code/",
@@ -77,6 +78,7 @@ function audit(file, locale, logicalPath) {
       href.startsWith("/blog/") ||
       href.startsWith("/changelog/") ||
       href.startsWith("/privacy-policy/") ||
+      href.startsWith("/terms-of-service/") ||
       href.startsWith("/thanks/") ||
       href.startsWith("/compare/") ||
       href.startsWith("/features/"),

@@ -63,6 +63,7 @@ export const en = {
       blog: "Blog",
       changelog: "Changelog",
       privacy: "Privacy",
+      terms: "Terms",
       thanks: "Special Thanks",
       docs: "Docs",
       github: "GitHub",
@@ -366,7 +367,7 @@ export const en = {
     title: "Your work stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-08",
+    updated: "Last updated: 2026-12-17",
     sections: [
       {
         title: "What we do not collect",
@@ -410,8 +411,114 @@ export const en = {
           "The traffic between your phone and your computer goes through a tunnel to your computer. The relay program is not in that path. The relay records the health of the service, such as error rates and durations. It does not record who uses it.",
         ],
         items: [
-          "Questions or a correction: open an issue in the Bottega repository on GitHub.",
+          "Questions or a correction: email privacy@getbottega.app or open an issue in the Bottega repository on GitHub.",
           "A change to this page appears here with a new date.",
+        ],
+      },
+    ],
+  },
+  terms: {
+    metaTitle: "Terms of Service",
+    metaDescription:
+      "Usage rules, software licenses, billing, no-refund policy, user responsibilities, and disclaimers for Bottega and Bottega Connect.",
+    eyebrow: "Terms of Service",
+    title: "Clear rules for using Bottega.",
+    introduction:
+      "These terms govern your use of the Bottega website, desktop, web, and mobile applications, and hosted services such as Bottega Connect. By downloading, accessing, or using Bottega, you agree to these terms.",
+    updated: "Last updated: 2026-12-17",
+    privacyNote: "For how Bottega handles your data, see our",
+    privacyLink: "Privacy Policy",
+    sections: [
+      {
+        title: "Scope and acceptance",
+        paragraphs: [
+          "Bottega provides local-first workspace software together with optional hosted services, including Bottega Connect for remote access between your devices.",
+        ],
+        items: [
+          "By downloading, accessing, or using Bottega or creating a Bottega Connect account, you agree to these terms and confirm you have legal capacity to enter into them.",
+          "If you use Bottega on behalf of a company or other organization, you represent that you have authority to bind that organization to these terms.",
+          "Specific paid plans or optional features may display additional terms at checkout or inside the app; those terms apply alongside this page.",
+        ],
+      },
+      {
+        title: "Product usage rules and accounts",
+        paragraphs: [
+          "You are responsible for how you configure Bottega, protect your credentials, and use any connected AI agents or hosted relay services.",
+        ],
+        items: [
+          "Account and device security: keep your Bottega Connect credentials, linked computers, devices, pairing tokens, and third-party API keys secure, and revoke access promptly if a device or token is compromised.",
+          "Acceptable use: do not use Bottega or Bottega Connect for unlawful activity, malware distribution, unauthorized access to third-party systems, or conduct that harms others.",
+          "Hosted service integrity: do not attack, overload, resell without authorization, or circumvent device, tunnel, or connection limits on Bottega Connect or its relay infrastructure.",
+          "Third-party AI providers: Bottega connects to AI agents and external services that you choose and install (such as Codex, Claude Code, OpenCode, Cursor, or Kimi Code). Your use of those services is governed by their own terms, billing, and usage policies.",
+        ],
+      },
+      {
+        title: "Software licenses and your content",
+        paragraphs: [
+          "Your files are stored locally on your devices (while prompts and code you send to AI agents are processed by the providers you choose), and bundled components remain governed by their respective licenses.",
+        ],
+        items: [
+          "Your content stays yours: you retain all rights and ownership in your conversations, code, files, Base data, documents, and Apps. Bottega claims no ownership over your content.",
+          "Component licenses: Bottega’s own core code is licensed under the MIT License, while bundled components keep their own licenses. In particular, the Canvas, Slides, and Design System editors use the BaoCut Community License and require separate written authorization from their rights holders for commercial redistribution, bundling into commercial software, or commercial hosting.",
+          "Brand and website: the Bottega name, logo, and website design may not be used to imply official endorsement or to mislead users about the origin of a modified distribution.",
+        ],
+      },
+      {
+        title: "Paid services and billing",
+        paragraphs: [
+          "The local Bottega application is free to use with your own Agent subscriptions. Optional hosted features or paid plans may be offered on a one-time or recurring subscription basis.",
+        ],
+        items: [
+          "Checkout disclosures: plan scope, billing cycle, applicable taxes, and total price are shown before you confirm payment.",
+          "Payment processing: payments are processed by third-party payment processors or the applicable app store. By subscribing, you authorize recurring charges according to the selected billing cycle until you cancel.",
+          "Cancellation: you may cancel a recurring subscription at any time before the next renewal date to stop future billing. Your paid access remains active through the end of the current paid period.",
+          "Plan and pricing updates: we may update plan features or adjust future pricing with advance notice before your next renewal.",
+        ],
+      },
+      {
+        title: "Refund policy",
+        paragraphs: [
+          "All purchases, subscriptions, and renewals for Bottega paid services are final and non-refundable.",
+        ],
+        items: [
+          "No refunds: we do not offer full or partial refunds, prorated credits, or exchanges once a payment has been processed.",
+          "Unused time and renewals: no refund is provided for unused billing periods, partial months or years, plan downgrades, or failure to cancel before a renewal date.",
+          "Review before buying: please evaluate free features or any available trial before purchasing, and confirm your selected plan and billing cycle at checkout.",
+          "Mandatory law and app stores: nothing in this policy limits rights that cannot be waived under mandatory applicable law. For subscriptions billed through Apple App Store or Google Play, billing is managed by that platform, and Bottega does not issue separate refunds.",
+        ],
+      },
+      {
+        title: "User breach and service termination",
+        paragraphs: [
+          "Violating these terms or abusing hosted services carries direct enforcement consequences and responsibility for resulting harm.",
+        ],
+        items: [
+          "Suspension and termination: if you violate these terms, abuse Bottega Connect or its relay infrastructure, attempt to bypass technical or billing limits, or fail to pay applicable fees, we may limit, suspend, or terminate your account and hosted access with or without notice and without refund.",
+          "Responsibility for breach: you are responsible for any losses, claims, liabilities, or reasonable costs arising from your breach of these terms, unlawful use of the service, infringement of third-party rights, or actions executed through your accounts, devices, or connected agents.",
+          "Local files unaffected: suspending or terminating a hosted account stops access to Bottega Connect and related hosted services, but does not delete files stored locally on your own computer.",
+        ],
+      },
+      {
+        title: "Disclaimers and limitation of liability",
+        paragraphs: [
+          "Bottega software and hosted services (including beta features and Bottega Connect) are provided “as is” and “as available,” without warranties of any kind, express or implied.",
+        ],
+        items: [
+          "Local execution risk: Bottega runs coding agents, terminals, and tools on your computer with your operating system user’s privileges—it is not a sandbox. You are solely responsible for reviewing commands, maintaining backups, and any changes made to your files, systems, or external services.",
+          "AI output and service availability: AI models can generate inaccurate, incomplete, or unsafe results, and third-party providers or tunnel infrastructure may experience outages. Bottega does not guarantee output accuracy or uninterrupted uptime.",
+          "Custom frontends and extensions: loading custom frontends, third-party MCP servers, or external skills is at your own risk.",
+          "Limitation of liability: to the maximum extent permitted by applicable law, Bottega and its maintainers and contributors are not liable for any indirect, incidental, special, consequential, or punitive damages, or for loss of data, profits, or business. Total aggregate liability for any claim related to Bottega shall not exceed the amount you actually paid to Bottega for the paid service in the 12 months preceding the claim (or zero if you used only free features).",
+        ],
+      },
+      {
+        title: "Changes to these terms and contact",
+        paragraphs: [
+          "We may update Bottega features, modify or discontinue hosted or beta services, and revise these terms as the product evolves.",
+        ],
+        items: [
+          "Updates: revised terms take effect when posted on this page with an updated date. Continuing to use Bottega after changes take effect constitutes acceptance of the revised terms.",
+          "Severability: if any part of these terms is held unenforceable under applicable law, the remaining provisions stay in effect.",
+          "Contact: email support@getbottega.app for account, billing, or terms inquiries, or open an issue in the Bottega repository on GitHub for general product questions.",
         ],
       },
     ],
