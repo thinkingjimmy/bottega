@@ -31,7 +31,6 @@ export const pricingEn: PricingCatalog = {
         { text: "Does not include Bottega Connect between devices", kind: "excluded" },
       ],
       cta: "Download desktop app",
-      note: "Use locally without even signing in",
     },
     {
       id: "basic",
@@ -50,7 +49,6 @@ export const pricingEn: PricingCatalog = {
         { text: "No auto-renewal; Bottega reminds you before expiry", kind: "included" },
       ],
       cta: "Download desktop to start",
-      note: "Sign in on desktop for a 7-day free trial, no card required",
     },
     {
       id: "pro",
@@ -62,20 +60,9 @@ export const pricingEn: PricingCatalog = {
       features: [
         { text: "Everything in Free", kind: "included" },
         { text: "3 computer slots open for remote connections", kind: "highlight" },
-        {
-          text: "Reach all 3 computers from your phone and hand off work between them",
-          kind: "included",
-        },
-        { text: "Reassign slots across your computers anytime", kind: "included" },
-        { text: "Need more than 3 computers? Write to support@getbottega.app", kind: "included" },
       ],
       cta: "Download desktop to start",
-      note: "Buy in desktop Bottega; your year starts after the trial ends",
     },
-  ],
-  billingBar: [
-    "Payment methods: Card, Apple Pay, Google Pay, plus Alipay and WeChat Pay in Mainland China.",
-    "Prices exclude tax. Orders are processed by Waffo, our Merchant of Record, who issues your receipt.",
   ],
   connect: {
     title: "What does a computer slot mean?",
@@ -108,25 +95,6 @@ export const pricingEn: PricingCatalog = {
     slot2ActiveNote: "Slot 2 · Accepts connections and handoffs",
     slot3ActiveTitle: "Lab · Linux Workstation",
     slot3ActiveNote: "Slot 3 · Accepts connections for remote builds",
-    footBasic:
-      "Basic ($30/year): 1 primary computer accepts incoming connections while your phone and second laptop control it.",
-    footPro:
-      "Pro ($50/year): all 3 computers accept incoming connections from your phone and can hand off work to each other.",
-    footTransfer: "Reassign your slot to a new computer anytime in Settings",
-    takeaways: [
-      {
-        title: "Same rule on home Wi‑Fi and 5G",
-        body: "Every connection between devices runs through Bottega Connect and requires a free trial or plan on any network.",
-      },
-      {
-        title: "Local work never stops on expiry",
-        body: "There is no auto-renewal. When a plan expires, Connect pauses while Bottega keeps working locally and stays signed in.",
-      },
-      {
-        title: "Slots follow your account, not hardware",
-        body: "Move a slot to a new computer anytime. Your old computer stays signed in and can still use the new one.",
-      },
-    ],
   },
   faq: {
     title: "Pricing FAQ",

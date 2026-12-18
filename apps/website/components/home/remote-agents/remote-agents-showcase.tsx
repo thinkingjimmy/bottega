@@ -20,10 +20,14 @@ import {
 import type { DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
-import { D, Glyph, Stroke } from "../../icons";
+import { D, Stroke } from "../../icons";
 import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
 import { HandoffReel } from "../stories/handoff/handoff-reel";
-import { BringYourAgentsPanel, RemoteBridgePanel } from "./remote-agents-panels";
+import {
+  BringYourAgentsPanel,
+  REMOTE_BRIDGE_CYCLE_MS,
+  RemoteBridgePanel,
+} from "./remote-agents-panels";
 
 type RemoteShowcaseCopy = SiteCatalog["home"]["agents"]["showcase"];
 
@@ -32,7 +36,7 @@ const NATURAL_HEIGHT = 572;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 const STEPS = [
-  { id: "remote", num: "01", dwellMs: 5000 },
+  { id: "remote", num: "01", dwellMs: REMOTE_BRIDGE_CYCLE_MS },
   { id: "plans", num: "02", dwellMs: 5000 },
   { id: "handoff", num: "03", dwellMs: 14000 },
 ] as const;
@@ -90,14 +94,13 @@ export function RemoteAgentsShowcase({
   const { frame, play } = usePlayWhenSeen();
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
   const [active, setActive] = useState(0);
-  const [autoOverride, setAutoOverride] = useState<boolean | null>(null);
+  const [autoStopped, setAutoStopped] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
   const stageId = useId();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const currentStep = STEPS[active];
-  const auto = autoOverride ?? !reducedMotion;
-  const running = play && auto && !focusPaused;
+  const running = play && !autoStopped && !reducedMotion && !focusPaused;
 
   useEffect(() => {
     if (!running) return;
@@ -109,19 +112,12 @@ export function RemoteAgentsShowcase({
 
   const pauseAuto = () => {
     clearTimeout(timer.current);
-    setAutoOverride(false);
+    setAutoStopped(true);
   };
 
   const pick = (index: number) => {
     pauseAuto();
     setActive(index);
-  };
-
-  const toggleAuto = () => {
-    clearTimeout(timer.current);
-    const next = !auto;
-    setAutoOverride(next);
-    if (next) setFocusPaused(false);
   };
 
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
@@ -137,7 +133,6 @@ export function RemoteAgentsShowcase({
   };
 
   const currentMeta = copy.steps[currentStep.id];
-  const counter = `${currentStep.num} / 0${STEPS.length}`;
   const isHandoff = currentStep.id === "handoff";
 
   return (
@@ -184,14 +179,6 @@ export function RemoteAgentsShowcase({
             );
           })}
         </div>
-
-        <div className="wf-rail-foot">
-          <button type="button" className="wf-auto-btn" aria-pressed={auto} onClick={toggleAuto}>
-            <Glyph d={auto ? D.pause : D.play} size={10} />
-            <span>{auto ? copy.autoplayPause : copy.autoplayResume}</span>
-          </button>
-          <span className="wf-counter">{counter}</span>
-        </div>
       </div>
 
       <div
@@ -205,15 +192,22 @@ export function RemoteAgentsShowcase({
           <div className="ra-handoff-wrap">
             <HandoffReel demo={demo} locale={locale} onReplay={pauseAuto} />
           </div>
-        ) : (
+        ) : currentStep.id === "remote" ? (
           <div className="ra-stage-pad">
             <StageScaler>
-              {currentStep.id === "remote" ? (
-                <RemoteBridgePanel copy={copy.bridgePanel} time={phoneTime} />
-              ) : (
-                <BringYourAgentsPanel copy={copy.hubPanel} />
-              )}
+              <RemoteBridgePanel
+                copy={copy.bridgePanel}
+                demo={demo}
+                time={phoneTime}
+                play={play}
+                reducedMotion={reducedMotion}
+                loop={!running}
+              />
             </StageScaler>
+          </div>
+        ) : (
+          <div className="ra-stage-pad">
+            <BringYourAgentsPanel demo={demo} onInteract={pauseAuto} />
           </div>
         )}
       </div>

@@ -34,7 +34,6 @@ export const pricingEs: PricingCatalog = {
         { text: "No incluye conexión entre dispositivos con Bottega Connect", kind: "excluded" },
       ],
       cta: "Descargar app de escritorio",
-      note: "Úsalo en local incluso sin iniciar sesión",
     },
     {
       id: "basic",
@@ -54,7 +53,6 @@ export const pricingEs: PricingCatalog = {
         { text: "Sin cobro automático; Bottega te avisa antes del vencimiento", kind: "included" },
       ],
       cta: "Descargar app de escritorio",
-      note: "Inicia sesión en el ordenador: 7 días de prueba gratis sin tarjeta",
     },
     {
       id: "pro",
@@ -66,23 +64,9 @@ export const pricingEs: PricingCatalog = {
       features: [
         { text: "Todo lo incluido en Free", kind: "included" },
         { text: "3 cupos de ordenador disponibles para conexiones remotas", kind: "highlight" },
-        {
-          text: "Conecta tu móvil a los 3 ordenadores y traspasa tareas entre ellos",
-          kind: "included",
-        },
-        { text: "Reasigna tus cupos entre ordenadores en cualquier momento", kind: "included" },
-        {
-          text: "¿Necesitas más de 3 ordenadores? Escribe a support@getbottega.app",
-          kind: "included",
-        },
       ],
       cta: "Descargar app de escritorio",
-      note: "Se compra en Bottega de escritorio; tu año empieza al acabar la prueba",
     },
-  ],
-  billingBar: [
-    "Métodos de pago: tarjeta, Apple Pay, Google Pay, además de Alipay y WeChat Pay en China continental.",
-    "Los precios no incluyen impuestos. Waffo procesa el pedido como distribuidor oficial (Merchant of Record) y envía el recibo.",
   ],
   connect: {
     title: "¿Qué significa un «cupo» de ordenador?",
@@ -115,25 +99,6 @@ export const pricingEs: PricingCatalog = {
     slot2ActiveNote: "Cupo 2 · Acepta conexiones y traspaso de tareas",
     slot3ActiveTitle: "Laboratorio · Equipo Linux",
     slot3ActiveNote: "Cupo 3 · Acepta conexiones para compilaciones remotas",
-    footBasic:
-      "Basic ($30/año): 1 ordenador principal acepta conexiones mientras tu móvil y segundo portátil lo controlan.",
-    footPro:
-      "Pro ($50/año): los 3 ordenadores aceptan conexiones desde tu móvil y pueden pasarse tareas entre sí.",
-    footTransfer: "Mueve un cupo a un ordenador nuevo cuando quieras en Ajustes",
-    takeaways: [
-      {
-        title: "Misma regla en Wi‑Fi de casa y en 5G",
-        body: "Toda conexión entre dispositivos pasa por Bottega Connect y requiere una prueba gratuita o un plan en cualquier red.",
-      },
-      {
-        title: "Al vencer, tu trabajo local no se detiene",
-        body: "No hay renovación automática. Si no renuevas, solo se pausa Connect; Bottega sigue funcionando en local con tu sesión abierta.",
-      },
-      {
-        title: "Los cupos van con tu cuenta, no con el equipo",
-        body: "Pasa tu cupo a un ordenador nuevo cuando cambies de máquina. El anterior mantiene la sesión y sigue usando el nuevo.",
-      },
-    ],
   },
   faq: {
     title: "Preguntas frecuentes sobre precios",

@@ -8,7 +8,7 @@
  */
 
 import Image from "next/image";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { PricingCatalog } from "@/lib/pricing";
 
 type PlanMode = "basic" | "pro";
@@ -19,6 +19,7 @@ interface WireMetrics {
   c1Y: number;
   c2Y: number;
   hubInY: number;
+  hubTop: number;
   outW: number;
   outH: number;
   hubOutY: number;
@@ -33,6 +34,7 @@ const DEFAULT_METRICS: WireMetrics = {
   c1Y: 120,
   c2Y: 256,
   hubInY: 186,
+  hubTop: 141,
   outW: 76,
   outH: 336,
   hubOutY: 186,
@@ -53,6 +55,7 @@ function sameMetrics(a: WireMetrics, b: WireMetrics): boolean {
     a.c1Y === b.c1Y &&
     a.c2Y === b.c2Y &&
     a.hubInY === b.hubInY &&
+    a.hubTop === b.hubTop &&
     a.outW === b.outW &&
     a.outH === b.outH &&
     a.hubOutY === b.hubOutY &&
@@ -175,6 +178,7 @@ export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
   const wireOutRef = useRef<HTMLDivElement>(null);
   const client1Ref = useRef<HTMLDivElement>(null);
   const client2Ref = useRef<HTMLDivElement>(null);
+  const hubColRef = useRef<HTMLDivElement>(null);
   const hubRef = useRef<HTMLDivElement>(null);
   const slot1Ref = useRef<HTMLDivElement>(null);
   const slot2Ref = useRef<HTMLDivElement>(null);
@@ -186,6 +190,7 @@ export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
     const wireOut = wireOutRef.current;
     const client1 = client1Ref.current;
     const client2 = client2Ref.current;
+    const hubCol = hubColRef.current;
     const hub = hubRef.current;
     const slot1 = slot1Ref.current;
     const slot2 = slot2Ref.current;
@@ -196,6 +201,7 @@ export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
       !wireOut ||
       !client1 ||
       !client2 ||
+      !hubCol ||
       !hub ||
       !slot1 ||
       !slot2 ||
@@ -213,17 +219,26 @@ export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
       if (inRect.width < 20 || inRect.height < 60 || outRect.width < 20 || outRect.height < 60) {
         return;
       }
+      const hubColRect = hubCol.getBoundingClientRect();
+      const hubRect = hub.getBoundingClientRect();
+      const s2Y = centerY(slot2, outRect.top);
+      const hubTop = Math.max(
+        0,
+        Math.round((outRect.top + s2Y - hubColRect.top - hubRect.height / 2) * 10) / 10,
+      );
+      const hubCenterViewportY = hubColRect.top + hubTop + hubRect.height / 2;
       const next: WireMetrics = {
         inW: Math.round(inRect.width),
         inH: Math.round(inRect.height),
         c1Y: centerY(client1, inRect.top),
         c2Y: centerY(client2, inRect.top),
-        hubInY: centerY(hub, inRect.top),
+        hubInY: Math.round((hubCenterViewportY - inRect.top) * 10) / 10,
+        hubTop,
         outW: Math.round(outRect.width),
         outH: Math.round(outRect.height),
-        hubOutY: centerY(hub, outRect.top),
+        hubOutY: Math.round((hubCenterViewportY - outRect.top) * 10) / 10,
         s1Y: centerY(slot1, outRect.top),
-        s2Y: centerY(slot2, outRect.top),
+        s2Y,
         s3Y: centerY(slot3, outRect.top),
       };
       setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
@@ -231,7 +246,7 @@ export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
 
     measure();
     const observer = new ResizeObserver(measure);
-    for (const el of [topology, client1, client2, hub, slot1, slot2, slot3]) {
+    for (const el of [topology, client1, client2, hubCol, hub, slot1, slot2, slot3]) {
       observer.observe(el);
     }
     document.fonts?.ready.then(measure);
@@ -335,7 +350,11 @@ export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
           </div>
 
           {/* Column 3: Bottega Connect Hub */}
-          <div className="pricing-topo-col pricing-topo-col--hub">
+          <div
+            className="pricing-topo-col pricing-topo-col--hub"
+            ref={hubColRef}
+            style={{ "--pricing-hub-top": `${metrics.hubTop}px` } as CSSProperties}
+          >
             <div className="pricing-hub-card" ref={hubRef}>
               <Image
                 src="/app-icon.png"
@@ -505,20 +524,6 @@ export function ConnectDiagram({ copy }: { copy: PricingCatalog["connect"] }) {
             </div>
           </div>
         </div>
-
-        <div className="pricing-diagram-foot">
-          <p>{isPro ? copy.footPro : copy.footBasic}</p>
-          <span>{copy.footTransfer}</span>
-        </div>
-      </div>
-
-      <div className="pricing-takeaways">
-        {copy.takeaways.map((item) => (
-          <div className="pricing-takeaway" key={item.title}>
-            <h3>{item.title}</h3>
-            <p>{item.body}</p>
-          </div>
-        ))}
       </div>
     </section>
   );

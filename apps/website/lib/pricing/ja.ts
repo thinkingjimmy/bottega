@@ -34,7 +34,6 @@ export const pricingJa: PricingCatalog = {
         { text: "Bottega Connect による端末間接続は対象外", kind: "excluded" },
       ],
       cta: "デスクトップ版を無料ダウンロード",
-      note: "ログインなしでもローカル利用可能",
     },
     {
       id: "basic",
@@ -53,7 +52,6 @@ export const pricingJa: PricingCatalog = {
         { text: "自動課金なし。期限前にパソコンとスマホでお知らせ", kind: "included" },
       ],
       cta: "デスクトップ版をダウンロードして開始",
-      note: "パソコン版でログインすると 7 日間無料トライアル開始（カード不要）",
     },
     {
       id: "pro",
@@ -65,20 +63,9 @@ export const pricingJa: PricingCatalog = {
       features: [
         { text: "Free の全ローカル機能を含む", kind: "included" },
         { text: "外部から接続できるパソコン枠 3 台分", kind: "highlight" },
-        {
-          text: "スマホから 3 台すべてに直接接続し、パソコン間でタスクを引き継ぎ",
-          kind: "included",
-        },
-        { text: "端末間でパソコン枠をいつでも再割り当て可能", kind: "included" },
-        { text: "4 台以上必要な場合は support@getbottega.app へご連絡ください", kind: "included" },
       ],
       cta: "デスクトップ版をダウンロードして開始",
-      note: "パソコン版 Bottega で購入。トライアル中なら終了日から 1 年開始",
     },
-  ],
-  billingBar: [
-    "お支払い方法：カード、Apple Pay、Google Pay（中国本土では Alipay・WeChat Pay にも対応）。",
-    "価格は税抜です。決済と領収書発行はオンライン販売事業者（Merchant of Record）の Waffo が行います。",
   ],
   connect: {
     title: "パソコンの「接続枠」とは？",
@@ -111,25 +98,6 @@ export const pricingJa: PricingCatalog = {
     slot2ActiveNote: "枠 2 · 外部接続とマシン間引き継ぎに対応",
     slot3ActiveTitle: "検証環境 · Linux 開発機",
     slot3ActiveNote: "枠 3 · リモートビルドや常駐タスクを受信",
-    footBasic:
-      "Basic（年 $30）：メイン PC 1 台が接続を受け入れ、スマホや 2 台目のノート PC から操作できます。",
-    footPro:
-      "Pro（年 $50）：3 台すべてのパソコンが接続を受け入れ、スマホからの切り替えや 3 台間のタスク引き継ぎができます。",
-    footTransfer: "新しいパソコンへの枠移動は設定からいつでも可能",
-    takeaways: [
-      {
-        title: "自宅 Wi‑Fi でも 5G でも同じ仕組み",
-        body: "端末間のすべての接続は Bottega Connect 経由で行われるため、ネットワークの種類に関わらずトライアルまたはプランが必要です。",
-      },
-      {
-        title: "期限切れでもローカル作業は止まらない",
-        body: "自動更新はありません。未更新時は Connect のみ一時停止し、各パソコン上の Bottega とログイン状態はそのまま使えます。",
-      },
-      {
-        title: "枠は端末固定ではなくアカウントに紐づく",
-        body: "新しいパソコンへいつでも枠を移せます。古いパソコンもログインを保ったまま新しいパソコンを操作できます。",
-      },
-    ],
   },
   faq: {
     title: "料金に関するよくある質問",

@@ -31,7 +31,6 @@ export const pricingZhCN: PricingCatalog = {
         { text: "不含 Bottega Connect 跨设备连接", kind: "excluded" },
       ],
       cta: "免费下载桌面端",
-      note: "不登录账号也能一直用",
     },
     {
       id: "basic",
@@ -47,7 +46,6 @@ export const pricingZhCN: PricingCatalog = {
         { text: "不自动扣款，到期前在电脑与手机提醒", kind: "included" },
       ],
       cta: "下载桌面端开启试用",
-      note: "在电脑端登录即享 7 天免费试用，无需绑卡",
     },
     {
       id: "pro",
@@ -59,17 +57,9 @@ export const pricingZhCN: PricingCatalog = {
       features: [
         { text: "包含 Free 全部本地功能", kind: "included" },
         { text: "3 台电脑名额同时可被远程连接", kind: "highlight" },
-        { text: "手机任意直连全部 3 台电脑，电脑之间互相交接任务", kind: "included" },
-        { text: "名额可随时在设备间重新分配", kind: "included" },
-        { text: "需要 3 台以上？写信至 support@getbottega.app", kind: "included" },
       ],
       cta: "下载桌面端开启试用",
-      note: "在电脑端 Bottega 购买；试用期内购买从试用结束后起算",
     },
-  ],
-  billingBar: [
-    "付款方式：银行卡、Apple Pay、Google Pay，中国大陆另支持支付宝与微信支付。",
-    "价格不含税，订单由线上经销商 Waffo 处理并开具收据。",
   ],
   connect: {
     title: "一台电脑的「名额」是什么意思？",
@@ -102,24 +92,6 @@ export const pricingZhCN: PricingCatalog = {
     slot2ActiveNote: "名额 2 · 允许外部连入，可互相交接",
     slot3ActiveTitle: "机房 · Linux 开发机",
     slot3ActiveNote: "名额 3 · 允许外部连入，远程跑构建",
-    footBasic: "Basic（$30/年）：1 台主力电脑开放连入，随身手机与第二台笔记本随时操控它。",
-    footPro:
-      "Pro（$50/年）：3 台电脑全部开放连入，手机任意切换访问，三台电脑之间也可互相交接任务。",
-    footTransfer: "换新电脑时可在设置中随时转移名额",
-    takeaways: [
-      {
-        title: "不区分家里 Wi‑Fi 或 5G",
-        body: "设备间的每次连接都统一走 Bottega Connect，家里和外出网络规则一致。",
-      },
-      {
-        title: "到期暂停连接，本地照常使用",
-        body: "不自动扣款；未续费仅暂停外部连入，本机工作与登录状态完整保留。",
-      },
-      {
-        title: "名额跟账号走，不绑死硬件",
-        body: "换新电脑时把名额给新机器即可，旧电脑保持登录，仍能远程操控新电脑。",
-      },
-    ],
   },
   faq: {
     title: "关于定价的常见问题",

@@ -85,8 +85,6 @@ export const fr = {
       lede: "Fini les allers-retours entre documents, outils de design, simulateurs et tableaux. Vos specs, écrans, captures et données vivent au même endroit pour que votre IA garde tout le contexte sans rien perdre.",
       showcase: {
         ariaLabel: "Cinq étapes de création produit",
-        autoplayPause: "Lecture auto",
-        autoplayResume: "Reprendre",
         steps: {
           docs: {
             title: "Rédiger les specs",
@@ -165,8 +163,6 @@ export const fr = {
         },
         reviewPanel: {
           subtitle: "Weekend Atlas · Validation hors ligne",
-          lightLabel: "Vue claire",
-          darkLabel: "Vue sombre",
           offlineBypass: "Hors ligne · Repli sur cache",
           exploreState: "Accueil · Sentiers proches",
           trailState: "Fiche · Enregistrer hors ligne",
@@ -177,11 +173,6 @@ export const fr = {
           edgeOnline: "En ligne",
           edgeSave: "Sauver",
           branchesButton: "Cas limites",
-          closeBranches: "Replier les branches",
-          branch1Title: "Échec sans réseau",
-          branch1Body: "Conserve le dénivelé en cache avec un bandeau Réessayer.",
-          branch2Title: "Liste Saved vide",
-          branch2Body: "Affiche un état vide renvoyant directement vers Explore.",
         },
         dataPanel: {
           baseTitle: "Project Base · Suivi Weekend Atlas",
@@ -322,8 +313,6 @@ export const fr = {
       lede: "Lancez des tâches, suivez l’avancement en direct et approuvez les modifications depuis votre téléphone. Chaque Agent tourne localement sur votre ordinateur via vos propres CLI et abonnements, et vos fichiers restent sur votre machine.",
       showcase: {
         ariaLabel: "Contrôle à distance et multi-Agents",
-        autoplayPause: "Lecture auto",
-        autoplayResume: "Reprendre",
         steps: {
           remote: {
             title: "Piloter votre PC au téléphone",
@@ -342,47 +331,30 @@ export const fr = {
           },
         },
         bridgePanel: {
-          phoneBeacon: "En déplacement · iPhone 5G",
           threadTitle: "Cartes hors ligne",
-          phoneHost: "Connecté au MacBook Pro",
-          prompt: "Ajoute le bandeau hors ligne et lance les tests sur mon Mac juste après.",
-          approvalTitle: "Approbation locale",
-          approvedBadge: "✓ Approuvé sur iPhone",
-          phoneStatus: "Reçu par MacBook Pro · Tests en cours…",
-          phonePlaceholder: "+ Envoyer la suite…",
+          prompt: "Ajoute le bandeau hors ligne et lance les tests sur mon Mac.",
+          phoneIntro: "Prêt à modifier le bandeau et lancer la suite de tests hors ligne en local.",
+          approvalEyebrow: "Approbation requise",
+          approvalHeading: "Exécuter la commande",
+          commandLabel: "Commande",
+          allowOnce: "Autoriser une fois",
+          allowed: "✓ Autorisé",
+          allowSession: "Autoriser la session",
+          decline: "Refuser",
+          desktopApprovalTitle: "Approbation de commande",
+          approve: "Approuver",
+          phoneRunning: "Exécution de pnpm test:offline…",
+          desktopRunning: "Exécution locale sur MacBook Pro…",
+          workedFor: "Exécuté pendant 1 min 18 s",
+          edited: "Modifié",
+          ran: "Exécuté",
+          testsPassed: "14 réussis",
+          phoneReply:
+            "Bandeau hors ligne avec dénivelé en cache ajouté. Les 14 tests hors ligne sont passés sur votre Mac.",
+          desktopReply:
+            "Bandeau hors ligne avec dénivelé en cache et barre de relance ajouté. Les 14 tests hors ligne sont passés en local sur votre Mac.",
           relayTitle: "Relais seul",
           relaySub: "Chats non stockés",
-          macBeacon: "Maison / Bureau · MacBook Pro",
-          macSynced: "✓ Approbation iPhone reçue · Codex a repris",
-          justNow: "À l’instant",
-          diffTitle: "Modifications locales (3 fichiers)",
-          testPass: "✓ 14 passed (1.8s) · repli hors ligne validé",
-          testSyncedBack: "→ Résultats renvoyés sur l’iPhone, prêt pour la suite",
-          localCli: "Codex CLI local",
-          filesStayLocal: "Les fichiers restent sur le disque",
-        },
-        hubPanel: {
-          eyebrow: "VOS ABONNEMENTS ET CLI EXISTANTS",
-          status: "CLI officielles directes · Aucun surcoût",
-          moreTitle: "Autres Agents",
-          moreSub: "Pi · ACP local",
-          hubTitle: "Espace local Bottega",
-          hubSubtitle: "Lance vos CLI officielles sur votre ordinateur — sans proxy ni marge",
-          badges: ["Connexion CLI officielle", "Pilotable sur mobile"],
-          pillars: [
-            {
-              title: "Aucun double abonnement",
-              body: "Réutilisez vos forfaits ChatGPT, Claude, Kimi ou vos clés API existantes.",
-            },
-            {
-              title: "Changez d’Agent sans perdre le fil",
-              body: "Specs, Canvas et Base restent dans votre dossier local, lisibles par chaque modèle.",
-            },
-            {
-              title: "Capacités prises en charge",
-              body: "Gardez vos outils MCP, vos règles d’approbation locales et les modèles pris en charge par vos CLI.",
-            },
-          ],
         },
       },
     },

@@ -85,8 +85,6 @@ export const es = {
       lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores y tablas. Tus especificaciones, pantallas, capturas y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
       showcase: {
         ariaLabel: "Cinco etapas de desarrollo de producto",
-        autoplayPause: "Autoplay",
-        autoplayResume: "Reanudar",
         steps: {
           docs: {
             title: "Escribir especificaciones",
@@ -165,8 +163,6 @@ export const es = {
         },
         reviewPanel: {
           subtitle: "Weekend Atlas · Revisión sin conexión",
-          lightLabel: "Lienzo claro",
-          darkLabel: "Lienzo oscuro",
           offlineBypass: "Sin señal · Caché local",
           exploreState: "Inicio · Rutas cercanas",
           trailState: "Detalle · Guardar offline",
@@ -177,11 +173,6 @@ export const es = {
           edgeOnline: "En línea",
           edgeSave: "Guardar",
           branchesButton: "Casos límite",
-          closeBranches: "Ocultar ramas",
-          branch1Title: "Error sin señal",
-          branch1Body: "Conserva la elevación en caché y muestra barra de reintento.",
-          branch2Title: "Lista Saved vacía",
-          branch2Body: "Muestra un estado vacío con acceso directo a Explore.",
         },
         dataPanel: {
           baseTitle: "Project Base · Backlog Weekend Atlas",
@@ -322,8 +313,6 @@ export const es = {
       lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con tus propias CLI y suscripciones, y los archivos del proyecto permanecen siempre en tu equipo.",
       showcase: {
         ariaLabel: "Control remoto y capacidades multi-Agente",
-        autoplayPause: "Reproducción",
-        autoplayResume: "Reanudar",
         steps: {
           remote: {
             title: "Controla tu PC desde el móvil",
@@ -342,47 +331,30 @@ export const es = {
           },
         },
         bridgePanel: {
-          phoneBeacon: "Fuera · iPhone 5G",
-          threadTitle: "Descargas sin conexión",
-          phoneHost: "Conectado a MacBook Pro",
-          prompt: "Añade el aviso sin conexión y ejecuta las pruebas en mi Mac al terminar.",
-          approvalTitle: "Aprobación local",
-          approvedBadge: "✓ Aprobado en iPhone",
-          phoneStatus: "Recibido por MacBook Pro · Ejecutando pruebas…",
-          phonePlaceholder: "+ Enviar siguiente tarea…",
+          threadTitle: "Rutas sin conexión",
+          prompt: "Añade el aviso sin conexión y ejecuta las pruebas en mi Mac.",
+          phoneIntro: "Listo para editar el aviso y ejecutar las pruebas locales sin conexión.",
+          approvalEyebrow: "Aprobación necesaria",
+          approvalHeading: "Ejecutar comando",
+          commandLabel: "Comando",
+          allowOnce: "Permitir una vez",
+          allowed: "✓ Permitido",
+          allowSession: "Permitir esta sesión",
+          decline: "Rechazar",
+          desktopApprovalTitle: "Aprobación de comando",
+          approve: "Aprobar",
+          phoneRunning: "Ejecutando pnpm test:offline…",
+          desktopRunning: "Ejecutando en local en MacBook Pro…",
+          workedFor: "Trabajó 1 min 18 s",
+          edited: "Editado",
+          ran: "Ejecutado",
+          testsPassed: "14 aprobadas",
+          phoneReply:
+            "Se añadió el aviso sin conexión con desnivel en caché. Las 14 pruebas sin conexión pasaron en tu Mac.",
+          desktopReply:
+            "Se añadió el aviso sin conexión con desnivel en caché y barra de reintento. Las 14 pruebas sin conexión pasaron en local en tu Mac.",
           relayTitle: "Solo reenvío",
           relaySub: "Sin guardar chats",
-          macBeacon: "Casa / Oficina · MacBook Pro",
-          macSynced: "✓ Aprobación de iPhone recibida · Codex retomó",
-          justNow: "Ahora",
-          diffTitle: "Cambios locales (3 archivos)",
-          testPass: "✓ 14 passed (1.8s) · respaldo y reintento en verde",
-          testSyncedBack: "→ Resultados sincronizados con el iPhone, listo para seguir",
-          localCli: "Codex CLI local",
-          filesStayLocal: "Los archivos se quedan en tu disco",
-        },
-        hubPanel: {
-          eyebrow: "TUS PLANES Y CLI ACTUALES",
-          status: "CLI oficiales directas · Sin coste extra",
-          moreTitle: "Más Agentes",
-          moreSub: "Pi y ACP local",
-          hubTitle: "Espacio local de Bottega",
-          hubSubtitle: "Inicia tus CLI oficiales directamente en tu equipo, sin intermediarios",
-          badges: ["Inicio de sesión CLI", "Control desde el móvil"],
-          pillars: [
-            {
-              title: "Sin planes duplicados",
-              body: "Reutiliza tus planes de ChatGPT, Claude, Kimi o las claves de API que ya pagas.",
-            },
-            {
-              title: "Cambia de Agente sin perder contexto",
-              body: "Especificaciones, Canvas y Base se quedan en tu carpeta local para cualquier modelo.",
-            },
-            {
-              title: "Funciones compatibles de cada CLI",
-              body: "Conserva tus herramientas MCP, tus reglas de aprobación locales y los modelos compatibles de tus CLI.",
-            },
-          ],
         },
       },
     },
