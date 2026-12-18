@@ -8,7 +8,7 @@
 export const MULTI_COLUMN_TRANSITION_MS = 280;
 export const MULTI_COLUMN_TRANSITION_EASING = "cubic-bezier(0.2, 0.9, 0.3, 1)";
 export const MULTI_COLUMN_TOP_SHELF_HEIGHT =
-  "max(2.75rem, calc(var(--workspace-window-topbar-height) / 2 + 1.125rem))";
+  "max(2.75rem, calc(var(--workspace-controls-top) + var(--workspace-window-topbar-height) / 2 + 1.125rem))";
 
 const MULTI_COLUMN_GUTTER_REM = 0.375;
 const MULTI_COLUMN_IDLE_PADDING_TOP_REM = 0.25;

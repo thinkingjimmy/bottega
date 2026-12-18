@@ -300,7 +300,8 @@ export function WorkspaceTitlebarControls(props: {
           />
         </span>
       ) : null}
-      <div className="pointer-events-auto flex h-full items-center">{props.children}</div>
+      {/* bottega: Size the pointer-enabled wrapper to the buttons so it never overlays cards below the Multi-column top shelf. */}
+      <div className="pointer-events-auto flex items-center">{props.children}</div>
     </div>
   );
 }

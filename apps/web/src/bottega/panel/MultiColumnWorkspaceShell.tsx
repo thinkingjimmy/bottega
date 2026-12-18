@@ -31,6 +31,7 @@ import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPrev
 import { Button } from "~/components/ui/button";
 import { useClientSettings } from "~/hooks/useSettings";
 import type { ShortcutMatchContext } from "~/keybindings";
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import {
   readActivePreviewSessions,
@@ -341,9 +342,6 @@ function MultiColumnWorkspaceShelfSlot(props: {
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
-  readonly keybindings?: ResolvedKeybindingsConfig | undefined;
-  readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
-  readonly addActions: MultiColumnAddActionProps;
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
   readonly className?: string | undefined;
@@ -375,17 +373,6 @@ function MultiColumnWorkspaceShelfSlot(props: {
     props.onCloseSelectedSurfaces(owned);
   };
 
-  const addMenuProps: MultiColumnAddMenuProps = {
-    ...props.addActions,
-    threadRef: props.threadRef,
-    deck: props.deck,
-    previewSessions: props.previewSessions,
-    keybindings: props.keybindings,
-    getShortcutContext: props.getShortcutContext,
-    onRestoreCard: (card) => restoreMultiColumnCard(props.threadRef, props.deck, card, true),
-    onFocusCard: (card) => focusMultiColumnCard(props.threadRef, card),
-  };
-
   return (
     <MultiColumnTopShelf
       threadRef={props.threadRef}
@@ -395,7 +382,6 @@ function MultiColumnWorkspaceShelfSlot(props: {
       desktopByTabId={props.desktopByTabId}
       terminalLabelsById={props.terminalLabelsById}
       artifactThumbnailByArtifactId={artifactThumbnailByArtifactId}
-      addMenuProps={addMenuProps}
       onRestoreCard={(card) => restoreMultiColumnCard(props.threadRef, props.deck, card, true)}
       onCloseCard={handleCloseCard}
       className={props.className}
@@ -557,6 +543,25 @@ export function MultiColumnWorkspaceShell({
     },
   });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned + Add trigger width into a CSS variable so the top shelf reserves its exact footprint without overlapping minimized chips
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    if (!shell || !workspace.cardsActive || threadKey === null) {
+      shell?.style.removeProperty("--multi-column-add-width");
+      return;
+    }
+    const addButton = shell.querySelector<HTMLElement>("[data-multi-column-add-button]");
+    if (!addButton) return;
+    const syncWidth = () => {
+      const width = Math.ceil(addButton.getBoundingClientRect().width);
+      if (width > 0) {
+        shell.style.setProperty("--multi-column-add-width", `${width}px`);
+      }
+    };
+    syncWidth();
+    return observeResize(addButton, syncWidth);
+  }, [shellRef, threadKey, workspace.cardsActive]);
+
   const attachShellRef = (node: HTMLDivElement | null) => {
     shellRef.current = node;
     containerRef?.(node);
@@ -603,9 +608,6 @@ export function MultiColumnWorkspaceShell({
           previewSessions={previewSessions}
           desktopByTabId={desktopByTabId}
           terminalLabelsById={terminalLabelsById}
-          keybindings={keybindings}
-          getShortcutContext={getShortcutContext}
-          addActions={addActions}
           onCloseSurface={onCloseSurface}
           onCloseSelectedSurfaces={onCloseSelectedSurfaces}
           className="col-span-full row-start-1 -mr-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:-ml-1 [[data-sidebar-drag-state=collapsed]_&]:-ml-1"

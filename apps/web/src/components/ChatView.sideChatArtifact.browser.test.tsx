@@ -294,7 +294,7 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   await userEvent.click(page.getByRole("menuitem", { name: "Minimize" }));
 
   await vi.waitFor(() => {
-    const chip = document.querySelector(
+    const chip = document.querySelector<HTMLElement>(
       `[data-multi-column-minimized-chip="browser:${preview.tabId}"]`,
     );
     expect(chip).not.toBeNull();
@@ -306,6 +306,65 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
     ).not.toBeNull();
     expect(document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`)).toBeNull();
   });
+
+  // + Add keeps the same DOM element and viewport position across active multi-column and idle single-column states,
+  // and minimized chips in the top shelf stay cleanly to its left.
+  const shell = document.querySelector<HTMLElement>("[data-multi-column-workspace]")!;
+  for (const anim of shell.getAnimations()) anim.finish();
+  const activeAddButton = document.querySelector<HTMLButtonElement>(
+    "[data-multi-column-add-button]",
+  );
+  expect(activeAddButton).not.toBeNull();
+  const activeAddRect = activeAddButton!.getBoundingClientRect();
+  const minimizedChip = document.querySelector<HTMLElement>(
+    `[data-multi-column-minimized-chip="browser:${preview.tabId}"]`,
+  )!;
+  expect(minimizedChip.getBoundingClientRect().right).toBeLessThan(activeAddRect.left);
+
+  useRightPanelStore.getState().closeAllSurfaces(parentRef);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-multi-column-top-shelf]")).toBeNull();
+  });
+  for (const anim of shell.getAnimations()) anim.finish();
+  const idleAddButton = document.querySelector<HTMLButtonElement>("[data-multi-column-add-button]");
+  expect(idleAddButton).toBe(activeAddButton);
+  const idleAddRect = idleAddButton!.getBoundingClientRect();
+  expect(Math.abs(activeAddRect.left - idleAddRect.left)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(activeAddRect.right - idleAddRect.right)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(activeAddRect.top - idleAddRect.top)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(activeAddRect.bottom - idleAddRect.bottom)).toBeLessThanOrEqual(0.5);
+
+  useRightPanelStore.getState().openThread(parentRef, side.id);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-multi-column-top-shelf]")).not.toBeNull();
+  });
+  for (const anim of shell.getAnimations()) anim.finish();
+  const reopenedAddButton = document.querySelector<HTMLButtonElement>(
+    "[data-multi-column-add-button]",
+  );
+  expect(reopenedAddButton).toBe(activeAddButton);
+  const reopenedAddRect = reopenedAddButton!.getBoundingClientRect();
+  expect(Math.abs(reopenedAddRect.left - idleAddRect.left)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(reopenedAddRect.right - idleAddRect.right)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(reopenedAddRect.top - idleAddRect.top)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(reopenedAddRect.bottom - idleAddRect.bottom)).toBeLessThanOrEqual(0.5);
+
+  // At 12px root font size, the fixed titlebar controls wrapper must stay above the rightmost card's header buttons.
+  const prevRootFontSize = document.documentElement.style.fontSize;
+  try {
+    document.documentElement.style.fontSize = "12px";
+    const closeCardBtn = document.querySelector<HTMLButtonElement>(
+      `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Close"]`,
+    )!;
+    const closeRect = closeCardBtn.getBoundingClientRect();
+    const topEdgeHit = document.elementFromPoint(
+      closeRect.left + closeRect.width / 2,
+      closeRect.top + 1,
+    );
+    expect(topEdgeHit === closeCardBtn || closeCardBtn.contains(topEdgeHit)).toBe(true);
+  } finally {
+    document.documentElement.style.fontSize = prevRootFontSize;
+  }
 });
 
 // bottega: Verify Server thread artifact merged-header sync retries after an initial Loading/not_found failure, reconciles pending RPCs on rapid switches or exit, and stays silent for non-controlling viewers.

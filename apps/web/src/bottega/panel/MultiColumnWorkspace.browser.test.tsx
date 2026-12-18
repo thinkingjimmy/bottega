@@ -18,6 +18,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { WorkspaceTitlebarControls } from "~/components/chat/PanelLayoutControls";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import {
   selectThreadRightPanelState,
@@ -160,16 +161,25 @@ function TestMultiColumnHarness({
           </div>
         )}
       >
-        <div className={`flex flex-1 flex-col ${MULTI_COLUMN_CHAT_COLUMN_CLASS}`}>
+        {workspace.cardsActive ? (
+          <WorkspaceTitlebarControls
+            showMaximizeControl={false}
+            rightPanelOpen={rightPanelState.isOpen}
+            animationsActive={false}
+            maximized={false}
+            onToggleMaximized={() => {}}
+            maximizeShortcutLabel={null}
+          >
+            <MultiColumnHeaderAddTrigger
+              workspace={workspace}
+              previewSessions={previewSessions}
+              addActions={addActions}
+            />
+          </WorkspaceTitlebarControls>
+        ) : null}
+        <div data-chat-column className={`flex flex-1 flex-col ${MULTI_COLUMN_CHAT_COLUMN_CLASS}`}>
           <header className="flex h-10 items-center justify-between border-b px-3">
             <span>Main chat</span>
-            {!workspace.shelfActive ? (
-              <MultiColumnHeaderAddTrigger
-                workspace={workspace}
-                previewSessions={previewSessions}
-                addActions={addActions}
-              />
-            ) : null}
           </header>
           <div className="flex-1 p-3">Main conversation body</div>
         </div>
@@ -382,7 +392,7 @@ describe("MultiColumnWorkspaceShell", () => {
     await using screen = await render(<TestMultiColumnHarness previewSessions={{}} />);
 
     const mainCol = screen.container.querySelector<HTMLElement>(
-      '[data-multi-column-workspace="active"] > div:not([data-multi-column-top-shelf]):not([data-multi-column-resize-handle])',
+      '[data-multi-column-workspace="active"] > [data-chat-column]',
     )!;
     const sideCard = document.querySelector<HTMLElement>(
       '[data-multi-column-card="thread:side-chat-1"]',
@@ -469,14 +479,17 @@ describe("MultiColumnWorkspaceShell", () => {
       screen.container.querySelector<HTMLElement>("[data-multi-column-workspace]")!;
     const mainColOf = () =>
       screen.container.querySelector<HTMLElement>(
-        "[data-multi-column-workspace] > div:not([data-multi-column-top-shelf]):not([data-multi-column-resize-handle])",
+        "[data-multi-column-workspace] > [data-chat-column]",
       )!;
+    const addButtonOf = () =>
+      screen.container.querySelector<HTMLButtonElement>("[data-multi-column-add-button]")!;
 
     // Initial mount must not run a layout transition.
     expect(shellOf().getAnimations()).toHaveLength(0);
     const idleRect = mainColOf().getBoundingClientRect();
 
-    // 1 column -> 2 columns: main column shrinks horizontally and moves down for the top shelf.
+    // 1 column -> 2 columns: main column shrinks horizontally and moves down for the top shelf,
+    // while + Add does not run a transition animation.
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Chat" }));
 
@@ -490,6 +503,9 @@ describe("MultiColumnWorkspaceShell", () => {
     shrinkAnim!.currentTime = 0;
     const shrinkStartRect = mainColOf().getBoundingClientRect();
     expect(Math.abs(shrinkStartRect.width - idleRect.width)).toBeLessThanOrEqual(4);
+    expect(addButtonOf().closest("[data-multi-column-header-trigger]")?.getAnimations()).toEqual(
+      [],
+    );
 
     shrinkAnim!.currentTime = 100;
     const shrinkMidRect = mainColOf().getBoundingClientRect();
@@ -527,6 +543,9 @@ describe("MultiColumnWorkspaceShell", () => {
 
     expandAnim!.currentTime = 100;
     const expandMidRect = mainColOf().getBoundingClientRect();
+    expect(addButtonOf().closest("[data-multi-column-header-trigger]")?.getAnimations()).toEqual(
+      [],
+    );
 
     expandAnim!.finish();
     const restoredIdleRect = mainColOf().getBoundingClientRect();
