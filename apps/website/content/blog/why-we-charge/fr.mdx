@@ -1,0 +1,66 @@
+---
+title: Pourquoi nous proposons une offre payante
+description: Bottega est un fork de T3 Code. Voici en toute transparence pourquoi nous facturons : le coût réel de Bottega Connect, le travail continu investi sur T3, et pourquoi utiliser T3 Code directement reste un excellent choix si vous ne souhaitez pas payer.
+date: 2026-12-18
+category: Philosophie
+author: Jimmy
+readingTime: 4 min de lecture
+---
+
+## D’abord, merci à T3 Code
+
+Avant de parler de facturation, je veux commencer par l’essentiel : **merci à [T3 Code](https://github.com/pingdotgg/t3code).**
+
+Bottega est un fork de T3 Code. Nous le disons ouvertement dans le dépôt, sur notre page [Remerciements](/fr/thanks/) et dans notre comparatif [Bottega vs T3 Code](/fr/compare/t3-code/). L’architecture bureau, web et mobile de T3 Code, son moteur d’orchestration et son runtime multi-fournisseurs constituent les fondations de Bottega. Merci à Theo, Julius et à tous les contributeurs de T3 Code d’avoir bâti un outil aussi rapide et ouvert sous licence MIT : sans T3 Code, Bottega n’existerait pas sous cette forme.
+
+Face à cela, il est tout à fait légitime de se demander : « Si vous êtes un fork d’un projet open source comme T3 Code, pourquoi facturer ? »
+
+La question mérite une réponse directe. Il y a deux raisons principales.
+
+## 1. Bottega Connect entraîne des coûts d’infrastructure bien réels
+
+Lorsque vous utilisez Bottega en local sur votre ordinateur, l’application appelle directement les CLI officielles des Agents déjà installés chez vous (Codex, Claude Code, OpenCode, Kimi Code, etc.) avec vos propres comptes ou abonnements. Cela signifie que Bottega est gratuit à utiliser.
+
+**Bottega Connect** répond à un autre besoin : permettre à votre téléphone, votre tablette ou un navigateur d’accéder à votre ordinateur depuis n’importe quel réseau — et laisser vos machines se relayer entre elles — sans que vous ayez à louer un serveur, configurer un VPN, ouvrir des ports ou gérer des enregistrements DNS.
+
+Pour que cette connexion fonctionne simplement et de façon fiable, une infrastructure hébergée doit tourner en permanence :
+
+- les services de connexion et d’identité ;
+- le relais hébergé qui coordonne les liens entre appareils et les sessions ;
+- les tunnels managés et les entrées DNS associés à chaque ordinateur connecté ;
+- les notifications push mobiles, la surveillance de disponibilité et la maintenance continue.
+
+Ce ne sont pas des coûts ponctuels. Chaque appareil en ligne entraîne une facture mensuelle bien réelle.
+
+## 2. Poursuivre le travail d’optimisation au-delà de T3 demande un effort durable
+
+Forker un dépôt prend une seconde. Le transformer en un produit cohérent et le maintenir semaine après semaine sur six plateformes demande un travail de fond à temps plein.
+
+Tout en continuant à intégrer les correctifs du moteur amont de T3 Code, nous consacrons beaucoup d’énergie à améliorer l’expérience et à construire ce qui n’existe pas en amont :
+
+- **Des parcours plus simples et un soin quotidien** : des écrans plus clairs et des réglages pensés aussi pour celles et ceux qui ne vivent pas dans un terminal, ainsi que des améliorations comme la barre d’onglets, les discussions secondaires et les anneaux de quota des Agents.
+- **Un travail qui survit à la discussion** : **Base**, une base locale structurée avec six vues partagée entre tous vos Agents ; des **Apps** personnelles dotées de permissions explicites ; les éditeurs visuels d’**[Open Artifact](https://github.com/JimLiu/open-artifact)** (Canvas, Docs, Diapositives, Tableur, Design System) ; et **Space** pour retrouver et rouvrir vos créations sur ordinateur comme sur mobile.
+- **Conception et vérification visuelle** : un navigateur intégré et des simulateurs iOS/Android juste à côté du Chat pour cliquer sur un élément et préciser une retouche, plus les modes Design et `/review-ui` pour générer une carte interactive hors ligne des écrans vérifiés.
+- **Expérience mobile et multi-machines** : ajustements natifs sur iOS, Android et écrans pliables, ainsi que le transfert de tâches entre ordinateurs avec permissions par machine.
+- **Zéro télémétrie, garanti dans le code** : suppression complète de l’analytique, des traces de connexion, des rapports de crash mobiles et des scripts de suivi sur le site, protégée par des tests automatiques et préservée à chaque synchronisation amont.
+
+Faire vivre tout cela sur macOS, Windows, Linux, iOS, Android et le web ne peut pas reposer indéfiniment sur un effort bénévole.
+
+Sans modèle économique durable, un logiciel indépendant finit presque toujours de deux façons : le projet s’essouffle et cesse d’être maintenu, ou il adopte une monétisation cachée en collectant des données d’usage ou en revendant des appels modèles avec une marge. Nous refusons ces deux voies. Facturer de manière transparente des services payants est le moyen le plus honnête de rester indépendant, sans télémétrie, et de continuer à améliorer Bottega dans la durée.
+
+## Si vous ne souhaitez pas payer, utilisez T3 Code directement
+
+Nous voulons que personne ne paie pour Bottega par contrainte, mais uniquement parce que le service hébergé et le travail ajouté lui sont réellement utiles.
+
+Si vous ne voulez pas payer, deux options simples s’offrent à vous :
+
+1. **Utiliser [T3 Code](https://github.com/pingdotgg/t3code) directement.** Si vous travaillez surtout sur des dépôts de code, des diffs et des agents de programmation, et que vous n’avez pas besoin de connexion hébergée, de Base ni d’éditeurs visuels, T3 Code est rapide, open source et reçoit chaque nouveauté de l’équipe T3 dès sa sortie. Nous le recommandons sincèrement.
+2. **Utiliser Bottega gratuitement en local, ou le compiler depuis les sources.** L’application locale Bottega se télécharge gratuitement et fonctionne avec vos propres abonnements d’Agents. Le cœur propre à Bottega est également publié sous licence MIT sur [GitHub](https://github.com/thinkingjimmy/bottega) (les éditeurs intégrés conservent leurs licences respectives), ce qui vous permet d’inspecter le code ou de rester uniquement en local.
+
+Pour comparer précisément les deux outils, consultez notre page [Bottega vs T3 Code](/fr/compare/t3-code/).
+
+## Pour conclure
+
+L’open source nous a donné un point de départ remarquable. Merci encore à T3 Code, à Open Artifact et à toutes celles et ceux qui partagent leur travail publiquement.
+
+Facturer n’a rien à voir avec le fait de repeindre un projet open source pour le vendre : c’est ce qui permet de couvrir le coût réel de Bottega Connect et de faire durer nos optimisations, notre exigence produit et notre engagement zéro télémétrie. Que vous choisissiez une offre payante, l’application locale gratuite ou T3 Code directement, nous sommes ravis de vous voir utiliser des outils ouverts qui vous laissent maître de votre travail. Vos questions et retours sont toujours les bienvenus sur [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).

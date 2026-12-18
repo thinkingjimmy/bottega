@@ -1,0 +1,81 @@
+---
+title: Por qué construimos Bottega como un espacio todo en uno
+description: El enfoque todo en uno de Bottega se organiza en tres capas: soporte multi-proveedor con relevo entre modelos, flujo completo para no perder contexto y sincronización multidispositivo para controlar tu ordenador desde el móvil o la tablet.
+date: 2026-12-18
+category: Producto
+author: Jimmy
+readingTime: 5 min de lectura
+---
+
+## Nuestro enfoque todo en uno tiene varias capas
+
+Cuando se habla de «todo en uno», mucha gente piensa de inmediato en software pesado que intenta abarcarlo todo y no destaca en nada. Antes de los Agentes de IA, esa desconfianza tenía todo el sentido.
+
+Pero en cuanto trabajas a diario con Agentes de IA, lo que frena el ritmo rara vez es que a una herramienta especializada le falte una opción: es la **fragmentación**. Tus datos están repartidos en distintos clientes; los requisitos, el diseño de interfaz, el código y las pruebas en dispositivo van cada uno por su lado; y cada vez que cambias de aplicación, el contexto que acababas de construir con la IA se corta por la mitad.
+
+El todo en uno de Bottega no consiste en meter funciones sin relación en una misma carcasa. Está organizado en tres capas, y cada una resuelve un corte concreto en la forma de trabajar con IA:
+
+1. **Capa multi-proveedor y multi-modelo**: reunir todos tus Agentes y suscripciones en un mismo espacio, con relevo entre modelos a mitad de una tarea.
+2. **Capa de flujo completo de producto**: unir requisitos, diseño, desarrollo, vista previa en navegador o simulador y verificación visual en el mismo sitio para conservar el contexto íntegro.
+3. **Capa de sincronización multidispositivo**: extender el espacio de trabajo al móvil, la tablet y la web para seguir viendo el progreso lejos del escritorio y controlar directamente los Agentes que corren en tu ordenador.
+
+Así es como encaja cada capa y por qué la diseñamos de este modo.
+
+## Capa 1: soporte multi-proveedor y relevo entre modelos
+
+Los modelos y los Agentes de código avanzan muy rápido: cada pocas semanas aparece un lanzamiento nuevo. Un modelo destaca hoy en diseño de interfaz o definición de producto, y el mes siguiente otro toma ventaja en refactorización compleja o en precio.
+
+Por eso cada vez más personas no dependen de un solo plan, sino que pagan varias suscripciones a la vez —por ejemplo Claude Code, Codex y OpenCode—. Abrir un cliente distinto para cada proveedor divide tu historial, los datos del proyecto y tus hábitos en compartimentos aislados.
+
+En esta capa, Bottega se centra en reunir en un solo espacio las CLI oficiales que ya usas (consulta [Agents](/es/features/agents/)). Mantienes tus cuentas, tus suscripciones y una interfaz uniforme, y eliges el modelo más adecuado en cada momento sin cambiar de herramienta.
+
+Igual de importante que soportar varios proveedores es poder **cambiar de modelo y pasar el relevo**.
+
+Casi todas las suscripciones de IA tienen límites periódicos de uso, como ventanas de 5 horas o cuotas semanales. Antes, quedarse sin cuota a mitad de una tarea significaba detenerse a esperar o cambiar a otro cliente.
+
+En Bottega puedes ver la cuota restante de cada proveedor directamente en la barra lateral. Cuando una suscripción se agota, cambias a otro modelo o proveedor y pasas el relevo conservando el contexto de la conversación:
+
+- **No te detienes por el límite de un solo plan**: pasas a otra suscripción con saldo disponible y sigues en el mismo punto.
+- **Aprovechas de verdad todas tus suscripciones**, en lugar de agotar una cada día mientras otra se desperdicia al final del mes.
+- **Combinas los puntos fuertes de cada modelo**, por ejemplo diseñando con un Agente y pasando la implementación o la revisión a otro.
+
+## Capa 2: flujo completo de requisitos, diseño, código y verificación
+
+El flujo habitual sigue partido en varios programas: escribir requisitos en un editor de documentos, diseñar pantallas en otra herramienta, pasar a un entorno de código para implementar, probar en el navegador o en un simulador y pegar capturas de vuelta al chat cuando algo falla.
+
+Reunir requisitos, diseño, desarrollo, vista previa y verificación en Bottega ayuda, claro, a **cambiar menos de aplicación**. Pero el motivo más importante va más allá: **mantener tus datos y todo el contexto juntos para aprovechar de verdad la capacidad del Agente.**
+
+Las aplicaciones clásicas asumían que la persona haría de puente copiando y pegando entre ventanas. Para un Agente de IA, cada salto de aplicación es un corte de contexto: las reglas de borde que escribiste en el documento, los comentarios sobre la pantalla y el fallo que viste en el simulador desaparecen en cuanto cambias de programa. Acabas resumiendo tu propio trabajo una y otra vez, y aun así el Agente pierde matices.
+
+Veamos un ejemplo muy habitual:
+
+- **Definir requisitos**: redactas o ajustas el documento de requisitos junto al Chat, señalas párrafos para concretar reglas y casos límite con el Agente, y tanto el documento como los datos de [Base](/es/features/base/) del proyecto permanecen en el mismo espacio.
+- **Diseñar pantallas**: dentro del mismo espacio, el Agente lee directamente ese documento y dibuja las pantallas principales en **Canvas**. Haces clic en el diseño para dejar comentarios y cerrar la interacción antes de escribir código.
+- **Desarrollar sin cambiar de sitio**: en cuanto el diseño está aprobado, no exportas imágenes, no copias especificaciones ni cambias de app: pasas directamente a programar ahí mismo. El Agente ya tiene delante el documento, las pantallas aprobadas y cada comentario.
+- **Probar y verificar en vivo**: nada más compilar, pruebas la app en el navegador integrado o en el simulador de iOS y Android junto al Chat, haces clic en cualquier elemento para pedir ajustes y ejecutas [`/review-ui`](/es/features/review-ui/) antes de publicar para recorrer el flujo principal y los estados límite frente al documento original.
+
+Cuando requisitos, diseño, código y pantallas reales comparten el mismo contexto, el Agente deja de adivinar a partir de dos frases y trabaja sobre toda la cadena de decisiones.
+
+## Capa 3: sincronización multidispositivo para controlar tu ordenador desde el móvil o la tablet
+
+Trabajar con Agentes de IA cambia el ritmo respecto a escribir código línea a línea: muchas veces basta con indicar qué necesitas, echar un vistazo al resultado o aprobar un paso, y dejar que el Agente de tu ordenador trabaje durante unos minutos.
+
+Si tu espacio de trabajo queda atrapado en la pantalla del ordenador, en cuanto te levantas del escritorio —a por un café, en el trayecto o en el sofá— todo se detiene hasta que vuelves a sentarte.
+
+La tercera capa de Bottega cierra esa última brecha: **sincronización multidispositivo y control remoto.**
+
+- **Sincronización en tiempo real en móvil, tablet y web**: al activar la sincronización, tus conversaciones, el estado de tus proyectos, las tablas de Base y las vistas previas de Space se sincronizan en iOS, Android, iPad, teléfonos plegables y web —con vista dividida en tablets y plegables para ver el Chat junto a la vista previa.
+- **Control directo de los Agentes de tu ordenador**: sin quedarte atado al escritorio, puedes iniciar nuevas tareas, revisar el avance, aprobar permisos, comprobar vistas previas y pedir ajustes desde el móvil o la tablet —mientras la ejecución sigue corriendo en tu propio ordenador con tus archivos locales, tu entorno y tus suscripciones.
+- **Continuidad entre tus propios ordenadores**: si trabajas con más de un equipo (como un sobremesa en casa y un portátil fuera), también puedes pasar una conversación de un ordenador a otro dentro del mismo espacio.
+
+Tus datos y la ejecución siguen en tu propio ordenador, pero tu espacio de trabajo te acompaña en el móvil, la tablet o cualquier otro equipo para que nada se detenga al alejarte de la mesa.
+
+## El límite del todo en uno: unificar sin encerrarte
+
+La otra preocupación razonable ante cualquier herramienta todo en uno es quedar atrapado. En Bottega mantenemos tres límites claros:
+
+- **Tus archivos siguen siendo archivos locales legibles**: proyectos, documentos y datos de Base viven en tu propia carpeta. Cuando quieras editar código línea a línea, abre esa misma carpeta en Cursor, VS Code o tu editor favorito.
+- **Tus suscripciones siguen siendo tuyas**: cada Agente se ejecuta mediante su CLI oficial con tu cuenta, sin intermediarios ni recargos.
+- **Cero telemetría**: reunir todo tu flujo en un mismo lugar existe para dar contexto completo a ti y a tus Agentes, nunca para recopilar datos sobre cómo trabajas.
+
+Si usas varias suscripciones de IA a la vez, quieres dejar de perder contexto entre aplicaciones o prefieres seguir controlando los Agentes de tu ordenador desde el móvil o la tablet, prueba Bottega y cuéntanos tu flujo o tus sugerencias en [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).

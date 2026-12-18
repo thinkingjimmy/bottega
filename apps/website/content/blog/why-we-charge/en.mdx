@@ -1,0 +1,66 @@
+---
+title: Why We Charge for Bottega
+description: Bottega is a hard fork of T3 Code. Here is an honest explanation of why we charge—the real cost of running Bottega Connect, the work we put into improving T3, and why using T3 Code directly is a great option if you do not want to pay.
+date: 2026-12-18
+category: Philosophy
+author: Jimmy
+readingTime: 4 min read
+---
+
+## First, thank you to T3 Code
+
+Before talking about pricing, I want to start with the most important thing: **thank you to [T3 Code](https://github.com/pingdotgg/t3code).**
+
+Bottega is a hard fork of T3 Code. We say that openly in our repository, on our [Special Thanks](/thanks/) page, and in our [Bottega vs T3 Code](/compare/t3-code/) comparison. T3 Code’s desktop, web, and mobile architecture, event-sourced orchestration engine, and multi-provider runtime form the foundation Bottega runs on. Thank you to Theo, Julius, and every T3 Code contributor for building such a fast, thoughtful workspace and sharing it under the MIT license—without T3 Code, Bottega would not exist in its current form.
+
+Because of that history, it is completely fair for someone to ask: “If Bottega is a fork of an open-source project like T3 Code, why do you charge?”
+
+That question deserves a direct, honest answer. There are two main reasons.
+
+## 1. Bottega Connect has real ongoing infrastructure costs
+
+When you use Bottega locally on your computer, it talks straight to the official Agent CLIs you already installed (Codex, Claude Code, OpenCode, Kimi Code, and more) with your own accounts or subscriptions. That means Bottega is free to use.
+
+**Bottega Connect** is different. Its job is to let your phone, tablet, or browser reach your computer from any network—and let your computers hand off work to one another—without asking you to rent a VPS, set up a VPN, configure port forwarding, or manage DNS records.
+
+Making remote access work reliably out of the box requires hosted infrastructure running around the clock:
+
+- Hosted sign-in and identity services;
+- Managed relay infrastructure that coordinates device links and sessions;
+- Managed tunnels and DNS allocations for linked computers;
+- Mobile push notifications, service health monitoring, and ongoing reliability maintenance.
+
+None of that is a one-time cost. Every online device adds real monthly bills.
+
+## 2. Sustaining the work we build on top of T3 takes real resources
+
+Forking a repository takes one click. Turning it into a cohesive product—and keeping it healthy across six platforms week after week—takes sustained full-time effort.
+
+While keeping up with T3 Code’s upstream engine fixes, we have invested heavily in optimizing the experience and building capabilities that do not exist upstream:
+
+- **Simpler workflows and everyday polish**: streamlining screens and plain-language defaults so people who do not live in a terminal can still design, review, and ship real work, alongside ergonomics like top tab bars, side chats, and agent quota rings.
+- **Work that lives beyond chat**: building **Base** from scratch (a local structured database with six live views shared across Agents), personal **Apps** on top of Base with explicit permissions, integrating **[Open Artifact](https://github.com/JimLiu/open-artifact)** visual editors (Canvas, Docs, Slides, Sheets, Design Systems), and adding **Space** to search and resume creations across projects on desktop and mobile.
+- **Visual design and UI verification**: putting a built-in Browser and iOS/Android simulator previews right beside Chat so you can click an element to give feedback, plus Design modes and `/review-ui` offline interactive UI Journey maps.
+- **Mobile and multi-computer ergonomics**: native iOS, Android, and foldable split-view refinements, along with cross-computer handoff and per-machine permission controls.
+- **Zero telemetry, enforced in code**: removing product analytics, connection traces, mobile crash reporting, and website trackers across desktop, web, mobile, and the site, guarded by automated tests and defended on every upstream sync.
+
+Maintaining all of this across macOS, Windows, Linux, iOS, Android, and the web is not a weekend side project.
+
+Independent software without sustainable revenue usually ends up in one of two places: the maintainer burns out and updates stop, or the product turns to hidden monetization—collecting user analytics or forcing users through marked-up AI proxies. We do not want either outcome. We refuse to track how you work or sit between you and your AI providers. Charging transparently for paid services is how we keep Bottega independent and keep investing in it for the long run.
+
+## If you do not want to pay, use T3 Code directly
+
+We only want people to pay for Bottega if they genuinely feel the extra work and hosted convenience are worth it—never because they feel locked in.
+
+If you do not want to pay, you have two completely straightforward choices:
+
+1. **Use [T3 Code](https://github.com/pingdotgg/t3code) directly.** If your work is centered on editing code repositories, reviewing diffs, and running coding Agents—and you do not need hosted remote access, Base, or visual editors—T3 Code is fast, open source, and gets every update from the T3 team on day one. We genuinely recommend it.
+2. **Use Bottega locally for free, or build from source.** The local Bottega desktop app is free to download and works with the Agent subscriptions you already pay for. Bottega’s own core code is MIT-licensed and public on [GitHub](https://github.com/thinkingjimmy/bottega) (bundled editors keep their own licenses), so you can inspect the code, run it locally, or build your own copy.
+
+If you want a side-by-side breakdown of where the two projects differ, see our honest [Bottega vs T3 Code](/compare/t3-code/) comparison.
+
+## Closing
+
+Open source gave us an extraordinary starting point, and we are grateful to T3 Code, Open Artifact, and everyone who builds in the open.
+
+Charging is not about rebranding open-source work—it is about paying for the real running costs of Bottega Connect and sustaining the ongoing engineering, design, and zero-telemetry commitment we put into Bottega. Whether you choose a paid plan, use the local app for free, or go straight to T3 Code, we are glad you are working with open tools that keep you in control. If you have questions or feedback, let us know anytime on [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).
