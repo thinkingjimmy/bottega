@@ -223,6 +223,7 @@ export interface EnvironmentConnectionSummary {
    * state, so a workspace does not wait for it or report it.
    */
   readonly isExpectedOffline?: boolean;
+  readonly awaitingApproval?: true;
 }
 
 export function projectEnvironmentConnectionSummary(
@@ -246,6 +247,7 @@ export function projectEnvironmentConnectionSummary(
       : { i18nConnectionError: environment.connection.i18nError }),
     connectionErrorTraceId: environment.connection.traceId,
     isExpectedOffline: isExpectedOffline(environment),
+    ...(environment.connection.awaitingApproval ? { awaitingApproval: true } : {}),
   };
 }
 
@@ -314,6 +316,7 @@ export function createEnvironmentSummaryAtoms(input: {
         previous.connectionState === next.connectionState &&
         previous.connectionError === next.connectionError &&
         previous.connectionErrorTraceId === next.connectionErrorTraceId &&
+        previous.awaitingApproval === next.awaitingApproval &&
         previous.isExpectedOffline === next.isExpectedOffline
       )
         return previous;
