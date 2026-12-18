@@ -2,6 +2,26 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-18 — v0.2.4
+
+- Sur ordinateur et sur mobile, dépliez la carte d’une pull request dans la discussion pour consulter les vérifications, lire les commentaires en attente et fusionner la pull request dès qu’elle est prête.
+  ![Les cartes de pull requests repliées et dépliées affichent les vérifications réussies, deux avis en attente et les options de fusion.](/changelog/v0.2.4/chat-pr.png)
+- Dans la disposition « Multi-colonnes » sur ordinateur, faites glisser l’espace entre deux colonnes pour régler leur largeur ou double-cliquez pour la réinitialiser.
+- Quand vous ouvrez, réduisez ou fermez une carte, les autres colonnes s’ajustent en douceur à l’espace disponible.
+  ![La discussion se rétrécit à l’ouverture des cartes des fichiers et des différences, puis s’élargit à leur fermeture.](/changelog/v0.2.4/multi-column.gif)
+- Quand trois colonnes ou plus sont ouvertes, le menu ⋯ de la carte propose les commandes « Réduire » et « Fermer ».
+- En mode « Multi-colonnes », ouvrez le menu de la table Base pour choisir « Ajouter à la barre latérale » ou « Ouvrir dans une nouvelle fenêtre ».
+- Les chemins des fichiers, les commandes de comparaison et la barre d’adresse du navigateur s’alignent désormais dans les cartes voisines.
+- Dans la barre latérale sur ordinateur, une petite épingle sur l’icône du projet signale chaque discussion épinglée.
+- Survolez un fil marqué « Réveillé » et cliquez sur le réveil barré pour effacer le rappel.
+- Lors de la configuration initiale, Bottega détecte davantage d’outils en ligne de commande installés sur votre ordinateur, dont OpenCode et Kiro CLI.
+- Les nouveaux espaces de travail utilisent la disposition « Minimal » dans la barre latérale, avec une discussion par ligne.
+- Bottega active désormais par défaut les suggestions pour poursuivre la discussion et les notifications dans l’application.
+- Par défaut, les fils associés à une pull request ouverte restent actifs même après une longue période d’inactivité.
+- Sur une nouvelle installation, supprimer une discussion supprime aussi par défaut son worktree Git s’il ne sert plus et ne contient aucune modification locale.
+- Sur mobile, si vous n’avez pas choisi de langue dans les paramètres, Bottega utilise celle de l’appareil lorsqu’elle est prise en charge.
+- Sur iPhone et iPad, la barre du haut reste stable quand vous faites glisser la liste des discussions vers le bas pour ouvrir « Épinglés ».
+
 ## 2026-12-17 — v0.2.3
 
 - Sur ordinateur, choisissez « Multi-colonnes » dans Paramètres → Labs → Disposition de l’espace de travail pour afficher côte à côte une discussion, une discussion annexe et un aperçu.
