@@ -18,6 +18,11 @@ import { compareEs } from "../compare/es.ts";
 import { compareFr } from "../compare/fr.ts";
 import { compareJa } from "../compare/ja.ts";
 import { compareZhCN } from "../compare/zh-cn.ts";
+import { pricingEn } from "../pricing/en.ts";
+import { pricingEs } from "../pricing/es.ts";
+import { pricingFr } from "../pricing/fr.ts";
+import { pricingJa } from "../pricing/ja.ts";
+import { pricingZhCN } from "../pricing/zh-cn.ts";
 
 const catalogs = { en, "zh-CN": zhCN, ja, fr, es };
 const compareCatalogs = {
@@ -26,6 +31,13 @@ const compareCatalogs = {
   ja: compareJa,
   fr: compareFr,
   es: compareEs,
+};
+const pricingCatalogs = {
+  en: pricingEn,
+  "zh-CN": pricingZhCN,
+  ja: pricingJa,
+  fr: pricingFr,
+  es: pricingEs,
 };
 
 function inspect(value, path = "root", output = []) {
@@ -44,19 +56,20 @@ function inspect(value, path = "root", output = []) {
   return output;
 }
 
-test("all catalogs are non-empty and structurally identical", () => {
-  const baseline = inspect(en);
-  for (const [locale, catalog] of Object.entries(catalogs)) {
-    assert.deepEqual(inspect(catalog), baseline, `${locale} catalog diverges from English`);
-  }
-});
+const catalogSuites = [
+  { name: "catalog", baseline: en, entries: catalogs },
+  { name: "compare catalog", baseline: compareEn, entries: compareCatalogs },
+  { name: "pricing catalog", baseline: pricingEn, entries: pricingCatalogs },
+];
 
-test("all compare catalogs are non-empty and structurally identical", () => {
-  const baseline = inspect(compareEn);
-  for (const [locale, catalog] of Object.entries(compareCatalogs)) {
-    assert.deepEqual(inspect(catalog), baseline, `${locale} compare catalog diverges from English`);
-  }
-});
+for (const suite of catalogSuites) {
+  test(`all ${suite.name}s are non-empty and structurally identical`, () => {
+    const baseline = inspect(suite.baseline);
+    for (const [locale, catalog] of Object.entries(suite.entries)) {
+      assert.deepEqual(inspect(catalog), baseline, `${locale} ${suite.name} diverges from English`);
+    }
+  });
+}
 
 function changelogShape(locale) {
   const raw = readFileSync(

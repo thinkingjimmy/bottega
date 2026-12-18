@@ -61,8 +61,18 @@ export function SiteHeader({
                 </li>
               ))}
             </ul>
+            <ul className="nav-menu-compact-links">
+              <li>
+                <Link href={localizedPath(locale, "/pricing/")}>
+                  <strong>{catalog.nav.pricing}</strong>
+                </Link>
+              </li>
+            </ul>
           </div>
         </Disclosure>
+        <Link className="nav-link" href={localizedPath(locale, "/pricing/")}>
+          {catalog.nav.pricing}
+        </Link>
         <Link className="nav-link" href={localizedPath(locale, "/blog/")}>
           {catalog.nav.blog}
         </Link>

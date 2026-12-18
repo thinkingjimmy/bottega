@@ -17,6 +17,7 @@ export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   const logicalPaths = [
     "/",
+    "/pricing/",
     "/blog/",
     ...getBlogSlugs().map((slug) => `/blog/${slug}/`),
     "/changelog/",

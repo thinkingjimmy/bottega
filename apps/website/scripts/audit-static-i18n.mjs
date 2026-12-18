@@ -15,6 +15,7 @@ const root = join(fileURLToPath(new URL("..", import.meta.url)));
 const locales = ["en", "zh-CN", "ja", "fr", "es"];
 const logicalPaths = [
   "/",
+  "/pricing/",
   "/blog/",
   "/blog/why-all-in-one/",
   "/blog/why-i-built-bottega/",
@@ -77,6 +78,7 @@ function audit(file, locale, logicalPath) {
   const internal = hrefs.filter(
     (href) =>
       href === "/" ||
+      href.startsWith("/pricing/") ||
       href.startsWith("/blog/") ||
       href.startsWith("/changelog/") ||
       href.startsWith("/privacy-policy/") ||

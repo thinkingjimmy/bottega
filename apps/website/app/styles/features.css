@@ -105,6 +105,9 @@
 .nav-menu-panel li + li {
   margin-top: 1px;
 }
+.nav-menu-panel .nav-menu-compact-links {
+  display: none;
+}
 /* 行高不再由 min-height 撑：56 里有 22 是空的。让内边距与两行字自己
    决定高度，行落到 53——省下的不是像素，是那台机器少被盖住的一截。 */
 .nav-menu-panel a {
@@ -538,6 +541,20 @@
   .feature-pillar + .feature-pillar {
     border-inline-start: 0;
     border-block-start: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 720px) {
+  .nav-menu-panel .nav-menu-compact-links {
+    display: block;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+
+  .nav-menu-panel .nav-menu-compact-links a {
+    display: block;
+    padding: 9px 10px;
   }
 }
 

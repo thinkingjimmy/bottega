@@ -49,6 +49,7 @@ export function SiteFooterView({
           label: copy.featureLabels[slug],
           href: localizedPath(locale, `/features/${slug}/`),
         })),
+        { label: copy.footer.links.pricing, href: localizedPath(locale, "/pricing/") },
         { label: copy.footer.links.changelog, href: localizedPath(locale, "/changelog/") },
         { label: copy.footer.links.download, href: RELEASES_URL, external: true },
       ],
