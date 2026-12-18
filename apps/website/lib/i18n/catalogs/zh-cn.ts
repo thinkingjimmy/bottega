@@ -70,12 +70,11 @@ export const zhCN = {
   common: { readMore: "了解更多" },
   home: {
     hero: {
-      title: ["不用懂代码，", "从设计到验收把产品做出来。"],
-      description: "AI 负责写代码，你只管定设计、试效果、验界面。",
+      title: ["不用懂代码，", "也能开发出好产品。"],
+      description: "使用你已订阅的 AI Agent。你专注真实界面与体验把关，AI 负责把代码写完。",
       phoneTime: "9:36",
-      chatChip: "多设备同步",
-      chatChipCompact: "对话",
-      artifactChip: "界面设计",
+      chatChip: "随时随地",
+      artifactChip: "一站式工作台",
     },
     workflow: {
       title: ["定设计、试效果、验界面，", "一步步把想法做成产品。"],
@@ -1010,7 +1009,30 @@ export const zhCN = {
         dark: { title: "深色首页", description: "沿用产品深色配色和 onboarding 背景。" },
       },
     },
+    heroArtifact: {
+      title: "Weekend Atlas · App screens",
+      viewDesign: "查看界面",
+      feedback: "在界面上留评论，再选择「发送给 Agent」，我就按评论修改。",
+      boards: {
+        explore: { title: "Explore", description: "搜索附近路线，用筛选标签和路线卡片快速浏览。" },
+        trail: {
+          title: "Trail",
+          description: "等高线地图、距离与爬升指标、路况说明和开始徒步按钮。",
+        },
+        saved: { title: "Saved", description: "按已走过或想去筛选收藏的路线清单。" },
+      },
+    },
     chats: {
+      mobileAppDesign: {
+        title: "设计移动端 App",
+        ask: "为 iPhone 设计 Weekend Atlas App：Explore、Trail 和 Saved 三个界面。",
+        trace: [
+          "整理 Weekend Atlas 的路线内容与配色方案",
+          "在画布上制作 Explore、Trail 和 Saved 三个界面",
+        ],
+        reply: "三个界面都放在画布上了。点「试玩」可以从 Explore 点进一条路线。",
+        status: "正在完善应用界面",
+      },
       websiteDesign: {
         title: "设计 Bottega 官网",
         ask: "用产品预览做首屏，把下载入口放在显眼的位置。",

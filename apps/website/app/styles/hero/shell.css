@@ -222,7 +222,7 @@
   max-width: 100%;
   padding: 4px;
   border: 1px solid var(--line);
-  border-radius: var(--site-control-radius);
+  border-radius: 9999px;
   background: var(--surface-2);
   box-shadow: var(--shadow);
 }
@@ -233,9 +233,9 @@
   justify-content: center;
   gap: 8px;
   min-height: 32px;
-  padding: 4px 12px;
+  padding: 4px 14px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 9999px;
   background: transparent;
   color: var(--ink-2);
   font-size: 14px;
@@ -249,28 +249,6 @@
 
 .chip svg {
   flex: none;
-}
-
-.chip-wide {
-  display: none;
-  align-items: center;
-  gap: 8px;
-}
-
-.chip-narrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-@media (min-width: 1121px) {
-  .chip-wide {
-    display: inline-flex;
-  }
-
-  .chip-narrow {
-    display: none;
-  }
 }
 
 .chip:hover {

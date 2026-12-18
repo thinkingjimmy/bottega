@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ThinkingOrb } from "thinking-orbs";
-import { ARTIFACT_BOARDS, type ArtifactBoard, type Chat, type DemoData } from "@/lib/agents";
+import type { ArtifactBoard, Chat, DemoData } from "@/lib/agents";
 import { D, Stroke } from "../icons";
 
 export function ProductTranscript({
@@ -51,22 +51,19 @@ export function ProductTranscript({
         {artifact ? (
           <>
             <ul className={compact ? "compact-artifact-list" : undefined}>
-              {ARTIFACT_BOARDS.map((board) => {
-                const { title, description } = artifact.boards[board];
-                return (
-                  <li key={board}>
-                    <strong>{title}</strong>
-                    {compact ? null : <> {description}</>}
-                    {onOpenArtifact ? (
-                      <ArtifactLink
-                        label={artifact.viewDesign}
-                        accessibleLabel={`${artifact.viewDesign} · ${title}`}
-                        onClick={() => onOpenArtifact(board)}
-                      />
-                    ) : null}
-                  </li>
-                );
-              })}
+              {artifact.boards.map(({ id, title, description }) => (
+                <li key={title}>
+                  <strong>{title}</strong>
+                  {compact ? null : <> {description}</>}
+                  {onOpenArtifact ? (
+                    <ArtifactLink
+                      label={artifact.viewDesign}
+                      accessibleLabel={`${artifact.viewDesign} · ${title}`}
+                      onClick={() => onOpenArtifact(id)}
+                    />
+                  ) : null}
+                </li>
+              ))}
             </ul>
             {compact ? null : <p className="artifact-feedback">{artifact.feedback}</p>}
           </>

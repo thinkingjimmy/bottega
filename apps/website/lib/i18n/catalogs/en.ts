@@ -77,13 +77,12 @@ export const en = {
   },
   home: {
     hero: {
-      title: ["No coding required.", "Design, test, and ship."],
+      title: ["You don’t need to code", "to build great products."],
       description:
-        "AI writes the code. You shape the design, try it live, and sign off on every screen.",
+        "Use the AI Agents you already subscribe to. You focus on real screens and experience; AI writes the code.",
       phoneTime: "9:36",
-      chatChip: "Multi-device",
-      chatChipCompact: "Chat",
-      artifactChip: "UI Design",
+      chatChip: "Anywhere",
+      artifactChip: "All-in-one",
     },
     workflow: {
       title: ["Design, preview, and verify.", "Bring your product to life step by step."],
@@ -1047,7 +1046,36 @@ export const en = {
         },
       },
     },
+    heroArtifact: {
+      title: "Weekend Atlas · App screens",
+      viewDesign: "View screen",
+      feedback: "Comment on a screen and pick Send to Agent to revise it.",
+      boards: {
+        explore: {
+          title: "Explore",
+          description: "Search nearby trails with quick filters and route cards.",
+        },
+        trail: {
+          title: "Trail",
+          description: "Topographic map, walk metrics, notes, and Start walk.",
+        },
+        saved: {
+          title: "Saved",
+          description: "Bookmarked routes filtered by walked or to try.",
+        },
+      },
+    },
     chats: {
+      mobileAppDesign: {
+        title: "Design the mobile app",
+        ask: "Design the Weekend Atlas app for iPhone: Explore, Trail and Saved.",
+        trace: [
+          "Reviewed the Weekend Atlas trail notes and palette",
+          "Built Explore, Trail, and Saved artboards on Canvas",
+        ],
+        reply: "The three screens are on the Canvas. Press Play to tap from Explore into a trail.",
+        status: "Polishing the app screens",
+      },
       websiteDesign: {
         title: "Design the Bottega website",
         ask: "Design our homepage with the product preview up front and a clear download button.",

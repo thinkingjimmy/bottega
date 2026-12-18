@@ -60,9 +60,20 @@ export const MODELS: Record<AgentId, Model[]> = {
 export const effortLabel = (effort: string, labels: SiteCatalog["demo"]["model"]["efforts"]) =>
   labels[effort as keyof typeof labels] ?? effort;
 
-export const ARTIFACT_BOARDS = ["desktop", "mobile", "dark"] as const;
+export const ARTIFACT_BOARDS = ["explore", "trail", "saved"] as const;
 export type ArtifactBoard = (typeof ARTIFACT_BOARDS)[number];
-export type ArtifactCopy = SiteCatalog["demo"]["artifact"];
+const WEBSITE_ARTIFACT_BOARDS = ["desktop", "mobile", "dark"] as const;
+export type ChatArtifact = {
+  readonly title: string;
+  readonly viewCanvas: string;
+  readonly viewDesign: string;
+  readonly feedback: string;
+  readonly boards: ReadonlyArray<{
+    readonly id: ArtifactBoard | null;
+    readonly title: string;
+    readonly description: string;
+  }>;
+};
 export type DemoSurface = "chat" | "artifact" | "app";
 
 export type Question = {
@@ -79,9 +90,16 @@ export type Project = {
 };
 
 const PROJECTS: Record<
-  "site" | "desktop" | "console" | "releases" | "runtime" | "mobile",
+  "atlas" | "bottega" | "site" | "desktop" | "console" | "releases" | "runtime" | "mobile",
   Project
 > = {
+  atlas: {
+    name: "Weekend Atlas",
+    initials: "WA",
+    color: "green",
+    favicon: "/weekend-atlas-icon.svg",
+  },
+  bottega: { name: "Bottega", initials: "BO", color: "blue", favicon: "/mark.png" },
   site: { name: "Bottega Site", initials: "BS", color: "green", favicon: "/mark.png" },
   desktop: { name: "Desktop App", initials: "DA", color: "blue", favicon: "/mark.png" },
   console: { name: "Control UI", initials: "CU", color: "violet" },
@@ -114,7 +132,7 @@ export type Chat = {
   bullets?: string[];
   status?: string;
   speed?: ModelSpeed;
-  artifact?: ArtifactCopy;
+  artifact?: ChatArtifact;
   question?: Question;
 };
 
@@ -145,7 +163,78 @@ const I_EDIT = "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z";
 const I_TEST = "M9 2v6l-5 9a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3l-5-9V2M8 2h8M7 15h10";
 const I_SEARCH = "M21 21l-4.34-4.34M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0";
 
-const CHAT_SHELLS = [
+type ChatShell = readonly [
+  key: keyof SiteCatalog["demo"]["chats"],
+  id: string,
+  agent: AgentId,
+  model: string,
+  effort: string,
+  project: keyof typeof PROJECTS | null,
+  age: RelativeAgeSpec,
+  worked: string,
+  icons: readonly [string, string],
+];
+
+const HERO_CHAT_SHELLS: readonly ChatShell[] = [
+  [
+    "mobileAppDesign",
+    "mobile-app-design",
+    "codex",
+    "GPT-6.2-Sol",
+    "max",
+    "atlas",
+    [2, "m"],
+    "6m 12s",
+    [I_READ, I_EDIT],
+  ],
+  [
+    "settingsPanel",
+    "settings-panel",
+    "claude",
+    "Opus 5",
+    "high",
+    "bottega",
+    [18, "m"],
+    "22s",
+    [I_READ, I_SEARCH],
+  ],
+  ["changelog", "changelog", "kimi", "K3", "high", "bottega", [3, "h"], "19s", [I_READ, I_EDIT]],
+  [
+    "onboarding",
+    "onboarding-copy",
+    "codex",
+    "GPT-6.1-Sol",
+    "high",
+    "atlas",
+    [12, "h"],
+    "36s",
+    [I_READ, I_EDIT],
+  ],
+  [
+    "importTests",
+    "import-tests",
+    "opencode",
+    "opencode/grok-code",
+    "",
+    "bottega",
+    [1, "d"],
+    "2m 4s",
+    [I_READ, I_TEST],
+  ],
+  [
+    "updatePath",
+    "update-path",
+    "claude",
+    "Sonnet 5",
+    "high",
+    "bottega",
+    [2, "d"],
+    "1m 31s",
+    [I_SEARCH, I_TEST],
+  ],
+];
+
+const CHAT_SHELLS: readonly ChatShell[] = [
   [
     "websiteDesign",
     "website-design",
@@ -235,7 +324,7 @@ const CHAT_SHELLS = [
     "11s",
     [I_READ, I_SEARCH],
   ],
-] as const;
+];
 
 /* icon 是产品 manifest 里那枚 emoji，只在复刻产品窗口的地方出现。站点
    目录与 Dock 上的彩色方章按 id 取自 components/home/figures/dock-marks.tsx。 */
@@ -334,12 +423,45 @@ export const MUSCLE_HEAT: Record<string, number> = {
 
 const VIEW_ICONS = ["table", "chartPie", "images", "map"];
 
+function createHeroArtifact(
+  chrome: SiteCatalog["demo"]["artifact"],
+  hero: SiteCatalog["demo"]["heroArtifact"],
+): ChatArtifact {
+  return {
+    title: hero.title,
+    viewCanvas: chrome.viewCanvas,
+    viewDesign: hero.viewDesign,
+    feedback: hero.feedback,
+    boards: ARTIFACT_BOARDS.map((board) => ({
+      id: board,
+      title: hero.boards[board].title,
+      description: hero.boards[board].description,
+    })),
+  };
+}
+
+function createWebsiteArtifact(artifact: SiteCatalog["demo"]["artifact"]): ChatArtifact {
+  return {
+    title: artifact.title,
+    viewCanvas: artifact.viewCanvas,
+    viewDesign: artifact.viewDesign,
+    feedback: artifact.feedback,
+    boards: WEBSITE_ARTIFACT_BOARDS.map((board) => ({
+      id: null,
+      title: artifact.boards[board].title,
+      description: artifact.boards[board].description,
+    })),
+  };
+}
+
 function createChats(
+  shells: readonly ChatShell[],
   copy: SiteCatalog["demo"]["chats"],
   chrome: SiteCatalog["demo"]["chrome"],
-  artifact: ArtifactCopy,
+  artifactKey: keyof SiteCatalog["demo"]["chats"],
+  artifact: ChatArtifact,
 ): Chat[] {
-  return CHAT_SHELLS.map((shell) => {
+  return shells.map((shell) => {
     const [key, id, agent, model, effort, project, age, worked, icons] = shell;
     const value = copy[key];
     const question =
@@ -356,7 +478,7 @@ function createChats(
     return {
       id,
       title: value.title,
-      agent: agent as AgentId,
+      agent,
       model,
       effort,
       project: project ? PROJECTS[project] : null,
@@ -367,7 +489,7 @@ function createChats(
       reply: value.reply,
       bullets: "bullets" in value ? [...value.bullets] : undefined,
       status: "status" in value ? value.status : undefined,
-      artifact: key === "websiteDesign" ? artifact : undefined,
+      artifact: key === artifactKey ? artifact : undefined,
       question,
     };
   });
@@ -451,13 +573,6 @@ export function createDemoData(catalog: SiteCatalog) {
   const baseViews = copy.baseViews.map((view, index) => ({ ...view, icon: VIEW_ICONS[index] }));
   return {
     copy,
-    sitePreview: {
-      nav: catalog.nav,
-      download: catalog.download.short,
-      downloadMac: catalog.download.action.mac,
-      theme: catalog.theme,
-      hero: catalog.home.hero,
-    },
     apps,
     /* 首屏那张 Apps 页把目录倒过来排。产品的列表按 addedAt 升序，最早装的
        在最前——那条顺序对访客不说明任何事。这一节要说的是「你的 Agent 造得出
@@ -466,7 +581,20 @@ export function createDemoData(catalog: SiteCatalog) {
     galleryApps: [...apps].reverse(),
     designApp: apps.find((app) => app.id === "design-canvas")!,
     designAppWindowTitle: "Bottega Design Canvas",
-    chats: createChats(copy.chats, copy.chrome, copy.artifact),
+    heroChats: createChats(
+      HERO_CHAT_SHELLS,
+      copy.chats,
+      copy.chrome,
+      "mobileAppDesign",
+      createHeroArtifact(copy.artifact, copy.heroArtifact),
+    ),
+    chats: createChats(
+      CHAT_SHELLS,
+      copy.chats,
+      copy.chrome,
+      "websiteDesign",
+      createWebsiteArtifact(copy.artifact),
+    ),
     ledgerLong,
     ledgerLongSum: ledgerSum(LEDGER_ROWS),
     ledgerApp,

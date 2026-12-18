@@ -72,13 +72,12 @@ export const es = {
   common: { readMore: "Más información" },
   home: {
     hero: {
-      title: ["Sin saber programar,", "del diseño a la validación."],
+      title: ["No necesitas saber programar", "para crear grandes productos."],
       description:
-        "La IA escribe el código. Tú defines el diseño, pruebas el resultado y validas cada pantalla.",
+        "Usa los Agentes de IA a los que ya estás suscrito. Tú te enfocas en las pantallas reales y la experiencia; la IA escribe el código.",
       phoneTime: "9:36",
-      chatChip: "Multidispositivo",
-      chatChipCompact: "Chat",
-      artifactChip: "Diseño UI",
+      chatChip: "En cualquier lugar",
+      artifactChip: "Todo en uno",
     },
     workflow: {
       title: ["Diseña, prueba y valida.", "Da vida a tu producto paso a paso."],
@@ -1051,7 +1050,37 @@ export const es = {
         },
       },
     },
+    heroArtifact: {
+      title: "Weekend Atlas · App screens",
+      viewDesign: "Ver pantalla",
+      feedback: "Comenta una pantalla y elige Enviar al Agente para revisarla.",
+      boards: {
+        explore: {
+          title: "Explore",
+          description: "Busca rutas cercanas con filtros rápidos y tarjetas de recorrido.",
+        },
+        trail: {
+          title: "Trail",
+          description: "Mapa topográfico, distancia, tiempo, desnivel y botón Start walk.",
+        },
+        saved: {
+          title: "Saved",
+          description: "Rutas guardadas con filtros por recorridas o por probar.",
+        },
+      },
+    },
     chats: {
+      mobileAppDesign: {
+        title: "Diseñar la app móvil",
+        ask: "Diseña la app Weekend Atlas para iPhone: Explore, Trail y Saved.",
+        trace: [
+          "Revisé las notas de rutas y la paleta de Weekend Atlas",
+          "Creé las pantallas Explore, Trail y Saved en Canvas",
+        ],
+        reply:
+          "Las tres pantallas están en el Canvas. Pulsa Probar para pasar de Explore a una ruta.",
+        status: "Puliendo las pantallas de la app",
+      },
       websiteDesign: {
         title: "Diseñar la web de Bottega",
         ask: "Pon la vista previa del producto al principio de la página de inicio y destaca el botón de descarga.",

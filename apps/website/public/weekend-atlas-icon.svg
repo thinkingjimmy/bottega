@@ -1,0 +1,14 @@
+<!--
+  [INPUT]: Weekend Atlas palette and topographic trail motif from the app screen previews.
+  [OUTPUT]: Square rounded app icon used beside Weekend Atlas threads in the hero sidebar.
+  [POS]: Static public asset in apps/website/public for the hero product window.
+  [PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="7" fill="#1F3A2C"/>
+  <circle cx="24" cy="24" r="17" stroke="#537A60" stroke-width="1.5" opacity="0.7"/>
+  <circle cx="24" cy="24" r="11" stroke="#6E997B" stroke-width="1.5" opacity="0.75"/>
+  <path d="M8.5 23.5C11.5 18 14.5 17 17 13.5C19 10.7 21.5 9.5 23.5 9.5" stroke="#E2633D" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="8.5" cy="23.5" r="2.6" fill="#F4ECD8" stroke="#E2633D" stroke-width="1.6"/>
+  <circle cx="23.5" cy="9.5" r="2.2" fill="#F4ECD8"/>
+</svg>

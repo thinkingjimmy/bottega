@@ -72,12 +72,12 @@ export const ja = {
   common: { readMore: "詳しく見る" },
   home: {
     hero: {
-      title: ["コード不要で、", "設計から検収まで形に。"],
-      description: "コードは AI にお任せ。あなたは設計を決め、動きを試し、画面を確かめるだけ。",
+      title: ["コードが書けなくても、", "良いプロダクトは作れる。"],
+      description:
+        "契約中の AI Agent をそのまま活用。あなたは実際の画面と体験に集中し、コードは AI が書き上げます。",
       phoneTime: "9:36",
-      chatChip: "マルチデバイス",
-      chatChipCompact: "チャット",
-      artifactChip: "UI デザイン",
+      chatChip: "どこからでも",
+      artifactChip: "オールインワン",
     },
     workflow: {
       title: ["設計、動作確認、UI 検収まで。", "アイデアを一歩ずつプロダクトに。"],
@@ -1034,7 +1034,36 @@ export const ja = {
         },
       },
     },
+    heroArtifact: {
+      title: "Weekend Atlas · App screens",
+      viewDesign: "画面を見る",
+      feedback: "画面にコメントして「Agent に送信」を選ぶと、その画面を修正します。",
+      boards: {
+        explore: {
+          title: "Explore",
+          description: "近くのルートを検索し、絞り込みタグとカードで一覧表示します。",
+        },
+        trail: {
+          title: "Trail",
+          description: "等高線マップ、距離・所要時間・標高差、メモ、Start walk をまとめています。",
+        },
+        saved: {
+          title: "Saved",
+          description: "保存したルートを歩いた順や候補ごとに絞り込めます。",
+        },
+      },
+    },
     chats: {
+      mobileAppDesign: {
+        title: "モバイルアプリのデザイン",
+        ask: "iPhone 向けに Weekend Atlas アプリをデザインして。Explore、Trail、Saved の 3 画面で。",
+        trace: [
+          "Weekend Atlas のルート情報と配色を確認",
+          "Canvas に Explore・Trail・Saved の 3 画面を作成",
+        ],
+        reply: "3 つの画面を Canvas に置きました。再生を押すと Explore からルートを開けます。",
+        status: "アプリ画面を調整中",
+      },
       websiteDesign: {
         title: "Bottega 公式サイトをデザイン",
         ask: "製品プレビューを最初に見せ、ダウンロードボタンが見つけやすいトップページを作ってください。",
