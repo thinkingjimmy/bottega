@@ -38,6 +38,11 @@ import {
 import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 // bottega: Hover-revealed unpin icon button placed left of Snooze.
 import { SidebarThreadUnpinButton } from "~/bottega/sidebar/rows/SidebarThreadUnpinButton";
+// bottega: Dismiss Woke in one click with a neutral outline icon so hovering does not jump the blue alarm.
+import {
+  canOpenSidebarSnoozeMenu,
+  SidebarThreadSnoozeActionSlot,
+} from "~/bottega/sidebar/rows/SidebarThreadDismissWokeButton";
 // bottega: Project icon wrapper that overlays a bare corner pin badge on pinned card rows.
 import { SidebarThreadProjectIcon } from "~/bottega/sidebar/rows/SidebarPinnedProjectIcon";
 // bottega: Warm remote origins and prefetch cached HTML renders when hovering sidebar threads.
@@ -1362,9 +1367,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   }
   const showSnoozeButton =
     canTriageThread && props.snoozeSupported && canSnooze(thread, { now: snoozeGateNow });
+  // bottega: Close the Snooze menu while the one-click Woke dismiss button occupies its slot.
+  const canOpenSnoozeMenu = canOpenSidebarSnoozeMenu({
+    showSnoozeButton,
+    topStatusIcon: topStatus?.icon,
+    onDismissWoke: handleDismissWoke,
+  });
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
-  if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
-  const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
+  if (snoozeMenuOpenRaw && !canOpenSnoozeMenu) setSnoozeMenuOpen(false);
+  const snoozeMenuOpen = snoozeMenuOpenRaw && canOpenSnoozeMenu;
   const jumpHintLabel = snoozeMenuOpen ? null : props.jumpLabel;
   const handlePrClick = (event: ReactMouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
@@ -1715,6 +1726,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const touchMenuVisibility = touchMenuButton
     ? "pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:opacity-100"
     : null;
+
+  // bottega: Share the Woke dismiss / Snooze slot between compact and card sidebar rows.
+  const snoozeActionButton = (
+    <SidebarThreadSnoozeActionSlot
+      topStatusIcon={topStatus?.icon}
+      onDismissWoke={handleDismissWoke}
+    >
+      <SnoozeMenuButton
+        open={snoozeMenuOpen}
+        onOpenChange={setSnoozeMenuOpen}
+        onSnooze={handleSnoozePreset}
+        timestampFormat={props.timestampFormat}
+        environmentId={thread.environmentId}
+        onDismissWoke={handleDismissWoke}
+      />
+    </SidebarThreadSnoozeActionSlot>
+  );
 
   // bottega: Use the same settlement control on card and compact rows.
   const isUnsettleAction = variantAction === "unsettle";
@@ -2099,16 +2127,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     >
                       {/* bottega: Place the hover unpin action to the left of Snooze. */}
                       {unpinButton}
-                      {showFolderSnoozeButton ? (
-                        <SnoozeMenuButton
-                          open={snoozeMenuOpen}
-                          onOpenChange={setSnoozeMenuOpen}
-                          onSnooze={handleSnoozePreset}
-                          timestampFormat={props.timestampFormat}
-                          environmentId={thread.environmentId}
-                          onDismissWoke={handleDismissWoke}
-                        />
-                      ) : null}
+                      {/* bottega: Swap Woke rows to the one-click neutral dismiss button in the Snooze slot. */}
+                      {showFolderSnoozeButton ? snoozeActionButton : null}
                       {primaryAction}
                       {touchMenuButton}
                     </span>
@@ -2240,16 +2260,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     >
                       {/* bottega: Place the hover unpin action to the left of Snooze. */}
                       {unpinButton}
-                      {showSnoozeButton ? (
-                        <SnoozeMenuButton
-                          open={snoozeMenuOpen}
-                          onOpenChange={setSnoozeMenuOpen}
-                          onSnooze={handleSnoozePreset}
-                          timestampFormat={props.timestampFormat}
-                          environmentId={thread.environmentId}
-                          onDismissWoke={handleDismissWoke}
-                        />
-                      ) : null}
+                      {/* bottega: Swap Woke rows to the one-click neutral dismiss button in the Snooze slot. */}
+                      {showSnoozeButton ? snoozeActionButton : null}
                       {settlementButton}
                       {touchMenuButton}
                     </span>
