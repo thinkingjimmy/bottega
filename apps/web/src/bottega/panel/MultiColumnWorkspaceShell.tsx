@@ -136,7 +136,7 @@ export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
  * window titlebar, keeping the thread details toggle centered inside the thread card's top-right.
  */
 export const MULTI_COLUMN_CHAT_HEADER_CLASS =
-  "[[data-multi-column-workspace=active]_&]:h-10! [[data-multi-column-workspace=active]_&]:min-h-10! [[data-multi-column-workspace=active]_&]:border-b [[data-multi-column-workspace=active]_&]:border-border/60 [[data-multi-column-workspace=active]_&]:pl-3! [[data-multi-column-workspace=active]_&]:pr-3! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag] [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:inset-y-0 [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:right-2.5 [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:h-full";
+  "[[data-multi-column-workspace=active]_&]:h-10! [[data-multi-column-workspace=active]_&]:min-h-10! [[data-multi-column-workspace=active]_&]:pl-3! [[data-multi-column-workspace=active]_&]:pr-3! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag] [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:inset-y-0 [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:right-2.5 [[data-multi-column-workspace=active]_&]:[&_[data-workspace-titlebar-controls]]:h-full";
 
 const EMPTY_SIDE_CHATS: ReadonlyArray<EnvironmentThreadShell> = [];
 const EMPTY_SIDE_CHATS_ATOM = Atom.make(EMPTY_SIDE_CHATS);

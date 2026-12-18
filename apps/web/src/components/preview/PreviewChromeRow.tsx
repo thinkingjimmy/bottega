@@ -4,6 +4,8 @@
  * [POS]: Sits above the page viewport in PreviewView.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Align the browser address bar with the shared Multi-column card subheader seam.
+import { MULTI_COLUMN_BROWSER_CHROME_CLASS } from "~/bottega/panel/insetPanelFrame";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
   ArrowLeft,
@@ -107,8 +109,11 @@ export function PreviewChromeRow({
     <div className="relative shrink-0">
       <form
         onSubmit={submit}
-        // bottega: Center the controls above the content frame.
-        className="flex h-10 items-center gap-1 bg-background px-2"
+        // bottega: Center the controls above the content frame and align the bottom seam inside Multi-column cards.
+        className={cn(
+          "flex h-10 items-center gap-1 bg-background px-2",
+          MULTI_COLUMN_BROWSER_CHROME_CLASS,
+        )}
       >
         <div className="flex items-center gap-0.5" role="group" aria-label={gt`Navigation`}>
           <Tooltip>
