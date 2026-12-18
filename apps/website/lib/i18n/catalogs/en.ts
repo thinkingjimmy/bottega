@@ -102,10 +102,15 @@ export const en = {
           note: "/review-ui",
           body: "Walk real user flows and edge states automatically to generate an offline zoomable journey map and honest evidence.",
         },
-        docsBase: {
-          title: "Docs & Data",
-          note: "Open Artifact & Base",
-          body: "Keep specs, slide decks, spreadsheets, and cross-Agent Base tables right beside the product you build.",
+        docs: {
+          title: "Docs & decks",
+          note: "Open Artifact",
+          body: "Draft docs, slide decks, and spreadsheets beside the Chat, then edit them directly yourself.",
+        },
+        base: {
+          title: "Shared data",
+          note: "Base",
+          body: "Keep structured local tables shared across Agents, with nothing locked in one chat.",
         },
       },
       build: {

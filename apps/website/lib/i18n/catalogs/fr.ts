@@ -97,10 +97,15 @@ export const fr = {
           note: "/review-ui",
           body: "Parcourez automatiquement les flux réels et cas limites pour produire une carte UI Journey hors ligne et des preuves honnêtes.",
         },
-        docsBase: {
-          title: "Docs & Données",
-          note: "Open Artifact & Base",
-          body: "Gardez notes, présentations, tableurs et tables Base partagées juste à côté du produit.",
+        docs: {
+          title: "Docs & slides",
+          note: "Open Artifact",
+          body: "Rédigez documents, présentations et tableurs à côté du Chat, puis modifiez-les directement vous-même.",
+        },
+        base: {
+          title: "Données partagées",
+          note: "Base",
+          body: "Centralisez vos tables locales dans Base pour les partager entre tous vos Agents sans rien enfermer dans un fil.",
         },
       },
       build: {

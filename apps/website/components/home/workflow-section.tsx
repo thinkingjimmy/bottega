@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses localized SiteCatalog and DemoData, Reveal, shared icons, Tile, BuildStory, ReviewUiStory, and DocsStory.
- * [OUTPUT]: Exports WorkflowSection with the four-stage overview grid and the Build apps (01), Review UI (02), and Docs & data (03) story rows.
+ * [OUTPUT]: Exports WorkflowSection with the five-stage overview grid and the Build apps (01), Review UI (02), and Docs & data (03) story rows.
  * [POS]: First homepage section after the hero, connecting the hero's design-preview-verify promise to interactive product stories.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,7 +19,8 @@ const STAGE_TILES = [
   { id: "design", icon: D.layoutTemplate, tone: "blue" },
   { id: "preview", icon: D.smartphone, tone: "fitness" },
   { id: "verify", icon: D.shieldCheck, tone: "green" },
-  { id: "docsBase", icon: D.database, tone: "violet" },
+  { id: "docs", icon: D.fileText, tone: "graphite" },
+  { id: "base", icon: D.database, tone: "violet" },
 ] as const;
 
 export function WorkflowSection({
@@ -44,7 +45,7 @@ export function WorkflowSection({
         </h2>
         <p className="home-lede">{copy.lede}</p>
 
-        <div className="cell-grid cell-grid--4 cell-grid--full-width">
+        <div className="cell-grid cell-grid--5 cell-grid--full-width">
           {STAGE_TILES.map(({ id, icon, tone }) => {
             const stage = copy.stages[id];
             return (

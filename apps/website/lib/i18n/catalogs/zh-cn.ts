@@ -82,22 +82,27 @@ export const zhCN = {
         design: {
           title: "定设计",
           note: "Design 画布",
-          body: "先在画布上看界面方案与完整流程，点选区块留批注，定稿再动工。",
+          body: "先在画布对齐界面与流程，点选留批注，定稿再动工。",
         },
         preview: {
           title: "试效果",
           note: "真机模拟器 · 浏览器",
-          body: "在对话旁的 iOS / Android 模拟器与内置浏览器里直接运行，指哪改哪。",
+          body: "在对话旁的手机模拟器与内置浏览器直接运行，指哪改哪。",
         },
         verify: {
           title: "验界面",
           note: "/review-ui",
-          body: "自动跑完真实主路径与异常分支，生成离线可缩放验收地图与诚实证据。",
+          body: "自动跑完主路径与异常分支，生成验收地图与诚实证据。",
         },
-        docsBase: {
-          title: "文档与数据",
-          note: "Open Artifact · Base",
-          body: "产品文档、PPT、表格和跨 Agent 共享的本地 Base 数据留在同一工作台。",
+        docs: {
+          title: "写文档",
+          note: "Open Artifact",
+          body: "文档、PPT 与表格开在对话旁，AI 起草，你随时接手编辑。",
+        },
+        base: {
+          title: "管数据",
+          note: "Base 本地库",
+          body: "本地 Base 跨 Agent 共享数据，表格和看板都能直接用。",
         },
       },
       build: {

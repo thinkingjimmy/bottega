@@ -97,10 +97,15 @@ export const es = {
           note: "/review-ui",
           body: "Recorre automáticamente flujos reales y casos límite para generar un mapa UI Journey sin conexión y pruebas honestas.",
         },
-        docsBase: {
-          title: "Docs y Datos",
-          note: "Open Artifact y Base",
-          body: "Mantén especificaciones, presentaciones, hojas de cálculo y tablas Base compartidas junto al producto.",
+        docs: {
+          title: "Docs y slides",
+          note: "Open Artifact",
+          body: "Crea documentos, presentaciones y hojas de cálculo junto al Chat, y edítalos directamente en cualquier momento.",
+        },
+        base: {
+          title: "Datos compartidos",
+          note: "Base",
+          body: "Guarda tablas locales estructuradas en Base para que cualquier Agente las reutilice sin empezar de cero.",
         },
       },
       build: {
