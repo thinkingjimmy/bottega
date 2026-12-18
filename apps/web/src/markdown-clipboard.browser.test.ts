@@ -4,6 +4,9 @@ import {
   chatMarkdownClipboardPayload,
   restorePastedMarkdownLinks,
   serializeRenderedMarkdownFragment,
+  serializeTableElementForChat,
+  serializeTableElementToCsv,
+  serializeTableElementToHtml,
   serializeTableElementToMarkdown,
 } from "@t3tools/shared/markdownClipboard";
 // bottega: Registers the web markdown bare-link measurer moved to wordsHast in da1c492a3c.
@@ -86,6 +89,25 @@ describe("restoring pasted Markdown links", () => {
 });
 
 describe("copying tables with raised and lowered numbers", () => {
+  it("keeps 10<sup>9</sup> and H<sub>2</sub>O apart from plain digits in every table copy", () => {
+    const root = document.createElement("div");
+    const markdown = "| Value | Formula |\n| --- | --- |\n| 10<sup>9</sup> | H<sub>2</sub>O |";
+    root.innerHTML = toHtml(
+      wordsHast(markdown, {
+        math: false,
+        breaks: false,
+        escapeHtml: false,
+        insights: false,
+        extensions: {},
+      }),
+    );
+    const table = root.querySelector("table")!;
+    expect(serializeTableElementToMarkdown(table)).toContain("| 10⁹ | H₂O |");
+    expect(serializeTableElementToCsv(table)).toBe("Value,Formula\n10⁹,H₂O");
+    expect(serializeTableElementForChat(table).text).toContain("10⁹    H₂O");
+    expect(serializeTableElementToHtml(table)).toContain(">10⁹</td>");
+  });
+
   it("keeps ion charges such as Ca<sup>2+</sup> and Na<sup>+</sup> raised when copied", () => {
     const root = document.createElement("div");
     const markdown =
