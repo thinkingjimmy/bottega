@@ -60,6 +60,7 @@ export const es = {
       blog: "Blog",
       changelog: "Novedades",
       privacy: "Privacidad",
+      terms: "Términos",
       thanks: "Agradecimientos",
       docs: "Documentación",
       github: "GitHub",
@@ -361,7 +362,7 @@ export const es = {
     title: "Tu trabajo sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
-    updated: "Última actualización: 2026-12-08",
+    updated: "Última actualización: 2026-12-17",
     sections: [
       {
         title: "Lo que no recopilamos",
@@ -407,8 +408,114 @@ export const es = {
           "El tráfico entre tu teléfono y tu ordenador pasa por un túnel hasta tu ordenador. El programa del relay no está en ese camino. El relay registra el estado del servicio, como las tasas de error y las duraciones. No registra quién lo usa.",
         ],
         items: [
-          "Preguntas o correcciones: abre una issue en el repositorio de Bottega en GitHub.",
+          "Preguntas o correcciones: escribe a privacy@getbottega.app o abre una issue en el repositorio de Bottega en GitHub.",
           "Cualquier cambio en esta página aparece aquí con una fecha nueva.",
+        ],
+      },
+    ],
+  },
+  terms: {
+    metaTitle: "Términos del servicio",
+    metaDescription:
+      "Reglas de uso, licencias de software, facturación, política sin reembolsos, responsabilidad por incumplimiento y descargos de responsabilidad de Bottega y Bottega Connect.",
+    eyebrow: "Términos del servicio",
+    title: "Reglas claras para usar Bottega.",
+    introduction:
+      "Estos términos regulan el uso del sitio web de Bottega, de sus aplicaciones de escritorio, web y móvil, y de los servicios alojados como Bottega Connect. Al descargar, acceder o usar Bottega, aceptas estos términos.",
+    updated: "Última actualización: 2026-12-17",
+    privacyNote: "Para saber cómo trata Bottega tus datos, consulta nuestra",
+    privacyLink: "Política de privacidad",
+    sections: [
+      {
+        title: "Alcance y aceptación",
+        paragraphs: [
+          "Bottega ofrece software de espacio de trabajo local-first junto con servicios alojados opcionales, incluido Bottega Connect para el acceso remoto entre tus dispositivos.",
+        ],
+        items: [
+          "Al descargar, acceder o usar Bottega, o al crear una cuenta de Bottega Connect, aceptas estos términos y confirmas que tienes capacidad legal para celebrarlos.",
+          "Si utilizas Bottega en nombre de una empresa u otra organización, declaras contar con autoridad para vincular a dicha organización a estos términos.",
+          "Algunos planes de pago o funciones opcionales pueden mostrar condiciones adicionales en el proceso de pago o dentro de la aplicación; esas condiciones se aplican junto con esta página.",
+        ],
+      },
+      {
+        title: "Reglas de uso y cuentas",
+        paragraphs: [
+          "Eres responsable de cómo configuras Bottega, de proteger tus credenciales y del uso que hagas de los agentes de IA conectados o de los servicios de relay alojados.",
+        ],
+        items: [
+          "Seguridad de la cuenta y los dispositivos: protege tus credenciales de Bottega Connect, ordenadores y dispositivos vinculados, tokens de emparejamiento y claves API de terceros, y revoca el acceso de inmediato si algún dispositivo o token se ve comprometido.",
+          "Uso aceptable: no utilices Bottega ni Bottega Connect para actividades ilícitas, distribución de malware, acceso no autorizado a sistemas de terceros ni conductas que perjudiquen a otras personas.",
+          "Integridad de los servicios alojados: no ataques, sobrecargues, revendas sin autorización ni eludas los límites de dispositivos, túneles o conexiones de Bottega Connect o su infraestructura de relay.",
+          "Proveedores de IA de terceros: Bottega se conecta a los agentes de IA y servicios externos que tú eliges e instalas (como Codex, Claude Code, OpenCode, Cursor o Kimi Code). Su uso se rige por las condiciones, tarifas y límites de cada proveedor.",
+        ],
+      },
+      {
+        title: "Licencias de software y tu contenido",
+        paragraphs: [
+          "Tus archivos se almacenan localmente en tus dispositivos (mientras que las instrucciones y el código que envías a los agentes de IA son procesados por los proveedores que elijas), y los componentes integrados siguen regidos por sus respectivas licencias.",
+        ],
+        items: [
+          "Tu contenido sigue siendo tuyo: conservas todos los derechos y la titularidad sobre tus conversaciones, código, archivos, datos de Base, documentos y Apps. Bottega no reclama propiedad sobre tu contenido.",
+          "Licencias de componentes: el código propio de Bottega se distribuye bajo la Licencia MIT, mientras que los componentes integrados mantienen sus propias licencias. En particular, los editores Canvas, Slides y Design System utilizan la BaoCut Community License y requieren autorización escrita independiente de sus titulares de derechos para su redistribución comercial, integración en software comercial o alojamiento comercial.",
+          "Marca y sitio web: el nombre Bottega, el logotipo y el diseño del sitio web no pueden usarse para sugerir respaldo oficial ni para confundir a los usuarios sobre el origen de una distribución modificada.",
+        ],
+      },
+      {
+        title: "Servicios de pago y facturación",
+        paragraphs: [
+          "La aplicación local de Bottega es gratuita y funciona con tus propias suscripciones de Agentes. Las funciones alojadas opcionales o planes de pago pueden ofrecerse mediante pago único o suscripción recurrente.",
+        ],
+        items: [
+          "Información antes de pagar: el alcance del plan, el ciclo de facturación, los impuestos aplicables y el precio total se muestran antes de que confirmes el pago.",
+          "Procesamiento de pagos: los pagos se procesan mediante procesadores externos o la tienda de aplicaciones correspondiente. Al suscribirte, autorizas cobros recurrentes según el ciclo elegido hasta que canceles.",
+          "Cancelación: puedes cancelar una suscripción recurrente en cualquier momento antes de la próxima fecha de renovación para detener futuros cobros. Tu acceso de pago sigue activo hasta el final del periodo ya pagado.",
+          "Cambios de planes y precios: podemos modificar las características de los planes o ajustar precios futuros con aviso previo antes de tu siguiente renovación.",
+        ],
+      },
+      {
+        title: "Política de reembolsos",
+        paragraphs: [
+          "Todas las compras, suscripciones y renovaciones de los servicios de pago de Bottega son definitivas y no reembolsables.",
+        ],
+        items: [
+          "Sin reembolsos: no ofrecemos reembolsos totales ni parciales, créditos prorrateados ni cambios una vez procesado el pago.",
+          "Tiempo no utilizado y renovaciones: no se realizan reembolsos por periodos de facturación no utilizados, meses o años parciales, cambios a un plan inferior ni por no cancelar antes de la fecha de renovación.",
+          "Revisa antes de comprar: evalúa las funciones gratuitas o cualquier prueba disponible antes de realizar una compra y verifica el plan y el ciclo de facturación elegidos al pagar.",
+          "Ley imperativa y tiendas de aplicaciones: nada en esta política limita derechos irrenunciables conforme a la ley aplicable. En las suscripciones facturadas mediante Apple App Store o Google Play, la facturación la gestiona esa plataforma y Bottega no emite reembolsos por separado.",
+        ],
+      },
+      {
+        title: "Incumplimiento del usuario y terminación del servicio",
+        paragraphs: [
+          "Incumplir estos términos o abusar de los servicios alojados conlleva medidas directas y responsabilidad por los daños ocasionados.",
+        ],
+        items: [
+          "Suspensión y terminación: si incumples estos términos, abusas de Bottega Connect o de su infraestructura de relay, intentas eludir límites técnicos o de facturación o incumples el pago de las cuotas aplicables, podemos limitar, suspender o cancelar tu cuenta y acceso alojado, con o sin previo aviso y sin reembolso.",
+          "Responsabilidad por incumplimiento: eres responsable de cualquier pérdida, reclamación, responsabilidad o gasto razonable derivado de tu incumplimiento de estos términos, del uso ilícito del servicio, de la infracción de derechos de terceros o de las acciones ejecutadas a través de tus cuentas, dispositivos o agentes conectados.",
+          "Archivos locales intactos: suspender o cancelar una cuenta alojada detiene el acceso a Bottega Connect y a los servicios alojados relacionados, pero no elimina los archivos almacenados localmente en tu ordenador.",
+        ],
+      },
+      {
+        title: "Descargo de responsabilidad y limitación de responsabilidad",
+        paragraphs: [
+          "El software de Bottega y sus servicios alojados (incluidas las funciones beta y Bottega Connect) se proporcionan «tal cual» y «según disponibilidad», sin garantías de ningún tipo, expresas ni implícitas.",
+        ],
+        items: [
+          "Riesgo de ejecución local: Bottega ejecuta agentes de programación, terminales y herramientas en tu ordenador con los privilegios de tu usuario del sistema operativo; no es un entorno aislado (sandbox). Eres el único responsable de revisar los comandos, mantener copias de seguridad y asumir cualquier cambio en tus archivos, sistemas o servicios externos.",
+          "Resultados de IA y disponibilidad: los modelos de IA pueden generar resultados inexactos, incompletos o inseguros, y los proveedores externos o la infraestructura de túneles pueden sufrir interrupciones. Bottega no garantiza la exactitud de los resultados ni una disponibilidad ininterrumpida.",
+          "Interfaces personalizadas y extensiones: cargar interfaces personalizadas, servidores MCP de terceros o skills externas corre por tu cuenta y riesgo.",
+          "Limitación de responsabilidad: en la máxima medida permitida por la ley aplicable, Bottega y sus mantenedores y colaboradores no serán responsables de daños indirectos, incidentales, especiales, consecuentes o punitivos, ni de la pérdida de datos, beneficios o negocio. La responsabilidad total agregada por cualquier reclamación relacionada con Bottega no superará el importe que hayas pagado efectivamente a Bottega por el servicio de pago en los 12 meses anteriores a la reclamación (o cero si solo utilizaste funciones gratuitas).",
+        ],
+      },
+      {
+        title: "Cambios en estos términos y contacto",
+        paragraphs: [
+          "Podemos actualizar las funciones de Bottega, modificar o interrumpir servicios alojados o beta y revisar estos términos conforme evoluciona el producto.",
+        ],
+        items: [
+          "Actualizaciones: los términos revisados entran en vigor cuando se publican en esta página con una nueva fecha. Continuar usando Bottega después de su entrada en vigor implica la aceptación de los términos actualizados.",
+          "Divisibilidad: si alguna disposición de estos términos se considera inaplicable según la ley vigente, el resto de disposiciones seguirá en pleno vigor.",
+          "Contacto: para consultas sobre tu cuenta, facturación o estos términos, escribe a support@getbottega.app; para preguntas generales sobre el producto, también puedes abrir una issue en el repositorio de Bottega en GitHub.",
         ],
       },
     ],
