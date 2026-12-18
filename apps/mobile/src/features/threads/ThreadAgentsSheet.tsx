@@ -14,6 +14,7 @@ import {
   type ThreadSubagentOverviewRow,
   type ThreadSubagentsOverview,
 } from "@t3tools/client-runtime/state/thread-subagents";
+import { threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import {
   isOrchestrationV2WorkActive,
   type EnvironmentId,
@@ -80,12 +81,16 @@ export function useThreadSubagentsOverview(
 ): ThreadSubagentsOverview {
   const messages = useMessages();
   useMountThreadFamily(target, scope);
+  const familyReadState = threadFamilyRead(
+    useAtomValue(threadFamilies.familyAtom(target.environmentId, target.threadId)),
+  );
   const subagentsSource = useAtomValue(environmentThreadDetails.subagentsSourceAtom(target));
   const descendantShells = useAtomValue(environmentThreadShells.descendantSubagentsAtom(target));
   return deriveThreadSubagentsOverview({
     currentThreadId: target.threadId,
     projection: subagentsSource,
     shells: descendantShells,
+    childShellsComplete: familyReadState === "settled",
     resolve: messages,
   });
 }
