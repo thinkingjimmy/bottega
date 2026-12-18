@@ -1100,9 +1100,9 @@ function useChatMarkdownState(
       standaloneNav.openInPanel(fileLinkMeta, panelPath);
       return;
     }
-    // The panel reads relative paths from the thread's folder. A pull request body's `cwd` is the
-    // checkout of its repository, which can be another folder.
-    const panelRoot = threadPanelRoot(threadRef);
+    // The panel reads relative paths from its host thread's folder. A pull request body's `cwd` is
+    // the checkout of its repository, and a side chat's can be its own folder.
+    const panelRoot = threadPanelRoot(rightPanelHostRef(threadRef));
     const openAt = (path: string) =>
       useRightPanelStore
         .getState()
