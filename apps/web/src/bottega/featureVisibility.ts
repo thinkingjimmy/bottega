@@ -52,6 +52,8 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "background-compaction-beta": "background-compaction",
   "thread-group-tint": "thread-group-background-tint",
   "provider-auto-update": "provider-auto-update",
+  "shared-panel-width": "shared-right-panel-width-setting",
+  "broadcast-mode": "screen-share-mask-sensitive-details",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {

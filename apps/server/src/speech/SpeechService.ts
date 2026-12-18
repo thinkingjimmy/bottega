@@ -9,6 +9,8 @@ import {
   type SpeechTranscriptionOptions,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+// bottega: Cohere Transcribe 2 local dictation models wait for a product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { speechPcm16ToFloat32 } from "@t3tools/shared/speech";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -582,8 +584,14 @@ const make = Effect.gen(function* () {
     includeBenchmarks: boolean,
   ): Effect.fn.Return<SpeechModels> {
     const selected = selectedModel(settings);
+    // bottega: Cohere Transcribe 2 local dictation models wait for a product decision.
+    const visibleModels = isHidden("cohere-transcribe-2-models")
+      ? SPEECH_MODELS.filter(
+          (candidate) => !candidate.id.startsWith("handy-computer/cohere-transcribe-2."),
+        )
+      : SPEECH_MODELS;
     const models = yield* Effect.forEach(
-      SPEECH_MODELS,
+      visibleModels,
       (definition) =>
         Effect.all([store.isReady(definition), store.linkedFrom(definition)]).pipe(
           Effect.map(([ready, linkedFrom]): EnvironmentSpeechModel => {

@@ -82,7 +82,7 @@ function isMainFrameNavigationRequest(
  * concurrent navigations cannot shift Back onto `about:blank` and handoff tracking is preserved.
  */
 export async function navigateBackAvoidingBlank(input: {
-  readonly page: Pick<Page, "mainFrame" | "on" | "off">;
+  readonly page: Pick<Page, "mainFrame" | "on" | "off"> & Partial<Pick<Page, "goBack">>;
   readonly session: Pick<CDPSession, "send">;
   readonly timeoutMs: number;
 }): Promise<void> {
@@ -91,7 +91,12 @@ export async function navigateBackAvoidingBlank(input: {
     .then((result) => result as NavigationHistoryLike)
     .catch(() => null);
   const entryId = resolveVerifiedBackEntryId(history);
-  if (entryId === null) return;
+  if (entryId === null) {
+    if (resolveNavigationHistoryFlags(history).canGoBack && input.page.goBack) {
+      await input.page.goBack({ timeout: input.timeoutMs });
+    }
+    return;
+  }
 
   await Effect.runPromise(
     Effect.callback<void>((resume) => {

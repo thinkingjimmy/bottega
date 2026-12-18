@@ -42,7 +42,7 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "~/components/ui/menu";
-import { type ComposerContextReference } from "~/lib/composerContextReferences";
+import { type ComposerContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { artifactTypeIcons } from "../artifacts/artifactTypeIcons";
 import { BottegaDesignChipContext, DesignOptionsChipMenu } from "./DesignOptionsMenu";
 import { composerSkillByReference, visibleComposerSkills } from "./composerSkills";

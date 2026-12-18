@@ -507,7 +507,9 @@ export function useComposerSend(input: ComposerSendInput) {
     // decline approvals for a draft that changed meanwhile.
     let promptAtSend = detachedOverride ? detachedOverride.prompt : promptRef.current;
     const isCurrentRouteThread = () => currentRouteThreadKeyRef.current === routeThreadKey;
+    // bottega: /fork slash command waits for a product decision.
     const fork =
+      !isHidden("composer-fork-slash-command") &&
       !queuedRunEdit.isEditing &&
       !activePendingUserInput &&
       pendingApprovals.length === 0 &&

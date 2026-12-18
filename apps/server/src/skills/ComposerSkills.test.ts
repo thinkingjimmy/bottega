@@ -25,6 +25,7 @@ import {
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2RunAttempt,
 } from "@t3tools/contracts";
+import type { ProviderAdapterSessionRuntime } from "@t3tools/provider-core/server/ProviderAdapter";
 import {
   formatComposerContextReference,
   toKindScopedComposerContextId,
@@ -368,7 +369,9 @@ describe("ComposerSkills design-options injection", () => {
           attempts: [previousAttempt, restartAttempt],
           providerMessage: primaryMessage,
           manualResume: false,
-          supportsReceipts: true,
+          session: {
+            supportsRestartSteerReceipts: () => true,
+          } as unknown as ProviderAdapterSessionRuntime,
           primaryMessageText: "Start billing redesign",
           thread: { projectId, worktreePath: null },
         }).pipe(

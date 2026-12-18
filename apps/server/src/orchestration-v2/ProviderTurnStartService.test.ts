@@ -227,6 +227,14 @@ function startWithMissingWorktree(
         }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
           getForkSourceRunIds: () => Effect.succeed(projection.runs.map((run) => run.id)),
+          // bottega: Kept ProviderTurnStartService.test.ts mock aligned with ProjectionStoreV2 history readers.
+          getHandoffItems: (_id, runIds) => {
+            if (!runIds) return Effect.succeed(projection.turnItems);
+            const allowed = new Set(runIds);
+            return Effect.succeed(projection.turnItems.filter((item) => allowed.has(item.runId)));
+          },
+          sumTurnStartHistory: (_id, cost) =>
+            Effect.succeed(projection.turnItems.reduce((sum, item) => sum + cost(item), 0)),
           getNodeErrorItems: (_threadId, runId, nodeId) =>
             Effect.succeed(
               projection.turnItems.filter(
@@ -1676,6 +1684,19 @@ function makeLocalCommandHarness(input: {
         }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
           getForkSourceRunIds,
+          // bottega: Kept ProviderTurnStartService.test.ts mock aligned with ProjectionStoreV2 history readers.
+          getHandoffItems: (id, runIds) =>
+            getThreadRecords(id, ["turnItems"]).pipe(
+              Effect.map((records) => {
+                if (!runIds) return records.turnItems;
+                const allowed = new Set(runIds);
+                return records.turnItems.filter((item) => allowed.has(item.runId));
+              }),
+            ),
+          sumTurnStartHistory: (id, cost) =>
+            getThreadRecords(id, ["turnItems"]).pipe(
+              Effect.map((records) => records.turnItems.reduce((sum, item) => sum + cost(item), 0)),
+            ),
           getNodeErrorItems: (_threadId, runId, nodeId) =>
             Effect.succeed(
               projection.turnItems.filter(

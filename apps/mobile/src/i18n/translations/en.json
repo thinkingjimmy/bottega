@@ -158,6 +158,7 @@
   "026237597d7cf82d": "Waiting on a monitor",
   "0271e6dad3cf4bac": "Choose an option in the preview browser",
   "027d07300132b7bb": "Close device preview",
+  "027f403ccd41459f": "Open VSX search is unavailable right now.",
   "0288c52240119494": [
     [
       "count",
@@ -227,6 +228,7 @@
     ]
   ],
   "037a4916bf2b0460": ["Could not decode the local connection catalog: ", ["cause"]],
+  "037fb626ffb2a749": "That extension package has too many files.",
   "03860d65c4052ab5": "Checking which machines are already linked…",
   "0393de22f4c75ab3": "Side chats",
   "03964e427345c66f": "This preview exceeds the size limit. Changes shown are incomplete. Counts include all changes.",
@@ -750,6 +752,7 @@
   ],
   "0e2233fb297f7c07": "Intervals must be at least 1 minute. Update this interval before saving.",
   "0e2fac3a29f00795": "Stopped command",
+  "0e3160abf579fbe3": "That Open VSX checksum response is invalid.",
   "0e39fcdf4b153508": "More surfaces",
   "0e43d97c7b6e8181": [
     "This device's sign-in to ",
@@ -761,6 +764,7 @@
   "0e54bead1984a4c7": "This action cannot be undone.",
   "0e7073cce8b153c8": "Could not run task",
   "0e7c41f9168ff3d4": "This device could not prepare the connection",
+  "0e8dde6012141c76": "Theme ids may only contain lowercase letters, numbers, and hyphens.",
   "0e92865e18bc4a40": "Could not update auto-settle",
   "0eac66517269efa7": "Data",
   "0eacc25529bfcee6": "Loading skipped activity…",
@@ -1217,6 +1221,7 @@
   "184c8e3ca6fa77ec": ["behind ", ["branch"]],
   "185e40f146327a75": "Saving image…",
   "1860144bdea16f13": "Relay environment listing timed out.",
+  "18617c48ad63b6fb": "Fork from the last response",
   "1862a9ce101c12ef": [
     [
       "count",
@@ -1415,6 +1420,7 @@
       }
     ]
   ],
+  "1b5616c4e07395de": "Theme collections need a valid id and label.",
   "1b5ae1eb8c0df5a5": [
     "Using ",
     ["usage"],
@@ -1466,6 +1472,7 @@
   "1beaf4a85c14844b": "Pairing code",
   "1c044052eb832c83": ["Sign in to ", ["product"], " to connect this environment."],
   "1c536540feb64924": "Update queued message",
+  "1c56b4b9364b22d4": [["description"], " is missing from the extension package."],
   "1c58480c6ab4f8f5": [
     [
       "status",
@@ -1481,6 +1488,7 @@
     ]
   ],
   "1c62465168172651": "Sync branch",
+  "1c63acc81dd47294": "That Open VSX extension manifest is too large.",
   "1c7d050a23500052": [
     [
       "count",
@@ -1578,6 +1586,7 @@
   ],
   "1dee05196915a0c0": "Mini PC",
   "1dfec1c0298657df": "line",
+  "1e04834c2ea257b5": "One or more color themes in that extension could not be imported safely.",
   "1e1462aa94650d01": "Could not save the download",
   "1e1ed38dd443dc18": [
     [
@@ -1737,6 +1746,7 @@
       }
     ]
   ],
+  "1fa5fc7da32a345d": "Open VSX returned malformed theme details.",
   "1fb72ef67210fc7b": "Enter a name for this account.",
   "1fb972d0cb05caab": [["used"], " / ", ["max"], " tokens"],
   "1fbb9b3b758e0d32": "Guide",
@@ -2244,6 +2254,7 @@
   "280c97ea2a4db41e": "Loading image…",
   "280f5129804c69ed": [["label"], " (optional)"],
   "2820e65c890f459c": "send message",
+  "2824b01c94cdc642": "Theme variants must be an object.",
   "282ea8ade30077e7": "You",
   "283d4534fc9560c4": "Relay returned status for a different environment endpoint.",
   "28494052dfb4647a": [
@@ -2511,6 +2522,7 @@
   ],
   "2d305326dda2e5da": "System default",
   "2d4a87c5a5983b82": "I understand",
+  "2d4b659296aa63ad": "Extension manifest",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -2561,6 +2573,7 @@
   "2e3539a242bc0579": "subagent",
   "2e463c1f880b8d56": "Commit message",
   "2e5badbe08105457": "Could not remove it from your account.",
+  "2e694fc04d46f45a": "Open VSX returned an unreadable response.",
   "2e6a07a7d9171845": ["Notifications require ", ["product"], " in this app build."],
   "2e7e31ce49484ffa": ["Opens the thread. Swipe left for ", ["actions"], "."],
   "2ea75752b27ee653": ["Open unresolved discussion in ", ["path"]],
@@ -2812,6 +2825,7 @@
   ],
   "330909a8f9f827e3": [["project"], ", working"],
   "331454758e2521c6": "Add new project",
+  "331d927b0401fd43": "Theme includes are nested too deeply.",
   "331f996f662b518c": "Awaiting review",
   "3326a14ee3ac5341": "Add to chat",
   "3343b2674db91910": [
@@ -3414,6 +3428,7 @@
   "3d2a1aac654b24e8": "No breakdown available",
   "3d487b1b50bfa8ae": "Opens the thread. Swipe left to un-settle.",
   "3d4be11b053efa4a": ["Route ", ["position"], " of ", ["count"]],
+  "3d51a008799623ef": ["The theme id \"", ["id"], "\" is reserved."],
   "3d544795d27b02ee": "Try copying again.",
   "3d57efc5e941cd4b": "Threads",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -3441,6 +3456,7 @@
   "3dc87739c7bec663": "Could not edit message",
   "3dd684fce2f7fd48": "Search transcription models",
   "3dd825618f648e2b": "Error",
+  "3dd8c94d9649c4fd": "Theme files must contain a JSON object.",
   "3ddb2a7139c59fb9": [
     [
       "list",
@@ -3959,6 +3975,7 @@
       "v": "v"
     }
   ],
+  "470973131e369710": "That extension package expands beyond the safe import limit.",
   "470e06009bb38fb8": "Unavailable · tap play to retry",
   "47108fe98735eb17": [
     [
@@ -4162,6 +4179,7 @@
   "4ae4eca99dafb0dc": "This device is waiting for approval on the host.",
   "4ae50f4e814f3569": "Keep a machine's related threads together in the thread list, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. Long press a thread to add it to a group, or a group's heading to rename or ungroup it.",
   "4ae5ac137a95b084": "Could not update goal",
+  "4af9ddcb8e34d86e": "That theme extension is too large to import safely.",
   "4afa63da40a79c24": "System",
   "4aff4e6968acdaf6": [
     [
@@ -4278,6 +4296,8 @@
   "4d258e6c91caf3af": "Could not download the attachment. Check the connection and try again.",
   "4d2f2a8680252882": "Output",
   "4d4fa2e9cff279f9": [["label"], " On"],
+  "4d514e1225a5edba": "That Open VSX extension package could not be opened.",
+  "4d61476f04edf4a9": "Open VSX returned an unexpectedly large response.",
   "4d6357db248a5f94": [
     "Close this ",
     [
@@ -4516,6 +4536,11 @@
       }
     ]
   ],
+  "52655ea85f8fb5ab": [
+    "Theme variants must not repeat the base appearance \"",
+    ["appearance"],
+    "\"."
+  ],
   "5266106ddeaa19ff": [
     [
       "count",
@@ -4571,6 +4596,7 @@
     " or remove it from the draft."
   ],
   "532d9646ee667aa4": "Enter an address or a pairing link.",
+  "5333882d6c788a59": "Theme files need a colors object.",
   "5339ba60011cc1f8": "Issue description",
   "534ca1f3a56c84db": "Open settings",
   "5361d09fdf72c0cd": "this computer",
@@ -4690,6 +4716,7 @@
   "555d792279c01c80": "Rebase merge",
   "555e3c912448961b": "Context",
   "55632635233da81b": "Summarizing earlier messages to free up space…",
+  "5567f39cde88160b": "That Open VSX theme failed its integrity check.",
   "5576fbfe6ee82d77": "Loading threads…",
   "557747946b659500": "Works with any connected Bottega host. Base tables are stored in local project SQLite databases and Open Artifact works are stored locally; deleted items move to trash with undo support.",
   "557a6e22489fb58d": "Working section",
@@ -4922,6 +4949,7 @@
       }
     ]
   ],
+  "5a9071da109c45cb": "That theme file is not valid JSON.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -4959,6 +4987,7 @@
   "5b5b588ee3da3387": "Cancel custom snooze",
   "5b5ed7a7a3fd3c62": "Goal set",
   "5b60debdda719afc": "Not answering right now.",
+  "5b6419104919e4c6": "Theme files need a name (48 characters or fewer).",
   "5b7a10450b9b39b8": "No results",
   "5b846858b8f65524": [
     {
@@ -5311,6 +5340,7 @@
   "6302509a41c43566": "Add an environment in Settings to browse its issues.",
   "6303d25312581389": "Retry diff",
   "63163a401eaea6cc": "Your prompt was kept in the project draft.",
+  "6319cbefc79efd83": "Open VSX returned an unexpectedly large detail response.",
   "631cdfb02e12bd33": "Unarchive project",
   "6321741d2a855181": "This environment does not have a saved connection endpoint.",
   "63288c286cbe98fd": [
@@ -6145,6 +6175,7 @@
   ],
   "7057dfdf5b53a7fa": "My computers",
   "706a381ab54273c1": "No in-app sign-in advertised. Follow the provider's docs to finish setup.",
+  "707881616f159f66": ["This theme file uses an unsupported version. Expected ", ["version"], "."],
   "70989c70aca57392": "Unsent",
   "70adb681adb3ebd4": [
     [
@@ -6189,6 +6220,7 @@
       }
     ]
   ],
+  "71a445a24349db4f": "That extension package has unsupported ZIP64 metadata.",
   "71ad2e0105adec60": "Could not display file preview.",
   "71b67c1bc402a020": "Loading records…",
   "71c234bec79ffadf": "Word timing",
@@ -6420,6 +6452,7 @@
   "75a44bdd14d5f8f2": "Comment",
   "75ae5b22718a4133": "manage environments",
   "75aebd806f505fd2": "Could not download the model",
+  "75c450c2fa57ab13": "That Open VSX theme has no readable checksum.",
   "75c9bfc379dc7215": "Uncached input",
   "75e52cedfdbdcedd": "Failed to parse patch. Showing raw patch.",
   "75e822908134c8ee": "Open details",
@@ -6990,6 +7023,7 @@
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "7f463c58b28ebd44": ["Current version ", ["version"]],
   "7f4aa5f6eee7e85e": "Save and enable",
+  "7f5db54c4b687546": "That extension does not contain color themes.",
   "7f6dda27bd0ba283": [["message"], " Choose another model."],
   "7f6eb839da3a326f": "Can read and act on PRs",
   "7f700cec3baf64a3": [["via"], " may need an update before it can read linked threads."],
@@ -7323,6 +7357,7 @@
   "84e3d9146dd3e79f": "This connection still uses the old permissions, so some actions may no longer be available. Pair again using a new link with the permissions you need.",
   "84ec642b2291157b": "Update a project",
   "84efc629c189806a": [["project"], ", needs you"],
+  "84f1da06fe6a969e": "Open VSX returned an unreadable search response.",
   "84f4cf2931251360": "Send feedback to decline this request",
   "84f52e0e6608a31c": ["Next send keeps all ", ["tokens"], " tokens of history"],
   "850ba6fd38377f70": "Could not stop sharing",
@@ -7598,6 +7633,7 @@
       }
     ]
   ],
+  "891e0ec4c7b45484": "VS Code theme",
   "89225c450ff7f5a6": [
     "Some file contents are unavailable. Open the ",
     [
@@ -7616,6 +7652,7 @@
   "895ce63c150664bc": "Excerpts are hidden until the guide is rewritten for the current head.",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "89607fc089432360": ["Clear cache for ", ["environment"], "?"],
+  "8960d0b3fbb841c4": "That extension package has an invalid ZIP directory.",
   "8961edb3139b2008": "background task",
   "89761ede903fb92e": "Not available on this environment",
   "897828fd7229e34a": "Grok, Composer, and Auto use this allowance.",
@@ -7633,6 +7670,7 @@
     ["product"],
     ". If this was not you, remove it in Settings → Access in Bottega on each computer."
   ],
+  "89d828d37f0323e9": "That extension contains too many color themes to import safely.",
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -7666,6 +7704,7 @@
   ],
   "8a79c29136eccfc5": "Questions to consider",
   "8a7a1bd1c71a8b0c": "Approved",
+  "8a864eb35972718e": "Add at least one color role to the theme file.",
   "8a87fc86137536a5": "Sheets",
   "8a8c007a40e085a1": "Summary required to request changes…",
   "8a8ff278f0e01f14": "Refresh cloud environments",
@@ -8233,6 +8272,7 @@
     ]
   ],
   "91c3bfc16eff1f65": "File search",
+  "91c6c1ad2a9d6a9c": "That Open VSX theme could not be downloaded.",
   "91ca3ba7b2f9d6b6": "No additional linked cloud environments.",
   "91d4bb5c268624f3": "Refresh",
   "91d9b01ea9009bb3": "Close label filter",
@@ -8489,6 +8529,7 @@
       }
     ]
   ],
+  "95745db4630ee73f": [["description"], " has unreadable size metadata."],
   "95893f3af79e8bf9": [["provider"], " model unavailable"],
   "958ec4f90d68fdc9": "Source control action failed.",
   "95954cda3130bded": "Send approval feedback without attachments or added context.",
@@ -8625,6 +8666,7 @@
     ["request"],
     ". The filled-in prompt is all the agent sees."
   ],
+  "97bc0c1adce990b6": "Open VSX theme details are unavailable right now.",
   "97be0bc26acbaf9b": "Could not move thread",
   "97c5edf5963a188d": "List MCP servers",
   "97dc8d17b7903d75": "Update",
@@ -9013,6 +9055,7 @@
     ]
   ],
   "9c14882e16c9eef8": "Write in Markdown…",
+  "9c16b6c4dda2ddbd": "That extension package has no ZIP directory.",
   "9c1ae7fa9c9b2d0d": "Earlier steps are not shown.",
   "9c1bd163f5d267d7": "Request",
   "9c239cd8bbce4799": "Account name",
@@ -9116,6 +9159,7 @@
   "9d66c6d090b00f0d": "Camera access was denied for this app. Open Settings to enable it.",
   "9d82ebf35bfb4043": "Nothing has happened here yet.",
   "9d8419ae066f8832": "Reorder",
+  "9d8ceefbe758be27": [["description"], " is too large."],
   "9d90749256c2e447": ["Open browser, ", ["title"]],
   "9d9449dceadb1b2c": [
     [
@@ -9645,6 +9689,7 @@
   "a70213a92747bc79": [["count"], " working"],
   "a7035bda0397843c": "Could not cancel the move",
   "a707480bc6b4d1ff": "Could not import DPoP private key.",
+  "a70a730797ff0829": "That Open VSX extension has no readable manifest.",
   "a71dbfe78544267d": ["Delete ", ["title"]],
   "a71ffae963a09dca": "Select a setting",
   "a72b2a4a4dc82085": "Saving sketch…",
@@ -9675,6 +9720,7 @@
   "a7a9ea62d26dafec": ["Request review from ", ["login"], " team"],
   "a7ae4d73f8f95762": ["Relay could not reach the environment endpoint (", ["reason"], ")."],
   "a7b5526677a20ae6": "Run in",
+  "a7bcc4ed3e4e3383": "That VS Code theme has no \"editor.background\" color, so there is nothing to build a palette from.",
   "a7bebb258ce00a08": [["count"], " machines are almost out of disk space"],
   "a7bf7ffd893e5bb7": "Type in the preview browser",
   "a7c420e54506ca34": "Issue trackers",
@@ -9796,6 +9842,7 @@
   "a9e030bdffdd83ec": "A new device",
   "a9f9bb45dcc92624": "Save plan to workspace",
   "a9fc75232c0c5868": [["ms"], "ms"],
+  "a9fea5530c531a91": "Theme includes contain a cycle.",
   "aa068f21963581f9": ["Could not delete the local connection catalog: ", ["cause"]],
   "aa0df4eab06f5182": "Letters",
   "aa1821390e8c368e": "Could not send verification code.",
@@ -9898,6 +9945,11 @@
   "ad14937d0c6903d6": "Edit",
   "ad23f0f364e5ddc1": ["Failed to connect. Reconnecting... Reason: ", ["error"]],
   "ad271893f311ae30": "This archive contains more than 2,048 entries.",
+  "ad2f325760285323": [
+    "The color for \"",
+    ["role"],
+    "\" must be a literal CSS color such as oklch(0.62 0.2 280)."
+  ],
   "ad352b58c5eb029f": "Running",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Turn stopped; the agent is still shutting down",
@@ -10163,6 +10215,7 @@
   "b194c0c461e28712": ["Feedback sent to OpenAI.\n\nThread ID: `", ["feedbackId"], "`"],
   "b1aa1415f4b1aef4": "Read pending questions",
   "b1ae8148afe613c6": ["Settled ", ["time"], " ago"],
+  "b1af34ecfb358375": [["description"], " is not valid JSON."],
   "b1b8ae88be7ecccd": [
     "Merge #",
     ["number"],
@@ -10334,6 +10387,7 @@
     ["stage"],
     "."
   ],
+  "b4761d662bed1fc9": "Cannot fork from the last response.",
   "b47f9ea4d37a84da": [
     [
       "count",
@@ -10648,6 +10702,7 @@
   "ba513bd51a61d626": "Authenticated",
   "ba5546045af86fc2": "Font size",
   "ba7bbbdfc8f0f5ed": "Closed",
+  "ba7d611583efec3f": ["Theme CSS must be text of ", ["max"], " characters or fewer."],
   "ba8451a3828bc177": "Draft attachment",
   "ba89a58d81ff14d9": "Offline for a while, so its Bottega Connect tunnel was removed. Start Bottega on that computer and update it to the latest version to reconnect.",
   "ba8ca8505f83237b": [
@@ -11108,6 +11163,7 @@
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
   "c2e01983b55f8e79": "provider accounts",
   "c2e2e420465925fb": "Everyone",
+  "c2e3c3c3b63ea680": "Open VSX took too long to respond.",
   "c2e9b932ea44799a": "Exit picture in picture",
   "c305b8ae86a6c84e": [
     "Segment ",
@@ -11338,6 +11394,7 @@
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "No matching issues or change requests",
   "c6a62a801b7b9054": "Push to default branch?",
+  "c6b2ce032370ce8d": "That extension has no compatible color themes.",
   "c6b68b5251170cac": "While the agent is running",
   "c6ccd6adb1eecab8": "Saved. Enter a new token to replace it",
   "c6cf90f7bf8cd51f": "Worktree submodules",
@@ -11522,6 +11579,7 @@
   "cacc8dd12438a3e0": "Use thread transfers",
   "cade4b3919fbf44c": "Run JavaScript",
   "cae1a7e34f4bb4f7": "Hidden from project pickers. Threads and files are kept.",
+  "cae547f9f04e2b93": "Theme variants may only be named \"light\" or \"dark\".",
   "cae675e4fe1f0bae": ["resets in ", ["duration"]],
   "caf3f25b645c4205": "Goal complete",
   "caf735e5a127b2cf": "Remove key from environment",
@@ -11677,6 +11735,7 @@
   "cdf6b33794300dfa": "Turn off notifications",
   "ce0aeaa2e95f8368": "Merging…",
   "ce1b5bbd4fb7b003": "Reviews",
+  "ce1beeedeb1b46a6": "Theme path escapes the extension package.",
   "ce2136b36f87b655": "Connect this environment to change its settings.",
   "ce252445ae0cc578": "Usage up to date",
   "ce2c6aa6b8e857c1": [
@@ -12072,6 +12131,7 @@
   "d4111b58decfa721": "Reset time unavailable",
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "View instructions",
+  "d433b9cbdfdd059a": "That extension package has an unsafe compression ratio.",
   "d434264a12bbb47c": "Other Models",
   "d43448961c49d5b8": "Notify this phone when an Agent finishes",
   "d43bc620c41b02e2": ["Local model · ", ["size"]],
@@ -12157,6 +12217,7 @@
     ["command"],
     "."
   ],
+  "d5dfb268e502f3b3": "Theme colors must be objects.",
   "d5fee41d56b41893": "File excerpt",
   "d600a23042aca16a": {
     "t": "Select",
@@ -12238,6 +12299,7 @@
   "d6f44d120a640f67": "Untitled animation",
   "d6fc8b1c41dc890e": "No available models",
   "d709f5b9ca38b7d9": "Sending…",
+  "d714ff16813afa89": "That Open VSX theme has an invalid checksum.",
   "d718fdf33b5ef28a": "Your next message starts a fresh session. The agent won't see earlier messages in this thread.",
   "d71d9f0421ae5254": [
     "The ",
@@ -12280,6 +12342,7 @@
   "d7b9e42894b5f221": "Preparing image preview...",
   "d7bbfa130e6339e5": "Cancel import",
   "d7bdf02787f3c1b2": ["Your organization policy does not allow the ", ["label"], " provider."],
+  "d7c1bbca6cd628f4": "Theme path is not a safe relative package path.",
   "d7cc941298fa5884": "Files unavailable",
   "d7d0dd94404b3440": [["computer"], ", ", ["status"]],
   "d7d246c541306dd2": "Try a different search.",
@@ -12557,6 +12620,7 @@
   "db6e935f737ae3c0": "Messages, labels, and headings scale with this size.",
   "db714e2e3e4ef7a4": ["Could not load ", ["product"], " environments"],
   "db75c621532c2eac": "State",
+  "db8f903a7fe7f4bc": "That extension package does not match its advertised license.",
   "db921bb452fb64db": "Ready to configure",
   "dba32c047867fc75": "Design System",
   "dba6aca151bdb6df": "Configure Design options",
@@ -12668,6 +12732,7 @@
   ],
   "dd52aea15db9ef48": "Devices",
   "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
+  "dd60a46ac888eaea": ["\"", ["role"], "\" is not a supported theme color role."],
   "dd60f32ec278b01d": "Agent tools",
   "dd633616606eb095": "Search labels",
   "dd7a0e610bf902ea": ["Stopped · ", ["label"]],
@@ -13109,6 +13174,7 @@
   "e2b5f170e6809236": [["guestName"], " is a guest"],
   "e2b627ac127b8f23": ["The server returned status ", ["status"], "."],
   "e2c145d54ad3df58": "Remove agent credits when merging",
+  "e2d0451ba6d5d4b9": ["The theme's \"", ["name"], "\" must be a literal CSS color."],
   "e2dd1df33d37f171": "ChatGPT usage limit reached",
   "e2e8254c030c566c": "Hidden from agent",
   "e2e8d16bb34d30c9": "Extra High",
@@ -13610,6 +13676,7 @@
   "eb9a5eca00ab1289": "Set up an MCP server",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Review comment",
+  "ebae9b409a1fa046": "Open VSX returned an unexpectedly large manifest.",
   "ebb18a7a7d62c401": "Approved",
   "ebb735b9586017cf": "Get a tour of the change, with code excerpts and notes on what needs a closer look.",
   "ebd4ab6ce2d5cbed": "Use thread model settings",
@@ -13630,6 +13697,7 @@
   ],
   "ec5e89ce54bc1048": "Create link",
   "ec64197f38b8217c": "Done",
+  "ec69f8d97868d1c4": "Open VSX theme details are unavailable.",
   "ec7c2ee84df7b03b": "Branch changed · Tap to choose a new line",
   "ec7fefd3c2c8e077": "Update Bottega on your computers",
   "ec84381209552a7a": [["host"], "'s tunnel is offline"],
@@ -14110,6 +14178,7 @@
   ],
   "f685b6f885e3b148": "Back to chat",
   "f68c98020a1dcb99": "More people exist than are listed here.",
+  "f6984f01415c7949": "Open VSX returned unreadable theme details.",
   "f6a09d428343a9b9": ["View ", ["shortLabel"]],
   "f6aa056be674d440": [
     [
@@ -14348,6 +14417,7 @@
   "fa44b4c161a9e427": ["Thought (×", ["count"], ")"],
   "fa4ade06b40257a4": "All activity",
   "fa4dbbe16a2692d1": "Prepare an attachment upload",
+  "fa5e7cd6b78fa81f": "That extension package does not match the selected Open VSX theme.",
   "fa68c8daf15dc314": [["schedule"], " · Paused"],
   "fa6cef0b5ec02d3e": "Checking authentication returned an error. Check again after verifying your CLI login on this computer.",
   "fa6d4078ba835d1f": "Issues",
@@ -14470,6 +14540,7 @@
   "fc6d5dcb13f10325": "This device isn't allowed to change source control on this environment.",
   "fc81bc22e1922b68": [["mode"], " appearance"],
   "fc859072a76ba3d6": "Search people",
+  "fca3d4d32e9d71cf": "Theme files need an appearance of \"light\" or \"dark\".",
   "fcaa80e9ecc2d988": "unknown author",
   "fcac476519a8afec": "agent feedback",
   "fcac5dbd74aa519c": "On-device speech quota reached. Let the device rest or charge it, then retry.",
@@ -14620,6 +14691,7 @@
   "fec209115d4b4c5c": "Oldest first",
   "fecb660d5f347ef9": "Save ZIP",
   "fece85e66cf07c02": "Update Bottega to transcribe on an environment.",
+  "fecee82bdd64ccc9": "That extension references too many theme files.",
   "fef3136e5ce500e1": ["This connection cannot change projects in ", ["environment"], "."],
   "fef84ac0cc0dd871": "Diff too large to display here.",
   "fef8fba3d31d6e90": ["Retry uploading ", ["name"]],

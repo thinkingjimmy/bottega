@@ -3,6 +3,8 @@ import {
   restorePastedMarkdownLinks,
   serializeRenderedMarkdownFragment,
 } from "@t3tools/shared/markdownClipboard";
+// bottega: Registers the web markdown bare-link measurer moved to wordsHast in da1c492a3c.
+import "./markdown/wordsHast";
 
 describe("restoring pasted Markdown links", () => {
   it.each([

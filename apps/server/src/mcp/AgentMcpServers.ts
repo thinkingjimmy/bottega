@@ -243,7 +243,7 @@ const configFiles = Effect.fn("AgentMcpServers.configFiles")(function* (
     const value = env[variable]?.trim();
     return value === undefined || value.length === 0 ? path.join(home, fallback) : value;
   };
-  // An instance's own environment can move its home, as it does when T3 starts the agent.
+  // An instance's own environment can move its home, as it does when Bottega starts the agent.
   const variable = (instance: ProviderInstanceConfig, name: string) => {
     const value = instance.environment?.findLast((entry) => entry.name === name)?.value;
     return (typeof value === "string" ? value : env[name])?.trim() ?? "";

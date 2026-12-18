@@ -865,7 +865,10 @@ it.live("moves only this No project folder and resumes once after a lost reply",
       const cwd = there.thread.worktreePath!;
       const destination = path.join(boxState, "scratch");
       expect(path.dirname(cwd)).toBe(destination);
-      expect(yield* fs.readDirectory(destination)).toEqual([path.basename(cwd)]);
+      // bottega: Managed scratch root includes Bottega's .bottega directory alongside thread folders.
+      expect(
+        (yield* fs.readDirectory(destination)).filter((entry) => entry !== ".bottega"),
+      ).toEqual([path.basename(cwd)]);
       expect(yield* fs.readFileString(path.join(cwd, "results", "notes.md"))).toBe("# findings");
       expect(yield* fs.exists(path.join(cwd, "private.txt"))).toBe(false);
       expect(yield* fs.exists(path.join(cwd, "other-thread.txt"))).toBe(false);

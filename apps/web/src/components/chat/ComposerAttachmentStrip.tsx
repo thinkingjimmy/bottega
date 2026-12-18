@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 // bottega: The plus menu shares the same file picker as question answers.
 import { ComposerSkillMenu } from "~/bottega/skills/ComposerSkillMenu";
-import type { ComposerContextReference } from "~/lib/composerContextReferences";
+import type { ComposerContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { type ComponentProps, type RefObject, useLayoutEffect, useRef } from "react";
 
 import {

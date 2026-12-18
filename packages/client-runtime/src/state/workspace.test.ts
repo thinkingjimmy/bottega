@@ -10,7 +10,6 @@ function machine(id: string, overrides: Partial<WorkspaceEnvironment>): Workspac
     displayUrl: id,
     isRelayManaged: false,
     isEnabled: true,
-    isPinned: false,
     connectionState: "connecting",
     connectionError: null,
     connectionErrorTraceId: null,

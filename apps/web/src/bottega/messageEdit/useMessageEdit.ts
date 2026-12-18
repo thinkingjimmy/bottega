@@ -28,7 +28,7 @@ import {
   formatInlineContextReference,
   removeInlineContextReference,
   type ComposerContextReference,
-} from "~/lib/composerContextReferences";
+} from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import {
   asKnownContextRecord,
   fileContextReference,

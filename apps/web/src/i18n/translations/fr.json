@@ -981,6 +981,7 @@
     ]
   ],
   "0a1e46afca4b6be6": "Rouvrir",
+  "0a29678f5952bd2d": "droite latéral panneau diff modifications navigateur redimensionner taille chaque tous fils",
   "0a2a434b57753764": "Impossible d’activer la fusion automatique",
   "0a2bac2bff4b4966": "Workspace tabs",
   "0a38e7ce091a4db4": [
@@ -2091,6 +2092,11 @@
   "16145d56041713d5": "Gomme",
   "162c2231ff3c1679": "Recherche des fichiers de l’espace de travail...",
   "1643933e3ad3ea2c": "Charger les nouveaux commits",
+  "1645b77c83242e88": [
+    "Exécutez la CLI de Bottega sous le nom `bottega` depuis n’importe quel terminal dans WSL (",
+    ["distro"],
+    ")."
+  ],
   "1649ccefd902d891": "Compacter et envoyer",
   "1649f055993d6ad9": "Réserve de compactage automatique",
   "1650099f658e2d29": "Répondre sur une pull request",
@@ -2251,6 +2257,7 @@
   "1764defd1d3b1deb": "Appareil",
   "17705d2a5c2f4986": "actualiser disponibilité versions état d’authentification modèles sondes en arrière-plan secondes désactivé",
   "1772cf06f647b1bf": "L’enregistrement vocal a été interrompu.",
+  "1774ab1bf4f8947d": "Largeur de panneau partagée",
   "17767b6a57f72117": [
     "Ligne ",
     {
@@ -2315,6 +2322,7 @@
   ],
   "1860144bdea16f13": "Délai dépassé pour la liste des environnements du relais.",
   "18607f6ba43a8b7e": "Il n’y avait rien à nettoyer.",
+  "18617c48ad63b6fb": "Créer un fork depuis la dernière réponse",
   "186789c94ac9930b": "Utilisation : période : 7 jours",
   "186de0880630db0b": "Ouvrir l’aperçu automatiquement quand cette action s’exécute",
   "187648445dbb3bbb": "Saisissez une URL de clonage Git et appuyez sur Enter pour continuer.",
@@ -2695,6 +2703,7 @@
   "1c5bd1c48e01c189": "Identification de l’environnement",
   "1c5d25b5c3efcf91": "Transport SSE",
   "1c62465168172651": "Synchroniser la branche",
+  "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
   "1c6364f171ad0ff0": "Ajoute cette discussion annexe au prochain message du fil principal.",
   "1c63acc81dd47294": "Le manifeste de cette extension Open VSX est trop volumineux.",
   "1c683ad0ce1116f0": "Autorisé",
@@ -4164,6 +4173,7 @@
   "2b820a4804d61410": "L’hôte a refusé la fusion. Vérifiez que vous avez l’accès en écriture, que les checks requis sont passés et que la branche n’est pas en conflit.",
   "2b8428279389cdb2": "Impossible de connecter l’environnement",
   "2b8a379e9acdadd9": ["Le SDK Android et l’émulateur sont disponibles sur ", ["host"], "."],
+  "2b918a120ee107fa": "streaming partage écran confidentialité secrets",
   "2b93a48530141456": "Impossible de copier la commande de checkout",
   "2b998f08a74ca924": "Échec du flux.",
   "2b9999cdd82a2860": ["Utilisez ", ["version"], " pour une prise en charge complète."],
@@ -5321,6 +5331,7 @@
   "370aaae78d468e6b": "Cet ordinateur exécute une ancienne version de Bottega",
   "370ab0d10ab2b0a8": ["Téléchargement : ", ["downloaded"], " Mo sur ", ["total"], "."],
   "3711f35d0ee40449": "Ajout du contexte joint à ce message en cours.",
+  "371d90deafc56de4": ["Compte ", ["label"], " pour ", ["repository"], " sur ", ["host"]],
   "37217296b2d03faf": "Déplacer vers un projet…",
   "372cde75448ab688": "Fusion automatique (merge)",
   "372fde79e43bc745": [
@@ -5414,6 +5425,10 @@
   "381cb077d77f652c": "Annulée",
   "38227f5b6b4c543f": "Ouvrir ce prompt",
   "382b5d1725db7488": ["Progression du téléchargement de ", ["name"]],
+  "3835b3c7433ed636": [
+    ["variable"],
+    " est défini sur le serveur et remplace ce choix tant qu’il n’est pas supprimé."
+  ],
   "38366d977451e872": ["La délégation d'agents est désactivée sur ", ["label"]],
   "3836976622328d61": "Ce que les agents d’ici peuvent faire là-bas",
   "383ec0d25615ca90": ["Utilisez une référence 1Password comme ", ["example"], "."],
@@ -6976,6 +6991,7 @@
   "459affc39b412105": "Barre d’outils unifiée",
   "459bdd06ca72b5c2": "Aucun modèle n’est disponible pour ce fournisseur.",
   "45a0bc211c695e67": "Hôte Simlock non enregistré partout",
+  "45b09710cf223ed7": "Masquer à l’écran les adresses e-mail, les adresses IP et les clés API détectées. Certaines informations peuvent rester visibles. Le texte envoyé et copié reste inchangé.",
   "45b380abd2784dcd": [
     "Vérifié il y a",
     " ",
@@ -7595,6 +7611,7 @@
   ],
   "4aff6a945816a99f": "Noms et termes à orthographier à votre façon, enregistrés sur cet appareil.",
   "4b06ecc433d44388": "Aucune personne ayant accès ne correspond.",
+  "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
   "4b13408f82da728d": "Étape précédente",
   "4b158536bcdefb51": "Le relais a rejeté le jeton de session cloud.",
   "4b1741f3c194a123": "Supprimer les worktrees inchangés",
@@ -7884,6 +7901,8 @@
   "4dfea773d58f15a8": ["Entrée : ", ["tokens"]],
   "4e00c150291d7944": "Envoyer des fichiers vers le navigateur d’aperçu",
   "4e039697e2ab9f67": "Projet pour les fournisseurs ACP",
+  "4e15e440ba9dc3f5": "Dépôts",
+  "4e1b110c75783939": "Supprimer le remplacement",
   "4e1e3ca19a39d805": ["Nouvel appareil connecté à ", ["environmentLabel"]],
   "4e224d52b9ff3685": "Espace de travail",
   "4e2581faaf504db5": "Vérification de l’état du relais",
@@ -8593,6 +8612,7 @@
   "5446e5374cd0f737": "Rechercher dans les licences open source",
   "544ca0669101a2cc": "Cet EPUB n’a aucun package lisible.",
   "5457fbc422d4f616": "barre latérale simple boîte réception dossiers projet arborescence classique disposition",
+  "54603e12d94d2b7d": ["Compte ", ["label"], " · ", ["environment"]],
   "54604e3f4e62f601": ["Désépingler le groupe « ", ["name"], " » ?"],
   "54621b78c1154894": [
     [
@@ -9984,6 +10004,7 @@
   "637fd187f565bc6f": "échecs",
   "63863985398eafbb": "Rechercher dans toutes les icônes Lucide",
   "638e14382e89a758": "sous-agent discussion annexe fil associé clic panneau droit panneau latéral vue principale commande ctrl clic du milieu",
+  "639231705b9eebf8": "L’identifiant choisi n’est plus connecté, le compte par défaut est donc utilisé.",
   "6392f9e0f61ae70c": "Pas encore de projet",
   "639eca5ec1a73f26": "Un risque à juger",
   "63a53ebbfb2181da": ["Un thème nommé « ", ["label"], " » est déjà installé."],
@@ -11688,6 +11709,7 @@
   "72ed38b42795f9db": [["used"], " tunnels utilisés sur ", ["limit"]],
   "72f8e14b1246d224": "Répondre à cette réponse",
   "72ff7998c0bc5796": "Extraction des fichiers",
+  "73002d07c97d5cdf": "Réinitialiser la largeur de panneau partagée à la valeur par défaut",
   "730483f0d07d3c11": "La zone de saisie est occupée ; réessayez quand elle sera prête.",
   "730765790c9965e2": "La page demande un fichier.",
   "73076e4b1abe7154": "Modèle OpenRouter",
@@ -12037,6 +12059,7 @@
       }
     ]
   ],
+  "7617d40445b3d64c": "Utiliser la même largeur de panneau de droite dans chaque fil",
   "76182af1ca82e194": "Approuvée",
   "761dcc4ab9495a43": "Attente des E/S disque",
   "7620ccd8545bfb0d": "Accordez chaque autorisation, puis continuez.",
@@ -14353,6 +14376,7 @@
   "8c4d63afc3ec27fc": "Espace disque faible",
   "8c50f508a32ef536": "Chemin du binaire Muse Code sur cet environnement. Connectez-vous avec muse login sur cet hôte.",
   "8c543c73a3b7c3f5": "Retirer un serveur MCP",
+  "8c55d525001ecbb6": "Propriétaires de dépôts",
   "8c5e9c0debffcc50": "Échec de la connexion du flux de l’appareil. Reconnexion…",
   "8c5f332ff347a550": "Checkout prêt",
   "8c601b3e4fbc2b12": "Prélever une couleur sur le dessin",
@@ -14677,6 +14701,14 @@
   "90678cefd1e1704a": "Continuer vers la connexion",
   "906ff163a619191c": "Utiliser plutôt un code d’appairage",
   "9073d6f8546ef5b2": "Ouverture",
+  "9074ac3bf0bf490a": [
+    "Cet identifiant n’est plus connecté, ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " utilise donc le compte par défaut."
+  ],
   "9079cb6102d596dd": "Ce profil de navigateur n’existe plus.",
   "907b5ce7da231235": "Données binaires non valides dans le texte enrichi.",
   "908211dc25baaa25": "Réessayez. Si l’échec persiste, copiez les diagnostics.",
@@ -15402,6 +15434,13 @@
   "984d1a8ef47aef2a": "Aucun modèle ne correspond.",
   "98523561eba124b7": "Gérer les messages en file d’attente",
   "9853fc48123a72bc": ["Échec · ", ["label"]],
+  "985671631c3dd1db": [
+    "Installé dans WSL (",
+    ["distro"],
+    ") dans ",
+    ["path"],
+    ". Ouvrez un nouveau terminal WSL pour l’utiliser."
+  ],
   "9857884318f5d36c": ["Exécute ", ["run"]],
   "985e9f1dac7c604e": "Rechercher des projets",
   "9864e63ca4ff358a": "Fermer la zone de saisie",
@@ -16324,6 +16363,7 @@
   "a2095e1dd5ceb0a2": "Max",
   "a20baba0c6f9c47f": "Connecter un environnement",
   "a20c235845dc6f7e": "Idées et statut",
+  "a21254b9f28477f8": ["Compte ", ["label"], " pour ", ["repository"]],
   "a21b972592cbd8b3": "typographie texte niveaux de gris anticrénelage macos fin",
   "a21dc78925a16ea3": "L’app de bureau a repris sans installer la mise à jour préparée.",
   "a225a064cdcfc41a": [["target"], " n’a pas encore approuvé cet appareil."],
@@ -16660,6 +16700,7 @@
   ],
   "a5352b78d2b927b7": "Appareils sur le même réseau",
   "a538d89b4873328e": "Présentation",
+  "a53fb5c2c4ea1862": "Compte par défaut",
   "a54148101058f077": "Aucune tâche ne correspond à cet environnement et à ce projet.",
   "a542fb9f1bf0b2ca": ["Fusionné dans ", ["branch"]],
   "a5437760533707ed": "Impossible d’ouvrir une nouvelle zone de saisie",
@@ -16924,6 +16965,7 @@
   "a807787449ddd55c": "Impossible de décoder cette image.",
   "a80be162a9d3b484": "Filtrage du silence",
   "a815cf9061406c28": "Développer tous les fichiers",
+  "a81738c75c1f0847": "Mode diffusion",
   "a8175464e9a87042": "Plus d’options d’approbation",
   "a82383a6f48cd9fa": "Partiellement disponible",
   "a824388ecd1a8b4d": [
@@ -17253,6 +17295,7 @@
     ["url"]
   ],
   "aaa8d2ef5b9ce1ab": "Enregistrer la vidéo",
+  "aaa9c9ba42349d8f": ["Supprimer le remplacement pour ", ["name"]],
   "aaab386121a03a5d": "Démarrage de l’appareil…",
   "aaaf9d1c347e7d96": "Échec de l’épinglage du fil",
   "aaafb6a4f3355d07": "Diviser le terminal horizontalement",
@@ -17809,6 +17852,7 @@
   "afeb64b247fd2852": "Créer et cloner",
   "aff7657b5ab55048": "Aucune mise à jour disponible",
   "aff8be65739d9246": "Arrêter l’enregistrement",
+  "affaa9baf4210546": "Par défaut",
   "b008411ac60dead5": "Exécuter la distribution WSL sélectionnée en parallèle de Windows. Les projets restent sur leur système de fichiers actuel.",
   "b00acc791a8e0a29": "En avance sur le rythme",
   "b016de90ff290505": "Écouter Clic",
@@ -18336,6 +18380,7 @@
     ["stage"],
     "."
   ],
+  "b4761d662bed1fc9": "Impossible de créer un fork depuis la dernière réponse.",
   "b47f9ea4d37a84da": [
     [
       "count",
@@ -18615,6 +18660,7 @@
   "b76bd86598f18228": "Joignable",
   "b780399197ca41d0": "Terminer la configuration du raccourci",
   "b7820a37d8ff1918": "Les dépôts situés dans ce dossier font partie du projet dès qu’ils s’y trouvent. Ajoutez un dossier pour en intégrer un situé ailleurs.",
+  "b782e83d7a9d58a7": "Utilise la même largeur de panneau de droite dans chaque fil. Si désactivé, chaque fil conserve sa propre largeur.",
   "b7839c9072cf0aa7": "Ajouter une route",
   "b787aa9ced655c64": "Ordinateur portable",
   "b7a1a073345a3ad3": "Bottega will restart once to switch distributions.",
@@ -19177,6 +19223,13 @@
   "bd3cdefd7c725f7f": "Saisissez plutôt son adresse et un code d’appairage fourni par cette machine.",
   "bd4222786f070821": "Supprime les captures du navigateur enregistrées après ce nombre de jours. Les liens vers les anciennes captures ne s’ouvriront plus.",
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
+  "bd480dc81e5c8fcd": [
+    "Installé dans WSL (",
+    ["distro"],
+    ") dans ",
+    ["path"],
+    ", qui n’est pas encore dans votre PATH. Ajoutez son dossier à votre PATH pour exécuter `bottega`."
+  ],
   "bd4f319919f61b8c": "Exécution interrompue",
   "bd552766bcbbe3b3": "App de bureau",
   "bd598e96a97b1bce": "automations offline queue mailbox messages",
@@ -20817,6 +20870,13 @@
   "cdda050d769e26c1": "Afficher/masquer le panneau des détails du fil",
   "cddc988a3dec56bf": "Utilise le dernier commit de la branche distante suivie par la branche de base, même si son nom diffère. Sinon, utilise la branche du même nom sur origin. Utilise votre branche locale si cette branche distante n’existe pas.",
   "cddefc89c74b753c": "Échec des mises à jour des fournisseurs",
+  "cdea84304882e4b6": [
+    "L’identifiant avec lequel les pull requests de ",
+    ["repository"],
+    " sont lues et écrites. Par défaut suit le propriétaire ",
+    ["owner"],
+    " dans les réglages de Gestion de versions."
+  ],
   "cdf1acc35d738b49": "Appareil",
   "cdf3d054142d3cdc": [
     ["label"],
@@ -21508,6 +21568,7 @@
   "d46fa2743ebbb495": ["Mise à jour de ", ["providers"], " en cours."],
   "d4703b165d6e7c97": "Personnalisé…",
   "d472f574a42a836f": "Épaisseur du trait",
+  "d474542c17ada902": "Ajouter un remplacement",
   "d475af445162f952": ["Port ", ["port"], " redirigé"],
   "d476966d0432c477": ["Réinitialisé ", ["time"]],
   "d485924edc843cf7": "Impossible de démarrer sans projet",
@@ -22175,6 +22236,7 @@
   "d9bbb9ad8b910a4f": "Votre prochain message redémarre l’agent. Cette conversation est conservée.",
   "d9c64da1818935e9": ["Bottega sur ", ["host"], " a envoyé une réponse inattendue"],
   "d9ce10afe3ca173a": ["Le Bottega Connect de ", ["environment"], " est hors ligne"],
+  "d9d03bb9f1e156ab": ["Compte ", ["label"]],
   "d9d6b8c53b3b324f": "Détails de connexion",
   "d9d8a9c7240fe119": ["Alertes activées pour : ", ["alerts"], "."],
   "d9d94f6262580527": [["actionRequired"], " sur ", ["total"], " en attente d’action"],
@@ -22316,6 +22378,7 @@
   ],
   "db6a463e0ab588d4": ["Extraction de ", ["name"], "."],
   "db71c0643c33a4eb": "L'exécution sélectionnée",
+  "db7510b9fd01d062": "Remplacements",
   "db7559738bc38ba6": "utilisation des fournisseurs jetons dépenses coût API limites d’abonnement",
   "db8a12ebaa37d796": "Plus de 1 Mo",
   "db8f903a7fe7f4bc": "Ce paquet d’extension ne correspond pas à la licence annoncée.",
@@ -24051,6 +24114,7 @@
       }
     ]
   ],
+  "ecc1823f3b7b99dc": ["Compte ", ["label"], " pour ", ["owner"], " sur ", ["host"]],
   "ecc34acb8b61856f": "Modifier un message en file d’attente",
   "ecc35ea624018864": [
     [
@@ -24273,6 +24337,14 @@
   "ee5d3169444bf0f9": "Échec du retrait du projet",
   "ee651b1d47da38e8": "Inclut le texte et les contrôles de l’app capturée.",
   "ee67cef9360aadab": "Le raccourci clavier n’a pas été enregistré.",
+  "ee6b90e6f14ca6b5": [
+    "Par défaut (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "ee6bc2d35d8ee040": [
     "Collez ceci dans ",
     ["block"],

@@ -164,6 +164,7 @@
   "026237597d7cf82d": "Aguardando um monitor",
   "0271e6dad3cf4bac": "Escolher uma opção no navegador de pré-visualização",
   "027d07300132b7bb": "Fechar pré-visualização do dispositivo",
+  "027f403ccd41459f": "A pesquisa do Open VSX não está disponível no momento.",
   "0288c52240119494": [
     [
       "count",
@@ -234,6 +235,7 @@
     ]
   ],
   "037a4916bf2b0460": ["Não foi possível decodificar o catálogo de conexões local: ", ["cause"]],
+  "037fb626ffb2a749": "Esse pacote de extensão tem arquivos demais.",
   "03860d65c4052ab5": "Verificando quais máquinas já estão vinculadas…",
   "0393de22f4c75ab3": "Chats paralelos",
   "03964e427345c66f": "Esta pré-visualização excede o limite de tamanho. As alterações mostradas estão incompletas. As contagens incluem todas as alterações.",
@@ -763,6 +765,7 @@
   ],
   "0e2233fb297f7c07": "Os intervalos devem ser de pelo menos 1 minuto. Atualize este intervalo antes de salvar.",
   "0e2fac3a29f00795": "Comando interrompido",
+  "0e3160abf579fbe3": "Essa resposta de checksum do Open VSX é inválida.",
   "0e39fcdf4b153508": "Mais painéis",
   "0e43d97c7b6e8181": [
     "O login deste dispositivo em ",
@@ -774,6 +777,7 @@
   "0e54bead1984a4c7": "Esta ação não pode ser desfeita.",
   "0e7073cce8b153c8": "Não foi possível executar a tarefa",
   "0e7c41f9168ff3d4": "Este dispositivo não conseguiu preparar a conexão",
+  "0e8dde6012141c76": "IDs de tema só podem conter letras minúsculas, números e hífens.",
   "0e92865e18bc4a40": "Não foi possível atualizar a conclusão automática",
   "0eac66517269efa7": "Dados",
   "0eacc25529bfcee6": "Carregando atividade ignorada…",
@@ -1237,6 +1241,7 @@
   "184c8e3ca6fa77ec": ["atrás de ", ["branch"]],
   "185e40f146327a75": "Salvando imagem…",
   "1860144bdea16f13": "A listagem de ambientes do relay atingiu o tempo limite.",
+  "18617c48ad63b6fb": "Criar fork a partir da última resposta",
   "1862a9ce101c12ef": [
     [
       "count",
@@ -1435,6 +1440,7 @@
       }
     ]
   ],
+  "1b5616c4e07395de": "Coleções de temas precisam de um ID e um rótulo válidos.",
   "1b5ae1eb8c0df5a5": [
     "Usando ",
     ["usage"],
@@ -1486,6 +1492,7 @@
   "1beaf4a85c14844b": "Código de pareamento",
   "1c044052eb832c83": ["Entre no ", ["product"], " para conectar este ambiente."],
   "1c536540feb64924": "Atualizar mensagem na fila",
+  "1c56b4b9364b22d4": [["description"], " não está no pacote da extensão."],
   "1c58480c6ab4f8f5": [
     [
       "status",
@@ -1501,6 +1508,7 @@
     ]
   ],
   "1c62465168172651": "Sincronizar branch",
+  "1c63acc81dd47294": "O manifesto dessa extensão do Open VSX é grande demais.",
   "1c7d050a23500052": [
     [
       "count",
@@ -1601,6 +1609,7 @@
   ],
   "1dee05196915a0c0": "Mini PC",
   "1dfec1c0298657df": "linha",
+  "1e04834c2ea257b5": "Não foi possível importar com segurança um ou mais temas de cores dessa extensão.",
   "1e1462aa94650d01": "Não foi possível salvar o download",
   "1e1ed38dd443dc18": [
     [
@@ -1763,6 +1772,7 @@
       }
     ]
   ],
+  "1fa5fc7da32a345d": "O Open VSX retornou detalhes de tema malformados.",
   "1fb72ef67210fc7b": "Informe um nome para esta conta.",
   "1fb972d0cb05caab": [["used"], " / ", ["max"], " tokens"],
   "1fbb9b3b758e0d32": "Guia",
@@ -2279,6 +2289,7 @@
   "280c97ea2a4db41e": "Carregando a imagem…",
   "280f5129804c69ed": [["label"], " (opcional)"],
   "2820e65c890f459c": "enviar mensagem",
+  "2824b01c94cdc642": "As variantes do tema precisam ser um objeto.",
   "282ea8ade30077e7": "Você",
   "283d4534fc9560c4": "O relay retornou o status de outro endpoint de ambiente.",
   "28494052dfb4647a": [
@@ -2547,6 +2558,7 @@
   ],
   "2d305326dda2e5da": "Padrão do sistema",
   "2d4a87c5a5983b82": "Entendi",
+  "2d4b659296aa63ad": "Manifesto da extensão",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -2597,6 +2609,7 @@
   "2e3539a242bc0579": "subagente",
   "2e463c1f880b8d56": "Mensagem de commit",
   "2e5badbe08105457": "Não foi possível removê-lo da sua conta.",
+  "2e694fc04d46f45a": "O Open VSX retornou uma resposta ilegível.",
   "2e6a07a7d9171845": ["As notificações exigem ", ["product"], " nesta build do app."],
   "2e7e31ce49484ffa": [
     "Abre a thread. Deslize para a esquerda para ver as ações ",
@@ -2852,6 +2865,7 @@
   ],
   "330909a8f9f827e3": [["project"], ", trabalhando"],
   "331454758e2521c6": "Adicionar novo projeto",
+  "331d927b0401fd43": "Os includes do tema estão aninhados demais.",
   "331f996f662b518c": "Aguardando revisão",
   "3326a14ee3ac5341": "Adicionar ao chat",
   "3343b2674db91910": [
@@ -3457,6 +3471,7 @@
   "3d2a1aac654b24e8": "Detalhes indisponíveis",
   "3d487b1b50bfa8ae": "Abre a thread. Deslize para a esquerda para reabrir.",
   "3d4be11b053efa4a": ["Rota ", ["position"], " de ", ["count"]],
+  "3d51a008799623ef": ["O ID de tema \"", ["id"], "\" é reservado."],
   "3d544795d27b02ee": "Tente copiar novamente.",
   "3d57efc5e941cd4b": "Threads",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -3485,6 +3500,7 @@
   "3dc87739c7bec663": "Não foi possível editar a mensagem",
   "3dd684fce2f7fd48": "Pesquisar modelos de transcrição",
   "3dd825618f648e2b": "Erro",
+  "3dd8c94d9649c4fd": "Arquivos de tema precisam conter um objeto JSON.",
   "3ddb2a7139c59fb9": [
     [
       "list",
@@ -4010,6 +4026,7 @@
       "v": "v"
     }
   ],
+  "470973131e369710": "Esse pacote de extensão ultrapassa o limite seguro de importação ao ser expandido.",
   "470e06009bb38fb8": "Indisponível · toque em reproduzir para tentar novamente",
   "47108fe98735eb17": [
     [
@@ -4213,6 +4230,7 @@
   "4ae4eca99dafb0dc": "Este dispositivo está aguardando aprovação no host.",
   "4ae50f4e814f3569": "Mantém threads relacionadas de uma máquina juntas na lista de threads, com threads de outros projetos e máquinas. Os agentes dela podem ler e alterar grupos. Ative em cada máquina. Toque e segure uma thread para adicioná-la a um grupo, ou o título de um grupo para renomeá-lo ou desagrupá-lo.",
   "4ae5ac137a95b084": "Não foi possível atualizar a meta",
+  "4af9ddcb8e34d86e": "Essa extensão de tema é grande demais para importar com segurança.",
   "4afa63da40a79c24": "Sistema",
   "4aff4e6968acdaf6": [
     [
@@ -4329,6 +4347,8 @@
   "4d258e6c91caf3af": "Não foi possível baixar o anexo. Verifique a conexão e tente novamente.",
   "4d2f2a8680252882": "Saída",
   "4d4fa2e9cff279f9": [["label"], " ativado"],
+  "4d514e1225a5edba": "Não foi possível abrir esse pacote de extensão do Open VSX.",
+  "4d61476f04edf4a9": "O Open VSX retornou uma resposta inesperadamente grande.",
   "4d6357db248a5f94": [
     "Fechar ",
     [
@@ -4567,6 +4587,11 @@
       }
     ]
   ],
+  "52655ea85f8fb5ab": [
+    "As variantes do tema não podem repetir a aparência base \"",
+    ["appearance"],
+    "\"."
+  ],
   "5266106ddeaa19ff": [
     [
       "count",
@@ -4622,6 +4647,7 @@
     " ou remova-a do rascunho."
   ],
   "532d9646ee667aa4": "Digite um endereço ou um link de pareamento.",
+  "5333882d6c788a59": "Arquivos de tema precisam de um objeto colors.",
   "5339ba60011cc1f8": "Descrição da issue",
   "534ca1f3a56c84db": "Abrir configurações",
   "5361d09fdf72c0cd": "este computador",
@@ -4741,6 +4767,7 @@
   "555d792279c01c80": "Rebase e merge",
   "555e3c912448961b": "Contexto",
   "55632635233da81b": "Resumindo mensagens anteriores para liberar espaço…",
+  "5567f39cde88160b": "Esse tema do Open VSX falhou na verificação de integridade.",
   "5576fbfe6ee82d77": "Carregando threads…",
   "557747946b659500": "Funciona com qualquer host do Bottega conectado. As tabelas Base ficam nos bancos SQLite locais do projeto e as criações do Open Artifact são salvas localmente; itens excluídos vão para a lixeira com opção de desfazer.",
   "557a6e22489fb58d": "Seção Trabalhando",
@@ -4978,6 +5005,7 @@
       }
     ]
   ],
+  "5a9071da109c45cb": "Esse arquivo de tema não é um JSON válido.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -5015,6 +5043,7 @@
   "5b5b588ee3da3387": "Cancelar adiamento personalizado",
   "5b5ed7a7a3fd3c62": "Objetivo definido",
   "5b60debdda719afc": "Sem resposta no momento.",
+  "5b6419104919e4c6": "Arquivos de tema precisam de um nome (48 caracteres ou menos).",
   "5b7a10450b9b39b8": "Nenhum resultado",
   "5b846858b8f65524": [
     {
@@ -5366,6 +5395,7 @@
   "6302509a41c43566": "Adicione um ambiente em Configurações para navegar pelas issues dele.",
   "6303d25312581389": "Tentar o diff novamente",
   "63163a401eaea6cc": "Seu prompt foi mantido no rascunho do projeto.",
+  "6319cbefc79efd83": "O Open VSX retornou uma resposta de detalhes inesperadamente grande.",
   "631cdfb02e12bd33": "Desarquivar projeto",
   "6321741d2a855181": "Este ambiente não tem um endpoint de conexão salvo.",
   "63288c286cbe98fd": [
@@ -6207,6 +6237,11 @@
   ],
   "7057dfdf5b53a7fa": "My computers",
   "706a381ab54273c1": "Nenhum login no app foi anunciado. Siga a documentação do provedor para concluir a configuração.",
+  "707881616f159f66": [
+    "Este arquivo de tema usa uma versão não compatível. Esperado: ",
+    ["version"],
+    "."
+  ],
   "70989c70aca57392": "Não enviadas",
   "70adb681adb3ebd4": [
     [
@@ -6251,6 +6286,7 @@
       }
     ]
   ],
+  "71a445a24349db4f": "Esse pacote de extensão tem metadados ZIP64 não compatíveis.",
   "71ad2e0105adec60": "Não foi possível exibir a pré-visualização do arquivo.",
   "71b67c1bc402a020": "Carregando registros…",
   "71c234bec79ffadf": "Sincronização de palavras",
@@ -6486,6 +6522,7 @@
   "75a44bdd14d5f8f2": "Comentar",
   "75ae5b22718a4133": "gerenciar ambientes",
   "75aebd806f505fd2": "Não foi possível baixar o modelo",
+  "75c450c2fa57ab13": "Esse tema do Open VSX não tem um checksum legível.",
   "75c9bfc379dc7215": "Entrada sem cache",
   "75e52cedfdbdcedd": "Falha ao analisar o patch. Mostrando o patch bruto.",
   "75e822908134c8ee": "Abrir detalhes",
@@ -7064,6 +7101,7 @@
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "7f463c58b28ebd44": ["Current version ", ["version"]],
   "7f4aa5f6eee7e85e": "Salvar e ativar",
+  "7f5db54c4b687546": "Essa extensão não contém temas de cores.",
   "7f6dda27bd0ba283": [["message"], " Escolha outro modelo."],
   "7f6eb839da3a326f": "Pode ler e agir em PRs",
   "7f700cec3baf64a3": [
@@ -7404,6 +7442,7 @@
   "84e3d9146dd3e79f": "Esta conexão ainda usa as permissões antigas, então algumas ações podem não estar mais disponíveis. Pareie novamente usando um novo link com as permissões de que você precisa.",
   "84ec642b2291157b": "Atualizar um projeto",
   "84efc629c189806a": [["project"], ", precisa de você"],
+  "84f1da06fe6a969e": "O Open VSX retornou uma resposta de pesquisa ilegível.",
   "84f4cf2931251360": "Envie um feedback para recusar esta solicitação",
   "84f52e0e6608a31c": ["O próximo envio mantém todos os ", ["tokens"], " tokens do histórico"],
   "850ba6fd38377f70": "Não foi possível parar de compartilhar",
@@ -7680,6 +7719,7 @@
       }
     ]
   ],
+  "891e0ec4c7b45484": "Tema do VS Code",
   "89225c450ff7f5a6": [
     "Alguns conteúdos de arquivos não estão disponíveis. Abra ",
     [
@@ -7698,6 +7738,7 @@
   "895ce63c150664bc": "Os trechos ficam ocultos até o guia ser reescrito para o head atual.",
   "895fa5806e9d7771": ["Áudio · ", ["size"]],
   "89607fc089432360": ["Limpar o cache de ", ["environment"], "?"],
+  "8960d0b3fbb841c4": "Esse pacote de extensão tem um diretório ZIP inválido.",
   "8961edb3139b2008": "tarefa em segundo plano",
   "89761ede903fb92e": "Não disponível neste ambiente",
   "897828fd7229e34a": "Grok, Composer e Auto usam esta cota.",
@@ -7715,6 +7756,7 @@
     ["product"],
     ". Se não foi você, remova-o em Configurações → Acesso no Bottega de cada computador."
   ],
+  "89d828d37f0323e9": "Essa extensão contém temas de cores demais para importar com segurança.",
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -7748,6 +7790,7 @@
   ],
   "8a79c29136eccfc5": "Perguntas a considerar",
   "8a7a1bd1c71a8b0c": "Aprovados",
+  "8a864eb35972718e": "Adicione pelo menos um papel de cor ao arquivo de tema.",
   "8a87fc86137536a5": "Planilhas",
   "8a8c007a40e085a1": "Resumo obrigatório para solicitar alterações…",
   "8a8ff278f0e01f14": "Atualizar ambientes na nuvem",
@@ -8318,6 +8361,7 @@
     ]
   ],
   "91c3bfc16eff1f65": "Pesquisa de arquivos",
+  "91c6c1ad2a9d6a9c": "Não foi possível baixar esse tema do Open VSX.",
   "91ca3ba7b2f9d6b6": "Nenhum outro ambiente na nuvem vinculado.",
   "91d4bb5c268624f3": "Atualizar",
   "91d9b01ea9009bb3": "Fechar filtro de rótulos",
@@ -8582,6 +8626,7 @@
       }
     ]
   ],
+  "95745db4630ee73f": [["description"], " tem metadados de tamanho ilegíveis."],
   "95893f3af79e8bf9": ["Modelo do ", ["provider"], " indisponível"],
   "958ec4f90d68fdc9": "A ação de controle de versão falhou.",
   "95954cda3130bded": "Envie o feedback da aprovação sem anexos nem contexto adicional.",
@@ -8718,6 +8763,7 @@
     ["request"],
     ". O prompt preenchido é tudo o que o agente vê."
   ],
+  "97bc0c1adce990b6": "Os detalhes do tema no Open VSX não estão disponíveis no momento.",
   "97be0bc26acbaf9b": "Não foi possível mover a thread",
   "97c5edf5963a188d": "Listar servidores MCP",
   "97dc8d17b7903d75": "Atualizar",
@@ -9106,6 +9152,7 @@
     ]
   ],
   "9c14882e16c9eef8": "Escreva em Markdown…",
+  "9c16b6c4dda2ddbd": "Esse pacote de extensão não tem diretório ZIP.",
   "9c1ae7fa9c9b2d0d": "As etapas anteriores não são mostradas.",
   "9c1bd163f5d267d7": "Pedido",
   "9c239cd8bbce4799": "Nome da conta",
@@ -9209,6 +9256,7 @@
   "9d66c6d090b00f0d": "O acesso à câmera foi negado para este app. Abra os Ajustes para permitir.",
   "9d82ebf35bfb4043": "Nada aconteceu aqui ainda.",
   "9d8419ae066f8832": "Reordenar",
+  "9d8ceefbe758be27": [["description"], " é grande demais."],
   "9d90749256c2e447": ["Abrir navegador, ", ["title"]],
   "9d9449dceadb1b2c": [
     [
@@ -9739,6 +9787,7 @@
   "a70213a92747bc79": [["count"], " trabalhando"],
   "a7035bda0397843c": "Não foi possível cancelar a movimentação",
   "a707480bc6b4d1ff": "Não foi possível importar a chave privada DPoP.",
+  "a70a730797ff0829": "Essa extensão do Open VSX não tem um manifesto legível.",
   "a71dbfe78544267d": ["Excluir ", ["title"]],
   "a71ffae963a09dca": "Selecione uma configuração",
   "a72b2a4a4dc82085": "Salvando esboço…",
@@ -9770,6 +9819,7 @@
   "a7a9ea62d26dafec": ["Solicitar revisão da equipe ", ["login"]],
   "a7ae4d73f8f95762": ["O relay não conseguiu acessar o endpoint do ambiente (", ["reason"], ")."],
   "a7b5526677a20ae6": "Executar em",
+  "a7bcc4ed3e4e3383": "Esse tema do VS Code não tem a cor \"editor.background\", então não há base para criar uma paleta.",
   "a7bebb258ce00a08": [["count"], " máquinas estão quase sem espaço em disco"],
   "a7bf7ffd893e5bb7": "Digitar no navegador de pré-visualização",
   "a7c420e54506ca34": "Rastreadores de issues",
@@ -9895,6 +9945,7 @@
   "a9e030bdffdd83ec": "Um novo dispositivo",
   "a9f9bb45dcc92624": "Salvar plano no workspace",
   "a9fc75232c0c5868": [["ms"], " ms"],
+  "a9fea5530c531a91": "Os includes do tema contêm um ciclo.",
   "aa068f21963581f9": ["Não foi possível excluir o catálogo local de conexões: ", ["cause"]],
   "aa0df4eab06f5182": "Letras",
   "aa1821390e8c368e": "Não foi possível enviar o código de verificação.",
@@ -10009,6 +10060,11 @@
   "ad14937d0c6903d6": "Editar",
   "ad23f0f364e5ddc1": ["Falha ao conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este arquivo compactado contém mais de 2.048 entradas.",
+  "ad2f325760285323": [
+    "A cor de \"",
+    ["role"],
+    "\" precisa ser uma cor CSS literal, como oklch(0.62 0.2 280)."
+  ],
   "ad352b58c5eb029f": "Em execução",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Turno parado; o agente ainda está encerrando",
@@ -10278,6 +10334,7 @@
   "b194c0c461e28712": ["Feedback enviado para a OpenAI.\n\nID da thread: `", ["feedbackId"], "`"],
   "b1aa1415f4b1aef4": "Ler perguntas pendentes",
   "b1ae8148afe613c6": ["Concluída há ", ["time"]],
+  "b1af34ecfb358375": [["description"], " não é um JSON válido."],
   "b1b8ae88be7ecccd": [
     "Mesclar #",
     ["number"],
@@ -10450,6 +10507,7 @@
     ["stage"],
     "."
   ],
+  "b4761d662bed1fc9": "Não é possível criar um fork a partir da última resposta.",
   "b47f9ea4d37a84da": [
     [
       "count",
@@ -10773,6 +10831,7 @@
   "ba513bd51a61d626": "Autenticado",
   "ba5546045af86fc2": "Tamanho da fonte",
   "ba7bbbdfc8f0f5ed": "Fechado",
+  "ba7d611583efec3f": ["O CSS do tema precisa ser um texto de até ", ["max"], " caracteres."],
   "ba8451a3828bc177": "Anexo do rascunho",
   "ba89a58d81ff14d9": "Ficou offline por um tempo, então o túnel do Bottega Connect foi removido. Inicie o Bottega naquele computador e atualize-o para a versão mais recente para reconectar.",
   "ba8ca8505f83237b": [
@@ -11247,6 +11306,7 @@
   "c2df5bdda884d8bc": "Transferir a thread para um worktree do git",
   "c2e01983b55f8e79": "contas de provedores",
   "c2e2e420465925fb": "Todos",
+  "c2e3c3c3b63ea680": "O Open VSX demorou demais para responder.",
   "c2e9b932ea44799a": "Sair do picture-in-picture",
   "c305b8ae86a6c84e": [
     "Segmento ",
@@ -11484,6 +11544,7 @@
   "c692c133fd042255": "Desconectar",
   "c697fb7652f28276": "Nenhuma issue ou solicitação de alteração correspondente",
   "c6a62a801b7b9054": "Fazer push no branch padrão?",
+  "c6b2ce032370ce8d": "Essa extensão não tem temas de cores compatíveis.",
   "c6b68b5251170cac": "Enquanto o agente está em execução",
   "c6ccd6adb1eecab8": "Salvo. Digite um novo token para substituí-lo",
   "c6cf90f7bf8cd51f": "Submódulos do worktree",
@@ -11668,6 +11729,7 @@
   "cacc8dd12438a3e0": "Usar transferências de threads",
   "cade4b3919fbf44c": "Executar JavaScript",
   "cae1a7e34f4bb4f7": "Oculto nos seletores de projeto. As threads e os arquivos são mantidos.",
+  "cae547f9f04e2b93": "As variantes do tema só podem se chamar \"light\" ou \"dark\".",
   "cae675e4fe1f0bae": ["renova em ", ["duration"]],
   "caf3f25b645c4205": "Objetivo concluído",
   "caf735e5a127b2cf": "Remover chave do ambiente",
@@ -11823,6 +11885,7 @@
   "cdf6b33794300dfa": "Turn off notifications",
   "ce0aeaa2e95f8368": "Mesclando…",
   "ce1b5bbd4fb7b003": "Revisões",
+  "ce1beeedeb1b46a6": "O caminho do tema sai do pacote da extensão.",
   "ce2136b36f87b655": "Conecte este ambiente para alterar as configurações dele.",
   "ce252445ae0cc578": "Uso atualizado",
   "ce2c6aa6b8e857c1": [
@@ -12218,6 +12281,7 @@
   "d4111b58decfa721": "Horário de redefinição indisponível",
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "Ver instruções",
+  "d433b9cbdfdd059a": "Esse pacote de extensão tem uma taxa de compressão insegura.",
   "d434264a12bbb47c": "Outros modelos",
   "d43448961c49d5b8": "Notificar este telefone quando um Agent terminar",
   "d43bc620c41b02e2": ["Modelo local · ", ["size"]],
@@ -12303,6 +12367,7 @@
     ["command"],
     "."
   ],
+  "d5dfb268e502f3b3": "As cores do tema precisam ser objetos.",
   "d5fee41d56b41893": "Trecho do arquivo",
   "d600a23042aca16a": {
     "t": "Select",
@@ -12384,6 +12449,7 @@
   "d6f44d120a640f67": "Animação sem título",
   "d6fc8b1c41dc890e": "Nenhum modelo disponível",
   "d709f5b9ca38b7d9": "Enviando…",
+  "d714ff16813afa89": "Esse tema do Open VSX tem um checksum inválido.",
   "d718fdf33b5ef28a": "Sua próxima mensagem inicia uma sessão nova. O agente não verá as mensagens anteriores desta thread.",
   "d71d9f0421ae5254": [
     "O app ",
@@ -12426,6 +12492,7 @@
   "d7b9e42894b5f221": "Preparando pré-visualização da imagem...",
   "d7bbfa130e6339e5": "Cancelar importação",
   "d7bdf02787f3c1b2": ["A política da sua organização não permite o provedor ", ["label"], "."],
+  "d7c1bbca6cd628f4": "O caminho do tema não é um caminho relativo seguro no pacote.",
   "d7cc941298fa5884": "Arquivos indisponíveis",
   "d7d0dd94404b3440": [["computer"], ", ", ["status"]],
   "d7d246c541306dd2": "Tente outra pesquisa.",
@@ -12710,6 +12777,7 @@
   "db6e935f737ae3c0": "Mensagens, rótulos e títulos acompanham este tamanho.",
   "db714e2e3e4ef7a4": ["Não foi possível carregar os ambientes do ", ["product"]],
   "db75c621532c2eac": "Estado",
+  "db8f903a7fe7f4bc": "Esse pacote de extensão não corresponde à licença anunciada.",
   "db921bb452fb64db": "Pronto para configurar",
   "dba32c047867fc75": "Sistema de design",
   "dba6aca151bdb6df": "Configurar opções de Design",
@@ -12830,6 +12898,7 @@
     ["organization"],
     " não permite importar cookies do navegador."
   ],
+  "dd60a46ac888eaea": ["\"", ["role"], "\" não é um papel de cor de tema compatível."],
   "dd60f32ec278b01d": "Ferramentas do agente",
   "dd633616606eb095": "Pesquisar rótulos",
   "dd7a0e610bf902ea": ["Interrompido · ", ["label"]],
@@ -13266,6 +13335,7 @@
   "e2b5f170e6809236": [["guestName"], " é convidado"],
   "e2b627ac127b8f23": ["O servidor retornou o status ", ["status"], "."],
   "e2c145d54ad3df58": "Remover créditos de agentes ao mesclar",
+  "e2d0451ba6d5d4b9": ["O \"", ["name"], "\" do tema precisa ser uma cor CSS literal."],
   "e2dd1df33d37f171": "Limite de uso do ChatGPT atingido",
   "e2e8254c030c566c": "Oculto para o agente",
   "e2e8d16bb34d30c9": "Muito alto",
@@ -13788,6 +13858,7 @@
   "eb9a5eca00ab1289": "Configurar um servidor MCP",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Comentário de revisão",
+  "ebae9b409a1fa046": "O Open VSX retornou um manifesto inesperadamente grande.",
   "ebb18a7a7d62c401": "Aprovado",
   "ebb735b9586017cf": "Receba um tour da alteração, com trechos de código e notas sobre o que merece um olhar mais atento.",
   "ebd4ab6ce2d5cbed": "Usar as configurações de modelo da thread",
@@ -13808,6 +13879,7 @@
   ],
   "ec5e89ce54bc1048": "Criar link",
   "ec64197f38b8217c": "Concluída",
+  "ec69f8d97868d1c4": "Os detalhes do tema no Open VSX não estão disponíveis.",
   "ec7c2ee84df7b03b": "O branch mudou · Toque para escolher uma nova linha",
   "ec7fefd3c2c8e077": "Atualize o Bottega nos seus computadores",
   "ec84381209552a7a": ["O túnel de ", ["host"], " está offline"],
@@ -14296,6 +14368,7 @@
   ],
   "f685b6f885e3b148": "Voltar ao chat",
   "f68c98020a1dcb99": "Há mais pessoas do que as listadas aqui.",
+  "f6984f01415c7949": "O Open VSX retornou detalhes de tema ilegíveis.",
   "f6a09d428343a9b9": ["Ver ", ["shortLabel"]],
   "f6aa056be674d440": [
     [
@@ -14543,6 +14616,7 @@
   "fa44b4c161a9e427": ["Raciocínio (×", ["count"], ")"],
   "fa4ade06b40257a4": "Toda a atividade",
   "fa4dbbe16a2692d1": "Preparar o envio de um anexo",
+  "fa5e7cd6b78fa81f": "Esse pacote de extensão não corresponde ao tema do Open VSX selecionado.",
   "fa68c8daf15dc314": [["schedule"], " · Pausada"],
   "fa6cef0b5ec02d3e": "Erro ao verificar a autenticação. Verifique novamente após conferir seu login de CLI neste computador.",
   "fa6d4078ba835d1f": "Issues",
@@ -14665,6 +14739,7 @@
   "fc6d5dcb13f10325": "Este dispositivo não tem permissão para alterar o controle de versão neste ambiente.",
   "fc81bc22e1922b68": ["Aparência ", ["mode"]],
   "fc859072a76ba3d6": "Pesquisar pessoas",
+  "fca3d4d32e9d71cf": "Arquivos de tema precisam de uma aparência \"light\" ou \"dark\".",
   "fcaa80e9ecc2d988": "autor desconhecido",
   "fcac476519a8afec": "feedback dos agentes",
   "fcac5dbd74aa519c": "Cota de fala no dispositivo atingida. Deixe o dispositivo descansar ou carregue-o e tente novamente.",
@@ -14815,6 +14890,7 @@
   "fec209115d4b4c5c": "Mais antigos primeiro",
   "fecb660d5f347ef9": "Salvar ZIP",
   "fece85e66cf07c02": "Atualize o Bottega para transcrever em um ambiente.",
+  "fecee82bdd64ccc9": "Essa extensão referencia arquivos de tema demais.",
   "fef3136e5ce500e1": ["Esta conexão não pode alterar projetos em ", ["environment"], "."],
   "fef84ac0cc0dd871": "Diff grande demais para exibir aqui.",
   "fef8fba3d31d6e90": ["Tentar enviar ", ["name"], " novamente"],

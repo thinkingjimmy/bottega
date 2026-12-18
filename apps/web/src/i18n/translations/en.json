@@ -975,6 +975,7 @@
     ]
   ],
   "0a1e46afca4b6be6": "Unresolve",
+  "0a29678f5952bd2d": "right side panel diff changes browser resize size every all threads",
   "0a2a434b57753764": "Could not turn on auto-merge",
   "0a2bac2bff4b4966": "Workspace tabs",
   "0a38e7ce091a4db4": [
@@ -2056,6 +2057,11 @@
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Searching workspace files...",
   "1643933e3ad3ea2c": "Load new commits",
+  "1645b77c83242e88": [
+    "Run Bottega's CLI as `bottega` from any terminal in WSL (",
+    ["distro"],
+    ")."
+  ],
   "1649ccefd902d891": "Compact and send",
   "1649f055993d6ad9": "Autocompact buffer",
   "1650099f658e2d29": "Respond on a pull request",
@@ -2213,6 +2219,7 @@
   "1764defd1d3b1deb": "Device",
   "17705d2a5c2f4986": "refresh availability versions auth state models background probes seconds off",
   "1772cf06f647b1bf": "Voice recording was interrupted.",
+  "1774ab1bf4f8947d": "Shared panel width",
   "17767b6a57f72117": [
     "Line ",
     {
@@ -2277,6 +2284,7 @@
   ],
   "1860144bdea16f13": "Relay environment listing timed out.",
   "18607f6ba43a8b7e": "Nothing needed cleanup.",
+  "18617c48ad63b6fb": "Fork from the last response",
   "186789c94ac9930b": "Usage: Period: 7 days",
   "186de0880630db0b": "Open preview automatically when this action runs",
   "187648445dbb3bbb": "Enter a Git clone URL and press Enter to continue.",
@@ -2641,6 +2649,7 @@
   "1c5bd1c48e01c189": "Environment identification",
   "1c5d25b5c3efcf91": "SSE transport",
   "1c62465168172651": "Sync branch",
+  "1c62629150f90c20": "All of this owner's repositories",
   "1c6364f171ad0ff0": "Adds this side chat to the main thread's next message.",
   "1c63acc81dd47294": "That Open VSX extension manifest is too large.",
   "1c683ad0ce1116f0": "Allowed",
@@ -4088,6 +4097,7 @@
   "2b820a4804d61410": "The host refused the merge. Check that you have write access, that the checks it requires have passed, and that the branch is not conflicting.",
   "2b8428279389cdb2": "Could not connect environment",
   "2b8a379e9acdadd9": ["The Android SDK and Emulator are available on ", ["host"], "."],
+  "2b918a120ee107fa": "streaming screen sharing privacy secrets",
   "2b93a48530141456": "Could not copy checkout command",
   "2b998f08a74ca924": "Stream failed.",
   "2b9999cdd82a2860": ["Use ", ["version"], " for full support."],
@@ -5231,6 +5241,7 @@
   "370aaae78d468e6b": "This computer is running an older version of Bottega",
   "370ab0d10ab2b0a8": ["Downloading ", ["downloaded"], " of ", ["total"], " MB."],
   "3711f35d0ee40449": "Still bringing attached context into this message.",
+  "371d90deafc56de4": [["label"], " account for ", ["repository"], " on ", ["host"]],
   "37217296b2d03faf": "Move to project…",
   "372cde75448ab688": "Auto-merge (merge)",
   "372fde79e43bc745": [
@@ -5320,6 +5331,10 @@
   "381cb077d77f652c": "Cancelled",
   "38227f5b6b4c543f": "Open this prompt",
   "382b5d1725db7488": [["name"], " download progress"],
+  "3835b3c7433ed636": [
+    ["variable"],
+    " is set on the server, so it overrides this choice until it is unset."
+  ],
   "38366d977451e872": ["Agent delegation is off on ", ["label"]],
   "3836976622328d61": "What agents here may do there",
   "383ec0d25615ca90": ["Use a 1Password reference like ", ["example"], "."],
@@ -6849,6 +6864,7 @@
   "459affc39b412105": "Unified toolbar",
   "459bdd06ca72b5c2": "No models are available for this provider.",
   "45a0bc211c695e67": "Simlock host not saved everywhere",
+  "45b09710cf223ed7": "Hide detected emails, IP addresses and API keys on screen. Some details may still be visible. Sent and copied text stays unchanged.",
   "45b380abd2784dcd": [
     "Checked",
     " ",
@@ -7462,6 +7478,7 @@
   ],
   "4aff6a945816a99f": "Names and terms to spell your way, saved on this device.",
   "4b06ecc433d44388": "Nobody with access matches that.",
+  "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "4b13408f82da728d": "Previous stop",
   "4b158536bcdefb51": "Relay rejected the cloud session token.",
   "4b1741f3c194a123": "Delete unchanged worktrees",
@@ -7737,6 +7754,8 @@
   "4dfea773d58f15a8": ["Input: ", ["tokens"]],
   "4e00c150291d7944": "Upload files to the preview browser",
   "4e039697e2ab9f67": "Project for ACP providers",
+  "4e15e440ba9dc3f5": "Repositories",
+  "4e1b110c75783939": "Clear override",
   "4e1e3ca19a39d805": ["New device signed in to ", ["environmentLabel"]],
   "4e224d52b9ff3685": "Workspace",
   "4e2581faaf504db5": "Checking relay status",
@@ -8437,6 +8456,7 @@
   "5446e5374cd0f737": "Search open-source licenses",
   "544ca0669101a2cc": "This EPUB has no readable package.",
   "5457fbc422d4f616": "boring sidebar inbox folders project tree classic layout",
+  "54603e12d94d2b7d": [["label"], " account · ", ["environment"]],
   "54604e3f4e62f601": ["Unpin group \"", ["name"], "\"?"],
   "54621b78c1154894": [
     [
@@ -9792,6 +9812,7 @@
   "637fd187f565bc6f": "failures",
   "63863985398eafbb": "Search all Lucide icons",
   "638e14382e89a758": "subagent side chat linked thread click right panel side panel main view command ctrl middle click",
+  "639231705b9eebf8": "The chosen login is no longer signed in, so the default account is used.",
   "6392f9e0f61ae70c": "No projects yet",
   "639eca5ec1a73f26": "A risk to judge",
   "63a53ebbfb2181da": ["A theme named \"", ["label"], "\" is already installed."],
@@ -11462,6 +11483,7 @@
   "72ed38b42795f9db": [["used"], " of ", ["limit"], " tunnels in use"],
   "72f8e14b1246d224": "Reply to this response",
   "72ff7998c0bc5796": "Checking out files",
+  "73002d07c97d5cdf": "Reset shared panel width to default",
   "730483f0d07d3c11": "The composer is busy; try again once it is ready.",
   "730765790c9965e2": "The page asks for a file.",
   "73076e4b1abe7154": "OpenRouter model",
@@ -11808,6 +11830,7 @@
       }
     ]
   ],
+  "7617d40445b3d64c": "Use the same right panel width in every thread",
   "76182af1ca82e194": "Approved",
   "761dcc4ab9495a43": "Disk I/O waits",
   "7620ccd8545bfb0d": "Allow each permission, then continue.",
@@ -14091,6 +14114,7 @@
   "8c4d63afc3ec27fc": "Running low on disk space",
   "8c50f508a32ef536": "Path to the Muse Code binary on this environment. Sign in with muse login on that host.",
   "8c543c73a3b7c3f5": "Remove an MCP server",
+  "8c55d525001ecbb6": "Repository owners",
   "8c5e9c0debffcc50": "Device stream connection failed. Reconnecting…",
   "8c5f332ff347a550": "Checkout ready",
   "8c601b3e4fbc2b12": "Pick from canvas",
@@ -14405,6 +14429,14 @@
   "90678cefd1e1704a": "Continue to sign-in",
   "906ff163a619191c": "Use a pairing code instead",
   "9073d6f8546ef5b2": "Opening",
+  "9074ac3bf0bf490a": [
+    "This login is no longer signed in, so ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " uses the default account."
+  ],
   "9079cb6102d596dd": "That browser profile no longer exists.",
   "907b5ce7da231235": "Invalid rich text binary data.",
   "908211dc25baaa25": "Retry. If it keeps failing, copy the diagnostics.",
@@ -15122,6 +15154,13 @@
   "984d1a8ef47aef2a": "No models match.",
   "98523561eba124b7": "Manage queued messages",
   "9853fc48123a72bc": ["Failed · ", ["label"]],
+  "985671631c3dd1db": [
+    "Installed in WSL (",
+    ["distro"],
+    ") at ",
+    ["path"],
+    ". Open a new WSL terminal to use it."
+  ],
   "9857884318f5d36c": ["Runs ", ["run"]],
   "985e9f1dac7c604e": "Search projects",
   "9864e63ca4ff358a": "Close composer",
@@ -16031,6 +16070,7 @@
   "a2095e1dd5ceb0a2": "Max",
   "a20baba0c6f9c47f": "Connect an environment",
   "a20c235845dc6f7e": "Ideas and status",
+  "a21254b9f28477f8": [["label"], " account for ", ["repository"]],
   "a21b972592cbd8b3": "typography text grayscale anti aliasing macos thin",
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
   "a225a064cdcfc41a": [["target"], " has not approved this device yet."],
@@ -16368,6 +16408,7 @@
   ],
   "a5352b78d2b927b7": "Devices on the same network",
   "a538d89b4873328e": "View",
+  "a53fb5c2c4ea1862": "Default account",
   "a54148101058f077": "No tasks match this environment and project selection.",
   "a542fb9f1bf0b2ca": ["Merged into ", ["branch"]],
   "a5437760533707ed": "Could not open a fresh composer",
@@ -16623,6 +16664,7 @@
   "a807787449ddd55c": "Could not decode this image.",
   "a80be162a9d3b484": "Silence filtering",
   "a815cf9061406c28": "Expand all files",
+  "a81738c75c1f0847": "Broadcast mode",
   "a8175464e9a87042": "More approval options",
   "a82383a6f48cd9fa": "Partly available",
   "a824388ecd1a8b4d": [
@@ -16946,6 +16988,7 @@
     ["url"]
   ],
   "aaa8d2ef5b9ce1ab": "Save video",
+  "aaa9c9ba42349d8f": ["Remove override for ", ["name"]],
   "aaab386121a03a5d": "Starting device…",
   "aaaf9d1c347e7d96": "Failed to pin thread",
   "aaafb6a4f3355d07": "Split Terminal Horizontally",
@@ -17489,6 +17532,7 @@
   "afeb64b247fd2852": "Create & Clone",
   "aff7657b5ab55048": "No updates available",
   "aff8be65739d9246": "Stop recording",
+  "affaa9baf4210546": "Default",
   "b008411ac60dead5": "Run the selected WSL distro alongside Windows. Projects remain on their current filesystem.",
   "b00acc791a8e0a29": "Ahead of pace",
   "b016de90ff290505": "Play Click",
@@ -18002,6 +18046,7 @@
     ["stage"],
     "."
   ],
+  "b4761d662bed1fc9": "Cannot fork from the last response.",
   "b47f9ea4d37a84da": [
     [
       "count",
@@ -18278,6 +18323,7 @@
   "b76bd86598f18228": "Reachable",
   "b780399197ca41d0": "Finish shortcut setup",
   "b7820a37d8ff1918": "Repositories inside this folder are part of the project as soon as they are there. Add a folder to bring in one from somewhere else.",
+  "b782e83d7a9d58a7": "Use one right panel width in every thread. When off, each thread keeps its own width.",
   "b7839c9072cf0aa7": "Add route",
   "b787aa9ced655c64": "Laptop",
   "b7a1a073345a3ad3": "Bottega will restart once to switch distributions.",
@@ -18826,6 +18872,13 @@
   "bd3cdefd7c725f7f": "Enter its address and a pairing code from it instead.",
   "bd4222786f070821": "Delete saved browser captures after this many days. Older capture links will no longer open.",
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
+  "bd480dc81e5c8fcd": [
+    "Installed in WSL (",
+    ["distro"],
+    ") at ",
+    ["path"],
+    ", which is not on your PATH yet. Add its folder to your PATH to run `bottega`."
+  ],
   "bd4f319919f61b8c": "Run interrupted",
   "bd552766bcbbe3b3": "Desktop app",
   "bd598e96a97b1bce": "automations offline queue mailbox messages",
@@ -20450,6 +20503,13 @@
   "cdda050d769e26c1": "Toggle thread details panel",
   "cddc988a3dec56bf": "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
   "cddefc89c74b753c": "Provider updates failed",
+  "cdea84304882e4b6": [
+    "The login pull requests in ",
+    ["repository"],
+    " are read and written as. Default follows the ",
+    ["owner"],
+    " owner in Source control settings."
+  ],
   "cdf1acc35d738b49": "Device",
   "cdf3d054142d3cdc": [
     ["label"],
@@ -21122,6 +21182,7 @@
   "d46fa2743ebbb495": [["providers"], " update in progress."],
   "d4703b165d6e7c97": "Custom…",
   "d472f574a42a836f": "Pen width",
+  "d474542c17ada902": "Add override",
   "d475af445162f952": ["Forwarded port ", ["port"]],
   "d476966d0432c477": ["Reset ", ["time"]],
   "d485924edc843cf7": "Could not start without a project",
@@ -21785,6 +21846,7 @@
   "d9bbb9ad8b910a4f": "Your next message restarts the agent. This conversation is kept.",
   "d9c64da1818935e9": ["Bottega on ", ["host"], " sent an unexpected answer"],
   "d9ce10afe3ca173a": [["environment"], "'s Bottega Connect is offline"],
+  "d9d03bb9f1e156ab": [["label"], " account"],
   "d9d6b8c53b3b324f": "Connection details",
   "d9d8a9c7240fe119": ["Alerts enabled for ", ["alerts"], "."],
   "d9d94f6262580527": [["actionRequired"], " of ", ["total"], " awaiting action"],
@@ -21922,6 +21984,7 @@
   ],
   "db6a463e0ab588d4": ["Extracting ", ["name"], "."],
   "db71c0643c33a4eb": "The picked run",
+  "db7510b9fd01d062": "Overrides",
   "db7559738bc38ba6": "provider usage tokens spending API cost subscription limits",
   "db8a12ebaa37d796": "Over 1 MB",
   "db8f903a7fe7f4bc": "That extension package does not match its advertised license.",
@@ -23630,6 +23693,7 @@
       }
     ]
   ],
+  "ecc1823f3b7b99dc": [["label"], " account for ", ["owner"], " on ", ["host"]],
   "ecc34acb8b61856f": "Edit a queued message",
   "ecc35ea624018864": [
     [
@@ -23853,6 +23917,14 @@
   "ee5d3169444bf0f9": "Failed to remove project",
   "ee651b1d47da38e8": "Include text and controls from the captured app.",
   "ee67cef9360aadab": "The keybinding was not saved.",
+  "ee6b90e6f14ca6b5": [
+    "Default (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "ee6bc2d35d8ee040": [
     "Paste this inside ",
     ["block"],

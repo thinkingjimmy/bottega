@@ -1,6 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProjectId, SourceControlProviderAuth } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+// bottega: Per-owner and per-repository source control account rules wait for a product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { BookMarkedIcon, EyeIcon, EyeOffIcon, PlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { T, useGT, Var } from "gt-react";
@@ -271,7 +273,10 @@ export function SourceControlAccountSettings({
   const groups = withSavedRuleHosts(groupHostAccounts(auth.accounts ?? []), hosts);
   const writable = useAtomValue(serverEnvironment.updateSettings.permissionAtom(environmentId));
   const projects = useAtomValue(environmentProjects.projectsAtom);
-  const identities = credentials.accountRules
+  // bottega: Per-owner and per-repository source control account rules wait for a product decision.
+  const accountRulesEnabled =
+    credentials.accountRules === true && !isHidden("source-control-account-rules");
+  const identities = accountRulesEnabled
     ? projects
         .filter((project) => project.environmentId === environmentId)
         .map((project) => project.repositoryIdentity)
@@ -339,8 +344,7 @@ export function SourceControlAccountSettings({
         const overrides = accountOverrides(choice);
         // Overrides only matter where there is more than one login; saved ones stay visible.
         const showOverrides =
-          credentials.accountRules === true &&
-          (group.selectable.length > 1 || overrides.length > 0);
+          accountRulesEnabled && (group.selectable.length > 1 || overrides.length > 0);
         const candidates = accountRuleCandidates(definition.kind, group.host, identities, choice);
         return (
           <div key={group.host} className="grid gap-2">
@@ -370,7 +374,7 @@ export function SourceControlAccountSettings({
             {group.selectable.length > 1 ? (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-muted-foreground">
-                  {credentials.accountRules ? <T>Default account</T> : <T>Account</T>}
+                  {accountRulesEnabled ? <T>Default account</T> : <T>Account</T>}
                 </span>
                 <div className="w-64 max-w-full">
                   <Select
@@ -589,7 +593,11 @@ export function ProjectSourceControlAccountRow({
     project?.repositoryIdentity?.provider === undefined
       ? undefined
       : sourceControlClients.find(project.repositoryIdentity.provider);
-  const ruled = definition?.credentials?.accountRules === true ? definition : undefined;
+  // bottega: Per-owner and per-repository source control account rules wait for a product decision.
+  const ruled =
+    !isHidden("source-control-account-rules") && definition?.credentials?.accountRules === true
+      ? definition
+      : undefined;
   const discovery = useEnvironmentQuery(
     ruled === undefined ? null : sourceControlEnvironment.discovery({ environmentId, input: {} }),
   );

@@ -1,6 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { hostReportsMoveBlockers, threadCanMoveNow } from "@t3tools/client-runtime/state/peerLinks";
+// bottega: Moving heavy threads off an overloaded machine waits for a product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   canHideHostPressureUntilClear,
   type HostPressureHide,
@@ -241,8 +243,11 @@ function HostPressureAgentRow(props: {
   const thread = useQuietThreadShell(threadRef);
   const forceStop = useForceStopThread(props.environmentId);
   const reportsBlockers = hostReportsMoveBlockers(useServerConfigs().get(props.environmentId));
+  const canMoveThreads = useAtomValue(canMoveThreadsAtom(props.environmentId));
+  // bottega: Moving heavy threads off an overloaded machine waits for a product decision.
   const canMove =
-    useAtomValue(canMoveThreadsAtom(props.environmentId)) &&
+    !isHidden("host-pressure-move-heavy-threads") &&
+    canMoveThreads &&
     reportsBlockers &&
     thread !== null &&
     threadCanMoveNow(thread);

@@ -166,6 +166,7 @@
   "026237597d7cf82d": "Oczekiwanie na monitor",
   "0271e6dad3cf4bac": "Wybierz opcję w przeglądarce podglądu",
   "027d07300132b7bb": "Zamknij podgląd urządzenia",
+  "027f403ccd41459f": "Wyszukiwanie Open VSX jest teraz niedostępne.",
   "0288c52240119494": [
     [
       "count",
@@ -237,6 +238,7 @@
     ]
   ],
   "037a4916bf2b0460": ["Nie udało się zdekodować lokalnego katalogu połączeń: ", ["cause"]],
+  "037fb626ffb2a749": "Ten pakiet rozszerzenia ma zbyt wiele plików.",
   "03860d65c4052ab5": "Sprawdzanie, jakie maszyny są już połączone…",
   "0393de22f4c75ab3": "Czaty boczne",
   "03964e427345c66f": "Ten podgląd przekracza limit rozmiaru. Wyświetlane zmiany są niekompletne. Liczniki obejmują wszystkie zmiany.",
@@ -773,6 +775,7 @@
   ],
   "0e2233fb297f7c07": "Interwały muszą wynosić co najmniej 1 minutę. Zaktualizuj ten interwał przed zapisaniem.",
   "0e2fac3a29f00795": "Zatrzymane polecenie",
+  "0e3160abf579fbe3": "Odpowiedź sumy kontrolnej Open VSX jest nieprawidłowa.",
   "0e39fcdf4b153508": "Więcej paneli",
   "0e43d97c7b6e8181": [
     "Logowanie tego urządzenia do ",
@@ -784,6 +787,7 @@
   "0e54bead1984a4c7": "Tej akcji nie można cofnąć.",
   "0e7073cce8b153c8": "Nie udało się uruchomić zadania",
   "0e7c41f9168ff3d4": "To urządzenie nie mogło przygotować połączenia",
+  "0e8dde6012141c76": "Identyfikatory motywów mogą zawierać tylko małe litery, cyfry i łączniki.",
   "0e92865e18bc4a40": "Nie udało się zaktualizować automatycznego dokańczania",
   "0eac66517269efa7": "Dane",
   "0eacc25529bfcee6": "Wczytywanie pominiętej aktywności…",
@@ -1263,6 +1267,7 @@
   "184c8e3ca6fa77ec": ["w tyle za ", ["branch"]],
   "185e40f146327a75": "Zapisywanie obrazu…",
   "1860144bdea16f13": "Przekroczono limit czasu wypisywania środowisk relaya.",
+  "18617c48ad63b6fb": "Forkuj z ostatniej odpowiedzi",
   "1862a9ce101c12ef": [
     [
       "count",
@@ -1467,6 +1472,7 @@
       }
     ]
   ],
+  "1b5616c4e07395de": "Kolekcje motywów potrzebują prawidłowego identyfikatora i etykiety.",
   "1b5ae1eb8c0df5a5": [
     "Zajmuje ",
     ["usage"],
@@ -1520,6 +1526,7 @@
   "1beaf4a85c14844b": "Kod parowania",
   "1c044052eb832c83": ["Zaloguj się do ", ["product"], ", aby połączyć to środowisko."],
   "1c536540feb64924": "Zaktualizuj wiadomość w kolejce",
+  "1c56b4b9364b22d4": ["Brak ", ["description"], " w pakiecie rozszerzenia."],
   "1c58480c6ab4f8f5": [
     [
       "status",
@@ -1535,6 +1542,7 @@
     ]
   ],
   "1c62465168172651": "Synchronizuj gałąź",
+  "1c63acc81dd47294": "Manifest tego rozszerzenia Open VSX jest za duży.",
   "1c7d050a23500052": [
     [
       "count",
@@ -1642,6 +1650,7 @@
   ],
   "1dee05196915a0c0": "Mini PC",
   "1dfec1c0298657df": "wiersz",
+  "1e04834c2ea257b5": "Co najmniej jeden motyw kolorystyczny w tym rozszerzeniu nie mógł zostać zaimportowany bezpiecznie.",
   "1e1462aa94650d01": "Nie udało się zapisać pobrania",
   "1e1ed38dd443dc18": [
     [
@@ -1816,6 +1825,7 @@
       }
     ]
   ],
+  "1fa5fc7da32a345d": "Open VSX zwróciło nieprawidłowe szczegóły motywu.",
   "1fb72ef67210fc7b": "Wprowadź nazwę dla tego konta.",
   "1fb972d0cb05caab": [["used"], " / ", ["max"], " tokenów"],
   "1fbb9b3b758e0d32": "Przewodnik",
@@ -2356,6 +2366,7 @@
   "280c97ea2a4db41e": "Ładowanie obrazu…",
   "280f5129804c69ed": [["label"], " (opcjonalnie)"],
   "2820e65c890f459c": "wyślij wiadomość",
+  "2824b01c94cdc642": "Warianty motywu muszą być obiektem.",
   "282ea8ade30077e7": "Ty",
   "283d4534fc9560c4": "Relay zwrócił status innego punktu końcowego środowiska.",
   "28494052dfb4647a": [
@@ -2631,6 +2642,7 @@
   ],
   "2d305326dda2e5da": "Domyślne systemowe",
   "2d4a87c5a5983b82": "Rozumiem",
+  "2d4b659296aa63ad": "Manifest rozszerzenia",
   "2d5547e5bb344a77": [
     [
       "count",
@@ -2683,6 +2695,7 @@
   "2e3539a242bc0579": "subagent",
   "2e463c1f880b8d56": "Treść commita",
   "2e5badbe08105457": "Nie udało się usunąć go z Twojego konta.",
+  "2e694fc04d46f45a": "Open VSX zwróciło nieczytelną odpowiedź.",
   "2e6a07a7d9171845": ["Powiadomienia wymagają ", ["product"], " w tej wersji aplikacji."],
   "2e7e31ce49484ffa": ["Otwiera wątek. Przesuń w lewo, aby zobaczyć akcje ", ["actions"], "."],
   "2ea75752b27ee653": ["Otwórz nierozwiązaną dyskusję w ", ["path"]],
@@ -2954,6 +2967,7 @@
   ],
   "330909a8f9f827e3": [["project"], ", pracuje"],
   "331454758e2521c6": "Dodaj nowy projekt",
+  "331d927b0401fd43": "Dołączenia motywu są zagnieżdżone zbyt głęboko.",
   "331f996f662b518c": "Oczekuje na przegląd",
   "3326a14ee3ac5341": "Dodaj do czatu",
   "3343b2674db91910": [
@@ -3597,6 +3611,7 @@
   "3d2a1aac654b24e8": "Brak szczegółów",
   "3d487b1b50bfa8ae": "Otwiera wątek. Przesuń w lewo, aby cofnąć dokończenie.",
   "3d4be11b053efa4a": ["Trasa ", ["position"], " z ", ["count"]],
+  "3d51a008799623ef": ["Identyfikator motywu \"", ["id"], "\" jest zarezerwowany."],
   "3d544795d27b02ee": "Spróbuj skopiować ponownie.",
   "3d57efc5e941cd4b": "Wątki",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -3624,6 +3639,7 @@
   "3dc87739c7bec663": "Nie udało się edytować wiadomości",
   "3dd684fce2f7fd48": "Szukaj modeli transkrypcji",
   "3dd825618f648e2b": "Błąd",
+  "3dd8c94d9649c4fd": "Pliki motywów muszą zawierać obiekt JSON.",
   "3ddb2a7139c59fb9": [
     [
       "list",
@@ -4186,6 +4202,7 @@
       "v": "v"
     }
   ],
+  "470973131e369710": "Ten pakiet rozszerzenia rozpakowuje się poza bezpieczny limit importu.",
   "470e06009bb38fb8": "Niedostępne · dotknij odtwórz, aby ponowić",
   "47108fe98735eb17": [
     [
@@ -4401,6 +4418,7 @@
   "4ae4eca99dafb0dc": "To urządzenie czeka na zatwierdzenie na hoście.",
   "4ae50f4e814f3569": "Trzymaj powiązane wątki komputera razem na liście wątków, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Przytrzymaj wątek, aby dodać go do grupy, albo nagłówek grupy, aby zmienić jej nazwę lub ją rozgrupować.",
   "4ae5ac137a95b084": "Nie udało się zaktualizować celu",
+  "4af9ddcb8e34d86e": "To rozszerzenie motywu jest za duże, aby zaimportować je bezpiecznie.",
   "4afa63da40a79c24": "Systemowy",
   "4aff4e6968acdaf6": [
     [
@@ -4529,6 +4547,8 @@
   "4d258e6c91caf3af": "Nie udało się pobrać załącznika. Sprawdź połączenie i spróbuj ponownie.",
   "4d2f2a8680252882": "Wyjście",
   "4d4fa2e9cff279f9": [["label"], " wł."],
+  "4d514e1225a5edba": "Nie udało się otworzyć pakietu rozszerzenia Open VSX.",
+  "4d61476f04edf4a9": "Open VSX zwróciło nieoczekiwanie dużą odpowiedź.",
   "4d6357db248a5f94": [
     "Zamknąć ten ",
     [
@@ -4769,6 +4789,11 @@
       }
     ]
   ],
+  "52655ea85f8fb5ab": [
+    "Warianty motywu nie mogą powtarzać wyglądu podstawowego \"",
+    ["appearance"],
+    "\"."
+  ],
   "5266106ddeaa19ff": [
     [
       "count",
@@ -4830,6 +4855,7 @@
     " albo usuń ją ze szkicu."
   ],
   "532d9646ee667aa4": "Enter an address or a pairing link.",
+  "5333882d6c788a59": "Pliki motywów potrzebują obiektu kolorów.",
   "5339ba60011cc1f8": "Opis zgłoszenia",
   "534ca1f3a56c84db": "Otwórz ustawienia",
   "5361d09fdf72c0cd": "tym komputerze",
@@ -4957,6 +4983,7 @@
   "555d792279c01c80": "Rebase i scal",
   "555e3c912448961b": "Kontekst",
   "55632635233da81b": "Podsumowywanie wcześniejszych wiadomości, aby zwolnić miejsce…",
+  "5567f39cde88160b": "Ten motyw Open VSX nie przeszedł sprawdzenia integralności.",
   "5576fbfe6ee82d77": "Ładowanie wątków…",
   "557747946b659500": "Działa z każdym połączonym hostem Bottega. Tabele Base są przechowywane w lokalnych bazach SQLite projektu, a prace Open Artifact zapisywane lokalnie; usunięte elementy trafiają do kosza z możliwością cofnięcia.",
   "557a6e22489fb58d": "Sekcja robocza",
@@ -5202,6 +5229,7 @@
       }
     ]
   ],
+  "5a9071da109c45cb": "Ten plik motywu nie jest prawidłowym formatem JSON.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -5241,6 +5269,7 @@
   "5b5b588ee3da3387": "Anuluj niestandardowe uśpienie",
   "5b5ed7a7a3fd3c62": "Cel ustawiony",
   "5b60debdda719afc": "Nie odpowiada w tej chwili.",
+  "5b6419104919e4c6": "Pliki motywów potrzebują nazwy (maksymalnie 48 znaków).",
   "5b7a10450b9b39b8": "Brak wyników",
   "5b846858b8f65524": [
     {
@@ -5607,6 +5636,7 @@
   "6302509a41c43566": "Dodaj środowisko w Ustawieniach, aby przeglądać jego zgłoszenia.",
   "6303d25312581389": "Ponów diff",
   "63163a401eaea6cc": "Twój prompt został zachowany w szkicu projektu.",
+  "6319cbefc79efd83": "Open VSX zwróciło nieoczekiwanie dużą odpowiedź ze szczegółami.",
   "631cdfb02e12bd33": "Odarchiwizuj projekt",
   "6321741d2a855181": "To środowisko nie ma zapisanego punktu końcowego połączenia.",
   "63288c286cbe98fd": [
@@ -6544,6 +6574,11 @@
   ],
   "7057dfdf5b53a7fa": "My computers",
   "706a381ab54273c1": "Brak obsługi logowania w aplikacji. Skorzystaj z dokumentacji dostawcy, aby dokończyć konfigurację.",
+  "707881616f159f66": [
+    "Ten plik motywu używa nieobsługiwanej wersji. Oczekiwano ",
+    ["version"],
+    "."
+  ],
   "70989c70aca57392": "Niewysłane",
   "70adb681adb3ebd4": [
     [
@@ -6594,6 +6629,7 @@
       }
     ]
   ],
+  "71a445a24349db4f": "Ten pakiet rozszerzenia ma nieobsługiwane metadane ZIP64.",
   "71ad2e0105adec60": "Nie udało się wyświetlić podglądu pliku.",
   "71b67c1bc402a020": "Ładowanie rekordów…",
   "71c234bec79ffadf": "Synchronizacja słów",
@@ -6851,6 +6887,7 @@
   "75a44bdd14d5f8f2": "Komentarz",
   "75ae5b22718a4133": "zarządzaj środowiskami",
   "75aebd806f505fd2": "Nie udało się pobrać modelu",
+  "75c450c2fa57ab13": "Ten motyw Open VSX nie ma czytelnej sumy kontrolnej.",
   "75c9bfc379dc7215": "Wejście bez cache",
   "75e52cedfdbdcedd": "Nie udało się przeanalizować łatki. Wyświetlanie surowej łatki.",
   "75e822908134c8ee": "Otwórz szczegóły",
@@ -7487,6 +7524,7 @@
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "7f463c58b28ebd44": ["Current version ", ["version"]],
   "7f4aa5f6eee7e85e": "Zapisz i włącz",
+  "7f5db54c4b687546": "To rozszerzenie nie zawiera motywów kolorystycznych.",
   "7f6dda27bd0ba283": [["message"], " Wybierz inny model."],
   "7f6eb839da3a326f": "Może odczytywać PR i wykonywać akcje",
   "7f700cec3baf64a3": [
@@ -7858,6 +7896,7 @@
   "84e3d9146dd3e79f": "To połączenie nadal używa starych uprawnień, więc niektóre akcje mogą już być niedostępne. Sparuj ponownie nowym łączem z potrzebnymi Ci uprawnieniami.",
   "84ec642b2291157b": "Zaktualizuj projekt",
   "84efc629c189806a": [["project"], ", potrzebuje Ciebie"],
+  "84f1da06fe6a969e": "Open VSX zwróciło nieczytelną odpowiedź wyszukiwania.",
   "84f4cf2931251360": "Wyślij feedback, aby odrzucić to żądanie",
   "84f52e0e6608a31c": ["Następne wysłanie zachowuje wszystkie ", ["tokens"], " tokenów historii"],
   "850ba6fd38377f70": "Nie udało się przestać udostępniać",
@@ -8154,6 +8193,7 @@
       }
     ]
   ],
+  "891e0ec4c7b45484": "Motyw VS Code",
   "89225c450ff7f5a6": [
     "Część zawartości plików jest niedostępna. Otwórz ",
     [
@@ -8172,6 +8212,7 @@
   "895ce63c150664bc": "Fragmenty są ukryte, dopóki przewodnik nie zostanie przepisany dla bieżącego head.",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "89607fc089432360": ["Wyczyścić pamięć podręczną ", ["environment"], "?"],
+  "8960d0b3fbb841c4": "Ten pakiet rozszerzenia ma nieprawidłowy katalog ZIP.",
   "8961edb3139b2008": "zadanie w tle",
   "89761ede903fb92e": "Niedostępne na tym środowisku",
   "897828fd7229e34a": "Grok, Composer i Auto korzystają z tego limitu.",
@@ -8189,6 +8230,7 @@
     ["product"],
     ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na każdym komputerze."
   ],
+  "89d828d37f0323e9": "To rozszerzenie zawiera zbyt wiele motywów kolorystycznych, aby zaimportować je bezpiecznie.",
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -8226,6 +8268,7 @@
   ],
   "8a79c29136eccfc5": "Pytania do rozważenia",
   "8a7a1bd1c71a8b0c": "Zatwierdzone",
+  "8a864eb35972718e": "Dodaj co najmniej jedną rolę koloru do pliku motywu.",
   "8a87fc86137536a5": "Arkusze",
   "8a8c007a40e085a1": "Podsumowanie wymagane do zażądania zmian…",
   "8a8ff278f0e01f14": "Odśwież środowiska chmurowe",
@@ -8908,6 +8951,7 @@
     ]
   ],
   "91c3bfc16eff1f65": "Przeszukiwanie plików",
+  "91c6c1ad2a9d6a9c": "Nie udało się pobrać tego motywu Open VSX.",
   "91ca3ba7b2f9d6b6": "Brak dodatkowych połączonych środowisk chmurowych.",
   "91d4bb5c268624f3": "Odśwież",
   "91d9b01ea9009bb3": "Zamknij filtr etykiet",
@@ -9206,6 +9250,7 @@
       }
     ]
   ],
+  "95745db4630ee73f": [["description"], " ma nieczytelne metadane rozmiaru."],
   "95893f3af79e8bf9": ["Model ", ["provider"], " niedostępny"],
   "958ec4f90d68fdc9": "Akcja kontroli wersji nie powiodła się.",
   "95954cda3130bded": "Wyślij feedback zatwierdzenia bez załączników ani dodanego kontekstu.",
@@ -9346,6 +9391,7 @@
     ["request"],
     ". Wypełniony prompt to wszystko, co widzi agent."
   ],
+  "97bc0c1adce990b6": "Szczegóły motywu Open VSX są teraz niedostępne.",
   "97be0bc26acbaf9b": "Nie udało się przenieść wątku",
   "97c5edf5963a188d": "Wyświetl serwery MCP",
   "97dc8d17b7903d75": "Aktualizuj",
@@ -9752,6 +9798,7 @@
     ]
   ],
   "9c14882e16c9eef8": "Pisz w Markdown…",
+  "9c16b6c4dda2ddbd": "Ten pakiet rozszerzenia nie ma katalogu ZIP.",
   "9c1ae7fa9c9b2d0d": "Wcześniejsze kroki nie są wyświetlane.",
   "9c1bd163f5d267d7": "Żądanie",
   "9c239cd8bbce4799": "Nazwa konta",
@@ -9855,6 +9902,7 @@
   "9d66c6d090b00f0d": "Dostęp do aparatu został odrzucony dla tej aplikacji. Otwórz Ustawienia, aby go włączyć.",
   "9d82ebf35bfb4043": "Nic się tu jeszcze nie wydarzyło.",
   "9d8419ae066f8832": "Zmień kolejność",
+  "9d8ceefbe758be27": [["description"], " jest za duże."],
   "9d90749256c2e447": ["Otwórz przeglądarkę, ", ["title"]],
   "9d9449dceadb1b2c": [
     [
@@ -10408,6 +10456,7 @@
   "a70213a92747bc79": [["count"], " działa"],
   "a7035bda0397843c": "Nie udało się anulować przeniesienia",
   "a707480bc6b4d1ff": "Nie udało się zaimportować klucza prywatnego DPoP.",
+  "a70a730797ff0829": "To rozszerzenie Open VSX nie ma czytelnego manifestu.",
   "a71dbfe78544267d": ["Usuń ", ["title"]],
   "a71ffae963a09dca": "Wybierz ustawienie",
   "a72b2a4a4dc82085": "Saving sketch…",
@@ -10438,6 +10487,7 @@
   "a7a9ea62d26dafec": ["Zażądaj przeglądu od zespołu ", ["login"]],
   "a7ae4d73f8f95762": ["Relay nie mógł dotrzeć do punktu końcowego środowiska (", ["reason"], ")."],
   "a7b5526677a20ae6": "Uruchom w",
+  "a7bcc4ed3e4e3383": "Ten motyw VS Code nie ma koloru \"editor.background\", więc nie ma z czego zbudować palety.",
   "a7bebb258ce00a08": [
     [
       "count",
@@ -10588,6 +10638,7 @@
   "a9e030bdffdd83ec": "Nowe urządzenie",
   "a9f9bb45dcc92624": "Zapisz plan w obszarze roboczym",
   "a9fc75232c0c5868": [["ms"], "ms"],
+  "a9fea5530c531a91": "Dołączenia motywu zawierają cykl.",
   "aa068f21963581f9": ["Nie udało się usunąć lokalnego katalogu połączeń: ", ["cause"]],
   "aa0df4eab06f5182": "Litery",
   "aa1821390e8c368e": "Nie udało się wysłać kodu weryfikacyjnego.",
@@ -10709,6 +10760,11 @@
   "ad14937d0c6903d6": "Edytuj",
   "ad23f0f364e5ddc1": ["Nie udało się połączyć. Łączenie ponownie... Powód: ", ["error"]],
   "ad271893f311ae30": "To archiwum zawiera więcej niż 2048 wpisów.",
+  "ad2f325760285323": [
+    "Kolor dla \"",
+    ["role"],
+    "\" musi być dosłownym kolorem CSS, np. oklch(0.62 0.2 280)."
+  ],
   "ad352b58c5eb029f": "Uruchomiono",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Wymiana zatrzymana; agent jeszcze się wyłącza",
@@ -11028,6 +11084,7 @@
   ],
   "b1aa1415f4b1aef4": "Przeczytaj oczekujące pytania",
   "b1ae8148afe613c6": ["Dokończone ", ["time"], " temu"],
+  "b1af34ecfb358375": [["description"], " nie jest prawidłowym formatem JSON."],
   "b1b8ae88be7ecccd": [
     "Scal #",
     ["number"],
@@ -11201,6 +11258,7 @@
     ["stage"],
     "."
   ],
+  "b4761d662bed1fc9": "Nie można utworzyć forka z ostatniej odpowiedzi.",
   "b47f9ea4d37a84da": [
     [
       "count",
@@ -11531,6 +11589,7 @@
   "ba513bd51a61d626": "Uwierzytelniono",
   "ba5546045af86fc2": "Rozmiar czcionki",
   "ba7bbbdfc8f0f5ed": "Zamknięte",
+  "ba7d611583efec3f": ["CSS motywu musi być tekstem o długości maksymalnie ", ["max"], " znaków."],
   "ba8451a3828bc177": "Szkic załącznika",
   "ba89a58d81ff14d9": "Był offline przez jakiś czas, więc jego tunel Bottega Connect został usunięty. Uruchom Bottega na tym komputerze i zaktualizuj go do najnowszej wersji, aby połączyć ponownie.",
   "ba8ca8505f83237b": [
@@ -12030,6 +12089,7 @@
   "c2df5bdda884d8bc": "Przekaż wątek do worktree gita",
   "c2e01983b55f8e79": "konta dostawców",
   "c2e2e420465925fb": "Wszyscy",
+  "c2e3c3c3b63ea680": "Open VSX zbyt długo nie odpowiadało.",
   "c2e9b932ea44799a": "Wyjdź z obrazu w obrazie",
   "c305b8ae86a6c84e": [
     "Segment ",
@@ -12314,6 +12374,7 @@
   "c692c133fd042255": "Rozłącz",
   "c697fb7652f28276": "Brak pasujących zgłoszeń lub zgłoszeń zmiany",
   "c6a62a801b7b9054": "Push na domyślną gałąź?",
+  "c6b2ce032370ce8d": "To rozszerzenie nie ma zgodnych motywów kolorystycznych.",
   "c6b68b5251170cac": "Gdy agent działa",
   "c6ccd6adb1eecab8": "Zapisano. Wpisz nowy token, aby go zastąpić",
   "c6cf90f7bf8cd51f": "Podmoduły worktree",
@@ -12506,6 +12567,7 @@
   "cacc8dd12438a3e0": "Użyj transferów wątku",
   "cade4b3919fbf44c": "Wykonaj JavaScript",
   "cae1a7e34f4bb4f7": "Ukryte w listach wyboru projektów. Wątki i pliki są zachowywane.",
+  "cae547f9f04e2b93": "Warianty motywu mogą mieć tylko nazwy \"light\" lub \"dark\".",
   "cae675e4fe1f0bae": ["resetuje się za ", ["duration"]],
   "caf3f25b645c4205": "Cel ukończony",
   "caf735e5a127b2cf": "Usuń klucz ze środowiska",
@@ -12667,6 +12729,7 @@
   "cdf6b33794300dfa": "Turn off notifications",
   "ce0aeaa2e95f8368": "Scalanie…",
   "ce1b5bbd4fb7b003": "Przeglądy",
+  "ce1beeedeb1b46a6": "Ścieżka motywu wykracza poza pakiet rozszerzenia.",
   "ce2136b36f87b655": "Połącz to środowisko, aby zmienić jego ustawienia.",
   "ce252445ae0cc578": "Użycie aktualne",
   "ce2c6aa6b8e857c1": [
@@ -13110,6 +13173,7 @@
   "d4111b58decfa721": "Czas resetu niedostępny",
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "Wyświetl instrukcje",
+  "d433b9cbdfdd059a": "Ten pakiet rozszerzenia ma niebezpieczny współczynnik kompresji.",
   "d434264a12bbb47c": "Inne modele",
   "d43448961c49d5b8": "Powiadom ten telefon, gdy Agent zakończy pracę",
   "d43bc620c41b02e2": ["Model lokalny · ", ["size"]],
@@ -13199,6 +13263,7 @@
     ["command"],
     "."
   ],
+  "d5dfb268e502f3b3": "Kolory motywu muszą być obiektami.",
   "d5fee41d56b41893": "Fragment pliku",
   "d600a23042aca16a": {
     "t": "Select",
@@ -13284,6 +13349,7 @@
   "d6f44d120a640f67": "Untitled animation",
   "d6fc8b1c41dc890e": "Brak dostępnych modeli",
   "d709f5b9ca38b7d9": "Wysyłanie…",
+  "d714ff16813afa89": "Ten motyw Open VSX ma nieprawidłową sumę kontrolną.",
   "d718fdf33b5ef28a": "Twoja następna wiadomość rozpocznie nową sesję. Agent nie zobaczy wcześniejszych wiadomości w tym wątku.",
   "d71d9f0421ae5254": [
     "Aplikacja ",
@@ -13328,6 +13394,7 @@
   "d7b9e42894b5f221": "Przygotowywanie podglądu obrazu...",
   "d7bbfa130e6339e5": "Anuluj import",
   "d7bdf02787f3c1b2": ["Polityka Twojej organizacji nie zezwala na dostawcę ", ["label"], "."],
+  "d7c1bbca6cd628f4": "Ścieżka motywu nie jest bezpieczną względną ścieżką pakietu.",
   "d7cc941298fa5884": "Pliki niedostępne",
   "d7d0dd94404b3440": [["computer"], ", ", ["status"]],
   "d7d246c541306dd2": "Spróbuj innego wyszukiwania.",
@@ -13637,6 +13704,7 @@
   "db6e935f737ae3c0": "Wiadomości, etykiety i nagłówki skalują się z tym rozmiarem.",
   "db714e2e3e4ef7a4": ["Nie udało się wczytać środowisk ", ["product"]],
   "db75c621532c2eac": "Stan",
+  "db8f903a7fe7f4bc": "Ten pakiet rozszerzenia nie pasuje do deklarowanej licencji.",
   "db921bb452fb64db": "Gotowy do konfiguracji",
   "dba32c047867fc75": "System projektowy",
   "dba6aca151bdb6df": "Konfiguruj opcje Design",
@@ -13778,6 +13846,7 @@
     ["organization"],
     " nie zezwala na importowanie plików cookie przeglądarki."
   ],
+  "dd60a46ac888eaea": ["\"", ["role"], "\" nie jest obsługiwaną rolą koloru motywu."],
   "dd60f32ec278b01d": "Narzędzia agenta",
   "dd633616606eb095": "Szukaj etykiet",
   "dd7a0e610bf902ea": ["Zatrzymano · ", ["label"]],
@@ -14319,6 +14388,7 @@
   "e2b5f170e6809236": [["guestName"], " to gość"],
   "e2b627ac127b8f23": ["Serwer zwrócił status ", ["status"], "."],
   "e2c145d54ad3df58": "Usuwaj informacje o autorstwie agentów przy scalaniu",
+  "e2d0451ba6d5d4b9": ["Wartość \"", ["name"], "\" motywu musi być dosłownym kolorem CSS."],
   "e2dd1df33d37f171": "Osiągnięto limit użycia ChatGPT",
   "e2e8254c030c566c": "Ukryte przed agentem",
   "e2e8d16bb34d30c9": "Bardzo wysoki",
@@ -14850,6 +14920,7 @@
   "eb9a5eca00ab1289": "Skonfiguruj serwer MCP",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Komentarz przeglądu",
+  "ebae9b409a1fa046": "Open VSX zwróciło nieoczekiwanie duży manifest.",
   "ebb18a7a7d62c401": "Zatwierdzone",
   "ebb735b9586017cf": "Zdobądź oprowadzanie po zmianie, z fragmentami kodu i uwagami o tym, co wymaga bliższego spojrzenia.",
   "ebd4ab6ce2d5cbed": "Użyj ustawień modelu wątku",
@@ -14872,6 +14943,7 @@
   ],
   "ec5e89ce54bc1048": "Utwórz link",
   "ec64197f38b8217c": "Gotowe",
+  "ec69f8d97868d1c4": "Szczegóły motywu Open VSX są niedostępne.",
   "ec7c2ee84df7b03b": "Gałąź zmieniona · Dotknij, aby wybrać nowy wiersz",
   "ec7fefd3c2c8e077": "Zaktualizuj Bottega na swoich komputerach",
   "ec84381209552a7a": ["Tunel ", ["host"], " jest offline"],
@@ -15376,6 +15448,7 @@
   ],
   "f685b6f885e3b148": "Wróć do czatu",
   "f68c98020a1dcb99": "Istnieje więcej osób, niż jest tu wymienionych.",
+  "f6984f01415c7949": "Open VSX zwróciło nieczytelne szczegóły motywu.",
   "f6a09d428343a9b9": ["Zobacz ", ["shortLabel"]],
   "f6aa056be674d440": [
     [
@@ -15632,6 +15705,7 @@
   "fa44b4c161a9e427": ["Myśl (×", ["count"], ")"],
   "fa4ade06b40257a4": "Cała aktywność",
   "fa4dbbe16a2692d1": "Przygotuj wysyłkę załącznika",
+  "fa5e7cd6b78fa81f": "Ten pakiet rozszerzenia nie pasuje do wybranego motywu Open VSX.",
   "fa68c8daf15dc314": [["schedule"], " · Wstrzymane"],
   "fa6cef0b5ec02d3e": "Sprawdzenie uwierzytelniania zwróciło błąd. Sprawdź logowanie CLI na tym komputerze i spróbuj ponownie.",
   "fa6d4078ba835d1f": "Zgłoszenia",
@@ -15767,6 +15841,7 @@
   "fc6d5dcb13f10325": "To urządzenie nie może zmieniać kontroli wersji na tym środowisku.",
   "fc81bc22e1922b68": ["Wygląd ", ["mode"]],
   "fc859072a76ba3d6": "Szukaj osób",
+  "fca3d4d32e9d71cf": "Pliki motywów potrzebują wyglądu \"light\" lub \"dark\".",
   "fcaa80e9ecc2d988": "nieznany autor",
   "fcac476519a8afec": "feedback agentów",
   "fcac5dbd74aa519c": "Osiągnięto limit mowy na urządzeniu. Pozwól urządzeniu odpocząć lub naładuj je, a następnie spróbuj ponownie.",
@@ -15929,6 +16004,7 @@
   "fec209115d4b4c5c": "Najpierw najstarsze",
   "fecb660d5f347ef9": "Zapisz ZIP",
   "fece85e66cf07c02": "Zaktualizuj Bottega, aby transkrybować na środowisku.",
+  "fecee82bdd64ccc9": "To rozszerzenie odwołuje się do zbyt wielu plików motywów.",
   "fef3136e5ce500e1": ["To połączenie nie może zmieniać projektów w ", ["environment"], "."],
   "fef84ac0cc0dd871": "Diff za duży do wyświetlenia tutaj.",
   "fef8fba3d31d6e90": ["Ponów wysyłanie ", ["name"]],

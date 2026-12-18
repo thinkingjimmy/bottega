@@ -1,4 +1,6 @@
 import broadcastCss from "./broadcast.css?inline";
+// bottega: Screen-share detail masking waits for a product decision.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { useLayoutEffect } from "react";
 import { useClientSettings, useClientSettingsHydrated } from "./useSettings";
@@ -196,6 +198,8 @@ export function maskBroadcastText(doc: Document) {
 export function useBroadcastModeEnabled() {
   const hydrated = useClientSettingsHydrated();
   const enabled = useClientSettings((settings) => settings.broadcastMode);
+  // bottega: Screen-share detail masking waits for a product decision.
+  if (isHidden("screen-share-mask-sensitive-details")) return false;
   return !hydrated || enabled;
 }
 

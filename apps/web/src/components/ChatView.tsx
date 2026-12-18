@@ -3659,7 +3659,9 @@ export default function ChatView(props: ChatViewProps) {
   const markInlineComposerFocused = useStableCallback(() => {
     focusedMessageEditRef.current = messageEdit?.draftId ?? null;
   });
+  // bottega: /fork slash command waits for a product decision.
   const forkEnabled = Boolean(
+    !isHidden("composer-fork-slash-command") &&
     activeThread &&
     canRunThreadCommand &&
     canOperateThread &&
@@ -5139,8 +5141,11 @@ export default function ChatView(props: ChatViewProps) {
           sheet={shouldUsePlanSidebarSheet}
           workspaceLayoutElement={workspaceLayoutElement}
           // `undefined` selects the hook's single app-wide key.
+          // bottega: Shared right panel width waits for a product decision.
           widthStorageKey={
-            settings.sharedPanelWidth ? undefined : `t3code:preview-panel-width:${activeThreadKey}`
+            !isHidden("shared-right-panel-width-setting") && settings.sharedPanelWidth
+              ? undefined
+              : `t3code:preview-panel-width:${activeThreadKey}`
           }
           sheetAnimationDurationMs={panelAnimationsActive ? panelAnimationDurationMs : 0}
           onCloseSheet={closePreviewPanelStable}
