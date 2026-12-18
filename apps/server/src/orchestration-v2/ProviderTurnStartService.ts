@@ -1807,13 +1807,29 @@ export const layer: Layer.Layer<
         ComposerSkills.supportsNativeGoalPrompt(session.driver) ||
         session.providerSession.capabilities.turns.supportsNativeGoals === true;
       const goalCommand = goalDriver && parseGoalCommand(providerMessage) !== null;
+      const followUp = resumeSource ?? run;
+      const opensThread =
+        followUp.ordinal === 1 &&
+        !projection.attempts.some(
+          (candidate) => candidate.runId === followUp.id && candidate.reason === "steering_restart",
+        );
+      const promptMessage = withMessageReferences(providerMessage, session, opensThread);
+      // Keep the item ID in the handoff so the next turn knows the retry delivered it.
+      const historyWithPromptReference = (items: ReadonlyArray<OrchestrationV2TurnItem>) =>
+        promptMessage.text === providerMessage.text
+          ? items
+          : items.map((item) =>
+              item.type === "user_message" && item.messageId === providerMessage.id
+                ? { ...item, text: promptMessage.text }
+                : item,
+            );
       // bottega: Restored instructions must not change a provider's native command.
       const messageText = withMessageSenderNote(
-        providerMessage,
-        isCompactionCommandMessage(providerMessage) || goalCommand
-          ? providerMessage.text
+        promptMessage,
+        isCompactionCommandMessage(promptMessage) || goalCommand
+          ? promptMessage.text
           : yield* ComposerSkills.projectMessage(
-              providerMessage,
+              promptMessage,
               projection.thread,
               projection.restoredBottegaSkills,
             ),
@@ -1821,9 +1837,9 @@ export const layer: Layer.Layer<
       const { promptText, promptAttachments, carriedSteerMessageIds } = yield* restartSteerPrompt({
         attempt,
         attempts: projection.attempts,
-        providerMessage: withMessageReferences(providerMessage, session, run.ordinal === 1),
+        providerMessage: promptMessage,
         manualResume,
-        supportsReceipts: session.supportsRestartSteerReceipts?.() === true,
+        session,
         primaryMessageText: messageText,
         // bottega: Pass the active thread so carried steers resolve project-scoped skills.
         thread: projection.thread,
@@ -1834,7 +1850,6 @@ export const layer: Layer.Layer<
           ? promptText
           : `${promptText}\n\n${outputInstructions(run.outputSchema)}`;
       // A scheduled side session can leave the last visible answer outside the conversation we resume.
-      const followUp = resumeSource ?? run;
       // An undelivered send stays in the retry handoff until a prompt reaches the provider.
       const earlierRuns = projection.runs.filter((source) => source.ordinal < followUp.ordinal);
       let firstSend = followUp;
@@ -2154,7 +2169,7 @@ export const layer: Layer.Layer<
                       to: missedRuns.at(-1)!.ordinal,
                     },
                     strategy: "delta_since_target_last_seen",
-                    items: missedItems,
+                    items: historyWithPromptReference(missedItems),
                     runs: projection.runs,
                     createdAt: yield* DateTime.now,
                   }),
@@ -2226,8 +2241,10 @@ export const layer: Layer.Layer<
                     projection.thread,
                   )
                 : []),
-              ...history.filter((item) =>
-                item.runId === null ? boundary === 0 : includedRunIds.has(item.runId),
+              ...historyWithPromptReference(
+                history.filter((item) =>
+                  item.runId === null ? boundary === 0 : includedRunIds.has(item.runId),
+                ),
               ),
             ],
             createdAt,

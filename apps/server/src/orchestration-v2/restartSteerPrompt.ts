@@ -4,11 +4,13 @@ import {
   type OrchestrationV2RunAttempt,
   withMessageSenderNote,
 } from "@t3tools/contracts";
+import type { ProviderAdapterSessionRuntime } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Effect from "effect/Effect";
 
 // bottega: Project carried steers through ComposerSkills so built-in skill bodies and Design presets survive steering restarts.
 import * as ComposerSkills from "../skills/ComposerSkills.ts";
 import { isSlashCommandMessage } from "./ContextHandoffDelivery.ts";
+import { withMessageReferences } from "./NotificationMailbox.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { isProviderCommand } from "./runOutput.ts";
 
@@ -18,7 +20,7 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
     readonly attempts: ReadonlyArray<OrchestrationV2RunAttempt>;
     readonly providerMessage: OrchestrationV2ConversationMessage;
     readonly manualResume: boolean;
-    readonly supportsReceipts: boolean;
+    readonly session: ProviderAdapterSessionRuntime;
     // bottega: Keep Bottega's projected primary message text (including restored skills) and thread workspace scope for carried steers.
     readonly primaryMessageText?: string;
     readonly thread?: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined;
@@ -28,7 +30,7 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
     // Read after the interrupt settles so late receipts from the previous turn are visible.
     const carriedSteers =
       attempt.reason === "steering_restart" &&
-      input.supportsReceipts &&
+      input.session.supportsRestartSteerReceipts?.() === true &&
       !input.manualResume &&
       !isSlashCommandMessage(providerMessage) &&
       !isProviderCommand(providerMessage) &&
@@ -51,7 +53,7 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
               !item.textOmitted &&
               !isSlashCommandMessage({ role: "user", text: item.text }) &&
               (item.inputIntent === "steer" || item.inputIntent === "promoted_queued_to_steer")
-                ? [item]
+                ? [withMessageReferences(item, input.session, false)]
                 : [],
             )
             .toSorted((a, b) => a.ordinal - b.ordinal)
