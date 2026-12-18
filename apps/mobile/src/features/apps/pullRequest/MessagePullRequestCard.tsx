@@ -371,15 +371,15 @@ export function MessagePullRequestCard({
         ...reference,
         action,
         ...(options?.expectedHeadSha ? { expectedHeadSha: options.expectedHeadSha } : {}),
-        // Pass resolveMergeMethod on single-PR merge so client-runtime re-verifies fresh detail, base branch & stack membership.
-        ...(action === "merge" && chosenMethod
+        // Pass resolveMergeMethod on single-PR merge and auto-merge so client-runtime re-verifies fresh detail, base branch & stack membership.
+        ...((action === "merge" || action === "enable-auto-merge") && chosenMethod
           ? {
               resolveMergeMethod: (fresh) => {
                 if (expectedBaseBranch !== undefined && fresh.baseBranch !== expectedBaseBranch) {
                   throw new Error(gt`Base branch changed. Refresh and confirm before merging.`);
                 }
                 if (
-                  !canPerformPullRequestAction(fresh, "merge") ||
+                  !canPerformPullRequestAction(fresh, action) ||
                   !allowedMergeMethods(fresh).includes(chosenMethod)
                 ) {
                   throw new Error(gt`Merge methods changed. Refresh before merging.`);
