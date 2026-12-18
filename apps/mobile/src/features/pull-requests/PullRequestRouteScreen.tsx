@@ -14,6 +14,11 @@ import {
 import { T, useGT, useMessages, useLocale, Var, plural, part, select } from "gt-react-native";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { Chip } from "../../components/ui/Chip";
+// bottega: Consume section navigation requests from inline message PR cards.
+import {
+  peekPullRequestSectionIntent,
+  usePullRequestSectionIntent,
+} from "../apps/pullRequest/pullRequestSectionIntent";
 import { pullRequestTabOffset } from "./pullRequestTabScroll";
 import { guideFocusedRows, type GuideDiffFocus } from "@t3tools/client-runtime/review-guide-tour";
 import { PullRequestGuideContent } from "./guide/PullRequestGuideScreen";
@@ -452,7 +457,11 @@ export function PullRequestRouteScreen({
   const connected = usePullRequestConnected(params.environmentId);
   const [chosenSection, setSection] = useState<"overview" | "activity" | "guide">(() => {
     const kind = parsePullRequestAnchor(params.navigationUrl)?.kind;
-    return kind === "timeline" || kind === "commits" ? "activity" : "overview";
+    // bottega: Honor one-shot section navigation requests from inline message PR cards.
+    const requested = kind === undefined ? peekPullRequestSectionIntent(params) : null;
+    return kind === "timeline" || kind === "commits" || requested === "activity"
+      ? "activity"
+      : "overview";
   });
   const requestedSection = useRef(chosenSection);
   const [listAnimationsReady, setListAnimationsReady] = useState(false);
@@ -536,6 +545,11 @@ export function PullRequestRouteScreen({
     followLink();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each clicked URL is a fresh navigation request
   }, [params.navigationUrl, params.navigationId]);
+  // bottega: Follow section switches requested by inline message PR cards even when this PR is already open.
+  usePullRequestSectionIntent(params, (next) => {
+    selectSection(next);
+    if (next === "activity") activity.showTimeline();
+  });
 
   const activityTargetIndex = activityContent.rows.findIndex(
     (row) => row.key === activityContent.targetKey,

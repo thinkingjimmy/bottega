@@ -689,6 +689,113 @@ describe("Spec: Pull Requests Routing, Mutations, Optimistic State, Persistence,
       );
     });
 
+    // bottega: Inline PR cards also revalidate fresh detail, base branch, and stack membership before enabling auto-merge.
+    it.effect(
+      "revalidates fresh detail, base branch, and stack membership before enabling auto-merge",
+      () => {
+        const ref: PullRequestRef = {
+          projectId: ProjectId.make("project-1"),
+          repository: "acme/web",
+          number: 1,
+        };
+        const baseCapabilities = makeDetail().capabilities;
+        const baseViewerPermissions = makeDetail().viewerPermissions;
+
+        return Story.make({
+          name: "pr-auto-merge-revalidation-guards",
+          hosts: [ORIGIN_HOST],
+        })(
+          ...connectOrigin({ traceLabel: "origin" }),
+          PullRequests.openClient(),
+
+          ...(["retargeted", "stack", "already-enabled", "permission"] as const).flatMap(
+            (reason) => [
+              PullRequests.resetTraces(),
+              PullRequests.configureHost(ORIGIN_HOST, {
+                detail: makeDetail({
+                  state: "open",
+                  isDraft: false,
+                  baseBranch: reason === "retargeted" ? "release" : "main",
+                  autoMergeEnabled: reason === "already-enabled",
+                  headSha: "shown-head",
+                  capabilities: {
+                    ...baseCapabilities,
+                    actions: ["enable-auto-merge"],
+                    stackActions: true,
+                  },
+                  viewerPermissions: {
+                    ...baseViewerPermissions,
+                    actions: reason === "permission" ? [] : ["enable-auto-merge"],
+                  },
+                }),
+                stack: reason === "stack" ? makeStack() : null,
+              }),
+              PullRequests.mutate(
+                ORIGIN_HOST,
+                "runAction",
+                {
+                  ...ref,
+                  action: "enable-auto-merge",
+                  expectedHeadSha: "shown-head",
+                  resolveMergeMethod: (fresh) => {
+                    if (fresh.baseBranch !== "main") {
+                      throw new Error("Base branch changed.");
+                    }
+                    return "squash";
+                  },
+                },
+                { fork: "auto-merge", startImmediately: true },
+              ),
+              PullRequests.mutate(
+                ORIGIN_HOST,
+                "runAction",
+                { ...ref, action: "close" },
+                { fork: "close", startImmediately: true },
+              ),
+              PullRequests.joinFork(["auto-merge", "close"]),
+              PullRequests.expectLastResult({ forkOutcomes: ["Failure", "Success"] }),
+              PullRequests.expectTrace({ actionNames: ["close"] }),
+            ],
+          ),
+
+          PullRequests.resetTraces(),
+          PullRequests.configureHost(ORIGIN_HOST, {
+            detail: makeDetail({
+              state: "open",
+              isDraft: false,
+              baseBranch: "main",
+              autoMergeEnabled: false,
+              headSha: "shown-head",
+              capabilities: {
+                ...baseCapabilities,
+                actions: ["enable-auto-merge"],
+                stackActions: true,
+              },
+              viewerPermissions: {
+                ...baseViewerPermissions,
+                actions: ["enable-auto-merge"],
+              },
+            }),
+            stack: null,
+          }),
+          PullRequests.mutate(ORIGIN_HOST, "runAction", {
+            ...ref,
+            action: "enable-auto-merge",
+            expectedHeadSha: "shown-head",
+            resolveMergeMethod: (fresh) => {
+              if (fresh.baseBranch !== "main") {
+                throw new Error("Base branch changed.");
+              }
+              return "squash";
+            },
+          }),
+          PullRequests.expectTrace({
+            actionNames: ["enable-auto-merge"],
+          }),
+        );
+      },
+    );
+
     it.effect("propagates detail mergeability to open lists only while branches still match", () =>
       Story.make({
         name: "pr-detail-mergeability-propagation",

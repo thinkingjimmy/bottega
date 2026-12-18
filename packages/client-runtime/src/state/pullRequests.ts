@@ -1907,19 +1907,28 @@ export function createPullRequestEnvironmentAtoms<R, E>(
   ) {
     const { resolveMergeMethod, ...actionInput } = input;
     let preparedInput = actionInput;
-    if (actionInput.action === "merge" && resolveMergeMethod !== undefined) {
+    // bottega: Also allow callers to revalidate fresh detail, base branch, and stack membership before enabling auto-merge.
+    if (
+      (actionInput.action === "merge" || actionInput.action === "enable-auto-merge") &&
+      resolveMergeMethod !== undefined
+    ) {
       const { projectId, host, repository, number } = actionInput;
       const reference = { projectId, host, repository, number, allowStale: false };
       const detail = yield* routedRequest(WS_METHODS.pullRequestsDetail, reference);
       if (
         detail.state !== "open" ||
         detail.isDraft ||
-        !detail.capabilities.actions.includes("merge") ||
-        !detail.viewerPermissions.actions.includes("merge")
+        (actionInput.action === "enable-auto-merge" &&
+          (detail.autoMergeEnabled === true || detail.mergeQueue !== undefined)) ||
+        !detail.capabilities.actions.includes(actionInput.action) ||
+        !detail.viewerPermissions.actions.includes(actionInput.action)
       ) {
         return yield* new PullRequestOperationError({
           operation: "runAction",
-          detail: "This pull request cannot be merged.",
+          detail:
+            actionInput.action === "enable-auto-merge"
+              ? "Auto-merge cannot be enabled for this pull request."
+              : "This pull request cannot be merged.",
         });
       }
       if (detail.capabilities.stackActions) {

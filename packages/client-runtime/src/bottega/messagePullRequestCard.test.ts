@@ -1,0 +1,491 @@
+/**
+ * [INPUT]: Markdown messages, real GitHub/GitLab comment payloads, and PR status combinations.
+ * [OUTPUT]: Unit test coverage for URL extraction, review cleaning, and card action resolution.
+ * [POS]: Verifies shared message PR card logic used across web, desktop, and mobile clients.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import type {
+  PullRequestActivity,
+  PullRequestComment,
+  PullRequestDetail,
+} from "@t3tools/contracts";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  classifyMessagePullRequestChecks,
+  cleanPullRequestCommentHeadline,
+  extractMessagePullRequestMentions,
+  isBotReviewSummaryComment,
+  pullRequestCodeTabUrl,
+  resolveMessagePullRequestCardAction,
+  resolveMessagePullRequestReviewsStatus,
+  shortFileLocation,
+  summarizeMessagePullRequestActivity,
+  summarizeMessagePullRequestCheckCounts,
+} from "./messagePullRequestCard.ts";
+
+describe("extractMessagePullRequestMentions", () => {
+  it("extracts bare, autolink, and markdown PR links including URL labels and adjacent CJK text", () => {
+    const markdown = [
+      "已推送更新到 PR #242：",
+      "- PR: https://github.com/thinkingjimmy/bottega/pull/242。",
+      "- URL 作为链接文本 [https://github.com/thinkingjimmy/bottega/pull/242](https://github.com/thinkingjimmy/bottega/pull/242)",
+      "- 紧跟中文标点与正文 [PR #243](https://github.com/thinkingjimmy/bottega/pull/243)，已经合并了",
+      "- 裸链接紧跟中文 https://github.com/thinkingjimmy/bottega/pull/244，请看一下",
+      "- 再次提及 [PR #242 讨论](https://github.com/thinkingjimmy/bottega/pull/242#discussion_r123)",
+      "- 行内代码跳过 `https://github.com/thinkingjimmy/bottega/pull/999`",
+      "- 图片跳过 ![badge](https://github.com/thinkingjimmy/bottega/pull/888)",
+      "```sh",
+      "gh pr view https://github.com/thinkingjimmy/bottega/pull/777",
+      "```",
+      "- 下游 [MR !15](https://gitlab.com/acme/web/-/merge_requests/15)",
+      "- Commit 链接忽略 https://github.com/thinkingjimmy/bottega/commit/abcdef1",
+    ].join("\n");
+
+    const mentions = extractMessagePullRequestMentions(markdown);
+    expect(mentions).toHaveLength(4);
+    expect(mentions.map((m) => [m.provider, m.number])).toEqual([
+      ["github", 242],
+      ["github", 243],
+      ["github", 244],
+      ["gitlab", 15],
+    ]);
+    expect(mentions[0]).toMatchObject({
+      provider: "github",
+      host: "github.com",
+      repository: "thinkingjimmy/bottega",
+      number: 242,
+      url: "https://github.com/thinkingjimmy/bottega/pull/242",
+    });
+
+    // Standalone URL-as-label markdown link and unmatched brackets must extract linearly.
+    expect(
+      extractMessagePullRequestMentions(
+        "见 [https://github.com/thinkingjimmy/bottega/pull/501](https://github.com/thinkingjimmy/bottega/pull/501) 与 <https://github.com/thinkingjimmy/bottega/pull/502>",
+      ).map((m) => m.number),
+    ).toEqual([501, 502]);
+
+    expect(
+      extractMessagePullRequestMentions(
+        `${"[".repeat(1000)} [PR](https://github.com/thinkingjimmy/bottega/pull/503)`,
+      ).map((m) => m.number),
+    ).toEqual([503]);
+  });
+
+  it("caps extracted cards per message", () => {
+    const markdown = [1, 2, 3, 4, 5, 6]
+      .map((n) => `- https://github.com/thinkingjimmy/bottega/pull/${n}`)
+      .join("\n");
+    expect(extractMessagePullRequestMentions(markdown).map((m) => m.number)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("pullRequestCodeTabUrl", () => {
+  it("builds provider-specific code tab URLs recognized by pullRequestAnchor", () => {
+    expect(
+      pullRequestCodeTabUrl("https://github.com/thinkingjimmy/bottega/pull/242", "github"),
+    ).toBe("https://github.com/thinkingjimmy/bottega/pull/242/files");
+    expect(pullRequestCodeTabUrl("https://gitlab.com/acme/web/-/merge_requests/15", "gitlab")).toBe(
+      "https://gitlab.com/acme/web/-/merge_requests/15/diffs",
+    );
+    expect(
+      pullRequestCodeTabUrl(
+        "https://dev.azure.com/org/proj/_git/repo/pullrequest/9",
+        "azure-devops",
+      ),
+    ).toBe("https://dev.azure.com/org/proj/_git/repo/pullrequest/9?_a=files");
+  });
+});
+
+describe("cleanPullRequestCommentHeadline and activity summary", () => {
+  it("extracts severity badge and single-line headline from real Codex review threads", () => {
+    const raw = [
+      "**<sub><sub>![P1 Badge](https://img.shields.io/badge/P1-orange?style=flat)</sub></sub>  Preserve App frames when crossing the responsive breakpoint**",
+      "",
+      "When the viewport crosses from wide to narrow, `<AppFrame>` remounts and drops iframe state.",
+    ].join("\n");
+
+    expect(cleanPullRequestCommentHeadline(raw)).toEqual({
+      severity: "P1",
+      headline: "Preserve App frames when crossing the responsive breakpoint",
+    });
+  });
+
+  it("preserves inline code, snake_case identifiers, and JSX tags while stripping formatting", () => {
+    const raw = [
+      "<!-- review-meta -->",
+      "<details><summary>Context</summary>hidden</details>",
+      "> quoted context line",
+      "Guard `retry_count` and `<Foo />` before calling [merge](https://example.com/docs) with retry_count.",
+    ].join("\n");
+
+    expect(cleanPullRequestCommentHeadline(raw)).toEqual({
+      severity: null,
+      headline: "Guard retry_count and <Foo /> before calling merge with retry_count.",
+    });
+
+    expect(cleanPullRequestCommentHeadline("> Only quoted remark")).toEqual({
+      severity: null,
+      headline: "Only quoted remark",
+    });
+
+    expect(cleanPullRequestCommentHeadline("<!-- empty -->")).toEqual({
+      severity: null,
+      headline: null,
+    });
+
+    expect(
+      cleanPullRequestCommentHeadline(
+        "Keep `<details>source</details>` and `<!-- note -->` in the HTML.",
+      ),
+    ).toEqual({
+      severity: null,
+      headline: "Keep <details>source</details> and <!-- note --> in the HTML.",
+    });
+  });
+
+  it("identifies Codex summary receipts and ranks unresolved threads by severity", () => {
+    const receipt: PullRequestComment = {
+      id: "ic-1",
+      kind: "issue-comment",
+      author: {
+        isBot: true,
+        login: "chatgpt-codex-connector[bot]",
+        name: null,
+        avatarUrl: null,
+      },
+      body: "<!-- codex-pull-request-review-summary -->\n<details>\n<summary><strong>Codex Review Summary</strong>: ✅ Completed</summary></details>",
+      createdAt: "2026-12-18T00:00:00.000Z",
+      url: "https://github.com/thinkingjimmy/bottega/pull/228#issuecomment-1",
+      path: null,
+      reviewState: null,
+    };
+    expect(isBotReviewSummaryComment(receipt)).toBe(true);
+
+    const activity: PullRequestActivity = {
+      comments: [receipt],
+      commentCount: 5,
+      commentsTruncated: false,
+      reviewThreads: [
+        {
+          id: "t-resolved",
+          path: "apps/web/src/old.ts",
+          line: 10,
+          side: "right",
+          isResolved: true,
+          isOutdated: false,
+          comments: [
+            {
+              id: "c-0",
+              author: { login: "alice", name: "Alice", avatarUrl: null },
+              body: "Already fixed",
+              createdAt: "2026-12-18T00:01:00.000Z",
+              url: "https://github.com/thinkingjimmy/bottega/pull/228#discussion_r0",
+            },
+          ],
+        },
+        {
+          id: "t-p2",
+          path: "apps/web/src/bottega/panel/multiColumnStore.logic.ts",
+          line: 235,
+          side: "right",
+          isResolved: false,
+          isOutdated: false,
+          commentCount: 2,
+          comments: [
+            {
+              id: "c-2",
+              author: {
+                isBot: true,
+                login: "chatgpt-codex-connector[bot]",
+                name: null,
+                avatarUrl: null,
+              },
+              body: "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow)</sub></sub>  Apply card quotas only when the card layout is active**",
+              createdAt: "2026-12-18T00:02:00.000Z",
+              url: "https://github.com/thinkingjimmy/bottega/pull/228#discussion_r2",
+            },
+          ],
+        },
+        {
+          id: "t-p1",
+          path: "apps/web/src/components/ChatView.tsx",
+          line: 5072,
+          side: "right",
+          isResolved: false,
+          isOutdated: false,
+          commentCount: 2,
+          comments: [
+            {
+              id: "c-1",
+              author: {
+                isBot: true,
+                login: "chatgpt-codex-connector[bot]",
+                name: null,
+                avatarUrl: null,
+              },
+              body: "**<sub><sub>![P1 Badge](https://img.shields.io/badge/P1-orange)</sub></sub>  Preserve App frames when crossing the responsive breakpoint**",
+              createdAt: "2026-12-18T00:03:00.000Z",
+              url: "https://github.com/thinkingjimmy/bottega/pull/228#discussion_r1",
+            },
+          ],
+        },
+      ],
+      commits: [],
+    };
+
+    const summary = summarizeMessagePullRequestActivity(activity);
+    expect(summary).not.toBeNull();
+    expect(summary?.unresolvedCount).toBe(2);
+    expect(summary?.botReceiptCount).toBe(1);
+    expect(summary?.unresolvedThreads.map((t) => [t.severity, t.shortFile, t.replyCount])).toEqual([
+      ["P1", "ChatView.tsx:5072", 2],
+      ["P2", "multiColumnStore.logic.ts:235", 2],
+    ]);
+    expect(shortFileLocation("apps/web/src/ChatView.tsx", 5072)).toEqual({
+      shortFile: "ChatView.tsx:5072",
+      fullPath: "apps/web/src/ChatView.tsx:5072",
+    });
+  });
+});
+
+describe("resolveMessagePullRequestCardAction", () => {
+  const baseDetail: Pick<
+    PullRequestDetail,
+    | "state"
+    | "isDraft"
+    | "mergeability"
+    | "reviewDecision"
+    | "headSha"
+    | "autoMergeEnabled"
+    | "mergeQueue"
+    | "capabilities"
+    | "viewerPermissions"
+  > = {
+    state: "open",
+    isDraft: false,
+    mergeability: "mergeable",
+    reviewDecision: null,
+    headSha: "e6831c68be",
+    autoMergeEnabled: false,
+    capabilities: {
+      diff: true,
+      comment: true,
+      actions: ["merge", "ready", "enable-auto-merge", "disable-auto-merge"],
+      mergeMethods: ["squash", "merge", "rebase"],
+      search: true,
+      review: { inlineComment: true, reply: true, resolve: true, verdicts: [] },
+      reviewers: { request: true, listCandidates: true },
+    },
+    viewerPermissions: {
+      actions: ["merge", "ready", "enable-auto-merge", "disable-auto-merge"],
+      comment: true,
+      resolve: true,
+      verdicts: [],
+      requestReviewers: true,
+    },
+  };
+
+  it("prioritizes conflicts, failing checks, auto-merge, reviews completeness, stack guard, and merge cleanly", () => {
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "passing",
+        unresolvedCount: 0,
+        reviewsStatus: "complete",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash", "merge"],
+        pendingAction: null,
+      }),
+    ).toBe("merge");
+
+    // GitHub returns empty reviewThreads with reviewThreadsTruncated: true when thread reads fail.
+    const truncatedActivity = summarizeMessagePullRequestActivity({
+      comments: [],
+      commentCount: 0,
+      commentsTruncated: false,
+      reviewThreadsTruncated: true,
+      reviewThreads: [],
+      commits: [],
+    });
+    expect(truncatedActivity?.threadsIncomplete).toBe(true);
+    expect(resolveMessagePullRequestReviewsStatus(truncatedActivity)).toBe("incomplete");
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "passing",
+        unresolvedCount: 0,
+        reviewsStatus: resolveMessagePullRequestReviewsStatus(truncatedActivity),
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("reviews-unknown");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "passing",
+        unresolvedCount: 0,
+        reviewsStatus: "unknown",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("reviews-unknown");
+
+    // Pending CI must also require verified review completeness before offering auto-merge.
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "pending",
+        unresolvedCount: 0,
+        reviewsStatus: "unknown",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("reviews-unknown");
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "pending",
+        unresolvedCount: 0,
+        reviewsStatus: "incomplete",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("reviews-unknown");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "passing",
+        unresolvedCount: 0,
+        reviewsStatus: "complete",
+        stackGuard: "stacked",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("merge-stack");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "pending",
+        unresolvedCount: 0,
+        reviewsStatus: "complete",
+        stackGuard: "checking",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("checking-stack");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "passing",
+        unresolvedCount: 2,
+        reviewsStatus: "incomplete",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("address-reviews");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "failing",
+        unresolvedCount: 2,
+        reviewsStatus: "complete",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("fix-checks");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "pending",
+        unresolvedCount: 0,
+        reviewsStatus: "complete",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("enable-auto-merge");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: { ...baseDetail, autoMergeEnabled: true },
+        checksState: "pending",
+        unresolvedCount: 0,
+        reviewsStatus: "complete",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("auto-merge-armed");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: { ...baseDetail, mergeability: "conflicting" },
+        checksState: "failing",
+        unresolvedCount: 0,
+        reviewsStatus: "complete",
+        canWrite: true,
+        canHandoff: true,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("resolve-conflicts");
+
+    expect(
+      resolveMessagePullRequestCardAction({
+        detail: baseDetail,
+        checksState: "passing",
+        unresolvedCount: 0,
+        reviewsStatus: "complete",
+        canWrite: false,
+        canHandoff: false,
+        allowedMergeMethods: ["squash"],
+        pendingAction: null,
+      }),
+    ).toBe("readonly");
+
+    // Skipped and neutral checks do not count as passed.
+    const mixedChecks = [
+      { name: "Build", status: "success" as const, description: null, url: null },
+      { name: "Optional", status: "skipped" as const, description: null, url: null },
+      { name: "Info", status: "neutral" as const, description: null, url: null },
+    ];
+    expect(summarizeMessagePullRequestCheckCounts(mixedChecks)).toEqual({
+      total: 3,
+      passed: 1,
+      failed: 0,
+      pending: 0,
+    });
+    expect(classifyMessagePullRequestChecks(mixedChecks)).toBe("passing");
+    expect(
+      classifyMessagePullRequestChecks([
+        { name: "Optional", status: "skipped", description: null, url: null },
+      ]),
+    ).toBe("none");
+  });
+});

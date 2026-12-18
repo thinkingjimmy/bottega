@@ -356,6 +356,7 @@
   "034609141b80bfb0": "Right Panel: Toggle Maximized",
   "03473350af39c96c": "Dimensions",
   "034c3b83bc55849a": ["on the ", ["channel"], " channel"],
+  "035a263eb7f5034c": "Ask agent to fix CI",
   "037122fac520aa47": "Completing sign-in",
   "03728d59d210ff9e": "Browser device toolbar",
   "0379c50b189c248a": "Browser viewport",
@@ -1479,6 +1480,7 @@
   "0fd73b26bb7d56d5": "Restore this prompt once its images are saved.",
   "0fe287ef0e9482b7": "Need an update",
   "0fe6e693462795bc": "beta thread group tint colour background highlight sidebar",
+  "0feae8f3c10ad0ea": "Auto-merge enabled",
   "0ff2465b58b32b0c": "Not installed",
   "0ff64a0293f2cb7a": [
     "To import cookies from ",
@@ -2400,6 +2402,7 @@
   "19f516bedbfd712b": ["Could not read this thread through ", ["via"]],
   "19fd1473d84aba97": "Choose project icon",
   "1a0156884c000be7": "The picked question",
+  "1a04463e9a88bfaf": "Checking reviews…",
   "1a0b465bc6ae14a6": [["host"], " did not answer on any saved route."],
   "1a0bf0162853daed": "Day",
   "1a0c999db1e9896a": "Add provider",
@@ -3075,6 +3078,7 @@
   ],
   "20f42def2153a38a": "Auto-update CLIs: On",
   "20f581223726cde5": "Could not link: the other environment refused",
+  "20ff3acb4a3c4683": "Reviews",
   "20ff7cde5d7004c3": "Enter an interval of at least one minute.",
   "21038ca17de5679a": ["Sheet ", ["page"], " of ", ["count"]],
   "210dff9981bcb3dc": "Unable to move the browser tab",
@@ -3925,6 +3929,7 @@
     },
     "."
   ],
+  "2a5285f72d8961e7": "Some reviews couldn't be loaded",
   "2a61b633ec5035a5": "No agents yet",
   "2a6996f273ed3e20": ["Showing ", ["listed"], " of ", ["total"]],
   "2a69e5a7c987613a": "Computer use",
@@ -4133,6 +4138,7 @@
   "2c7c50c2fa083703": "Delete old rotated logs",
   "2c7dd1701c1e4878": "The provider recorded file content without a diff.",
   "2c88228dcf68136f": "Click a choice, or press Esc and pick with a number.",
+  "2c8ebd861f54dfe7": "Checking stack…",
   "2c9f15303f6643dd": "Provider",
   "2ca15ba9ec14d00b": "Copy trace ID",
   "2ca22ce96f00d9a1": [["count"], "h ago"],
@@ -5190,6 +5196,7 @@
   "367731ba52fe87d8": "None",
   "3679cb3d5dfacae3": "Copy options from a built-in model",
   "367d6eada6cd6d2e": "Auto-detect",
+  "367fb527621fca3d": "Couldn't load reviews",
   "36831bc0db6942ef": "Group by repository path",
   "368555ae3a707e23": "Failed to copy file path to the clipboard.",
   "368639f5fb5b6e49": ["Pull request ", ["pullRequest"]],
@@ -5382,6 +5389,15 @@
   "38e2729183aeb9bf": "Another copy is in progress.",
   "38e8614f6df6aa4e": "Restore panel size",
   "38eb041dfa98da64": "Reset rich text composer to default",
+  "38ee1b39f3127b40": [
+    "Local uncommitted changes won't be included. Merging uses pushed commit",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -5701,6 +5717,7 @@
   "3b4e21681f58e79f": "SSH options",
   "3b533ffe8f8e843e": "Reverted",
   "3b547051bce84063": "No repositories",
+  "3b56cc0ffa9f38e9": "Resolve conflicts",
   "3b5b767e7f5cb670": "Duration",
   "3b5beae9541e613b": "device hub simulator emulator ios android install start version",
   "3b5d8e9f36218fc6": "Idle minutes must be smaller than session minutes.",
@@ -5777,6 +5794,7 @@
   "3bd17825c03a079e": "Remove from this device",
   "3bd49cfd79716c62": "Books",
   "3bd99f4244a51051": "Update check failed.",
+  "3bda121d78c47888": "Keep full commit history and create a merge commit",
   "3be01b84ae3c9f12": "Send this report to the Bottega team?",
   "3be8820e21d6191e": "View terminals",
   "3beca7be805e2714": "Physical activity",
@@ -6351,6 +6369,7 @@
     }
   ],
   "410d2dafa1c24692": [["hours"], "h"],
+  "4118e144d24c2659": "Replay commits linearly onto the base branch",
   "411b3008f0e37e38": "Manage all updates",
   "41210f99adeeba78": "Require a second click on the inline archive action before a thread is archived.",
   "412211be51fc42c1": "The MCP gateway is off. Turn it on in Labs to use sign-ins here.",
@@ -6615,6 +6634,7 @@
   "43d2180a3b547e5d": "Could not install Codex",
   "43d344f85cc9b2ba": "Right panel is unavailable",
   "43e07764cca0b409": "When the app opens the sign-in page, choose what it may do and approve with your Bottega Connect account.",
+  "43e6f1a0c1cf8eb9": "Fix CI",
   "43f352fb68f0096a": "When expression",
   "43f8b64a91308514": "Git URL",
   "43fc80c0b3632a64": "Capture the window",
@@ -6727,6 +6747,7 @@
   "44d8a71d6a8af6ff": "release channel stable latest nightly prerelease",
   "44de1e00d6788061": "No pull requests found in this repository.",
   "44dfefcb4f24688d": ["Page ", ["page"], " of ", ["count"]],
+  "44e40b43398e40b2": "Loading reviews…",
   "44e71e90eca5da2f": "Could not access the microphone.",
   "44ef16f15cee8fc2": "Project folder",
   "44ef83b3044fe629": "Failed to update the thread group",
@@ -7007,6 +7028,7 @@
     ]
   ],
   "46e0dbe24888689d": "Allow Bottega to read your desktop settings. You'll review any changes here before saving.",
+  "46e0fb2a028ebd01": ["Auto-merge (", ["method"], ")"],
   "46f3ce2313cc1fbf": "Link to thread",
   "46f452f48c809231": "Select the variants you want to remove. You can restore them by importing the extension again.",
   "46f608cd8fa95054": "Worktree ready, setup script failed",
@@ -7873,6 +7895,7 @@
   "4f9941ad8ed5c541": "Try again when it connects.",
   "4f999b756625e3c9": ["This device's access to ", ["host"], " was revoked"],
   "4f9d7ec0c5b02f83": "This model uses one fixed language.",
+  "4f9da4505df4dce3": [["count"], " unresolved"],
   "4fa0e35cea153c02": "Project source",
   "4fa923fdbe2e528a": "Check account",
   "4fb23f60717d69d3": "Plain HTTP",
@@ -8516,6 +8539,7 @@
   "554b98a7e91a5d4a": ["Run these where ", ["app"], " runs."],
   "555319803dcce725": "App controls are available for local and SSH devices.",
   "555bc7814e684f24": "Double press",
+  "555d792279c01c80": "Rebase merge",
   "555e4395693d7abe": "Annotate preview",
   "5562b950268e9d66": "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
   "55632635233da81b": "Summarizing earlier messages to free up space…",
@@ -9055,6 +9079,7 @@
   "5b43574dce682f85": "Error occurred",
   "5b472f57107b9a40": "attach again",
   "5b477f9fe68cfe61": ["Saved for ", ["hosts"], "."],
+  "5b54bfc50ee57e3a": "Stack",
   "5b56b7c5d024d2f2": "Loading output…",
   "5b5e1f0f58bc6344": "running",
   "5b5ed7a7a3fd3c62": "Goal set",
@@ -9689,6 +9714,7 @@
   "62f9b4da00c123a0": [["label"], " picker RGB value"],
   "62fa1bcd43970758": "Uploaded attachment expired. Remove it and attach it again.",
   "63017a5a1c6eb4e8": "Offline",
+  "630ff04cb9543b98": "Could not merge this pull request",
   "6312d1646e5e3217": "Skipped",
   "6319cbefc79efd83": "Open VSX returned an unexpectedly large detail response.",
   "6321741d2a855181": "This environment does not have a saved connection endpoint.",
@@ -10883,6 +10909,7 @@
     " ",
     "activity"
   ],
+  "6d7ada707cae4c31": "Conflicts",
   "6d7b5b412ae06806": "Some features may not work.",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "6d8156c66207d038": "Sign in or sign up for Bottega",
@@ -11519,6 +11546,7 @@
   ],
   "7408b77a6da05891": "Reads each agent's sign-in to check remaining limits.",
   "740b3b11c3230091": "Your organization doesn’t allow other devices to control this computer. It can still control other computers.",
+  "740f6aa3417c6886": "No unresolved reviews",
   "7415081303b3f0f8": [
     [
       "count",
@@ -11744,6 +11772,7 @@
   "75c9bfc379dc7215": "Uncached input",
   "75cdbffdefbbae3a": "Ultrafast mode on",
   "75e52cedfdbdcedd": "Failed to parse patch. Showing raw patch.",
+  "75e822908134c8ee": "Open details",
   "75eb4fd9db07ee00": "Local ACP command",
   "75ec6d7388a5eaff": "Failed to move cursor",
   "75f79257fbe9b637": "Enter an official registry ID and any local executable or auth override.",
@@ -12059,6 +12088,7 @@
   "791034d8f578b489": "Copy update command",
   "79183ccad52902e4": "Terminal input",
   "79223fd2dc2e037f": "Transcribe while recording. Either way, the draft updates after you stop. Turn off to transcribe after stopping, which may help when transcription falls behind.",
+  "79231d9c9608538a": "Ask agent to address reviews",
   "7923ca876208ea61": "Notice",
   "7925ae502ce5cf55": "value",
   "792ac45bbfe850bd": "This connection cannot view or change network exposure.",
@@ -12289,6 +12319,7 @@
     ["premier"],
     "."
   ],
+  "7a61b2730cab41ba": "View all reviews in details",
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
   "7a6c6ecad7f35995": "Controlled by this computer",
   "7a7799c708bace36": "Pop preview into separate window",
@@ -12447,6 +12478,16 @@
   "7c067f50ce59afde": "Couldn't save theme selection",
   "7c0ef22b4d86d3b2": "Devices are only available from a thread.",
   "7c0f0bd5e505a698": "Open this thread",
+  "7c15527455d1ff2d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " unresolved review"],
+        "other": [["count"], " unresolved reviews"]
+      }
+    ]
+  ],
   "7c1619e6ba91389a": [
     "Added to ",
     {
@@ -12473,6 +12514,7 @@
   "7c3356f5c9b20257": "<1m",
   "7c34683f9c12650d": "Remove key…",
   "7c3adb711cde1998": ["Creates ", ["path"]],
+  "7c402f91e23efd0d": "Awaiting approval",
   "7c4076aaba473d60": "Multiple models need a new thread in a Git project. Each gets its own worktree.",
   "7c40c7c6662797ee": "Clipboard API is unavailable while copying connection diagnostics.",
   "7c42f6c369c8b1d0": "Device code sign-in is turned off in ChatGPT",
@@ -12921,6 +12963,7 @@
   "80c1884a08d542b2": "interrupted",
   "80cd3498537b75c5": "Command palette",
   "80d426b3ede86087": "Duplicate request key",
+  "80d4abc92379b950": "Auto-merge",
   "80d58a3fd4e4212a": "Project",
   "80d6f348b2263cd0": "Setting saved on some environments",
   "80d7f39019e4e48e": "Resource timeline",
@@ -13017,6 +13060,7 @@
   "81cddad25a0e45f4": "An archive path is too long to preview.",
   "81d62ef87a847a55": "Split",
   "81db114dcfa23e26": "Agent feedback",
+  "81ee05ba25903b89": "Check reviews",
   "81f1d0ed2d4d9257": "Restart and turn on",
   "81f473568aa60ee9": ["Microphone ", ["number"]],
   "81f6e90eef5f263d": ["Could not reach the environment: ", ["detail"]],
@@ -13404,6 +13448,17 @@
   "86a8b19a5f0fe2f5": ["Attempt ", ["progress"]],
   "86aaf6571be872a1": "Google Play",
   "86b5603ea9b67297": "Enter the gateway's origin, such as https://gateway.example.ts.net:4700.",
+  "86b7869000313bf8": [
+    "No unresolved reviews · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " comment"],
+        "other": [["count"], " comments"]
+      }
+    ]
+  ],
   "86baff2955934c9e": "No net changes in this selection.",
   "86bfd4007360f1b2": "Agents fail once the disk is full. Remove worktrees you no longer need.",
   "86c2717cb88828fa": "Still unable to check access. See Advanced for help.",
@@ -13862,6 +13917,7 @@
   "8abbb805af80b2a5": "The pairing details are invalid.",
   "8ac3744ac74d19db": "This environment accepts one-time pairing tokens. Pairing links can open this page directly, or you can paste the token here.",
   "8ac7383058617d75": "Available",
+  "8aca1b89c4f506f4": "Change merge method",
   "8acdb96ca18744ad": "Translate to English",
   "8ad0c5cca6bc8209": "Loading image",
   "8ad66ffd65de6c2e": "Hide conversation",
@@ -14586,6 +14642,7 @@
   "93fa9502d3486944": "Project actions",
   "93fbb6b070dc4427": "Remove an attachment, then try this capture again.",
   "93fbea9e08d34925": "Automatic uses your Mac’s language. The first use of a language downloads it.",
+  "940540d8cb8235aa": "Reviews incomplete",
   "94097f426322e936": "Accept",
   "9415847bb6dca558": [["error"], " The project is in ", ["path"], "."],
   "941ad84dad9b9fb0": [["device"], " signed in"],
@@ -14648,6 +14705,16 @@
   "94a6d98710d5c49a": [
     ["names"],
     ": stashed files are kept for 24 hours and this upload expired. Attach the file again."
+  ],
+  "94abc69d0ee88669": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["+", ["count"], " more review in details"],
+        "other": ["+", ["count"], " more reviews in details"]
+      }
+    ]
   ],
   "94b464736e552420": ["Filter ", ["number"], " path"],
   "94b4ea200e1ff962": ["On · ", ["address"], ". Changing it restarts Bottega."],
@@ -14974,6 +15041,7 @@
     " environments"
   ],
   "97da9f198299a802": "balanced performance battery saver advanced git fetch provider health refresh host power monitor idle policy",
+  "97e084417bec81b0": "Advance the base branch without creating a merge commit",
   "97e259b60e2c8d00": "Preview limited: this Word document has an unsupported document relationship.",
   "97ecf466ac79272d": "Required tools are installed automatically when needed. Checking versions does not install or start anything.",
   "97f5396b2104de65": "Search voices",
@@ -15048,6 +15116,7 @@
   "9866fe39429ead09": ["Goes in ", ["root"], " on ", ["environment"]],
   "986d460ef539bde2": "Expand composer",
   "98707f319f98bb28": "No comments yet.",
+  "987796c2241442d7": "Closed",
   "9885c51393e9dc11": "Chat: Find",
   "988aa861f1b7241d": "More info",
   "988afb69e77d0460": [
@@ -16277,6 +16346,7 @@
   "a58c31c2faf929f3": "Script not found.",
   "a5902cef63b6d610": "At the current pace, the window may not last until it resets.",
   "a59c3b12e2be4be6": "New conversation to continue",
+  "a59cc9a0c6cf4c01": "Manage stack in details",
   "a5a81207a4c4b080": [
     [
       "count",
@@ -16376,6 +16446,7 @@
     ]
   ],
   "a6e671b943d4a0d6": [["host"], " runs an older Bottega"],
+  "a6eb436f1f9033e7": [["count"], "+ unresolved"],
   "a6ec8d86cc659ddc": [
     "Merge conflicts with ",
     {
@@ -16439,6 +16510,7 @@
   "a761de2189d5db0b": "Opening artifact…",
   "a766c46982759c44": "Change shortcut",
   "a76918a50ac00025": "Missing capability",
+  "a76a071c564dd82b": "Merged",
   "a76a8d447e4dcbe0": "Add side-by-side device",
   "a76d41e9cf3b9acb": "Preview limited: this Word document has an aliased document part.",
   "a76e3ae104cb075e": "Go home",
@@ -16687,6 +16759,7 @@
   "a960069362011d15": [["title"], " requires a supporting environment. Choose one to continue."],
   "a9698336bd4db2c3": ["Fix: ", ["fix"]],
   "a96c8598ac960564": "Discard changes",
+  "a96d64f451f486ff": "Checks running",
   "a96f5ab812199261": "You appear to be offline.",
   "a9787085b681a2a1": [
     [
@@ -16804,6 +16877,7 @@
   ],
   "aa3c0b142e86e0b7": "Changes",
   "aa48b4d278b7fae5": "Editing in the composer",
+  "aa4bbb27346cf774": "Combine all commits into one commit on the base branch",
   "aa5560950431ddce": "Update center",
   "aa6c06d6a4ba7887": [
     "Setting up",
@@ -16956,6 +17030,7 @@
   "ac29b0467dc525e8": "Recent",
   "ac2b8c939e6cb51b": "Open in browser",
   "ac2e22b4e62ee519": ["Install it on ", ["environment"], ", then check again."],
+  "ac35d6faa2908652": [["count"], "+ unresolved reviews"],
   "ac3fff08b014545c": "Take control to respond.",
   "ac4686684b004c65": "Keep requests for up to 24 hours and deliver them when this computer is online. When off, requests are forwarded without storing them.",
   "ac497701853768ee": [["provider"], " is turned off."],
@@ -17068,6 +17143,7 @@
   "ad4c0dc7cb149010": "Restart and turn off",
   "ad503706e1739f5f": "Reset agent credit removal to default",
   "ad54b42fb39e5444": "move between controls",
+  "ad619d52847bf4fb": "Base branch changed. Refresh and confirm before merging.",
   "ad6392ce4488c5dc": "Use existing CLI",
   "ad678fb2019d377c": "Connect to a local or remote Bottega host to use Space. Base tables are saved per project in local SQLite databases and Open Artifact creations are saved locally; deleted items move to trash and can be undone.",
   "ad68fc61081a248e": "Cloud VM",
@@ -17273,6 +17349,7 @@
   "af1471aadd6f3a59": "Prompt font size",
   "af19bf6c7bffb90a": "Bottega account",
   "af1c366d820b8404": "This environment is available to your other devices through Bottega Connect.",
+  "af1e9a22ac0062cc": ["Confirm auto-merge (", ["method"], ")"],
   "af1ffbe630449b72": ["Switch to ", ["label"]],
   "af202eef507795c9": "Failed",
   "af215abfc06b0968": "Dark",
@@ -17364,6 +17441,7 @@
   "afc6809ede6abcbb": "The host refused it. Check that you have triage access on this repository.",
   "afcc7d5b90debb54": "Remove recognized agent credit lines from merge and squash messages on hosts that support it, keeping human co-authors. Includes auto-merge. Excludes merge queues, stack merges, and existing commits.",
   "afce5f02dcd06821": "Custom",
+  "afd27c9ef5a9db98": "Expand pull request card",
   "afd98167a24ea5e5": "Approve new devices",
   "afdaed9cb0f89a4b": "Reset snooze options to default",
   "afdcf9a76edcdcff": [["additions"], " additions, ", ["deletions"], " deletions"],
@@ -17496,6 +17574,7 @@
   ],
   "b1343b62b1b140cc": "This site can’t be reached",
   "b14f3ea04823081f": "just now",
+  "b14f48b2a3dd0f3c": "The host refused this action. Open details and try again.",
   "b153ba11b13829e6": [
     "Approve this device on ",
     ["host"],
@@ -18606,6 +18685,18 @@
       }
     ],
     "..."
+  ],
+  "bc32d8e02f58550a": [
+    ["unresolved"],
+    " · ",
+    [
+      "receipts",
+      "plural",
+      {
+        "one": [["receipts"], " bot summary hidden"],
+        "other": [["receipts"], " bot summaries hidden"]
+      }
+    ]
   ],
   "bc39e26186df981b": "This Word document has excessive XML nesting.",
   "bc3ae76f5d649085": [
@@ -20334,6 +20425,7 @@
   "ce02217e83bceb77": "This disk image is damaged.",
   "ce06f2664d54ec51": ["Model slugs must be ", ["max"], " characters or less."],
   "ce090394867122c2": "Leave without saving? Your changes to this file are lost.",
+  "ce0aeaa2e95f8368": "Merging…",
   "ce0cbeabf2f6e711": "Nothing stashed yet.",
   "ce10c93218c1a0df": "Tint a thread group and its threads with the group's icon color.",
   "ce132eee1777710a": "Controller only",
@@ -22043,6 +22135,16 @@
   "de20bd77e04137a9": "Off by default; voice input transcribes to text. When on, attaches your recording for models that accept audio and still transcribes for other models.",
   "de29a15cd577c541": ["Bottega is ready on ", ["computer"], "."],
   "de2e54678a14155a": "Control another computer",
+  "de35670b946e3b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " msg"],
+        "other": [["count"], " msgs"]
+      }
+    ]
+  ],
   "de362c885cc0eb94": "Fix findings in a thread",
   "de36e8073b449873": "cancel",
   "de3f2fa2c1500ee8": [
@@ -22262,6 +22364,7 @@
       "v": "v"
     }
   ],
+  "e091394cd447e258": "Merge methods changed. Refresh before merging.",
   "e092f36585c645c5": "Type a port number to forward it",
   "e09777ac514010b6": "Loading thread context…",
   "e0aa6fd386bfdbbc": "New thread each run",
@@ -22614,6 +22717,7 @@
   "e420978dcac373c2": "Restoring in the background.",
   "e4213495c52a2956": "Failed to interrupt the current turn.",
   "e42d269c5e4530d6": "Unable to run command",
+  "e42e889143674d42": ["Into ", ["branch"], " · ", ["sha"]],
   "e42fd25c651cf773": "Disabled",
   "e43699e47fa07e86": [
     [
@@ -23491,8 +23595,18 @@
       }
     ]
   ],
+  "ecc5d31ec026532a": ["Confirm ", ["method"]],
   "ecc6d3027eee509d": "Normal",
   "ecd40a5663373400": "Use a Bottega-managed copy",
+  "ecd92b80e6575bb6": [
+    "Local unpushed commits won't be included. Merging uses pushed commit",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "ecda9fcf706022e0": "Add project and move",
   "ecdd00d990af612d": [
     [
@@ -23582,6 +23696,17 @@
   "ed94b223bff0eb75": "Technical details",
   "ed96875ff06f129b": "Rebasing stack...",
   "ed980f591d3fc3d6": "Usage: Open",
+  "ed987de8e4129c5d": [
+    "No unresolved reviews · ",
+    [
+      "receipts",
+      "plural",
+      {
+        "one": [["receipts"], " bot summary"],
+        "other": [["receipts"], " bot summaries"]
+      }
+    ]
+  ],
   "ed9c6eb7c5321dcf": "Attach the interrupted file again or remove it",
   "ed9c8f4da4edf8e3": "Choice value",
   "eda62b404537058a": [
@@ -24058,6 +24183,7 @@
   "f26f56b87cc55f5d": "Queued message is no longer queued",
   "f26ff5861e819ae9": "More providers",
   "f27e279e67a9c931": "Backend added",
+  "f27e52a15f746e51": "Auto-merge on",
   "f280632a884eba1f": "It lands in the sidebar as a thread, like any other run.",
   "f29b5cd5f7b28391": "Could not read that file. Paste the JSON below instead.",
   "f2a687289f3b3c81": "Deliveries",
@@ -24311,6 +24437,7 @@
   "f5d14f318a5342ff": "Bottega Connect linked",
   "f5d56981bcdd4e88": "Pauses probes for idle clients, locked hosts, or low power mode.",
   "f5d986fad54b4670": "Add to PATH",
+  "f5dbc51b82261f9a": "Fast-forward",
   "f5e6fabea1e206a2": "Provider settings are unavailable",
   "f5e82c05eb031bff": [["provider"], " still needs an update"],
   "f5e9ef7cbfee24ea": "Upside down",
@@ -24449,6 +24576,7 @@
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " left · expires in ", ["expires"]],
   "f72516a40690ca9b": "Loading links…",
   "f7282949d5f19ab0": "It disconnects right away. It needs a new pairing code to connect again.",
+  "f73a8436ffb6d9d8": "Squash merge",
   "f73cafb0c66c7b0e": "Assigned to me",
   "f73d2722e9143ae1": "Both ways",
   "f747f15315fb3022": "Create an API token",
@@ -24557,6 +24685,8 @@
   "f86e7e678621647e": "Could not add machine",
   "f87190afbed03e8a": "Device stream stopped receiving video. Reconnecting…",
   "f8725d62bc72896d": "Switch tracks in About → Update track",
+  "f87bcab15f9faa00": "Mark ready for review",
+  "f88645979488f04a": "Collapse pull request card",
   "f8894e2683df8dd7": "Requested an Excel import",
   "f89100d54ae622a7": "cancelled",
   "f89dfb224bb6b5e7": ["Enter it at ", ["site"]],

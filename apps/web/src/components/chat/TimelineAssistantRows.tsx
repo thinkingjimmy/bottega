@@ -1,5 +1,7 @@
 // bottega: Attach the Base destination to the terminal reply.
 import { BaseReplyCard } from "../../bottega/base/BaseToolAction";
+// bottega: Render interactive PR status and merge cards beneath messages mentioning a PR link.
+import { MessagePullRequestCards } from "../../bottega/pullRequest/MessagePullRequestCards";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 // bottega: Read aloud waits for product approval.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -121,6 +123,14 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             />
           </AssistantCitationSource>
         </div>
+        {/* bottega: Render interactive PR status and merge cards beneath messages mentioning a PR link. */}
+        <MessagePullRequestCards
+          text={text}
+          threadRef={ctx.threadRef}
+          cwd={ctx.markdownCwd}
+          streaming={Boolean(row.message.streaming)}
+          canOperateThread={ctx.canOperateThread}
+        />
         {!row.showAssistantMeta &&
         !row.assistantMetaBelow &&
         row.projectedItem?.item.status === "interrupted" ? (
@@ -196,6 +206,14 @@ export function SentMessageTimelineRow({
           onImageExpand={ctx.onImageExpand}
         />
       </AssistantCitationSource>
+      {/* bottega: Render interactive PR status and merge cards beneath sent messages mentioning a PR link. */}
+      <MessagePullRequestCards
+        text={row.text}
+        threadRef={ctx.threadRef}
+        cwd={ctx.markdownCwd}
+        streaming={false}
+        canOperateThread={ctx.canOperateThread}
+      />
     </div>
   );
 }

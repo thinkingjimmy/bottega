@@ -190,7 +190,9 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
     expect(setup.startInstall).not.toHaveBeenCalled();
     expect(page.getByRole("button", { name: "Cancel", exact: true }).query()).toBeNull();
     expect(document.body.textContent).not.toContain("Step 1 of 2");
-    expect(document.activeElement?.getAttribute("data-slot")).toBe("dialog-popup");
+    await vi.waitFor(() => {
+      expect(document.activeElement?.getAttribute("data-slot")).toBe("dialog-popup");
+    });
   });
 
   it("omits CommandBlock on Antigravity install ready and shows Install Antigravity CLI", async () => {
