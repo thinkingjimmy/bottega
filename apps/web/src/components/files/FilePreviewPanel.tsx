@@ -1947,95 +1947,98 @@ function FilePreviewPanelContent({
               />
             </div>
           </ScrollArea>
-          {absolutePath &&
-          (environmentId === primaryEnvironmentId ||
-            environmentId === hostEnvironmentId ||
-            remoteOpenState.mode !== "local-exec") ? (
-            <OpenInPicker
-              environmentId={environmentId}
-              keybindings={keybindings}
-              availableEditors={availableEditors}
-              enableShortcut={openInShortcutEnabled}
-              openInCwd={absolutePath}
-              openInCwdIsFile={file.isFile}
-              compact
-              fileManagerAction={fileManagerAction}
-            />
-          ) : null}
-          {showsRawText ? (
-            <FileSurfaceAction
-              label={wordWrap ? gt`Disable word wrap` : gt`Enable word wrap`}
-              pressed={wordWrap}
-              onPress={() => setWordWrapOverride(!wordWrap)}
-            >
-              <WrapTextIcon className="size-3.5" />
-            </FileSurfaceAction>
-          ) : null}
-          {canToggleRendered && renderedMode ? (
-            <FileSurfaceAction
-              label={renderedToggleLabel(renderedMode, rendered, m)}
-              pressed={rendered}
-              onPress={() => {
-                const pressed = !rendered;
-                setRenderedPreferred(pressed);
-                setHandledReveal(
-                  pressed && relativePath !== null
-                    ? { path: relativePath, requestId: revealRequestId }
-                    : null,
-                );
-              }}
-            >
-              {rendered ? (
-                <Code2Icon className="size-3.5" />
-              ) : renderedMode === "table" ? (
-                <Table2Icon className="size-3.5" />
-              ) : (
-                <EyeIcon className="size-3.5" />
-              )}
-            </FileSurfaceAction>
-          ) : null}
-          {copyableContents !== null && previewPath !== null ? (
-            <FileSurfaceAction
-              label={isCopied ? gt`Copied` : gt`Copy contents`}
-              onPress={() => copyToClipboard(copyableContents, previewPath)}
-            >
-              {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
-            </FileSurfaceAction>
-          ) : null}
-          {showsLargeText && absolutePath && relativePath ? (
-            <LargeFileActions
-              environmentId={environmentId}
-              threadRef={threadRef}
-              absolutePath={absolutePath}
-              draftCwd={draft ? cwd : null}
-              name={relativePath}
-              copyContents={copyLargeText}
-            />
-          ) : null}
-          {canOpenInBrowser ? (
-            <FileSurfaceAction
-              label={gt`Open file in preview browser`}
-              onPress={handleOpenInBrowser}
-            >
-              <Globe2 className="size-3.5" />
-            </FileSurfaceAction>
-          ) : null}
-          {handleSave ? (
-            <FileSurfaceAction label={gt`Save file`} onPress={handleSave}>
-              <DownloadIcon className="size-3.5" />
-            </FileSurfaceAction>
-          ) : null}
-          {/* Document previews render their actions here instead of a second header row. */}
-          <div ref={setDocumentActionsSlot} className="contents" />
-          {!isHostFile && previewPath !== null ? (
-            <FileSurfaceAction
-              label={fileExplorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
-              pressed={fileExplorerOpen}
-              onPress={toggleExplorer}
-            >
-              <FolderTree className="size-3.5" />
-            </FileSurfaceAction>
-          ) : null}
+          {/* bottega: Tighten trailing file actions on desktop Multi-column cards so breadcrumbs keep horizontal room. */}
+          <div className="flex shrink-0 items-center gap-2 [[data-multi-column-card][data-preview-panel-mode=inline]_&]:gap-1">
+            {absolutePath &&
+            (environmentId === primaryEnvironmentId ||
+              environmentId === hostEnvironmentId ||
+              remoteOpenState.mode !== "local-exec") ? (
+              <OpenInPicker
+                environmentId={environmentId}
+                keybindings={keybindings}
+                availableEditors={availableEditors}
+                enableShortcut={openInShortcutEnabled}
+                openInCwd={absolutePath}
+                openInCwdIsFile={file.isFile}
+                compact
+                fileManagerAction={fileManagerAction}
+              />
+            ) : null}
+            {showsRawText ? (
+              <FileSurfaceAction
+                label={wordWrap ? gt`Disable word wrap` : gt`Enable word wrap`}
+                pressed={wordWrap}
+                onPress={() => setWordWrapOverride(!wordWrap)}
+              >
+                <WrapTextIcon className="size-3.5" />
+              </FileSurfaceAction>
+            ) : null}
+            {canToggleRendered && renderedMode ? (
+              <FileSurfaceAction
+                label={renderedToggleLabel(renderedMode, rendered, m)}
+                pressed={rendered}
+                onPress={() => {
+                  const pressed = !rendered;
+                  setRenderedPreferred(pressed);
+                  setHandledReveal(
+                    pressed && relativePath !== null
+                      ? { path: relativePath, requestId: revealRequestId }
+                      : null,
+                  );
+                }}
+              >
+                {rendered ? (
+                  <Code2Icon className="size-3.5" />
+                ) : renderedMode === "table" ? (
+                  <Table2Icon className="size-3.5" />
+                ) : (
+                  <EyeIcon className="size-3.5" />
+                )}
+              </FileSurfaceAction>
+            ) : null}
+            {copyableContents !== null && previewPath !== null ? (
+              <FileSurfaceAction
+                label={isCopied ? gt`Copied` : gt`Copy contents`}
+                onPress={() => copyToClipboard(copyableContents, previewPath)}
+              >
+                {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+              </FileSurfaceAction>
+            ) : null}
+            {showsLargeText && absolutePath && relativePath ? (
+              <LargeFileActions
+                environmentId={environmentId}
+                threadRef={threadRef}
+                absolutePath={absolutePath}
+                draftCwd={draft ? cwd : null}
+                name={relativePath}
+                copyContents={copyLargeText}
+              />
+            ) : null}
+            {canOpenInBrowser ? (
+              <FileSurfaceAction
+                label={gt`Open file in preview browser`}
+                onPress={handleOpenInBrowser}
+              >
+                <Globe2 className="size-3.5" />
+              </FileSurfaceAction>
+            ) : null}
+            {handleSave ? (
+              <FileSurfaceAction label={gt`Save file`} onPress={handleSave}>
+                <DownloadIcon className="size-3.5" />
+              </FileSurfaceAction>
+            ) : null}
+            {/* Document previews render their actions here instead of a second header row. */}
+            <div ref={setDocumentActionsSlot} className="contents" />
+            {!isHostFile && previewPath !== null ? (
+              <FileSurfaceAction
+                label={fileExplorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
+                pressed={fileExplorerOpen}
+                onPress={toggleExplorer}
+              >
+                <FolderTree className="size-3.5" />
+              </FileSurfaceAction>
+            ) : null}
+          </div>
         </div>
       ) : null}
       {relativePath && !attachment && !isHostFile && !canWriteFiles && !fileAccess.isPending ? (

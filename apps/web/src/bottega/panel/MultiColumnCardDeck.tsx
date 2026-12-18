@@ -54,6 +54,7 @@ import { useEnvironmentScope } from "~/state/session";
 import { textDirection } from "~/textDirection";
 
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
+import { MULTI_COLUMN_CARD_SUBHEADER_CLASS } from "./insetPanelFrame";
 import {
   reorderMultiColumnSurfaces,
   type MultiColumnCard,
@@ -441,6 +442,7 @@ function MultiColumnCardFrame(props: {
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
             : cn(
                 "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain shadow-sm/5",
+                MULTI_COLUMN_CARD_SUBHEADER_CLASS,
                 props.active ? "border-border" : "border-border/80",
                 isDragging && "z-40 opacity-90 shadow-md",
               )
@@ -449,7 +451,7 @@ function MultiColumnCardFrame(props: {
       {!props.hidden && !props.compactSheet && !usesMergedHeader ? (
         <div
           data-multi-column-card-header={props.card.id}
-          className="flex h-10 min-h-10 shrink-0 items-center gap-1.5 border-b border-border/60 px-2.5"
+          className="flex h-10 min-h-10 shrink-0 items-center gap-1.5 px-2.5"
         >
           {dragHandle}
 
@@ -529,7 +531,12 @@ function MultiColumnCardFrame(props: {
       {showContainerChildren ? (
         <div
           data-multi-column-container-tabs={props.card.id}
-          className="flex h-8 min-h-8 shrink-0 items-center gap-1 overflow-x-auto border-b border-border/50 bg-muted/25 px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className={cn(
+            "flex h-8 min-h-8 shrink-0 items-center gap-1 overflow-x-auto border-b border-border/50 px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            props.compactSheet
+              ? "bg-muted/25"
+              : "[&:has(+[data-multi-column-card-body]_[data-surface-subheader])]:border-b-0",
+          )}
         >
           {props.card.surfaces.map((child) => {
             const selected = child.id === props.card.surface.id;
