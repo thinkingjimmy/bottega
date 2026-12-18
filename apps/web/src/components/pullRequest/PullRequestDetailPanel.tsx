@@ -501,6 +501,12 @@ export function PullRequestDetailPanel({
   const [selectedTab, setTab] = useState<PullRequestDetailTab>(
     () => linkedTab(revealAnchor) ?? initialTab,
   );
+  // bottega: Follow explicit tab switches from external triggers (e.g. inline message PR cards) when already mounted.
+  const [syncedInitialTab, setSyncedInitialTab] = useState(initialTab);
+  if (!tabOnPage && initialTab !== syncedInitialTab) {
+    setSyncedInitialTab(initialTab);
+    if (revealUrl === undefined) setTab(initialTab);
+  }
   const reviewGuidesEnabled = useEnvironmentSettings(
     environmentId,
     (settings) => settings.reviewGuidesEnabled,

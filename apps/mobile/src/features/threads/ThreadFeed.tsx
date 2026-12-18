@@ -84,6 +84,8 @@ import { KeyboardController } from "react-native-keyboard-controller";
 import { useViewabilityAmount, type LegendListRef } from "@legendapp/list/react-native";
 // bottega: Base replies open the workspace directly from the conversation.
 import { BaseReplyButton } from "../apps/BaseReplyButton";
+// bottega: Render interactive PR status and merge cards beneath assistant messages mentioning a PR link.
+import { MessagePullRequestCards } from "../apps/pullRequest/MessagePullRequestCards";
 // bottega: Format Design skill chips in sent messages with their chosen mode and style.
 import { formatMobileDesignSkillChipLabel } from "../apps/composerSkills";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -2436,6 +2438,12 @@ function renderFeedEntry(
             skills={props.skills}
           />
         </MarkdownImageAvailableWidthContext>
+        {/* bottega: Render interactive PR status and merge cards beneath sent messages mentioning a PR link. */}
+        <MessagePullRequestCards
+          text={entry.text}
+          threadRef={scopeThreadRef(props.environmentId, props.threadId)}
+          streaming={false}
+        />
       </View>
     );
   }
@@ -3077,6 +3085,12 @@ function renderFeedEntry(
           environmentId={props.environmentId}
           onPressPreview={props.onPressPreview}
           onPlaybackStart={props.onPlaybackStart}
+        />
+        {/* bottega: Render interactive PR status and merge cards beneath assistant messages mentioning a PR link. */}
+        <MessagePullRequestCards
+          text={renderedText}
+          threadRef={scopeThreadRef(props.environmentId, props.threadId)}
+          streaming={Boolean(message.streaming)}
         />
         {/* bottega: Attach one Base link to the settled reply. */}
         {showAssistantMeta &&

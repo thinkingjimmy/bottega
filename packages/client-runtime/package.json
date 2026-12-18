@@ -51,6 +51,10 @@
       "types": "./src/bottega/htmlRenderCache.ts",
       "default": "./src/bottega/htmlRenderCache.ts"
     },
+    "./bottega/message-pr-card": {
+      "types": "./src/bottega/messagePullRequestCard.ts",
+      "default": "./src/bottega/messagePullRequestCard.ts"
+    },
     "./bottega/steady-shell-always-on": {
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"

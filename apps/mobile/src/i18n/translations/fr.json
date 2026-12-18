@@ -223,6 +223,7 @@
   "0337e93cb6c39f61": "Délai dépassé pour le défi d’association d’environnement du relais.",
   "034a77be6f19e5b8": "Actualiser les fournisseurs",
   "034d9f50add4b39b": "Fichier",
+  "035a263eb7f5034c": "Demander à l'agent de corriger la CI",
   "03620c7b7897054d": [
     [
       "count",
@@ -584,6 +585,7 @@
   "0b5fd614f5e2d41c": "Ouvert",
   "0b63f56d3b1ca80b": "Aucune description n’est disponible pour ce skill.",
   "0b65a7f4475ecdd1": "La clé de preuve DPoP stockée n’est pas valide.",
+  "0b74a6dd72e244e7": "Chargement des vérifications…",
   "0b82e56a1396f9d4": "Ses agents s’arrêtent et l’exécution ne pourra pas être reprise.",
   "0b91b4754f5ddaf2": [
     [
@@ -825,6 +827,7 @@
   "0fd616f271df36e3": "ouverte",
   "0fd6203341cdd1b0": [["size"], " pt"],
   "0fd8b9a4441ca901": "reprise automatique",
+  "0feae8f3c10ad0ea": "Fusion auto activée",
   "0ff2465b58b32b0c": "Non installé",
   "10120b5d944f12a4": ["Impossible d’encoder le catalogue de connexions local : ", ["cause"]],
   "10153adc7d087133": "Disk I/O stalled",
@@ -1337,6 +1340,7 @@
   "19dd7c79d1e9f4bd": "Visionnage",
   "19e2a9ff13a49122": "Voix",
   "19f516bedbfd712b": ["Impossible de lire ce fil via ", ["via"]],
+  "1a04463e9a88bfaf": "Vérification des revues…",
   "1a0a8c057c09d43b": "Standard",
   "1a0b465bc6ae14a6": [["host"], " n’a répondu sur aucune route enregistrée."],
   "1a1bbef01a4c2aaf": "Destination",
@@ -1745,6 +1749,7 @@
   "1f4cbbe2dbf718ea": "Connectez un environnement pour voir ses exécutions de workflow.",
   "1f4dc1494d57db1f": "Connectez-vous à Bottega Connect avant de dissocier Bottega account.",
   "1f8486f9b5a75976": "Impossible d'enregistrer l'accès à l'utilisation",
+  "1f8e6f95b0424eec": "Impossible d'ajouter au brouillon",
   "1f98096d0fadb260": ["par ", ["author"]],
   "1fa0046331b64509": "Revue",
   "1fa5848811dcc79d": [
@@ -1879,6 +1884,7 @@
     ". Déplacer le fil les associera d’abord. Choisissez ce que les agents ici peuvent faire là-bas."
   ],
   "20f581223726cde5": "Association impossible : l’autre environnement a refusé",
+  "20ff3acb4a3c4683": "Revues",
   "2103f4975328c00d": "Chaque exécution démarre un nouveau fil.",
   "21237eb6b59ebd67": "La conserver",
   "212c7a5ff1b4dcb4": "Réduit les fils clos.",
@@ -2359,6 +2365,7 @@
     ". Désactivez puis réactivez la délégation dès qu'il sera en ligne."
   ],
   "2a46bd1c22a61ca7": "Rouvrir le fil d’origine",
+  "2a5285f72d8961e7": "Certaines revues n'ont pas pu être chargées",
   "2a5a7a4b0e7218a2": "Alertes",
   "2a61b633ec5035a5": "Pas encore d’agent",
   "2a6996f273ed3e20": [["listed"], " sur ", ["total"], " affichés"],
@@ -2510,6 +2517,7 @@
   "2c5bf0d0534bc852": "Impossible de charger le diff. Sélectionnez le fichier pour réessayer.",
   "2c810fe24aa3cabc": "Trouver une branche",
   "2c8c9a369371dbc7": "Les widgets d’écran d’accueil ne sont pas pris en charge dans cette application.",
+  "2c8ebd861f54dfe7": "Vérification de la pile…",
   "2c9688a7e941d0c6": "Copier la citation",
   "2ca15ba9ec14d00b": "Copier l’ID de trace",
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
@@ -3037,6 +3045,7 @@
   "3676d2dcea905d5c": "Sur un environnement",
   "367d4cec8b4a20cd": "Versions des outils d’appareil",
   "367fab878cfd0424": "Aucun fil correspondant",
+  "367fb527621fca3d": "Impossible de charger les revues",
   "368847897cf93ad9": "Terminé",
   "36973a02c5e26359": "Triangle",
   "369d06ab8037283f": "S’applique à la route marquée Utilisée. Les autres routes peuvent avoir des autorisations différentes et n’ont pas été vérifiées.",
@@ -3337,6 +3346,7 @@
   "3b3e92c2b7d50036": "Utiliser le modèle",
   "3b536c36933ef841": ["Envoyer la revue · ", ["count"]],
   "3b547051bce84063": "Aucun dépôt",
+  "3b56cc0ffa9f38e9": "Résoudre les conflits",
   "3b5b5a99c61ce092": "Réveillé",
   "3b5b767e7f5cb670": "Durée",
   "3b66bac8a672db9d": "Aucune donnée de contexte pour le moment",
@@ -3643,6 +3653,7 @@
     ],
     ")."
   ],
+  "400332c710cab6ac": "Vérifications",
   "4004d4b5a854dac4": ["Sur ", ["label"], " via ", ["via"], " · En cours"],
   "40334942fb312c39": [
     "Réactivez la délégation d’agents pour ",
@@ -3824,6 +3835,7 @@
       }
     ]
   ],
+  "43e6f1a0c1cf8eb9": "Corriger CI",
   "43e70f8bd1ddf891": "Recharger le flux",
   "43f8b64a91308514": "URL Git",
   "43fd78982dfdb01f": "Description",
@@ -3861,6 +3873,7 @@
   "44cce1ae2a0c6181": "Organiser les fils…",
   "44cf6b259a833938": "Ouvrez le terminal pour démarrer un shell.",
   "44e006e05711cd76": "Option",
+  "44e40b43398e40b2": "Chargement des revues…",
   "44ee1be42114cad0": [
     "Utiliser ",
     ["prefix"],
@@ -3980,6 +3993,7 @@
       }
     ]
   ],
+  "46e0fb2a028ebd01": ["Fusion auto (", ["method"], ")"],
   "46f608cd8fa95054": "Worktree prêt, échec du script de configuration",
   "4706e84535c91ec9": [
     "par vous,",
@@ -4410,6 +4424,7 @@
   "4f8fb2b6c9670148": "Outils MCP (différés)",
   "4f999b756625e3c9": ["L’accès de cet appareil à ", ["host"], " a été révoqué"],
   "4f9ba0db5b2c8772": ["Ligne ", ["n"], " : ", ["content"]],
+  "4f9da4505df4dce3": [["count"], " non résolues"],
   "4f9fe492d32c6974": "cache",
   "4fa5f8de74277060": "comportement des fils",
   "4fb2612d7b539d95": "Impossible de reprendre la file d’attente",
@@ -4728,6 +4743,7 @@
       }
     ]
   ],
+  "555d792279c01c80": "Rebase et fusion",
   "555e3c912448961b": "Contexte",
   "55632635233da81b": "Résumé des messages précédents pour libérer de l’espace…",
   "5576fbfe6ee82d77": "Chargement des fils…",
@@ -4997,6 +5013,7 @@
   "5b391681a87cebb2": "accès",
   "5b447cf6a1f6c98e": "Fermer le document légal",
   "5b477f9fe68cfe61": ["Enregistré pour ", ["hosts"], "."],
+  "5b54bfc50ee57e3a": "Pile",
   "5b5ace0d962333ba": "Inspection des données en cache…",
   "5b5b588ee3da3387": "Annuler le report personnalisé",
   "5b5ed7a7a3fd3c62": "Objectif défini",
@@ -6042,6 +6059,7 @@
   ],
   "6d63f6013a39f986": "Activité en cours des agents",
   "6d67f965a43149e6": "Choisir un ordinateur",
+  "6d7ada707cae4c31": "Conflits",
   "6da54246fead0e8f": [
     [
       "attachments",
@@ -6379,6 +6397,7 @@
       }
     ]
   ],
+  "740f6aa3417c6886": "Aucune revue non résolue",
   "7421576012c25066": [
     "Cette action va commiter et pousser les modifications sur « ",
     ["branch"],
@@ -6479,6 +6498,7 @@
   "75aebd806f505fd2": "Impossible de télécharger le modèle",
   "75c9bfc379dc7215": "Entrée hors cache",
   "75e52cedfdbdcedd": "Échec de l’analyse du patch. Affichage du patch brut.",
+  "75e822908134c8ee": "Ouvrir les détails",
   "76039f6be23b0a56": "Citation",
   "7612080b5f5f187c": "Impossible d’ouvrir la pièce jointe",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
@@ -6663,6 +6683,7 @@
   "78f24f0bffc911e5": [["organization"], " limite les fils au mode Supervisé."],
   "78f92f77b25e0470": "Impossible de charger le PDF",
   "791f368d647da4a6": [["free"], " left"],
+  "79231d9c9608538a": "Demander à l'agent de traiter les revues",
   "792329c0058b4948": "Envoyé par Bottega",
   "7923ca876208ea61": "Info",
   "792ceb7d959184e5": "Renommer",
@@ -6796,6 +6817,7 @@
     ["premier"],
     "."
   ],
+  "7a61b2730cab41ba": "Voir toutes les revues dans les détails",
   "7a656abfe379ae42": [
     [
       "count",
@@ -6914,6 +6936,16 @@
   "7bd4bc60d5154717": "Chargement des modifications",
   "7bfe6d72241ff293": "Filtres",
   "7c0f0a7a9d297cfa": "Actualiser le statut du dépôt",
+  "7c15527455d1ff2d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " revue non résolue"],
+        "other": [["count"], " revues non résolues"]
+      }
+    ]
+  ],
   "7c16da895b8f6c2a": "Update",
   "7c1807136c3a6c13": "Toutes les PR",
   "7c2012f984145017": "Créez une tâche pour démarrer un nouvel environnement de code dans l’un de vos projets connectés.",
@@ -6927,6 +6959,7 @@
   ],
   "7c3356f5c9b20257": "<1 min",
   "7c3adb711cde1998": ["Crée ", ["path"]],
+  "7c402f91e23efd0d": "En attente d'approbation",
   "7c5a779c141d3cb2": [
     [
       "status",
@@ -7132,6 +7165,7 @@
   "80c7d5ba3fa1bc47": "Ouvre le fil de cet agent",
   "80cef7d8c9f3f8c4": "a des conflits",
   "80d426b3ede86087": "Clé de requête en double",
+  "80d4abc92379b950": "Fusion auto",
   "80f07b79587c75c0": "Chargement des branches...",
   "80f1ddca97d701a0": [
     "Une fois désactivé, ",
@@ -7200,6 +7234,7 @@
   "81cddad25a0e45f4": "Un chemin de l’archive est trop long pour l’aperçu.",
   "81e765a9d8205e0d": "Le serveur de cet environnement ne permet pas de réordonner ces fils. Mettez à jour le serveur pour les organiser.",
   "81e88eb7eb09297d": [["repository"], " · Hors ligne"],
+  "81ee05ba25903b89": "Vérifier les revues",
   "820956969bef9b61": "projet",
   "820ab9da43259b4a": "Ouvrir la question",
   "820c3ac983ea2d1f": "Clé d’API enregistrée",
@@ -7487,6 +7522,17 @@
   "867c4eca1aa35e9d": "Modifications",
   "867fcf71df86d4e0": ["Connexion à ", ["environment"]],
   "86a8b19a5f0fe2f5": ["Tentative ", ["progress"]],
+  "86b7869000313bf8": [
+    "Aucune revue non résolue · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commentaire"],
+        "other": [["count"], " commentaires"]
+      }
+    ]
+  ],
   "86bfd4007360f1b2": "Les agents échouent une fois le disque plein. Supprimez les worktrees dont vous n’avez plus besoin.",
   "86d681e02962bb29": "Prompt",
   "86d82205f1fe5f7b": "Échec de l’actualisation du statut git.",
@@ -7723,6 +7769,7 @@
   "8ab0b82371b72126": "Choisissez une page dans la barre latérale.",
   "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "Les informations d’appairage ne sont pas valides.",
+  "8aca1b89c4f506f4": "Changer la méthode de fusion",
   "8ad66136ad90dd4a": "N/D",
   "8adb8e8731b1e926": [
     [
@@ -8213,6 +8260,7 @@
   "8fc5a1c0677700ca": "Cette session ne permet pas cette opération.",
   "8fd035f7e9ab81f2": "La visionneuse de l’appareil n’a pas pu démarrer. Reconnectez-vous pour réessayer.",
   "8fd193dc021bfb86": "Quota d’utilisation des modèles tiers comme Claude, GPT et Gemini.",
+  "8fe4e1596927796a": "Impossible de terminer l'action sur la pull request",
   "8ff401289f9af99e": [
     "Impossible d’activer la publication de l’activité de l’agent : ",
     ["detail"]
@@ -8383,6 +8431,7 @@
   "93e4cb5e21ff0d3c": ["Monter ", ["tab"]],
   "93eb8ae0bf209025": "Lecture du journal des plantages…",
   "93efe2d31392f93f": "En pause",
+  "940540d8cb8235aa": "Revues incomplètes",
   "94085cbbb38a0351": "Élargir le volet",
   "942cf8575f9f220f": "Ignorée",
   "9437e95c405d5f5b": [
@@ -8446,6 +8495,16 @@
   ],
   "94a3b12ed12fc440": "Le fil n’a pas pu être reporté.",
   "94a98eaedcb11fe4": "Le serveur n’a pas pu le préparer.",
+  "94abc69d0ee88669": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["+", ["count"], " autre revue dans les détails"],
+        "other": ["+", ["count"], " autres revues dans les détails"]
+      }
+    ]
+  ],
   "94aec532dda0da44": "L’inspecteur n’a pas pu être affiché",
   "94b8ad6efba40687": "Agent :",
   "94b99087ba8d4d56": "Chaque dépôt part de sa propre branche par défaut",
@@ -8749,6 +8808,7 @@
   ],
   "9875bcc6cc8ec869": "Connectez vos ordinateurs enregistrés à votre compte",
   "98766e54ad2d4470": "Aucune sortie.",
+  "987796c2241442d7": "Fermée",
   "987fe73f83ddde4a": [["error"], " Affichage des totaux enregistrés."],
   "9888330e39630ded": "Ouverture des fichiers...",
   "988afb69e77d0460": [
@@ -9615,6 +9675,7 @@
     "."
   ],
   "a599c85188be9c7f": "Données d’exemple",
+  "a59cc9a0c6cf4c01": "Gérer la pile dans les détails",
   "a59eafca0640e3af": "Action requise",
   "a5ab121035166e53": "Complétez les réponses en attente",
   "a5bbe09b0c89d86c": "Le regroupement exécute la dernière charge utile quand la fenêtre ouverte par la première livraison se ferme. Les clés vides s’exécutent normalement.",
@@ -9641,6 +9702,7 @@
   "a66e08aae1c0df14": "Afficher les fichiers consultés",
   "a68b246164e32833": "Nom, ex. Travail",
   "a6932d527b6e3772": "Le travail attend la plupart du temps des lectures et écritures disque, les agents sont donc lents.",
+  "a697d09d9d25dd04": "Prête",
   "a69a73702723349c": "Impossible de désinscrire l’appareil mobile du relais.",
   "a6a0b3a2fd82fcfe": "Balayage complet",
   "a6acbdd310cb0a6e": "Associer une machine à cet environnement",
@@ -9655,6 +9717,7 @@
     ]
   ],
   "a6e671b943d4a0d6": [["host"], " utilise une ancienne version de Bottega"],
+  "a6eb436f1f9033e7": [["count"], "+ non résolues"],
   "a6fa2e924e9b2ab2": "Reprendre à la réinitialisation",
   "a6fb12d3c1a0859c": "Réessayer la mise à jour",
   "a70213a92747bc79": [["count"], " en cours"],
@@ -9668,6 +9731,7 @@
   "a7599631c5862e54": "Ce message a atteint la limite de pièces jointes.",
   "a759bbcb11b10e8c": [["who"], " a répondu ", ["choice"]],
   "a76918a50ac00025": "Fonctionnalité manquante",
+  "a76a071c564dd82b": "Fusionnée",
   "a7723be8b02333ac": "Aucun aperçu pour ce fichier",
   "a7795d3f8e482c38": ["Rouvrir ", ["title"]],
   "a788b88c997a29aa": "Git indisponible",
@@ -9791,6 +9855,7 @@
   "a94f4f487f873c7c": "Brouillon",
   "a959d634705a5dc5": "Nouvelle discussion",
   "a96c8598ac960564": "Abandonner les modifications",
+  "a96d64f451f486ff": "Vérifications en cours",
   "a97a2bca7216d622": "Ouvrir l’approbation",
   "a98430e73239726f": "Ajouter un projet",
   "a98dd2820514f1f8": "Mise à jour en file d’attente",
@@ -9885,6 +9950,7 @@
   "ac0e7f48d9a9bd7e": "Reporter",
   "ac296deca15da9a3": ["Thème clair ", ["theme"]],
   "ac29b0467dc525e8": "Récents",
+  "ac35d6faa2908652": [["count"], "+ revues non résolues"],
   "ac3738ed4aa2003c": "Actualisez la pile pour charger ses dernières révisions avant de fusionner.",
   "ac651a03d06afa23": "Impossible de mettre à jour la clé d’API",
   "ac6e291d0364e865": ["Impossible de vérifier les versions (", ["status"], "). Réessayez."],
@@ -9923,6 +9989,7 @@
   "ad3fe30b154b130f": "Conversations",
   "ad45a833487361a1": ["Demande : ", ["question"], " et ", ["more"], " de plus"],
   "ad4b2266be8e33a7": ["Progression du téléchargement de ", ["model"]],
+  "ad619d52847bf4fb": "La branche de base a changé. Actualisez et confirmez avant de fusionner.",
   "ad68fc61081a248e": "VM cloud",
   "ad6fe1d968fa5d25": [
     [
@@ -10056,6 +10123,7 @@
   ],
   "aef62d5995a9efb9": "Impossible d’associer l’environnement au relais.",
   "af19bf6c7bffb90a": "Bottega account",
+  "af1e9a22ac0062cc": ["Confirmer la fusion auto (", ["method"], ")"],
   "af202eef507795c9": "Échec",
   "af303641e397a79c": "Désactiver les notifications",
   "af3f008d527296eb": "Arrêter la saisie vocale",
@@ -10068,6 +10136,7 @@
   "afbadb4e8f9cf280": "Terminez la connexion sur OpenRouter, puis revenez ici.",
   "afbd60f79b703561": ["Demande : ", ["question"]],
   "afbfe24dc5a37287": "Une partie du contexte est indisponible",
+  "afd27c9ef5a9db98": "Déplier la carte de pull request",
   "afdd4f7405c2b82b": [["size"], " Mo"],
   "afe11ecd36dac56f": "Impossible d’activer les mises à jour de l’activité des agents.",
   "afe1ac560807e2bf": "Épingler",
@@ -10725,6 +10794,7 @@
   "bb53c53d1ef3df5f": "Annuler cette exécution ?",
   "bb5a5ea74c0d66a4": "Fast et Ultrafast ne sont pas disponibles avec cette connexion ChatGPT. Utilisez une connexion Codex CLI existante pour les options de vitesse prises en charge par votre compte.",
   "bb65b41e1b95fb8b": "Directe",
+  "bb74439dfc2567b5": "Fusionner",
   "bb794d9162d42d48": "Iris",
   "bb85590a7cccb3ff": "Pas un dépôt git",
   "bb8698c0e44c263e": "Démarrer un fil Bottega",
@@ -10773,6 +10843,18 @@
     " → ",
     ["connect"],
     "."
+  ],
+  "bc32d8e02f58550a": [
+    ["unresolved"],
+    " · ",
+    [
+      "receipts",
+      "plural",
+      {
+        "one": [["receipts"], " résumé de bot masqué"],
+        "other": [["receipts"], " résumés de bots masqués"]
+      }
+    ]
   ],
   "bc34dd4771eb7472": "Impossible de modifier les assignés",
   "bc35c6ff2b81f3f4": "Tri",
@@ -11718,6 +11800,7 @@
   "cddc988a3dec56bf": "Utilise le dernier commit de la branche distante suivie par la branche de base, même si son nom diffère. Sinon, utilise la branche du même nom sur origin. Utilise votre branche locale si cette branche distante n’existe pas.",
   "cdf115e53b0571cf": "Annuler la connexion",
   "cdf6b33794300dfa": "Turn off notifications",
+  "ce0aeaa2e95f8368": "Fusion…",
   "ce1b5bbd4fb7b003": "Revues",
   "ce2136b36f87b655": "Connectez cet environnement pour modifier ses paramètres.",
   "ce252445ae0cc578": "Utilisation à jour",
@@ -11957,6 +12040,7 @@
   "d13800df043a1271": "Utiliser sans projet",
   "d148218513d9950a": "Rejoignez un réseau sur lequel il se trouve, comme son réseau Tailscale, puis réessayez. Vous pouvez continuer à lire ici.",
   "d14a69aabac45068": "Zoom arrière",
+  "d15d4ce9981708e9": "Annuler",
   "d168aa43f84324d6": "Vérifier le projet et la branche de base",
   "d177d2651b64a130": "Ce prompt provient d’un lien. Lisez-le avant de l’envoyer.",
   "d179fae673996bf1": "Supprime l’entrée du projet et ses fils. Les fichiers sur le disque ne sont pas touchés.",
@@ -12786,6 +12870,16 @@
   ],
   "de1ce76602af2a2d": "Autre compte",
   "de20bd77e04137a9": "Désactivé par défaut ; la saisie vocale est transcrite en texte. Lorsqu'activé, joint votre enregistrement pour les modèles prenant en charge l'audio et continue de transcrire pour les autres modèles.",
+  "de35670b946e3b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " msg"],
+        "other": [["count"], " msgs"]
+      }
+    ]
+  ],
   "de3efe0728808a78": {
     "t": "Select",
     "i": 1,
@@ -13042,6 +13136,7 @@
   "e081de9587c0d7b0": "Le contenu partagé n’a pas pu être enregistré.",
   "e08a6f51e72ab50f": "Coût",
   "e08b80d1dd34d864": "Échec du chargement des refs.",
+  "e091394cd447e258": "Les méthodes de fusion ont changé. Actualisez avant de fusionner.",
   "e0aa6fd386bfdbbc": "Nouveau fil à chaque exécution",
   "e0d8f72e5eb2c0a9": ["Dépôt ", ["provider"]],
   "e0dba26c06830eb7": "Choisir des fichiers",
@@ -13239,6 +13334,7 @@
   "e4069c27c3532b77": "Vérifications en cours",
   "e414418592c89ec9": "Laisse les sous-modules vides pour un script de configuration.",
   "e41992e7a0c790d7": ["Impossible de charger le document : ", ["document"]],
+  "e42e889143674d42": ["Vers ", ["branch"], " · ", ["sha"]],
   "e43699e47fa07e86": [
     [
       "merged",
@@ -13728,6 +13824,7 @@
   "eca8f0f5e82dca02": "Diagnostics",
   "ecba5df38e97ffdd": "Projets",
   "ecc34acb8b61856f": "Modifier un message en file d’attente",
+  "ecc5d31ec026532a": ["Confirmer : ", ["method"]],
   "ecc6d3027eee509d": "Normal",
   "ecda66e1e997fa4d": "anglais",
   "ecda9fcf706022e0": "Ajouter le projet et déplacer",
@@ -13789,6 +13886,17 @@
   "ed7f90b692b42cde": "Associer des pull requests",
   "ed82c6f8ac388d1a": "L’artefact a peut-être été supprimé ou tu n’y as plus accès.",
   "ed87d2a3b152b0c5": "Zoom avant",
+  "ed987de8e4129c5d": [
+    "Aucune revue non résolue · ",
+    [
+      "receipts",
+      "plural",
+      {
+        "one": [["receipts"], " résumé de bot"],
+        "other": [["receipts"], " résumés de bot"]
+      }
+    ]
+  ],
   "eda17bb5374ff774": "Touchez pour gérer la clé",
   "edb75d060a9d1e01": "Il manque à l’hôte de ce serveur des bibliothèques nécessaires à son navigateur. Exécutez ceci une fois sur l’hôte, puis réessayez :",
   "edb858c509e59378": "Paragraphes terminés",
@@ -14007,6 +14115,7 @@
   "f24e1d71b62d1ed7": "Actions sur le média",
   "f26408ec993a0ee4": "par rapport aux tarifs d’entrée pleins",
   "f26da703ea1d3843": "Aucune limite d’abonnement disponible.",
+  "f27e52a15f746e51": "Fusion auto active",
   "f286c9e7cc8566bc": "Les commentaires enregistrés restent privés jusqu’à l’envoi de votre revue.",
   "f29ab30e2aca1b8f": "Impossible d’enregistrer la configuration de la connexion. Réessayez.",
   "f2a7dbef3b6b611c": "Reconnexion des commandes de l’appareil...",
@@ -14158,6 +14267,7 @@
   "f5abe37d221769d7": "Nouveau groupe…",
   "f5c3b8f454264ffc": "Ouvrir Connexion",
   "f5d52ecc6e4e824d": ["Connectez-vous à ", ["product"], " pour voir les agents"],
+  "f5dbc51b82261f9a": "Avance rapide",
   "f5de81fe9637381f": "nouveaux fils",
   "f5deed8066f7edd5": "Déplacer vers le groupe",
   "f5e7433b460e2114": "Projet non ajouté",
@@ -14237,6 +14347,7 @@
     ["window"],
     ")."
   ],
+  "f73a8436ffb6d9d8": "Squash et fusion",
   "f73b12fe86ac3e33": "Autorisez l’accès à la caméra pour scanner ou connectez-vous manuellement.",
   "f74bda2f439dc17e": [
     "L’accès de cet appareil à ",
@@ -14334,6 +14445,8 @@
   "f86e230035fbc5eb": "Filtrer les tickets",
   "f86e7e678621647e": "Impossible d'ajouter la machine",
   "f87190afbed03e8a": "Le flux de l’appareil ne reçoit plus de vidéo. Reconnexion…",
+  "f87bcab15f9faa00": "Marquer prête pour revue",
+  "f88645979488f04a": "Replier la carte de pull request",
   "f8894e2683df8dd7": "Importation Excel demandée",
   "f8b4193df470d2e8": "Impossible de mettre à jour les fichiers consultés.",
   "f8d9f7cd7fdae259": "Clos",
