@@ -57,6 +57,8 @@ import {
   withAdoptedConnectSignInId,
   type ConnectPeerSettingsMutation,
 } from "./bottega/connectPeerSettings.ts";
+// bottega: Seed fresh-install-only server defaults without altering existing profiles.
+import { seedFreshInstallServerDefaults } from "./bottega/freshInstallDefaults.ts";
 // bottega: Validate custom local Android AVD directory paths before persisting settings.
 import { validateLocalAndroidAvdDirectoryPatch } from "./bottega/device/androidAvdDirectory.ts";
 import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
@@ -969,6 +971,8 @@ const make = Effect.gen(function* () {
   const changesPubSub = yield* PubSub.unbounded<ServerSettings>();
   const startedRef = yield* Ref.make(false);
   const startedDeferred = yield* Deferred.make<void, ServerSettingsError>();
+  // bottega: Fresh-install defaults may only seed on the very first load, never on later watcher reloads.
+  let freshInstallChecked = false;
   const watcherScope = yield* Scope.make("sequential");
   yield* Effect.addFinalizer(() => Scope.close(watcherScope, Exit.void));
 
@@ -1086,7 +1090,32 @@ const make = Effect.gen(function* () {
     let legacySourceControl: Parameters<typeof migrateLegacySourceControlSettings>[1] = {};
     let parseFailure = Option.none<unknown>();
 
-    if (yield* readConfigExists) {
+    let shouldReadConfig = yield* readConfigExists;
+    const isInitialLoad = !freshInstallChecked;
+    freshInstallChecked = true;
+    if (!shouldReadConfig && isInitialLoad) {
+      // bottega: Seed fresh-install-only defaults via exclusive create, reloading if another writer won.
+      const seeded = yield* seedFreshInstallServerDefaults({
+        settings,
+        managed,
+        sql,
+        fs,
+        pathService,
+        settingsPath,
+      }).pipe(
+        Effect.mapError(
+          (cause) =>
+            new ServerSettingsError({
+              settingsPath,
+              operation: "read-project-settings",
+              cause,
+            }),
+        ),
+      );
+      if (seeded._tag === "conflict") shouldReadConfig = true;
+      else settings = seeded.settings;
+    }
+    if (shouldReadConfig) {
       const file = decodeSettingsFile(yield* readRawConfig, managed);
       if (file.legacy !== undefined) {
         legacyProviders = file.legacy.providers;

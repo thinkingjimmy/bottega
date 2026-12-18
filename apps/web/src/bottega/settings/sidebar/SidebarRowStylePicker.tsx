@@ -12,14 +12,11 @@ import { cn } from "~/lib/utils";
 import type { SidebarRowPresetId } from "./sidebarRowPresets";
 
 function PresetSketchIcon({ id }: { readonly id: SidebarRowPresetId }) {
-  if (id === "default") {
+  if (id === "minimal") {
     return (
       <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
-        <rect x="2" y="2.5" width="5" height="2" rx="1" fill="currentColor" opacity="0.45" />
-        <rect x="11" y="2.5" width="3" height="2" rx="1" fill="currentColor" opacity="0.35" />
-        <rect x="2" y="6.8" width="12" height="2.4" rx="1.2" fill="currentColor" />
-        <rect x="2" y="11.5" width="4.5" height="1.8" rx="0.9" fill="currentColor" opacity="0.4" />
-        <circle cx="13" cy="12.4" r="1.1" fill="currentColor" opacity="0.5" />
+        <rect x="2" y="6.7" width="9" height="2.6" rx="1.3" fill="currentColor" />
+        <rect x="12.2" y="7" width="1.8" height="2" rx="1" fill="currentColor" opacity="0.4" />
       </svg>
     );
   }
@@ -32,22 +29,25 @@ function PresetSketchIcon({ id }: { readonly id: SidebarRowPresetId }) {
       </svg>
     );
   }
-  if (id === "developer") {
+  if (id === "standard") {
     return (
       <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
-        <rect x="2" y="2.2" width="5" height="1.8" rx="0.9" fill="currentColor" opacity="0.45" />
-        <rect x="11" y="2.2" width="3" height="1.8" rx="0.9" fill="currentColor" opacity="0.35" />
-        <rect x="2" y="6.4" width="12" height="2.3" rx="1.15" fill="currentColor" />
-        <rect x="2" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
-        <rect x="6.4" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
-        <rect x="10.8" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
+        <rect x="2" y="2.5" width="5" height="2" rx="1" fill="currentColor" opacity="0.45" />
+        <rect x="11" y="2.5" width="3" height="2" rx="1" fill="currentColor" opacity="0.35" />
+        <rect x="2" y="6.8" width="12" height="2.4" rx="1.2" fill="currentColor" />
+        <rect x="2" y="11.5" width="4.5" height="1.8" rx="0.9" fill="currentColor" opacity="0.4" />
+        <circle cx="13" cy="12.4" r="1.1" fill="currentColor" opacity="0.5" />
       </svg>
     );
   }
   return (
     <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
-      <rect x="2" y="6.7" width="9" height="2.6" rx="1.3" fill="currentColor" />
-      <rect x="12.2" y="7" width="1.8" height="2" rx="1" fill="currentColor" opacity="0.4" />
+      <rect x="2" y="2.2" width="5" height="1.8" rx="0.9" fill="currentColor" opacity="0.45" />
+      <rect x="11" y="2.2" width="3" height="1.8" rx="0.9" fill="currentColor" opacity="0.35" />
+      <rect x="2" y="6.4" width="12" height="2.3" rx="1.15" fill="currentColor" />
+      <rect x="2" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
+      <rect x="6.4" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
+      <rect x="10.8" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
     </svg>
   );
 }
@@ -65,10 +65,10 @@ export function SidebarRowStylePicker({
 
   const presetOptions: ReadonlyArray<{ readonly id: SidebarRowPresetId; readonly label: string }> =
     [
-      { id: "default", label: gt({ context: "sidebar thread row preset" })`Default` },
-      { id: "compact", label: gt({ context: "sidebar thread row preset" })`Compact` },
-      { id: "developer", label: gt({ context: "sidebar thread row developer preset" })`Dev` },
       { id: "minimal", label: gt({ context: "sidebar thread row preset" })`Minimal` },
+      { id: "compact", label: gt({ context: "sidebar thread row preset" })`Compact` },
+      { id: "standard", label: gt({ context: "sidebar thread row preset" })`Standard` },
+      { id: "developer", label: gt({ context: "sidebar thread row developer preset" })`Dev` },
     ];
 
   const customSelected = activeChoice === "custom";

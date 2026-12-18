@@ -39,8 +39,8 @@ describe("sidebarRowPresets", () => {
       expect(detectSidebarRowPreset(withUniformHeight)).toBe(presetId);
 
       // Switching presets keeps the user's current uniform card height choice intact.
-      const nextPreset = applySidebarRowPreset(withUniformHeight, "minimal");
-      expect(detectSidebarRowPreset(nextPreset)).toBe("minimal");
+      const nextPreset = applySidebarRowPreset(withUniformHeight, "standard");
+      expect(detectSidebarRowPreset(nextPreset)).toBe("standard");
       expect(isUniformCardHeight(nextPreset)).toBe(true);
     }
   });

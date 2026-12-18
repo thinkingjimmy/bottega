@@ -21,6 +21,9 @@ import {
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
+// bottega: Coordinate overlapping ordinary and discovery refreshProviders RPCs.
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -1019,4 +1022,65 @@ describe("Spec: Server Resource Telemetry Histories", () => {
       },
     );
   }
+});
+
+// bottega: Verify refreshProviders single-flight keying keeps onboarding CLI discovery distinct from ordinary refreshes.
+describe("Spec: Provider Refresh Single-Flight Discovery", () => {
+  it.effect(
+    "dispatches an overlapping discoverInstalled refreshProviders request separately from an in-flight ordinary refresh",
+    () => {
+      const host = Server.host("env-refresh-discover-overlap", {
+        label: "Discovery Overlap Host",
+        httpBaseUrl: "https://discover-overlap.example.test",
+        serverConfig: {
+          providers: providersFor("d1"),
+        },
+      });
+      const encodeProviders = Schema.encodeSync(ServerProviderUpdatedPayload);
+      const decodeInput = Schema.decodeUnknownSync(
+        Schema.Struct({
+          discoverInstalled: Schema.optional(Schema.Boolean),
+        }),
+      );
+      const ordinaryStarted = Deferred.makeUnsafe<void>();
+      const releaseOrdinary = Deferred.makeUnsafe<void>();
+      const observedRequests: Array<{ readonly discoverInstalled?: boolean | undefined }> = [];
+
+      return Story.make({ name: "refresh-providers-discover-overlap", hosts: [host] })(
+        Server.connect(host),
+        Story.Host.configure(
+          host,
+          "hold ordinary refreshProviders while answering discoverInstalled immediately",
+          (fakeHost) => {
+            fakeHost.setRpcHandler(WS_METHODS.serverRefreshProviders, ({ socket, request }) =>
+              Effect.gen(function* () {
+                const input = decodeInput(request.payload);
+                observedRequests.push(input);
+                if (input.discoverInstalled !== true) {
+                  yield* Deferred.succeed(ordinaryStarted, undefined);
+                  yield* Deferred.await(releaseOrdinary);
+                }
+                socket.sendExitSuccess(
+                  request.id,
+                  encodeProviders({ providers: providersFor("d1") }),
+                );
+              }),
+            );
+          },
+        ),
+        Server.startCommand(host, "refreshProviders", {}),
+        Story.do("wait for ordinary refreshProviders to reach the host", () =>
+          Deferred.await(ordinaryStarted),
+        ),
+        Server.runCommand(host, "refreshProviders", { discoverInstalled: true }),
+        Story.do("release the held ordinary refreshProviders", () =>
+          Deferred.succeed(releaseOrdinary, undefined),
+        ),
+        Server.awaitCommands(host),
+        Story.do("verify both ordinary and discovery requests reached the host", () => {
+          expect(observedRequests).toEqual([{}, { discoverInstalled: true }]);
+        }),
+      );
+    },
+  );
 });

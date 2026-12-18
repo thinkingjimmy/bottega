@@ -59,6 +59,7 @@ import { SidebarRowLanesEditor } from "./SidebarRowLanesEditor";
 import { SidebarRowStylePicker } from "./SidebarRowStylePicker";
 import {
   applySidebarRowPreset,
+  DEFAULT_SIDEBAR_ROW_PRESET_ID,
   detectSidebarRowPreset,
   hasCustomRowLines,
   isUniformCardHeight,
@@ -323,7 +324,7 @@ export function SidebarAppearanceSection() {
   };
 
   const handleResetRowLines = () => {
-    saveRowLayout(applySidebarRowPreset(rowLayout, "default"));
+    saveRowLayout(applySidebarRowPreset(rowLayout, DEFAULT_SIDEBAR_ROW_PRESET_ID));
   };
 
   const organizationOptions = [

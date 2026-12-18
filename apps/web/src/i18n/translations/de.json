@@ -3531,7 +3531,6 @@
   "25a3381da355603a": "Dateien durchsuchen…",
   "25a4a012dd886310": "Dieser Name wird oben bereits verwendet.",
   "25a62c0f3cb82bf9": "Agenten wählen",
-  "25a763f8f73f534c": "Standard",
   "25aabb11cf5057a7": "Tests",
   "25acf871e04fd9e1": ["Wird nach ", ["machine"], " verschoben, sobald diese Runde endet"],
   "25bfc71fd9b92d9e": "Ein Prompt im Hintergrund konnte nicht gesendet werden",
@@ -16431,6 +16430,7 @@
       }
     ]
   ],
+  "a4b0f4fdf6f89d6a": "Standard",
   "a4b4399b75cd2179": "Zeigt deine letzte Nachricht oben und die Antwort darunter, statt ans Ende zu springen.",
   "a4b5b7841fdcc45a": [
     [

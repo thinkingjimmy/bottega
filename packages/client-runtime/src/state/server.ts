@@ -2440,6 +2440,8 @@ export function createServerEnvironmentAtoms<R, E>(
             input.refreshModels ?? false,
             input.modelCatalogOnly ?? false,
             input.limitsOnly ?? false,
+            // bottega: Keep onboarding CLI discovery distinct from ordinary single-flight refreshes.
+            input.discoverInstalled ?? false,
           ]),
       },
     }),

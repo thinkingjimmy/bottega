@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The project scan's state and the history-import feature policy, read by WelcomePage.
- * [OUTPUT]: resolveOnboardingSteps, resolveOnboardingStep, toggleAllOnboardingProjects.
+ * [INPUT]: The project scan's state, onboarding hydration/permission state, and the history-import feature policy, read by WelcomePage.
+ * [OUTPUT]: resolveOnboardingSteps, resolveOnboardingStep, toggleAllOnboardingProjects, shouldDiscoverInstalledProviders.
  * [POS]: apps/web/src/bottega/onboarding's pure rules; WelcomePage calls them, the scene renders the result.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -45,4 +45,16 @@ export function toggleAllOnboardingProjects(
   allKeys: ReadonlyArray<string>,
 ): { readonly keys: ReadonlyArray<string>; readonly optedOut: boolean } {
   return selectedCount > 0 ? { keys: [], optedOut: true } : { keys: allKeys, optedOut: false };
+}
+
+/**
+ * Installed CLI auto-discovery runs only during genuine first-run onboarding once client settings
+ * are hydrated and the session can manage providers, never when Welcome is reopened from Settings.
+ */
+export function shouldDiscoverInstalledProviders(input: {
+  readonly hydrated: boolean;
+  readonly onboardingCompletedAt: string | null;
+  readonly canManageProviders: boolean;
+}): boolean {
+  return input.hydrated && input.onboardingCompletedAt === null && input.canManageProviders;
 }

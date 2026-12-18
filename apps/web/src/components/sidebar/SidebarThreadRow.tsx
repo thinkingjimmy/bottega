@@ -27,7 +27,11 @@ import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useClientSettings } from "../../hooks/useSettings";
-import { resolveSidebarRowLayout, sidebarRowItemFlexClassName } from "./sidebarRowLayout";
+import {
+  resolveSidebarRowLayout,
+  sidebarRowItemFlexClassName,
+  type SidebarRowLayout,
+} from "./sidebarRowLayout";
 import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
 import {
   laneRowTitleFlexClassName,
@@ -1484,13 +1488,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
   );
 
-  // bottega: A customized layout draws the row by lanes; an empty one keeps the fixed design.
+  // bottega: Always draw rows from the resolved layout so empty settings render Bottega's minimal default.
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
-  const laneLayout =
-    props.layout ??
-    (Object.values(storedRowLayout).some((line) => line.length > 0)
-      ? resolveSidebarRowLayout(storedRowLayout)
-      : null);
+  const laneLayout: SidebarRowLayout | null =
+    props.layout ?? resolveSidebarRowLayout(storedRowLayout);
   const laneTitleToken = laneLayout?.middle
     .concat(laneLayout.top, laneLayout.bottom)
     .find((token) => token.id === "title");
@@ -2148,6 +2149,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "list-none py-0.5 [content-visibility:auto] [contain-intrinsic-size:auto_78px]",
         metaLineEmpty && "[contain-intrinsic-size:auto_60px]",
+        // bottega: Single-line cards (such as the default Minimal preset) use a tighter intrinsic height hint.
+        laneContent !== null &&
+          laneContent.middleFolds &&
+          laneContent.bottomFolds &&
+          "[contain-intrinsic-size:auto_36px]",
         sortable?.isDragging && "relative z-20",
         props.dragInGroup && "ps-5",
       )}

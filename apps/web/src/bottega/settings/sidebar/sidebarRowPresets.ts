@@ -14,18 +14,34 @@ import {
   type StoredSidebarRowLayout,
 } from "~/components/sidebar/sidebarRowLayout";
 
-export const SIDEBAR_ROW_PRESET_IDS = ["default", "compact", "developer", "minimal"] as const;
+export const SIDEBAR_ROW_PRESET_IDS = ["minimal", "compact", "standard", "developer"] as const;
 export type SidebarRowPresetId = (typeof SIDEBAR_ROW_PRESET_IDS)[number];
+export const DEFAULT_SIDEBAR_ROW_PRESET_ID: SidebarRowPresetId = "minimal";
 
 const LINES: readonly SidebarRowLine[] = ["top", "middle", "bottom", "hidden"];
 
 const PRESET_STORED_LAYOUTS: Record<SidebarRowPresetId, StoredSidebarRowLayout> = {
-  default: {},
+  minimal: {},
   compact: {
     top: ["projectIcon", "title", "spacer", "time"],
     middle: [],
     bottom: ["projectName", "spacer", "pullRequest", "agents"],
     hidden: ["environment:wide", "branch:wide", "terminals", "devices", "subagents", "issues"],
+  },
+  standard: {
+    top: ["projectIcon", "projectName", "spacer", "time"],
+    middle: ["title"],
+    bottom: [
+      "environment:wide",
+      "spacer",
+      "terminals",
+      "devices",
+      "subagents",
+      "pullRequest",
+      "issues",
+      "agents",
+    ],
+    hidden: ["branch:wide"],
   },
   developer: {
     top: ["projectIcon", "projectName", "spacer", "time"],
@@ -43,22 +59,6 @@ const PRESET_STORED_LAYOUTS: Record<SidebarRowPresetId, StoredSidebarRowLayout> 
     ],
     hidden: [],
   },
-  minimal: {
-    top: ["projectIcon", "title", "spacer", "time"],
-    middle: [],
-    bottom: [],
-    hidden: [
-      "projectName",
-      "environment:wide",
-      "branch:wide",
-      "terminals",
-      "devices",
-      "subagents",
-      "pullRequest",
-      "issues",
-      "agents",
-    ],
-  },
 };
 
 function lineSignature(layout: SidebarRowLayout): string {
@@ -68,17 +68,17 @@ function lineSignature(layout: SidebarRowLayout): string {
 }
 
 const PRESET_RESOLVED_LAYOUTS: Record<SidebarRowPresetId, SidebarRowLayout> = {
-  default: DEFAULT_SIDEBAR_ROW_LAYOUT,
+  minimal: DEFAULT_SIDEBAR_ROW_LAYOUT,
   compact: resolveSidebarRowLayout(PRESET_STORED_LAYOUTS.compact),
+  standard: resolveSidebarRowLayout(PRESET_STORED_LAYOUTS.standard),
   developer: resolveSidebarRowLayout(PRESET_STORED_LAYOUTS.developer),
-  minimal: resolveSidebarRowLayout(PRESET_STORED_LAYOUTS.minimal),
 };
 
 const PRESET_SIGNATURES: Record<SidebarRowPresetId, string> = {
-  default: lineSignature(PRESET_RESOLVED_LAYOUTS.default),
-  compact: lineSignature(PRESET_RESOLVED_LAYOUTS.compact),
-  developer: lineSignature(PRESET_RESOLVED_LAYOUTS.developer),
   minimal: lineSignature(PRESET_RESOLVED_LAYOUTS.minimal),
+  compact: lineSignature(PRESET_RESOLVED_LAYOUTS.compact),
+  standard: lineSignature(PRESET_RESOLVED_LAYOUTS.standard),
+  developer: lineSignature(PRESET_RESOLVED_LAYOUTS.developer),
 };
 
 /** Detects which built-in preset matches the row lines, ignoring `keepLines` so uniform-height toggles preserve preset selection. */
@@ -112,5 +112,5 @@ export function setUniformCardHeight(layout: SidebarRowLayout, enabled: boolean)
 
 /** True when any visible or hidden lane differs from Bottega's built-in default lanes (independent of `keepLines`). */
 export function hasCustomRowLines(layout: SidebarRowLayout): boolean {
-  return detectSidebarRowPreset(layout) !== "default";
+  return detectSidebarRowPreset(layout) !== DEFAULT_SIDEBAR_ROW_PRESET_ID;
 }
