@@ -11,7 +11,7 @@ The developer's request overrides these rules. If a rule fights the task, say so
 - `~/.bottega/userdata` is the developer's live database. Never start a server against it, open it read-write, or clean it up.
 - Never push or make a pull request unless the developer asks.
 - Bottega reports nothing about its users to its maker: no telemetry, no analytics, no crash reports. Add no code that does, and bring in no feature that [UPSTREAM.md](UPSTREAM.md) lists as refused. [privacy.md](docs/bottega/privacy.md) is the policy; update it before you add an exception to the privacy test. End-to-end encryption for Bottega Connect is not shipped; do not describe it as available.
-- The repository is public. No file contains a secret, an internal address, a price, or a path of a developer's machine.
+- The repository is public. No file contains a secret, an internal address, or a path of a developer's machine.
 
 ## Product
 
