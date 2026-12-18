@@ -41,7 +41,7 @@ import {
   resolveAppModelSelectionState,
   selectsPlanAgent,
 } from "~/modelSelection";
-import { useEnvironmentProviders } from "~/state/environments";
+import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "~/state/server";
 import { useTextGenerationTargets } from "~/textGenerators";
 
@@ -54,7 +54,7 @@ export function TextGenerationModelSetting({ children }: { readonly children?: R
   const updateSettings = useUpdateScopedSettings();
   const { environment, connectedEnvironments, target, configPending } = useSettingsScope();
   const mixed = useScopedSettingsMixed(["textGenerationModelSelection"]);
-  const providersByEnvironment = useEnvironmentProviders();
+  const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const environmentId = environment?.environmentId ?? null;
   const serverProviders =
     (environment?.serverConfig
