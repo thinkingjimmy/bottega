@@ -20,7 +20,9 @@ import {
 import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
 import { ProviderDriverKind, withProviderUsageAccess } from "@t3tools/contracts/providerInstance";
 import { Link, useBlocker } from "@tanstack/react-router";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Atom from "effect/reactivity/Atom";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -105,11 +107,15 @@ import {
   welcomeImportSelectionKey,
 } from "../../onboarding/welcomeState";
 import { waitForProject } from "../../state/entities";
-import { useEnvironment, useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import {
+  useEnvironment,
+  useEnvironmentIdentities,
+  usePrimaryEnvironmentId,
+} from "../../state/environments";
 import { useEnvironmentStateHeldFor } from "../../hooks/useEnvironmentDisconnectDelay";
 import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
 import { useProjectScans } from "../../onboarding/useProjectScans";
-import { serverEnvironment } from "../../state/server";
+import { environmentProvidersIgnoringCheckedAtAtom, serverEnvironment } from "../../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { getProviderSummary } from "../settings/providerStatus";
@@ -145,7 +151,7 @@ export function WelcomePage({
   readonly onCancel?: (() => void) | undefined;
   readonly reviewProjects?: boolean;
 }) {
-  const { environments } = useEnvironments();
+  const environments = useEnvironmentIdentities();
   const gt = useGT();
   const label =
     environments.find((environment) => environment.environmentId === environmentId)?.label ??
@@ -557,10 +563,41 @@ function RowIcon({
   );
 }
 
+// bottega: Keep cwd and keybindings alongside upstream's welcome config slice for guided agent terminals.
+type WelcomeServerConfig = Pick<
+  ServerConfig,
+  "cwd" | "environment" | "keybindings" | "managedPolicy" | "settings"
+>;
+
+const welcomeServerConfigAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get): WelcomeServerConfig | null => {
+    const config = get(serverEnvironment.configValueAtom(environmentId));
+    if (config === null) return null;
+    const previous = Option.getOrNull(get.self<WelcomeServerConfig | null>());
+    if (
+      previous !== null &&
+      previous.cwd === config.cwd &&
+      previous.environment === config.environment &&
+      previous.keybindings === config.keybindings &&
+      previous.managedPolicy === config.managedPolicy &&
+      previous.settings === config.settings
+    ) {
+      return previous;
+    }
+    return {
+      cwd: config.cwd,
+      environment: config.environment,
+      keybindings: config.keybindings,
+      settings: config.settings,
+      ...(config.managedPolicy !== undefined ? { managedPolicy: config.managedPolicy } : {}),
+    };
+  }).pipe(Atom.withLabel(`web-welcome-server-config:${environmentId}`)),
+);
+
 // Shared by the page (to enable Start) and the agents section, so both agree on what is ready.
 function useWelcomeAgents(environmentId: EnvironmentId) {
-  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
-  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const providers = useAtomValue(environmentProvidersIgnoringCheckedAtAtom(environmentId));
+  const serverConfig = useAtomValue(welcomeServerConfigAtom(environmentId));
   const managedPolicy = serverConfig?.managedPolicy;
   return {
     providers,
@@ -1101,7 +1138,7 @@ function agentTerminal(
   environmentId: EnvironmentId,
   provider: ServerProvider,
   action: AgentAction,
-  serverConfig: ServerConfig,
+  serverConfig: WelcomeServerConfig,
 ): AgentSetupTerminal | undefined {
   if (!isTerminalDriver(provider.driver)) return undefined;
   const os = serverConfig.environment.platform.os;
@@ -1326,7 +1363,7 @@ function OnboardingCodexSetup({
 }: {
   readonly environmentId: EnvironmentId;
   readonly provider: ServerProvider;
-  readonly serverConfig: ServerConfig;
+  readonly serverConfig: WelcomeServerConfig;
   readonly autoStart?: boolean | undefined;
   readonly onAutoStartConsumed?: (() => void) | undefined;
   // True asks for guided setup or the CLI's terminal once Codex has checked the CLI.

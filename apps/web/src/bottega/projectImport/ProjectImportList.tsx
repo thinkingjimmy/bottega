@@ -24,7 +24,7 @@ import {
   type OnboardingProjectGroup,
 } from "../../onboarding/projectImport.logic";
 import type { useProjectScans } from "../../onboarding/useProjectScans";
-import { serverEnvironment } from "../../state/server";
+import { environmentProvidersIgnoringCheckedAtAtom } from "../../state/server";
 import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { toggleAllOnboardingProjects } from "../onboarding/onboardingSteps.logic";
 import type { ImportCandidate, ImportProblem, useProjectImport } from "./useProjectImport";
@@ -368,7 +368,7 @@ const IMPORT_SOURCE_NAMES: Record<AgentSessionSource, string> = {
 };
 // The scan reads only agents that are turned on, so name only those.
 export function useImportSourcesLabel(environmentId: EnvironmentId) {
-  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
+  const providers = useAtomValue(environmentProvidersIgnoringCheckedAtAtom(environmentId));
   const sources = AgentSessionSource.literals.filter((source) =>
     providers?.some((provider) => provider.enabled && provider.driver === source),
   );
