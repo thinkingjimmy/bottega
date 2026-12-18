@@ -14,7 +14,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
-  squashAtomCommandFailure,
+  atomCommandFailureMessage,
 } from "@t3tools/client-runtime/state/runtime";
 import { StorageCleanupResults } from "../../bottega/settings/StorageCleanupResults";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
@@ -24,7 +24,7 @@ import { useDebouncedValue } from "../../state/queries";
 import { AnimatedHeight } from "../AnimatedHeight";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
-import { msg, T, useGT, useMessages, plural } from "gt-react";
+import { getMessages, msg, T, useGT, useMessages, plural } from "gt-react";
 
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -388,7 +388,7 @@ function CleanupSection() {
             toastManager.add({
               type: "error",
               title: gt`Could not run cleanup on ${{ label: environment.label }}`,
-              description: String(squashAtomCommandFailure(result)),
+              description: atomCommandFailureMessage(result, await getMessages()),
             });
           }
         }),

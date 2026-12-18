@@ -1,4 +1,4 @@
-import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react-native";
+import { getMessages, msg, T, useGT, useLocale, useMessages, Var } from "gt-react-native";
 // bottega: Hide scheduled-task gate scripts until approved by the product owner.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
@@ -31,7 +31,7 @@ import type { MenuAction } from "@react-native-menu/menu";
 import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import {
   isAtomCommandInterrupted,
-  squashAtomCommandFailure,
+  atomCommandFailureMessage,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { resolvePastedPath } from "@t3tools/shared/path";
@@ -803,7 +803,9 @@ function TaskForm({
 
   const failure = (title: string, result: AtomCommandResult<unknown, unknown>) => {
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      Dialog.alert(title, String(squashAtomCommandFailure(result)));
+      void getMessages().then((resolveMessage) => {
+        Dialog.alert(title, atomCommandFailureMessage(result, resolveMessage));
+      });
     }
   };
 
@@ -1617,15 +1619,17 @@ function WebhookScheduleDetails({
                     style: "destructive",
                     onPress: () => {
                       setRotating(true);
-                      void rotate({ environmentId, input: { id: task.id } }).then((result) => {
-                        setRotating(false);
-                        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-                          Dialog.alert(
-                            gt`Could not rotate URL`,
-                            String(squashAtomCommandFailure(result)),
-                          );
-                        }
-                      });
+                      void rotate({ environmentId, input: { id: task.id } }).then(
+                        async (result) => {
+                          setRotating(false);
+                          if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+                            Dialog.alert(
+                              gt`Could not rotate URL`,
+                              atomCommandFailureMessage(result, await getMessages()),
+                            );
+                          }
+                        },
+                      );
                     },
                   },
                 ])
@@ -1683,7 +1687,9 @@ function EnvironmentTasks({
   const selectDetail = useSelectWorkspaceDetail();
   const failure = (title: string, result: AtomCommandResult<unknown, unknown>) => {
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      Dialog.alert(title, String(squashAtomCommandFailure(result)));
+      void getMessages().then((resolveMessage) => {
+        Dialog.alert(title, atomCommandFailureMessage(result, resolveMessage));
+      });
     }
   };
 
