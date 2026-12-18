@@ -413,7 +413,7 @@ function WorkspaceColumns(
             ([...NAVIGATION_TAB_ORDER, "space"] as const).find((candidate) =>
               workspaceTabs?.isTabActive(candidate),
             );
-        openWorkspaceTab(tab ?? "threads", { columns: true });
+        openWorkspaceTab(tab ?? "threads", { columns: true, keepPages: true });
       }}
       preferredDisplayMode={sidebarDisplayMode(
         // UIKit expands before JS receives the new width, so keep the expanded preference ready.
