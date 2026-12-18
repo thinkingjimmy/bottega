@@ -5184,7 +5184,8 @@ describe("AcpAdapter", () => {
       assert.equal(lookups, 2);
       assert.deepEqual(
         opened.runtimeInputs[0]?.mcpServers?.flatMap((server) =>
-          "command" in server && server.name !== "t3-code" ? [server.command] : [],
+          // bottega: Bottega's built-in MCP server is named `bottega`.
+          "command" in server && server.name !== "bottega" ? [server.command] : [],
         ),
         ["/resolved/srv1-bin", "missing-bin"],
       );

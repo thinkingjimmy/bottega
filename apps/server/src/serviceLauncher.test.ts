@@ -1813,7 +1813,7 @@ process.exit(rejected ? 1 : 0);
         yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
 
         const childSource = `
-const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
 process.exit(context.update?.status === "pending" ? 1 : 0);
 `;
         for (const version of ["1.0.0", "1.1.0"]) {

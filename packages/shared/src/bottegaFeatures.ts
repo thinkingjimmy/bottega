@@ -86,6 +86,9 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "composer-colon-skill-expansion",
   "thread-turn-jump-shortcuts",
   "mobile-thread-title-pin",
+  "git-actions-hidden-default-and-stop-push",
+  "pr-github-artifacts",
+  "composer-pasted-api-key-review",
 ]);
 
 export function isHidden(feature: string): boolean {

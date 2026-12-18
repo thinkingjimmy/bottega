@@ -547,9 +547,11 @@ export function PullRequestDetailPanel({
   } = usePullRequestDetail(environmentId, reference, matchingListEntry, { loadActivity });
   const codeTabAvailable = detail === null || detail.capabilities.diff;
   const hostClient = sourceControlClients.get(detail?.provider);
-  const artifactsUrl = detail?.capabilities.artifacts
-    ? hostClient.changeRequestArtifactsUrl?.(detail.url)
-    : null;
+  // bottega: Hide PR GitHub artifacts tab until Bottega decides on the feature.
+  const artifactsUrl =
+    !isHidden("pr-github-artifacts") && detail?.capabilities.artifacts
+      ? hostClient.changeRequestArtifactsUrl?.(detail.url)
+      : null;
   const isTabAvailable = (value: PullRequestDetailTab) =>
     (value !== "code" || codeTabAvailable) &&
     (value !== "guide" || reviewGuidesEnabled) &&

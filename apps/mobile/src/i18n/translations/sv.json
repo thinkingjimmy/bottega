@@ -377,6 +377,7 @@
   "06e55e9e27679d55": "Dina andra granskningskommentarer behålls.",
   "06f2a471c549be90": "Den här terminalvägen kräver en aktiv tråd och arbetsyta.",
   "06f372b474ad4cc7": "Miljön är offline",
+  "07002b88ac8fb6b8": "Smaragd",
   "0711643f9d3fb731": "Reläet avvisade ett utgånget bevis för publicering av agentaktivitet.",
   "071b8c1c6ac06f60": "Skicka ett meddelande för att avböja och styra om agenten",
   "07376fb60aafbb40": ["Nekad · ", ["path"]],
@@ -388,6 +389,7 @@
     ". Starta servern där och försök sedan igen."
   ],
   "07701e39324b0099": "Kontrollera att siffrorna stämmer på datorn innan du godkänner.",
+  "0785d19a6f4077ec": "Orange",
   "078830e03f731f41": "Inga matchande skapelser",
   "07937f191225f79b": [
     [
@@ -1206,6 +1208,7 @@
     ". Lämna tomt för inget prefix."
   ],
   "17f5121169a348db": "Försök slå upp stacken igen",
+  "17fa2f20e4ca5c3f": "Vissa uppgifter väntar på att läsning eller skrivning till disken ska bli klar.",
   "18040c4f55f3b533": "Version",
   "181a346ebbedf4a6": "Kunde inte gå vidare i listan. Försök igen.",
   "182751b6ee839a4a": [
@@ -1868,6 +1871,7 @@
   "20f581223726cde5": "Kunde inte länka: den andra miljön nekade",
   "20ff3acb4a3c4683": "Granskningar",
   "2103f4975328c00d": "Varje körning startar en ny tråd.",
+  "21143872c444ccc5": "Det gick inte att läsa in artefakterna",
   "21237eb6b59ebd67": "Behåll",
   "212c7a5ff1b4dcb4": "Fäller ihop de klara trådarna.",
   "2143520ca11ac13e": ["Skapa ", ["shortLabel"]],
@@ -2037,6 +2041,7 @@
       }
     ]
   ],
+  "24ad1d8afab5ea75": "Rosenröd",
   "24b2406e0c651daa": "mergad",
   "24b652dda26e8062": "Krediten har redan lösts in.",
   "24c14f913d529100": "använt",
@@ -2132,6 +2137,7 @@
     " på webben eller skrivbordet, eller välj en annan modell."
   ],
   "2623428ac6566efa": [["count"], " h"],
+  "262b629fedc268a3": "Blågrön",
   "26323b7aa6213dd0": [
     [
       "term",
@@ -3021,6 +3027,7 @@
   "369d06ab8037283f": "Gäller rutten som är markerad Används. Andra rutter kan ha andra behörigheter och har inte kontrollerats.",
   "36dae310b3c1b364": "Tillgängligt efter det första meddelandet",
   "36e611becc48c0fc": "Inga projektskript",
+  "36e77667a9ed5c1a": "Lila",
   "36ece9a6a959f73c": "Det gick inte att starta kloningen.",
   "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
   "36fc198463ae7b87": "Värdar avstängda",
@@ -3250,6 +3257,7 @@
     ["via"],
     " för att läsa dess trådar härifrån."
   ],
+  "3a72b1fe5eb40903": "Inga artefakter för den här versionen",
   "3a7df0ca9bdb9d71": [
     "Automatisk merge väntar (",
     [
@@ -3666,6 +3674,7 @@
   "409315b93a11c682": "Tidsenhet",
   "4097734a0f6ae3b6": "Växlar till WebRTC.",
   "4099b1606b7e8dab": "Referenser och färdigheter",
+  "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " kl. ", ["time"], " ", ["zone"]],
   "40b65812be393a15": "Behåll mitt",
   "40bad16ca15b4cb8": "Ta bort väntande uppgift?",
@@ -3895,6 +3904,7 @@
   "463fcb12d9b63828": "Kunde inte tillämpa modellvalet",
   "464403aea87c6189": "Kraschloggen är inte tillgänglig",
   "464f5bbba5191b93": "Vissa köade meddelanden kunde inte läsas in",
+  "4650289399883fd1": "Rosa",
   "46537f0d9f731ba8": "Kunde inte öppna inloggningssidan.",
   "465f0a0a3fb6f95c": "Skicka bilagor",
   "46662d828180d1bc": "Markera som redo för granskning",
@@ -4808,6 +4818,7 @@
   "57c3a483ab6a1fa5": ["Uppdatera Bottega på ", ["computer"]],
   "57d8ca854c22553f": ["Etiketter (", ["count"], ")…"],
   "57e709214d46e57b": "Tråden kunde inte markeras som ej klar.",
+  "57e9fd618c72e663": "Himmelsblå",
   "57ef2ee5f9ac77d8": "Äldre kommentarer kunde inte läsas.",
   "57fd9315ddbf9b33": ["Flyttade ”", ["title"], "” till papperskorgen"],
   "580025218a9dbc7d": "licenser för öppen källkod",
@@ -4869,6 +4880,7 @@
     ]
   ],
   "593ab30020cdb089": "Konfigurationsskriptet misslyckades",
+  "5941295d99a5750d": ["Väntan på disk-I/O på ", ["count"], " datorer"],
   "59422743d061f9d6": "Byt tabell",
   "594e7e2af13a8e52": "Telefoner visar de fyra första aktiverade avsnitten; Android-surfplattors sidolist visar alla aktiverade avsnitt. Återstående avsnitt visas överst i Inställningar. Dolda avsnitt visas bara här. Inställningar ligger alltid sist. Sparas på den här enheten.",
   "5957c075ecbc3906": "Förhandsvisningen misslyckades",
@@ -5132,6 +5144,7 @@
     ]
   ],
   "5e946a2bd66ec004": "Blockcitat",
+  "5eb8c8980296dbfb": "Nästa",
   "5ed58f4bd714f5b2": "Uppgiften kunde inte sparas i utkorgen.",
   "5ede12d8455e7071": "Tidigare arbete",
   "5ef0f0c490befdec": ["Nekad · ", ["label"]],
@@ -6061,6 +6074,7 @@
     ]
   ],
   "6e5333e2ae0c75fd": "Utseende",
+  "6e7978865df6e703": "Blå",
   "6e7f53f8debf9323": "URL",
   "6e8122bde65de7f1": "Sök kommandon, projekt och trådar…",
   "6e83fbbb615c4c51": "Tryck länge för att ta bort från den här enheten",
@@ -6433,6 +6447,7 @@
   "75e822908134c8ee": "Öppna detaljer",
   "76039f6be23b0a56": "Citat",
   "7612080b5f5f187c": "Kunde inte öppna bilagan",
+  "761dcc4ab9495a43": "Väntan på disk-I/O",
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "7635dd64bbbe10ec": "Öppna automatisering",
   "76381aba1fa60acd": "Försök kopiera tråden igen.",
@@ -6468,6 +6483,7 @@
       }
     ]
   ],
+  "76d55f86413808ad": "Gruppfärg som bakgrund",
   "76db937530aeb1a3": ["Videoavkodare: ", ["message"]],
   "76dd7a460d949bda": "Servern returnerade ingen PDF. Kontrollera anslutningen och försök igen.",
   "76e01f9d1b2f07b4": "Running devices",
@@ -6665,6 +6681,7 @@
       }
     ]
   ],
+  "7994d267536a0f7b": "Indigo",
   "7998b80e7bd5c098": [
     ["host"],
     " skickade en uppdatering av serverkonfigurationen som den här klienten inte kunde läsa."
@@ -6723,6 +6740,7 @@
     ]
   ],
   "7a1900b7ac10f58e": ["Öppna ", ["label"]],
+  "7a223883fd320bba": ["Väntan på disk-I/O på ", ["name"]],
   "7a2c2ccddcf38140": "Nästa körning är inte tillgänglig",
   "7a33b77a76b6f518": [
     [
@@ -7664,6 +7682,7 @@
   "8a02676e6a758c38": "Datarapport utan titel",
   "8a0d63098b57730b": "Standardarbetsyta",
   "8a19f6f0c1001fca": "Nedladdningen av talmodellen misslyckades. Kontrollera nätverksanslutningen och försök igen.",
+  "8a1f9bbe21d7c3c8": "Föregående",
   "8a23ffa6c47b6760": "Fler granskare matchar än leverantören returnerade. Fortsätt skriva för att begränsa.",
   "8a24ec2ea7eeb8de": "Kunde inte ansluta relämiljön:",
   "8a2d9ac3ad48bed4": "Kontrollerar enheter kopplade till ditt Bottega-konto.",
@@ -7808,6 +7827,7 @@
   "8c56b3d0091c0616": "aktuell",
   "8c5e9c0debffcc50": "Anslutningen för enhetsströmmen misslyckades. Återansluter…",
   "8c601b3e4fbc2b12": "Hämta färg från ritytan",
+  "8c80d344438840fa": "Gul",
   "8c90379238e33099": "Tillgänglig · Kontrollerar reläets status...",
   "8c94dde3db81a3ee": [
     [
@@ -7973,6 +7993,7 @@
       }
     ]
   ],
+  "8e13d7c081a05ceb": "Redigera grupp",
   "8e1b052f6dc6a560": [
     "Granskningsbegäranden är inte tillgängliga för den här ",
     [
@@ -7992,6 +8013,7 @@
   "8e52844c1ee827e5": ["Anslutningen till ", ["host"], " misslyckades oväntat."],
   "8e87a705b94895b2": "Körs",
   "8e922e5211799412": ["Åtgärder för ", ["title"]],
+  "8eb77e1d870796b9": "Limegrön",
   "8ec1488d8a12fa68": [
     "Kunde inte söka efter ”",
     ["query"],
@@ -8204,6 +8226,7 @@
   "9058ed450ed87a7a": "fysiskt tangentbord",
   "9079cb6102d596dd": "Den webbläsarprofilen finns inte längre.",
   "908211dc25baaa25": "Försök igen. Om det fortsätter att misslyckas, kopiera diagnostiken.",
+  "908656813038aaad": "Ta bort ikon",
   "909243eceb30cb0f": "Kunde inte markera tråden som klar",
   "909f2340d7253234": "Öppnad",
   "90a904efa41ed1d8": "Öppna mikrofoninställningar",
@@ -8824,6 +8847,7 @@
     " behöver en sökväg under body, headers eller query och minst ett värde."
   ],
   "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
+  "99787fcc8906b220": "Emoji",
   "99890da181660409": "Servern startades om innan omgången var klar.",
   "99910f405516c793": [
     [
@@ -8994,6 +9018,17 @@
   "9bbecec926c3b695": "Försök igen",
   "9bc76e2b0ed0d8cf": "Webbplatsmall",
   "9bcd8d13791184f6": "Den här datorn kör en äldre version av Bottega och kan inte ansluta just nu. Öppna Bottega på den datorn för att uppdatera.",
+  "9bd3a944bac22f40": "Fuchsia",
+  "9be4e622660e62f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " körning pågår"],
+        "other": [["count"], " körningar pågår"]
+      }
+    ]
+  ],
   "9bf7e48e6694d2cf": ["Se till att ", ["host"], " är vaken och online."],
   "9bf9b364249a5911": [
     "Segment ",
@@ -9218,6 +9253,7 @@
   "9f0a7987478b5887": "Schema",
   "9f18808ae1cd9c06": "En kompatibel visare måste vara installerad. Kontrollera anslutningen och försök igen.",
   "9f1dabe030d1d7d5": ["Från ", ["branchName"]],
+  "9f218771174cc38d": "Monogram",
   "9f2a43af80632028": "Ny sidochatt",
   "9f2be60c5c4088af": "kommando",
   "9f2c6d51d49ab51c": "Kunde inte ange sidochattens behörighetsläge.",
@@ -9254,6 +9290,7 @@
   "9ff87c5ddac074d5": "Anger bara det ljusa utseendet",
   "9ff8fea51677383d": "Kontrollerna är klara",
   "9ffa28d86ddca265": "Åtgärda felet som appen rapporterade.",
+  "a00d971844a867cc": "Bärnsten",
   "a02c7f95c854e2ce": "Den här ärendehanteraren kan inte läsas.",
   "a033a865a7861bfe": ["Autentiserad som ", ["account"], " · ", ["detail"]],
   "a05911fc822484b4": "Logga in på Bottega Connect innan du länkar Bottega account.",
@@ -9460,6 +9497,7 @@
   ],
   "a2d531704cf91055": ["Skriv frågan efter ", ["command"], " och skicka den sedan."],
   "a2dd0e2a747ab620": [["host"], " kom inte tillbaka med en kompatibel version av Bottega."],
+  "a2ef71d438eccb33": "Vissa uppgifter väntar på en ledig processor.",
   "a2f4d7c36423bbe5": "Ingen transkriberingsmodell matchar.",
   "a30f05c0c2a88f23": ["Kunde inte ansluta till ", ["environmentLabel"]],
   "a315f1af55e1949b": "Kommentarerna kunde inte läsas in.",
@@ -9798,6 +9836,7 @@
   "a9f9bb45dcc92624": "Spara planen i arbetsytan",
   "a9fc75232c0c5868": [["ms"], " ms"],
   "aa068f21963581f9": ["Kunde inte ta bort den lokala anslutningskatalogen: ", ["cause"]],
+  "aa0df4eab06f5182": "Bokstäver",
   "aa1821390e8c368e": "Det gick inte att skicka verifieringskoden.",
   "aa18b8da1f090fd6": "Ser bra ut",
   "aa1e4aeb8bc13a5c": ["Lägg till i favoriter: ", ["provider"], ", ", ["model"]],
@@ -10290,7 +10329,6 @@
     ]
   ],
   "b3adf16fb30a171b": ["Viewing · ", ["meta"]],
-  "b3b574a4fc90cc14": [["items"], " och ", ["last"]],
   "b3b87fb870e58948": "Lossa",
   "b3ba5706e76376b1": "Flytta utkastet till den här raden",
   "b3d57393777c6c6d": [
@@ -10454,7 +10492,6 @@
       }
     ]
   ],
-  "b587ba15d20394a8": [["count"], " körningar pågår"],
   "b5943dd2cffc2eaa": "I kväll",
   "b5b36c15ab6a86c1": "Kunde inte spara det köade meddelandet.",
   "b5bb030441c94d6d": "Sök granskare",
@@ -10482,6 +10519,7 @@
   "b61b6fd318d4cd4c": "Inget prefix",
   "b626be04f15c5cbd": ["Öppna ", ["path"], " på rad ", ["line"], " i hela diffen"],
   "b62a86a779ee0f28": "Det här kontexturvalet är för stort att kopiera. Välj färre objekt.",
+  "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Kunde inte läsa länkat Bottega account-konto.",
   "b64f938e8214f6f9": "Kopiera rad",
   "b655b62eded46c1a": "Kunde inte läsa in äldre trådar. Försök igen",
@@ -12642,6 +12680,7 @@
   "dc33c019e6a72bc4": "Redo",
   "dc360738243c759c": "Uppdatera en pull request",
   "dc50b6bb02e8b2ec": "Kunde inte ta bort länken till Bottega account-kontot.",
+  "dc615616e350315f": "Grön",
   "dc6af53d84b061d9": [
     [
       "count",
@@ -13183,7 +13222,6 @@
       }
     ]
   ],
-  "e383e5fef833243b": "Byt namn på grupp",
   "e38451cf750023a4": [
     "Jämn takt: ",
     {
@@ -13313,6 +13351,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Använd mallen ", ["name"]],
   "e680f3baa388d993": "Sök ärenden",
+  "e6923dd37872e51a": "Grå",
   "e696c2502de3805e": "Dela PR-data och åtgärder mellan datorer som är inloggade på samma kodvärdskonto. Aktivera på båda datorerna. PR-åtgärder kräver «Läs och agera» på båda. Gäller bara den här telefonen.",
   "e697bbad1db9f49c": [["count"], " redo"],
   "e69cef7d18483f7d": "Anpassad teckenstorlek",
@@ -14072,6 +14111,7 @@
   "f45d8b49e274c62e": "Den genererade offentliga DPoP-nyckeln är inte en okomprimerad P-256-punkt.",
   "f4863adc6ba72b82": "Konfigurationsskript",
   "f48e45a740513248": ["Ljudet skickas via ", ["environment"], " med dess API-nyckel."],
+  "f49d6ba6c406a5f7": "Röd",
   "f4abbd30baa9742f": "OpenRouter godtog inte den här koden. Logga in igen.",
   "f4ae9e9654a0e0dc": "Textstorlek",
   "f4b94267b8a4b59d": "Diktering i en miljö är avstängd för den här sessionen. Spara igen innan du stänger appen, annars kan ditt tidigare val komma tillbaka när den startar om.",
@@ -14131,6 +14171,7 @@
   "f65f3bee24798a3c": "Svarar inte på Stoppa",
   "f66e29b8b0fff02b": "Committa, pusha, hantera grenar och repon och ändra pull requests.",
   "f6709876b351298a": "Stäng filsökningen",
+  "f673f3346658d88e": "Violett",
   "f67e08a6379e5113": "Du har nått arbetsytans gräns för att använda ditt ChatGPT-abonnemang i andra appar. Kopiera en begäran och be administratören för din arbetsyta om högre användningsgränser.",
   "f6847180c0cc3391": ["Ta bort utcheckningen ", ["path"]],
   "f684dce99bd1181e": [

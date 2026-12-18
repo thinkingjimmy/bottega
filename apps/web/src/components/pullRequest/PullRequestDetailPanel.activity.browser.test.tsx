@@ -7,6 +7,7 @@ import {
   type PullRequestRef,
 } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -211,33 +212,37 @@ const renderPanel = (number: number, background: boolean) => (
   </BackgroundThreadContext>
 );
 
-it("requires a preview click to run an HTML report in an isolated frame with connections blocked", async () => {
-  harness.detailAtoms.set(
-    7,
-    Atom.make<AsyncResult.AsyncResult<PullRequestDetail, unknown>>(
-      AsyncResult.success(makeDetail(7)),
-    ),
-  );
-  await using screen = await render(renderPanel(7, false));
-  await userEvent.click(screen.getByRole("button", { name: "Artifacts" }));
-  await userEvent.click(screen.getByRole("button", { name: "Visual diff" }));
-  await expect.element(screen.getByText(/<script>fetch/)).toBeVisible();
-  await expect.element(screen.getByRole("link", { name: "Open on GitHub" })).toBeVisible();
-  expect(screen.container.querySelector("iframe")).toBeNull();
-  const ready = Promise.withResolvers<string>();
-  const receive = (event: MessageEvent) => {
-    if (event.data === "chart ready") ready.resolve(event.origin);
-  };
-  window.addEventListener("message", receive);
-  try {
-    await userEvent.click(screen.getByRole("button", { name: "Preview", exact: true }));
-    expect(await ready.promise).toBe("null");
-    await userEvent.click(screen.getByRole("button", { name: "Source", exact: true }));
+// bottega: Artifacts tab stays hidden until Bottega decides on the feature.
+it.skipIf(isHidden("pr-github-artifacts"))(
+  "requires a preview click to run an HTML report in an isolated frame with connections blocked",
+  async () => {
+    harness.detailAtoms.set(
+      7,
+      Atom.make<AsyncResult.AsyncResult<PullRequestDetail, unknown>>(
+        AsyncResult.success(makeDetail(7)),
+      ),
+    );
+    await using screen = await render(renderPanel(7, false));
+    await userEvent.click(screen.getByRole("button", { name: "Artifacts" }));
+    await userEvent.click(screen.getByRole("button", { name: "Visual diff" }));
+    await expect.element(screen.getByText(/<script>fetch/)).toBeVisible();
+    await expect.element(screen.getByRole("link", { name: "Open on GitHub" })).toBeVisible();
     expect(screen.container.querySelector("iframe")).toBeNull();
-  } finally {
-    window.removeEventListener("message", receive);
-  }
-});
+    const ready = Promise.withResolvers<string>();
+    const receive = (event: MessageEvent) => {
+      if (event.data === "chart ready") ready.resolve(event.origin);
+    };
+    window.addEventListener("message", receive);
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "Preview", exact: true }));
+      expect(await ready.promise).toBe("null");
+      await userEvent.click(screen.getByRole("button", { name: "Source", exact: true }));
+      expect(screen.container.querySelector("iframe")).toBeNull();
+    } finally {
+      window.removeEventListener("message", receive);
+    }
+  },
+);
 
 it("keeps an open comment editor mounted with its unsaved draft when backgrounding and returning, and clears retained activity on PR change", async () => {
   harness.activityCalls = [];

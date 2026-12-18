@@ -380,6 +380,7 @@
   "06e55e9e27679d55": "Seus outros comentários de revisão serão mantidos.",
   "06f2a471c549be90": "Esta rota de terminal precisa de uma thread e um workspace ativos.",
   "06f372b474ad4cc7": "Ambiente offline",
+  "07002b88ac8fb6b8": "Esmeralda",
   "0711643f9d3fb731": "O relay rejeitou uma prova de publicação de atividade dos agentes expirada.",
   "071b8c1c6ac06f60": "Envie uma mensagem para recusar e redirecionar o agente",
   "07376fb60aafbb40": ["Recusado · ", ["path"]],
@@ -391,6 +392,7 @@
     ". Inicie o servidor lá e tente novamente."
   ],
   "07701e39324b0099": "Confira se esses dígitos correspondem no seu computador antes de aprovar.",
+  "0785d19a6f4077ec": "Laranja",
   "078830e03f731f41": "Nenhuma criação correspondente",
   "07937f191225f79b": [
     [
@@ -1216,6 +1218,7 @@
     ". Deixe vazio para não usar prefixo."
   ],
   "17f5121169a348db": "Tentar consultar a pilha novamente",
+  "17fa2f20e4ca5c3f": "Algumas tarefas aguardam a conclusão de leituras ou gravações em disco.",
   "18040c4f55f3b533": "Versão",
   "181a346ebbedf4a6": "Não foi possível avançar a lista. Tente novamente.",
   "182751b6ee839a4a": [
@@ -1886,6 +1889,7 @@
   "20f581223726cde5": "Não foi possível vincular: o outro ambiente recusou",
   "20ff3acb4a3c4683": "Revisões",
   "2103f4975328c00d": "Cada execução inicia uma nova thread.",
+  "21143872c444ccc5": "Não foi possível carregar os artefatos",
   "21237eb6b59ebd67": "Manter",
   "212c7a5ff1b4dcb4": "Recolhe as threads concluídas.",
   "2143520ca11ac13e": ["Criar ", ["shortLabel"]],
@@ -2055,6 +2059,7 @@
       }
     ]
   ],
+  "24ad1d8afab5ea75": "Rosé",
   "24b2406e0c651daa": "mesclado",
   "24b652dda26e8062": "Esse crédito já foi resgatado.",
   "24c14f913d529100": "usado",
@@ -2150,6 +2155,7 @@
     " pela web ou pelo desktop, ou escolha outro modelo."
   ],
   "2623428ac6566efa": [["count"], "h"],
+  "262b629fedc268a3": "Verde-azulado",
   "26323b7aa6213dd0": [
     [
       "term",
@@ -3048,6 +3054,7 @@
   "369d06ab8037283f": "Vale para a rota marcada como Em uso. As outras rotas podem ter permissões diferentes e não foram verificadas.",
   "36dae310b3c1b364": "Disponível após a primeira mensagem",
   "36e611becc48c0fc": "Nenhum script do projeto",
+  "36e77667a9ed5c1a": "Roxo",
   "36ece9a6a959f73c": "Não foi possível iniciar a clonagem.",
   "36f90da0385c22bf": ["Conectando a ", ["target"], "…"],
   "36fc198463ae7b87": "Hosts desativados",
@@ -3276,6 +3283,7 @@
     ["via"],
     " para ler as threads dele daqui."
   ],
+  "3a72b1fe5eb40903": "Nenhum artefato para esta revisão",
   "3a7df0ca9bdb9d71": [
     "Merge automático pendente (",
     [
@@ -3692,6 +3700,7 @@
   "409315b93a11c682": "Unidade da duração",
   "4097734a0f6ae3b6": "Mudando para WebRTC.",
   "4099b1606b7e8dab": "Referências e skills",
+  "40a5dc7485c8277f": "Ciano",
   "40a6e4f62efd2581": [["days"], " às ", ["time"], " ", ["zone"]],
   "40b65812be393a15": "Manter o meu",
   "40bad16ca15b4cb8": "Excluir tarefa pendente?",
@@ -3929,6 +3938,7 @@
   "463fcb12d9b63828": "Não foi possível aplicar a seleção de modelo",
   "464403aea87c6189": "Log de falhas indisponível",
   "464f5bbba5191b93": "Algumas mensagens da fila não puderam ser carregadas",
+  "4650289399883fd1": "Rosa",
   "46537f0d9f731ba8": "Não foi possível abrir a página de login.",
   "465f0a0a3fb6f95c": "Enviar anexos",
   "46662d828180d1bc": "Marcar como pronto para revisão",
@@ -4842,6 +4852,7 @@
   "57c3a483ab6a1fa5": ["Atualize o Bottega em ", ["computer"]],
   "57d8ca854c22553f": ["Rótulos (", ["count"], ")…"],
   "57e709214d46e57b": "Não foi possível reabrir a thread.",
+  "57e9fd618c72e663": "Céu",
   "57ef2ee5f9ac77d8": "Não foi possível ler os comentários mais antigos.",
   "57fd9315ddbf9b33": ["\"", ["title"], "\" movido para a lixeira"],
   "580025218a9dbc7d": "licenças de código aberto",
@@ -4903,6 +4914,7 @@
     ]
   ],
   "593ab30020cdb089": "O script de setup falhou",
+  "5941295d99a5750d": ["Espera por E/S de disco em ", ["count"], " máquinas"],
   "59422743d061f9d6": "Trocar tabela",
   "594e7e2af13a8e52": "Os celulares mostram as quatro primeiras seções ativadas; as barras laterais dos tablets Android mostram todas as seções ativadas. As seções restantes aparecem no topo de Configurações. As seções ocultas aparecem só aqui. Configurações sempre fica por último. Salvo neste dispositivo.",
   "5957c075ecbc3906": "A pré-visualização falhou",
@@ -5167,6 +5179,7 @@
     ]
   ],
   "5e946a2bd66ec004": "Citação",
+  "5eb8c8980296dbfb": "Próximo",
   "5ed58f4bd714f5b2": "Não foi possível salvar a tarefa na caixa de saída.",
   "5ede12d8455e7071": "Trabalho anterior",
   "5ef0f0c490befdec": ["Recusado · ", ["label"]],
@@ -6101,6 +6114,7 @@
     ]
   ],
   "6e5333e2ae0c75fd": "Aparência",
+  "6e7978865df6e703": "Azul",
   "6e7f53f8debf9323": "URL",
   "6e8122bde65de7f1": "Pesquisar comandos, projetos e threads…",
   "6e83fbbb615c4c51": "Mantenha pressionado para remover deste dispositivo",
@@ -6477,6 +6491,7 @@
   "75e822908134c8ee": "Abrir detalhes",
   "76039f6be23b0a56": "Citação",
   "7612080b5f5f187c": "Não foi possível abrir o anexo",
+  "761dcc4ab9495a43": "Espera por E/S de disco",
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",
   "7635dd64bbbe10ec": "Abrir automação",
   "76381aba1fa60acd": "Tente copiar esta thread novamente.",
@@ -6512,6 +6527,7 @@
       }
     ]
   ],
+  "76d55f86413808ad": "Fundo com a cor do grupo",
   "76db937530aeb1a3": ["Decodificador de vídeo: ", ["message"]],
   "76dd7a460d949bda": "O servidor não retornou um PDF. Verifique a conexão e tente novamente.",
   "76e01f9d1b2f07b4": "Running devices",
@@ -6709,6 +6725,7 @@
       }
     ]
   ],
+  "7994d267536a0f7b": "Índigo",
   "7998b80e7bd5c098": [
     ["host"],
     " enviou uma atualização da configuração do servidor que este cliente não conseguiu ler."
@@ -6767,6 +6784,7 @@
     ]
   ],
   "7a1900b7ac10f58e": ["Abrir ", ["label"]],
+  "7a223883fd320bba": ["Espera por E/S de disco em ", ["name"]],
   "7a2c2ccddcf38140": "Próxima execução indisponível",
   "7a33b77a76b6f518": [
     [
@@ -7712,6 +7730,7 @@
   "8a02676e6a758c38": "Relatório de dados sem título",
   "8a0d63098b57730b": "Workspace padrão",
   "8a19f6f0c1001fca": "O download do modelo de fala falhou. Verifique sua conexão de rede e tente novamente.",
+  "8a1f9bbe21d7c3c8": "Anterior",
   "8a23ffa6c47b6760": "Há mais revisores correspondentes do que o provedor retornou. Continue digitando para refinar.",
   "8a24ec2ea7eeb8de": "Não foi possível conectar o ambiente do relay:",
   "8a2d9ac3ad48bed4": "Verificando dispositivos vinculados à sua conta Bottega.",
@@ -7856,6 +7875,7 @@
   "8c56b3d0091c0616": "atual",
   "8c5e9c0debffcc50": "Falha na conexão do stream do dispositivo. Reconectando…",
   "8c601b3e4fbc2b12": "Capturar cor da tela",
+  "8c80d344438840fa": "Amarelo",
   "8c90379238e33099": "Disponível · Verificando o status do relay...",
   "8c94dde3db81a3ee": [
     [
@@ -8021,6 +8041,7 @@
       }
     ]
   ],
+  "8e13d7c081a05ceb": "Editar grupo",
   "8e1b052f6dc6a560": [
     "Solicitações de revisão não estão disponíveis para ",
     [
@@ -8040,6 +8061,7 @@
   "8e52844c1ee827e5": ["A conexão com ", ["host"], " falhou inesperadamente."],
   "8e87a705b94895b2": "Em execução",
   "8e922e5211799412": ["Ações de ", ["title"]],
+  "8eb77e1d870796b9": "Lima",
   "8ec1488d8a12fa68": [
     "Não foi possível pesquisar \"",
     ["query"],
@@ -8252,6 +8274,7 @@
   "9058ed450ed87a7a": "teclado físico",
   "9079cb6102d596dd": "Esse perfil do navegador não existe mais.",
   "908211dc25baaa25": "Tente novamente. Se continuar falhando, copie o diagnóstico.",
+  "908656813038aaad": "Remover ícone",
   "909243eceb30cb0f": "Não foi possível concluir a thread",
   "909f2340d7253234": "Aberto",
   "90a904efa41ed1d8": "Abrir configurações do microfone",
@@ -8880,6 +8903,7 @@
     " precisa de um caminho em body, headers ou query e de pelo menos um valor."
   ],
   "99764ff16fb386f2": ["Este dispositivo não tem permissão para acessar ", ["host"]],
+  "99787fcc8906b220": "Emoji",
   "99890da181660409": "O servidor reiniciou antes do fim do turno.",
   "99910f405516c793": [
     [
@@ -9050,6 +9074,17 @@
   "9bbecec926c3b695": "Tentar novamente",
   "9bc76e2b0ed0d8cf": "Modelo de site",
   "9bcd8d13791184f6": "Este computador está executando uma versão antiga do Bottega e não pode se conectar agora. Abra o Bottega nesse computador para atualizar.",
+  "9bd3a944bac22f40": "Fúcsia",
+  "9be4e622660e62f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " execução em andamento"],
+        "other": [["count"], " execuções em andamento"]
+      }
+    ]
+  ],
   "9bf7e48e6694d2cf": ["Verifique se ", ["host"], " está ativo e online."],
   "9bf9b364249a5911": [
     "Segmento ",
@@ -9275,6 +9310,7 @@
   "9f0a7987478b5887": "Agendamento",
   "9f18808ae1cd9c06": "É preciso ter um visualizador compatível instalado. Verifique sua conexão e tente novamente.",
   "9f1dabe030d1d7d5": ["De ", ["branchName"]],
+  "9f218771174cc38d": "Monograma",
   "9f2a43af80632028": "Novo chat paralelo",
   "9f2be60c5c4088af": "comando",
   "9f2c6d51d49ab51c": "Não foi possível definir o modo de permissão do chat paralelo.",
@@ -9311,6 +9347,7 @@
   "9ff87c5ddac074d5": "Define só a aparência clara",
   "9ff8fea51677383d": "Verificações concluídas",
   "9ffa28d86ddca265": "Corrija o erro informado por este app.",
+  "a00d971844a867cc": "Âmbar",
   "a02c7f95c854e2ce": "Não é possível ler este rastreador.",
   "a033a865a7861bfe": ["Autenticado como ", ["account"], " · ", ["detail"]],
   "a05911fc822484b4": "Entre no Bottega Connect antes de vincular o Bottega account.",
@@ -9515,6 +9552,7 @@
   ],
   "a2d531704cf91055": ["Digite a pergunta depois de ", ["command"], " e envie."],
   "a2dd0e2a747ab620": [["host"], " não voltou em uma versão compatível do Bottega."],
+  "a2ef71d438eccb33": "Algumas tarefas aguardam uma CPU livre.",
   "a2f4d7c36423bbe5": "Nenhum modelo de transcrição corresponde.",
   "a30f05c0c2a88f23": ["Falha ao conectar a ", ["environmentLabel"]],
   "a315f1af55e1949b": "Não foi possível carregar os comentários.",
@@ -9858,6 +9896,7 @@
   "a9f9bb45dcc92624": "Salvar plano no workspace",
   "a9fc75232c0c5868": [["ms"], " ms"],
   "aa068f21963581f9": ["Não foi possível excluir o catálogo local de conexões: ", ["cause"]],
+  "aa0df4eab06f5182": "Letras",
   "aa1821390e8c368e": "Não foi possível enviar o código de verificação.",
   "aa18b8da1f090fd6": "Tudo certo",
   "aa1e4aeb8bc13a5c": ["Adicionar aos favoritos: ", ["provider"], ", ", ["model"]],
@@ -10355,7 +10394,6 @@
     ]
   ],
   "b3adf16fb30a171b": ["Viewing · ", ["meta"]],
-  "b3b574a4fc90cc14": [["items"], " e ", ["last"]],
   "b3b87fb870e58948": "Desafixar",
   "b3ba5706e76376b1": "Mover rascunho para esta linha",
   "b3d57393777c6c6d": [
@@ -10523,7 +10561,6 @@
       }
     ]
   ],
-  "b587ba15d20394a8": [["count"], " execuções em andamento"],
   "b5943dd2cffc2eaa": "Hoje à noite",
   "b5b36c15ab6a86c1": "Falha ao salvar a mensagem da fila.",
   "b5bb030441c94d6d": "Pesquisar revisores",
@@ -10551,6 +10588,7 @@
   "b61b6fd318d4cd4c": "Sem prefixo",
   "b626be04f15c5cbd": ["Abrir ", ["path"], " na linha ", ["line"], " no diff completo"],
   "b62a86a779ee0f28": "Esta seleção de contexto é grande demais para copiar. Selecione menos itens.",
+  "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Não foi possível ler a conta vinculada do Bottega account.",
   "b64f938e8214f6f9": "Copiar linha",
   "b655b62eded46c1a": "Não foi possível carregar threads mais antigas. Tentar novamente",
@@ -12730,6 +12768,7 @@
   "dc33c019e6a72bc4": "Pronto",
   "dc360738243c759c": "Atualizar um pull request",
   "dc50b6bb02e8b2ec": "Não foi possível desvincular a conta do Bottega account.",
+  "dc615616e350315f": "Verde",
   "dc6af53d84b061d9": [
     [
       "count",
@@ -13278,7 +13317,6 @@
       }
     ]
   ],
-  "e383e5fef833243b": "Renomear grupo",
   "e38451cf750023a4": [
     "Ritmo uniforme: ",
     {
@@ -13409,6 +13447,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Usar o template ", ["name"]],
   "e680f3baa388d993": "Pesquisar issues",
+  "e6923dd37872e51a": "Cinza",
   "e696c2502de3805e": "Compartilhe dados e ações de PR entre computadores conectados à mesma conta de hospedagem de código. Ative nos dois computadores. Ações em PRs exigem «Ler e agir» em ambos. Aplica-se somente a este telefone.",
   "e697bbad1db9f49c": [["count"], " prontos"],
   "e69cef7d18483f7d": "Tamanho de fonte personalizado",
@@ -14180,6 +14219,7 @@
   "f45d8b49e274c62e": "A chave pública DPoP gerada não é um ponto P-256 não comprimido.",
   "f4863adc6ba72b82": "Script de configuração",
   "f48e45a740513248": ["O áudio é enviado por ", ["environment"], " usando a chave de API dele."],
+  "f49d6ba6c406a5f7": "Vermelho",
   "f4abbd30baa9742f": "O OpenRouter não aceitou este código. Entre novamente.",
   "f4ae9e9654a0e0dc": "Tamanho do texto",
   "f4b94267b8a4b59d": "O ditado em um ambiente está desativado nesta sessão. Salve novamente antes de fechar o app, ou sua escolha anterior pode voltar quando ele reiniciar.",
@@ -14243,6 +14283,7 @@
   "f65f3bee24798a3c": "Não está respondendo a Parar",
   "f66e29b8b0fff02b": "Fazer commit e push, gerenciar branches e repositórios e alterar pull requests.",
   "f6709876b351298a": "Fechar pesquisa de arquivos",
+  "f673f3346658d88e": "Violeta",
   "f67e08a6379e5113": "Você atingiu o limite do seu workspace para usar o plano do ChatGPT em outros apps. Copie um pedido para solicitar ao administrador do workspace limites de uso maiores.",
   "f6847180c0cc3391": ["Remover o checkout ", ["path"]],
   "f684dce99bd1181e": [

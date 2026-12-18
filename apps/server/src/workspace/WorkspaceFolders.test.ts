@@ -361,7 +361,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
         path.join(checkout, ".git"),
         `gitdir: ${path.relative(checkout, gitDir)}\n`,
       );
-      // A submodule's owning Git project may sit above the selected T3 project.
+      // A submodule's owning Git project may sit above the selected Bottega project.
       const submodule = path.join(workspaceRoot, "submodule");
       yield* fileSystem.makeDirectory(submodule);
       yield* fileSystem.makeDirectory(path.join(tmp, ".git"));

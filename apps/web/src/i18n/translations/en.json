@@ -669,6 +669,7 @@
   "074d225fd9ccdd66": "Current version of the application.",
   "074ed33cf9045725": "Android Devices",
   "075398ac562d74b0": "Disconnect agent session",
+  "0754bbb9be3c7dbc": "Paste as is",
   "0757781b553d5bb3": "Reopening...",
   "075797c48575b7e8": "Show markdown source",
   "075d29f5f2849178": "Apps that require their own client ID cannot connect.",
@@ -1528,6 +1529,7 @@
   "1076a1951e6b3b7a": "Writing to this tracker needs the source-control write scope.",
   "1076a32182269155": "Keeps edits and untracked files. Deletes ignored files, including .env.",
   "1077226a93f293de": "Add a project to start your first thread.",
+  "107939c6a1f8b95e": "This answer requires a selection. Review the pasted keys in your draft after answering.",
   "107f6f2346d8a602": [
     "Failed to copy ",
     [
@@ -2239,6 +2241,7 @@
   "17cd422cc04c96ad": [["name"], " is low on memory"],
   "17d60a07476eb42f": "Reviewers",
   "17d92bc7d0d96b75": "Switch account",
+  "17fa2f20e4ca5c3f": "Some tasks are waiting for disk reads or writes.",
   "1802ae99e5708939": ["Use ", ["name"], " for dictation?"],
   "1803b485908a2ff4": "Quick note on release copy",
   "18040c4f55f3b533": "Version",
@@ -3087,6 +3090,7 @@
   "20ff7cde5d7004c3": "Enter an interval of at least one minute.",
   "21038ca17de5679a": ["Sheet ", ["page"], " of ", ["count"]],
   "210dff9981bcb3dc": "Unable to move the browser tab",
+  "21143872c444ccc5": "Could not load artifacts",
   "211599bb644d7351": ["Link from ", ["source"], " to ", ["target"], ": ", ["summary"]],
   "2126082e0541d3f9": "Stop and delete",
   "21290e935a53f652": ["Dismiss ", ["provider"], " notice"],
@@ -4709,6 +4713,7 @@
   "320abbac2c297ca3": "Enable network access?",
   "320bac1830ec4217": "Older comments could not be read",
   "320e9c145cb198cd": "Reopen original conversation",
+  "32137d14e14a2f21": "Secure or remove pending keys before sending.",
   "32161169c25d95b6": "Device view",
   "322059d6f238fa35": "Signed in, but the token saved below is used while it can be read.",
   "322ac4ef68a717f0": "Mixed across selected machines",
@@ -8519,6 +8524,7 @@
   "5528dc2da8d80128": "Secret",
   "5529e66f8d55eb10": "Choose a project icon",
   "5529f304a2a1bdbe": "Check Bottega SnapShots in GNOME Extensions, then try again.",
+  "552a619e54d5a384": "No artifacts for this revision",
   "552cd1d8b82c5688": "Pull request tabs",
   "552e139c0166cffe": "On pace",
   "552e6bb504844616": "Loading projects and threads from the saved environment.",
@@ -8855,6 +8861,7 @@
     ]
   ],
   "593c53047d5c36d6": ["Preparing sign-in on ", ["host"], "."],
+  "5941295d99a5750d": [["count"], " machines have disk I/O waits"],
   "594d9397399d80fc": [
     {
       "i": 1,
@@ -9342,6 +9349,7 @@
   "5ea59c69eab27009": "Hourly processed tokens by provider",
   "5ea671b718c8311f": ["Expand ", ["name"]],
   "5eb790ca0f90e09a": "Allow the preview tunnel",
+  "5eb8c8980296dbfb": "Next",
   "5eb94b732fb11185": "Neither computer sees the other until you turn it back on here.",
   "5ecf4ad2b003c0c6": "Keep open",
   "5ed25b84783d8069": "These ticks are kept here, not on the host",
@@ -11146,6 +11154,7 @@
   "6f35ce6463235127": "Try it",
   "6f3a7b3922cc79e5": "Already asked",
   "6f41b7f6200f26b2": "Upgraded",
+  "6f4555929091e289": "Secure key",
   "6f4b0e797341e214": "Background setup",
   "6f4cb98b3a822d5c": [
     [
@@ -11800,6 +11809,7 @@
     ]
   ],
   "76182af1ca82e194": "Approved",
+  "761dcc4ab9495a43": "Disk I/O waits",
   "7620ccd8545bfb0d": "Allow each permission, then continue.",
   "7622fc5f36567f48": "Ask a side question in a new side chat",
   "7629a52e715e3b44": "Add to review",
@@ -12199,7 +12209,6 @@
     ", changes apply the next time Bottega starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
   ],
   "79c05050047edc88": "Connect this computer so your other devices can reach it.",
-  "79c1175191d93fb9": "Work waits for a free CPU most of the time, so agents and builds run slowly.",
   "79c3a186139f8c86": "Fast mode on",
   "79c8536aa2ea635d": "Keep Bottega open while the relay client is installed.",
   "79c878a421ba4f25": "Choose how new worktree branches are named from your first message.",
@@ -12298,6 +12307,7 @@
     ]
   ],
   "7a14fd27fb7d2023": "Workflow",
+  "7a223883fd320bba": ["Disk I/O waits on ", ["name"]],
   "7a2b539828c691b0": "could not install",
   "7a2d510eac9e4587": "Guest link expired",
   "7a33b77a76b6f518": [
@@ -13186,6 +13196,7 @@
   "830cff6cd71685a3": "Manual only",
   "8315d9aff8b15b04": "No speech recognized. Try again.",
   "8321ff20c739dafb": "This file can’t be shown here",
+  "8322e484448eb9c1": "Replace existing",
   "83297c79d5753217": "This environment is not connected.",
   "832b284d4c15ebee": "Review guides (beta)",
   "832bf164aa82a72b": ["This device needs the Manage access permission on ", ["environment"], "."],
@@ -13882,6 +13893,7 @@
   "8a14edbbeff4ced8": ["Could not update environment cloud preferences: ", ["detail"]],
   "8a180a194cd718f9": "Orientation",
   "8a1da53077b9087c": "Sign-in page didn't open",
+  "8a1f9bbe21d7c3c8": "Previous",
   "8a239b0b1a372440": "Failed to copy webhook URL to the clipboard.",
   "8a24ec2ea7eeb8de": "Could not connect relay environment:",
   "8a26eab2f53bfc4e": "Path",
@@ -14092,6 +14104,7 @@
   "8c9cb890056dbc1b": "Move thread to project",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Browser storage rejected the update, so this entry could still be there after a reload.",
+  "8cbef9d49220e19b": "Duplicate key name",
   "8cd4c2e8c355312a": "Add to sidebar",
   "8cd610fb84e1ef86": [
     [
@@ -14243,6 +14256,7 @@
   "8ecce321b138f497": "For 1 hour",
   "8edea18701ee8b41": "Updating the key keeps dictation enabled.",
   "8ee0c7ef7b01eb58": ["Show ", ["count"], " skipped"],
+  "8ee720af9d54a762": "Preview unavailable",
   "8ee7d7ae0ae8d019": "Used for new threads when the default model's provider is out of usage.",
   "8eebb69fcd317398": "git submodule init recursive top-level none worktree t3.json",
   "8ef0298ad4b4bc51": "This file uses encryption that the preview cannot open.",
@@ -15385,6 +15399,16 @@
   "9bd6e73a2b1ac6a1": "Transcription hardware and model unloading",
   "9bdfe3b2dfeb36f3": "Reconnecting to the environment. Try again once it is connected.",
   "9be2f7b6831b596e": "Tokens by type",
+  "9be4e622660e62f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " run under way"],
+        "other": [["count"], " runs under way"]
+      }
+    ]
+  ],
   "9be973c9c94a50f7": "No words yet",
   "9bede76932d0f612": "Saved, but it does not run yet.",
   "9bf7e48e6694d2cf": ["Make sure ", ["host"], " is awake and online."],
@@ -16114,6 +16138,7 @@
   "a2e88c6000ce259f": "Clipboard API is unavailable while reading text.",
   "a2eb529ac5a42547": "This rich text document is nested too deeply.",
   "a2ec16acb81847b5": ["Send into the current turn (", ["shortcut"], ")"],
+  "a2ef71d438eccb33": "Some tasks are waiting for a free CPU.",
   "a2f4d7c36423bbe5": "No transcription model matches.",
   "a2fbf8687257120c": "speech voice keyboard hotkey hold toggle auto",
   "a2ffa16af33852b3": [
@@ -16439,7 +16464,6 @@
     ["sha"],
     "."
   ],
-  "a6932d527b6e3772": "Work waits on disk reads and writes most of the time, so agents run slowly.",
   "a6979d1580d6e58e": "Searching project models...",
   "a697d09d9d25dd04": "Ready",
   "a69a73702723349c": "Could not unregister relay mobile device.",
@@ -18105,7 +18129,6 @@
       }
     ]
   ],
-  "b587ba15d20394a8": [["count"], " runs under way"],
   "b5943dd2cffc2eaa": "This evening",
   "b5962fe496b968b8": "Update Bottega on this environment to rename it.",
   "b5971dabf86941ef": "Type the folder path with @ instead.",
@@ -19282,6 +19305,7 @@
   ],
   "c25af012d8b60677": "Open",
   "c269e209043238c5": "Show more",
+  "c26bcadea290b1d5": ["Secure all (", ["count"], ")"],
   "c26ced97664400c3": "The Bottega Connect session token is unavailable.",
   "c270eeb3cbd337d6": ["Let ", ["computer"], " join the account"],
   "c27287920a7628e6": ["Connected · ", ["ms"], " ms"],
@@ -19327,6 +19351,7 @@
   "c2f635b894a95b7a": "Step 1 of 2: open device",
   "c301d61dac5c8752": ["Opened in ", ["editor"]],
   "c3117cc485d775d5": "Watch an iOS Simulator or Android Emulator.",
+  "c317fa79a76d4963": "Source",
   "c318521a16601632": "This environment can't be reached right now. Try again once it reconnects.",
   "c3190af064a382a4": "Stopped by user",
   "c34451bfdacbb0a5": "Connect to an environment to import cookies",
@@ -19627,6 +19652,7 @@
       }
     ]
   ],
+  "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
   "c6287747d6866166": [
     [
       "count",
@@ -20515,6 +20541,7 @@
   "ceadee7225c4cd7f": ["Could not clear vcs refs: ", ["cause"]],
   "ceaff808ba0d18b9": ["PR #", ["number"], " review"],
   "ceb04aa7bec4922a": "Changing labels needs triage access on this tracker.",
+  "ceb38970ff933095": "Could not secure all keys. Try again.",
   "ceb444e5e6a5e6f0": "Open in system browser",
   "ceb45e2895196b36": ["Exposed on all interfaces. Pairing links use ", ["host"], "."],
   "ceb988ed045d885d": "Path to the Claude binary used by this instance.",
@@ -23081,6 +23108,7 @@
   "e892aae5c8e4bd94": "New devices wait for your confirmation here before connecting.",
   "e89641b1ab544173": "This sheet could not be opened.",
   "e89974d6fdbe5552": "Remove from this thread",
+  "e899a947a2091ee6": "Key name",
   "e89b52f0627b5e64": "Show a single usage button or circular quota rings for each connected agent.",
   "e89f7d6b263386e0": "What should we build?",
   "e89f972c182757ce": [
@@ -24269,6 +24297,7 @@
     ". The key stays on that server."
   ],
   "f3722f25e8b86480": "Delete comment",
+  "f375755981ab2e2b": "Resolve duplicate key names before sending.",
   "f375d8211721b817": [
     [
       "count",
@@ -25022,6 +25051,7 @@
   ],
   "fb985d2dcf1206af": "Deleting",
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "fbbc0fcfaa7c13a2": "Artifacts",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "fbd974b36e2fc16e": "Dark",
   "fbda18083a6279a9": "Mixed. Enter instructions to apply to all selected targets.",
@@ -25085,6 +25115,7 @@
   "fc9af00a3347422a": "Detached HEAD: check out a branch before pushing.",
   "fca3d4d32e9d71cf": "Theme files need an appearance of \"light\" or \"dark\".",
   "fca8a7e8c6329130": "Devices",
+  "fca93266dde179b4": "Secure or remove pending keys before stashing.",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -25283,6 +25314,7 @@
     ]
   ],
   "fe711fc3a5ac72c5": "Could not open your first app project.",
+  "fe7cbb7c366db384": "The full key will appear in your draft and chat history if you send it.",
   "fe82450b252e9336": [
     [
       "count",

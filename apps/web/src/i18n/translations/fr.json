@@ -669,6 +669,7 @@
   "074d225fd9ccdd66": "Version actuelle de l’application.",
   "074ed33cf9045725": "Appareils Android",
   "075398ac562d74b0": "Déconnecter la session de l’agent",
+  "0754bbb9be3c7dbc": "Coller tel quel",
   "0757781b553d5bb3": "Réouverture...",
   "075797c48575b7e8": "Afficher la source Markdown",
   "075d29f5f2849178": "Les apps qui exigent leur propre ID client ne peuvent pas se connecter.",
@@ -1564,6 +1565,7 @@
   "1076a1951e6b3b7a": "L’écriture dans ce gestionnaire de tickets nécessite l’autorisation d’écriture sur la gestion de versions.",
   "1076a32182269155": "Conserve les modifications et les fichiers non suivis. Supprime les fichiers ignorés, y compris .env.",
   "1077226a93f293de": "Ajoutez un projet pour démarrer votre premier fil.",
+  "107939c6a1f8b95e": "Vous devez faire un choix. Vérifiez les clés collées dans votre brouillon après avoir répondu.",
   "107f6f2346d8a602": [
     "Impossible de copier le lien de la ",
     [
@@ -2277,6 +2279,7 @@
   "17cd422cc04c96ad": [["name"], " manque de mémoire"],
   "17d60a07476eb42f": "Relecteurs",
   "17d92bc7d0d96b75": "Changer de compte",
+  "17fa2f20e4ca5c3f": "Certaines tâches attendent la fin des lectures ou écritures sur le disque.",
   "1802ae99e5708939": ["Utiliser ", ["name"], " pour la dictée ?"],
   "1803b485908a2ff4": "Note rapide sur le texte de sortie",
   "18040c4f55f3b533": "Version",
@@ -3145,6 +3148,7 @@
   "20ff7cde5d7004c3": "Saisissez un intervalle d’au moins une minute.",
   "21038ca17de5679a": ["Feuille ", ["page"], " sur ", ["count"]],
   "210dff9981bcb3dc": "Impossible de déplacer l’onglet du navigateur",
+  "21143872c444ccc5": "Impossible de charger les artefacts",
   "211599bb644d7351": ["Association de ", ["source"], " vers ", ["target"], " : ", ["summary"]],
   "2126082e0541d3f9": "Arrêter et supprimer",
   "21290e935a53f652": ["Ignorer l’avis concernant ", ["provider"]],
@@ -4790,6 +4794,7 @@
   "320abbac2c297ca3": "Activer l’accès réseau ?",
   "320bac1830ec4217": "Les commentaires plus anciens n’ont pas pu être lus",
   "320e9c145cb198cd": "Rouvrir la conversation d’origine",
+  "32137d14e14a2f21": "Protégez ou supprimez les clés en attente avant l’envoi.",
   "32161169c25d95b6": "Device view",
   "322059d6f238fa35": "Connecté, mais le jeton enregistré ci-dessous est utilisé tant qu’il peut être lu.",
   "322ac4ef68a717f0": "Varie selon les machines sélectionnées",
@@ -8675,6 +8680,7 @@
   "5528dc2da8d80128": "Secret",
   "5529e66f8d55eb10": "Choisir une icône de projet",
   "5529f304a2a1bdbe": "Vérifiez Bottega SnapShots dans Extensions GNOME, puis réessayez.",
+  "552a619e54d5a384": "Aucun artefact pour cette révision",
   "552cd1d8b82c5688": "Onglets de la pull request",
   "552e139c0166cffe": "Dans le rythme",
   "552e6bb504844616": "Chargement des projets et des fils depuis l’environnement enregistré.",
@@ -9040,6 +9046,7 @@
     ]
   ],
   "593c53047d5c36d6": ["Préparation de la connexion sur ", ["host"], "."],
+  "5941295d99a5750d": ["Attente des E/S disque sur ", ["count"], " machines"],
   "594d9397399d80fc": [
     {
       "i": 1,
@@ -9534,6 +9541,7 @@
   "5ea59c69eab27009": "Tokens traités par heure et par fournisseur",
   "5ea671b718c8311f": ["Développer ", ["name"]],
   "5eb790ca0f90e09a": "Autoriser le tunnel d’aperçu",
+  "5eb8c8980296dbfb": "Suivant",
   "5eb94b732fb11185": "Aucun des deux ordinateurs ne voit l’autre tant que vous ne le réactivez pas ici.",
   "5ecf4ad2b003c0c6": "Garder ouvert",
   "5ed25b84783d8069": "Ces coches sont conservées ici, pas sur l’hôte",
@@ -11361,6 +11369,7 @@
   "6f35ce6463235127": "Essayer",
   "6f3a7b3922cc79e5": "Déjà sollicité",
   "6f41b7f6200f26b2": "Mis à jour",
+  "6f4555929091e289": "Protéger la clé",
   "6f4b0e797341e214": "Configuration en arrière-plan",
   "6f4cb98b3a822d5c": [
     [
@@ -12029,6 +12038,7 @@
     ]
   ],
   "76182af1ca82e194": "Approuvée",
+  "761dcc4ab9495a43": "Attente des E/S disque",
   "7620ccd8545bfb0d": "Accordez chaque autorisation, puis continuez.",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "7629a52e715e3b44": "Ajouter à la revue",
@@ -12437,7 +12447,6 @@
     ", les changements prennent effet au prochain démarrage du serveur par Bottega. Lors des tests avec Codex, les pauses sont passées de 7 à 8 secondes à environ 20 ms. Codex nécessite la compaction à distance v2 et applique les changements au tour suivant."
   ],
   "79c05050047edc88": "Connectez cet ordinateur pour que vos autres appareils puissent y accéder.",
-  "79c1175191d93fb9": "Le travail attend un processeur libre la plupart du temps, les agents et les builds sont donc lents.",
   "79c3a186139f8c86": "Mode Fast activé",
   "79c8536aa2ea635d": "Gardez Bottega ouvert pendant l’installation du client relais.",
   "79c878a421ba4f25": "Choisissez comment les branches des nouveaux worktrees sont nommées à partir de votre premier message.",
@@ -12536,6 +12545,7 @@
     ]
   ],
   "7a14fd27fb7d2023": "Workflow",
+  "7a223883fd320bba": ["Attente des E/S disque sur ", ["name"]],
   "7a2b539828c691b0": "installation impossible",
   "7a2d510eac9e4587": "Lien invité expiré",
   "7a33b77a76b6f518": [
@@ -13434,6 +13444,7 @@
   "830cff6cd71685a3": "Manuel uniquement",
   "8315d9aff8b15b04": "Aucune parole reconnue. Réessayez.",
   "8321ff20c739dafb": "Ce fichier ne peut pas être affiché ici",
+  "8322e484448eb9c1": "Remplacer la clé existante",
   "83297c79d5753217": "Cet environnement n’est pas connecté.",
   "832b284d4c15ebee": "Guides de revue (bêta)",
   "832bf164aa82a72b": [
@@ -14145,6 +14156,7 @@
   ],
   "8a180a194cd718f9": "Orientation",
   "8a1da53077b9087c": "La page de connexion ne s’est pas ouverte",
+  "8a1f9bbe21d7c3c8": "Précédent",
   "8a239b0b1a372440": "Impossible de copier l’URL du webhook dans le presse-papiers.",
   "8a24ec2ea7eeb8de": "Impossible de se connecter à l’environnement du relais :",
   "8a26eab2f53bfc4e": "Chemin",
@@ -14354,6 +14366,7 @@
   "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
   "8cab6609659bf27c": "Ligne",
   "8cab6f88570418eb": "Le stockage du navigateur a refusé la mise à jour ; cette entrée pourrait donc encore être là après un rechargement.",
+  "8cbef9d49220e19b": "Nom de clé en double",
   "8cd4c2e8c355312a": "Ajouter à la barre latérale",
   "8cd610fb84e1ef86": [
     [
@@ -14509,6 +14522,7 @@
   "8ecce321b138f497": "Pendant 1 heure",
   "8edea18701ee8b41": "Mettre à jour la clé garde la dictée activée.",
   "8ee0c7ef7b01eb58": ["Afficher ", ["count"], " ignorés"],
+  "8ee720af9d54a762": "Aperçu indisponible",
   "8ee7d7ae0ae8d019": "Utilisé pour les nouveaux fils quand le fournisseur du modèle par défaut a épuisé son utilisation.",
   "8eebb69fcd317398": "git sous-module init récursif premier niveau aucun worktree t3.json",
   "8ef0298ad4b4bc51": "L’aperçu ne peut pas ouvrir les fichiers utilisant ce chiffrement.",
@@ -15666,6 +15680,16 @@
   "9bd6e73a2b1ac6a1": "Matériel de transcription et déchargement du modèle",
   "9bdfe3b2dfeb36f3": "Reconnexion à l’environnement. Réessayez une fois la connexion établie.",
   "9be2f7b6831b596e": "Tokens par type",
+  "9be4e622660e62f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " exécution en cours"],
+        "other": [["count"], " exécutions en cours"]
+      }
+    ]
+  ],
   "9be973c9c94a50f7": "Aucune entrée pour le moment",
   "9bede76932d0f612": "Enregistré, mais il ne s’exécute pas encore.",
   "9bf7e48e6694d2cf": ["Vérifiez que ", ["host"], " est allumé et en ligne."],
@@ -16407,6 +16431,7 @@
   "a2e88c6000ce259f": "L’API Presse-papiers n’est pas disponible pour lire le texte.",
   "a2eb529ac5a42547": "Ce document de texte enrichi est trop profondément imbriqué.",
   "a2ec16acb81847b5": ["Envoyer dans le tour en cours (", ["shortcut"], ")"],
+  "a2ef71d438eccb33": "Certaines tâches attendent qu’un processeur se libère.",
   "a2f4d7c36423bbe5": "Aucun modèle de transcription ne correspond.",
   "a2fbf8687257120c": "parole voix clavier raccourci maintenir basculer auto",
   "a2ffa16af33852b3": [
@@ -16730,7 +16755,6 @@
     ["sha"],
     "."
   ],
-  "a6932d527b6e3772": "Le travail attend la plupart du temps des lectures et écritures disque, les agents sont donc lents.",
   "a6979d1580d6e58e": "Recherche des modèles du projet...",
   "a697d09d9d25dd04": "Prêt",
   "a69a73702723349c": "Impossible de désinscrire l’appareil mobile du relais.",
@@ -18442,7 +18466,6 @@
       }
     ]
   ],
-  "b587ba15d20394a8": [["count"], " exécutions en cours"],
   "b5943dd2cffc2eaa": "Ce soir",
   "b5962fe496b968b8": "Mettez à jour Bottega sur cet environnement pour le renommer.",
   "b5971dabf86941ef": "Saisissez plutôt le chemin du dossier avec @.",
@@ -19641,6 +19664,7 @@
   ],
   "c25af012d8b60677": "Ouverte",
   "c269e209043238c5": "Afficher plus",
+  "c26bcadea290b1d5": ["Tout protéger (", ["count"], ")"],
   "c26ced97664400c3": "Le jeton de session Bottega Connect n’est pas disponible.",
   "c270eeb3cbd337d6": ["Faire rejoindre le compte à ", ["computer"]],
   "c27287920a7628e6": ["Connecté · ", ["ms"], " ms"],
@@ -19686,6 +19710,7 @@
   "c2f635b894a95b7a": "Étape 1 sur 2 : ouvrir l’appareil",
   "c301d61dac5c8752": ["Ouvert dans ", ["editor"]],
   "c3117cc485d775d5": "Regardez un simulateur iOS ou un émulateur Android.",
+  "c317fa79a76d4963": "Code source",
   "c318521a16601632": "Cet environnement est injoignable pour le moment. Réessaie une fois qu’il est reconnecté.",
   "c3190af064a382a4": "Arrêté par l'utilisateur",
   "c34451bfdacbb0a5": "Connectez-vous à un environnement pour importer des cookies",
@@ -19988,6 +20013,7 @@
       }
     ]
   ],
+  "c626556267b04869": "La dictée n’a pas été envoyée. Sécurisez ou retirez les clés du brouillon d’origine, puis renvoyez-le.",
   "c6287747d6866166": [
     [
       "count",
@@ -20886,6 +20912,7 @@
   "ceadee7225c4cd7f": ["Impossible d’effacer les refs VCS : ", ["cause"]],
   "ceaff808ba0d18b9": ["Revue de la PR #", ["number"]],
   "ceb04aa7bec4922a": "La modification des libellés nécessite un accès de triage sur ce gestionnaire de tickets.",
+  "ceb38970ff933095": "Certaines clés n’ont pas pu être protégées. Réessayez.",
   "ceb444e5e6a5e6f0": "Ouvrir dans le navigateur du système",
   "ceb45e2895196b36": [
     "Exposé sur toutes les interfaces. Les liens d’appairage utilisent ",
@@ -23499,6 +23526,7 @@
   "e892aae5c8e4bd94": "Les nouveaux appareils attendent votre confirmation ici avant de se connecter.",
   "e89641b1ab544173": "Cette feuille n’a pas pu être ouverte.",
   "e89974d6fdbe5552": "Retirer de ce fil",
+  "e899a947a2091ee6": "Nom de la clé",
   "e89b52f0627b5e64": "Show a single usage button or circular quota rings for each connected agent.",
   "e89f7d6b263386e0": "Que construit-on ?",
   "e89f972c182757ce": [
@@ -24706,6 +24734,7 @@
     ". La clé reste sur ce serveur."
   ],
   "f3722f25e8b86480": "Supprimer le commentaire",
+  "f375755981ab2e2b": "Résolvez les doublons de noms de clés avant l’envoi.",
   "f375d8211721b817": [
     [
       "count",
@@ -25482,6 +25511,7 @@
   ],
   "fb985d2dcf1206af": "Suppression",
   "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
+  "fbbc0fcfaa7c13a2": "Artefacts",
   "fbd8f6c6e68baa18": "L’environnement a été supprimé.",
   "fbd974b36e2fc16e": "Sombre",
   "fbda18083a6279a9": "Mixte. Saisissez des instructions à appliquer à toutes les cibles sélectionnées.",
@@ -25544,6 +25574,7 @@
   "fc9af00a3347422a": "HEAD détachée : basculez sur une branche avant de pousser.",
   "fca3d4d32e9d71cf": "Les fichiers de thème doivent avoir une apparence « light » ou « dark ».",
   "fca8a7e8c6329130": "Appareils",
+  "fca93266dde179b4": "Protégez ou supprimez les clés en attente avant de mettre le brouillon de côté.",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -25742,6 +25773,7 @@
     ]
   ],
   "fe711fc3a5ac72c5": "Impossible d’ouvrir le projet de votre première application.",
+  "fe7cbb7c366db384": "La clé complète apparaîtra dans le brouillon puis dans l’historique du chat si vous l’envoyez.",
   "fe82450b252e9336": [
     [
       "count",

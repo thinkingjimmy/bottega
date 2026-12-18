@@ -1,3 +1,4 @@
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -34,7 +35,10 @@ describe("thread details items", () => {
     expect(visibility.usage).toBe(row.usage);
     expect(visibility.context).toBe(row.context);
     expect(visibility.servers).toBe(true);
-    expect(visibility.gitActions).toBe(false);
+    // bottega: Git actions stays visible by default while the new default waits for a decision.
+    expect(visibility.gitActions).toBe(
+      row.items.gitActions ?? isHidden("git-actions-hidden-default-and-stop-push"),
+    );
     expect(visibility.branch).toBe(true);
     expect(visibility.changes).toBe(true);
     expect(visibility.repositories).toBe(row.repositories);

@@ -701,7 +701,10 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
 
       expect(error).toMatchObject({
         _tag: "BootServiceUpdatePendingError",
-        recoveryCommand: expect.stringContaining("/runtime/versions/1.2.3/t3' __service-launcher"),
+        // bottega: Bottega's managed runtime binary is named `bottega`.
+        recoveryCommand: expect.stringContaining(
+          "/runtime/versions/1.2.3/bottega' __service-launcher",
+        ),
       });
       expect(yield* fs.readFileString(statePath)).toBe(pendingState);
     }),

@@ -4096,6 +4096,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     data: DataTransfer,
     selection: { readonly start: number; readonly end: number } | null,
   ): boolean => {
+    // bottega: Hide inline pasted API key review until Bottega decides on the feature.
+    if (isHidden("composer-pasted-api-key-review")) return false;
     const paste = detectPastedSecrets(readPastedPlainText(data), clipboard.text);
     if (!paste) return false;
     const [first] = paste.secrets;

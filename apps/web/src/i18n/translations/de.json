@@ -666,6 +666,7 @@
   "074d225fd9ccdd66": "Aktuelle Version der Anwendung.",
   "074ed33cf9045725": "Android-Geräte",
   "075398ac562d74b0": "Agentensitzung trennen",
+  "0754bbb9be3c7dbc": "Unverändert einfügen",
   "0757781b553d5bb3": "Wird wieder geöffnet...",
   "075797c48575b7e8": "Markdown-Quelltext anzeigen",
   "075d29f5f2849178": "Apps, die eine eigene Client-ID verlangen, können sich nicht verbinden.",
@@ -1548,6 +1549,7 @@
   "1076a1951e6b3b7a": "Zum Schreiben in diesen Tracker ist die Schreibberechtigung für die Versionskontrolle nötig.",
   "1076a32182269155": "Behält Bearbeitungen und nicht versionierte Dateien. Löscht ignorierte Dateien, einschließlich .env.",
   "1077226a93f293de": "Füge ein Projekt hinzu, um deinen ersten Thread zu starten.",
+  "107939c6a1f8b95e": "Diese Antwort erfordert eine Auswahl. Prüfe die eingefügten Schlüssel nach dem Antworten in deinem Entwurf.",
   "107f6f2346d8a602": [
     [
       "term",
@@ -2261,6 +2263,7 @@
   "17cd422cc04c96ad": [["name"], " hat wenig Arbeitsspeicher"],
   "17d60a07476eb42f": "Reviewer",
   "17d92bc7d0d96b75": "Konto wechseln",
+  "17fa2f20e4ca5c3f": "Einige Aufgaben warten auf Lese- oder Schreibvorgänge.",
   "1802ae99e5708939": [["name"], " für Diktat verwenden?"],
   "1803b485908a2ff4": "Kurze Notiz zu den Release-Texten",
   "18040c4f55f3b533": "Version",
@@ -3119,6 +3122,7 @@
   "20ff7cde5d7004c3": "Gib ein Intervall von mindestens einer Minute ein.",
   "21038ca17de5679a": ["Tabellenblatt ", ["page"], " von ", ["count"]],
   "210dff9981bcb3dc": "Browser-Tab kann nicht verschoben werden",
+  "21143872c444ccc5": "Artefakte konnten nicht geladen werden",
   "211599bb644d7351": ["Verknüpfung von ", ["source"], " zu ", ["target"], ": ", ["summary"]],
   "2126082e0541d3f9": "Stoppen und löschen",
   "21290e935a53f652": ["Hinweis zu ", ["provider"], " schließen"],
@@ -4768,6 +4772,7 @@
   "320abbac2c297ca3": "Netzwerkzugriff aktivieren?",
   "320bac1830ec4217": "Ältere Kommentare konnten nicht gelesen werden",
   "320e9c145cb198cd": "Ursprüngliche Unterhaltung wieder öffnen",
+  "32137d14e14a2f21": "Schütze oder entferne die ausstehenden Schlüssel vor dem Senden.",
   "32161169c25d95b6": "Device view",
   "322059d6f238fa35": "Angemeldet, aber das unten gespeicherte Token wird verwendet, solange es lesbar ist.",
   "322ac4ef68a717f0": "Unterschiedlich auf den ausgewählten Rechnern",
@@ -8656,6 +8661,7 @@
   "5528dc2da8d80128": "Geheim",
   "5529e66f8d55eb10": "Projektsymbol auswählen",
   "5529f304a2a1bdbe": "Prüfe Bottega SnapShots in GNOME Erweiterungen und versuch es dann erneut.",
+  "552a619e54d5a384": "Keine Artefakte für diese Version",
   "552cd1d8b82c5688": "Pull-Request-Tabs",
   "552e139c0166cffe": "Im Tempo",
   "552e6bb504844616": "Projekte und Threads werden aus der gespeicherten Umgebung geladen.",
@@ -9009,6 +9015,7 @@
     ]
   ],
   "593c53047d5c36d6": ["Anmeldung auf ", ["host"], " wird vorbereitet."],
+  "5941295d99a5750d": ["Wartezeiten bei Datenträgerzugriffen auf ", ["count"], " Rechnern"],
   "594d9397399d80fc": [
     {
       "i": 1,
@@ -9505,6 +9512,7 @@
   "5ea59c69eab27009": "Verarbeitete Tokens pro Stunde nach Anbieter",
   "5ea671b718c8311f": [["name"], " ausklappen"],
   "5eb790ca0f90e09a": "Vorschau-Tunnel erlauben",
+  "5eb8c8980296dbfb": "Weiter",
   "5eb94b732fb11185": "Keiner der Computer sieht den anderen, bis du ihn hier wieder aktivierst.",
   "5ecf4ad2b003c0c6": "Geöffnet lassen",
   "5ed25b84783d8069": "Diese Häkchen werden hier gespeichert, nicht auf dem Host",
@@ -11336,6 +11344,7 @@
   "6f35ce6463235127": "Ausprobieren",
   "6f3a7b3922cc79e5": "Bereits angefragt",
   "6f41b7f6200f26b2": "Aktualisiert",
+  "6f4555929091e289": "Schlüssel schützen",
   "6f4b0e797341e214": "Einrichtung im Hintergrund",
   "6f4cb98b3a822d5c": [
     [
@@ -11999,6 +12008,7 @@
     ]
   ],
   "76182af1ca82e194": "Genehmigt",
+  "761dcc4ab9495a43": "Wartezeiten bei Datenträgerzugriffen",
   "7620ccd8545bfb0d": "Erlaube jede Berechtigung und fahre dann fort.",
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "7629a52e715e3b44": "Zum Review hinzufügen",
@@ -12406,7 +12416,6 @@
     " werden Änderungen beim nächsten Start des Servers durch Bottega wirksam. In Codex-Tests sanken Pausen von 7–8 Sekunden auf etwa 20 ms. Codex benötigt Remote-Kompaktierung v2 und übernimmt Änderungen im nächsten Zug."
   ],
   "79c05050047edc88": "Verbinde diesen Computer, damit deine anderen Geräte darauf zugreifen können.",
-  "79c1175191d93fb9": "Die Arbeit wartet die meiste Zeit auf eine freie CPU, daher laufen Agents und Builds langsam.",
   "79c3a186139f8c86": "Fast-Modus an",
   "79c8536aa2ea635d": "Lass Bottega geöffnet, während der Relay-Client installiert wird.",
   "79c878a421ba4f25": "Wähle, wie neue Worktree-Branches aus deiner ersten Nachricht benannt werden.",
@@ -12505,6 +12514,7 @@
     ]
   ],
   "7a14fd27fb7d2023": "Workflow",
+  "7a223883fd320bba": ["Wartezeiten bei Datenträgerzugriffen auf ", ["name"]],
   "7a2b539828c691b0": "konnte nicht installiert werden",
   "7a2d510eac9e4587": "Gastlink abgelaufen",
   "7a33b77a76b6f518": [
@@ -13391,6 +13401,7 @@
   "830cff6cd71685a3": "Nur manuell",
   "8315d9aff8b15b04": "Keine Sprache erkannt. Versuch es erneut.",
   "8321ff20c739dafb": "Diese Datei kann hier nicht angezeigt werden",
+  "8322e484448eb9c1": "Vorhandenen ersetzen",
   "83297c79d5753217": "Diese Umgebung ist nicht verbunden.",
   "832b284d4c15ebee": "Review-Leitfäden (Beta)",
   "832bf164aa82a72b": [
@@ -14098,6 +14109,7 @@
   ],
   "8a180a194cd718f9": "Ausrichtung",
   "8a1da53077b9087c": "Anmeldeseite wurde nicht geöffnet",
+  "8a1f9bbe21d7c3c8": "Zurück",
   "8a239b0b1a372440": "Die Webhook-URL konnte nicht in die Zwischenablage kopiert werden.",
   "8a24ec2ea7eeb8de": "Die Relay-Umgebung konnte nicht verbunden werden:",
   "8a26eab2f53bfc4e": "Pfad",
@@ -14311,6 +14323,7 @@
   "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
   "8cab6609659bf27c": "Linie",
   "8cab6f88570418eb": "Der Browserspeicher hat die Aktualisierung abgelehnt, daher könnte dieser Eintrag nach dem Neuladen noch da sein.",
+  "8cbef9d49220e19b": "Doppelter Schlüsselname",
   "8cd4c2e8c355312a": "Zur Seitenleiste hinzufügen",
   "8cd610fb84e1ef86": [
     [
@@ -14465,6 +14478,7 @@
   "8ecce321b138f497": "Für 1 Stunde",
   "8edea18701ee8b41": "Beim Aktualisieren des Schlüssels bleibt das Diktat aktiviert.",
   "8ee0c7ef7b01eb58": [["count"], " übersprungene anzeigen"],
+  "8ee720af9d54a762": "Vorschau nicht verfügbar",
   "8ee7d7ae0ae8d019": "Wird für neue Threads verwendet, wenn das Nutzungskontingent des Anbieters des Standardmodells aufgebraucht ist.",
   "8eebb69fcd317398": "git submodule init rekursiv oberste ebene keine worktree t3.json",
   "8ef0298ad4b4bc51": "Die Vorschau kann diese Verschlüsselung nicht öffnen.",
@@ -15618,6 +15632,16 @@
   "9bd6e73a2b1ac6a1": "Transkriptions-Hardware und Entladen des Modells",
   "9bdfe3b2dfeb36f3": "Verbindung zur Umgebung wird wiederhergestellt. Versuche es erneut, sobald sie verbunden ist.",
   "9be2f7b6831b596e": "Tokens nach Typ",
+  "9be4e622660e62f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Ausführung läuft"],
+        "other": [["count"], " Ausführungen laufen"]
+      }
+    ]
+  ],
   "9be973c9c94a50f7": "Noch keine Einträge",
   "9bede76932d0f612": "Gespeichert, läuft aber noch nicht.",
   "9bf7e48e6694d2cf": ["Stelle sicher, dass ", ["host"], " wach und online ist."],
@@ -16354,6 +16378,7 @@
   "a2e88c6000ce259f": "Die Zwischenablage-API ist beim Lesen des Textes nicht verfügbar.",
   "a2eb529ac5a42547": "Dieses Rich-Text-Dokument ist zu tief verschachtelt.",
   "a2ec16acb81847b5": ["In die aktuelle Runde senden (", ["shortcut"], ")"],
+  "a2ef71d438eccb33": "Einige Aufgaben warten auf eine freie CPU.",
   "a2f4d7c36423bbe5": "Kein Transkriptionsmodell passt.",
   "a2fbf8687257120c": "sprache spracheingabe tastatur hotkey halten umschalten auto",
   "a2ffa16af33852b3": [
@@ -16680,7 +16705,6 @@
     ["sha"],
     "."
   ],
-  "a6932d527b6e3772": "Die Arbeit wartet die meiste Zeit auf Lese- und Schreibzugriffe der Festplatte, daher laufen Agents langsam.",
   "a6979d1580d6e58e": "Projektmodelle werden durchsucht...",
   "a697d09d9d25dd04": "Bereit",
   "a69a73702723349c": "Das Mobilgerät konnte nicht vom Relay abgemeldet werden.",
@@ -18393,7 +18417,6 @@
       }
     ]
   ],
-  "b587ba15d20394a8": [["count"], " Ausführungen laufen"],
   "b5943dd2cffc2eaa": "Heute Abend",
   "b5962fe496b968b8": "Aktualisiere Bottega in dieser Umgebung, um sie umzubenennen.",
   "b5971dabf86941ef": "Gib den Ordnerpfad stattdessen mit @ ein.",
@@ -19601,6 +19624,7 @@
   ],
   "c25af012d8b60677": "Offen",
   "c269e209043238c5": "Mehr anzeigen",
+  "c26bcadea290b1d5": ["Alle schützen (", ["count"], ")"],
   "c26ced97664400c3": "Das Sitzungstoken für Bottega Connect ist nicht verfügbar.",
   "c270eeb3cbd337d6": [["computer"], " dem Konto beitreten lassen"],
   "c27287920a7628e6": ["Verbunden · ", ["ms"], " ms"],
@@ -19646,6 +19670,7 @@
   "c2f635b894a95b7a": "Schritt 1 von 2: Gerät öffnen",
   "c301d61dac5c8752": ["In ", ["editor"], " geöffnet"],
   "c3117cc485d775d5": "Einen iOS-Simulator oder Android-Emulator ansehen.",
+  "c317fa79a76d4963": "Quelltext",
   "c318521a16601632": "Diese Umgebung ist gerade nicht erreichbar. Versuche es erneut, sobald sie wieder verbunden ist.",
   "c3190af064a382a4": "Vom Benutzer gestoppt",
   "c34451bfdacbb0a5": "Verbinde dich mit einer Umgebung, um Cookies zu importieren",
@@ -19946,6 +19971,7 @@
       }
     ]
   ],
+  "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
   "c6287747d6866166": [
     [
       "count",
@@ -20834,6 +20860,7 @@
   "ceadee7225c4cd7f": ["VCS-Refs konnten nicht geleert werden: ", ["cause"]],
   "ceaff808ba0d18b9": ["Review von PR #", ["number"]],
   "ceb04aa7bec4922a": "Zum Ändern von Labels ist Triage-Zugriff auf diesen Tracker nötig.",
+  "ceb38970ff933095": "Nicht alle Schlüssel konnten geschützt werden. Versuche es erneut.",
   "ceb444e5e6a5e6f0": "Im Systembrowser öffnen",
   "ceb45e2895196b36": [
     "Auf allen Schnittstellen freigegeben. Kopplungslinks verwenden ",
@@ -23449,6 +23476,7 @@
   "e892aae5c8e4bd94": "Neue Geräte warten vor dem Verbinden hier auf deine Bestätigung.",
   "e89641b1ab544173": "Dieses Tabellenblatt konnte nicht geöffnet werden.",
   "e89974d6fdbe5552": "Aus diesem Thread entfernen",
+  "e899a947a2091ee6": "Schlüsselname",
   "e89b52f0627b5e64": "Show a single usage button or circular quota rings for each connected agent.",
   "e89f7d6b263386e0": "Was sollen wir bauen?",
   "e89f972c182757ce": [
@@ -24631,6 +24659,7 @@
     ". Der Schlüssel bleibt auf diesem Server."
   ],
   "f3722f25e8b86480": "Kommentar löschen",
+  "f375755981ab2e2b": "Behebe vor dem Senden doppelte Schlüsselnamen.",
   "f375d8211721b817": [
     [
       "count",
@@ -25408,6 +25437,7 @@
   ],
   "fb985d2dcf1206af": "Wird gelöscht",
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "fbbc0fcfaa7c13a2": "Artefakte",
   "fbd8f6c6e68baa18": "Die Umgebung wurde entfernt.",
   "fbd974b36e2fc16e": "Dunkel",
   "fbda18083a6279a9": "Gemischt. Gib Anweisungen ein, die für alle ausgewählten Ziele gelten.",
@@ -25471,6 +25501,7 @@
   "fc9af00a3347422a": "Detached HEAD: Checke vor dem Pushen einen Branch aus.",
   "fca3d4d32e9d71cf": "Design-Dateien brauchen eine Darstellung „light“ oder „dark“.",
   "fca8a7e8c6329130": "Geräte",
+  "fca93266dde179b4": "Schütze oder entferne die ausstehenden Schlüssel vor dem Zurücklegen.",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -25671,6 +25702,7 @@
     ]
   ],
   "fe711fc3a5ac72c5": "Das Projekt für deine erste App konnte nicht geöffnet werden.",
+  "fe7cbb7c366db384": "Der vollständige Schlüssel erscheint im Entwurf und nach dem Senden im Chatverlauf.",
   "fe82450b252e9336": [
     [
       "count",
