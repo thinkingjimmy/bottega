@@ -36,7 +36,7 @@ export function MultiColumnTopShelf(props: {
     <div
       data-multi-column-top-shelf=""
       className={cn(
-        "flex h-[max(2.75rem,calc(var(--workspace-window-topbar-height)/2+1.125rem))] min-h-11 shrink-0 items-end gap-2 bg-transparent pl-0 pr-1 motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing)",
+        "flex h-full min-h-0 shrink-0 items-end gap-2 bg-transparent pl-0 pr-1 motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-multi-column-shelf-entering=true]_&]:overflow-hidden",
         isElectron && "drag-region wco:pr-(--workspace-native-controls-inset)",
         COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         props.className,
