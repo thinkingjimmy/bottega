@@ -115,6 +115,12 @@ import {
   resolveNavigationHistoryFlags,
 } from "../bottega/serverBrowserHistory.ts";
 import * as FeedbackAuthorization from "../openArtifact/FeedbackAuthorization.ts";
+// bottega: Keep thread artifact toolbar lifecycle logic outside inherited ServerBrowser.ts.
+import {
+  clearThreadArtifactToolbar,
+  syncThreadArtifactToolbarController,
+  withThreadArtifactToolbarOpen,
+} from "../openArtifact/threadToolbarLifecycle.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
 import * as PreviewManager from "./Manager.ts";
@@ -980,18 +986,7 @@ const make = Effect.gen(function* () {
   const broadcastControl = (tab: ServerTab) => {
     updateFileChooserInterception(tab);
     // bottega: Keep server thread artifact merged-header ownership synchronized with the active preview controller.
-    if (artifactFeedback && !tab.threadId.startsWith("space-artifact-")) {
-      const controllerViewer =
-        tab.control.controller !== null
-          ? [...tab.viewers].find((viewer) => viewer.id === tab.control.controller)
-          : undefined;
-      artifactFeedback.syncThreadToolbarController({
-        tabId: tab.tabId,
-        controllerSessionId: controllerViewer ? (controllerViewer.authSessionId ?? "local") : null,
-        controllerViewerId: tab.control.controller,
-        controlGeneration: tab.control.generation,
-      });
-    }
+    syncThreadArtifactToolbarController(artifactFeedback, tab);
     for (const viewer of tab.viewers)
       viewer.push({
         _tag: "control",
@@ -1391,9 +1386,7 @@ const make = Effect.gen(function* () {
     tabs.delete(key);
     tab.closing = true;
     // bottega: Clear thread artifact toolbar ownership when a server tab drops.
-    if (artifactFeedback && !tab.threadId.startsWith("space-artifact-")) {
-      artifactFeedback.clearThreadToolbar(tab.tabId);
-    }
+    clearThreadArtifactToolbar(artifactFeedback, tab);
     tab.viewerAttached?.resolve();
     clearAbortedNavigation(tab);
     // A desktop page outlives the connection unless its session closed with it.
@@ -1653,6 +1646,7 @@ const make = Effect.gen(function* () {
             tabId: tab.tabId,
             resolveSessionId: resolveAuthorizedSession,
             resolveNavigationSessionId: resolveNavigationSession,
+            // bottega: Expose live control generation for thread artifact toolbar authorization.
             resolveControlGeneration: () => tab.control.generation,
             // bottega: Push an in-band readiness marker and fresh still frame to streamed Space viewers.
             ...(isSpaceSurface ? { onToolbarReady: () => notifyTabSpaceToolbarReady(tab) } : {}),
@@ -3657,21 +3651,10 @@ const make = Effect.gen(function* () {
       if (event.type === "opened" && event.snapshot.runtime === "server") {
         const key = tabKey(event.snapshot.threadId, event.snapshot.tabId);
         if (event.snapshot.automationOwner === undefined || pendingTabs.has(key) || tabs.has(key)) {
-          // bottega: Pre-register thread artifact tabs as soon as opened arrives, and clean up if ensureTab fails.
-          const isThreadArtifact =
-            artifactFeedback !== undefined &&
-            event.snapshot.artifactItemId !== undefined &&
-            !event.snapshot.threadId.startsWith("space-artifact-") &&
-            "url" in event.snapshot.navStatus;
-          if (isThreadArtifact && "url" in event.snapshot.navStatus) {
-            artifactFeedback.registerThreadToolbar({
-              url: event.snapshot.navStatus.url,
-              tabId: event.snapshot.tabId,
-            });
-          }
-          await ensureTab(event.snapshot).catch(() => {
-            if (isThreadArtifact) artifactFeedback.clearThreadToolbar(event.snapshot.tabId);
-          });
+          // bottega: Pre-register thread artifact tabs on open and clean up if ensureTab fails.
+          await withThreadArtifactToolbarOpen(artifactFeedback, event.snapshot, () =>
+            ensureTab(event.snapshot),
+          );
         }
         return;
       }
