@@ -122,6 +122,7 @@ import {
 } from "../apps/space/AndroidPinnedPullHost";
 import { PinnedFloorWorkspaceNavigationProvider } from "../apps/space/pinnedFloorNavigationContext";
 import {
+  IosPinnedPullHost,
   renderIosPinnedSidebarScrollView,
   useIosThreadsPinnedPull,
 } from "../apps/space/useIosThreadsPinnedPull";
@@ -910,46 +911,51 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         {header}
         {/* bottega: Measure fallback iOS split-column bounds while keeping bindContainer wired. */}
         <View ref={(node) => iosPinnedPull.bindHost(node)} className="flex-1">
-          <SwipeableScrollGateProvider enabled={swipeEnabled}>
-            <GestureDetector gesture={sidebarScrollGesture}>
-              <AnimatedLegendList
-                ref={listRef}
-                // bottega: Keep vertical overscroll enabled so short fallback iOS sidebar lists can pull down into Pinned.
-                renderScrollComponent={renderIosPinnedSidebarScrollView}
-                itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
-                data={listItems}
-                drawDistance={500}
-                estimatedItemSize={64}
-                maintainVisibleContentPosition={maintainVisibleContentPosition}
-                extraData={listExtraData}
-                getItemType={(item) => item.type}
-                itemsAreEqual={sidebarItemsAreEqual}
-                keyExtractor={(item) => item.key}
-                renderItem={renderListItem}
-                automaticallyAdjustsScrollIndicatorInsets
-                // The column lays the list under its bar, glass or solid; UIKit insets it past both.
-                contentInsetAdjustmentBehavior="automatic"
-                contentContainerStyle={[
-                  styles.threadListContent,
-                  {
-                    paddingBottom: Math.max(insets.bottom, 16) + 16,
-                    paddingTop: 6,
-                  },
-                ]}
-                keyboardDismissMode="on-drag"
-                keyboardShouldPersistTaps="handled"
-                // bottega: Compose pull-down overscroll handlers with the swipeable scroll gate.
-                {...iosPinnedPull.scrollHandlers}
-                recycleItems
-                scrollEventThrottle={16}
-                showsVerticalScrollIndicator={false}
-                style={styles.threadList}
-                ListEmptyComponent={listEmpty}
-              />
-            </GestureDetector>
-          </SwipeableScrollGateProvider>
-          {/* bottega: Column-scoped pull-down header transition and Pinned second floor on fallback iOS split sidebars. */}
-          {iosPinnedPull.overlay}
+          {/* bottega: Slide the fallback iOS sidebar list in lockstep with the Pinned second floor and show inline pull dots below the nav bar. */}
+          <IosPinnedPullHost
+            contentAnimatedStyle={iosPinnedPull.contentAnimatedStyle}
+            pullIndicator={iosPinnedPull.pullIndicator}
+            overlay={iosPinnedPull.overlay}
+          >
+            <SwipeableScrollGateProvider enabled={swipeEnabled}>
+              <GestureDetector gesture={sidebarScrollGesture}>
+                <AnimatedLegendList
+                  ref={listRef}
+                  // bottega: Keep vertical overscroll enabled so short fallback iOS sidebar lists can pull down into Pinned.
+                  renderScrollComponent={renderIosPinnedSidebarScrollView}
+                  itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
+                  data={listItems}
+                  drawDistance={500}
+                  estimatedItemSize={64}
+                  maintainVisibleContentPosition={maintainVisibleContentPosition}
+                  extraData={listExtraData}
+                  getItemType={(item) => item.type}
+                  itemsAreEqual={sidebarItemsAreEqual}
+                  keyExtractor={(item) => item.key}
+                  renderItem={renderListItem}
+                  automaticallyAdjustsScrollIndicatorInsets
+                  // The column lays the list under its bar, glass or solid; UIKit insets it past both.
+                  contentInsetAdjustmentBehavior="automatic"
+                  contentContainerStyle={[
+                    styles.threadListContent,
+                    {
+                      paddingBottom: Math.max(insets.bottom, 16) + 16,
+                      paddingTop: 6,
+                    },
+                  ]}
+                  keyboardDismissMode="on-drag"
+                  keyboardShouldPersistTaps="handled"
+                  // bottega: Compose pull-down overscroll handlers with the swipeable scroll gate.
+                  {...iosPinnedPull.scrollHandlers}
+                  recycleItems
+                  scrollEventThrottle={16}
+                  showsVerticalScrollIndicator={false}
+                  style={styles.threadList}
+                  ListEmptyComponent={listEmpty}
+                />
+              </GestureDetector>
+            </SwipeableScrollGateProvider>
+          </IosPinnedPullHost>
           <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
         </View>
         {iosFilterOpen ? (

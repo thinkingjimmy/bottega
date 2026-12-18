@@ -9,6 +9,8 @@ import { PullRequestDiscussionScreen } from "./features/pull-requests/PullReques
 import { AppRouteScreen } from "./features/apps/AppRouteScreen";
 import { MobileAppsDirectoryScreen } from "./features/apps/space/MobileAppsDirectoryScreen";
 import { SpaceAppDetailScreen } from "./features/apps/space/SpaceAppDetailScreen";
+// bottega: Share Pinned second floor progress between Threads and all iOS WorkspaceTabDock placements.
+import { IosPinnedDockProgressProvider } from "./features/apps/space/pinnedFloorDockMotion";
 import { createWorkspaceStackNavigator } from "./features/layout/createWorkspaceStackNavigator";
 import {
   createPathConfigForStaticNavigation,
@@ -581,14 +583,17 @@ function RootStackLayout(props: {
             {/* bottega: Setup covers the window before the adaptive panes mount. */}
             <FirstEnvironmentGate routeName={props.state.routes[props.state.index]?.name}>
               <AndroidWorkspaceTabsProvider state={props.state}>
-                <AdaptiveWorkspaceLayout
-                  pathname={workspaceLocation.pathname}
-                  workspaceRouteKey={workspaceLocation.routeKey}
-                  workspaceRouteName={workspaceLocation.routeName}
-                >
-                  {props.children}
-                  <HardwareKeyboardCommandOverlay />
-                </AdaptiveWorkspaceLayout>
+                {/* bottega: Share Pinned second floor progress across phone, native split column, and fallback window docks. */}
+                <IosPinnedDockProgressProvider>
+                  <AdaptiveWorkspaceLayout
+                    pathname={workspaceLocation.pathname}
+                    workspaceRouteKey={workspaceLocation.routeKey}
+                    workspaceRouteName={workspaceLocation.routeName}
+                  >
+                    {props.children}
+                    <HardwareKeyboardCommandOverlay />
+                  </AdaptiveWorkspaceLayout>
+                </IosPinnedDockProgressProvider>
               </AndroidWorkspaceTabsProvider>
             </FirstEnvironmentGate>
           </WorkspaceConnectionStatusProvider>

@@ -3,6 +3,8 @@ import { useIosHomeDockController } from "../../apps/workspace/IosHomeDockContro
 import type { IosNativeTabDescriptor } from "../../apps/workspace/iosHomeDockDescriptors";
 // bottega: Trigger Space's Create sheet from the trailing dock button while Space is active.
 import { triggerSpaceCreate } from "../../apps/space/spaceCreateTrigger";
+// bottega: Glide all iOS dock placements out in sync with the Pinned second floor.
+import { useIosPinnedDockAnimatedStyle } from "../../apps/space/pinnedFloorDockMotion";
 import { IosWorkspaceComposeButton } from "../../apps/workspace/IosWorkspaceComposeButton";
 import {
   IOS_HOME_SELECTED_SYMBOLS,
@@ -13,7 +15,9 @@ import {
   type IosTabRowLayout,
 } from "../../apps/workspace/useIosWorkspaceTabBar";
 import { requireNativeView } from "expo";
-import { View, type ColorValue, type NativeSyntheticEvent, type ViewProps } from "react-native";
+import { type ColorValue, type NativeSyntheticEvent, type ViewProps } from "react-native";
+// bottega: Animate the dock container on the UI thread when Pinned opens.
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
@@ -75,27 +79,32 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
       : undefined;
   // Match the glass row's baseline while keeping the action large enough to tap in landscape.
   const composeSize = Math.max(44, (row?.height ?? 52) + 8);
+  // bottega: Glide the iOS workspace dock out in sync with the Pinned second floor in every placement.
+  const pinnedDockStyle = useIosPinnedDockAnimatedStyle();
   // UIKit loses accessible names when updating nil-titled items in place.
   const tabBarKey = tabs.join(":");
   return (
-    <View
+    <Animated.View
       pointerEvents="box-none"
-      style={{
-        position: "absolute",
-        start: 0,
-        bottom: 0,
-        height: IOS_WORKSPACE_DOCK_HEIGHT,
-        ...(width === undefined ? { end: 0 } : { width }),
-        ...(compact && {
-          flexDirection: "row",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          columnGap: tabs.length >= 3 ? 0 : 12,
-          paddingLeft: insets.left,
-          // bottega: A left sidebar dock ends at the split divider, not the window's trailing edge.
-          paddingRight: width === undefined && props.placement === "window" ? insets.right : 0,
-        }),
-      }}
+      style={[
+        {
+          position: "absolute",
+          start: 0,
+          bottom: 0,
+          height: IOS_WORKSPACE_DOCK_HEIGHT,
+          ...(width === undefined ? { end: 0 } : { width }),
+          ...(compact && {
+            flexDirection: "row",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            columnGap: tabs.length >= 3 ? 0 : 12,
+            paddingLeft: insets.left,
+            // bottega: A left sidebar dock ends at the split divider, not the window's trailing edge.
+            paddingRight: width === undefined && props.placement === "window" ? insets.right : 0,
+          }),
+        },
+        pinnedDockStyle,
+      ]}
     >
       <NativeSidebarTabBar
         key={tabBarKey}
@@ -132,6 +141,6 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
           onPress={dockActionPress}
         />
       ) : null}
-    </View>
+    </Animated.View>
   );
 }

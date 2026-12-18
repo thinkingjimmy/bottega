@@ -21,6 +21,9 @@ import {
   PINNED_PULL_OPEN_THRESHOLD,
   buildPinnedFloorCards,
   iosPullOverscrollDistance,
+  resolveIosCurtainSync,
+  resolveIosPinnedHeaderMetrics,
+  resolveIosPullDotsCenterY,
   resolveIosScrollTopInset,
   resolvePinnedGridMetrics,
   rubberBandPullDistance,
@@ -324,5 +327,103 @@ describe("pull-down and dismiss physics", () => {
     expect(phone.horizontalPadding).toBe(16);
     expect(phone.gap).toBe(10);
     expect(phone.cardWidth).toBe(198);
+  });
+
+  it("aligns the iOS Pinned header to the real UIKit navigation bar on phones and split sidebars", () => {
+    const phone = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 62,
+      contentTopInset: 116,
+      inSidebar: false,
+      surfaceWidth: 440,
+    });
+    expect(phone.restTop).toBe(62);
+    expect(phone.restBarHeight).toBe(54);
+    expect(phone.restTop + phone.restBarHeight).toBe(116);
+    expect(phone.paddingStart).toBe(20);
+    expect(phone.paddingEnd).toBe(20);
+
+    const ipadSidebar = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 24,
+      contentTopInset: 80,
+      inSidebar: true,
+      surfaceWidth: 381,
+    });
+    expect(ipadSidebar.restTop).toBe(32);
+    expect(ipadSidebar.restBarHeight).toBe(48);
+    expect(ipadSidebar.restTop + ipadSidebar.restBarHeight).toBe(80);
+    expect(ipadSidebar.paddingStart).toBe(16);
+    expect(ipadSidebar.paddingEnd).toBe(12);
+
+    const standardSidebar = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 24,
+      contentTopInset: 68,
+      inSidebar: true,
+      surfaceWidth: 320,
+    });
+    expect(standardSidebar.restTop).toBe(24);
+    expect(standardSidebar.restBarHeight).toBe(44);
+    expect(standardSidebar.restTop + standardSidebar.restBarHeight).toBe(68);
+
+    const narrowSidebar = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 24,
+      contentTopInset: 76,
+      inSidebar: true,
+      surfaceWidth: 300,
+    });
+    expect(narrowSidebar.restTop + narrowSidebar.restBarHeight).toBe(76);
+    expect(narrowSidebar.paddingStart).toBe(14);
+    expect(narrowSidebar.paddingEnd).toBe(10);
+  });
+
+  it("keeps the real iOS list flush below the descending Pinned header across the full transition", () => {
+    const base = {
+      restTop: 62,
+      openOffset: 866,
+      restBarHeight: 54,
+      parkedHeight: 90,
+    };
+    const contentTopInset = base.restTop + base.restBarHeight;
+
+    const atRest = resolveIosCurtainSync({ ...base, curtainY: base.restTop });
+    expect(atRest.progress).toBe(0);
+    expect(atRest.headerBandHeight).toBe(54);
+    expect(atRest.listTranslateY).toBe(0);
+    expect(base.restTop + atRest.headerBandHeight).toBe(contentTopInset + atRest.listTranslateY);
+
+    // At release with 80 pt of live overscroll, avoid snapping rows upward before the curtain catches up.
+    const releaseWithOverscroll = resolveIosCurtainSync({
+      ...base,
+      curtainY: base.restTop,
+      overscroll: 80,
+    });
+    expect(releaseWithOverscroll.listTranslateY).toBe(0);
+
+    // As UIKit bounces back from 80 -> 60 -> 20 -> 0 pt while the curtain descends, subtract the remaining overscroll.
+    const earlyEntry = resolveIosCurtainSync({ ...base, curtainY: 200, overscroll: 60 });
+    expect(200 + earlyEntry.headerBandHeight).toBeCloseTo(
+      contentTopInset + 60 + earlyEntry.listTranslateY,
+      5,
+    );
+
+    const midY = 464;
+    const midWithOverscroll = resolveIosCurtainSync({ ...base, curtainY: midY, overscroll: 20 });
+    expect(midWithOverscroll.progress).toBeCloseTo(0.5, 5);
+    expect(midY + midWithOverscroll.headerBandHeight).toBeCloseTo(
+      contentTopInset + 20 + midWithOverscroll.listTranslateY,
+      5,
+    );
+
+    const parked = resolveIosCurtainSync({ ...base, curtainY: base.openOffset, overscroll: 0 });
+    expect(parked.progress).toBe(1);
+    expect(parked.headerBandHeight).toBe(90);
+    expect(base.openOffset + parked.headerBandHeight).toBe(956);
+    expect(contentTopInset + parked.listTranslateY).toBe(956);
+  });
+
+  it("centers inline pull dots within the iOS overscroll gap below the navigation bar", () => {
+    expect(resolveIosPullDotsCenterY(0, 116)).toBe(116);
+    expect(resolveIosPullDotsCenterY(20, 116)).toBe(116);
+    expect(resolveIosPullDotsCenterY(80, 116)).toBe(140);
+    expect(resolveIosPullDotsCenterY(400, 116)).toBe(116 + PINNED_PULL_MAX_DISTANCE / 2 - 16);
   });
 });
