@@ -43,7 +43,7 @@ import { isForkComposerCommand } from "@t3tools/shared/composerTrigger";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages } from "gt-react-native";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   use,
   useCallback,
@@ -204,6 +204,7 @@ export interface ThreadComposerProps {
   readonly promptSuggestion?: string | null;
   readonly contentMaxWidth?: number;
   readonly draftControls?: ReactNode;
+  readonly commandMenuStyle?: ComponentProps<typeof Animated.View>["style"];
   readonly bottomInset?: number;
   /** The editor row, and its height on the UI thread, which leads the row's layout while it animates. */
   readonly rowRef?: AnimatedRef<Animated.View>;
@@ -1085,7 +1086,10 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                 !showsCommandMenu && (!dictationError || voiceInput.state.errorCode === "no-speech")
               }
             >
-              <View className="gap-2">
+              <Animated.View
+                className="gap-2"
+                style={showsCommandMenu ? props.commandMenuStyle : undefined}
+              >
                 {showsCommandMenu && composerMenu.trigger ? (
                   <ComposerCommandPopover
                     key={`${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.kind}:${composerMenu.trigger.rangeStart}`}
@@ -1136,7 +1140,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                 ) : null}
                 {/* The menu owns the popover. Let silence wait, but keep other errors dismissible. */}
                 {dictationError && !showsCommandMenu ? dictationError : null}
-              </View>
+              </Animated.View>
             </ComposerPopoverAnchor>
           ) : null
         }

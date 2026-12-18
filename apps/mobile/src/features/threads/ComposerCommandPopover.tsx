@@ -18,6 +18,7 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { GlassSurface } from "../../components/ui/GlassSurface";
 // bottega: Align Android's non-glass fallback with the elevated composer card surface.
 import { useControlTheme } from "../../components/ui/useControlTheme";
+import { usePreventHeaderMinimization } from "../../components/ui/useBarInset";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/cn";
 import type { ComposerCommandItem } from "./composerCommandItem";
@@ -47,6 +48,7 @@ function PopoverSurface(props: { readonly children: React.ReactNode; readonly st
   // bottega: Match Android's non-glass fallback to the elevated composer card surface so it aligns with iOS Liquid Glass.
   const { colors } = useControlTheme();
   const baseStyle: ViewStyle = {
+    flexShrink: 1,
     borderRadius: 16,
     overflow: "hidden",
     ...props.style,
@@ -201,6 +203,8 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
   props: ComposerCommandPopoverProps,
 ) {
   const m = useMessages();
+  // UIKit can treat the results as the screen's main scroll view and resize the menu mid-swipe.
+  usePreventHeaderMinimization();
   const label = groupLabel(props.triggerKind, props.items, m);
   // bottega: Both iOS and Android use the unified dual-trigger directory.
   const mode = triggerMenuMode(props.triggerKind);
