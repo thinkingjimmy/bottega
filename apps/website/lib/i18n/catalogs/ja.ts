@@ -96,10 +96,15 @@ export const ja = {
           note: "/review-ui",
           body: "主経路と例外状態を自動で操作して撮影し、オフラインで見返せる UI Journey マップと証跡を作成します。",
         },
-        docsBase: {
-          title: "文書とデータ",
-          note: "Open Artifact・Base",
-          body: "仕様書・スライド・表計算、そして全 Agent で共有できる Base テーブルも同じ場所に残せます。",
+        docs: {
+          title: "資料を作る",
+          note: "Open Artifact",
+          body: "仕様書・スライド・表計算をチャットの隣でそのまま開き、Agent の下書きを直接編集できます。",
+        },
+        base: {
+          title: "データを管理",
+          note: "Base",
+          body: "全 Agent で共有できるローカル Base テーブルに構造化データをまとめ、どの Agent からでも引き継げます。",
         },
       },
       build: {
