@@ -14,7 +14,15 @@ import { render } from "../../../test/render";
 import { SharingAccountProvider, useSharingAccount } from "./AccessAccount";
 
 vi.mock("~/env", () => ({ isElectron: false }));
-vi.mock("~/cloud/publicConfig", () => ({ hasCloudPublicConfig: () => true }));
+vi.mock("~/cloud/publicConfig", () => ({
+  hasCloudPublicConfig: () => true,
+  resolveCloudPublicConfig: () => ({
+    clerkPublishableKey: null,
+    clerkJwtTemplate: null,
+    relayUrl: null,
+  }),
+  resolveRelayClerkTokenOptions: () => ({}),
+}));
 vi.mock("~/cloud/managedRelayState", () => ({
   useManagedTunnelUsage: () => ({ used: 0, limit: 1 }),
 }));

@@ -9,6 +9,7 @@ import * as Redacted from "effect/Redacted";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerConfig from "../config.ts";
+import { linkComputerWithRemoteControlOn } from "./connectSecrets.testkit.ts";
 import { makeDpopKey } from "./dpop.testkit.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -75,17 +76,6 @@ const requestMetadata = {
   browser: "Chrome",
   ipAddress: "192.168.1.23",
 };
-
-// bottega: Connect devices pair only while the computer's remote control is on: linked,
-// unrevoked, and holding a runtime config. These tests describe that computer.
-const linkComputerWithRemoteControlOn = Effect.fnUntraced(function* (
-  secrets: ServerSecretStore.ServerSecretStore["Service"],
-) {
-  const encode = (value: string) => new TextEncoder().encode(value);
-  yield* secrets.set("cloud-linked-user-id", encode("user_linked_1"));
-  yield* secrets.set("cloud-relay-environment-credential", encode("env-cred-1"));
-  yield* secrets.set("cloud-endpoint-runtime-config", encode("{}"));
-});
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
   "EnvironmentAuth.layer",

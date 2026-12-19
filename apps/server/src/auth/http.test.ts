@@ -30,6 +30,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
+import { linkComputerWithRemoteControlOn } from "./connectSecrets.testkit.ts";
 import { makeDpopKey } from "./dpop.testkit.ts";
 import * as ServerSecretStore from "./ServerSecretStore.ts";
 import * as AuthHttp from "./http.ts";
@@ -51,12 +52,13 @@ const layerConfig = Layer.effect(
   }),
 ).pipe(Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-auth-http-test-" })));
 
+// bottega: no config provide here — every composition supplies one at the merge level, so a
+// test can hand several graphs one shared ServerConfig (and with it one secrets directory).
 const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
   Layer.provide(ManagedPolicy.layerTest()),
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(ServerSecretStore.layer),
   Layer.provide(ServerEnvironment.layerIdentity),
-  Layer.provide(layerConfig),
 );
 const layerRoutes = HttpApiBuilder.layer(AuthTestApi).pipe(
   Layer.provide(AuthHttp.layer),
@@ -265,6 +267,22 @@ it.live("rejects Connect token exchange when client_environment_id is in blocked
   Effect.gen(function* () {
     const random = yield* SecureRandom.SecureRandom;
     const secretStore = yield* ServerSecretStore.ServerSecretStore;
+    // One shared config context for every layer graph of this test: the file-backed secret
+    // stores then agree on one directory, and the seeded open computer reaches the store the
+    // auth layer captures. The layer's scoped temp directory is removed when the test ends.
+    const sharedConfigContext = yield* Layer.build(
+      layerConfig.pipe(Layer.provide(NodeServices.layer)),
+    );
+    const sharedSecrets = yield* ServerSecretStore.ServerSecretStore.pipe(
+      Effect.provide(
+        ServerSecretStore.layer.pipe(
+          Layer.provide(Layer.succeedContext(sharedConfigContext)),
+          Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        ),
+      ),
+    );
+    yield* linkComputerWithRemoteControlOn(sharedSecrets);
+    const sharedConfigLayer = Layer.succeedContext(sharedConfigContext);
     const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
       Context.add(ServerSecretStore.ServerSecretStore, secretStore),
     );
@@ -291,7 +309,7 @@ it.live("rejects Connect token exchange when client_environment_id is in blocked
     ).pipe(
       Layer.provide(blockedSettingsLayer),
       Layer.provideMerge(layerEnvironmentAuth),
-      Layer.provide(layerConfig),
+      Layer.provide(sharedConfigLayer),
       Layer.provideMerge(
         HttpPlatform.layer.pipe(
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
@@ -424,6 +442,19 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
   Effect.gen(function* () {
     const random = yield* SecureRandom.SecureRandom;
     const secretStore = yield* ServerSecretStore.ServerSecretStore;
+    const sharedConfigContext = yield* Layer.build(
+      layerConfig.pipe(Layer.provide(NodeServices.layer)),
+    );
+    const sharedSecrets = yield* ServerSecretStore.ServerSecretStore.pipe(
+      Effect.provide(
+        ServerSecretStore.layer.pipe(
+          Layer.provide(Layer.succeedContext(sharedConfigContext)),
+          Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        ),
+      ),
+    );
+    yield* linkComputerWithRemoteControlOn(sharedSecrets);
+    const sharedConfigLayer = Layer.succeedContext(sharedConfigContext);
     const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
       Context.add(ServerSecretStore.ServerSecretStore, secretStore),
     );
@@ -469,7 +500,7 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
     ).pipe(
       Layer.provide(settingsLayer),
       Layer.provideMerge(layerEnvironmentAuth),
-      Layer.provide(layerConfig),
+      Layer.provide(sharedConfigLayer),
       Layer.provideMerge(
         HttpPlatform.layer.pipe(
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
@@ -725,6 +756,23 @@ it.live(
     Effect.gen(function* () {
       const random = yield* SecureRandom.SecureRandom;
       const secretStore = yield* ServerSecretStore.ServerSecretStore;
+      // Each host is its own computer: one shared config context per host, so the store the
+      // seeding writes and the store that host's auth layer captures agree on one directory.
+      const buildHostConfigLayer = Effect.fnUntraced(function* () {
+        const context = yield* Layer.build(layerConfig.pipe(Layer.provide(NodeServices.layer)));
+        const secrets = yield* ServerSecretStore.ServerSecretStore.pipe(
+          Effect.provide(
+            ServerSecretStore.layer.pipe(
+              Layer.provide(Layer.succeedContext(context)),
+              Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+            ),
+          ),
+        );
+        yield* linkComputerWithRemoteControlOn(secrets);
+        return Layer.succeedContext(context);
+      });
+      const hostAConfigLayer = yield* buildHostConfigLayer();
+      const hostBConfigLayer = yield* buildHostConfigLayer();
       const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
         Context.add(ServerSecretStore.ServerSecretStore, secretStore),
       );
@@ -735,6 +783,7 @@ it.live(
 
       const createHost = (
         initialSettings: Parameters<typeof ServerSettings.ServerSettingsService.layerTest>[0],
+        hostConfigLayer: Layer.Layer<ServerConfig.ServerConfig>,
       ) => {
         let auth!: EnvironmentAuth.EnvironmentAuth["Service"];
         let settings!: ServerSettings.ServerSettingsService["Service"];
@@ -765,7 +814,7 @@ it.live(
         ).pipe(
           Layer.provide(settingsLayer),
           Layer.provideMerge(layerEnvironmentAuth),
-          Layer.provide(layerConfig),
+          Layer.provide(hostConfigLayer),
           Layer.provideMerge(
             HttpPlatform.layer.pipe(
               Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
@@ -783,13 +832,16 @@ it.live(
         };
       };
 
-      const hostA = createHost({});
-      const hostB = createHost({
-        blockedConnectPeers: [otherDisconnectedKey],
-        disconnectedConnectDevices: [
-          { key: otherDisconnectedKey, label: "iPad", deviceType: "tablet" },
-        ],
-      });
+      const hostA = createHost({}, hostAConfigLayer);
+      const hostB = createHost(
+        {
+          blockedConnectPeers: [otherDisconnectedKey],
+          disconnectedConnectDevices: [
+            { key: otherDisconnectedKey, label: "iPad", deviceType: "tablet" },
+          ],
+        },
+        hostBConfigLayer,
+      );
       const tokenUrl = "http://127.0.0.1/oauth/token";
       const signOutUrl = "http://127.0.0.1/api/auth/connect-devices/sign-out";
       const sessionUrl = "http://127.0.0.1/api/auth/session";
@@ -1160,6 +1212,7 @@ it.effect("reports expired and revoked sessions on 401 without revealing unverif
     const services = yield* Layer.build(
       HttpRouter.serve(layerRoutes, { disableListenLog: true, disableLogger: true }).pipe(
         Layer.provideMerge(layerEnvironmentAuth),
+        Layer.provide(layerConfig),
         Layer.provide(ServerSecretStore.layer.pipe(Layer.provide(layerConfig))),
         Layer.provideMerge(NodeHttpServer.layerTest),
       ),
