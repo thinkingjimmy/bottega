@@ -315,7 +315,7 @@ export const fr = {
       showcase: {
         ariaLabel: "Contrôle à distance et multi-Agents",
         plansReelDescription:
-          "Animation de l’espace de travail Bottega ouvrant le sélecteur de modèle du Composer, passant de Codex à Claude Opus 5 en pleine conversation avant de revenir à la vue complète.",
+          "Animation de l’espace de travail Bottega ouvrant le sélecteur de modèle du Composer, passant de Codex GPT-6.2-Sol à Claude Opus 5 en pleine conversation, zoomant sur la ligne de changement de modèle et la suite du fil avant de revenir à la vue complète.",
         replayPlans: "Rejouer le changement de modèle",
         steps: {
           remote: {
@@ -725,14 +725,13 @@ export const fr = {
     onThisPage: "Sur cette page",
     sidebarNavigation: "Documentation des fonctions",
     breadcrumb: "Fonctions",
-    agents: {
-      metaTitle: "Codex et Claude Code dans un même espace",
+    "why-all-in-one": {
+      metaTitle: "All-in-one — Espace de travail IA de la spec à la mise en ligne",
       metaDescription:
-        "Utilisez les CLI officiels de Codex, Claude Code, Kimi Code et OpenCode dans Bottega. Gardez vos abonnements et déléguez entre Agents.",
-      label: "Agents",
-      menuCopy: "Codex, Claude, Kimi et OpenCode",
-      title: "Changez d’Agent, gardez votre espace.",
-      deck: "Exécutez Codex, Claude Code, Kimi Code, OpenCode et vos Agents ACP locaux côte à côte — avec leurs CLI officielles et vos abonnements actuels.",
+        "Connectez les Agents auxquels vous êtes déjà abonné, changez de modèle sans changer de fil et réunissez specs, design UI, aperçus en direct, /review-ui, Base et contrôle mobile dans un seul outil.",
+      label: "All-in-one",
+      menuCopy: "Relais multi-modèles, flux complet et contrôle mobile",
+      deck: "Connectez les Agents auxquels vous êtes déjà abonné et réunissez rédaction de specs, design UI, aperçus réels, vérifications avant mise en ligne et contrôle mobile dans une seule application. Tout votre contexte reste au même endroit, sans sauter d’un outil à l’autre.",
     },
     "review-ui": {
       metaTitle: "Review UI — Carte de validation UI hors ligne",
@@ -919,31 +918,70 @@ export const fr = {
         },
       ],
     },
-    agentsArticle: {
-      stories: [
+    allInOneArticle: {
+      blogCta: "Lire le blog : Pourquoi Bottega choisit le tout-en-un",
+      reviewUiLink: "Découvrir Review UI",
+      baseLink: "Découvrir Base",
+      steps: [
         {
-          index: "01 · Multi-Agent",
-          title: "Les CLI officielles. Un seul espace.",
+          title: "Changez de modèle, gardez le fil.",
           paragraphs: [
-            "Bottega exécute Codex, Claude Code, Kimi Code, OpenCode et vos Agents ACP locaux via leurs CLI officielles, sans couche bridée.",
-            "Comptes, abonnements, catalogues de modèles et niveaux de raisonnement viennent directement de chaque CLI. Changez d’Agent en cours de route tout en gardant vos fichiers et votre historique.",
+            "Chaque modèle a son point fort : dessinez les écrans avec Claude, passez à Codex pour coder et faites relire par un autre modèle, le tout dans la même conversation sans changer d’application ni casser le contexte.",
+            "Quand un abonnement atteint sa limite glissante en plein travail, basculez aussitôt vers un autre plan que vous payez déjà pour avancer sans attendre la réinitialisation.",
+          ],
+          points: [
+            "Passez le relais selon les forces de chaque modèle dans un seul fil continu",
+            "Poursuivez sans interruption quand un quota est atteint en basculant vers un autre abonnement",
+            "Rentabilisez chacun de vos abonnements au lieu d’en laisser un inutilisé",
           ],
         },
         {
-          index: "02 · Parité des conversations",
-          title: "Une interface claire pour chaque Agent.",
+          title: "Clarifiez la spec avant que l’IA ne commence.",
           paragraphs: [
-            "Chaque Agent conserve son fonctionnement et ses règles d’approbation (validation manuelle ou automatique), adaptés par Bottega dans une seule interface cohérente.",
-            "Réponses en continu, état des outils, file d’attente, mentions @, forks et édition de messages fonctionnent de la même façon quel que soit l’Agent choisi.",
+            "Les décisions prises dans une longue conversation se perdent vite, et les déplacer vers un outil externe prive l’IA de la dernière version. Dans Bottega, votre spec vit juste à côté du Chat comme un document éditable : surlignez une phrase pour la commenter et la faire réviser sur-le-champ.",
+            "Le document reste dans votre projet local afin que design, code et tests lisent toujours la version validée. Même si le fil est archivé, rouvrez la spec à tout moment et relancez l’Agent en un clic.",
           ],
+          points: [],
         },
         {
-          index: "03 · Collaboration entre Agents",
-          title: "Déléguez entre Agents dans un même Chat.",
+          title: "Validez le design avant de toucher au code.",
           paragraphs: [
-            "Demandez à Claude de concevoir une navigation plus simple dans Canvas, puis confiez l’implémentation à Codex et la revue mobile à Kimi en parallèle.",
-            "Cliquez sur une tâche ci-dessous pour consulter la conversation du sous-agent, le résultat et le temps écoulé.",
+            "Décrire une interface uniquement par texte mène presque toujours à tout refaire. Dans Canvas, l’Agent lit directement votre spec pour comparer trois pistes visuelles côte à côte ou dérouler tout un parcours multi-étapes.",
+            "Si votre dépôt contient un DESIGN.md, Canvas suit automatiquement vos propres règles visuelles sans style hors-sujet. Cliquez sur n’importe quel élément pour commenter, figer l’écran, puis laisser l’Agent coder à partir des maquettes approuvées.",
           ],
+          points: [],
+        },
+        {
+          title: "Voyez le résultat en direct. Corrigez tout de suite.",
+          paragraphs: [
+            "Fini les allers-retours vers Xcode ou Chrome, les captures d’écran annotées à la main et les longs paragraphes pour expliquer quel bouton déborde. Le navigateur intégré et les simulateurs mobiles tournent juste à côté du Chat — y compris iOS et Android côte à côte.",
+            "Un détail cloche ? Cliquez directement sur l’élément réel pour dire à l’Agent quoi ajuster, ou tracez une flèche sur une capture et vérifiez le correctif instantanément.",
+          ],
+          points: [],
+        },
+        {
+          title: "Parcourez chaque recoin avant de publier, pas après.",
+          paragraphs: [
+            "Des tests unitaires verts ne repèrent ni un état vide cassé, ni une reprise hors ligne, ni un bug en mode sombre. Lancez /review-ui pour piloter le vrai navigateur ou simulateur sur tout le parcours et ses branches limites, avec de vraies captures claires et sombres appairées — jamais de faux mode sombre par filtre.",
+            "La vérification s’exécute en lecture seule et enregistre une carte interactive hors ligne avec un rapport de preuves honnête distinguant ce qui est réellement prouvé de ce que l’environnement n’a pas permis de tester.",
+          ],
+          points: [],
+        },
+        {
+          title: "Changez d’Agent quand vous voulez. Vos données restent.",
+          paragraphs: [
+            "Dans la plupart des outils IA, notes structurées et tableaux disparaissent dans l’historique dès que vous changez de modèle. Bottega les stocke localement dans Project Base : consignez des retours avec Claude aujourd’hui, interrogez-les avec Codex demain, puis générez feuilles de calcul et présentations Slides en quelques minutes.",
+            "Toutes vos tables Base, docs, Canvas et présentations sont aussi réunies dans Space avec aperçu pleine page entre projets, stockées en fichiers locaux prêts à être rouverts avec n’importe quel Agent.",
+          ],
+          points: [],
+        },
+        {
+          title: "Quittez votre bureau sans mettre votre ordinateur en pause.",
+          paragraphs: [
+            "Travailler avec des Agents consiste souvent à lancer une tâche et valider des étapes pendant que votre machine travaille. Prenez un café ou déplacez-vous sans bloquer l’avancée : lancez des tâches, approuvez des commandes, réordonnez la file ou dictez une note vocale depuis votre téléphone.",
+            "Sur iPad et écrans pliables, examinez PR, tables Base ou aperçus en direct à côté du Chat. Entre un poste fixe et un portable, déplacez le même fil sur l’autre ordinateur avec permissions par sens : vos fichiers et CLI ne quittent jamais vos machines.",
+          ],
+          points: [],
         },
       ],
     },
@@ -1032,6 +1070,9 @@ export const fr = {
       speed: "Vitesse de réponse",
       model: "Modèle",
       effort: "Raisonnement",
+      switchFollowUpAsk: "Continue avec Opus 5 et affine l’espacement et le contraste des cartes.",
+      switchFollowUpReply:
+        "Fil repris sans perte de contexte : hiérarchie des cartes resserrée et contraste du badge hors ligne renforcé.",
       efforts: {
         low: "Léger",
         medium: "Moyen",
@@ -1364,23 +1405,6 @@ export const fr = {
           "session/prompt — la suite est diffusée sur le même canal.",
         ],
       },
-    },
-    agentsVisual: {
-      pickerLabel:
-        "Fenêtre produit du Hero Bottega avec le sélecteur d’Agent ouvert dans le Composer",
-      matrixLabel: "Matrice des capacités de Codex, Claude, Kimi et OpenCode",
-      capability: "Capacité",
-      rows: [
-        { label: "Réponses en continu", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Sélection Model / Thinking", values: ["✅", "✅", "✅", "✅"] },
-        { label: "État des outils", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Mode file d’attente", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Approbations utilisateur", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Fonction @", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Browser Use", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Fork", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Modifier le message précédent", values: ["✅", "✅", "✅", "✅"] },
-      ],
     },
     handoff: {
       chatTitle: "Unifier la barre de nav",

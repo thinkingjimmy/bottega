@@ -24,7 +24,6 @@
 
 @import "./styles/download.css";
 @import "./styles/features.css";
-@import "./styles/agents-feature.css";
 @import "./styles/compare/compare.css";
 @import "./styles/blog/blog.css";
 @import "./styles/base-feature/frame.css";
@@ -46,6 +45,7 @@
 @import "./styles/home/review-ui.css";
 @import "./styles/home/workflow-showcase.css";
 @import "./styles/home/remote-agents-showcase.css";
+@import "./styles/all-in-one-feature.css";
 @import "./styles/blog/blog-demos.css";
 @import "./styles/home/dock.css";
 @import "./styles/home/source.css";

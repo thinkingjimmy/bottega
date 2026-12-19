@@ -304,7 +304,7 @@ export const zhCN = {
       showcase: {
         ariaLabel: "远程控制与多 Agent 能力",
         plansReelDescription:
-          "Bottega 桌面工作区演示：在对话中途打开 Composer 模型选择器，从 Codex 切换到 Claude Opus 5，并保留当前上下文。",
+          "Bottega 桌面工作区演示：在对话中途打开 Composer 模型选择器，从 Codex GPT-6.2-Sol 切换到 Claude Opus 5，放大展示对话中的模型切换记录与接力回复，再拉远回到完整窗口。",
         replayPlans: "重播模型切换演示",
         steps: {
           remote: {
@@ -700,14 +700,13 @@ export const zhCN = {
     onThisPage: "本页内容",
     sidebarNavigation: "功能文档",
     breadcrumb: "功能",
-    agents: {
-      metaTitle: "Codex 与 Claude Code 的统一桌面工作台",
+    "why-all-in-one": {
+      metaTitle: "All-in-one — 写需求、做设计到上线验收的一站式 AI 工作台",
       metaDescription:
-        "在同一个本地工作台使用 Codex、Claude Code、Kimi Code 和 OpenCode 的官方 CLI，沿用已有订阅，支持跨 Agent 协作交接。",
-      label: "Agents",
-      menuCopy: "Codex、Claude、Kimi 和 OpenCode",
-      title: "换 Agent，不换工作台。",
-      deck: "在同一个本地工作台里并排运行 Codex、Claude Code、Kimi Code、OpenCode 与本地 ACP Agent——直接调用官方 CLI，沿用你已有的订阅。",
+        "接进你已订阅的各家 Agent，同一条对话随时换模型接力，把写需求、画界面、真机调试、上线验收、本地数据与手机遥控收在同一个工作台里。",
+      label: "All-in-one",
+      menuCopy: "多模型接力、全流程与手机遥控",
+      deck: "接进你已订阅的各家 Agent，把写文档、画界面、真机调试、上线验收和手机遥控收在同一个软件里。上下文留在一个地方，你也不用来回切软件。",
     },
     "review-ui": {
       metaTitle: "Review UI — 真实界面交互式离线验收地图",
@@ -892,31 +891,70 @@ export const zhCN = {
         },
       ],
     },
-    agentsArticle: {
-      stories: [
+    allInOneArticle: {
+      blogCta: "阅读博客《为什么 Bottega 要做 All-in-one》",
+      reviewUiLink: "了解 Review UI",
+      baseLink: "了解 Base",
+      steps: [
         {
-          index: "01 · Multi-Agent",
-          title: "官方 CLI，同一个工作台。",
+          title: "换模型不换对话，分工接力都顺手。",
           paragraphs: [
-            "Bottega 直接调用 Codex、Claude Code、Kimi Code、OpenCode 与本地 ACP Agent 的官方 CLI，不做阉割封装。",
-            "你的账号、已有订阅、模型列表和推理档位全部直接来自各家 CLI。项目做到一半切换 Agent，历史对话、图片和文件都完整保留。",
+            "不同模型各有强项：先让 Claude 画界面、再切 Codex 写代码、换另一个模型做审查，都在同一条对话里接力完成，不用切软件，上下文也不会断。",
+            "做到一半触发某家套餐限额时，直接切到你订阅的另一家继续往下做，不用干等重置，把同时买的每份订阅都真正用满。",
+          ],
+          points: [
+            "按各家所长分工接力：画界面、写代码、做审查都在同一条对话里",
+            "单一套餐触顶不中断，换个有额度的订阅立刻接上",
+            "同时买的几份订阅都能用满，不再一份超额、另一份闲置",
           ],
         },
         {
-          index: "02 · 交互统一",
-          title: "一套顺手交互，驾驭所有 Agent。",
+          title: "先写清需求，再让 AI 动手。",
           paragraphs: [
-            "不同 Agent 各有原生运行方式与审批机制（逐项确认或自动审核），Bottega 把它们整理成统一、可预期的操作界面。",
-            "无论选哪个 Agent，流式回复、工具状态、排队消息、@ 引用、分支对话和编辑重发都保持一致体验。",
+            "跟 AI 聊半小时定下的规则，在别的工具里全沉在长对话里，搬去外部文档软件 AI 又读不到最新版本。在 Bottega 里，结论直接落成对话旁的可编辑文档，哪一句含糊就划词留批注让 AI 当场改。",
+            "文档存在你的本地项目里，后续画界面、写代码、做验收都会自动读这份定稿；就算原对话早已归档，随时点开文档依然能一键唤回对话接着改。",
           ],
+          points: [],
         },
         {
-          index: "03 · 跨 Agent 协作",
-          title: "同一个对话里，给不同 Agent 分工。",
+          title: "先定好设计，再改代码。",
           paragraphs: [
-            "让 Claude 在 Canvas 里定好导航栏方案，再把代码实现交给 Codex、移动端检查交给 Kimi，两项任务并行推进。",
-            "点击下方任意子任务，就能展开它的子对话、执行结果与耗时。",
+            "纯靠文字让 AI 改界面，你脑子里的画面和它写出来的常常差很远。在 Canvas 画布里，AI 直接读需求文档出图：大改版可以一次并排对比三种视觉方向，复杂流程也能把每一步横向排开。",
+            "项目里有 DESIGN.md 还会默认沿用你的设计规范，不会画出风格跑偏的稿子。哪里不顺眼直接点画面留批注，确认后再让 AI 照着写代码。",
           ],
+          points: [],
+        },
+        {
+          title: "改完马上看效果，看完立刻改。",
+          paragraphs: [
+            "写完代码不用再切去浏览器或模拟器，发现遮挡还要截屏、画红圈、写小作文解释哪里歪了。内置浏览器和手机模拟器就开在聊天右侧，还能同时并排打开 iOS 和 Android 模拟器对照着测。",
+            "看到不对的地方，直接在网页里点选元素告诉 AI 怎么改，或者在截图上顺手画个箭头标一句发回去，改完当场就能再试一遍。",
+          ],
+          points: [],
+        },
+        {
+          title: "上线前走完每个角落，不把问题留给用户。",
+          paragraphs: [
+            "单测全绿不代表真机没毛病，最容易翻车的恰恰是断网重试、空列表和深色模式。输入 /review-ui，Agent 会驱动真实浏览器和模拟器一步步点完主路径与异常分支，成对截取浅深双色真图。",
+            "全程只读不改业务代码，最后交给你一张离线可缩放的验收地图和诚实证据清单，测通了什么、受环境限制没测到什么写得清清楚楚。",
+          ],
+          points: [],
+        },
+        {
+          title: "换哪个 AI，数据和作品都在。",
+          paragraphs: [
+            "在别的软件里，调研数据、容量测算和进度表聊完就散了，换个模型还得重来。Bottega 把结构化数据存在项目本地 Base 里，今天 Claude 记下的内容，明天换 Codex 照样直接读、直接算，顺手就能生成电子表格和 Slides 评审 PPT。",
+            "所有 Base 表格、文档、画布和 PPT 都收在「创作空间」里，跨项目按整页缩略图一眼找到，点一下就能拉回对话继续改。",
+          ],
+          points: [],
+        },
+        {
+          title: "离开工位，手机照样推进本机任务。",
+          paragraphs: [
+            "和 AI 干活，大半时间是电脑埋头跑几分钟、等你点一下确认。倒杯水、通勤路上或靠在沙发上，打开手机就能发任务、批准命令、看实时代码改动，还能调整排队消息顺序或直接发语音笔记。",
+            "在 iPad 和折叠屏上还能一边看对话一边审 PR、看 Base 或实时预览；多台电脑间也能直接「关联并移动」接力同一条对话，文件与执行始终留在你自己的电脑里。",
+          ],
+          points: [],
         },
       ],
     },
@@ -1005,6 +1043,8 @@ export const zhCN = {
       speed: "响应速度",
       model: "模型",
       effort: "推理",
+      switchFollowUpAsk: "换 Opus 5 接着这条对话，顺手把卡片间距和对比度再润色一下。",
+      switchFollowUpReply: "已接上当前上下文——收紧了卡片层级，并提高了离线标记的对比度。",
       efforts: {
         low: "轻量",
         medium: "中等",
@@ -1283,22 +1323,6 @@ export const zhCN = {
           "session/prompt——从此之后都在同一 channel 上流式传输。",
         ],
       },
-    },
-    agentsVisual: {
-      pickerLabel: "Bottega 首页产品窗口，Composer 中的 Agent 选择器已展开",
-      matrixLabel: "Codex、Claude、Kimi 与 OpenCode 能力矩阵",
-      capability: "能力",
-      rows: [
-        { label: "流式回复", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Model / Thinking 选择", values: ["✅", "✅", "✅", "✅"] },
-        { label: "工具状态", values: ["✅", "✅", "✅", "✅"] },
-        { label: "队列模式", values: ["✅", "✅", "✅", "✅"] },
-        { label: "用户审批功能", values: ["✅", "✅", "✅", "✅"] },
-        { label: "@ 功能", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Browser Use", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Fork", values: ["✅", "✅", "✅", "✅"] },
-        { label: "修订上一条消息", values: ["✅", "✅", "✅", "✅"] },
-      ],
     },
     handoff: {
       chatTitle: "统一导航栏",

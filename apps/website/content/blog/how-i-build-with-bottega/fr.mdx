@@ -76,7 +76,7 @@ Si la carte révèle un chevauchement, un décalage ou un cas limite oublié, je
 
 Même lorsque l’écran est propre et que les vérifications locales passent, je n’ouvre pas la pull request tout de suite. L’Agent qui vient d’écrire le code garde les angles morts de sa propre session : il se souvient de ce qu’il _voulait_ faire, ce qui rend plus facile de manquer un appelant cassé, un bug de cas limite, du code défensif inutile ou un écart discret par rapport aux règles du dépôt.
 
-Comme Bottega réunit plusieurs fournisseurs et modèles dans le même espace de travail (voir [Agents](/fr/features/agents/)), je confie le diff à un second modèle avant d’ouvrir la PR : **GPT-6.3 Astra** via Codex, avec un niveau de raisonnement `xhigh`, dans une boucle de relecture en plusieurs tours.
+Comme Bottega réunit plusieurs fournisseurs et modèles dans le même espace de travail (voir [All-in-one](/fr/features/why-all-in-one/)), je confie le diff à un second modèle avant d’ouvrir la PR : **GPT-6.3 Astra** via Codex, avec un niveau de raisonnement `xhigh`, dans une boucle de relecture en plusieurs tours.
 
 Quelques règles gardent cette relecture utile sans dériver vers des débats de style stériles :
 

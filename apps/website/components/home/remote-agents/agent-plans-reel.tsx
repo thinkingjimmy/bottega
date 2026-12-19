@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses React state/timers, MODELS, BACKENDS, effortLabel, DemoData, shared product window/sidebar/composer primitives, icons, and usePlayWhenSeen.
- * [OUTPUT]: Exports AgentPlansReel, a studio-framed camera reel modeled on HandoffReel that zooms into the Bottega composer, opens the Model Picker, switches from a Codex subscription to Claude Opus 5 mid-thread, and pulls back with replay.
- * [POS]: Step 02 stage in the homepage RemoteAgentsShowcase.
+ * [OUTPUT]: Exports AgentPlansReel, a studio-framed camera reel modeled on HandoffReel that zooms into the Bottega composer, opens the Model Picker, switches from a Codex subscription to Claude Opus 5 mid-thread, zooms into the in-thread model-switch message row, and pulls back with replay.
+ * [POS]: Step 02 stage in the homepage RemoteAgentsShowcase, reused in the why-all-in-one blog post and All-in-one feature page.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -40,7 +40,8 @@ const phases = [
   ["hold-claude", 780],
   ["point-model", 650],
   ["click-model", 340],
-  ["switched", 1300],
+  ["switched", 950],
+  ["message", 2600],
   ["outro", 0],
 ] as const;
 
@@ -137,6 +138,11 @@ export function AgentPlansReel({
   const pickerOpen = pickerOpenPhases.includes(current);
   const tabAgent: AgentId = reached(current, "click-claude") ? "claude" : "codex";
   const selectedAgent: AgentId = reached(current, "switched") ? "claude" : "codex";
+  const showSwitchMessage = reached(current, "message");
+  const shot =
+    current === "message" ? "message" : closeUps.includes(current) ? "workspace" : "scene";
+  const fromModel = MODELS.codex[0];
+  const toModel = MODELS.claude[0];
   const activeModel = MODELS[selectedAgent][0];
   const tabModels = MODELS[tabAgent].slice(0, MAX_VISIBLE_MODELS);
 
@@ -173,7 +179,7 @@ export function AgentPlansReel({
         ref={frame}
         className={styles.reel}
         data-phase={current}
-        data-shot={closeUps.includes(current) ? "workspace" : "scene"}
+        data-shot={shot}
         data-picker={pickerOpen}
         data-motion={playing}
         role="img"
@@ -224,7 +230,7 @@ export function AgentPlansReel({
                 }
               />
 
-              <div className={styles.transcript}>
+              <div className={styles.transcript} data-switched={showSwitchMessage || undefined}>
                 <div className={styles.chatBody}>
                   <div className="bubble">{activeChat.ask}</div>
                   <div className={styles.worked}>
@@ -234,6 +240,35 @@ export function AgentPlansReel({
                   <div className="reply">
                     <p>{activeChat.reply}</p>
                   </div>
+                  {showSwitchMessage ? (
+                    <div className={styles.switchTurn}>
+                      <div className={styles.modelSwitchDivider}>
+                        <span className={styles.modelSwitchRule} />
+                        <span className={styles.modelSwitchLabel}>
+                          <span className={styles.modelSwitchEndpoint}>
+                            <AgentLogo backend="codex" size={12} />
+                            <span>{fromModel.name}</span>
+                          </span>
+                          <span className={styles.modelSwitchArrow} aria-hidden="true">
+                            →
+                          </span>
+                          <span
+                            className={`${styles.modelSwitchEndpoint} ${styles.modelSwitchTarget}`}
+                          >
+                            <AgentLogo backend="claude" size={12} />
+                            <span>{toModel.name}</span>
+                          </span>
+                        </span>
+                        <span className={styles.modelSwitchRule} />
+                      </div>
+                      <div className={`bubble ${styles.switchBubble}`}>
+                        {modelCopy.switchFollowUpAsk}
+                      </div>
+                      <div className={`reply ${styles.switchReply}`}>
+                        <p>{modelCopy.switchFollowUpReply}</p>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 

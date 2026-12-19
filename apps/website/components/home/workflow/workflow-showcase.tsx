@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React, localized DemoData and SiteCatalog showcase copy, usePlayWhenSeen, shared icons, ProductThreadHeader, ProductComposerFrame, CanvasPanel/DevicePanel, and workflow panels.
- * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), StageScaler, and useReducedMotion.
- * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked mode inside blog articles.
+ * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), WorkflowStepStage for single-step feature rows, WorkflowStepId, StageScaler, and useReducedMotion.
+ * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked blog articles and the All-in-one feature page.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -58,6 +58,57 @@ const STEPS = [
 ] as const;
 
 type ChatStep = Extract<(typeof STEPS)[number], { agent: AgentId }>;
+export type WorkflowStepId = (typeof STEPS)[number]["id"];
+
+function renderWorkflowStep(
+  step: (typeof STEPS)[number],
+  copy: ShowcaseCopy,
+  demo: DemoData,
+  locale: Locale,
+): ReactNode {
+  if (step.id === "data") {
+    return <WorkflowDataStack copy={copy.dataPanel} />;
+  }
+
+  let panel: ReactNode;
+  if (step.id === "docs") {
+    panel = <WorkflowDocsPanel copy={copy.docsPanel} />;
+  } else if (step.id === "canvas") {
+    panel = <CanvasPanel demo={demo} />;
+  } else if (step.id === "device") {
+    panel = <DevicePanel />;
+  } else {
+    panel = <WorkflowReviewPanel copy={copy.reviewPanel} />;
+  }
+
+  return (
+    <div className="window wf-window">
+      <div className="win-workspace wf-workspace">
+        <WorkflowChat demo={demo} locale={locale} step={step} copy={copy.steps[step.id]} />
+        <div className="ws-panel wf-panel">{panel}</div>
+      </div>
+    </div>
+  );
+}
+
+export function WorkflowStepStage({
+  stepId,
+  copy,
+  demo,
+  locale,
+}: {
+  stepId: WorkflowStepId;
+  copy: ShowcaseCopy;
+  demo: DemoData;
+  locale: Locale;
+}) {
+  const step = STEPS.find((candidate) => candidate.id === stepId) ?? STEPS[0];
+  return (
+    <div className="wf-stage" role="region" aria-label={copy.steps[step.id].title}>
+      <StageScaler>{renderWorkflowStep(step, copy, demo, locale)}</StageScaler>
+    </div>
+  );
+}
 
 function WorkflowChat({
   demo,
@@ -221,36 +272,7 @@ export function WorkflowShowcase({
 
   const currentStep = STEPS[active];
   const currentMeta = copy.steps[currentStep.id];
-
-  let rightStage: ReactNode;
-  if (currentStep.id === "data") {
-    rightStage = <WorkflowDataStack copy={copy.dataPanel} />;
-  } else {
-    let panel: ReactNode;
-    if (currentStep.id === "docs") {
-      panel = <WorkflowDocsPanel copy={copy.docsPanel} />;
-    } else if (currentStep.id === "canvas") {
-      panel = <CanvasPanel demo={demo} />;
-    } else if (currentStep.id === "device") {
-      panel = <DevicePanel />;
-    } else {
-      panel = <WorkflowReviewPanel copy={copy.reviewPanel} />;
-    }
-
-    rightStage = (
-      <div className="window wf-window">
-        <div className="win-workspace wf-workspace">
-          <WorkflowChat
-            demo={demo}
-            locale={locale}
-            step={currentStep}
-            copy={copy.steps[currentStep.id]}
-          />
-          <div className="ws-panel wf-panel">{panel}</div>
-        </div>
-      </div>
-    );
-  }
+  const rightStage = renderWorkflowStep(currentStep, copy, demo, locale);
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;

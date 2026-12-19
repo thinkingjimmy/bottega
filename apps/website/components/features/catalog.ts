@@ -8,7 +8,13 @@
 import type { SiteCatalog } from "@/lib/i18n";
 import type { GlyphName } from "../icons";
 
-export const FEATURE_SLUGS = ["agents", "review-ui", "apps", "customizable", "base"] as const;
+export const FEATURE_SLUGS = [
+  "why-all-in-one",
+  "review-ui",
+  "apps",
+  "customizable",
+  "base",
+] as const;
 export type FeatureSlug = (typeof FEATURE_SLUGS)[number];
 
 type FeatureSection = {
@@ -22,18 +28,19 @@ type FeatureIdentity = {
   label: string;
   menuCopy: string;
   icon: GlyphName;
-  title: string;
   deck: string;
 };
 
-export type AgentsFeatureRecord = FeatureIdentity & {
-  slug: "agents";
-  layout: "agents";
+export type AllInOneFeatureRecord = FeatureIdentity & {
+  slug: "why-all-in-one";
+  layout: "all-in-one";
+  titleLines: readonly [string, string];
 };
 
 export type ReviewUiFeatureRecord = FeatureIdentity & {
   slug: "review-ui";
   layout: "review-ui";
+  title: string;
 };
 
 /* 截图是一样东西的三个部分（路径、替代文本、图注），它们从来一起出现、
@@ -47,12 +54,13 @@ export type FeatureScreenshot = {
 
 export type DocumentFeatureRecord = FeatureIdentity & {
   layout: "document";
+  title: string;
   /** 缺席即这一页不靠截图立论——Base 用三张代码画的图代替它。 */
   screenshot?: FeatureScreenshot;
   sections: FeatureSection[];
 };
 
-export type FeatureRecord = AgentsFeatureRecord | ReviewUiFeatureRecord | DocumentFeatureRecord;
+export type FeatureRecord = AllInOneFeatureRecord | ReviewUiFeatureRecord | DocumentFeatureRecord;
 
 /* 结构型而不是 `SiteCatalog["features"]["base"]`：目录是 as const 的字面量，
    每一页的 points 各自是定长元组，拿其中一页的类型去收另一页必然对不上长度。
@@ -70,7 +78,7 @@ type DocumentCopy = {
 };
 
 function documentFeature(
-  slug: Exclude<FeatureSlug, "agents" | "review-ui">,
+  slug: Exclude<FeatureSlug, "why-all-in-one" | "review-ui">,
   icon: GlyphName,
   copy: DocumentCopy,
   screenshot?: FeatureScreenshot,
@@ -93,17 +101,18 @@ function documentFeature(
 }
 
 export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
-  const { agents, apps, customizable, base } = catalog.features;
+  const { apps, customizable, base } = catalog.features;
+  const whyAllInOne = catalog.features["why-all-in-one"];
   const reviewUi = catalog.features["review-ui"];
   return [
     {
-      slug: "agents",
-      layout: "agents",
-      icon: "sparkle",
-      label: agents.label,
-      menuCopy: agents.menuCopy,
-      title: agents.title,
-      deck: agents.deck,
+      slug: "why-all-in-one",
+      layout: "all-in-one",
+      icon: "layers",
+      label: whyAllInOne.label,
+      menuCopy: whyAllInOne.menuCopy,
+      titleLines: catalog.home.workflow.title,
+      deck: whyAllInOne.deck,
     },
     {
       slug: "review-ui",

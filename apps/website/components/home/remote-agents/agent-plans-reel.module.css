@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the shared product window, composer, model picker styles, and the reel's measured stage size and choreography phase.
- * [OUTPUT]: Lays out one desktop workspace on its wallpaper, smoothly zooms to the composer and model picker with bottom-anchored framing, animates cursor clicks across provider tabs and models, and places replay inside the stage.
- * [POS]: Scoped presentation for Step 02 (AgentPlansReel) inside RemoteAgentsShowcase, matching HandoffReel's studio camera grammar.
+ * [OUTPUT]: Lays out one desktop workspace on its wallpaper, smoothly zooms to the composer and model picker with bottom-anchored framing, animates cursor clicks across provider tabs and models, zooms into the in-thread model-switch message row, and places replay inside the stage.
+ * [POS]: Scoped presentation for Step 02 (AgentPlansReel) inside RemoteAgentsShowcase, reused in the why-all-in-one blog post and All-in-one feature page.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -72,6 +72,13 @@
   --ry: max(0, calc(var(--h0) - var(--ch) / var(--k)));
 }
 
+/* Closer zoom onto the active chat column so the in-thread model-switch divider and continuation message read clearly. */
+.reel[data-shot="message"] .camera {
+  --rw: min(calc(var(--w0) - var(--sb)), calc(var(--chat-w) + 12));
+  --rx: calc(var(--sb) + (var(--w0) - var(--sb) - var(--rw)) / 2);
+  --ry: max(0, calc(var(--h0) - var(--ch) / var(--k) - 66));
+}
+
 .camera::before {
   position: absolute;
   inset: calc(var(--margin-y) * -1px) calc(var(--margin) * -1px);
@@ -112,6 +119,10 @@
   transition: opacity 260ms ease;
 }
 
+.transcript[data-switched] {
+  justify-content: flex-end;
+}
+
 .reel[data-picker="true"] .transcript {
   opacity: 0.42;
 }
@@ -144,6 +155,66 @@
   gap: 5px;
   color: var(--app-muted-fg);
   font-size: 12.5px;
+}
+
+/* Authentic Bottega TimelineSystemDivider + ModelSwitchRow grammar rendered inside the thread. */
+.switchTurn {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-block-start: 4px;
+}
+
+.modelSwitchDivider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 4px;
+  color: var(--app-muted-fg);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.modelSwitchRule {
+  flex: 1;
+  block-size: 1px;
+  background: var(--app-border);
+}
+
+.modelSwitchLabel {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 82%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-accent) 68%, var(--app-bg));
+  font-weight: 500;
+}
+
+.modelSwitchEndpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--app-muted-fg);
+}
+
+.modelSwitchTarget {
+  color: var(--app-fg);
+}
+
+.modelSwitchArrow {
+  color: var(--app-muted-fg);
+  opacity: 0.7;
+}
+
+.switchBubble {
+  align-self: flex-end;
+}
+
+.switchReply {
+  color: var(--app-fg);
 }
 
 .thread :global(.composer) {
@@ -430,6 +501,23 @@
   .reel[data-phase="switched"][data-motion="true"] .triggerTarget {
     animation: chip-confirm 420ms cubic-bezier(0.2, 0, 0, 1);
   }
+
+  /* Post-switch zoom-in: in-thread model-switch divider + continuation message */
+  .reel[data-phase="message"][data-motion="true"] .modelSwitchDivider {
+    animation: switch-divider-in 380ms cubic-bezier(0.2, 0, 0, 1) 180ms both;
+  }
+
+  .reel[data-phase="message"][data-motion="true"] .modelSwitchLabel {
+    animation: switch-pill-glow 900ms cubic-bezier(0.2, 0, 0, 1) 340ms both;
+  }
+
+  .reel[data-phase="message"][data-motion="true"] .switchBubble {
+    animation: option-in 320ms cubic-bezier(0.2, 0, 0, 1) 520ms both;
+  }
+
+  .reel[data-phase="message"][data-motion="true"] .switchReply {
+    animation: option-in 340ms cubic-bezier(0.2, 0, 0, 1) 920ms both;
+  }
 }
 
 @keyframes popover-in {
@@ -506,5 +594,28 @@
 @keyframes chip-confirm {
   35% {
     transform: scale(0.96);
+  }
+}
+
+@keyframes switch-divider-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes switch-pill-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--app-info-fg) 0%, transparent);
+  }
+
+  35% {
+    border-color: color-mix(in srgb, var(--app-info-fg) 48%, var(--app-border));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-info-fg) 14%, transparent);
+  }
+
+  100% {
+    border-color: color-mix(in srgb, var(--app-border) 82%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--app-info-fg) 0%, transparent);
   }
 }
