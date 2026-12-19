@@ -62,6 +62,7 @@ import {
   type ComposerTrigger,
 } from "@t3tools/shared/composerTrigger";
 import {
+  providerSkillHasFile,
   providerSkillInstructions,
   resolveProviderSkillsForCwd,
 } from "@t3tools/client-runtime/providerSkills";
@@ -321,7 +322,7 @@ export function useComposerCommandMenu({
         slashActions,
         skills:
           effectiveTrigger && draftMessage[effectiveTrigger.rangeStart] === ":"
-            ? skills.filter((skill) => !skill.path.startsWith("acp://"))
+            ? skills.filter(providerSkillHasFile)
             : skills,
         selectedProviderStatus,
         projectCwd,
