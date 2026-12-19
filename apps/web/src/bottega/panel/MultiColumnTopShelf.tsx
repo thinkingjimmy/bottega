@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Active thread title, minimized MultiColumnCards, artifact thumbnails, and the + Add menu props.
- * [OUTPUT]: Full-width top shelf sitting directly on the sidebar canvas when multi-column mode has at least one visible or minimized card.
- * [POS]: Sits flush above the multi-column cards so minimized chips and + Add have generous horizontal space without a card-in-card wrapper.
+ * [INPUT]: Active thread title, minimized MultiColumnCards, artifact thumbnails, and card restore/close callbacks.
+ * [OUTPUT]: Full-width top shelf sitting directly on the sidebar canvas when multi-column mode has at least one visible or minimized card, reserving space on the right for the pinned + Add trigger.
+ * [POS]: Sits flush above the multi-column cards so minimized chips have generous horizontal space beside the stationary top-right + Add button without a card-in-card wrapper.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -15,7 +15,6 @@ import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { textDirection } from "~/textDirection";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "~/workspaceTitlebar";
 
-import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import type { MultiColumnCard, MultiColumnDeck } from "./multiColumnDeck.logic";
 import { MultiColumnMinimizedChip } from "./MultiColumnMinimizedChip";
 
@@ -27,7 +26,6 @@ export function MultiColumnTopShelf(props: {
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
   readonly artifactThumbnailByArtifactId: ReadonlyMap<string, string>;
-  readonly addMenuProps: MultiColumnAddMenuProps;
   readonly onRestoreCard: (card: MultiColumnCard) => void;
   readonly onCloseCard: (card: MultiColumnCard) => void;
   readonly className?: string | undefined;
@@ -36,8 +34,8 @@ export function MultiColumnTopShelf(props: {
     <div
       data-multi-column-top-shelf=""
       className={cn(
-        "flex h-full min-h-0 shrink-0 items-end gap-2 bg-transparent pl-0 pr-1 motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-multi-column-shelf-entering=true]_&]:overflow-hidden",
-        isElectron && "drag-region wco:pr-(--workspace-native-controls-inset)",
+        "flex h-full min-h-0 shrink-0 items-end gap-2 bg-transparent pl-0 pr-(--workspace-controls-right) motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-multi-column-shelf-entering=true]_&]:overflow-hidden",
+        isElectron && "drag-region",
         COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         props.className,
       )}
@@ -75,9 +73,13 @@ export function MultiColumnTopShelf(props: {
         ))}
       </div>
 
-      <div className="mb-1 flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
-        <MultiColumnAddMenu {...props.addMenuProps} />
-      </div>
+      {/* Reserve the exact footprint (and Electron no-drag region) of the pinned top-right + Add trigger. */}
+      <div
+        aria-hidden
+        data-multi-column-add-spacer=""
+        className="mr-px h-full shrink-0 [-webkit-app-region:no-drag]"
+        style={{ width: "var(--multi-column-add-width, 4.25rem)" }}
+      />
     </div>
   );
 }

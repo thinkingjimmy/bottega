@@ -403,24 +403,6 @@ export function useMultiColumnTransition(input: {
           },
         ),
       );
-    } else if (plan.shelfTransition === "exit") {
-      const headerTriggerEl = container.querySelector<HTMLElement>(
-        "[data-multi-column-header-trigger]",
-      );
-      if (headerTriggerEl && typeof headerTriggerEl.animate === "function") {
-        animations.push(
-          headerTriggerEl.animate(
-            [
-              { opacity: 0, transform: "scale(0.95)" },
-              { opacity: 1, transform: "scale(1)" },
-            ],
-            {
-              duration: Math.max(1, Math.round(durationMs * 0.75)),
-              easing: MULTI_COLUMN_TRANSITION_EASING,
-            },
-          ),
-        );
-      }
     }
 
     for (const cardId of plan.enteringCardIds) {

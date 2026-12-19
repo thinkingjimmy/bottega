@@ -1472,11 +1472,12 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelPresent = rightPanelPresence.present;
   // bottega: Collapsing the panel retains the App documents for its open tabs.
   const retainAppTabs = rightPanelState.surfaces.some(({ kind }) => kind === "app");
-  // bottega: Disable single-panel titlebar/maximize ownership while Multi-column shell owns the workspace.
+  // bottega: Keep fixed titlebar controls mounted at root across idle and active Multi-column states so + Add never unmounts or shifts.
   const rightPanelControlsInPanel =
     !multiColumn.selected && shouldUsePlanSidebarSheet && rightPanelPresent && rightPanelOpen;
   const rightPanelControlsAtRoot =
-    !multiColumn.selected && rightPanelPresent && !shouldUsePlanSidebarSheet;
+    multiColumn.cardsActive ||
+    (!multiColumn.selected && rightPanelPresent && !shouldUsePlanSidebarSheet);
   // What the panel draws, which outlives `rightPanelState` while the panel animates closed.
   const renderedRightPanelState =
     rightPanelPresence.value !== null && poppedOut
@@ -4304,13 +4305,14 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControls = (
     <PanelLayoutControls
       {...panelToggleControlProps}
-      showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
+      // bottega: Thread details moves into the main chat card header while the Multi-column top shelf is active.
+      showThreadPanelControl={!inlineRightPanelOwnsTitleBar && !multiColumn.shelfActive}
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
-  // bottega: A new thread shows no panel toggles until a panel is open; Multi-column shows + Add in the header until the top shelf activates.
+  // bottega: A new thread shows no panel toggles until a panel is open; Multi-column keeps + Add pinned across idle and active card states.
   const showPanelLayoutControls = multiColumn.cardsActive
-    ? !multiColumn.shelfActive && activeThreadRef !== null
+    ? activeThreadRef !== null
     : !isDraftHeroState ||
       rightPanelOpen ||
       threadPanelOpen ||
@@ -4626,7 +4628,8 @@ export default function ChatView(props: ChatViewProps) {
               MULTI_COLUMN_CHAT_HEADER_CLASS,
             )}
           >
-            {isElectron && rightPanelControlsAtRoot ? (
+            {/* bottega: The active Multi-column top shelf owns its no-drag region, so skip the header's fixed overlay. */}
+            {isElectron && rightPanelControlsAtRoot && !multiColumn.shelfActive ? (
               <span
                 aria-hidden
                 // bottega: Keep the fixed no-drag overlay sized to the window topbar height (or card topbar under TopTabBar).
