@@ -362,38 +362,39 @@ export const fr = {
     },
     trust: {
       title: ["Open source. Fichiers locaux.", "Zéro télémétrie."],
-      lede: "Le code propre à Bottega est sous licence MIT, sans analytique, suivi ni rapport de plantage. Vos fichiers restent dans le dossier de votre choix, chaque Agent se connecte avec votre propre compte, et Bottega Connect relaie le trafic entre vos appareils sans stockage centralisé de vos chats ni de vos fichiers.",
-      claims: {
-        folder: {
-          title: "Votre dossier",
-          body: "Tout reste dans le dossier de votre choix. Ouvrez vos fichiers sans Bottega et sauvegardez par simple copie.",
+      lede: "Le code propre à Bottega est sous licence MIT, sans analytique, suivi ni rapport de plantage. Vos fichiers restent dans le dossier de votre choix, chaque Agent se connecte avec votre propre compte, et Bottega Connect achemine le trafic entre vos appareils via un tunnel sans stockage centralisé de vos chats ni de vos fichiers.",
+      github: "Voir sur GitHub",
+      showcase: {
+        ariaLabel: "Code open source et tunnel sans stockage",
+        steps: {
+          source: {
+            title: "Open source, zéro télémétrie",
+            description:
+              "Le code propre à Bottega est sous licence MIT et sans suivi : votre usage n’atteint jamais nos serveurs, et les journaux restent locaux sauf export vers votre propre collecteur. Auditez les sources ou compilez votre version.",
+            note: "Les éditeurs intégrés (Canvas, Slides et Design System) gardent leurs licences : consultez-les avant toute distribution ou hébergement commercial.",
+          },
+          relay: {
+            title: "Connect transfère uniquement",
+            description:
+              "Lorsque vous pilotez votre ordinateur depuis votre téléphone via Bottega Connect, les échanges passent en direct par un tunnel sans stockage centralisé de vos chats ni de vos fichiers. Coupez-le à tout moment pour rester 100 % local.",
+          },
         },
-        relayOnly: {
-          title: "Connect en relais seul",
-          body: "La connexion à distance relaie les échanges entre vos appareils sans stockage centralisé de vos chats ni de vos fichiers.",
+        terminal: {
+          cloned: "Bottega cloné dans ./Bottega",
+          installed: "Dépendances installées",
+          noTracking: "Aucun paquet d’analyse ni de suivi",
         },
-        noTelemetry: {
-          title: "Aucune télémétrie",
-          body: "Aucun code de suivi ni d’analytique. Votre utilisation n’est jamais envoyée à nos serveurs.",
+        relayPanel: {
+          phoneTitle: "Votre téléphone",
+          phoneSub: "Prompts · Validations",
+          relayTitle: "Tunnel Connect",
+          relayStatus: "Transfert seul",
+          relaySub: "Aucun chat ni fichier stocké",
+          computerTitle: "Votre ordinateur",
+          computerSub: "Exécution et stockage locaux",
+          caption:
+            "Vos chats et fichiers de projet restent sur votre ordinateur, sans stockage centralisé.",
         },
-        accounts: {
-          title: "Vos comptes",
-          body: "Chaque Agent passe par sa CLI officielle avec votre compte ; Bottega ne stocke ni ne journalise vos identifiants.",
-        },
-        openSource: {
-          title: "Open source",
-          body: "Le code propre à Bottega est sous licence MIT : chacun peut le lire, l’auditer et le compiler.",
-        },
-      },
-      source: {
-        eyebrow: "Code et confidentialité",
-        title: "Open source. Aucune télémétrie.",
-        body: "Le code propre à Bottega est sous licence MIT et sans suivi : votre usage n’atteint jamais nos serveurs, et les journaux restent locaux sauf export vers votre propre collecteur. Les éditeurs intégrés (Canvas, Slides et Design System) gardent leurs licences : consultez-les avant toute distribution ou hébergement commercial.",
-        fork: "Forker sur GitHub",
-        browse: "Parcourir le code",
-        cloned: "Bottega cloné dans ./Bottega",
-        installed: "Dépendances installées",
-        noTracking: "Aucun paquet d’analyse ni de suivi",
       },
     },
     apps: {

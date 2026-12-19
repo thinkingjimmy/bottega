@@ -1,13 +1,17 @@
 /**
- * [INPUT]: Uses the localized open-source story copy (the step outputs)
+ * [INPUT]: Uses the localized open-source terminal copy (the step outputs)
  * [OUTPUT]: Exports TerminalFigure — fork, read the license, install, check for tracking packages and build Bottega, in a terminal card drawn as a product window
- * [POS]: Figure of the Open source story in the Trust section; the license and no-telemetry claims checked in the same window that builds your own version
+ * [POS]: Step 01 figure inside TrustShowcase; the license and no-telemetry claims checked in the same window that builds your own version
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { SiteCatalog } from "@/lib/i18n";
 
-export function TerminalFigure({ copy }: { copy: SiteCatalog["home"]["trust"]["source"] }) {
+export function TerminalFigure({
+  copy,
+}: {
+  copy: SiteCatalog["home"]["trust"]["showcase"]["terminal"];
+}) {
   // Each output sums up what the command shows; `pnpm why` prints nothing when no package matches.
   const steps = [
     { command: "gh repo fork thinkingjimmy/bottega --clone", mark: "✓", output: copy.cloned },
@@ -18,10 +22,10 @@ export function TerminalFigure({ copy }: { copy: SiteCatalog["home"]["trust"]["s
       mark: "✓",
       output: copy.noTracking,
     },
-    { command: "pnpm --filter desktop build", mark: "→", output: "out/Bottega.app" },
+    { command: "vp run dist:desktop:dmg", mark: "→", output: "release/" },
   ];
   return (
-    <div className="terminal terminal--figure">
+    <div className="terminal">
       <div className="terminal-titlebar">
         <span className="terminal-dots">
           <i />

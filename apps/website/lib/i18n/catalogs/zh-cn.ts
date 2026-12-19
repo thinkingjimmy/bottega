@@ -350,38 +350,38 @@ export const zhCN = {
     },
     trust: {
       title: ["代码开源，数据留在本机，", "不收集任何使用信息。"],
-      lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。项目文件保存在你指定的本地文件夹，Agent 直接用你的官方账号登录；使用 Bottega Connect 远程连接时，服务端只负责转发传输，不对对话和项目文件做中心化存储。",
-      claims: {
-        folder: {
-          title: "你的文件夹",
-          body: "保存在你指定的文件夹里。不用 Bottega 也能打开，直接复制就能备份。",
+      lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。项目文件保存在你指定的本地文件夹，Agent 直接用你的官方账号登录；使用 Bottega Connect 远程连接时，设备间通信经由隧道实时转发，不对对话和项目文件做中心化存储。",
+      github: "在 GitHub 查看",
+      showcase: {
+        ariaLabel: "开源透明与隧道转发边界",
+        steps: {
+          source: {
+            title: "MIT 开源，绝无遥测",
+            description:
+              "Bottega 自研代码采用 MIT 许可，不含任何追踪或统计代码：使用数据不会上传到我们的服务器，日志也仅留在本机（除非你自行配置导出）。随时可以审阅源码、核对依赖或自行编译。",
+            note: "内置的 Canvas、Slides 和 Design System 等编辑器保留各自许可，商业分发或托管前请先查阅。",
+          },
+          relay: {
+            title: "Connect 仅做转发传输",
+            description:
+              "开启 Bottega Connect 用手机远程控制电脑时，手机与电脑间的通信经由隧道实时转发，不对对话记录和项目文件做中心化存储；关闭连接仍可纯本地运行。",
+          },
         },
-        relayOnly: {
-          title: "Connect 仅做转发",
-          body: "远程连接时服务端只转发设备间通信，不对对话和项目文件做中心化存储。",
+        terminal: {
+          cloned: "已把 Bottega 克隆到 ./Bottega",
+          installed: "依赖已安装",
+          noTracking: "没有分析或跟踪相关的依赖",
         },
-        noTelemetry: {
-          title: "无遥测",
-          body: "不含任何统计和追踪代码，你的使用数据绝不会上传到我们的服务器。",
+        relayPanel: {
+          phoneTitle: "你的手机",
+          phoneSub: "发指令 · 批命令",
+          relayTitle: "Connect 隧道",
+          relayStatus: "仅实时转发",
+          relaySub: "不存对话 · 不存文件",
+          computerTitle: "你的电脑",
+          computerSub: "运行与本地落盘",
+          caption: "对话和项目文件留在你的电脑，不做中心化存储",
         },
-        accounts: {
-          title: "你的账号",
-          body: "每个 Agent 直接通过官方 CLI 登录你的账号，Bottega 不保存也不记录你的凭证。",
-        },
-        openSource: {
-          title: "开源",
-          body: "Bottega 自研代码 MIT 开源，任何人都可以查看、核对和自己编译。",
-        },
-      },
-      source: {
-        eyebrow: "源码与隐私",
-        title: "开源透明，绝无遥测。",
-        body: "Bottega 自研代码采用 MIT 许可，不含任何追踪代码：使用数据不会上传到我们的服务器，日志也仅留在本机（除非你自行配置导出）。内置的 Canvas、Slides 和 Design System 等编辑器保留各自许可，商业分发或托管前请先查阅。",
-        fork: "在 GitHub 上 fork",
-        browse: "浏览源码",
-        cloned: "已把 Bottega 克隆到 ./Bottega",
-        installed: "依赖已安装",
-        noTracking: "没有分析或跟踪相关的依赖",
       },
     },
     apps: {
