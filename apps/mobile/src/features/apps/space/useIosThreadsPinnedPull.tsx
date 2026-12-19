@@ -1,5 +1,5 @@
 /**
- * [INPUT]: iOS Threads list scroll lifecycle handlers, top content inset, split-view column width, route visibility, and real header filter state.
+ * [INPUT]: iOS Threads list scroll lifecycle handlers, top content inset, measured real UIKit header brand anchor, split-view column width, route visibility, and real header filter state.
  * [OUTPUT]: Composed overscroll pull handlers, inline pull-dot feedback below the real UIKit navigation bar, synchronized list-slide style, and the Variant A Pinned second-floor overlay for phones and split-view iPad/Duo sidebars.
  * [POS]: Isolates Bottega's iOS Threads pull-down Pinned launcher logic outside inherited HomeScreen.tsx and ThreadNavigationSidebar.tsx.
  * [PROTOCOL]: Update this header when making changes.
@@ -53,11 +53,13 @@ import {
   resolveIosCurtainSync,
   resolveIosScrollTopInset,
   shouldArmPinnedPull,
+  type IosPinnedHeaderAnchor,
   type PinnedFloorBounds,
   type PinnedHeaderFilterState,
 } from "./pinnedFloor.logic";
 import { useIosPinnedDockProgress } from "./pinnedFloorDockMotion";
 import { usePinnedFloorWorkspaceNavigation } from "./pinnedFloorNavigationContext";
+import { measureIosThreadsHeaderBrand } from "./pinnedHeaderAnchor";
 
 const PULL_BOUNCE_SETTLE_TIMEOUT_MS = 420;
 
@@ -99,7 +101,7 @@ export function useIosThreadsPinnedPull<
 }) {
   const { layout } = useAdaptiveWorkspaceLayout();
   const columnMetrics = useNativeColumnLayoutMetrics();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const paneRole = usePaneRole();
   const inSidebar = options.inSidebar === true || paneRole === "sidebar";
   const isFocused = useIsFocused();
@@ -136,8 +138,17 @@ export function useIosThreadsPinnedPull<
   const hostViewRef = useRef<ComponentRef<typeof View> | null>(null);
   const [measuredLeft, setMeasuredLeft] = useState<number | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  const [measuredBrandAnchor, setMeasuredBrandAnchor] = useState<IosPinnedHeaderAnchor | null>(
+    null,
+  );
   const [floorOpen, setFloorOpen] = useState(false);
   const [previousAllowed, setPreviousAllowed] = useState(allowed);
+
+  const fallbackColumnWidth =
+    options.columnWidth ?? columnMetrics?.width ?? nativeSidebarColumnWidth(layout);
+  const columnWidth =
+    options.columnWidth ?? columnMetrics?.width ?? measuredWidth ?? fallbackColumnWidth;
+  const activeSurfaceWidth = layout.usesSplitView ? columnWidth : windowWidth;
 
   if (previousAllowed !== allowed) {
     setPreviousAllowed(allowed);
@@ -169,17 +180,47 @@ export function useIosThreadsPinnedPull<
     [emptyScrollRef],
   );
 
+  const measureHeaderAnchor = useCallback((boundsLeft: number, surfaceWidth: number) => {
+    if (Platform.OS !== "ios") return;
+    measureIosThreadsHeaderBrand({
+      boundsLeft,
+      surfaceWidth,
+      onMeasured: (next) => {
+        setMeasuredBrandAnchor((prev) =>
+          prev !== null &&
+          Math.abs(prev.x - next.x) < 0.25 &&
+          Math.abs(prev.y - next.y) < 0.25 &&
+          Math.abs(prev.width - next.width) < 0.25 &&
+          Math.abs(prev.height - next.height) < 0.25
+            ? prev
+            : next,
+        );
+      },
+    });
+  }, []);
+
   const measureHostBounds = useCallback(() => {
-    if (!layout.usesSplitView) return;
+    if (!layout.usesSplitView) {
+      measureHeaderAnchor(0, windowWidth);
+      return;
+    }
     const node = hostViewRef.current;
-    if (!node || typeof node.measureInWindow !== "function") return;
+    if (!node || typeof node.measureInWindow !== "function") {
+      measureHeaderAnchor(measuredLeft ?? 0, activeSurfaceWidth);
+      return;
+    }
     node.measureInWindow((x, _y, width) => {
       if (Number.isFinite(x) && width > 0) {
-        setMeasuredLeft(Math.max(0, Math.round(x)));
-        setMeasuredWidth(Math.round(width));
+        const nextLeft = Math.max(0, Math.round(x));
+        const nextWidth = Math.round(width);
+        setMeasuredLeft(nextLeft);
+        setMeasuredWidth(nextWidth);
+        measureHeaderAnchor(nextLeft, nextWidth);
+      } else {
+        measureHeaderAnchor(measuredLeft ?? 0, activeSurfaceWidth);
       }
     });
-  }, [layout.usesSplitView]);
+  }, [activeSurfaceWidth, layout.usesSplitView, measureHeaderAnchor, measuredLeft, windowWidth]);
 
   const { upstreamHostRef } = options;
   const bindHost = useCallback(
@@ -269,18 +310,27 @@ export function useIosThreadsPinnedPull<
     ],
   );
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pre-measures split-column window bounds so the overlay aligns immediately
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pre-measures real UIKit brand anchor and split-column window bounds so the overlay aligns immediately
   useEffect(() => {
-    if (Platform.OS !== "ios" || !layout.usesSplitView || !surfaceVisible) return;
-    measureHostBounds();
-  }, [layout.usesSplitView, measureHostBounds, surfaceVisible]);
+    if (
+      Platform.OS !== "ios" ||
+      !surfaceVisible ||
+      windowHeight <= 0 ||
+      options.contentTopInset < 0
+    ) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      measureHostBounds();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [measureHostBounds, options.contentTopInset, surfaceVisible, windowHeight]);
 
   const beginPullDrag = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>, zeroInset: boolean) => {
       if (!active || floorOpen) return;
       clearPullBounceTimeout();
       clearEntryOverscrollTimeout();
-      measureHostBounds();
       const topInset = zeroInset
         ? 0
         : resolveIosScrollTopInset(event.nativeEvent.contentInset?.top, options.contentTopInset);
@@ -291,6 +341,9 @@ export function useIosThreadsPinnedPull<
       startedAtTopRef.current = offsetFromTop <= 4;
       armedHapticFiredRef.current = false;
       latestPullRef.current = 0;
+      if (startedAtTopRef.current) {
+        measureHostBounds();
+      }
     },
     [
       active,
@@ -436,10 +489,6 @@ export function useIosThreadsPinnedPull<
     [beginPullDrag, bindEmptyScroll, endPullDrag, updatePullScroll],
   );
 
-  const fallbackColumnWidth =
-    options.columnWidth ?? columnMetrics?.width ?? nativeSidebarColumnWidth(layout);
-  const columnWidth =
-    options.columnWidth ?? columnMetrics?.width ?? measuredWidth ?? fallbackColumnWidth;
   const bounds: PinnedFloorBounds | null = layout.usesSplitView
     ? {
         left: measuredLeft ?? 0,
@@ -487,6 +536,7 @@ export function useIosThreadsPinnedPull<
         open={floorOpen}
         visible={surfaceVisible}
         contentTopInset={options.contentTopInset}
+        measuredBrandAnchor={measuredBrandAnchor}
         curtainMotion={{
           curtainY,
           active: curtainActive,
