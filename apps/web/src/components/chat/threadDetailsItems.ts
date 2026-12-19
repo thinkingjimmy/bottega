@@ -10,12 +10,8 @@ export const THREAD_DETAILS_ITEMS = [
   { id: "openIn", label: msg("Open in editor"), defaultVisible: true },
   { id: "scripts", label: msg("Project scripts"), defaultVisible: true },
   { id: "branch", label: msg("Branch and pull request"), defaultVisible: true },
-  // bottega: Keep Git actions visible by default until Bottega decides on the new default.
-  {
-    id: "gitActions",
-    label: msg("Git actions"),
-    defaultVisible: isHidden("git-actions-hidden-default-and-stop-push"),
-  },
+  // bottega: Keep Git actions visible by default (2becd98570 partial adoption: Cancel push is enabled, default-hidden Git actions is not).
+  { id: "gitActions", label: msg("Git actions"), defaultVisible: true },
   { id: "repositories", label: msg("Repositories"), defaultVisible: true },
   {
     id: "changes",

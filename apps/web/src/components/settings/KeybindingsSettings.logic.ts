@@ -16,8 +16,6 @@ import {
   parseKeybindingWhenExpression,
   US_SHIFTED_TO_UNSHIFTED_KEYS,
 } from "@t3tools/shared/keybindings";
-// bottega: Hide turn-jump keybindings while thread-turn-jump-shortcuts waits for a product decision.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { foldSearchText } from "@t3tools/shared/path";
 import { mSource, msg, type Msg } from "gt-react";
 
@@ -323,13 +321,6 @@ export function groupKeybindingRows(
   });
 }
 
-function isHiddenKeybindingCommand(command: KeybindingCommand): boolean {
-  return (
-    (command === "thread.previousTurn" || command === "thread.nextTurn") &&
-    isHidden("thread-turn-jump-shortcuts")
-  );
-}
-
 export function buildKeybindingRows(
   keybindings: ResolvedKeybindingsConfig,
   platform = navigator.platform,
@@ -358,7 +349,6 @@ export function buildKeybindingRows(
   }
   const rowsById = new Map<string, KeybindingRow>();
   for (const [index, binding] of keybindings.entries()) {
-    if (isHiddenKeybindingCommand(binding.command)) continue;
     const defaultBinding = defaultBindingForBinding(binding, keybindings);
     const key = shortcutToKeybindingInput(binding.shortcut);
     const when = whenAstToExpression(binding.whenAst);
@@ -383,7 +373,7 @@ export function buildKeybindingRows(
   // List commands with no shortcut so search finds them and they can be assigned in place.
   const boundCommands = new Set(keybindings.map((binding) => binding.command));
   for (const command of STATIC_KEYBINDING_COMMANDS) {
-    if (boundCommands.has(command) || isHiddenKeybindingCommand(command)) continue;
+    if (boundCommands.has(command)) continue;
     const id = keybindingRowId(command, "", "");
     rowsById.set(id, {
       id,
@@ -555,11 +545,9 @@ export function buildKeybindingCommandOptions(
   for (const binding of keybindings) {
     commands.add(binding.command);
   }
-  return [...commands]
-    .filter((command) => !isHiddenKeybindingCommand(command))
-    .toSorted((left, right) =>
-      compareCommands(left, right, (command) => commandLabel(command, resolve)),
-    );
+  return [...commands].toSorted((left, right) =>
+    compareCommands(left, right, (command) => commandLabel(command, resolve)),
+  );
 }
 
 const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {

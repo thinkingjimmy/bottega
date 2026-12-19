@@ -3476,14 +3476,11 @@ export default function ChatView(props: ChatViewProps) {
       "thread.copyReference": ({ event }) => {
         if (!event.repeat) copyActiveThreadReference();
       },
-      // bottega: Hide turn-jump shortcuts while thread-turn-jump-shortcuts waits for a product decision.
       "thread.previousTurn": ({ event }) =>
-        !isHidden("thread-turn-jump-shortcuts") &&
         !event.isComposing &&
         event.keyCode !== 229 &&
         turnNavigationRef.current?.step("previous") === true,
       "thread.nextTurn": ({ event }) =>
-        !isHidden("thread-turn-jump-shortcuts") &&
         !event.isComposing &&
         event.keyCode !== 229 &&
         turnNavigationRef.current?.step("next") === true,
@@ -3670,9 +3667,7 @@ export default function ChatView(props: ChatViewProps) {
   const markInlineComposerFocused = useStableCallback(() => {
     focusedMessageEditRef.current = messageEdit?.draftId ?? null;
   });
-  // bottega: /fork slash command waits for a product decision.
   const forkEnabled = Boolean(
-    !isHidden("composer-fork-slash-command") &&
     activeThread &&
     canRunThreadCommand &&
     canOperateThread &&
@@ -5164,11 +5159,9 @@ export default function ChatView(props: ChatViewProps) {
           sheet={shouldUsePlanSidebarSheet}
           workspaceLayoutElement={workspaceLayoutElement}
           // `undefined` selects the hook's single app-wide key.
-          // bottega: Shared right panel width waits for a product decision.
+          // bottega: Shared panel width applies only to the standard right panel; Multi-column cards are rendered separately via MultiColumnWorkspaceShell and always keep per-thread column weights.
           widthStorageKey={
-            !isHidden("shared-right-panel-width-setting") && settings.sharedPanelWidth
-              ? undefined
-              : `t3code:preview-panel-width:${activeThreadKey}`
+            settings.sharedPanelWidth ? undefined : `t3code:preview-panel-width:${activeThreadKey}`
           }
           sheetAnimationDurationMs={panelAnimationsActive ? panelAnimationDurationMs : 0}
           onCloseSheet={closePreviewPanelStable}

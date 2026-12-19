@@ -741,6 +741,7 @@
   "0832a03c4dc5eac4": "Hilo creado",
   "0835c108d19201de": "Ejecutar en",
   "083607c9731cf2e5": "dev nightly latest canal ilustración píldora etiqueta ocultar ninguno",
+  "08374c527f7053a1": "Usa un mismo ancho para el panel derecho en todos los hilos. Si está desactivado, cada hilo conserva su propio ancho. No se aplica al diseño Multicolumna.",
   "083d5ea0ddfdc86c": "No se pudo leer este archivo.",
   "08434be2072a0dad": "Aún no hay favoritos",
   "08450a53b35a1bec": ["Actualizando ", ["count"], " entornos…"],

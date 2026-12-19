@@ -1,18 +1,21 @@
 /**
- * [INPUT]: Strained host snapshots, hide choices, and thread navigation callback.
- * [OUTPUT]: HostPressureTopNotice combining the persistent top push banner and native Sheet detail view.
+ * [INPUT]: Strained host snapshots, hide choices, thread navigation callback, and React Navigation for ThreadHandoff.
+ * [OUTPUT]: HostPressureTopNotice combining the persistent top push banner and native Sheet detail view with Move and Force stop controls.
  * [POS]: Replaces the expanding bottom host-pressure pill with a non-expanding top banner + native Sheet.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import { useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { HostPressureHide } from "@t3tools/client-runtime/host-pressure-dismissals";
+import { threadCanMoveNow } from "@t3tools/client-runtime/state/peerLinks";
 import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
 import {
   type EnvironmentId,
   type HostPressureAgent,
   type RunId,
+  type ThreadId,
   hostPressureRanking,
 } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
@@ -28,6 +31,7 @@ import { Sheet } from "../../../components/ui/Sheet";
 import { cn } from "../../../lib/cn";
 import { useQuietThreadShell } from "../../../state/entities";
 import { orchestrationEnvironment } from "../../../state/orchestration";
+import { useCanMoveThreads } from "../../../state/threadHandoff";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { hostPressureAgentUsage } from "../../home/hostPressureAgentUsage";
 import {
@@ -47,6 +51,11 @@ export type OpenHostPressureThread = (target: {
   readonly threadId: string;
 }) => void;
 
+type MoveHostPressureThread = (target: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+}) => void;
+
 export function HostPressureTopNotice(props: {
   readonly strained: ReadonlyArray<StrainedHost>;
   readonly canHideUntilClear: boolean;
@@ -55,6 +64,7 @@ export function HostPressureTopNotice(props: {
 }) {
   const gt = useGT();
   const resolve = useMessages();
+  const navigation = useNavigation();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const summary = hostPressureBannerSummary(props.strained, resolve);
@@ -69,6 +79,11 @@ export function HostPressureTopNotice(props: {
   const openThreadAndClose: OpenHostPressureThread = (target) => {
     setSheetOpen(false);
     props.onOpenThread(target);
+  };
+
+  const moveThreadAndClose: MoveHostPressureThread = (target) => {
+    setSheetOpen(false);
+    navigation.navigate("ThreadHandoff", target);
   };
 
   const bannerKey = props.strained
@@ -106,6 +121,7 @@ export function HostPressureTopNotice(props: {
           onClose={() => setSheetOpen(false)}
           onHide={hideAndClose}
           onOpenThread={openThreadAndClose}
+          onMoveThread={moveThreadAndClose}
         />
       ) : null}
     </>
@@ -118,6 +134,7 @@ function HostPressureSheet(props: {
   readonly onClose: () => void;
   readonly onHide: (choice: HostPressureHide) => void;
   readonly onOpenThread: OpenHostPressureThread;
+  readonly onMoveThread: MoveHostPressureThread;
 }) {
   const gt = useGT();
   const resolve = useMessages();
@@ -137,6 +154,7 @@ function HostPressureSheet(props: {
             key={entry.environmentId}
             entry={entry}
             onOpenThread={props.onOpenThread}
+            onMoveThread={props.onMoveThread}
           />
         ))}
 
@@ -205,6 +223,7 @@ function HostPressureSheet(props: {
 function MachinePressureSection(props: {
   readonly entry: StrainedHost;
   readonly onOpenThread: OpenHostPressureThread;
+  readonly onMoveThread: MoveHostPressureThread;
 }) {
   const resolve = useMessages();
   const { entry } = props;
@@ -247,7 +266,9 @@ function MachinePressureSection(props: {
           agent={agent}
           rankedBy={rankedBy}
           canForceStop={entry.canForceStop}
+          canMove={entry.canMove}
           onOpenThread={props.onOpenThread}
+          onMoveThread={props.onMoveThread}
         />
       ))}
     </ListSection>
@@ -259,7 +280,9 @@ function HostPressureAgentItem(props: {
   readonly agent: HostPressureAgent;
   readonly rankedBy: "memory" | "cpu";
   readonly canForceStop: boolean;
+  readonly canMove: boolean;
   readonly onOpenThread: OpenHostPressureThread;
+  readonly onMoveThread: MoveHostPressureThread;
 }) {
   const gt = useGT();
   const threadId = props.agent.threadId;
@@ -273,6 +296,11 @@ function HostPressureAgentItem(props: {
     reportFailure: false,
   });
   const [stopping, setStopping] = useState(false);
+  const canMove =
+    useCanMoveThreads(props.environmentId) &&
+    props.canMove &&
+    thread !== null &&
+    threadCanMoveNow(thread);
 
   const name =
     thread?.title ??
@@ -291,49 +319,78 @@ function HostPressureAgentItem(props: {
     }
   };
 
+  const showMove = threadId !== null && canMove;
+  const showForceStop = threadId !== null && props.canForceStop && permitted;
+  const hasActions = showMove || showForceStop;
+
   return (
-    <View className="min-h-[48px] flex-row items-center gap-3 border-t border-border-subtle bg-grouped-card px-4 py-3">
-      <Pressable
-        accessibilityRole={threadId === null ? undefined : "link"}
-        disabled={threadId === null}
-        onPress={() =>
-          threadId === null
-            ? undefined
-            : props.onOpenThread({ environmentId: props.environmentId, threadId })
-        }
-        className="min-w-0 flex-1 active:opacity-70"
-      >
-        <AppText textRole="footnote" numberOfLines={1} className="font-t3-medium text-foreground">
-          {name}
-        </AppText>
-      </Pressable>
-      <AppText textRole="footnote" className="tabular-nums text-foreground-muted">
-        {usage}
-      </AppText>
-      {threadId !== null && props.canForceStop && permitted ? (
+    <View
+      className={cn(
+        "min-h-[48px] border-t border-border-subtle bg-grouped-card px-4",
+        hasActions ? "gap-1 pt-3 pb-1" : "justify-center py-3",
+      )}
+    >
+      <View className="flex-row items-center gap-3">
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={gt`Force stop ${{ name }}`}
-          disabled={stopping}
-          hitSlop={8}
-          onPress={() => {
-            const latestRun = thread?.latestRun ?? null;
-            const runId =
-              latestRun !== null && latestRun.status !== "queued" ? latestRun.runId : null;
-            Dialog.confirm({
-              title: gt`Force stop the agent?`,
-              message: gt`Force stop kills ${{ name }}'s processes and ends its turn.`,
-              confirmText: gt`Force stop`,
-              destructive: true,
-              onConfirm: () => void forceStop(threadId, runId),
-            });
-          }}
-          className={cn("active:opacity-70", stopping && "opacity-50")}
+          accessibilityRole={threadId === null ? undefined : "link"}
+          disabled={threadId === null}
+          onPress={() =>
+            threadId === null
+              ? undefined
+              : props.onOpenThread({ environmentId: props.environmentId, threadId })
+          }
+          className="min-w-0 flex-1 active:opacity-70"
         >
-          <AppText textRole="footnote" className="font-t3-semibold text-danger-foreground">
-            {stopping ? gt`Stopping...` : gt`Force stop`}
+          <AppText textRole="footnote" numberOfLines={1} className="font-t3-medium text-foreground">
+            {name}
           </AppText>
         </Pressable>
+        <AppText textRole="footnote" className="shrink-0 tabular-nums text-foreground-muted">
+          {usage}
+        </AppText>
+      </View>
+      {hasActions ? (
+        <View className="flex-row flex-wrap items-center justify-end gap-x-4 gap-y-1">
+          {showMove ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt`Move ${{ name }} to another machine`}
+              onPress={() => props.onMoveThread({ environmentId: props.environmentId, threadId })}
+              className="min-h-[44px] min-w-[44px] items-center justify-center px-1 active:opacity-70"
+            >
+              <AppText textRole="footnote" className="font-t3-semibold text-foreground">
+                {gt`Move`}
+              </AppText>
+            </Pressable>
+          ) : null}
+          {showForceStop ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt`Force stop ${{ name }}`}
+              disabled={stopping}
+              onPress={() => {
+                const latestRun = thread?.latestRun ?? null;
+                const runId =
+                  latestRun !== null && latestRun.status !== "queued" ? latestRun.runId : null;
+                Dialog.confirm({
+                  title: gt`Force stop the agent?`,
+                  message: gt`Force stop kills ${{ name }}'s processes and ends its turn.`,
+                  confirmText: gt`Force stop`,
+                  destructive: true,
+                  onConfirm: () => void forceStop(threadId, runId),
+                });
+              }}
+              className={cn(
+                "min-h-[44px] min-w-[44px] items-center justify-center px-1 active:opacity-70",
+                stopping && "opacity-50",
+              )}
+            >
+              <AppText textRole="footnote" className="font-t3-semibold text-danger-foreground">
+                {stopping ? gt`Stopping...` : gt`Force stop`}
+              </AppText>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

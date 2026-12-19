@@ -19,6 +19,7 @@ export interface StrainedHost {
   /** Severe kinds this device has not hidden, most actionable first. */
   readonly kinds: ReadonlyArray<HostPressureKind>;
   readonly canForceStop: boolean;
+  readonly canMove: boolean;
 }
 
 export interface HostPressureBannerSummary {

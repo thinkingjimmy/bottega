@@ -1,6 +1,4 @@
 import { CALM_HOST_PRESSURE, EnvironmentId, type HostPressure, ThreadId } from "@t3tools/contracts";
-// bottega: Moving heavy threads off an overloaded machine waits for a product decision.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -126,22 +124,18 @@ describe("SidebarHostPressureWarning", () => {
     expect(screen.container.textContent).toBe("cups is overloaded");
   });
 
-  // bottega: Moving heavy threads off an overloaded machine waits for a product decision.
-  it.skipIf(isHidden("host-pressure-move-heavy-threads"))(
-    "offers to move an idle heavy thread to another machine",
-    async () => {
-      using _shell = { [Symbol.dispose]: () => (state.shell = null) };
-      state.shell = { ...idleShell, source: {} };
-      setup({ cups: { memory: "severe" } });
-      await using screen = await render(<SidebarHostPressureWarning />);
-      await screen.getByRole("button", { name: "cups is low on memory" }).click();
-      await page.getByRole("button", { name: "Move", exact: true }).click();
-      expect(state.openHandoff).toHaveBeenCalledWith({
-        environmentId: "cups",
-        threadId: "cups-thread",
-      });
-    },
-  );
+  it("offers to move an idle heavy thread to another machine", async () => {
+    using _shell = { [Symbol.dispose]: () => (state.shell = null) };
+    state.shell = { ...idleShell, source: {} };
+    setup({ cups: { memory: "severe" } });
+    await using screen = await render(<SidebarHostPressureWarning />);
+    await screen.getByRole("button", { name: "cups is low on memory" }).click();
+    await page.getByRole("button", { name: "Move", exact: true }).click();
+    expect(state.openHandoff).toHaveBeenCalledWith({
+      environmentId: "cups",
+      threadId: "cups-thread",
+    });
+  });
 
   it.each([
     ["a follow-up is held after Stop", { source: { handoffBlocked: true } }, true],

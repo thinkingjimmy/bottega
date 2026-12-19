@@ -35,6 +35,7 @@ function strainedHost(overrides: Partial<StrainedHost> = {}): StrainedHost {
     pressure: pressure({ cpu: "severe" }),
     kinds: ["cpu"],
     canForceStop: true,
+    canMove: true,
     ...overrides,
   };
 }

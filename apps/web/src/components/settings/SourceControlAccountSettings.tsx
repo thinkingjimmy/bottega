@@ -1,8 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProjectId, SourceControlProviderAuth } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-// bottega: Per-owner and per-repository source control account rules wait for a product decision.
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { BookMarkedIcon, EyeIcon, EyeOffIcon, PlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { T, useGT, Var } from "gt-react";
@@ -273,9 +271,7 @@ export function SourceControlAccountSettings({
   const groups = withSavedRuleHosts(groupHostAccounts(auth.accounts ?? []), hosts);
   const writable = useAtomValue(serverEnvironment.updateSettings.permissionAtom(environmentId));
   const projects = useAtomValue(environmentProjects.projectsAtom);
-  // bottega: Per-owner and per-repository source control account rules wait for a product decision.
-  const accountRulesEnabled =
-    credentials.accountRules === true && !isHidden("source-control-account-rules");
+  const accountRulesEnabled = credentials.accountRules === true;
   const identities = accountRulesEnabled
     ? projects
         .filter((project) => project.environmentId === environmentId)
@@ -593,11 +589,7 @@ export function ProjectSourceControlAccountRow({
     project?.repositoryIdentity?.provider === undefined
       ? undefined
       : sourceControlClients.find(project.repositoryIdentity.provider);
-  // bottega: Per-owner and per-repository source control account rules wait for a product decision.
-  const ruled =
-    !isHidden("source-control-account-rules") && definition?.credentials?.accountRules === true
-      ? definition
-      : undefined;
+  const ruled = definition?.credentials?.accountRules === true ? definition : undefined;
   const discovery = useEnvironmentQuery(
     ruled === undefined ? null : sourceControlEnvironment.discovery({ environmentId, input: {} }),
   );

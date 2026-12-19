@@ -900,7 +900,10 @@ export function ConnectDeviceDetailPanel({
             <T>Check that the code on the other device matches before allowing it to connect:</T>
           </p>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
-            <span className="font-mono text-base font-semibold tracking-widest text-foreground">
+            <span
+              data-broadcast-private
+              className="font-mono text-base font-semibold tracking-widest text-foreground"
+            >
               {device.pendingRequest.connectDeviceRequest?.verificationCode ?? ""}
             </span>
             <div className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Host pressure atoms, environment connection presentations, local dismissal storage, router location/navigation, and toastManager.
- * [OUTPUT]: HostPressureToastCoordinator surfacing severe memory and disk pressure in Bottega's PC bottom-right universal toast slot.
+ * [INPUT]: Host pressure atoms, environment connection presentations, thread shells, handoff availability, local dismissal storage, router location/navigation, and toastManager.
+ * [OUTPUT]: HostPressureToastCoordinator surfacing severe memory and disk pressure in Bottega's PC bottom-right universal toast slot with expandable Move and Force stop controls.
  * [POS]: Mounted in __root.tsx appHosts so host resource alerts stay out of the sidebar footer and offer scoped settings links or expandable memory-agent controls.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import {
   hideHostPressure,
   macOSMemoryMessage,
 } from "@t3tools/client-runtime/host-pressure-dismissals";
+import { hostReportsMoveBlockers, threadCanMoveNow } from "@t3tools/client-runtime/state/peerLinks";
 import type { EnvironmentId, HostPressureAgent } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -24,8 +25,9 @@ import { stackedThreadToast } from "~/components/ui/toastHelpers";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { formatBytes } from "~/lib/formatBytes";
-import { useServerConfigs, useThreadShell } from "~/state/entities";
+import { useQuietThreadShell, useServerConfigs } from "~/state/entities";
 import { environmentHostPressureAtom, environmentPresentations } from "~/state/presentation";
+import { canMoveThreadsAtom, openThreadHandoffDialog } from "~/state/threadHandoff";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
 import {
@@ -44,8 +46,11 @@ function HostPressureToastAgentRow(props: {
   const navigate = useNavigate();
   const threadId = props.agent.threadId;
   const threadRef = threadId === null ? null : scopeThreadRef(props.environmentId, threadId);
-  const thread = useThreadShell(threadRef);
+  const thread = useQuietThreadShell(threadRef);
   const forceStop = useForceStopThread(props.environmentId);
+  const reportsBlockers = hostReportsMoveBlockers(useServerConfigs().get(props.environmentId));
+  const canMoveThreads = useAtomValue(canMoveThreadsAtom(props.environmentId));
+  const canMove = canMoveThreads && reportsBlockers && thread !== null && threadCanMoveNow(thread);
   const name =
     thread?.title ??
     (threadId === null ? gt`${{ agent: props.agent.agent }} (shared)` : props.agent.agent);
@@ -72,6 +77,11 @@ function HostPressureToastAgentRow(props: {
       <span className="shrink-0 text-muted-foreground tabular-nums">
         {formatBytes(props.agent.memoryBytes)}
       </span>
+      {threadRef !== null && canMove ? (
+        <InlineButton tone="muted" onClick={() => openThreadHandoffDialog(threadRef)}>
+          <T>Move</T>
+        </InlineButton>
+      ) : null}
       {threadId !== null && forceStop.canForceStop ? (
         <InlineButton
           tone="muted"
