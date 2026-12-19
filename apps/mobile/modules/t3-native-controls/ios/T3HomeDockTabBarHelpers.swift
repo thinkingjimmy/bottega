@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Fixed iOS home dock tab descriptors and bundled PR/Issue custom icons.
- * [OUTPUT]: Built UITabBarItems including the vector-drawn Track (PR arc + Issue ring-dot) icon.
+ * [INPUT]: Fixed iOS home dock tab descriptors and bundled Issue fallback icon.
+ * [OUTPUT]: Built UITabBarItems with SF-calibrated Space (3 rounded squares + 1 circle) and Pull Request outline/filled icons.
  * [POS]: Isolates Bottega's home dock UITabBar item builder outside inherited T3SidebarTabBarView.swift.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,7 +16,7 @@ internal final class T3HomeDockTabBarHelper {
 
   func buildDescriptors(
     _ descriptors: [[String: Any]],
-    pullRequestIcon: UIImage?,
+    pullRequestIcon _: UIImage?,
     issueIcon: UIImage?,
     standardIcon: (UIImage?) -> UIImage?
   ) -> BuiltDescriptors {
@@ -35,16 +35,14 @@ internal final class T3HomeDockTabBarHelper {
         symbol: symbol,
         customIcon: customIcon,
         filled: false,
-        pullRequestIcon: pullRequestIcon,
         issueIcon: issueIcon
       )
       let selectedImage: UIImage?
-      if selectedSymbol != nil || customIcon == "track" {
+      if let selectedSymbol {
         selectedImage = Self.resolveIcon(
-          symbol: selectedSymbol ?? symbol,
+          symbol: selectedSymbol,
           customIcon: customIcon,
           filled: true,
-          pullRequestIcon: pullRequestIcon,
           issueIcon: issueIcon
         )
       } else {
@@ -67,71 +65,114 @@ internal final class T3HomeDockTabBarHelper {
     return BuiltDescriptors(items: items, itemsByTab: itemsByTab, order: order)
   }
 
-  static func renderTrackIcon(filled: Bool) -> UIImage {
+  static func renderSpaceIcon(filled: Bool) -> UIImage {
     let size = CGSize(width: 24, height: 24)
-    let strokeWidth: CGFloat = filled ? 2.1 : 1.85
     return UIGraphicsImageRenderer(size: size).image { _ in
       UIColor.black.setStroke()
       UIColor.black.setFill()
 
-      // Top-right Issue ring + center dot.
-      let issueRing = UIBezierPath(
-        arcCenter: CGPoint(x: 17, y: 7.5),
-        radius: 3.5,
+      if filled {
+        let squares = [
+          CGRect(x: 1.7, y: 1.7, width: 9.2, height: 9.2),
+          CGRect(x: 13.1, y: 1.7, width: 9.2, height: 9.2),
+          CGRect(x: 1.7, y: 13.1, width: 9.2, height: 9.2),
+        ]
+        for rect in squares {
+          UIBezierPath(roundedRect: rect, cornerRadius: 2.5).fill()
+        }
+        UIBezierPath(
+          arcCenter: CGPoint(x: 17.7, y: 17.7),
+          radius: 4.7,
+          startAngle: 0,
+          endAngle: .pi * 2,
+          clockwise: true
+        ).fill()
+        return
+      }
+
+      let strokeWidth: CGFloat = 1.58
+      let squares = [
+        CGRect(x: 2.3, y: 2.3, width: 7.9, height: 7.9),
+        CGRect(x: 13.8, y: 2.3, width: 7.9, height: 7.9),
+        CGRect(x: 2.3, y: 13.8, width: 7.9, height: 7.9),
+      ]
+      for rect in squares {
+        let path = UIBezierPath(roundedRect: rect, cornerRadius: 2.0)
+        path.lineWidth = strokeWidth
+        path.stroke()
+      }
+      let circle = UIBezierPath(
+        arcCenter: CGPoint(x: 17.75, y: 17.75),
+        radius: 4.05,
         startAngle: 0,
         endAngle: .pi * 2,
         clockwise: true
       )
-      issueRing.lineWidth = strokeWidth
-      issueRing.stroke()
+      circle.lineWidth = strokeWidth
+      circle.stroke()
+    }.withRenderingMode(.alwaysTemplate)
+  }
 
-      let dotRadius: CGFloat = filled ? 1.35 : 1.15
-      UIBezierPath(
-        arcCenter: CGPoint(x: 17, y: 7.5),
-        radius: dotRadius,
-        startAngle: 0,
-        endAngle: .pi * 2,
-        clockwise: true
-      ).fill()
+  static func renderPullRequestIcon(filled: Bool) -> UIImage {
+    let size = CGSize(width: 24, height: 24)
+    let strokeWidth: CGFloat = filled ? 1.92 : 1.62
+    let nodeRadius: CGFloat = filled ? 3.45 : 2.55
+    return UIGraphicsImageRenderer(size: size).image { _ in
+      UIColor.black.setStroke()
+      UIColor.black.setFill()
 
-      // Left PR trunk nodes.
-      for centerY in [CGFloat(6.5), CGFloat(17.5)] {
+      let nodes = [
+        CGPoint(x: 5.6, y: 4.6),
+        CGPoint(x: 5.6, y: 19.4),
+        CGPoint(x: 18.4, y: 19.4),
+      ]
+      for center in nodes {
         let node = UIBezierPath(
-          arcCenter: CGPoint(x: 6.5, y: centerY),
-          radius: 2.15,
+          arcCenter: center,
+          radius: nodeRadius,
           startAngle: 0,
           endAngle: .pi * 2,
           clockwise: true
         )
-        node.lineWidth = strokeWidth
-        if filled { node.fill() }
-        node.stroke()
+        if filled {
+          node.fill()
+        } else {
+          node.lineWidth = strokeWidth
+          node.stroke()
+        }
       }
 
-      // Vertical PR stem.
       let stem = UIBezierPath()
-      stem.move(to: CGPoint(x: 6.5, y: 8.65))
-      stem.addLine(to: CGPoint(x: 6.5, y: 15.35))
+      stem.move(to: CGPoint(x: 5.6, y: 7.15))
+      stem.addLine(to: CGPoint(x: 5.6, y: 16.85))
       stem.lineWidth = strokeWidth
       stem.lineCapStyle = .round
       stem.stroke()
 
-      // Connecting arc from bottom PR node up toward the Issue ring.
-      let arc = UIBezierPath()
-      arc.move(to: CGPoint(x: 8.65, y: 17.5))
-      arc.addLine(to: CGPoint(x: 13.8, y: 17.5))
-      arc.addArc(
-        withCenter: CGPoint(x: 13.8, y: 14.3),
-        radius: 3.2,
-        startAngle: .pi / 2,
-        endAngle: 0,
+      let branch = UIBezierPath()
+      branch.move(to: CGPoint(x: 18.4, y: 16.85))
+      branch.addLine(to: CGPoint(x: 18.4, y: 8.4))
+      branch.addArc(
+        withCenter: CGPoint(x: 14.6, y: 8.4),
+        radius: 3.8,
+        startAngle: 0,
+        endAngle: -.pi / 2,
         clockwise: false
       )
-      arc.addLine(to: CGPoint(x: 17, y: 12.5))
-      arc.lineWidth = strokeWidth
-      arc.lineCapStyle = .round
-      arc.lineJoinStyle = .round
-      arc.stroke()
+      branch.addLine(to: CGPoint(x: 11.4, y: 4.6))
+      branch.lineWidth = strokeWidth
+      branch.lineCapStyle = .round
+      branch.lineJoinStyle = .round
+      branch.stroke()
+
+      let chevron = UIBezierPath()
+      chevron.move(to: CGPoint(x: 13.8, y: 2.2))
+      chevron.addLine(to: CGPoint(x: 11.0, y: 4.6))
+      chevron.addLine(to: CGPoint(x: 13.8, y: 7.0))
+      chevron.lineWidth = strokeWidth
+      chevron.lineCapStyle = .round
+      chevron.lineJoinStyle = .round
+      chevron.stroke()
     }.withRenderingMode(.alwaysTemplate)
   }
 
@@ -139,12 +180,16 @@ internal final class T3HomeDockTabBarHelper {
     symbol: String,
     customIcon: String?,
     filled: Bool,
-    pullRequestIcon: UIImage?,
     issueIcon: UIImage?
   ) -> UIImage? {
-    if customIcon == "pullRequest" { return pullRequestIcon }
-    if customIcon == "issue" { return issueIcon }
-    if customIcon == "track" { return renderTrackIcon(filled: filled) }
+    if customIcon == "space" { return renderSpaceIcon(filled: filled) }
+    if customIcon == "track" || customIcon == "pullRequest" {
+      return renderPullRequestIcon(filled: filled)
+    }
+    if customIcon == "issue" {
+      let sfName = filled ? "smallcircle.filled.circle.fill" : "smallcircle.filled.circle"
+      return UIImage(systemName: sfName) ?? issueIcon
+    }
     return UIImage(systemName: symbol) ?? UIImage(systemName: "app")
   }
 }

@@ -40,7 +40,6 @@ describe("homeDockSlots.logic", () => {
       ["track", "tab:track", "Track", false],
       ["settings", "tab:settings", "Settings", false],
     ]);
-    expect(state.slots[1]?.icon).toBe("rectangle.3.group");
     expect(state.slots[2]?.icon).toBe("git.track");
     expect(state.slots[2]?.selectedIcon).toBe("git.track.fill");
     expect(state.slots[2]?.customIcon).toBe("track");
@@ -112,10 +111,12 @@ describe("homeDockSlots.logic", () => {
     });
     expect(prOnly.slots.map((slot) => [slot.key, slot.customIcon, slot.label])).toEqual([
       ["tab:threads", undefined, "Chats"],
-      ["tab:space", undefined, "Space"],
+      ["tab:space", "space", "Space"],
       ["tab:pullRequests", "pullRequest", "Pull requests"],
       ["tab:settings", undefined, "Settings"],
     ]);
+    expect(prOnly.slots[2]?.icon).toBe("git.track");
+    expect(prOnly.slots[2]?.selectedIcon).toBe("git.track.fill");
     expect(prOnly.activeIndex).toBe(2);
 
     const issuesOnly = resolveHomeDockSlots({
@@ -127,10 +128,12 @@ describe("homeDockSlots.logic", () => {
     });
     expect(issuesOnly.slots.map((slot) => [slot.key, slot.customIcon, slot.label])).toEqual([
       ["tab:threads", undefined, "Chats"],
-      ["tab:space", undefined, "Space"],
+      ["tab:space", "space", "Space"],
       ["tab:issues", "issue", "Issues"],
       ["tab:settings", undefined, "Settings"],
     ]);
+    expect(issuesOnly.slots[2]?.icon).toBe("git.issue");
+    expect(issuesOnly.slots[2]?.selectedIcon).toBe("git.issue.fill");
     expect(issuesOnly.activeIndex).toBe(2);
 
     const neither = resolveHomeDockSlots({
@@ -181,7 +184,9 @@ describe("homeDockSlots.logic", () => {
       {
         id: "space",
         label: "Space",
-        symbol: "rectangle.3.group",
+        symbol: "bottega.space",
+        selectedSymbol: "bottega.space.fill",
+        customIcon: "space",
       },
       {
         id: "track",

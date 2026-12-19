@@ -11,8 +11,10 @@ import IconRobot from "@tabler/icons-react-native/IconRobot";
 import IconUserExclamation from "@tabler/icons-react-native/IconUserExclamation";
 import { SymbolView as ExpoSymbolView } from "expo-symbols";
 import { withUniwind } from "uniwind";
-// bottega: Register bespoke Track dock glyph (PR arc + Issue ring-dot).
+// bottega: Register bespoke Space and calibrated Pull Request dock glyphs.
+import { SpaceTabIcon, SpaceTabIconFilled } from "../../features/apps/workspace/SpaceTabIcon";
 import { TrackTabIcon, TrackTabIconFilled } from "../../features/apps/workspace/TrackTabIcon";
+import IconCircleDotFilled from "@tabler/icons-react-native/IconCircleDotFilled";
 import type { AppSymbolViewProps } from "./AppSymbol.android";
 
 export type { SFSymbol } from "expo-symbols";
@@ -28,7 +30,10 @@ const CUSTOM_ICONS = {
   "git.pull-request.draft": IconGitPullRequestDraft,
   "git.commit": IconGitCommit,
   "git.issue": IconCircleDot,
-  // bottega: Register bespoke Track dock glyph (PR arc + Issue ring-dot).
+  // bottega: Register bespoke Space, Issue filled, and calibrated PR dock glyphs.
+  "git.issue.fill": IconCircleDotFilled,
+  "bottega.space": SpaceTabIcon,
+  "bottega.space.fill": SpaceTabIconFilled,
   "git.track": TrackTabIcon,
   "git.track.fill": TrackTabIconFilled,
   robot: IconRobot,
