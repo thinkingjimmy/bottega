@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { CommandId, EnvironmentId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts";
+import {
+  CommandId,
+  EnvironmentId,
+  MessageId,
+  ProjectId,
+  RunId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts";
 import type { QueuedThreadMessage } from "../../state/thread-outbox-model";
 import {
   appendAcceptedThreadMessages,
@@ -128,5 +136,88 @@ describe("pending timeline messages", () => {
     expect(appendPendingThreadMessages([], [], shown).map((entry) => entry.id)).toEqual([
       "waiting",
     ]);
+  });
+
+  // bottega: Verify turn-level PR consolidation across folds, steers, independent notifications, and cache invalidation.
+  it("consolidates repeated turn PR links across folds and steers while isolating independent notifications", () => {
+    const group = createThreadFeedGrouping();
+    const run1 = RunId.make("run-1");
+    const notifRun = RunId.make("run-notif");
+    const prUrl = "https://github.com/thinkingjimmy/bottega/pull/260";
+    const [rawPrompt] = appendPendingThreadMessages([], [], [pending("prompt")]);
+    if (rawPrompt?.type !== "message") throw new Error("Expected prompt row");
+    const prompt = {
+      ...rawPrompt,
+      message: { ...rawPrompt.message, runId: run1 },
+    };
+    const sent = {
+      type: "sent-message" as const,
+      id: "sent-1",
+      createdAt: "2026-12-19T00:01:00.000Z",
+      runId: run1,
+      itemId: TurnItemId.make("item-sent-1"),
+      text: `PR [#260](${prUrl}) 已创建并关联，正在清理临时 worktree。`,
+    };
+    const interveningFold = {
+      type: "run-fold" as const,
+      id: `run-fold:${run1}`,
+      createdAt: "2026-12-19T00:01:15.000Z",
+      runId: run1,
+      label: "Worked for 15s",
+      expanded: false,
+    };
+    const steer = {
+      ...prompt,
+      id: "steer-1",
+      message: {
+        ...prompt.message,
+        id: MessageId.make("steer-1"),
+        inputIntent: "steer" as const,
+        text: "Confirm worktree cleanup",
+      },
+    };
+    const finalStreaming = {
+      ...prompt,
+      id: "reply-final",
+      message: {
+        ...prompt.message,
+        id: MessageId.make("reply-final"),
+        role: "assistant" as const,
+        runId: run1,
+        text: `已完成推送：\n- PR: ${prUrl}`,
+        streaming: true,
+      },
+    };
+    const finalSettled = {
+      ...finalStreaming,
+      message: { ...finalStreaming.message, streaming: false },
+    };
+    const notifReply = {
+      ...prompt,
+      id: "reply-notif",
+      message: {
+        ...prompt.message,
+        id: MessageId.make("reply-notif"),
+        role: "assistant" as const,
+        runId: notifRun,
+        text: "Independent notification without tools.",
+        streaming: false,
+      },
+    };
+
+    const whileStreaming = group([prompt, sent, interveningFold, steer, finalStreaming], {});
+    expect(whileStreaming[1]?.pullRequestMentions?.map((mention) => mention.number)).toEqual([260]);
+    expect(whileStreaming[4]?.pullRequestMentions).toBeUndefined();
+
+    const settled = group([prompt, sent, interveningFold, steer, finalSettled, notifReply], {});
+    expect(settled[0]).toBe(whileStreaming[0]);
+    expect(settled[1]).not.toBe(whileStreaming[1]);
+    expect(settled[1]?.pullRequestMentions).toBeUndefined();
+    expect(settled[4]?.pullRequestMentions?.map((mention) => mention.number)).toEqual([260]);
+    expect(settled[5]?.pullRequestMentions).toBeUndefined();
+
+    const stableAgain = group([prompt, sent, interveningFold, steer, finalSettled, notifReply], {});
+    expect(stableAgain[1]).toBe(settled[1]);
+    expect(stableAgain[4]).toBe(settled[4]);
   });
 });

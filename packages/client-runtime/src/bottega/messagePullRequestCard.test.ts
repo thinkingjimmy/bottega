@@ -4,21 +4,28 @@
  * [POS]: Verifies shared message PR card logic used across web, desktop, and mobile clients.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type {
-  PullRequestActivity,
-  PullRequestComment,
-  PullRequestDetail,
+import {
+  RunId,
+  ThreadId,
+  TurnItemId,
+  type OrchestrationV2TurnItem,
+  type PullRequestActivity,
+  type PullRequestComment,
+  type PullRequestDetail,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   classifyMessagePullRequestChecks,
   cleanPullRequestCommentHeadline,
+  collectTurnPullRequestMentions,
+  deriveTurnPullRequestKeys,
   extractMessagePullRequestMentions,
   isBotReviewSummaryComment,
   pullRequestCodeTabUrl,
   resolveMessagePullRequestCardAction,
   resolveMessagePullRequestReviewsStatus,
+  sameMessagePullRequestMentions,
   shortFileLocation,
   summarizeMessagePullRequestActivity,
   summarizeMessagePullRequestCheckCounts,
@@ -77,6 +84,127 @@ describe("extractMessagePullRequestMentions", () => {
       .map((n) => `- https://github.com/thinkingjimmy/bottega/pull/${n}`)
       .join("\n");
     expect(extractMessagePullRequestMentions(markdown).map((m) => m.number)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("collectTurnPullRequestMentions", () => {
+  const prUrl = (number: number) => `https://github.com/thinkingjimmy/bottega/pull/${number}`;
+
+  it("deduplicates repeated PR links across multi-row turns, preserves first-seen order up to 4, and anchors on the turn tail", () => {
+    const byRow = collectTurnPullRequestMentions([
+      {
+        id: "r1",
+        turnKey: "run-1",
+        text: `PR [#260](${prUrl(260)}) 已创建，同时参考 ${prUrl(261)}。`,
+      },
+      {
+        id: "r2",
+        turnKey: "run-1",
+        text: `更新了 ${prUrl(260)}、${prUrl(262)}、${prUrl(263)} 与 ${prUrl(264)}。`,
+      },
+      { id: "r3", turnKey: "run-1", text: "全部验证通过，临时 worktree 已移除。" },
+    ]);
+
+    expect(byRow.size).toBe(1);
+    expect(byRow.get("r1")).toBeUndefined();
+    expect(byRow.get("r2")).toBeUndefined();
+    expect(byRow.get("r3")?.map((mention) => mention.number)).toEqual([260, 261, 262, 263]);
+  });
+
+  it("ignores streaming tail rows and non-anchorable empty rows while keeping separate turns isolated", () => {
+    const whileStreaming = collectTurnPullRequestMentions([
+      { id: "t1-r1", turnKey: "run-1", text: `Created ${prUrl(260)}, cleaning up.` },
+      { id: "t1-r2", turnKey: "run-1", text: `Done with ${prUrl(260)}`, streaming: true },
+    ]);
+    expect(whileStreaming.get("t1-r1")?.map((mention) => mention.number)).toEqual([260]);
+    expect(whileStreaming.get("t1-r2")).toBeUndefined();
+
+    const withEmptyTailAndSecondTurn = collectTurnPullRequestMentions([
+      { id: "t1-r1", turnKey: "run-1", text: `Created ${prUrl(260)}.` },
+      { id: "t1-empty", turnKey: "run-1", text: "   " },
+      { id: "t2-r1", turnKey: "run-2", text: `Follow-up on ${prUrl(260)}.` },
+      { id: "t2-attach", turnKey: "run-2", text: "", hasAttachments: true },
+    ]);
+    expect(withEmptyTailAndSecondTurn.get("t1-r1")?.map((mention) => mention.number)).toEqual([
+      260,
+    ]);
+    expect(withEmptyTailAndSecondTurn.get("t1-empty")).toBeUndefined();
+    expect(withEmptyTailAndSecondTurn.get("t2-r1")).toBeUndefined();
+    expect(withEmptyTailAndSecondTurn.get("t2-attach")?.map((mention) => mention.number)).toEqual([
+      260,
+    ]);
+  });
+
+  it("groups steers and folded subagent wakes with their turn while splitting independent notifications", () => {
+    const run1 = RunId.make("run-1");
+    const wakeRun = RunId.make("run-wake");
+    const notifRun = RunId.make("run-notif");
+    const childThreadId = ThreadId.make("thread-child");
+    const subagentItem = {
+      id: TurnItemId.make("item-subagent"),
+      type: "subagent",
+      runId: run1,
+      childThreadId,
+      subagentId: "sub-1",
+    } as unknown as OrchestrationV2TurnItem;
+    const wakeNotification = {
+      id: TurnItemId.make("item-wake"),
+      type: "notification",
+      runId: wakeRun,
+      outcome: "completed",
+      source: { kind: "delegated_task", childThreadId, taskIds: ["sub-1"] },
+    } as unknown as OrchestrationV2TurnItem;
+    const independentNotification = {
+      id: TurnItemId.make("item-notif"),
+      type: "notification",
+      runId: notifRun,
+      outcome: "completed",
+      source: { kind: "scheduled_task", taskId: "cron-1" },
+    } as unknown as OrchestrationV2TurnItem;
+
+    const keys = deriveTurnPullRequestKeys([
+      { kind: "user", id: "u1", runId: run1, isSteer: false },
+      { kind: "reply", id: "r1-before-steer", runId: run1 },
+      { kind: "user", id: "u1-steer", runId: run1, isSteer: true },
+      { kind: "subagent", runId: run1, items: [subagentItem] },
+      { kind: "reply", id: "r1-after-steer", runId: run1 },
+      { kind: "notification", id: "n-wake", runId: wakeRun, item: wakeNotification },
+      { kind: "reply", id: "r1-wake-reply", runId: wakeRun },
+      { kind: "notification", id: "n-indep", runId: notifRun, item: independentNotification },
+      { kind: "reply", id: "r2-notif-reply", runId: notifRun },
+    ]);
+
+    expect(keys.get("r1-before-steer")).toBe(run1);
+    expect(keys.get("r1-after-steer")).toBe(run1);
+    expect(keys.get("r1-wake-reply")).toBe(run1);
+    expect(keys.get("r2-notif-reply")).toBe(notifRun);
+
+    // Unloaded prompt with mixed keyed and runless replies stays in one logical turn.
+    const unloadedKeys = deriveTurnPullRequestKeys([
+      { kind: "reply", id: "u-r1", runId: run1 },
+      { kind: "reply", id: "u-r2", runId: null },
+      { kind: "reply", id: "u-r3", runId: run1 },
+    ]);
+    expect(unloadedKeys.get("u-r1")).toBe(run1);
+    expect(unloadedKeys.get("u-r2")).toBe(run1);
+    expect(unloadedKeys.get("u-r3")).toBe(run1);
+    const unloadedCollected = collectTurnPullRequestMentions([
+      { id: "u-r1", turnKey: unloadedKeys.get("u-r1")!, text: `Draft ${prUrl(260)}` },
+      { id: "u-r2", turnKey: unloadedKeys.get("u-r2")!, text: `Update ${prUrl(260)}` },
+      { id: "u-r3", turnKey: unloadedKeys.get("u-r3")!, text: `Done ${prUrl(260)}` },
+    ]);
+    expect([...unloadedCollected.keys()]).toEqual(["u-r3"]);
+    expect(unloadedCollected.get("u-r3")?.map((mention) => mention.number)).toEqual([260]);
+  });
+
+  it("compares mention arrays structurally for timeline row stability", () => {
+    const a = extractMessagePullRequestMentions(`See ${prUrl(260)}`);
+    const b = extractMessagePullRequestMentions(`See ${prUrl(260)}`);
+    const c = extractMessagePullRequestMentions(`See ${prUrl(261)}`);
+    expect(sameMessagePullRequestMentions(undefined, undefined)).toBe(true);
+    expect(sameMessagePullRequestMentions(a, b)).toBe(true);
+    expect(sameMessagePullRequestMentions(a, undefined)).toBe(false);
+    expect(sameMessagePullRequestMentions(a, c)).toBe(false);
   });
 });
 

@@ -1,11 +1,13 @@
 /**
- * [INPUT]: Assistant markdown text, PR detail, checks state, stack guard, and PR activity threads/comments.
- * [OUTPUT]: Deduplicated PR mentions, check counts, cleaned review thread summaries, and card action states.
+ * [INPUT]: Assistant markdown text, timeline turn rows, PR detail, checks state, stack guard, and PR activity threads/comments.
+ * [OUTPUT]: Deduplicated per-message and per-turn PR mentions, check counts, cleaned review thread summaries, and card action states.
  * [POS]: Shared pure logic for inline PR status cards in web, desktop, and mobile chat timelines.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
   pullRequestConversationThreads,
+  RunId,
+  type OrchestrationV2TurnItem,
   type PullRequestAction,
   type PullRequestActivity,
   type PullRequestActor,
@@ -19,6 +21,7 @@ import {
 import { graphemeCutIndex, trimCutPrefix } from "@t3tools/shared/String";
 
 import { sourceControlClients } from "../sourceControlClients.ts";
+import { createSubagentWakeMatcher } from "../state/subagentRuntime.ts";
 
 const MAX_MESSAGE_PR_CARDS = 4;
 
@@ -33,6 +36,45 @@ export interface MessagePullRequestMention {
   readonly url: string;
   /** Original URL text as matched in the message. */
   readonly rawUrl: string;
+}
+
+export type TurnPullRequestSourceEntry =
+  | {
+      readonly kind: "user";
+      readonly id: string;
+      readonly runId: RunId | null;
+      readonly isSteer: boolean;
+    }
+  | {
+      readonly kind: "notification";
+      readonly id: string;
+      readonly runId: RunId | null;
+      readonly item: OrchestrationV2TurnItem | undefined;
+    }
+  | {
+      readonly kind: "subagent";
+      readonly runId: RunId | null;
+      readonly items: ReadonlyArray<OrchestrationV2TurnItem>;
+    }
+  | {
+      readonly kind: "reply";
+      readonly id: string;
+      readonly runId: RunId | null;
+    }
+  | {
+      readonly kind: "other";
+      readonly runId: RunId | null;
+    };
+
+export interface TurnPullRequestReplyInput {
+  readonly id: string;
+  /** Logical turn key; settled replies with the same key share one consolidated PR card group. */
+  readonly turnKey: string;
+  readonly text: string;
+  /** Skips in-flight replies so streaming text neither extracts nor claims turn cards early. */
+  readonly streaming?: boolean;
+  /** True when non-text attachments render and can host consolidated cards even with empty text. */
+  readonly hasAttachments?: boolean;
 }
 
 export type ReviewFindingSeverity = "P0" | "P1" | "P2" | "P3";
@@ -465,6 +507,158 @@ export function extractMessagePullRequestMentions(
   }
 
   return mentions;
+}
+
+/**
+ * Resolves the canonical turn key for each reply in a raw timeline/feed using the same response
+ * boundary, steer-continuation, and subagent-wake folding rules as web and mobile timelines.
+ */
+export function deriveTurnPullRequestKeys(
+  entries: ReadonlyArray<TurnPullRequestSourceEntry>,
+  separateWakeRunIds: ReadonlySet<RunId> = new Set(),
+): ReadonlyMap<string, string> {
+  const promptIndexByRunId = new Map<RunId, number>();
+  for (const [index, entry] of entries.entries()) {
+    if ((entry.kind === "user" && !entry.isSteer) || entry.kind === "notification") {
+      if (entry.runId !== null && !promptIndexByRunId.has(entry.runId)) {
+        promptIndexByRunId.set(entry.runId, index);
+      }
+    }
+  }
+
+  const turnKeyByReplyId = new Map<string, string>();
+  const wakeTargetByRunId = new Map<RunId, RunId>();
+  const wakes = createSubagentWakeMatcher();
+  let responseKey: RunId | null = null;
+  let previousKey: RunId | null = null;
+
+  for (const [index, entry] of entries.entries()) {
+    if (entry.kind === "notification") {
+      const mappedRunId =
+        entry.runId === null ? null : (wakeTargetByRunId.get(entry.runId) ?? entry.runId);
+      if (previousKey !== null && mappedRunId === previousKey) {
+        continue;
+      }
+      if (
+        previousKey !== null &&
+        entry.runId !== null &&
+        entry.runId !== previousKey &&
+        !separateWakeRunIds.has(entry.runId) &&
+        wakes.matches(entry.item, previousKey)
+      ) {
+        wakeTargetByRunId.set(entry.runId, previousKey);
+        continue;
+      }
+      responseKey = entry.runId ?? RunId.make(`runless:${entry.id}`);
+      previousKey = responseKey;
+      continue;
+    }
+    if (entry.kind === "user") {
+      if (entry.isSteer) {
+        // Steers continue the active response rather than starting a new turn.
+        continue;
+      }
+      responseKey = entry.runId ?? RunId.make(`runless:${entry.id}`);
+      previousKey = responseKey;
+      continue;
+    }
+    if (entry.kind === "other") {
+      if (entry.runId === null) continue;
+      const resolvedRunId =
+        responseKey !== null && (promptIndexByRunId.get(entry.runId) ?? -1) > index
+          ? responseKey
+          : entry.runId;
+      previousKey = wakeTargetByRunId.get(resolvedRunId) ?? resolvedRunId;
+      continue;
+    }
+    const ownRunId: RunId =
+      entry.runId ?? previousKey ?? responseKey ?? RunId.make("runless:initial");
+    const resolvedRunId =
+      responseKey !== null && (promptIndexByRunId.get(ownRunId) ?? -1) > index
+        ? responseKey
+        : ownRunId;
+    const turnRunId = wakeTargetByRunId.get(resolvedRunId) ?? resolvedRunId;
+    if (entry.kind === "subagent") {
+      for (const item of entry.items) wakes.record(item, turnRunId);
+    }
+    previousKey = turnRunId;
+    if (entry.kind === "reply") {
+      turnKeyByReplyId.set(entry.id, turnRunId);
+    }
+  }
+
+  return turnKeyByReplyId;
+}
+
+/**
+ * Deduplicates pull/merge request mentions across all settled visible reply rows sharing the same
+ * turn key and assigns the consolidated list (up to 4 distinct PRs in first-seen order) to that
+ * turn's last visible settled reply row.
+ */
+export function collectTurnPullRequestMentions(
+  replies: ReadonlyArray<TurnPullRequestReplyInput>,
+): ReadonlyMap<string, ReadonlyArray<MessagePullRequestMention>> {
+  const byRowId = new Map<string, ReadonlyArray<MessagePullRequestMention>>();
+  if (replies.length === 0) return byRowId;
+
+  const turns = new Map<
+    string,
+    { anchorId: string | null; mentions: MessagePullRequestMention[]; seen: Set<string> | null }
+  >();
+
+  for (const reply of replies) {
+    if (reply.streaming === true) continue;
+    const trimmedNonEmpty = reply.text.trim().length > 0;
+    const canAnchor = trimmedNonEmpty || reply.hasAttachments === true;
+    let turn = turns.get(reply.turnKey);
+    if (turn === undefined) {
+      if (!canAnchor) continue;
+      turn = { anchorId: null, mentions: [], seen: null };
+      turns.set(reply.turnKey, turn);
+    }
+    if (canAnchor) {
+      turn.anchorId = reply.id;
+    }
+    if (turn.mentions.length >= MAX_MESSAGE_PR_CARDS || !trimmedNonEmpty) {
+      continue;
+    }
+    const rowMentions = extractMessagePullRequestMentions(reply.text, MAX_MESSAGE_PR_CARDS);
+    if (rowMentions.length === 0) {
+      continue;
+    }
+    turn.seen ??= new Set<string>();
+    for (const mention of rowMentions) {
+      if (turn.mentions.length >= MAX_MESSAGE_PR_CARDS) break;
+      if (turn.seen.has(mention.key)) continue;
+      turn.seen.add(mention.key);
+      turn.mentions.push(mention);
+    }
+  }
+
+  for (const turn of turns.values()) {
+    if (turn.anchorId !== null && turn.mentions.length > 0) {
+      byRowId.set(turn.anchorId, turn.mentions);
+    }
+  }
+
+  return byRowId;
+}
+
+export function sameMessagePullRequestMentions(
+  a: ReadonlyArray<MessagePullRequestMention> | undefined,
+  b: ReadonlyArray<MessagePullRequestMention> | undefined,
+): boolean {
+  if (a === b) return true;
+  const aLen = a?.length ?? 0;
+  const bLen = b?.length ?? 0;
+  if (aLen === 0 && bLen === 0) return true;
+  if (!a || !b || aLen !== bLen) return false;
+  return a.every(
+    (mention, index) =>
+      mention.key === b[index]?.key &&
+      mention.url === b[index]?.url &&
+      mention.rawUrl === b[index]?.rawUrl,
+  );
 }
 
 /** Builds a provider-aware files/diff URL so `parsePullRequestAnchor` routes straight to the Code tab. */

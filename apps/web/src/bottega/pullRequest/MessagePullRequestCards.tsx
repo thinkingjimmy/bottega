@@ -1,13 +1,10 @@
 /**
- * [INPUT]: Assistant message markdown, thread ref, workspace cwd, streaming state, and operate flag.
+ * [INPUT]: Deduplicated turn PR mentions, thread ref, workspace cwd, streaming state, and operate flag.
  * [OUTPUT]: Zero or more inline interactive PR cards matched to projects in the active environment.
- * [POS]: Entry hook mounted below assistant messages in TimelineAssistantRows.
+ * [POS]: Entry hook mounted below the anchor reply row of each assistant turn in TimelineAssistantRows.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  extractMessagePullRequestMentions,
-  type MessagePullRequestMention,
-} from "@t3tools/client-runtime/bottega/message-pr-card";
+import type { MessagePullRequestMention } from "@t3tools/client-runtime/bottega/message-pr-card";
 import { resolveChangeRequestLinkTarget } from "@t3tools/client-runtime/change-request-links";
 import type { EnvironmentId, PullRequestRef, ScopedThreadRef } from "@t3tools/contracts";
 
@@ -81,21 +78,19 @@ function MessagePullRequestCardList({
 }
 
 export function MessagePullRequestCards({
-  text,
+  mentions,
   threadRef,
   cwd,
   streaming,
   canOperateThread,
 }: {
-  readonly text: string;
+  readonly mentions: ReadonlyArray<MessagePullRequestMention> | undefined;
   readonly threadRef: ScopedThreadRef | null;
   readonly cwd: string | undefined;
   readonly streaming: boolean;
   readonly canOperateThread: boolean;
 }) {
-  if (streaming || threadRef === null) return null;
-  const mentions = extractMessagePullRequestMentions(text);
-  if (mentions.length === 0) return null;
+  if (streaming || threadRef === null || !mentions || mentions.length === 0) return null;
   return (
     <MessagePullRequestCardList
       mentions={mentions}
