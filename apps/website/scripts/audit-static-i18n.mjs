@@ -17,6 +17,7 @@ const logicalPaths = [
   "/",
   "/pricing/",
   "/blog/",
+  "/blog/how-i-build-with-bottega/",
   "/blog/why-all-in-one/",
   "/blog/why-i-built-bottega/",
   "/blog/why-we-charge/",

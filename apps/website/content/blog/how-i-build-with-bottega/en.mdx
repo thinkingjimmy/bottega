@@ -1,0 +1,100 @@
+---
+title: How I Build Products with Bottega
+description: From hashing out requirements into an Artifact Doc, comparing UI directions in Design or previewing quick demos inline in chat, to verifying complex flows with Review UI and running multi-round pre-PR checks with Astra—here is the workflow I use every day.
+date: 2026-12-18
+category: Workflow
+author: Jimmy
+readingTime: 5 min read
+---
+
+## Four checkpoints, one workspace
+
+People often ask how I actually use Bottega day to day—including to build Bottega itself.
+
+After working with coding Agents every day, I rarely start by dropping a one-line prompt and letting an Agent edit files right away. Unclear requirements, mismatched UI expectations, untested edge states, and unreviewed diffs always cost far more to unwind later than they take to check up front.
+
+My daily workflow has settled into four stages, all running inside the same Bottega workspace (if you are curious why we put these steps under one roof, I wrote more about that in [Why We Built Bottega as an All-in-One Workspace](/blog/why-all-in-one/)):
+
+1. **Requirements**: talk through the problem and edge cases with an Agent, then turn the decision into an **Artifact Doc**.
+2. **UI design**: use **Design** to compare multiple UI directions and confirm before touching code—or ask for a quick interactive **demo inline in chat** for small changes.
+3. **UI verification**: for complex features, run **Review UI** against the live app to inspect every screen and edge state.
+4. **Pre-PR review**: before opening a pull request, delegate the diff to **Astra** for multi-round independent review.
+
+Here is how each step works in practice.
+
+## Step 1: Talk through the plan, then lock it into an Artifact Doc
+
+When a new idea comes up, I do not ask the Agent to change code first. I open a thread in Bottega and talk through the plan:
+
+- What problem we are actually solving
+- What stays in scope and what stays out
+- What edge cases exist in data structures or interactions
+- Whether it affects existing behavior
+
+Once the approach is clear, I do not leave the conclusion buried in a long chat transcript. I ask the Agent to write up a structured **requirements and development spec** as an **Artifact Doc** right beside the conversation.
+
+Moving the plan into an Artifact Doc brings two benefits:
+
+- **Direct reading and targeted edits**: the document opens right next to the chat instead of getting lost in scrollback. Whenever a rule is vague or a corner case is missing, I highlight that passage, leave a comment right on the doc, and let the Agent tighten just that part without re-explaining the whole thread.
+- **A shared source of truth for every next step**: the finalized doc stays in the project workspace. Design, implementation, and UI verification all read from the same written decisions instead of a fuzzy summary from memory.
+
+## Step 2: Confirm the UI first—Design for bigger work, inline demos for small tweaks
+
+Even after the spec is settled, I hold off on editing the codebase whenever the change has a visible interface. Describing layout, hierarchy, and interaction purely in text leaves too much room for my mental picture and the Agent’s picture to drift apart.
+
+Depending on the size of the change, I use one of two paths.
+
+### Bigger screens and flows: compare multiple directions in Design
+
+For new features, core screens, or multi-step flows, I use Bottega’s **Design** feature to lay out multiple distinct UI options—or a full screen-by-screen user journey—side by side on one canvas. When the project already has a `DESIGN.md` or Design System, Design follows those tokens by default so the design mockups look like they belong in the product.
+
+Seeing two or three genuinely different directions side by side makes tradeoffs in density, hierarchy, and flow obvious immediately. I click directly on elements on the canvas to leave comments and iterate with the Agent. **Only after the UI is confirmed do I let the Agent edit the actual code.**
+
+### Small tweaks: ask for an inline demo right in the message
+
+In day-to-day development, not every visual change justifies a full multi-artboard canvas. For a small component adjustment, a single dialog state, a chart, or a lightweight interaction, spinning up a full design board feels heavy.
+
+For those smaller requests, I ask the Agent to build a quick interactive **demo** and render it **directly inside the chat message**. Without switching windows or touching repository files first, I can inspect the layout and click through the interaction right in the conversation stream. Once it looks right, I tell the Agent to apply it to the codebase.
+
+Both paths follow the same habit: **match the weight of the preview to the size of the change, but see the UI before writing code.**
+
+## Step 3: Verify complex features with Review UI
+
+Green unit tests and typechecks tell me the code compiles and isolated logic passes—not that the real UI holds up across every state.
+
+For straightforward tweaks, clicking around in the built-in browser or mobile simulator beside the chat is usually enough. Whenever a feature involves multi-step flows, branching states, narrow layouts, or both light and dark modes, I run **[Review UI](/features/review-ui/)** (`/review-ui`) before calling it done.
+
+Instead of taking an Agent’s word that “everything works,” Review UI drives the actual running app inside Bottega’s Browser panel or iOS / Android Device panel:
+
+- **Walks main paths and edge branches**: steps through the primary flow as well as empty states, validation errors, and retry paths—capturing paired light and dark screenshots when the interface supports both themes.
+- **Builds an offline interactive UI Journey map**: arranges every real capture into a zoomable local review canvas, so I can inspect the whole user journey visually instead of guessing from code diffs.
+- **Keeps an honest evidence record**: broken states are captured rather than hidden, and anything blocked by environment limits is listed explicitly as unverified so nothing slips by silently.
+
+When Review UI catches an overlap, spacing issue, or missed edge state, I point to that step in chat, let the Agent fix it, and re-check before moving on.
+
+## Step 4: Run multi-round pre-PR checks with a different model
+
+Even when the UI looks solid and local checks pass, I do not open a pull request right away. The Agent that wrote the code still carries the inertia of its own session: it knows what it _meant_ to do, which makes it easy to miss broken callers, subtle edge-case bugs, unnecessary defensive code, or quiet violations of repository rules.
+
+Because Bottega brings multiple providers and models into one workspace (see [Agents](/features/agents/)), I hand the diff to a second model before opening the PR: **GPT-6.3 Astra** via Codex at extra-high reasoning effort (`xhigh`), running in a focused multi-round review loop.
+
+A few rules keep the loop useful without turning into bike-shedding:
+
+- **Fresh context, read-only review**: Astra gets no prior chat history—only the intent, the diff against the base branch, and the repository rules. It reads the surrounding source directly instead of trusting the author Agent’s summary.
+- **Clear severity, verified against source**: findings are separated into blockers, real bugs or rule breaks, and minor nits. The author Agent checks every finding against the actual code: fix real issues with the smallest clean change and re-run checks, and push back on false positives with concrete file-and-line evidence instead of blindly padding the diff.
+- **Bounded follow-up rounds**: after fixes land, Astra reviews only the updated diff and open items until no blockers or real issues remain—typically capped at two rounds, adding a third only if an authentication, permission, privacy, data-loss, or concurrency concern stays open.
+
+By the time the pull request opens, most subtle regressions and scope creep have already been caught and trimmed locally. The PR that lands is smaller, cleaner, and much easier to merge with confidence.
+
+## What this workflow actually saves is rework
+
+Looking across all four stages, the point is not getting AI to do everything in a single shot. It is putting the right checkpoint right before mistakes become expensive:
+
+- An **Artifact Doc** catches unclear requirements before design or code begins.
+- **Design** and **inline chat demos** catch UI mismatches before modifying the repository.
+- **Review UI** catches real visual and state bugs on the running app before calling a feature finished.
+- **Multi-round review with Astra** catches logic regressions, broken callers, and bloat before opening a pull request.
+
+Every step happens inside Bottega without copying specs between apps, exporting mockups, or losing context when handing off to another model.
+
+If you are building your own workflow with coding Agents, give Bottega a try and share how you work—or what could make it smoother—on [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).

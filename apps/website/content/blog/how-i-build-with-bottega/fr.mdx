@@ -1,0 +1,100 @@
+---
+title: Comment je développe des produits avec Bottega
+description: Discuter les besoins avec un Agent pour les figer dans un document Artifact, comparer plusieurs pistes d’interface dans Design ou valider un démo directement dans le fil, vérifier les parcours complexes avec Review UI, puis faire relire le tout par Astra avant d’ouvrir une PR.
+date: 2026-12-18
+category: Workflow
+author: Jimmy
+readingTime: 5 min de lecture
+---
+
+## Quatre points de contrôle dans un seul espace
+
+On me demande souvent comment j’utilise réellement Bottega au quotidien — y compris pour développer Bottega lui-même.
+
+À force de travailler chaque jour avec des Agents de code, je ne commence presque plus par envoyer une phrase en espérant qu’un Agent modifie les bons fichiers du premier coup. Un besoin flou, une interface mal comprise, un cas limite jamais testé ou un diff non relu finissent toujours par coûter beaucoup plus de temps en retouches que quelques minutes de vérification en amont.
+
+Ma façon de travailler s’est stabilisée autour de quatre étapes, toutes dans le même espace Bottega (j’explique pourquoi nous réunissons ces étapes au même endroit dans [Pourquoi Bottega fait le choix du tout-en-un](/fr/blog/why-all-in-one/)) :
+
+1. **Spécification** : discuter le problème et ses limites avec un Agent, puis figer le plan dans un **document Artifact** ;
+2. **Design d’interface** : utiliser **Design** pour comparer plusieurs pistes d’UI avant de toucher au code — ou demander un **démo interactif directement dans le message** pour les petits ajustements ;
+3. **Vérification d’interface** : pour les fonctionnalités complexes, lancer **Review UI** sur l’application réelle pour contrôler chaque écran et chaque cas limite ;
+4. **Relecture avant PR** : avant d’ouvrir une pull request, confier le diff à **Astra** pour plusieurs tours de vérification indépendante.
+
+Voici comment se déroule chaque étape concrètement.
+
+## Étape 1 : clarifier le besoin, puis l’écrire dans un document Artifact
+
+Quand une nouvelle idée arrive, je ne demande pas à l’Agent de modifier le dépôt tout de suite. J’ouvre une conversation dans Bottega et nous discutons de l’approche :
+
+- Quel problème nous cherchons vraiment à résoudre
+- Ce que nous faisons et ce qui reste hors périmètre
+- Quels cas limites existent dans les structures de données ou les interactions
+- Si cela risque d’affecter le comportement existant
+
+Dès que la direction est claire, je ne laisse pas la décision enfouie dans un long historique de chat. Je demande à l’Agent de rédiger un **document de spécification et de développement** dans un **document Artifact** (Docs), ouvert juste à côté de la discussion.
+
+Passer par un document Artifact m’apporte deux avantages :
+
+- **Lire et corriger à l’endroit exact** : le document reste affiché à côté du fil au lieu de se perdre dans les messages. Si une règle manque de précision ou oublie un cas particulier, je surligne le passage, je laisse un commentaire directement sur le document et l’Agent ajuste uniquement ce point sans que j’aie à tout réexpliquer.
+- **Une source de vérité commune pour la suite** : le document validé reste dans l’espace projet. Le design, le développement et la vérification d’interface s’appuient tous sur les mêmes décisions écrites plutôt que sur un résumé approximatif.
+
+## Étape 2 : valider l’interface avant le code — Design pour les gros sujets, démo dans le message pour les retouches
+
+Même une fois le document validé, je n’attaque pas le code tant que le changement touche à l’interface. Décrire une mise en page, une hiérarchie et des interactions uniquement par texte laisse trop de marge d’erreur entre ce que j’imagine et ce que l’Agent va produire.
+
+Selon l’ampleur de la tâche, je choisis l’une de ces deux approches.
+
+### Nouveaux écrans ou parcours complets : comparer plusieurs pistes dans Design
+
+Pour une nouvelle fonctionnalité, un écran clé ou un parcours en plusieurs étapes, j’utilise la fonction **Design** de Bottega pour poser plusieurs propositions d’interface bien distinctes — ou tout le parcours écran par écran — côte à côte sur un même canevas. Si le projet dispose déjà d’un fichier `DESIGN.md` ou d’un Design System, Design reprend ces repères par défaut afin que les maquettes restent cohérentes avec le produit.
+
+Comparer plusieurs pistes côte à côte rend immédiatement visibles les compromis de densité, de hiérarchie et de navigation. Je clique directement sur les éléments du canevas pour laisser des commentaires et affiner avec l’Agent. **Ce n’est qu’une fois l’interface confirmée que je laisse l’Agent modifier le vrai code.**
+
+### Petits besoins : demander un démo directement dans le message
+
+Dans le développement au quotidien, tous les ajustements visuels ne méritent pas un grand canevas à plusieurs écrans. Pour retoucher un composant, ajuster l’état d’une boîte de dialogue, afficher un graphique ou tester une micro-interaction, ouvrir tout un atelier de design serait trop lourd.
+
+Dans ces cas-là, je demande à l’Agent de créer un **démo** interactif léger et de **l’afficher directement dans son message**. Sans changer de fenêtre et sans toucher aux fichiers du dépôt avant validation, je peux regarder la mise en page et manipuler l’exemple dans le fil de discussion. Une fois que le rendu convient, l’Agent applique la modification dans le projet.
+
+Le principe reste le même dans les deux cas : **adapter la légèreté de l’aperçu à la taille du changement, mais toujours voir l’interface avant de modifier le code.**
+
+## Étape 3 : vérifier les fonctionnalités complexes avec Review UI
+
+Des tests unitaires au vert et un typage sans erreur confirment que le code compile et que la logique isolée tient debout — pas que l’interface réelle se comporte correctement dans tous ses états.
+
+Pour un petit changement, quelques clics dans le navigateur intégré ou le simulateur à côté du chat suffisent généralement. Mais dès qu’une fonctionnalité implique plusieurs étapes, des états conditionnels, des écrans étroits ou la prise en charge des modes clair et sombre, je lance **[Review UI](/fr/features/review-ui/)** (`/review-ui`) avant de conclure.
+
+Au lieu de croire l’Agent sur parole quand il affirme que « tout fonctionne », Review UI pilote l’application réelle dans le panneau Browser ou le panneau Device (iOS / Android) de Bottega :
+
+- **Parcours principal et cas limites** : déroule le chemin nominal puis les états vides, erreurs de validation et reprises sur échec, avec des captures appariées en mode clair et sombre lorsque l’interface gère les deux thèmes.
+- **Une carte de parcours UI consultable hors ligne** : assemble toutes les vraies captures dans un canevas local interactif et zoomable, ce qui permet de contrôler visuellement l’ensemble du parcours sans fouiller des centaines de lignes de diff.
+- **Des preuves honnêtes** : aucun état cassé n’est masqué, et ce qui n’a pas pu être testé à cause d’une limite d’environnement apparaît explicitement comme non vérifié.
+
+Si la carte révèle un chevauchement, un décalage ou un cas limite oublié, je pointe directement cette étape dans le chat, l’Agent corrige et nous vérifions à nouveau.
+
+## Étape 4 : plusieurs tours de relecture avec un autre modèle avant d’ouvrir une PR
+
+Même lorsque l’écran est propre et que les vérifications locales passent, je n’ouvre pas la pull request tout de suite. L’Agent qui vient d’écrire le code garde les angles morts de sa propre session : il se souvient de ce qu’il _voulait_ faire, ce qui rend plus facile de manquer un appelant cassé, un bug de cas limite, du code défensif inutile ou un écart discret par rapport aux règles du dépôt.
+
+Comme Bottega réunit plusieurs fournisseurs et modèles dans le même espace de travail (voir [Agents](/fr/features/agents/)), je confie le diff à un second modèle avant d’ouvrir la PR : **GPT-6.3 Astra** via Codex, avec un niveau de raisonnement `xhigh`, dans une boucle de relecture en plusieurs tours.
+
+Quelques règles gardent cette relecture utile sans dériver vers des débats de style stériles :
+
+- **Contexte vierge, relecture en lecture seule** : Astra ne reçoit aucun historique de conversation — uniquement l’intention, le diff par rapport à la branche de base et les règles du dépôt. Il lit directement le code autour des modifications plutôt que de se fier au résumé de l’Agent auteur.
+- **Gravité claire et vérification dans le code** : chaque remarque est classée en bloquant, vrai bug ou entorse aux règles, ou détail mineur. L’Agent auteur vérifie chaque point dans la source : s’il est fondé, il applique la correction la plus petite possible et relance les vérifications ; si c’est un faux positif, il répond avec preuves (fichier et ligne) au lieu d’alourdir le diff par réflexe.
+- **Tours bornés jusqu’à convergence** : après les corrections, Astra relit uniquement le diff mis à jour et les points encore ouverts jusqu’à ce qu’il ne reste ni bloquant ni vrai défaut — en général deux tours au maximum, avec un troisième uniquement si un risque lié à l’authentification, aux permissions, à la confidentialité, à la perte de données ou à la concurrence demeure ouvert.
+
+Au moment d’ouvrir la pull request, la plupart des régressions subtiles et des ajouts superflus ont déjà été repérés et retirés en local. La PR finale est plus courte, plus propre et plus sereine à fusionner.
+
+## Ce que ce workflow fait vraiment gagner : moins de retouches
+
+En prenant du recul sur ces quatre étapes, l’objectif n’est pas de tout demander à l’IA en un seul coup, mais de placer un point de contrôle léger juste avant que les erreurs ne deviennent coûteuses :
+
+- Le **document Artifact** arrête les exigences floues avant le design et le code.
+- **Design** et les **démos dans le message** arrêtent les malentendus visuels avant de toucher au dépôt.
+- **Review UI** arrête les défauts d’écran et d’états réels avant de déclarer une fonctionnalité terminée.
+- **La relecture multi-tours avec Astra** arrête les régressions logiques, les appelants cassés et la complexité inutile avant d’ouvrir une pull request.
+
+Tout s’enchaîne dans Bottega sans copier de spécifications d’une application à l’autre, sans exporter de maquettes et sans perdre le contexte au moment de passer le relais à un autre modèle.
+
+Si vous construisez aussi votre propre flux de travail avec des Agents de code, essayez Bottega et venez partager vos pratiques ou vos idées sur [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).
