@@ -3194,6 +3194,7 @@ function renderFeedEntry(
         workspaceRoot={props.workspaceRoot}
         threadTitle={props.threadTitle}
         attachments={attachments}
+        // bottega: Pass consolidated turn PR mentions to the assistant row.
         pullRequestMentions={props.pullRequestMentions}
         showAssistantMeta={showAssistantMeta}
         failedRun={Boolean(message.runId && props.failedRunIds.has(message.runId))}
@@ -4674,6 +4675,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const groupedFeed = groupFeed(presentedFeed, {
     workflowOpeningMessageId: workflowOpening?.messageId,
     setupAnchorIndex: props.worktreeSetup || props.preparingWorktree ? setupAnchorIndex : undefined,
+    // bottega: Pass raw feed and latest run so turn-level PR consolidation shares response grouping.
+    sourceFeed: props.feed,
+    latestRun: props.latestRun,
   });
   // The list reads its initial scroll once, so later rows cannot move a feed that opened at its end.
   const [resumeScroll] = useState(() =>
@@ -5404,6 +5408,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             m,
             detailRef: props.detailRef,
             userMessageGrouping: info.item.userMessageGrouping,
+            // bottega: Forward consolidated turn PR mentions computed in createThreadFeedGrouping.
             pullRequestMentions: info.item.pullRequestMentions,
             formatMessageTime,
             environmentId: props.environmentId,

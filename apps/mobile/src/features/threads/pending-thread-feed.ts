@@ -6,6 +6,7 @@ import {
 import {
   LIVE_ACTIVITY_ROW_ID,
   type ThreadFeedEntry,
+  type ThreadFeedLatestRun,
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { threadHasCaughtUpTo } from "@t3tools/client-runtime/state/threads";
@@ -15,7 +16,10 @@ import {
   sameMessagePullRequestMentions,
   type MessagePullRequestMention,
 } from "@t3tools/client-runtime/bottega/message-pr-card";
-import { collectMobileTurnPullRequestMentions } from "../apps/pullRequest/turnPullRequestMentions";
+import {
+  collectMobileTurnPullRequestMentions,
+  withMobileTurnPullRequestMentions,
+} from "../apps/pullRequest/turnPullRequestMentions";
 import { mSource, msg } from "gt-react-native";
 
 import type { MessageResolver } from "../../i18n/messages";
@@ -88,7 +92,13 @@ export function createThreadFeedGrouping() {
   const ungrouped = resolveUserMessageGrouping(undefined, undefined, undefined);
   return (
     feed: ReadonlyArray<ThreadFeedRow>,
-    options: { readonly workflowOpeningMessageId?: string; readonly setupAnchorIndex?: number },
+    options: {
+      readonly workflowOpeningMessageId?: string;
+      readonly setupAnchorIndex?: number;
+      // bottega: Raw feed and latest run preserve response grouping across collapsed folds and wakes.
+      readonly sourceFeed?: ReadonlyArray<ThreadFeedEntry>;
+      readonly latestRun?: ThreadFeedLatestRun | null;
+    },
   ): ReadonlyArray<GroupedThreadFeedRow> => {
     const groupingMessage = (index: number) => {
       const entry = feed[index];
@@ -100,7 +110,7 @@ export function createThreadFeedGrouping() {
         : undefined;
     };
     // bottega: Deduplicate and consolidate inline PR cards once at the bottom of each assistant turn.
-    const pullRequestMentionsByRowId = collectMobileTurnPullRequestMentions(feed);
+    const pullRequestMentionsByRowId = collectMobileTurnPullRequestMentions(feed, options);
     return feed.map((entry, index) => {
       const message = groupingMessage(index);
       const grouping =
@@ -111,19 +121,22 @@ export function createThreadFeedGrouping() {
               index - 1 === options.setupAnchorIndex ? undefined : groupingMessage(index - 1),
               index === options.setupAnchorIndex ? undefined : groupingMessage(index + 1),
             );
+      // bottega: Look up this row's consolidated PR mentions for cache invalidation and attachment.
       const pullRequestMentions = pullRequestMentionsByRowId.get(entry.id);
       const previous = rows.get(entry);
       if (
         previous?.userMessageGrouping.groupedWithPrevious === grouping.groupedWithPrevious &&
         previous.userMessageGrouping.groupedWithNext === grouping.groupedWithNext &&
         previous.userMessageGrouping.continuesSteer === grouping.continuesSteer &&
+        // bottega: Invalidate cached row when consolidated turn PR card ownership shifts.
         sameMessagePullRequestMentions(previous.pullRequestMentions, pullRequestMentions)
       )
         return previous;
-      const row =
-        pullRequestMentions === undefined
-          ? { ...entry, userMessageGrouping: grouping }
-          : { ...entry, userMessageGrouping: grouping, pullRequestMentions };
+      // bottega: Attach consolidated PR mentions only when this row owns cards.
+      const row = withMobileTurnPullRequestMentions(
+        { ...entry, userMessageGrouping: grouping },
+        pullRequestMentions,
+      );
       rows.set(entry, row);
       return row;
     });

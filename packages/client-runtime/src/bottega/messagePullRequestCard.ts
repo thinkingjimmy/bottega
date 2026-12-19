@@ -6,6 +6,8 @@
  */
 import {
   pullRequestConversationThreads,
+  RunId,
+  type OrchestrationV2TurnItem,
   type PullRequestAction,
   type PullRequestActivity,
   type PullRequestActor,
@@ -19,6 +21,7 @@ import {
 import { graphemeCutIndex, trimCutPrefix } from "@t3tools/shared/String";
 
 import { sourceControlClients } from "../sourceControlClients.ts";
+import { createSubagentWakeMatcher } from "../state/subagentRuntime.ts";
 
 const MAX_MESSAGE_PR_CARDS = 4;
 
@@ -35,21 +38,44 @@ export interface MessagePullRequestMention {
   readonly rawUrl: string;
 }
 
-export type TurnPullRequestRowInput =
-  | { readonly kind: "boundary" }
-  | { readonly kind: "other" }
+export type TurnPullRequestSourceEntry =
+  | {
+      readonly kind: "user";
+      readonly id: string;
+      readonly runId: RunId | null;
+      readonly isSteer: boolean;
+    }
+  | {
+      readonly kind: "notification";
+      readonly id: string;
+      readonly runId: RunId | null;
+      readonly item: OrchestrationV2TurnItem | undefined;
+    }
+  | {
+      readonly kind: "subagent";
+      readonly runId: RunId | null;
+      readonly items: ReadonlyArray<OrchestrationV2TurnItem>;
+    }
   | {
       readonly kind: "reply";
       readonly id: string;
-      readonly text: string;
-      /** Skips in-flight replies so streaming text neither extracts nor claims turn cards early. */
-      readonly streaming?: boolean;
-      /**
-       * Whether this row renders visibly and can host consolidated turn cards. Defaults to
-       * `text.trim().length > 0` so empty or suppressed tail rows never hide earlier mentions.
-       */
-      readonly canAnchor?: boolean;
+      readonly runId: RunId | null;
+    }
+  | {
+      readonly kind: "other";
+      readonly runId: RunId | null;
     };
+
+export interface TurnPullRequestReplyInput {
+  readonly id: string;
+  /** Logical turn key; settled replies with the same key share one consolidated PR card group. */
+  readonly turnKey: string;
+  readonly text: string;
+  /** Skips in-flight replies so streaming text neither extracts nor claims turn cards early. */
+  readonly streaming?: boolean;
+  /** True when non-text attachments render and can host consolidated cards even with empty text. */
+  readonly hasAttachments?: boolean;
+}
 
 export type ReviewFindingSeverity = "P0" | "P1" | "P2" | "P3";
 
@@ -484,59 +510,139 @@ export function extractMessagePullRequestMentions(
 }
 
 /**
- * Deduplicates pull/merge request mentions across all settled reply rows in each assistant turn
- * and assigns the consolidated list (up to `limit`, in first-seen order) to the turn's last
- * visible settled reply row.
+ * Resolves the canonical turn key for each reply in a raw timeline/feed using the same response
+ * boundary, steer-continuation, and subagent-wake folding rules as web and mobile timelines.
+ */
+export function deriveTurnPullRequestKeys(
+  entries: ReadonlyArray<TurnPullRequestSourceEntry>,
+  separateWakeRunIds: ReadonlySet<RunId> = new Set(),
+): ReadonlyMap<string, string> {
+  const promptIndexByRunId = new Map<RunId, number>();
+  for (const [index, entry] of entries.entries()) {
+    if ((entry.kind === "user" && !entry.isSteer) || entry.kind === "notification") {
+      if (entry.runId !== null && !promptIndexByRunId.has(entry.runId)) {
+        promptIndexByRunId.set(entry.runId, index);
+      }
+    }
+  }
+
+  const turnKeyByReplyId = new Map<string, string>();
+  const wakeTargetByRunId = new Map<RunId, RunId>();
+  const wakes = createSubagentWakeMatcher();
+  let runlessKey: RunId | null = RunId.make("runless:initial");
+  let responseKey: RunId | null = null;
+  let previousKey: RunId | null = null;
+
+  for (const [index, entry] of entries.entries()) {
+    if (entry.kind === "notification") {
+      const mappedRunId =
+        entry.runId === null ? null : (wakeTargetByRunId.get(entry.runId) ?? entry.runId);
+      if (previousKey !== null && mappedRunId === previousKey) {
+        continue;
+      }
+      if (
+        previousKey !== null &&
+        entry.runId !== null &&
+        entry.runId !== previousKey &&
+        !separateWakeRunIds.has(entry.runId) &&
+        wakes.matches(entry.item, previousKey)
+      ) {
+        wakeTargetByRunId.set(entry.runId, previousKey);
+        continue;
+      }
+      runlessKey = entry.runId === null ? RunId.make(`runless:${entry.id}`) : null;
+      responseKey = entry.runId ?? runlessKey;
+      previousKey = responseKey;
+      continue;
+    }
+    if (entry.kind === "user") {
+      if (entry.isSteer) {
+        // Steers continue the active response rather than starting a new turn.
+        continue;
+      }
+      runlessKey = entry.runId === null ? RunId.make(`runless:${entry.id}`) : null;
+      responseKey = entry.runId ?? runlessKey;
+      previousKey = responseKey;
+      continue;
+    }
+    if (entry.kind === "other") {
+      if (entry.runId === null) continue;
+      const resolvedRunId =
+        responseKey !== null && (promptIndexByRunId.get(entry.runId) ?? -1) > index
+          ? responseKey
+          : entry.runId;
+      previousKey = wakeTargetByRunId.get(resolvedRunId) ?? resolvedRunId;
+      continue;
+    }
+    const ownRunId = entry.runId ?? runlessKey ?? responseKey;
+    if (ownRunId === null) continue;
+    const resolvedRunId =
+      responseKey !== null && (promptIndexByRunId.get(ownRunId) ?? -1) > index
+        ? responseKey
+        : ownRunId;
+    const turnRunId = wakeTargetByRunId.get(resolvedRunId) ?? resolvedRunId;
+    if (entry.kind === "subagent") {
+      for (const item of entry.items) wakes.record(item, turnRunId);
+    }
+    previousKey = turnRunId;
+    if (entry.kind === "reply") {
+      turnKeyByReplyId.set(entry.id, turnRunId);
+    }
+  }
+
+  return turnKeyByReplyId;
+}
+
+/**
+ * Deduplicates pull/merge request mentions across all settled visible reply rows sharing the same
+ * turn key and assigns the consolidated list (up to 4 distinct PRs in first-seen order) to that
+ * turn's last visible settled reply row.
  */
 export function collectTurnPullRequestMentions(
-  rows: ReadonlyArray<TurnPullRequestRowInput>,
-  limit = MAX_MESSAGE_PR_CARDS,
+  replies: ReadonlyArray<TurnPullRequestReplyInput>,
 ): ReadonlyMap<string, ReadonlyArray<MessagePullRequestMention>> {
   const byRowId = new Map<string, ReadonlyArray<MessagePullRequestMention>>();
-  if (limit <= 0 || rows.length === 0) return byRowId;
+  if (replies.length === 0) return byRowId;
 
-  let anchorId: string | null = null;
-  let mentions: MessagePullRequestMention[] = [];
-  let seen: Set<string> | null = null;
+  const turns = new Map<
+    string,
+    { anchorId: string | null; mentions: MessagePullRequestMention[]; seen: Set<string> | null }
+  >();
 
-  const flush = () => {
-    if (anchorId !== null && mentions.length > 0) {
-      byRowId.set(anchorId, mentions);
+  for (const reply of replies) {
+    if (reply.streaming === true) continue;
+    const trimmedNonEmpty = reply.text.trim().length > 0;
+    const canAnchor = trimmedNonEmpty || reply.hasAttachments === true;
+    let turn = turns.get(reply.turnKey);
+    if (turn === undefined) {
+      if (!canAnchor) continue;
+      turn = { anchorId: null, mentions: [], seen: null };
+      turns.set(reply.turnKey, turn);
     }
-    anchorId = null;
-    mentions = [];
-    seen = null;
-  };
-
-  for (const row of rows) {
-    if (row.kind === "boundary") {
-      flush();
-      continue;
-    }
-    if (row.kind !== "reply" || row.streaming === true) {
-      continue;
-    }
-    const trimmedNonEmpty = row.text.trim().length > 0;
-    const canAnchor = row.canAnchor ?? trimmedNonEmpty;
     if (canAnchor) {
-      anchorId = row.id;
+      turn.anchorId = reply.id;
     }
-    if (mentions.length >= limit || !trimmedNonEmpty) {
+    if (turn.mentions.length >= MAX_MESSAGE_PR_CARDS || !trimmedNonEmpty) {
       continue;
     }
-    const rowMentions = extractMessagePullRequestMentions(row.text, limit);
+    const rowMentions = extractMessagePullRequestMentions(reply.text, MAX_MESSAGE_PR_CARDS);
     if (rowMentions.length === 0) {
       continue;
     }
-    seen ??= new Set<string>();
+    turn.seen ??= new Set<string>();
     for (const mention of rowMentions) {
-      if (mentions.length >= limit) break;
-      if (seen.has(mention.key)) continue;
-      seen.add(mention.key);
-      mentions.push(mention);
+      if (turn.mentions.length >= MAX_MESSAGE_PR_CARDS) break;
+      if (turn.seen.has(mention.key)) continue;
+      turn.seen.add(mention.key);
+      turn.mentions.push(mention);
     }
   }
-  flush();
+
+  for (const turn of turns.values()) {
+    if (turn.anchorId !== null && turn.mentions.length > 0) {
+      byRowId.set(turn.anchorId, turn.mentions);
+    }
+  }
 
   return byRowId;
 }

@@ -4235,4 +4235,108 @@ it("consolidates repeated PR links across a multi-row turn onto the final settle
       : null,
   ).toEqual([260]);
   expect(computeStableMessagesTimelineRows(settled, settledState)).toBe(settledState);
+
+  // Unloaded prompt + intervening folded command, mid-run steer, and an independent notification
+  // without tools must preserve turn boundaries cleanly.
+  const notifRunId = RunId.make("run-independent-notif");
+  const foldedCommand: TimelineEntry = {
+    id: "work-cmd-1",
+    kind: "work",
+    createdAt: "2026-12-19T00:01:30.000Z",
+    entry: {
+      id: "work-cmd-1",
+      createdAt: "2026-12-19T00:01:30.000Z",
+      label: "Run git worktree remove",
+      tone: "tool",
+      itemType: "command_execution",
+      runId,
+      command: "git worktree remove tmp",
+      toolLifecycleStatus: "completed",
+    },
+  };
+  const steerEntry: TimelineEntry = {
+    id: "steer-1",
+    kind: "message",
+    createdAt: "2026-12-19T00:01:45.000Z",
+    message: {
+      id: MessageId.make("steer-1"),
+      role: "user",
+      runId,
+      inputIntent: "steer",
+      text: "Also note the clean worktree",
+      createdAt: "2026-12-19T00:01:45.000Z",
+      updatedAt: "2026-12-19T00:01:45.000Z",
+      streaming: false,
+    },
+  };
+  const independentNotification: TimelineEntry = {
+    id: "notif-1",
+    kind: "work",
+    createdAt: "2026-12-19T00:05:00.000Z",
+    entry: {
+      id: "notif-1",
+      createdAt: "2026-12-19T00:05:00.000Z",
+      label: "Scheduled check completed",
+      tone: "info",
+      itemType: "notification",
+      runId: notifRunId,
+    },
+  };
+  const notificationReply: TimelineEntry = {
+    id: "assistant-notif",
+    kind: "message",
+    createdAt: "2026-12-19T00:05:05.000Z",
+    message: {
+      id: MessageId.make("assistant-notif"),
+      role: "assistant",
+      runId: notifRunId,
+      text: "Scheduled check finished with no issues.",
+      createdAt: "2026-12-19T00:05:05.000Z",
+      updatedAt: "2026-12-19T00:05:05.000Z",
+      streaming: false,
+    },
+  };
+
+  const complexRows = deriveMessagesTimelineRows({
+    timelineEntries: [
+      progressEntry,
+      foldedCommand,
+      steerEntry,
+      finalSettledEntry,
+      independentNotification,
+      notificationReply,
+    ],
+    latestRun: {
+      runId: notifRunId,
+      status: "completed",
+      startedAt: "2026-12-19T00:05:00.000Z",
+      completedAt: "2026-12-19T00:05:05.000Z",
+    },
+    isWorking: false,
+    turnDiffSummaries: [],
+    supportsConversationRollback: false,
+  });
+
+  // Verify the fold actually sat between sent-1 and assistant-final, yet cards stayed deduplicated.
+  const sentIndex = complexRows.findIndex((row) => row.id === "sent-1");
+  const foldIndex = complexRows.findIndex((row) => row.kind === "turn-fold");
+  const finalIndex = complexRows.findIndex((row) => row.id === "assistant-final");
+  expect(sentIndex).toBeGreaterThanOrEqual(0);
+  expect(foldIndex).toBeGreaterThan(sentIndex);
+  expect(finalIndex).toBeGreaterThan(foldIndex);
+
+  const complexSent = complexRows[sentIndex];
+  const complexFinal = complexRows[finalIndex];
+  const complexNotifReply = complexRows.find((row) => row.id === "assistant-notif");
+  expect(
+    complexSent?.kind === "sent-message" ? complexSent.pullRequestMentions : "wrong",
+  ).toBeUndefined();
+  expect(
+    complexFinal?.kind === "message"
+      ? complexFinal.pullRequestMentions?.map((mention) => mention.number)
+      : null,
+  ).toEqual([260]);
+  expect(
+    complexNotifReply?.kind === "message" ? complexNotifReply.pullRequestMentions : "wrong",
+  ).toBeUndefined();
 });

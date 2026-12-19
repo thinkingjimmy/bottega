@@ -2941,7 +2941,7 @@ export function deriveMessagesTimelineRows(
     return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
   });
   // bottega: Deduplicate and consolidate inline PR cards once at the bottom of each assistant turn.
-  return attachWebTurnPullRequestMentions(groupedRows);
+  return attachWebTurnPullRequestMentions(groupedRows, input.timelineEntries, separateWakeRunIds);
 }
 
 function timelineRowIsOwnUserMessage(
