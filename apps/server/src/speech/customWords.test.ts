@@ -1,5 +1,4 @@
 import { expect, it } from "vite-plus/test";
-
 import {
   applySpeechAliases,
   makeSpeechTextCorrector,
@@ -41,4 +40,22 @@ it("corrects a close misspelling of a custom word and preserves the case", () =>
   const correct = makeSpeechTextCorrector(["Bottega"]);
   expect(correct("let us open bottegga now")).toBe("let us open Bottega now");
   expect(correct("BOTTEGGA")).toBe("BOTTEGA");
+});
+
+it("corrects each streaming partial the same as a fresh corrector would", () => {
+  const words = ["GitHub", "Kubernetes"];
+  const partials = [
+    "git",
+    "git hub",
+    "git hubs",
+    "Git hub's",
+    "git hub's kuber",
+    "GIT HUB kubernetis",
+    "git hub's kubernetis, git",
+  ];
+  const reused = makeSpeechTextCorrector(words);
+  for (const text of partials) {
+    expect(reused(text)).toBe(makeSpeechTextCorrector(words)(text));
+  }
+  expect(reused("git hub's kubernetis")).toBe("GitHub's Kubernetes");
 });
