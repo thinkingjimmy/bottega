@@ -1074,6 +1074,98 @@ it.live(
             expect(showResult.error).toBeUndefined();
             expect(showResult.shows).toBeTruthy();
 
+            // Verify constrained Prototype Fit view with artboard errors keeps both the view
+            // switcher and error badge clickable without overlap in two-pill and single-bar modes.
+            const designProjectDir = path.join(String(design.boot.root), "project");
+            await NodeFSP.mkdir(designProjectDir, { recursive: true });
+            await NodeFSP.writeFile(
+              path.join(designProjectDir, "screen-a.dc.html"),
+              '<!doctype html><html><body>Screen A<script>throw new Error("boom A");</script></body></html>',
+            );
+            await NodeFSP.writeFile(
+              path.join(designProjectDir, "screen-b.dc.html"),
+              '<!doctype html><html><body>Screen B<script>throw new Error("boom B");</script></body></html>',
+            );
+            await NodeFSP.writeFile(
+              path.join(designProjectDir, "canvas.json"),
+              JSON.stringify({
+                version: 1,
+                pages: [{ id: "main", name: "Page 1" }],
+                boards: {
+                  "screen-a.dc.html": {
+                    x: 0,
+                    y: 0,
+                    w: 390,
+                    h: 844,
+                    title: "Authentication & Onboarding Screen",
+                    is_interactive: true,
+                    page: "main",
+                  },
+                  "screen-b.dc.html": {
+                    x: 450,
+                    y: 0,
+                    w: 390,
+                    h: 844,
+                    title: "Dashboard Screen",
+                    is_interactive: true,
+                    page: "main",
+                  },
+                },
+                notes: {},
+              }),
+            );
+            await page.goto(`${daemon.origin}/a/${encodeURIComponent(design.id)}`, {
+              waitUntil: "domcontentloaded",
+            });
+            await designFrame
+              .locator('[data-bottega-design-errors][aria-label="2 errors on 2 artboards"]')
+              .waitFor({ state: "visible" });
+            await designFrame
+              .locator('[data-testid="dc-view"] button[data-view="prototype"]')
+              .click();
+            const fitRadio = designFrame.locator(
+              '[aria-label="Artboard size"] button[role="radio"]',
+              {
+                hasText: "Fit",
+              },
+            );
+            await fitRadio.waitFor({ state: "visible" });
+            await fitRadio.click();
+            for (const width of [400, 320]) {
+              await page.setViewportSize({ width, height: 640 });
+              const topbarState = await designFrame
+                .locator("[data-bottega-design-topbar]")
+                .evaluate((bar) => {
+                  const doc = bar.ownerDocument;
+                  const dcView = bar.querySelector('[data-testid="dc-view"]')!;
+                  const right = bar.querySelector("[data-bottega-design-topbar-right]")!;
+                  const protoBtn = dcView.querySelector('button[data-view="prototype"]')!;
+                  const errorsBtn = bar.querySelector("[data-bottega-design-errors]")!;
+                  const protoRect = protoBtn.getBoundingClientRect();
+                  const errorsRect = errorsBtn.getBoundingClientRect();
+                  const protoHit = doc.elementFromPoint(
+                    protoRect.left + protoRect.width / 2,
+                    protoRect.top + protoRect.height / 2,
+                  );
+                  const errorsHit = doc.elementFromPoint(
+                    errorsRect.left + errorsRect.width / 2,
+                    errorsRect.top + errorsRect.height / 2,
+                  );
+                  return {
+                    dcViewRight: dcView.getBoundingClientRect().right,
+                    rightLeft: right.getBoundingClientRect().left,
+                    rightRight: right.getBoundingClientRect().right,
+                    protoClickable: protoHit === protoBtn || protoBtn.contains(protoHit),
+                    errorsClickable: errorsHit === errorsBtn || errorsBtn.contains(errorsHit),
+                  };
+                });
+              expect(topbarState.dcViewRight).toBeLessThanOrEqual(topbarState.rightLeft);
+              expect(topbarState.rightRight).toBeLessThanOrEqual(width);
+              expect(topbarState.protoClickable).toBe(true);
+              expect(topbarState.errorsClickable).toBe(true);
+            }
+            await page.setViewportSize({ width: 1024, height: 700 });
+
             // Verify Motion at desktop (1024x700) and narrow portrait (320x640):
             // Bottega monochrome accent tokens, floating Properties card & Comments mutual exclusion,
             // unclipped playhead badge, zero Share/peer leaks, and zero portrait bottom-bar overflow.

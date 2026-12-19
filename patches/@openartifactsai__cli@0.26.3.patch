@@ -1129,10 +1129,10 @@ index 0000000000000000000000000000000000000000..d7f94a8fdca3ab7ae1f93b7662e3b83f
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e925982fdc0
+index 0000000000000000000000000000000000000000..b53c8dd4e16e01a97fc3652ff722084075104273
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,1614 @@
+@@ -0,0 +1,1676 @@
 +/**
 + * [INPUT]: Open Artifacts 0.26.3 Shell, Home, and editor documents and their pinned entry assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, unified managed toolbars and floating panels, Motion theme and portrait alignment, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
@@ -1362,7 +1362,8 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +  max-width: 100%;
 +}
 +[data-bottega-design-topbar-left] [data-focus-landing] {
-+  min-width: 0;
++  flex: 0 1 auto;
++  min-width: 48px;
 +  max-width: 100%;
 +  overflow: hidden;
 +}
@@ -1370,12 +1371,11 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +  min-width: 0;
 +  flex: 1 1 auto;
 +}
-+[data-bottega-design-topbar-sep] {
-+  display: none;
-+  width: 1px;
-+  height: 18px;
++[data-bottega-design-topbar-left] [data-focus-landing] > :not(.truncate) {
 +  flex-shrink: 0;
-+  background-color: var(--color-chrome-line);
++}
++[data-bottega-design-topbar-left] [data-testid="dc-view"] {
++  flex-shrink: 0;
 +}
 +[data-bottega-design-topbar-right] {
 +  display: flex;
@@ -1392,11 +1392,73 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +    display: none;
 +  }
 +}
++@media (min-width: 381px) and (max-width: 520px) {
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-left] > div,
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-right] > div {
++    padding-inline: 2px;
++  }
++}
 +@media (max-width: 520px) {
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) {
++    gap: 6px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-left] > div,
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-right] > div {
++    gap: 2px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-left] [data-focus-landing] {
++    padding-inline: 6px 4px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-left] [data-testid="dc-view"],
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-right] [aria-label="Artboard size"] {
++    margin-left: 0;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-right] button {
++    margin-inline: 0;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-errors] {
++    gap: 2px;
++    padding-inline: 4px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-errors-full] {
++    display: none;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-errors-count] {
++    display: inline;
++    font-size: 12px;
++    font-variant-numeric: tabular-nums;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [aria-label="Artboard size"] button {
++    padding-inline: 6px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-right] button[aria-label^="Zoom "] {
++    padding-inline: 4px 2px;
++  }
++}
++@media (max-width: 420px) {
++  [data-bottega-design-errors] {
++    gap: 2px;
++    padding-inline: 4px;
++  }
++  [data-bottega-design-errors-full] {
++    display: none;
++  }
++  [data-bottega-design-errors-count] {
++    display: inline;
++    font-size: 12px;
++    font-variant-numeric: tabular-nums;
++  }
++  [data-bottega-design-topbar-right] button[aria-label^="Zoom "] {
++    padding-inline: 6px 4px;
++  }
++}
++@media (max-width: 380px) {
 +  [data-bottega-design-topbar] {
++    left: 8px;
++    right: 8px;
 +    height: 36px;
 +    padding: 1px 4px;
-+    gap: 4px;
++    gap: 6px;
 +    border-radius: var(--radius-control);
 +    background-color: var(--color-chrome);
 +    color: var(--color-chrome-fg);
@@ -1422,19 +1484,13 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +    min-width: 0;
 +  }
 +  [data-bottega-design-topbar-left] [data-focus-landing] {
-+    flex: 0 1 auto;
-+    min-width: 48px;
 +    padding-inline: 6px 4px;
 +  }
 +  [data-bottega-design-topbar-left] [data-focus-landing] > span.truncate {
 +    max-width: none;
 +  }
 +  [data-bottega-design-topbar-left] [data-testid="dc-view"] {
-+    margin-left: auto;
-+    flex-shrink: 0;
-+  }
-+  [data-bottega-design-topbar-sep] {
-+    display: block;
++    margin-left: 0;
 +  }
 +  [data-bottega-design-topbar-right] {
 +    gap: 2px;
@@ -1443,24 +1499,30 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +    margin-inline: 0;
 +  }
 +  [data-bottega-design-topbar-right] button[aria-label^="Zoom "] {
-+    padding-inline: 6px 4px;
++    padding-inline: 4px 2px;
 +  }
 +}
-+@media (max-width: 420px) {
-+  [data-bottega-design-errors] {
-+    gap: 2px;
-+    padding-inline: 4px;
++@media (max-width: 365px) {
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) {
++    gap: 4px;
++    padding-inline: 2px;
 +  }
-+  [data-bottega-design-errors-full] {
-+    display: none;
-+  }
-+  [data-bottega-design-errors-count] {
-+    display: inline;
-+    font-size: 12px;
-+    font-variant-numeric: tabular-nums;
-+  }
-+  [data-bottega-design-topbar-right] button[aria-label^="Zoom "] {
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-left] [data-focus-landing] {
++    min-width: 40px;
 +    padding-inline: 4px 2px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-testid="dc-view"] button,
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-right] button.w-7 {
++    width: 24px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [aria-label="Artboard size"] button {
++    padding-inline: 4px;
++    font-size: 12px;
++  }
++  [data-bottega-design-topbar]:has([aria-label="Artboard size"]) [data-bottega-design-topbar-right] button[aria-label^="Zoom "] {
++    gap: 1px;
++    padding-inline: 2px 1px;
++    font-size: 12px;
 +  }
 +}`;
 +const slidesToolbarStyles = `
@@ -1969,7 +2031,7 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +    ],
 +    [
 +      'd.jsx("div",{"data-focus-region":"top",className:"pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-24px)] gap-2",children:d.jsx(NTe,{compact:a})}),d.jsxs("div",{"data-focus-region":"top",className:"pointer-events-none absolute right-3 top-3 flex gap-2",children:[d.jsx(IOe,{}),d.jsx(LTe,{})]})',
-+      'd.jsxs("div",{"data-bottega-design-topbar":"",children:[d.jsx("div",{"data-focus-region":"top","data-bottega-design-topbar-left":"",children:d.jsx(NTe,{compact:a})}),d.jsx("div",{"data-bottega-design-topbar-sep":"","aria-hidden":"true"}),d.jsxs("div",{"data-focus-region":"top","data-bottega-design-topbar-right":"",children:[d.jsx(IOe,{}),d.jsx(LTe,{})]})]})',
++      'd.jsxs("div",{"data-bottega-design-topbar":"",children:[d.jsx("div",{"data-focus-region":"top","data-bottega-design-topbar-left":"",children:d.jsx(NTe,{compact:a})}),d.jsxs("div",{"data-focus-region":"top","data-bottega-design-topbar-right":"",children:[d.jsx(IOe,{}),d.jsx(LTe,{})]})]})',
 +    ],
 +    [
 +      'trigger:d.jsxs(_t,{className:"mx-0.5 gap-1.5 pl-1.5 pr-2","aria-label":`${ck(i)} on ${c}`,children:[d.jsx(Vr,{className:"size-4 text-danger",strokeWidth:1.75}),d.jsx("span",{children:ck(i)})]})',
