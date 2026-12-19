@@ -546,6 +546,10 @@ it("renders a single consolidated PR card beneath the final reply in a multi-rep
 
   const sentRow = screen.container.querySelector('[data-timeline-row-kind="sent-message"]');
   const finalRow = screen.container.querySelector('[data-message-id="assistant-final"]');
+  expect(sentRow).not.toBeNull();
+  expect(finalRow).not.toBeNull();
   expect(sentRow?.querySelector('button[aria-label="Expand pull request card"]')).toBeNull();
-  expect(finalRow?.querySelector('button[aria-label="Expand pull request card"]')).not.toBeNull();
+  expect(finalRow?.querySelector('button[aria-label="Expand pull request card"]')).toBe(
+    expandButtons[0],
+  );
 });

@@ -178,6 +178,23 @@ describe("collectTurnPullRequestMentions", () => {
     expect(keys.get("r1-after-steer")).toBe(run1);
     expect(keys.get("r1-wake-reply")).toBe(run1);
     expect(keys.get("r2-notif-reply")).toBe(notifRun);
+
+    // Unloaded prompt with mixed keyed and runless replies stays in one logical turn.
+    const unloadedKeys = deriveTurnPullRequestKeys([
+      { kind: "reply", id: "u-r1", runId: run1 },
+      { kind: "reply", id: "u-r2", runId: null },
+      { kind: "reply", id: "u-r3", runId: run1 },
+    ]);
+    expect(unloadedKeys.get("u-r1")).toBe(run1);
+    expect(unloadedKeys.get("u-r2")).toBe(run1);
+    expect(unloadedKeys.get("u-r3")).toBe(run1);
+    const unloadedCollected = collectTurnPullRequestMentions([
+      { id: "u-r1", turnKey: unloadedKeys.get("u-r1")!, text: `Draft ${prUrl(260)}` },
+      { id: "u-r2", turnKey: unloadedKeys.get("u-r2")!, text: `Update ${prUrl(260)}` },
+      { id: "u-r3", turnKey: unloadedKeys.get("u-r3")!, text: `Done ${prUrl(260)}` },
+    ]);
+    expect([...unloadedCollected.keys()]).toEqual(["u-r3"]);
+    expect(unloadedCollected.get("u-r3")?.map((mention) => mention.number)).toEqual([260]);
   });
 
   it("compares mention arrays structurally for timeline row stability", () => {

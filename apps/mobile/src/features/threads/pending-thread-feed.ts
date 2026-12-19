@@ -6,6 +6,7 @@ import {
 import {
   LIVE_ACTIVITY_ROW_ID,
   type ThreadFeedEntry,
+  // bottega: Latest run type for turn-level PR consolidation options.
   type ThreadFeedLatestRun,
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import { scopedThreadKey } from "../../lib/scopedEntities";

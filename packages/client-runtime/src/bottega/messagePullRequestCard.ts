@@ -529,7 +529,6 @@ export function deriveTurnPullRequestKeys(
   const turnKeyByReplyId = new Map<string, string>();
   const wakeTargetByRunId = new Map<RunId, RunId>();
   const wakes = createSubagentWakeMatcher();
-  let runlessKey: RunId | null = RunId.make("runless:initial");
   let responseKey: RunId | null = null;
   let previousKey: RunId | null = null;
 
@@ -550,8 +549,7 @@ export function deriveTurnPullRequestKeys(
         wakeTargetByRunId.set(entry.runId, previousKey);
         continue;
       }
-      runlessKey = entry.runId === null ? RunId.make(`runless:${entry.id}`) : null;
-      responseKey = entry.runId ?? runlessKey;
+      responseKey = entry.runId ?? RunId.make(`runless:${entry.id}`);
       previousKey = responseKey;
       continue;
     }
@@ -560,8 +558,7 @@ export function deriveTurnPullRequestKeys(
         // Steers continue the active response rather than starting a new turn.
         continue;
       }
-      runlessKey = entry.runId === null ? RunId.make(`runless:${entry.id}`) : null;
-      responseKey = entry.runId ?? runlessKey;
+      responseKey = entry.runId ?? RunId.make(`runless:${entry.id}`);
       previousKey = responseKey;
       continue;
     }
@@ -574,8 +571,8 @@ export function deriveTurnPullRequestKeys(
       previousKey = wakeTargetByRunId.get(resolvedRunId) ?? resolvedRunId;
       continue;
     }
-    const ownRunId = entry.runId ?? runlessKey ?? responseKey;
-    if (ownRunId === null) continue;
+    const ownRunId: RunId =
+      entry.runId ?? previousKey ?? responseKey ?? RunId.make("runless:initial");
     const resolvedRunId =
       responseKey !== null && (promptIndexByRunId.get(ownRunId) ?? -1) > index
         ? responseKey
