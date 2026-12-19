@@ -65,8 +65,9 @@ function buildLayerConnection(options: { readonly adoptAccountHosts: boolean }) 
     Layer.provideMerge(
       Connection.layerWithOptions({
         ...WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS,
-        // bottega: Keep a 10s two-ping probe window before the 15s timeout on Desktop/Web and renew Connect tokens directly in 1 RTT.
+        // bottega: Keep a 10s two-ping probe window (and retry unanswered pings inside short throttled windows) on Desktop/Web, and renew Connect tokens directly in 1 RTT.
         pingInterval: "5 seconds",
+        retryUnansweredPing: true,
         connectDirectRenewal: true,
         // bottega: Standalone App windows scope their catalog to one environment and must not adopt other account hosts.
         adoptAccountHosts: options.adoptAccountHosts,

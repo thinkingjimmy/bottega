@@ -15,6 +15,7 @@ import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+// bottega: Read Connect link secrets when resolving private-network LAN exposure defaults.
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -25,13 +26,14 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as DesktopManagedPolicy from "../app/DesktopManagedPolicy.ts";
+// bottega: Access stateDir and path helpers for Connect link exposure reconciliation.
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
-// bottega: Enable private-network LAN direct binding by default for Bottega Connect-linked desktop hosts.
+// bottega: Delegate Connect private-network LAN exposure policy and reconciliation to connectLanExposure.
 import {
-  hasActiveConnectLink,
-  shouldUseConnectPrivateNetworkDefault,
+  applyConnectPrivateNetworkDefault,
+  readConnectExposurePolicy,
 } from "../bottega/connectLanExposure.ts";
 import * as DesktopNetworkInterfaces from "./DesktopNetworkInterfaces.ts";
 import { resolveTailscaleAdvertisedEndpoints } from "./tailscaleEndpointProvider.ts";
@@ -301,6 +303,10 @@ export class DesktopServerExposure extends Context.Service<
       readonly port?: number;
     }) => Effect.Effect<DesktopServerExposureChange, DesktopTailscaleServePersistenceError>;
     readonly getAdvertisedEndpoints: Effect.Effect<readonly AdvertisedEndpoint[]>;
+    // bottega: Reconcile Connect-backed private-network exposure after link, unlink, or revocation.
+    readonly reconcileConnectExposure?: (options?: {
+      readonly deferWhileLinkSettling?: boolean;
+    }) => Effect.Effect<DesktopServerExposureChange & { readonly deferred?: boolean }>;
   }
 >()("@t3tools/desktop/backend/DesktopServerExposure") {}
 
@@ -309,6 +315,7 @@ interface RuntimeState {
   readonly mode: DesktopServerExposureMode;
   readonly port: number;
   readonly bindHost: string;
+  // bottega: Tracks whether the current bindHost is gated by privateNetworkOnly.
   readonly privateNetworkOnly: boolean;
   readonly localHttpUrl: string;
   readonly localWsUrl: string;
@@ -347,6 +354,7 @@ const toContractState = (state: RuntimeState): DesktopServerExposureState => ({
 const toBackendConfig = (state: RuntimeState): DesktopServerExposureBackendConfig => ({
   port: state.port,
   bindHost: state.bindHost,
+  // bottega: Forward privateNetworkOnly to backend bootstrap when enabled.
   ...(state.privateNetworkOnly ? { privateNetworkOnly: true } : {}),
   httpBaseUrl: state.httpBaseUrl,
   tailscaleServeEnabled: state.tailscaleServeEnabled,
@@ -367,14 +375,14 @@ function runtimeStateFromResolvedExposure(input: {
   readonly settings: DesktopAppSettings.DesktopSettings;
   readonly exposure: ResolvedDesktopServerExposure;
   readonly port: number;
-  readonly privateNetworkOnly?: boolean;
 }): RuntimeState {
   return {
     requestedMode: input.requestedMode,
     mode: input.exposure.mode,
     port: input.port,
     bindHost: input.exposure.bindHost,
-    privateNetworkOnly: input.privateNetworkOnly === true,
+    // bottega: Default privateNetworkOnly to false unless enabled by Connect exposure policy.
+    privateNetworkOnly: false,
     localHttpUrl: input.exposure.localHttpUrl,
     localWsUrl: input.exposure.localWsUrl,
     httpBaseUrl: new URL(input.exposure.localHttpUrl),
@@ -474,12 +482,14 @@ const tailscaleIpv4AddressKey = (
 const requiresBackendRelaunch = (previous: RuntimeState, next: RuntimeState): boolean =>
   previous.port !== next.port ||
   previous.bindHost !== next.bindHost ||
+  // bottega: Restart/relaunch when the privateNetworkOnly socket gate toggles.
   previous.privateNetworkOnly !== next.privateNetworkOnly ||
   previous.localHttpUrl !== next.localHttpUrl;
 
 /** @public */
 export const make = Effect.gen(function* () {
   const config = yield* DesktopConfig.DesktopConfig;
+  // bottega: Capture DesktopEnvironment and FileSystem for Connect link exposure checks.
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const fileSystem = yield* FileSystem.FileSystem;
   const networkInterfaces = yield* DesktopNetworkInterfaces.DesktopNetworkInterfaces;
@@ -507,18 +517,27 @@ export const make = Effect.gen(function* () {
   // The server refuses to bind wider than the policy's clients allow, so network access or Serve
   // saved before the policy would keep the backend from starting. The backend runs without them;
   // the saved choice stays for when the policy allows it.
-  // bottega: Also read limits.connect so Connect-default private-network exposure respects policy.
-  const policyLimits = yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
-    Effect.map((found) => {
-      const remoteAllowed = found?.document.limits?.clients?.includes("remote") ?? true;
-      return {
-        remoteAllowed,
-        connectAllowed: remoteAllowed && found?.document.limits?.connect !== false,
-      };
-    }),
-    Effect.orElseSucceed(() => ({ remoteAllowed: false, connectAllowed: false })),
+  // bottega: Read managed policy limits for remote clients and Connect via connectLanExposure.
+  const policyLimits = yield* readConnectExposurePolicy(
+    yield* DesktopManagedPolicy.DesktopManagedPolicy,
   );
   const remoteAllowed = policyLimits.remoteAllowed;
+  const applyConnectExposure = (
+    state: RuntimeState,
+    options?: { readonly deferWhileLinkSettling?: boolean },
+  ) =>
+    applyConnectPrivateNetworkDefault({
+      state,
+      policy: policyLimits,
+      fileSystem,
+      path: environment.path,
+      stateDir: environment.stateDir,
+      lanBindHost: DESKTOP_LAN_BIND_HOST,
+      loopbackBindHost: DESKTOP_LOOPBACK_HOST,
+      ...(options?.deferWhileLinkSettling !== undefined
+        ? { deferWhileLinkSettling: options.deferWhileLinkSettling }
+        : {}),
+    });
   const withinPolicy = (settings: DesktopAppSettings.DesktopSettings) =>
     remoteAllowed
       ? settings
@@ -550,24 +569,8 @@ export const make = Effect.gen(function* () {
         networkInterfaces: currentNetworkInterfaces,
         advertisedHostOverride: config.desktopLanHostOverride,
       });
-      // bottega: When Bottega Connect is linked on this desktop host, default to binding 0.0.0.0 with privateNetworkOnly so same-Wi-Fi peers upgrade to LAN direct without manual pairing settings.
-      const connectLinked = yield* hasActiveConnectLink({
-        fileSystem,
-        path: environment.path,
-        stateDir: environment.stateDir,
-      });
-      const nextState = shouldUseConnectPrivateNetworkDefault({
-        requestedMode: effectiveSettings.serverExposureMode,
-        remoteAllowed: policyLimits.remoteAllowed,
-        connectAllowed: policyLimits.connectAllowed,
-        connectLinked,
-      })
-        ? {
-            ...resolved.state,
-            bindHost: DESKTOP_LAN_BIND_HOST,
-            privateNetworkOnly: true,
-          }
-        : resolved.state;
+      // bottega: Apply Connect private-network LAN default onto resolved local-only exposure.
+      const { state: nextState } = yield* applyConnectExposure(resolved.state);
       yield* Ref.set(stateRef, nextState);
       return toContractState(nextState);
     },
@@ -606,12 +609,38 @@ export const make = Effect.gen(function* () {
       ),
     );
 
-    yield* Ref.set(stateRef, resolved.state);
+    // bottega: Keep Connect private-network LAN default consistent when switching back to local-only.
+    const { state: nextState } = yield* applyConnectExposure(resolved.state);
+    yield* Ref.set(stateRef, nextState);
     return {
-      state: toContractState(resolved.state),
-      requiresRelaunch: change.changed || requiresBackendRelaunch(previous, resolved.state),
+      state: toContractState(nextState),
+      requiresRelaunch: change.changed || requiresBackendRelaunch(previous, nextState),
     };
   }, changePermit.withPermit);
+
+  // bottega: Reconcile Connect-backed private-network exposure when the host links, unlinks, or is revoked.
+  const reconcileConnectExposure = Effect.fn("desktop.serverExposure.reconcileConnectExposure")(
+    function* (options?: { readonly deferWhileLinkSettling?: boolean }) {
+      const previous = yield* Ref.get(stateRef);
+      const applied = yield* applyConnectExposure(previous, options);
+      if (applied.deferred) {
+        return {
+          state: toContractState(previous),
+          requiresRelaunch: false,
+          deferred: true,
+        };
+      }
+      const requiresRelaunch = requiresBackendRelaunch(previous, applied.state);
+      if (requiresRelaunch) {
+        yield* Ref.set(stateRef, applied.state);
+      }
+      return {
+        state: toContractState(applied.state),
+        requiresRelaunch,
+      };
+    },
+    changePermit.withPermit,
+  );
 
   const setTailscaleServeEnabled = Effect.fn("desktop.serverExposure.setTailscaleServeEnabled")(
     function* (input: { readonly enabled: boolean; readonly port?: number }) {
@@ -687,6 +716,8 @@ export const make = Effect.gen(function* () {
     setMode,
     setTailscaleServeEnabled,
     getAdvertisedEndpoints,
+    // bottega: Expose runtime Connect link exposure reconciliation for DesktopApp's watcher.
+    reconcileConnectExposure,
   });
 });
 

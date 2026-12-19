@@ -48,6 +48,8 @@ const layerServerExposure = Layer.succeed(DesktopServerExposure.DesktopServerExp
   backendConfig: Effect.succeed({
     port: 4888,
     bindHost: "0.0.0.0",
+    // bottega: Exercise forwarding of privateNetworkOnly into DesktopBackendBootstrap.
+    privateNetworkOnly: true,
     httpBaseUrl: new URL("http://127.0.0.1:4888"),
     tailscaleServeEnabled: true,
     tailscaleServePort: 8443,
@@ -254,6 +256,8 @@ describe("DesktopBackendConfiguration", () => {
         assert.equal(first.bootstrap.noBrowser, true);
         assert.equal(first.bootstrap.port, 4888);
         assert.equal(first.bootstrap.host, "0.0.0.0");
+        // bottega: Verify privateNetworkOnly is forwarded through primary bootstrap.
+        assert.equal(first.bootstrap.privateNetworkOnly, true);
         assert.equal(first.bootstrap.t3Home, environment.baseDir);
         assert.equal(first.bootstrap.tailscaleServeEnabled, true);
         assert.equal(first.bootstrap.tailscaleServePort, 8443);
@@ -702,47 +706,4 @@ describe("DesktopBackendConfiguration", () => {
       await runtime.dispose();
     }
   });
-
-  // bottega: Forward privateNetworkOnly from DesktopServerExposure into primary desktop bootstrap.
-  it.effect("resolvePrimary forwards privateNetworkOnly when Connect LAN default is active", () =>
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-private-net-",
-      });
-      const privateNetExposure = Layer.succeed(DesktopServerExposure.DesktopServerExposure, {
-        getState: Effect.die("unexpected getState"),
-        backendConfig: Effect.succeed({
-          port: 4888,
-          bindHost: "0.0.0.0",
-          privateNetworkOnly: true,
-          httpBaseUrl: new URL("http://127.0.0.1:4888"),
-          tailscaleServeEnabled: false,
-          tailscaleServePort: 443,
-        }),
-        configureFromSettings: () => Effect.die("unexpected configureFromSettings"),
-        setMode: () => Effect.die("unexpected setMode"),
-        setTailscaleServeEnabled: () => Effect.die("unexpected setTailscaleServeEnabled"),
-        getAdvertisedEndpoints: Effect.succeed([]),
-      } satisfies DesktopServerExposure.DesktopServerExposure["Service"]);
-
-      const primary = yield* Effect.gen(function* () {
-        const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
-        return yield* configuration.resolvePrimary;
-      }).pipe(
-        Effect.provide(
-          layerBackendConfiguration().pipe(
-            Layer.provideMerge(privateNetExposure),
-            Layer.provideMerge(DesktopAppSettings.layerTest()),
-            Layer.provideMerge(DesktopWslEnvironment.layerTest()),
-            Layer.provideMerge(DesktopWslServerTree.layerTest()),
-            Layer.provideMerge(layerEnvironment(baseDir)),
-          ),
-        ),
-      );
-
-      assert.equal(primary.bootstrap.host, "0.0.0.0");
-      assert.equal(primary.bootstrap.privateNetworkOnly, true);
-    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-  );
 });

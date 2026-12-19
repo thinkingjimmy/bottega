@@ -86,6 +86,8 @@ function withIdleOnlyClientPings(
   options: {
     readonly pingInterval: Duration.Duration;
     readonly pingTimeout: Duration.Duration;
+    // bottega: Opt in to retrying an unanswered idle ping inside short probe windows (Desktop/Web).
+    readonly retryUnansweredPing?: boolean;
     readonly onPingTimeout: () => void;
   },
 ): Socket.Socket {
@@ -194,12 +196,15 @@ function withIdleOnlyClientPings(
               yield* Fiber.interrupt(pumpFiber);
               return;
             }
-            // bottega: Retry unanswered keepalive pings inside short probe reply windows instead of waiting a full idle interval.
-            const probeRetryIntervalNanos = activePingProbeIntervalNanos({
-              intervalNanos,
-              firstPingSentNanos,
-              timeoutAtNanos: timeoutAt,
-            });
+            // bottega: Retry unanswered keepalive pings inside short probe reply windows when opted in (Desktop/Web).
+            const probeRetryIntervalNanos =
+              options.retryUnansweredPing === true
+                ? activePingProbeIntervalNanos({
+                    intervalNanos,
+                    firstPingSentNanos,
+                    timeoutAtNanos: timeoutAt,
+                  })
+                : intervalNanos;
             const nextPingAt = (lastPingSentNanos ?? firstPingSentNanos) + probeRetryIntervalNanos;
             if (now >= nextPingAt) {
               lastPingSentNanos = now;
@@ -282,12 +287,14 @@ export interface RpcSessionOptions {
   readonly providerStatusDeltas?: boolean;
   readonly modelCapabilityProfiles?: boolean;
   readonly pingInterval?: Duration.Input;
+  // bottega: Opt in to retrying an unanswered idle ping inside short probe windows (Desktop/Web).
+  readonly retryUnansweredPing?: boolean;
   readonly onInitialConfig?: () => void;
 }
 
 export type ServerConfigSubscriptionDefaults = Omit<
   RpcSessionOptions,
-  "pingInterval" | "onInitialConfig"
+  "pingInterval" | "retryUnansweredPing" | "onInitialConfig"
 >;
 
 /** Config subscription options the connection's sessions were opened with. */
@@ -532,6 +539,8 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
         return withIdleOnlyClientPings(socket, clock, {
           pingInterval,
           pingTimeout: PING_TIMEOUT_DURATION,
+          // bottega: Forward opt-in active ping retry for Desktop/Web without changing mobile keepalive cadence.
+          ...(options.retryUnansweredPing === true ? { retryUnansweredPing: true } : {}),
           onPingTimeout: () => {
             pingTimedOut = true;
           },

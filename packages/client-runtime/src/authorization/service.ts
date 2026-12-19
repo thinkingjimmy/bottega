@@ -158,8 +158,7 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
   }
 >()("@t3tools/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
 
-// bottega: Give cached Relay ws-ticket probes 5s to tolerate Wi-Fi/tunnel jitter without false timeouts.
-const CACHED_ENDPOINT_SOCKET_TIMEOUT_MS = CACHED_RELAY_SOCKET_TIMEOUT_MS;
+const CACHED_ENDPOINT_SOCKET_TIMEOUT_MS = 3_000;
 const DPOP_AUTHORIZATION_TIMEOUT_MS = 30_000;
 const CHECKED_DESCRIPTOR_TTL_NANOS = 5_000_000_000n;
 // A loopback or LAN host answers well inside this, so a dead one frees its attempt sooner.
@@ -916,7 +915,8 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       const cachedSocket = yield* openSocket(
         selected,
         selected.identity.accountId,
-        CACHED_ENDPOINT_SOCKET_TIMEOUT_MS,
+        // bottega: Give cached Relay ws-ticket requests 5s while keeping direct LAN probes at 3s.
+        endpoint === undefined ? CACHED_RELAY_SOCKET_TIMEOUT_MS : CACHED_ENDPOINT_SOCKET_TIMEOUT_MS,
       );
       if (Result.isSuccess(cachedSocket)) {
         yield* assertSession(selected.identity);

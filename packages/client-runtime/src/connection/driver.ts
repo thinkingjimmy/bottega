@@ -104,6 +104,8 @@ export interface ConnectionConnectOptions {
   readonly silentRouteOffset?: number;
   /** Remembered or switch-target route that keeps its own head start ahead of same-kind peers. */
   readonly prioritizedRouteId?: string;
+  // bottega: Restrict dialing to one route while validating credentials against the full catalog.
+  readonly onlyRouteId?: string;
 }
 
 export class ConnectionDriver extends Context.Service<
@@ -137,7 +139,13 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   // bottega: Optional override for the preferred-route probe head start.
   routeCheckHeadStartMs: number = ROUTE_CHECK_HEAD_START_MS,
 ) {
-  const allRoutes = usableRoutes(entry);
+  // bottega: Validate route usability against the full catalog before optionally restricting dialing to one route.
+  const allRoutes =
+    options?.onlyRouteId === undefined
+      ? usableRoutes(entry)
+      : usableRoutes(entry).filter(
+          (route) => connectionRouteId(route.target) === options.onlyRouteId,
+        );
   const attemptScope = yield* Scope.Scope;
   let transient: ConnectionAttemptError | undefined;
   // Kept when `transient` is set aside below, so a relay refusal never ends retries.
