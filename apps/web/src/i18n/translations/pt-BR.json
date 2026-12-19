@@ -741,6 +741,7 @@
   "0832a03c4dc5eac4": "Thread criada",
   "0835c108d19201de": "Executar em",
   "083607c9731cf2e5": "dev nightly latest canal arte pílula rótulo ocultar nenhum",
+  "08374c527f7053a1": "Usa uma única largura do painel direito em todas as threads. Quando desativado, cada thread mantém sua própria largura. Não se aplica ao layout Multicolunas.",
   "083d5ea0ddfdc86c": "Não foi possível ler este arquivo.",
   "08434be2072a0dad": "Nenhum favorito ainda",
   "08450a53b35a1bec": ["Atualizando ", ["count"], " ambientes…"],

@@ -738,6 +738,7 @@
   "0832a03c4dc5eac4": "Skapade tråd",
   "0835c108d19201de": "Kör på",
   "083607c9731cf2e5": "dev nightly latest kanal grafik pill etikett dölj ingen",
+  "08374c527f7053a1": "Använd samma bredd för högerpanelen i varje tråd. När avstängt behåller varje tråd sin egen bredd. Gäller inte för layouten Flera kolumner.",
   "083d5ea0ddfdc86c": "Kunde inte läsa den här filen.",
   "08434be2072a0dad": "Inga favoriter än",
   "08450a53b35a1bec": ["Uppdaterar ", ["count"], " miljöer…"],

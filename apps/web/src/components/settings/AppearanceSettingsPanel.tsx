@@ -21,6 +21,8 @@ import {
   MIN_APPEARANCE_CONTRAST,
   MIN_GLASS_OPACITY,
   MIN_PANEL_ANIMATION_DURATION_MS,
+  // bottega: Detect Labs Multi-column layout to clarify the Shared panel width description.
+  resolveDesktopWorkspaceLayout,
 } from "@t3tools/contracts/settings";
 import {
   resolveSidebarStageBackdropVariant,
@@ -138,6 +140,8 @@ export function AppearanceSettingsPanel() {
   const [isImportThemeOpen, setIsImportThemeOpen] = useState(false);
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
+  // bottega: Shared panel width does not affect Labs Multi-column cards.
+  const isMultiColumnLayout = resolveDesktopWorkspaceLayout(settings) === "multi-column";
   const environmentStageLabel = useEnvironmentStageLabel();
   const environmentStageVariant = resolveSidebarStageBackdropVariant(environmentStageLabel);
   const environmentIdentificationOptionList =
@@ -254,32 +258,32 @@ export function AppearanceSettingsPanel() {
             }
           />
         ) : null}
-        {/* bottega: Shared right panel width waits for a product decision. */}
-        {isHidden("shared-right-panel-width-setting") ? null : (
-          <SettingsRow
-            {...searchableSetting("shared-panel-width")}
-            description={gt`Use one right panel width in every thread. When off, each thread keeps its own width.`}
-            resetAction={
-              settings.sharedPanelWidth !== DEFAULT_UNIFIED_SETTINGS.sharedPanelWidth ? (
-                <SettingResetButton
-                  ariaLabel={gt`Reset shared panel width to default`}
-                  onClick={() =>
-                    updateSettings({ sharedPanelWidth: DEFAULT_UNIFIED_SETTINGS.sharedPanelWidth })
-                  }
-                />
-              ) : null
-            }
-            control={
-              <Switch
-                checked={settings.sharedPanelWidth}
-                onCheckedChange={(checked) =>
-                  updateSettings({ sharedPanelWidth: Boolean(checked) })
+        <SettingsRow
+          {...searchableSetting("shared-panel-width")}
+          // bottega: Clarify that shared panel width only applies to the standard single-column right panel.
+          description={
+            isMultiColumnLayout
+              ? gt`Use one right panel width in every thread. When off, each thread keeps its own width. Does not apply to Multi-column layout.`
+              : gt`Use one right panel width in every thread. When off, each thread keeps its own width.`
+          }
+          resetAction={
+            settings.sharedPanelWidth !== DEFAULT_UNIFIED_SETTINGS.sharedPanelWidth ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset shared panel width to default`}
+                onClick={() =>
+                  updateSettings({ sharedPanelWidth: DEFAULT_UNIFIED_SETTINGS.sharedPanelWidth })
                 }
-                aria-label={gt`Use the same right panel width in every thread`}
               />
-            }
-          />
-        )}
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.sharedPanelWidth}
+              onCheckedChange={(checked) => updateSettings({ sharedPanelWidth: Boolean(checked) })}
+              aria-label={gt`Use the same right panel width in every thread`}
+            />
+          }
+        />
         {/* bottega: The chat keeps the Comfortable width, so its setting is hidden. */}
         {isHidden("chat-width-setting") ? null : (
           <SettingsRow

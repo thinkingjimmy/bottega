@@ -29,18 +29,33 @@ import { render } from "../../../test/render";
 import { HOST_PRESSURE_DISMISSALS_KEY } from "./hostPressureToast.logic";
 
 type MachineConfig = {
-  readonly environment: { readonly label: string };
+  readonly environment: {
+    readonly label: string;
+    readonly capabilities: { readonly threadHandoffBlocked?: boolean };
+  };
   readonly hostPressure: HostPressure;
+};
+
+type MockThreadShell = {
+  readonly title: string;
+  readonly archivedAt: string | null;
+  readonly handoff: null;
+  readonly runtime: { readonly status: "idle" | "running" };
+  readonly source: { readonly handoffBlocked?: boolean };
+  readonly pendingBackgroundTasks: ReadonlyArray<{ readonly kind: string }>;
 };
 
 const mocks = vi.hoisted(() => ({
   configs: new Map<EnvironmentId, MachineConfig>(),
   disconnected: new Set<EnvironmentId>(),
-  threadTitles: new Map<string, string>(),
+  threadShells: new Map<string, MockThreadShell>(),
   canForceStop: true,
+  canMoveThreads: true,
   forceStopThread: vi.fn(async (_threadId: ThreadId) => {}),
+  openThreadHandoffDialog: vi.fn(),
   presentationsAtom: Symbol("presentationsAtom"),
   hostPressureAtom: Symbol("hostPressureAtom"),
+  canMoveThreadsAtom: Symbol("canMoveThreadsAtom"),
 }));
 
 vi.mock("~/state/presentation", async (importOriginal) => {
@@ -84,6 +99,9 @@ vi.mock("@effect/atom-react", async (importOriginal) => {
       if (atom === mocks.hostPressureAtom) {
         return new Map([...mocks.configs].map(([id, config]) => [id, config.hostPressure]));
       }
+      if (atom === mocks.canMoveThreadsAtom) {
+        return mocks.canMoveThreads;
+      }
       return (actual.useAtomValue as (...args: ReadonlyArray<unknown>) => unknown)(atom, ...rest);
     },
   };
@@ -92,11 +110,15 @@ vi.mock("@effect/atom-react", async (importOriginal) => {
 vi.mock("~/state/entities", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/state/entities")>()),
   useServerConfigs: () => mocks.configs,
-  useThreadShell: (threadRef: { environmentId: EnvironmentId; threadId: ThreadId } | null) => {
+  useQuietThreadShell: (threadRef: { environmentId: EnvironmentId; threadId: ThreadId } | null) => {
     if (threadRef === null) return null;
-    const title = mocks.threadTitles.get(threadRef.threadId);
-    return title === undefined ? null : { title };
+    return mocks.threadShells.get(threadRef.threadId) ?? null;
   },
+}));
+
+vi.mock("~/state/threadHandoff", () => ({
+  canMoveThreadsAtom: () => mocks.canMoveThreadsAtom,
+  openThreadHandoffDialog: mocks.openThreadHandoffDialog,
 }));
 
 vi.mock("~/components/chat/useForceStopThread", () => ({
@@ -114,15 +136,37 @@ function setMachines(
   options: {
     readonly disconnected?: ReadonlyArray<string>;
     readonly threadTitles?: Record<string, string>;
+    readonly threadShells?: Record<string, Partial<MockThreadShell> & { readonly title: string }>;
   } = {},
 ) {
   mocks.disconnected = new Set((options.disconnected ?? []).map((id) => EnvironmentId.make(id)));
-  mocks.threadTitles = new Map(Object.entries(options.threadTitles ?? {}));
+  const shells = new Map<string, MockThreadShell>();
+  for (const [id, title] of Object.entries(options.threadTitles ?? {})) {
+    shells.set(id, {
+      title,
+      archivedAt: null,
+      handoff: null,
+      runtime: { status: "idle" },
+      source: {},
+      pendingBackgroundTasks: [],
+    });
+  }
+  for (const [id, shell] of Object.entries(options.threadShells ?? {})) {
+    shells.set(id, {
+      archivedAt: null,
+      handoff: null,
+      runtime: { status: "idle" },
+      source: {},
+      pendingBackgroundTasks: [],
+      ...shell,
+    });
+  }
+  mocks.threadShells = shells;
   mocks.configs = new Map(
     Object.entries(machines).map(([label, pressure]) => [
       EnvironmentId.make(label),
       {
-        environment: { label },
+        environment: { label, capabilities: { threadHandoffBlocked: true } },
         hostPressure: {
           ...CALM_HOST_PRESSURE,
           ...pressure,
@@ -137,11 +181,14 @@ function setup(
   options: {
     readonly disconnected?: ReadonlyArray<string>;
     readonly threadTitles?: Record<string, string>;
+    readonly threadShells?: Record<string, Partial<MockThreadShell> & { readonly title: string }>;
   } = {},
 ) {
   window.localStorage.removeItem(HOST_PRESSURE_DISMISSALS_KEY);
   mocks.canForceStop = true;
+  mocks.canMoveThreads = true;
   mocks.forceStopThread.mockReset().mockResolvedValue(undefined);
+  mocks.openThreadHandoffDialog.mockReset();
   setMachines(machines, options);
 }
 
@@ -254,11 +301,12 @@ describe("HostPressureToastCoordinator", () => {
     });
   });
 
-  it("shows expandable Linux agent rows with thread navigation and Force stop, then clears actions and details in place", async () => {
+  it("shows expandable Linux agent rows with thread navigation, Move, and Force stop, then clears actions and details in place", async () => {
     using _cleanup = {
       [Symbol.dispose]: () => window.localStorage.removeItem(HOST_PRESSURE_DISMISSALS_KEY),
     };
     const heavyThreadId = ThreadId.make("thread-heavy");
+    const blockedThreadId = ThreadId.make("thread-blocked");
     setup(
       {
         "prod-linux-01": {
@@ -273,11 +321,20 @@ describe("HostPressureToastCoordinator", () => {
               memoryBytes: 6_400_000_000,
               cpuCores: 2,
             },
+            {
+              threadId: blockedThreadId,
+              agent: "claude",
+              memoryBytes: 4_200_000_000,
+              cpuCores: 1,
+            },
           ],
         },
       },
       {
-        threadTitles: { [heavyThreadId]: "Refactor indexing worker" },
+        threadShells: {
+          [heavyThreadId]: { title: "Refactor indexing worker" },
+          [blockedThreadId]: { title: "Held follow-up thread", source: { handoffBlocked: true } },
+        },
       },
     );
 
@@ -296,7 +353,17 @@ describe("HostPressureToastCoordinator", () => {
 
     const threadButton = page.getByRole("button", { name: "Refactor indexing worker" });
     await expect.element(threadButton).toBeVisible();
-    const forceStopButton = page.getByRole("button", { name: "Force stop" });
+    // Only the idle unblocked thread gets Move; the blocked thread omits it.
+    const moveButtons = page.getByRole("button", { name: "Move", exact: true });
+    await expect.element(moveButtons).toBeVisible();
+    expect(moveButtons.elements()).toHaveLength(1);
+    await userEvent.click(moveButtons);
+    expect(mocks.openThreadHandoffDialog).toHaveBeenCalledExactlyOnceWith({
+      environmentId: EnvironmentId.make("prod-linux-01"),
+      threadId: heavyThreadId,
+    });
+
+    const forceStopButton = page.getByRole("button", { name: "Force stop" }).first();
     await expect.element(forceStopButton).toBeVisible();
     await userEvent.click(forceStopButton);
     expect(mocks.forceStopThread).toHaveBeenCalledExactlyOnceWith(heavyThreadId);

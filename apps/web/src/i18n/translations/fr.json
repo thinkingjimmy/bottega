@@ -747,6 +747,7 @@
   "0832a03c4dc5eac4": "Fil créé",
   "0835c108d19201de": "Exécuter sur",
   "083607c9731cf2e5": "dev nightly dernière canal illustration pastille libellé masquer aucun",
+  "08374c527f7053a1": "Utilise la même largeur de panneau de droite dans chaque fil. Si désactivé, chaque fil conserve sa propre largeur. Ne s’applique pas à la disposition Multi-colonnes.",
   "083d5ea0ddfdc86c": "Impossible de lire ce fichier.",
   "08434be2072a0dad": "Pas encore de favori",
   "08450a53b35a1bec": ["Mise à jour de ", ["count"], " environnements…"],

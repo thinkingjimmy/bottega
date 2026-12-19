@@ -537,6 +537,7 @@ function CodeCells({ code }: { readonly code: string }) {
   ].filter((group) => group.cells.length > 0);
   return (
     <div
+      data-broadcast-private
       role="img"
       aria-label={gt`Verification code ${{ code }}`}
       className="flex items-center gap-2.5"

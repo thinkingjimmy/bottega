@@ -28,6 +28,8 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { describeConnectDeviceClient } from "./settings/ConnectionsSettings.logic";
 import { toastManager } from "./ui/toast";
 import { stackedThreadToast } from "./ui/toastHelpers";
+// bottega: Mark the approval toast description private so Broadcast mode hides the verification code.
+import { connectDeviceApprovalToastDescription } from "~/bottega/toast/connectDeviceApprovalToast";
 
 const accessChangesAtom = environmentAtomList("web-connect-device-access", (environmentId) =>
   authEnvironment.accessChanges({ environmentId, input: null }),
@@ -282,9 +284,8 @@ function ConnectDeviceRequestToasts({
       const options = stackedThreadToast({
         type: "info",
         title: m(msg`A device wants to connect to ${{ environmentLabel }}`),
-        description: m(
-          msg`${{ device }}. Approve only if it shows code ${{ code: request.verificationCode }}.`,
-        ),
+        // bottega: Mark the approval toast description private so Broadcast mode hides the verification code.
+        description: connectDeviceApprovalToastDescription(device, request.verificationCode, m),
         timeout: remainingMs,
         actionProps: {
           children: m(msg("Approve")),

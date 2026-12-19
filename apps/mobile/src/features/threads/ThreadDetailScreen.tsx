@@ -2363,12 +2363,7 @@ function ThreadDetailBody(
                           hasCompactableConversation={
                             hasCompactableConversation && !props.isCompacting
                           }
-                          // bottega: /fork slash command waits for a product decision.
-                          onForkLatest={
-                            !isHidden("composer-fork-slash-command") && forkTarget && !forking
-                              ? forkLatest
-                              : undefined
-                          }
+                          onForkLatest={forkTarget && !forking ? forkLatest : undefined}
                           {...(freshSessionAvailable
                             ? {
                                 onFreshSession: () =>

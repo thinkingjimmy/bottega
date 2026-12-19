@@ -1513,13 +1513,10 @@ function CheckoutGitActionsControl({
             <GitActionProgressButtonContent
               id={progressLabelId}
               progress={gitActionProgress}
-              showElapsed={
-                isHidden("git-actions-hidden-default-and-stop-push") || !vcsActionState.cancel
-              }
+              showElapsed={!vcsActionState.cancel}
             />
           </ThreadDetailsControl>
-          {/* bottega: Hide stop-push cancel control until Bottega decides on the feature. */}
-          {!isHidden("git-actions-hidden-default-and-stop-push") && vcsActionState.cancel ? (
+          {vcsActionState.cancel ? (
             <div className="flex h-8 shrink-0 items-center self-start overflow-clip pe-2">
               <Button
                 size="xs"

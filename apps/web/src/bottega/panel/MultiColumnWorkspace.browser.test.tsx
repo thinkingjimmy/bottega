@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   EnvironmentId,
   ThreadId,
@@ -26,7 +26,10 @@ import {
 } from "~/rightPanelStore";
 import { render } from "../../../test/render";
 
-import { __resetMultiColumnWeightsStoreForTests } from "./multiColumnResize.logic";
+import {
+  __resetMultiColumnWeightsStoreForTests,
+  setMultiColumnWeights,
+} from "./multiColumnResize.logic";
 import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MultiColumnHeaderAddTrigger,
@@ -83,18 +86,20 @@ function resetState() {
 function TestMultiColumnHarness({
   previewSessions,
   compactSheet = false,
+  threadRef = THREAD_REF,
 }: {
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly compactSheet?: boolean;
+  readonly threadRef?: typeof THREAD_REF;
 }) {
   const rightPanelState = useRightPanelStore((state) =>
-    selectThreadRightPanelState(state.byThreadKey, THREAD_REF),
+    selectThreadRightPanelState(state.byThreadKey, threadRef),
   );
   const workspace = useMultiColumnWorkspace({
     embedded: false,
     poppedOut: false,
     compactSheet,
-    threadRef: THREAD_REF,
+    threadRef,
     rightPanelState,
     previewSessions,
   });
@@ -113,20 +118,20 @@ function TestMultiColumnHarness({
     sideChatAvailable: true,
     onAddBrowser: () => {
       nextBrowserCountRef.current += 1;
-      useRightPanelStore.getState().openBrowser(THREAD_REF, `web-${nextBrowserCountRef.current}`);
+      useRightPanelStore.getState().openBrowser(threadRef, `web-${nextBrowserCountRef.current}`);
     },
     onAddBrowserInProfile: () => {},
-    onAddTerminal: () => useRightPanelStore.getState().openTerminal(THREAD_REF, "term-1"),
-    onAddDiff: () => useRightPanelStore.getState().open(THREAD_REF, "diff"),
-    onAddFiles: () => useRightPanelStore.getState().open(THREAD_REF, "files"),
+    onAddTerminal: () => useRightPanelStore.getState().openTerminal(threadRef, "term-1"),
+    onAddDiff: () => useRightPanelStore.getState().open(threadRef, "diff"),
+    onAddFiles: () => useRightPanelStore.getState().open(threadRef, "files"),
     onAddPullRequest: () => {},
     onAddPullRequests: () => {},
-    onAddDevice: () => useRightPanelStore.getState().open(THREAD_REF, "device"),
+    onAddDevice: () => useRightPanelStore.getState().open(threadRef, "device"),
     onAddSideChat: () => {
       nextChatCountRef.current += 1;
       useRightPanelStore
         .getState()
-        .openThread(THREAD_REF, ThreadId.make(`side-chat-${nextChatCountRef.current}`));
+        .openThread(threadRef, ThreadId.make(`side-chat-${nextChatCountRef.current}`));
     },
   };
 
@@ -141,18 +146,18 @@ function TestMultiColumnHarness({
         desktopByTabId={{}}
         terminalLabelsById={new Map()}
         addActions={addActions}
-        onCloseSheet={() => useRightPanelStore.getState().close(THREAD_REF)}
+        onCloseSheet={() => useRightPanelStore.getState().close(threadRef)}
         onCloseSurface={(surface: RightPanelSurface) =>
-          useRightPanelStore.getState().closeSurface(THREAD_REF, surface.id)
+          useRightPanelStore.getState().closeSurface(threadRef, surface.id)
         }
         onCloseSelectedSurfaces={(surfaces) =>
           useRightPanelStore.getState().closeSurfaces(
-            THREAD_REF,
+            threadRef,
             surfaces.map((surface) => surface.id),
           )
         }
         onReorderSurfaces={(orderedIds) =>
-          useRightPanelStore.getState().reorderSurfaces(THREAD_REF, orderedIds)
+          useRightPanelStore.getState().reorderSurfaces(threadRef, orderedIds)
         }
         renderCardSurface={({ surface }) => (
           <div data-rendered-surface={surface.id} className="p-3 text-sm">
@@ -616,5 +621,51 @@ describe("MultiColumnWorkspaceShell", () => {
     } finally {
       document.documentElement.style.fontSize = prevRootFontSize;
     }
+  });
+
+  it("keeps Multi-column card column widths per-thread even when sharedPanelWidth is enabled", async () => {
+    resetState();
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      language: "en",
+      desktopWorkspaceLayout: "multi-column",
+      topTabBarEnabled: false,
+      sharedPanelWidth: true,
+    });
+    const sharedWidthKey = "t3code:preview-panel-width";
+    window.localStorage.setItem(sharedWidthKey, "720");
+    using _cleanup = { [Symbol.dispose]: () => window.localStorage.removeItem(sharedWidthKey) };
+
+    const secondThreadRef = scopeThreadRef(ENV_ID, ThreadId.make("thread-second"));
+    useRightPanelStore.getState().open(THREAD_REF, "diff");
+    useRightPanelStore.getState().open(secondThreadRef, "diff");
+    setMultiColumnWeights(scopedThreadKey(THREAD_REF), { chat: 1.4, diff: 0.6 });
+
+    await using screen = await render(
+      <TestMultiColumnHarness previewSessions={{}} threadRef={THREAD_REF} />,
+    );
+    const shellOf = () =>
+      document.querySelector<HTMLElement>('[data-multi-column-workspace="active"]')!;
+    await vi.waitFor(() => {
+      expect(shellOf().style.gridTemplateColumns).toBe(
+        "minmax(0px, 0.7fr) 0.375rem minmax(0px, 0.3fr)",
+      );
+    });
+
+    await screen.rerender(
+      <TestMultiColumnHarness previewSessions={{}} threadRef={secondThreadRef} />,
+    );
+    await vi.waitFor(() => {
+      expect(shellOf().style.gridTemplateColumns).toBe(
+        "minmax(0px, 0.5fr) 0.375rem minmax(0px, 0.5fr)",
+      );
+    });
+
+    await screen.rerender(<TestMultiColumnHarness previewSessions={{}} threadRef={THREAD_REF} />);
+    await vi.waitFor(() => {
+      expect(shellOf().style.gridTemplateColumns).toBe(
+        "minmax(0px, 0.7fr) 0.375rem minmax(0px, 0.3fr)",
+      );
+    });
   });
 });

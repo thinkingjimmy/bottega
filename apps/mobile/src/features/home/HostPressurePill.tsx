@@ -5,6 +5,8 @@ import {
   hideHostPressure,
   shownHostPressureKinds,
 } from "@t3tools/client-runtime/host-pressure-dismissals";
+// bottega: Forward host move-blocker capability to Bottega's native HostPressureSheet.
+import { hostReportsMoveBlockers } from "@t3tools/client-runtime/state/peerLinks";
 import { AsyncResult } from "effect/reactivity";
 
 import { useNowMinuteMs } from "../../lib/clock";
@@ -53,6 +55,8 @@ export function HostPressurePill(props: { readonly onOpenThread: OpenThread }) {
                   pressure,
                   kinds,
                   canForceStop: config.environment.capabilities.threadForceStop === true,
+                  // bottega: Expose host Move eligibility to Bottega's native HostPressureSheet.
+                  canMove: hostReportsMoveBlockers(config),
                 },
               ]
             : [];

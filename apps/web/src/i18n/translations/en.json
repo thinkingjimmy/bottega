@@ -747,6 +747,7 @@
   "0832a03c4dc5eac4": "Created thread",
   "0835c108d19201de": "Run on",
   "083607c9731cf2e5": "dev nightly latest channel artwork pill label hide none",
+  "08374c527f7053a1": "Use one right panel width in every thread. When off, each thread keeps its own width. Does not apply to Multi-column layout.",
   "083d5ea0ddfdc86c": "Could not read this file.",
   "08434be2072a0dad": "No favorites yet",
   "08450a53b35a1bec": ["Updating ", ["count"], " environments…"],

@@ -15,6 +15,7 @@ const MULTI_COLUMN_GUTTER_CSS = "0.375rem";
 const MULTI_COLUMN_MIN_WIDTH_PX = 240;
 export const MULTI_COLUMN_KEYBOARD_STEP_PX = 32;
 
+// Always keyed per thread; `settings.sharedPanelWidth` applies only to the standard single-column ChatRightPanel.
 const STORAGE_KEY = "bottega.multiColumnColumnWeights";
 const MAX_STORED_THREADS = 40;
 const MAX_STORED_COLUMNS_PER_THREAD = 24;

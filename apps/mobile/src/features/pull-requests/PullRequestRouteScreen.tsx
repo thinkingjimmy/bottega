@@ -635,12 +635,8 @@ export function PullRequestRouteScreen({
   const summary = params.initialSummary;
   const identity = pr ?? summary;
   const [pickedArtifact, setPickedArtifact] = useState<PullRequestArtifactSelection | null>(null);
-  // bottega: Hide PR GitHub artifacts tab until Bottega decides on the feature.
   const artifacts = useMemo(
-    () =>
-      isHidden("pr-github-artifacts")
-        ? null
-        : pullRequestArtifactPage(target, result.data, pickedArtifact),
+    () => pullRequestArtifactPage(target, result.data, pickedArtifact),
     [target, result.data, pickedArtifact],
   );
   const guidesEnabled = useReviewGuidesEnabled(params);

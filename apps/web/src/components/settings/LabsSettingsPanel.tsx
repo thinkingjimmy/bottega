@@ -135,8 +135,7 @@ function LabsSettings() {
         {!isHidden("thread-groups") && !isHidden("thread-group-background-tint") ? (
           <ThreadGroupTintRow />
         ) : null}
-        {/* bottega: Screen-share detail masking waits for a product decision. */}
-        {!isHidden("screen-share-mask-sensitive-details") ? <BroadcastModeRow /> : null}
+        <BroadcastModeRow />
         {/* bottega: Thread pop-out windows stays hidden until Bottega decides on the feature. */}
         {!isHidden("thread-popout-windows") && threadPopoutsSupported ? (
           <ThreadPopoutWindowsRow />

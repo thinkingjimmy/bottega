@@ -797,9 +797,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
       return;
     }
     const draftAtSend = getComposerDraftSnapshot(composerDraftKey);
-    // bottega: /fork slash command waits for a product decision.
     if (
-      !isHidden("composer-fork-slash-command") &&
       handlesFork &&
       draftAtSend.attachments.length === 0 &&
       draftAtSend.context === undefined &&
