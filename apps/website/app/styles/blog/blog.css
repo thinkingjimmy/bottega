@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site tokens, hairline borders, and shared .feature-layout classes.
- * [OUTPUT]: Styles the Blog hub index, article metadata, MDX typography, callouts, code blocks, tables, and back link.
+ * [OUTPUT]: Styles the Blog hub index, centered blog article layout, article metadata, MDX typography, callouts, code blocks, tables, and back link.
  * [POS]: Presentation layer for /blog/ and /blog/[slug]/ pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -115,15 +115,10 @@
 
 /* ── Blog detail article & MDX prose ─────────────────────────── */
 .blog-layout {
-  grid-template-columns: minmax(0, 1fr) 264px;
-}
-
-.blog-layout .feature-aside {
-  padding: 64px var(--edge) 64px 28px;
-}
-
-.blog-article {
-  padding: 64px clamp(28px, 5vw, 64px) 96px;
+  max-width: 1060px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  gap: clamp(40px, 5vw, 76px);
 }
 
 .blog-article-inner {
@@ -358,10 +353,7 @@
 @media (max-width: 960px) {
   .blog-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .blog-article {
-    padding: 40px var(--edge) 72px;
+    gap: 0;
   }
 }
 

@@ -1,0 +1,100 @@
+---
+title: Cómo desarrollo productos con Bottega
+description: Desde definir requisitos con un Agente en un documento Artifact, comparar propuestas de interfaz en Design o revisar demos rápidas en el propio mensaje, hasta comprobar flujos complejos con Review UI y pasar varias rondas de revisión con Astra antes de abrir un PR.
+date: 2026-12-18
+category: Flujo de trabajo
+author: Jimmy
+readingTime: 5 min de lectura
+---
+
+## Cuatro puntos de control en un mismo espacio
+
+A menudo me preguntan cómo uso Bottega en el día a día para construir productos, incluido el desarrollo del propio Bottega.
+
+Después de trabajar a diario con Agentes de código, casi nunca empiezo soltando una frase para que editen archivos de inmediato. Los requisitos borrosos, las expectativas de interfaz mal alineadas, los estados límite sin probar y los diffs sin revisar siempre cuestan mucho más tiempo en correcciones que lo que cuesta comprobarlos antes.
+
+Mi flujo diario se ha asentado en cuatro fases, todas dentro del mismo espacio de Bottega (explico por qué reunimos estas piezas en un solo lugar en [Por qué construimos Bottega como un espacio todo en uno](/es/blog/why-all-in-one/)):
+
+1. **Requisitos**: conversar con el Agente hasta aclarar el enfoque y los casos límite, y convertir la decisión en un **documento Artifact**.
+2. **Diseño de interfaz**: usar **Design** para comparar varias propuestas de UI y confirmar antes de tocar código, o pedir una **demo interactiva en el propio mensaje** cuando el cambio es pequeño.
+3. **Verificación de interfaz**: en funciones complejas, ejecutar **Review UI** sobre la aplicación real para revisar cada pantalla y cada rama límite.
+4. **Revisión previa al PR**: antes de abrir un pull request, pasar el diff a **Astra** para varias rondas de comprobación independiente.
+
+Así es como funciona cada paso en la práctica.
+
+## Paso 1: conversar la solución y fijarla en un documento Artifact
+
+Cuando surge una idea nueva, no pido al Agente que modifique código todavía. Abro un hilo en Bottega y discutimos el planteamiento:
+
+- Qué problema queremos resolver de verdad
+- Qué entra en el alcance y qué queda fuera
+- Qué casos límite hay en las estructuras de datos o en las interacciones
+- Si afecta al comportamiento actual
+
+En cuanto el enfoque encaja, no dejo la conclusión enterrada en un chat larguísimo. Le pido al Agente que redacte un **documento de requisitos y desarrollo** en un **documento Artifact** (Docs), abierto justo al lado de la conversación.
+
+Pasar el plan a un documento Artifact tiene dos ventajas:
+
+- **Lectura directa y ajustes precisos**: el documento se abre junto al chat en lugar de perderse en el historial. Si una regla queda ambigua o falta un caso borde, selecciono ese fragmento, dejo un comentario en el documento y el Agente corrige justo esa parte sin que tenga que repetir todo el contexto.
+- **Una única referencia para los pasos siguientes**: el documento cerrado se queda en el espacio del proyecto. El diseño, la implementación y la revisión de interfaz leen de las mismas decisiones escritas en vez de depender de un resumen de memoria.
+
+## Paso 2: confirmar la interfaz antes del código — Design para cambios grandes y demos en el mensaje para ajustes pequeños
+
+Incluso con los requisitos claros, sigo sin tocar el repositorio si el cambio tiene interfaz visible. Describir jerarquía, espaciado e interacciones solo con texto deja demasiado margen para que mi idea y la del Agente diverjan.
+
+Según el tamaño del cambio, sigo uno de dos caminos.
+
+### Pantallas nuevas o flujos complejos: comparar varias opciones en Design
+
+Para funciones nuevas, pantallas principales o flujos de varios pasos, uso la función **Design** de Bottega para generar varias propuestas de UI realmente distintas —o todo el recorrido pantalla por pantalla— una junto a otra en el mismo lienzo. Si el proyecto ya tiene un archivo `DESIGN.md` o un Design System, Design aplica esas pautas por defecto para que los diseños encajen con el producto.
+
+Ver varias opciones en paralelo hace evidentes de inmediato los compromisos de densidad, jerarquía y navegación. Hago clic directamente sobre los elementos del lienzo para dejar comentarios e iterar con el Agente. **Solo cuando la interfaz queda confirmada dejo que el Agente modifique el código real.**
+
+### Ajustes pequeños: pedir una demo directamente dentro del mensaje
+
+En el desarrollo diario, no todos los retoques visuales justifican abrir un lienzo completo con varios tableros. Para un pequeño ajuste de componente, un estado de diálogo, una gráfica o una interacción ligera, montar todo un flujo de diseño resulta demasiado pesado.
+
+En esos casos le pido al Agente que construya una **demo** interactiva rápida y la **muestre directamente dentro del mensaje del chat**. Sin cambiar de ventana ni tocar los archivos del proyecto antes de tiempo, puedo ver el diseño y probar la interacción en el propio hilo. Cuando encaja, le digo que aplique el cambio en el código.
+
+La regla detrás de ambos caminos es la misma: **ajustar el peso de la vista previa al tamaño del cambio, pero ver la interfaz antes de programar.**
+
+## Paso 3: comprobar funciones complejas con Review UI
+
+Que los tests unitarios y la comprobación de tipos estén en verde demuestra que el código compila y la lógica aislada funciona, no que la interfaz real responda bien en todos sus estados.
+
+En cambios sencillos suele bastar con probar en el navegador integrado o en el simulador junto al chat. Pero cuando una función implica flujos de varios pasos, estados condicionales, pantallas estrechas o modo claro y oscuro, ejecuto **[Review UI](/es/features/review-ui/)** (`/review-ui`) antes de darla por terminada.
+
+En lugar de confiar en que el Agente diga «ya funciona», Review UI maneja la aplicación real en el panel Browser o en el panel Device (iOS / Android) de Bottega:
+
+- **Recorre el flujo principal y las ramas límite**: atraviesa el camino feliz junto con estados vacíos, errores de validación y reintentos, capturando pares de pantallas en modo claro y oscuro cuando la interfaz soporta ambos temas.
+- **Genera un mapa interactivo de recorrido UI sin conexión**: organiza todas las capturas reales en un lienzo local con zoom, para revisar toda la experiencia de un vistazo sin adivinarla leyendo diffs.
+- **Mantiene un registro honesto de evidencias**: los estados rotos se capturan tal cual en lugar de ocultarse, y cualquier ruta que no se pudo probar por límites del entorno queda marcada explícitamente como no verificada.
+
+Cuando Review UI detecta un solapamiento, un problema de espaciado o un estado olvidado, señalo ese paso en el chat, el Agente lo corrige y volvemos a comprobarlo.
+
+## Paso 4: varias rondas de revisión con otro modelo antes de abrir el PR
+
+Aunque la interfaz se vea bien y las comprobaciones locales pasen, no abro el pull request al instante. El Agente que escribió el código arrastra la inercia de su propia sesión: recuerda lo que _pretendía_ hacer, y por eso es fácil que pase por alto llamadas rotas, errores sutiles de borde, código defensivo innecesario o incumplimientos menores de las reglas del repositorio.
+
+Como Bottega reúne varios proveedores y modelos en un mismo espacio (consulta [Agents](/es/features/agents/)), delego el diff a un segundo modelo antes de abrir el PR: **GPT-6.3 Astra** a través de Codex con esfuerzo de razonamiento `xhigh`, en un ciclo estructurado de varias rondas.
+
+Unas pocas reglas mantienen la revisión enfocada sin caer en discusiones estériles de estilo:
+
+- **Contexto limpio y solo lectura**: Astra no recibe el historial previo del chat, solo la intención del cambio, el diff respecto a la rama base y las normas del repositorio. Lee directamente el código circundante en lugar de fiarse del resumen del Agente autor.
+- **Severidad clara y contraste con el código**: los hallazgos se dividen en bloqueantes, errores reales o incumplimientos de reglas, y detalles menores. El Agente autor comprueba cada punto contra el código fuente: corrige los problemas reales con el cambio mínimo y vuelve a pasar las pruebas, o rebate los falsos positivos con archivo y línea en mano en lugar de inflar el diff sin necesidad.
+- **Rondas acotadas hasta cerrar**: tras aplicar los ajustes, Astra revisa solo el diff actualizado y los puntos abiertos hasta que no quede ningún bloqueante ni error real —por lo general un máximo de dos rondas, añadiendo una tercera solo si persiste un riesgo de autenticación, permisos, privacidad, pérdida de datos o concurrencia—.
+
+Cuando por fin abro el pull request, la mayoría de las regresiones sutiles y el exceso de alcance ya se han detectado y limpiado en local. El PR llega más pequeño, más limpio y mucho más seguro de fusionar.
+
+## Lo que de verdad ahorra este flujo es rehacer trabajo
+
+Si miro las cuatro fases en conjunto, la clave no es pedirle a la IA que lo resuelva todo de un tirón, sino colocar un punto de control ligero justo antes de que los errores se vuelvan caros:
+
+- El **documento Artifact** frena los requisitos poco claros antes del diseño y el código.
+- **Design** y las **demos dentro del mensaje** frenan los malentendidos de interfaz antes de modificar el repositorio.
+- **Review UI** frena los fallos visuales y de estado reales antes de dar una función por terminada.
+- **Las rondas de revisión con Astra** frenan regresiones de lógica, llamadas rotas y complejidad sobrante antes de abrir un pull request.
+
+Todo ocurre dentro de Bottega sin copiar especificaciones entre aplicaciones, exportar maquetas ni perder contexto al cambiar de modelo.
+
+Si también estás afinando tu forma de construir con Agentes de código, prueba Bottega y comparte tu flujo o tus sugerencias en [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).

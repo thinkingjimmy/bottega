@@ -173,15 +173,16 @@
   line-height: 1.38;
 }
 
-/* ── Architectural right-rail TOC layout (borderless editorial list) ─ */
+/* ── Borderless floating right-rail TOC layout ────────────────── */
 .feature-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 244px;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  gap: clamp(32px, 4vw, 64px);
   align-items: stretch;
+  padding-inline: var(--edge);
 }
 .feature-aside {
-  border-inline-start: 1px solid var(--line);
-  padding: 64px var(--edge) 64px 24px;
+  padding: 68px 0 64px;
 }
 .feature-aside-inner {
   position: sticky;
@@ -203,25 +204,43 @@
   list-style: none;
 }
 .feature-toc-list a {
+  position: relative;
   display: block;
-  margin-inline: -10px;
-  padding: 6px 10px;
+  margin-inline: -12px 0;
+  padding: 6px 10px 6px 12px;
   border-radius: 7px;
   color: var(--ink-2);
   font-size: 13.5px;
-  line-height: 1.45;
+  line-height: 1.48;
   transition:
-    background 140ms ease,
+    background-color 140ms ease,
     color 140ms ease;
 }
+.feature-toc-list a::before {
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  content: "";
+  transition: background-color 140ms ease;
+}
 .feature-toc-list a:hover {
-  background: color-mix(in srgb, var(--card) 78%, transparent);
+  background: color-mix(in srgb, var(--card) 72%, transparent);
   color: var(--ink);
+}
+.feature-toc-list a[aria-current="location"] {
+  color: var(--ink);
+  font-weight: 500;
+}
+.feature-toc-list a[aria-current="location"]::before {
+  background: var(--ink);
 }
 
 .feature-article {
   min-width: 0;
-  padding: 64px clamp(28px, 4vw, 56px) 96px var(--edge);
+  padding: 64px 0 96px;
 }
 .feature-article h1 {
   max-width: 20ch;
@@ -518,12 +537,13 @@
   }
   .feature-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
   .feature-aside {
     display: none;
   }
   .feature-article {
-    padding: 40px var(--edge) 72px;
+    padding: 40px 0 72px;
   }
   .feature-article h1 {
     font-size: clamp(32px, 8vw, 44px);
@@ -579,6 +599,8 @@
 @media (prefers-reduced-motion: reduce) {
   .nav-menu-panel,
   .nav-trigger svg,
+  .feature-toc-list a,
+  .feature-toc-list a::before,
   .feature-more,
   .feature-more svg {
     transition: none;
