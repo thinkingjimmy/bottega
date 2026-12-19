@@ -629,6 +629,7 @@ export function IssuesPage() {
 
   const listBody: ReactNode = !issuesSupported ? (
     <PullRequestsUnavailableState
+      icon={<IssueGlyph.issue />}
       title={gt`Issues unavailable`}
       error={gt`Update this environment's Bottega server to browse issues.`}
     />
@@ -637,6 +638,7 @@ export function IssuesPage() {
     <PullRequestListGhost ariaLabel={gt`Loading issues`} />
   ) : noneAnswered && list.error ? (
     <PullRequestsUnavailableState
+      icon={<IssueGlyph.issue />}
       title={gt`Could not load issues`}
       error={list.error}
       onRetry={list.retry}

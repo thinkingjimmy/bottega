@@ -35,6 +35,7 @@ import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
 } from "../PersistentThreadTerminals";
+import { IssueGlyph } from "../issue/issuePresentation";
 import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
@@ -422,6 +423,7 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
       if (!props.issuesSupported) {
         return (
           <PullRequestsUnavailableState
+            icon={<IssueGlyph.issue />}
             title={gt`Issues unavailable`}
             error={gt`Update this environment's Bottega server to browse issues.`}
           />
