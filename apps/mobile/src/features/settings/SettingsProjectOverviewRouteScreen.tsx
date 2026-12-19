@@ -138,6 +138,7 @@ export function SettingsProjectOverviewRouteScreen() {
         scrollIndicatorInsets={
           Platform.OS === "ios" ? { top: topInset, bottom: insets.bottom } : undefined
         }
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         className="flex-1"
         contentContainerClassName="gap-6 px-5 pt-4"
