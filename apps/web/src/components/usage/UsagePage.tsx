@@ -52,7 +52,11 @@ import {
   formatUsd,
   makeWindow,
 } from "@t3tools/shared/usageFormat";
-import { formatUsageContractMismatch, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
+import {
+  formatUsageContractMismatch,
+  formatCacheSavings,
+  usageSourceMessages,
+} from "@t3tools/shared/usageFormatCopy";
 import { Button, InlineButton } from "../ui/button";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { Menu, MenuCheckboxItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
@@ -774,7 +778,7 @@ function UsageOverview({
           <Metric
             loading={loadingPartial}
             label={gt`Cache savings`}
-            value={formatUsd(merged.costQuality.cacheSavingsUsd, locale)}
+            value={formatCacheSavings(merged.costQuality, m, locale)}
           />
         </dl>
       </section>
