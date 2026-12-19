@@ -4,6 +4,28 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-20 — v0.2.5
+
+- Type /fork to try another approach in a new conversation that starts from the latest reply.
+- Type : in the message box and choose a local skill to insert its instructions into your draft.
+- Before sharing your screen, turn on Broadcast mode in Labs to mask details such as email addresses and device approval codes.
+- On desktop, review API keys detected in pasted text and replace them with saved references before sending.
+- When Wi-Fi falters, Bottega keeps the current connection to a remote computer until a new route is ready.
+- If a computer is overloaded, you can move an idle conversation that uses a lot of resources to another computer.
+- Filter the desktop sidebar by computer to see just its projects and conversations.
+- Pinned items now scroll with your conversations while the Apps button stays in place.
+- Turn on Shared panel width to keep the right panel the same size across conversations in the single-column layout.
+- In a split view, the design editor now keeps page controls and preview controls in separate groups when there’s room.
+  ![Page and view controls sit on the left of the design canvas, with preview, settings and zoom on the right.](/changelog/v0.2.5/design-toolbar.png)
+- In Files, right-click a file and choose Open in new tab to keep it open while browsing.
+- Click the background task bar above the message box to see details right there in the conversation.
+- On desktop and mobile, open the Artifacts tab of a GitHub pull request to see files from its workflow runs.
+- If a reply mentions the same pull request several times, its card appears only once, at the end of the reply.
+- On mobile, choose Take Photo or Video and hold the shutter to attach a video with sound.
+- Tap a conversation title on mobile to pin or unpin the conversation.
+- In Track on mobile, tap either heading above the filters to switch between pull requests and issues.
+  ![Pull requests is underlined beside Issues, with search on the right and filters below.](/changelog/v0.2.5/track.png)
+
 ## 2026-12-18 — v0.2.4
 
 - On desktop and mobile, expand a pull request card in chat to see which checks passed, read unresolved review comments and merge when ready.
