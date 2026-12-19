@@ -1759,6 +1759,7 @@ export function ThreadThinkingRow(props: {
   readonly rowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
   readonly iconSubtleColor: ColorValue;
   readonly label?: string;
+  readonly waitingOnSubagents?: boolean | undefined;
   /** Replaces "Thinking" while the provider has not started a turn. */
   readonly providerStartingLabel?: string | undefined;
   readonly streamingSource?: ThreadFeedStreamingTextSource | undefined;
@@ -1784,7 +1785,7 @@ export function ThreadThinkingRow(props: {
       style={{ minHeight: props.rowSizing.estimatedRowHeight }}
     >
       <ShimmeringWorkContent
-        icon="brain"
+        icon={props.waitingOnSubagents ? "robot" : "brain"}
         iconSubtleColor={props.iconSubtleColor}
         label={label}
         showIcon
