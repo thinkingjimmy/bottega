@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The panel animation settings and top-tab-bar state that AppSidebarLayout reads.
- * [OUTPUT]: Workspace frame props, card/sidebar/backdrop motion classes, top-tab fixed control offsets, and the shared divider highlight.
+ * [OUTPUT]: Workspace frame props, card/sidebar/backdrop motion classes, top-tab fixed control offsets, the shared divider highlight, and sidebar scroll-top divider classes.
  * [POS]: apps/web/src/bottega/sidebar's window frame: the sidebar or top tab bar sits on the window and the page is a rounded card beside or below it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -77,6 +77,15 @@ export const TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS =
 
 export const WORKSPACE_DIVIDER_HIGHLIGHT_CLASS =
   "after:w-[2px] hover:after:bg-sidebar-border [[data-workspace-frame=card]_&]:after:inset-y-[calc(--spacing(1)+var(--radius-xl)*2)] [[data-workspace-frame=card]_&]:after:[mask-image:linear-gradient(to_bottom,transparent,#000_40px,#000_calc(100%-40px),transparent)]";
+
+export const SIDEBAR_FIXED_HEADER_CLASS = "w-full shrink-0 [&>[data-sidebar=group]]:pb-1";
+
+/**
+ * Top edge hairline on the sidebar scroll area: visible only once scrolled away from the top
+ * (`data-overflow-y-start`), replacing the top scroll fade so scrolled rows clip cleanly beneath it.
+ */
+export const SIDEBAR_SCROLL_TOP_DIVIDER_CLASS =
+  "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-px before:bg-sidebar-border/80 dark:before:bg-sidebar-border before:opacity-0 before:transition-opacity before:duration-100 before:content-[''] data-overflow-y-start:before:opacity-100 motion-reduce:before:transition-none forced-colors:before:bg-[CanvasText] [&>[data-slot=scroll-area-viewport]]:mask-t-from-100%";
 
 /**
  * Parks the desktop offcanvas sidebar in place under the sliding card.

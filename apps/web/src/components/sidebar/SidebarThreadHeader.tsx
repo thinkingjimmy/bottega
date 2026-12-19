@@ -17,8 +17,8 @@ import { cn } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { Kbd } from "../ui/kbd";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "../ui/sidebar";
-// bottega: Apps and pinned Apps sit under New thread.
-import { SidebarApps } from "~/bottega/apps/AppsPage";
+// bottega: Keep the Apps directory entry fixed below New thread while pinned items scroll below.
+import { SidebarAppsEntry } from "~/bottega/apps/AppsPage";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 export interface SidebarThreadHeaderProps {
@@ -115,8 +115,9 @@ export function SidebarThreadHeader({
             </TooltipPopup>
           </Tooltip>
         </SidebarMenuItem>
+        {/* bottega: Keep Apps fixed under New thread; pinned items scroll below. */}
+        <SidebarAppsEntry />
       </SidebarMenu>
-      <SidebarApps />
     </div>
   );
 }

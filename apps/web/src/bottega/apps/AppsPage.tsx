@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Connected environments, their App summaries and task threads, and developer App pins.
- * [OUTPUT]: Sidebar entries for added Apps, Base tables, and App task conversations.
+ * [OUTPUT]: Fixed Apps directory entry and scrollable pinned sidebar entries for Apps, Base tables, Space, Open Artifacts, and Developer Apps.
  * [POS]: Bottega's App discovery surfaces.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -67,7 +67,31 @@ function appKey(projectId: string, appId: string) {
   return JSON.stringify([projectId, appId]);
 }
 
-export function SidebarApps() {
+export function SidebarAppsEntry() {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const isActive = useLocation({
+    select: ({ pathname }) => pathname === "/apps" || pathname.startsWith("/apps/catalog/"),
+  });
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        isActive={isActive}
+        onClick={() => {
+          if (isMobile) setOpenMobile(false);
+        }}
+        render={<Link to="/apps" />}
+      >
+        <SidebarGridIcon />
+        <span>
+          <T>Apps</T>
+        </span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+export function SidebarPinnedApps() {
   const gt = useGT();
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const connectedEnvironments = useConnectedEnvironmentIds();
@@ -114,21 +138,9 @@ export function SidebarApps() {
   const dismiss = () => {
     if (isMobile) setOpenMobile(false);
   };
-  // The thread sidebar's header places this menu under New thread.
+  // The thread sidebar places pinned items at the top of its scroll region so they scroll with threads.
   return (
-    <SidebarMenu aria-label={gt`Apps`}>
-      <SidebarMenuItem>
-        <SidebarMenuButton
-          isActive={path === "/apps" || path.startsWith("/apps/catalog/")}
-          onClick={dismiss}
-          render={<Link to="/apps" />}
-        >
-          <SidebarGridIcon />
-          <span>
-            <T>Apps</T>
-          </span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
+    <SidebarMenu aria-label={gt`Apps`} className="peer/pinned-apps mb-2 empty:hidden">
       <SidebarSpaceEntry path={path} dismiss={dismiss} />
       {groups.map(({ environmentId: id, threads, apps }) => (
         <SidebarEnvironmentApps
