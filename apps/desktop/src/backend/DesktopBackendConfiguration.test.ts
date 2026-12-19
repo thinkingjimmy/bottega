@@ -48,6 +48,8 @@ const layerServerExposure = Layer.succeed(DesktopServerExposure.DesktopServerExp
   backendConfig: Effect.succeed({
     port: 4888,
     bindHost: "0.0.0.0",
+    // bottega: Exercise forwarding of privateNetworkOnly into DesktopBackendBootstrap.
+    privateNetworkOnly: true,
     httpBaseUrl: new URL("http://127.0.0.1:4888"),
     tailscaleServeEnabled: true,
     tailscaleServePort: 8443,
@@ -254,6 +256,8 @@ describe("DesktopBackendConfiguration", () => {
         assert.equal(first.bootstrap.noBrowser, true);
         assert.equal(first.bootstrap.port, 4888);
         assert.equal(first.bootstrap.host, "0.0.0.0");
+        // bottega: Verify privateNetworkOnly is forwarded through primary bootstrap.
+        assert.equal(first.bootstrap.privateNetworkOnly, true);
         assert.equal(first.bootstrap.t3Home, environment.baseDir);
         assert.equal(first.bootstrap.tailscaleServeEnabled, true);
         assert.equal(first.bootstrap.tailscaleServePort, 8443);

@@ -327,6 +327,51 @@ describe("Spec: RPC Session, Wire Protocol, and Server Config Stream", () => {
     },
   );
 
+  // bottega: Ensure opt-in active ping retries fire inside short reply windows while leaving default mobile cadence unchanged.
+  it.effect(
+    "retries an unanswered idle keepalive ping only when retryUnansweredPing is enabled",
+    () => {
+      const optInHost = Rpc.box("rpc-ping-retry-host");
+      const defaultHost = Rpc.box("rpc-ping-default-host");
+
+      return Story.make({
+        name: "rpc-ping-retry-before-timeout",
+        hosts: [optInHost, defaultHost],
+      })(
+        Story.Host.configure(optInHost, "suppress automatic Pong", (h) => {
+          h.endpointBehavior(h.httpBaseUrl).suppressPong = true;
+        }),
+        Story.Host.configure(defaultHost, "suppress automatic Pong", (h) => {
+          h.endpointBehavior(h.httpBaseUrl).suppressPong = true;
+        }),
+        Rpc.openDirect(optInHost, {
+          sessionOptions: { pingInterval: "10 seconds", retryUnansweredPing: true },
+        }),
+        Rpc.openDirect(defaultHost, {
+          sessionOptions: { pingInterval: "10 seconds" },
+        }),
+        Story.advance("10 seconds"),
+        Rpc.expectPings(optInHost, 1),
+        Rpc.expectPings(defaultHost, 1),
+
+        // Halfway through the 5s reply window only the opted-in session retries before the 15s deadline.
+        Story.advance("2500 millis"),
+        Rpc.expectPings(optInHost, 2),
+        Rpc.expectPings(defaultHost, 1),
+        Rpc.expectDirectOpen(optInHost),
+
+        // A late Pong arriving after the retry keeps the opted-in socket alive.
+        Rpc.sendPong(optInHost),
+        Story.advance("10 seconds"),
+        Rpc.expectPings(optInHost, 3),
+        Story.advance("5 seconds"),
+        Rpc.expectDirectClosed(optInHost, { tag: "ConnectionTransientError", reason: "transport" }),
+        Rpc.closeDirect(optInHost),
+        Rpc.closeDirect(defaultHost),
+      );
+    },
+  );
+
   it.effect("closes the underlying WebSocket cleanly when the direct session scope closes", () => {
     const host = Rpc.box("rpc-scope-close-host");
 

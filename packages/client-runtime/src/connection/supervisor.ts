@@ -25,6 +25,11 @@ import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
 import { isPreparedHostSkippedByConnectivity } from "../bottega/cellularLanPolicy.ts";
 // bottega: Avoid escalating backoff when cold start briefly waits for cloud sign-in hydration.
 import { isSessionPendingFailure } from "../bottega/connectFastPath.ts";
+// bottega: Dial BetterRouteAvailable targets make-before-break beside the live session.
+import {
+  makeBetterRouteUpgradeSession,
+  type BetterRouteUpgradeSession,
+} from "../bottega/betterRouteUpgrade.ts";
 import * as Connectivity from "./connectivity.ts";
 import * as ConnectionDriver from "./driver.ts";
 import {
@@ -692,11 +697,17 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     const now = yield* Clock.monotonicTimeNanos;
     const cooldowns = yield* Ref.get(routeCooldowns);
     const silent = yield* Ref.get(silentRoutes);
+    // bottega: Skip unusable routes (such as stale persisted fake-IP learned routes) while keeping order relative to active route.
+    const usableIds = new Set(usableRoutes(latest).map((route) => connectionRouteId(route.target)));
     const better = connectionRoutes(latest)
       .slice(0, current)
       .filter((route) => {
         const id = connectionRouteId(route.target);
-        return (cooldowns.get(id) ?? 0n) <= now && (silent.routes.get(id)?.until ?? 0n) <= now;
+        return (
+          usableIds.has(id) &&
+          (cooldowns.get(id) ?? 0n) <= now &&
+          (silent.routes.get(id)?.until ?? 0n) <= now
+        );
       });
     const results = yield* Effect.forEach(
       better,
@@ -1033,6 +1044,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   // Set while a resume probe is unanswered. The next attempt adopts it unless
   // the live socket answers first or the loop parks.
   let replacement: Replacement | undefined;
+  // bottega: Tracks the active lease's make-before-break better-route upgrade session.
+  let activeBetterRouteUpgrade: BetterRouteUpgradeSession | undefined;
   // The replacement connected before the live socket answered, so the session
   // on screen stays until the next attempt publishes its successor.
   let replacementReady = false;
@@ -1081,6 +1094,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   // Closing a socket mid-handshake can take a second. Once the live socket answers,
   // let its attempt own that cleanup without holding up the resume probe.
   const cancelLosingReplacement = Effect.gen(function* () {
+    // bottega: Clear any deferred resume fallback when the live socket proves healthy.
+    activeBetterRouteUpgrade?.clearResumeReplacement();
     const losing = replacement;
     if (losing === undefined) return;
     replacement = undefined;
@@ -1090,6 +1105,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   }).pipe(Effect.uninterruptible);
   const keepOrClearLease = Effect.suspend(() => (replacementReady ? Effect.void : clearLease));
   const dropReplacement = Effect.suspend(() => {
+    // bottega: Clear any deferred resume fallback when dropping replacements.
+    activeBetterRouteUpgrade?.clearResumeReplacement();
     const running = replacement;
     // A lease kept for a handover that will not happen is cleared with it.
     const kept = replacementReady;
@@ -1159,13 +1176,10 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     if (next._tag === "DisconnectRequested") {
       return "end" as const;
     }
+    // bottega: Dial BetterRouteAvailable targets make-before-break instead of tearing down the live session first.
     if (next._tag === "BetterRouteAvailable") {
-      const stillUsable = usableRoutes(yield* Ref.get(currentEntry)).some(
-        (route) => connectionRouteId(route.target) === next.routeId,
-      );
-      if (!stillUsable) return undefined;
-      yield* Ref.set(preferredRouteId, Option.some(next.routeId));
-      return "reset" as const;
+      yield* activeBetterRouteUpgrade?.start(next.routeId) ?? Effect.void;
+      return undefined;
     }
     // Only a session over T3 Connect holds the old account's credential.
     if (next._tag === "Wakeup" && next.reason === "credentials-changed" && isRelayLease(lease)) {
@@ -1323,7 +1337,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       const next: ConnectedLeaseSignal = yield* Effect.raceFirst(takeSignal, requestUnanswered);
       const end = yield* connectedLeaseEnd(next, lease);
       if (end !== undefined) {
-        return end === "reset";
+        // bottega: BetterRouteAvailable no longer ends the live lease with "reset".
+        return false;
       }
       if (
         (next._tag === "NetworkChanged" && next.network !== "offline") ||
@@ -1407,8 +1422,19 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         ]);
         if (probeEvent._tag === "ReplacementDue") {
           replacementDue = undefined;
-          yield* Ref.set(replacementSynchronizedRoutes, 0);
-          replacement = yield* connectReplacement(lease).pipe(Effect.forkIn(supervisorScope));
+          // bottega: Coordinate resume replacement with any active make-before-break better-route upgrade.
+          const startResume = Ref.set(replacementSynchronizedRoutes, 0).pipe(
+            Effect.andThen(
+              connectReplacement(lease).pipe(
+                Effect.forkIn(supervisorScope),
+                Effect.tap((fiber) => Effect.sync(() => (replacement = fiber))),
+                Effect.asVoid,
+              ),
+            ),
+          );
+          yield* activeBetterRouteUpgrade
+            ? activeBetterRouteUpgrade.requestResumeReplacement(startResume)
+            : startResume;
           continue;
         }
         if (probeEvent._tag === "ReplacementReady") {
@@ -1472,7 +1498,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           // The lease ends on request, and a replacement would carry its route and credential.
           yield* dropReplacement;
           yield* stopSilentSocketCheck;
-          return endDuringProbe === "reset";
+          // bottega: BetterRouteAvailable no longer ends the live lease with "reset".
+          return false;
         }
         resuming ||= isResume(probeEvent.signal);
         const signalTimeout = probeTimeoutFor(probeEvent.signal, routeKind);
@@ -1516,6 +1543,10 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     // One that already failed decides nothing, so this attempt connects afresh.
     const pendingExit = pending?.pollUnsafe();
     const adopting = pendingExit !== undefined && Exit.isFailure(pendingExit) ? undefined : pending;
+    // bottega: Clear consumed preferredRouteId when adopting a seamless make-before-break replacement.
+    if (adopting !== undefined && Option.isSome(switchingTo)) {
+      yield* Ref.set(preferredRouteId, Option.none());
+    }
     if (!seamless) {
       yield* setLease(prepared, Option.none());
       if (adopting !== undefined) {
@@ -1682,6 +1713,45 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       yield* requestBetterRouteCheck(connectedLease);
     }
 
+    // bottega: Run make-before-break better-route upgrade orchestration alongside the live lease monitor.
+    const betterRouteUpgrade = yield* makeBetterRouteUpgradeSession({
+      activeRouteId,
+      getEntry: () => Ref.get(currentEntry),
+      getReplacement: () => replacement,
+      adoptUpgrade: (routeId, fiber) =>
+        dropReplacement.pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              replacement = fiber;
+              replacementReady = true;
+            }),
+          ),
+          Effect.andThen(Ref.set(preferredRouteId, Option.some(routeId))),
+        ),
+      markReplacementReady: (fiber) => {
+        if (replacement !== fiber) return false;
+        replacementReady = true;
+        return true;
+      },
+      driver,
+      supervisorScope,
+      establishmentTimeout,
+      synchronizationTimeout,
+      timeoutError: () =>
+        new ConnectionTransientError({ reason: "timeout", ...setupTimeoutDetail }),
+      trace: (dial) => traceEstablishment(dial, 1, connectedLease.generation + 1, Option.none()),
+      extractError: (failure) => failure.error,
+      coolDownRoute,
+      onRefusedRoute: (route) => recordRefusedRoutes(connectedLease, [route], ["refused"]),
+      closeFiber: closeReplacement,
+      onClose: () => {
+        if (activeBetterRouteUpgrade === betterRouteUpgrade) {
+          activeBetterRouteUpgrade = undefined;
+        }
+      },
+    });
+    activeBetterRouteUpgrade = betterRouteUpgrade;
+
     const connectedExit = yield* Effect.raceFirst(
       connectedLease.session.closed.pipe(
         Effect.mapError((error): TracedAttemptFailure => ({
@@ -1689,7 +1759,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           attemptSpan: active.attemptSpan,
         })),
       ),
-      monitorConnectedLease(connectedLease).pipe(
+      // bottega: Swap seamlessly as soon as a make-before-break upgrade is adopted.
+      Effect.raceFirst(betterRouteUpgrade.awaitAdopted, monitorConnectedLease(connectedLease)).pipe(
         Effect.mapError((error): TracedAttemptFailure => ({
           error,
           attemptSpan: active.attemptSpan,

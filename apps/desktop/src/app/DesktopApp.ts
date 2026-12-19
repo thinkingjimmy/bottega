@@ -35,6 +35,8 @@ import * as DesktopObservability from "./DesktopObservability.ts";
 import * as DesktopPreReadyPlatform from "./DesktopPreReadyPlatform.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as DesktopServerExposure from "../backend/DesktopServerExposure.ts";
+// bottega: Reconcile Connect-backed private-network LAN exposure on link, unlink, and revocation.
+import { watchConnectLanExposure } from "../bottega/connectLanExposure.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopStartupRecovery from "./DesktopStartupRecovery.ts";
@@ -297,6 +299,16 @@ const startLocalBackend = Effect.gen(function* () {
   yield* primaryBackend.start;
   yield* logBootstrapInfo("bootstrap backend start requested");
   yield* Effect.forkScoped(restartOnFeatureFlagChange(primaryBackend));
+  // bottega: Reconcile Connect-backed private-network LAN exposure when the host links, unlinks, or is revoked.
+  yield* Effect.forkScoped(
+    watchConnectLanExposure({
+      serverExposure,
+      backend: primaryBackend,
+      isQuitting: Ref.get(state.quitting),
+      logRestart: () =>
+        logBootstrapInfo("restarting backend for changed Bottega Connect LAN exposure"),
+    }),
+  );
   // The renderer asks for this token first; minting it at readiness saves a round trip.
   yield* Effect.forkScoped(
     (yield* DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth).getBearerToken.pipe(

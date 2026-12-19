@@ -6,12 +6,17 @@ import {
 } from "@t3tools/contracts";
 import { type RelayEnvironmentConnectResponse } from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
+// bottega: Import Deferred, Exit, Result, and TestClock for Relay ws-ticket timeout token-preservation tests.
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
+import * as Result from "effect/Result";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ManagedRelay from "../relay/managedRelay.ts";
 import * as RpcHttp from "../rpc/http.ts";
@@ -574,6 +579,76 @@ describe("RemoteEnvironmentAuthorization", () => {
         releaseDescriptor();
         yield* Fiber.join(pending).pipe(Effect.ignore);
         expect((yield* Ref.get(backfillHarness.tokens)).has(ENVIRONMENT_ID)).toBe(false);
+      }),
+  );
+
+  // bottega: Keep valid cached and freshly minted Relay DPoP tokens across transient ws-ticket timeouts.
+  it.effect.each([
+    {
+      label: "cached",
+      initialToken: persistedToken(),
+      expectedToken: "cached-access-token",
+      expectedBootstrapCalls: 0,
+      timeoutAdvance: "5100 millis" as const,
+      makeResponses: (hang: () => Promise<Response>) => [hang, websocketTicket("recovered-ticket")],
+    },
+    {
+      label: "freshly minted",
+      initialToken: undefined,
+      expectedToken: "fresh-relay-token",
+      expectedBootstrapCalls: 1,
+      timeoutAdvance: "10100 millis" as const,
+      makeResponses: (hang: () => Promise<Response>) => [
+        accessToken("fresh-relay-token"),
+        hang,
+        websocketTicket("recovered-ticket"),
+      ],
+    },
+  ])(
+    "keeps a $label Relay DPoP token across transient ws-ticket timeout and reuses it on retry",
+    ({ initialToken, expectedToken, expectedBootstrapCalls, timeoutAdvance, makeResponses }) =>
+      Effect.gen(function* () {
+        const wsTicketStarted = yield* Deferred.make<void>();
+        const neverResolving = () => {
+          Deferred.doneUnsafe(wsTicketStarted, Exit.void);
+          return new Promise<Response>(() => {});
+        };
+        const harness = yield* makeHarness({
+          ...(initialToken === undefined ? {} : { initialToken }),
+          descriptor: DESCRIPTOR,
+          responses: makeResponses(neverResolving),
+        });
+
+        const firstFiber = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote
+            .authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID })
+            .pipe(Effect.result);
+        }).pipe(Effect.provide(harness.layer), Effect.forkChild);
+
+        yield* Deferred.await(wsTicketStarted);
+        yield* TestClock.adjust(timeoutAdvance);
+        const firstResult = yield* Fiber.join(firstFiber);
+
+        expect(Result.isFailure(firstResult)).toBe(true);
+        if (Result.isFailure(firstResult)) {
+          expect(firstResult.failure).toMatchObject({
+            _tag: "ConnectionTransientError",
+            reason: "timeout",
+          });
+        }
+        expect(yield* Ref.get(harness.bootstrapCalls)).toBe(expectedBootstrapCalls);
+        expect((yield* Ref.get(harness.tokens)).get(ENVIRONMENT_ID)?.accessToken).toBe(
+          expectedToken,
+        );
+
+        const retry = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+        }).pipe(Effect.provide(harness.layer));
+
+        expect(retry.socketUrl).toContain("wsTicket=recovered-ticket");
+        expect(yield* Ref.get(harness.bootstrapCalls)).toBe(expectedBootstrapCalls);
       }),
   );
 });

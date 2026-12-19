@@ -3,12 +3,18 @@ import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
+// bottega: Import Clock, Fiber, Queue, Ref, and TestClock for deterministic Connect exposure reconciliation tests.
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
+import * as Ref from "effect/Ref";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -17,6 +23,8 @@ import * as DesktopManagedPolicy from "../app/DesktopManagedPolicy.ts";
 import * as DesktopNetworkInterfaces from "./DesktopNetworkInterfaces.ts";
 import * as DesktopServerExposure from "./DesktopServerExposure.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+// bottega: Exercise live Connect exposure reconciliation across link, revocation, and unlink transitions.
+import { watchConnectLanExposure } from "../bottega/connectLanExposure.ts";
 
 const encoder = new TextEncoder();
 
@@ -453,5 +461,144 @@ describe("DesktopServerExposure", () => {
         ),
       );
     },
+  );
+
+  // bottega: Connect-linked desktop hosts default to binding 0.0.0.0 with privateNetworkOnly and reconcile live link/revoke/unlink transitions without repeating startup.
+  it.effect(
+    "reconciles Connect private-network LAN exposure across link, revocation, relink, and unlink without repeating startup",
+    () =>
+      withHarness(
+        emptyNetworkInterfaces,
+        Effect.gen(function* () {
+          const environment = yield* DesktopEnvironment.DesktopEnvironment;
+          const fileSystem = yield* FileSystem.FileSystem;
+          const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
+
+          // Boot once unlinked: stays strictly loopback-only.
+          const initialState = yield* serverExposure.configureFromSettings({ port: 4173 });
+          assert.equal(initialState.mode, "local-only");
+          const initialConfig = yield* serverExposure.backendConfig;
+          assert.equal(initialConfig.bindHost, "127.0.0.1");
+          assert.isNotTrue(initialConfig.privateNetworkOnly);
+
+          const restarts = yield* Queue.unbounded<{
+            readonly bindHost: string;
+            readonly privateNetworkOnly?: boolean;
+          }>();
+          const timers = yield* Queue.unbounded<void>();
+          const testClock = yield* TestClock.testClockWith(Effect.succeed);
+          const clock: Clock.Clock = {
+            ...testClock,
+            sleep: (duration) =>
+              Queue.offer(timers, undefined).pipe(Effect.andThen(testClock.sleep(duration))),
+          };
+          const quitting = yield* Ref.make(false);
+          const watcher = yield* watchConnectLanExposure({
+            serverExposure,
+            backend: {
+              stop: () => Effect.void,
+              start: Effect.gen(function* () {
+                const next = yield* serverExposure.backendConfig;
+                yield* Queue.offer(restarts, {
+                  bindHost: next.bindHost,
+                  ...(next.privateNetworkOnly ? { privateNetworkOnly: true } : {}),
+                });
+              }),
+            },
+            isQuitting: Ref.get(quitting),
+          }).pipe(Effect.provideService(Clock.Clock, clock), Effect.forkChild);
+
+          const secretsDir = environment.path.join(environment.stateDir, "secrets");
+          const linkedUserPath = environment.path.join(secretsDir, "cloud-linked-user-id.bin");
+          const revokedPath = environment.path.join(secretsDir, "cloud-link-revoked.bin");
+          const runtimeConfigPath = environment.path.join(
+            secretsDir,
+            "cloud-endpoint-runtime-config.bin",
+          );
+          const confirmedOriginPath = environment.path.join(
+            secretsDir,
+            "cloud-endpoint-confirmed-origin.bin",
+          );
+          yield* fileSystem.makeDirectory(secretsDir, { recursive: true });
+
+          const awaitNextRestart = Effect.gen(function* () {
+            yield* TestClock.adjust("2 seconds");
+            yield* Queue.take(timers);
+            yield* TestClock.adjust("500 millis");
+            const next = yield* Queue.take(restarts);
+            yield* Queue.take(timers);
+            return next;
+          });
+
+          // Wait until the watcher has armed its first poll sleep.
+          yield* Queue.take(timers);
+
+          // 1. Linking waits indefinitely while tunnel runtime config is still settling (even past 6 polls), then restarts on 0.0.0.0 + privateNetworkOnly once confirmed.
+          yield* fileSystem.writeFileString(runtimeConfigPath, "{}");
+          yield* fileSystem.writeFileString(linkedUserPath, "user_linked_1");
+          for (let poll = 0; poll < 6; poll += 1) {
+            yield* TestClock.adjust("2 seconds");
+            yield* Queue.take(timers);
+          }
+          assert.equal(yield* Queue.size(restarts), 0);
+
+          yield* fileSystem.writeFileString(confirmedOriginPath, "{}");
+          assert.deepEqual(yield* awaitNextRestart, {
+            bindHost: "0.0.0.0",
+            privateNetworkOnly: true,
+          });
+
+          // 2. Revocation immediately returns the listener to loopback-only.
+          yield* fileSystem.writeFileString(revokedPath, "true");
+          assert.deepEqual(yield* awaitNextRestart, { bindHost: "127.0.0.1" });
+
+          // 3. Clearing revocation re-enables private-network LAN binding.
+          yield* fileSystem.remove(revokedPath);
+          assert.deepEqual(yield* awaitNextRestart, {
+            bindHost: "0.0.0.0",
+            privateNetworkOnly: true,
+          });
+
+          // 4. Unlinking removes the user secret and returns the listener to loopback-only.
+          yield* fileSystem.remove(linkedUserPath);
+          assert.deepEqual(yield* awaitNextRestart, { bindHost: "127.0.0.1" });
+
+          yield* Ref.set(quitting, true);
+          yield* Fiber.interrupt(watcher);
+        }),
+      ),
+  );
+
+  it.effect(
+    "keeps Connect-linked desktop hosts on loopback when managed policy disables Connect",
+    () =>
+      withHarness(
+        lanNetworkInterfaces,
+        Effect.gen(function* () {
+          const environment = yield* DesktopEnvironment.DesktopEnvironment;
+          const fileSystem = yield* FileSystem.FileSystem;
+          const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
+
+          const secretsDir = environment.path.join(environment.stateDir, "secrets");
+          yield* fileSystem.makeDirectory(secretsDir, { recursive: true });
+          yield* fileSystem.writeFileString(
+            environment.path.join(secretsDir, "cloud-linked-user-id.bin"),
+            "user_linked_1",
+          );
+
+          yield* serverExposure.configureFromSettings({ port: 4173 });
+          const backendConfig = yield* serverExposure.backendConfig;
+          assert.equal(backendConfig.bindHost, "127.0.0.1");
+          assert.isNotTrue(backendConfig.privateNetworkOnly);
+        }),
+        {},
+        undefined,
+        undefined,
+        DesktopManagedPolicy.layerTest({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { connect: false },
+        }),
+      ),
   );
 });

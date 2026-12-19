@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Cached DPoP tokens, DPoP signers, HTTP clients, and prepared connection metadata.
- * [OUTPUT]: Direct DPoP WebSocket headers, direct host Connect token renewal, verified HTTPS descriptor reuse/backfill, direct DPoP WS recovery, opening-session pipelining policy, and session-pending helpers.
+ * [OUTPUT]: Direct DPoP WebSocket headers, direct host Connect token renewal, verified HTTPS descriptor reuse/backfill, direct DPoP WS recovery, cached Relay token preservation policy, opening-session pipelining policy, and session-pending helpers.
  * [POS]: Concentrates Bottega's Connect connection fast-path logic outside inherited client-runtime files.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -39,7 +39,35 @@ import { environmentEndpointUrl } from "../environment/endpoint.ts";
 /** Shorter LAN probe head start for Connect-first mobile clients before racing Connect. */
 export const MOBILE_CONNECT_ROUTE_CHECK_HEAD_START_MS = 120;
 
+/** Timeout for cached Relay endpoint ws-ticket requests before treating the attempt as timed out. */
+export const CACHED_RELAY_SOCKET_TIMEOUT_MS = 5_000;
+
 const DIRECT_CONNECT_RENEWAL_TIMEOUT_MS = 4_000;
+
+/**
+ * A pure timeout on a cached Relay ws-ticket indicates a transient network blip rather than
+ * a revoked token or rotated tunnel (which returns 401 or 503/530), so keep the cached token.
+ */
+export function shouldPreserveCachedRelayTokenOnSocketFailure(
+  error: { readonly _tag: string },
+  staleRelayDescriptor: boolean,
+): boolean {
+  return !staleRelayDescriptor && error._tag === "RemoteEnvironmentAuthTimeoutError";
+}
+
+/**
+ * After minting a fresh Relay token, only evict it if the host or tunnel explicitly rejected
+ * the token or returned an undeclared HTTP status (e.g. 503/530), not on transient timeouts/fetch errors.
+ */
+export function shouldEvictMintedRelayTokenOnSocketFailure(error: {
+  readonly _tag: string;
+}): boolean {
+  return (
+    error._tag === "ConnectionBlockedError" ||
+    error._tag === "EnvironmentAuthInvalidError" ||
+    error._tag === "RemoteEnvironmentAuthUndeclaredStatusError"
+  );
+}
 
 function rpcSocketUrl(wsBaseUrl: string): URL {
   const url = new URL(wsBaseUrl);

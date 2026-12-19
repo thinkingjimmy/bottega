@@ -163,6 +163,34 @@ describe("resolveBoundEndpoints", () => {
     ).toEqual([]);
   });
 
+  // bottega: Regression test ensuring proxy TUN fake-IP ranges (198.18.0.0/15) are never advertised.
+  it("skips RFC 2544 198.18.0.0/15 proxy TUN fake-IP addresses on wildcard and explicit binds", () => {
+    const interfaces = {
+      ...INTERFACES,
+      utun12: virtualInterface("198.18.0.1", "00:00:00:00:00:00"),
+      Mihomo: virtualInterface("198.19.255.254", "00:00:00:00:00:00"),
+    };
+    expect(
+      resolveBoundEndpoints({
+        platform: "darwin",
+        host: "0.0.0.0",
+        port: 3773,
+        interfaces,
+      }),
+    ).toEqual([
+      { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
+      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:3773/" },
+    ]);
+    expect(
+      resolveBoundEndpoints({
+        platform: "darwin",
+        host: "198.18.0.1",
+        port: 3773,
+        interfaces,
+      }),
+    ).toEqual([]);
+  });
+
   it("reports only the tailnet address on a cloud VM, whose private network no client shares", () => {
     expect(
       resolveBoundEndpoints({

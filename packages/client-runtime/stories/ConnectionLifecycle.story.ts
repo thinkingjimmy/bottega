@@ -1,5 +1,12 @@
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
-import { describe, it } from "@effect/vitest";
+// bottega: Import catalog/target classes and expect for fake-IP, withdrawn-route, and resume-race upgrade stories.
+import { describe, expect, it } from "@effect/vitest";
+import {
+  BearerConnectionCredential,
+  BearerConnectionProfile,
+  BearerConnectionRegistration,
+} from "../src/connection/catalog.ts";
+import { BearerConnectionTarget } from "../src/connection/model.ts";
 
 import * as Story from "../testkit/story/Story.ts";
 
@@ -919,4 +926,325 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
       Connection.expectState(approvalBox, { minAttempt: 4 }),
     );
   });
+
+  // bottega: BetterRouteAvailable upgrades make-before-break so the live session stays connected during upgrade and survives failed upgrades.
+  it.effect(
+    "upgrades BetterRouteAvailable make-before-break without dropping the live session and cools down failed upgrades",
+    () => {
+      const lanOrigin = "http://192.168.1.62:3773";
+      const relayOrigin = "https://relay-mbb.example.test";
+      const box = Story.Host.define("env-mbb-upgrade", {
+        label: "MBB Upgrade Box",
+        httpBaseUrl: lanOrigin,
+        aliasOrigins: [relayOrigin],
+        dpopEnabled: true,
+      });
+
+      return Story.make({
+        name: "better-route-make-before-break",
+        initialCloudAccount: { accountId: "account-1" },
+        hosts: [box],
+      })(
+        Story.Relay.linkHost(box, { httpBaseUrl: relayOrigin }),
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: true,
+          socketSilent: true,
+        }),
+        Story.Client.registerBearer(box, {
+          httpBaseUrl: lanOrigin,
+          connectionId: "bearer:lan-mbb",
+        }),
+        Story.Client.registerRelay(box),
+        Story.advance("600 millis"),
+        Story.Client.awaitConnected(box, { minGeneration: 1 }),
+        Connection.expectState(box, { prepared: { targetTag: "RelayConnectionTarget" } }),
+
+        // 1. If LAN answers HTTP preflight but its WebSocket fails to open, keep the live Relay session
+        // uninterrupted (same generation, no phase dip) and cool down LAN.
+        Connection.remember(box),
+        Connection.watchPhases(box),
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: false,
+          socketSilent: false,
+          failSocketOpen: true,
+        }),
+        Story.Network.wakeup("network-changed"),
+        Story.settle(24),
+        Story.advance("1 second"),
+        Story.settle(24),
+        // LAN actually attempted a WebSocket open (socketCount increased from 1 to 2) and failed,
+        // while the live Relay session stayed connected at generation 1 without ever leaving "connected".
+        Connection.expectTransport(box, { socketCount: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { targetTag: "RelayConnectionTarget" },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected" }),
+
+        // Within the 5-minute cooldown, LAN is not re-attempted even when its socket recovers.
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          failSocketOpen: false,
+          socketOpenDelay: "200 millis",
+        }),
+        Story.Network.wakeup("network-changed"),
+        Story.advance("500 millis"),
+        Story.settle(24),
+        Connection.expectTransport(box, { socketCount: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { targetTag: "RelayConnectionTarget" },
+        }),
+
+        // 2. After cooldown expires, LAN upgrade dials beside the live Relay session and swaps seamlessly
+        // once ready, never leaving phase "connected" and closing the old Relay socket.
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: true,
+        }),
+        Story.advance("5 minutes"),
+        // Drain any periodic 60s check that started while LAN was still httpSilent.
+        Story.advance("3 seconds"),
+        Connection.remember(box),
+        Connection.watchPhases(box),
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: false,
+          failSocketOpen: false,
+          socketOpenDelay: "200 millis",
+        }),
+        Story.Network.wakeup("network-changed"),
+        Story.settle(24),
+        Story.advance("100 millis"),
+        // Still on generation 1 (Relay) while LAN socket is mid-open (socket #3 opening).
+        Connection.expectTransport(box, { socketCount: 3 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { targetTag: "RelayConnectionTarget" },
+        }),
+        Story.advance("200 millis"),
+        Story.Client.awaitConnected(box, { minGeneration: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 2,
+          prepared: { httpBaseUrlContains: lanOrigin },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected", previousSocketClosed: true }),
+      );
+    },
+  );
+
+  // bottega: Learned HTTP LAN routes borrowing an HTTP-paired credential must upgrade cleanly, and routes withdrawn mid-dial must be discarded.
+  it.effect(
+    "upgrades learned HTTP LAN routes borrowing a paired credential and discards routes withdrawn mid-dial",
+    () => {
+      const publicOrigin = "http://203.0.113.10:3773";
+      const withdrawnLanOrigin = "http://192.168.1.72:3773";
+      const learnedLanOrigin = "http://192.168.1.71:3773";
+      const box = Story.Host.define("env-learned-http-mbb", {
+        label: "Learned HTTP MBB Box",
+        httpBaseUrl: publicOrigin,
+        aliasOrigins: [withdrawnLanOrigin, learnedLanOrigin],
+      });
+
+      return Story.make({
+        name: "learned-http-mbb-and-withdrawn-candidate",
+        hosts: [box],
+      })(
+        Story.Client.registerBearer(box, {
+          httpBaseUrl: publicOrigin,
+          connectionId: "bearer:public-http",
+        }),
+        Story.Client.awaitConnected(box, { minGeneration: 1 }),
+        Connection.expectState(box, { prepared: { httpBaseUrlContains: publicOrigin } }),
+
+        // 1. A learned LAN route withdrawn while dialing must not replace the live lease.
+        Connection.setEndpoint(box, {
+          origin: withdrawnLanOrigin,
+          socketOpenDelay: "500 millis",
+        }),
+        Connection.pushDiscovery(box, {
+          directEndpoints: [{ httpBaseUrl: withdrawnLanOrigin, kind: "lan" }],
+        }),
+        Story.settle(24),
+        Story.advance("100 millis"),
+        Connection.expectTransport(box, { socketCount: 2 }),
+        // Withdraw the route mid-dial before its socket finishes opening.
+        Connection.pushDiscovery(box, { directEndpoints: [] }),
+        Story.settle(24),
+        Story.advance("600 millis"),
+        Story.settle(24),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { httpBaseUrlContains: publicOrigin },
+        }),
+        Story.do("verify withdrawn candidate socket was closed", (state) => {
+          const openSockets = state.host(box).sockets.filter((socket) => socket.readyState === 1);
+          expect(openSockets).toHaveLength(1);
+        }),
+
+        // 2. If a stalled LAN upgrade is withdrawn before resume replacement becomes due, cancel it and start resume replacement without waiting for a handshake failure.
+        Story.Host.configure(box, "stall withdrawn LAN socket open", (h) => {
+          const behavior = h.endpointBehavior(withdrawnLanOrigin);
+          behavior.socketOpenDelay = null;
+          behavior.socketOpenSilent = true;
+        }),
+        Connection.pushDiscovery(box, {
+          directEndpoints: [{ httpBaseUrl: withdrawnLanOrigin, kind: "lan" }],
+        }),
+        Story.settle(24),
+        Connection.expectTransport(box, { socketCount: 3 }),
+        Connection.pushDiscovery(box, { directEndpoints: [] }),
+        Story.settle(24),
+        Connection.watchPhases(box),
+        Story.Host.setProbeBehavior(box, { mode: "ok", delay: "5 seconds" }),
+        Story.Network.wakeup("application-active-probe"),
+        Story.advance("250 millis"),
+        Story.settle(24),
+        Story.Client.awaitConnected(box, { minGeneration: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 2,
+          prepared: { httpBaseUrlContains: publicOrigin },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected" }),
+        // Let the detached mid-handshake close finish its 1s RPC interrupt timeout and verify both the old live socket and the stalled LAN socket closed.
+        Story.advance("1 second"),
+        Story.settle(24),
+        Story.do("verify stalled withdrawn LAN socket and previous live socket closed", (state) => {
+          expect(state.host(box).sockets[0]?.readyState).toBe(3);
+          expect(state.host(box).sockets[2]?.readyState).toBe(3);
+          const openSockets = state.host(box).sockets.filter((socket) => socket.readyState === 1);
+          expect(openSockets).toHaveLength(1);
+        }),
+
+        // 3. A learned HTTP LAN route borrowing the HTTP-paired credential upgrades make-before-break.
+        Story.Host.setProbeBehavior(box, { mode: "ok" }),
+        Connection.remember(box),
+        Connection.watchPhases(box),
+        Connection.pushDiscovery(box, {
+          directEndpoints: [{ httpBaseUrl: learnedLanOrigin, kind: "lan" }],
+        }),
+        Story.settle(24),
+        Story.advance("100 millis"),
+        Story.Client.awaitConnected(box, { minGeneration: 3 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 3,
+          prepared: { httpBaseUrlContains: learnedLanOrigin },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected", previousSocketClosed: true }),
+      );
+    },
+  );
+
+  // bottega: Better-route checks skip stale persisted fake-IP routes and coordinate in-flight upgrades with resume replacements.
+  it.effect(
+    "skips persisted fake-IP routes in better-route checks and coordinates upgrades with resume replacement",
+    () => {
+      const fakeIpOrigin = "http://198.18.0.1:3773";
+      const lanOrigin = "http://192.168.1.80:3773";
+      const relayOrigin = "https://relay-f3-f5.example.test";
+      const box = Story.Host.define("env-fakeip-and-resume-race", {
+        label: "Fake IP & Resume Race Box",
+        httpBaseUrl: lanOrigin,
+        aliasOrigins: [fakeIpOrigin, relayOrigin],
+        dpopEnabled: true,
+      });
+
+      return Story.make({
+        name: "fakeip-preflight-skip-and-resume-race",
+        initialCloudAccount: { accountId: "account-1" },
+        hosts: [box],
+      })(
+        Story.Relay.linkHost(box, { httpBaseUrl: relayOrigin }),
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: true,
+          socketSilent: true,
+        }),
+        // Seed a stale persisted learned fake-IP route at index 0 alongside the real LAN and Relay routes.
+        Story.Client.register(
+          "stale learned fake-IP route",
+          new BearerConnectionRegistration({
+            target: new BearerConnectionTarget({
+              environmentId: box.environmentId,
+              label: "Fake IP & Resume Race Box",
+              connectionId: `learned:${box.environmentId}:${fakeIpOrigin}`,
+            }),
+            profile: new BearerConnectionProfile({
+              connectionId: `learned:${box.environmentId}:${fakeIpOrigin}`,
+              environmentId: box.environmentId,
+              label: "Fake IP & Resume Race Box",
+              httpBaseUrl: `${fakeIpOrigin}/`,
+              wsBaseUrl: "ws://198.18.0.1:3773",
+              authorization: "t3-connect",
+              learned: true,
+            }),
+            credential: new BearerConnectionCredential({ token: "" }),
+          }),
+        ),
+        Story.Client.registerBearer(box, {
+          httpBaseUrl: lanOrigin,
+          connectionId: "bearer:lan-f3-f5",
+        }),
+        Story.Client.registerRelay(box),
+        Story.advance("600 millis"),
+        Story.Client.awaitConnected(box, { minGeneration: 1 }),
+        Connection.expectState(box, { prepared: { targetTag: "RelayConnectionTarget" } }),
+
+        // 1. Even while fake-IP answers HTTP, checkBetterRoutes must never preflight it and must still dial real LAN.
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: false,
+          socketSilent: false,
+        }),
+        Story.Host.configure(box, "hold LAN socket open silently", (h) => {
+          h.endpointBehavior(lanOrigin).socketOpenSilent = true;
+        }),
+        Story.Network.wakeup("network-changed"),
+        Story.settle(24),
+        Connection.expectTransport(box, { socketCount: 2 }),
+        Story.do("assert fake-IP route received zero preflight HTTP requests", (state) => {
+          const requests = state.host(box).httpRequests;
+          const fakeIpHits = requests.filter((req) => req.url.startsWith(fakeIpOrigin));
+          const lanHits = requests.filter((req) => req.url.startsWith(lanOrigin));
+          expect(fakeIpHits).toHaveLength(0);
+          expect(lanHits.length).toBeGreaterThan(0);
+        }),
+
+        // 2. While the LAN upgrade is mid-dial, an unanswered resume probe must not open a second concurrent LAN dial,
+        // and once the LAN upgrade fails it must fall back to resume replacement on Relay.
+        Connection.remember(box),
+        Connection.watchPhases(box),
+        Story.Host.setProbeBehavior(box, { mode: "ok", delay: "5 seconds" }),
+        Story.Network.wakeup("application-active-probe"),
+        Story.advance("250 millis"),
+        Story.settle(24),
+        // Still only 2 sockets total (live Relay + single in-flight LAN upgrade): no duplicate LAN dial.
+        Connection.expectTransport(box, { socketCount: 2 }),
+        // Fail the in-flight LAN upgrade socket and stop stalling future LAN opens: resume fallback should land on Relay.
+        Story.do("fail the in-flight LAN upgrade socket", (state) => {
+          const pendingLan = state.host(box).sockets.at(-1);
+          expect(pendingLan).toBeDefined();
+          pendingLan!.failHandshake();
+        }),
+        Story.settle(24),
+        Story.advance("200 millis"),
+        Story.Client.awaitConnected(box, { minGeneration: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 2,
+          prepared: { targetTag: "RelayConnectionTarget" },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected", previousSocketClosed: true }),
+      );
+    },
+  );
 });
