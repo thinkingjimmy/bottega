@@ -483,6 +483,16 @@ export const zhCN = {
     introduction: "记录我们为什么要做 Bottega——产品取舍、本地优先架构以及多 Agent 协作实践。",
     readPost: "阅读全文",
     backToBlog: "返回博客列表",
+    leadSectionLabel: "精选导读",
+    morePostsLabel: "更多文章",
+    outlineLabel: "文章脉络",
+    pagination: {
+      label: "文章分页导航",
+      previous: "上一页",
+      next: "下一页",
+      pageIndicator: "第 {page} 页 / 共 {total} 页",
+      pageLabel: "第 {page} 页",
+    },
   },
   changelog: {
     metaTitle: "更新日志",

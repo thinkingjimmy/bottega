@@ -494,6 +494,16 @@ export const ja = {
       "なぜ Bottega をこの形で作っているのか——プロダクトの考え方、ローカル設計、Agent 活用の実践を記録します。",
     readPost: "記事を読む",
     backToBlog: "記事一覧に戻る",
+    leadSectionLabel: "注目の記事",
+    morePostsLabel: "その他の記事",
+    outlineLabel: "この記事の構成",
+    pagination: {
+      label: "記事ページ送り",
+      previous: "前へ",
+      next: "次へ",
+      pageIndicator: "{page} / {total} ページ",
+      pageLabel: "{page} ページ",
+    },
   },
   changelog: {
     metaTitle: "更新履歴",

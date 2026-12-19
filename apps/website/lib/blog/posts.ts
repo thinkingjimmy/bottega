@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses node:fs, node:path, and localized MDX files under content/blog/<slug>/<locale>.mdx.
- * [OUTPUT]: Exports BlogPost, BlogHeading, getBlogSlugs, readBlogPost, and readBlogPosts.
- * [POS]: Build-time MDX blog content loader and heading/frontmatter extractor.
+ * [INPUT]: Uses node:fs, node:path, localized MDX files under content/blog/<slug>/<locale>.mdx, and optional cover assets under public/blog/.
+ * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, getBlogSlugs, readBlogPost, and readBlogPosts with cover and heading metadata.
+ * [POS]: Build-time MDX blog content loader and heading/cover/frontmatter extractor.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -22,15 +22,29 @@ export type BlogPostMeta = {
   category: string;
   author: string;
   readingTime: string;
+  cover: string | null;
+  headings: BlogHeading[];
 };
 
 export type BlogPost = BlogPostMeta & {
   body: string;
-  headings: BlogHeading[];
 };
+
+const COVER_EXTENSIONS = [".webp", ".jpg", ".jpeg", ".png"] as const;
 
 function blogRoot() {
   return join(process.cwd(), "content", "blog");
+}
+
+function resolveCover(slug: string, explicitCover?: string): string | null {
+  if (explicitCover) return explicitCover;
+  const publicBlogDir = join(process.cwd(), "public", "blog");
+  for (const ext of COVER_EXTENSIONS) {
+    if (existsSync(join(publicBlogDir, `${slug}${ext}`))) {
+      return `/blog/${slug}${ext}`;
+    }
+  }
+  return null;
 }
 
 function stripQuotes(value: string): string {
@@ -122,6 +136,7 @@ export function readBlogPost(locale: Locale, slug: string): BlogPost | null {
     category: fields.category ?? "",
     author: fields.author ?? "Bottega",
     readingTime: fields.readingTime ?? "",
+    cover: resolveCover(slug, fields.cover),
     body,
     headings: extractHeadings(body),
   };
@@ -132,7 +147,7 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
     .map((slug) => readBlogPost(locale, slug))
     .filter((post): post is BlogPost => post !== null)
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(({ slug, title, description, date, category, author, readingTime }) => ({
+    .map(({ slug, title, description, date, category, author, readingTime, cover, headings }) => ({
       slug,
       title,
       description,
@@ -140,5 +155,7 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
       category,
       author,
       readingTime,
+      cover,
+      headings,
     }));
 }
