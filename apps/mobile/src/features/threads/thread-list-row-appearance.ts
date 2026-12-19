@@ -10,21 +10,17 @@ import type { ViewStyle } from "react-native";
 
 import type { MessageResolver } from "../../i18n/messages";
 import type { MobileThemeVariables } from "../../lib/mobileTheme";
-import { THREAD_SIDEBAR_INSET } from "../../lib/designTokens";
+// bottega: Delegate phone and sidebar thread-list inset alignment to Bottega's workspace module.
+import {
+  createThreadListPaneInsets,
+  THREAD_LIST_GROUP_INSETS,
+} from "../apps/workspace/threadListRowInsets";
 
-export const THREAD_LIST_ROW_CONTENT_CLASS_NAME = "px-3 py-2.5";
+export { THREAD_LIST_GROUP_INSETS };
+
+// bottega: Keep horizontal insets numeric in rowAppearance so standalone, slim, and folder rows align on phone screens.
+export const THREAD_LIST_ROW_CONTENT_CLASS_NAME = "py-2.5";
 export const PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME = "min-h-11 justify-center py-1.5";
-export const PROJECT_FOLDER_ICON_SIZE = 18;
-export const PROJECT_FOLDER_HEADER_STYLE = {
-  marginHorizontal: 4,
-  paddingHorizontal: 10,
-  columnGap: 7,
-} satisfies ViewStyle;
-const projectFolderTitleStart =
-  PROJECT_FOLDER_HEADER_STYLE.marginHorizontal +
-  PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal +
-  PROJECT_FOLDER_ICON_SIZE +
-  PROJECT_FOLDER_HEADER_STYLE.columnGap;
 export const THREAD_LIST_ROW_DIVIDERS = false;
 export const THREAD_LIST_SIDEBAR_ROW_STYLE = {
   borderRadius: 10,
@@ -38,21 +34,11 @@ export const THREAD_LIST_SIDEBAR_ROW_CONTAINER_STYLE = {
   marginVertical: 1,
 } satisfies ViewStyle;
 
-// bottega: Leave room around the selection while lining up the icon with the wordmark.
-const THREAD_ROW_START_MARGIN = 4;
-const threadSidebarContainerStyle = {
-  ...THREAD_LIST_SIDEBAR_ROW_CONTAINER_STYLE,
-  marginStart: THREAD_ROW_START_MARGIN,
-} satisfies ViewStyle;
-
-// bottega: Align group headings and rails with Bottega's unified inset rows across Home and sidebar panes.
-export const THREAD_LIST_GROUP_INSETS = {
-  headingClassName: "pl-3",
-  railClassName: "left-3",
-  marginLeft: THREAD_LIST_SIDEBAR_ROW_CONTAINER_STYLE.marginHorizontal,
-  sidebarMarginLeft: THREAD_ROW_START_MARGIN,
-  sidebarPaddingLeft: THREAD_SIDEBAR_INSET - THREAD_ROW_START_MARGIN,
-};
+// bottega: Precompute aligned phone and sidebar row insets once from the base sidebar geometry.
+const THREAD_LIST_PANE_INSETS = createThreadListPaneInsets({
+  sidebarRowStyle: THREAD_LIST_SIDEBAR_ROW_STYLE,
+  sidebarContainerStyle: THREAD_LIST_SIDEBAR_ROW_CONTAINER_STYLE,
+});
 
 /** The group connector's opacity in light mode; dark mode uses 0.2 and 0.4. */
 export const THREAD_LIST_GROUP_RAIL_LIGHT_OPACITY = { idle: 0.2, active: 0.4 };
@@ -82,19 +68,12 @@ export function getThreadListRowAppearance(
     backgroundColor: selected ? selectedBackgroundColor : backgroundColor,
     borderRadius: THREAD_LIST_SIDEBAR_ROW_STYLE.borderRadius,
   };
-  const swipeContainerStyle = sidebarPane
-    ? threadSidebarContainerStyle
-    : THREAD_LIST_SIDEBAR_ROW_CONTAINER_STYLE;
-  // bottega: Home and sidebar swipe rows start at different insets within the list.
-  const swipeStart = sidebarPane
-    ? threadSidebarContainerStyle.marginStart
-    : THREAD_LIST_SIDEBAR_ROW_CONTAINER_STYLE.marginHorizontal;
+  // bottega: Read aligned container, content, and folder insets for the active pane.
+  const paneInsets = sidebarPane ? THREAD_LIST_PANE_INSETS.sidebar : THREAD_LIST_PANE_INSETS.screen;
 
   return {
-    projectFolderContentStyle: {
-      paddingStart: projectFolderTitleStart - swipeStart,
-      paddingEnd: PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal,
-    },
+    projectFolderContentStyle: paneInsets.projectFolderContentStyle,
+    contentStyle: paneInsets.contentStyle,
     className: undefined,
     interactionClassName: sidebarPane ? "bg-thread-hover" : "bg-row-hover",
     interactionOpacity: selected ? 0 : 1,
@@ -116,18 +95,10 @@ export function getThreadListRowAppearance(
       ? {
           ...style,
           ...THREAD_LIST_SIDEBAR_ROW_STYLE,
-          paddingStart: THREAD_SIDEBAR_INSET - THREAD_ROW_START_MARGIN,
+          paddingStart: THREAD_LIST_PANE_INSETS.sidebar.cardStartPadding,
         }
       : style,
-    // bottega: Align slim sidebar rows with card rows and sidebar shelf headers.
-    slimContentStyle: sidebarPane
-      ? {
-          paddingStart: THREAD_SIDEBAR_INSET - THREAD_ROW_START_MARGIN,
-          paddingEnd: THREAD_LIST_SIDEBAR_ROW_STYLE.paddingHorizontal,
-          paddingVertical: THREAD_LIST_SIDEBAR_ROW_STYLE.paddingVertical,
-        }
-      : undefined,
-    swipeContainerStyle,
+    swipeContainerStyle: paneInsets.swipeContainerStyle,
     swipeBackgroundColor: backgroundColor,
     providerIconSurfaceColor: selected ? selectedBackgroundColor : backgroundColor,
   };

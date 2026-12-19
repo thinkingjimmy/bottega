@@ -341,8 +341,8 @@ function ThreadListSection(props: {
   const className = cn(
     "flex-row items-center",
     hasTrailingCount ? "min-h-11 gap-2 py-1.5" : "mb-1.5 mt-4 gap-2.5",
-    // bottega: Flush-align sidebar section titles with row start (ps-3) and trailing metadata (pe-5).
-    sidebarPane ? "ps-3 pe-5" : "px-5",
+    // bottega: Flush-align section titles with row start (ps-3 on sidebar, px-4 on phone) and trailing metadata.
+    sidebarPane ? "ps-3 pe-5" : "px-4",
   );
   const content = (
     <>
@@ -524,10 +524,12 @@ function ThreadGroupRail(props: {
       pointerEvents="none"
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      className={props.sidebarPane ? undefined : THREAD_LIST_GROUP_INSETS.railClassName}
       style={{
         position: "absolute",
-        ...(props.sidebarPane ? { left: THREAD_LIST_GROUP_INSETS.sidebarPaddingLeft } : {}),
+        // bottega: Position the group rail under the heading chevron using the pane's shared row inset.
+        left: props.sidebarPane
+          ? THREAD_LIST_GROUP_INSETS.sidebarPaddingLeft
+          : THREAD_LIST_GROUP_INSETS.paddingLeft,
         marginLeft: 6,
         top: 0,
         bottom: 0,
@@ -629,15 +631,15 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
   ].join(", ");
   return (
     <View
-      className={cn(
-        "mt-1 flex-row items-center pr-1",
-        !sidebarPane && THREAD_LIST_GROUP_INSETS.headingClassName,
-      )}
+      className="mt-1 flex-row items-center pr-1"
       style={{
+        // bottega: Align group headings with standalone and project folder rows across panes.
         marginLeft: sidebarPane
           ? THREAD_LIST_GROUP_INSETS.sidebarMarginLeft
           : THREAD_LIST_GROUP_INSETS.marginLeft,
-        ...(sidebarPane ? { paddingLeft: THREAD_LIST_GROUP_INSETS.sidebarPaddingLeft } : {}),
+        paddingLeft: sidebarPane
+          ? THREAD_LIST_GROUP_INSETS.sidebarPaddingLeft
+          : THREAD_LIST_GROUP_INSETS.paddingLeft,
       }}
     >
       {heading.group.icon && heading.group.icon.kind !== "emoji" ? (
@@ -1060,7 +1062,13 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
                 rowContent
               ) : (
                 <View>
-                  <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}>{rowContent}</View>
+                  {/* bottega: Apply shared phone horizontal insets so pending/draft icons align with project folders. */}
+                  <View
+                    className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}
+                    style={rowAppearance.contentStyle}
+                  >
+                    {rowContent}
+                  </View>
                   {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
                     <View className="ml-5 h-px bg-border-subtle" />
                   ) : null}
@@ -2193,7 +2201,10 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           fadedCardContent
         ) : (
           <View>
-            <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}>{fadedCardContent}</View>
+            {/* bottega: Apply shared phone horizontal insets so pinned and standalone icons align with project folders. */}
+            <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME} style={rowAppearance.contentStyle}>
+              {fadedCardContent}
+            </View>
             {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
               grouped && !props.groupEnd ? (
                 <View className="ml-7">
@@ -2228,13 +2239,9 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         style={rowAppearance.style}
       >
         <View
-          className={cn(
-            !sidebarPane && THREAD_LIST_ROW_CONTENT_CLASS_NAME,
-            !sidebarPane && "min-h-[44px] py-2",
-            "flex-row items-center gap-2",
-          )}
-          // bottega: Align slim sidebar rows with card rows while preserving syncing dimming.
-          style={[rowAppearance.slimContentStyle, syncDimmed ? SYNC_DIMMED_STYLE : undefined]}
+          className={cn(!sidebarPane && "min-h-[44px] py-2", "flex-row items-center gap-2")}
+          // bottega: Align slim rows with card and project folder rows while preserving syncing dimming.
+          style={[rowAppearance.contentStyle, syncDimmed ? SYNC_DIMMED_STYLE : undefined]}
         >
           {props.project ? (
             <View className="opacity-40">
