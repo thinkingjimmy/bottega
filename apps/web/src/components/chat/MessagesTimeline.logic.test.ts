@@ -4140,3 +4140,99 @@ describe("deferredTurn anchors under toolCallVisibility", () => {
     },
   );
 });
+
+// bottega: Verify turn-level PR card consolidation and row-stability invalidation on ownership transfer.
+it("consolidates repeated PR links across a multi-row turn onto the final settled reply and updates stable rows on handoff", () => {
+  const runId = RunId.make("run-pr-dedup");
+  const prUrl = "https://github.com/thinkingjimmy/bottega/pull/260";
+  const userEntry: TimelineEntry = {
+    id: "user-1",
+    kind: "message",
+    createdAt: "2026-12-19T00:00:00.000Z",
+    message: {
+      id: MessageId.make("user-1"),
+      role: "user",
+      runId: null,
+      text: "push and open PR",
+      createdAt: "2026-12-19T00:00:00.000Z",
+      updatedAt: "2026-12-19T00:00:00.000Z",
+      streaming: false,
+    },
+  };
+  const progressEntry: TimelineEntry = {
+    id: "sent-1",
+    kind: "sent-message",
+    createdAt: "2026-12-19T00:01:00.000Z",
+    runId,
+    text: `PR [#260](${prUrl}) 已创建并关联，正在清理临时 worktree。`,
+  };
+  const finalStreamingEntry: TimelineEntry = {
+    id: "assistant-final",
+    kind: "message",
+    createdAt: "2026-12-19T00:02:00.000Z",
+    message: {
+      id: MessageId.make("assistant-final"),
+      role: "assistant",
+      runId,
+      text: `已完成推送与创建：\n- PR: ${prUrl}`,
+      createdAt: "2026-12-19T00:02:00.000Z",
+      updatedAt: "2026-12-19T00:02:00.000Z",
+      streaming: true,
+    },
+  };
+  const finalSettledEntry: TimelineEntry = {
+    ...finalStreamingEntry,
+    message: { ...finalStreamingEntry.message, streaming: false },
+  };
+
+  const whileStreaming = deriveMessagesTimelineRows({
+    timelineEntries: [userEntry, progressEntry, finalStreamingEntry],
+    latestRun: {
+      runId,
+      status: "running",
+      startedAt: "2026-12-19T00:00:00.000Z",
+      completedAt: null,
+    },
+    runningRunId: runId,
+    isWorking: true,
+    turnDiffSummaries: [],
+    supportsConversationRollback: false,
+  });
+  const streamingState = computeStableMessagesTimelineRows(whileStreaming, {
+    result: [],
+    byId: new Map(),
+  });
+  const sentWhileStreaming = streamingState.result.find((row) => row.id === "sent-1");
+  expect(
+    sentWhileStreaming?.kind === "sent-message"
+      ? sentWhileStreaming.pullRequestMentions?.map((mention) => mention.number)
+      : null,
+  ).toEqual([260]);
+
+  const settled = deriveMessagesTimelineRows({
+    timelineEntries: [userEntry, progressEntry, finalSettledEntry],
+    latestRun: {
+      runId,
+      status: "completed",
+      startedAt: "2026-12-19T00:00:00.000Z",
+      completedAt: "2026-12-19T00:02:00.000Z",
+    },
+    isWorking: false,
+    turnDiffSummaries: [],
+    supportsConversationRollback: false,
+  });
+  const settledState = computeStableMessagesTimelineRows(settled, streamingState);
+  const sentAfterSettled = settledState.result.find((row) => row.id === "sent-1");
+  const finalAfterSettled = settledState.result.find((row) => row.id === "assistant-final");
+
+  expect(sentAfterSettled).not.toBe(sentWhileStreaming);
+  expect(
+    sentAfterSettled?.kind === "sent-message" ? sentAfterSettled.pullRequestMentions : "wrong",
+  ).toBeUndefined();
+  expect(
+    finalAfterSettled?.kind === "message"
+      ? finalAfterSettled.pullRequestMentions?.map((mention) => mention.number)
+      : null,
+  ).toEqual([260]);
+  expect(computeStableMessagesTimelineRows(settled, settledState)).toBe(settledState);
+});

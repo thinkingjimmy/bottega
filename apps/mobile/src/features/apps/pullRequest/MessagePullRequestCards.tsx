@@ -1,14 +1,11 @@
 /**
- * [INPUT]: Assistant message markdown, streaming flag, and scoped thread ref.
+ * [INPUT]: Deduplicated turn PR mentions, streaming flag, and scoped thread ref.
  * [OUTPUT]: Native inline interactive PR cards resolved against active environment projects.
- * [POS]: Entry hook mounted beneath assistant messages in ThreadFeed.
+ * [POS]: Entry hook mounted beneath the anchor reply row of each assistant turn in ThreadFeed.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
-import {
-  extractMessagePullRequestMentions,
-  type MessagePullRequestMention,
-} from "@t3tools/client-runtime/bottega/message-pr-card";
+import type { MessagePullRequestMention } from "@t3tools/client-runtime/bottega/message-pr-card";
 import { resolveChangeRequestLinkTarget } from "@t3tools/client-runtime/change-request-links";
 import type { EnvironmentId, PullRequestRef, ScopedThreadRef } from "@t3tools/contracts";
 import { View } from "react-native";
@@ -75,16 +72,14 @@ function MessagePullRequestCardList({
 }
 
 export function MessagePullRequestCards({
-  text,
+  mentions,
   threadRef,
   streaming,
 }: {
-  readonly text: string;
+  readonly mentions: ReadonlyArray<MessagePullRequestMention> | undefined;
   readonly threadRef: ScopedThreadRef;
   readonly streaming: boolean;
 }) {
-  if (streaming) return null;
-  const mentions = extractMessagePullRequestMentions(text);
-  if (mentions.length === 0) return null;
+  if (streaming || !mentions || mentions.length === 0) return null;
   return <MessagePullRequestCardList mentions={mentions} threadRef={threadRef} />;
 }

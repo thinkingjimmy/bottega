@@ -6,6 +6,12 @@
  */
 import * as DateTime from "effect/DateTime";
 import { type M, mSource, msg, plural, part } from "gt-react";
+// bottega: Consolidate inline PR status cards once at the bottom of each assistant turn.
+import {
+  sameMessagePullRequestMentions,
+  type MessagePullRequestMention,
+} from "@t3tools/client-runtime/bottega/message-pr-card";
+import { attachWebTurnPullRequestMentions } from "~/bottega/pullRequest/turnPullRequestMentions";
 import {
   selectRetainedTurnFoldAssistantIds,
   turnItemFoldReplyEntry,
@@ -686,6 +692,8 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
+      // bottega: Deduplicated PR mentions consolidated at the bottom of this assistant turn.
+      pullRequestMentions?: ReadonlyArray<MessagePullRequestMention>;
     }
   | {
       kind: "assistant-meta";
@@ -722,6 +730,8 @@ type MessagesTimelineRowContent =
       id: string;
       createdAt: string;
       text: string;
+      // bottega: Deduplicated PR mentions consolidated at the bottom of this assistant turn.
+      pullRequestMentions?: ReadonlyArray<MessagePullRequestMention>;
     }
   | {
       kind: "home-widget";
@@ -2917,7 +2927,7 @@ export function deriveMessagesTimelineRows(
   const result = attachTrailingToolGroupsToAssistant(
     attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
   );
-  return result.map((row, index) => {
+  const groupedRows = result.map((row, index) => {
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
       return { ...row, continuesWorkLog: true };
     }
@@ -2930,6 +2940,8 @@ export function deriveMessagesTimelineRows(
     if (!groupedWithNext && !groupedWithPrevious) return row;
     return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
   });
+  // bottega: Deduplicate and consolidate inline PR cards once at the bottom of each assistant turn.
+  return attachWebTurnPullRequestMentions(groupedRows);
 }
 
 function timelineRowIsOwnUserMessage(
@@ -3351,7 +3363,12 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
     case "sent-message": {
       const bs = b as typeof a;
-      return a.createdAt === bs.createdAt && a.text === bs.text;
+      return (
+        a.createdAt === bs.createdAt &&
+        a.text === bs.text &&
+        // bottega: Re-render when consolidated turn PR cards shift rows.
+        sameMessagePullRequestMentions(a.pullRequestMentions, bs.pullRequestMentions)
+      );
     }
 
     case "home-widget": {
@@ -3426,7 +3443,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.revertTurnCount === bm.revertTurnCount &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
-        a.continuesSteer === bm.continuesSteer
+        a.continuesSteer === bm.continuesSteer &&
+        // bottega: Re-render when consolidated turn PR cards shift rows.
+        sameMessagePullRequestMentions(a.pullRequestMentions, bm.pullRequestMentions)
       );
     }
   }

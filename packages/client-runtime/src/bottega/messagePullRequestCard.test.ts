@@ -14,11 +14,13 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   classifyMessagePullRequestChecks,
   cleanPullRequestCommentHeadline,
+  collectTurnPullRequestMentions,
   extractMessagePullRequestMentions,
   isBotReviewSummaryComment,
   pullRequestCodeTabUrl,
   resolveMessagePullRequestCardAction,
   resolveMessagePullRequestReviewsStatus,
+  sameMessagePullRequestMentions,
   shortFileLocation,
   summarizeMessagePullRequestActivity,
   summarizeMessagePullRequestCheckCounts,
@@ -77,6 +79,80 @@ describe("extractMessagePullRequestMentions", () => {
       .map((n) => `- https://github.com/thinkingjimmy/bottega/pull/${n}`)
       .join("\n");
     expect(extractMessagePullRequestMentions(markdown).map((m) => m.number)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("collectTurnPullRequestMentions", () => {
+  const prUrl = (number: number) => `https://github.com/thinkingjimmy/bottega/pull/${number}`;
+
+  it("deduplicates repeated PR mentions across multi-row replies and consolidates them onto the last settled row", () => {
+    const byRow = collectTurnPullRequestMentions([
+      { kind: "boundary" },
+      { kind: "reply", id: "r1", text: "已提交第二轮复查。" },
+      {
+        kind: "reply",
+        id: "r2",
+        text: `PR [#260](${prUrl(260)}) 已创建并关联，正在清理 worktree。`,
+      },
+      { kind: "other" },
+      { kind: "reply", id: "r3", text: `已完成推送与创建：\n- PR: ${prUrl(260)}` },
+    ]);
+
+    expect(byRow.get("r2")).toBeUndefined();
+    expect(byRow.get("r3")?.map((mention) => mention.number)).toEqual([260]);
+  });
+
+  it("keeps distinct PRs in first-seen order capped at 4 and anchors on the turn tail even when the tail omits links", () => {
+    const byRow = collectTurnPullRequestMentions([
+      { kind: "boundary" },
+      { kind: "reply", id: "r1", text: `Opened ${prUrl(260)} and ${prUrl(261)}.` },
+      {
+        kind: "reply",
+        id: "r2",
+        text: `Updated ${prUrl(260)}, ${prUrl(262)}, ${prUrl(263)}, ${prUrl(264)}.`,
+      },
+      { kind: "reply", id: "r3", text: "All checks are green and temporary worktree is removed." },
+    ]);
+
+    expect(byRow.size).toBe(1);
+    expect(byRow.get("r3")?.map((mention) => mention.number)).toEqual([260, 261, 262, 263]);
+  });
+
+  it("ignores streaming tail rows and non-anchorable empty rows while isolating separate turns", () => {
+    const whileStreaming = collectTurnPullRequestMentions([
+      { kind: "boundary" },
+      { kind: "reply", id: "t1-r1", text: `Created ${prUrl(260)}, cleaning up.` },
+      { kind: "reply", id: "t1-r2", text: `Done with ${prUrl(260)}`, streaming: true },
+    ]);
+    expect(whileStreaming.get("t1-r1")?.map((mention) => mention.number)).toEqual([260]);
+    expect(whileStreaming.get("t1-r2")).toBeUndefined();
+
+    const withEmptyTailAndSecondTurn = collectTurnPullRequestMentions([
+      { kind: "boundary" },
+      { kind: "reply", id: "t1-r1", text: `Created ${prUrl(260)}.` },
+      { kind: "reply", id: "t1-empty", text: "   " },
+      { kind: "boundary" },
+      { kind: "reply", id: "t2-r1", text: `Follow-up on ${prUrl(260)}.` },
+      { kind: "reply", id: "t2-attach", text: "", canAnchor: true },
+    ]);
+    expect(withEmptyTailAndSecondTurn.get("t1-r1")?.map((mention) => mention.number)).toEqual([
+      260,
+    ]);
+    expect(withEmptyTailAndSecondTurn.get("t1-empty")).toBeUndefined();
+    expect(withEmptyTailAndSecondTurn.get("t2-r1")).toBeUndefined();
+    expect(withEmptyTailAndSecondTurn.get("t2-attach")?.map((mention) => mention.number)).toEqual([
+      260,
+    ]);
+  });
+
+  it("compares mention arrays structurally for timeline row stability", () => {
+    const a = extractMessagePullRequestMentions(`See ${prUrl(260)}`);
+    const b = extractMessagePullRequestMentions(`See ${prUrl(260)}`);
+    const c = extractMessagePullRequestMentions(`See ${prUrl(261)}`);
+    expect(sameMessagePullRequestMentions(undefined, undefined)).toBe(true);
+    expect(sameMessagePullRequestMentions(a, b)).toBe(true);
+    expect(sameMessagePullRequestMentions(a, undefined)).toBe(false);
+    expect(sameMessagePullRequestMentions(a, c)).toBe(false);
   });
 });
 

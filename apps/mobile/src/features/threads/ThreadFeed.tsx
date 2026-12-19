@@ -2202,6 +2202,8 @@ type AssistantMessageRowProps = {
   readonly workspaceRoot: string | null | undefined;
   readonly threadTitle: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
+  // bottega: Deduplicated PR mentions consolidated at the bottom of this assistant turn.
+  readonly pullRequestMentions: GroupedThreadFeedRow["pullRequestMentions"];
   readonly showAssistantMeta: boolean;
   readonly failedRun: boolean;
   readonly markdownContentWidth: number;
@@ -2278,9 +2280,9 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
         onPressPreview={props.onPressPreview}
         onPlaybackStart={props.onPlaybackStart}
       />
-      {/* bottega: Render interactive PR status and merge cards beneath assistant messages mentioning a PR link. */}
+      {/* bottega: Render consolidated interactive PR status and merge cards at the bottom of the turn. */}
       <MessagePullRequestCards
-        text={renderedText}
+        mentions={props.pullRequestMentions}
         threadRef={scopeThreadRef(props.environmentId, props.threadId)}
         streaming={Boolean(message.streaming)}
       />
@@ -2418,6 +2420,8 @@ function renderFeedEntry(
     readonly threadTitle: string;
     readonly workflowOpening: WorkflowOpening | null;
     readonly userMessageGrouping: GroupedThreadFeedRow["userMessageGrouping"];
+    // bottega: Deduplicated PR mentions consolidated at the bottom of this assistant turn.
+    readonly pullRequestMentions: GroupedThreadFeedRow["pullRequestMentions"];
     readonly m: ReturnType<typeof useMessages>;
   },
 ) {
@@ -2571,9 +2575,9 @@ function renderFeedEntry(
             skills={props.skills}
           />
         </MarkdownImageAvailableWidthContext>
-        {/* bottega: Render interactive PR status and merge cards beneath sent messages mentioning a PR link. */}
+        {/* bottega: Render consolidated interactive PR status and merge cards at the bottom of the turn. */}
         <MessagePullRequestCards
-          text={entry.text}
+          mentions={props.pullRequestMentions}
           threadRef={scopeThreadRef(props.environmentId, props.threadId)}
           streaming={false}
         />
@@ -3190,6 +3194,7 @@ function renderFeedEntry(
         workspaceRoot={props.workspaceRoot}
         threadTitle={props.threadTitle}
         attachments={attachments}
+        pullRequestMentions={props.pullRequestMentions}
         showAssistantMeta={showAssistantMeta}
         failedRun={Boolean(message.runId && props.failedRunIds.has(message.runId))}
         markdownContentWidth={props.markdownContentWidth}
@@ -5399,6 +5404,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             m,
             detailRef: props.detailRef,
             userMessageGrouping: info.item.userMessageGrouping,
+            pullRequestMentions: info.item.pullRequestMentions,
             formatMessageTime,
             environmentId: props.environmentId,
             dispatchingMessageId: props.dispatchingMessageId,

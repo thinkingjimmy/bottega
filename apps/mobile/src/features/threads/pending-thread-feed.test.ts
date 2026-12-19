@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { CommandId, EnvironmentId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts";
+import {
+  CommandId,
+  EnvironmentId,
+  MessageId,
+  ProjectId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts";
 import type { QueuedThreadMessage } from "../../state/thread-outbox-model";
 import {
   appendAcceptedThreadMessages,
@@ -128,5 +135,50 @@ describe("pending timeline messages", () => {
     expect(appendPendingThreadMessages([], [], shown).map((entry) => entry.id)).toEqual([
       "waiting",
     ]);
+  });
+
+  // bottega: Verify turn-level PR consolidation invalidates cached mobile rows when ownership transfers.
+  it("consolidates repeated turn PR links onto the final settled row and invalidates the prior owner row", () => {
+    const group = createThreadFeedGrouping();
+    const prUrl = "https://github.com/thinkingjimmy/bottega/pull/260";
+    const [prompt] = appendPendingThreadMessages([], [], [pending("prompt")]);
+    if (prompt?.type !== "message") throw new Error("Expected prompt row");
+    const sent = {
+      type: "sent-message" as const,
+      id: "sent-1",
+      createdAt: "2026-12-19T00:01:00.000Z",
+      runId: null,
+      itemId: TurnItemId.make("item-sent-1"),
+      text: `PR [#260](${prUrl}) 已创建并关联，正在清理临时 worktree。`,
+    };
+    const finalStreaming = {
+      ...prompt,
+      id: "reply-final",
+      message: {
+        ...prompt.message,
+        id: MessageId.make("reply-final"),
+        role: "assistant" as const,
+        text: `已完成推送：\n- PR: ${prUrl}`,
+        streaming: true,
+      },
+    };
+    const finalSettled = {
+      ...finalStreaming,
+      message: { ...finalStreaming.message, streaming: false },
+    };
+
+    const whileStreaming = group([prompt, sent, finalStreaming], {});
+    expect(whileStreaming[1]?.pullRequestMentions?.map((mention) => mention.number)).toEqual([260]);
+    expect(whileStreaming[2]?.pullRequestMentions).toBeUndefined();
+
+    const settled = group([prompt, sent, finalSettled], {});
+    expect(settled[0]).toBe(whileStreaming[0]);
+    expect(settled[1]).not.toBe(whileStreaming[1]);
+    expect(settled[1]?.pullRequestMentions).toBeUndefined();
+    expect(settled[2]?.pullRequestMentions?.map((mention) => mention.number)).toEqual([260]);
+
+    const stableAgain = group([prompt, sent, finalSettled], {});
+    expect(stableAgain[1]).toBe(settled[1]);
+    expect(stableAgain[2]).toBe(settled[2]);
   });
 });

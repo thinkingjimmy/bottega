@@ -123,9 +123,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             />
           </AssistantCitationSource>
         </div>
-        {/* bottega: Render interactive PR status and merge cards beneath messages mentioning a PR link. */}
+        {/* bottega: Render consolidated interactive PR status and merge cards at the bottom of the turn. */}
         <MessagePullRequestCards
-          text={text}
+          mentions={row.pullRequestMentions}
           threadRef={ctx.threadRef}
           cwd={ctx.markdownCwd}
           streaming={Boolean(row.message.streaming)}
@@ -206,9 +206,9 @@ export function SentMessageTimelineRow({
           onImageExpand={ctx.onImageExpand}
         />
       </AssistantCitationSource>
-      {/* bottega: Render interactive PR status and merge cards beneath sent messages mentioning a PR link. */}
+      {/* bottega: Render consolidated interactive PR status and merge cards at the bottom of the turn. */}
       <MessagePullRequestCards
-        text={row.text}
+        mentions={row.pullRequestMentions}
         threadRef={ctx.threadRef}
         cwd={ctx.markdownCwd}
         streaming={false}

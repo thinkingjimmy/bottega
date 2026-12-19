@@ -10,6 +10,12 @@ import {
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { threadHasCaughtUpTo } from "@t3tools/client-runtime/state/threads";
 import { resolveUserMessageGrouping } from "@t3tools/client-runtime/user-message";
+// bottega: Consolidate inline PR status cards once at the bottom of each assistant turn.
+import {
+  sameMessagePullRequestMentions,
+  type MessagePullRequestMention,
+} from "@t3tools/client-runtime/bottega/message-pr-card";
+import { collectMobileTurnPullRequestMentions } from "../apps/pullRequest/turnPullRequestMentions";
 import { mSource, msg } from "gt-react-native";
 
 import type { MessageResolver } from "../../i18n/messages";
@@ -73,6 +79,8 @@ export type ThreadFeedRow = PendingThreadFeedEntry | GuestPendingFeedEntry | Pen
 
 export type GroupedThreadFeedRow = ThreadFeedRow & {
   readonly userMessageGrouping: ReturnType<typeof resolveUserMessageGrouping>;
+  // bottega: Deduplicated PR mentions consolidated at the bottom of this assistant turn.
+  readonly pullRequestMentions?: ReadonlyArray<MessagePullRequestMention>;
 };
 
 export function createThreadFeedGrouping() {
@@ -91,6 +99,8 @@ export function createThreadFeedGrouping() {
         ? entry.message
         : undefined;
     };
+    // bottega: Deduplicate and consolidate inline PR cards once at the bottom of each assistant turn.
+    const pullRequestMentionsByRowId = collectMobileTurnPullRequestMentions(feed);
     return feed.map((entry, index) => {
       const message = groupingMessage(index);
       const grouping =
@@ -101,14 +111,19 @@ export function createThreadFeedGrouping() {
               index - 1 === options.setupAnchorIndex ? undefined : groupingMessage(index - 1),
               index === options.setupAnchorIndex ? undefined : groupingMessage(index + 1),
             );
+      const pullRequestMentions = pullRequestMentionsByRowId.get(entry.id);
       const previous = rows.get(entry);
       if (
         previous?.userMessageGrouping.groupedWithPrevious === grouping.groupedWithPrevious &&
         previous.userMessageGrouping.groupedWithNext === grouping.groupedWithNext &&
-        previous.userMessageGrouping.continuesSteer === grouping.continuesSteer
+        previous.userMessageGrouping.continuesSteer === grouping.continuesSteer &&
+        sameMessagePullRequestMentions(previous.pullRequestMentions, pullRequestMentions)
       )
         return previous;
-      const row = { ...entry, userMessageGrouping: grouping };
+      const row =
+        pullRequestMentions === undefined
+          ? { ...entry, userMessageGrouping: grouping }
+          : { ...entry, userMessageGrouping: grouping, pullRequestMentions };
       rows.set(entry, row);
       return row;
     });

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Assistant markdown text, PR detail, checks state, stack guard, and PR activity threads/comments.
- * [OUTPUT]: Deduplicated PR mentions, check counts, cleaned review thread summaries, and card action states.
+ * [INPUT]: Assistant markdown text, timeline turn rows, PR detail, checks state, stack guard, and PR activity threads/comments.
+ * [OUTPUT]: Deduplicated per-message and per-turn PR mentions, check counts, cleaned review thread summaries, and card action states.
  * [POS]: Shared pure logic for inline PR status cards in web, desktop, and mobile chat timelines.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -34,6 +34,22 @@ export interface MessagePullRequestMention {
   /** Original URL text as matched in the message. */
   readonly rawUrl: string;
 }
+
+export type TurnPullRequestRowInput =
+  | { readonly kind: "boundary" }
+  | { readonly kind: "other" }
+  | {
+      readonly kind: "reply";
+      readonly id: string;
+      readonly text: string;
+      /** Skips in-flight replies so streaming text neither extracts nor claims turn cards early. */
+      readonly streaming?: boolean;
+      /**
+       * Whether this row renders visibly and can host consolidated turn cards. Defaults to
+       * `text.trim().length > 0` so empty or suppressed tail rows never hide earlier mentions.
+       */
+      readonly canAnchor?: boolean;
+    };
 
 export type ReviewFindingSeverity = "P0" | "P1" | "P2" | "P3";
 
@@ -465,6 +481,81 @@ export function extractMessagePullRequestMentions(
   }
 
   return mentions;
+}
+
+/**
+ * Deduplicates pull/merge request mentions across all settled reply rows in each assistant turn
+ * and assigns the consolidated list (up to `limit`, in first-seen order) to the turn's last
+ * visible settled reply row.
+ */
+export function collectTurnPullRequestMentions(
+  rows: ReadonlyArray<TurnPullRequestRowInput>,
+  limit = MAX_MESSAGE_PR_CARDS,
+): ReadonlyMap<string, ReadonlyArray<MessagePullRequestMention>> {
+  const byRowId = new Map<string, ReadonlyArray<MessagePullRequestMention>>();
+  if (limit <= 0 || rows.length === 0) return byRowId;
+
+  let anchorId: string | null = null;
+  let mentions: MessagePullRequestMention[] = [];
+  let seen: Set<string> | null = null;
+
+  const flush = () => {
+    if (anchorId !== null && mentions.length > 0) {
+      byRowId.set(anchorId, mentions);
+    }
+    anchorId = null;
+    mentions = [];
+    seen = null;
+  };
+
+  for (const row of rows) {
+    if (row.kind === "boundary") {
+      flush();
+      continue;
+    }
+    if (row.kind !== "reply" || row.streaming === true) {
+      continue;
+    }
+    const trimmedNonEmpty = row.text.trim().length > 0;
+    const canAnchor = row.canAnchor ?? trimmedNonEmpty;
+    if (canAnchor) {
+      anchorId = row.id;
+    }
+    if (mentions.length >= limit || !trimmedNonEmpty) {
+      continue;
+    }
+    const rowMentions = extractMessagePullRequestMentions(row.text, limit);
+    if (rowMentions.length === 0) {
+      continue;
+    }
+    seen ??= new Set<string>();
+    for (const mention of rowMentions) {
+      if (mentions.length >= limit) break;
+      if (seen.has(mention.key)) continue;
+      seen.add(mention.key);
+      mentions.push(mention);
+    }
+  }
+  flush();
+
+  return byRowId;
+}
+
+export function sameMessagePullRequestMentions(
+  a: ReadonlyArray<MessagePullRequestMention> | undefined,
+  b: ReadonlyArray<MessagePullRequestMention> | undefined,
+): boolean {
+  if (a === b) return true;
+  const aLen = a?.length ?? 0;
+  const bLen = b?.length ?? 0;
+  if (aLen === 0 && bLen === 0) return true;
+  if (!a || !b || aLen !== bLen) return false;
+  return a.every(
+    (mention, index) =>
+      mention.key === b[index]?.key &&
+      mention.url === b[index]?.url &&
+      mention.rawUrl === b[index]?.rawUrl,
+  );
 }
 
 /** Builds a provider-aware files/diff URL so `parsePullRequestAnchor` routes straight to the Code tab. */
