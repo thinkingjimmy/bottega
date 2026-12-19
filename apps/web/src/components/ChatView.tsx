@@ -3821,11 +3821,12 @@ export default function ChatView(props: ChatViewProps) {
   const markInlineComposerFocused = useStableCallback(() => {
     focusedMessageEditRef.current = messageEdit?.draftId ?? null;
   });
+  const canForkInView = !embedded || sideThreadKind === "side-chat";
   const forkEnabled = Boolean(
     activeThread &&
     canRunThreadCommand &&
     canOperateThread &&
-    !embedded &&
+    canForkInView &&
     !activeEnvironmentUnavailable,
   );
   const forkTargetAtom = environmentThreadDetails.latestForkTargetAtom(
@@ -5025,9 +5026,7 @@ export default function ChatView(props: ChatViewProps) {
                       ? { onOpenToolDiff: parentPanel?.openToolDiff ?? onOpenToolDiffStable }
                       : {})
                   }
-                  {...(!embedded || sideThreadKind === "side-chat"
-                    ? { onForkFromRun: onForkFromRunStable }
-                    : {})}
+                  {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
                   onOpenThread={onOpenRelatedThreadStable}
                   subagentRequests={subagentRequests}
                   parentThreadLink={timelineOriginLink}
