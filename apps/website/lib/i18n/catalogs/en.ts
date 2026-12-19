@@ -503,6 +503,16 @@ export const en = {
       "Why we build Bottega the way we do—product thinking, local-first architecture, and multi-agent workflows.",
     readPost: "Read article",
     backToBlog: "Back to all posts",
+    leadSectionLabel: "Featured article",
+    morePostsLabel: "More articles",
+    outlineLabel: "In this article",
+    pagination: {
+      label: "Blog pagination",
+      previous: "Previous",
+      next: "Next",
+      pageIndicator: "Page {page} of {total}",
+      pageLabel: "Page {page}",
+    },
   },
   changelog: {
     metaTitle: "Changelog",

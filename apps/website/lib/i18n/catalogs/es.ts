@@ -498,6 +498,16 @@ export const es = {
       "Por qué construimos Bottega así: decisiones de producto, arquitectura local y flujos multi-Agente.",
     readPost: "Leer artículo",
     backToBlog: "Volver al blog",
+    leadSectionLabel: "Artículo destacado",
+    morePostsLabel: "Más artículos",
+    outlineLabel: "En este artículo",
+    pagination: {
+      label: "Paginación del blog",
+      previous: "Anterior",
+      next: "Siguiente",
+      pageIndicator: "Página {page} de {total}",
+      pageLabel: "Página {page}",
+    },
   },
   changelog: {
     metaTitle: "Novedades",

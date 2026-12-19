@@ -498,6 +498,16 @@ export const fr = {
       "Pourquoi nous construisons Bottega ainsi — vision produit, architecture locale et workflows multi-agents.",
     readPost: "Lire l’article",
     backToBlog: "Retour aux articles",
+    leadSectionLabel: "Article à la une",
+    morePostsLabel: "Autres articles",
+    outlineLabel: "Dans cet article",
+    pagination: {
+      label: "Pagination du blog",
+      previous: "Précédent",
+      next: "Suivant",
+      pageIndicator: "Page {page} sur {total}",
+      pageLabel: "Page {page}",
+    },
   },
   changelog: {
     metaTitle: "Nouveautés",
