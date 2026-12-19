@@ -317,30 +317,32 @@ export function AndroidPinnedPullSurface(props: {
         <Animated.View
           style={[
             styles.sheet,
-            open && [
-              styles.parkedSheetBorder,
-              { borderColor: cardBorder },
-              isDark ? PINNED_CURTAIN_SHADOW_DARK : PINNED_CURTAIN_SHADOW_LIGHT,
-            ],
+            open && (isDark ? PINNED_CURTAIN_SHADOW_DARK : PINNED_CURTAIN_SHADOW_LIGHT),
             sheetAnimatedStyle,
           ]}
         >
           {props.children}
           {open && surfaceVisible ? (
-            <GestureDetector gesture={panToClose}>
-              <Pressable
-                testID="pinned-floor-return-header"
-                accessibilityRole="button"
-                accessibilityLabel={gt`Return to threads`}
-                onPress={dismissAnimated}
-                style={StyleSheet.absoluteFill}
-              >
-                <View
-                  pointerEvents="none"
-                  style={[styles.grabPill, { backgroundColor: colors["--color-foreground"] }]}
-                />
-              </Pressable>
-            </GestureDetector>
+            <>
+              <View
+                pointerEvents="none"
+                style={[styles.parkedSheetBorder, { backgroundColor: cardBorder }]}
+              />
+              <GestureDetector gesture={panToClose}>
+                <Pressable
+                  testID="pinned-floor-return-header"
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`Return to threads`}
+                  onPress={dismissAnimated}
+                  style={StyleSheet.absoluteFill}
+                >
+                  <View
+                    pointerEvents="none"
+                    style={[styles.grabPill, { backgroundColor: colors["--color-foreground"] }]}
+                  />
+                </Pressable>
+              </GestureDetector>
+            </>
           ) : null}
         </Animated.View>
       </GestureDetector>
@@ -358,7 +360,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   parkedSheetBorder: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
   },
   grabPill: {
     position: "absolute",

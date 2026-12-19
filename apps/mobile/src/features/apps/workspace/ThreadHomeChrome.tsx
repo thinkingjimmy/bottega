@@ -1,12 +1,12 @@
 /**
- * [INPUT]: WorkspaceWordmark, thread filter state, navigation actions, and mobile theme.
- * [OUTPUT]: The static workspace wordmark, Android list header with badged filter trigger, and floating actions.
+ * [INPUT]: WorkspaceWordmark, pinned header anchor registry, thread filter state, navigation actions, and mobile theme.
+ * [OUTPUT]: The static workspace wordmark (with iOS header anchor registration), Android list header with badged filter trigger, and floating actions.
  * [POS]: Draws the thread workspace chrome in compact and expanded windows.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { part, plural, useGT } from "gt-react-native";
-import { useState } from "react";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
 import { Platform, Pressable, View, type ViewStyle } from "react-native";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
@@ -18,6 +18,7 @@ import {
   ANDROID_WORKSPACE_HEADER_ICON_SIZE,
   WORKSPACE_PANEL_GUTTER,
 } from "../../../lib/designTokens";
+import { registerIosThreadsHeaderBrand } from "../space/pinnedHeaderAnchor";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import { ThreadFilterSheet } from "./ThreadFilterSheet";
@@ -63,11 +64,25 @@ function HeaderButton(props: {
   );
 }
 
-export function ThreadWorkspaceBrand(props: { readonly maxWidth?: number }) {
+export function ThreadWorkspaceBrand(props: {
+  readonly maxWidth?: number;
+  readonly registerPinnedHeaderAnchor?: boolean;
+}) {
   const gt = useGT();
+  const cleanupRef = useRef<(() => void) | null>(null);
+  const shouldRegister = Platform.OS === "ios" && props.registerPinnedHeaderAnchor !== false;
+  const bindAnchor = useCallback(
+    (node: ComponentRef<typeof View> | null) => {
+      cleanupRef.current?.();
+      cleanupRef.current = shouldRegister ? registerIosThreadsHeaderBrand(node) : null;
+    },
+    [shouldRegister],
+  );
 
   return (
     <View
+      ref={shouldRegister ? bindAnchor : undefined}
+      collapsable={shouldRegister ? false : undefined}
       accessible
       accessibilityRole="header"
       accessibilityLabel={gt`Bottega, Threads`}

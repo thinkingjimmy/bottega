@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Open/visibility state, top content inset, shared UI-thread curtain/dock handles, live Space Base/Artifact catalogs, split-column bounds, and real Threads header filter state.
- * [OUTPUT]: Shared Variant A two-column Pinned second-floor body, Liquid Glass iOS header chrome matching UIKit's real bar, and the synchronized iOS Pinned second-floor overlay.
+ * [INPUT]: Open/visibility state, top content inset, measured real UIKit header brand anchor, shared UI-thread curtain/dock handles, live Space Base/Artifact catalogs, split-column bounds, and real Threads header filter state.
+ * [OUTPUT]: Shared Variant A two-column Pinned second-floor body, pixel-aligned Liquid Glass iOS header chrome matching UIKit's real bar, and the synchronized iOS Pinned second-floor overlay.
  * [POS]: Renders the Variant A Pinned grid on both iOS (via OverlayPortal) and Android (behind AndroidPinnedPullSurface's real Threads sheet).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -47,7 +47,6 @@ import { useNativeWorkspaceColumnsSupported } from "../../../native/NativeWorksp
 import { useSavedEnvironmentLabels } from "../../../state/use-remote-environment-registry";
 import { workspaceListFilterIcon } from "../../layout/workspace/WorkspaceListHeader.types";
 import { ThreadWorkspaceBrand } from "../workspace/ThreadHomeChrome";
-import { threadFilterBadgeValue } from "../workspace/threadFilterSheet.logic";
 import {
   PINNED_IOS_NAV_ROW_HEIGHT,
   PINNED_IOS_PARKED_HEADER_HEIGHT,
@@ -57,6 +56,7 @@ import {
   resolveIosPinnedHeaderMetrics,
   resolvePinnedGridMetrics,
   shouldClosePinnedFloor,
+  type IosPinnedHeaderAnchor,
   type IosPinnedHeaderMetrics,
   type PinnedFloorBounds,
   type PinnedFloorCard,
@@ -150,7 +150,7 @@ export function usePinnedCurtainMotion(options: {
     closing.set(true);
     onDismissStart();
     const targetRest = restOffsetValue.value;
-    if (reduceMotion) {
+    if (reduceMotion || Math.abs(translateY.value - targetRest) < 0.5) {
       translateY.set(targetRest);
       onFinishClose();
       return;
@@ -187,6 +187,11 @@ export function usePinnedCurtainMotion(options: {
       if (!event.canceled && shouldClosePinnedFloor(event.translationY, event.velocityY)) {
         closing.set(true);
         runOnJS(onDismissStart)();
+        if (Math.abs(translateY.value - minY) < 0.5) {
+          translateY.set(minY);
+          runOnJS(onFinishClose)();
+          return;
+        }
         translateY.set(
           withTiming(
             minY,
@@ -244,16 +249,8 @@ export function usePinnedCurtainMotion(options: {
 }
 
 const IOS_ACTION_PILL_HEIGHT = 44;
-const IOS_TWO_ACTION_PILL_WIDTH = 106;
+const IOS_TWO_ACTION_PILL_WIDTH = 105;
 const IOS_SINGLE_ACTION_PILL_WIDTH = 44;
-
-const IOS_GLASS_PILL_SHADOW_LIGHT: ViewStyle = {
-  boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 8, color: "rgba(0, 0, 0, 0.08)" }],
-};
-
-const IOS_GLASS_PILL_SHADOW_DARK: ViewStyle = {
-  boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 8, color: "rgba(0, 0, 0, 0.24)" }],
-};
 
 const LIGHT_CARD_SHADOW: ViewStyle = {
   boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 3, color: "rgba(0, 0, 0, 0.05)" }],
@@ -286,6 +283,8 @@ export interface PinnedSecondFloorOverlayProps {
   readonly visible: boolean;
   /** Top content inset below the real UIKit navigation bar (status bar + navigation bar height). */
   readonly contentTopInset: number;
+  /** Measured window frame of the real UIKit Threads header brand so rest alignment matches to the pixel. */
+  readonly measuredBrandAnchor?: IosPinnedHeaderAnchor | null | undefined;
   readonly curtainMotion: IosPinnedCurtainMotionHandle;
   readonly dockProgress?: SharedValue<number> | null | undefined;
   readonly headerFilter?: PinnedHeaderFilterState | undefined;
@@ -313,46 +312,36 @@ export function IosPinnedHeaderBar(props: {
     topPaddingStyle,
     grabPillAnimatedStyle,
   } = props;
-  const filterBadge = NATIVE_LIQUID_GLASS_SUPPORTED
-    ? threadFilterBadgeValue(headerFilter.activeCount)
-    : undefined;
   const filterIcon = NATIVE_LIQUID_GLASS_SUPPORTED
     ? "line.3.horizontal.decrease"
     : workspaceListFilterIcon(headerFilter.activeCount > 0);
   const pillWidth = headerFilter.hasChoices
     ? IOS_TWO_ACTION_PILL_WIDTH
     : IOS_SINGLE_ACTION_PILL_WIDTH;
+  const filterSymbolSize = NATIVE_LIQUID_GLASS_SUPPORTED ? 27 : 22;
+  const searchSymbolSize = NATIVE_LIQUID_GLASS_SUPPORTED ? 26 : 22;
+  const symbolWeight = NATIVE_LIQUID_GLASS_SUPPORTED ? "medium" : "regular";
+  const symbolScale = NATIVE_LIQUID_GLASS_SUPPORTED ? "large" : "default";
   const actionIcons = (
     <>
       {headerFilter.hasChoices ? (
         <View style={styles.iosActionSlot}>
           <SymbolView
             name={filterIcon}
-            size={22}
-            weight="regular"
+            size={filterSymbolSize}
+            weight={symbolWeight}
+            scale={symbolScale}
             tintColor={foregroundColor}
             type="monochrome"
           />
-          {filterBadge ? (
-            <View
-              pointerEvents="none"
-              className="absolute top-1 right-1 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-drawer bg-primary px-1"
-            >
-              <Text
-                allowFontScaling={false}
-                className="text-[10px] leading-3 font-t3-bold tabular-nums text-primary-foreground"
-              >
-                {filterBadge}
-              </Text>
-            </View>
-          ) : null}
         </View>
       ) : null}
       <View style={styles.iosActionSlot}>
         <SymbolView
           name="magnifyingglass"
-          size={22}
-          weight="regular"
+          size={searchSymbolSize}
+          weight={symbolWeight}
+          scale={symbolScale}
           tintColor={foregroundColor}
           type="monochrome"
         />
@@ -374,18 +363,22 @@ export function IosPinnedHeaderBar(props: {
         pointerEvents="none"
         style={[styles.grabPill, { backgroundColor: foregroundColor }, grabPillAnimatedStyle]}
       />
-      <View style={styles.parkedHeaderRow}>
-        {useFallbackSidebarBrand ? <CompactBrandTitle /> : <ThreadWorkspaceBrand />}
+      <View style={[styles.parkedHeaderRow, { height: headerMetrics.rowHeight }]}>
+        {useFallbackSidebarBrand ? (
+          <CompactBrandTitle />
+        ) : (
+          <ThreadWorkspaceBrand registerPinnedHeaderAnchor={false} />
+        )}
         {NATIVE_LIQUID_GLASS_SUPPORTED ? (
           <GlassView
             glassEffectStyle="regular"
+            isInteractive
             colorScheme={isDark ? "dark" : "light"}
             style={[
               styles.iosGlassActionsPill,
               headerFilter.hasChoices
                 ? styles.iosGlassActionsPillPair
                 : styles.iosGlassActionsPillSingle,
-              isDark ? IOS_GLASS_PILL_SHADOW_DARK : IOS_GLASS_PILL_SHADOW_LIGHT,
               {
                 width: pillWidth,
                 height: IOS_ACTION_PILL_HEIGHT,
@@ -600,6 +593,7 @@ export function PinnedSecondFloorOverlay(props: PinnedSecondFloorOverlayProps) {
     <OverlayPortal>
       <PinnedSecondFloorSurface
         contentTopInset={props.contentTopInset}
+        measuredBrandAnchor={props.measuredBrandAnchor ?? null}
         curtainMotion={props.curtainMotion}
         dockProgress={props.dockProgress ?? null}
         animateEntry={!hasEntered}
@@ -620,6 +614,7 @@ export function PinnedSecondFloorOverlay(props: PinnedSecondFloorOverlayProps) {
 
 function PinnedSecondFloorSurface(props: {
   readonly contentTopInset: number;
+  readonly measuredBrandAnchor: IosPinnedHeaderAnchor | null;
   readonly curtainMotion: IosPinnedCurtainMotionHandle;
   readonly dockProgress: SharedValue<number> | null;
   readonly animateEntry: boolean;
@@ -680,6 +675,8 @@ function PinnedSecondFloorSurface(props: {
     contentTopInset: props.contentTopInset,
     inSidebar,
     surfaceWidth,
+    boundsLeft: bounds?.left,
+    measuredBrandAnchor: props.measuredBrandAnchor,
   });
   const restTop = headerMetrics.restTop;
   const restBarHeight = headerMetrics.restBarHeight;
@@ -829,21 +826,23 @@ function PinnedSecondFloorSurface(props: {
   });
 
   const headerTopPaddingStyle = useAnimatedStyle(() => {
-    const delta = curtainY.value - restTopValue.value;
+    const sync = resolveIosCurtainSync({
+      curtainY: curtainY.value,
+      restTop: restTopValue.value,
+      openOffset: openOffsetValue.value,
+      restBarHeight: restBarHeightValue.value,
+      parkedHeight: parkedHeightValue.value,
+      parkedTopPadding: parkedTopPaddingValue.value,
+    });
     return {
-      paddingTop: interpolate(
-        delta,
-        [0, 56],
-        [0, parkedTopPaddingValue.value],
-        Extrapolation.CLAMP,
-      ),
+      paddingTop: sync.headerTopPadding,
     };
   });
 
   const grabPillAnimatedStyle = useAnimatedStyle(() => {
     const delta = curtainY.value - restTopValue.value;
     return {
-      opacity: interpolate(delta, [12, 56], [0, 0.22], Extrapolation.CLAMP),
+      opacity: interpolate(delta, [48, 140], [0, 0.22], Extrapolation.CLAMP),
     };
   });
 
@@ -1181,10 +1180,10 @@ const styles = StyleSheet.create({
   iosGlassActionsPill: {
     flexDirection: "row",
     alignItems: "center",
-    overflow: "hidden",
   },
   iosGlassActionsPillPair: {
-    paddingHorizontal: 3,
+    paddingStart: 2.5,
+    paddingEnd: 2,
     justifyContent: "space-between",
   },
   iosGlassActionsPillSingle: {

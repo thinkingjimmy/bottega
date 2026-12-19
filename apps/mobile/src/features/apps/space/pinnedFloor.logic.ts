@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Space Base/Artifact items, host App catalogs, saved environment labels, localized labels, and pull/dismiss or iOS header metrics.
+ * [INPUT]: Space Base/Artifact items, host App catalogs, saved environment labels, localized labels, measured iOS header brand anchor, and pull/dismiss metrics.
  * [OUTPUT]: Pure Variant A Bento pinned-card projections, tone palettes, responsive column grid sizing, iOS header/curtain alignment math, and pull/dismiss physics.
  * [POS]: Shared cross-platform logic for the Threads pull-down Pinned second floor on phones, foldables, and iPads.
  * [PROTOCOL]: Update this header when making changes.
@@ -30,6 +30,7 @@ export const PINNED_PULL_DOTS_REVEAL_OFFSET = 8;
 export const PINNED_PULL_MAX_DISTANCE = 156;
 const PINNED_NARROW_GRID_MAX_WIDTH = 320;
 const PINNED_COMPACT_GRID_MAX_WIDTH = 390;
+const PINNED_IOS_WIDE_PHONE_MIN_WIDTH = 414;
 const PINNED_PULL_DOTS_HOST_HALF_HEIGHT = 16;
 
 export interface PinnedHeaderFilterState {
@@ -363,9 +364,17 @@ export function resolveIosScrollTopInset(
   return Math.max(0, fallbackTopInset);
 }
 
+export interface IosPinnedHeaderAnchor {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface IosPinnedHeaderMetrics {
   readonly restTop: number;
   readonly restBarHeight: number;
+  readonly rowHeight: number;
   readonly parkedTopPadding: number;
   readonly paddingStart: number;
   readonly paddingEnd: number;
@@ -376,31 +385,71 @@ export function resolveIosPinnedHeaderMetrics(input: {
   readonly contentTopInset: number;
   readonly inSidebar: boolean;
   readonly surfaceWidth: number;
+  readonly boundsLeft?: number | undefined;
+  readonly measuredBrandAnchor?: IosPinnedHeaderAnchor | null | undefined;
 }): IosPinnedHeaderMetrics {
   const safeTop = Math.max(0, Number.isFinite(input.safeAreaTop) ? input.safeAreaTop : 0);
   const contentTop = Math.max(
     safeTop + PINNED_IOS_NAV_ROW_HEIGHT,
     Number.isFinite(input.contentTopInset) ? input.contentTopInset : 0,
   );
-  const maxRestTop = contentTop - PINNED_IOS_NAV_ROW_HEIGHT;
-  const restTop = input.inSidebar
-    ? Math.min(maxRestTop, Math.max(safeTop + 8, contentTop - 48))
-    : Math.min(safeTop, maxRestTop);
-  const restBarHeight = contentTop - restTop;
   const narrowSidebar =
     input.inSidebar && input.surfaceWidth > 0 && input.surfaceWidth < PINNED_NARROW_GRID_MAX_WIDTH;
+  const compactPhone =
+    !input.inSidebar &&
+    input.surfaceWidth > 0 &&
+    input.surfaceWidth < PINNED_IOS_WIDE_PHONE_MIN_WIDTH;
+  const fallbackPhoneMargin = compactPhone ? 16 : 20;
+
+  const anchor = input.measuredBrandAnchor;
+  const hasMeasuredAnchor =
+    anchor !== null &&
+    anchor !== undefined &&
+    Number.isFinite(anchor.x) &&
+    Number.isFinite(anchor.y) &&
+    Number.isFinite(anchor.height) &&
+    anchor.height > 0 &&
+    anchor.y >= 0;
+
+  const rowHeight = hasMeasuredAnchor
+    ? Math.max(PINNED_IOS_NAV_ROW_HEIGHT, anchor.height)
+    : PINNED_IOS_NAV_ROW_HEIGHT;
+  const maxRestTop = Math.max(0, contentTop - rowHeight);
+  // UIKit can constrain the titleView container slightly shorter than the 44pt nav bar row
+  // (e.g. ~38.5pt centered vertically inside a 44pt bar), so align by vertical center rather than top edge.
+  const restTop = hasMeasuredAnchor
+    ? Math.min(maxRestTop, Math.max(0, anchor.y + anchor.height / 2 - rowHeight / 2))
+    : input.inSidebar
+      ? Math.min(safeTop + 8, maxRestTop)
+      : Math.min(safeTop, maxRestTop);
+  const restBarHeight = Math.max(rowHeight, contentTop - restTop);
+
+  const boundsLeft = Number.isFinite(input.boundsLeft) ? (input.boundsLeft ?? 0) : 0;
+  const measuredStart = hasMeasuredAnchor ? Math.max(0, anchor.x - boundsLeft) : null;
+  const paddingStart =
+    measuredStart !== null
+      ? measuredStart
+      : input.inSidebar
+        ? narrowSidebar
+          ? 14
+          : 16
+        : fallbackPhoneMargin;
+  const paddingEnd = input.inSidebar ? 10 : fallbackPhoneMargin;
+
   return {
     restTop,
     restBarHeight,
+    rowHeight,
     parkedTopPadding: PINNED_IOS_PARKED_TOP_PADDING,
-    paddingStart: input.inSidebar ? (narrowSidebar ? 14 : 16) : 20,
-    paddingEnd: input.inSidebar ? (narrowSidebar ? 10 : 12) : 20,
+    paddingStart,
+    paddingEnd,
   };
 }
 
 export interface IosCurtainSync {
   readonly progress: number;
   readonly headerBandHeight: number;
+  readonly headerTopPadding: number;
   readonly listTranslateY: number;
 }
 
@@ -410,6 +459,7 @@ export function resolveIosCurtainSync(input: {
   readonly openOffset: number;
   readonly restBarHeight: number;
   readonly parkedHeight: number;
+  readonly parkedTopPadding?: number | undefined;
   readonly overscroll?: number;
 }): IosCurtainSync {
   "worklet";
@@ -421,6 +471,7 @@ export function resolveIosCurtainSync(input: {
   return {
     progress,
     headerBandHeight: input.restBarHeight + headerGrowth,
+    headerTopPadding: Math.max(0, input.parkedTopPadding ?? 0) * progress,
     // Cancel remaining UIKit bounce overscroll once the header meets the list without snapping rows upward on release.
     listTranslateY: Math.max(0, rawDelta + headerGrowth - overscroll),
   };

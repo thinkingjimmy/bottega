@@ -342,17 +342,70 @@ describe("pull-down and dismiss physics", () => {
     expect(phone.paddingStart).toBe(20);
     expect(phone.paddingEnd).toBe(20);
 
+    // Standard-width phones (< 414pt) use UIKit's 16pt horizontal bar margins instead of Pro Max's 20pt.
+    const compactPhone = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 59,
+      contentTopInset: 113,
+      inSidebar: false,
+      surfaceWidth: 393,
+    });
+    expect(compactPhone.restTop).toBe(59);
+    expect(compactPhone.restBarHeight).toBe(54);
+    expect(compactPhone.paddingStart).toBe(16);
+    expect(compactPhone.paddingEnd).toBe(16);
+
+    // iPad split sidebar navigation bar sits at safeAreaTop + 8 even when contentTopInset includes extra bottom padding (e.g. 88pt).
     const ipadSidebar = resolveIosPinnedHeaderMetrics({
       safeAreaTop: 24,
-      contentTopInset: 80,
+      contentTopInset: 88,
       inSidebar: true,
-      surfaceWidth: 381,
+      surfaceWidth: 380,
     });
     expect(ipadSidebar.restTop).toBe(32);
-    expect(ipadSidebar.restBarHeight).toBe(48);
-    expect(ipadSidebar.restTop + ipadSidebar.restBarHeight).toBe(80);
+    expect(ipadSidebar.restBarHeight).toBe(56);
+    expect(ipadSidebar.restTop + ipadSidebar.restBarHeight).toBe(88);
     expect(ipadSidebar.paddingStart).toBe(16);
-    expect(ipadSidebar.paddingEnd).toBe(12);
+    expect(ipadSidebar.paddingEnd).toBe(10);
+
+    // When the real UIKit brand view is measured in window coordinates (even when UIKit
+    // constrains titleView height to ~38.5pt centered inside the 44pt bar), align by vertical center.
+    const measuredSidebar = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 24,
+      contentTopInset: 86,
+      inSidebar: true,
+      surfaceWidth: 380,
+      boundsLeft: 12,
+      measuredBrandAnchor: { x: 28, y: 34.5, width: 83, height: 38.5 },
+    });
+    expect(measuredSidebar.restTop).toBe(31.75);
+    expect(measuredSidebar.restBarHeight).toBe(54.25);
+    expect(measuredSidebar.paddingStart).toBe(16);
+    expect(measuredSidebar.paddingEnd).toBe(10);
+
+    const measuredPhone = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 62,
+      contentTopInset: 116,
+      inSidebar: false,
+      surfaceWidth: 440,
+      measuredBrandAnchor: { x: 20, y: 64.6667, width: 83, height: 38.6666 },
+    });
+    expect(measuredPhone.restTop).toBeCloseTo(62, 3);
+    expect(measuredPhone.restBarHeight).toBeCloseTo(54, 3);
+    expect(measuredPhone.paddingStart).toBe(20);
+    expect(measuredPhone.paddingEnd).toBe(20);
+
+    // Centered titles on older iOS can have large leading X; trailing padding stays independent.
+    const centeredPhoneTitle = resolveIosPinnedHeaderMetrics({
+      safeAreaTop: 47,
+      contentTopInset: 103,
+      inSidebar: false,
+      surfaceWidth: 393,
+      measuredBrandAnchor: { x: 155, y: 50, width: 83, height: 38 },
+    });
+    expect(centeredPhoneTitle.restTop).toBe(47);
+    expect(centeredPhoneTitle.restBarHeight).toBe(56);
+    expect(centeredPhoneTitle.paddingStart).toBe(155);
+    expect(centeredPhoneTitle.paddingEnd).toBe(16);
 
     const standardSidebar = resolveIosPinnedHeaderMetrics({
       safeAreaTop: 24,
@@ -381,12 +434,14 @@ describe("pull-down and dismiss physics", () => {
       openOffset: 866,
       restBarHeight: 54,
       parkedHeight: 90,
+      parkedTopPadding: 12,
     };
     const contentTopInset = base.restTop + base.restBarHeight;
 
     const atRest = resolveIosCurtainSync({ ...base, curtainY: base.restTop });
     expect(atRest.progress).toBe(0);
     expect(atRest.headerBandHeight).toBe(54);
+    expect(atRest.headerTopPadding).toBe(0);
     expect(atRest.listTranslateY).toBe(0);
     expect(base.restTop + atRest.headerBandHeight).toBe(contentTopInset + atRest.listTranslateY);
 
@@ -408,6 +463,7 @@ describe("pull-down and dismiss physics", () => {
     const midY = 464;
     const midWithOverscroll = resolveIosCurtainSync({ ...base, curtainY: midY, overscroll: 20 });
     expect(midWithOverscroll.progress).toBeCloseTo(0.5, 5);
+    expect(midWithOverscroll.headerTopPadding).toBeCloseTo(6, 5);
     expect(midY + midWithOverscroll.headerBandHeight).toBeCloseTo(
       contentTopInset + 20 + midWithOverscroll.listTranslateY,
       5,
@@ -416,6 +472,7 @@ describe("pull-down and dismiss physics", () => {
     const parked = resolveIosCurtainSync({ ...base, curtainY: base.openOffset, overscroll: 0 });
     expect(parked.progress).toBe(1);
     expect(parked.headerBandHeight).toBe(90);
+    expect(parked.headerTopPadding).toBe(12);
     expect(base.openOffset + parked.headerBandHeight).toBe(956);
     expect(contentTopInset + parked.listTranslateY).toBe(956);
   });
