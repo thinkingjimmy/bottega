@@ -145,6 +145,8 @@ const withService = <A, E>(
             [PUBLISH_AGENT_ACTIVITY_SECRET, encode("false")],
             [CLOUD_MINT_PUBLIC_KEY, encode(cloudMintKeys.publicKey)],
             [CLOUD_LINKED_USER_ID, encode("cloud-user-1")],
+            // bottega: These tests describe a computer whose remote control is on.
+            [CLOUD_ENDPOINT_RUNTIME_CONFIG, encode("{}")],
           ] as const,
           ([name, value]) => store.set(name, value),
         );
@@ -333,6 +335,34 @@ it.effect("mints a Bottega Connect credential under the host's device approval s
       assert.lengthOf(markers, 2);
       assert.match(markers[0]!, /^cloud-mint-jti-[0-9a-f]{64}$/);
       assert.match(markers[1]!, /^cloud-mint-nonce-[0-9a-f]{64}$/);
+    }),
+  ),
+);
+
+it.effect("refuses to mint while remote control is off, however genuine the proof", () =>
+  withService({}, ({ mintCredential, secrets, connectCredentialRequests }) =>
+    Effect.gen(function* () {
+      yield* secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+      const proof = yield* signRelayJwt({
+        privateKey: cloudMintKeys.privateKey,
+        typ: RELAY_MINT_REQUEST_TYP,
+        payload: {
+          iss: "https://relay.test",
+          aud: "t3-env:environment-1",
+          sub: "cloud-user-1",
+          jti: "mint-off-jti-1",
+          iat: 0,
+          exp: 60,
+          environmentId: "environment-1",
+          clientProofKeyThumbprint: "client-jkt",
+          cnf: { jkt: "client-jkt" },
+          nonce: "mint-off-nonce-1",
+          scope: ["environment:connect"],
+        },
+      }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
+      const error = yield* mintCredential({ proof }).pipe(Effect.flip);
+      assert.equal(error._tag, "CloudLinkProofRejectedError");
+      assert.deepEqual(connectCredentialRequests, []);
     }),
   ),
 );

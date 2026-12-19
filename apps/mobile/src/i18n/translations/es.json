@@ -2014,6 +2014,7 @@
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Requisitos",
   "23dc270deff392c9": "Abrir el panel derecho",
+  "23e49546650db09c": "Se agotó el tiempo de espera al desactivar el control remoto.",
   "23f502eecfad76da": "Cerrar filtro de autores",
   "24072b0c95f5549b": [
     "Clonando ",
@@ -2293,7 +2294,6 @@
   ],
   "285a81db1c306669": "No se pudo quitar el hilo de resueltos",
   "287c3a4af473530e": "Documentación",
-  "28875cd6eba76276": "Este entorno solo está vinculado para publicar la actividad de los agentes, así que no puede aceptar conexiones. En ese equipo, abre Ajustes > Compartir y acceso y activa Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (configuración)"],
   "288deff2475e5b17": ["Gestores de issues · ", ["environment"]],
   "2890790b5ff604d4": [
@@ -4478,6 +4478,7 @@
   ],
   "4feb18d51be76d7b": "Listar entornos vinculados",
   "4ff099da295322ea": "El worktree está limpio. Haz cambios antes de hacer commit.",
+  "4ff41e86b14dce74": "El control remoto está desactivado para este equipo.",
   "500858aa642a94f8": "Configurar, instalar, iniciar sesión y actualizar proveedores y fuentes de uso.",
   "500efdf4bc3af91f": "Para equipos en tu red local o tailnet. Las credenciales se quedan en tu ordenador.",
   "5012753505e77a68": "Entrada",
@@ -6965,6 +6966,7 @@
   "7baeba88b961ec4c": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
   "7baec0e91cb4ca72": "El próximo lunes",
   "7bb15878b4ca3ccb": "Ultrarrápida",
+  "7bb6892b74ef851f": "No se pudo desactivar el control remoto de este equipo:",
   "7bbe0419bcc804fa": "No se pudo renombrar el hilo",
   "7bd4bc60d5154717": "Cargando cambios",
   "7bfe6d72241ff293": "Filtros",
@@ -10890,6 +10892,7 @@
   "bb85590a7cccb3ff": "No es un repositorio git",
   "bb8698c0e44c263e": "Iniciar un hilo de Bottega",
   "bb92b468263bf828": "No se pudo cargar la clave de autorización del entorno.",
+  "bb9e65664f9f3f28": "El control remoto está desactivado en ese equipo. Actívalo allí para usarlo.",
   "bba28cfada090552": "Falló un paso.",
   "bba997742bff6876": "Medio",
   "bbb056dfb2f5537f": "Artefactos",
@@ -14064,6 +14067,7 @@
       "v": "v"
     }
   ],
+  "eee9bfd3ff6b850d": "No se pudo desactivar el control remoto de este equipo.",
   "ef0966762e0bc8a2": ["No se puede acceder a ", ["host"]],
   "ef14eca641b5417e": "Enlace remoto",
   "ef18889a17246e0b": "transcripción",

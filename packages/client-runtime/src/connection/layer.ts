@@ -126,7 +126,8 @@ const wakeBackedOffDiscoveredEnvironments = Effect.fn(
  * connects to all of them. A listing saves only in the relay generation it started in, so a
  * listing still in memory does not undo the sign-out cleanup.
  */
-const adoptDiscoveredEnvironments = Effect.fn("connection.adoptDiscoveredEnvironments")(
+// bottega: Exported for the connection layer test; production wiring uses it only here.
+export const adoptDiscoveredEnvironments = Effect.fn("connection.adoptDiscoveredEnvironments")(
   function* () {
     const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
     const discovery = yield* RelayEnvironmentDiscovery.RelayEnvironmentDiscovery;
@@ -164,6 +165,9 @@ const adoptDiscoveredEnvironments = Effect.fn("connection.adoptDiscoveredEnviron
             if (
               saved.has(environmentId) ||
               availability === "checking" ||
+              // bottega: A computer whose remote control is off cannot be connected to; its card
+              // comes from the account's computers list, not from a saved connection.
+              environment.endpoint.providerKind !== "cloudflare_tunnel" ||
               (descriptor !== undefined &&
                 orchestrationProtocolCompatibilityError(descriptor) !== null)
             ) {

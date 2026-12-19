@@ -19,6 +19,7 @@ import { Button } from "~/components/ui/button";
 import { Switch } from "~/components/ui/switch";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import type { EnvironmentPresentation } from "~/state/environments";
+import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectLoadBalancingSettings } from "./ConnectLoadBalancingSettings";
 
 const MORE_SETTINGS_TARGET_IDS = [
@@ -27,19 +28,25 @@ const MORE_SETTINGS_TARGET_IDS = [
   "connect-device-approval",
   "hold-webhooks-while-offline",
   "load-balancing",
+  "local-environment",
   "access-mcp",
 ] as const;
 
 export function ConnectMoreSettings({
   host,
   loadBalancingEnvironments,
+  onToggleControllerOnly,
 }: {
   readonly host: SharingHost;
   readonly loadBalancingEnvironments: ReadonlyArray<EnvironmentPresentation>;
+  readonly onToggleControllerOnly?: (nextControllerOnly: boolean) => Promise<boolean>;
 }) {
   const gt = useGT();
   const m = useMessages();
   const account = useSharingAccount();
+  const showControllerOnlyToggle =
+    onToggleControllerOnly !== undefined &&
+    typeof window.desktopBridge?.setLocalEnvironmentEnabled === "function";
 
   const updateSettings = useUpdateEnvironmentSettings(host.environmentId);
   const canChangePreferences =
@@ -121,6 +128,10 @@ export function ConnectMoreSettings({
             />
           }
         />
+
+        {showControllerOnlyToggle ? (
+          <ConnectControllerOnlyRow onToggleControllerOnly={onToggleControllerOnly} />
+        ) : null}
 
         <SettingsRow
           id="access-mcp"

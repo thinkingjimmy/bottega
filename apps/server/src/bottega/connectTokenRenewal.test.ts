@@ -18,6 +18,7 @@ import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import {
+  CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_LINKED_USER_ID,
   CLOUD_LINK_REVOKED,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
@@ -58,6 +59,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
 
           yield* secrets.set(CLOUD_LINKED_USER_ID, encode("user_linked_1"));
           yield* secrets.set(RELAY_ENVIRONMENT_CREDENTIAL_SECRET, encode("env-cred-1"));
+          // An open computer: remote control is on only while a runtime config is present.
+          yield* secrets.set(CLOUD_ENDPOINT_RUNTIME_CONFIG, encode("{}"));
 
           const issued = yield* serverAuth.issueConnectCredential({
             proofKeyThumbprint: key.thumbprint,
@@ -164,6 +167,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
 
           yield* secrets.set(CLOUD_LINKED_USER_ID, encode("user_linked_1"));
           yield* secrets.set(RELAY_ENVIRONMENT_CREDENTIAL_SECRET, encode("env-cred-1"));
+          // An open computer: remote control is on only while a runtime config is present.
+          yield* secrets.set(CLOUD_ENDPOINT_RUNTIME_CONFIG, encode("{}"));
 
           const issued = yield* serverAuth.issueConnectCredential({
             proofKeyThumbprint: key.thumbprint,

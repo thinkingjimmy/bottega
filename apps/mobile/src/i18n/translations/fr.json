@@ -2029,6 +2029,7 @@
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Prérequis",
   "23dc270deff392c9": "Ouvrir le panneau de droite",
+  "23e49546650db09c": "La désactivation du contrôle à distance a expiré.",
   "23f502eecfad76da": "Fermer le filtre d’auteurs",
   "24072b0c95f5549b": [
     "Clonage de ",
@@ -2308,7 +2309,6 @@
   ],
   "285a81db1c306669": "Impossible de rouvrir le fil",
   "287c3a4af473530e": "Documentation",
-  "28875cd6eba76276": "Cet environnement est associé uniquement pour publier l’activité des agents ; il ne peut donc pas accepter de connexions. Sur cet ordinateur, ouvrez Paramètres > Partage et accès et activez Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (configuration)"],
   "288deff2475e5b17": ["Gestionnaires de tickets · ", ["environment"]],
   "2890790b5ff604d4": [
@@ -4504,6 +4504,7 @@
   ],
   "4feb18d51be76d7b": "Lister les environnements associés",
   "4ff099da295322ea": "Le worktree est propre. Apportez des modifications avant de commiter.",
+  "4ff41e86b14dce74": "Le contrôle à distance est désactivé pour cet ordinateur.",
   "500858aa642a94f8": "Configurer, installer, mettre à jour les fournisseurs et les sources d’utilisation, et s’y connecter.",
   "500efdf4bc3af91f": "Pour les machines sur votre réseau local ou tailnet. Les identifiants restent sur votre ordinateur.",
   "5012753505e77a68": "Entrée",
@@ -6997,6 +6998,7 @@
   "7baeba88b961ec4c": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
   "7baec0e91cb4ca72": "Lundi prochain",
   "7bb15878b4ca3ccb": "Ultrarapide",
+  "7bb6892b74ef851f": "Impossible de désactiver le contrôle à distance de cet ordinateur :",
   "7bbe0419bcc804fa": "Impossible de renommer le fil",
   "7bd4bc60d5154717": "Chargement des modifications",
   "7bfe6d72241ff293": "Filtres",
@@ -10910,6 +10912,7 @@
   "bb85590a7cccb3ff": "Pas un dépôt git",
   "bb8698c0e44c263e": "Démarrer un fil Bottega",
   "bb92b468263bf828": "Impossible de charger la clé d’autorisation de l’environnement.",
+  "bb9e65664f9f3f28": "Le contrôle à distance est désactivé sur l'autre ordinateur. Activez-le là-bas pour l'utiliser.",
   "bba28cfada090552": "Une étape a échoué.",
   "bba997742bff6876": "Moyen",
   "bbb056dfb2f5537f": "Artefacts",
@@ -14086,6 +14089,7 @@
       "v": "v"
     }
   ],
+  "eee9bfd3ff6b850d": "Impossible de désactiver le contrôle à distance de cet ordinateur.",
   "ef0966762e0bc8a2": ["Impossible d’atteindre ", ["host"]],
   "ef14eca641b5417e": "Lien distant",
   "ef18889a17246e0b": "transcription",

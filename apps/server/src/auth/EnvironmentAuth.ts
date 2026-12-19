@@ -40,6 +40,12 @@ import {
   isRenewableDpopGrant,
   resolveConnectLinkBinding,
 } from "../bottega/connectTokenRenewal.ts";
+// bottega: Remote control off closes every Connect entrance and revokes access without touching device trust.
+import {
+  isRemoteControlOffMember,
+  refuseConnectExchangeWhileOff,
+  revokeConnectAccess as revokeConnectAccessFromStores,
+} from "../bottega/remoteControl.ts";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
 import * as Context from "effect/Context";
@@ -624,6 +630,12 @@ export class EnvironmentAuth extends Context.Service<
       // bottega: Allow scoping revocation to cloud-connect sessions.
       options?: { readonly connectSessionsOnly?: boolean },
     ) => Effect.Effect<boolean, ServerAuthInternalError>;
+    // bottega: Remote control off ends Connect sessions, unspent Connect links, and peer-link
+    // sessions while keeping device trust, so approval survives remote control turning back on.
+    readonly revokeConnectAccess: () => Effect.Effect<
+      { readonly sessions: number; readonly pairingLinks: number },
+      ServerAuthInternalError
+    >;
     readonly issuePairingCredential: (
       input?: AuthCreatePairingCredentialInput,
       /** Only a proof from this key redeems the code. */
@@ -1257,6 +1269,9 @@ export const make = Effect.gen(function* () {
                   )
               : Effect.void,
           ),
+          // bottega: A computer whose remote control is off issues no session, whoever presents
+          // the credential (logic in bottega/remoteControl.ts).
+          Effect.tap(refuseConnectExchangeWhileOff(secretStore)),
           // Every Bottega Connect key that gets in is remembered, so turning approval on later
           // keeps the devices already in use and lists them for review.
           Effect.tap((grant) =>
@@ -1505,6 +1520,17 @@ export const make = Effect.gen(function* () {
         )
         .pipe(Effect.mapError((cause) => new ServerAuthSessionRevocationError({ cause })));
       return removed || revokedSessions > 0;
+    }).pipe(connectTrustLock.withPermits(1));
+  });
+
+  // bottega: The revocation body lives in Bottega's remote control module; the trust lock
+  // serializes it against exchanges and renewals the same way device revocation does.
+  const revokeConnectAccess: EnvironmentAuth["Service"]["revokeConnectAccess"] = Effect.fn(
+    "EnvironmentAuth.revokeConnectAccess",
+  )(function* () {
+    return yield* revokeConnectAccessFromStores({
+      sessions,
+      pairingLinks: bootstrapCredentials,
     }).pipe(connectTrustLock.withPermits(1));
   });
 
@@ -1908,6 +1934,15 @@ export const make = Effect.gen(function* () {
     pairingLinks: bootstrapCredentials,
   });
 
+  // bottega: Resume an interrupted Connect revocation at every startup: an off member never
+  // holds Connect access. A computer that is not linked at all is untouched.
+  if (yield* isRemoteControlOffMember(secretStore)) {
+    yield* revokeConnectAccessFromStores({
+      sessions,
+      pairingLinks: bootstrapCredentials,
+    });
+  }
+
   return EnvironmentAuth.of({
     getDescriptor: Effect.fn("EnvironmentAuth.getDescriptor")(function () {
       return Effect.succeed(descriptor);
@@ -1922,6 +1957,7 @@ export const make = Effect.gen(function* () {
     connectRequestsShowingCode,
     listConnectDevices,
     revokeConnectDevice,
+    revokeConnectAccess,
     connectDevicesShowingCode,
     issuePairingCredential,
     issueStartupPairingCredential,

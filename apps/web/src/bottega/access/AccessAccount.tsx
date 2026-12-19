@@ -32,15 +32,22 @@ import { resolveClerkSignInProps } from "~/components/clerk/authRedirect";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import { useT3ConnectAccountPage } from "~/components/clerk/T3ConnectAccountPages";
 import { useT3ConnectAuthPrompt } from "~/components/clerk/useT3ConnectAuthPrompt";
-import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
+import {
+  syncRemoteControl as syncRemoteControlAtom,
+  turnOffRemoteControl as turnOffRemoteControlAtom,
+} from "~/cloud/linkEnvironmentAtoms";
+import { refreshManagedTunnelUsage, useManagedTunnelUsage } from "~/cloud/managedRelayState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { resolveRelayClerkTokenOptions } from "~/cloud/publicConfig";
 import { useCloudLinkController } from "~/cloud/useCloudLinkController";
 import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
 import { Button } from "~/components/ui/button";
 import { isElectron } from "~/env";
 import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
+import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useEnvironmentScope } from "~/state/session";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { isSharingAccountFull } from "./AccessAccount.logic";
 import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
@@ -107,6 +114,12 @@ interface SharingAccount {
     publish?: boolean;
     holdWebhooks?: boolean;
   }) => Promise<void>;
+  /** "on" while this computer can be used from the account's other devices. */
+  readonly remoteControl: "on" | "off";
+  readonly turnOnRemoteControl: () => Promise<void>;
+  readonly turnOffRemoteControl: () => Promise<boolean>;
+  /** Turns off another computer of the account; turning it back on happens there. */
+  readonly turnOffRemoteControlFor: (environmentId: EnvironmentId) => Promise<boolean>;
 }
 
 const SharingAccountContext = createContext<SharingAccount>({
@@ -135,6 +148,10 @@ const SharingAccountContext = createContext<SharingAccount>({
   signOutClient: async () => false,
   revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
+  remoteControl: "off",
+  turnOnRemoteControl: async () => {},
+  turnOffRemoteControl: async () => false,
+  turnOffRemoteControlFor: async () => false,
 });
 
 export function useSharingAccount() {
@@ -165,7 +182,7 @@ function ConfiguredSharingAccount({
   readonly children: ReactNode;
 }) {
   const gt = useGT();
-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const { getToken, isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { signIn, setActive } = useSignIn();
   const { signUp } = useSignUp();
   const { user } = useUser();
@@ -221,13 +238,16 @@ function ConfiguredSharingAccount({
     if (isElectron && oauthBusy) return subscribeDocumentReturn(() => setOAuthBusy(false));
   }, [oauthBusy]);
 
-  const completeActivation = useEffectEvent(async () => {
-    rememberIntent(false);
+  const turnOnRemoteControl = async () => {
     if (cloud.managedTunnelActive) return;
     setMutating(true);
     await cloud
       .reconcileCloudState({ managedTunnel: true, publish: cloud.publishAgentActivity })
       .finally(() => setMutating(false));
+  };
+  const completeActivation = useEffectEvent(async () => {
+    rememberIntent(false);
+    await turnOnRemoteControl();
   });
   const linkLoaded = cloud.linkState.data !== null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Finish a user-requested link after Clerk returns and the host link settings load.
@@ -373,7 +393,14 @@ function ConfiguredSharingAccount({
   const retryLink: SharingAccount["retryLink"] = async () => {
     setMutationError(null);
     cloud.linkState.refresh();
-    if (isSignedIn && turnOn.kind === "here" && !cloud.managedTunnelActive && !outOfComputers) {
+    // bottega: only a computer that is not a member yet, or whose link was revoked, links again —
+    // an off member must not have its remote control turned back on by a retry.
+    if (
+      isSignedIn &&
+      turnOn.kind === "here" &&
+      (!cloud.linked || cloud.linkRevoked) &&
+      !outOfComputers
+    ) {
       setMutating(true);
       await cloud
         .reconcileCloudState({ managedTunnel: true, publish: cloud.publishAgentActivity })
@@ -445,8 +472,79 @@ function ConfiguredSharingAccount({
       targetSignInId,
     });
 
+  const turnOffRelay = useAtomCommand(turnOffRemoteControlAtom, { reportFailure: false });
+  const syncRemote = useAtomCommand(syncRemoteControlAtom, { reportFailure: false });
+  const refreshRelayEnvironments = useAtomCommand(relayEnvironmentDiscovery.refresh, {
+    reportFailure: false,
+  });
+
+  const relayClerkToken = async () => {
+    const tokenResult = await settlePromise(() => getToken(resolveRelayClerkTokenOptions()));
+    return tokenResult._tag === "Success" ? tokenResult.value : null;
+  };
+
+  const turnOffRemoteControl: SharingAccount["turnOffRemoteControl"] = async () => {
+    if (!environmentId) return false;
+    setMutationError(null);
+    setMutating(true);
+    const run = async (): Promise<boolean> => {
+      const clerkToken = await relayClerkToken();
+      const result = clerkToken === null ? null : await turnOffRelay({ clerkToken, environmentId });
+      if (result === null || result._tag === "Failure") {
+        setMutationError(gt`Could not turn off remote control.`);
+        return false;
+      }
+      const target = cloud.linkState.target;
+      let syncFailed = false;
+      if (target) {
+        // The relay is already off, but until the host syncs, this computer may still serve
+        // same-network devices — the turn-off did not finish, so the user hears about it.
+        const syncResult = await syncRemote({ target });
+        syncFailed = syncResult._tag === "Failure";
+      }
+      cloud.linkState.refresh();
+      await refreshRelayEnvironments();
+      refreshManagedTunnelUsage();
+      if (syncFailed) {
+        setMutationError(gt`Could not turn off remote control.`);
+        return false;
+      }
+      return true;
+    };
+    return run().finally(() => setMutating(false));
+  };
+
+  const turnOffRemoteControlFor: SharingAccount["turnOffRemoteControlFor"] = async (targetId) => {
+    const clerkToken = await relayClerkToken();
+    if (clerkToken === null) return false;
+    const result = await turnOffRelay({ clerkToken, environmentId: targetId });
+    if (result._tag === "Failure") return false;
+    await refreshRelayEnvironments();
+    refreshManagedTunnelUsage();
+    return true;
+  };
+
   const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {
     setMutating(true);
+    if (!cloud.managedTunnelActive) {
+      // bottega: In the off state the reconcile path would unlink the computer, so the
+      // preference goes straight to the host; the link stays untouched.
+      const target = cloud.linkState.target;
+      if (target) {
+        await cloud
+          .setCloudPreferences({
+            target,
+            publishAgentActivity: patch.publish ?? cloud.publishAgentActivity,
+            ...(patch.holdWebhooks !== undefined && {
+              holdWebhooksWhileOffline: patch.holdWebhooks,
+            }),
+          })
+          .finally(() => setMutating(false));
+        return;
+      }
+      setMutating(false);
+      return;
+    }
     await cloud
       .reconcileCloudState({
         managedTunnel: cloud.managedTunnelActive,
@@ -504,6 +602,10 @@ function ConfiguredSharingAccount({
         publish: cloud.publishAgentActivity,
         holdWebhooks: cloud.holdWebhooksWhileOffline,
         canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
+        remoteControl: cloud.managedTunnelActive ? "on" : "off",
+        turnOnRemoteControl,
+        turnOffRemoteControl,
+        turnOffRemoteControlFor,
         manage: profile.open || (!isSignedIn && isLoaded) ? manage : null,
         activate,
         signInWith,

@@ -464,6 +464,17 @@ export const User = {
       }),
     ),
 
+  // bottega: Remote control shutdown is a Bottega Connect activity.
+  turnOffRemoteControl: (user: Runner.UserRef, host: Runner.HostRef): Runner.StoryStep =>
+    step("user", `${user.userId} turns off remote control for ${host.id}`, (state) =>
+      Effect.gen(function* () {
+        const identity = state.ensureUser(user);
+        yield* state.http("DELETE", `/v1/client/environment-links/${host.id}/remote-control`, {
+          headers: { authorization: `Bearer ${identity.sessionToken}` },
+        });
+      }),
+    ),
+
   exchangeDpop: (
     user: Runner.UserRef,
     options?: {

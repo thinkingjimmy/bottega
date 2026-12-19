@@ -709,7 +709,6 @@
   "07e4b3fa9dab4118": "Personerna kunde inte läsas.",
   "07ec9dca9507f98f": "Spela upp en inspelad omgång",
   "07eef13e9bd59a25": "Lägg till ord, avgränsade med kommatecken",
-  "07f007e5d823731e": "It can use this computer, while it stays hidden from this computer's sidebar.",
   "07f0df035a3cea89": "Input begärd",
   "07f8d431b51259fc": "Auktorisering i webbläsaren",
   "080160002915c666": "Kräv godkännande för nya enheter",
@@ -1253,7 +1252,6 @@
   "0d1065ad89bd06ba": "Stäng markerade flikar",
   "0d10fae8b000d03a": ["Tilldelade: ", ["names"]],
   "0d1271defa812dae": "Öppna keybindings.json",
-  "0d13c1f3bc4a4f9b": "Only it uses this computer",
   "0d152217ba893473": "Stoppad av leverantören",
   "0d15945149507ad6": [
     [
@@ -1269,6 +1267,7 @@
   "0d2352b97b8e75d9": "Inaktuell status",
   "0d28925bafe62ee3": "Öppna original",
   "0d2abe793e7a4c71": "Granska och bekräfta din commit. Lämna meddelandet tomt för att generera ett automatiskt.",
+  "0d2f34aa51a38484": "Det gick inte att stänga av fjärrstyrningen.",
   "0d38cd39d91bbb34": ["Visa/dölj detaljer för ", ["tracker"]],
   "0d3c18666db35887": ["Gruppåtgärder för ", ["name"]],
   "0d400baa378cfc9f": "Spann på eller över den konfigurerade gränsen för långsamma spann.",
@@ -1574,6 +1573,7 @@
   "10d51e27c7200d31": "Bryt ut till separat fönster",
   "10da7d087cc8511f": "Stäng",
   "10daa080e8af2b4c": "Det gick inte att godkänna layoutkommandot för worktrees.",
+  "10e1737acf9e6057": "Det gick inte att synkronisera fjärrstyrningens tillstånd.",
   "10f133661b6c6ca9": "Kopiera länk: Högerpanel eller tråd",
   "10f20fe7ed18a8e2": "Avbryt svar",
   "1101a5eddb2993e3": "dator symbol sidofält mac mini studio laptop skrivbord server moln vm",
@@ -2129,6 +2129,7 @@
     ],
     " finns i en egen worktree, med en tråd öppen på den."
   ],
+  "1693a33b6dff81b8": ["Det gick inte att synkronisera fjärrstyrningens tillstånd: ", ["detail"]],
   "169deb753849aaea": ["Ta bort leverantörsinstansen ", ["provider"], "?"],
   "169f5097f7df38bc": [
     "Uppdatera ",
@@ -2464,6 +2465,7 @@
   "1a7a314358061da4": "Kommandot bottega",
   "1a8f76b3aee18b3c": "Kontrollerar aktuell installation",
   "1a907c519adb2bd9": "Inga skapelser matchar dina nuvarande filter.",
+  "1a91bf33c48f515f": "Stänger av…",
   "1a91e028fcc66d25": "Prova ett annat nätverk eller lägg till en direkt rutt, till exempel en Tailscale-adress.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab7dd271817a331": "Återställ bekräftelse vid borttagning till standard",
@@ -2966,6 +2968,7 @@
   "1f78b910c2f0f606": "Strömmande transkribering",
   "1f7a97cb2d7aeefd": "Navigering: bakåt",
   "1f7eedafdb6423d7": "Skickar meddelande",
+  "1f847d0199474ecb": "Den här datorn styr bara andra datorer.",
   "1f8486f9b5a75976": "Det gick inte att spara användningsåtkomsten",
   "1f8735dafa3ab66d": "Misslyckades",
   "1fa14cc049b3d8bc": ["Kunde inte uppdatera ", ["environments"], "."],
@@ -3379,6 +3382,7 @@
   "23cc5aaa9124554a": "Kommando",
   "23d9cb78e50a71b5": "Kunde inte koppla från agentsessionen",
   "23deac1c3ab0c1ab": ["Kunde inte ange anslutningens rutter: ", ["cause"]],
+  "23e49546650db09c": "Avstängningen av fjärrstyrningen tog för lång tid.",
   "23e7449cfd05fb45": "Välj mapp",
   "23f99241c3cb2efc": "Sparas med temat och ingår när du exporterar det. Endast webb och skrivbord. Regler som läser in fjärrfiler ignoreras.",
   "23fe7d8dce85d3f8": [["value"], " h"],
@@ -3679,6 +3683,7 @@
   "26bb9bbd04ac2989": ["Dölj var ", ["label"], " används"],
   "26bd20e2cbd3dfe2": "Klicka på ”Lägg till miljö” för att parkoppla en annan miljö, eller anslut en från Bottega Connect.",
   "26be4b5c77d7d068": "Instans-ID måste börja med en bokstav och bara innehålla bokstäver, siffror, '-' eller '_'.",
+  "26be606ed07ce818": ["Stänga av fjärrstyrningen för ", ["device"], "?"],
   "26c256877c223c2e": "Inget konto behövs. Att slå på det startar om Bottega.",
   "26cb6119cdefb0ca": [
     [
@@ -3856,7 +3861,6 @@
   "288031dec53431e0": [["hours"], " h"],
   "2880df3937daae2b": "Den här posten i arkivet är inte tillgänglig.",
   "28846ef77c2a6f87": "Meddelandet skickades inte",
-  "28875cd6eba76276": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (installation)"],
   "2890790b5ff604d4": [
     "Uppdatera Bottega på ",
@@ -4168,6 +4172,7 @@
       }
     ]
   ],
+  "2c0aa6f48ca6b6b4": "Slår på…",
   "2c0e14bf17abcc78": "Push-aviseringar är inaktiverade på den här enheten.",
   "2c20a3b0099346e8": "Mitten",
   "2c2103f711ffceb5": "Prova att logga in i webbläsaren",
@@ -4216,6 +4221,7 @@
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "2cbe9321e5d8acd4": "Markera inaktiva trådar som klara automatiskt",
   "2cc1ee6977e4b43a": "Godkänn appen på GitHub för att slutföra inloggningen.",
+  "2cc5bdaf167a3eca": "Fjärrstyrningen är avstängd på den här datorn, så den här enheten kan inte nå den.",
   "2cca418a60f63106": "Aktiv",
   "2cceb4a0925c8b62": "På",
   "2ccf231996dc89c2": "Inga ärendehanterare att läsa",
@@ -5680,6 +5686,7 @@
   "3a703b6967707a9a": "Okänt skrivfel i IndexedDB",
   "3a715cdd915d06c5": "Spela igen",
   "3a736de489f995bd": "Kostnad per typ",
+  "3a759fb9ae9edef7": [["device"], " är frånkopplad från den här datorn."],
   "3a7c4d8b58c5c28b": "Visa exempel",
   "3a7cb50c01031bdc": "Definierar inga arbetsflöden",
   "3a851981dc1fdfc4": "Med intervall",
@@ -7884,7 +7891,6 @@
   "4eee0e126aaba815": "Stäng aviseringen Väckt",
   "4ef02a5c2b548f20": ["Kunde inte ta bort VCS-refs: ", ["cause"]],
   "4ef14ea53a1ee0ae": "övervakare",
-  "4ef6bf2be9e26ecb": "Koppla från den på den här datorn. Du kan slå på den igen när som helst.",
   "4f113bb0bc732b3d": "Rensa",
   "4f22714726648d59": [
     "Appar som Poke och Claude körs i molnet. De behöver en publik adress för att nå ",
@@ -8026,6 +8032,7 @@
   "4fe3f14368dcf0d5": ["Installera Git från ", ["url"], " eller med din pakethanterare."],
   "4feb18d51be76d7b": "Lista länkade miljöer",
   "4ff099da295322ea": "Worktree är ren. Gör ändringar innan du committar.",
+  "4ff41e86b14dce74": "Fjärrstyrningen är avstängd för den här datorn.",
   "4ffd62e969e2e7f8": "Det här repot har inga etiketter.",
   "5002d941c547bd74": "Det gick inte att skapa artefakten.",
   "500714b9d5155e96": "Uses local memory",
@@ -9441,7 +9448,6 @@
   "5ea671b718c8311f": ["Fäll ut ", ["name"]],
   "5eb790ca0f90e09a": "Tillåt förhandsgranskningstunneln",
   "5eb8c8980296dbfb": "Nästa",
-  "5eb94b732fb11185": "Ingen av datorerna ser den andra förrän du slår på anslutningen här igen.",
   "5ecf4ad2b003c0c6": "Håll öppen",
   "5ed25b84783d8069": "De här bockarna sparas här, inte på värden",
   "5ed7367e1d3779cb": ["Inte ansluten: ", ["environments"]],
@@ -9600,6 +9606,7 @@
   ],
   "605d6aca9ffe186e": ["Konfigurera skärmfångst för ", ["desktop"]],
   "605ded004a2d1c82": "macOS kan räkna in lokala agenter och deras verktyg i minnesanvändningen för Bottega.",
+  "6062bf907c3245c3": "Stänga av fjärrstyrningen?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Beteende för uppföljningar",
   "6073fdce618424d0": "Kunde inte kopiera commit-SHA till urklipp.",
@@ -10404,6 +10411,7 @@
   "687716a9a272fdbc": ["Kunde inte ladda ned ", ["name"]],
   "687d9e0b04e5d23e": "Lägg till en kommentar",
   "687f81dd084a5ab0": "Resten av den här diffen kunde inte läsas in.",
+  "688280f8a1e75025": "Stäng av",
   "688481c7d3782a33": "Ny worktree",
   "68898ceffcc969e0": "Uppdatering tillgänglig.",
   "68971afca27cd4c1": "Kopiera länken och öppna den i valfri webbläsare.",
@@ -11645,7 +11653,6 @@
   "73b1134b02efda15": "Fortsätt på en annan dator…",
   "73b40c54f292b3df": "Ingen pull request på den här grenen än.",
   "73b5306b70c02abc": "Läser in pull requests…",
-  "73b702caf4d13712": "This computer can run projects and terminals on it.",
   "73b730302b8f5dda": "Den här e-boken kräver en läsare som stöder dess DRM.",
   "73bdcde8e15c5551": "Urvalet är inte tillgängligt",
   "73c1c19ec2b2398d": "Nästan slut på diskutrymme",
@@ -11803,6 +11810,7 @@
   "74e399545dcd6c39": "Nästa fredag",
   "74edce5ae54a0c49": "Diffen är för stor för att visas.",
   "74ef638b35b6ad6f": ["Bottega behåller inte de här inställningarna: ", ["settings"], "."],
+  "74f1d3921fdf22c1": "Fjärrstyrning",
   "74f297a7ce3240b7": "Kunde inte avbryta körningen",
   "74f2a3cac928b01b": "Visa alla",
   "74f386d545336418": "Var ditt tal omvandlas till text.",
@@ -12600,8 +12608,8 @@
   "7baec0e91cb4ca72": "Nästa måndag",
   "7bb03b6223c421ed": "Varningsbakgrund",
   "7bb1f03cc97c271a": "Det gick inte att lägga till projektet",
+  "7bb6892b74ef851f": "Det gick inte att stänga av fjärrstyrningen för den här datorn:",
   "7bc4713b617218c1": "server",
-  "7bd1634b6e020ace": "Only this computer uses it",
   "7bd8c69e96c39d0f": "Urklipps-API:t är inte tillgängligt vid kopiering av länken till pull requesten.",
   "7be755d463d8e89c": "Diff-färger",
   "7becdc6f3255bcdb": "Sidofält: växla",
@@ -12853,6 +12861,7 @@
   "7ddf4a6c388df5f9": "Enkel",
   "7de1163e87f29054": "Reläet fick timeout när det kontaktade miljöns slutpunkt.",
   "7de8abc5df9004cc": "Slutför en körning i den här forken innan du mergar tillbaka den",
+  "7de8d5a77f28b27d": "Fjärrstyrning på",
   "7de91e99c8908488": "Öppna Inställningar -> Versionshantering och ärenden för att konfigurera den här leverantören.",
   "7de9d2f24736adbc": "Förhandsvisnings-URL (valfritt)",
   "7df42b68a7c35187": ["Återansluter: ", ["error"]],
@@ -15824,6 +15833,7 @@
   "9eaae4f44b451990": "Sampel",
   "9eac33b5dfe37339": "Behöver ingen inloggning. Alla agenter får den.",
   "9eae463720500113": "Lagras på servern.",
+  "9eaecd1fcf547b3f": ["Det gick inte att stänga av fjärrstyrningen för ", ["device"], "."],
   "9eb22a422b56c8e6": [
     [
       "status",
@@ -16528,7 +16538,6 @@
   "a5437760533707ed": "Kunde inte öppna ett nytt inmatningsfält",
   "a54a9f0d562e75b2": "Rekursivt",
   "a56008a20d8b5b26": "Läs in fler kommentarer",
-  "a56d7003f3dd79ee": "Both computers can see and work on each other's projects directly.",
   "a56f001b70acbcf6": "Importera från",
   "a57764994115b134": "Dina sparade inställningar kunde inte läsas in.",
   "a58258f8a6c82137": "Konfigurera en agent för att starta.",
@@ -17191,6 +17200,7 @@
   "ac1779e153e2402e": "Används inte",
   "ac182180a73ea10e": "Sortera & filtrera",
   "ac242b57dbfa5259": "Hantera schemalagda uppgifter",
+  "ac245c4960cbf7c3": "Enheter som använder den här datorn kopplas från. Datorn förblir inloggad på ditt konto.",
   "ac28bbb4be426483": [["item"], " är tillbaka på sin plats."],
   "ac298836b1483a1a": [
     "Bekräfta på",
@@ -17321,6 +17331,7 @@
   "ad619d52847bf4fb": "Basgrenen har ändrats. Uppdatera och bekräfta innan du slår samman.",
   "ad6392ce4488c5dc": "Använd befintligt CLI",
   "ad678fb2019d377c": "Anslut till en lokal eller fjärransluten Bottega-värd för att använda Space. Base-tabeller sparas per projekt i lokala SQLite-databaser och Open Artifact-skapelser sparas lokalt; borttagna objekt flyttas till papperskorgen och kan ångras.",
+  "ad6893fdc254fd5a": "Fjärrstyrning av",
   "ad68fc61081a248e": "Moln-VM",
   "ad6907b318bff5ab": [
     "på ",
@@ -18238,6 +18249,7 @@
       "v": "v"
     }
   ],
+  "b50e93a8c0afa620": "Din telefon, surfplatta och andra datorer kan använda den här datorn.",
   "b518f642d2d413fa": [
     "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Kräver Bottega Connect: logga in och länka den här datorn under",
     " ",
@@ -18816,6 +18828,7 @@
     },
     " kan inte slå på agentdelegering. Kontrollera behörigheter i Inställningar → Anslut."
   ],
+  "bb9e65664f9f3f28": "Fjärrstyrningen är avstängd på den datorn. Slå på den där för att använda den.",
   "bba3fea528c14d4f": ["Flytta det här kommandot först i kön (", ["shortcut"], ")"],
   "bba997742bff6876": "Medel",
   "bbb056dfb2f5537f": "Artefakter",
@@ -20924,6 +20937,7 @@
   "cfb5a6c51e948b3f": "Länken säger inte vilken körning det kommer från.",
   "cfbbe439fd61d6dd": "ChatGPT-konto att ansluta",
   "cfbdf75fdb0c8102": "Anpassat gränssnitt",
+  "cfbe5618d2389501": ["Fjärrstyrningen är avstängd för ", ["device"], "."],
   "cfc0a563a750ab00": "Ogiltig körtid",
   "cfc3016eac06d8e0": "Full kontroll",
   "cfc3f175863ddf0f": "Stoppad",
@@ -20991,6 +21005,7 @@
     "? Arbetsflödena som den definierar kan inte längre startas."
   ],
   "d06cdbf2d15062e4": "Välj en tid.",
+  "d07123b1c3107dc0": "Stäng av dess fjärrstyrning",
   "d07e2b7e8fb4477a": "Filen kunde inte läsas in. Återanslut och försök igen.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
   "d09775b3946ffc98": "Assembly",
@@ -22783,6 +22798,7 @@
   "e24e37b097fc521a": ["Öppna i ", ["editor"]],
   "e250dd3ecc9f364a": ["Öppna överordnad tråd: ", ["title"]],
   "e25a7a45eabb4287": "Egen färg",
+  "e267badb2ef98be0": "När den är på kan din telefon, surfplatta och andra datorer använda den här datorn.",
   "e26efca047ed0020": "Förhandsvisning av teckensnitt",
   "e274c08be3f8a92b": "Det gick inte att läsa in ljudet.",
   "e27927a14d0cbb8a": "Lägg till en titel, prompt, ett projekt och en modell.",
@@ -23552,7 +23568,6 @@
   "ea08337bcadd35b4": "Inga teckensnitt hittades.",
   "ea08b989910e23f7": "Ange hela namnet ägare/repo.",
   "ea0e4080a997ec01": ["Kunde inte ta bort tråden: ", ["cause"]],
-  "ea1923f9aa651c30": "This computer can use it, while it cannot connect back to this computer.",
   "ea1c80c93d70dc13": [
     [
       "status",
@@ -24151,6 +24166,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Upphöjd yta",
+  "eee9bfd3ff6b850d": "Det gick inte att stänga av fjärrstyrningen för den här datorn.",
   "eee9cceb562f819c": "Det gick inte att ändra inställningen.",
   "eeefe1e9227bbfae": "Den här anslutningen behöver behörighet att skriva till versionshantering och lägga till projekt.",
   "ef01f3dbff322a51": ["Sortera och filtrera modeller: ", ["sort"], ", endast nedladdade"],
@@ -24183,6 +24199,7 @@
   "ef680014dbe0b225": "Föremål",
   "ef734a83cd2b189e": "Den kommer tillbaka i inmatningsfältet när frågan har besvarats.",
   "ef7d949a7115d9aa": "fånga tillgänglighetsdata text UI-struktur element integritet utelämna agentkontext",
+  "ef7e366bd30cd4d4": "Dina enheter kan inte längre använda den. Den förblir inloggad på ditt konto. För att slå på fjärrstyrningen igen, använd den datorn.",
   "ef7f1a8e77e6e07d": [
     [
       "count",
@@ -24454,6 +24471,7 @@
   "f24a9891c7178b0b": "Byt tema",
   "f25b6d65dd158045": "Dator att lägga till projektet på",
   "f25f86888fdd2484": "Visa tillgänglighets-JSON",
+  "f2694c0153bde638": "Anslut igen",
   "f26f56b87cc55f5d": "Meddelandet ligger inte längre i kön",
   "f26ff5861e819ae9": "Fler leverantörer",
   "f27e279e67a9c931": "Backend tillagd",
@@ -24864,7 +24882,6 @@
   "f7282949d5f19ab0": "Den kopplas från direkt. Den behöver en ny parkopplingskod för att ansluta igen.",
   "f73a8436ffb6d9d8": "Squash-merge",
   "f73cafb0c66c7b0e": "Tilldelade till mig",
-  "f73d2722e9143ae1": "Both ways",
   "f747f15315fb3022": "Skapa en API-token",
   "f74bda2f439dc17e": [
     "Den här enhetens åtkomst till ",
@@ -24876,7 +24893,6 @@
   "f74db2a7ffe4b455": "Skapad för de här cookies",
   "f7551c16659295e4": ["Kommentarer (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH-verifiering krävs",
-  "f7722690c988558f": "Used by this computer",
   "f77ac1fe59643605": "Headers måste vara giltig JSON.",
   "f77d000c0710f066": "Slå på",
   "f77d30c985bd2f19": "Open",
@@ -25259,6 +25275,7 @@
   "fb451f7b6ea0f82a": ["Återställ ", ["title"]],
   "fb46d4e1b2737a47": "Anslut den här datorn",
   "fb4b8ea4d23ff2ea": ["Bottega ", ["version"]],
+  "fb56d229e5639026": "Fjärrstyrning",
   "fb581dbaf544ca9c": [
     [
       "term",

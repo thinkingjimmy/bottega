@@ -385,7 +385,15 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* () {
       const known = (yield* SubscriptionRef.get(state)).environments;
       if (
         listed.length === known.size &&
-        listed.every((environment) => known.has(environment.environmentId))
+        listed.every((environment) => {
+          const existing = known.get(environment.environmentId);
+          // bottega: A turn-off keeps the id but flips the provider kind, and a status failure
+          // preserves the old one — so the kind must match for the shortcut to hold.
+          return (
+            existing !== undefined &&
+            existing.environment.endpoint.providerKind === environment.endpoint.providerKind
+          );
+        })
       ) {
         // A refresh already holding the lock checks every status itself; one queued behind
         // this recheck publishes after it, so a late reply never overwrites newer state.

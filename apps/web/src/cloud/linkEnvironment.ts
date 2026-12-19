@@ -21,6 +21,7 @@ import {
 import {
   type RelayEnvironmentLinkResponse,
   type RelayManagedEndpointProviderKind,
+  type RelayOkResponse,
 } from "@t3tools/contracts/relay";
 import { EnvironmentRegistry, EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { request, runStream } from "@t3tools/client-runtime/rpc";
@@ -308,6 +309,29 @@ export const checkCloudReachability: (input: {
     );
   });
 
+// bottega: After the account turns this computer's remote control off, the client asks the host
+// to converge now instead of waiting for the relay's notice.
+export const syncCloudRemoteControl: (input: {
+  readonly target: CloudLinkTarget;
+}) => Effect.Effect<CloudLinkState | null, CloudEnvironmentLinkError, CloudLinkServices> =
+  Effect.fn("linkEnvironment.syncCloudRemoteControl")(function* (input: {
+    readonly target: CloudLinkTarget;
+  }) {
+    return yield* connectRequest(
+      input.target,
+      {
+        method: "POST",
+        url: (urls) => urls.syncRemoteControl(),
+        request: ({ client, headers }) => client.syncRemoteControl({ headers }),
+      },
+      {
+        message: msg("Could not sync remote control state."),
+        withDetail: ({ detail }: { detail: string }) =>
+          msg`Could not sync remote control state: ${{ detail }}`,
+      },
+    );
+  });
+
 export const updateCloudPreferences: (input: {
   readonly target: CloudLinkTarget;
   readonly publishAgentActivity: boolean;
@@ -383,6 +407,27 @@ export const unlinkEnvironmentFromCloud: (input: {
       );
   }
 });
+
+// bottega: One turn-off path for this computer and for another computer of the account.
+export const turnOffCloudRemoteControl: (input: {
+  readonly clerkToken: string;
+  readonly environmentId: EnvironmentId;
+}) => Effect.Effect<RelayOkResponse, CloudEnvironmentLinkError, ManagedRelay.ManagedRelayClient> =
+  Effect.fn("linkEnvironment.turnOffCloudRemoteControl")(function* (input: {
+    readonly clerkToken: string;
+    readonly environmentId: EnvironmentId;
+  }) {
+    const m = yield* Effect.promise(() => getMessages());
+    const relayClient = yield* ManagedRelay.ManagedRelayClient;
+    return yield* relayClient
+      .turnOffEnvironmentRemoteControl({
+        clerkToken: input.clerkToken,
+        environmentId: input.environmentId,
+      })
+      .pipe(
+        Effect.mapError(decodedRelayClientError(m(msg("Could not turn off remote control.")), m)),
+      );
+  });
 
 export type CloudLinkMode = "managed" | "publish_only";
 

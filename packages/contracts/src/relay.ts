@@ -453,6 +453,20 @@ export class RelayAuthInvalidError extends Schema.TaggedError<RelayAuthInvalidEr
   }
 }
 
+// bottega: the account turned this computer's remote control off; its link and credential stay.
+export class RelayRemoteControlOffError extends Schema.TaggedError<RelayRemoteControlOffError>()(
+  "RelayRemoteControlOffError",
+  {
+    code: Schema.Literal("remote_control_off"),
+    traceId: TrimmedNonEmptyString,
+  },
+  { httpApiStatus: 409 },
+) {
+  override get message(): string {
+    return "Remote control is off for this computer";
+  }
+}
+
 export class RelayEnvironmentLinkProofExpiredError extends Schema.TaggedError<RelayEnvironmentLinkProofExpiredError>()(
   "RelayEnvironmentLinkProofExpiredError",
   {
@@ -651,6 +665,8 @@ export class RelayInternalError extends Schema.TaggedError<RelayInternalError>()
 
 export const RelayProtectedError = Schema.Union([
   RelayAuthInvalidError,
+  // bottega: remote control off is a protected answer the client can receive.
+  RelayRemoteControlOffError,
   RelayEnvironmentLinkProofExpiredError,
   RelayEnvironmentLinkProofInvalidError,
   RelayEnvironmentConnectNotAuthorizedError,
@@ -937,7 +953,8 @@ export const RelayCloudEnvironmentHealthProofPayload = Schema.Struct({
   ...RelaySignedJwtRegisteredClaims,
   environmentId: EnvironmentId,
   nonce: TrimmedNonEmptyString,
-  scope: Schema.Array(Schema.Literal("environment:status")),
+  // bottega: "environment:check-state" asks the computer to re-read its link state now.
+  scope: Schema.Array(Schema.Literals(["environment:status", "environment:check-state"])),
 });
 export type RelayCloudEnvironmentHealthProofPayload =
   typeof RelayCloudEnvironmentHealthProofPayload.Type;
@@ -1193,6 +1210,22 @@ const RelayClientGroup = HttpApiGroup.make("client")
         OpenApi.Description,
         "Deletes the provisioned Cloudflare tunnel while keeping the environment link and its hostname reservation, so a later link re-provisions the tunnel under the same URL. Environments call this when they shut down; Cloudflare bills per provisioned tunnel, so idle tunnels should not outlive their environment.",
       ),
+    // bottega: remote control can be turned off from another device of the account.
+    HttpApiEndpoint.delete(
+      "turnOffEnvironmentRemoteControl",
+      "/v1/client/environment-links/:environmentId/remote-control",
+      {
+        headers: RelayBearerRequestHeaders,
+        params: RelayEnvironmentUnlinkParams,
+        success: RelayOkResponse,
+        error: RelayAuthAndInternalErrors,
+      },
+    )
+      .annotate(OpenApi.Summary, "Turn off an environment's remote control")
+      .annotate(
+        OpenApi.Description,
+        "Keeps the environment link and its credential, and deletes its managed tunnel and DNS record. The environment stays a member of the account with remote control off. An ok false response means nothing changed: the environment is not linked, or its remote control is already off.",
+      ),
     HttpApiEndpoint.get("listHostRequests", "/v1/client/host-requests", {
       headers: RelayBearerRequestHeaders,
       success: RelayListHostRequestsResponse,
@@ -1307,7 +1340,8 @@ const RelayServerGroup = HttpApiGroup.make("server")
         }),
         payload: RelayManagedEndpointRecoveryRegistrationRequest,
         success: RelayManagedEndpointRecoveryRegistrationResponse,
-        error: RelayAuthAndInternalErrors,
+        // bottega: a computer whose remote control is off gets a 409, not a generic 401.
+        error: [...RelayAuthAndInternalErrors, RelayRemoteControlOffError],
       },
     ).annotate(OpenApi.Summary, "Register managed tunnel recovery without provisioning"),
     HttpApiEndpoint.post("recoverManagedEndpoint", "/v1/environments/:environmentId/tunnel", {
@@ -1316,7 +1350,8 @@ const RelayServerGroup = HttpApiGroup.make("server")
       }),
       payload: RelayManagedEndpointRecoveryRequest,
       success: RelayManagedEndpointRecoveryResponse,
-      error: RelayAuthAndInternalErrors,
+      // bottega: a computer whose remote control is off gets a 409, not a generic 401.
+      error: [...RelayAuthAndInternalErrors, RelayRemoteControlOffError],
     }).annotate(OpenApi.Summary, "Recover an environment's managed tunnel"),
     HttpApiEndpoint.post(
       "publishAgentActivity",

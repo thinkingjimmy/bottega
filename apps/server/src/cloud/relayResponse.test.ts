@@ -108,3 +108,17 @@ it.effect.each([
     expect(result._tag).toBe(attempts === 1 ? "Failure" : "Success");
   }),
 );
+it.effect("reads a 409 remote_control_off body as a permanent remote_control_off rejection", () =>
+  Effect.gen(function* () {
+    const failure = yield* filterRelayResponse(
+      response(409, {
+        _tag: "RelayRemoteControlOffError",
+        code: "remote_control_off",
+        traceId: "trace-off",
+      }),
+    ).pipe(Effect.mapError(relayRequestError), Effect.flip);
+
+    expect(failure).toMatchObject({ _tag: "RelayRequestError", rejection: "remote_control_off" });
+    expect(shouldRetryRelayRequest(failure)).toBe(false);
+  }),
+);

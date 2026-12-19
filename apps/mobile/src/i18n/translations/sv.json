@@ -2007,6 +2007,7 @@
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Krav",
   "23dc270deff392c9": "Öppna högerpanelen",
+  "23e49546650db09c": "Avstängningen av fjärrstyrningen tog för lång tid.",
   "23f502eecfad76da": "Stäng författarfiltret",
   "24072b0c95f5549b": [
     "Klonar ",
@@ -2286,7 +2287,6 @@
   ],
   "285a81db1c306669": "Kunde inte markera tråden som ej klar",
   "287c3a4af473530e": "Dokumentation",
-  "28875cd6eba76276": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (installation)"],
   "288deff2475e5b17": ["Ärendehanterare · ", ["environment"]],
   "2890790b5ff604d4": [
@@ -4450,6 +4450,7 @@
   ],
   "4feb18d51be76d7b": "Lista länkade miljöer",
   "4ff099da295322ea": "Worktree är ren. Gör ändringar innan du committar.",
+  "4ff41e86b14dce74": "Fjärrstyrningen är avstängd för den här datorn.",
   "500858aa642a94f8": "Konfigurera, installera, logga in på och uppdatera leverantörer och användningskällor.",
   "500efdf4bc3af91f": "För datorer på lokalt nätverk eller tailnet. Inloggningsuppgifter stannar på datorn.",
   "5012753505e77a68": "Indata",
@@ -6915,6 +6916,7 @@
   "7baeba88b961ec4c": "Inställning för hela miljön. Välj Alla projekt för att ändra den.",
   "7baec0e91cb4ca72": "Nästa måndag",
   "7bb15878b4ca3ccb": "Ultrasnabb",
+  "7bb6892b74ef851f": "Det gick inte att stänga av fjärrstyrningen för den här datorn:",
   "7bbe0419bcc804fa": "Kunde inte byta namn på tråden",
   "7bd4bc60d5154717": "Läser in ändringar",
   "7bfe6d72241ff293": "Filter",
@@ -10805,6 +10807,7 @@
   "bb85590a7cccb3ff": "Inte ett Git-repo",
   "bb8698c0e44c263e": "Starta en Bottega-tråd",
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
+  "bb9e65664f9f3f28": "Fjärrstyrningen är avstängd på den datorn. Slå på den där för att använda den.",
   "bba28cfada090552": "Ett steg misslyckades.",
   "bba997742bff6876": "Medel",
   "bbb056dfb2f5537f": "Artefakter",
@@ -13933,6 +13936,7 @@
     " ",
     "sedan"
   ],
+  "eee9bfd3ff6b850d": "Det gick inte att stänga av fjärrstyrningen för den här datorn.",
   "ef0966762e0bc8a2": ["Kan inte nå ", ["host"]],
   "ef14eca641b5417e": "Fjärrlänk",
   "ef18889a17246e0b": "transkribering",

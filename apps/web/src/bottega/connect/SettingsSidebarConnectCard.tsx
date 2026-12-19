@@ -119,16 +119,6 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
   );
   const accessSnapshot = access.data?.type === "snapshot" ? access.data.payload : null;
   const controllerOnly = isLocalEnvironmentDisabled();
-  const connectedCount = resolveSidebarConnectedDeviceCount({
-    primaryEnvironmentId: primaryId,
-    hostEnvironment: primaryEnvironment,
-    hostControllerOnly: controllerOnly,
-    environments,
-    discoveredEnvironments: relayEnvs,
-    accessSnapshot,
-    removedEnvironmentIds,
-  });
-
   const identity = resolveConnectAccountIdentity(user);
   const linkData = primaryCloudLink.data;
   const hostLinked = Boolean(linkData?.linked && !linkData.linkRevoked && linkData.cloudUserId);
@@ -136,6 +126,17 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
     ? discovery.environments.get(primaryId)?.environment.endpoint.providerKind
     : undefined;
   const hostActive = linkData ? isManagedTunnelActive(linkData, relayProviderKind) : false;
+  const connectedCount = resolveSidebarConnectedDeviceCount({
+    primaryEnvironmentId: primaryId,
+    hostEnvironment: primaryEnvironment,
+    hostControllerOnly: controllerOnly,
+    // bottega: while this computer's remote control is off, no peer counts as incoming-connected.
+    hostRemoteControlOff: viewerSignedIn && hostLinked && !hostActive,
+    environments,
+    discoveredEnvironments: relayEnvs,
+    accessSnapshot,
+    removedEnvironmentIds,
+  });
   const hostLoading = canReadRelay && linkData === null && primaryCloudLink.error === null;
   const viewerUserIdKnown = Boolean(user?.id);
   const viewerMatchesHost = Boolean(

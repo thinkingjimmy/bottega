@@ -23,7 +23,7 @@ import {
   useEnvironmentCanConfigureRelay,
 } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
-import { isCloudEnvironmentLinkError } from "./linkEnvironment";
+import { isCloudEnvironmentLinkError, type CloudLinkTarget } from "./linkEnvironment";
 import { refreshManagedTunnelUsage } from "./managedRelayState";
 import {
   linkEnvironment as linkEnvironmentAtom,
@@ -255,6 +255,25 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     return true;
   };
 
+  // bottega: A preference write that never touches the link, for a computer whose remote
+  // control is off: the reconcile path would unlink it.
+  const setCloudPreferences = async (input: {
+    readonly target: CloudLinkTarget;
+    readonly publishAgentActivity: boolean;
+    readonly holdWebhooksWhileOffline?: boolean;
+  }) => {
+    const prefResult = await updateEnvironmentPreferences(input);
+    if (prefResult._tag === "Failure") {
+      if (!isAtomCommandInterrupted(prefResult)) {
+        reportUpdateFailure(squashAtomCommandFailure(prefResult));
+      }
+      cloudLinkState.refresh();
+      return false;
+    }
+    cloudLinkState.refresh();
+    return true;
+  };
+
   return {
     isSignedIn,
     linkState: cloudLinkState,
@@ -268,5 +287,6 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     tunnelLimit,
     needsRelayConfiguration,
     reconcileCloudState,
+    setCloudPreferences,
   };
 }

@@ -11,7 +11,14 @@ import { isHttpClientError } from "effect/http/HttpClientError";
 export class RelayRequestError extends Schema.TaggedError<RelayRequestError>()(
   "RelayRequestError",
   {
-    rejection: Schema.Literals(["unauthorized", "forbidden", "rejected", "unavailable"]),
+    // bottega: "remote_control_off" is the relay saying this computer's remote control is off; permanent like unauthorized.
+    rejection: Schema.Literals([
+      "unauthorized",
+      "remote_control_off",
+      "forbidden",
+      "rejected",
+      "unavailable",
+    ]),
     description: Schema.String,
     /** How long the relay asked callers to wait (`Retry-After`) before retrying. */
     retryAfterMillis: Schema.optionalKey(Schema.Number),
@@ -104,6 +111,10 @@ export const filterRelayResponse = Effect.fn("cloud.filter_relay_response")(func
     decoded.value._tag === "RelayEnvironmentLinkProofExpiredError"
   ) {
     return yield* new RelayRequestError({ rejection: "unavailable", description });
+  }
+  // bottega: decided by the decoded error, before the status-code classes below.
+  if (Option.isSome(decoded) && decoded.value._tag === "RelayRemoteControlOffError") {
+    return yield* new RelayRequestError({ rejection: "remote_control_off", description });
   }
   if (response.status === 401) {
     return yield* new RelayRequestError({ rejection: "unauthorized", description });

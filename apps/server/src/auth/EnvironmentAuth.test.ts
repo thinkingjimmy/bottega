@@ -38,7 +38,8 @@ const layerEnvironmentAuth = (overrides?: Partial<ServerConfig.ServerConfig["Ser
   EnvironmentAuth.layer.pipe(
     Layer.provide(ManagedPolicy.layerTest()),
     Layer.provideMerge(SqlitePersistence.layerMemory),
-    Layer.provide(ServerSecretStore.layer),
+    // bottega: Merged so a test can seed the linked-computer secrets the Connect entrances read.
+    Layer.provideMerge(ServerSecretStore.layer),
     Layer.provide(ServerEnvironment.layerIdentity),
     Layer.provide(layerServerConfig(overrides)),
   );
@@ -74,6 +75,17 @@ const requestMetadata = {
   browser: "Chrome",
   ipAddress: "192.168.1.23",
 };
+
+// bottega: Connect devices pair only while the computer's remote control is on: linked,
+// unrevoked, and holding a runtime config. These tests describe that computer.
+const linkComputerWithRemoteControlOn = Effect.fnUntraced(function* (
+  secrets: ServerSecretStore.ServerSecretStore["Service"],
+) {
+  const encode = (value: string) => new TextEncoder().encode(value);
+  yield* secrets.set("cloud-linked-user-id", encode("user_linked_1"));
+  yield* secrets.set("cloud-relay-environment-credential", encode("env-cred-1"));
+  yield* secrets.set("cloud-endpoint-runtime-config", encode("{}"));
+});
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
   "EnvironmentAuth.layer",
@@ -156,6 +168,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
       () =>
         Effect.gen(function* () {
           const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+          yield* linkComputerWithRemoteControlOn(yield* ServerSecretStore.ServerSecretStore);
           const deviceKey = "Kq3vZ8sYbTn0eW1pLr5uXc7dHf9gJm2aQs4tVw6yBzE";
           const admin = yield* serverAuth.issueSession({ label: "Owner" });
           const exchange = (credential: string) =>
@@ -276,6 +289,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         const admin = yield* serverAuth.issueSession({ label: "Owner" });
         const key = makeDpopKey();
         const other = makeDpopKey();
+        yield* linkComputerWithRemoteControlOn(yield* ServerSecretStore.ServerSecretStore);
         const pair = (proofKeyThumbprint?: string) =>
           serverAuth
             .issuePairingCredential({ scopes: ["orchestration:read"] })
@@ -353,6 +367,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           requestMetadata,
           { proofKeyThumbprint: key.thumbprint },
         );
+        // Unlinked again, as the comment above describes: the binding dies with the link.
+        const secrets = yield* ServerSecretStore.ServerSecretStore;
+        yield* secrets.remove("cloud-linked-user-id");
+        yield* secrets.remove("cloud-relay-environment-credential");
+        yield* secrets.remove("cloud-endpoint-runtime-config");
         const nonRenewableConnect = yield* refused(connected.access_token, key.thumbprint);
         expect(nonRenewableConnect._tag).toBe("ServerAuthInvalidCredentialError");
         expect(nonRenewableConnect).not.toHaveProperty("credentialFailureReason");

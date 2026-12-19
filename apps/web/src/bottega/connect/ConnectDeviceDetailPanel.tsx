@@ -24,7 +24,7 @@ import {
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, EllipsisIcon, ExternalLinkIcon, PencilIcon } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
 import { RetryConnectionButton } from "~/bottega/composer/RetryConnectionButton";
@@ -35,9 +35,8 @@ import {
 import { ServerUpdateAction, ServerUpdateProgress } from "~/components/ServerUpdateAction";
 import { Button } from "~/components/ui/button";
 import { RadioGroup } from "~/components/ui/radio-group";
-import { Switch } from "~/components/ui/switch";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
-import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { cn } from "~/lib/utils";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { resolveServerSelfUpdateCapability, supportsDesktopAppUpdate } from "~/versionSkew";
@@ -52,6 +51,7 @@ import {
   type ConnectOutgoingUnavailableReason,
 } from "./connectDevices.logic";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
+import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
 
 function DirectionOptionTile({
   direction,
@@ -150,24 +150,18 @@ function DirectionOptionTile({
 
 function OfflineRecoveryStripShell({
   device,
-  busyDisconnect,
-  canDisconnect,
   hasDiagnosis,
   diagnosisHeadline,
   detailsOpen,
   onToggleDetails,
-  onDisconnect,
   retryControl,
   diagnosisPanel,
 }: {
   readonly device: ConnectDeviceItem;
-  readonly busyDisconnect: boolean;
-  readonly canDisconnect: boolean;
   readonly hasDiagnosis: boolean;
   readonly diagnosisHeadline?: string | null;
   readonly detailsOpen: boolean;
   readonly onToggleDetails: () => void;
-  readonly onDisconnect: () => void;
   readonly retryControl: ReactNode;
   readonly diagnosisPanel: ReactNode;
 }) {
@@ -243,21 +237,8 @@ function OfflineRecoveryStripShell({
           </p>
         </div>
 
-        {canDisconnect || retryControl ? (
-          <div className="flex shrink-0 items-center gap-1.5">
-            {canDisconnect ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost-muted"
-                disabled={busyDisconnect}
-                onClick={onDisconnect}
-              >
-                <T>Disconnect</T>
-              </Button>
-            ) : null}
-            {retryControl}
-          </div>
+        {retryControl ? (
+          <div className="flex shrink-0 items-center gap-1.5">{retryControl}</div>
         ) : null}
       </div>
 
@@ -273,14 +254,10 @@ function OfflineRecoveryStripShell({
 function DiagnosedOfflineRecoveryStrip({
   device,
   environment,
-  busyDisconnect,
-  onDisconnect,
   onRetryDevice,
 }: {
   readonly device: ConnectDeviceItem;
   readonly environment: EnvironmentPresentation;
-  readonly busyDisconnect: boolean;
-  readonly onDisconnect: () => void;
   readonly onRetryDevice: (environmentId: EnvironmentId) => Promise<void>;
 }) {
   const gt = useGT();
@@ -290,13 +267,10 @@ function DiagnosedOfflineRecoveryStrip({
   return (
     <OfflineRecoveryStripShell
       device={device}
-      busyDisconnect={busyDisconnect}
-      canDisconnect
       hasDiagnosis={diagnosis !== null}
       diagnosisHeadline={diagnosis?.headline ?? null}
       detailsOpen={detailsOpen}
       onToggleDetails={() => setDetailsOpen((open) => !open)}
-      onDisconnect={onDisconnect}
       retryControl={
         <RetryConnectionButton
           environmentId={environment.environmentId}
@@ -345,7 +319,9 @@ export function ConnectDeviceDetailPanel({
   onCopyMcpUrl,
   onCopyDiagnosticId,
   onSignOutDevice,
-  onToggleControllerOnly,
+  hostRemoteControlOff = false,
+  remoteControl,
+  onTurnOffDeviceRemoteControl,
 }: {
   readonly device: ConnectDeviceItem | null;
   readonly host: ConnectDeviceItem | null;
@@ -379,7 +355,21 @@ export function ConnectDeviceDetailPanel({
   readonly onCopyMcpUrl: (url: string) => void;
   readonly onCopyDiagnosticId: (id: string) => void;
   readonly onSignOutDevice: (device: ConnectDeviceItem) => Promise<boolean>;
-  readonly onToggleControllerOnly: (nextControllerOnly: boolean) => Promise<boolean>;
+  /** True while this computer's remote control is off; peers then have no incoming side. */
+  readonly hostRemoteControlOff?: boolean;
+  /** Present only when the remote control row should show on this computer's card. */
+  readonly remoteControl?:
+    | {
+        readonly state: "on" | "off";
+        readonly busy: boolean;
+        readonly unavailableReason: string | null;
+        readonly onTurnOn: () => void;
+        readonly onTurnOff: () => Promise<boolean>;
+      }
+    | undefined;
+  readonly onTurnOffDeviceRemoteControl?:
+    | ((device: ConnectDeviceItem) => Promise<boolean>)
+    | undefined;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -387,31 +377,8 @@ export function ConnectDeviceDetailPanel({
   const [draftName, setDraftName] = useState("");
   const [draftIcon, setDraftIcon] = useState<EnvironmentMachineKind>("laptop");
   const [savingIdentity, setSavingIdentity] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [busyDirection, setBusyDirection] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const menuBtnRef = useRef<HTMLButtonElement | null>(null);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the overflow menu popover on outside pointerdown or Escape while open
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && !menuRef.current?.contains(target) && !menuBtnRef.current?.contains(target)) {
-        setMenuOpen(false);
-      }
-    };
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuOpen]);
 
   if (!device) {
     return (
@@ -501,52 +468,29 @@ export function ConnectDeviceDetailPanel({
                       ? gt`Online`
                       : gt`Offline`,
     device.version ? gt`Bottega ${{ version: device.version }}` : null,
+    device.role === "host" && remoteControl?.state === "off" ? gt`Remote control off` : null,
   ].filter(Boolean);
 
-  const directions = availableDirectionsForRole(device.role);
-  const directionLabel = (dir: ConnectDirection): string => {
-    if (device.role === "phone" || device.role === "tablet") {
-      return dir === "incoming" ? gt`Uses this computer` : gt`Disconnect`;
-    }
-    if (device.role === "server") {
-      return dir === "outgoing" ? gt`Used by this computer` : gt`Disconnect`;
-    }
-    switch (dir) {
-      case "both":
-        return gt`Both ways`;
-      case "outgoing":
-        return gt`Only this computer uses it`;
-      case "incoming":
-        return gt`Only it uses this computer`;
-      case "disconnected":
-        return gt`Disconnect`;
-    }
-  };
+  const directions = availableDirectionsForRole(device.role, device.remoteControl);
+  // A computer whose remote control is off can only use this computer, so it keeps
+  // the phone-style choice.
+  const phoneStyleChoice =
+    device.role === "phone" ||
+    device.role === "tablet" ||
+    (device.role === "computer" && device.remoteControl === "off");
+  // The only grid left is the two-choice one (phones, tablets and off computers).
+  const directionLabel = (dir: ConnectDirection): string =>
+    dir === "incoming" ? gt`Uses this computer` : gt`Disconnect`;
 
   const directionDescription = (dir: ConnectDirection): string => {
-    if (device.role === "phone" || device.role === "tablet") {
-      if (dir === "incoming") {
-        return hostControllerOnly
-          ? gt`This computer is set to only control other computers, so this device can't reach it.`
+    if (dir === "incoming") {
+      return hostControllerOnly
+        ? gt`This computer is set to only control other computers, so this device can't reach it.`
+        : hostRemoteControlOff
+          ? gt`Remote control is off on this computer, so this device can't reach it.`
           : gt`This device can view projects and send tasks to this computer.`;
-      }
-      return gt`Pause access from this device. You can turn it back on anytime.`;
     }
-    if (device.role === "server") {
-      return dir === "outgoing"
-        ? gt`This computer can run projects and terminals on it.`
-        : gt`Disconnect it on this computer. You can turn it back on anytime.`;
-    }
-    switch (dir) {
-      case "both":
-        return gt`Both computers can see and work on each other's projects directly.`;
-      case "outgoing":
-        return gt`This computer can use it, while it cannot connect back to this computer.`;
-      case "incoming":
-        return gt`It can use this computer, while it stays hidden from this computer's sidebar.`;
-      case "disconnected":
-        return gt`Neither computer sees the other until you turn it back on here.`;
-    }
+    return gt`Pause access from this device. You can turn it back on anytime.`;
   };
 
   const isComputerOrServer = device.role === "computer" || device.role === "server";
@@ -641,16 +585,21 @@ export function ConnectDeviceDetailPanel({
     }
   })();
 
+  // An old direction choice can still block a peer whose use is now automatic;
+  // "Connect again" clears it in one step.
+  const showConnectAgainNotice =
+    isComputerOrServer &&
+    device.remoteControl !== "off" &&
+    device.status !== "pending-approval" &&
+    device.compatible &&
+    !outgoingUnavailableNotice &&
+    (!outgoingActive || (device.incomingBlocked && !hostRemoteControlOff && !hostControllerOnly));
+
   const triggerDirectionChange = (dir: ConnectDirection) => {
     if (busyDirection || device.direction === dir) return;
     setBusyDirection(true);
     void onSetDirection(device, dir).finally(() => setBusyDirection(false));
   };
-
-  const hasDesktopLocalToggle =
-    device.role === "host" &&
-    typeof window.desktopBridge?.setLocalEnvironmentEnabled === "function";
-  const localDisabled = isLocalEnvironmentDisabled();
 
   return (
     <div
@@ -709,19 +658,72 @@ export function ConnectDeviceDetailPanel({
         ) : null}
 
         {showMoreMenu ? (
-          <button
-            ref={menuBtnRef}
-            type="button"
-            aria-label={gt`More actions`}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-            className={cn(
-              "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-              menuOpen && "bg-muted text-foreground",
-            )}
-          >
-            <EllipsisIcon className="size-4" aria-hidden="true" />
-          </button>
+          <Menu>
+            <MenuTrigger
+              aria-label={gt`More actions`}
+              render={<Button variant="ghost" size="icon-sm" />}
+            >
+              <EllipsisIcon className="size-4" aria-hidden="true" />
+            </MenuTrigger>
+            {/* bottega: the portalled menu escapes the clipping panel, so a header-only card
+                still reaches "Turn off its remote control". */}
+            <MenuPopup align="end" className="w-[224px]">
+              {showComputerMenuItems ? (
+                <>
+                  <MenuItem
+                    disabled={!mcpUrl}
+                    onClick={() => {
+                      if (mcpUrl) onCopyMcpUrl(mcpUrl);
+                    }}
+                  >
+                    <T>Copy address for other AI apps</T>
+                  </MenuItem>
+                  <MenuItem
+                    disabled={!diagnosticId}
+                    onClick={() => {
+                      if (diagnosticId) onCopyDiagnosticId(diagnosticId);
+                    }}
+                  >
+                    <T>Copy diagnostic ID</T>
+                  </MenuItem>
+                  {canSignOut ? <MenuSeparator /> : null}
+                </>
+              ) : null}
+              {hasAccountSession &&
+              onTurnOffDeviceRemoteControl &&
+              device.discovered?.environment.endpoint.providerKind === "cloudflare_tunnel" ? (
+                <MenuItem
+                  variant="destructive"
+                  onClick={() =>
+                    setConfirmation({
+                      title: gt`Turn off remote control for ${{ device: device.name }}?`,
+                      description: gt`Your devices will no longer be able to use it. It stays signed in to your account. To turn remote control back on, use that computer.`,
+                      action: gt`Turn off`,
+                      destructive: true,
+                      run: () => onTurnOffDeviceRemoteControl(device),
+                    })
+                  }
+                >
+                  <T>Turn off its remote control</T>
+                </MenuItem>
+              ) : null}
+              {canSignOut ? (
+                <MenuItem
+                  variant="destructive"
+                  onClick={() =>
+                    setConfirmation({
+                      title: gt`Sign ${{ device: device.name }} out of your account?`,
+                      description: gt`It will be removed from all of your devices until you sign in on it again.`,
+                      action: gt`Sign it out`,
+                      run: () => onSignOutDevice(device),
+                    })
+                  }
+                >
+                  <T>Sign it out of my account</T>
+                </MenuItem>
+              ) : null}
+            </MenuPopup>
+          </Menu>
         ) : null}
       </div>
 
@@ -773,63 +775,6 @@ export function ConnectDeviceDetailPanel({
         </form>
       ) : null}
 
-      {/* Borderless Ghost "..." Popover Menu */}
-      {menuOpen && showMoreMenu ? (
-        <div
-          ref={menuRef}
-          role="menu"
-          className="absolute top-12 right-4 z-20 flex w-[224px] flex-col gap-0.5 rounded-lg border border-border bg-popover p-1.5 shadow-lg"
-        >
-          {showComputerMenuItems ? (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={!mcpUrl}
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (mcpUrl) onCopyMcpUrl(mcpUrl);
-                }}
-                className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs text-popover-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <T>Copy address for other AI apps</T>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={!diagnosticId}
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (diagnosticId) onCopyDiagnosticId(diagnosticId);
-                }}
-                className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs text-popover-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <T>Copy diagnostic ID</T>
-              </button>
-              {canSignOut ? <div className="mx-1 my-1 h-px bg-border/80" /> : null}
-            </>
-          ) : null}
-          {canSignOut ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenuOpen(false);
-                setConfirmation({
-                  title: gt`Sign ${{ device: device.name }} out of your account?`,
-                  description: gt`It will be removed from all of your devices until you sign in on it again.`,
-                  action: gt`Sign it out`,
-                  run: () => onSignOutDevice(device),
-                });
-              }}
-              className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
-            >
-              <T>Sign it out of my account</T>
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
       {updatingState && updatingState.status !== "idle" ? (
         <div className="px-4 pb-3">
           <ServerUpdateProgress state={updatingState} />
@@ -842,19 +787,14 @@ export function ConnectDeviceDetailPanel({
           <DiagnosedOfflineRecoveryStrip
             device={device}
             environment={device.environment}
-            busyDisconnect={busyDirection}
-            onDisconnect={() => triggerDirectionChange("disconnected")}
             onRetryDevice={onRetryDevice}
           />
         ) : (
           <OfflineRecoveryStripShell
             device={device}
-            busyDisconnect={busyDirection}
-            canDisconnect={false}
             hasDiagnosis={false}
             detailsOpen={false}
             onToggleDetails={() => {}}
-            onDisconnect={() => {}}
             retryControl={null}
             diagnosisPanel={null}
           />
@@ -957,6 +897,24 @@ export function ConnectDeviceDetailPanel({
         </div>
       ) : null}
 
+      {/* "Connect again" notice: an old direction choice still blocks an automatic peer */}
+      {showConnectAgainNotice ? (
+        <div className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border bg-muted/35 px-3 py-2.5">
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+            {gt`${{ device: device.name }} is disconnected from this computer.`}
+          </p>
+          <Button
+            type="button"
+            size="xs"
+            variant="default"
+            disabled={busyDirection}
+            onClick={() => triggerDirectionChange("both")}
+          >
+            <T>Connect again</T>
+          </Button>
+        </div>
+      ) : null}
+
       {/* Option D Direction Selector Body (Unified 2-column RadioGroup with full keyboard navigation) */}
       {showDirectionGrid ? (
         <div className="px-4 pt-0.5 pb-4">
@@ -983,11 +941,13 @@ export function ConnectDeviceDetailPanel({
                 active={device.direction === dir}
                 disabled={
                   busyDirection ||
-                  isDirectionDisabled(dir, hostControllerOnly, { outgoingAvailable })
+                  isDirectionDisabled(dir, hostControllerOnly || hostRemoteControlOff, {
+                    outgoingAvailable,
+                  })
                 }
                 hostIcon={host?.icon ?? "laptop"}
                 peerIcon={device.icon}
-                peerFirst={device.role === "phone" || device.role === "tablet"}
+                peerFirst={phoneStyleChoice}
                 label={directionLabel(dir)}
                 description={directionDescription(dir)}
               />
@@ -1008,40 +968,15 @@ export function ConnectDeviceDetailPanel({
       {/* Host ("This computer") Body: Controller-only switch + Windows WSL */}
       {device.role === "host" ? (
         <div className="flex flex-col">
-          {hasDesktopLocalToggle ? (
-            <div
-              id="local-environment"
-              className="flex items-center justify-between gap-4 px-4 pt-0.5 pb-4"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">
-                  <T>Only control other computers</T>
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  <T>
-                    When on, this computer won't run agents itself and other devices won't be able
-                    to reach it. Changing this restarts Bottega.
-                  </T>
-                </p>
-              </div>
-              <Switch
-                aria-label={gt`Only control other computers`}
-                checked={localDisabled}
-                onCheckedChange={(nextControllerOnly) =>
-                  setConfirmation({
-                    title: nextControllerOnly
-                      ? gt`Only control other computers?`
-                      : gt`Allow running agents on this computer again?`,
-                    description: nextControllerOnly
-                      ? gt`Bottega will restart. Running agents and terminals here will stop, and other devices won't be able to connect to this computer.`
-                      : gt`Bottega will restart so this computer can run agents and accept connections again.`,
-                    action: nextControllerOnly ? gt`Restart and turn on` : gt`Restart and turn off`,
-                    destructive: nextControllerOnly,
-                    run: () => onToggleControllerOnly(nextControllerOnly),
-                  })
-                }
-              />
-            </div>
+          {remoteControl ? (
+            <ConnectRemoteControlRow
+              state={remoteControl.state}
+              busy={remoteControl.busy}
+              unavailableReason={remoteControl.unavailableReason}
+              onTurnOn={remoteControl.onTurnOn}
+              onTurnOff={remoteControl.onTurnOff}
+              hostControllerOnly={hostControllerOnly}
+            />
           ) : null}
 
           <ConnectHostWslSection />

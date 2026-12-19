@@ -718,7 +718,6 @@
   "07e4b3fa9dab4118": "The people could not be read.",
   "07ec9dca9507f98f": "Replay a recorded turn",
   "07eef13e9bd59a25": "Add words, separated by commas",
-  "07f007e5d823731e": "It can use this computer, while it stays hidden from this computer's sidebar.",
   "07f0df035a3cea89": "Input requested",
   "07f8d431b51259fc": "Browser authorization",
   "080160002915c666": "Require approval for new devices",
@@ -1252,7 +1251,6 @@
   "0d1065ad89bd06ba": "Close selected tabs",
   "0d10fae8b000d03a": ["Assignees: ", ["names"]],
   "0d1271defa812dae": "Open keybindings.json",
-  "0d13c1f3bc4a4f9b": "Only it uses this computer",
   "0d152217ba893473": "Stopped by the provider",
   "0d15945149507ad6": [
     [
@@ -1268,6 +1266,7 @@
   "0d2352b97b8e75d9": "Status out of date",
   "0d28925bafe62ee3": "Open original",
   "0d2abe793e7a4c71": "Review and confirm your commit. Leave the message blank to auto-generate one.",
+  "0d2f34aa51a38484": "Could not turn off remote control.",
   "0d38cd39d91bbb34": ["Toggle ", ["tracker"], " details"],
   "0d3c18666db35887": ["Group actions for ", ["name"]],
   "0d400baa378cfc9f": "Spans at or above the configured slow-span threshold.",
@@ -1566,6 +1565,7 @@
   "10d51e27c7200d31": "Pop into separate window",
   "10da7d087cc8511f": "Close",
   "10daa080e8af2b4c": "Could not approve the worktree layout command.",
+  "10e1737acf9e6057": "Could not sync remote control state.",
   "10f133661b6c6ca9": "Copy Link: Right Panel or Thread",
   "10f20fe7ed18a8e2": "Cancel reply",
   "1101a5eddb2993e3": "machine glyph sidebar mac mini studio laptop desktop server cloud vm",
@@ -2122,6 +2122,7 @@
     ],
     " is in its own worktree, with a thread open on it."
   ],
+  "1693a33b6dff81b8": ["Could not sync remote control state: ", ["detail"]],
   "169deb753849aaea": ["Remove the ", ["provider"], " provider instance?"],
   "169f5097f7df38bc": [
     "Update ",
@@ -2452,6 +2453,7 @@
   "1a7a314358061da4": "bottega command",
   "1a8f76b3aee18b3c": "Checking current installation",
   "1a907c519adb2bd9": "No creations match your current filters.",
+  "1a91bf33c48f515f": "Turning off…",
   "1a91e028fcc66d25": "Try another network, or add a direct route such as a Tailscale address.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab7dd271817a331": "Reset delete confirmation to default",
@@ -2944,6 +2946,7 @@
   "1f78b910c2f0f606": "Streaming",
   "1f7a97cb2d7aeefd": "Navigation: Back",
   "1f7eedafdb6423d7": "Sending message",
+  "1f847d0199474ecb": "This computer only controls other computers.",
   "1f8486f9b5a75976": "Could not save usage access",
   "1f8735dafa3ab66d": "Failed",
   "1fa14cc049b3d8bc": ["Could not update ", ["environments"], "."],
@@ -3359,6 +3362,7 @@
   "23cc5aaa9124554a": "Command",
   "23d9cb78e50a71b5": "Could not disconnect agent session",
   "23deac1c3ab0c1ab": ["Could not set connection routes: ", ["cause"]],
+  "23e49546650db09c": "Turning off remote control timed out.",
   "23e7449cfd05fb45": "Choose folder",
   "23f99241c3cb2efc": "Saved with this theme and included when you export it. Web and desktop only. Rules that load remote files are ignored.",
   "23fe7d8dce85d3f8": [["value"], "h"],
@@ -3652,6 +3656,7 @@
   "26bb9bbd04ac2989": ["Hide where ", ["label"], " is used"],
   "26bd20e2cbd3dfe2": "Click “Add environment” to pair another environment, or connect one from Bottega Connect.",
   "26be4b5c77d7d068": "Instance ID must start with a letter and use only letters, digits, '-', or '_'.",
+  "26be606ed07ce818": ["Turn off remote control for ", ["device"], "?"],
   "26c256877c223c2e": "No account needed. Turning it on restarts Bottega.",
   "26cb6119cdefb0ca": [
     [
@@ -3824,7 +3829,6 @@
   "288031dec53431e0": [["hours"], "h"],
   "2880df3937daae2b": "This archive entry is unavailable.",
   "28846ef77c2a6f87": "Message not sent",
-  "28875cd6eba76276": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn Bottega Connect on.",
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "2890790b5ff604d4": [
     "Update Bottega on ",
@@ -4132,6 +4136,7 @@
       }
     ]
   ],
+  "2c0aa6f48ca6b6b4": "Turning on…",
   "2c0e14bf17abcc78": "Push notifications are disabled on this device.",
   "2c20a3b0099346e8": "Middle",
   "2c2103f711ffceb5": "Try sign-in in your browser",
@@ -4176,6 +4181,7 @@
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
   "2cbe9321e5d8acd4": "Auto-settle inactive threads",
   "2cc1ee6977e4b43a": "Approve the app on GitHub to finish signing in.",
+  "2cc5bdaf167a3eca": "Remote control is off on this computer, so this device can't reach it.",
   "2cca418a60f63106": "Active",
   "2cceb4a0925c8b62": "On",
   "2ccf231996dc89c2": "No trackers to read",
@@ -5646,6 +5652,7 @@
   "3a703b6967707a9a": "Unknown IndexedDB write error",
   "3a715cdd915d06c5": "Replay",
   "3a736de489f995bd": "Cost by type",
+  "3a759fb9ae9edef7": [["device"], " is disconnected from this computer."],
   "3a7c4d8b58c5c28b": "Show example",
   "3a7cb50c01031bdc": "Defines no workflows",
   "3a851981dc1fdfc4": "Every interval",
@@ -7836,7 +7843,6 @@
   "4eee0e126aaba815": "Dismiss Woke notification",
   "4ef02a5c2b548f20": ["Could not remove vcs refs: ", ["cause"]],
   "4ef14ea53a1ee0ae": "monitor",
-  "4ef6bf2be9e26ecb": "Disconnect it on this computer. You can turn it back on anytime.",
   "4f113bb0bc732b3d": "Clear",
   "4f22714726648d59": [
     "Apps like Poke and Claude run in the cloud. They need a public address to reach ",
@@ -7978,6 +7984,7 @@
   "4fe3f14368dcf0d5": ["Install Git from ", ["url"], " or with your package manager."],
   "4feb18d51be76d7b": "List linked environments",
   "4ff099da295322ea": "Worktree is clean. Make changes before committing.",
+  "4ff41e86b14dce74": "Remote control is off for this computer.",
   "4ffd62e969e2e7f8": "This repository has no labels.",
   "5002d941c547bd74": "Could not create the artifact.",
   "500714b9d5155e96": "Uses local memory",
@@ -9371,7 +9378,6 @@
   "5ea671b718c8311f": ["Expand ", ["name"]],
   "5eb790ca0f90e09a": "Allow the preview tunnel",
   "5eb8c8980296dbfb": "Next",
-  "5eb94b732fb11185": "Neither computer sees the other until you turn it back on here.",
   "5ecf4ad2b003c0c6": "Keep open",
   "5ed25b84783d8069": "These ticks are kept here, not on the host",
   "5ed7367e1d3779cb": ["Not connected: ", ["environments"]],
@@ -9530,6 +9536,7 @@
   ],
   "605d6aca9ffe186e": ["Set up ", ["desktop"], " capture"],
   "605ded004a2d1c82": "macOS can include local agents and their tools in Bottega’s memory total.",
+  "6062bf907c3245c3": "Turn off remote control?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Follow-up behavior",
   "6073fdce618424d0": "Failed to copy commit SHA to the clipboard.",
@@ -10338,6 +10345,7 @@
   "687716a9a272fdbc": ["Could not download ", ["name"]],
   "687d9e0b04e5d23e": "Add a comment",
   "687f81dd084a5ab0": "The rest of this diff could not be loaded.",
+  "688280f8a1e75025": "Turn off",
   "688481c7d3782a33": "New worktree",
   "68898ceffcc969e0": "Update available.",
   "68971afca27cd4c1": "Copy the link and open it in any browser.",
@@ -11560,7 +11568,6 @@
   "73b1134b02efda15": "Continue on another machine…",
   "73b40c54f292b3df": "No pull request on this branch yet.",
   "73b5306b70c02abc": "Loading pull requests…",
-  "73b702caf4d13712": "This computer can run projects and terminals on it.",
   "73b730302b8f5dda": "This ebook requires a reader that supports its DRM.",
   "73bdcde8e15c5551": "Unavailable selection",
   "73c1c19ec2b2398d": "Almost out of disk space",
@@ -11718,6 +11725,7 @@
   "74e399545dcd6c39": "Next Friday",
   "74edce5ae54a0c49": "Diff too large to display.",
   "74ef638b35b6ad6f": ["Bottega doesn't keep these settings: ", ["settings"], "."],
+  "74f1d3921fdf22c1": "Remote control",
   "74f297a7ce3240b7": "Could not cancel the run",
   "74f2a3cac928b01b": "Show all",
   "74f386d545336418": "Where your speech is turned into text.",
@@ -12512,8 +12520,8 @@
   "7baec0e91cb4ca72": "Next Monday",
   "7bb03b6223c421ed": "Warning background",
   "7bb1f03cc97c271a": "Failed to add project",
+  "7bb6892b74ef851f": "Could not turn off remote control for this computer:",
   "7bc4713b617218c1": "server",
-  "7bd1634b6e020ace": "Only this computer uses it",
   "7bd8c69e96c39d0f": "Clipboard API is unavailable while copying pull request link.",
   "7be755d463d8e89c": "Diff colors",
   "7becdc6f3255bcdb": "Sidebar: Toggle",
@@ -12761,6 +12769,7 @@
   "7ddf4a6c388df5f9": "Single",
   "7de1163e87f29054": "Relay timed out while contacting the environment endpoint.",
   "7de8abc5df9004cc": "Complete a run in this fork before merging it back",
+  "7de8d5a77f28b27d": "Remote control on",
   "7de91e99c8908488": "Open Settings -> Source control & issues to configure this provider.",
   "7de9d2f24736adbc": "Preview URL (optional)",
   "7df42b68a7c35187": ["Reconnecting: ", ["error"]],
@@ -15716,6 +15725,7 @@
   "9eaae4f44b451990": "Samples",
   "9eac33b5dfe37339": "Needs no sign-in. Every agent gets it.",
   "9eae463720500113": "Stored on the server.",
+  "9eaecd1fcf547b3f": ["Could not turn off remote control for ", ["device"], "."],
   "9eb22a422b56c8e6": [
     [
       "status",
@@ -16417,7 +16427,6 @@
   "a5437760533707ed": "Could not open a fresh composer",
   "a54a9f0d562e75b2": "Recursive",
   "a56008a20d8b5b26": "Load more comments",
-  "a56d7003f3dd79ee": "Both computers can see and work on each other's projects directly.",
   "a56f001b70acbcf6": "Import from",
   "a57764994115b134": "Your saved settings could not be loaded.",
   "a58258f8a6c82137": "Set up one agent to start.",
@@ -17100,6 +17109,7 @@
   "ac1779e153e2402e": "Not in use",
   "ac182180a73ea10e": "Sort & filter",
   "ac242b57dbfa5259": "Manage scheduled tasks",
+  "ac245c4960cbf7c3": "Devices using this computer will disconnect. This computer stays signed in to your account.",
   "ac28bbb4be426483": [["item"], " is back in its place."],
   "ac298836b1483a1a": [
     "Confirm on",
@@ -17230,6 +17240,7 @@
   "ad619d52847bf4fb": "Base branch changed. Refresh and confirm before merging.",
   "ad6392ce4488c5dc": "Use existing CLI",
   "ad678fb2019d377c": "Connect to a local or remote Bottega host to use Space. Base tables are saved per project in local SQLite databases and Open Artifact creations are saved locally; deleted items move to trash and can be undone.",
+  "ad6893fdc254fd5a": "Remote control off",
   "ad68fc61081a248e": "Cloud VM",
   "ad6907b318bff5ab": [
     "on ",
@@ -18124,6 +18135,7 @@
       "v": "v"
     }
   ],
+  "b50e93a8c0afa620": "Your phone, tablet, and other computers can use this computer.",
   "b518f642d2d413fa": [
     "Share a thread with a guest who watches live and sends messages you approve. Sign in and link this machine in",
     " ",
@@ -18692,6 +18704,7 @@
     },
     " cannot turn on agent delegation. Check permissions in Settings → Connect."
   ],
+  "bb9e65664f9f3f28": "Remote control is off on that computer. Turn it on there to use it.",
   "bba3fea528c14d4f": ["Move this command to the front of the queue (", ["shortcut"], ")"],
   "bba997742bff6876": "Medium",
   "bbb056dfb2f5537f": "Artifacts",
@@ -20786,6 +20799,7 @@
   "cfb5a6c51e948b3f": "This link does not say which run this is from.",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
   "cfbdf75fdb0c8102": "Custom frontend",
+  "cfbe5618d2389501": ["Remote control is off for ", ["device"], "."],
   "cfc0a563a750ab00": "Invalid run time",
   "cfc3016eac06d8e0": "Full control",
   "cfc3f175863ddf0f": "Stopped",
@@ -20849,6 +20863,7 @@
   "d0615e8d78797816": ["Could not create the ", ["label"], " repository"],
   "d06916c7f844b313": ["Delete ", ["file"], "? The workflows it defines can no longer be started."],
   "d06cdbf2d15062e4": "Pick a time.",
+  "d07123b1c3107dc0": "Turn off its remote control",
   "d07e2b7e8fb4477a": "The file could not be loaded. Reconnect and try again.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "d09775b3946ffc98": "Assembly",
@@ -22623,6 +22638,7 @@
   "e24e37b097fc521a": ["Open in ", ["editor"]],
   "e250dd3ecc9f364a": ["Open parent thread: ", ["title"]],
   "e25a7a45eabb4287": "Custom color",
+  "e267badb2ef98be0": "When on, your phone, tablet, and other computers can use this computer.",
   "e26efca047ed0020": "Font preview",
   "e274c08be3f8a92b": "Unable to load audio.",
   "e27927a14d0cbb8a": "Add a title, prompt, project, and model.",
@@ -23392,7 +23408,6 @@
   "ea08337bcadd35b4": "No fonts found.",
   "ea08b989910e23f7": "Enter the full owner/repository name.",
   "ea0e4080a997ec01": ["Could not remove thread: ", ["cause"]],
-  "ea1923f9aa651c30": "This computer can use it, while it cannot connect back to this computer.",
   "ea1c80c93d70dc13": [
     [
       "status",
@@ -23998,6 +24013,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Raised surface",
+  "eee9bfd3ff6b850d": "Could not turn off remote control for this computer.",
   "eee9cceb562f819c": "Couldn't change this setting.",
   "eeefe1e9227bbfae": "This connection needs permission to write source control and add projects.",
   "ef01f3dbff322a51": ["Sort and filter models: ", ["sort"], ", downloaded only"],
@@ -24030,6 +24046,7 @@
   "ef680014dbe0b225": "Objects",
   "ef734a83cd2b189e": "It will be back in the composer once the question is answered.",
   "ef7d949a7115d9aa": "capture accessibility data text UI structure elements privacy omit agent context",
+  "ef7e366bd30cd4d4": "Your devices will no longer be able to use it. It stays signed in to your account. To turn remote control back on, use that computer.",
   "ef7f1a8e77e6e07d": [
     [
       "count",
@@ -24301,6 +24318,7 @@
   "f24a9891c7178b0b": "Change theme",
   "f25b6d65dd158045": "Machine to add the project to",
   "f25f86888fdd2484": "Show accessibility JSON",
+  "f2694c0153bde638": "Connect again",
   "f26f56b87cc55f5d": "Queued message is no longer queued",
   "f26ff5861e819ae9": "More providers",
   "f27e279e67a9c931": "Backend added",
@@ -24700,7 +24718,6 @@
   "f7282949d5f19ab0": "It disconnects right away. It needs a new pairing code to connect again.",
   "f73a8436ffb6d9d8": "Squash merge",
   "f73cafb0c66c7b0e": "Assigned to me",
-  "f73d2722e9143ae1": "Both ways",
   "f747f15315fb3022": "Create an API token",
   "f74bda2f439dc17e": [
     "This device's access to ",
@@ -24712,7 +24729,6 @@
   "f74db2a7ffe4b455": "Created for these cookies",
   "f7551c16659295e4": ["Comments (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH verification required",
-  "f7722690c988558f": "Used by this computer",
   "f77ac1fe59643605": "Headers must be valid JSON.",
   "f77d000c0710f066": "Turn on",
   "f77d30c985bd2f19": "Open",
@@ -25088,6 +25104,7 @@
   "fb451f7b6ea0f82a": ["Restore ", ["title"]],
   "fb46d4e1b2737a47": "Join this computer",
   "fb4b8ea4d23ff2ea": ["Bottega ", ["version"]],
+  "fb56d229e5639026": "Remote control",
   "fb581dbaf544ca9c": [
     [
       "term",

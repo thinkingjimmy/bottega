@@ -1280,6 +1280,15 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
+    // bottega: After the account turns this computer's remote control off elsewhere, the client
+    // asks the host to converge now instead of waiting for the relay's notice.
+    HttpApiEndpoint.post("syncRemoteControl", "/api/connect/remote-control/sync", {
+      headers: OptionalBearerHeaders,
+      success: EnvironmentCloudLinkStateResult,
+      error: EnvironmentHttpCloudErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
     HttpApiEndpoint.post("unlink", "/api/connect/unlink", {
       headers: OptionalBearerHeaders,
       success: EnvironmentCloudRelayConfigResult,

@@ -1,3 +1,4 @@
+import { type EnvironmentId } from "@t3tools/contracts";
 import {
   createAtomCommandScheduler,
   createRuntimeCommand,
@@ -10,6 +11,8 @@ import {
   readCloudLinkState,
   type CloudLinkMode,
   type CloudLinkTarget,
+  syncCloudRemoteControl,
+  turnOffCloudRemoteControl,
   unlinkEnvironmentFromCloud,
   updateCloudPreferences,
 } from "./linkEnvironment";
@@ -58,4 +61,17 @@ export const checkReachability = createRuntimeCommand(connectionAtomRuntime, {
 export const readLinkState = createRuntimeCommand(connectionAtomRuntime, {
   label: "web:cloud:read-link-state",
   execute: (input: { readonly target: CloudLinkTarget }) => readCloudLinkState(input),
+});
+
+// bottega: remote control turn-off goes to the relay first; the host sync converges this computer now.
+export const turnOffRemoteControl = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:cloud:turn-off-remote-control",
+  execute: (input: { readonly clerkToken: string; readonly environmentId: EnvironmentId }) =>
+    turnOffCloudRemoteControl(input),
+});
+
+export const syncRemoteControl = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:cloud:sync-remote-control",
+  concurrency: cloudLinkConcurrency,
+  execute: (input: { readonly target: CloudLinkTarget }) => syncCloudRemoteControl(input),
 });

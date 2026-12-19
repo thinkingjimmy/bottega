@@ -101,6 +101,8 @@ export const ManagedRelayRequestAction = Schema.Literals([
   "create relay environment link challenge",
   "link relay environment",
   "unlink relay environment",
+  // bottega: remote control can be turned off from another device of the account.
+  "turn off relay environment remote control",
   "get relay environment status",
   "connect relay environment",
   "register relay mobile device",
@@ -123,6 +125,8 @@ export const ManagedRelayRequestActivity = Schema.Literals([
   "Relay environment link challenge",
   "Relay environment linking",
   "Relay environment unlinking",
+  // bottega: remote control can be turned off from another device of the account.
+  "Relay environment remote control shutdown",
   "Relay environment status request",
   "Relay environment connection",
   "Relay mobile device registration",
@@ -145,6 +149,8 @@ const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   "Relay environment link challenge": msg("Relay environment link challenge timed out."),
   "Relay environment linking": msg("Relay environment linking timed out."),
   "Relay environment unlinking": msg("Relay environment unlinking timed out."),
+  // bottega: Remote control shutdown is a Bottega Connect activity.
+  "Relay environment remote control shutdown": msg("Turning off remote control timed out."),
   "Relay environment status request": msg("Relay environment status request timed out."),
   "Relay environment connection": msg("Relay environment connection timed out."),
   "Relay mobile device registration": msg("Relay mobile device registration timed out."),
@@ -218,6 +224,11 @@ const REQUEST_FAILED_TEXT: Record<
   "unlink relay environment": {
     failed: msg("Could not unlink relay environment."),
     failedWithDetail: msg("Could not unlink relay environment:"),
+  },
+  // bottega: Remote control shutdown is a Bottega Connect activity.
+  "turn off relay environment remote control": {
+    failed: msg("Could not turn off remote control for this computer."),
+    failedWithDetail: msg("Could not turn off remote control for this computer:"),
   },
   "get relay environment status": {
     failed: msg("Could not get relay environment status."),
@@ -421,6 +432,11 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
       readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
+    // bottega: remote control can be turned off from another device of the account.
+    readonly turnOffEnvironmentRemoteControl: (input: {
+      readonly clerkToken: string;
+      readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
+    }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
     readonly getT3ChatLink: (input: {
       readonly clerkToken: string;
     }) => Effect.Effect<RelayT3ChatLinkResponse, ManagedRelayClientError>;
@@ -602,6 +618,10 @@ function disabledManagedRelayClient(relayUrl: string): ManagedRelayClient["Servi
     ),
     linkEnvironment: unavailable("clientRuntime.managedRelay.linkEnvironment"),
     unlinkEnvironment: unavailable("clientRuntime.managedRelay.unlinkEnvironment"),
+    // bottega: Remote control shutdown is a Bottega Connect activity.
+    turnOffEnvironmentRemoteControl: unavailable(
+      "clientRuntime.managedRelay.turnOffEnvironmentRemoteControl",
+    ),
     getT3ChatLink: unavailable("clientRuntime.managedRelay.getT3ChatLink"),
     listHostRequests: unavailable("clientRuntime.managedRelay.listHostRequests"),
     approveHostRequest: unavailable("clientRuntime.managedRelay.approveHostRequest"),
@@ -953,6 +973,18 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
           timeoutRelayRequest("Relay environment unlinking"),
         );
     }, Effect.withSpan("clientRuntime.managedRelay.unlinkEnvironment")),
+    // bottega: Remote control shutdown is a Bottega Connect activity.
+    turnOffEnvironmentRemoteControl: Effect.fnUntraced(function* (input) {
+      return yield* client.client
+        .turnOffEnvironmentRemoteControl({
+          headers: bearerHeaders(input.clerkToken),
+          params: { environmentId: input.environmentId },
+        })
+        .pipe(
+          Effect.mapError(relayRequestError("turn off relay environment remote control")),
+          timeoutRelayRequest("Relay environment remote control shutdown"),
+        );
+    }, Effect.withSpan("clientRuntime.managedRelay.turnOffEnvironmentRemoteControl")),
     listHostRequests: Effect.fnUntraced(function* (input) {
       return yield* client.client
         .listHostRequests({ headers: bearerHeaders(input.clerkToken) })

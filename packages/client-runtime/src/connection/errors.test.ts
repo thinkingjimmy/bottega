@@ -36,7 +36,8 @@ describe("mapManagedRelayError", () => {
     expect(mapConnectRefusal("endpoint_provider_not_managed")).toMatchObject({
       _tag: "ConnectionBlockedError",
       reason: "permission",
-      detail: expect.stringContaining("turn Bottega Connect on"),
+      // bottega: a non-managed endpoint is a computer whose remote control is off.
+      detail: expect.stringContaining("Remote control is off on that computer"),
     });
     expect(mapConnectRefusal(undefined)).toMatchObject({
       _tag: "ConnectionBlockedError",

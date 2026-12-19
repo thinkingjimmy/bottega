@@ -2028,6 +2028,7 @@
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Voraussetzungen",
   "23dc270deff392c9": "Rechten Bereich öffnen",
+  "23e49546650db09c": "Das Deaktivieren der Fernsteuerung hat zu lange gedauert.",
   "23f502eecfad76da": "Autor-Filter schließen",
   "24072b0c95f5549b": [
     {
@@ -2304,7 +2305,6 @@
   ],
   "285a81db1c306669": "Erledigt-Status konnte nicht aufgehoben werden",
   "287c3a4af473530e": "Doku",
-  "28875cd6eba76276": "Diese Umgebung ist nur zum Veröffentlichen von Agentenaktivität verknüpft und kann daher keine Verbindungen annehmen. Öffne auf diesem Computer Einstellungen > Freigabe & Zugriff und aktiviere Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (Setup)"],
   "288deff2475e5b17": ["Issue-Tracker · ", ["environment"]],
   "2890790b5ff604d4": [
@@ -4509,6 +4509,7 @@
   ],
   "4feb18d51be76d7b": "Verknüpfte Umgebungen auflisten",
   "4ff099da295322ea": "Der Worktree ist sauber. Nimm Änderungen vor, bevor du committest.",
+  "4ff41e86b14dce74": "Die Fernsteuerung ist für diesen Computer deaktiviert.",
   "500858aa642a94f8": "Anbieter und Nutzungsquellen konfigurieren, installieren, anmelden und aktualisieren.",
   "500efdf4bc3af91f": "Für Geräte im lokalen Netzwerk oder Tailnet. Zugangsdaten bleiben auf deinem Computer.",
   "5012753505e77a68": "Eingabe",
@@ -6998,6 +6999,7 @@
   "7baeba88b961ec4c": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "7baec0e91cb4ca72": "Nächsten Montag",
   "7bb15878b4ca3ccb": "Ultraschnell",
+  "7bb6892b74ef851f": "Die Fernsteuerung für diesen Computer konnte nicht deaktiviert werden:",
   "7bbe0419bcc804fa": "Thread konnte nicht umbenannt werden",
   "7bd4bc60d5154717": "Änderungen werden geladen",
   "7bfe6d72241ff293": "Filter",
@@ -10904,6 +10906,7 @@
   "bb85590a7cccb3ff": "Kein Git-Repository",
   "bb8698c0e44c263e": "Bottega-Thread starten",
   "bb92b468263bf828": "Der Autorisierungsschlüssel der Umgebung konnte nicht geladen werden.",
+  "bb9e65664f9f3f28": "Die Fernsteuerung ist auf dem anderen Computer deaktiviert. Aktivieren Sie sie dort, um ihn zu verwenden.",
   "bba28cfada090552": "Ein Schritt ist fehlgeschlagen.",
   "bba997742bff6876": "Mittel",
   "bbb056dfb2f5537f": "Artefakte",
@@ -14092,6 +14095,7 @@
       "v": "v"
     }
   ],
+  "eee9bfd3ff6b850d": "Die Fernsteuerung für diesen Computer konnte nicht deaktiviert werden.",
   "ef0966762e0bc8a2": [["host"], " nicht erreichbar"],
   "ef14eca641b5417e": "Remote-Verbindung",
   "ef18889a17246e0b": "transkription",

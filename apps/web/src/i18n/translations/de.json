@@ -715,7 +715,6 @@
   "07e4b3fa9dab4118": "Die Personen konnten nicht gelesen werden.",
   "07ec9dca9507f98f": "Eine aufgezeichnete Runde abspielen",
   "07eef13e9bd59a25": "Wörter hinzufügen, durch Kommas getrennt",
-  "07f007e5d823731e": "It can use this computer, while it stays hidden from this computer's sidebar.",
   "07f0df035a3cea89": "Eingabe angefordert",
   "07f8d431b51259fc": "Browser-Autorisierung",
   "080160002915c666": "Genehmigung für neue Geräte verlangen",
@@ -1261,7 +1260,6 @@
   "0d1065ad89bd06ba": "Ausgewählte Tabs schließen",
   "0d10fae8b000d03a": ["Zugewiesene Personen: ", ["names"]],
   "0d1271defa812dae": "keybindings.json öffnen",
-  "0d13c1f3bc4a4f9b": "Only it uses this computer",
   "0d152217ba893473": "Vom Anbieter gestoppt",
   "0d15945149507ad6": [
     [
@@ -1277,6 +1275,7 @@
   "0d2352b97b8e75d9": "Status veraltet",
   "0d28925bafe62ee3": "Original öffnen",
   "0d2abe793e7a4c71": "Prüfe und bestätige deinen Commit. Lass die Nachricht leer, um eine automatisch zu erzeugen.",
+  "0d2f34aa51a38484": "Die Fernsteuerung konnte nicht deaktiviert werden.",
   "0d38cd39d91bbb34": ["Details zu ", ["tracker"], " ein-/ausblenden"],
   "0d3c18666db35887": ["Gruppenaktionen für ", ["name"]],
   "0d400baa378cfc9f": "Spans ab dem eingestellten Schwellenwert für langsame Spans.",
@@ -1584,6 +1583,7 @@
   "10d51e27c7200d31": "In separates Fenster auslagern",
   "10da7d087cc8511f": "Schließen",
   "10daa080e8af2b4c": "Der Worktree-Layout-Befehl konnte nicht genehmigt werden.",
+  "10e1737acf9e6057": "Der Status der Fernsteuerung konnte nicht synchronisiert werden.",
   "10f133661b6c6ca9": "Link kopieren: Rechtes Panel oder Thread",
   "10f20fe7ed18a8e2": "Antwort abbrechen",
   "1101a5eddb2993e3": "rechner symbol seitenleiste mac mini studio laptop desktop server cloud vm",
@@ -2138,6 +2138,10 @@
       }
     ]
   ],
+  "1693a33b6dff81b8": [
+    "Der Status der Fernsteuerung konnte nicht synchronisiert werden: ",
+    ["detail"]
+  ],
   "169deb753849aaea": ["Die Anbieterinstanz ", ["provider"], " entfernen?"],
   "169f5097f7df38bc": [
     [
@@ -2476,6 +2480,7 @@
   "1a7a314358061da4": "bottega-Befehl",
   "1a8f76b3aee18b3c": "Aktuelle Installation wird geprüft",
   "1a907c519adb2bd9": "Keine Werke entsprechen den aktuellen Filtern.",
+  "1a91bf33c48f515f": "Wird deaktiviert…",
   "1a91e028fcc66d25": "Versuche ein anderes Netzwerk oder füge eine direkte Route hinzu, etwa eine Tailscale-Adresse.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab7dd271817a331": "Bestätigung beim Löschen auf Standard zurücksetzen",
@@ -2978,6 +2983,7 @@
   "1f78b910c2f0f606": "Streaming",
   "1f7a97cb2d7aeefd": "Navigation: Zurück",
   "1f7eedafdb6423d7": "Nachricht wird gesendet",
+  "1f847d0199474ecb": "Dieser Computer steuert nur andere Computer.",
   "1f8486f9b5a75976": "Nutzungszugriff konnte nicht gespeichert werden",
   "1f8735dafa3ab66d": "Fehlgeschlagen",
   "1fa14cc049b3d8bc": [["environments"], " konnte nicht aktualisiert werden."],
@@ -3395,6 +3401,7 @@
   "23cc5aaa9124554a": "Befehl",
   "23d9cb78e50a71b5": "Agentensitzung konnte nicht getrennt werden",
   "23deac1c3ab0c1ab": ["Verbindungsrouten konnten nicht festgelegt werden: ", ["cause"]],
+  "23e49546650db09c": "Das Deaktivieren der Fernsteuerung hat zu lange gedauert.",
   "23e7449cfd05fb45": "Ordner auswählen",
   "23f99241c3cb2efc": "Wird mit diesem Design gespeichert und beim Export mitgenommen. Nur Web und Desktop. Regeln, die entfernte Dateien laden, werden ignoriert.",
   "23fe7d8dce85d3f8": [["value"], " Std."],
@@ -3701,6 +3708,7 @@
   "26bb9bbd04ac2989": ["Ausblenden, wo ", ["label"], " verwendet wird"],
   "26bd20e2cbd3dfe2": "Klicke auf „Umgebung hinzufügen“, um eine weitere Umgebung zu koppeln, oder verbinde eine über Bottega Connect.",
   "26be4b5c77d7d068": "Die Instanz-ID muss mit einem Buchstaben beginnen und darf nur Buchstaben, Ziffern, '-' oder '_' enthalten.",
+  "26be606ed07ce818": ["Fernsteuerung für ", ["device"], " deaktivieren?"],
   "26c256877c223c2e": "Kein Konto nötig. Beim Einschalten startet Bottega neu.",
   "26cb6119cdefb0ca": [
     [
@@ -3876,7 +3884,6 @@
   "288031dec53431e0": [["hours"], " Std."],
   "2880df3937daae2b": "Dieser Archiveintrag ist nicht verfügbar.",
   "28846ef77c2a6f87": "Nachricht nicht gesendet",
-  "28875cd6eba76276": "Diese Umgebung ist nur zum Veröffentlichen von Agentenaktivität verknüpft und kann daher keine Verbindungen annehmen. Öffne auf diesem Computer Einstellungen > Freigabe & Zugriff und aktiviere Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (Setup)"],
   "2890790b5ff604d4": [
     "Aktualisiere Bottega auf ",
@@ -4186,6 +4193,7 @@
       }
     ]
   ],
+  "2c0aa6f48ca6b6b4": "Wird aktiviert…",
   "2c0e14bf17abcc78": "Push-Benachrichtigungen sind auf diesem Gerät deaktiviert.",
   "2c20a3b0099346e8": "Mitte",
   "2c2103f711ffceb5": "Anmeldung im Browser versuchen",
@@ -4234,6 +4242,7 @@
   "2cab5cc58b8bf952": "Die Versionen der Geräte-Tools wurden nicht geprüft.",
   "2cbe9321e5d8acd4": "Inaktive Threads automatisch erledigen",
   "2cc1ee6977e4b43a": "Genehmige die App auf GitHub, um die Anmeldung abzuschließen.",
+  "2cc5bdaf167a3eca": "Die Fernsteuerung ist auf diesem Computer deaktiviert, daher kann dieses Gerät ihn nicht erreichen.",
   "2cca418a60f63106": "Aktiv",
   "2cceb4a0925c8b62": "An",
   "2ccf231996dc89c2": "Keine Tracker zum Lesen",
@@ -5719,6 +5728,7 @@
   "3a703b6967707a9a": "Unbekannter IndexedDB-Schreibfehler",
   "3a715cdd915d06c5": "Wiederholen",
   "3a736de489f995bd": "Kosten nach Typ",
+  "3a759fb9ae9edef7": [["device"], " ist von diesem Computer getrennt."],
   "3a7c4d8b58c5c28b": "Beispiel anzeigen",
   "3a7cb50c01031bdc": "Definiert keine Workflows",
   "3a851981dc1fdfc4": "In einem Intervall",
@@ -7964,7 +7974,6 @@
   "4eee0e126aaba815": "Aufgeweckt-Hinweis schließen",
   "4ef02a5c2b548f20": ["VCS-Refs konnten nicht entfernt werden: ", ["cause"]],
   "4ef14ea53a1ee0ae": "Monitor",
-  "4ef6bf2be9e26ecb": "Auf diesem Computer trennen. Du kannst es jederzeit wieder aktivieren.",
   "4f113bb0bc732b3d": "Zurücksetzen",
   "4f22714726648d59": [
     "Apps wie Poke und Claude laufen in der Cloud. Sie brauchen eine öffentliche Adresse, um ",
@@ -8110,6 +8119,7 @@
   "4fe3f14368dcf0d5": ["Installiere Git von ", ["url"], " oder mit deinem Paketmanager."],
   "4feb18d51be76d7b": "Verknüpfte Umgebungen auflisten",
   "4ff099da295322ea": "Der Worktree ist sauber. Nimm Änderungen vor, bevor du committest.",
+  "4ff41e86b14dce74": "Die Fernsteuerung ist für diesen Computer deaktiviert.",
   "4ffd62e969e2e7f8": "Dieses Repository hat keine Labels.",
   "5002d941c547bd74": "Das Werk konnte nicht erstellt werden.",
   "500714b9d5155e96": "Uses local memory",
@@ -9534,7 +9544,6 @@
   "5ea671b718c8311f": [["name"], " ausklappen"],
   "5eb790ca0f90e09a": "Vorschau-Tunnel erlauben",
   "5eb8c8980296dbfb": "Weiter",
-  "5eb94b732fb11185": "Keiner der Computer sieht den anderen, bis du ihn hier wieder aktivierst.",
   "5ecf4ad2b003c0c6": "Geöffnet lassen",
   "5ed25b84783d8069": "Diese Häkchen werden hier gespeichert, nicht auf dem Host",
   "5ed7367e1d3779cb": ["Nicht verbunden: ", ["environments"]],
@@ -9691,6 +9700,7 @@
   ],
   "605d6aca9ffe186e": ["Aufnahme für ", ["desktop"], " einrichten"],
   "605ded004a2d1c82": "macOS kann lokale Agenten und ihre Tools zum Speicherverbrauch von Bottega zählen.",
+  "6062bf907c3245c3": "Fernsteuerung deaktivieren?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Verhalten bei Folgenachrichten",
   "6073fdce618424d0": "Commit-SHA konnte nicht in die Zwischenablage kopiert werden.",
@@ -10491,6 +10501,7 @@
   "687716a9a272fdbc": [["name"], " konnte nicht heruntergeladen werden"],
   "687d9e0b04e5d23e": "Kommentar hinzufügen",
   "687f81dd084a5ab0": "Der Rest dieses Diffs konnte nicht geladen werden.",
+  "688280f8a1e75025": "Deaktivieren",
   "688481c7d3782a33": "Neuer Worktree",
   "68898ceffcc969e0": "Update verfügbar.",
   "68971afca27cd4c1": "Kopiere den Link und öffne ihn in einem beliebigen Browser.",
@@ -11762,7 +11773,6 @@
   "73b1134b02efda15": "Auf einem anderen Rechner fortsetzen…",
   "73b40c54f292b3df": "Noch kein Pull Request auf diesem Branch.",
   "73b5306b70c02abc": "Pull Requests werden geladen…",
-  "73b702caf4d13712": "This computer can run projects and terminals on it.",
   "73b730302b8f5dda": "Dieses E-Book benötigt ein Lesegerät, das sein DRM unterstützt.",
   "73bdcde8e15c5551": "Auswahl nicht verfügbar",
   "73c1c19ec2b2398d": "Speicherplatz fast voll",
@@ -11918,6 +11928,7 @@
   "74e399545dcd6c39": "Nächsten Freitag",
   "74edce5ae54a0c49": "Der Diff ist zu groß zum Anzeigen.",
   "74ef638b35b6ad6f": ["Diese Einstellungen übernimmt Bottega nicht: ", ["settings"], "."],
+  "74f1d3921fdf22c1": "Fernsteuerung",
   "74f297a7ce3240b7": "Die Ausführung konnte nicht abgebrochen werden",
   "74f2a3cac928b01b": "Alle anzeigen",
   "74f386d545336418": "Wo deine Sprache in Text umgewandelt wird.",
@@ -12720,8 +12731,8 @@
   "7baec0e91cb4ca72": "Nächsten Montag",
   "7bb03b6223c421ed": "Warnungshintergrund",
   "7bb1f03cc97c271a": "Projekt konnte nicht hinzugefügt werden",
+  "7bb6892b74ef851f": "Die Fernsteuerung für diesen Computer konnte nicht deaktiviert werden:",
   "7bc4713b617218c1": "Server",
-  "7bd1634b6e020ace": "Only this computer uses it",
   "7bd8c69e96c39d0f": "Die Zwischenablage-API ist beim Kopieren des Pull-Request-Links nicht verfügbar.",
   "7be755d463d8e89c": "Diff-Farben",
   "7becdc6f3255bcdb": "Seitenleiste: Umschalten",
@@ -12968,6 +12979,7 @@
   "7ddf4a6c388df5f9": "Einzeln",
   "7de1163e87f29054": "Zeitüberschreitung des Relays beim Kontaktieren des Endpunkts der Umgebung.",
   "7de8abc5df9004cc": "Schließe einen Lauf in diesem Fork ab, bevor du ihn zurückführst",
+  "7de8d5a77f28b27d": "Fernsteuerung aktiviert",
   "7de91e99c8908488": "Öffne Einstellungen -> Versionskontrolle & Issues, um diesen Anbieter zu konfigurieren.",
   "7de9d2f24736adbc": "Vorschau-URL (optional)",
   "7df42b68a7c35187": ["Verbindung wird wiederhergestellt: ", ["error"]],
@@ -15958,6 +15970,7 @@
   "9eaae4f44b451990": "Messwerte",
   "9eac33b5dfe37339": "Braucht keine Anmeldung. Jeder Agent erhält ihn.",
   "9eae463720500113": "Auf dem Server gespeichert.",
+  "9eaecd1fcf547b3f": ["Die Fernsteuerung für ", ["device"], " konnte nicht deaktiviert werden."],
   "9eb22a422b56c8e6": [
     [
       "status",
@@ -16663,7 +16676,6 @@
   "a5437760533707ed": "Ein neues Eingabefeld konnte nicht geöffnet werden",
   "a54a9f0d562e75b2": "Rekursiv",
   "a56008a20d8b5b26": "Weitere Kommentare laden",
-  "a56d7003f3dd79ee": "Both computers can see and work on each other's projects directly.",
   "a56f001b70acbcf6": "Importieren aus",
   "a57764994115b134": "Deine gespeicherten Einstellungen konnten nicht geladen werden.",
   "a58258f8a6c82137": "Richte einen Agenten ein, um zu starten.",
@@ -17355,6 +17367,7 @@
   "ac1779e153e2402e": "Nicht in Verwendung",
   "ac182180a73ea10e": "Sortieren & filtern",
   "ac242b57dbfa5259": "Geplante Aufgaben verwalten",
+  "ac245c4960cbf7c3": "Geräte, die diesen Computer verwenden, werden getrennt. Dieser Computer bleibt in Ihrem Konto angemeldet.",
   "ac28bbb4be426483": [["item"], " ist wieder an seinem Platz."],
   "ac298836b1483a1a": [
     "Bestätige auf",
@@ -17492,6 +17505,7 @@
   "ad619d52847bf4fb": "Der Ziel-Branch hat sich geändert. Aktualisieren und vor dem Mergen bestätigen.",
   "ad6392ce4488c5dc": "Vorhandene CLI verwenden",
   "ad678fb2019d377c": "Verbinde dich mit einem lokalen oder entfernten Bottega-Host, um Space zu nutzen. Base-Tabellen werden pro Projekt in lokalen SQLite-Datenbanken und Open Artifact-Werke lokal gespeichert; gelöschte Elemente wandern in den Papierkorb und können wiederhergestellt werden.",
+  "ad6893fdc254fd5a": "Fernsteuerung deaktiviert",
   "ad68fc61081a248e": "Cloud-VM",
   "ad6907b318bff5ab": [
     "auf ",
@@ -18411,6 +18425,7 @@
       "v": "v"
     }
   ],
+  "b50e93a8c0afa620": "Ihr Telefon, Tablet und andere Computer können diesen Computer verwenden.",
   "b518f642d2d413fa": [
     "Teile einen Thread mit einem Gast, der ihn live im Browser verfolgt und Nachrichten sendet, die du genehmigst. Erfordert Bottega Connect: Melde dich an und verknüpfe diesen Rechner unter",
     " ",
@@ -18989,6 +19004,7 @@
     },
     " kann die Agenten-Delegierung nicht aktivieren. Prüfe die Berechtigungen unter Einstellungen → Verbinden."
   ],
+  "bb9e65664f9f3f28": "Die Fernsteuerung ist auf dem anderen Computer deaktiviert. Aktivieren Sie sie dort, um ihn zu verwenden.",
   "bba3fea528c14d4f": [
     "Diesen Befehl an den Anfang der Warteschlange verschieben (",
     ["shortcut"],
@@ -21107,6 +21123,7 @@
   "cfb5a6c51e948b3f": "Dieser Link nennt nicht die Ausführung, aus der das stammt.",
   "cfbbe439fd61d6dd": "Zu verbindendes ChatGPT-Konto",
   "cfbdf75fdb0c8102": "Eigenes Frontend",
+  "cfbe5618d2389501": ["Die Fernsteuerung für ", ["device"], " ist deaktiviert."],
   "cfc0a563a750ab00": "Ungültige Ausführungszeit",
   "cfc3016eac06d8e0": "Volle Kontrolle",
   "cfc3f175863ddf0f": "Gestoppt",
@@ -21173,6 +21190,7 @@
     " löschen? Die darin definierten Workflows können dann nicht mehr gestartet werden."
   ],
   "d06cdbf2d15062e4": "Wähle eine Uhrzeit.",
+  "d07123b1c3107dc0": "Fernsteuerung dieses Geräts deaktivieren",
   "d07e2b7e8fb4477a": "Die Datei konnte nicht geladen werden. Verbinde dich erneut und versuch es noch einmal.",
   "d08ccb18ce9f350f": "Die HTTP-Verbindung der Umgebung ist nicht bereit.",
   "d09775b3946ffc98": "Assembly",
@@ -22984,6 +23002,7 @@
   "e24e37b097fc521a": ["In ", ["editor"], " öffnen"],
   "e250dd3ecc9f364a": ["Übergeordneten Thread öffnen: ", ["title"]],
   "e25a7a45eabb4287": "Eigene Farbe",
+  "e267badb2ef98be0": "Wenn aktiviert, können Ihr Telefon, Tablet und andere Computer diesen Computer verwenden.",
   "e26efca047ed0020": "Schriftvorschau",
   "e274c08be3f8a92b": "Audio kann nicht geladen werden.",
   "e27927a14d0cbb8a": "Füge einen Titel, einen Prompt, ein Projekt und ein Modell hinzu.",
@@ -23759,7 +23778,6 @@
   "ea08337bcadd35b4": "Keine Schriften gefunden.",
   "ea08b989910e23f7": "Gib den vollständigen Namen im Format Besitzer/Repository ein.",
   "ea0e4080a997ec01": ["Thread konnte nicht entfernt werden: ", ["cause"]],
-  "ea1923f9aa651c30": "This computer can use it, while it cannot connect back to this computer.",
   "ea1c80c93d70dc13": [
     [
       "status",
@@ -24349,6 +24367,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Erhöhte Oberfläche",
+  "eee9bfd3ff6b850d": "Die Fernsteuerung für diesen Computer konnte nicht deaktiviert werden.",
   "eee9cceb562f819c": "Diese Einstellung konnte nicht geändert werden.",
   "eeefe1e9227bbfae": "Diese Verbindung braucht die Berechtigung, in die Versionskontrolle zu schreiben und Projekte hinzuzufügen.",
   "ef01f3dbff322a51": ["Modelle sortieren und filtern: ", ["sort"], ", nur heruntergeladene"],
@@ -24385,6 +24404,7 @@
   "ef680014dbe0b225": "Objekte",
   "ef734a83cd2b189e": "Er kehrt ins Eingabefeld zurück, sobald die Frage beantwortet ist.",
   "ef7d949a7115d9aa": "aufnahme barrierefreiheit daten text ui struktur elemente datenschutz weglassen agent kontext",
+  "ef7e366bd30cd4d4": "Ihre Geräte können ihn dann nicht mehr verwenden. Er bleibt in Ihrem Konto angemeldet. Um die Fernsteuerung wieder zu aktivieren, verwenden Sie den anderen Computer.",
   "ef7f1a8e77e6e07d": [
     [
       "count",
@@ -24656,6 +24676,7 @@
   "f24a9891c7178b0b": "Design ändern",
   "f25b6d65dd158045": "Rechner, dem das Projekt hinzugefügt wird",
   "f25f86888fdd2484": "Barrierefreiheits-JSON anzeigen",
+  "f2694c0153bde638": "Erneut verbinden",
   "f26f56b87cc55f5d": "Die Nachricht ist nicht mehr in der Warteschlange",
   "f26ff5861e819ae9": "Weitere Anbieter",
   "f27e279e67a9c931": "Backend hinzugefügt",
@@ -25075,7 +25096,6 @@
   "f7282949d5f19ab0": "Es wird sofort getrennt. Zum erneuten Verbinden ist ein neuer Kopplungscode nötig.",
   "f73a8436ffb6d9d8": "Squash-Merge",
   "f73cafb0c66c7b0e": "Mir zugewiesen",
-  "f73d2722e9143ae1": "Both ways",
   "f747f15315fb3022": "API-Token erstellen",
   "f74bda2f439dc17e": [
     "Der Zugriff dieses Geräts auf ",
@@ -25087,7 +25107,6 @@
   "f74db2a7ffe4b455": "Für diese Cookies erstellt",
   "f7551c16659295e4": ["Kommentare (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH-Verifizierung erforderlich",
-  "f7722690c988558f": "Used by this computer",
   "f77ac1fe59643605": "Header müssen gültiges JSON sein.",
   "f77d000c0710f066": "Einschalten",
   "f77d30c985bd2f19": "Open",
@@ -25474,6 +25493,7 @@
   "fb451f7b6ea0f82a": [["title"], " wiederherstellen"],
   "fb46d4e1b2737a47": "Diesen Computer hinzufügen",
   "fb4b8ea4d23ff2ea": ["Bottega ", ["version"]],
+  "fb56d229e5639026": "Fernsteuerung",
   "fb581dbaf544ca9c": [
     [
       "term",

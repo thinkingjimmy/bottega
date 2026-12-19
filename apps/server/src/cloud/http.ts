@@ -42,6 +42,9 @@ const relayFailure = (error: RelayRequestError) => {
   switch (error.rejection) {
     case "unauthorized":
       return Effect.fail(new EnvironmentHttpUnauthorizedError({ message }));
+    // bottega: the computer is still linked, so the refusal is a conflict, not an auth failure.
+    case "remote_control_off":
+      return Effect.fail(new EnvironmentHttpConflictError({ message }));
     case "forbidden":
       return Effect.fail(new EnvironmentHttpForbiddenError({ message }));
     case "rejected":
@@ -113,61 +116,69 @@ export const layer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const cloudLink = yield* CloudLink.CloudLink;
     const reachability = yield* ConnectReachability.ConnectReachability;
-    return handlers
-      .handle("linkProof", ({ payload }) =>
-        Effect.gen(function* () {
-          yield* requireEnvironmentScope(AuthRelayConfigureScope);
-          const proof = yield* toHttpError(cloudLink.linkProof(payload));
-          yield* appendCloudCredentialResponseHeaders;
-          return proof;
-        }),
-      )
-      .handle("relayConfig", ({ payload }) =>
-        Effect.gen(function* () {
-          yield* requireEnvironmentScope(AuthRelayConfigureScope);
-          return yield* toHttpErrorOrUnavailable(cloudLink.applyRelayConfig(payload));
-        }),
-      )
-      .handle("linkState", () =>
-        Effect.gen(function* () {
-          const principal = yield* requireEnvironmentScope(AuthRelayReadScope);
-          const state = yield* toHttpError(cloudLink.linkState());
-          // Linking also writes relay preferences, so configure alone cannot finish it.
-          const linkableHere =
-            principal.scopes.has(AuthRelayConfigureScope) &&
-            principal.scopes.has(AuthRelayWriteScope);
-          return { ...state, linkableHere };
-        }),
-      )
-      .handle("checkReachability", () =>
-        requireEnvironmentScope(AuthRelayReadScope).pipe(Effect.andThen(reachability.check)),
-      )
-      .handle("unlink", () =>
-        requireEnvironmentScope(AuthRelayWriteScope).pipe(
-          Effect.andThen(toHttpError(cloudLink.unlink())),
-        ),
-      )
-      .handle("preferences", ({ payload }) =>
-        requireEnvironmentScope(AuthRelayWriteScope).pipe(
-          Effect.andThen(toHttpError(cloudLink.updatePreferences(payload))),
-        ),
-      )
-      .handle("liveActivityPreference", ({ payload }) =>
-        requireEnvironmentScope(AuthRelayWriteScope).pipe(
-          Effect.andThen(
-            toHttpError(cloudLink.updateLiveActivityPreference(payload.liveActivitiesEnabled)),
+    return (
+      handlers
+        .handle("linkProof", ({ payload }) =>
+          Effect.gen(function* () {
+            yield* requireEnvironmentScope(AuthRelayConfigureScope);
+            const proof = yield* toHttpError(cloudLink.linkProof(payload));
+            yield* appendCloudCredentialResponseHeaders;
+            return proof;
+          }),
+        )
+        .handle("relayConfig", ({ payload }) =>
+          Effect.gen(function* () {
+            yield* requireEnvironmentScope(AuthRelayConfigureScope);
+            return yield* toHttpErrorOrUnavailable(cloudLink.applyRelayConfig(payload));
+          }),
+        )
+        .handle("linkState", () =>
+          Effect.gen(function* () {
+            const principal = yield* requireEnvironmentScope(AuthRelayReadScope);
+            const state = yield* toHttpError(cloudLink.linkState());
+            // Linking also writes relay preferences, so configure alone cannot finish it.
+            const linkableHere =
+              principal.scopes.has(AuthRelayConfigureScope) &&
+              principal.scopes.has(AuthRelayWriteScope);
+            return { ...state, linkableHere };
+          }),
+        )
+        .handle("checkReachability", () =>
+          requireEnvironmentScope(AuthRelayReadScope).pipe(Effect.andThen(reachability.check)),
+        )
+        // bottega: the client-driven convergence after a remote control change elsewhere.
+        .handle("syncRemoteControl", () =>
+          requireEnvironmentScope(AuthRelayWriteScope).pipe(
+            Effect.andThen(toHttpError(cloudLink.syncRemoteControl())),
           ),
-        ),
-      )
-      .handle("health", ({ payload }) =>
-        toHttpError(cloudLink.answerHealthRequest(payload)).pipe(
-          Effect.tap(() => appendCloudCredentialResponseHeaders),
-        ),
-      )
-      .handle("t3MintCredential", ({ payload }) =>
-        toHttpError(cloudLink.mintCredential(payload)).pipe(
-          Effect.tap(() => appendCloudCredentialResponseHeaders),
-        ),
-      );
+        )
+        .handle("unlink", () =>
+          requireEnvironmentScope(AuthRelayWriteScope).pipe(
+            Effect.andThen(toHttpError(cloudLink.unlink())),
+          ),
+        )
+        .handle("preferences", ({ payload }) =>
+          requireEnvironmentScope(AuthRelayWriteScope).pipe(
+            Effect.andThen(toHttpError(cloudLink.updatePreferences(payload))),
+          ),
+        )
+        .handle("liveActivityPreference", ({ payload }) =>
+          requireEnvironmentScope(AuthRelayWriteScope).pipe(
+            Effect.andThen(
+              toHttpError(cloudLink.updateLiveActivityPreference(payload.liveActivitiesEnabled)),
+            ),
+          ),
+        )
+        .handle("health", ({ payload }) =>
+          toHttpError(cloudLink.answerHealthRequest(payload)).pipe(
+            Effect.tap(() => appendCloudCredentialResponseHeaders),
+          ),
+        )
+        .handle("t3MintCredential", ({ payload }) =>
+          toHttpError(cloudLink.mintCredential(payload)).pipe(
+            Effect.tap(() => appendCloudCredentialResponseHeaders),
+          ),
+        )
+    );
   }),
 );

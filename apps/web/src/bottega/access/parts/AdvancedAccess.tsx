@@ -77,7 +77,11 @@ export function AdvancedAccess({
             size="sm"
             variant="outline"
             disabled={account.busy}
-            onClick={() => account.activate(true)}
+            onClick={() =>
+              // bottega: signed-in viewers turn remote control on directly; a signed-out viewer
+              // signs in first and the link intent finishes it.
+              account.signedIn ? void account.turnOnRemoteControl() : account.activate(true)
+            }
           >
             <T>Turn on</T>
           </Button>

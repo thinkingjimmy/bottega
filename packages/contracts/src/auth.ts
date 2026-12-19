@@ -363,6 +363,8 @@ export const AuthClientMetadata = Schema.Struct({
   browser: Schema.optionalKey(TrimmedNonEmptyString),
   // bottega: Correlate incoming desktop connections with outgoing account computers.
   environmentId: Schema.optionalKey(EnvironmentId),
+  // bottega: This session is another computer's peer link, however it is attributed.
+  peerLink: Schema.optionalKey(Schema.Boolean),
   // bottega: Opaque per-sign-in id the client presented at its token exchange.
   signInId: Schema.optionalKey(TrimmedNonEmptyString),
 });
