@@ -1,0 +1,107 @@
+---
+title: Pourquoi je m’abonne à plusieurs offres d’IA en parallèle
+description: Les classements de modèles basculent en quelques semaines et deux modèles au score quasi identique excellent sur des tâches très différentes. Retour chiffré de fin 2026 sur mon choix d’utiliser plusieurs abonnements IA et de confier mes revues de code à GPT-6.3 Astra.
+date: 2026-12-19
+category: Workflow
+author: Jimmy
+readingTime: 6 min de lecture
+---
+
+## Un seul « meilleur abonnement » ne suffit plus
+
+Quand je discute d’outils d’IA avec d’autres développeurs ou créateurs de produits, la même question revient souvent : « Tous les grands modèles sont devenus excellents aujourd’hui — pourquoi ne pas choisir le meilleur, prendre son forfait haut de gamme et arrêter de cumuler plusieurs abonnements ? »
+
+Il y a un peu plus d’un an, s’en tenir à un seul fournisseur était effectivement plus simple. Mais à force de travailler intensément chaque jour avec des Agents de code, tout miser sur une seule offre fait vite apparaître deux limites très concrètes :
+
+1. **Les modèles évoluent d’une semaine à l’autre et personne ne reste numéro 1 longtemps** : un modèle qui domine cette semaine est souvent dépassé sur des tâches clés deux semaines plus tard.
+2. **Chaque modèle a ses vrais points forts** : même lorsque deux scores globaux ne diffèrent que d’un point, l’écart saute aux yeux dès qu’on passe au design d’interface, à une refonte multi-fichiers ou à une revue de code.
+
+En combinant ces deux réalités, j’ai pris l’habitude de garder deux ou trois abonnements principaux et de répartir les tâches selon les forces de chacun, plutôt que d’attendre qu’un seul modèle sache tout faire.
+
+## Raison 1 : les sorties s’enchaînent chaque mois et la première place tourne sans cesse
+
+Le rythme de sortie des modèles de pointe n’a plus rien d’annuel. Il suffit de regarder les douze semaines écoulées entre fin septembre et mi-décembre 2026 : les trois grands laboratoires se sont repris la tête des classements presque coup sur coup.
+
+| Date de sortie    | Modèle           | Fournisseur | Évolution marquante dans les benchmarks                                                                                                                         |
+| ----------------- | ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 22 septembre 2026 | Claude Opus 5.5  | Anthropic   | Solide référence en édition multi-fichiers et tâches d’agents CLI ; environ 65,8 % à 66,1 % sur Terminal-Bench 4.1                                              |
+| 28 octobre 2026   | Gemini 4 Carbon  | Google      | Fenêtre de contexte de 1 M tokens pensée pour l’ingénierie au long cours et les correctifs de sécurité ; environ 1768–1769 Elo sur WebDev Arena                 |
+| 9 novembre 2026   | Claude Fable 5.2 | Anthropic   | Reprend la tête en codage agentique complexe (49,1 % sur FrontierCode 2.0) et en tâches CLI scientifiques (74,6 % sur Terminal-Bench-Science 0.1)               |
+| 18 novembre 2026  | Gemini 4 Neon    | Google      | Combine rapidité et contexte de 1 M tokens ; environ 1758 Elo sur Code Arena (WebDev) et près de 65 % sur Terminal-Bench 4.1                                    |
+| 11 décembre 2026  | GPT-6.3 Astra    | OpenAI      | Repasse devant en exécution terminal et codage avec environ 66,7 % à 68,2 % sur Terminal-Bench 4.1 (67,3 % en référence) et 89,6 % sur Vals Code Migration v1.1 |
+
+Cinq modèles majeurs dédiés au code en moins de trois mois, avec parfois à peine neuf jours d’écart entre deux lancements.
+
+Et même en figeant la photo en décembre 2026, aucun modèle n’écrase toutes les catégories à la fois :
+
+- **Les anciens benchmarks arrivent à saturation** : sur SWE-bench Verified, les meilleurs modèles se tiennent tous entre 95 % et 97 %. Ce chiffre seul ne reflète plus les différences ressenties au quotidien.
+- **Les classements récents se partagent la tête** : selon les mesures indépendantes d’Artificial Analysis, Claude Fable 5.2 devance GPT-6.3 Astra d’un seul point à l’Intelligence Index (65 contre 64), et tous deux se tiennent à environ un point sur FrontierCode-AA 2.0 (autour de 48 %). Sur Terminal-Bench 4.1, en revanche, GPT-6.3 Astra (~67,3 %) passe devant Claude Fable 5.2 (~61,6 % à 65,8 %) et Gemini 4 Neon (~61,2 % à 65,2 %).
+
+Tout lier à un seul fournisseur revient à parier que ce laboratoire cochera systématiquement vos priorités pendant les six prochains mois. Garder plusieurs abonnements permet d’adopter le jour même une sortie réellement meilleure, sans attendre la feuille de route d’un concurrent.
+
+Il y a aussi un avantage immédiat côté **quotas**. Presque toutes les offres appliquent des fenêtres glissantes de 5 heures ou des plafonds hebdomadaires. En pleine période de livraison, on atteint vite le plafond d’un forfait ; disposer d’un second abonnement permet de basculer immédiatement sans casser son rythme.
+
+## Raison 2 : des scores proches masquent des spécialités bien réelles
+
+Même si tous les laboratoires figeaient leurs modèles aujourd’hui, je continuerais à en combiner plusieurs. En conditions réelles, le tempérament et les points forts de chaque famille sont très stables : un score moyen élevé ne signifie pas qu’un modèle soit le meilleur à chaque étape.
+
+### Revue de code : pourquoi je la confie systématiquement à GPT-6.3 Astra
+
+Comme je l’expliquais dans [Comment je développe des produits avec Bottega](/fr/blog/how-i-build-with-bottega/), dès qu’une modification change un comportement, je lance avant chaque pull request une revue indépendante avec **GPT-6.3 Astra** (via Codex, effort de raisonnement réglé sur `xhigh`), dans un contexte vierge et en lecture seule.
+
+Cette habitude vient directement de mes tests quotidiens sur notre propre dépôt. Deux qualités ressortent nettement chez Astra 6.3 en revue de code :
+
+- **Il remonte la chaîne d’appels pour repérer de vrais bugs logiques** : au lieu de se fier au résumé de l’Agent qui a écrit le code, il parcourt les fichiers voisins à partir du diff et débusque des appelants cassés, des cas limites oubliés, des garde-fous inutiles ou des écarts discrets aux règles du dépôt.
+- **Beaucoup moins de bruit** : les anciens relecteurs automatiques inondaient souvent les PR de remarques cosmétiques qui noyaient les vrais défauts. Astra 6.3 reste bien plus ciblé : la plupart de ses remarques méritent une vérification immédiate dans le code source.
+
+Les benchmarks publics et les retours de la communauté confirment cette impression :
+
+- **Le banc d’essai de CodeRabbit** : en décembre 2026, CodeRabbit a rejoué des pull requests open source contenant 69 bugs connus pour comparer deux générations d’Astra dans sa chaîne de revue. En passant de GPT-6.2 Astra à GPT-6.3 Astra (effort de raisonnement moyen), le taux de détection (recall) est resté stable à **68,8 %** (contre 69,9 % sur 6.2, et généralement 65 % à 72 % sur les séries multi-fichiers), tandis que la **précision a bondi de 12,2 % à 31,5 %**, soit plus de 19 points de gain. Même capacité à attraper des bugs multi-fichiers complexes, mais avec nettement moins de faux positifs. CodeRabbit décrit son ton comme plus proche d’un ingénieur senior pragmatique que d’un vérificateur pointilleux.
+- **Fiabilité des synthèses** : sur MergeReady-Bench, Codex adossé à GPT-6.3 Astra obtient la meilleure note de fiabilité parmi les huit agents évalués (95 % de résumés exacts sans hallucination).
+- **Retours de développeurs sur Reddit et Hacker News** : sur `r/codex` et Hacker News, beaucoup saluent un net redressement par rapport à la version 6.2. Certaines équipes plaisantaient même sur Reddit en racontant que passer leur revue CI sur Astra avait brutalement rendu leurs PR plus difficiles à fusionner, parce qu’il bloquait des cas limites que les outils précédents laissaient passer.
+
+Astra 6.3 n’est pas infaillible pour autant. Les retours d’équipes sur de longues boucles autonomes comme ma propre pratique pointent la même limite : si un diff passe tous les tests et reste propre mais s’écarte subtilement de l’intention produit, Astra peut le valider ; à l’inverse, en mode strict, il lui arrive encore de sur-signaler. C’est pourquoi je le maintiens strictement en lecture seule et demande à l’Agent auteur de vérifier chaque point dans le code : corriger un vrai bug avec le plus petit changement possible, ou réfuter un faux positif preuves à l’appui (fichier et ligne).
+
+### Pour les autres étapes, je reviens volontiers vers Claude et Gemini
+
+Inversement, je ne confie pas tout à GPT-6.3 Astra. Sur une journée de développement classique, chaque famille domine un segment différent :
+
+| Étape                                                                   | Modèle que je privilégie      | Pourquoi (benchmarks et retours terrain)                                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Maquettes d’interface, sens esthétique et refonte multi-fichiers        | Claude (Opus 5.5 / Fable 5.2) | Salué par la communauté et sur DesignArena pour la qualité de sa mise en page par défaut (espacements, hiérarchie, responsive), ainsi que pour la solidité de ses refontes multi-fichiers et du débogage conversationnel. |
+| Revue de code pré-PR, chasse aux bugs transverses et migration          | GPT-6.3 Astra                 | Bond de précision mesuré par CodeRabbit (31,5 % contre 12,2 %), tête de peloton sur Terminal-Bench 4.1 et Vals Code Migration (89,6 %), avec une forte efficacité par tâche.                                              |
+| Lecture de dépôts entiers, maquettes multimodales et itérations rapides | Gemini (4 Carbon / 4 Neon)    | Contexte de 1 M tokens pratique pour ingérer tout un dépôt, de longs journaux ou des captures d’interface d’un coup ; Gemini 4 Neon se distingue par sa réactivité et son rendement par tâche.                            |
+
+Un autre facteur souvent sous-estimé concerne **la consommation de tokens et le temps d’exécution par tâche**. Dans les évaluations d’Artificial Analysis comparant Claude Fable 5.2 et GPT-6.3 Astra, les deux modèles affichent la même grille de base et des scores très proches, mais la réflexion adaptative continue de Claude Fable 5.2 consomme environ 6 fois plus de tokens par tâche complexe — soit environ 4 fois le coût par tâche et un temps moyen nettement plus long (environ 42 minutes contre 11 minutes sur leur échantillon). À l’inverse, GPT-6.3 Astra plafonne autour de 43,1 % sur SWE-bench Multimodal, ce qui montre qu’il n’est pas le meilleur choix pour les tâches front-end très visuelles.
+
+Une fois ces compromis identifiés, le choix devient très simple : inutile de mobiliser la réflexion la plus lente pour une petite retouche, et inutile d’imposer un travail fin d’interface à un modèle avant tout pensé pour la logique serveur.
+
+### Le bénéfice caché : la revue croisée brise les angles morts
+
+Au-delà des spécialités, faire écrire le code par un modèle A et le faire relire par un modèle B donne systématiquement de meilleurs résultats qu’une auto-relecture.
+
+L’Agent qui vient d’écrire un correctif garde l’inertie de sa session : il sait ce qu’il _voulait_ faire et passe facilement sur un détail bancal dans son propre diff. Confier ce même diff à une autre famille de modèles, sans historique préalable, fait immédiatement ressortir les hypothèses implicites et les cas limites oubliés.
+
+## Le vrai problème n’est pas la facture, mais la fragmentation
+
+Une fois qu’on utilise plusieurs abonnements d’IA, la principale friction vient très vite de l’organisation quotidienne :
+
+- Le cadrage reste dans une application, le code dans un deuxième terminal, la revue dans un troisième : chaque bascule oblige à recopier le contexte à la main.
+- Vérifier combien il reste sur la fenêtre de 5 heures ou le quota hebdomadaire impose d’ouvrir chaque outil tour à tour.
+- Changer de modèle en cours de route — par spécialité ou parce qu’un quota arrive au bout — force souvent à repartir d’une discussion vide.
+
+C’est précisément pour cela que le multi-fournisseurs forme la première couche de Bottega (je détaille ces trois couches dans [Pourquoi Bottega fait le choix du tout-en-un](/fr/blog/why-all-in-one/)).
+
+Dans l’espace [All-in-one](/fr/features/why-all-in-one/) de Bottega, vous branchez directement les CLI officiels des abonnements que vous possédez déjà (Codex, Claude Code, OpenCode, Kimi Code, etc.), sans proxy opaque ni majoration :
+
+- **Tous les quotas au même endroit** : la barre latérale affiche la jauge restante de chaque Agent pour anticiper les plafonds.
+- **Relais entre modèles sans perdre le fil** : affinez l’interface avec le modèle dont vous appréciez le sens visuel, puis passez le relais avec tout le contexte à un autre modèle pour l’implémentation ou quand un quota s’épuise.
+- **Revue indépendante dans le même projet** : une fois le code écrit, déléguez directement une revue en lecture seule à GPT-6.3 Astra dans un contexte propre, corrigez l’essentiel et relancez un contrôle sans copier-coller de diffs d’une fenêtre à l’autre.
+
+## Garder la liberté de choisir
+
+Personne n’a besoin de trois abonnements d’IA dès le premier jour. Si vous débutez avec les Agents de code, une bonne offre adaptée à votre activité principale suffit largement. Ajouter un second abonnement devient naturel dès que vous butez régulièrement sur les quotas ou que vous souhaitez un deuxième regard indépendant avant chaque pull request.
+
+Pour moi, multiplier les abonnements ne consiste pas à courir chaque semaine après la dernière capture de benchmark. C’est une manière de ne pas lier ma cadence de développement au calendrier de sorties, aux limites d’usage ou aux angles morts d’un seul fournisseur. Réunir les forces de chaque modèle dans un seul espace de travail fait gagner bien plus de temps et évite bien plus de retouches que ce que coûte un abonnement supplémentaire.
+
+Si vous combinez déjà plusieurs offres d’IA, essayez Bottega et venez partager vos réglages ou votre flux de travail sur [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).

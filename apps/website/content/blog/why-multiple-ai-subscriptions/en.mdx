@@ -1,0 +1,107 @@
+---
+title: Why I Subscribe to Multiple AI Plans
+description: Model leaderboards flip every few weeks, and models with nearly identical headline scores excel at very different jobs. Drawing on late-2026 benchmarks and developer feedback, here is why I keep multiple AI plans—and why GPT-6.3 Astra handles my code reviews.
+date: 2026-12-19
+category: Workflow
+author: Jimmy
+readingTime: 6 min read
+---
+
+## One “best plan” is no longer enough
+
+Whenever I talk about AI tools with fellow builders and engineers, the same question comes up: “All the frontier models are good now—why not pick the strongest one, buy the top tier, and stop juggling multiple AI subscriptions?”
+
+A year ago, picking one provider really was simpler. Once I started working with coding Agents heavily every day, though, going all in on a single plan quickly ran into two practical problems:
+
+1. **Models iterate by the week, so nobody stays #1 for long**: a model that feels unbeatable this week is often leapfrogged in key tasks two weeks later.
+2. **Different models are genuinely good at different jobs**: even when headline benchmark scores sit one point apart, the difference between them in UI work, large-repo refactoring, and code review is obvious on day one.
+
+Put those two together, and keeping two or three primary plans—splitting work by strength instead of expecting one model to do everything—turned out to be the most practical setup.
+
+## Reason 1: Model releases move week to week, and the #1 spot keeps rotating
+
+Frontier model releases stopped being annual events a long time ago. Look at just the ~12-week stretch from late September to mid-December 2026, when the three major labs traded the top of the coding boards back and forth almost back-to-back:
+
+| Release date | Model            | Provider  | Key benchmark shift                                                                                                                                           |
+| ------------ | ---------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sep 22, 2026 | Claude Opus 5.5  | Anthropic | Top tier for multi-file edits and CLI agent tasks; ~65.8%–66.1% on Terminal-Bench 4.1                                                                         |
+| Oct 28, 2026 | Gemini 4 Carbon  | Google    | 1M context window aimed at long-horizon engineering and security fixes; ~1768–1769 Elo on WebDev Arena                                                        |
+| Nov 9, 2026  | Claude Fable 5.2 | Anthropic | Took the lead on complex agentic coding (49.1% on FrontierCode 2.0) and scientific CLI workflows (74.6% on Terminal-Bench-Science 0.1)                        |
+| Nov 18, 2026 | Gemini 4 Neon    | Google    | Paired faster turnaround with a 1M context window; ~1758 Elo on Code Arena (WebDev) and near 65% on Terminal-Bench 4.1                                        |
+| Dec 11, 2026 | GPT-6.3 Astra    | OpenAI    | Reclaimed the top spot on terminal execution and coding boards with ~66.7%–68.2% on Terminal-Bench 4.1 (67.3% baseline) and 89.6% on Vals Code Migration v1.1 |
+
+Five flagship coding models landed in under three months—with gaps as short as nine days between major launches.
+
+Even if you freeze time in December 2026, no single model sweeps every metric:
+
+- **Older benchmarks have saturated**: on SWE-bench Verified, the top frontier families are all clustered around 95%–97%, so that single number no longer separates day-to-day feel.
+- **Newer boards split across providers**: on Artificial Analysis, Claude Fable 5.2 holds a razor-thin 65 vs. 64 lead over GPT-6.3 Astra on the overall Intelligence Index, and both sit within roughly one percentage point of each other on FrontierCode-AA 2.0 (~48%). Switch to Terminal-Bench 4.1, however, and GPT-6.3 Astra (~67.3%) edges ahead of both Claude Fable 5.2 (~61.6%–65.8%) and Gemini 4 Neon (~61.2%–65.2%).
+
+Locking your whole workflow into one provider means betting that a single lab will land every breakthrough you care about for the next six months. Keeping two or three plans means that whenever a genuinely better release drops, you can use it that same afternoon instead of waiting on another vendor’s roadmap.
+
+There is also a straightforward quota benefit: nearly every major subscription enforces rolling 5-hour windows or weekly usage caps. Under a tight deadline, burning through one plan’s quota happens easily. Having a second active subscription lets you switch immediately and keep shipping instead of waiting for a cooldown timer.
+
+## Reason 2: Close scores hide real specialization
+
+Even if every lab froze model weights today, I would still use more than one model. In real software work, each model family has stable strengths and blind spots—a higher aggregate score does not mean it should own every step of the workflow.
+
+### Code review: why I dedicate GPT-6.3 Astra to pre-PR checks
+
+As I wrote in [How I Build Products with Bottega](/blog/how-i-build-with-bottega/), whenever a change alters behavior, I run an independent pre-PR review loop with **GPT-6.3 Astra** (via Codex at `xhigh` reasoning effort) in a clean, read-only context before opening the pull request.
+
+That habit came straight out of daily testing across our own repository. Two traits stood out immediately when using Astra 6.3 for review:
+
+- **It follows call paths to find real logic bugs**: rather than taking the author Agent’s summary at face value, it reads surrounding callers from the diff and reliably flags broken interfaces, missed edge states, unnecessary defensive code, and quiet violations of repository rules.
+- **Far less noise and bike-shedding**: earlier automated reviewers often flooded pull requests with naming nits and stylistic suggestions that drowned out real bugs. Astra 6.3 stays far more disciplined, so most findings are worth checking against the source immediately.
+
+Public evaluations and developer community reports point in the same direction:
+
+- **CodeRabbit’s benchmark replay**: in December 2026, CodeRabbit replayed open-source pull requests containing 69 known bugs to compare two generations of Astra in its review pipeline. Moving from GPT-6.2 Astra to GPT-6.3 Astra (at medium reasoning effort) kept bug recall steady at **68.8%** (compared with 69.9% on 6.2, and typically 65%–72% across multi-file runs) while **jumping precision from 12.2% to 31.5%**—an increase of over 19 percentage points. It caught roughly the same share of real multi-file bugs while cutting down low-value comment noise dramatically. CodeRabbit summed up its style as closer to a pragmatic senior engineer than a lint pedant.
+- **Trustworthiness in agent benchmarks**: on MergeReady-Bench, Codex backed by GPT-6.3 Astra recorded the highest summary trustworthiness score (95% non-hallucination accuracy) among the eight coding agents tested.
+- **Developer feedback on Reddit and Hacker News**: across `r/codex` and Hacker News, engineers broadly described 6.3 as a sharp recovery after 6.2. Several teams joked on Reddit that switching their CI reviewer to Astra made pull requests noticeably harder to merge at first, because edge cases earlier bots waved through started getting flagged as blockers.
+
+Astra 6.3 is still not an infallible reviewer. Long-running engineering reports and my own experience highlight the same boundary: if a diff passes tests cleanly and reads well, yet subtly misses product intent, Astra can still approve it—and in strict setups it can occasionally over-flag. That is why I keep it read-only during review and require the authoring Agent to verify every finding against the source code: fix real bugs with the smallest clean diff, and push back on false positives with file-and-line evidence.
+
+### Where I switch back to Claude and Gemini
+
+By the same token, I do not hand everything to GPT-6.3 Astra. Looking across a normal workday, each family wins a different slice of the job:
+
+| Task                                                        | Model I reach for             | Why (benchmarks & real feedback)                                                                                                                                                                    |
+| ----------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI prototypes, visual taste & multi-file refactoring        | Claude (Opus 5.5 / Fable 5.2) | Widely praised across developer communities and DesignArena for strong out-of-the-box visual hierarchy, spacing, and responsive polish, plus steady multi-file refactoring and iterative debugging. |
+| Pre-PR code review, cross-file bug hunting & code migration | GPT-6.3 Astra                 | Sharp precision leap in CodeRabbit’s review benchmark (31.5% vs. 12.2%), leading scores on Terminal-Bench 4.1 and Vals Code Migration (89.6%), and strong per-task reasoning efficiency.            |
+| Whole-repo reads, multimodal UI-to-code & fast iteration    | Gemini (4 Carbon / 4 Neon)    | 1M-token context window makes it practical to ingest large codebases, long logs, or design mockups at once; Gemini 4 Neon stands out for turnaround speed and per-task efficiency.                  |
+
+There is also an overlooked operational difference: **token burn and wall-clock time per task**. In Artificial Analysis’s coding evaluations comparing Claude Fable 5.2 and GPT-6.3 Astra, both models share the same base rate structure and land nearly tied on quality, yet Claude Fable 5.2’s continuous adaptive thinking consumes roughly 6× more tokens per complex task—translating to roughly 4× the cost per task and significantly longer run times (around 42 minutes vs. 11 minutes on their benchmark sample). Conversely, GPT-6.3 Astra scores around 43.1% on SWE-bench Multimodal, showing that screenshot-heavy visual frontend tasks are not where it dominates.
+
+Once you see those tradeoffs clearly, picking a model becomes straightforward: no need to spend the slowest deep-reasoning loop on a tiny tweak, and no need to force a backend-leaning model to wrestle with visual layout taste.
+
+### The hidden bonus: cross-model review breaks blind spots
+
+Even setting specialty aside, writing code with Model A and reviewing it with Model B consistently beats asking the same model to check its own work.
+
+The Agent that just implemented a feature carries the momentum of its own conversation—it remembers what it _meant_ to build and easily skims past subtle mistakes in its own diff. Handing that diff to a model from another family in a fresh context strips away those assumptions and surfaces broken callers and corner cases right away.
+
+## The real pain is not the billing—it is fragmentation
+
+Once you decide to keep more than one AI plan, the friction shows up quickly in how you work:
+
+- Planning sits in one client, implementation in a second terminal, and code review in a third—every hop forces you to copy context by hand.
+- Checking how much 5-hour or weekly quota remains across plans means jumping between multiple apps and dashboards.
+- Switching models halfway through a task—either for another specialty or because one plan hit its cap—usually means starting a blank thread and re-explaining everything.
+
+That is the main reason multi-provider support sits at the first layer of Bottega (I wrote more about our three layers in [Why We Built Bottega as an All-in-One Workspace](/blog/why-all-in-one/)).
+
+Inside Bottega’s [All-in-one](/features/why-all-in-one/) workspace, you connect the official CLIs from the plans you already pay for—such as Codex, Claude Code, OpenCode, and Kimi Code—with no bundled proxy or markup:
+
+- **Every quota in one sidebar**: remaining usage rings sit right beside your threads, so you see which plan is nearing its cap before you get interrupted.
+- **Mid-thread model handoff without losing context**: settle the UI with the model whose visual taste you trust, then hand the same thread and files to another model for implementation or when a quota runs low.
+- **Clean-context review inside the same workspace**: once the main Agent finishes coding, delegate a read-only review to GPT-6.3 Astra right from the project, apply minimal fixes, and run a follow-up check without copying diffs across windows.
+
+## Keep the choice in your own hands
+
+Not everyone needs three AI subscriptions on day one. If you are just getting started with coding Agents, one solid plan that matches your primary work is plenty. Once you start hitting usage caps during busy weeks—or want an independent second pair of eyes before every pull request—adding a second subscription pays for itself quickly.
+
+For me, subscribing to multiple AI plans is not about chasing leaderboard screenshots every week. It is about refusing to tie my daily engineering pace to a single lab’s release calendar, quota window, or blind spots. Bringing each model’s strengths into one workspace saves far more time and rework than the extra subscription costs.
+
+If you are already mixing multiple AI plans, give Bottega a try and share your own model setup or workflow on [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).
