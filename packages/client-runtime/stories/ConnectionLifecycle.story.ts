@@ -919,4 +919,116 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
       Connection.expectState(approvalBox, { minAttempt: 4 }),
     );
   });
+
+  // bottega: BetterRouteAvailable upgrades make-before-break so the live session stays connected during upgrade and survives failed upgrades.
+  it.effect(
+    "upgrades BetterRouteAvailable make-before-break without dropping the live session and cools down failed upgrades",
+    () => {
+      const lanOrigin = "http://192.168.1.62:3773";
+      const relayOrigin = "https://relay-mbb.example.test";
+      const box = Story.Host.define("env-mbb-upgrade", {
+        label: "MBB Upgrade Box",
+        httpBaseUrl: lanOrigin,
+        aliasOrigins: [relayOrigin],
+        dpopEnabled: true,
+      });
+
+      return Story.make({
+        name: "better-route-make-before-break",
+        initialCloudAccount: { accountId: "account-1" },
+        hosts: [box],
+      })(
+        Story.Relay.linkHost(box, { httpBaseUrl: relayOrigin }),
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: true,
+          socketSilent: true,
+        }),
+        Story.Client.registerBearer(box, {
+          httpBaseUrl: lanOrigin,
+          connectionId: "bearer:lan-mbb",
+        }),
+        Story.Client.registerRelay(box),
+        Story.advance("600 millis"),
+        Story.Client.awaitConnected(box, { minGeneration: 1 }),
+        Connection.expectState(box, { prepared: { targetTag: "RelayConnectionTarget" } }),
+
+        // 1. If LAN answers HTTP preflight but its WebSocket fails to open, keep the live Relay session
+        // uninterrupted (same generation, no phase dip) and cool down LAN.
+        Connection.remember(box),
+        Connection.watchPhases(box),
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: false,
+          socketSilent: false,
+          failSocketOpen: true,
+        }),
+        Story.Network.wakeup("network-changed"),
+        Story.settle(24),
+        Story.advance("1 second"),
+        Story.settle(24),
+        // LAN actually attempted a WebSocket open (socketCount increased from 1 to 2) and failed,
+        // while the live Relay session stayed connected at generation 1 without ever leaving "connected".
+        Connection.expectTransport(box, { socketCount: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { targetTag: "RelayConnectionTarget" },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected" }),
+
+        // Within the 5-minute cooldown, LAN is not re-attempted even when its socket recovers.
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          failSocketOpen: false,
+          socketOpenDelay: "200 millis",
+        }),
+        Story.Network.wakeup("network-changed"),
+        Story.advance("500 millis"),
+        Story.settle(24),
+        Connection.expectTransport(box, { socketCount: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { targetTag: "RelayConnectionTarget" },
+        }),
+
+        // 2. After cooldown expires, LAN upgrade dials beside the live Relay session and swaps seamlessly
+        // once ready, never leaving phase "connected" and closing the old Relay socket.
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: true,
+        }),
+        Story.advance("5 minutes"),
+        // Drain any periodic 60s check that started while LAN was still httpSilent.
+        Story.advance("3 seconds"),
+        Connection.remember(box),
+        Connection.watchPhases(box),
+        Connection.setEndpoint(box, {
+          origin: lanOrigin,
+          httpSilent: false,
+          failSocketOpen: false,
+          socketOpenDelay: "200 millis",
+        }),
+        Story.Network.wakeup("network-changed"),
+        Story.settle(24),
+        Story.advance("100 millis"),
+        // Still on generation 1 (Relay) while LAN socket is mid-open (socket #3 opening).
+        Connection.expectTransport(box, { socketCount: 3 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { targetTag: "RelayConnectionTarget" },
+        }),
+        Story.advance("200 millis"),
+        Story.Client.awaitConnected(box, { minGeneration: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 2,
+          prepared: { httpBaseUrlContains: lanOrigin },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected", previousSocketClosed: true }),
+      );
+    },
+  );
 });

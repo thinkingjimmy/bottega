@@ -667,4 +667,63 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       });
     }),
   );
+
+  // bottega: Desktop Connect default LAN binding forwards privateNetworkOnly through bootstrap unless host is overridden.
+  it.effect("honors privateNetworkOnly from desktop bootstrap unless host is overridden", () =>
+    Effect.gen(function* () {
+      const { join } = yield* Path.Path;
+      const baseDir = join(NodeOS.tmpdir(), "t3-cli-config-desktop-private-net");
+      const resolveDesktop = (input: {
+        readonly bootstrapHost: string;
+        readonly privateNetworkOnly?: boolean;
+        readonly env?: Record<string, string>;
+      }) =>
+        Effect.gen(function* () {
+          const fd = yield* openBootstrapFd(
+            makeDesktopBootstrap({
+              host: input.bootstrapHost,
+              ...(input.privateNetworkOnly ? { privateNetworkOnly: true } : {}),
+            }),
+          );
+          return yield* resolveServerConfig(
+            {
+              ...minimalWebFlags(baseDir),
+              mode: Option.none(),
+              port: Option.none(),
+              bootstrapFd: Option.some(fd),
+            },
+            Option.none(),
+          ).pipe(
+            Effect.map(({ host, privateNetworkOnly }) => ({ host, privateNetworkOnly })),
+            Effect.provide(
+              Layer.mergeAll(
+                ConfigProvider.layer(ConfigProvider.fromEnv({ env: input.env ?? {} })),
+                NetService.layer,
+              ),
+            ),
+          );
+        });
+
+      expect(yield* resolveDesktop({ bootstrapHost: "0.0.0.0", privateNetworkOnly: true })).toEqual(
+        {
+          host: "0.0.0.0",
+          privateNetworkOnly: true,
+        },
+      );
+      expect(
+        yield* resolveDesktop({
+          bootstrapHost: "0.0.0.0",
+          privateNetworkOnly: true,
+          env: { T3CODE_HOST: "127.0.0.1" },
+        }),
+      ).toEqual({
+        host: "127.0.0.1",
+        privateNetworkOnly: undefined,
+      });
+      expect(yield* resolveDesktop({ bootstrapHost: "127.0.0.1" })).toEqual({
+        host: "127.0.0.1",
+        privateNetworkOnly: undefined,
+      });
+    }),
+  );
 });

@@ -281,6 +281,33 @@ describe("learned routes", () => {
     ).toBeNull();
   });
 
+  // bottega: Never learn or dial learned RFC 2544 198.18.0.0/15 proxy TUN fake-IP routes.
+  it("never learns RFC 2544 198.18.0.0/15 proxy TUN addresses and skips stale learned ones", () => {
+    const fakeIpUrl = "http://198.18.0.1:3773";
+    const routes = mergeLearnedRoutes({
+      entry: relayOnly,
+      activeRoute: RELAY,
+      reported: [
+        { kind: "lan", httpBaseUrl: `${fakeIpUrl}/` },
+        { kind: "lan", httpBaseUrl: "http://198.19.1.1:3773/" },
+        { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
+      ],
+      allowInsecure: true,
+    });
+    expect(ids(routes)).toEqual([`learned:${ENVIRONMENT_ID}:http://192.168.1.10:3773`, "relay"]);
+
+    const staleLearnedFakeIp = learned(`learned:${ENVIRONMENT_ID}:${fakeIpUrl}`, `${fakeIpUrl}/`);
+    const entryWithStaleFakeIp = entryWithRoutes(relayOnly, [staleLearnedFakeIp, RELAY]);
+    expect(ids(usableRoutes(entryWithStaleFakeIp))).toEqual(["relay"]);
+    const cleaned = mergeLearnedRoutes({
+      entry: entryWithStaleFakeIp,
+      activeRoute: RELAY,
+      reported: [{ kind: "lan", httpBaseUrl: `${fakeIpUrl}/` }],
+      allowInsecure: true,
+    });
+    expect(ids(cleaned)).toEqual(["relay"]);
+  });
+
   it("removes learned routes along with the route whose credential they borrow", () => {
     const overRelay = mergeLearnedRoutes({
       entry: relayOnly,

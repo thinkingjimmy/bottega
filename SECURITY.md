@@ -82,8 +82,11 @@ once it has one.
 - `filesystem:read` reads anything the server's user can read, including paths
   outside projects.
 - Plain HTTP on a LAN or tailnet is the user's choice. `bottega serve` warns when it
-  advertises a non-loopback HTTP address. The iOS app allows arbitrary loads so
-  it can reach these addresses.
+  advertises a non-loopback HTTP address. A desktop backend linked to Bottega
+  Connect defaults to a private-network-only IPv4 listener (`privateNetworkOnly`)
+  so same-network Connect peers can upgrade from the relay to LAN while rejecting
+  non-private peers; unlinked desktops stay loopback-only. The iOS app allows
+  arbitrary loads so it can reach these addresses.
 - `access-control-allow-origin: *` on the environment API. Auth is a bearer
   header, so the wildcard grants nothing a caller without a token lacks.
 - An agent in full-access mode can do whatever the user can. Prompt injection

@@ -327,6 +327,39 @@ describe("Spec: RPC Session, Wire Protocol, and Server Config Stream", () => {
     },
   );
 
+  // bottega: Ensure an active probe retries before pingTimeout even when pingInterval exceeds the reply grace window.
+  it.effect(
+    "retries an unanswered idle keepalive ping before pingTimeout when pingInterval is 10 seconds",
+    () => {
+      const host = Rpc.box("rpc-ping-retry-host");
+
+      return Story.make({ name: "rpc-ping-retry-before-timeout", hosts: [host] })(
+        Story.Host.configure(host, "suppress automatic Pong", (h) => {
+          h.endpointBehavior(h.httpBaseUrl).suppressPong = true;
+        }),
+        Rpc.openDirect(host, {
+          sessionOptions: { pingInterval: "10 seconds" },
+        }),
+        Story.advance("10 seconds"),
+        Rpc.expectPings(host, 1),
+        Rpc.expectDirectOpen(host),
+
+        // Halfway through the 5s reply window a second Ping retries before the 15s deadline.
+        Story.advance("2500 millis"),
+        Rpc.expectPings(host, 2),
+        Rpc.expectDirectOpen(host),
+
+        // A late Pong arriving after the retry keeps the socket alive.
+        Rpc.sendPong(host),
+        Story.advance("10 seconds"),
+        Rpc.expectPings(host, 3),
+        Story.advance("5 seconds"),
+        Rpc.expectDirectClosed(host, { tag: "ConnectionTransientError", reason: "transport" }),
+        Rpc.closeDirect(host),
+      );
+    },
+  );
+
   it.effect("closes the underlying WebSocket cleanly when the direct session scope closes", () => {
     const host = Rpc.box("rpc-scope-close-host");
 

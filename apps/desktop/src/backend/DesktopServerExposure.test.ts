@@ -454,4 +454,75 @@ describe("DesktopServerExposure", () => {
       );
     },
   );
+
+  // bottega: Connect-linked desktop hosts default to binding 0.0.0.0 with privateNetworkOnly enabled.
+  it.effect(
+    "defaults Connect-linked desktop hosts to private-network LAN binding even when interfaces are empty at boot",
+    () =>
+      withHarness(
+        emptyNetworkInterfaces,
+        Effect.gen(function* () {
+          const environment = yield* DesktopEnvironment.DesktopEnvironment;
+          const fileSystem = yield* FileSystem.FileSystem;
+          const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
+
+          const secretsDir = environment.path.join(environment.stateDir, "secrets");
+          yield* fileSystem.makeDirectory(secretsDir, { recursive: true });
+          yield* fileSystem.writeFileString(
+            environment.path.join(secretsDir, "cloud-linked-user-id.bin"),
+            "user_linked_1",
+          );
+
+          const state = yield* serverExposure.configureFromSettings({ port: 4173 });
+          assert.equal(state.mode, "local-only");
+          const backendConfig = yield* serverExposure.backendConfig;
+          assert.equal(backendConfig.bindHost, "0.0.0.0");
+          assert.equal(backendConfig.privateNetworkOnly, true);
+          assert.equal(backendConfig.httpBaseUrl.href, "http://127.0.0.1:4173/");
+
+          // A revoked Connect link falls back to loopback-only.
+          yield* fileSystem.writeFileString(
+            environment.path.join(secretsDir, "cloud-link-revoked.bin"),
+            "true",
+          );
+          yield* serverExposure.configureFromSettings({ port: 4173 });
+          const revokedConfig = yield* serverExposure.backendConfig;
+          assert.equal(revokedConfig.bindHost, "127.0.0.1");
+          assert.isNotTrue(revokedConfig.privateNetworkOnly);
+        }),
+      ),
+  );
+
+  it.effect(
+    "keeps Connect-linked desktop hosts on loopback when managed policy disables Connect",
+    () =>
+      withHarness(
+        lanNetworkInterfaces,
+        Effect.gen(function* () {
+          const environment = yield* DesktopEnvironment.DesktopEnvironment;
+          const fileSystem = yield* FileSystem.FileSystem;
+          const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
+
+          const secretsDir = environment.path.join(environment.stateDir, "secrets");
+          yield* fileSystem.makeDirectory(secretsDir, { recursive: true });
+          yield* fileSystem.writeFileString(
+            environment.path.join(secretsDir, "cloud-linked-user-id.bin"),
+            "user_linked_1",
+          );
+
+          yield* serverExposure.configureFromSettings({ port: 4173 });
+          const backendConfig = yield* serverExposure.backendConfig;
+          assert.equal(backendConfig.bindHost, "127.0.0.1");
+          assert.isNotTrue(backendConfig.privateNetworkOnly);
+        }),
+        {},
+        undefined,
+        undefined,
+        DesktopManagedPolicy.layerTest({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { connect: false },
+        }),
+      ),
+  );
 });

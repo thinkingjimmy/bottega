@@ -15,6 +15,7 @@ import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -24,8 +25,14 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as DesktopManagedPolicy from "../app/DesktopManagedPolicy.ts";
+import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
+// bottega: Enable private-network LAN direct binding by default for Bottega Connect-linked desktop hosts.
+import {
+  hasActiveConnectLink,
+  shouldUseConnectPrivateNetworkDefault,
+} from "../bottega/connectLanExposure.ts";
 import * as DesktopNetworkInterfaces from "./DesktopNetworkInterfaces.ts";
 import { resolveTailscaleAdvertisedEndpoints } from "./tailscaleEndpointProvider.ts";
 
@@ -266,6 +273,8 @@ export type DesktopServerExposureError = typeof DesktopServerExposureError.Type;
 export interface DesktopServerExposureBackendConfig {
   readonly port: number;
   readonly bindHost: string;
+  // bottega: True when Desktop auto-binds 0.0.0.0 for Bottega Connect under the private-network socket gate.
+  readonly privateNetworkOnly?: boolean;
   readonly httpBaseUrl: URL;
   readonly tailscaleServeEnabled: boolean;
   readonly tailscaleServePort: number;
@@ -300,6 +309,7 @@ interface RuntimeState {
   readonly mode: DesktopServerExposureMode;
   readonly port: number;
   readonly bindHost: string;
+  readonly privateNetworkOnly: boolean;
   readonly localHttpUrl: string;
   readonly localWsUrl: string;
   readonly httpBaseUrl: URL;
@@ -337,6 +347,7 @@ const toContractState = (state: RuntimeState): DesktopServerExposureState => ({
 const toBackendConfig = (state: RuntimeState): DesktopServerExposureBackendConfig => ({
   port: state.port,
   bindHost: state.bindHost,
+  ...(state.privateNetworkOnly ? { privateNetworkOnly: true } : {}),
   httpBaseUrl: state.httpBaseUrl,
   tailscaleServeEnabled: state.tailscaleServeEnabled,
   tailscaleServePort: state.tailscaleServePort,
@@ -356,12 +367,14 @@ function runtimeStateFromResolvedExposure(input: {
   readonly settings: DesktopAppSettings.DesktopSettings;
   readonly exposure: ResolvedDesktopServerExposure;
   readonly port: number;
+  readonly privateNetworkOnly?: boolean;
 }): RuntimeState {
   return {
     requestedMode: input.requestedMode,
     mode: input.exposure.mode,
     port: input.port,
     bindHost: input.exposure.bindHost,
+    privateNetworkOnly: input.privateNetworkOnly === true,
     localHttpUrl: input.exposure.localHttpUrl,
     localWsUrl: input.exposure.localWsUrl,
     httpBaseUrl: new URL(input.exposure.localHttpUrl),
@@ -461,11 +474,14 @@ const tailscaleIpv4AddressKey = (
 const requiresBackendRelaunch = (previous: RuntimeState, next: RuntimeState): boolean =>
   previous.port !== next.port ||
   previous.bindHost !== next.bindHost ||
+  previous.privateNetworkOnly !== next.privateNetworkOnly ||
   previous.localHttpUrl !== next.localHttpUrl;
 
 /** @public */
 export const make = Effect.gen(function* () {
   const config = yield* DesktopConfig.DesktopConfig;
+  const environment = yield* DesktopEnvironment.DesktopEnvironment;
+  const fileSystem = yield* FileSystem.FileSystem;
   const networkInterfaces = yield* DesktopNetworkInterfaces.DesktopNetworkInterfaces;
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const httpClient = yield* HttpClient.HttpClient;
@@ -491,10 +507,18 @@ export const make = Effect.gen(function* () {
   // The server refuses to bind wider than the policy's clients allow, so network access or Serve
   // saved before the policy would keep the backend from starting. The backend runs without them;
   // the saved choice stays for when the policy allows it.
-  const remoteAllowed = yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
-    Effect.map((found) => found?.document.limits?.clients?.includes("remote") ?? true),
-    Effect.orElseSucceed(() => false),
+  // bottega: Also read limits.connect so Connect-default private-network exposure respects policy.
+  const policyLimits = yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
+    Effect.map((found) => {
+      const remoteAllowed = found?.document.limits?.clients?.includes("remote") ?? true;
+      return {
+        remoteAllowed,
+        connectAllowed: remoteAllowed && found?.document.limits?.connect !== false,
+      };
+    }),
+    Effect.orElseSucceed(() => ({ remoteAllowed: false, connectAllowed: false })),
   );
+  const remoteAllowed = policyLimits.remoteAllowed;
   const withinPolicy = (settings: DesktopAppSettings.DesktopSettings) =>
     remoteAllowed
       ? settings
@@ -517,16 +541,35 @@ export const make = Effect.gen(function* () {
     function* ({ port }: { readonly port: number }) {
       yield* Effect.annotateCurrentSpan({ port });
       const settings = yield* desktopSettings.get;
+      const effectiveSettings = withinPolicy(settings);
       const currentNetworkInterfaces = yield* readNetworkInterfaces;
       const resolved = resolveRuntimeState({
-        requestedMode: withinPolicy(settings).serverExposureMode,
-        settings: withinPolicy(settings),
+        requestedMode: effectiveSettings.serverExposureMode,
+        settings: effectiveSettings,
         port,
         networkInterfaces: currentNetworkInterfaces,
         advertisedHostOverride: config.desktopLanHostOverride,
       });
-      yield* Ref.set(stateRef, resolved.state);
-      return toContractState(resolved.state);
+      // bottega: When Bottega Connect is linked on this desktop host, default to binding 0.0.0.0 with privateNetworkOnly so same-Wi-Fi peers upgrade to LAN direct without manual pairing settings.
+      const connectLinked = yield* hasActiveConnectLink({
+        fileSystem,
+        path: environment.path,
+        stateDir: environment.stateDir,
+      });
+      const nextState = shouldUseConnectPrivateNetworkDefault({
+        requestedMode: effectiveSettings.serverExposureMode,
+        remoteAllowed: policyLimits.remoteAllowed,
+        connectAllowed: policyLimits.connectAllowed,
+        connectLinked,
+      })
+        ? {
+            ...resolved.state,
+            bindHost: DESKTOP_LAN_BIND_HOST,
+            privateNetworkOnly: true,
+          }
+        : resolved.state;
+      yield* Ref.set(stateRef, nextState);
+      return toContractState(nextState);
     },
   );
 

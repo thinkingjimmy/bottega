@@ -20,6 +20,7 @@ import * as NodeOS from "node:os";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   formatHostForUrl,
+  isBenchmarkingAddressHost,
   isTailnetHost,
   isWildcardHost,
 } from "@t3tools/shared/hostClassification";
@@ -48,8 +49,12 @@ export class DirectEndpoints extends Context.Service<
 
 // Credentials travel over HTTP; public IPs leak them and hostnames can resolve differently per client.
 // Wildcard binds stay IPv4: the private-network listener check accepts only IPv4 peers.
+// bottega: Exclude RFC 2544 198.18.0.0/15 proxy TUN fake-IP addresses that only exist locally.
 const isAdvertisableAddress = (address: string): boolean =>
-  NodeNet.isIPv4(address) && !address.startsWith("127.") && isPrivateNetworkAddress(address);
+  NodeNet.isIPv4(address) &&
+  !address.startsWith("127.") &&
+  isPrivateNetworkAddress(address) &&
+  !isBenchmarkingAddressHost(address);
 
 // macOS utun names need Tailscale's IPv6 range to identify them; WARP shares its IPv4 range.
 const isTailscaleInterface = (
@@ -182,9 +187,11 @@ export const make = Effect.gen(function* () {
   // Only the service default listens on every interface without being asked,
   // so only it checks once whether it runs in a cloud. The check starts now so
   // the first client does not wait for its timeout.
-  const onCloudVm = config.privateNetworkOnly
-    ? yield* Effect.cached(probeCloudMetadata)
-    : Effect.succeed(false);
+  // bottega: Skip the 169.254.169.254 cloud-VM probe for desktop mode so local proxy TUN stacks cannot suppress LAN endpoints.
+  const onCloudVm =
+    config.privateNetworkOnly && config.mode !== "desktop"
+      ? yield* Effect.cached(probeCloudMetadata)
+      : Effect.succeed(false);
   yield* Effect.forkDetach(onCloudVm);
 
   const servedEndpoint = yield* Ref.make<Option.Option<string>>(Option.none());

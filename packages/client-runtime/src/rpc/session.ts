@@ -64,6 +64,8 @@ import {
 } from "../state/serverConfigProjection.ts";
 import { environmentMismatchError } from "../connection/errors.ts";
 import { recordServerClock } from "../clock.ts";
+// bottega: Retry unanswered idle keepalive pings inside short probe reply windows.
+import { activePingProbeIntervalNanos } from "../bottega/pingProbePolicy.ts";
 
 const SOCKET_OPEN_TIMEOUT = "15 seconds";
 const DEFAULT_PING_INTERVAL = Duration.seconds(5);
@@ -192,7 +194,13 @@ function withIdleOnlyClientPings(
               yield* Fiber.interrupt(pumpFiber);
               return;
             }
-            const nextPingAt = (lastPingSentNanos ?? firstPingSentNanos) + intervalNanos;
+            // bottega: Retry unanswered keepalive pings inside short probe reply windows instead of waiting a full idle interval.
+            const probeRetryIntervalNanos = activePingProbeIntervalNanos({
+              intervalNanos,
+              firstPingSentNanos,
+              timeoutAtNanos: timeoutAt,
+            });
+            const nextPingAt = (lastPingSentNanos ?? firstPingSentNanos) + probeRetryIntervalNanos;
             if (now >= nextPingAt) {
               lastPingSentNanos = now;
               yield* writer.write(CLIENT_PING_FRAME).pipe(Effect.ignore);

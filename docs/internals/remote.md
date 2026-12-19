@@ -39,10 +39,12 @@ connect, including a blocked one such as a signed-out T3 Connect, moves on to
 the next; only an incompatible server stops the walk, because it is the same
 server on every route. While connected over a later route the
 [supervisor](../../packages/client-runtime/src/connection/supervisor.ts)
-preflights the earlier ones and replaces the session when one would connect.
+preflights the earlier ones and dials the preferred route make-before-break
+beside the live session, swapping only once the new session is synchronized.
 Preflight includes authorization so a route that answers but rejects this
-client never costs a working session; a route that still fails afterwards is
-held back for a cooldown so a flaky network cannot bounce the connection.
+client never costs a working session; a route whose dial still fails is held
+back for a cooldown without interrupting the live session so a flaky network
+cannot bounce the connection.
 
 A connected server reports the LAN and tailnet addresses it is bound to, and the
 client saves them as learned routes. A learned route reuses the credential of
@@ -56,13 +58,16 @@ user saved are never touched. The reported addresses are hints like any advertis
 learned route still has to answer as this environment before it is used.
 
 A background service with no configured host is what makes this work for
-headless machines. It listens on every IPv4 interface and closes each
-connection unless both addresses of the direct peer are loopback, private, or
-tailnet IPv4. That keeps a VPS's public address closed, including a cloud VM
-whose public address is NATed to a private interface. It is not a firewall:
-T3 Connect and Tailscale Serve reach the server over loopback by design, and a
-proxy that rewrites the source address looks private. One listener per address would
-miss a DHCP change, and the wildcard keeps the reported addresses current.
+headless machines, and a Bottega Connect-linked desktop backend without an
+explicit exposure setting defaults to the same private-network-only IPv4
+listener when managed policy allows remote clients and Connect. It listens on
+every IPv4 interface and closes each connection unless both addresses of the
+direct peer are loopback, private, or tailnet IPv4. That keeps a VPS's public
+address closed, including a cloud VM whose public address is NATed to a private
+interface. It is not a firewall: T3 Connect and Tailscale Serve reach the
+server over loopback by design, and a proxy that rewrites the source address
+looks private. One listener per address would miss a DHCP change, and the
+wildcard keeps the reported addresses current.
 
 Pull request routing trust covers the whole route list. Adding or changing a route
 revokes it; reordering does not, because the same addresses remain trusted.

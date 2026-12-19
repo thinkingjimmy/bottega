@@ -53,13 +53,16 @@ import {
   type PreparedConnection,
   type PreparedHttpAuthorization,
 } from "../connection/model.ts";
-// bottega: Connect fast path helpers (direct DPoP WS headers, direct host Connect renewal, cached HTTPS descriptors, WS recovery).
+// bottega: Connect fast path helpers (direct DPoP WS headers, direct host Connect renewal, cached HTTPS descriptors, WS recovery, cached Relay token preservation).
 import {
   backfillVerifiedHttpsDescriptor,
+  CACHED_RELAY_SOCKET_TIMEOUT_MS,
   canAttemptDirectConnectRenewal,
   canReuseCachedRelayDescriptor,
   recoverDirectDpopWebSocketFailure,
   resolveDirectDpopWebSocketConnection,
+  shouldEvictMintedRelayTokenOnSocketFailure,
+  shouldPreserveCachedRelayTokenOnSocketFailure,
   tryDirectConnectTokenRenewal,
 } from "../bottega/connectFastPath.ts";
 
@@ -155,7 +158,8 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
   }
 >()("@t3tools/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
 
-const CACHED_ENDPOINT_SOCKET_TIMEOUT_MS = 3_000;
+// bottega: Give cached Relay ws-ticket probes 5s to tolerate Wi-Fi/tunnel jitter without false timeouts.
+const CACHED_ENDPOINT_SOCKET_TIMEOUT_MS = CACHED_RELAY_SOCKET_TIMEOUT_MS;
 const DPOP_AUTHORIZATION_TIMEOUT_MS = 30_000;
 const CHECKED_DESCRIPTOR_TTL_NANOS = 5_000_000_000n;
 // A loopback or LAN host answers well inside this, so a dead one frees its attempt sooner.
@@ -926,6 +930,13 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       if (endpoint !== undefined && cachedSocket.failure._tag !== "EnvironmentAuthInvalidError") {
         return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
       }
+      // bottega: Keep a valid cached Relay token across transient ws-ticket timeouts instead of forcing Clerk + Relay re-bootstrap.
+      if (
+        endpoint === undefined &&
+        shouldPreserveCachedRelayTokenOnSocketFailure(cachedSocket.failure, staleRelayDescriptor)
+      ) {
+        return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
+      }
       yield* assertSession(selected.identity);
       selected = yield* getDpopToken({
         ...input,
@@ -934,7 +945,11 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     }
     const socket = yield* openSocket(selected, selected.identity.accountId);
     if (Result.isFailure(socket)) {
-      if (endpoint === undefined || socket.failure._tag === "ConnectionBlockedError") {
+      // bottega: Keep freshly minted Relay tokens across transient ws-ticket timeouts/network blips.
+      if (
+        socket.failure._tag === "ConnectionBlockedError" ||
+        (endpoint === undefined && shouldEvictMintedRelayTokenOnSocketFailure(socket.failure))
+      ) {
         yield* tokenLock.withPermits(1)(
           removeRejectedToken(input.expectedEnvironmentId, selected.token.accessToken),
         );
