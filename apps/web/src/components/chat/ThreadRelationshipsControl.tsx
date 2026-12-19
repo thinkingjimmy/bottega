@@ -74,6 +74,7 @@ import {
   useReopenedRemoteTasks,
   useHiddenThreadKeys,
   useAnyEnvironmentHiding,
+  useThreadHasSubagents,
 } from "../../state/entities";
 import { useEnvironment, useEnvironmentProviders } from "../../state/environments";
 import { serverEnvironment } from "../../state/server";
@@ -523,6 +524,7 @@ export function ThreadRelationshipsPanel(props: {
   const providersByEnvironment = useEnvironmentProviders();
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const relationshipShells = useThreadRelationshipShells(ref);
+  const threadHasSubagents = useThreadHasSubagents(ref);
   const hiddenKeys = useHiddenThreadKeys();
   const hidingAnywhere = useAnyEnvironmentHiding();
   const allProjects = useProjects();
@@ -1157,12 +1159,8 @@ export function ThreadRelationshipsPanel(props: {
     );
   };
 
-  const hasSubagents =
-    active.length > 0 ||
-    previous.length > 0 ||
-    remoteActive.length > 0 ||
-    remotePrevious.length > 0 ||
-    hasProjectionSubagents;
+  // Previous rows include archived children, which the Subagents panel leaves out.
+  const hasSubagents = active.length > 0 || remoteActive.length > 0 || threadHasSubagents;
   // bottega: Keep the collapsible Lineage header whenever lineage rows exist so saved collapse state holds after runs finish.
   const lineageTitle =
     runningCount > 0
