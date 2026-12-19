@@ -10,7 +10,7 @@ import { Platform } from "react-native";
 
 import { AppText as Text } from "../../../components/ui/AppText";
 import { useAndroidControlSizing } from "../../../components/ui/useAndroidControlSizing";
-// bottega: Proposal 1 top-header PRs | Issues capsule for the merged Track tab.
+// bottega: Proposal A editorial dual-title switcher for the merged Track tab.
 import { TrackHeaderTitle } from "../../apps/workspace/TrackHeaderTitle";
 import type { SharedSlotTab } from "./navigation-tab-order";
 
@@ -19,7 +19,7 @@ const SPACE_TITLE = msg("Space");
 export function SharedSlotTitle(props: { readonly tab: SharedSlotTab | "space" }) {
   const messages = useMessages();
   const { scale } = useAndroidControlSizing();
-  // bottega: Keep Space's existing bold workspace title untouched; PRs and Issues share the Track header capsule.
+  // bottega: Keep Space's existing bold workspace title untouched; PRs and Issues share the editorial Track header switcher.
   if (props.tab !== "space") {
     return <TrackHeaderTitle tab={props.tab} />;
   }
