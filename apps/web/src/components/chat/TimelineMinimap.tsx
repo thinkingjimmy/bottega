@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Timeline turns and daily markers, minimap layout, and shared popovers.
+ * [INPUT]: Timeline turns and daily markers, minimap layout, scroll node, and shared popovers.
  * [OUTPUT]: TimelineMinimap, the thread directory with daily summaries and jump controls.
  * [POS]: Presents the MessagesTimeline minimap without owning scroll position.
  * [PROTOCOL]: Update this header when making changes.
@@ -13,6 +13,7 @@ import {
   type TimelineMinimapMarker,
 } from "./timelineMinimapItems";
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { T, useGT, useLocale, plural, part } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Button } from "../ui/button";
@@ -46,6 +47,7 @@ function onMouseButtonsReleased(target: HTMLElement, onRelease: () => void): () 
 
 export function TimelineMinimap({
   ref,
+  scrollNode,
   hasPersistentGutter,
   hitStrip: { left: hitStripLeft, width: hitStripWidth },
   items,
@@ -53,9 +55,9 @@ export function TimelineMinimap({
   stripMap,
   // bottega: Pass user timestamp format to Bottega's single-turn minimap preview.
   timestampFormat,
-  onWheel,
   onSelect,
 }: {
+  scrollNode: HTMLElement;
   hasPersistentGutter: boolean;
   hitStrip: { left: number; width: number };
   ref: Ref<{
@@ -68,7 +70,6 @@ export function TimelineMinimap({
   stripMap: Map<string, HTMLSpanElement>;
   // bottega: Pass user timestamp format to Bottega's single-turn minimap preview.
   timestampFormat: TimestampFormat;
-  onWheel: (event: WheelEvent) => void;
   onSelect: (item: TimelineMinimapItem) => void;
 }) {
   const gt = useGT();
@@ -78,11 +79,6 @@ export function TimelineMinimap({
   // Owned here, not by the timeline, so scroll and streaming re-render only the minimap.
   const [currentIndex, setCurrentIndex] = useState<number | null>(null);
   const [atEnd, setAtEnd] = useState(false);
-  const wheelTargetRef = (node: HTMLDivElement | null) => {
-    if (!node) return;
-    node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
-  };
 
   const pressedOnStripRef = useRef(false);
   const [passThrough, setPassThrough] = useState(false);
@@ -128,17 +124,18 @@ export function TimelineMinimap({
     return null;
   }
 
-  return (
+  const minimap = (
     <div
       className={cn(
-        "group/minimap pointer-events-none absolute bottom-0 left-0 top-[calc(-1*var(--chat-header-height,0px))] z-40 w-18",
+        "group/minimap pointer-events-none absolute bottom-0 h-[calc(100cqh+var(--chat-header-height,0px))] w-18",
+        // Align to the viewport edge even when the scroller's lane insets differ.
+        "left-[calc(50%-50cqw+(var(--chat-lane-inset-end,0px)-var(--chat-lane-inset-start,0px))/2)]",
         hasPersistentGutter
           ? "opacity-100"
           : "hidden opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 [@media(pointer:fine)]:block",
       )}
       data-testid="timeline-minimap"
       data-persistent-gutter={hasPersistentGutter ? "true" : "false"}
-      ref={wheelTargetRef}
     >
       <div className="relative h-full w-full select-none">
         <div
@@ -297,14 +294,6 @@ export function TimelineMinimap({
               </button>
             );
           })}
-          {activeItem ? (
-            // bottega: Dark island card showing only the turn's timestamp and user message.
-            <TimelineMinimapPreview
-              item={activeItem}
-              timestampFormat={timestampFormat}
-              topPercent={resolveTimelineMinimapTopPercent(activeIndex, markers.length)}
-            />
-          ) : null}
           <TimelineMinimapNavigationButton
             direction="next"
             disabled={nextItem === null}
@@ -316,6 +305,38 @@ export function TimelineMinimap({
         </div>
       </div>
     </div>
+  );
+  return (
+    <>
+      {createPortal(
+        <div className="pointer-events-none visible sticky bottom-0 z-40 h-0">{minimap}</div>,
+        scrollNode,
+      )}
+      {activeItem ? (
+        // Display-only: it overlaps the message column, and the strip keeps tracking beneath it.
+        <div
+          className={cn(
+            "pointer-events-none absolute bottom-0 left-0 top-[calc(-1*var(--chat-header-height,0px))] z-40 select-none",
+            !hasPersistentGutter && "transition-opacity duration-150 starting:opacity-0",
+          )}
+        >
+          <div
+            className="absolute top-1/2 -translate-y-1/2"
+            style={{
+              height: resolveTimelineMinimapHeightStyle(markers.length),
+              left: hitStripLeft,
+            }}
+          >
+            {/* bottega: Dark island card showing only the turn's timestamp and user message. */}
+            <TimelineMinimapPreview
+              item={activeItem}
+              timestampFormat={timestampFormat}
+              topPercent={resolveTimelineMinimapTopPercent(activeIndex, markers.length)}
+            />
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
