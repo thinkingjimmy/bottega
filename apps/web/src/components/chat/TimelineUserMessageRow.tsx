@@ -25,6 +25,7 @@ import {
 } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2LinkedSender } from "@t3tools/contracts/orchestrationV2";
 import { isThreadMoveMessage } from "@t3tools/contracts/orchestratorMcp";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { messageSenderReference, threadReferenceRef } from "@t3tools/client-runtime/thread-origin";
 import {
   resolveUserMessageDelivery,
@@ -34,7 +35,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { SideThreadsOpenContext } from "../../hooks/useSideThreadTrigger";
 import { useThreadTitle } from "../../state/threadTitles";
-import { useEnvironment, useEnvironmentMachines } from "../../state/environments";
+import { useEnvironmentLabel, useEnvironmentMachine } from "../../state/environments";
 // bottega: Keep one-click thread origin links hidden pending product review.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -471,31 +472,33 @@ function ThreadMovedRow(props: {
 }) {
   const gt = useGT();
   const canOpen = !isHidden("thread-origin-links") && use(SideThreadsOpenContext);
-  const machines = useEnvironmentMachines();
-  const fromEnv = useEnvironment(props.from?.environmentId ?? null);
-  const to = useEnvironment(props.toEnvironmentId);
-  const endpoint = (environment: NonNullable<typeof fromEnv>) => (
+  const fromEnvironmentId = props.from?.environmentId ?? null;
+  const fromLabel = useEnvironmentLabel(fromEnvironmentId);
+  const toLabel = useEnvironmentLabel(props.toEnvironmentId);
+  const fromMachine = useEnvironmentMachine(fromEnvironmentId);
+  const toMachine = useEnvironmentMachine(props.toEnvironmentId);
+  const endpoint = (kind: EnvironmentMachineKind, label: string) => (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <EnvironmentMachineIcon
-        kind={machines.get(environment.environmentId) ?? "server"}
-        className="size-3 shrink-0"
-      />
-      <span className="truncate font-medium">{environment.label}</span>
+      <EnvironmentMachineIcon kind={kind} className="size-3 shrink-0" />
+      <span className="truncate font-medium">{label}</span>
     </span>
   );
-  const arrives = to !== null && to.environmentId !== fromEnv?.environmentId ? to : null;
+  const showDestination =
+    toLabel !== null && (fromLabel === null || props.toEnvironmentId !== fromEnvironmentId);
   return (
     <TimelineSystemDivider
       icon={MonitorUpIcon}
       // A read-only view has no environment of its own to name as the destination.
-      label={fromEnv !== null && arrives === null ? gt`Thread moved from` : gt`Thread moved`}
+      label={fromLabel !== null && !showDestination ? gt`Thread moved from` : gt`Thread moved`}
       detail={
         <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
-          {fromEnv === null ? gt`from another machine` : endpoint(fromEnv)}
-          {arrives !== null ? (
+          {fromLabel === null || fromEnvironmentId === null
+            ? gt`from another machine`
+            : endpoint(fromMachine, fromLabel)}
+          {showDestination ? (
             <>
               <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
-              {endpoint(arrives)}
+              {endpoint(toMachine, toLabel)}
             </>
           ) : null}
         </span>
@@ -757,10 +760,10 @@ function UserTimelineRow({
   const senderLabel =
     senderTitle || gt({ context: "sender of a message from another agent" })`Agent`;
   // Only an environment this client is connected to can open the sender's thread there.
-  const linkedSenderEnvironment = useEnvironment(row.message.linkedSender?.environmentId ?? null);
+  const linkedSenderEnvironmentId = row.message.linkedSender?.environmentId ?? null;
+  const hasLinkedSenderEnvironment = useEnvironmentLabel(linkedSenderEnvironmentId) !== null;
   const canOpenSender =
-    senderRef !== null &&
-    (row.message.linkedSender === undefined || linkedSenderEnvironment !== null);
+    senderRef !== null && (linkedSenderEnvironmentId === null || hasLinkedSenderEnvironment);
   const resolvedContext = resolveUserMessageContext({ ...row.message, text: userMessage.text });
   const body = splitUserMessageFileQuotes(resolvedContext.text, resolvedContext.records);
   const annotationImages = new Map(

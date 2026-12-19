@@ -146,7 +146,6 @@ export function useEnvironmentConnected(environmentId: EnvironmentId | null): bo
     (phase) => phase === "connected",
   );
 }
-
 export function usePrimaryEnvironment(): EnvironmentPresentation | null {
   return useEnvironment(usePrimaryEnvironmentId());
 }
@@ -190,6 +189,12 @@ export function useIssuesSupported() {
 
 export function useEnvironmentMachines() {
   return useAtomValue(environmentSummaries.machineByIdAtom);
+}
+
+export function useEnvironmentMachine(environmentId: EnvironmentId | null) {
+  return useAtomValue(environmentSummaries.machineByIdAtom, (machines) =>
+    environmentId === null ? "server" : (machines.get(environmentId) ?? "server"),
+  );
 }
 
 export function useConnectedEnvironmentIds() {
