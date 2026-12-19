@@ -1,12 +1,13 @@
 /**
- * [INPUT]: Uses Locale, slug, SiteCatalog, readBlogPost, MdxContent, FeatureSidebar, DownloadSection, icons, and site chrome.
- * [OUTPUT]: Exports BlogPostPageView rendering one MDX blog post with right-rail TOC and closing DownloadSection.
+ * [INPUT]: Uses Locale, slug, SiteCatalog, createDemoData, readBlogPost, MdxContent, FeatureSidebar, DownloadSection, icons, and site chrome.
+ * [OUTPUT]: Exports BlogPostPageView rendering one MDX blog post with interactive demos, right-rail TOC, and closing DownloadSection.
  * [POS]: Locale-neutral Blog article composition.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { createDemoData } from "@/lib/agents";
 import { MdxContent } from "@/lib/blog/mdx";
 import { readBlogPost } from "@/lib/blog/posts";
 import { getCatalog, type Locale } from "@/lib/i18n";
@@ -24,6 +25,7 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
   if (!post) notFound();
 
   const catalog = getCatalog(locale);
+  const demo = createDemoData(catalog);
   const copy = catalog.blog;
   const logicalPath = `/blog/${post.slug}/`;
 
@@ -64,7 +66,7 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
 
             <div className="blog-post-divider" />
 
-            <MdxContent source={post.body} />
+            <MdxContent source={post.body} locale={locale} catalog={catalog} demo={demo} />
 
             <div className="blog-post-back">
               <Link href={localizedPath(locale, "/blog/")}>

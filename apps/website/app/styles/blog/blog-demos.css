@@ -1,0 +1,204 @@
+/**
+ * [INPUT]: Uses site theme tokens (--ground, --ground-2, --card, --ink, --ink-2, --ink-3, --line, --accent, --wall) and shared showcase classes from ../home/workflow-showcase.css and ../home/remote-agents-showcase.css.
+ * [OUTPUT]: Styles embedded blog interactive demo frames, the stacked top-tab WorkflowShowcase variant, and responsive AgentPlansReel / RemoteBridgePanel containers without horizontal overflow.
+ * [POS]: Presentation layer for components/blog/blog-demos.tsx, imported after home showcase stylesheets in app/globals.css.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Shared blog figure frame ─────────────────────────────────── */
+.blog-demo {
+  margin: 28px 0 32px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.blog-demo-frame {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.blog-demo-caption {
+  margin-top: 10px;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.58;
+  text-wrap: pretty;
+}
+
+/* ── Layer 1: Reused homepage AgentPlansReel ──────────────────── */
+.blog-demo-agents-stage {
+  position: relative;
+  width: 100%;
+  height: 508px;
+  overflow: hidden;
+  background: var(--ground-2);
+}
+
+/* ── Layer 2: Stacked WorkflowShowcase (top flow tabs + bottom stage) ── */
+.wf-stacked {
+  --wf-zoom-fallback: 0.788;
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.wf-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  border-bottom: 1px solid var(--line);
+  background: var(--line);
+}
+
+.wf-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 11px 12px 13px;
+  border: 0;
+  background: var(--ground);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.wf-tab[data-active] {
+  background: var(--card);
+}
+
+.wf-tab:not([data-active]):hover {
+  background: color-mix(in srgb, var(--ink) 4%, var(--ground));
+}
+
+.wf-tab:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.wf-tab .wf-num {
+  width: auto;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--ink-3);
+}
+
+.wf-tab[data-active] .wf-num {
+  color: var(--accent);
+}
+
+.wf-tab-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+  overflow-wrap: break-word;
+}
+
+.wf-tab[data-active] .wf-tab-title {
+  color: var(--ink);
+}
+
+.wf-tab-progress {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  pointer-events: none;
+}
+
+.wf-tab-progress .wf-progress-bar[data-running="off"] {
+  background: var(--ink);
+}
+
+.wf-stage--stacked {
+  min-height: auto;
+  padding: 20px;
+  border-inline-start: 0;
+  border-top: 0;
+}
+
+/* ── Layer 3: Reused homepage RemoteBridgePanel ───────────────── */
+.blog-demo-remote-stage {
+  --wf-zoom-fallback: 0.788;
+
+  min-height: auto;
+  padding: 20px;
+  border-inline-start: 0;
+  border-top: 0;
+}
+
+/* ── Reduced motion & responsive ──────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .wf-tab {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .blog-demo-agents-stage {
+    height: 432px;
+  }
+
+  .wf-stacked,
+  .blog-demo-remote-stage {
+    --wf-zoom-fallback: 0.62;
+  }
+}
+
+@media (max-width: 640px) {
+  .wf-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+  }
+
+  .wf-tab {
+    flex: 1 1 31%;
+    padding: 9px 10px 11px;
+  }
+
+  .wf-tab-title {
+    font-size: 11.5px;
+    line-height: 1.28;
+  }
+
+  .wf-stacked,
+  .blog-demo-remote-stage {
+    --wf-zoom-fallback: 0.38;
+  }
+
+  .wf-stage--stacked,
+  .blog-demo-remote-stage {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .blog-demo-agents-stage {
+    height: 356px;
+  }
+}
+
+@media (max-width: 380px) {
+  .wf-stacked,
+  .blog-demo-remote-stage {
+    --wf-zoom-fallback: 0.33;
+  }
+}

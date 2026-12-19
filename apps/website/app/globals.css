@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Imports the site stylesheets, including the hero sky, Canvas preview, home workflow and remote-agents showcases, and product windows, in cascade order.
+ * [INPUT]: Imports the site stylesheets, including the hero sky, Canvas preview, home workflow and remote-agents showcases, blog demos, and product windows, in cascade order.
  * [OUTPUT]: Provides the only global style entry consumed by app/layout.tsx
  * [POS]: Manifest for the complete presentation layer; each imported file owns one visual concern
  * [PROTOCOL]: Update this header when making changes.
@@ -46,6 +46,7 @@
 @import "./styles/home/review-ui.css";
 @import "./styles/home/workflow-showcase.css";
 @import "./styles/home/remote-agents-showcase.css";
+@import "./styles/blog/blog-demos.css";
 @import "./styles/home/dock.css";
 @import "./styles/home/source.css";
 @import "./styles/home/faq.css";
