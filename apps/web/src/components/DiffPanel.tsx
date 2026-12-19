@@ -1381,11 +1381,13 @@ export default function DiffPanel({
                   </DropdownMenuRadioItem>
                 </>
               )}
-              <DropdownMenuRadioItem value="latest" closeOnClick>
-                <span>
-                  <T>Latest turn</T>
-                </span>
-              </DropdownMenuRadioItem>
+              {latestTurn !== undefined ? (
+                <DropdownMenuRadioItem value="latest" closeOnClick>
+                  <span>
+                    <T>Latest turn</T>
+                  </span>
+                </DropdownMenuRadioItem>
+              ) : null}
             </DropdownMenuRadioGroup>
             {orderedTurnDiffSummaries.length > 0 ? (
               <DropdownMenuSub>
