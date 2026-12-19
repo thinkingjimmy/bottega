@@ -47,7 +47,7 @@ export function ComposerAttachmentButton(props: {
   const gt = useGT();
   const m = useMessages();
   const { scale } = useAndroidControlSizing();
-  const { camera, takePhoto } = useComposerCamera();
+  const { camera, captureMedia } = useComposerCamera();
   const [sheetOpen, setSheetOpen] = useState(false);
   const useAndroidAddSheet = Platform.OS === "android" && !props.children;
   if (sheetOpen && props.disabled) setSheetOpen(false);
@@ -70,7 +70,7 @@ export function ComposerAttachmentButton(props: {
   ];
   const selectAction = (id: string) => {
     setSheetOpen(false);
-    if (id === "camera") void props.onPickMedia({ takePhoto });
+    if (id === "camera") void props.onPickMedia({ captureMedia });
     else if (id === "photos") void props.onPickMedia("library");
     else if (id === "files") void props.onPickFiles?.();
     else if (id === "sketch") props.onSketch?.();
@@ -120,7 +120,9 @@ export function ComposerAttachmentButton(props: {
             <AndroidComposerAddSheet
               attachments={attachments.map(({ id, title, image }) => ({
                 id,
-                title: m(title),
+                title: m(
+                  id === "camera" && props.supportsFiles ? msg("Take Photo or Video") : title,
+                ),
                 icon: image,
               }))}
               canSketch={props.onSketch !== undefined}
@@ -136,7 +138,14 @@ export function ComposerAttachmentButton(props: {
           accessible
           accessibilityLabel={label}
           accessibilityRole="button"
-          actions={actions.map((action) => ({ ...action, title: m(action.title) }))}
+          actions={actions.map((action) => ({
+            ...action,
+            title: m(
+              action.id === "camera" && props.supportsFiles
+                ? msg("Take Photo or Video")
+                : action.title,
+            ),
+          }))}
           onPressAction={({ nativeEvent }) => selectAction(nativeEvent.event)}
         >
           {button}

@@ -518,6 +518,7 @@
   ],
   "0550e4adbe79adcf": "Det gick inte att flytta det köade meddelandet till stashen",
   "055175efd7248ab4": "Klart. Fortsätt för att välja ditt kortkommando.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request merge squash rebase senast vald",
   "0570d5c02ae553ab": "Engångsnedladdning lokalt; stoppas automatiskt vid utloggning.",
   "0571a101175a0207": [
@@ -2188,7 +2189,6 @@
       }
     ]
   ],
-  "16dc67f5429d8bae": "Bakgrundsarbete",
   "16dce40186d05bc8": [["target"], " kan inte länka tillbaka: Länkade miljöer är avstängt där."],
   "16e9aabb21d65288": "Webbläsarens zoom",
   "16eb9cfd35dd38cd": "Leverantörens inloggningsterminal är inte längre tillgänglig.",
@@ -10088,6 +10088,7 @@
   "658e08b27c9e0eeb": "Senaste körning",
   "658f0fb266dfb29d": "Kunde inte öppna den överordnade tråden",
   "6594b013f63d2a3a": "Visad",
+  "6595ad358d877e28": "Filtrera miljöer",
   "659c3e2a86becef7": "Kontrollera länkade ärenden",
   "659c9447469750cf": [
     [
@@ -16352,6 +16353,7 @@
   "a39d28427152ff07": "Den här Device Hub tillhandahåller inga fasta skärmflöden för Duo.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Öppna Bottega i skrivbordsappen för att använda förhandsvisningen i appen.",
+  "a3a757da09429992": "Bakgrundsarbete",
   "a3b693fb7ca3174e": "Extra CLI-argument som skickas när sessionen startar.",
   "a3b707c624e9216c": "Vissa lokala simulatorer eller emulatorer kanske inte visas. Kontrollera igen eller be en agent åtgärda miljön.",
   "a3bbbf319e38df99": "Välj ett alternativ ovan",
@@ -25175,6 +25177,7 @@
   "fa7305d81d40046f": "Uppdatera",
   "fa7abddc6635a0c7": "Förhandsvisning",
   "fa7d4ad3c25e571f": "Välj vad kortet med tråddetaljer visar. På kortet högerklickar du för den här listan eller drar ett objekt för att flytta det.",
+  "fa7de5b27d4622aa": "Öppna i ny flik",
   "fa82bf44ddb6ac2b": ["Kontroller: ", ["summary"]],
   "fa837fdbe5649031": "spårade mappar multi repo arbetsyta code-workspace skanna om lägg till mapp",
   "fa8574804caba656": ["Sover vid ", ["step"]],

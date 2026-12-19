@@ -527,6 +527,7 @@
   ],
   "0550e4adbe79adcf": "Impossible de déplacer le message en file d’attente vers le stash",
   "055175efd7248ab4": "Prêt. Continuez pour choisir votre raccourci.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request fusion squash rebase dernière sélection",
   "0570d5c02ae553ab": "Téléchargement local unique ; s’arrête automatiquement à la déconnexion.",
   "0571a101175a0207": [
@@ -2216,7 +2217,6 @@
       }
     ]
   ],
-  "16dc67f5429d8bae": "Travail en arrière-plan",
   "16dce40186d05bc8": [
     ["target"],
     " ne peut pas s’associer en retour : Environnements associés y est désactivé."
@@ -10217,6 +10217,7 @@
   "658e08b27c9e0eeb": "Dernière exécution",
   "658f0fb266dfb29d": "Impossible d’ouvrir le fil parent",
   "6594b013f63d2a3a": "Vu",
+  "6595ad358d877e28": "Filtrer les environnements",
   "659c3e2a86becef7": "Vérifier les tickets associés",
   "659c9447469750cf": [
     [
@@ -16533,6 +16534,7 @@
   "a39d28427152ff07": "Ce Device Hub ne fournit pas de flux d’affichage Duo fixes.",
   "a3a314ba1c5a1eb1": "Statut",
   "a3a63e171927822b": "Ouvrez Bottega dans l’app desktop pour utiliser l’aperçu intégré.",
+  "a3a757da09429992": "Travail en arrière-plan",
   "a3b693fb7ca3174e": "Arguments CLI supplémentaires passés au démarrage de la session.",
   "a3b707c624e9216c": "Certains simulateurs ou émulateurs locaux peuvent ne pas apparaître. Vérifiez à nouveau ou demandez à un agent de réparer l'environnement.",
   "a3bbbf319e38df99": "Choisissez une option ci-dessus",
@@ -25464,6 +25466,7 @@
   "fa7305d81d40046f": "Actualiser",
   "fa7abddc6635a0c7": "Aperçu",
   "fa7d4ad3c25e571f": "Choisissez ce qu’affiche la carte des détails du fil. Sur la carte, faites un clic droit pour cette liste ou faites glisser un élément pour le déplacer.",
+  "fa7de5b27d4622aa": "Ouvrir dans un nouvel onglet",
   "fa82bf44ddb6ac2b": ["Checks : ", ["summary"]],
   "fa837fdbe5649031": "dossiers suivis multi dépôt espace de travail code-workspace réanalyser ajouter dossier",
   "fa8574804caba656": ["En veille à ", ["step"]],

@@ -523,6 +523,7 @@
   ],
   "0550e4adbe79adcf": "Die Nachricht in der Warteschlange konnte nicht in den Stash verschoben werden",
   "055175efd7248ab4": "Bereit. Fahre fort, um dein Tastenkürzel zu wählen.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request merge squash rebase zuletzt gewählt",
   "0570d5c02ae553ab": "Einmaliger lokaler Download; wird beim Abmelden automatisch beendet.",
   "0571a101175a0207": [
@@ -2197,7 +2198,6 @@
       }
     ]
   ],
-  "16dc67f5429d8bae": "Hintergrundarbeit",
   "16dce40186d05bc8": [
     ["target"],
     " kann nicht zurückverknüpfen: Verknüpfte Umgebungen sind dort aus."
@@ -10179,6 +10179,7 @@
   "658e08b27c9e0eeb": "Letzte Ausführung",
   "658f0fb266dfb29d": "Der übergeordnete Thread konnte nicht geöffnet werden",
   "6594b013f63d2a3a": "Angesehen",
+  "6595ad358d877e28": "Umgebungen filtern",
   "659c3e2a86becef7": "Verknüpfte Issues prüfen",
   "659c9447469750cf": [
     [
@@ -16480,6 +16481,7 @@
   "a39d28427152ff07": "Dieser Device Hub stellt keine festen Duo-Display-Feeds bereit.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Öffne Bottega in der Desktop-App, um die App-Vorschau zu nutzen.",
+  "a3a757da09429992": "Hintergrundarbeit",
   "a3b693fb7ca3174e": "Zusätzliche CLI-Argumente, die beim Sitzungsstart übergeben werden.",
   "a3b707c624e9216c": "Einige lokale Simulatoren oder Emulatoren werden möglicherweise nicht angezeigt. Prüfe erneut oder bitte einen Agenten, die Umgebung zu reparieren.",
   "a3bbbf319e38df99": "Wähle oben eine Option",
@@ -25390,6 +25392,7 @@
   "fa7305d81d40046f": "Aktualisieren",
   "fa7abddc6635a0c7": "Vorschau",
   "fa7d4ad3c25e571f": "Wähle, was die Thread-Details-Karte zeigt. Auf der Karte öffnet ein Rechtsklick diese Liste, und du kannst ein Element ziehen, um es zu verschieben.",
+  "fa7de5b27d4622aa": "In neuem Tab öffnen",
   "fa82bf44ddb6ac2b": ["Checks: ", ["summary"]],
   "fa837fdbe5649031": "verfolgte ordner multi repo arbeitsbereich code-workspace neu scannen ordner hinzufügen",
   "fa8574804caba656": ["Schläft bei ", ["step"]],

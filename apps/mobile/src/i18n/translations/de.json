@@ -1006,6 +1006,7 @@
   "13db47aa5e216814": "Originalgröße",
   "13e193600720c760": "Nebenchat nicht gestartet",
   "13f7bdd4cffdd47c": "Modell nicht verfügbar. Modelleinstellungen öffnen.",
+  "140118abcfb24271": "Videoaufnahme läuft",
   "1409add0e5c69e07": "Umgebung verwenden",
   "142615b813f083e3": "HTTP-Status",
   "142d07ac24cf9c1d": "Geräte konnten nicht geladen werden",
@@ -2766,6 +2767,7 @@
   "3166aac59e03e6b1": "Änderungen committen",
   "3175535cfc53fc61": "Öffne den Link nach dem Klonen erneut, um den Prompt zu erhalten.",
   "3185100fcff5e9b5": "Committen ist derzeit nicht verfügbar.",
+  "3191668c53a48a74": "Videoaufnahme beenden",
   "31951cb0a84889e1": "Home",
   "319bb3c969a8d5b5": "Nur eine Adresse, die Bottega Connect gefunden hat, kann direkt gekoppelt werden.",
   "31a015355ca74dc7": "Thread nicht verfügbar",
@@ -4155,6 +4157,7 @@
       }
     ]
   ],
+  "48a6fa34da982072": "Erlaube in den Einstellungen den Mikrofonzugriff, um Videos mit Ton aufzunehmen.",
   "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
@@ -4777,6 +4780,7 @@
   "55023ba0bf45e03e": "Wartet",
   "55122b5dbc32e6d1": "Anbietererkennung fehlgeschlagen.",
   "551565c1486bab13": "In den letzten 7 Tagen ist die App beim Start nicht abgestürzt.",
+  "551ac50634a4b00e": "Video aufnehmen",
   "552052a11ae4c14c": "Inaktiv",
   "552e139c0166cffe": "Im Tempo",
   "552e6bb504844616": "Projekte und Threads werden aus der gespeicherten Umgebung geladen.",
@@ -12432,6 +12436,7 @@
   "d64574fcebe834ee": "Im gestreamten Browser öffnen",
   "d64a2cf94652f43f": "Die Kontositzung konnte nicht beendet werden.",
   "d64bcf904bf52374": [["location"], " ist nicht im geladenen Diff."],
+  "d6515e16e908a762": "Foto oder Video aufnehmen",
   "d65b72af52d06bad": "Ziel blockiert",
   "d65c9ce2327b587d": ["Anmeldung bei ", ["provider"], " abbrechen"],
   "d6707b91ee1c9dbe": "nutzungsbedingungen",
@@ -14162,6 +14167,7 @@
   "f138564b2bda6c10": "Wartet",
   "f1717c61ed32a017": "Die Seite konnte nicht geladen werden.",
   "f174b5d3c91658f9": "Der Thread zieht mit seiner Unterhaltung und seinem Code um, einschließlich nicht gepushter Commits und nicht committeter Änderungen. Diese Kopie wird schreibgeschützt.",
+  "f18e7c514079a1a3": "Für ein Foto tippen oder für ein Video mit Ton gedrückt halten",
   "f1a5c9265c6696b0": "Befehl abgelehnt",
   "f1a84eb2e1519fa6": [
     [

@@ -990,6 +990,7 @@
   "13db47aa5e216814": "Actual size",
   "13e193600720c760": "Side chat not started",
   "13f7bdd4cffdd47c": "Model unavailable. Open model settings.",
+  "140118abcfb24271": "Recording video",
   "1409add0e5c69e07": "Use environment",
   "142615b813f083e3": "HTTP status",
   "142d07ac24cf9c1d": "Could not load devices",
@@ -2730,6 +2731,7 @@
   "3166aac59e03e6b1": "Commit changes",
   "3175535cfc53fc61": "Open the link again after the clone to get the prompt.",
   "3185100fcff5e9b5": "Commit is currently unavailable.",
+  "3191668c53a48a74": "Stop recording video",
   "31951cb0a84889e1": "Home",
   "319bb3c969a8d5b5": "Only an address Bottega Connect found can be paired directly.",
   "31a015355ca74dc7": "Thread unavailable",
@@ -4075,6 +4077,7 @@
       }
     ]
   ],
+  "48a6fa34da982072": "Allow microphone access in Settings to record video with sound.",
   "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
@@ -4700,6 +4703,7 @@
   "55023ba0bf45e03e": "Waiting",
   "55122b5dbc32e6d1": "Provider discovery failed.",
   "551565c1486bab13": "Nothing has taken the app down during launch in the last 7 days.",
+  "551ac50634a4b00e": "Record video",
   "552052a11ae4c14c": "Idle",
   "552e139c0166cffe": "On pace",
   "552e6bb504844616": "Loading projects and threads from the saved environment.",
@@ -12251,6 +12255,7 @@
   "d64574fcebe834ee": "Open in streamed browser",
   "d64a2cf94652f43f": "Could not end its account session.",
   "d64bcf904bf52374": [["location"], " is not in the loaded diff."],
+  "d6515e16e908a762": "Take Photo or Video",
   "d65b72af52d06bad": "Goal blocked",
   "d65c9ce2327b587d": ["Cancel ", ["provider"], " sign-in"],
   "d6707b91ee1c9dbe": "terms",
@@ -13925,6 +13930,7 @@
   "f138564b2bda6c10": "Waiting",
   "f1717c61ed32a017": "The page could not be loaded.",
   "f174b5d3c91658f9": "The thread moves with its conversation and its code, including commits you have not pushed and uncommitted changes. This copy becomes read-only.",
+  "f18e7c514079a1a3": "Tap for a photo or hold to record video with sound",
   "f1a5c9265c6696b0": "Declined command",
   "f1a84eb2e1519fa6": [
     [

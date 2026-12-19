@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A mounted background work shelf and scripted thread projections.
- * [OUTPUT]: Browser checks for command details, status, and stop controls.
+ * [OUTPUT]: Browser checks for inline command details, status, and stop controls.
  * [POS]: Covers the Web interactions that depend on task and turn-item identity.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,7 +26,7 @@ import { render } from "../../../test/render";
 // bottega: Drive the same background work control that ChatView mounts.
 import { BackgroundWorkBar } from "~/bottega/composer/backgroundWork/BackgroundWorkBar";
 
-it("shows the scope of Stop and disables it while stopping or read-only", async () => {
+it("shows the scope of Stop and expands details inline", async () => {
   const onStop = vi.fn(async () => undefined);
   const tasks: OrchestrationV2PendingBackgroundTask[] = [
     { taskId: "api", kind: "command", command: "node server.js" },
@@ -46,11 +46,18 @@ it("shows the scope of Stop and disables it while stopping or read-only", async 
   );
   await using screen = await render(view(tasks, false, true));
   const stop = screen.getByRole("button", { name: "Stop all" });
+  const trigger = screen.getByRole("button", { name: "Show details for 2 commands" });
   await expect.element(stop).toBeDisabled();
-  await screen.getByRole("button", { name: "Show details for 2 commands" }).click();
-  await expect.element(page.getByText("node server.js", { exact: true })).toBeVisible();
-  await expect.element(page.getByText("pnpm dev", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.click();
+  await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
+  const details = page.getByRole("region", { name: "Background work" });
+  await expect.element(details).toBeVisible();
+  await expect.element(details.getByText("node server.js", { exact: true })).toBeVisible();
+  await expect.element(details.getByText("pnpm dev", { exact: true })).toBeVisible();
+  await trigger.click();
+  await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect.element(details).not.toBeInTheDocument();
   await screen.rerender(view(tasks, false, false));
   await stop.click();
   expect(onStop).toHaveBeenCalledTimes(1);
@@ -61,7 +68,7 @@ it("shows the scope of Stop and disables it while stopping or read-only", async 
   await expect.element(stop).not.toBeInTheDocument();
 });
 
-it("offers to open a subagent running in a linked environment", async () => {
+it("offers to open a subagent running in a linked environment inline", async () => {
   const remoteItemId = TurnItemId.make("subagent-item-1");
   await using screen = await render(
     <BackgroundWorkBar
@@ -112,10 +119,13 @@ it("offers to open a subagent running in a linked environment", async () => {
       onOpenThread={() => undefined}
     />,
   );
-  await screen
-    .getByRole("button", { name: "Show details for Implement Anzen", exact: true })
-    .click();
-  await expect
-    .element(page.getByRole("dialog").getByRole("button", { name: "Open subagent" }))
-    .toBeVisible();
+  const trigger = screen.getByRole("button", {
+    name: "Show details for Implement Anzen",
+    exact: true,
+  });
+  await trigger.click();
+  const details = page.getByRole("region", { name: "Background work" });
+  await expect.element(details.getByRole("button", { name: "Open subagent" })).toBeVisible();
+  await trigger.click();
+  await expect.element(details).not.toBeInTheDocument();
 });

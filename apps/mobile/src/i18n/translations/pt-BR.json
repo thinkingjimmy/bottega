@@ -1007,6 +1007,7 @@
   "13db47aa5e216814": "Tamanho real",
   "13e193600720c760": "Chat paralelo não iniciado",
   "13f7bdd4cffdd47c": "Modelo indisponível. Abra as configurações de modelo.",
+  "140118abcfb24271": "Gravando vídeo",
   "1409add0e5c69e07": "Usar ambiente",
   "142615b813f083e3": "Status HTTP",
   "142d07ac24cf9c1d": "Não foi possível carregar os dispositivos",
@@ -2770,6 +2771,7 @@
   "3166aac59e03e6b1": "Fazer commit das alterações",
   "3175535cfc53fc61": "Abra o link novamente depois da clonagem para obter o prompt.",
   "3185100fcff5e9b5": "O commit não está disponível no momento.",
+  "3191668c53a48a74": "Parar de gravar vídeo",
   "31951cb0a84889e1": "Início",
   "319bb3c969a8d5b5": "Só é possível parear diretamente um endereço encontrado pelo Bottega Connect.",
   "31a015355ca74dc7": "Thread indisponível",
@@ -4126,6 +4128,7 @@
       }
     ]
   ],
+  "48a6fa34da982072": "Permita o acesso ao microfone nos ajustes para gravar vídeos com som.",
   "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
@@ -4751,6 +4754,7 @@
   "55023ba0bf45e03e": "Aguardando",
   "55122b5dbc32e6d1": "A descoberta de provedores falhou.",
   "551565c1486bab13": "Nada derrubou o app durante a inicialização nos últimos 7 dias.",
+  "551ac50634a4b00e": "Gravar vídeo",
   "552052a11ae4c14c": "Ocioso",
   "552e139c0166cffe": "No ritmo",
   "552e6bb504844616": "Carregando projetos e threads do ambiente salvo.",
@@ -12401,6 +12405,7 @@
   "d64574fcebe834ee": "Abrir no navegador transmitido",
   "d64a2cf94652f43f": "Não foi possível encerrar a sessão da conta.",
   "d64bcf904bf52374": [["location"], " não está no diff carregado."],
+  "d6515e16e908a762": "Tirar foto ou gravar vídeo",
   "d65b72af52d06bad": "Objetivo bloqueado",
   "d65c9ce2327b587d": ["Cancelar login no ", ["provider"]],
   "d6707b91ee1c9dbe": "termos",
@@ -14111,6 +14116,7 @@
   "f138564b2bda6c10": "Aguardando",
   "f1717c61ed32a017": "Não foi possível carregar a página.",
   "f174b5d3c91658f9": "A thread é movida com a conversa e o código, incluindo commits que você não enviou e alterações não commitadas. Esta cópia passa a ser somente leitura.",
+  "f18e7c514079a1a3": "Toque para tirar uma foto ou mantenha pressionado para gravar um vídeo com som",
   "f1a5c9265c6696b0": "Comando recusado",
   "f1a84eb2e1519fa6": [
     [

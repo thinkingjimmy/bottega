@@ -522,6 +522,7 @@
   ],
   "0550e4adbe79adcf": "No se pudo mover el mensaje en cola al stash",
   "055175efd7248ab4": "Listo. Continúa para elegir tu atajo.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request fusionar squash rebase último seleccionado",
   "0570d5c02ae553ab": "Descarga local única; se detiene automáticamente al cerrar sesión.",
   "0571a101175a0207": [
@@ -2202,7 +2203,6 @@
       }
     ]
   ],
-  "16dc67f5429d8bae": "Trabajo en segundo plano",
   "16dce40186d05bc8": [
     ["target"],
     " no puede vincularse de vuelta: Entornos vinculados está desactivado allí."
@@ -10157,6 +10157,7 @@
   "658e08b27c9e0eeb": "Última ejecución",
   "658f0fb266dfb29d": "No se pudo abrir el hilo principal",
   "6594b013f63d2a3a": "Visto",
+  "6595ad358d877e28": "Filtrar entornos",
   "659c3e2a86becef7": "Comprobar las issues vinculadas",
   "659c9447469750cf": [
     [
@@ -16462,6 +16463,7 @@
   "a39d28427152ff07": "Este Device Hub no ofrece transmisiones fijas de las pantallas del Duo.",
   "a3a314ba1c5a1eb1": "Estado",
   "a3a63e171927822b": "Abre Bottega en la app de escritorio para usar la vista previa integrada.",
+  "a3a757da09429992": "Trabajo en segundo plano",
   "a3b693fb7ca3174e": "Argumentos de CLI adicionales que se pasan al iniciar la sesión.",
   "a3b707c624e9216c": "Es posible que algunos simuladores o emuladores locales no aparezcan. Comprueba de nuevo o pide a un agente que repare el entorno.",
   "a3bbbf319e38df99": "Elige una opción de arriba",
@@ -25342,6 +25344,7 @@
   "fa7305d81d40046f": "Actualizar",
   "fa7abddc6635a0c7": "Vista previa",
   "fa7d4ad3c25e571f": "Elige qué muestra la tarjeta de detalles del hilo. En la tarjeta, haz clic derecho para ver esta lista o arrastra un elemento para moverlo.",
+  "fa7de5b27d4622aa": "Abrir en una pestaña nueva",
   "fa82bf44ddb6ac2b": ["Comprobaciones: ", ["summary"]],
   "fa837fdbe5649031": "carpetas seguidas multi repo espacio de trabajo code-workspace volver a escanear añadir carpeta",
   "fa8574804caba656": ["Durmiendo en ", ["step"]],

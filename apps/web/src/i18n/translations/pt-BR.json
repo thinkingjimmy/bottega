@@ -521,6 +521,7 @@
   ],
   "0550e4adbe79adcf": "Não foi possível mover a mensagem da fila para o stash",
   "055175efd7248ab4": "Pronto. Continue para escolher seu atalho.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request merge mesclar squash rebase último selecionado",
   "0570d5c02ae553ab": "Download local único; para automaticamente ao sair da conta.",
   "0571a101175a0207": [
@@ -2197,7 +2198,6 @@
       }
     ]
   ],
-  "16dc67f5429d8bae": "Trabalho em segundo plano",
   "16dce40186d05bc8": [
     ["target"],
     " não pode vincular de volta: Ambientes vinculados está desativado lá."
@@ -10146,6 +10146,7 @@
   "658e08b27c9e0eeb": "Última execução",
   "658f0fb266dfb29d": "Não foi possível abrir a thread principal",
   "6594b013f63d2a3a": "Visto",
+  "6595ad358d877e28": "Filtrar ambientes",
   "659c3e2a86becef7": "Verificar as issues vinculadas",
   "659c9447469750cf": [
     [
@@ -16470,6 +16471,7 @@
   "a39d28427152ff07": "Este Device Hub não fornece feeds fixos das telas do Duo.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Abra o Bottega no app para desktop para usar a pré-visualização no app.",
+  "a3a757da09429992": "Trabalho em segundo plano",
   "a3b693fb7ca3174e": "Argumentos de CLI adicionais passados no início da sessão.",
   "a3b707c624e9216c": "Alguns simuladores ou emuladores locais podem não aparecer. Verifique novamente ou peça a um agente para corrigir o ambiente.",
   "a3bbbf319e38df99": "Escolha uma opção acima",
@@ -25363,6 +25365,7 @@
   "fa7305d81d40046f": "Atualizar",
   "fa7abddc6635a0c7": "Pré-visualização",
   "fa7d4ad3c25e571f": "Escolha o que o cartão de detalhes da conversa mostra. No cartão, clique com o botão direito para ver esta lista ou arraste um item para movê-lo.",
+  "fa7de5b27d4622aa": "Abrir em uma nova aba",
   "fa82bf44ddb6ac2b": ["Verificações: ", ["summary"]],
   "fa837fdbe5649031": "pastas rastreadas multi repo workspace code-workspace reescanear adicionar pasta",
   "fa8574804caba656": ["Dormindo em ", ["step"]],

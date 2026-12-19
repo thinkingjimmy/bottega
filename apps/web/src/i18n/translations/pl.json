@@ -560,6 +560,7 @@
   ],
   "0550e4adbe79adcf": "Nie udało się przenieść wiadomości z kolejki do schowka",
   "055175efd7248ab4": "Gotowe. Przejdź dalej, aby wybrać swój skrót.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request scalenie squash rebase ostatnio wybrane",
   "0570d5c02ae553ab": "Jednorazowe pobranie lokalne; zatrzymuje się automatycznie po wylogowaniu.",
   "0571a101175a0207": [
@@ -2331,7 +2332,6 @@
       }
     ]
   ],
-  "16dc67f5429d8bae": "Praca w tle",
   "16dce40186d05bc8": [
     ["target"],
     " nie może utworzyć połączenia zwrotnego: opcja Powiązane środowiska jest tam wyłączona."
@@ -10746,6 +10746,7 @@
   "658e08b27c9e0eeb": "Ostatnie uruchomienie",
   "658f0fb266dfb29d": "Nie udało się otworzyć wątku nadrzędnego",
   "6594b013f63d2a3a": "Przeglągnięte",
+  "6595ad358d877e28": "Filtruj środowiska",
   "659c3e2a86becef7": "Sprawdź powiązane zgłoszenia",
   "659c9447469750cf": [
     [
@@ -17425,6 +17426,7 @@
   "a39d28427152ff07": "Ten Device Hub nie udostępnia stałych strumieni obrazu Duo.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Otwórz Bottega w aplikacji desktopowej, aby korzystać z podglądu w aplikacji.",
+  "a3a757da09429992": "Praca w tle",
   "a3b693fb7ca3174e": "Dodatkowe argumenty CLI przekazywane przy starcie sesji.",
   "a3b707c624e9216c": "Niektóre lokalne symulatory lub emulatory mogą się nie wyświetlać. Sprawdź ponownie lub poproś agenta o naprawę środowiska.",
   "a3bbbf319e38df99": "Wybierz opcję powyżej",
@@ -26951,6 +26953,7 @@
   "fa7305d81d40046f": "Odśwież",
   "fa7abddc6635a0c7": "Podgląd",
   "fa7d4ad3c25e571f": "Wybierz, co pokazuje karta szczegółów wątku. Na karcie kliknij prawym przyciskiem, aby otworzyć tę listę, albo przeciągnij element, aby go przenieść.",
+  "fa7de5b27d4622aa": "Otwórz w nowej karcie",
   "fa82bf44ddb6ac2b": ["Sprawdzenia: ", ["summary"]],
   "fa837fdbe5649031": "śledzone foldery multi repo obszar roboczy code-workspace przeskanuj ponownie dodaj folder",
   "fa8574804caba656": ["Uśpione przy kroku ", ["step"]],

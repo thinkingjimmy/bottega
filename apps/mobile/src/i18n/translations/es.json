@@ -998,6 +998,7 @@
   "13db47aa5e216814": "Tamaño real",
   "13e193600720c760": "Chat lateral no iniciado",
   "13f7bdd4cffdd47c": "Modelo no disponible. Abre los ajustes del modelo.",
+  "140118abcfb24271": "Grabando vídeo",
   "1409add0e5c69e07": "Usar entorno",
   "142615b813f083e3": "Estado HTTP",
   "142d07ac24cf9c1d": "No se pudieron cargar los dispositivos",
@@ -2759,6 +2760,7 @@
   "3166aac59e03e6b1": "Hacer commit de los cambios",
   "3175535cfc53fc61": "Vuelve a abrir el enlace tras el clon para obtener el prompt.",
   "3185100fcff5e9b5": "El commit no está disponible en este momento.",
+  "3191668c53a48a74": "Detener la grabación de vídeo",
   "31951cb0a84889e1": "Inicio",
   "319bb3c969a8d5b5": "Solo se puede emparejar directamente una dirección que haya encontrado Bottega Connect.",
   "31a015355ca74dc7": "Hilo no disponible",
@@ -4116,6 +4118,7 @@
       }
     ]
   ],
+  "48a6fa34da982072": "Permite el acceso al micrófono en Ajustes para grabar videos con sonido.",
   "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
@@ -4745,6 +4748,7 @@
   "55023ba0bf45e03e": "Esperando",
   "55122b5dbc32e6d1": "Falló la detección de proveedores.",
   "551565c1486bab13": "Nada ha tumbado la app durante el inicio en los últimos 7 días.",
+  "551ac50634a4b00e": "Grabar vídeo",
   "552052a11ae4c14c": "Inactivo",
   "552e139c0166cffe": "Al ritmo",
   "552e6bb504844616": "Cargando proyectos e hilos del entorno guardado.",
@@ -12411,6 +12415,7 @@
   "d64574fcebe834ee": "Abrir en el navegador transmitido",
   "d64a2cf94652f43f": "No se pudo cerrar su sesión de cuenta.",
   "d64bcf904bf52374": [["location"], " no está en el diff cargado."],
+  "d6515e16e908a762": "Tomar foto o grabar video",
   "d65b72af52d06bad": "Objetivo bloqueado",
   "d65c9ce2327b587d": ["Cancelar el inicio de sesión en ", ["provider"]],
   "d6707b91ee1c9dbe": "términos",
@@ -14136,6 +14141,7 @@
   "f138564b2bda6c10": "Esperando",
   "f1717c61ed32a017": "No se pudo cargar la página.",
   "f174b5d3c91658f9": "El hilo se mueve con su conversación y su código, incluidos los commits que no has enviado y los cambios sin confirmar. Esta copia pasa a ser de solo lectura.",
+  "f18e7c514079a1a3": "Toca para hacer una foto o mantén pulsado para grabar un video con sonido",
   "f1a5c9265c6696b0": "Comando rechazado",
   "f1a84eb2e1519fa6": [
     [

@@ -258,25 +258,27 @@ describe("composer file attachments", () => {
     );
 
     it("forwards resizeImages to a camera source", async () => {
-      const takePhoto = vi.fn(async (_options?: { readonly resizeImages?: boolean }) => ({
-        canceled: false as const,
-        assets: [{ ...photo, fileName: "photo.jpg", mimeType: "image/jpeg" }],
-      }));
+      const captureMedia = vi.fn(
+        async (_maxVideoBytes: number, _options?: { readonly resizeImages?: boolean }) => ({
+          canceled: false as const,
+          assets: [{ ...photo, fileName: "photo.jpg", mimeType: "image/jpeg" }],
+        }),
+      );
       imageFiles.set(photo.uri, ONE_PIXEL_PNG);
 
       const result = await pickComposerMedia({
         existingCount: 0,
-        source: { takePhoto },
+        source: { captureMedia },
         resizeImages: false,
       });
 
-      expect(takePhoto).toHaveBeenCalledWith({ resizeImages: false });
+      expect(captureMedia).toHaveBeenCalledWith(0, { resizeImages: false });
       expect(result.error).toBeNull();
       expect(result.attachments).toHaveLength(1);
     });
   });
 
-  describe("photo library videos", () => {
+  describe("composer videos", () => {
     const image: ImagePickerAsset = {
       uri: "file:///picker/photo.png",
       type: "image",
@@ -300,6 +302,24 @@ describe("composer file attachments", () => {
       width: 1920,
       height: 1080,
     };
+
+    it("passes the upload limit to the camera and keeps the clip before removing the capture", async () => {
+      mocks.pickMedia.mockResolvedValue({ canceled: false, assets: [video] });
+      mocks.size.mockReturnValue(video.fileSize);
+
+      const result = await pickComposerMedia({
+        existingCount: 0,
+        source: { captureMedia: mocks.pickMedia },
+        maxVideoBytes: 25 * 1024 * 1024,
+      });
+
+      expect(mocks.pickMedia).toHaveBeenCalledWith(25 * 1024 * 1024);
+      expect(result.attachments).toMatchObject([
+        { type: "file", fileUri: `${STORED}-clip.mov`, sizeBytes: video.fileSize },
+      ]);
+      expect(mocks.copy).toHaveBeenCalledBefore(mocks.delete);
+      expect(mocks.delete).toHaveBeenCalledWith(video.uri);
+    });
 
     it("retains mixed photos and videos, keeping video bytes in durable file storage", async () => {
       mocks.pickMedia.mockResolvedValue({ canceled: false, assets: [image, video] });

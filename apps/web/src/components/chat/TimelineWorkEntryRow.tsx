@@ -799,7 +799,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       (expandedBody ||
         showsPlainToolOutput ||
         (workEntry.projectedItem && plainOutput === undefined)) ? (
-        <WorkLogDetails kind={item?.type === "file_change" ? "compact-panel" : "panel"}>
+        // bottega: ShellCommandBlock renders its own bordered card, so command rows skip the outer panel border.
+        <WorkLogDetails
+          kind={
+            item?.type === "command_execution" &&
+            workEntry.projectedItem &&
+            plainOutput === undefined
+              ? "media"
+              : item?.type === "file_change"
+                ? "compact-panel"
+                : "panel"
+          }
+        >
           {workEntry.projectedItem && plainOutput === undefined ? (
             <V2ItemInspector
               projectedItem={workEntry.projectedItem}

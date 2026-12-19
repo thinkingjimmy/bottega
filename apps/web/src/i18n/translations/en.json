@@ -527,6 +527,7 @@
   ],
   "0550e4adbe79adcf": "Could not move the queued message to the stash",
   "055175efd7248ab4": "Ready. Continue to choose your shortcut.",
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "05687ad16a38bd2d": "pull request merge squash rebase last selected",
   "0570d5c02ae553ab": "One-time local download; stops automatically on sign-out.",
   "0571a101175a0207": [
@@ -2181,7 +2182,6 @@
       }
     ]
   ],
-  "16dc67f5429d8bae": "Background work",
   "16dce40186d05bc8": [["target"], " cannot link back: Linked environments is off there."],
   "16e9aabb21d65288": "Browser zoom",
   "16eb9cfd35dd38cd": "The provider sign-in terminal is no longer available.",
@@ -10022,6 +10022,7 @@
   "658e08b27c9e0eeb": "Last run",
   "658f0fb266dfb29d": "Could not open the parent thread",
   "6594b013f63d2a3a": "Viewed",
+  "6595ad358d877e28": "Filter environments",
   "659c3e2a86becef7": "Check linked issues",
   "659c9447469750cf": [
     [
@@ -16240,6 +16241,7 @@
   "a39d28427152ff07": "This Device Hub does not provide fixed Duo display feeds.",
   "a3a314ba1c5a1eb1": "Status",
   "a3a63e171927822b": "Open Bottega in the desktop app to use the in-app preview.",
+  "a3a757da09429992": "Background work",
   "a3b693fb7ca3174e": "Additional CLI arguments passed on session start.",
   "a3b707c624e9216c": "Some local simulators or emulators may not appear. Check again or ask an agent to fix the environment.",
   "a3bbbf319e38df99": "Choose an option above",
@@ -25009,6 +25011,7 @@
   "fa7305d81d40046f": "Refresh",
   "fa7abddc6635a0c7": "Preview",
   "fa7d4ad3c25e571f": "Choose what the thread details card shows. On the card, right-click for this list or drag an item to move it.",
+  "fa7de5b27d4622aa": "Open in new tab",
   "fa82bf44ddb6ac2b": ["Checks: ", ["summary"]],
   "fa837fdbe5649031": "tracked folders multi repo workspace code-workspace rescan add folder",
   "fa8574804caba656": ["Sleeping at ", ["step"]],
