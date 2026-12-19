@@ -70,6 +70,7 @@ import {
   releaseAttachmentUpload,
   releasePersistedAttachmentUpload,
 } from "../../lib/attachmentUploadQueue";
+import { forgetVoiceRecording } from "../../lib/voiceRecordingStore";
 import { remainingComposerAttachmentSlots } from "./composerThreadImport";
 import { composerImageDedupKey } from "./composerAttachmentFiles";
 import {
@@ -317,7 +318,7 @@ export function useComposerStash(input: {
         !refuseRestoreDuringQuestion(menuEntry),
     );
     if (!restored) return;
-    const { entry, durable, expiredAttachmentIds } = restored;
+    const { entry, durable, expiredAttachmentIds, recoveredFiles } = restored;
     if (!durable) {
       toastManager.add({
         type: "warning",
@@ -409,9 +410,9 @@ export function useComposerStash(input: {
           name: file.name,
           mimeType: file.mimeType,
           sizeBytes: file.sizeBytes,
-          file: null,
+          file: recoveredFiles.get(file.attachmentId) ?? null,
           ...(file.source ? { source: file.source } : {}),
-          ...(expired
+          ...(expired || recoveredFiles.has(file.attachmentId)
             ? {}
             : { uploadedAttachmentId: file.attachmentId, uploadEnvironmentId: environmentId }),
         };
@@ -488,6 +489,7 @@ export function useComposerStash(input: {
           });
         }
         for (const file of skippedFiles) {
+          forgetVoiceRecording(file.name);
           if (file.uploadedAttachmentId) {
             releasePersistedAttachmentUpload({
               id: file.id,
@@ -624,6 +626,7 @@ export function useComposerStash(input: {
     }
     if (durable && removed) {
       for (const file of removed.files ?? []) {
+        forgetVoiceRecording(file.name);
         releasePersistedAttachmentUpload({
           id: file.id,
           environmentId: file.environmentId,
