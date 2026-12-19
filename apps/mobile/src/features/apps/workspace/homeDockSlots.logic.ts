@@ -11,11 +11,10 @@ import {
   type NavigationTab,
   type SharedSlotTab,
 } from "../../layout/workspace/navigation-tab-order";
-import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 
 export type HomeDockDestinationTab = "threads" | "space" | "pullRequests" | "issues" | "settings";
 export type HomeDockSlotRole = "chats" | "space" | "track" | "settings";
-export type HomeDockCustomIcon = "pullRequest" | "issue" | "track";
+export type HomeDockCustomIcon = "space" | "pullRequest" | "issue" | "track";
 
 export interface HomeDockTabTarget {
   readonly kind: "tab";
@@ -124,8 +123,9 @@ export function resolveHomeDockSlots(options: {
     slotRole: "space",
     key: "tab:space",
     target: { kind: "tab", tab: "space" },
-    icon: "rectangle.3.group",
-    selectedIcon: "rectangle.3.group",
+    icon: "bottega.space",
+    selectedIcon: "bottega.space.fill",
+    customIcon: "space",
     label: labels.space,
   });
 
@@ -145,8 +145,8 @@ export function resolveHomeDockSlots(options: {
         slotRole: "track",
         key: "tab:pullRequests",
         target: { kind: "tab", tab: "pullRequests" },
-        icon: PullRequestGlyph.pullRequest,
-        selectedIcon: PullRequestGlyph.pullRequest,
+        icon: "git.track",
+        selectedIcon: "git.track.fill",
         customIcon: "pullRequest",
         label: labels.pullRequests,
       });
@@ -156,7 +156,7 @@ export function resolveHomeDockSlots(options: {
         key: "tab:issues",
         target: { kind: "tab", tab: "issues" },
         icon: "git.issue",
-        selectedIcon: "git.issue",
+        selectedIcon: "git.issue.fill",
         customIcon: "issue",
         label: labels.issues,
       });

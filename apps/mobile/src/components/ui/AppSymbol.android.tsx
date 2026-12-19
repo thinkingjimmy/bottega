@@ -65,6 +65,8 @@ import IconCircleCheck from "@tabler/icons-react-native/IconCircleCheck";
 import IconCircleCheckFilled from "@tabler/icons-react-native/IconCircleCheckFilled";
 import IconCircleDashed from "@tabler/icons-react-native/IconCircleDashed";
 import IconCircleDot from "@tabler/icons-react-native/IconCircleDot";
+// bottega: Provide filled Issue dock icon for single-capability Issues tab selection.
+import IconCircleDotFilled from "@tabler/icons-react-native/IconCircleDotFilled";
 import IconCircleX from "@tabler/icons-react-native/IconCircleX";
 import IconCircleXFilled from "@tabler/icons-react-native/IconCircleXFilled";
 // bottega: Match iOS system appearance symbol for the segmented Color scheme control.
@@ -192,7 +194,8 @@ import IconX from "@tabler/icons-react-native/IconX";
 import type { AndroidSymbol, SFSymbol, SymbolViewProps } from "expo-symbols";
 import { StyleSheet, View } from "react-native";
 import { withUniwind } from "uniwind";
-// bottega: Register bespoke Track dock glyph (PR arc + Issue ring-dot).
+// bottega: Register bespoke Space and calibrated Pull Request dock glyphs.
+import { SpaceTabIcon, SpaceTabIconFilled } from "../../features/apps/workspace/SpaceTabIcon";
 import { TrackTabIcon, TrackTabIconFilled } from "../../features/apps/workspace/TrackTabIcon";
 
 const ANDROID_ICON_BY_SF_SYMBOL = {
@@ -212,7 +215,10 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "git.pull-request.draft": IconGitPullRequestDraft,
   "git.commit": IconGitCommit,
   "git.issue": IconCircleDot,
-  // bottega: Register bespoke Track dock glyph (PR arc + Issue ring-dot).
+  // bottega: Register bespoke Space, Issue filled, and calibrated PR dock glyphs.
+  "git.issue.fill": IconCircleDotFilled,
+  "bottega.space": SpaceTabIcon,
+  "bottega.space.fill": SpaceTabIconFilled,
   "git.track": TrackTabIcon,
   "git.track.fill": TrackTabIconFilled,
   "arrow.branch": IconGitBranch,
@@ -408,7 +414,10 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
     | "git.pull-request.draft"
     | "git.commit"
     | "git.issue"
-    // bottega: Register bespoke Track dock glyph (PR arc + Issue ring-dot).
+    // bottega: Register bespoke Space, Issue filled, and calibrated PR dock glyphs.
+    | "git.issue.fill"
+    | "bottega.space"
+    | "bottega.space.fill"
     | "git.track"
     | "git.track.fill"
     | "file.diff"
@@ -424,7 +433,10 @@ const SF_ICON_LOOKUP: Partial<
     | "git.pull-request.draft"
     | "git.commit"
     | "git.issue"
-    // bottega: Register bespoke Track dock glyph (PR arc + Issue ring-dot).
+    // bottega: Register bespoke Space, Issue filled, and calibrated PR dock glyphs.
+    | "git.issue.fill"
+    | "bottega.space"
+    | "bottega.space.fill"
     | "git.track"
     | "git.track.fill"
     | "file.diff"
