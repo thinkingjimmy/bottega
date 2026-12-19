@@ -16,10 +16,10 @@ import type {
   ThreadFeedLatestRun,
 } from "@t3tools/client-runtime/work-log/thread-feed";
 
-import type { GroupedThreadFeedRow, ThreadFeedRow } from "../../threads/pending-thread-feed";
+type MobileTurnFeedEntry = ThreadFeedEntry | { readonly type: "guest-pending" | "pending-fold" };
 
 function toSourceEntries(
-  feed: ReadonlyArray<ThreadFeedRow | ThreadFeedEntry>,
+  feed: ReadonlyArray<MobileTurnFeedEntry>,
 ): ReadonlyArray<TurnPullRequestSourceEntry> {
   return feed.map((entry): TurnPullRequestSourceEntry => {
     if (entry.type === "message") {
@@ -70,7 +70,7 @@ function toSourceEntries(
 }
 
 export function collectMobileTurnPullRequestMentions(
-  feed: ReadonlyArray<ThreadFeedRow>,
+  feed: ReadonlyArray<MobileTurnFeedEntry>,
   options?: {
     readonly sourceFeed?: ReadonlyArray<ThreadFeedEntry>;
     readonly latestRun?: ThreadFeedLatestRun | null;
@@ -108,9 +108,9 @@ export function collectMobileTurnPullRequestMentions(
   return collectTurnPullRequestMentions(replies);
 }
 
-export function withMobileTurnPullRequestMentions(
-  row: GroupedThreadFeedRow,
+export function withMobileTurnPullRequestMentions<Row extends object>(
+  row: Row,
   pullRequestMentions: ReadonlyArray<MessagePullRequestMention> | undefined,
-): GroupedThreadFeedRow {
+): Row & { readonly pullRequestMentions?: ReadonlyArray<MessagePullRequestMention> } {
   return pullRequestMentions === undefined ? row : { ...row, pullRequestMentions };
 }
