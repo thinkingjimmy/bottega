@@ -440,7 +440,7 @@
   margin-top: 0;
 }
 
-.blog-mdx h2 {
+.blog-mdx h2:where(:not(.blog-demo *)) {
   margin: 48px 0 16px;
   color: var(--ink);
   font-size: clamp(23px, 2.2vw, 28px);
@@ -449,7 +449,7 @@
   letter-spacing: -0.025em;
 }
 
-.blog-mdx h3 {
+.blog-mdx h3:where(:not(.blog-demo *)) {
   margin: 32px 0 12px;
   color: var(--ink);
   font-size: 19px;
@@ -458,20 +458,20 @@
   letter-spacing: -0.015em;
 }
 
-.blog-mdx p {
+.blog-mdx p:where(:not(.blog-demo *)) {
   margin: 0 0 18px;
 }
 
-.blog-mdx strong {
+.blog-mdx strong:where(:not(.blog-demo *)) {
   color: var(--ink);
   font-weight: 600;
 }
 
-.blog-mdx em {
+.blog-mdx em:where(:not(.blog-demo *)) {
   color: var(--ink-2);
 }
 
-.blog-mdx a {
+.blog-mdx a:where(:not(.blog-demo *)) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--line-2);
@@ -479,12 +479,12 @@
   transition: text-decoration-color 140ms ease;
 }
 
-.blog-mdx a:hover {
+.blog-mdx a:where(:not(.blog-demo *)):hover {
   text-decoration-color: var(--ink);
 }
 
-.blog-mdx ul,
-.blog-mdx ol {
+.blog-mdx ul:where(:not(.blog-demo *)),
+.blog-mdx ol:where(:not(.blog-demo *)) {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -492,11 +492,11 @@
   padding-inline-start: 22px;
 }
 
-.blog-mdx li::marker {
+.blog-mdx li:where(:not(.blog-demo *))::marker {
   color: var(--ink-3);
 }
 
-.blog-mdx blockquote {
+.blog-mdx blockquote:where(:not(.blog-demo *)) {
   margin: 28px 0;
   padding: 16px 20px;
   border-radius: 10px;
@@ -505,11 +505,11 @@
   color: var(--ink);
 }
 
-.blog-mdx blockquote p:last-child {
+.blog-mdx blockquote:where(:not(.blog-demo *)) p:last-child {
   margin-bottom: 0;
 }
 
-.blog-mdx code {
+.blog-mdx code:where(:not(.blog-demo *)) {
   padding: 2px 6px;
   border-radius: 5px;
   background: var(--ground-2);
@@ -518,7 +518,7 @@
   font-size: 0.86em;
 }
 
-.blog-mdx pre {
+.blog-mdx pre:where(:not(.blog-demo *)) {
   margin: 24px 0;
   padding: 18px 20px;
   overflow-x: auto;
@@ -529,14 +529,14 @@
   line-height: 1.6;
 }
 
-.blog-mdx pre code {
+.blog-mdx pre:where(:not(.blog-demo *)) code {
   padding: 0;
   border-radius: 0;
   background: transparent;
   font-size: inherit;
 }
 
-.blog-mdx hr {
+.blog-mdx hr:where(:not(.blog-demo *)) {
   margin: 40px 0;
   border: 0;
   border-top: 1px solid var(--line);
@@ -550,27 +550,27 @@
   background: var(--card);
 }
 
-.blog-mdx table {
+.blog-mdx table:where(:not(.blog-demo *)) {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
   line-height: 1.55;
 }
 
-.blog-mdx th,
-.blog-mdx td {
+.blog-mdx th:where(:not(.blog-demo *)),
+.blog-mdx td:where(:not(.blog-demo *)) {
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   text-align: start;
   vertical-align: top;
 }
 
-.blog-mdx tr:last-child th,
-.blog-mdx tr:last-child td {
+.blog-mdx tr:last-child th:where(:not(.blog-demo *)),
+.blog-mdx tr:last-child td:where(:not(.blog-demo *)) {
   border-bottom: 0;
 }
 
-.blog-mdx thead th {
+.blog-mdx thead th:where(:not(.blog-demo *)) {
   background: color-mix(in srgb, var(--ground) 65%, var(--card));
   color: var(--ink);
   font-weight: 500;

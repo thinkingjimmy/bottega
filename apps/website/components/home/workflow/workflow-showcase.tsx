@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React, localized DemoData and SiteCatalog showcase copy, usePlayWhenSeen, shared icons, ProductThreadHeader, ProductComposerFrame, CanvasPanel/DevicePanel, and workflow panels.
- * [OUTPUT]: Exports WorkflowShowcase, the split layout with a full-height autoplay 5-step accordion on the left and authentic Bottega product surfaces on the right.
- * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage.
+ * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), StageScaler, and useReducedMotion.
+ * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked mode inside blog articles.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -14,6 +14,7 @@ import {
   useState,
   useSyncExternalStore,
   type FocusEvent,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { MODELS, type AgentId, type DemoData } from "@/lib/agents";
@@ -42,6 +43,10 @@ function subscribeReducedMotion(onChange: () => void) {
 
 function getReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+export function useReducedMotion() {
+  return useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
 }
 
 const STEPS = [
@@ -129,7 +134,15 @@ function WorkflowChat({
   );
 }
 
-function StageScaler({ children }: { children: ReactNode }) {
+export function StageScaler({
+  children,
+  naturalHeight = NATURAL_HEIGHT,
+  boxClassName,
+}: {
+  children: ReactNode;
+  naturalHeight?: number;
+  boxClassName?: string;
+}) {
   const fit = useRef<HTMLDivElement>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Scales the fixed-proportion product stage cleanly to any container width.
@@ -149,8 +162,8 @@ function StageScaler({ children }: { children: ReactNode }) {
   return (
     <div className="wf-fit" ref={fit}>
       <div
-        className="wf-canvas-box"
-        style={{ width: `${NATURAL_WIDTH}px`, height: `${NATURAL_HEIGHT}px` }}
+        className={boxClassName ? `wf-canvas-box ${boxClassName}` : "wf-canvas-box"}
+        style={{ width: `${NATURAL_WIDTH}px`, height: `${naturalHeight}px` }}
       >
         {children}
       </div>
@@ -162,18 +175,21 @@ export function WorkflowShowcase({
   copy,
   demo,
   locale,
+  layout = "split",
 }: {
   copy: ShowcaseCopy;
   demo: DemoData;
   locale: Locale;
+  layout?: "split" | "stacked";
 }) {
   const { frame, play } = usePlayWhenSeen();
-  const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
+  const reducedMotion = useReducedMotion();
   const [active, setActive] = useState(0);
   const [autoStopped, setAutoStopped] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
   const stageId = useId();
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const running = play && !autoStopped && !reducedMotion && !focusPaused;
 
@@ -231,6 +247,76 @@ export function WorkflowShowcase({
             copy={copy.steps[currentStep.id]}
           />
           <div className="ws-panel wf-panel">{panel}</div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % STEPS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + STEPS.length) % STEPS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = STEPS.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    pick(nextIndex);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
+  if (layout === "stacked") {
+    const activeTabId = `${stageId}-tab-${currentStep.id}`;
+    return (
+      <div className="wf-stacked" ref={frame} onFocus={handleFocus} onBlur={handleBlur}>
+        <div className="wf-tabs" role="tablist" aria-label={copy.ariaLabel}>
+          {STEPS.map((step, index) => {
+            const isActive = index === active;
+            const stepCopy = copy.steps[step.id];
+            return (
+              <button
+                key={step.id}
+                ref={(node) => {
+                  tabRefs.current[index] = node;
+                }}
+                id={`${stageId}-tab-${step.id}`}
+                type="button"
+                role="tab"
+                className="wf-tab"
+                aria-selected={isActive}
+                aria-controls={stageId}
+                tabIndex={isActive ? 0 : -1}
+                data-active={isActive || undefined}
+                onClick={() => pick(index)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                <span className="wf-num">{step.num}</span>
+                <span className="wf-tab-title">{stepCopy.title}</span>
+                {isActive ? (
+                  <span className="wf-tab-progress" aria-hidden="true">
+                    <span
+                      key={`${active}-${running}`}
+                      className="wf-progress-bar"
+                      data-running={running ? "on" : "off"}
+                    />
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="wf-stage wf-stage--stacked"
+          id={stageId}
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+        >
+          <StageScaler>{rightStage}</StageScaler>
         </div>
       </div>
     );
