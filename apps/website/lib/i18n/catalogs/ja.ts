@@ -359,38 +359,38 @@ export const ja = {
     },
     trust: {
       title: ["オープンソース。ローカル保存。", "テレメトリーはゼロ。"],
-      lede: "Bottega 独自のコードは MIT ライセンスで公開されており、分析・追跡・クラッシュ送信は一切含みません。ファイルは選んだフォルダーに保存され、各 Agent は公式アカウントで直接ログイン。Bottega Connect のリモート接続も転送のみで、会話やプロジェクトファイルの中央保存は行いません。",
-      claims: {
-        folder: {
-          title: "自分のフォルダー",
-          body: "選んだフォルダーに保存。Bottega なしでも開けて、コピーだけでバックアップできます。",
+      lede: "Bottega 独自のコードは MIT ライセンスで公開されており、分析・追跡・クラッシュ送信は一切含みません。ファイルは選んだフォルダーに保存され、各 Agent は公式アカウントで直接ログイン。Bottega Connect のリモート接続もトンネル経由の転送のみで、会話やプロジェクトファイルの中央保存は行いません。",
+      github: "GitHub で見る",
+      showcase: {
+        ariaLabel: "オープンソースとトンネル転送プライバシー",
+        steps: {
+          source: {
+            title: "MIT オープンソース、テレメトリーはゼロ",
+            description:
+              "Bottega 独自のコードは MIT ライセンスで追跡コードを一切含みません。利用状況は当社のサーバーに送信されず、ログも自分で外部送信を設定しない限りローカルに残ります。ソース確認や自己ビルドも自由です。",
+            note: "同梱の Canvas・Slides・Design System などのエディターは各ライセンスに従います。商用配布やホスティングの前にご確認ください。",
+          },
+          relay: {
+            title: "Connect は転送のみ",
+            description:
+              "Bottega Connect でスマホからパソコンを遠隔操作する際、端末間の通信はトンネル経由でリアルタイムに転送されるだけで、会話やプロジェクトファイルを中央保存しません。オフにすれば完全ローカルで動作します。",
+          },
         },
-        relayOnly: {
-          title: "Connect は転送のみ",
-          body: "リモート接続時のサーバーは端末間の通信を中継するだけで、会話やプロジェクトファイルを中央保存しません。",
+        terminal: {
+          cloned: "Bottega を ./Bottega にクローンしました",
+          installed: "依存関係をインストールしました",
+          noTracking: "分析・トラッキング用のパッケージはありません",
         },
-        noTelemetry: {
-          title: "テレメトリーなし",
-          body: "追跡コードは一切ありません。利用状況が私たちのサーバーに送られることはありません。",
+        relayPanel: {
+          phoneTitle: "あなたのスマホ",
+          phoneSub: "指示 · 承認",
+          relayTitle: "Connect トンネル",
+          relayStatus: "転送のみ",
+          relaySub: "会話・ファイルは保存せず",
+          computerTitle: "あなたのパソコン",
+          computerSub: "ローカル実行と保存",
+          caption: "会話やプロジェクトファイルはパソコンに残り、中央保存されません。",
         },
-        accounts: {
-          title: "自分のアカウント",
-          body: "各 Agent は公式 CLI からあなたのアカウントで直接ログイン。Bottega が認証情報を保存・記録することはありません。",
-        },
-        openSource: {
-          title: "オープンソース",
-          body: "Bottega 独自のコードは MIT ライセンスで公開されており、誰でも確認・ビルドできます。",
-        },
-      },
-      source: {
-        eyebrow: "ソースとプライバシー",
-        title: "オープンソース。テレメトリーなし。",
-        body: "Bottega 独自のコードは MIT ライセンスで、追跡コードは含まれていません。利用状況は当社のサーバーに送信されず、ログも自分で外部送信を設定しない限りローカルに残ります。同梱の Canvas・Slides・Design System などのエディターは各ライセンスに従います。商用配布やホスティングの前にご確認ください。",
-        fork: "GitHub で fork",
-        browse: "ソースを見る",
-        cloned: "Bottega を ./Bottega にクローンしました",
-        installed: "依存関係をインストールしました",
-        noTracking: "分析・トラッキング用のパッケージはありません",
       },
     },
     apps: {

@@ -362,38 +362,39 @@ export const es = {
     },
     trust: {
       title: ["Código abierto. Archivos locales.", "Cero telemetría."],
-      lede: "El código propio de Bottega tiene licencia MIT, sin analítica, seguimiento ni envío de fallos. Tus archivos se guardan en la carpeta que elijas, cada Agente inicia sesión con tu propia cuenta y Bottega Connect retransmite el tráfico entre tus dispositivos sin almacenar de forma centralizada tus chats ni archivos.",
-      claims: {
-        folder: {
-          title: "Tu carpeta",
-          body: "Todo se guarda en la carpeta que elijas. Abre tus archivos sin Bottega y haz copias con solo copiarla.",
+      lede: "El código propio de Bottega tiene licencia MIT, sin analítica, seguimiento ni envío de fallos. Tus archivos se guardan en la carpeta que elijas, cada Agente inicia sesión con tu propia cuenta y Bottega Connect reenvía el tráfico entre tus dispositivos por un túnel sin almacenar de forma centralizada tus chats ni archivos.",
+      github: "Ver en GitHub",
+      showcase: {
+        ariaLabel: "Código abierto y túnel sin almacenamiento",
+        steps: {
+          source: {
+            title: "Código abierto, cero telemetría",
+            description:
+              "El código propio de Bottega tiene licencia MIT y cero seguimiento: tu uso nunca llega a nuestros servidores y los registros se quedan en tu equipo salvo que los exportes tú mismo. Audita el código o compílalo por tu cuenta.",
+            note: "Los editores incluidos (Canvas, Slides y Design System) conservan sus licencias; revísalas antes de distribuirlo o alojarlo comercialmente.",
+          },
+          relay: {
+            title: "Connect solo reenvía",
+            description:
+              "Al controlar tu ordenador desde el móvil con Bottega Connect, el tráfico entre tus dispositivos pasa por un túnel en tiempo real sin almacenar de forma centralizada tus chats ni archivos. Desactívalo cuando quieras para trabajar solo en local.",
+          },
         },
-        relayOnly: {
-          title: "Connect solo retransmite",
-          body: "La conexión remota reenvía el tráfico entre tus dispositivos sin almacenar de forma centralizada tus chats ni archivos.",
+        terminal: {
+          cloned: "Bottega clonado en ./Bottega",
+          installed: "Dependencias instaladas",
+          noTracking: "Sin paquetes de analítica ni seguimiento",
         },
-        noTelemetry: {
-          title: "Sin telemetría",
-          body: "Sin código de seguimiento ni analítica. Tu uso nunca se envía a nuestros servidores.",
+        relayPanel: {
+          phoneTitle: "Tu móvil",
+          phoneSub: "Enviar · Aprobar",
+          relayTitle: "Túnel Connect",
+          relayStatus: "Solo reenvío",
+          relaySub: "Sin guardar chats ni archivos",
+          computerTitle: "Tu ordenador",
+          computerSub: "Ejecución y guardado local",
+          caption:
+            "Tus chats y archivos de proyecto se quedan en tu ordenador, sin almacenamiento centralizado.",
         },
-        accounts: {
-          title: "Tus cuentas",
-          body: "Cada Agente usa su CLI oficial con tu sesión; Bottega nunca almacena ni registra tus credenciales.",
-        },
-        openSource: {
-          title: "Código abierto",
-          body: "El código propio de Bottega tiene licencia MIT: cualquiera puede leerlo, auditarlo y compilarlo.",
-        },
-      },
-      source: {
-        eyebrow: "Código y privacidad",
-        title: "Código abierto. Sin telemetría.",
-        body: "El código propio de Bottega tiene licencia MIT y cero seguimiento: tu uso nunca llega a nuestros servidores y los registros se quedan en tu equipo salvo que los exportes tú mismo. Los editores incluidos (Canvas, Slides y Design System) conservan sus licencias; revísalas antes de distribuirlo o alojarlo comercialmente.",
-        fork: "Haz fork en GitHub",
-        browse: "Ver el código",
-        cloned: "Bottega clonado en ./Bottega",
-        installed: "Dependencias instaladas",
-        noTracking: "Sin paquetes de analítica ni seguimiento",
       },
     },
     apps: {

@@ -368,38 +368,38 @@ export const en = {
     },
     trust: {
       title: ["Open source. Local files.", "Zero telemetry."],
-      lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Your files stay in a folder you choose, every Agent signs in directly with your own account, and Bottega Connect relays traffic between your devices without centrally storing your chats or project files.",
-      claims: {
-        folder: {
-          title: "Your folder",
-          body: "Saved in a folder you choose. Open files without Bottega, and back up by copying.",
+      lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Your files stay in a folder you choose, every Agent signs in directly with your own account, and Bottega Connect forwards traffic between your devices through a tunnel without centrally storing your chats or project files.",
+      github: "View on GitHub",
+      showcase: {
+        ariaLabel: "Open source and tunnel-only privacy",
+        steps: {
+          source: {
+            title: "Open source. Zero telemetry.",
+            description:
+              "Bottega’s own code is MIT-licensed with zero tracking—your usage never reaches our servers, and logs stay local unless you export them yourself. Inspect the code, verify dependencies, or build it yourself.",
+            note: "Bundled editors (Canvas, Slides, and Design System) keep their own licenses; review them before commercial distribution or hosting.",
+          },
+          relay: {
+            title: "Connect forwards traffic only",
+            description:
+              "When you control your computer remotely from your phone with Bottega Connect, traffic travels between your devices through a tunnel without centrally storing your chats or project files. Turn it off anytime to stay purely local.",
+          },
         },
-        relayOnly: {
-          title: "Relay-only Connect",
-          body: "Remote connections relay traffic between your devices without centrally storing chats or project files.",
+        terminal: {
+          cloned: "Cloned Bottega into ./Bottega",
+          installed: "Dependencies installed",
+          noTracking: "No analytics or tracking packages",
         },
-        noTelemetry: {
-          title: "No telemetry",
-          body: "No tracking or analytics code. Your usage never gets sent to our servers.",
+        relayPanel: {
+          phoneTitle: "Your phone",
+          phoneSub: "Prompt · Approve",
+          relayTitle: "Connect tunnel",
+          relayStatus: "Forwards traffic only",
+          relaySub: "No chat or file storage",
+          computerTitle: "Your computer",
+          computerSub: "Runs & saves locally",
+          caption: "Your chats and project files stay on your computer—never stored centrally.",
         },
-        accounts: {
-          title: "Your accounts",
-          body: "Each Agent runs through its official CLI with your own account; Bottega never stores or logs your credentials.",
-        },
-        openSource: {
-          title: "Open source",
-          body: "Bottega’s own code is MIT-licensed—anyone can inspect, audit, and build it themselves.",
-        },
-      },
-      source: {
-        eyebrow: "Source & privacy",
-        title: "Open source. No telemetry.",
-        body: "Bottega’s own code is MIT-licensed with zero tracking—your usage never reaches our servers, and logs stay local unless you export them yourself. Bundled editors (Canvas, Slides, and Design System) keep their own licenses; review them before commercial distribution or hosting.",
-        fork: "Fork on GitHub",
-        browse: "Browse source",
-        cloned: "Cloned Bottega into ./Bottega",
-        installed: "Dependencies installed",
-        noTracking: "No analytics or tracking packages",
       },
     },
     apps: {
