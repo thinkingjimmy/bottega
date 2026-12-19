@@ -560,11 +560,10 @@ export const make = Effect.gen(function* () {
     function* ({ port }: { readonly port: number }) {
       yield* Effect.annotateCurrentSpan({ port });
       const settings = yield* desktopSettings.get;
-      const effectiveSettings = withinPolicy(settings);
       const currentNetworkInterfaces = yield* readNetworkInterfaces;
       const resolved = resolveRuntimeState({
-        requestedMode: effectiveSettings.serverExposureMode,
-        settings: effectiveSettings,
+        requestedMode: withinPolicy(settings).serverExposureMode,
+        settings: withinPolicy(settings),
         port,
         networkInterfaces: currentNetworkInterfaces,
         advertisedHostOverride: config.desktopLanHostOverride,

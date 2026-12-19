@@ -6,6 +6,7 @@ import {
 } from "@t3tools/contracts";
 import { type RelayEnvironmentConnectResponse } from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
+// bottega: Import Deferred, Exit, Result, and TestClock for Relay ws-ticket timeout token-preservation tests.
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

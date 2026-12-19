@@ -1,4 +1,5 @@
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
+// bottega: Import catalog/target classes and expect for fake-IP, withdrawn-route, and resume-race upgrade stories.
 import { describe, expect, it } from "@effect/vitest";
 import {
   BearerConnectionCredential,
@@ -1088,7 +1089,43 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
           expect(openSockets).toHaveLength(1);
         }),
 
-        // 2. A learned HTTP LAN route borrowing the HTTP-paired credential upgrades make-before-break.
+        // 2. If a stalled LAN upgrade is withdrawn before resume replacement becomes due, cancel it and start resume replacement without waiting for a handshake failure.
+        Story.Host.configure(box, "stall withdrawn LAN socket open", (h) => {
+          const behavior = h.endpointBehavior(withdrawnLanOrigin);
+          behavior.socketOpenDelay = null;
+          behavior.socketOpenSilent = true;
+        }),
+        Connection.pushDiscovery(box, {
+          directEndpoints: [{ httpBaseUrl: withdrawnLanOrigin, kind: "lan" }],
+        }),
+        Story.settle(24),
+        Connection.expectTransport(box, { socketCount: 3 }),
+        Connection.pushDiscovery(box, { directEndpoints: [] }),
+        Story.settle(24),
+        Connection.watchPhases(box),
+        Story.Host.setProbeBehavior(box, { mode: "ok", delay: "5 seconds" }),
+        Story.Network.wakeup("application-active-probe"),
+        Story.advance("250 millis"),
+        Story.settle(24),
+        Story.Client.awaitConnected(box, { minGeneration: 2 }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 2,
+          prepared: { httpBaseUrlContains: publicOrigin },
+        }),
+        Connection.expectWatchedPhases(box, { all: "connected" }),
+        // Let the detached mid-handshake close finish its 1s RPC interrupt timeout and verify both the old live socket and the stalled LAN socket closed.
+        Story.advance("1 second"),
+        Story.settle(24),
+        Story.do("verify stalled withdrawn LAN socket and previous live socket closed", (state) => {
+          expect(state.host(box).sockets[0]?.readyState).toBe(3);
+          expect(state.host(box).sockets[2]?.readyState).toBe(3);
+          const openSockets = state.host(box).sockets.filter((socket) => socket.readyState === 1);
+          expect(openSockets).toHaveLength(1);
+        }),
+
+        // 3. A learned HTTP LAN route borrowing the HTTP-paired credential upgrades make-before-break.
+        Story.Host.setProbeBehavior(box, { mode: "ok" }),
         Connection.remember(box),
         Connection.watchPhases(box),
         Connection.pushDiscovery(box, {
@@ -1096,10 +1133,10 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
         }),
         Story.settle(24),
         Story.advance("100 millis"),
-        Story.Client.awaitConnected(box, { minGeneration: 2 }),
+        Story.Client.awaitConnected(box, { minGeneration: 3 }),
         Connection.expectState(box, {
           phase: "connected",
-          generation: 2,
+          generation: 3,
           prepared: { httpBaseUrlContains: learnedLanOrigin },
         }),
         Connection.expectWatchedPhases(box, { all: "connected", previousSocketClosed: true }),

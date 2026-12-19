@@ -3,6 +3,7 @@ import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
+// bottega: Import Clock, Fiber, Queue, Ref, and TestClock for deterministic Connect exposure reconciliation tests.
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -532,11 +533,13 @@ describe("DesktopServerExposure", () => {
           // Wait until the watcher has armed its first poll sleep.
           yield* Queue.take(timers);
 
-          // 1. Linking waits while tunnel runtime config is still settling, then restarts on 0.0.0.0 + privateNetworkOnly once confirmed.
+          // 1. Linking waits indefinitely while tunnel runtime config is still settling (even past 6 polls), then restarts on 0.0.0.0 + privateNetworkOnly once confirmed.
           yield* fileSystem.writeFileString(runtimeConfigPath, "{}");
           yield* fileSystem.writeFileString(linkedUserPath, "user_linked_1");
-          yield* TestClock.adjust("2 seconds");
-          yield* Queue.take(timers);
+          for (let poll = 0; poll < 6; poll += 1) {
+            yield* TestClock.adjust("2 seconds");
+            yield* Queue.take(timers);
+          }
           assert.equal(yield* Queue.size(restarts), 0);
 
           yield* fileSystem.writeFileString(confirmedOriginPath, "{}");

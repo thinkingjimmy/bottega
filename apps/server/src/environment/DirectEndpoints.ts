@@ -20,6 +20,7 @@ import * as NodeOS from "node:os";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   formatHostForUrl,
+  // bottega: Import RFC 2544 benchmarking check to filter proxy TUN fake-IP endpoints.
   isBenchmarkingAddressHost,
   isTailnetHost,
   isWildcardHost,

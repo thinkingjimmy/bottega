@@ -37,7 +37,7 @@ export type BetterRouteUpgradeExitAction<A, E> =
 export interface BetterRouteUpgradeController<A, E> {
   readonly awaitExit: Effect.Effect<Exit.Exit<A & { readonly scope: Scope.Closeable }, E>>;
   readonly start: (targetRouteId: string) => Effect.Effect<void>;
-  readonly noteResumeReplacementDue: () => boolean;
+  readonly noteResumeReplacementDue: Effect.Effect<boolean>;
   readonly clearResumeReplacementDue: () => void;
   readonly handleExit: (
     exit: Exit.Exit<A & { readonly scope: Scope.Closeable }, E>,
@@ -71,6 +71,9 @@ export function makeBetterRouteUpgradeController<A, E>(input: {
   readonly coolDownRoute: (routeId: string) => Effect.Effect<void>;
   readonly onRefusedRoute: (route: ConnectionRoute) => Effect.Effect<void>;
   readonly closeFiber: (
+    fiber: Fiber.Fiber<A & { readonly scope: Scope.Closeable }, E>,
+  ) => Effect.Effect<void>;
+  readonly cancelFiber: (
     fiber: Fiber.Fiber<A & { readonly scope: Scope.Closeable }, E>,
   ) => Effect.Effect<void>;
 }): BetterRouteUpgradeController<A, E> {
@@ -161,16 +164,26 @@ export function makeBetterRouteUpgradeController<A, E>(input: {
     return pending === undefined ? Effect.void : input.closeFiber(pending.fiber);
   }).pipe(Effect.uninterruptible);
 
+  const noteResumeReplacementDue = Effect.gen(function* () {
+    if (active === undefined) return false;
+    const latest = yield* input.getEntry();
+    if (!isTargetUsable(latest, active.routeId)) {
+      const pending = active;
+      active = undefined;
+      resumeFallbackRequested = false;
+      yield* input.cancelFiber(pending.fiber);
+      return false;
+    }
+    resumeFallbackRequested = true;
+    return true;
+  }).pipe(Effect.uninterruptible);
+
   return {
     awaitExit: Effect.suspend(() =>
       active === undefined ? Effect.never : Fiber.await(active.fiber),
     ),
     start,
-    noteResumeReplacementDue: () => {
-      if (active === undefined) return false;
-      resumeFallbackRequested = true;
-      return true;
-    },
+    noteResumeReplacementDue,
     clearResumeReplacementDue: () => {
       resumeFallbackRequested = false;
     },

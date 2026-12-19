@@ -364,6 +364,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   // Bottega Connect. `bottega service install` writes T3CODE_LAN=false for a new
   // service; one installed before T3CODE_LAN existed keeps listening.
   const lan = resolveOptionPrecedence(normalizedFlags.lan, Option.fromUndefinedOr(env.lan));
+  // bottega: Split web and desktop bootstrap privateNetworkOnly checks.
   const privateNetworkOnlyWeb =
     Option.isNone(explicitHost) &&
     mode === "web" &&

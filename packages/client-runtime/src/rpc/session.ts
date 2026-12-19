@@ -294,6 +294,7 @@ export interface RpcSessionOptions {
 
 export type ServerConfigSubscriptionDefaults = Omit<
   RpcSessionOptions,
+  // bottega: Keep retryUnansweredPing out of wire serverConfig subscription defaults.
   "pingInterval" | "retryUnansweredPing" | "onInitialConfig"
 >;
 

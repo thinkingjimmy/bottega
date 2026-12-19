@@ -21,7 +21,6 @@ const CLOUD_ENDPOINT_CONFIRMED_ORIGIN_SECRET_FILE = "cloud-endpoint-confirmed-or
 
 const DEFAULT_CONNECT_EXPOSURE_POLL_INTERVAL = Duration.seconds(2);
 const DEFAULT_CONNECT_EXPOSURE_SETTLE_DELAY = Duration.millis(500);
-const DEFAULT_MAX_LINK_SETTLE_POLLS = 5;
 
 export interface ConnectExposurePolicy {
   readonly remoteAllowed: boolean;
@@ -180,33 +179,26 @@ export const watchConnectLanExposure = Effect.fn("desktop.bottega.watchConnectLa
     readonly logRestart?: () => Effect.Effect<void>;
     readonly pollInterval?: Duration.Input;
     readonly settleDelay?: Duration.Input;
-    readonly maxLinkSettlePolls?: number;
   }) {
     const reconcile = input.serverExposure.reconcileConnectExposure;
     if (reconcile === undefined) return;
     const pollInterval = input.pollInterval ?? DEFAULT_CONNECT_EXPOSURE_POLL_INTERVAL;
     const settleDelay = input.settleDelay ?? DEFAULT_CONNECT_EXPOSURE_SETTLE_DELAY;
-    const maxLinkSettlePolls = input.maxLinkSettlePolls ?? DEFAULT_MAX_LINK_SETTLE_POLLS;
-    let settlingPolls = 0;
 
     while (!(yield* input.isQuitting)) {
       yield* Effect.sleep(pollInterval);
       if (yield* input.isQuitting) return;
       const before = yield* input.serverExposure.backendConfig;
-      const change = yield* reconcile({
-        deferWhileLinkSettling: settlingPolls < maxLinkSettlePolls,
-      });
-      if (change.deferred === true) {
-        settlingPolls += 1;
-        continue;
-      }
-      settlingPolls = 0;
+      // Wait for tunnel origin confirmation (or a terminal unlink/revocation) instead of cutting off a slow link.
+      const change = yield* reconcile({ deferWhileLinkSettling: true });
+      if (change.deferred === true) continue;
       if (!change.requiresRelaunch) continue;
 
       // Let in-flight link/unlink HTTP responses flush cleanly before restarting the backend listener.
       yield* Effect.sleep(settleDelay);
       if (yield* input.isQuitting) return;
-      yield* reconcile({ deferWhileLinkSettling: false });
+      const rechecked = yield* reconcile({ deferWhileLinkSettling: true });
+      if (rechecked.deferred === true) continue;
       const after = yield* input.serverExposure.backendConfig;
       if (
         after.bindHost === before.bindHost &&

@@ -1309,6 +1309,11 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       coolDownRoute,
       onRefusedRoute: (route) => recordRefusedRoutes(lease, [route], ["refused"]),
       closeFiber: closeReplacement,
+      cancelFiber: (fiber) =>
+        closeReplacement(fiber).pipe(
+          Effect.forkDetach({ startImmediately: true, uninterruptible: true }),
+          Effect.asVoid,
+        ),
     });
     yield* Effect.addFinalizer(() => betterRouteUpgrade.close);
     const startResumeReplacement = Effect.gen(function* () {
@@ -1477,8 +1482,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         }
         if (probeEvent._tag === "ReplacementDue") {
           replacementDue = undefined;
-          // bottega: Defer resume replacement while a better-route upgrade already owns dialing.
-          if (betterRouteUpgrade.noteResumeReplacementDue()) {
+          // bottega: Defer resume replacement while a still-usable better-route upgrade owns dialing; cancel withdrawn upgrades immediately.
+          if (yield* betterRouteUpgrade.noteResumeReplacementDue) {
             continue;
           }
           yield* startResumeReplacement;

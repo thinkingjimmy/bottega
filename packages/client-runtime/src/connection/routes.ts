@@ -1,4 +1,5 @@
 import {
+  // bottega: Import RFC 2544 benchmarking check to filter stale proxy TUN fake-IP learned routes.
   isBenchmarkingAddressHost,
   isLocalLoopbackHost,
   isPrivateNetworkHost,
