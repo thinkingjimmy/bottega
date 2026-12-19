@@ -16,6 +16,7 @@ import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineToke
 import { ComposerStashRow } from "~/bottega/composer/ComposerStashRow";
 import type { MessageResolver } from "~/i18n/messages";
 import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
+import { markdownProseDirection, type TextDirection } from "~/textDirection";
 import { type PromptStashEntry } from "../../promptStashStore";
 
 const SNIPPET_MAX_CHARS = 90;
@@ -49,13 +50,20 @@ function missingImageCount(entry: PromptStashEntry): number {
   return entry.droppedImageNames.length + (entry.unreadableImageNames?.length ?? 0);
 }
 
-function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = mSource): string {
+/**
+ * The row shows a prompt on one line, but its direction is read before the line breaks go:
+ * a tilde fence is only a fence at the start of a line.
+ */
+export function stashEntrySnippet(
+  entry: PromptStashEntry,
+  resolve: MessageResolver = mSource,
+): { readonly text: string; readonly direction: TextDirection | undefined } {
   // bottega: The row already presents its saved images and files below the excerpt.
   const attachmentIds = new Set([
     ...entry.attachments.map((image) => toKindScopedComposerContextId("image", image.id)),
     ...(entry.files?.map((file) => toKindScopedComposerContextId("file", file.id)) ?? []),
   ]);
-  const trimmed = assistantCitationsToPlainText(
+  const lines = assistantCitationsToPlainText(
     composerFileLinksToPlainText(
       replaceComposerContextReferences(entry.prompt, (reference) =>
         attachmentIds.has(reference.contextId) ? " " : reference.label,
@@ -63,13 +71,24 @@ function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = m
     ),
   )
     .trim()
-    .replace(/\s+/g, " ");
-  if (trimmed.length > 0) {
-    if (trimmed.length <= SNIPPET_MAX_CHARS) return trimmed;
+    .replace(/\s+/g, (space) => (/[\r\n]/.test(space) ? "\n" : " "));
+  if (lines.length > 0) {
+    const trimmed = lines.replaceAll("\n", " ");
+    if (trimmed.length <= SNIPPET_MAX_CHARS) {
+      return { text: trimmed, direction: markdownProseDirection(lines, { flatten: true }) };
+    }
     const end =
       snippetGraphemes.segment(trimmed).containing(SNIPPET_MAX_CHARS)?.index ?? SNIPPET_MAX_CHARS;
-    return `${trimmed.slice(0, end).trimEnd()}…`;
+    return {
+      text: `${trimmed.slice(0, end).trimEnd()}…`,
+      direction: markdownProseDirection(lines.slice(0, end), { flatten: true }),
+    };
   }
+  const text = stashAttachmentSummary(entry, resolve);
+  return { text, direction: markdownProseDirection(text) };
+}
+
+function stashAttachmentSummary(entry: PromptStashEntry, resolve: MessageResolver): string {
   const imageCount =
     entry.attachments.length + missingImageCount(entry) + (entry.pendingImageCount ?? 0);
   const fileCount = entry.files?.length ?? 0;
@@ -266,17 +285,21 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
             ) : null}
           </li>
         ) : (
-          entries.map((entry) => (
-            <ComposerStashRow
-              key={entry.id}
-              entry={entry}
-              snippet={stashEntrySnippet(entry, m)}
-              highlighted={highlightedId === entry.id}
-              onHighlight={() => setHighlightedId(entry.id)}
-              onRestore={() => onRestore(entry)}
-              onDelete={() => onDelete(entry)}
-            />
-          ))
+          entries.map((entry) => {
+            const { text: snippet, direction } = stashEntrySnippet(entry, m);
+            return (
+              <ComposerStashRow
+                key={entry.id}
+                entry={entry}
+                snippet={snippet}
+                direction={direction}
+                highlighted={highlightedId === entry.id}
+                onHighlight={() => setHighlightedId(entry.id)}
+                onRestore={() => onRestore(entry)}
+                onDelete={() => onDelete(entry)}
+              />
+            );
+          })
         )}
       </ul>
     </div>

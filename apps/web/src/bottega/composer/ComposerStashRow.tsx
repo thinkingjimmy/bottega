@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A stored prompt, its text snippet, and the Stash list's selection and actions.
+ * [INPUT]: A stored prompt, its text snippet and prose direction, and the Stash list's selection and actions.
  * [OUTPUT]: A draft row with attachment previews, restore, and a floating delete action.
  * [POS]: ComposerStashMenu renders a row for each saved prompt.
  * [PROTOCOL]: Update this header when making changes.
@@ -9,11 +9,12 @@ import { FileIcon, TrashIcon } from "~/bottega/icons";
 
 import { cn } from "~/lib/utils";
 import type { PromptStashEntry } from "~/promptStashStore";
-import { markdownProseDirection } from "~/textDirection";
+import { markdownProseDirection, type TextDirection } from "~/textDirection";
 
 export function ComposerStashRow({
   entry,
   snippet,
+  direction,
   highlighted,
   onHighlight,
   onRestore,
@@ -21,6 +22,7 @@ export function ComposerStashRow({
 }: {
   entry: PromptStashEntry;
   snippet: string;
+  direction?: TextDirection | undefined;
   highlighted: boolean;
   onHighlight: () => void;
   onRestore: () => void;
@@ -64,7 +66,7 @@ export function ComposerStashRow({
         onClick={onRestore}
       >
         <span
-          dir={markdownProseDirection(snippet)}
+          dir={direction ?? markdownProseDirection(snippet)}
           className="w-full truncate @max-[420px]/stash:line-clamp-2 @max-[420px]/stash:wrap-anywhere @max-[420px]/stash:whitespace-normal"
         >
           {snippet}
