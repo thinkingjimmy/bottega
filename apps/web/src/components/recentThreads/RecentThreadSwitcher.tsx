@@ -43,6 +43,7 @@ import {
   isThreadRoutePathname,
   resolveThreadRouteRef,
 } from "../../threadRoutes";
+import { textDirection } from "~/textDirection";
 import { useUiStateStore } from "../../uiStateStore";
 import { useProjectLookups } from "../CommandPaletteLookups";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -425,7 +426,9 @@ function RecentThreadRow(props: {
       {project ? <ProjectFavicon project={project} className="size-4 shrink-0" /> : null}
       <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col">
         <span className="flex h-5 min-w-0 items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate font-medium">{thread.title}</span>
+          <span className="min-w-0 flex-1 truncate font-medium" dir={textDirection(thread.title)}>
+            {thread.title}
+          </span>
           <span className="flex shrink-0 items-center text-muted-foreground text-xs tabular-nums">
             {topStatus ? (
               <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
@@ -437,7 +440,11 @@ function RecentThreadRow(props: {
           </span>
         </span>
         <span className="flex h-4 min-w-0 items-center gap-1.5 text-secondary-label text-xs">
-          {project ? <span className="max-w-[40%] shrink-0 truncate">{project.title}</span> : null}
+          {project ? (
+            <span className="max-w-[40%] shrink-0 truncate" dir={textDirection(project.title)}>
+              {project.title}
+            </span>
+          ) : null}
           {/* bottega: Delegate host label and fallback availability badge to SidebarEnvironmentMetaSlot. */}
           {project && (environmentLabel !== null || environmentBadge !== null) ? (
             <span className="shrink-0 text-muted-foreground/70">·</span>
