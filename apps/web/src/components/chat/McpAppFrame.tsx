@@ -9,6 +9,7 @@ import {
   type McpAppHost,
   type McpAppHostContext,
 } from "@t3tools/client-runtime/mcp-apps";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   clampMcpAppHeight,
@@ -32,6 +33,7 @@ import {
   HtmlRenderLoadingSkeleton,
   useFrameReadiness,
 } from "~/bottega/htmlRender/HtmlRenderLoadingSkeleton";
+import { useOpenLink } from "~/browser/useOpenLink";
 import { APP_BASE_NAME, APP_VERSION } from "~/branding";
 import { isConfirmDialogActive, requestConfirmDialog } from "~/confirmDialog";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
@@ -188,9 +190,11 @@ export function McpAppFrame(props: {
   });
 
   const navigate = useNavigate();
+  const openLink = useOpenLink(scopeThreadRef(props.environmentId, props.conversationThreadId));
   // Read live values without rebuilding the host and losing the app session.
   const readLive = useStableCallback(() => ({
     navigate,
+    openLink,
     theme,
     width,
     props,
@@ -353,7 +357,7 @@ export function McpAppFrame(props: {
           });
           return;
         }
-        window.open(url, "_blank", "noopener,noreferrer");
+        await readLive().openLink(url);
       },
       sendMessage: async (text) => {
         const send = readLive().props.onSendMessage;
