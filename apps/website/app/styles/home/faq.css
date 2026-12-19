@@ -1,17 +1,17 @@
 /**
- * [INPUT]: Uses the --ink and --line scales and --edge from ../tokens.css, and .home-title from ./sections.css
- * [OUTPUT]: Styles the FAQ section — a heading column beside a hairline list of native disclosures, split on the story rows' column line, the plus turning into a close mark when open, stacked below 900
+ * [INPUT]: Uses the --ink and --line scales, --edge, and --home-rail-w from ../tokens.css, and .home-title from ./sections.css
+ * [OUTPUT]: Styles the FAQ section — a heading column beside a hairline list of native disclosures, split on the 368px showcase rail axis, the plus turning into a close mark when open, stacked below 900
  * [POS]: Home-only layer for the last section; loads after source.css
  * [PROTOCOL]: Update this header when making changes.
  */
 
 /* ── 左边一栏标题，右边一列问题 ──────────────────────────────────
  * 右栏吃余量、min-width 0：问题再长也在栏里换行，不把整列顶出页面。
- * 两栏的分界落在上面几节故事行的那条竖线上（通栏宽度的 2/5）：栏宽按
- * 内容框算，所以减去 --edge 的 1/5。 */
+ * 两栏的分界落在上面几节展示栏的 368px 竖线上（--home-rail-w）：
+ * 栏宽按内容框算，所以减去左侧的 --edge。 */
 .faq {
   display: grid;
-  grid-template-columns: calc(40% - var(--edge) / 5) minmax(0, 1fr);
+  grid-template-columns: calc(var(--home-rail-w) - var(--edge)) minmax(0, 1fr);
   align-items: start;
 }
 .faq-intro {

@@ -176,6 +176,7 @@ p {
   --site-max: 1280px;
   --site-margin: clamp(4px, 1.5%, 16px);
   --edge: clamp(12px, 2vw, 24px);
+  --home-rail-w: 368px;
   /* Full product surfaces use the shared inset. Close-up reels set their own framing. */
   --figure-w: 580px;
   --figure-h: 360px;

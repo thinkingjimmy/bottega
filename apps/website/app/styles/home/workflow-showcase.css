@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses site theme tokens (--ground, --card, --ink, --line, --accent, --app-*, --wall, --edge) and shared product window styles from ../hero/ and ./workspace.css.
+ * [INPUT]: Uses site theme tokens (--ground, --card, --ink, --line, --accent, --app-*, --wall, --edge, --home-rail-w) and shared product window styles from ../hero/ and ./workspace.css.
  * [OUTPUT]: Styles the homepage WorkflowShowcase split layout, full-height autoplay accordion, Docs/Canvas/Review UI panels, and the 4-layer Base/Chart/Sheets/Slides stack.
  * [POS]: Home-only presentation for components/home/workflow/, imported after review-ui.css in app/globals.css.
  * [PROTOCOL]: Update this header when making changes.
@@ -8,7 +8,7 @@
 /* ── Split frame ──────────────────────────────────────────────────── */
 .wf-split {
   display: grid;
-  grid-template-columns: minmax(300px, 368px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, var(--home-rail-w)) minmax(0, 1fr);
   align-items: stretch;
   margin-top: 44px;
   margin-inline: calc(-1 * var(--edge));
