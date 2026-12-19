@@ -18,9 +18,10 @@ import { cn } from "../../../lib/cn";
 import { saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import {
+  getProjectFolderHeaderPaddingStart,
   PROJECT_FOLDER_HEADER_STYLE,
   PROJECT_FOLDER_ICON_SIZE,
-} from "../../threads/thread-list-row-appearance";
+} from "./threadListRowInsets";
 import type { ProjectFolderDot, ProjectFolderListItem } from "../../threads/threadList";
 
 const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
@@ -34,11 +35,18 @@ const PROJECT_FOLDER_CONTAINER_STYLE = {
   marginHorizontal: PROJECT_FOLDER_HEADER_STYLE.marginHorizontal,
 } satisfies ViewStyle;
 
-const PROJECT_FOLDER_DISCLOSURE_STYLE = {
-  paddingStart: PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal,
-  paddingEnd: 6,
-  columnGap: PROJECT_FOLDER_HEADER_STYLE.columnGap,
-} satisfies ViewStyle;
+const PROJECT_FOLDER_DISCLOSURE_STYLES = {
+  screen: {
+    paddingStart: getProjectFolderHeaderPaddingStart(false),
+    paddingEnd: 6,
+    columnGap: PROJECT_FOLDER_HEADER_STYLE.columnGap,
+  } satisfies ViewStyle,
+  sidebar: {
+    paddingStart: getProjectFolderHeaderPaddingStart(true),
+    paddingEnd: 6,
+    columnGap: PROJECT_FOLDER_HEADER_STYLE.columnGap,
+  } satisfies ViewStyle,
+};
 
 const PRESSED_OPACITY_STYLE = { opacity: 0.6 } satisfies ViewStyle;
 
@@ -58,6 +66,9 @@ export function ProjectFolderRow({
   const { scope } = folder;
   const project = scope.representative;
   const sidebarPane = pane === "sidebar";
+  const disclosureStyle = sidebarPane
+    ? PROJECT_FOLDER_DISCLOSURE_STYLES.sidebar
+    : PROJECT_FOLDER_DISCLOSURE_STYLES.screen;
   const foregroundClassName = sidebarPane ? "text-drawer-foreground" : "text-foreground";
   const mutedTextClassName = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
   const mutedIconTintClassName = sidebarPane
@@ -99,9 +110,7 @@ export function ProjectFolderRow({
         className="min-h-11 flex-1 flex-row items-center rounded-xl py-2"
         interactionClassName={interactionClassName}
         style={({ pressed }) =>
-          pressed
-            ? [PROJECT_FOLDER_DISCLOSURE_STYLE, PRESSED_OPACITY_STYLE]
-            : PROJECT_FOLDER_DISCLOSURE_STYLE
+          pressed ? [disclosureStyle, PRESSED_OPACITY_STYLE] : disclosureStyle
         }
         onPress={handleToggle}
       >
