@@ -5,6 +5,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { useAtomValue } from "@effect/atom-react";
 import {
   searchableThreadGroups,
+  threadGroupName,
   threadGroupSearch,
 } from "@t3tools/client-runtime/state/thread-groups";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
@@ -145,12 +146,13 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   );
   const setGroups = useSetThreadGroupsWithFailures();
   const removing = request.kind === "dissolve";
+  const groupName = threadGroupName(name);
   // Match only offered groups so typing a name cannot silently reopen a settled group.
   const namedGroup =
     request.kind === "add"
-      ? groups.find((g) => g.lowercaseName === name.trim().toLowerCase())?.group
+      ? groups.find((g) => g.lowercaseName === groupName?.toLowerCase())?.group
       : undefined;
-  const matchesSearch = threadGroupSearch(name.trim());
+  const matchesSearch = threadGroupSearch(groupName ?? "");
 
   const apply = async (target: ThreadGroup | null) => {
     setBusy(true);
@@ -181,11 +183,11 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   const submit = () => {
     if (busy) return;
     if (removing) return void apply(null);
-    if (!name.trim() || (showGroupAppearance && icon === null)) return;
+    if (groupName === null || (showGroupAppearance && icon === null)) return;
     void apply(
       request.kind === "rename"
-        ? { id: request.group.id, name: name.trim(), ...(icon ? { icon } : {}) }
-        : (namedGroup ?? { id: randomUUID(), name: name.trim() }),
+        ? { id: request.group.id, name: groupName, ...(icon ? { icon } : {}) }
+        : (namedGroup ?? { id: randomUUID(), name: groupName }),
     );
   };
   return (
@@ -281,7 +283,8 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
             <Button
               type="submit"
               disabled={
-                busy || (!removing && (!name.trim() || (showGroupAppearance && icon === null)))
+                busy ||
+                (!removing && (groupName === null || (showGroupAppearance && icon === null)))
               }
             >
               {removing
