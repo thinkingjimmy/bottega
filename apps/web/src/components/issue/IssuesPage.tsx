@@ -634,7 +634,7 @@ export function IssuesPage() {
     />
   ) : list.awaitingFirstAnswer &&
     (noneAnswered || (!list.error && awaitingTracker && allTrackersEmpty)) ? (
-    <PullRequestListGhost />
+    <PullRequestListGhost ariaLabel={gt`Loading issues`} />
   ) : noneAnswered && list.error ? (
     <PullRequestsUnavailableState
       error={list.error}
