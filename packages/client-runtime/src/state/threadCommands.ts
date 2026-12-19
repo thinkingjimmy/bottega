@@ -168,6 +168,17 @@ export function createThreadEnvironmentAtoms<R, E>(
     );
   });
 
+  const saveLatestPage = Effect.fn("ThreadCommands.saveLatestPage")(function* (input: {
+    readonly threadId: ThreadId;
+  }) {
+    const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+    const threads = yield* EnvironmentThreads.EnvironmentThreads;
+    yield* threads.saveLatestPage({
+      environmentId: supervisor.target.environmentId,
+      threadId: input.threadId,
+    });
+  });
+
   // bottega: Both thread-wide and targeted stops reconcile stale items after the request.
   const interruptTurn = Effect.fn("ThreadCommands.interruptTurn")(function* (
     input: InterruptThreadTurnInput,
@@ -309,6 +320,16 @@ export function createThreadEnvironmentAtoms<R, E>(
       retryWorkspacePreparation,
     ),
     editQueuedRun: threadCommand("edit-queued-run", editQueuedRun),
+    // One page at a time per environment, so a burst of finished threads cannot crowd the socket.
+    saveLatestPage: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:save-latest-page",
+      execute: saveLatestPage,
+      scheduler,
+      concurrency: {
+        mode: "serial",
+        key: ({ environmentId }) => `latest-page:${environmentId}`,
+      },
+    }),
     loadEarlierHistory: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:load-earlier-history",
       execute: loadEarlierHistory,
