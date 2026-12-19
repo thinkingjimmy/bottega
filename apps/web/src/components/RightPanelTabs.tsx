@@ -2145,9 +2145,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           />
         ) : null}
       </div>
+      {/* Positioned for the document panels kept behind the selected tab. */}
       <div
         className={cn(
-          "flex min-h-0 flex-1 flex-col",
+          "relative flex min-h-0 flex-1 flex-col",
           // bottega: Frame issue tabs like file previews.
           focusedSurface?.kind === "issue" && [
             "overflow-hidden",
