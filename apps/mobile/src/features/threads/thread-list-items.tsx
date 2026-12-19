@@ -106,7 +106,10 @@ import {
   ungroupThreadGroup,
 } from "./threadGroupActions";
 import { threadCanArchive } from "../home/threadArchive";
-import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+import {
+  threadCanChangeProject,
+  threadCanStartHandoff,
+} from "@t3tools/client-runtime/state/peerLinks";
 import {
   threadListShowMoreAccessibilityLabel,
   resolveThreadListSnoozeGateExpiryMs,
@@ -1326,8 +1329,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const canContinueElsewhere = props.canMoveThreads && threadCanStartHandoff(thread.handoff);
   const canMoveWorkspace =
     useCanMoveThreadWorkspace(thread.environmentId) &&
-    thread.lineage.relationshipToParent !== "subagent" &&
-    threadCanStartHandoff(thread.handoff) &&
+    threadCanChangeProject(thread) &&
     thread.archivedAt === null;
   const navigation = useNavigation();
   const handleRegenerateTitle = useCallback(
