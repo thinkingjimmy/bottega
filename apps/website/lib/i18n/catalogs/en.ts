@@ -321,7 +321,7 @@ export const en = {
       showcase: {
         ariaLabel: "Remote control and multi-Agent capabilities",
         plansReelDescription:
-          "Animated Bottega desktop workspace opening the Composer model picker, switching from Codex to Claude Opus 5 mid-conversation, and pulling back to the full window.",
+          "Animated Bottega desktop workspace opening the Composer model picker, switching from Codex GPT-6.2-Sol to Claude Opus 5 mid-conversation, zooming into the in-thread model-switch message row, and pulling back to the full window.",
         replayPlans: "Replay model switcher",
         steps: {
           remote: {
@@ -728,14 +728,13 @@ export const en = {
     onThisPage: "On this page",
     sidebarNavigation: "Feature documentation",
     breadcrumb: "Features",
-    agents: {
-      metaTitle: "Codex & Claude Code Desktop Workspace",
+    "why-all-in-one": {
+      metaTitle: "All-in-one — Multi-Agent Workspace from Spec to Launch",
       metaDescription:
-        "Run Codex, Claude Code, Kimi Code, and OpenCode in one desktop workspace. Use official CLIs, your existing subscriptions, and cross-Agent handoffs.",
-      label: "Agents",
-      menuCopy: "Codex, Claude, Kimi, and OpenCode",
-      title: "Switch Agents, keep your workspace.",
-      deck: "Run Codex, Claude Code, Kimi Code, OpenCode, and local ACP Agents side by side—with their official CLIs and the plans you already pay for.",
+        "Plug in the Agents you already subscribe to, switch models mid-thread, and keep specs, UI design, live previews, /review-ui checks, Base data, and mobile control in one workspace.",
+      label: "All-in-one",
+      menuCopy: "Multi-Agent handoff, full workflow, and mobile control",
+      deck: "Plug in the Agents you already subscribe to, and keep specs, UI design, live previews, pre-launch checks, and mobile control in one app. Your context stays in one place, and you stop jumping between tools.",
     },
     "review-ui": {
       metaTitle: "Review UI — Interactive Offline UI Journey Sign-off",
@@ -922,31 +921,70 @@ export const en = {
         },
       ],
     },
-    agentsArticle: {
-      stories: [
+    allInOneArticle: {
+      blogCta: "Read the blog: Why Bottega is all-in-one",
+      reviewUiLink: "Explore Review UI",
+      baseLink: "Explore Base",
+      steps: [
         {
-          index: "01 · Multi-Agent",
-          title: "Official CLIs. One workspace.",
+          title: "Switch models, keep the thread.",
           paragraphs: [
-            "Bottega runs Codex, Claude Code, Kimi Code, OpenCode, and local ACP Agents through their official CLIs—never a watered-down wrapper.",
-            "Your login, subscriptions, model catalogs, and reasoning controls come straight from each CLI. Switch Agents mid-project and keep all your files, images, and Chat history intact.",
+            "Every model has its own sweet spot—design screens with Claude, build with Codex, and review with another model, all inside the same thread without switching apps.",
+            "When one subscription hits a rolling limit mid-task, switch straight to another plan you already pay for and keep moving without waiting for a reset.",
+          ],
+          points: [
+            "Relay by strength: design, build, and review in one continuous thread",
+            "Keep moving when one plan hits its cap—switch to another subscription with quota left",
+            "Get full value from every plan instead of leaving one half-unused",
           ],
         },
         {
-          index: "02 · Conversation parity",
-          title: "One clean interface across every Agent.",
+          title: "Get the spec clear before AI starts.",
           paragraphs: [
-            "Each Agent has its own native runtime and approval model—whether you approve actions step by step or let automatic review handle routine steps. Bottega adapts them into one consistent experience.",
-            "Streaming replies, tool status, message queues, @ mentions, forks, and message edits work the same way whichever Agent you pick.",
+            "Decisions made over a long chat get buried fast, and moving them to an external doc app cuts your AI off from the latest edits. In Bottega, your spec sits right beside the Chat as a live document—highlight any line to comment and revise it with your Agent.",
+            "It stays in your local project so design, coding, and testing always read the latest version. Even after a thread is archived, open the doc anytime and click Ask agent to pick up where you left off.",
           ],
+          points: [],
         },
         {
-          index: "03 · Cross-Agent collaboration",
-          title: "Hand off tasks across Agents in one Chat.",
+          title: "Design first, then change code.",
           paragraphs: [
-            "Ask Claude to design a cleaner navigation bar in Canvas, then delegate the build to Codex and the mobile layout review to Kimi—all in parallel.",
-            "Click either task below to inspect its live subagent thread, output, and elapsed time.",
+            "Describing layouts in plain text almost always leads to rework. On Bottega’s Canvas, your Agent reads your spec directly to compare three visual directions side by side or lay out a full multi-step flow.",
+            "If your repo has a DESIGN.md, Canvas follows your own tokens automatically instead of inventing a clashing style. Click any element to leave visual comments, settle the layout, and let your Agent code directly from the approved screens.",
           ],
+          points: [],
+        },
+        {
+          title: "See changes live. Fix them right away.",
+          paragraphs: [
+            "No more switching out to Xcode or Chrome, taking a screenshot, and writing a paragraph to explain which button is misaligned. Built-in Browser and phone simulators run right beside your Chat—and you can even open iOS and Android simulators side by side.",
+            "Spot an issue? Click the live element directly to tell your Agent what to change, or draw an arrow right on an image attachment and verify the fix on the spot.",
+          ],
+          points: [],
+        },
+        {
+          title: "Walk every corner before launch, not after.",
+          paragraphs: [
+            "Green unit tests don’t catch broken empty states, offline retries, or dark-mode glitches. Instead of taking an Agent’s word for it, run /review-ui to drive the real browser or simulator through every main path and edge branch, capturing real paired light and dark screenshots—never filter-faked dark mode.",
+            "It runs read-only and saves an offline zoomable journey map with an honest evidence report separating what actually passed from what environment limits left unverified.",
+          ],
+          points: [],
+        },
+        {
+          title: "Switch Agents anytime. Your data stays.",
+          paragraphs: [
+            "In most AI apps, structured notes and tables disappear into chat history the moment you switch models. Bottega saves them in local Project Base tables—log feedback with Claude today, query it with Codex tomorrow, and turn live records and real screenshots into editable Sheets and Slides decks in minutes.",
+            "Every Base table, doc, Canvas, and deck also lives in Space with full-page visual previews across projects, stored as plain local files you can reopen with any Agent anytime.",
+          ],
+          points: [],
+        },
+        {
+          title: "Step away without pausing your computer.",
+          paragraphs: [
+            "Working with Agents means kicking off a task and approving steps while your computer does the heavy lifting. Grab coffee or commute without stalling progress: start tasks, approve commands, reorder queued messages, or send voice notes straight from your phone.",
+            "On iPad and foldables, review PRs, Base tables, or live previews side by side with Chat. Working across a home desktop and a laptop? Move the same thread straight onto your other computer with per-direction permissions—your files and CLIs never leave your machines.",
+          ],
+          points: [],
         },
       ],
     },
@@ -1035,6 +1073,9 @@ export const en = {
       speed: "Response speed",
       model: "Model",
       effort: "Reasoning",
+      switchFollowUpAsk: "Continue with Opus 5 and polish the card spacing and contrast.",
+      switchFollowUpReply:
+        "Picked up the thread—tightened the card hierarchy and raised offline badge contrast.",
       efforts: {
         low: "Low",
         medium: "Medium",
@@ -1350,23 +1391,6 @@ export const en = {
           "session/prompt — everything after this is streaming on the same channel.",
         ],
       },
-    },
-    agentsVisual: {
-      pickerLabel:
-        "The Bottega Home Hero product window with the Agent picker open in the Composer",
-      matrixLabel: "Capability matrix for Codex, Claude, Kimi, and OpenCode",
-      capability: "Capability",
-      rows: [
-        { label: "Streaming replies", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Model / Thinking selection", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Tool status", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Queue mode", values: ["✅", "✅", "✅", "✅"] },
-        { label: "User approvals", values: ["✅", "✅", "✅", "✅"] },
-        { label: "@ mentions", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Browser Use", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Fork", values: ["✅", "✅", "✅", "✅"] },
-        { label: "Edit previous message", values: ["✅", "✅", "✅", "✅"] },
-      ],
     },
     handoff: {
       chatTitle: "Unify the nav bar",

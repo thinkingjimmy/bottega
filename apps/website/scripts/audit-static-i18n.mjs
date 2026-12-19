@@ -30,7 +30,7 @@ const logicalPaths = [
   "/compare/codex-app/",
   "/compare/claude-desktop/",
   "/compare/cursor/",
-  "/features/agents/",
+  "/features/why-all-in-one/",
   "/features/review-ui/",
   "/features/apps/",
   "/features/customizable/",

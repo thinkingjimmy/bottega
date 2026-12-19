@@ -1,0 +1,175 @@
+/**
+ * [INPUT]: Uses site theme tokens (--ground, --ink, --ink-2, --line, --edge, --home-rail-w) and shared showcase stage rules from ./home/workflow-showcase.css and ./home/remote-agents-showcase.css.
+ * [OUTPUT]: Styles the /features/why-all-in-one/ hero actions and 7 vertical rows matching the homepage split rail ratio (minmax(300px, var(--home-rail-w)) minmax(0, 1fr)).
+ * [POS]: Dedicated presentation layer for AllInOneFeatureArticle, imported in app/globals.css after home showcase styles.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Hero headline & action row ──────────────────────────────── */
+/* Keep the homepage's deliberate two-line break intact on desktop. */
+.aio-landing .feature-hero-intro h1 {
+  max-inline-size: none;
+}
+
+.aio-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.aio-hero-blog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: color 140ms ease;
+}
+
+.aio-hero-blog:hover {
+  color: var(--ink);
+}
+
+.aio-hero-blog svg {
+  flex: none;
+  transition: transform 140ms ease;
+}
+
+.aio-hero-blog:hover svg {
+  transform: translate(1.5px, -1.5px);
+}
+
+/* ── Vertical rows matching homepage .wf-split column ratio ──── */
+.aio-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.aio-row {
+  display: grid;
+  grid-template-columns: minmax(300px, var(--home-rail-w)) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.aio-row + .aio-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.aio-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 40px 28px 40px var(--edge);
+  background: var(--ground);
+}
+
+/* Row numbers stay pure ink (black on light, white on dark) with no layer prefix. */
+.aio-index {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.aio-copy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+.aio-copy > p:not(.aio-index) {
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.66;
+  text-wrap: pretty;
+}
+
+.aio-copy > p:not(.aio-index) + p:not(.aio-index) {
+  margin-top: 12px;
+}
+
+.aio-copy .feature-checks {
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.aio-copy .feature-checks li {
+  grid-template-columns: 15px minmax(0, 1fr);
+  gap: 9px;
+  font-size: 13.5px;
+  line-height: 1.56;
+}
+
+.aio-copy .feature-more {
+  margin-top: 18px;
+  font-size: 13.5px;
+}
+
+/* ── Reused homepage / blog visual stages ────────────────────── */
+.aio-stage-bleed {
+  height: auto;
+  min-height: 628px;
+}
+
+/* ── Responsive breakpoints aligned with workflow-showcase.css ─ */
+@media (max-width: 1024px) {
+  .aio-row {
+    grid-template-columns: minmax(0, 1fr);
+    --wf-zoom-fallback: 0.72;
+  }
+
+  .aio-copy {
+    padding: 36px var(--edge) 28px;
+  }
+
+  .aio-stage-bleed {
+    height: 560px;
+    min-height: 560px;
+  }
+}
+
+@media (max-width: 640px) {
+  .aio-row {
+    --wf-zoom-fallback: 0.38;
+  }
+
+  .aio-copy {
+    padding: 32px var(--edge) 24px;
+  }
+
+  .aio-stage-bleed {
+    height: 440px;
+    min-height: 440px;
+  }
+}
+
+@media (max-width: 480px) {
+  .aio-stage-bleed {
+    height: 360px;
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 380px) {
+  .aio-row {
+    --wf-zoom-fallback: 0.33;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aio-hero-blog,
+  .aio-hero-blog svg {
+    transition: none;
+  }
+}

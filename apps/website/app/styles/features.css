@@ -351,31 +351,13 @@
   background: var(--ground-2) var(--wall) var(--wall-pos, 50% 44%) / cover no-repeat;
 }
 
-.feature-row-stage .afd-figure,
 .feature-row-stage .bfd-figure {
   margin: 0;
 }
 
-.feature-row-stage--wall .afd-visual,
-.feature-row-stage--wall .afd-handoff-workspace,
-.feature-row-stage--wall .afd-matrix-grid,
 .feature-row-stage--wall .bfd-visual {
   border: 0;
   box-shadow: var(--app-shadow);
-}
-
-.feature-row-stage .afd-visual--hero-window .window {
-  --sidebar-width: 210px;
-  height: 500px;
-}
-
-.feature-row-stage .afd-handoff-workspace {
-  max-inline-size: none;
-}
-
-.feature-row-stage .afd-matrix-row {
-  grid-template-columns: minmax(136px, 1.3fr) repeat(4, minmax(0, 1fr));
-  min-height: 52px;
 }
 
 .feature-row-stage .bfd-figure .bfd-schema {

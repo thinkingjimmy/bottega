@@ -76,7 +76,7 @@ When Review UI catches an overlap, spacing issue, or missed edge state, I point 
 
 Even when the UI looks solid and local checks pass, I do not open a pull request right away. The Agent that wrote the code still carries the inertia of its own session: it knows what it _meant_ to do, which makes it easy to miss broken callers, subtle edge-case bugs, unnecessary defensive code, or quiet violations of repository rules.
 
-Because Bottega brings multiple providers and models into one workspace (see [Agents](/features/agents/)), I hand the diff to a second model before opening the PR: **GPT-6.3 Astra** via Codex at extra-high reasoning effort (`xhigh`), running in a focused multi-round review loop.
+Because Bottega brings multiple providers and models into one workspace (see [All-in-one](/features/why-all-in-one/)), I hand the diff to a second model before opening the PR: **GPT-6.3 Astra** via Codex at extra-high reasoning effort (`xhigh`), running in a focused multi-round review loop.
 
 A few rules keep the loop useful without turning into bike-shedding:
 

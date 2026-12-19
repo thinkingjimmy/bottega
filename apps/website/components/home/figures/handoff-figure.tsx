@@ -1,21 +1,19 @@
 /**
- * [INPUT]: Uses Agent identities, localized handoff copy, and optional task selection controls.
- * [OUTPUT]: Exports the shared Handoff transcript and framed detail-page figure, ordered tasks, and localized elapsed time.
- * [POS]: Shared transcript for the homepage Handoff reel and Agents detail page.
+ * [INPUT]: Uses Agent identities and localized handoff copy.
+ * [OUTPUT]: Exports the shared Handoff transcript, ordered tasks, and localized elapsed time.
+ * [POS]: Shared transcript and duration formatter for the homepage Handoff reel and workspace stories.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { backendLabel, type AgentId } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
-import { AgentLogo, D, Stroke } from "../../icons";
+import { AgentLogo } from "../../icons";
 
 export const HANDOFF_TASKS = [
   { agent: "codex", seconds: 134 },
   { agent: "kimi", seconds: 98 },
 ] as const;
-
-export type HandoffTask = (typeof HANDOFF_TASKS)[number];
 
 function AgentAvatar({ agent, completed = false }: { agent: AgentId; completed?: boolean }) {
   return (
@@ -41,31 +39,9 @@ export function HandoffElapsed({ seconds, locale }: { seconds: number; locale: L
 type HandoffProps = {
   copy: SiteCatalog["demo"]["handoff"];
   locale: Locale;
-  details?: {
-    id: string;
-    selected: HandoffTask | null;
-    onOpen: (task: HandoffTask, opener: HTMLButtonElement) => void;
-  };
 };
 
-export function HandoffFigure({ copy, locale, details }: HandoffProps) {
-  const claudeLabel = backendLabel("claude");
-  return (
-    <div className="fig-panel handoff-window">
-      <div className="handoff-head">
-        <AgentAvatar agent="claude" />
-        <div className="handoff-labels">
-          <p className="handoff-title">{copy.chatTitle}</p>
-          <p className="handoff-meta">{claudeLabel}</p>
-        </div>
-      </div>
-
-      <HandoffTranscript copy={copy} locale={locale} details={details} />
-    </div>
-  );
-}
-
-export function HandoffTranscript({ copy, locale, details }: HandoffProps) {
+export function HandoffTranscript({ copy, locale }: HandoffProps) {
   const count = String(HANDOFF_TASKS.length);
   const claudeLabel = backendLabel("claude");
   return (
@@ -101,8 +77,8 @@ export function HandoffTranscript({ copy, locale, details }: HandoffProps) {
           {HANDOFF_TASKS.map((task) => {
             const { agent, seconds } = task;
             const { title, summary } = copy.tasks[agent];
-            const row = (
-              <>
+            return (
+              <li className="handoff-row" key={agent}>
                 <AgentAvatar agent={agent} completed />
                 <span className="handoff-labels">
                   <span className="handoff-title">{title}</span>
@@ -111,24 +87,6 @@ export function HandoffTranscript({ copy, locale, details }: HandoffProps) {
                   </span>
                 </span>
                 <HandoffElapsed locale={locale} seconds={seconds} />
-              </>
-            );
-            return (
-              <li className={details ? undefined : "handoff-row"} key={agent}>
-                {details ? (
-                  <button
-                    type="button"
-                    className="handoff-row afd-handoff-task"
-                    aria-controls={details.id}
-                    aria-expanded={details.selected?.agent === agent}
-                    onClick={(event) => details.onOpen(task, event.currentTarget)}
-                  >
-                    {row}
-                    <Stroke d={D.chevronRight} size={15} />
-                  </button>
-                ) : (
-                  row
-                )}
               </li>
             );
           })}
