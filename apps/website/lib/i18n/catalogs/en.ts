@@ -89,6 +89,7 @@ export const en = {
     workflow: {
       title: ["Plan it, design it, verify it.", "All in one place."],
       lede: "No more switching between docs, design tools, simulators, and tables. Your specs, screens, captures, and data all live in one place, so your AI keeps the full picture and never loses context.",
+      blogCta: "Read the blog: Why Bottega is all-in-one",
       showcase: {
         ariaLabel: "Five product development stages",
         steps: {
@@ -319,6 +320,9 @@ export const en = {
       lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer through your own CLI logins and subscriptions, and your project files stay on your machine.",
       showcase: {
         ariaLabel: "Remote control and multi-Agent capabilities",
+        plansReelDescription:
+          "Animated Bottega desktop workspace opening the Composer model picker, switching from Codex to Claude Opus 5 mid-conversation, and pulling back to the full window.",
+        replayPlans: "Replay model switcher",
         steps: {
           remote: {
             title: "Remote control from your phone",
@@ -359,8 +363,6 @@ export const en = {
             "Added the offline fallback banner with cached elevation. All 14 offline tests passed on your Mac.",
           desktopReply:
             "Added the offline fallback banner with cached elevation and a retry bar. All 14 offline tests passed locally on your Mac.",
-          relayTitle: "Relay only",
-          relaySub: "No chat storage",
         },
       },
     },

@@ -1,0 +1,510 @@
+/**
+ * [INPUT]: Uses the shared product window, composer, model picker styles, and the reel's measured stage size and choreography phase.
+ * [OUTPUT]: Lays out one desktop workspace on its wallpaper, smoothly zooms to the composer and model picker with bottom-anchored framing, animates cursor clicks across provider tabs and models, and places replay inside the stage.
+ * [POS]: Scoped presentation for Step 02 (AgentPlansReel) inside RemoteAgentsShowcase, matching HandoffReel's studio camera grammar.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.embedded {
+  position: relative;
+  display: grid;
+  grid-template-areas: "reel";
+  align-content: stretch;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.reel {
+  --cw: 888;
+  --ch: 628;
+  --w0: 1000;
+
+  position: relative;
+  grid-area: reel;
+  container: plans-reel / inline-size;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: clip;
+  color: var(--app-fg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.reel + :global(.figure-playback) {
+  grid-area: reel;
+}
+
+/* Unitless stage geometry mirrors HandoffReel; workspace close-up pins the bottom so the composer and picker never clip. */
+.camera {
+  --sb: 232;
+  --chat-w: min(580, var(--w0) - var(--sb) - 48);
+  --inset: 36;
+  --inset-y: 34;
+  --margin: calc(var(--inset) * var(--w0) / (var(--cw) - 2 * var(--inset)));
+  --margin-y: calc(var(--inset-y) * var(--w0) / (var(--cw) - 2 * var(--inset)));
+  --h0: calc(var(--w0) * (var(--ch) - 2 * var(--inset-y)) / (var(--cw) - 2 * var(--inset)));
+  --rx: 0;
+  --ry: 0;
+  --rw: var(--w0);
+  --k: calc(var(--cw) / var(--rw));
+  --sidebar-width: calc(var(--sb) * 1px);
+
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--w0) * 1px);
+  block-size: calc(var(--h0) * 1px);
+  transform: translate(calc(var(--rx) * var(--k) * -1px), calc(var(--ry) * var(--k) * -1px))
+    scale(var(--k));
+  transform-origin: 0 0;
+}
+
+.reel[data-shot="scene"] .camera {
+  --rx: calc(var(--margin) * -1);
+  --ry: calc(var(--margin-y) * -1);
+  --rw: calc(var(--w0) + var(--margin) * 2);
+}
+
+.reel[data-shot="workspace"] .camera {
+  --rx: var(--sb);
+  --rw: calc(var(--w0) - var(--sb));
+  --ry: max(0, calc(var(--h0) - var(--ch) / var(--k)));
+}
+
+.camera::before {
+  position: absolute;
+  inset: calc(var(--margin-y) * -1px) calc(var(--margin) * -1px);
+  background: var(--ground-2) var(--wall) var(--wall-pos, 50% 42%) / cover no-repeat;
+  content: "";
+}
+
+.camera > :global(.window) {
+  position: absolute;
+  inset: 0;
+}
+
+.reel:not([data-shot="scene"]) .camera > :global(.window) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.camera :global(.win-sidebar) {
+  display: flex;
+}
+
+.camera :global(.win-workspace) {
+  margin: var(--workspace-inset);
+  margin-inline-start: 0;
+}
+
+.thread :global(.win-thread-head) {
+  padding-inline: 20px 10px;
+}
+
+.transcript {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+  transition: opacity 260ms ease;
+}
+
+.reel[data-picker="true"] .transcript {
+  opacity: 0.42;
+}
+
+.chatBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: min(100%, calc(var(--chat-w) * 1px));
+  margin-inline: auto;
+  padding: 28px 16px 12px;
+}
+
+.chatBody :global(.bubble) {
+  max-inline-size: 86%;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.chatBody :global(.reply) {
+  color: var(--app-fg);
+  font-size: 14px;
+  line-height: 1.58;
+}
+
+.worked {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--app-muted-fg);
+  font-size: 12.5px;
+}
+
+.thread :global(.composer) {
+  --composer-gutter: 12px;
+
+  inline-size: min(calc(100% - 24px), calc(var(--chat-w) * 1px));
+  min-block-size: 98px;
+  margin: 0 auto 14px;
+}
+
+.thread :global(.composer-field) {
+  padding: 12px 14px 4px;
+  font-size: 14px;
+}
+
+.pickerHost {
+  position: relative;
+}
+
+.triggerTarget {
+  position: relative;
+  border-radius: 8px;
+  transition:
+    background 160ms ease,
+    box-shadow 220ms ease;
+}
+
+.triggerTarget[data-active],
+.reel[data-phase="click-trigger"] .triggerTarget {
+  background: var(--app-accent);
+}
+
+.reel[data-phase="switched"] .triggerTarget {
+  background: var(--app-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-info-fg) 42%, var(--app-border));
+}
+
+.panel {
+  inset-block-end: calc(100% + 8px);
+  inline-size: 332px;
+  max-block-size: none;
+  overflow: visible;
+  transform-origin: bottom right;
+}
+
+.searchPlaceholder {
+  color: var(--app-muted-fg);
+  font-size: 13.5px;
+}
+
+.agentsBar > span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 7px;
+  color: var(--app-fg);
+  transition: background 160ms ease;
+}
+
+.agentsBar > span[data-selected] {
+  background: color-mix(in srgb, var(--app-fg) 13%, var(--app-bg));
+}
+
+.reel[data-phase="point-claude"] .claudeTabTarget {
+  background: var(--app-sidebar-selected);
+}
+
+.options {
+  overflow: visible;
+  gap: 1px;
+}
+
+.option {
+  position: relative;
+  min-block-size: 31px;
+}
+
+.option[data-selected] {
+  background: color-mix(in srgb, var(--app-fg) 6%, transparent);
+}
+
+.reel:is([data-phase="point-model"], [data-phase="click-model"]) .modelRowTarget {
+  background: var(--app-sidebar-selected);
+}
+
+.reasoning {
+  padding: 8px 11px 10px;
+}
+
+.reasoningTrack {
+  block-size: 24px;
+}
+
+.reasoningTrack :global(.model-reasoning-stops) {
+  inset: 0 11px;
+}
+
+.reasoningTrack :global(.model-reasoning-stops i) {
+  inline-size: 5px;
+  block-size: 5px;
+}
+
+.reasoningThumb {
+  position: absolute;
+  inset-block-start: 2px;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+  transform: translateX(-50%);
+}
+
+.speeds > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 24px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--app-muted-fg);
+  font-size: 12px;
+}
+
+.speeds > span[data-selected] {
+  background: color-mix(in srgb, var(--app-fg) 13%, var(--app-bg));
+  color: var(--app-fg);
+}
+
+/* Shared animated macOS pointer + click ring anchored directly onto each interactive target. */
+.triggerTarget::before,
+.triggerTarget::after,
+.claudeTabTarget::before,
+.claudeTabTarget::after,
+.modelRowTarget::before,
+.modelRowTarget::after {
+  position: absolute;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.triggerTarget::after,
+.claudeTabTarget::after,
+.modelRowTarget::after {
+  z-index: 12;
+  inline-size: 20px;
+  block-size: 28px;
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 20'%3E%3Cpath d='M1 1v15.5l3.9-3.7 2.6 5.9 2.6-1.1-2.6-5.8H13z' fill='%23111' stroke='%23fff' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
+  transform-origin: top left;
+}
+
+.triggerTarget::before,
+.claudeTabTarget::before,
+.modelRowTarget::before {
+  z-index: 11;
+  inline-size: 34px;
+  block-size: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1.5px solid var(--app-info-fg);
+  border-radius: 50%;
+}
+
+.triggerTarget::before,
+.triggerTarget::after {
+  inset-block-start: 56%;
+  inset-inline-start: 48%;
+}
+
+.claudeTabTarget::before,
+.claudeTabTarget::after {
+  inset-block-start: 54%;
+  inset-inline-start: 52%;
+}
+
+.modelRowTarget::before,
+.modelRowTarget::after {
+  inset-block-start: 54%;
+  inset-inline-start: 42%;
+}
+
+@container plans-reel (width < 600px) {
+  .camera {
+    --sb: 170;
+    --inset: 14;
+  }
+
+  .thread :global(.composer-access) {
+    display: none;
+  }
+
+  .panel {
+    inline-size: 304px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reel[data-motion="true"] .camera {
+    transition: transform 950ms cubic-bezier(0.6, 0, 0.3, 1);
+  }
+
+  .reel[data-motion="true"] .camera > :global(.window) {
+    transition:
+      border-radius 950ms cubic-bezier(0.6, 0, 0.3, 1),
+      box-shadow 950ms cubic-bezier(0.6, 0, 0.3, 1);
+  }
+
+  .reel[data-phase="open-codex"][data-motion="true"] .panel {
+    animation: popover-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="click-claude"][data-motion="true"] .option {
+    animation: option-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="click-claude"][data-motion="true"] .option:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .reel[data-phase="click-claude"][data-motion="true"] .option:nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  .reel[data-phase="click-claude"][data-motion="true"] .option:nth-child(4) {
+    animation-delay: 135ms;
+  }
+
+  /* Pointer 1: composer trigger */
+  .reel[data-phase="point-trigger"] .triggerTarget::after {
+    animation: pointer-in 600ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="click-trigger"] .triggerTarget::after {
+    opacity: 1;
+    animation: pointer-press 260ms ease-out;
+  }
+
+  .reel[data-phase="click-trigger"] .triggerTarget::before {
+    animation: click-ring 420ms ease-out both;
+  }
+
+  .reel[data-phase="open-codex"][data-motion="true"] .triggerTarget::after {
+    animation: pointer-out 240ms ease-in both;
+  }
+
+  /* Pointer 2: Claude provider tab */
+  .reel[data-phase="point-claude"] .claudeTabTarget::after {
+    animation: pointer-in-right 620ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="click-claude"] .claudeTabTarget::after {
+    opacity: 1;
+    animation: pointer-press 260ms ease-out;
+  }
+
+  .reel[data-phase="click-claude"] .claudeTabTarget::before {
+    animation: click-ring 420ms ease-out both;
+  }
+
+  .reel[data-phase="hold-claude"][data-motion="true"] .claudeTabTarget::after {
+    animation: pointer-out 240ms ease-in both;
+  }
+
+  /* Pointer 3: Opus 5 model row */
+  .reel[data-phase="point-model"] .modelRowTarget::after {
+    animation: pointer-in-up 580ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="click-model"] .modelRowTarget::after {
+    opacity: 1;
+    animation: pointer-press 260ms ease-out;
+  }
+
+  .reel[data-phase="click-model"] .modelRowTarget::before {
+    animation: click-ring 420ms ease-out both;
+  }
+
+  /* Switched chip confirmation pulse */
+  .reel[data-phase="switched"][data-motion="true"] .triggerTarget {
+    animation: chip-confirm 420ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes option-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes pointer-in {
+  from {
+    opacity: 0;
+    transform: translate(-54px, 44px);
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pointer-in-right {
+  from {
+    opacity: 0;
+    transform: translate(48px, 64px);
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pointer-in-up {
+  from {
+    opacity: 0;
+    transform: translate(36px, -36px);
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pointer-out {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes pointer-press {
+  40% {
+    transform: scale(0.86);
+  }
+}
+
+@keyframes click-ring {
+  from {
+    opacity: 0.82;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes chip-confirm {
+  35% {
+    transform: scale(0.96);
+  }
+}

@@ -83,6 +83,7 @@ export const fr = {
     workflow: {
       title: ["Planifiez, concevez, validez.", "Tout au même endroit."],
       lede: "Fini les allers-retours entre documents, outils de design, simulateurs et tableaux. Vos specs, écrans, captures et données vivent au même endroit pour que votre IA garde tout le contexte sans rien perdre.",
+      blogCta: "Lire le blog : Pourquoi Bottega choisit le tout-en-un",
       showcase: {
         ariaLabel: "Cinq étapes de création produit",
         steps: {
@@ -313,6 +314,9 @@ export const fr = {
       lede: "Lancez des tâches, suivez l’avancement en direct et approuvez les modifications depuis votre téléphone. Chaque Agent tourne localement sur votre ordinateur via vos propres CLI et abonnements, et vos fichiers restent sur votre machine.",
       showcase: {
         ariaLabel: "Contrôle à distance et multi-Agents",
+        plansReelDescription:
+          "Animation de l’espace de travail Bottega ouvrant le sélecteur de modèle du Composer, passant de Codex à Claude Opus 5 en pleine conversation avant de revenir à la vue complète.",
+        replayPlans: "Rejouer le changement de modèle",
         steps: {
           remote: {
             title: "Piloter votre PC au téléphone",
@@ -353,8 +357,6 @@ export const fr = {
             "Bandeau hors ligne avec dénivelé en cache ajouté. Les 14 tests hors ligne sont passés sur votre Mac.",
           desktopReply:
             "Bandeau hors ligne avec dénivelé en cache et barre de relance ajouté. Les 14 tests hors ligne sont passés en local sur votre Mac.",
-          relayTitle: "Relais seul",
-          relaySub: "Chats non stockés",
         },
       },
     },

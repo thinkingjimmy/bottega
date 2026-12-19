@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses --ground, --card, the --ink and --line scales, --accent, --edge and the mono stack from ../tokens.css
- * [OUTPUT]: Defines home section spacing, dividers, headings, responsive cell grids, coming-soon labels, and case lists.
+ * [OUTPUT]: Defines home section spacing, dividers, headings, editorial section links, responsive cell grids, coming-soon labels, and case lists.
  * [POS]: Home-only layer above base.css; stories, figures, the Open source story and the FAQ build on it
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,6 +31,49 @@
   font-size: 16.5px;
   line-height: 1.65;
   color: var(--ink-2);
+}
+
+.home-section-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: color 140ms ease;
+}
+
+.home-section-cta span {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 140ms ease;
+}
+
+.home-section-cta:hover span {
+  text-decoration-color: var(--ink);
+}
+
+.home-section-cta svg {
+  flex: none;
+  transition: transform 140ms ease;
+}
+
+.home-section-cta:hover svg {
+  transform: translateX(2.5px);
+}
+
+.home-section-cta + .wf-split {
+  margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-section-cta,
+  .home-section-cta span,
+  .home-section-cta svg {
+    transition: none;
+  }
 }
 
 /* 眉题：等宽小字，全站一种。故事编号那一档借图标上那颗橙点的颜色——

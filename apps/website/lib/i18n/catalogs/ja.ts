@@ -83,6 +83,7 @@ export const ja = {
     workflow: {
       title: ["仕様書から設計、検収まで。", "すべてをひとつの場所で。"],
       lede: "仕様書、デザインツール、シミュレーター、表の間を行き来する必要はありません。仕様、画面案、検収キャプチャ、データまで同じ場所にそろっているので、AI が文脈を見失わず全体を読み続けられます。",
+      blogCta: "ブログを読む：なぜオールインワンを目指すのか",
       showcase: {
         ariaLabel: "プロダクト開発の 5 つのステップ",
         steps: {
@@ -310,6 +311,9 @@ export const ja = {
       lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。裏側ではパソコンにログイン済みの Codex、Claude Code、Kimi Code などの公式 CLI をそのまま呼び出すため、追加契約は不要でファイルも手元に残ります。",
       showcase: {
         ariaLabel: "リモート操作とマルチ Agent 機能",
+        plansReelDescription:
+          "Bottega デスクトップのアニメーションデモ。会話の途中で Composer のモデル選択を開き、Codex から Claude Opus 5 へ切り替えて全体表示へ戻ります。",
+        replayPlans: "モデル切り替えを再生",
         steps: {
           remote: {
             title: "スマホでパソコンを遠隔操作",
@@ -350,8 +354,6 @@ export const ja = {
             "キャッシュ標高付きのオフラインバナーを追加しました。Mac で14件のテストがすべて通過しました。",
           desktopReply:
             "キャッシュ標高と再試行バー付きのオフラインバナーを追加しました。14件のオフラインテストが Mac 上ですべて合格しました。",
-          relayTitle: "転送のみ",
-          relaySub: "会話は保存せず",
         },
       },
     },
