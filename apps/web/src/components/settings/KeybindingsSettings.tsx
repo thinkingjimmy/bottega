@@ -1741,7 +1741,7 @@ export function KeybindingsSettingsPanel() {
       {!canWriteSettings ? (
         <p className="text-xs text-muted-foreground">
           {projectScoped
-            ? gt`Environment-wide setting. Select an environment to change it.`
+            ? gt`Environment-wide setting. Select All projects to change it.`
             : configPending
               ? gt`Loading…`
               : connectedEnvironments.length === 0
