@@ -1595,3 +1595,102 @@ describe("sidebar thread project name", () => {
       .toBeInTheDocument();
   });
 });
+
+// bottega: Keep Apps fixed above the scroll region while pinned sidebar entries scroll with threads.
+describe("sidebar scroll region", () => {
+  it("keeps Apps fixed while pinned sidebar items scroll and toggles the top divider", async () => {
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+
+    const keys = ["bottega.directory.space", "bottega.directory.pull-requests"] as const;
+    for (const key of keys) {
+      const previous = window.localStorage.getItem(key);
+      stack.defer(() =>
+        previous === null
+          ? window.localStorage.removeItem(key)
+          : window.localStorage.setItem(key, previous),
+      );
+      window.localStorage.setItem(key, "true");
+    }
+
+    const activeProject = project("scroll-demo");
+    const threads = Array.from({ length: 12 }, (_, index) => threadShell(activeProject.id, index));
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue(threads);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: {
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+      },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex h-72 w-64 min-w-0 flex-col overflow-hidden bg-sidebar">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+
+    const viewport = screen.container.querySelector<HTMLElement>(
+      '[data-slot="scroll-area-viewport"]',
+    )!;
+    const scrollArea = viewport.parentElement!;
+    const newThreadButton = screen
+      .getByRole("button", { name: "New thread", exact: true })
+      .element();
+    const appsLink = screen.getByRole("link", { name: "Apps", exact: true }).element();
+    const spaceLink = screen.getByRole("link", { name: "Space", exact: true }).element();
+    const pullRequestsLink = screen
+      .getByRole("link", { name: "Pull requests", exact: true })
+      .element();
+    const dividerOpacity = () =>
+      Number.parseFloat(getComputedStyle(scrollArea, "::before").opacity);
+
+    expect(viewport.contains(appsLink)).toBe(false);
+    expect(viewport.contains(spaceLink)).toBe(true);
+    expect(viewport.contains(pullRequestsLink)).toBe(true);
+
+    const appsTopBefore = appsLink.getBoundingClientRect().top;
+    const spaceTopBefore = spaceLink.getBoundingClientRect().top;
+    const newThreadToAppsPitch = appsTopBefore - newThreadButton.getBoundingClientRect().top;
+    const appsToSpacePitch = spaceTopBefore - appsTopBefore;
+    expect(Math.abs(appsToSpacePitch - newThreadToAppsPitch)).toBeLessThanOrEqual(1);
+
+    await vi.waitFor(() => {
+      expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+      expect(scrollArea.hasAttribute("data-overflow-y-start")).toBe(false);
+      expect(dividerOpacity()).toBe(0);
+    });
+
+    viewport.scrollTop = 64;
+    viewport.dispatchEvent(new Event("scroll"));
+    await vi.waitFor(() => {
+      expect(scrollArea.hasAttribute("data-overflow-y-start")).toBe(true);
+      expect(dividerOpacity()).toBe(1);
+      expect(
+        getComputedStyle(viewport).getPropertyValue("--tw-mask-top-from-position").trim(),
+      ).toBe("100%");
+    });
+    expect(appsLink.getBoundingClientRect().top).toBe(appsTopBefore);
+    expect(spaceLink.getBoundingClientRect().top).toBeLessThan(spaceTopBefore);
+
+    viewport.scrollTop = 0;
+    viewport.dispatchEvent(new Event("scroll"));
+    await vi.waitFor(() => {
+      expect(scrollArea.hasAttribute("data-overflow-y-start")).toBe(false);
+      expect(dividerOpacity()).toBe(0);
+    });
+    expect(spaceLink.getBoundingClientRect().top).toBe(spaceTopBefore);
+  });
+});

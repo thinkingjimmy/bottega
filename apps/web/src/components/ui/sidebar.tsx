@@ -37,7 +37,10 @@ import * as Schema from "effect/Schema";
 import { announceSidebarVisibility } from "~/lib/accessibilityAnnouncements";
 // bottega: Drag gesture for the main sidebar rail.
 import { startSidebarDragGesture } from "~/bottega/sidebar/sidebarDragGesture";
+// bottega: Workspace frame and sidebar scroll-top divider classes.
 import {
+  SIDEBAR_FIXED_HEADER_CLASS,
+  SIDEBAR_SCROLL_TOP_DIVIDER_CLASS,
   WORKSPACE_CARD_CLASS,
   WORKSPACE_DIVIDER_HIGHLIGHT_CLASS,
   WORKSPACE_SIDEBAR_CONTAINER_CLASS,
@@ -905,7 +908,8 @@ function SidebarContent({
 }) {
   return (
     <>
-      {fixedHeader ? <div className="w-full shrink-0">{fixedHeader}</div> : null}
+      {/* bottega: Keep one menu gap between fixedHeader's last row (Apps) and the scroll region. */}
+      {fixedHeader ? <div className={SIDEBAR_FIXED_HEADER_CLASS}>{fixedHeader}</div> : null}
       <ScrollArea
         hideScrollbars
         scrollFade
@@ -913,7 +917,11 @@ function SidebarContent({
         // Rows provide keyboard access; exclude the viewport from tab order to flatten VoiceOver's WebKit
         // interaction boundary.
         viewportTabIndex={-1}
-        className="h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:0.75rem]"
+        className={cn(
+          "h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:0.75rem]",
+          // bottega: Draw a top divider on the scroll region while scrolled away from the top.
+          fixedHeader && SIDEBAR_SCROLL_TOP_DIVIDER_CLASS,
+        )}
       >
         {/* overflow-x-clip: touch hit areas (Button's 44px ::after) at the right edge must not give the list a sideways scroll. */}
         <div

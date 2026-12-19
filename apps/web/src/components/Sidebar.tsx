@@ -9,6 +9,8 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Keep Add project in reach while no project exists.
 import { SidebarAddProjectPrompt } from "../bottega/home/SidebarAddProjectPrompt";
+// bottega: Scroll pinned Apps, Base tables, Space, Open Artifacts, and Developer Apps below Apps.
+import { SidebarPinnedApps } from "../bottega/apps/AppsPage";
 // bottega: Celebrate successful use of the inline settle action.
 import { playSettleConfetti } from "../bottega/sidebar/confetti/settleConfetti";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -3725,6 +3727,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          {/* bottega: Scroll pinned Apps, Base tables, Space, Open Artifacts, and Developer Apps below Apps. */}
+          <SidebarPinnedApps />
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <TooltipProvider
@@ -3881,6 +3885,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     role="presentation"
                     className={cn(
                       "relative flex flex-col gap-px",
+                      // bottega: Keep the standard inset above threads when no pinned apps are visible.
+                      "peer-empty/pinned-apps:pt-1",
                       sidebarListItems.length > 0 && "flex-1",
                       actionSweep !== null && "**:pointer-events-none",
                       // Projected rows (two boundary labels, two hints) extend the scroll range; a range that
