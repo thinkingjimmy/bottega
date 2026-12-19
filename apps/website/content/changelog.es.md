@@ -2,6 +2,28 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-20 — v0.2.5
+
+- Escribe /fork para probar otra idea en una conversación nueva que parte de la última respuesta.
+- Escribe : en el cuadro de mensaje y elige una habilidad local para insertar sus instrucciones en el borrador.
+- Antes de compartir la pantalla, activa el Modo de transmisión en Experimentos para ocultar datos como direcciones de correo y códigos de aprobación de dispositivos.
+- En el ordenador, revisa las claves de API detectadas al pegar texto y sustitúyelas por referencias guardadas antes de enviar el mensaje.
+- Si falla el wifi, Bottega mantiene la conexión actual con el ordenador remoto hasta que haya otra ruta disponible.
+- Si un ordenador está sobrecargado, puedes mover a otro una conversación inactiva que consuma muchos recursos.
+- Filtra la barra lateral por ordenador para ver solo sus proyectos y conversaciones.
+- Los elementos fijados ahora se desplazan con las conversaciones y el botón Aplicaciones permanece en su sitio.
+- Activa Ancho de panel compartido para mantener el mismo ancho del panel derecho en todas las conversaciones en la vista de una columna.
+- En la vista dividida, el editor de diseño mantiene separados los controles de página y de vista previa cuando hay espacio.
+  ![Los controles de página y vista están a la izquierda del lienzo y los de vista previa, ajustes y zoom a la derecha.](/changelog/v0.2.5/design-toolbar.png)
+- En Archivos, haz clic derecho en un archivo y elige Abrir en una pestaña nueva para mantenerlo abierto mientras exploras otros.
+- Haz clic en la barra de tareas en segundo plano sobre el cuadro de mensaje para ver los detalles en la conversación.
+- En el ordenador y el móvil, abre la pestaña Artefactos de una pull request de GitHub para ver los archivos generados por sus flujos de trabajo.
+- Si una respuesta menciona varias veces la misma pull request, la tarjeta aparece una sola vez al final de la respuesta.
+- En el móvil, elige Tomar foto o grabar video y mantén pulsado el disparador para adjuntar un vídeo con sonido.
+- Toca el título de una conversación en el móvil para fijarla o dejar de fijarla.
+- En Seguimiento, toca uno de los dos títulos sobre los filtros para alternar entre pull requests e issues en el móvil.
+  ![Pull requests aparece subrayado junto a Issues, con la búsqueda a la derecha y los filtros debajo.](/changelog/v0.2.5/track.png)
+
 ## 2026-12-18 — v0.2.4
 
 - En el ordenador y el móvil, despliega la tarjeta de una pull request en el chat para consultar las comprobaciones, leer los comentarios pendientes y fusionarla cuando esté lista.

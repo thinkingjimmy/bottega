@@ -2,6 +2,28 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-20 — v0.2.5
+
+- Saisissez /fork pour essayer une autre piste dans une nouvelle discussion qui repart de la dernière réponse.
+- Saisissez : dans le champ de message et choisissez une compétence locale pour insérer ses instructions dans votre brouillon.
+- Avant de partager votre écran, activez le Mode diffusion dans Labs pour masquer certains détails comme les adresses e-mail et les codes d’approbation des appareils.
+- Sur ordinateur, vérifiez les clés d’API détectées dans le texte collé et remplacez-les par des références enregistrées avant l’envoi.
+- Si le Wi-Fi devient instable, Bottega maintient la connexion à l’ordinateur distant jusqu’à ce qu’une autre liaison soit prête.
+- Si un ordinateur est surchargé, vous pouvez déplacer une discussion inactive qui consomme beaucoup de ressources vers un autre ordinateur.
+- Filtrez la barre latérale par ordinateur pour afficher uniquement ses projets et ses discussions.
+- Les éléments épinglés défilent désormais avec les discussions et le bouton Applications reste en place.
+- Activez Largeur de panneau partagée pour conserver la largeur du panneau de droite d’une discussion à l’autre en mode une colonne.
+- En vue partagée, l’éditeur de design sépare les commandes de page de celles de l’aperçu lorsque l’espace le permet.
+  ![Les commandes de page et de vue sont à gauche du canevas, celles de l’aperçu, des réglages et du zoom à droite.](/changelog/v0.2.5/design-toolbar.png)
+- Dans Fichiers, faites un clic droit sur un fichier et choisissez Ouvrir dans un nouvel onglet pour le garder ouvert pendant votre navigation.
+- Cliquez sur la barre des tâches en arrière-plan au-dessus du champ de message pour afficher les détails dans la discussion.
+- Sur ordinateur et sur mobile, ouvrez l’onglet Artefacts d’une pull request GitHub pour consulter les fichiers produits par ses workflows.
+- Quand une réponse mentionne plusieurs fois la même pull request, sa carte apparaît une seule fois à la fin de la réponse.
+- Sur mobile, choisissez Prendre une photo ou une vidéo et maintenez le déclencheur enfoncé pour joindre une vidéo avec du son.
+- Sur mobile, touchez le titre d’une discussion pour l’épingler ou la désépingler.
+- Dans Suivi sur mobile, touchez l’un des deux titres au-dessus des filtres pour passer des pull requests aux tickets.
+  ![Le titre Pull requests est souligné à côté d’Issues, avec la recherche à droite et les filtres en dessous.](/changelog/v0.2.5/track.png)
+
 ## 2026-12-18 — v0.2.4
 
 - Sur ordinateur et sur mobile, dépliez la carte d’une pull request dans la discussion pour consulter les vérifications, lire les commentaires en attente et fusionner la pull request dès qu’elle est prête.
