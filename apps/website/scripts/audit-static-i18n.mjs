@@ -20,6 +20,7 @@ const logicalPaths = [
   "/blog/how-i-build-with-bottega/",
   "/blog/why-all-in-one/",
   "/blog/why-i-built-bottega/",
+  "/blog/why-multiple-ai-subscriptions/",
   "/blog/why-we-charge/",
   "/changelog/",
   "/privacy-policy/",
