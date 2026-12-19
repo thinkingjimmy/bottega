@@ -16,10 +16,9 @@ import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
 import { useState } from "react";
 
-import { render } from "../../../test/render";
+import { render, stubGlobal } from "../../../test/render";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import {
   __resetClientSettingsPersistenceForTests,
@@ -34,7 +33,9 @@ import {
 } from "./connectDelegation.logic";
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage } from "./ConnectDeviceMap";
+import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
+import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import type { ConnectDeviceItem } from "./connectDevices.logic";
 
@@ -62,6 +63,10 @@ const accountMock = vi.hoisted(() => ({
   signOut: vi.fn(async () => true),
   signOutClient: vi.fn(async () => true),
   revokeDeviceSignIn: vi.fn(async () => "revoked" as const),
+  remoteControl: "on" as "on" | "off",
+  turnOnRemoteControl: vi.fn(async () => {}),
+  turnOffRemoteControl: vi.fn(async () => true),
+  turnOffRemoteControlFor: vi.fn(async () => true),
 }));
 
 vi.mock("~/bottega/access/AccessAccount", () => ({
@@ -104,6 +109,8 @@ const hostDevice: ConnectDeviceItem = {
   relayManaged: true,
   traceId: null,
   controllerOnly: false,
+  remoteControl: "unknown" as const,
+  incomingBlocked: false,
 };
 
 const macMiniDevice: ConnectDeviceItem = {
@@ -147,6 +154,8 @@ const macMiniDevice: ConnectDeviceItem = {
   relayManaged: true,
   traceId: "trc_mini_1",
   controllerOnly: false,
+  remoteControl: "unknown" as const,
+  incomingBlocked: false,
 };
 
 const iphoneDevice: ConnectDeviceItem = {
@@ -174,6 +183,8 @@ const iphoneDevice: ConnectDeviceItem = {
   relayManaged: true,
   traceId: null,
   controllerOnly: false,
+  remoteControl: "unknown" as const,
+  incomingBlocked: false,
 };
 
 describe("ConnectSignedOutView (Option B3)", () => {
@@ -251,7 +262,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           onCopyMcpUrl={vi.fn()}
           onCopyDiagnosticId={vi.fn()}
           onSignOutDevice={vi.fn(async () => true)}
-          onToggleControllerOnly={vi.fn(async () => true)}
         />
       </div>,
     );
@@ -260,22 +270,9 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
     await screen.getByRole("button", { name: "+ Add device" }).click();
     await expect.element(screen.getByRole("dialog", { name: "Add a device" })).toBeVisible();
 
-    // Computer shows all 4 Option D radios with roving tabindex and Arrow-key navigation
-    const bothWaysRadio = screen.getByRole("radio", { name: "Both ways" });
-    const outgoingRadio = screen.getByRole("radio", { name: "Only this computer uses it" });
-    const incomingRadio = screen.getByRole("radio", { name: "Only it uses this computer" });
-    const disconnectRadio = screen.getByRole("radio", { name: "Disconnect" });
-    await expect.element(bothWaysRadio).toHaveAttribute("aria-checked", "true");
-    await expect.element(bothWaysRadio).toHaveAttribute("tabindex", "0");
-    await expect.element(outgoingRadio).toHaveAttribute("tabindex", "-1");
-    await expect.element(incomingRadio).toBeVisible();
-
-    await bothWaysRadio.element().focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(onSetDirection).toHaveBeenCalledWith(macMiniDevice, "outgoing");
-
-    await disconnectRadio.click();
-    expect(onSetDirection).toHaveBeenCalledWith(macMiniDevice, "disconnected");
+    // bottega: between computers there are no direction options any more.
+    expect(screen.getByRole("radiogroup", { name: "Connection direction" }).query()).toBeNull();
+    expect(onSetDirection).not.toHaveBeenCalled();
 
     // Inline pencil rename + 4 icon picker
     await screen.getByRole("button", { name: "Rename device" }).click();
@@ -323,7 +320,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
         onCopyMcpUrl={vi.fn()}
         onCopyDiagnosticId={vi.fn()}
         onSignOutDevice={vi.fn(async () => true)}
-        onToggleControllerOnly={vi.fn(async () => true)}
       />,
     );
 
@@ -382,7 +378,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           onCopyMcpUrl={vi.fn()}
           onCopyDiagnosticId={vi.fn()}
           onSignOutDevice={vi.fn(async () => true)}
-          onToggleControllerOnly={vi.fn(async () => true)}
         />,
       );
 
@@ -390,61 +385,41 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
       expect(screen.getByRole("radiogroup").query()).toBeNull();
       expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
       await expect.element(screen.getByRole("button", { name: "Retry now" })).toBeVisible();
-      await expect.element(screen.getByRole("button", { name: "Disconnect" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Disconnect" }).query()).toBeNull();
     }
 
-    // F6 regression: a computer whose outgoing connection is switched off while incoming remains
-    // allowed stays in the direction RadioGroup so the user can re-enable outgoing without losing incoming.
+    // bottega: an old direction choice that still blocks a peer surfaces one "Connect again" step.
     {
-      function ReconnectableHarness() {
-        const [direction, setDirection] = useState<"incoming" | "both">("incoming");
-        const device: ConnectDeviceItem = {
-          ...offlineStudio,
-          direction,
-          status: direction === "incoming" ? "offline" : "online",
-          online: direction === "both",
-          environment: {
-            ...offlineStudio.environment!,
-            entry: {
-              ...offlineStudio.environment!.entry,
-              enabled: direction === "both",
-            },
-          } as never,
-        };
-        return (
-          <ConnectDeviceDetailPanel
-            device={device}
-            host={hostDevice}
-            hostConfig={null}
-            hostControllerOnly={false}
-            mcpUrl={null}
-            updatingState={null}
-            onSetDirection={async (_dev, next) => {
-              if (next === "both" || next === "incoming") setDirection(next);
-            }}
-            onRetryDevice={vi.fn(async () => {})}
-            onSaveIdentity={vi.fn(async () => {})}
-            onApprovePending={vi.fn(async () => {})}
-            onDenyPending={vi.fn(async () => {})}
-            onCopyMcpUrl={vi.fn()}
-            onCopyDiagnosticId={vi.fn()}
-            onSignOutDevice={vi.fn(async () => true)}
-            onToggleControllerOnly={vi.fn(async () => true)}
-          />
-        );
-      }
+      const onSetDirectionBlocked = vi.fn(async () => {});
+      const blockedStudio: ConnectDeviceItem = {
+        ...offlineStudio,
+        direction: "incoming",
+        incomingBlocked: true,
+      };
+      await using screen = await render(
+        <ConnectDeviceDetailPanel
+          device={blockedStudio}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl={null}
+          updatingState={null}
+          onSetDirection={onSetDirectionBlocked}
+          onRetryDevice={vi.fn(async () => {})}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+        />,
+      );
 
-      await using screen = await render(<ReconnectableHarness />);
       await expect
-        .element(screen.getByRole("radio", { name: "Only it uses this computer" }))
-        .toHaveAttribute("aria-checked", "true");
-      expect(screen.getByRole("button", { name: "Retry now" }).query()).toBeNull();
-
-      await screen.getByRole("radio", { name: "Both ways" }).click();
-      await expect
-        .element(screen.getByRole("radio", { name: "Both ways" }))
-        .toHaveAttribute("aria-checked", "true");
-      await expect.element(screen.getByText(/Online/)).toBeVisible();
+        .element(screen.getByText("Studio Mac is disconnected from this computer."))
+        .toBeVisible();
+      await screen.getByRole("button", { name: "Connect again" }).click();
+      expect(onSetDirectionBlocked).toHaveBeenCalledWith(blockedStudio, "both");
     }
 
     const connectingLinux: ConnectDeviceItem = {
@@ -476,7 +451,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           onCopyMcpUrl={vi.fn()}
           onCopyDiagnosticId={vi.fn()}
           onSignOutDevice={vi.fn(async () => true)}
-          onToggleControllerOnly={vi.fn(async () => true)}
         />,
       );
 
@@ -516,7 +490,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           onCopyMcpUrl={vi.fn()}
           onCopyDiagnosticId={vi.fn()}
           onSignOutDevice={vi.fn(async () => true)}
-          onToggleControllerOnly={vi.fn(async () => true)}
         />,
       );
 
@@ -549,7 +522,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           onCopyMcpUrl={vi.fn()}
           onCopyDiagnosticId={vi.fn()}
           onSignOutDevice={vi.fn(async () => true)}
-          onToggleControllerOnly={vi.fn(async () => true)}
         />,
       );
 
@@ -602,7 +574,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           onCopyMcpUrl={vi.fn()}
           onCopyDiagnosticId={vi.fn()}
           onSignOutDevice={vi.fn(async () => true)}
-          onToggleControllerOnly={vi.fn(async () => true)}
         />,
       );
 
@@ -668,18 +639,10 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
         onCopyMcpUrl={vi.fn()}
         onCopyDiagnosticId={vi.fn()}
         onSignOutDevice={vi.fn(async () => true)}
-        onToggleControllerOnly={vi.fn(async () => true)}
       />,
     );
 
-    await expect.element(screen.getByRole("radio", { name: "Both ways" })).toBeDisabled();
-    await expect
-      .element(screen.getByRole("radio", { name: "Only this computer uses it" }))
-      .toBeDisabled();
-    await expect
-      .element(screen.getByRole("radio", { name: "Only it uses this computer" }))
-      .toBeEnabled();
-    await expect.element(screen.getByRole("radio", { name: "Disconnect" })).toBeEnabled();
+    expect(screen.getByRole("radiogroup", { name: "Connection direction" }).query()).toBeNull();
 
     const signInButton = screen.getByRole("button", { name: "Sign in" });
     await expect.element(signInButton).toBeVisible();
@@ -728,7 +691,6 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
         onCopyMcpUrl={vi.fn()}
         onCopyDiagnosticId={vi.fn()}
         onSignOutDevice={vi.fn(async () => true)}
-        onToggleControllerOnly={vi.fn(async () => true)}
       />,
     );
     expect(screen.getByRole("button", { name: "Retry now" }).query()).toBeNull();
@@ -1096,7 +1058,6 @@ describe("Hosted Web / controller-only peer-to-peer delegation (no primary)", ()
             onCopyMcpUrl={vi.fn()}
             onCopyDiagnosticId={vi.fn()}
             onSignOutDevice={vi.fn(async () => true)}
-            onToggleControllerOnly={vi.fn(async () => true)}
           />
         </div>
       );
@@ -1131,5 +1092,392 @@ describe("Hosted Web / controller-only peer-to-peer delegation (no primary)", ()
     await expect.element(miniToStudio).toHaveAttribute("aria-checked", "true");
     await miniToStudio.click();
     await expect.element(miniToStudio).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+// bottega: the remote control switch on this computer's card and the peer menu turn-off.
+describe("remote control rows", () => {
+  function panelProps(overrides?: Record<string, unknown>) {
+    return {
+      device: hostDevice,
+      host: hostDevice,
+      hostConfig: null,
+      hostControllerOnly: false,
+      mcpUrl: null,
+      updatingState: null,
+      onSetDirection: vi.fn(async () => {}),
+      onRetryDevice: vi.fn(async () => {}),
+      onSaveIdentity: vi.fn(async () => {}),
+      onApprovePending: vi.fn(async () => {}),
+      onDenyPending: vi.fn(async () => {}),
+      onCopyMcpUrl: vi.fn(),
+      onCopyDiagnosticId: vi.fn(),
+      onSignOutDevice: vi.fn(async () => true),
+      ...overrides,
+    } as const;
+  }
+
+  function remoteControlRow(
+    overrides?: Partial<{
+      state: "on" | "off";
+      busy: boolean;
+      unavailableReason: string | null;
+      onTurnOn: () => void;
+      onTurnOff: () => Promise<boolean>;
+    }>,
+  ) {
+    return {
+      state: "on" as const,
+      busy: false,
+      unavailableReason: null,
+      onTurnOn: vi.fn(),
+      onTurnOff: vi.fn(async () => true),
+      ...overrides,
+    };
+  }
+
+  it("asks for confirmation before turning off and only then calls the handler", async () => {
+    const onTurnOff = vi.fn(async () => true);
+    await using screen = await render(
+      <ConnectDeviceDetailPanel
+        {...panelProps({ remoteControl: remoteControlRow({ onTurnOff }) })}
+      />,
+    );
+
+    await screen.getByRole("switch", { name: "Remote control" }).click();
+    await expect
+      .element(screen.getByRole("alertdialog", { name: "Turn off remote control?" }))
+      .toBeVisible();
+    expect(onTurnOff).not.toHaveBeenCalled();
+
+    await screen.getByRole("button", { name: "Turn off" }).click();
+    await vi.waitFor(() => {
+      expect(onTurnOff).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("turning on has no confirmation", async () => {
+    const onTurnOn = vi.fn();
+    await using screen = await render(
+      <ConnectDeviceDetailPanel
+        {...panelProps({ remoteControl: remoteControlRow({ state: "off", onTurnOn }) })}
+      />,
+    );
+
+    await screen.getByRole("switch", { name: "Remote control" }).click();
+    expect(onTurnOn).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole("alertdialog", { name: "Turn off remote control?" }).query(),
+    ).toBeNull();
+  });
+
+  const tunnelPeer: ConnectDeviceItem = {
+    ...macMiniDevice,
+    discovered: {
+      environment: {
+        environmentId: macMiniDevice.environmentId,
+        label: "Mac mini",
+        endpoint: {
+          httpBaseUrl: "https://mini.example",
+          wsBaseUrl: "wss://mini.example",
+          providerKind: "cloudflare_tunnel",
+        },
+        linkedAt: DateTime.makeUnsafe(1000),
+      },
+      availability: "online",
+      status: Option.none(),
+      error: Option.none(),
+    } as never,
+  };
+
+  const manualPeer: ConnectDeviceItem = {
+    ...tunnelPeer,
+    discovered: {
+      environment: {
+        environmentId: macMiniDevice.environmentId,
+        label: "Mac mini",
+        endpoint: {
+          httpBaseUrl: "https://mini.example",
+          wsBaseUrl: "wss://mini.example",
+          providerKind: "manual",
+        },
+        linkedAt: DateTime.makeUnsafe(1000),
+      },
+      availability: "online",
+      status: Option.none(),
+      error: Option.none(),
+    } as never,
+  };
+
+  function peerPanelProps(device: ConnectDeviceItem, overrides?: Record<string, unknown>) {
+    return {
+      ...panelProps({ device }),
+      device,
+      onTurnOffDeviceRemoteControl: vi.fn(async () => true),
+      ...overrides,
+    } as const;
+  }
+
+  it("reaches the peer turn-off from the clipped page container in map view", async () => {
+    const onTurnOffDevice = vi.fn(async () => true);
+    // The page's overflow-hidden container with a header-only peer card: the menu must
+    // portal out of it instead of clipping away.
+    await using screen = await render(
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <ConnectDeviceStage
+          viewMode="map"
+          host={hostDevice}
+          peers={[tunnelPeer]}
+          all={[hostDevice, tunnelPeer]}
+          selectedId={tunnelPeer.id}
+          onSelect={vi.fn()}
+        />
+        <ConnectDeviceDetailPanel
+          {...peerPanelProps(tunnelPeer, { onTurnOffDeviceRemoteControl: onTurnOffDevice })}
+        />
+      </div>,
+    );
+
+    await screen.getByRole("button", { name: "More actions" }).click();
+    await screen.getByRole("menuitem", { name: "Turn off its remote control" }).click();
+    await expect
+      .element(screen.getByRole("alertdialog", { name: "Turn off remote control for Mac mini?" }))
+      .toBeVisible();
+    expect(onTurnOffDevice).not.toHaveBeenCalled();
+  });
+
+  it("omits the peer menu item for a manual peer", async () => {
+    await using screen = await render(<ConnectDeviceDetailPanel {...peerPanelProps(manualPeer)} />);
+
+    await screen.getByRole("button", { name: "More actions" }).click();
+    expect(
+      screen.getByRole("menuitem", { name: "Turn off its remote control" }).query(),
+    ).toBeNull();
+    await expect
+      .element(screen.getByRole("menuitem", { name: "Sign it out of my account" }))
+      .toBeVisible();
+  });
+});
+
+// bottega: no direction options between computers; what remains is remote control and one
+// "Connect again" recovery for old choices.
+describe("slice B2 computer cards", () => {
+  function panelProps(overrides?: Record<string, unknown>) {
+    return {
+      device: macMiniDevice,
+      host: hostDevice,
+      hostConfig: null,
+      hostControllerOnly: false,
+      mcpUrl: null,
+      updatingState: null,
+      onSetDirection: vi.fn(async () => {}),
+      onRetryDevice: vi.fn(async () => {}),
+      onSaveIdentity: vi.fn(async () => {}),
+      onApprovePending: vi.fn(async () => {}),
+      onDenyPending: vi.fn(async () => {}),
+      onCopyMcpUrl: vi.fn(),
+      onCopyDiagnosticId: vi.fn(),
+      onSignOutDevice: vi.fn(async () => true),
+      ...overrides,
+    } as const;
+  }
+
+  it("shows the two phone-style tiles for a computer whose remote control is off", async () => {
+    const offComputer: ConnectDeviceItem = {
+      ...macMiniDevice,
+      direction: "incoming",
+      remoteControl: "off",
+    };
+    await using screen = await render(
+      <ConnectDeviceDetailPanel {...panelProps({ device: offComputer })} />,
+    );
+    await expect
+      .element(screen.getByRole("radio", { name: "Uses this computer" }))
+      .toHaveAttribute("aria-checked", "true");
+    await expect.element(screen.getByRole("radio", { name: "Disconnect" })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "Both ways" }).query()).toBeNull();
+  });
+
+  it("shows the Connect again notice for a disabled outgoing entry and clears it in one step", async () => {
+    const onSetDirection = vi.fn(async () => {});
+    const disabledOutgoing: ConnectDeviceItem = {
+      ...macMiniDevice,
+      direction: "disconnected",
+      online: false,
+      status: "offline",
+    };
+    await using screen = await render(
+      <ConnectDeviceDetailPanel {...panelProps({ device: disabledOutgoing, onSetDirection })} />,
+    );
+    await expect
+      .element(screen.getByText("Mac mini is disconnected from this computer."))
+      .toBeVisible();
+    await screen.getByRole("button", { name: "Connect again" }).click();
+    expect(onSetDirection).toHaveBeenCalledWith(disabledOutgoing, "both");
+  });
+
+  it("shows the Connect again notice for a blocked peer while this computer is on", async () => {
+    const onSetDirection = vi.fn(async () => {});
+    const blockedPeer: ConnectDeviceItem = {
+      ...macMiniDevice,
+      direction: "outgoing",
+      incomingBlocked: true,
+    };
+    await using screen = await render(
+      <ConnectDeviceDetailPanel {...panelProps({ device: blockedPeer, onSetDirection })} />,
+    );
+    await screen.getByRole("button", { name: "Connect again" }).click();
+    expect(onSetDirection).toHaveBeenCalledWith(blockedPeer, "both");
+  });
+
+  it("shows no Connect again notice for a healthy on-peer", async () => {
+    await using screen = await render(<ConnectDeviceDetailPanel {...panelProps()} />);
+    expect(screen.getByRole("button", { name: "Connect again" }).query()).toBeNull();
+    expect(screen.getByText(/is disconnected from this computer/).query()).toBeNull();
+  });
+
+  it("hides the Connect again notice for a blocked peer while this computer's remote control is off", async () => {
+    const blockedPeer: ConnectDeviceItem = {
+      ...macMiniDevice,
+      direction: "outgoing",
+      incomingBlocked: true,
+    };
+    await using screen = await render(
+      <ConnectDeviceDetailPanel
+        {...panelProps({ device: blockedPeer, hostRemoteControlOff: true })}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Connect again" }).query()).toBeNull();
+  });
+
+  it("has no Only control other computers switch on the host card", async () => {
+    await using screen = await render(
+      <ConnectDeviceDetailPanel {...panelProps({ device: hostDevice })} />,
+    );
+    expect(screen.getByRole("switch", { name: "Only control other computers" }).query()).toBeNull();
+  });
+
+  it("shows the controller-only switch in More settings and confirms before restarting", async () => {
+    using _bridge = stubGlobal("desktopBridge", {
+      setLocalEnvironmentEnabled: vi.fn(),
+      getLocalEnvironmentEnabled: () => true,
+    });
+    const onToggleControllerOnly = vi.fn(async () => true);
+    const host = {
+      environmentId: EnvironmentId.make("host"),
+      canWriteSettings: true,
+      configuration: {
+        environment: { capabilities: { previewTunnelSetting: true } },
+        settings: DEFAULT_SERVER_SETTINGS,
+      },
+      account: {
+        id: "acct_1",
+        label: "alex@example.com",
+        active: true,
+        viewerMatches: true,
+        canSignOut: true,
+        loading: false,
+        busy: false,
+        error: null,
+        signOut: vi.fn(async () => true),
+      },
+    } as unknown as SharingHost;
+
+    await using screen = await render(
+      <ConnectMoreSettings
+        host={host}
+        loadBalancingEnvironments={[]}
+        onToggleControllerOnly={onToggleControllerOnly}
+      />,
+    );
+    await screen.getByRole("button", { name: "Advanced" }).click();
+
+    const toggle = screen.getByRole("switch", { name: "Only control other computers" });
+    await expect.element(toggle).toBeVisible();
+    await toggle.click();
+    const confirmButton = screen.getByRole("button", { name: "Restart and turn on" });
+    await expect.element(confirmButton).toBeVisible();
+    expect(onToggleControllerOnly).not.toHaveBeenCalled();
+    await confirmButton.click();
+    expect(onToggleControllerOnly).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("no-devices remote control row and standalone controller-only row", () => {
+  const noDevicesHost = {
+    environmentId: EnvironmentId.make("host"),
+    canWriteSettings: true,
+    configuration: {
+      environment: { capabilities: { previewTunnelSetting: true } },
+      settings: DEFAULT_SERVER_SETTINGS,
+    },
+    account: {
+      id: "acct_1",
+      label: "alex@example.com",
+      active: true,
+      viewerMatches: true,
+      canSignOut: true,
+      loading: false,
+      busy: false,
+      error: null,
+      signOut: vi.fn(async () => true),
+    },
+  } as unknown as SharingHost;
+
+  it("zero peers: the Remote control switch is there and confirms before calling the handler", async () => {
+    accountMock.signedIn = true;
+    accountMock.remoteControl = "on";
+    accountMock.busy = false;
+    accountMock.hostDenial = null;
+    accountMock.turnOffRemoteControl = vi.fn(async () => true);
+    try {
+      await using screen = await render(
+        <ConnectNoDevicesView host={noDevicesHost} controllerOnly={false} />,
+      );
+
+      const rowSwitch = screen.getByRole("switch", { name: "Remote control" });
+      await expect.element(rowSwitch).toBeVisible();
+      await rowSwitch.click();
+      await expect
+        .element(screen.getByRole("alertdialog", { name: "Turn off remote control?" }))
+        .toBeVisible();
+      expect(accountMock.turnOffRemoteControl).not.toHaveBeenCalled();
+
+      await screen.getByRole("button", { name: "Turn off" }).click();
+      await vi.waitFor(() => {
+        expect(accountMock.turnOffRemoteControl).toHaveBeenCalledOnce();
+      });
+    } finally {
+      accountMock.signedIn = false;
+    }
+  });
+
+  it("local environment disabled: the standalone controller-only row asks before allowing agents again", async () => {
+    using _bridge = stubGlobal("desktopBridge", {
+      setLocalEnvironmentEnabled: vi.fn(async () => {}),
+      getLocalEnvironmentEnabled: () => false,
+    });
+    const onToggleControllerOnly = vi.fn(async () => true);
+
+    await using screen = await render(
+      <div className="rounded-xl border border-border bg-card">
+        <ConnectControllerOnlyRow onToggleControllerOnly={onToggleControllerOnly} />
+      </div>,
+    );
+
+    const toggle = screen.getByRole("switch", { name: "Only control other computers" });
+    await expect.element(toggle).toBeVisible();
+    await toggle.click();
+    await expect
+      .element(
+        screen.getByRole("alertdialog", { name: "Allow running agents on this computer again?" }),
+      )
+      .toBeVisible();
+    expect(onToggleControllerOnly).not.toHaveBeenCalled();
+
+    await screen.getByRole("button", { name: "Restart and turn off" }).click();
+    await vi.waitFor(() => {
+      expect(onToggleControllerOnly).toHaveBeenCalledWith(false);
+    });
   });
 });

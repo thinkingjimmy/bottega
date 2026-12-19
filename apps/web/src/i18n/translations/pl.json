@@ -759,7 +759,6 @@
   "07e4b3fa9dab4118": "Nie udało się odczytać osób.",
   "07ec9dca9507f98f": "Wykonaj ponownie nagraną turę",
   "07eef13e9bd59a25": "Dodaj słowa oddzielone przecinkami",
-  "07f007e5d823731e": "It can use this computer, while it stays hidden from this computer's sidebar.",
   "07f0df035a3cea89": "Poproszono o odpowiedź",
   "07f8d431b51259fc": "Autoryzacja w przeglądarce",
   "080160002915c666": "Wymagaj zatwierdzenia nowych urządzeń",
@@ -1345,7 +1344,6 @@
   "0d1065ad89bd06ba": "Zamknij wybrane karty",
   "0d10fae8b000d03a": ["Przypisani: ", ["names"]],
   "0d1271defa812dae": "Otwórz keybindings.json",
-  "0d13c1f3bc4a4f9b": "Only it uses this computer",
   "0d152217ba893473": "Zatrzymane przez dostawcę",
   "0d15945149507ad6": [
     [
@@ -1363,6 +1361,7 @@
   "0d2352b97b8e75d9": "Stan nieaktualny",
   "0d28925bafe62ee3": "Otwórz oryginał",
   "0d2abe793e7a4c71": "Przejrzyj i potwierdź swój commit. Zostaw komunikat pusty, aby wygenerować go automatycznie.",
+  "0d2f34aa51a38484": "Nie udało się wyłączyć zdalnego sterowania.",
   "0d38cd39d91bbb34": ["Przełącz szczegóły: ", ["tracker"]],
   "0d3c18666db35887": ["Działania dla grupy ", ["name"]],
   "0d400baa378cfc9f": "Spany na skonfigurowanym progu wolnych spanów lub powyżej niego.",
@@ -1685,6 +1684,7 @@
   "10d51e27c7200d31": "Przenieś do osobnego okna",
   "10da7d087cc8511f": "Zamknij",
   "10daa080e8af2b4c": "Nie udało się zatwierdzić polecenia układu worktree.",
+  "10e1737acf9e6057": "Nie udało się zsynchronizować stanu zdalnego sterowania.",
   "10f133661b6c6ca9": "Kopiuj link: Prawy panel lub wątek",
   "10f20fe7ed18a8e2": "Anuluj odpowiedź",
   "1101a5eddb2993e3": "maszyna glif panel boczny mac mini studio laptop pulpit serwer chmura vm",
@@ -2264,6 +2264,7 @@
     ],
     " jest we własnym worktree, z otwartym na nim wątkiem."
   ],
+  "1693a33b6dff81b8": ["Nie udało się zsynchronizować stanu zdalnego sterowania: ", ["detail"]],
   "169deb753849aaea": ["Usunąć instancję dostawcy ", ["provider"], "?"],
   "169f5097f7df38bc": [
     "Zaktualizuj ",
@@ -2612,6 +2613,7 @@
   "1a7a314358061da4": "bottega command",
   "1a8f76b3aee18b3c": "Sprawdzanie bieżącej instalacji",
   "1a907c519adb2bd9": "Żadne prace nie pasują do bieżących filtrów.",
+  "1a91bf33c48f515f": "Wyłączanie…",
   "1a91e028fcc66d25": "Spróbuj innej sieci lub dodaj bezpośrednią trasę, na przykład adres Tailscale.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab7dd271817a331": "Zresetuj potwierdzenie usunięcia do domyślnego",
@@ -3132,6 +3134,7 @@
   "1f78b910c2f0f606": "Transkrypcja strumieniowa",
   "1f7a97cb2d7aeefd": "Nawigacja: Wstecz",
   "1f7eedafdb6423d7": "Wysyłanie wiadomości",
+  "1f847d0199474ecb": "Ten komputer służy wyłącznie do sterowania innymi komputerami.",
   "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
   "1f8735dafa3ab66d": "Niepowodzenie",
   "1fa14cc049b3d8bc": ["Nie udało się zaktualizować ", ["environments"], "."],
@@ -3591,6 +3594,7 @@
   "23cc5aaa9124554a": "Polecenie",
   "23d9cb78e50a71b5": "Nie udało się rozłączyć sesji agenta",
   "23deac1c3ab0c1ab": ["Nie udało się ustawić tras połączenia: ", ["cause"]],
+  "23e49546650db09c": "Wyłączanie zdalnego sterowania przekroczyło limit czasu.",
   "23e7449cfd05fb45": "Wybierz folder",
   "23f99241c3cb2efc": "Zapisywane z tym motywem i uwzględniane przy eksporcie. Tylko web i pulpit. Reguły wczytujące pliki zdalne są ignorowane.",
   "23fe7d8dce85d3f8": [["value"], "h"],
@@ -3906,6 +3910,7 @@
   "26bb9bbd04ac2989": ["Ukryj, gdzie ", ["label"], " jest używane"],
   "26bd20e2cbd3dfe2": "Kliknij „Dodaj środowisko”, aby sparować inne środowisko, albo połącz je z Bottega Connect.",
   "26be4b5c77d7d068": "Identyfikator instancji musi zaczynać się od litery i używać tylko liter, cyfr, \\\"-\\\" lub \\\"_\\\".",
+  "26be606ed07ce818": ["Wyłączyć zdalne sterowanie dla urządzenia ", ["device"], "?"],
   "26c256877c223c2e": "Bez konta. Włączenie uruchomi Bottega ponownie.",
   "26cb6119cdefb0ca": [
     [
@@ -4090,7 +4095,6 @@
   "288031dec53431e0": [["hours"], "h"],
   "2880df3937daae2b": "Ten wpis archiwum jest niedostępny.",
   "28846ef77c2a6f87": "Wiadomość nie została wysłana",
-  "28875cd6eba76276": "To środowisko jest powiązane tylko do publikowania aktywności agenta, więc nie może przyjmować połączeń. Na tym komputerze otwórz Ustawienia > Udostępnianie i dostęp i włącz Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (konfiguracja)"],
   "2890790b5ff604d4": [
     "Zaktualizuj Bottega na ",
@@ -4404,6 +4408,7 @@
       }
     ]
   ],
+  "2c0aa6f48ca6b6b4": "Włączanie…",
   "2c0e14bf17abcc78": "Powiadomienia push są wyłączone na tym urządzeniu.",
   "2c20a3b0099346e8": "Środek",
   "2c2103f711ffceb5": "Wypróbuj logowanie w przeglądarce",
@@ -4448,6 +4453,7 @@
   "2cab5cc58b8bf952": "Wersje narzędzi urządzenia nie zostały sprawdzone.",
   "2cbe9321e5d8acd4": "Automatyczne dokańczanie nieaktywnych wątków",
   "2cc1ee6977e4b43a": "Zatwierdź aplikację na GitHubie, aby dokończyć logowanie.",
+  "2cc5bdaf167a3eca": "Zdalne sterowanie jest wyłączone na tym komputerze, więc to urządzenie nie może się z nim połączyć.",
   "2cca418a60f63106": "Aktywny",
   "2cceb4a0925c8b62": "Wł.",
   "2ccf231996dc89c2": "Brak trackerów do odczytu",
@@ -6001,6 +6007,7 @@
   "3a703b6967707a9a": "Nieznany błąd zapisu IndexedDB",
   "3a715cdd915d06c5": "Odtwórz ponownie",
   "3a736de489f995bd": "Koszt według typu",
+  "3a759fb9ae9edef7": [["device"], " jest odłączone od tego komputera."],
   "3a7c4d8b58c5c28b": "Pokaż przykład",
   "3a7cb50c01031bdc": "Nie definiuje workflowów",
   "3a851981dc1fdfc4": "Co interwał",
@@ -8369,7 +8376,6 @@
   "4eee0e126aaba815": "Ukryj powiadomienie o obudzeniu",
   "4ef02a5c2b548f20": ["Nie udało się usunąć refów vcs: ", ["cause"]],
   "4ef14ea53a1ee0ae": "monitor",
-  "4ef6bf2be9e26ecb": "Odłącz go na tym komputerze. Możesz włączyć go ponownie w dowolnym momencie.",
   "4f113bb0bc732b3d": "Wyczyść",
   "4f22714726648d59": [
     "Aplikacje takie jak Poke i Claude działają w chmurze. Potrzebują publicznego adresu, aby dotrzeć do ",
@@ -8545,6 +8551,7 @@
   "4fe3f14368dcf0d5": ["Zainstaluj Gita z ", ["url"], " albo menedżerem pakietów."],
   "4feb18d51be76d7b": "Wyświetl listę powiązanych środowisk",
   "4ff099da295322ea": "W worktree nie ma zmian. Wprowadź zmiany przed commitowaniem.",
+  "4ff41e86b14dce74": "Zdalne sterowanie jest wyłączone dla tego komputera.",
   "4ffd62e969e2e7f8": "To repozytorium nie ma etykiet.",
   "5002d941c547bd74": "Nie udało się utworzyć artefaktu.",
   "500714b9d5155e96": "Uses local memory",
@@ -10022,7 +10029,6 @@
   "5ea671b718c8311f": ["Rozwiń ", ["name"]],
   "5eb790ca0f90e09a": "Zezwól na tunel podglądu",
   "5eb8c8980296dbfb": "Dalej",
-  "5eb94b732fb11185": "Żaden komputer nie widzi drugiego, dopóki nie włączysz go tu ponownie.",
   "5ecf4ad2b003c0c6": "Pozostaw otwartą",
   "5ed25b84783d8069": "Te znaczniki są przechowywane tutaj, a nie na hoście",
   "5ed7367e1d3779cb": ["Nie połączono: ", ["environments"]],
@@ -10201,6 +10207,7 @@
   ],
   "605d6aca9ffe186e": ["Skonfiguruj przechwytywanie w ", ["desktop"]],
   "605ded004a2d1c82": "macOS może wliczać pamięć lokalnych agentów i ich narzędzi do pamięci używanej przez Bottega.",
+  "6062bf907c3245c3": "Wyłączyć zdalne sterowanie?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Zachowanie kontynuacji",
   "6073fdce618424d0": "Nie udało się skopiować SHA commita do schowka.",
@@ -11074,6 +11081,7 @@
   "687716a9a272fdbc": ["Nie udało się pobrać ", ["name"]],
   "687d9e0b04e5d23e": "Dodaj komentarz",
   "687f81dd084a5ab0": "Nie udało się wczytać pozostałej części tych różnic.",
+  "688280f8a1e75025": "Wyłącz",
   "688481c7d3782a33": "Nowy worktree",
   "68898ceffcc969e0": "Dostępna aktualizacja.",
   "68971afca27cd4c1": "Skopiuj link i otwórz go w dowolnej przeglądarce.",
@@ -12431,7 +12439,6 @@
   "73b1134b02efda15": "Kontynuuj na innym komputerze…",
   "73b40c54f292b3df": "Brak pull requesta na tej gałęzi.",
   "73b5306b70c02abc": "Wczytywanie pull requestów…",
-  "73b702caf4d13712": "This computer can run projects and terminals on it.",
   "73b730302b8f5dda": "Ten e-book wymaga czytnika obsługującego jego DRM.",
   "73bdcde8e15c5551": "Niedostępny wybór",
   "73c1c19ec2b2398d": "Prawie brak miejsca na dysku",
@@ -12597,6 +12604,7 @@
   "74e399545dcd6c39": "Przyszły piątek",
   "74edce5ae54a0c49": "Różnice zbyt duże do wyświetlenia.",
   "74ef638b35b6ad6f": ["Bottega nie zachowuje tych ustawień: ", ["settings"], "."],
+  "74f1d3921fdf22c1": "Zdalne sterowanie",
   "74f297a7ce3240b7": "Nie udało się anulować uruchomienia",
   "74f2a3cac928b01b": "Pokaż wszystkie",
   "74f386d545336418": "Miejsce, w którym Twoja mowa zamienia się w tekst.",
@@ -13451,8 +13459,8 @@
   "7baec0e91cb4ca72": "Przyszły poniedziałek",
   "7bb03b6223c421ed": "Tło ostrzeżenia",
   "7bb1f03cc97c271a": "Nie udało się dodać projektu",
+  "7bb6892b74ef851f": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera:",
   "7bc4713b617218c1": "serwer",
-  "7bd1634b6e020ace": "Only this computer uses it",
   "7bd8c69e96c39d0f": "Clipboard API jest niedostępne podczas kopiowania linku pull requesta.",
   "7be755d463d8e89c": "Kolory diffów",
   "7becdc6f3255bcdb": "Panel boczny: Przełącz",
@@ -13707,6 +13715,7 @@
   "7ddf4a6c388df5f9": "Pojedynczy",
   "7de1163e87f29054": "Relay przekroczyło limit czasu podczas kontaktu z punktem końcowym środowiska.",
   "7de8abc5df9004cc": "Zakończ uruchomienie w tym forku przed scaleniem z powrotem",
+  "7de8d5a77f28b27d": "Zdalne sterowanie włączone",
   "7de91e99c8908488": "Otwórz Ustawienia -> Kontrola wersji i zgłoszenia, aby skonfigurować tego dostawcę.",
   "7de9d2f24736adbc": "Adres URL podglądu (opcjonalnie)",
   "7df42b68a7c35187": ["Ponowne łączenie: ", ["error"]],
@@ -16866,6 +16875,11 @@
   "9eaae4f44b451990": "Próbki",
   "9eac33b5dfe37339": "Nie wymaga logowania. Każdy agent go dostaje.",
   "9eae463720500113": "Przechowywane na serwerze.",
+  "9eaecd1fcf547b3f": [
+    "Nie udało się wyłączyć zdalnego sterowania dla urządzenia ",
+    ["device"],
+    "."
+  ],
   "9eb22a422b56c8e6": [
     [
       "status",
@@ -17610,7 +17624,6 @@
   "a5437760533707ed": "Nie udało się otworzyć nowego kompozytora",
   "a54a9f0d562e75b2": "Rekurencyjnie",
   "a56008a20d8b5b26": "Wczytaj więcej komentarzy",
-  "a56d7003f3dd79ee": "Both computers can see and work on each other's projects directly.",
   "a56f001b70acbcf6": "Importuj z",
   "a57764994115b134": "Nie udało się wczytać zapisanych ustawień.",
   "a58258f8a6c82137": "Aby rozpocząć, skonfiguruj jednego agenta.",
@@ -18356,6 +18369,7 @@
   "ac1779e153e2402e": "Nieużywane",
   "ac182180a73ea10e": "Sortuj i filtruj",
   "ac242b57dbfa5259": "Zarządzaj zaplanowanymi zadaniami",
+  "ac245c4960cbf7c3": "Urządzenia korzystające z tego komputera zostaną odłączone. Ten komputer pozostanie zalogowany na Twoje konto.",
   "ac28bbb4be426483": [["item"], " wrócił na swoje miejsce."],
   "ac298836b1483a1a": [
     "Potwierdź na",
@@ -18499,6 +18513,7 @@
   "ad619d52847bf4fb": "Gałąź bazowa uległa zmianie. Odśwież i potwierdź przed scaleniem.",
   "ad6392ce4488c5dc": "Użyj istniejącego CLI",
   "ad678fb2019d377c": "Połącz się z lokalnym lub zdalnym hostem Bottega, aby korzystać z Przestrzeni. Tabele Base są zapisywane w lokalnych bazach SQLite projektu, a prace Open Artifact lokalnie; usunięte elementy trafiają do kosza i można je przywrócić.",
+  "ad6893fdc254fd5a": "Zdalne sterowanie wyłączone",
   "ad68fc61081a248e": "VM w chmurze",
   "ad6907b318bff5ab": [
     "na ",
@@ -19510,6 +19525,7 @@
       "v": "v"
     }
   ],
+  "b50e93a8c0afa620": "Twój telefon, tablet i inne komputery mogą korzystać z tego komputera.",
   "b518f642d2d413fa": [
     "Share a thread with a guest who watches live and sends messages you approve. Sign in and link this machine in",
     " ",
@@ -20114,6 +20130,7 @@
     },
     " nie może włączyć delegowania agentów. Sprawdź uprawnienia w Ustawienia → Połącz."
   ],
+  "bb9e65664f9f3f28": "Zdalne sterowanie jest wyłączone na tamtym komputerze. Włącz je tam, aby z niego korzystać.",
   "bba3fea528c14d4f": ["Przenieś to polecenie na początek kolejki (", ["shortcut"], ")"],
   "bba997742bff6876": "Średni",
   "bbb056dfb2f5537f": "Artefakty",
@@ -22455,6 +22472,7 @@
   "cfb5a6c51e948b3f": "Ten link nie wskazuje, z którego uruchomienia to pochodzi.",
   "cfbbe439fd61d6dd": "Konto ChatGPT do połączenia",
   "cfbdf75fdb0c8102": "Własny frontend",
+  "cfbe5618d2389501": ["Zdalne sterowanie jest wyłączone dla urządzenia ", ["device"], "."],
   "cfc0a563a750ab00": "Nieprawidłowy czas uruchomienia",
   "cfc3016eac06d8e0": "Pełna kontrola",
   "cfc3f175863ddf0f": "Zatrzymano",
@@ -22556,6 +22574,7 @@
     "? Zdefiniowanych w nim workflowów nie będzie można już uruchomić."
   ],
   "d06cdbf2d15062e4": "Wybierz godzinę.",
+  "d07123b1c3107dc0": "Wyłącz jego zdalne sterowanie",
   "d07e2b7e8fb4477a": "Nie udało się wczytać pliku. Połącz się ponownie i spróbuj jeszcze raz.",
   "d08ccb18ce9f350f": "Połączenie HTTP ze środowiskiem nie jest gotowe.",
   "d09775b3946ffc98": "Asembler",
@@ -24436,6 +24455,7 @@
   "e24e37b097fc521a": ["Otwórz w ", ["editor"]],
   "e250dd3ecc9f364a": ["Otwórz nadrzędny wątek: ", ["title"]],
   "e25a7a45eabb4287": "Custom color",
+  "e267badb2ef98be0": "Po włączeniu Twój telefon, tablet i inne komputery mogą korzystać z tego komputera.",
   "e26efca047ed0020": "Podgląd czcionki",
   "e274c08be3f8a92b": "Nie udało się wczytać pliku audio.",
   "e27927a14d0cbb8a": "Dodaj tytuł, prompt, projekt i model.",
@@ -25243,7 +25263,6 @@
   "ea08337bcadd35b4": "Nie znaleziono czcionek.",
   "ea08b989910e23f7": "Wpisz pełną nazwę właściciel/repozytorium.",
   "ea0e4080a997ec01": ["Nie udało się usunąć wątku: ", ["cause"]],
-  "ea1923f9aa651c30": "This computer can use it, while it cannot connect back to this computer.",
   "ea1c80c93d70dc13": [
     [
       "status",
@@ -25879,6 +25898,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Podniesiona powierzchnia",
+  "eee9bfd3ff6b850d": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera.",
   "eee9cceb562f819c": "Nie udało się zmienić tego ustawienia.",
   "eeefe1e9227bbfae": "To połączenie wymaga uprawnienia do zapisu kontroli wersji i dodawania projektów.",
   "ef01f3dbff322a51": ["Sortuj i filtruj modele: ", ["sort"], ", tylko pobrane"],
@@ -25913,6 +25933,7 @@
   "ef680014dbe0b225": "Przedmioty",
   "ef734a83cd2b189e": "Wróci do kompozytora po udzieleniu odpowiedzi na pytanie.",
   "ef7d949a7115d9aa": "przechwytywanie dane dostępności tekst struktura UI elementy prywatność pomiń kontekst agenta",
+  "ef7e366bd30cd4d4": "Twoje urządzenia nie będą mogły z niego korzystać. Pozostanie zalogowany na Twoje konto. Aby ponownie włączyć zdalne sterowanie, użyj tamtego komputera.",
   "ef7f1a8e77e6e07d": [
     [
       "count",
@@ -26196,6 +26217,7 @@
   "f24a9891c7178b0b": "Zmień motyw",
   "f25b6d65dd158045": "Komputer, do którego dodać projekt",
   "f25f86888fdd2484": "Pokaż JSON dostępności",
+  "f2694c0153bde638": "Połącz ponownie",
   "f26f56b87cc55f5d": "Wiadomość w kolejce nie jest już w kolejce",
   "f26ff5861e819ae9": "Więcej dostawców",
   "f27e279e67a9c931": "Backend dodany",
@@ -26630,7 +26652,6 @@
   "f7282949d5f19ab0": "Zostanie od razu rozłączone. Aby połączyć się ponownie, potrzebny będzie nowy kod parowania.",
   "f73a8436ffb6d9d8": "Squash i scal",
   "f73cafb0c66c7b0e": "Przypisane do mnie",
-  "f73d2722e9143ae1": "Both ways",
   "f747f15315fb3022": "Utwórz token API",
   "f74bda2f439dc17e": [
     "Dostęp tego urządzenia do ",
@@ -26642,7 +26663,6 @@
   "f74db2a7ffe4b455": "Utworzony dla tych plików cookie",
   "f7551c16659295e4": ["Komentarze (", ["count"], ")"],
   "f76ea65218a25f9f": "Wymagana weryfikacja SSH",
-  "f7722690c988558f": "Used by this computer",
   "f77ac1fe59643605": "Nagłówki muszą być prawidłowym JSON-em.",
   "f77d000c0710f066": "Włącz",
   "f77d30c985bd2f19": "Open",
@@ -27034,6 +27054,7 @@
   "fb451f7b6ea0f82a": ["Przywróć ", ["title"]],
   "fb46d4e1b2737a47": "Dodaj ten komputer",
   "fb4b8ea4d23ff2ea": ["Bottega ", ["version"]],
+  "fb56d229e5639026": "Zdalne sterowanie",
   "fb581dbaf544ca9c": [
     [
       "term",

@@ -2088,6 +2088,7 @@
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Wymagania",
   "23dc270deff392c9": "Open right panel",
+  "23e49546650db09c": "Wyłączanie zdalnego sterowania przekroczyło limit czasu.",
   "23f502eecfad76da": "Zamknij filtr autora",
   "24072b0c95f5549b": [
     "Klonowanie ",
@@ -2381,7 +2382,6 @@
   ],
   "285a81db1c306669": "Nie udało się cofnąć dokończenia wątku",
   "287c3a4af473530e": "Dokumentacja",
-  "28875cd6eba76276": "To środowisko jest połączone tylko do publikowania aktywności agentów, więc nie może przyjmować połączeń. Na tym komputerze otwórz Ustawienia > Udostępnianie i dostęp i włącz Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (konfiguracja)"],
   "288deff2475e5b17": ["Trackery zgłoszeń · ", ["environment"]],
   "2890790b5ff604d4": [
@@ -4686,6 +4686,7 @@
   ],
   "4feb18d51be76d7b": "Wyświetl listę podłączonych środowisk",
   "4ff099da295322ea": "Worktree jest czysty. Wprowadź zmiany przed commitem.",
+  "4ff41e86b14dce74": "Zdalne sterowanie jest wyłączone dla tego komputera.",
   "500858aa642a94f8": "Konfigurowanie, instalowanie, logowanie się do i aktualizowanie dostawców oraz źródeł użycia.",
   "500efdf4bc3af91f": "Dla komputerów w sieci lokalnej lub tailnet. Dane logowania pozostają na komputerze.",
   "5012753505e77a68": "Wejście",
@@ -7378,6 +7379,7 @@
   "7baeba88b961ec4c": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "7baec0e91cb4ca72": "W przyszły poniedziałek",
   "7bb15878b4ca3ccb": "Ultrafast",
+  "7bb6892b74ef851f": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera:",
   "7bbe0419bcc804fa": "Nie udało się zmienić nazwy wątku",
   "7bd4bc60d5154717": "Wczytywanie zmian",
   "7bfe6d72241ff293": "Filtry",
@@ -11638,6 +11640,7 @@
   "bb85590a7cccb3ff": "To nie jest repozytorium git",
   "bb8698c0e44c263e": "Uruchom wątek T3",
   "bb92b468263bf828": "Nie udało się wczytać klucza autoryzacji środowiska.",
+  "bb9e65664f9f3f28": "Zdalne sterowanie jest wyłączone na tamtym komputerze. Włącz je tam, aby z niego korzystać.",
   "bba28cfada090552": "Krok nie powiódł się.",
   "bba997742bff6876": "Średni",
   "bbb056dfb2f5537f": "Artefakty",
@@ -15111,6 +15114,7 @@
     " ",
     "temu"
   ],
+  "eee9bfd3ff6b850d": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera.",
   "ef0966762e0bc8a2": ["Nie można połączyć się z ", ["host"]],
   "ef14eca641b5417e": "Zdalny link",
   "ef18889a17246e0b": "transkrypcja",

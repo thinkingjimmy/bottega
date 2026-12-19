@@ -712,7 +712,6 @@
   "07e4b3fa9dab4118": "Não foi possível ler as pessoas.",
   "07ec9dca9507f98f": "Reproduzir um turno gravado",
   "07eef13e9bd59a25": "Adicione palavras separadas por vírgulas",
-  "07f007e5d823731e": "It can use this computer, while it stays hidden from this computer's sidebar.",
   "07f0df035a3cea89": "Resposta solicitada",
   "07f8d431b51259fc": "Autorização pelo navegador",
   "080160002915c666": "Exigir aprovação para novos dispositivos",
@@ -1258,7 +1257,6 @@
   "0d1065ad89bd06ba": "Fechar as abas selecionadas",
   "0d10fae8b000d03a": ["Responsáveis: ", ["names"]],
   "0d1271defa812dae": "Abrir keybindings.json",
-  "0d13c1f3bc4a4f9b": "Only it uses this computer",
   "0d152217ba893473": "Parado pelo provedor",
   "0d15945149507ad6": [
     [
@@ -1274,6 +1272,7 @@
   "0d2352b97b8e75d9": "Status desatualizado",
   "0d28925bafe62ee3": "Abrir original",
   "0d2abe793e7a4c71": "Revise e confirme o commit. Deixe a mensagem em branco para gerá-la automaticamente.",
+  "0d2f34aa51a38484": "Não foi possível desativar o controle remoto.",
   "0d38cd39d91bbb34": ["Mostrar ou ocultar detalhes de ", ["tracker"]],
   "0d3c18666db35887": ["Ações do grupo ", ["name"]],
   "0d400baa378cfc9f": "Spans no limite configurado de span lento ou acima dele.",
@@ -1584,6 +1583,7 @@
   "10d51e27c7200d31": "Destacar em uma janela separada",
   "10da7d087cc8511f": "Fechar",
   "10daa080e8af2b4c": "Não foi possível aprovar o comando de layout de worktree.",
+  "10e1737acf9e6057": "Não foi possível sincronizar o estado do controle remoto.",
   "10f133661b6c6ca9": "Copiar link: Painel direito ou conversa",
   "10f20fe7ed18a8e2": "Cancelar resposta",
   "1101a5eddb2993e3": "máquina glifo barra lateral mac mini studio notebook desktop servidor nuvem vm",
@@ -2138,6 +2138,7 @@
     ],
     " em um worktree próprio, com uma thread aberta nele."
   ],
+  "1693a33b6dff81b8": ["Não foi possível sincronizar o estado do controle remoto: ", ["detail"]],
   "169deb753849aaea": ["Remover a instância do provedor ", ["provider"], "?"],
   "169f5097f7df38bc": [
     "Atualizar ",
@@ -2476,6 +2477,7 @@
   "1a7a314358061da4": "Comando bottega",
   "1a8f76b3aee18b3c": "Verificando a instalação atual",
   "1a907c519adb2bd9": "Nenhuma criação corresponde aos filtros atuais.",
+  "1a91bf33c48f515f": "Desativando…",
   "1a91e028fcc66d25": "Tente outra rede ou adicione uma rota direta, como um endereço do Tailscale.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab7dd271817a331": "Redefinir a confirmação ao excluir para o padrão",
@@ -2979,6 +2981,7 @@
   "1f78b910c2f0f606": "Transcrição em tempo real",
   "1f7a97cb2d7aeefd": "Navegação: voltar",
   "1f7eedafdb6423d7": "Enviando mensagem",
+  "1f847d0199474ecb": "Este computador apenas controla outros computadores.",
   "1f8486f9b5a75976": "Não foi possível salvar o acesso ao uso",
   "1f8735dafa3ab66d": "Falhou",
   "1fa14cc049b3d8bc": ["Não foi possível atualizar ", ["environments"], "."],
@@ -3403,6 +3406,7 @@
   "23cc5aaa9124554a": "Comando",
   "23d9cb78e50a71b5": "Não foi possível desconectar a sessão do agente",
   "23deac1c3ab0c1ab": ["Não foi possível definir as rotas da conexão: ", ["cause"]],
+  "23e49546650db09c": "A desativação do controle remoto expirou.",
   "23e7449cfd05fb45": "Escolher pasta",
   "23f99241c3cb2efc": "Salvo com este tema e incluído quando você o exporta. Só web e desktop. Regras que carregam arquivos remotos são ignoradas.",
   "23fe7d8dce85d3f8": [["value"], "h"],
@@ -3699,6 +3703,7 @@
   "26bb9bbd04ac2989": ["Ocultar onde ", ["label"], " é usado"],
   "26bd20e2cbd3dfe2": "Clique em “Adicionar ambiente” para parear outro ambiente ou conecte um pelo Bottega Connect.",
   "26be4b5c77d7d068": "O ID da instância precisa começar com uma letra e usar só letras, dígitos, '-' ou '_'.",
+  "26be606ed07ce818": ["Desativar o controle remoto de ", ["device"], "?"],
   "26c256877c223c2e": "Não precisa de conta. Ativar reinicia o Bottega.",
   "26cb6119cdefb0ca": [
     [
@@ -3876,7 +3881,6 @@
   "288031dec53431e0": [["hours"], "h"],
   "2880df3937daae2b": "Esta entrada do arquivo compactado não está disponível.",
   "28846ef77c2a6f87": "Mensagem não enviada",
-  "28875cd6eba76276": "Este ambiente está vinculado apenas para publicar a atividade dos agentes, então não aceita conexões. Naquele computador, abra Configurações > Compartilhamento e acesso e ative o Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "2890790b5ff604d4": [
     "Atualize o Bottega em ",
@@ -4187,6 +4191,7 @@
       }
     ]
   ],
+  "2c0aa6f48ca6b6b4": "Ativando…",
   "2c0e14bf17abcc78": "As notificações push estão desativadas neste dispositivo.",
   "2c20a3b0099346e8": "Meio",
   "2c2103f711ffceb5": "Tente entrar pelo navegador",
@@ -4231,6 +4236,7 @@
   "2cab5cc58b8bf952": "As versões das ferramentas de dispositivo não foram verificadas.",
   "2cbe9321e5d8acd4": "Concluir automaticamente threads inativas",
   "2cc1ee6977e4b43a": "Aprove o app no GitHub para concluir o login.",
+  "2cc5bdaf167a3eca": "O controle remoto está desativado neste computador, então este dispositivo não consegue acessá-lo.",
   "2cca418a60f63106": "Ativo",
   "2cceb4a0925c8b62": "Ativado",
   "2ccf231996dc89c2": "Nenhum rastreador para ler",
@@ -5706,6 +5712,7 @@
   "3a703b6967707a9a": "Erro desconhecido de gravação do IndexedDB",
   "3a715cdd915d06c5": "Rever",
   "3a736de489f995bd": "Custo por tipo",
+  "3a759fb9ae9edef7": [["device"], " está desconectado deste computador."],
   "3a7c4d8b58c5c28b": "Mostrar exemplo",
   "3a7cb50c01031bdc": "Não define nenhum workflow",
   "3a851981dc1fdfc4": "A cada intervalo",
@@ -7919,7 +7926,6 @@
   "4eee0e126aaba815": "Dispensar notificação de despertar",
   "4ef02a5c2b548f20": ["Não foi possível remover as refs do VCS: ", ["cause"]],
   "4ef14ea53a1ee0ae": "monitor",
-  "4ef6bf2be9e26ecb": "Desconecta neste computador. Você pode reativar quando quiser.",
   "4f113bb0bc732b3d": "Limpar",
   "4f22714726648d59": [
     "Apps como Poke e Claude rodam na nuvem. Eles precisam de um endereço público para acessar ",
@@ -8061,6 +8067,7 @@
   "4fe3f14368dcf0d5": ["Instale o Git em ", ["url"], " ou com seu gerenciador de pacotes."],
   "4feb18d51be76d7b": "Listar os ambientes vinculados",
   "4ff099da295322ea": "O worktree está limpo. Faça alterações antes de fazer commit.",
+  "4ff41e86b14dce74": "O controle remoto está desativado para este computador.",
   "4ffd62e969e2e7f8": "Este repositório não tem rótulos.",
   "5002d941c547bd74": "Não foi possível criar o artefato.",
   "500714b9d5155e96": "Uses local memory",
@@ -9497,7 +9504,6 @@
   "5ea671b718c8311f": ["Expandir ", ["name"]],
   "5eb790ca0f90e09a": "Permitir o túnel de pré-visualização",
   "5eb8c8980296dbfb": "Próximo",
-  "5eb94b732fb11185": "Nenhum dos computadores vê o outro até você reativar aqui.",
   "5ecf4ad2b003c0c6": "Manter aberta",
   "5ed25b84783d8069": "Estas marcações ficam aqui, não no host",
   "5ed7367e1d3779cb": ["Não conectado: ", ["environments"]],
@@ -9656,6 +9662,7 @@
   ],
   "605d6aca9ffe186e": ["Configurar captura do ", ["desktop"]],
   "605ded004a2d1c82": "O macOS pode incluir os agentes locais e suas ferramentas no uso de memória do Bottega.",
+  "6062bf907c3245c3": "Desativar o controle remoto?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Comportamento de mensagens de acompanhamento",
   "6073fdce618424d0": "Falha ao copiar o SHA do commit para a área de transferência.",
@@ -10477,6 +10484,7 @@
   "687716a9a272fdbc": ["Não foi possível baixar ", ["name"]],
   "687d9e0b04e5d23e": "Adicionar um comentário",
   "687f81dd084a5ab0": "Não foi possível carregar o restante deste diff.",
+  "688280f8a1e75025": "Desativar",
   "688481c7d3782a33": "Novo worktree",
   "68898ceffcc969e0": "Atualização disponível.",
   "68971afca27cd4c1": "Copie o link e abra-o em qualquer navegador.",
@@ -11727,7 +11735,6 @@
   "73b1134b02efda15": "Continuar em outra máquina…",
   "73b40c54f292b3df": "Ainda não há pull request neste branch.",
   "73b5306b70c02abc": "Carregando os pull requests…",
-  "73b702caf4d13712": "This computer can run projects and terminals on it.",
   "73b730302b8f5dda": "Este e-book exige um leitor compatível com seu DRM.",
   "73bdcde8e15c5551": "Seleção indisponível",
   "73c1c19ec2b2398d": "Quase sem espaço em disco",
@@ -11885,6 +11892,7 @@
   "74e399545dcd6c39": "Na próxima sexta",
   "74edce5ae54a0c49": "O diff é grande demais para exibir.",
   "74ef638b35b6ad6f": ["O Bottega não mantém estas configurações: ", ["settings"], "."],
+  "74f1d3921fdf22c1": "Controle remoto",
   "74f297a7ce3240b7": "Não foi possível cancelar a execução",
   "74f2a3cac928b01b": "Mostrar tudo",
   "74f386d545336418": "Onde sua fala é convertida em texto.",
@@ -12683,8 +12691,8 @@
   "7baec0e91cb4ca72": "Na próxima segunda",
   "7bb03b6223c421ed": "Fundo de aviso",
   "7bb1f03cc97c271a": "Falha ao adicionar o projeto",
+  "7bb6892b74ef851f": "Não foi possível desativar o controle remoto deste computador:",
   "7bc4713b617218c1": "servidor",
-  "7bd1634b6e020ace": "Only this computer uses it",
   "7bd8c69e96c39d0f": "A API da área de transferência não está disponível ao copiar o link do pull request.",
   "7be755d463d8e89c": "Cores do diff",
   "7becdc6f3255bcdb": "Barra lateral: alternar",
@@ -12934,6 +12942,7 @@
   "7ddf4a6c388df5f9": "Único",
   "7de1163e87f29054": "O relay atingiu o tempo limite ao contatar o endpoint do ambiente.",
   "7de8abc5df9004cc": "Conclua uma execução neste fork antes de mesclá-lo de volta",
+  "7de8d5a77f28b27d": "Controle remoto ativado",
   "7de91e99c8908488": "Abra Configurações -> Controle de versão e issues para configurar este provedor.",
   "7de9d2f24736adbc": "URL de pré-visualização (opcional)",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
@@ -15938,6 +15947,7 @@
   "9eaae4f44b451990": "Amostras",
   "9eac33b5dfe37339": "Não precisa de login. Todo agente o recebe.",
   "9eae463720500113": "Armazenado no servidor.",
+  "9eaecd1fcf547b3f": ["Não foi possível desativar o controle remoto de ", ["device"], "."],
   "9eb22a422b56c8e6": [
     [
       "status",
@@ -16648,7 +16658,6 @@
   "a5437760533707ed": "Não foi possível abrir um novo editor de mensagens",
   "a54a9f0d562e75b2": "Recursivo",
   "a56008a20d8b5b26": "Carregar mais comentários",
-  "a56d7003f3dd79ee": "Both computers can see and work on each other's projects directly.",
   "a56f001b70acbcf6": "Importar de",
   "a57764994115b134": "Não foi possível carregar suas configurações salvas.",
   "a58258f8a6c82137": "Configure um agente para começar.",
@@ -17348,6 +17357,7 @@
   "ac1779e153e2402e": "Sem uso",
   "ac182180a73ea10e": "Ordenar e filtrar",
   "ac242b57dbfa5259": "Gerenciar tarefas agendadas",
+  "ac245c4960cbf7c3": "Os dispositivos que usam este computador serão desconectados. Este computador permanece conectado à sua conta.",
   "ac28bbb4be426483": [["item"], " voltou ao seu lugar."],
   "ac298836b1483a1a": [
     "Confirme no",
@@ -17478,6 +17488,7 @@
   "ad619d52847bf4fb": "A branch base mudou. Atualize e confirme antes de mesclar.",
   "ad6392ce4488c5dc": "Usar o CLI existente",
   "ad678fb2019d377c": "Conecte-se a um host local ou remoto do Bottega para usar o Espaço. As tabelas Base são salvas por projeto em bancos SQLite locais e as criações do Open Artifact são salvas localmente; itens excluídos vão para a lixeira e podem ser desfeitos.",
+  "ad6893fdc254fd5a": "Controle remoto desativado",
   "ad68fc61081a248e": "VM na nuvem",
   "ad6907b318bff5ab": [
     "em ",
@@ -18378,6 +18389,7 @@
       "v": "v"
     }
   ],
+  "b50e93a8c0afa620": "Seu telefone, tablet e outros computadores podem usar este computador.",
   "b518f642d2d413fa": [
     "Compartilhe uma thread com um convidado que a acompanha ao vivo no navegador e envia mensagens que você aprova. Requer Bottega Connect: entre e vincule esta máquina em",
     " ",
@@ -18957,6 +18969,7 @@
     },
     " não pode ativar a delegação de agentes. Verifique as permissões em Configurações → Conectar."
   ],
+  "bb9e65664f9f3f28": "O controle remoto está desativado naquele computador. Ative-o lá para usá-lo.",
   "bba3fea528c14d4f": ["Mover este comando para o início da fila (", ["shortcut"], ")"],
   "bba997742bff6876": "Médio",
   "bbb056dfb2f5537f": "Artefatos",
@@ -21078,6 +21091,7 @@
   "cfb5a6c51e948b3f": "Este link não diz de qual execução isto vem.",
   "cfbbe439fd61d6dd": "Conta do ChatGPT a conectar",
   "cfbdf75fdb0c8102": "Frontend personalizado",
+  "cfbe5618d2389501": ["O controle remoto de ", ["device"], " está desativado."],
   "cfc0a563a750ab00": "Horário de execução inválido",
   "cfc3016eac06d8e0": "Controle total",
   "cfc3f175863ddf0f": "Parado",
@@ -21145,6 +21159,7 @@
     "? Os workflows que ele define não poderão mais ser iniciados."
   ],
   "d06cdbf2d15062e4": "Escolha um horário.",
+  "d07123b1c3107dc0": "Desativar o controle remoto dele",
   "d07e2b7e8fb4477a": "Não foi possível carregar o arquivo. Reconecte e tente novamente.",
   "d08ccb18ce9f350f": "A conexão HTTP do ambiente não está pronta.",
   "d09775b3946ffc98": "Assembly",
@@ -22941,6 +22956,7 @@
   "e24e37b097fc521a": ["Abrir no ", ["editor"]],
   "e250dd3ecc9f364a": ["Abrir a thread principal: ", ["title"]],
   "e25a7a45eabb4287": "Cor personalizada",
+  "e267badb2ef98be0": "Quando ativado, seu telefone, tablet e outros computadores podem usar este computador.",
   "e26efca047ed0020": "Pré-visualização da fonte",
   "e274c08be3f8a92b": "Não foi possível carregar o áudio.",
   "e27927a14d0cbb8a": "Adicione um título, um prompt, um projeto e um modelo.",
@@ -23717,7 +23733,6 @@
   "ea08337bcadd35b4": "Nenhuma fonte encontrada.",
   "ea08b989910e23f7": "Digite o nome completo no formato proprietário/repositório.",
   "ea0e4080a997ec01": ["Não foi possível remover a thread: ", ["cause"]],
-  "ea1923f9aa651c30": "This computer can use it, while it cannot connect back to this computer.",
   "ea1c80c93d70dc13": [
     [
       "status",
@@ -24321,6 +24336,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Superfície elevada",
+  "eee9bfd3ff6b850d": "Não foi possível desativar o controle remoto deste computador.",
   "eee9cceb562f819c": "Não foi possível alterar esta configuração.",
   "eeefe1e9227bbfae": "Esta conexão precisa de permissão para gravar no controle de versão e adicionar projetos.",
   "ef01f3dbff322a51": ["Ordenar e filtrar modelos: ", ["sort"], ", só baixados"],
@@ -24353,6 +24369,7 @@
   "ef680014dbe0b225": "Objetos",
   "ef734a83cd2b189e": "Ele volta ao editor de mensagens quando a pergunta for respondida.",
   "ef7d949a7115d9aa": "captura acessibilidade dados texto estrutura da UI elementos privacidade omitir contexto do agente",
+  "ef7e366bd30cd4d4": "Seus dispositivos não poderão mais usá-lo. Ele permanece conectado à sua conta. Para reativar o controle remoto, use aquele computador.",
   "ef7f1a8e77e6e07d": [
     [
       "count",
@@ -24630,6 +24647,7 @@
   "f24a9891c7178b0b": "Mudar tema",
   "f25b6d65dd158045": "Máquina onde adicionar o projeto",
   "f25f86888fdd2484": "Mostrar JSON de acessibilidade",
+  "f2694c0153bde638": "Conectar novamente",
   "f26f56b87cc55f5d": "A mensagem não está mais na fila",
   "f26ff5861e819ae9": "Mais provedores",
   "f27e279e67a9c931": "Backend adicionado",
@@ -25049,7 +25067,6 @@
   "f7282949d5f19ab0": "Ele é desconectado na hora. Precisa de um novo código de pareamento para se conectar de novo.",
   "f73a8436ffb6d9d8": "Squash e merge",
   "f73cafb0c66c7b0e": "Atribuídas a mim",
-  "f73d2722e9143ae1": "Both ways",
   "f747f15315fb3022": "Criar um token de API",
   "f74bda2f439dc17e": [
     "O acesso deste dispositivo a ",
@@ -25061,7 +25078,6 @@
   "f74db2a7ffe4b455": "Criado para estes cookies",
   "f7551c16659295e4": ["Comentários (", ["count"], ")"],
   "f76ea65218a25f9f": "Verificação SSH necessária",
-  "f7722690c988558f": "Used by this computer",
   "f77ac1fe59643605": "Os headers precisam ser um JSON válido.",
   "f77d000c0710f066": "Ativar",
   "f77d30c985bd2f19": "Open",
@@ -25447,6 +25463,7 @@
   "fb451f7b6ea0f82a": ["Restaurar ", ["title"]],
   "fb46d4e1b2737a47": "Adicionar este computador",
   "fb4b8ea4d23ff2ea": ["Bottega ", ["version"]],
+  "fb56d229e5639026": "Controle remoto",
   "fb581dbaf544ca9c": [
     [
       "term",

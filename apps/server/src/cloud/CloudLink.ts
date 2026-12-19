@@ -38,7 +38,14 @@ import {
 } from "@t3tools/shared/relayJwt";
 // bottega: Share blocked peer matching with token exchange.
 import { isConnectPeerDisconnected } from "@t3tools/shared/bottega/connect";
+// bottega: One predicate decides whether remote control is on at every local entrance.
+import {
+  isRemoteControlOn,
+  makeConfirmRemoteControlOff,
+  makeRemoteControlStateCheck,
+} from "../bottega/remoteControl.ts";
 import { isSecureRelayUrl, normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
+import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -256,6 +263,10 @@ const INTERNAL_OPERATION_MESSAGES = {
   "persist-preferences": "Could not persist environment cloud preferences.",
   "answer-health": "Could not answer cloud health request.",
   "issue-credential": "Could not issue cloud connection credential.",
+  // bottega: Remote access revocation runs inside link state changes that must report one failure shape.
+  "revoke-connect-access": "Could not revoke Bottega Connect access.",
+  // bottega: The foreground convergence the client asks for after a remote control change elsewhere.
+  "sync-remote-control": "Could not sync remote control state.",
 } as const;
 
 export class CloudLinkInternalError extends Schema.TaggedError<CloudLinkInternalError>()(
@@ -444,6 +455,14 @@ export class CloudLink extends Context.Service<
       EnvironmentCloudLinkStateResult,
       CloudLinkInternalError
     >;
+    // bottega: Converges now after the account changed this computer's remote control elsewhere.
+    readonly syncRemoteControl: () => Effect.Effect<
+      EnvironmentCloudLinkStateResult,
+      | CloudLinkInternalError
+      | CloudLinkOriginInvalidError
+      | RelayRequestError
+      | ManagedLimits.ManagedPolicyRefusedError
+    >;
     readonly unlink: () => Effect.Effect<EnvironmentCloudRelayConfigResult, CloudLinkInternalError>;
     readonly updatePreferences: (
       input: EnvironmentCloudPreferencesRequest,
@@ -551,6 +570,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
+  // bottega: The check-state notice answers first and verifies in the background; the fiber
+  // must die with the service, not with the health request.
+  const serviceScope = yield* Effect.scope;
 
   // Relay-signed text must not name a file directly; a digest is also a fixed, safe length.
   // Untraced: it runs twice per proof inside the health and mint spans.
@@ -787,6 +809,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     const apply = Effect.gen(function* () {
       yield* validateRelayConfigPayload(payload);
       yield* validateCloudMintPublicKey(payload.cloudMintPublicKey);
+      // bottega: Read before the rewrite below; losing the tunnel ends the access it carried.
+      const previousRuntimeConfig = yield* secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG);
       // Reject unsupported runtimes before they can stop a healthy tunnel.
       if (
         payload.endpointRuntime !== null &&
@@ -845,6 +869,11 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       // partial write the machine stays unlinked, recovery skips it, and `--for` can ask again.
       yield* secrets.set(CLOUD_LINKED_USER_ID, stringToBytes(payload.cloudUserId));
       yield* requestAwarenessCatchUp();
+      // bottega: Switching to a link without a tunnel ends Connect access; same-network devices
+      // never crossed the relay, so only this revocation reaches them.
+      if (Option.isSome(previousRuntimeConfig) && payload.endpointRuntime === null) {
+        yield* environmentAuth.revokeConnectAccess();
+      }
       if (payload.endpointRuntime === null || options?.confirmedOrigin === undefined) {
         return {
           ok: true,
@@ -1092,6 +1121,22 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       }),
     );
 
+  // bottega: The relay confirmed that the account turned this computer's remote control off
+  // (logic in bottega/remoteControl.ts).
+  const revokeConnectAccessCatching = environmentAuth
+    .revokeConnectAccess()
+    .pipe(Effect.catch(internalError("revoke-connect-access")));
+  const confirmRemoteControlOff = makeConfirmRemoteControlOff({
+    endpointRuntime,
+    secrets,
+    revokeConnectAccess: revokeConnectAccessCatching,
+  });
+  const remoteControlStateCheck = makeRemoteControlStateCheck({
+    secrets,
+    endpointRuntime,
+    revokeConnectAccess: revokeConnectAccessCatching,
+  });
+
   const registerManagedTunnelRecovery = Effect.fn(
     "environment.cloud.registerManagedCloudTunnelRecovery",
   )(function* (localOrigin: string, options?: { readonly retryRuntimeFailures?: boolean }) {
@@ -1148,13 +1193,23 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     }).pipe(
       Effect.catchTags({
         RelayRequestError: (error) =>
-          error.rejection === "unauthorized"
-            ? markLinkRevoked(credential, error).pipe(
-                Effect.map((marked) => (marked ? ("revoked" as const) : ("superseded" as const))),
+          // bottega: An off computer confirms locally and reads as not linked for recovery.
+          error.rejection === "remote_control_off"
+            ? confirmRemoteControlOff(credential).pipe(
+                Effect.map((confirmed) =>
+                  confirmed ? ("remote_control_off" as const) : ("superseded" as const),
+                ),
               )
-            : Effect.fail(error),
+            : error.rejection === "unauthorized"
+              ? markLinkRevoked(credential, error).pipe(
+                  Effect.map((marked) => (marked ? ("revoked" as const) : ("superseded" as const))),
+                )
+              : Effect.fail(error),
       }),
     );
+    if (registered === "remote_control_off") {
+      return { status: "not_linked" as const };
+    }
     if (registered === "revoked" || registered === "superseded") {
       return { status: registered };
     }
@@ -1235,10 +1290,22 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       schema: RelayManagedEndpointRecoveryResponse,
       timeout: MANAGED_ENDPOINT_PROVISION_REQUEST_TIMEOUT,
     }).pipe(
+      Effect.catchTags({
+        RelayRequestError: (error) =>
+          // bottega: An off computer confirms locally; the recovery then ends instead of retrying.
+          error.rejection === "remote_control_off"
+            ? confirmRemoteControlOff(credential).pipe(Effect.map(() => false as const))
+            : Effect.fail(error),
+      }),
       Effect.tapError((error) =>
-        error.rejection === "unauthorized" ? markLinkRevoked(credential, error) : Effect.void,
+        error._tag === "RelayRequestError" && error.rejection === "unauthorized"
+          ? markLinkRevoked(credential, error)
+          : Effect.void,
       ),
     );
+    if (recovered === false) {
+      return false;
+    }
     if (recovered.endpointRuntime.providerKind !== "cloudflare_tunnel") {
       return yield* new CloudLinkInternalError({ operation: "unsupported-recovered-tunnel" });
     }
@@ -1433,6 +1500,36 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     Effect.catchIf(ServerSecretStore.isSecretStoreError, internalError("read-relay-config")),
   );
 
+  // bottega: The foreground form of the check-state notice: registration either confirms a
+  // turn-off locally or re-registers the tunnel that should still be there. A computer already
+  // off locally makes no relay request, because registration reads the missing runtime config first.
+  const syncRemoteControl = Effect.fn("environment.cloud.syncRemoteControl")(function* () {
+    const address = httpServer.address;
+    if (typeof address === "string" || !("port" in address)) {
+      return yield* new CloudLinkInternalError({ operation: "resolve-server-origin" });
+    }
+    const localOrigin = `http://${loopbackUrlHostForAddress(address)}:${address.port}`;
+    // bottega: The foreground form of the check-state notice; the one state check lives in
+    // bottega/remoteControl.ts and the background health answer runs the same one.
+    yield* remoteControlStateCheck(
+      registerManagedTunnelRecovery(localOrigin).pipe(
+        Effect.catch((error) => {
+          switch (error._tag) {
+            case "RelayRequestError":
+            case "CloudLinkOriginInvalidError":
+            case "CloudLinkInternalError":
+              return Effect.fail(error);
+            default:
+              return internalError("sync-remote-control")(error);
+          }
+        }),
+      ),
+    ).pipe(
+      Effect.catchIf(ServerSecretStore.isSecretStoreError, internalError("sync-remote-control")),
+    );
+    return yield* linkState();
+  });
+
   const unlink = Effect.fn("environment.cloud.unlink")(
     function* () {
       const result = yield* endpointRuntime.withLinkStateLock(
@@ -1458,6 +1555,10 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
             { concurrency: 10 },
           );
           yield* setCliDesiredCloudLink(false).pipe(withSecrets);
+          // bottega: Unlinking ends Connect access the same way a remote control turn-off does.
+          yield* environmentAuth
+            .revokeConnectAccess()
+            .pipe(Effect.catch(internalError("revoke-connect-access")));
           return {
             hostRequest,
             result: {
@@ -1637,7 +1738,10 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         proofOption.value.environmentId !== environmentId ||
         proofOption.value.sub !== linkedCloudUserId ||
         !hasBoundedCloudProofLifetime({ ...proofOption.value, nowSeconds }) ||
-        !hasExactScope({ scopes: proofOption.value.scope, expected: "environment:status" })
+        // bottega: The relay asks for a status or for a state check after the account turned
+        // remote control off; a proof carrying both scopes is not a question the relay asks.
+        (!hasExactScope({ scopes: proofOption.value.scope, expected: "environment:status" }) &&
+          !hasExactScope({ scopes: proofOption.value.scope, expected: "environment:check-state" }))
       ) {
         return yield* new CloudLinkProofRejectedError({ request: "health" });
       }
@@ -1652,6 +1756,25 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       });
       if (!consumedReplayGuards) {
         return yield* new CloudLinkProofReplayedError({ request: "health" });
+      }
+
+      // bottega: A state check answers first and verifies in the background; the one state
+      // check lives in bottega/remoteControl.ts and the foreground sync runs the same one.
+      if (hasExactScope({ scopes: proof.scope, expected: "environment:check-state" })) {
+        const address = httpServer.address;
+        if (typeof address !== "string" && "port" in address) {
+          const localOrigin = `http://${loopbackUrlHostForAddress(address)}:${address.port}`;
+          yield* remoteControlStateCheck(registerManagedTunnelRecovery(localOrigin)).pipe(
+            Effect.catchCause((cause) =>
+              Cause.hasInterrupts(cause)
+                ? Effect.interrupt
+                : Effect.logWarning("Failed to check Bottega Connect state the relay asked about", {
+                    errors: Cause.prettyErrors(cause).map((error) => error.message),
+                  }),
+            ),
+            Effect.forkIn(serviceScope),
+          );
+        }
       }
 
       const descriptor = yield* environment.getDescriptor;
@@ -1757,6 +1880,11 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         return yield* new CloudLinkProofReplayedError({ request: "mint" });
       }
 
+      // bottega: The proof is genuine, but a computer whose remote control is off mints nothing;
+      // same-network clients never cross the relay, so this host is the only entrance guard.
+      if (!(yield* isRemoteControlOn(secrets))) {
+        return yield* new CloudLinkProofRejectedError({ request: "mint" });
+      }
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.catch(internalError("issue-credential")),
       );
@@ -1836,6 +1964,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       linkProof: refused,
       applyRelayConfig: refused,
       linkState,
+      syncRemoteControl: refused,
       unlink,
       updatePreferences: refused,
       updateLiveActivityPreference: refused,
@@ -1854,6 +1983,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     linkProof,
     applyRelayConfig,
     linkState,
+    syncRemoteControl,
     unlink,
     updatePreferences,
     updateLiveActivityPreference,

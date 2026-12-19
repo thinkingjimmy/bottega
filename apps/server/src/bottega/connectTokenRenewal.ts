@@ -23,6 +23,7 @@ import {
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
 } from "../cloud/config.ts";
 import type { ConnectPeerExchangePolicy } from "./connectPeerAccess.ts";
+import { isRemoteControlOn } from "./remoteControl.ts";
 
 const LINK_BINDING_PREFIX = new TextEncoder().encode("bottega-connect-link-binding:");
 
@@ -47,7 +48,12 @@ export const resolveConnectLinkBinding = Effect.fn("connectTokenRenewal.resolveC
     if (
       Option.isNone(linkedUserId) ||
       Option.isNone(relayEnvironmentCredential) ||
-      Option.isSome(linkRevoked)
+      Option.isSome(linkRevoked) ||
+      // A computer whose remote control is off keeps the link and credential above, so the
+      // binding alone cannot tell it apart; the runtime config's absence does.
+      !(yield* isRemoteControlOn(secretStore).pipe(
+        Effect.mapError((cause) => new ServerAuthLinkedCloudAccountReadError({ cause })),
+      ))
     ) {
       return Option.none();
     }

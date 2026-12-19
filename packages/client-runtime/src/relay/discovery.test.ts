@@ -121,6 +121,7 @@ const makeHarness = Effect.fn("RelayDiscoveryTest.makeHarness")(function* () {
     createEnvironmentLinkChallenge: () => Effect.die("unused"),
     linkEnvironment: () => Effect.die("unused"),
     unlinkEnvironment: () => Effect.die("unused"),
+    turnOffEnvironmentRemoteControl: () => Effect.die("unused"),
     getT3ChatLink: () => Effect.die("unused"),
     createT3ChatLinkRequest: () => Effect.die("unused"),
     unlinkT3Chat: () => Effect.die("unused"),
@@ -487,6 +488,54 @@ describe("RelayEnvironmentDiscovery", () => {
           );
         }).pipe(Effect.provide(harness.layer), Effect.scoped);
       }),
+  );
+
+  // bottega: A turn-off keeps the id but flips the provider kind.
+  it.effect("replaces the listing when a foreground check reads a changed provider kind", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      yield* Ref.set(harness.listedEnvironments, [environments[0]!]);
+      yield* Effect.gen(function* () {
+        const discovery = yield* RelayEnvironmentDiscovery.RelayEnvironmentDiscovery;
+        const requests = yield* Ref.get(harness.statusRequests);
+        yield* Deferred.succeed(
+          requests.get(environments[0]!.environmentId)!,
+          status(environments[0]!, "online"),
+        );
+        yield* Effect.yieldNow;
+        yield* harness.wake("credentials-changed");
+        const signedIn = yield* SubscriptionRef.changes(discovery.state).pipe(
+          Stream.filter((state) => state.listed && !state.refreshing),
+          Stream.runHead,
+          Effect.map(Option.getOrThrow),
+        );
+        expect(
+          signedIn.environments.get(environments[0]!.environmentId)?.environment.endpoint
+            .providerKind,
+        ).toBe("cloudflare_tunnel");
+
+        // The account turns the computer's remote control off: the id stays, the kind flips.
+        const turnedOff = {
+          ...environments[0]!,
+          endpoint: { ...environments[0]!.endpoint, providerKind: "manual" as const },
+        };
+        yield* Ref.set(harness.listedEnvironments, [turnedOff]);
+        yield* harness.wake("application-active");
+        const replaced = yield* SubscriptionRef.changes(discovery.state).pipe(
+          Stream.filter(
+            (state) =>
+              state.environments.get(environments[0]!.environmentId)?.environment.endpoint
+                .providerKind === "manual" && !state.refreshing,
+          ),
+          Stream.runHead,
+          Effect.map(Option.getOrThrow),
+        );
+        expect(
+          replaced.environments.get(environments[0]!.environmentId)?.environment.endpoint
+            .providerKind,
+        ).toBe("manual");
+      }).pipe(Effect.provide(harness.layer), Effect.scoped);
+    }),
   );
 
   it.effect("keeps listed rows when the foreground check cannot list the account", () =>

@@ -14,6 +14,8 @@ import type {
 
 export type ConnectDeviceRole = "host" | "computer" | "server" | "phone" | "tablet";
 export type ConnectDirection = "both" | "outgoing" | "incoming" | "disconnected";
+/** Remote control state of a computer: "unknown" (no relay listing) is treated like "on". */
+export type ConnectDeviceRemoteControl = "on" | "off" | "unknown";
 export type ConnectDeviceStatus =
   | "online"
   | "connecting"
@@ -23,18 +25,24 @@ export type ConnectDeviceStatus =
   | "pending-approval"
   | "host-controller-only";
 
-/** Valid direction choices shown in the detail card for each device role. */
+/**
+ * Valid direction choices shown in the detail card for each device role.
+ * Between computers there are no direction options: use is automatic while the peer's
+ * remote control is on. Only phones, tablets, and computers whose remote control is off
+ * (they can only use this computer, never be used) keep the phone-style choice.
+ */
 export function availableDirectionsForRole(
   role: ConnectDeviceRole,
+  remoteControl: ConnectDeviceRemoteControl = "unknown",
 ): ReadonlyArray<ConnectDirection> {
   switch (role) {
     case "computer":
-      return ["both", "outgoing", "incoming", "disconnected"];
+      return remoteControl === "off" ? ["incoming", "disconnected"] : [];
     case "phone":
     case "tablet":
       return ["incoming", "disconnected"];
     case "server":
-      return ["outgoing", "disconnected"];
+      return [];
     case "host":
       return [];
   }

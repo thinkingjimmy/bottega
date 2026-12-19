@@ -47,6 +47,9 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
         case "not_authorized":
           return [msg("Relay rejected the authenticated request.")];
       }
+    // bottega: the relay's remote-control-off answer gets the computer's own words.
+    case "RelayRemoteControlOffError":
+      return [msg("Remote control is off for this computer.")];
     case "RelayEnvironmentLinkProofExpiredError":
       return [msg("Relay rejected an expired environment link proof.")];
     case "RelayEnvironmentLinkProofInvalidError":
@@ -65,11 +68,8 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
         return [msg("The environment's Bottega Connect tunnel is still being set up.")];
       }
       if (error.reason === "endpoint_provider_not_managed") {
-        return [
-          msg(
-            "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn Bottega Connect on.",
-          ),
-        ];
+        // bottega: an endpoint that is not relay-managed is a computer whose remote control is off.
+        return [msg("Remote control is off on that computer. Turn it on there to use it.")];
       }
       return error.reason
         ? [msg`Relay rejected the environment connection request (${{ reason: error.reason }}).`]

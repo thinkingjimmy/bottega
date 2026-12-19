@@ -12,6 +12,7 @@ import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import { QRCodeSvg } from "~/components/ui/qr-code";
 import { ConnectAccountCard } from "./ConnectAccountCard";
+import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
 
 export function ConnectNoDevicesView({
   host,
@@ -27,9 +28,29 @@ export function ConnectNoDevicesView({
       ? (account.email ?? host.account.label ?? account.name)
       : (host.account.label ?? account.email ?? account.name);
 
+  // bottega: hosted web has no primary environment and no computer to switch.
+  const showRemoteControl =
+    host.environmentId !== null &&
+    account.signedIn &&
+    (host.account.id === null || host.account.viewerMatches);
+
   return (
     <>
       <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
+
+      {/* bottega: with zero peers the host card never renders; the switch must stay reachable. */}
+      {showRemoteControl ? (
+        <div className="rounded-xl border border-border bg-card pt-4">
+          <ConnectRemoteControlRow
+            state={account.remoteControl}
+            busy={account.busy}
+            unavailableReason={account.hostDenial}
+            onTurnOn={() => void account.turnOnRemoteControl()}
+            onTurnOff={account.turnOffRemoteControl}
+            hostControllerOnly={controllerOnly}
+          />
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
         <div className="flex size-[116px] shrink-0 items-center justify-center rounded-xl border border-border/70 bg-white p-2.5">

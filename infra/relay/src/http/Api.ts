@@ -57,6 +57,7 @@ import {
   RelayHostRequestNotFoundError,
   RelayHostRequestRateLimitedError,
   RelayMobileDeviceNotRegisteredError,
+  RelayRemoteControlOffError,
 } from "@t3tools/contracts/relay";
 import {
   normalizeRelayIssuer,
@@ -86,6 +87,8 @@ import * as ManagedEndpointAllocations from "../environments/ManagedEndpointAllo
 import * as EnvironmentPublishSignatures from "../environments/EnvironmentPublishSignatures.ts";
 import * as MobileRegistrations from "../agentActivity/MobileRegistrations.ts";
 import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
+// bottega: remote control off is a first-class answer and a client endpoint.
+import * as RemoteControl from "../bottega/remoteControl.ts";
 import { isRelayHookPath, redactRelayHookUrl } from "../hooks/HookForwarder.ts";
 import * as RelayDb from "../db.ts";
 
@@ -637,6 +640,16 @@ export const registerEnvironmentTunnelRecovery = Effect.fn(
     userId: input.userId,
     environmentId: input.environmentId,
   });
+  // bottega: a computer whose remote control is off is told so before any capacity check,
+  // in words it can act on, instead of the stranger's 401.
+  if (
+    RemoteControl.isRemoteControlOffLink({ link, environmentPublicKey: input.environmentPublicKey })
+  ) {
+    return yield* new RelayRemoteControlOffError({
+      code: "remote_control_off",
+      traceId: yield* currentTraceId,
+    });
+  }
   if (
     link === null ||
     link.environmentPublicKey !== input.environmentPublicKey ||
@@ -655,6 +668,23 @@ export const registerEnvironmentTunnelRecovery = Effect.fn(
     return { status };
   }
   if (!(yield* allocations.enableRecovery(input))) {
+    // bottega: a turn-off racing this recovery makes the claim fail; the computer is told
+    // its control is off instead of the stranger's 401, so it does not mark its account revoked.
+    const freshLink = yield* links.getForUser({
+      userId: input.userId,
+      environmentId: input.environmentId,
+    });
+    if (
+      RemoteControl.isRemoteControlOffLink({
+        link: freshLink,
+        environmentPublicKey: input.environmentPublicKey,
+      })
+    ) {
+      return yield* new RelayRemoteControlOffError({
+        code: "remote_control_off",
+        traceId: yield* currentTraceId,
+      });
+    }
     return yield* new HttpApiError.Unauthorized({});
   }
   return { status };
@@ -675,6 +705,16 @@ export const recoverEnvironmentTunnelRecord = Effect.fn(
     userId: input.userId,
     environmentId: input.environmentId,
   });
+  // bottega: a computer whose remote control is off is told so before any capacity check,
+  // in words it can act on, instead of the stranger's 401.
+  if (
+    RemoteControl.isRemoteControlOffLink({ link, environmentPublicKey: input.environmentPublicKey })
+  ) {
+    return yield* new RelayRemoteControlOffError({
+      code: "remote_control_off",
+      traceId: yield* currentTraceId,
+    });
+  }
   if (
     link === null ||
     link.environmentPublicKey !== input.environmentPublicKey ||
@@ -740,6 +780,23 @@ export const recoverEnvironmentTunnelRecord = Effect.fn(
           }),
         ),
       );
+    }
+    // bottega: a turn-off racing this recovery makes the claim fail; the computer is told
+    // its control is off instead of the stranger's 401, so it does not mark its account revoked.
+    const freshLink = yield* links.getForUser({
+      userId: input.userId,
+      environmentId: input.environmentId,
+    });
+    if (
+      RemoteControl.isRemoteControlOffLink({
+        link: freshLink,
+        environmentPublicKey: input.environmentPublicKey,
+      })
+    ) {
+      return yield* new RelayRemoteControlOffError({
+        code: "remote_control_off",
+        traceId: yield* currentTraceId,
+      });
     }
     return yield* new HttpApiError.Unauthorized({});
   }
@@ -1206,6 +1263,25 @@ export const layerClientApi = HttpApiBuilder.group(
             })
             .pipe(Effect.catch(() => relayInternalErrorResponse("upstream_unavailable")));
           return { ok: released };
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "turnOffEnvironmentRemoteControl",
+        // bottega: the account turns one computer's remote control off; the link and credential stay.
+        Effect.fn("relay.api.client.turnOffEnvironmentRemoteControl")(function* (args) {
+          const { params } = args;
+          const { userId } = yield* RelayClientPrincipal;
+          const turnedOff = yield* RemoteControl.turnOffRemoteControl({
+            userId,
+            environmentId: params.environmentId,
+          }).pipe(
+            Effect.catchTags({
+              ManagedEndpointDeprovisioningFailed: () =>
+                relayInternalErrorResponse("upstream_unavailable"),
+              RemoteControlPersistenceError: () => relayInternalErrorResponse("persistence_failed"),
+            }),
+          );
+          return { ok: turnedOff.ok };
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(

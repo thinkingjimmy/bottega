@@ -121,6 +121,8 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
         hop: "relay",
         ...(error.reason === "environment_link_not_found" ? { failureCause: "not_linked" } : {}),
       });
+    // bottega: remote control off is a refusal the user acts on at the computer, like the other permission cases.
+    case "RelayRemoteControlOffError":
     case "RelayEnvironmentLinkProofInvalidError":
     case "RelayEnvironmentLinkLimitExceededError":
     case "RelayHostRequestInvalidError":

@@ -1,7 +1,8 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -10,12 +11,22 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse, HttpServer, type HttpClientRequest } from "effect/http";
-import { RELAY_LINK_PROOF_TYP, signRelayJwt, verifyRelayJwt } from "@t3tools/shared/relayJwt";
+import {
+  RELAY_HEALTH_REQUEST_TYP,
+  RELAY_LINK_PROOF_TYP,
+  signRelayJwt,
+  verifyRelayJwt,
+} from "@t3tools/shared/relayJwt";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Crypto has no generateKeyPairSync.
+import * as NodeCrypto from "node:crypto";
 import * as NetAddress from "effect/net/NetAddress";
 
 import { EnvironmentId } from "@t3tools/contracts";
 import * as EnvironmentKeys from "./environmentKeys.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+// bottega: Connect sessions prove the revocation a syncRemoteControl-confirmed turn-off runs.
+import { makeDpopKey } from "../auth/dpop.testkit.ts";
+import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfigModule from "../config.ts";
 import { writeServiceState } from "../serviceLauncher.ts";
@@ -38,6 +49,7 @@ import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_LINK_REVOKED,
   CLOUD_LINKED_USER_ID,
+  CLOUD_MINT_PUBLIC_KEY,
   decodeRuntimeConfig,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
   RELAY_URL_SECRET,
@@ -77,7 +89,7 @@ describe("consumeCloudReplayGuards", () => {
           Layer.provide(
             ServerConfigModule.layerTest("/", { prefix: "t3-cloud-replay-guard-test-" }),
           ),
-          Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.provide(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer)),
         ),
       ),
     ),
@@ -198,7 +210,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
       );
       const layerPlatform = Layer.mergeAll(
         ServerConfigModule.layerTest("/", { prefix: "t3-http-release-test-" }).pipe(
-          Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer)),
         ),
         ConfigProvider.layer(
           ConfigProvider.fromEnv({ env: { T3CODE_RELAY_URL: "https://relay.example.test" } }),
@@ -234,10 +246,10 @@ describe("releaseManagedTunnelOnShutdown", () => {
         Layer.provide(ConnectReachability.layer),
         Layer.provide(CliTokenManager.layer),
         Layer.provide(ExternalLauncher.layer),
-        Layer.provide(
+        Layer.provideMerge(
           EnvironmentAuth.layer.pipe(
+            Layer.provideMerge(SqlitePersistence.layerMemory),
             Layer.provide(layerManagedPolicy),
-            Layer.provide(SqlitePersistence.layerMemory),
             Layer.provide(ServerEnvironment.layerIdentity),
           ),
         ),
@@ -511,6 +523,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
       expect(applyConfigCalls).toEqual([]);
       expect(values.has(RELAY_ENVIRONMENT_CREDENTIAL_SECRET)).toBe(true);
       expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+      // The CLI's tunnel wish survives: a revoked link is not the user turning the tunnel off.
+      expect(new TextDecoder().decode(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("managed");
     }).pipe(
       provideReleaseHarness({
         store,
@@ -913,6 +927,430 @@ describe("releaseManagedTunnelOnShutdown", () => {
             { status: 401 },
           ),
       }),
+    );
+  });
+
+  // bottega: Another device of the account turned this computer's remote control off.
+  describe("remote control turned off elsewhere", () => {
+    const remoteControlOffResponse = () =>
+      Response.json(
+        { _tag: "RelayRemoteControlOffError", code: "remote_control_off", traceId: "trace-off" },
+        { status: 409 },
+      );
+    const openComputerSecrets = (entries: Iterable<readonly [string, string]> = []) =>
+      makeMemorySecretStore([
+        [
+          CLOUD_ENDPOINT_RUNTIME_CONFIG,
+          '{"providerKind":"cloudflare_tunnel","connectorToken":"existing-token","tunnelId":"existing-tunnel"}',
+        ],
+        [RELAY_URL_SECRET, "https://relay.example.test"],
+        [CLOUD_LINKED_USER_ID, "user-123"],
+        [RELAY_ENVIRONMENT_CREDENTIAL_SECRET, "environment-credential"],
+        [CLOUD_CLI_DESIRED_LINK_SECRET, "managed"],
+        ...entries,
+      ]);
+    const text = (bytes: Uint8Array | undefined) =>
+      bytes === undefined ? undefined : new TextDecoder().decode(bytes);
+
+    it.effect(
+      "register: closes the computer, keeps the link, and never asks the relay again",
+      () => {
+        const { store, values } = openComputerSecrets();
+        const applyConfigCalls: Array<unknown> = [];
+        const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+        return Effect.gen(function* () {
+          const link = yield* CloudLink.CloudLink;
+          expect(yield* link.registerManagedTunnelRecovery("http://127.0.0.1:3773")).toEqual({
+            status: "not_linked",
+          });
+
+          // Still a member of the account; only the tunnel and remote access are gone.
+          const state = yield* link.linkState();
+          expect(state.linked).toBe(true);
+          expect(state.linkRevoked).toBe(false);
+          expect(state.managedTunnelActive).toBe(false);
+          expect(state.cloudUserId).toBe("user-123");
+          expect(applyConfigCalls).toEqual([null]);
+          expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
+          expect(values.has(CLOUD_ENDPOINT_CONFIRMED_ORIGIN)).toBe(false);
+          expect(text(values.get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET))).toBe(
+            "environment-credential",
+          );
+          expect(values.has(CLOUD_LINK_REVOKED)).toBe(false);
+          expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("publish_only");
+
+          // Two more registrations read the local state and make no relay request.
+          for (let attempt = 0; attempt < 2; attempt++) {
+            expect(yield* link.registerManagedTunnelRecovery("http://127.0.0.1:3773")).toEqual({
+              status: "not_linked",
+            });
+          }
+          expect(requests).toHaveLength(1);
+        }).pipe(
+          provideReleaseHarness({
+            store,
+            applyConfigCalls,
+            requests,
+            respond: remoteControlOffResponse,
+          }),
+        );
+      },
+    );
+
+    it.effect("a confirmed turn-off clears a stale revoked mark", () => {
+      const { store, values } = openComputerSecrets([[CLOUD_LINK_REVOKED, "true"]]);
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        expect((yield* link.linkState()).linkRevoked).toBe(true);
+        expect(yield* link.registerManagedTunnelRecovery("http://127.0.0.1:3773")).toEqual({
+          status: "not_linked",
+        });
+        // The relay just confirmed the link is valid, so the stale mark is gone.
+        expect(values.has(CLOUD_LINK_REVOKED)).toBe(false);
+        expect((yield* link.linkState()).linkRevoked).toBe(false);
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls,
+          requests,
+          respond: remoteControlOffResponse,
+        }),
+      );
+    });
+
+    it.effect("a desktop-linked computer has no CLI wish to rewrite", () => {
+      const { store, values } = openComputerSecrets();
+      values.delete(CLOUD_CLI_DESIRED_LINK_SECRET);
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        expect(yield* link.registerManagedTunnelRecovery("http://127.0.0.1:3773")).toEqual({
+          status: "not_linked",
+        });
+        expect(values.has(CLOUD_CLI_DESIRED_LINK_SECRET)).toBe(false);
+        expect((yield* link.linkState()).linked).toBe(true);
+        expect(
+          managedTunnelStartupAction({
+            wantsCliLink: false,
+            registration: yield* link.registerManagedTunnelRecovery("http://127.0.0.1:3773"),
+          }),
+        ).toEqual({ action: "none" });
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls,
+          requests,
+          respond: remoteControlOffResponse,
+        }),
+      );
+    });
+
+    it.effect("an answer about an older credential leaves a newer link alone", () => {
+      const { store, values } = openComputerSecrets();
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        expect(yield* link.registerManagedTunnelRecovery("http://127.0.0.1:3773")).toEqual({
+          status: "superseded",
+        });
+        expect(applyConfigCalls).toEqual([]);
+        expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+        expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("managed");
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls,
+          requests,
+          // Remote control is turned back on while the answer about the old credential is in flight.
+          onRequest: () =>
+            store
+              .set(
+                RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
+                new TextEncoder().encode("newer-credential"),
+              )
+              .pipe(Effect.orDie),
+          respond: remoteControlOffResponse,
+        }),
+      );
+    });
+
+    it.effect("recover: confirms the turn-off and ends the recovery after one request", () => {
+      const { store, values } = openComputerSecrets();
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        expect(yield* link.recoverManagedTunnel("http://127.0.0.1:3773")).toBe(false);
+
+        // Confirmed locally: the connector stopped and the runtime config is gone.
+        expect(applyConfigCalls).toEqual([null]);
+        expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
+        expect(text(values.get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET))).toBe(
+          "environment-credential",
+        );
+        expect((yield* link.linkState()).linked).toBe(true);
+        // The rejection is permanent, so the recovery runner has nothing to retry.
+        expect(requests).toHaveLength(1);
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls,
+          requests,
+          respond: remoteControlOffResponse,
+        }),
+      );
+    });
+
+    it.effect(
+      "syncRemoteControl: a remote_control_off answer closes the computer and revokes Connect access",
+      () => {
+        const { store } = openComputerSecrets();
+        const applyConfigCalls: Array<unknown> = [];
+        const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+        const phone = makeDpopKey();
+
+        return Effect.gen(function* () {
+          const link = yield* CloudLink.CloudLink;
+          const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+          const sessions = yield* SessionStore.SessionStore;
+
+          // A phone using this computer while remote control is still on.
+          const issued = yield* serverAuth.issueConnectCredential({
+            proofKeyThumbprint: phone.thumbprint,
+            requireApproval: false,
+          });
+          const phoneSession = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+            issued.credential,
+            undefined,
+            { deviceType: "mobile", os: "iOS", label: "Jimmy's iPhone" },
+            { proofKeyThumbprint: phone.thumbprint },
+          );
+          expect((yield* sessions.verify(phoneSession.access_token)).subject).toBe("cloud-connect");
+
+          const state = yield* link.syncRemoteControl();
+          expect(state.linked).toBe(true);
+          expect(state.managedTunnelActive).toBe(false);
+          expect(requests).toHaveLength(1);
+
+          // Connect access died with the confirmation; device trust is untouched.
+          const verified = yield* sessions.verify(phoneSession.access_token).pipe(Effect.flip);
+          expect(verified._tag).toBe("SessionTokenRevokedError");
+          expect(yield* serverAuth.listConnectDevices()).toHaveLength(1);
+        }).pipe(
+          provideReleaseHarness({
+            store,
+            applyConfigCalls,
+            requests,
+            respond: remoteControlOffResponse,
+          }),
+        );
+      },
+    );
+
+    it.effect("syncRemoteControl: a ready answer changes nothing and revokes nothing", () => {
+      const { store, values } = openComputerSecrets();
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      const phone = makeDpopKey();
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        const sessions = yield* SessionStore.SessionStore;
+
+        const issued = yield* serverAuth.issueConnectCredential({
+          proofKeyThumbprint: phone.thumbprint,
+          requireApproval: false,
+        });
+        const phoneSession = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+          issued.credential,
+          undefined,
+          { deviceType: "mobile", os: "iOS", label: "Jimmy's iPhone" },
+          { proofKeyThumbprint: phone.thumbprint },
+        );
+
+        const state = yield* link.syncRemoteControl();
+        expect(state.linked).toBe(true);
+        expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+        expect(requests).toHaveLength(1);
+        expect((yield* sessions.verify(phoneSession.access_token)).subject).toBe("cloud-connect");
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls: [],
+          requests,
+          respond: () => Response.json({ status: "ready" }),
+        }),
+      );
+    });
+
+    it.effect("syncRemoteControl: already off locally makes no relay request", () => {
+      const { store, values } = openComputerSecrets();
+      values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        const state = yield* link.syncRemoteControl();
+        expect(state.linked).toBe(true);
+        expect(state.managedTunnelActive).toBe(false);
+        expect(requests).toHaveLength(0);
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls: [],
+          requests,
+          respond: remoteControlOffResponse,
+        }),
+      );
+    });
+
+    it.effect(
+      "syncRemoteControl: resumes a revocation the interrupted turn-off left behind",
+      () => {
+        const { store, values } = openComputerSecrets();
+        const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+        const phone = makeDpopKey();
+
+        return Effect.gen(function* () {
+          const link = yield* CloudLink.CloudLink;
+          const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+          const sessions = yield* SessionStore.SessionStore;
+
+          // A phone session and a peer-link session from while remote control was still on.
+          const issued = yield* serverAuth.issueConnectCredential({
+            proofKeyThumbprint: phone.thumbprint,
+            requireApproval: false,
+          });
+          const phoneSession = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+            issued.credential,
+            undefined,
+            { deviceType: "mobile", os: "iOS", label: "Jimmy's iPhone" },
+            { proofKeyThumbprint: phone.thumbprint },
+          );
+          const peerLink = yield* serverAuth.issueMcpClientSession({
+            label: "peer computer",
+            access: "read-only",
+            peerLink: true,
+            client: { deviceType: "bot" },
+          });
+
+          // The state a failed revocation leaves: the runtime config is already gone,
+          // but both sessions are still alive.
+          values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+          expect((yield* sessions.verify(phoneSession.access_token)).subject).toBe("cloud-connect");
+
+          const state = yield* link.syncRemoteControl();
+          expect(state.linked).toBe(true);
+          expect(requests).toHaveLength(0);
+
+          const phoneVerify = yield* sessions.verify(phoneSession.access_token).pipe(Effect.flip);
+          expect(phoneVerify._tag).toBe("SessionTokenRevokedError");
+          const peerVerify = yield* sessions.verify(peerLink.token).pipe(Effect.flip);
+          expect(peerVerify._tag).toBe("SessionTokenRevokedError");
+        }).pipe(
+          provideReleaseHarness({
+            store,
+            applyConfigCalls: [],
+            requests,
+            respond: remoteControlOffResponse,
+          }),
+        );
+      },
+    );
+
+    it.effect(
+      "a check-state proof is answered and starts one registration; a status proof starts none; both scopes are rejected",
+      () => {
+        const cloudMintKeys = NodeCrypto.generateKeyPairSync("ed25519", {
+          privateKeyEncoding: { format: "pem", type: "pkcs8" },
+          publicKeyEncoding: { format: "pem", type: "spki" },
+        });
+        const { store } = openComputerSecrets([[CLOUD_MINT_PUBLIC_KEY, cloudMintKeys.publicKey]]);
+        const applyConfigCalls: Array<unknown> = [];
+        const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+        const signHealthProof = (input: {
+          readonly jti: string;
+          readonly nonce: string;
+          readonly scope: ReadonlyArray<string>;
+        }) =>
+          signRelayJwt({
+            privateKey: cloudMintKeys.privateKey,
+            typ: RELAY_HEALTH_REQUEST_TYP,
+            payload: {
+              iss: "https://relay.example.test",
+              aud: "t3-env:env_123",
+              sub: "user-123",
+              jti: input.jti,
+              iat: 0,
+              exp: 60,
+              environmentId: "env_123",
+              nonce: input.nonce,
+              scope: input.scope,
+            },
+          }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
+
+        const recoveryRequested = Deferred.makeUnsafe<void>();
+
+        return Effect.gen(function* () {
+          const link = yield* CloudLink.CloudLink;
+
+          const checkState = yield* signHealthProof({
+            jti: "health-check-state-jti",
+            nonce: "health-check-state-nonce",
+            scope: ["environment:check-state"],
+          });
+          const response = yield* link.answerHealthRequest({ proof: checkState });
+          expect(response.status).toBe("online");
+
+          // The background check registers recovery exactly once.
+          yield* Deferred.await(recoveryRequested);
+          expect(
+            requests.filter((request) => request.url.includes("/tunnel/recovery")),
+          ).toHaveLength(1);
+
+          // A status proof never starts a registration.
+          const statusProof = yield* signHealthProof({
+            jti: "health-status-jti",
+            nonce: "health-status-nonce",
+            scope: ["environment:status"],
+          });
+          const statusResponse = yield* link.answerHealthRequest({ proof: statusProof });
+          expect(statusResponse.status).toBe("online");
+          yield* Effect.yieldNow;
+          expect(
+            requests.filter((request) => request.url.includes("/tunnel/recovery")),
+          ).toHaveLength(1);
+
+          // A proof carrying both scopes is not a question the relay asks.
+          const bothScopes = yield* signHealthProof({
+            jti: "health-both-jti",
+            nonce: "health-both-nonce",
+            scope: ["environment:status", "environment:check-state"],
+          });
+          const rejected = yield* link.answerHealthRequest({ proof: bothScopes }).pipe(Effect.flip);
+          expect(rejected._tag).toBe("CloudLinkProofRejectedError");
+        }).pipe(
+          provideReleaseHarness({
+            store,
+            applyConfigCalls,
+            requests,
+            onRequest: (request) =>
+              request.url.includes("/tunnel/recovery")
+                ? Deferred.complete(recoveryRequested, Effect.void).pipe(Effect.asVoid)
+                : Effect.void,
+            respond: () => Response.json({ status: "ready" }),
+          }),
+        );
+      },
     );
   });
 });

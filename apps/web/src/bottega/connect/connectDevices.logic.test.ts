@@ -18,6 +18,7 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
+import type { Discovery } from "@t3tools/client-runtime/relay";
 import type { IncomingDevice } from "~/bottega/access/accessState";
 import { runConnectDisconnectDelegationCleanup } from "./connectDelegation.logic";
 import {
@@ -101,15 +102,42 @@ function makeIncomingDevice(overrides: {
 
 describe("resolveConnectStage", () => {
   it("resolves signed-out, no-devices, and connected strictly from live state", () => {
-    expect(resolveConnectStage({ signedIn: false, hostLinked: false, peerCount: 0 })).toBe(
-      "signed-out",
-    );
-    expect(resolveConnectStage({ signedIn: true, hostLinked: true, peerCount: 0 })).toBe(
-      "no-devices",
-    );
-    expect(resolveConnectStage({ signedIn: true, hostLinked: true, peerCount: 1 })).toBe(
-      "connected",
-    );
+    expect(
+      resolveConnectStage({
+        signedIn: false,
+        hostLinked: false,
+        peerCount: 0,
+        hostRemoteControlOff: false,
+      }),
+    ).toBe("signed-out");
+    expect(
+      resolveConnectStage({
+        signedIn: true,
+        hostLinked: true,
+        peerCount: 0,
+        hostRemoteControlOff: false,
+      }),
+    ).toBe("no-devices");
+    expect(
+      resolveConnectStage({
+        signedIn: true,
+        hostLinked: true,
+        peerCount: 1,
+        hostRemoteControlOff: false,
+      }),
+    ).toBe("connected");
+  });
+
+  // bottega: an off member reaches the devices stage so its host card and switch stay reachable.
+  it("sends a linked host with remote control off to the devices stage even with zero peers", () => {
+    expect(
+      resolveConnectStage({
+        signedIn: true,
+        hostLinked: true,
+        peerCount: 0,
+        hostRemoteControlOff: true,
+      }),
+    ).toBe("connected");
   });
 });
 
@@ -121,6 +149,7 @@ describe("buildConnectDeviceList", () => {
       hostEnvironment: null,
       hostConfig: makeHostConfig(),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map([
@@ -130,7 +159,11 @@ describe("buildConnectDeviceList", () => {
             environment: {
               environmentId: miniId,
               label: "Mac mini",
-              endpoint: { httpBaseUrl: "https://mini.example", wsBaseUrl: "wss://mini.example" },
+              endpoint: {
+                httpBaseUrl: "https://mini.example",
+                wsBaseUrl: "wss://mini.example",
+                providerKind: "cloudflare_tunnel",
+              },
               linkedAt: DateTime.makeUnsafe(1000),
             },
             availability: "online",
@@ -188,6 +221,7 @@ describe("buildConnectDeviceList", () => {
         hostEnvironment: null,
         hostConfig: makeHostConfig(),
         hostControllerOnly: false,
+        hostRemoteControlOff: false,
         hostUpdateVersion: null,
         environments: [],
         discoveredEnvironments: new Map(),
@@ -228,6 +262,7 @@ describe("buildConnectDeviceList", () => {
         connectDeviceCustomizations: { "jkt-phone": { label: "Work phone" } },
       }),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map(),
@@ -253,6 +288,7 @@ describe("buildConnectDeviceList", () => {
       hostEnvironment: null,
       hostConfig: makeHostConfig(),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map(),
@@ -286,6 +322,7 @@ describe("buildConnectDeviceList", () => {
         ],
       }),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map(),
@@ -314,6 +351,7 @@ describe("buildConnectDeviceList", () => {
         ],
       }),
       hostControllerOnly: true,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map(),
@@ -357,6 +395,7 @@ describe("buildConnectDeviceList", () => {
             : {}),
         }),
         hostControllerOnly: false,
+        hostRemoteControlOff: false,
         hostUpdateVersion: null,
         environments: [],
         discoveredEnvironments: new Map(),
@@ -402,7 +441,11 @@ describe("buildConnectDeviceList", () => {
         environment: {
           environmentId: input.id,
           label: input.label,
-          endpoint: { httpBaseUrl: "https://peer.example", wsBaseUrl: "wss://peer.example" },
+          endpoint: {
+            httpBaseUrl: "https://peer.example",
+            wsBaseUrl: "wss://peer.example",
+            providerKind: "cloudflare_tunnel",
+          },
           linkedAt: DateTime.makeUnsafe(1000),
         },
         availability: input.availability,
@@ -426,6 +469,7 @@ describe("buildConnectDeviceList", () => {
         blockedConnectPeers: [removedId],
       }),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [
         {
@@ -620,6 +664,7 @@ describe("buildConnectDeviceList", () => {
         ],
       }),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [
         {
@@ -669,7 +714,11 @@ describe("buildConnectDeviceList", () => {
             environment: {
               environmentId: proId,
               label: "MacBook Pro",
-              endpoint: { httpBaseUrl: "https://pro.example", wsBaseUrl: "wss://pro.example" },
+              endpoint: {
+                httpBaseUrl: "https://pro.example",
+                wsBaseUrl: "wss://pro.example",
+                providerKind: "cloudflare_tunnel",
+              },
               linkedAt: DateTime.makeUnsafe(1000),
             },
             availability: "online",
@@ -715,6 +764,7 @@ describe("buildConnectDeviceList", () => {
       hostEnvironment: null,
       hostConfig: makeHostConfig(),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [
         {
@@ -752,6 +802,7 @@ describe("computeConnectMapLayout", () => {
       hostEnvironment: null,
       hostConfig: makeHostConfig(),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map([
@@ -761,7 +812,11 @@ describe("computeConnectMapLayout", () => {
             environment: {
               environmentId: envId("mini"),
               label: "Mac mini",
-              endpoint: { httpBaseUrl: "https://mini.example", wsBaseUrl: "wss://mini.example" },
+              endpoint: {
+                httpBaseUrl: "https://mini.example",
+                wsBaseUrl: "wss://mini.example",
+                providerKind: "cloudflare_tunnel",
+              },
               linkedAt: DateTime.makeUnsafe(1000),
             },
             availability: "online",
@@ -918,6 +973,7 @@ describe("resolveSignOutHostSettingsPatch", () => {
       hostEnvironment: null,
       hostConfig,
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map([
@@ -927,7 +983,7 @@ describe("resolveSignOutHostSettingsPatch", () => {
             environment: {
               environmentId: miniId,
               label: "Mac mini",
-              endpoint: { httpBaseUrl: "https://relay.test" },
+              endpoint: { httpBaseUrl: "https://relay.test", providerKind: "cloudflare_tunnel" },
             },
             status: Option.none(),
           } as never,
@@ -1014,6 +1070,7 @@ describe("resolveSignOutHostSettingsPatch", () => {
       hostEnvironment: null,
       hostConfig: makeHostConfig(),
       hostControllerOnly: false,
+      hostRemoteControlOff: false,
       hostUpdateVersion: null,
       environments: [],
       discoveredEnvironments: new Map([
@@ -1023,7 +1080,10 @@ describe("resolveSignOutHostSettingsPatch", () => {
             environment: {
               environmentId: miniId,
               label: "Mac mini",
-              endpoint: { httpBaseUrl: "https://mini.example.test" },
+              endpoint: {
+                httpBaseUrl: "https://mini.example.test",
+                providerKind: "cloudflare_tunnel",
+              },
             },
             status: Option.none(),
           } as never,
@@ -1134,7 +1194,7 @@ describe("Connect signed-out split-brain and outgoing availability", () => {
       }),
     ).toBe("account-mismatch");
 
-    // Signed in on desktop while host link is revoked/unlinked OR linked with an inactive tunnel (e.g. publish-only).
+    // Signed in on desktop while the host link is revoked/unlinked.
     expect(
       resolveConnectAccountCardNotice({
         ...baseAccountNoticeInput,
@@ -1143,6 +1203,7 @@ describe("Connect signed-out split-brain and outgoing availability", () => {
         viewerMatchesHost: false,
       }),
     ).toBe("host-unlinked");
+    // bottega: linked with remote control off is a normal state, not a problem notice.
     expect(
       resolveConnectAccountCardNotice({
         ...baseAccountNoticeInput,
@@ -1150,7 +1211,7 @@ describe("Connect signed-out split-brain and outgoing availability", () => {
         hostActive: false,
         viewerMatchesHost: true,
       }),
-    ).toBe("host-unlinked");
+    ).toBeNull();
 
     // Sidebar shares the same rules and distinguishes loading, revoked host, and discovery failures.
     expect(
@@ -1433,6 +1494,8 @@ describe("Connect signed-out split-brain and outgoing availability", () => {
       relayManaged: true,
       traceId: null,
       controllerOnly: false,
+      remoteControl: "unknown",
+      incomingBlocked: false,
     };
 
     const cachedRelayOnlyMini: ConnectDeviceItem = {
@@ -1644,11 +1707,353 @@ describe("resolveSidebarConnectedDeviceCount", () => {
         primaryEnvironmentId: hostId,
         hostEnvironment: null,
         hostControllerOnly: false,
+        hostRemoteControlOff: false,
         environments: [],
         discoveredEnvironments: new Map(),
         accessSnapshot: snapshot,
         removedEnvironmentIds: new Set(),
       }),
     ).toBe(1);
+  });
+});
+
+// bottega: a computer whose remote control is off has no outgoing side in the device list.
+describe("buildConnectDeviceList remote-control-off peers", () => {
+  const offId = envId("off-mini");
+
+  const makeOffDiscovered = () =>
+    ({
+      environment: {
+        environmentId: offId,
+        label: "Off mini",
+        endpoint: {
+          httpBaseUrl: "https://off.example",
+          wsBaseUrl: "wss://off.example",
+          providerKind: "manual",
+        },
+        linkedAt: DateTime.makeUnsafe(1000),
+      },
+      availability: "online",
+      status: Option.none(),
+      error: Option.none(),
+    }) as unknown as Discovery.RelayDiscoveredEnvironment;
+
+  const baseInput = {
+    primaryEnvironmentId: envId("host"),
+    hostEnvironment: null,
+    hostConfig: makeHostConfig(),
+    hostControllerOnly: false,
+    hostRemoteControlOff: false,
+    hostUpdateVersion: null,
+    environments: [],
+    pendingRequests: [],
+    removedEnvironmentIds: new Set<EnvironmentId>(),
+    hostFallbackName: "MacBook Pro",
+    genericDeviceNames: GENERIC_NAMES,
+  };
+
+  it("does not list an off peer with no incoming entry", () => {
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      discoveredEnvironments: new Map([[offId, makeOffDiscovered()]]),
+      incomingDevices: [],
+    });
+    expect(result.peers.find((peer) => peer.id === offId)).toBeUndefined();
+  });
+
+  it("lists an off peer with an incoming entry as incoming-only", () => {
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      discoveredEnvironments: new Map([[offId, makeOffDiscovered()]]),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-off-mini",
+          label: "Off mini",
+          deviceType: "desktop",
+          os: "macOS",
+          environmentId: offId,
+        }),
+      ],
+    });
+    const peer = result.peers.find((item) => item.id === offId);
+    expect(peer).toBeDefined();
+    expect(peer?.direction).toBe("incoming");
+  });
+
+  it("keeps listing a computer as today when the relay listing is not loaded", () => {
+    const catalogId = envId("catalog-mini");
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      environments: [
+        {
+          environmentId: catalogId,
+          label: "Catalog mini",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "RelayConnectionTarget",
+              environmentId: catalogId,
+              label: "Catalog mini",
+            },
+          },
+          connection: { phase: "connected", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+      ],
+      discoveredEnvironments: new Map(),
+      incomingDevices: [],
+    });
+    const peer = result.peers.find((item) => item.id === catalogId);
+    expect(peer).toBeDefined();
+    expect(peer?.direction).toBe("outgoing");
+  });
+
+  it("keeps an off peer with an independent direct route listed and usable", () => {
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      environments: [
+        {
+          environmentId: offId,
+          label: "Off mini",
+          relayManaged: false,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "BearerConnectionTarget",
+              environmentId: offId,
+              connectionId: "bearer:off-mini",
+              label: "Off mini",
+            },
+            profile: Option.none(),
+          },
+          connection: { phase: "connected", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+      ],
+      discoveredEnvironments: new Map([[offId, makeOffDiscovered()]]),
+      incomingDevices: [],
+    });
+    const peer = result.peers.find((item) => item.id === offId);
+    expect(peer).toBeDefined();
+    expect(peer?.direction).toBe("outgoing");
+    expect(peer?.remoteControl).not.toBe("off");
+  });
+
+  it("gives an incoming-only computer with no route of its own the off two-choice card", () => {
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      discoveredEnvironments: new Map(),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-routeless",
+          label: "Routeless mini",
+          deviceType: "desktop",
+          os: "macOS",
+        }),
+      ],
+    });
+    const peer = result.peers.find((item) => item.id === "jkt-routeless");
+    expect(peer).toBeDefined();
+    expect(peer?.remoteControl).toBe("off");
+    expect(peer?.direction).toBe("incoming");
+  });
+});
+
+// bottega: between computers there are no direction options; the host's own remote control
+// decides whether any peer can use it.
+describe("buildConnectDeviceList remote control directions", () => {
+  const onId = envId("on-mini");
+
+  const makeOnDiscovered = () =>
+    ({
+      environment: {
+        environmentId: onId,
+        label: "On mini",
+        endpoint: {
+          httpBaseUrl: "https://on.example",
+          wsBaseUrl: "wss://on.example",
+          providerKind: "cloudflare_tunnel",
+        },
+        linkedAt: DateTime.makeUnsafe(1000),
+      },
+      availability: "online",
+      status: Option.none(),
+      error: Option.none(),
+    }) as unknown as Discovery.RelayDiscoveredEnvironment;
+
+  const baseInput = {
+    primaryEnvironmentId: envId("host"),
+    hostEnvironment: null,
+    hostConfig: makeHostConfig(),
+    hostControllerOnly: false,
+    hostRemoteControlOff: false,
+    hostUpdateVersion: null,
+    environments: [],
+    pendingRequests: [],
+    removedEnvironmentIds: new Set<EnvironmentId>(),
+    hostFallbackName: "MacBook Pro",
+    genericDeviceNames: GENERIC_NAMES,
+  };
+
+  const buildWithHostOff = (hostRemoteControlOff: boolean) =>
+    buildConnectDeviceList({
+      ...baseInput,
+      hostRemoteControlOff,
+      discoveredEnvironments: new Map([[onId, makeOnDiscovered()]]),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-on-mini",
+          label: "On mini",
+          deviceType: "desktop",
+          os: "macOS",
+          environmentId: onId,
+        }),
+        makeIncomingDevice({
+          key: "jkt-iphone",
+          label: "iPhone",
+          deviceType: "mobile",
+          os: "iOS",
+        }),
+      ],
+    });
+
+  it("drops every incoming side while this computer's remote control is off", () => {
+    const on = buildWithHostOff(false);
+    expect(on.peers.find((peer) => peer.id === onId)?.direction).toBe("both");
+    expect(on.peers.find((peer) => peer.id === "jkt-iphone")?.direction).toBe("incoming");
+
+    const off = buildWithHostOff(true);
+    expect(off.peers.find((peer) => peer.id === onId)?.direction).toBe("outgoing");
+    expect(off.peers.find((peer) => peer.id === "jkt-iphone")?.direction).toBe("disconnected");
+  });
+
+  it("marks a peer's remote control on, off, or unknown from the relay listing", () => {
+    const offId = envId("off-mini");
+    const unknownId = envId("unknown-mini");
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      discoveredEnvironments: new Map([
+        [onId, makeOnDiscovered()],
+        [
+          offId,
+          {
+            ...makeOnDiscovered(),
+            environment: {
+              ...makeOnDiscovered().environment,
+              environmentId: offId,
+              endpoint: {
+                httpBaseUrl: "https://off.example",
+                wsBaseUrl: "wss://off.example",
+                providerKind: "manual",
+              },
+            },
+          } as never,
+        ],
+      ]),
+      environments: [
+        {
+          environmentId: unknownId,
+          label: "Unknown mini",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "RelayConnectionTarget",
+              environmentId: unknownId,
+              label: "Unknown mini",
+            },
+          },
+          connection: { phase: "connected", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+      ],
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-off-mini",
+          label: "Off mini",
+          deviceType: "desktop",
+          os: "macOS",
+          environmentId: offId,
+        }),
+      ],
+    });
+    expect(result.peers.find((peer) => peer.id === onId)?.remoteControl).toBe("on");
+    expect(result.peers.find((peer) => peer.id === offId)?.remoteControl).toBe("off");
+    expect(result.peers.find((peer) => peer.id === unknownId)?.remoteControl).toBe("unknown");
+  });
+
+  it("marks a peer incoming-blocked when a disconnect rule names it", () => {
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      hostConfig: makeHostConfig({
+        blockedConnectPeers: ["jkt-on-mini"],
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-on-mini",
+            label: "On mini",
+            deviceType: "desktop",
+            os: "macOS",
+            environmentId: onId,
+          },
+        ],
+      }),
+      discoveredEnvironments: new Map([[onId, makeOnDiscovered()]]),
+      incomingDevices: [],
+    });
+    const peer = result.peers.find((item) => item.id === onId);
+    expect(peer?.incomingBlocked).toBe(true);
+    expect(result.host?.incomingBlocked).toBe(false);
+  });
+
+  it("keeps an off-computer listed on a remembered disconnect record alone", () => {
+    const offId = envId("off-mini");
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      hostConfig: makeHostConfig({
+        blockedConnectPeers: ["jkt-off-mini"],
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-off-mini",
+            label: "Off mini",
+            deviceType: "desktop",
+            os: "macOS",
+            environmentId: offId,
+          },
+          {
+            key: "jkt-gone-mini",
+            label: "Gone mini",
+            deviceType: "desktop",
+            os: "macOS",
+          },
+        ],
+      }),
+      discoveredEnvironments: new Map([
+        [
+          offId,
+          {
+            ...makeOnDiscovered(),
+            environment: {
+              ...makeOnDiscovered().environment,
+              environmentId: offId,
+              endpoint: {
+                httpBaseUrl: "https://off.example",
+                wsBaseUrl: "wss://off.example",
+                providerKind: "manual",
+              },
+            },
+          } as never,
+        ],
+      ]),
+      incomingDevices: [],
+    });
+    const peer = result.peers.find((item) => item.id === offId);
+    expect(peer).toBeDefined();
+    expect(peer?.remoteControl).toBe("off");
+    expect(peer?.incomingBlocked).toBe(true);
+    // A remembered incoming-only computer whose live entry is gone keeps the two-choice card too.
+    const gone = result.peers.find((item) => item.id === "jkt-gone-mini");
+    expect(gone).toBeDefined();
+    expect(gone?.remoteControl).toBe("off");
   });
 });

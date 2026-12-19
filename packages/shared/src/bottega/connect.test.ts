@@ -31,16 +31,13 @@ import {
 } from "./connect.ts";
 
 describe("pair direction rules", () => {
-  it("returns 4 options for computers, 2 for phones/tablets, and 2 for headless servers", () => {
-    expect(availableDirectionsForRole("computer")).toEqual([
-      "both",
-      "outgoing",
-      "incoming",
-      "disconnected",
-    ]);
+  it("offers no direction options between computers, and the phone-style pair elsewhere", () => {
+    expect(availableDirectionsForRole("computer")).toEqual([]);
+    expect(availableDirectionsForRole("computer", "on")).toEqual([]);
+    expect(availableDirectionsForRole("computer", "off")).toEqual(["incoming", "disconnected"]);
     expect(availableDirectionsForRole("phone")).toEqual(["incoming", "disconnected"]);
     expect(availableDirectionsForRole("tablet")).toEqual(["incoming", "disconnected"]);
-    expect(availableDirectionsForRole("server")).toEqual(["outgoing", "disconnected"]);
+    expect(availableDirectionsForRole("server")).toEqual([]);
     expect(availableDirectionsForRole("host")).toEqual([]);
   });
 

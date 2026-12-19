@@ -1998,6 +1998,7 @@
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Requirements",
   "23dc270deff392c9": "Open right panel",
+  "23e49546650db09c": "Turning off remote control timed out.",
   "23f502eecfad76da": "Close author filter",
   "24072b0c95f5549b": [
     "Cloning ",
@@ -2269,7 +2270,6 @@
   ],
   "285a81db1c306669": "Could not un-settle thread",
   "287c3a4af473530e": "Docs",
-  "28875cd6eba76276": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn Bottega Connect on.",
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "288deff2475e5b17": ["Issue trackers · ", ["environment"]],
   "2890790b5ff604d4": [
@@ -4433,6 +4433,7 @@
   ],
   "4feb18d51be76d7b": "List linked environments",
   "4ff099da295322ea": "Worktree is clean. Make changes before committing.",
+  "4ff41e86b14dce74": "Remote control is off for this computer.",
   "500858aa642a94f8": "Configure, install, sign in to, and update providers and usage sources.",
   "500efdf4bc3af91f": "For machines on your local network or tailnet. Credentials stay on your computer.",
   "5012753505e77a68": "Input",
@@ -6885,6 +6886,7 @@
   "7baeba88b961ec4c": "Environment-wide setting. Select All projects to change it.",
   "7baec0e91cb4ca72": "Next Monday",
   "7bb15878b4ca3ccb": "Ultrafast",
+  "7bb6892b74ef851f": "Could not turn off remote control for this computer:",
   "7bbe0419bcc804fa": "Could not rename thread",
   "7bd4bc60d5154717": "Loading changes",
   "7bfe6d72241ff293": "Filters",
@@ -10749,6 +10751,7 @@
   "bb85590a7cccb3ff": "Not a git repository",
   "bb8698c0e44c263e": "Start a Bottega thread",
   "bb92b468263bf828": "Could not load the environment authorization key.",
+  "bb9e65664f9f3f28": "Remote control is off on that computer. Turn it on there to use it.",
   "bba28cfada090552": "A step failed.",
   "bba997742bff6876": "Medium",
   "bbb056dfb2f5537f": "Artifacts",
@@ -13859,6 +13862,7 @@
     " ",
     "ago"
   ],
+  "eee9bfd3ff6b850d": "Could not turn off remote control for this computer.",
   "ef0966762e0bc8a2": ["Can't reach ", ["host"]],
   "ef14eca641b5417e": "Remote link",
   "ef18889a17246e0b": "transcription",

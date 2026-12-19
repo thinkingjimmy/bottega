@@ -2025,6 +2025,7 @@
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Requisitos",
   "23dc270deff392c9": "Abrir o painel direito",
+  "23e49546650db09c": "A desativação do controle remoto expirou.",
   "23f502eecfad76da": "Fechar filtro de autores",
   "24072b0c95f5549b": [
     "Clonando ",
@@ -2304,7 +2305,6 @@
   ],
   "285a81db1c306669": "Não foi possível reabrir a thread",
   "287c3a4af473530e": "Documentação",
-  "28875cd6eba76276": "Este ambiente está vinculado apenas para publicar a atividade dos agentes, então não aceita conexões. Naquele computador, abra Configurações > Compartilhamento e acesso e ative o Bottega Connect.",
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "288deff2475e5b17": ["Rastreadores de issues · ", ["environment"]],
   "2890790b5ff604d4": [
@@ -4484,6 +4484,7 @@
   ],
   "4feb18d51be76d7b": "Listar os ambientes vinculados",
   "4ff099da295322ea": "O worktree está limpo. Faça alterações antes de fazer commit.",
+  "4ff41e86b14dce74": "O controle remoto está desativado para este computador.",
   "500858aa642a94f8": "Configurar, instalar, entrar e atualizar provedores e fontes de uso.",
   "500efdf4bc3af91f": "Para máquinas na sua rede local ou tailnet. As credenciais permanecem no seu computador.",
   "5012753505e77a68": "Entrada",
@@ -6963,6 +6964,7 @@
   "7baeba88b961ec4c": "Configuração do ambiente inteiro. Selecione Todos os projetos para alterá-la.",
   "7baec0e91cb4ca72": "Na próxima segunda",
   "7bb15878b4ca3ccb": "Ultrarrápido",
+  "7bb6892b74ef851f": "Não foi possível desativar o controle remoto deste computador:",
   "7bbe0419bcc804fa": "Não foi possível renomear a thread",
   "7bd4bc60d5154717": "Carregando alterações",
   "7bfe6d72241ff293": "Filtros",
@@ -10878,6 +10880,7 @@
   "bb85590a7cccb3ff": "Não é um repositório git",
   "bb8698c0e44c263e": "Iniciar uma thread do Bottega",
   "bb92b468263bf828": "Não foi possível carregar a chave de autorização do ambiente.",
+  "bb9e65664f9f3f28": "O controle remoto está desativado naquele computador. Ative-o lá para usá-lo.",
   "bba28cfada090552": "Uma etapa falhou.",
   "bba997742bff6876": "Médio",
   "bbb056dfb2f5537f": "Artefatos",
@@ -14039,6 +14042,7 @@
       "v": "v"
     }
   ],
+  "eee9bfd3ff6b850d": "Não foi possível desativar o controle remoto deste computador.",
   "ef0966762e0bc8a2": ["Não é possível acessar ", ["host"]],
   "ef14eca641b5417e": "Link remoto",
   "ef18889a17246e0b": "transcrição",

@@ -104,6 +104,7 @@ import {
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage, type ConnectViewMode } from "./ConnectDeviceMap";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
+import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import { sharingClientMetadata } from "~/bottega/access/accessState";
@@ -211,11 +212,15 @@ export function ConnectSettingsPage() {
     ReadonlyArray<ConnectDeviceItem>
   >([]);
 
+  const hostRemoteControlOff =
+    account.signedIn && host.account.id !== null && account.remoteControl === "off";
+
   const { host: hostNode, peers: livePeers } = buildConnectDeviceList({
     primaryEnvironmentId: primaryId,
     hostEnvironment: primaryEnvironment,
     hostConfig,
     hostControllerOnly: controllerOnly,
+    hostRemoteControlOff,
     hostUpdateVersion: hostMismatch?.clientVersion ?? null,
     environments,
     discoveredEnvironments,
@@ -244,6 +249,7 @@ export function ConnectSettingsPage() {
     signedIn: account.signedIn,
     hostLinked: host.account.id !== null,
     peerCount: peers.length,
+    hostRemoteControlOff,
   });
 
   const [userViewMode, setUserViewMode] = useState<ConnectViewMode | null>(null);
@@ -253,7 +259,7 @@ export function ConnectSettingsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const firstPeerMachine = peers.find((item) => item.role === "computer" || item.role === "server");
   const resolvedSelectedId =
-    searchTargetId === "local-environment" || searchTargetId === "wsl-backend"
+    searchTargetId === "wsl-backend"
       ? (hostNode?.id ?? selectedId)
       : searchTargetId === "linked-environments" && firstPeerMachine !== undefined
         ? firstPeerMachine.id
@@ -833,6 +839,23 @@ export function ConnectSettingsPage() {
     });
   };
 
+  const handleTurnOffDeviceRemoteControl = async (device: ConnectDeviceItem): Promise<boolean> => {
+    if (!device.environmentId) return false;
+    const ok = await account.turnOffRemoteControlFor(device.environmentId);
+    toastManager.add(
+      ok
+        ? {
+            type: "success",
+            title: gt`Remote control is off for ${{ device: device.name }}.`,
+          }
+        : {
+            type: "error",
+            title: gt`Could not turn off remote control for ${{ device: device.name }}.`,
+          },
+    );
+    return ok;
+  };
+
   const handleSignOutDevice = async (device: ConnectDeviceItem): Promise<boolean> => {
     if (!canSignOutConnectDevice(device)) {
       if (primaryId !== null && device.incoming?.kind === "session") {
@@ -1032,6 +1055,11 @@ export function ConnectSettingsPage() {
     return true;
   };
 
+  // bottega: with the local environment off there is no primary environment, so the
+  // controller-only row renders on its own — it is the way back out.
+  const showControllerOnlyToggle =
+    typeof window.desktopBridge?.setLocalEnvironmentEnabled === "function";
+
   const hasAccountSession = account.signedIn && account.signInStatus === "ready";
   const discoveryErrorObj = Option.getOrNull(discovery.error);
   const discoveryError = discoveryErrorObj
@@ -1110,7 +1138,14 @@ export function ConnectSettingsPage() {
       {loading ? (
         <ConnectLoadingSkeleton />
       ) : stage === "no-devices" ? (
-        <ConnectNoDevicesView host={host} controllerOnly={controllerOnly} />
+        <>
+          <ConnectNoDevicesView host={host} controllerOnly={controllerOnly} />
+          {showControllerOnlyToggle ? (
+            <div className="rounded-xl border border-border bg-card">
+              <ConnectControllerOnlyRow onToggleControllerOnly={handleToggleControllerOnly} />
+            </div>
+          ) : null}
+        </>
       ) : (
         <>
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
@@ -1176,7 +1211,21 @@ export function ConnectSettingsPage() {
                 onCopyMcpUrl={(url) => copyText(url)}
                 onCopyDiagnosticId={(id) => copyText(id)}
                 onSignOutDevice={handleSignOutDevice}
-                onToggleControllerOnly={handleToggleControllerOnly}
+                hostRemoteControlOff={hostRemoteControlOff}
+                remoteControl={
+                  account.signedIn && (host.account.id === null || host.account.viewerMatches)
+                    ? {
+                        state: account.remoteControl,
+                        busy: account.busy,
+                        unavailableReason: account.hostDenial,
+                        onTurnOn: () => void account.turnOnRemoteControl(),
+                        onTurnOff: account.turnOffRemoteControl,
+                      }
+                    : undefined
+                }
+                onTurnOffDeviceRemoteControl={
+                  account.signedIn ? handleTurnOffDeviceRemoteControl : undefined
+                }
               />
             </div>
           </section>
@@ -1185,7 +1234,12 @@ export function ConnectSettingsPage() {
             <ConnectMoreSettings
               host={host}
               loadBalancingEnvironments={loadBalancingEnvironments}
+              onToggleControllerOnly={handleToggleControllerOnly}
             />
+          ) : showControllerOnlyToggle ? (
+            <div className="rounded-xl border border-border bg-card">
+              <ConnectControllerOnlyRow onToggleControllerOnly={handleToggleControllerOnly} />
+            </div>
           ) : null}
         </>
       )}

@@ -42,6 +42,8 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 
+// bottega: remote control off notifies the computer through a signed check-state request.
+import { makeNotifyStateChanged } from "../bottega/remoteControl.ts";
 import { diagnoseEndpointFailure } from "./endpointFailure.ts";
 import * as EnvironmentLinks from "./EnvironmentLinks.ts";
 import * as ManagedEndpointAllocations from "./ManagedEndpointAllocations.ts";
@@ -148,6 +150,12 @@ export class EnvironmentConnector extends Context.Service<
       readonly userId: string;
       readonly environmentId: string;
     }) => Effect.Effect<RelayEnvironmentStatusResponse, EnvironmentConnectorError>;
+    // bottega: asks the computer to re-read its link state now; true means it answered 2xx.
+    readonly notifyStateChanged: (input: {
+      readonly userId: string;
+      readonly environmentId: string;
+      readonly httpBaseUrl: string;
+    }) => Effect.Effect<boolean>;
   }
 >()("t3code-relay/environments/EnvironmentConnector") {}
 
@@ -407,6 +415,13 @@ const make = Effect.gen(function* () {
   );
 
   return EnvironmentConnector.of({
+    // bottega: the sign-and-post lives in the Bottega module; this only hands it what the connector already has.
+    notifyStateChanged: makeNotifyStateChanged({
+      mint,
+      random,
+      relayIssuer,
+      makeEnvironmentClient,
+    }),
     status: Effect.fn("relay.environment_connector.status")(function* (input) {
       yield* Effect.annotateCurrentSpan({
         "relay.environment_id": input.environmentId,

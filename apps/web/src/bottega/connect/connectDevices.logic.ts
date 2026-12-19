@@ -37,6 +37,7 @@ import {
   removeRememberedId,
   resolveConnectDirection,
   upsertDisconnectedDevice,
+  type ConnectDeviceRemoteControl,
   type ConnectDeviceRole,
   type ConnectDeviceStatus,
   type ConnectDirection,
@@ -84,15 +85,22 @@ export interface ConnectDeviceItem {
   readonly relayManaged: boolean;
   readonly traceId: string | null;
   readonly controllerOnly: boolean;
+  /** Remote control of a computer; "unknown" for phones, tablets, pending requests, and unlisted peers. */
+  readonly remoteControl: ConnectDeviceRemoteControl;
+  /** This host holds a disconnect rule for the device. */
+  readonly incomingBlocked: boolean;
 }
 
 export function resolveConnectStage(input: {
   readonly signedIn: boolean;
   readonly hostLinked: boolean;
   readonly peerCount: number;
+  // bottega: an off member still needs its host card and remote control switch, which the
+  // no-devices guidance (connect a phone) cannot offer.
+  readonly hostRemoteControlOff: boolean;
 }): ConnectStage {
   if (!input.signedIn && !input.hostLinked) return "signed-out";
-  return input.peerCount === 0 ? "no-devices" : "connected";
+  return input.peerCount === 0 && !input.hostRemoteControlOff ? "no-devices" : "connected";
 }
 
 export type ConnectAccountCardNotice =
@@ -157,7 +165,8 @@ export function resolveConnectAccountCardNotice(input: {
     !input.controllerOnly &&
     input.viewerSignedIn &&
     !input.hostLoading &&
-    !input.hostActive
+    // bottega: a linked computer whose remote control is off is a normal state, not a problem.
+    !input.hostLinked
   ) {
     return "host-unlinked";
   }
@@ -485,6 +494,9 @@ export function buildConnectDeviceList(input: {
   readonly hostEnvironment: EnvironmentPresentation | null;
   readonly hostConfig: EnvironmentServerConfig | null;
   readonly hostControllerOnly: boolean;
+  // bottega: while this computer's remote control is off no peer has an incoming side,
+  // mirroring how hostControllerOnly removes it.
+  readonly hostRemoteControlOff: boolean;
   readonly hostUpdateVersion: string | null;
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
   readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
@@ -520,6 +532,14 @@ export function buildConnectDeviceList(input: {
       : input.genericDeviceNames[genericConnectDeviceName(role, os)];
 
   // 1. Build host node ("This computer")
+  const hostListing = input.primaryEnvironmentId
+    ? input.discoveredEnvironments.get(input.primaryEnvironmentId)
+    : undefined;
+  const hostRemoteControl: ConnectDeviceRemoteControl = input.hostRemoteControlOff
+    ? "off"
+    : hostListing?.environment.endpoint.providerKind === "cloudflare_tunnel"
+      ? "on"
+      : "unknown";
   const host: ConnectDeviceItem | null =
     input.primaryEnvironmentId !== null || input.hostEnvironment !== null
       ? {
@@ -550,6 +570,8 @@ export function buildConnectDeviceList(input: {
           relayManaged: true,
           traceId: input.hostEnvironment?.connection.traceId ?? null,
           controllerOnly: input.hostControllerOnly,
+          remoteControl: hostRemoteControl,
+          incomingBlocked: false,
         }
       : null;
 
@@ -671,8 +693,20 @@ export function buildConnectDeviceList(input: {
     const hasIncoming = incoming !== null || discRecord !== null;
     const role = inferRoleFromComputer(machineKind, hasIncoming);
 
+    // bottega: a computer whose remote control is off has no outgoing side; with neither an
+    // incoming entry nor a remembered disconnect record it is not listed. The off reading only
+    // applies when the entry has no route of its own: a computer saved over a direct or SSH
+    // route stays listed and usable whatever the relay listing says.
+    const remoteControlOff =
+      disc !== null &&
+      disc.environment.endpoint.providerKind !== "cloudflare_tunnel" &&
+      (env === null || isRelayOnlyConnection(env.entry, env.relayManaged));
+    if (remoteControlOff && !hasIncoming) continue;
+
     const outgoingEnabled =
-      !input.removedEnvironmentIds.has(envId) && (env !== null ? env.entry.enabled : disc !== null);
+      !remoteControlOff &&
+      !input.removedEnvironmentIds.has(envId) &&
+      (env !== null ? env.entry.enabled : disc !== null);
     const incomingBlocked =
       isConnectPeerDisconnected(connectPeerRules, {
         proofKeyThumbprint: proofKey,
@@ -684,7 +718,7 @@ export function buildConnectDeviceList(input: {
       role,
       outgoingEnabled,
       incomingAllowed,
-      hostControllerOnly: input.hostControllerOnly,
+      hostControllerOnly: input.hostControllerOnly || input.hostRemoteControlOff,
     });
 
     const incompatibility = resolveEnvironmentIncompatibility({
@@ -762,6 +796,8 @@ export function buildConnectDeviceList(input: {
       relayManaged: env ? env.relayManaged : disc !== null,
       traceId: env?.connection.traceId ?? null,
       controllerOnly: false,
+      remoteControl: disc === null ? "unknown" : remoteControlOff ? "off" : ("on" as const),
+      incomingBlocked,
     });
   }
 
@@ -798,6 +834,8 @@ export function buildConnectDeviceList(input: {
       relayManaged: true,
       traceId: null,
       controllerOnly: false,
+      remoteControl: "unknown",
+      incomingBlocked: false,
     });
   }
 
@@ -823,7 +861,7 @@ export function buildConnectDeviceList(input: {
       role,
       outgoingEnabled: false,
       incomingAllowed: !incomingBlocked,
-      hostControllerOnly: input.hostControllerOnly,
+      hostControllerOnly: input.hostControllerOnly || input.hostRemoteControlOff,
     });
     const status: ConnectDeviceStatus =
       input.hostControllerOnly && (role === "phone" || role === "tablet")
@@ -866,6 +904,10 @@ export function buildConnectDeviceList(input: {
       relayManaged: incoming.method === "connect",
       traceId: null,
       controllerOnly: false,
+      // bottega: an incoming-only computer has no route of its own, so it gets the off
+      // computer's two-choice card and never the "Connect again" notice.
+      remoteControl: role === "computer" ? ("off" as const) : ("unknown" as const),
+      incomingBlocked,
     });
   }
 
@@ -913,6 +955,11 @@ export function buildConnectDeviceList(input: {
       relayManaged: true,
       traceId: null,
       controllerOnly: false,
+      // bottega: the remembered incoming-only computer has no live route either, so it keeps
+      // the off computer's two-choice card and never the "Connect again" notice.
+      remoteControl: role === "computer" ? ("off" as const) : ("unknown" as const),
+      // The disconnect record is why the item exists.
+      incomingBlocked: true,
     });
   }
 
@@ -949,6 +996,7 @@ export function resolveSidebarConnectedDeviceCount(input: {
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly hostEnvironment: EnvironmentPresentation | null;
   readonly hostControllerOnly: boolean;
+  readonly hostRemoteControlOff: boolean;
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
   readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
   readonly accessSnapshot: AuthAccessSnapshot | null;
@@ -959,6 +1007,7 @@ export function resolveSidebarConnectedDeviceCount(input: {
     hostEnvironment: input.hostEnvironment,
     hostConfig: input.hostEnvironment?.serverConfig ?? null,
     hostControllerOnly: input.hostControllerOnly,
+    hostRemoteControlOff: input.hostRemoteControlOff,
     hostUpdateVersion: null,
     environments: input.environments,
     discoveredEnvironments: input.discoveredEnvironments,

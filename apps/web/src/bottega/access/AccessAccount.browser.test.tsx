@@ -8,19 +8,33 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
+import { useLayoutEffect } from "react";
+
 import { act, render } from "../../../test/render";
-import { SharingAccountProvider, SharingSignIn } from "./AccessAccount";
+import { SharingAccountProvider, SharingSignIn, useSharingAccount } from "./AccessAccount";
 
 const account = vi.hoisted(() => ({
   redirect: vi.fn<() => Promise<void>>(),
   openSignIn: vi.fn(),
   connect: vi.fn<() => Promise<boolean>>(),
   signedIn: false,
+  managedTunnelActive: false,
+  linked: true,
+  linkRevoked: false,
+  events: [] as Array<string>,
+  getToken: vi.fn<() => Promise<string | null>>(),
+  clerkSignOut: vi.fn<() => Promise<void>>(),
+  turnOff: vi.fn(),
+  sync: vi.fn(),
+  setPrefs: vi.fn<() => Promise<boolean>>(),
+  refreshDiscovery: vi.fn(),
+  refreshLink: vi.fn(),
+  refreshUsage: vi.fn(),
 }));
 
 vi.mock("@clerk/react", () => ({
-  useAuth: () => ({ isLoaded: true, isSignedIn: account.signedIn }),
-  useClerk: () => ({ openSignIn: account.openSignIn }),
+  useAuth: () => ({ getToken: account.getToken, isLoaded: true, isSignedIn: account.signedIn }),
+  useClerk: () => ({ openSignIn: account.openSignIn, signOut: account.clerkSignOut }),
   useUser: () => ({ user: null }),
 }));
 vi.mock("@clerk/react/legacy", () => ({
@@ -31,17 +45,43 @@ vi.mock("@clerk/react/legacy", () => ({
   useSignUp: () => ({ signUp: {} }),
 }));
 vi.mock("~/env", () => ({ isElectron: true }));
-vi.mock("~/cloud/publicConfig", () => ({ hasCloudPublicConfig: () => true }));
+vi.mock("~/cloud/publicConfig", () => ({
+  hasCloudPublicConfig: () => true,
+  resolveRelayClerkTokenOptions: () => ({}),
+}));
 vi.mock("~/cloud/managedRelayState", () => ({
   useManagedTunnelUsage: () => ({ used: 0, limit: 1 }),
+  refreshManagedTunnelUsage: account.refreshUsage,
 }));
 vi.mock("~/cloud/useCloudLinkController", () => ({
-  useCloudLinkController: () => ({
-    managedTunnelActive: false,
-    linkState: { data: {}, isPending: false },
+  useCloudLinkController: (environmentId: EnvironmentId | null) => ({
+    managedTunnelActive: account.managedTunnelActive,
+    publishAgentActivity: true,
+    holdWebhooksWhileOffline: false,
+    linked: account.linked,
+    linkRevoked: account.linkRevoked,
+    operationError: null,
+    linkState: {
+      data: { linked: true, cloudUserId: "account-1" },
+      error: null,
+      isPending: false,
+      refresh: account.refreshLink,
+      target: environmentId === null ? null : { environmentId },
+    },
     reconcileCloudState: account.connect,
+    setCloudPreferences: account.setPrefs,
     tunnelLimit: null,
   }),
+}));
+vi.mock("~/cloud/linkEnvironmentAtoms", () => ({
+  turnOffRemoteControl: account.turnOff,
+  syncRemoteControl: account.sync,
+}));
+vi.mock("~/state/use-atom-command", () => ({
+  useAtomCommand: (command: unknown) => command,
+}));
+vi.mock("~/state/relay", () => ({
+  relayEnvironmentDiscovery: { refresh: account.refreshDiscovery },
 }));
 vi.mock("~/cloud/useT3ConnectTurnOn", () => ({ useT3ConnectTurnOn: () => ({ kind: "here" }) }));
 vi.mock("~/components/clerk/T3ConnectAccountPages", () => ({
@@ -116,4 +156,203 @@ it("does not connect the computer after a sign-in times out away from Settings",
   account.signedIn = true;
   await using _returned = await render(guide());
   expect(account.connect).not.toHaveBeenCalled();
+});
+
+// bottega: the remote control actions share the sign-in account context.
+function RemoteControlProbe({
+  onRender,
+}: {
+  onRender: (value: ReturnType<typeof useSharingAccount>) => void;
+}) {
+  const value = useSharingAccount();
+  useLayoutEffect(() => {
+    onRender(value);
+  });
+  return null;
+}
+
+function resetRemoteControlAccount() {
+  account.events.length = 0;
+  account.managedTunnelActive = false;
+  account.linked = true;
+  account.linkRevoked = false;
+  account.getToken.mockReset().mockResolvedValue("clerk-token");
+  account.clerkSignOut.mockReset().mockResolvedValue(undefined);
+  account.connect.mockReset().mockResolvedValue(true);
+  account.turnOff.mockReset().mockImplementation(async () => {
+    account.events.push("relay");
+    return { _tag: "Success", value: { ok: true } };
+  });
+  account.sync.mockReset().mockImplementation(async () => {
+    account.events.push("sync");
+    return { _tag: "Success", value: null };
+  });
+  account.refreshDiscovery.mockReset().mockImplementation(async () => {
+    account.events.push("refresh-discovery");
+    return { _tag: "Success" };
+  });
+  account.refreshLink.mockReset().mockImplementation(() => {
+    account.events.push("refresh-link");
+  });
+  account.refreshUsage.mockReset().mockImplementation(() => {
+    account.events.push("refresh-usage");
+  });
+  account.setPrefs.mockReset().mockResolvedValue(true);
+}
+
+function remoteControlGuide(capture: { current: ReturnType<typeof useSharingAccount> | null }) {
+  return (
+    <SharingAccountProvider environmentId={EnvironmentId.make("desktop")}>
+      <RemoteControlProbe
+        onRender={(value) => {
+          capture.current = value;
+        }}
+      />
+    </SharingAccountProvider>
+  );
+}
+
+function viewOf(capture: { current: ReturnType<typeof useSharingAccount> | null }) {
+  return () => {
+    if (capture.current === null) throw new Error("account not rendered");
+    return capture.current;
+  };
+}
+
+it("turnOffRemoteControl calls the relay, then the host sync, then refreshes", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  const ok = await view().turnOffRemoteControl();
+
+  expect(ok).toBe(true);
+  expect(account.turnOff).toHaveBeenCalledWith({
+    clerkToken: "clerk-token",
+    environmentId: EnvironmentId.make("desktop"),
+  });
+  // The ordering is the contract: the relay confirms first, the host closes second, and the
+  // screens refresh once the state is settled.
+  expect(account.events).toEqual([
+    "relay",
+    "sync",
+    "refresh-link",
+    "refresh-discovery",
+    "refresh-usage",
+  ]);
+  account.signedIn = false;
+});
+
+it("a relay failure stops before the host sync and reports the error", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.turnOff.mockImplementation(async () => {
+    account.events.push("relay");
+    return { _tag: "Failure" };
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  const ok = await view().turnOffRemoteControl();
+
+  expect(ok).toBe(false);
+  expect(account.sync).not.toHaveBeenCalled();
+  await vi.waitFor(() => {
+    expect(view().error).toContain("Could not turn off remote control.");
+  });
+  account.signedIn = false;
+});
+
+it("updatePreferences writes the preference directly in the off state and does not unlink", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await view().updatePreferences({ publish: false });
+
+  // The preference goes straight to the host; the reconcile path, which would unlink, never runs.
+  expect(account.setPrefs).toHaveBeenCalledWith({
+    target: { environmentId: EnvironmentId.make("desktop") },
+    publishAgentActivity: false,
+  });
+  expect(account.connect).not.toHaveBeenCalled();
+  account.signedIn = false;
+});
+
+it("signOut from the off-member state still unlinks", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  const signedOut = await view().signOut();
+
+  expect(signedOut).toBe(true);
+  expect(account.connect).toHaveBeenCalledWith({ managedTunnel: false, publish: false });
+  expect(account.clerkSignOut).toHaveBeenCalledOnce();
+  account.signedIn = false;
+});
+
+it("a failed host sync after the relay turn-off reports the error and still refreshes", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.sync.mockImplementation(async () => {
+    account.events.push("sync");
+    return { _tag: "Failure" };
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  const ok = await view().turnOffRemoteControl();
+
+  // The relay is off, but this computer may still serve same-network devices — the user
+  // hears about it, the screens still refresh, and the turn-off reads as not done.
+  expect(ok).toBe(false);
+  expect(account.events).toEqual([
+    "relay",
+    "sync",
+    "refresh-link",
+    "refresh-discovery",
+    "refresh-usage",
+  ]);
+  await vi.waitFor(() => {
+    expect(view().error).toContain("Could not turn off remote control.");
+  });
+  account.signedIn = false;
+});
+
+it("retryLink does not link again for an off member", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.managedTunnelActive = false;
+  account.linked = true;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await view().retryLink();
+
+  expect(account.connect).not.toHaveBeenCalled();
+  account.signedIn = false;
+});
+
+it("retryLink links a signed-in computer that is not a member yet", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.linked = false;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await view().retryLink();
+
+  expect(account.connect).toHaveBeenCalledWith({ managedTunnel: true, publish: true });
+  account.signedIn = false;
 });

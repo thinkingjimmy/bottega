@@ -102,7 +102,11 @@ function directionPillMeta(
 
 function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof useGT>): string {
   if (device.role === "host") {
-    return device.controllerOnly ? gt`Controller only` : gt`Online`;
+    if (device.controllerOnly) return gt`Controller only`;
+    // bottega: remote control is the host's reachability state once known.
+    if (device.remoteControl === "off") return gt`Remote control off`;
+    if (device.remoteControl === "on") return gt`Remote control on`;
+    return gt`Online`;
   }
   if (device.status === "pending-approval") return gt`Waiting for approval`;
   if (!device.compatible) return gt`Update required`;
@@ -378,7 +382,7 @@ export function ConnectDeviceStage({
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-lg",
                   device.role === "host"
-                    ? device.controllerOnly
+                    ? device.controllerOnly || device.remoteControl === "off"
                       ? "border border-dashed border-foreground/50 bg-transparent text-foreground"
                       : "bg-foreground text-background"
                     : "bg-muted text-muted-foreground",
@@ -535,7 +539,7 @@ export function ConnectDeviceStage({
               style={{ left: "325px", top: `${layout.centerY}px` }}
               className={cn(
                 "absolute flex w-[218px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-xl py-2 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                host.controllerOnly
+                host.controllerOnly || host.remoteControl === "off"
                   ? "border border-dashed border-foreground/60 bg-card text-foreground"
                   : "border border-foreground bg-foreground text-background",
                 selectedId === host.id &&
@@ -545,7 +549,7 @@ export function ConnectDeviceStage({
               <span
                 className={cn(
                   "flex size-[30px] shrink-0 items-center justify-center rounded-lg",
-                  host.controllerOnly
+                  host.controllerOnly || host.remoteControl === "off"
                     ? "bg-muted text-foreground"
                     : "bg-background/15 text-background",
                 )}
@@ -560,14 +564,18 @@ export function ConnectDeviceStage({
                 <span
                   className={cn(
                     "mt-0.5 flex items-center gap-1.5 text-2xs",
-                    host.controllerOnly ? "text-muted-foreground" : "text-background/75",
+                    host.controllerOnly || host.remoteControl === "off"
+                      ? "text-muted-foreground"
+                      : "text-background/75",
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
                       "size-1.5 shrink-0 rounded-full",
-                      host.controllerOnly ? "bg-muted-foreground/50" : "bg-success",
+                      host.controllerOnly || host.remoteControl === "off"
+                        ? "bg-muted-foreground/50"
+                        : "bg-success",
                     )}
                   />
                   <span className="truncate">{deviceStatusSubtitle(host, gt)}</span>
