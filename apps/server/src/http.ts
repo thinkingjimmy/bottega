@@ -30,6 +30,7 @@ import {
 // bottega: Recognize FileDocument's inline HTML preview query parameter for non-workspace attachments.
 import { FILE_PREVIEW_FRAME_PARAM } from "@t3tools/shared/bottega/filePreviewLinks";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
+import { mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 import {
   DESKTOP_READINESS_CHALLENGE_MAX_LENGTH,
   DESKTOP_READINESS_CHALLENGE_PARAM,
@@ -1132,7 +1133,10 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
       }
     }
     const fileInfo = opened.info;
-    const mimeType = Option.getOrElse(Mime.getType(filePath), () => "application/octet-stream");
+    const mimeType = Option.getOrElse(
+      Mime.getType(filePath),
+      () => mediaMimeTypeFromExtension(path.extname(filePath)) ?? "application/octet-stream",
+    );
     const isHtml = mimeType === "text/html";
 
     // A hash-like name is not enough: custom static files can use the same naming pattern.
