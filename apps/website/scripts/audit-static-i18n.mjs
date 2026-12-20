@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses the completed out/ static export, shared production origin, and known locale/logical route matrix
+ * [INPUT]: Uses the completed out/ static export, shared production origin, blog slug/pagination helpers, and known locale/logical route matrix
  * [OUTPUT]: Fails on missing pages, wrong lang/canonical/hreflang, weak metadata, invalid English prefixes, sitemap drift, or key leaks
  * [POS]: Post-build static i18n audit across all unprefixed English and prefixed localized pages
  * [PROTOCOL]: Update this header when making changes.
@@ -9,19 +9,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { blogPageLogicalPath, getBlogExtraPageNumbers } from "../lib/blog/pagination.ts";
+import { getBlogSlugs } from "../lib/blog/posts.ts";
 import { SITE_URL } from "../lib/seo/site.ts";
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)));
 const locales = ["en", "zh-CN", "ja", "fr", "es"];
+const blogSlugs = getBlogSlugs();
 const logicalPaths = [
   "/",
   "/pricing/",
   "/blog/",
-  "/blog/how-i-build-with-bottega/",
-  "/blog/why-all-in-one/",
-  "/blog/why-i-built-bottega/",
-  "/blog/why-multiple-ai-subscriptions/",
-  "/blog/why-we-charge/",
+  ...getBlogExtraPageNumbers(blogSlugs.length).map(blogPageLogicalPath),
+  ...blogSlugs.map((slug) => `/blog/${slug}/`),
   "/changelog/",
   "/privacy-policy/",
   "/terms-of-service/",

@@ -549,7 +549,7 @@ export const en = {
     },
   },
   blog: {
-    metaTitle: "Blog",
+    metaTitle: "Bottega Blog — Local-First AI & Multi-Agent Notes",
     metaDescription:
       "Stories, architecture notes, and workflow guides from the team building Bottega.",
     eyebrow: "Blog",
@@ -557,20 +557,34 @@ export const en = {
     introduction:
       "Why we build Bottega the way we do—product thinking, local-first architecture, and multi-agent workflows.",
     readPost: "Read article",
-    backToBlog: "Back to all posts",
     leadSectionLabel: "Featured article",
     morePostsLabel: "More articles",
     outlineLabel: "In this article",
+    updatedLabel: "Updated {date}",
+    authorCard: {
+      eyebrow: "Written by",
+      role: "Creator of Bottega",
+      bio: "Building a local-first AI agent workspace with open-source core and zero product telemetry.",
+      githubLabel: "GitHub",
+      xLabel: "@thinkingjimmy",
+    },
+    related: {
+      heading: "Keep reading",
+      allPosts: "All articles",
+    },
     pagination: {
       label: "Blog pagination",
       previous: "Previous",
       next: "Next",
       pageIndicator: "Page {page} of {total}",
       pageLabel: "Page {page}",
+      pageTitle: "Bottega Blog — Page {page}",
+      pageDescription:
+        "Page {page} of {total} in the Bottega Blog — stories, architecture notes, and workflow guides from the team building Bottega.",
     },
   },
   changelog: {
-    metaTitle: "Changelog",
+    metaTitle: "Bottega Changelog — Releases & Product Milestones",
     metaDescription:
       "Product milestones for Bottega — when each capability reached its first coherent form.",
     eyebrow: "Changelog",
@@ -795,15 +809,15 @@ export const en = {
     "why-all-in-one": {
       metaTitle: "All-in-one — Multi-Agent Workspace from Spec to Launch",
       metaDescription:
-        "Plug in the Agents you already subscribe to, switch models mid-thread, and keep specs, UI design, live previews, /review-ui checks, Base data, and mobile control in one workspace.",
+        "Plug in your existing AI Agent plans, switch models mid-thread, and keep specs, UI design, /review-ui checks, Base data, and mobile control together.",
       label: "All-in-one",
       menuCopy: "Multi-Agent handoff, full workflow, and mobile control",
       deck: "Plug in the Agents you already subscribe to, and keep specs, UI design, live previews, pre-launch checks, and mobile control in one app. Your context stays in one place, and you stop jumping between tools.",
     },
     "remote-control": {
-      metaTitle: "Remote Control — Run and Approve Local Agents from Phone or Any Computer",
+      metaTitle: "Remote Control — Steer Local Agents from Phone",
       metaDescription:
-        "Sign in with the same Bottega account to reach your computer from your phone or another machine—approve commands, view synced Canvas and Device previews, and keep files local.",
+        "Sign in with your Bottega account to reach your computer from phone or web—approve commands, view synced Canvas and Device previews, and keep files local.",
       label: "Remote Control",
       menuCopy: "Approve commands and inspect Canvas & Device from mobile",
       title:

@@ -14,13 +14,24 @@ import { fileURLToPath } from "node:url";
 const {
   BLOG_FIRST_PAGE_SIZE,
   BLOG_PAGE_SIZE,
+  blogPageLogicalPath,
+  buildBlogDynamicParams,
   buildBlogPageTokens,
   countBlogPages,
   formatBlogPageIndicator,
-  parseBlogPageParam,
+  getBlogExtraPageNumbers,
+  parseBlogPageSegment,
+  parseBlogRouteSegments,
+  resolveBlogHubMetadata,
   sliceBlogPage,
 } = await import("./pagination.ts");
-const { getBlogSlugs, readBlogPost, readBlogPosts } = await import("./posts.ts");
+const { getBlogSlugs, parseBlogMarkdown, readBlogPost, readBlogPosts } = await import("./posts.ts");
+const { resolveRelatedPosts } = await import("./related.ts");
+const { en: enCatalog } = await import("../i18n/catalogs/en.ts");
+const { zhCN: zhCatalog } = await import("../i18n/catalogs/zh-cn.ts");
+const { ja: jaCatalog } = await import("../i18n/catalogs/ja.ts");
+const { fr: frCatalog } = await import("../i18n/catalogs/fr.ts");
+const { es: esCatalog } = await import("../i18n/catalogs/es.ts");
 
 const WEBSITE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -64,13 +75,75 @@ test("page rail builds compact windows with ellipses for large page counts", () 
   assert.deepEqual(buildBlogPageTokens(8, 8), [1, "ellipsis", 5, 6, 7, 8]);
 });
 
-test("query param parsing and page indicator formatting handle invalid and valid values", () => {
-  assert.equal(parseBlogPageParam("", 3), 1);
-  assert.equal(parseBlogPageParam("?page=abc", 3), 1);
-  assert.equal(parseBlogPageParam("?page=-2", 3), 1);
-  assert.equal(parseBlogPageParam("?page=2", 3), 2);
-  assert.equal(parseBlogPageParam("?page=99", 3), 3);
+test("static pagination routes, segment parsing, and page indicator handle valid and invalid values", () => {
+  assert.deepEqual(getBlogExtraPageNumbers(BLOG_FIRST_PAGE_SIZE), []);
+  assert.deepEqual(getBlogExtraPageNumbers(BLOG_FIRST_PAGE_SIZE + 1), [2]);
+  assert.deepEqual(getBlogExtraPageNumbers(BLOG_FIRST_PAGE_SIZE + BLOG_PAGE_SIZE + 1), [2, 3]);
+
+  assert.equal(blogPageLogicalPath(1), "/blog/");
+  assert.equal(blogPageLogicalPath(0), "/blog/");
+  assert.equal(blogPageLogicalPath(2), "/blog/page/2/");
+
+  assert.equal(parseBlogPageSegment("", 3), null);
+  assert.equal(parseBlogPageSegment("1", 3), null);
+  assert.equal(parseBlogPageSegment("02", 3), null);
+  assert.equal(parseBlogPageSegment("abc", 3), null);
+  assert.equal(parseBlogPageSegment("-2", 3), null);
+  assert.equal(parseBlogPageSegment("2", 3), 2);
+  assert.equal(parseBlogPageSegment("3", 3), 3);
+  assert.equal(parseBlogPageSegment("4", 3), null);
   assert.equal(formatBlogPageIndicator("第 {page} 页 / 共 {total} 页", 2, 5), "第 2 页 / 共 5 页");
+
+  const eightSlugs = Array.from({ length: 8 }, (_, index) => `post-${index + 1}`);
+  assert.deepEqual(buildBlogDynamicParams(eightSlugs), [
+    ...eightSlugs.map((slug) => ({ slug: [slug] })),
+    { slug: ["page", "2"] },
+  ]);
+  assert.deepEqual(parseBlogRouteSegments(["post-1"], eightSlugs), {
+    kind: "post",
+    slug: "post-1",
+  });
+  assert.deepEqual(parseBlogRouteSegments(["page", "2"], eightSlugs), { kind: "page", page: 2 });
+  assert.equal(parseBlogRouteSegments(["page", "1"], eightSlugs), null);
+  assert.equal(parseBlogRouteSegments(["page", "3"], eightSlugs), null);
+  assert.equal(parseBlogRouteSegments(["unknown"], eightSlugs), null);
+
+  for (const [locale, catalog] of [
+    ["en", enCatalog],
+    ["zh-CN", zhCatalog],
+    ["ja", jaCatalog],
+    ["fr", frCatalog],
+    ["es", esCatalog],
+  ]) {
+    const page1 = resolveBlogHubMetadata(catalog.blog, 1, 3);
+    const page2 = resolveBlogHubMetadata(catalog.blog, 2, 3);
+    const page3 = resolveBlogHubMetadata(catalog.blog, 3, 3);
+    assert.equal(
+      new Set([page1.title, page2.title, page3.title]).size,
+      3,
+      `${locale}: paginated hub titles must be unique across pages`,
+    );
+    assert.equal(
+      new Set([page1.description, page2.description, page3.description]).size,
+      3,
+      `${locale}: paginated hub descriptions must be unique across pages`,
+    );
+    for (const meta of [page1, page2, page3]) {
+      assert.doesNotMatch(meta.title, /\{(?:page|total)\}/, `${locale}: unresolved title token`);
+      assert.doesNotMatch(
+        meta.description,
+        /\{(?:page|total)\}/,
+        `${locale}: unresolved description token`,
+      );
+    }
+    if (locale === "en") {
+      assert.ok(page2.title.length <= 65, `en page 2 title <= 65: ${page2.title}`);
+      assert.ok(
+        page2.description.length <= 165,
+        `en page 2 description <= 165: ${page2.description}`,
+      );
+    }
+  }
 });
 
 const SUPPLIED_COVER_SLUGS = [
@@ -130,5 +203,53 @@ test("published blog posts contain no draft placeholders across locales", () => 
         );
       }
     }
+  }
+});
+
+test("blog frontmatter parses metaDescription and updated dates and resolves related links", () => {
+  const withOverrides = parseBlogMarkdown(
+    "fixture-override",
+    `---
+title: Fixture With Overrides
+description: Full in-page deck copy for readers.
+metaDescription: Concise SERP summary.
+date: 2026-01-10
+updated: 2026-02-14
+category: Notes
+author: Jimmy
+readingTime: 3 min read
+---
+
+## Section one
+Body copy.`,
+  );
+  assert.equal(withOverrides.description, "Full in-page deck copy for readers.");
+  assert.equal(withOverrides.metaDescription, "Concise SERP summary.");
+  assert.equal(withOverrides.date, "2026-01-10");
+  assert.equal(withOverrides.updated, "2026-02-14");
+
+  const withFallback = parseBlogMarkdown(
+    "fixture-fallback",
+    `---
+title: Fixture Fallback
+description: Shared summary when metaDescription is omitted.
+date: 2026-01-10
+category: Notes
+author: Jimmy
+---
+
+Body copy.`,
+  );
+  assert.equal(withFallback.metaDescription, withFallback.description);
+  assert.equal(withFallback.updated, undefined);
+
+  const posts = readBlogPosts("en");
+  for (const post of posts) {
+    const related = resolveRelatedPosts(post.slug, posts);
+    assert.equal(related.length, 3, `${post.slug}: expected 3 related posts`);
+    assert.ok(
+      related.every((item) => item.slug !== post.slug),
+      `${post.slug}: related posts must not self-link`,
+    );
   }
 });

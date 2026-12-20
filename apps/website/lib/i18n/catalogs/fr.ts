@@ -545,7 +545,7 @@ export const fr = {
     },
   },
   blog: {
-    metaTitle: "Blog",
+    metaTitle: "Blog Bottega — IA locale et workflows multi-agents",
     metaDescription:
       "Récits, notes d’architecture et guides de workflow de l’équipe qui construit Bottega.",
     eyebrow: "Blog",
@@ -553,20 +553,34 @@ export const fr = {
     introduction:
       "Pourquoi nous construisons Bottega ainsi — vision produit, architecture locale et workflows multi-agents.",
     readPost: "Lire l’article",
-    backToBlog: "Retour aux articles",
     leadSectionLabel: "Article à la une",
     morePostsLabel: "Autres articles",
     outlineLabel: "Dans cet article",
+    updatedLabel: "Mis à jour le {date}",
+    authorCard: {
+      eyebrow: "Écrit par",
+      role: "Créateur de Bottega",
+      bio: "Construit un espace de travail IA local, cœur open source et zéro télémétrie produit.",
+      githubLabel: "GitHub",
+      xLabel: "@thinkingjimmy",
+    },
+    related: {
+      heading: "Pour aller plus loin",
+      allPosts: "Tous les articles",
+    },
     pagination: {
       label: "Pagination du blog",
       previous: "Précédent",
       next: "Suivant",
       pageIndicator: "Page {page} sur {total}",
       pageLabel: "Page {page}",
+      pageTitle: "Blog Bottega — Page {page}",
+      pageDescription:
+        "Page {page} sur {total} du blog Bottega — récits, notes d’architecture et guides de workflow de l’équipe.",
     },
   },
   changelog: {
-    metaTitle: "Nouveautés",
+    metaTitle: "Nouveautés Bottega — Versions et jalons produit",
     metaDescription:
       "Les jalons produit de Bottega — le moment où chaque fonction a atteint sa première forme cohérente.",
     eyebrow: "Nouveautés",
@@ -646,7 +660,7 @@ export const fr = {
   terms: {
     metaTitle: "Conditions d’utilisation",
     metaDescription:
-      "Règles d’utilisation, licences logicielles, facturation, politique sans remboursement, responsabilité en cas de manquement et clauses de non-responsabilité de Bottega et Bottega Connect.",
+      "Règles d’utilisation, licences, facturation, politique sans remboursement et responsabilités de Bottega et Bottega Connect.",
     eyebrow: "Conditions d’utilisation",
     title: "Des règles claires pour utiliser Bottega.",
     introduction:
@@ -791,17 +805,17 @@ export const fr = {
     sidebarNavigation: "Documentation des fonctions",
     breadcrumb: "Fonctions",
     "why-all-in-one": {
-      metaTitle: "All-in-one — Espace de travail IA de la spec à la mise en ligne",
+      metaTitle: "All-in-one — Espace IA de la spec à la mise en ligne",
       metaDescription:
-        "Connectez les Agents auxquels vous êtes déjà abonné, changez de modèle sans changer de fil et réunissez specs, design UI, aperçus en direct, /review-ui, Base et contrôle mobile dans un seul outil.",
+        "Connectez vos Agents existants, changez de modèle sans perdre le fil et réunissez specs, design UI, /review-ui, Base et mobile au même endroit.",
       label: "All-in-one",
       menuCopy: "Relais multi-modèles, flux complet et contrôle mobile",
       deck: "Connectez les Agents auxquels vous êtes déjà abonné et réunissez rédaction de specs, design UI, aperçus réels, vérifications avant mise en ligne et contrôle mobile dans une seule application. Tout votre contexte reste au même endroit, sans sauter d’un outil à l’autre.",
     },
     "remote-control": {
-      metaTitle: "Contrôle à distance — Pilotez vos Agents locaux depuis votre téléphone",
+      metaTitle: "Contrôle à distance — Pilotez vos Agents depuis mobile",
       metaDescription:
-        "Connectez-vous au même compte Bottega pour relier ordinateur et mobile : approuvez les commandes, consultez Canvas et le simulateur synchronisés, tout en gardant vos fichiers en local.",
+        "Connectez-vous au même compte Bottega pour relier PC et mobile : approuvez les commandes, consultez Canvas et gardez vos fichiers en local.",
       label: "Contrôle à distance",
       menuCopy: "Approuvez vos commandes et pilotez Canvas et Device sur mobile",
       title:
@@ -945,7 +959,7 @@ export const fr = {
     apps: {
       metaTitle: "Créer des applications avec vos agents IA",
       metaDescription:
-        "Transformez le travail de vos Agents en apps durables avec interface, données locales et permissions claires : Design Canvas, Kanban, Suivi des dépenses et Fitness Log.",
+        "Transformez le travail de vos Agents en apps durables avec interface, données locales et permissions claires : Canvas, Kanban, Dépenses et Fitness.",
       label: "Apps",
       menuCopy: "Des apps sur mesure pour votre travail",
       title: "Transformez le travail d’Agent en vraies apps.",
