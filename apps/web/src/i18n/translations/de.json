@@ -8632,7 +8632,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Lass Agenten Aufgaben starten oder Chats auf einem anderen Computer fortsetzen, ohne Codes zu kopieren.",
   "54710037353ded19": ["Verbindung zu ", ["device"], " wird hergestellt…"],
   "54749e4dbf685fcb": "Verbinde neu…",
   "547d15c444d601ac": "Das Skript wurde gespeichert, aber diese Verbindung kann keine Tastenkürzel mehr ändern.",
@@ -9611,7 +9610,6 @@
   ],
   "5f92fd5ae0997594": "Thread-Übertragungen lesen",
   "5f9328ee267bd6f3": "Nächster Versuch",
-  "5f9569952e517eff": "Agenten-Übergabe & Delegierung",
   "5f99025eb98f010d": "Komprimieren",
   "5fa8c0a0aa63ccbb": "Diese Datei enthält zu viele Archiveinträge für die Vorschau.",
   "5fa8f1eec56e4cc5": ["Pushen & ", ["shortLabel"], " aus dem Standard-Branch erstellen?"],
@@ -9701,7 +9699,6 @@
   ],
   "605d6aca9ffe186e": ["Aufnahme für ", ["desktop"], " einrichten"],
   "605ded004a2d1c82": "macOS kann lokale Agenten und ihre Tools zum Speicherverbrauch von Bottega zählen.",
-  "6062bf907c3245c3": "Fernsteuerung deaktivieren?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Verhalten bei Folgenachrichten",
   "6073fdce618424d0": "Commit-SHA konnte nicht in die Zwischenablage kopiert werden.",
@@ -12980,7 +12977,7 @@
   "7ddf4a6c388df5f9": "Einzeln",
   "7de1163e87f29054": "Zeitüberschreitung des Relays beim Kontaktieren des Endpunkts der Umgebung.",
   "7de8abc5df9004cc": "Schließe einen Lauf in diesem Fork ab, bevor du ihn zurückführst",
-  "7de8d5a77f28b27d": "Fernsteuerung aktiviert",
+  "7de8d5a77f28b27d": "Fernsteuerung an",
   "7de91e99c8908488": "Öffne Einstellungen -> Versionskontrolle & Issues, um diesen Anbieter zu konfigurieren.",
   "7de9d2f24736adbc": "Vorschau-URL (optional)",
   "7df42b68a7c35187": ["Verbindung wird wiederhergestellt: ", ["error"]],
@@ -17368,7 +17365,6 @@
   "ac1779e153e2402e": "Nicht in Verwendung",
   "ac182180a73ea10e": "Sortieren & filtern",
   "ac242b57dbfa5259": "Geplante Aufgaben verwalten",
-  "ac245c4960cbf7c3": "Geräte, die diesen Computer verwenden, werden getrennt. Dieser Computer bleibt in Ihrem Konto angemeldet.",
   "ac28bbb4be426483": [["item"], " ist wieder an seinem Platz."],
   "ac298836b1483a1a": [
     "Bestätige auf",
@@ -17506,7 +17502,7 @@
   "ad619d52847bf4fb": "Der Ziel-Branch hat sich geändert. Aktualisieren und vor dem Mergen bestätigen.",
   "ad6392ce4488c5dc": "Vorhandene CLI verwenden",
   "ad678fb2019d377c": "Verbinde dich mit einem lokalen oder entfernten Bottega-Host, um Space zu nutzen. Base-Tabellen werden pro Projekt in lokalen SQLite-Datenbanken und Open Artifact-Werke lokal gespeichert; gelöschte Elemente wandern in den Papierkorb und können wiederhergestellt werden.",
-  "ad6893fdc254fd5a": "Fernsteuerung deaktiviert",
+  "ad6893fdc254fd5a": "Fernsteuerung aus",
   "ad68fc61081a248e": "Cloud-VM",
   "ad6907b318bff5ab": [
     "auf ",
@@ -19237,6 +19233,7 @@
   "bdad1a43dd00bd8f": "Änderungen",
   "bdb2a098bca0bcd6": "Issue-Details",
   "bdb2f1444e74c895": "Issue mit einem Thread verknüpfen",
+  "bdbb20fd9fb37108": "Um ihn wieder zu verwenden, aktivieren Sie die Fernsteuerung an jenem Computer.",
   "bdbb9f9945e2b8cf": "Vollbild beenden",
   "bdcdd717b7d6bdb4": "Befehl zum Entfernen",
   "bdce0ad68690fdc1": "Liest den Sitzungsverlauf und die Anmeldung, um Limits deinem Konto zuzuordnen und bei Anthropic deine Reset-Guthaben abzufragen.",
@@ -21192,7 +21189,6 @@
     " löschen? Die darin definierten Workflows können dann nicht mehr gestartet werden."
   ],
   "d06cdbf2d15062e4": "Wähle eine Uhrzeit.",
-  "d07123b1c3107dc0": "Fernsteuerung dieses Geräts deaktivieren",
   "d07e2b7e8fb4477a": "Die Datei konnte nicht geladen werden. Verbinde dich erneut und versuch es noch einmal.",
   "d08ccb18ce9f350f": "Die HTTP-Verbindung der Umgebung ist nicht bereit.",
   "d09775b3946ffc98": "Assembly",
@@ -24143,6 +24139,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Ihre Geräte können diesen Computer verwenden. Nach dem Deaktivieren können Sie die Fernsteuerung nur an jenem Computer wieder aktivieren.",
   "ed0208352abc7ead": "Schrift anwenden",
   "ed11c79aa6b8865d": "Aufwandsanzeige",
   "ed16b7112186fcee": "In deinen Agenten gefunden",

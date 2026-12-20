@@ -261,7 +261,7 @@ The `status` tool counts a pick by its cherry-pick line. So three picks that wer
 
 ### Features that are refused
 
-**Reporting to the maker.** Bottega deleted the product analytics (`apps/server/src/telemetry/`), the connection traces to the maker's tracing account (`packages/shared/src/relayTracing.ts`, `apps/server/src/cloud/relayTracing.ts`), the mobile crash and error reports (`expo-observe`, `infra/relay/src/mobileTelemetry/`), and the website trackers. An upstream commit that changes only these paths is refused. A commit that also changes other code is picked, and the calls into the deleted modules are left out; such a pick does not compile until they are.
+**Reporting to the maker.** Bottega deleted the product analytics (`apps/server/src/telemetry/`), the connection traces to the maker's tracing account (`packages/shared/src/relayTracing.ts`, `apps/server/src/cloud/relayTracing.ts`), and the mobile crash and error reports (`expo-observe`, `infra/relay/src/mobileTelemetry/`). This zero-telemetry restriction applies to the Bottega product (server, clients, and relay); the public marketing website is outside this restriction as described in [docs/bottega/privacy.md](docs/bottega/privacy.md). An upstream commit that changes only these paths is refused. A commit that also changes other code is picked, and the calls into the deleted modules are left out; such a pick does not compile until they are.
 
 | Commit       | Subject                                                                                                 |
 | ------------ | ------------------------------------------------------------------------------------------------------- |

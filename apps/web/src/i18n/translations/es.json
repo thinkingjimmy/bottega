@@ -8594,7 +8594,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Permite que los agentes inicien tareas o continúen chats en otra computadora sin copiar códigos.",
   "54710037353ded19": ["Conectando con ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconectando…",
   "547d15c444d601ac": "El script se guardó, pero esta conexión ya no puede cambiar los atajos de teclado.",
@@ -9582,7 +9581,6 @@
   ],
   "5f92fd5ae0997594": "Leer las transferencias de hilos",
   "5f9328ee267bd6f3": "Próximo reintento",
-  "5f9569952e517eff": "Traspaso y delegación de agentes",
   "5f99025eb98f010d": "Compactar",
   "5fa8c0a0aa63ccbb": "Este archivo contiene demasiadas entradas comprimidas para previsualizarlo.",
   "5fa8f1eec56e4cc5": ["¿Hacer push y crear ", ["shortLabel"], " desde la rama predeterminada?"],
@@ -9672,7 +9670,6 @@
   ],
   "605d6aca9ffe186e": ["Configurar la captura de ", ["desktop"]],
   "605ded004a2d1c82": "macOS puede incluir los agentes locales y sus herramientas en el consumo de memoria de Bottega.",
-  "6062bf907c3245c3": "¿Desactivar el control remoto?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Comportamiento de los seguimientos",
   "6073fdce618424d0": "No se pudo copiar el SHA del commit al portapapeles.",
@@ -12952,7 +12949,7 @@
   "7ddf4a6c388df5f9": "Individual",
   "7de1163e87f29054": "Se agotó el tiempo de espera del relay al contactar con el endpoint del entorno.",
   "7de8abc5df9004cc": "Completa una ejecución en esta bifurcación antes de fusionarla de vuelta",
-  "7de8d5a77f28b27d": "Control remoto activado",
+  "7de8d5a77f28b27d": "Remoto activado",
   "7de91e99c8908488": "Abre Ajustes -> Control de versiones e issues para configurar este proveedor.",
   "7de9d2f24736adbc": "URL de vista previa (opcional)",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
@@ -17342,7 +17339,6 @@
   "ac1779e153e2402e": "Sin usar",
   "ac182180a73ea10e": "Ordenar y filtrar",
   "ac242b57dbfa5259": "Gestionar tareas programadas",
-  "ac245c4960cbf7c3": "Los dispositivos que usan este equipo se desconectarán. Este equipo seguirá con la sesión iniciada en tu cuenta.",
   "ac28bbb4be426483": [["item"], " vuelve a su lugar."],
   "ac298836b1483a1a": [
     "Confirma en",
@@ -17473,7 +17469,7 @@
   "ad619d52847bf4fb": "La rama base cambió. Actualiza y confirma antes de fusionar.",
   "ad6392ce4488c5dc": "Usar la CLI existente",
   "ad678fb2019d377c": "Conéctate a un host local o remoto de Bottega para usar Espacio. Las tablas de Base se guardan por proyecto en bases SQLite locales y las creaciones de Open Artifact se guardan localmente; los elementos eliminados van a la papelera y pueden deshacerse.",
-  "ad6893fdc254fd5a": "Control remoto desactivado",
+  "ad6893fdc254fd5a": "Remoto desactivado",
   "ad68fc61081a248e": "VM en la nube",
   "ad6907b318bff5ab": [
     "en ",
@@ -19197,6 +19193,7 @@
   "bdad1a43dd00bd8f": "Cambios",
   "bdb2a098bca0bcd6": "Detalles de la incidencia",
   "bdb2f1444e74c895": "Vincular la issue a un hilo",
+  "bdbb20fd9fb37108": "Para volver a usarlo, activa el control remoto en ese equipo.",
   "bdbb9f9945e2b8cf": "Salir de pantalla completa",
   "bdcdd717b7d6bdb4": "Comando de eliminación",
   "bdce0ad68690fdc1": "Lee su historial de sesiones y su inicio de sesión para asociar los límites a tu cuenta y consultar a Anthropic tus créditos de reinicio.",
@@ -21154,7 +21151,6 @@
     "? Los flujos de trabajo que define ya no se podrán iniciar."
   ],
   "d06cdbf2d15062e4": "Elige una hora.",
-  "d07123b1c3107dc0": "Desactivar su control remoto",
   "d07e2b7e8fb4477a": "No se pudo cargar el archivo. Vuelve a conectarte e inténtalo de nuevo.",
   "d08ccb18ce9f350f": "La conexión HTTP del entorno no está lista.",
   "d09775b3946ffc98": "Assembly",
@@ -24094,6 +24090,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Tus dispositivos pueden usar este equipo. Una vez desactivado, solo puedes volver a activarlo en ese equipo.",
   "ed0208352abc7ead": "Aplicar fuente",
   "ed11c79aa6b8865d": "Visualización del esfuerzo",
   "ed16b7112186fcee": "Encontrados en tus agentes",

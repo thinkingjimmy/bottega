@@ -18,6 +18,11 @@ import { REPO } from "@/lib/release";
 
 export type SiteHeaderFeature = Pick<FeatureRecord, "slug" | "icon" | "label" | "menuCopy">;
 
+const HIDDEN_HEADER_FEATURES: ReadonlySet<FeatureRecord["slug"]> = new Set([
+  "apps",
+  "customizable",
+]);
+
 export function SiteHeader({
   locale,
   catalog,
@@ -27,13 +32,15 @@ export function SiteHeader({
   catalog: Pick<SiteCatalog, "nav"> & Partial<Pick<SiteCatalog, "download">>;
   features: readonly SiteHeaderFeature[];
 }) {
+  const visibleFeatures = features.filter((feature) => !HIDDEN_HEADER_FEATURES.has(feature.slug));
+
   return (
     <header className="site-header">
       <Link className="site-header-brand" href={localizedPath(locale, "/")} aria-label="Bottega">
         <BottegaWordmark decorative />
       </Link>
       <nav>
-        {/* 这一层是客户端的，只为了「点空白处收起」与 Esc；里面的四条仍是
+        {/* 这一层是客户端的，只为了「点空白处收起」与 Esc；里面的条目仍是
             服务端渲染的，catalog 不进客户端包。 */}
         <Disclosure className="nav-menu">
           <summary
@@ -49,7 +56,7 @@ export function SiteHeader({
           </summary>
           <div className="nav-menu-panel">
             <ul>
-              {features.map((feature) => (
+              {visibleFeatures.map((feature) => (
                 <li key={feature.slug}>
                   <Link href={localizedPath(locale, `/features/${feature.slug}/`)}>
                     <FeatureIcon feature={feature} />

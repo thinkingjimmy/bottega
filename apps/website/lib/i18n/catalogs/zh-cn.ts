@@ -79,10 +79,10 @@ export const zhCN = {
     },
     workflow: {
       title: ["从写需求、做设计，到验收上线，", "都在一个地方完成。"],
-      lede: "不用在文档、画布、模拟器和表格之间来回切换。需求、设计稿、验收截图和业务数据都放在同一个地方，AI 随时能读到全部内容，不会丢掉上下文。",
-      blogCta: "阅读博客：为什么 Bottega 要做 All-in-one",
+      lede: "不用在文档、画布、模拟器、Issue 和 PR 之间来回切换。需求、设计稿、验收截图、代码评审和业务数据都留在同一个地方，AI 随时能读到完整上下文。",
+      featureCta: "了解 All-in-one",
       showcase: {
-        ariaLabel: "产品开发 5 个步骤",
+        ariaLabel: "产品开发 6 个步骤",
         steps: {
           docs: {
             title: "写需求开发文档",
@@ -131,6 +131,16 @@ export const zhCN = {
             title: "做汇报与存数据",
             description:
               "反馈和进度存在本地 Base，换别的 Agent 也能接着读；要汇报时顺手生成评审 PPT。",
+          },
+          pr: {
+            title: "管 Issue 与审 PR",
+            description:
+              "从 Issue 直接拉起对话写代码，在聊天里查看 CI 检查与待处理评审，条件满足即可一键合并 PR。",
+            chatTitle: "处理 #148 离线流量提醒",
+            ask: "按 Issue #148 补上蜂窝网络超 30 MB 确认提示，改完顺手提 PR。",
+            trace1: "读取 GitHub Issue #148 约束并关联对话",
+            trace2: "推送 feat/offline-prompt 并打开 PR #242",
+            reply: "已提交 PR #242，CI 检查全部通过，有 2 条评审意见待处理：",
           },
         },
         docsPanel: {
@@ -204,6 +214,30 @@ export const zhCN = {
           slideBody:
             "进山断网也能顺畅看路线：离线缓存、设计稿与 5 态真机验收截图已直接同步进汇报。",
           slideMetrics: ["3 主流程已验", "2 异常态通过", "0 阻塞"],
+        },
+        prPanel: {
+          filesChanged: "4 个文件",
+          checksPassed: "所有检查均已通过",
+          unresolvedReviews: "2 条未解决评审",
+          openDetails: "打开详情",
+          cardAction: "处理评审",
+          squashMerge: "Squash 合并",
+          checkout: "检出",
+          updatedAgo: "4 分钟前更新",
+          tabSummary: "摘要",
+          tabGuide: "导览",
+          tabCode: "代码",
+          reviewersLabel: "审查者",
+          approved: "已批准",
+          labelsLabel: "标签",
+          descriptionLabel: "描述",
+          description: "蜂窝网络下缓存超 30 MB 路线包前弹出确认框，关联 {issue}。",
+          commentsHeading: "评论 (2)",
+          hiddenCount: "已隐藏 1 条",
+          commentAgo: "3 分钟前",
+          fixAction: "修复",
+          addToChat: "添加到聊天",
+          commentBody: "蜂窝切回 Wi-Fi 后未重置弹窗确认态，建议在网络监听变化时自动收起提示。",
         },
       },
       stages: {
@@ -301,6 +335,7 @@ export const zhCN = {
     agents: {
       title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅。"],
       lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。背后直接连你电脑里已登录的 Codex、Claude Code、Kimi Code 等官方 CLI，不用另买订阅，项目文件也始终留在你的电脑里。",
+      featureCta: "了解远程控制",
       showcase: {
         ariaLabel: "远程控制与多 Agent 能力",
         plansReelDescription:
@@ -312,10 +347,18 @@ export const zhCN = {
             description:
               "人在外面也能用手机发任务、看实时文件改动、批准本机命令；Bottega Connect 只负责转发传输，不对对话和项目文件做中心化存储。",
           },
+          sync: {
+            title: "手机看画布、控真机",
+            description:
+              "电脑上的 Canvas 画布同步到手机，随时切屏查看、点画面留批注；电脑跑着的 iOS 与 Android 真机模拟器，也能在手机上直接触控调试，操作实时回传本机。",
+            canvasHint: "Canvas 画布 · 单屏聚焦与批注同步",
+            deviceHint: "真机模拟器 · 实时画面与直接触控",
+          },
           plans: {
             title: "沿用已有 Agent 订阅",
             description:
               "直接登录你电脑里装好的 Codex、Claude Code、Kimi Code、OpenCode 等官方 CLI，或通过 ACP 接入更多 Agent，不用重复付费。",
+            blogLink: "为什么我同时订阅了多个 AI 套餐",
           },
           handoff: {
             title: "多 Agent 接力协作",
@@ -345,6 +388,16 @@ export const zhCN = {
           phoneReply: "已补上离线降级横幅与缓存海拔，14 项离线测试均在你的 Mac 上通过。",
           desktopReply:
             "已补上带缓存海拔和重试条的离线降级横幅，14 项离线测试均已在你的 Mac 本机通过。",
+        },
+        syncPanel: {
+          canvasTab: "Canvas 画布看评",
+          deviceTab: "真机模拟器触控",
+          mobileBoard2: "Trail · 画板 2 / 3",
+          mobileBoard3: "Saved · 画板 3 / 3",
+          commentTitle: "批注 #1",
+          commentSynced: "已同步到电脑",
+          commentText: "顶部补一行离线重试提示",
+          pcCommentSource: "手机画布批注 · Saved",
         },
       },
     },
@@ -509,7 +562,7 @@ export const zhCN = {
     title: "你的工作属于你自己。",
     introduction:
       "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
-    updated: "最后更新：2026-12-17",
+    updated: "最后更新：2026-12-19",
     sections: [
       {
         title: "我们不收集什么",
@@ -518,7 +571,6 @@ export const zhCN = {
           "不记录你做了什么、用了哪些功能、选了哪个模型。",
           "不上报崩溃和错误。",
           "不记录你、你的账号、设备或电脑的标识。",
-          "本网站没有统计脚本和追踪器。",
         ],
       },
       {
@@ -540,6 +592,16 @@ export const zhCN = {
           "Agent 反馈：你让 agent 报告 Bottega 的问题时，它会先在一张卡片里把报告给你看。你从卡片把它作为新的 GitHub issue 打开，并用自己的 GitHub 账号提交。报告不包含对话内容，其他人可以看到这个 issue。你可以在设置里关闭这个功能。",
           "地图：Base 的地图视图向 OpenFreeMap 请求屏幕上的区域。",
           "追踪导出：只发送到你自己在设置里填写的地址。",
+        ],
+      },
+      {
+        title: "官网统计",
+        paragraphs: [
+          "零遥测承诺覆盖 Bottega 产品本身。公开官网（www.getbottega.app）使用 Google Analytics 来统计页面访问与流量情况。",
+        ],
+        items: [
+          "Google Analytics 仅运行在公开营销页面，绝不会运行在 Bottega 桌面端、网页端或移动端应用内。",
+          "桌面端登录回跳页（www.getbottega.app/auth/desktop/）不加载 Google Analytics，登录回调参数不会发送给第三方脚本。",
         ],
       },
       {
@@ -707,6 +769,94 @@ export const zhCN = {
       label: "All-in-one",
       menuCopy: "多模型接力、全流程与手机遥控",
       deck: "接进你已订阅的各家 Agent，把写文档、画界面、真机调试、上线验收和手机遥控收在同一个软件里。上下文留在一个地方，你也不用来回切软件。",
+    },
+    "remote-control": {
+      metaTitle: "远程控制 — 离开工位，用手机和另一台电脑继续推进本机任务",
+      metaDescription:
+        "登录同一个 Bottega 账号即可自动互联。用手机派活、批准本机命令、双端同步查看 Canvas 画布与真机模拟器，文件与执行始终留在本机。",
+      label: "远程控制",
+      menuCopy: "手机审批命令，同步操作 Canvas 与真机模拟器",
+      title: "离开工位，用手机和另一台电脑继续推进本机任务。",
+      deck: "登录同一个 Bottega 账号即可自动互联。出门在外用手机派活、批准本机命令、同步看对话与 PR 进展，背后依然运行在你电脑已登录的 Agent CLI 与本地文件上。",
+      rows: {
+        bridge: {
+          title: "手机派活与命令审批，不等回到桌前",
+          body: "和 AI 干活，大半时间是电脑埋头跑几分钟、等你点一下确认。倒杯水、通勤路上或靠在沙发上，打开手机就能发任务、批准本机命令、看实时文件改动与单测结果。",
+        },
+        canvas: {
+          title: "电脑上的 Canvas 画布，手机上同样能看能评",
+          body: "设计方案不用等到回到工位再拍板。PC 端打开的 Canvas 多屏画布会实时同步到手机，并专门针对移动端做了单屏聚焦、手势缩放与底部切换适配，手机上的浏览与交互体验和 PC 保持一致。",
+          mobileSubtitle: "Saved · 画板 3 / 3",
+        },
+        device: {
+          title: "电脑跑着的真机模拟器，手机上直接触控调试",
+          body: "电脑里启动的 iOS 与 Android 模拟器不再只能守着显示器测。手机端专门适配了远程设备画面与悬浮控制栏，可直接触控操作，并支持返回主屏、多任务切换、刷新画面、iOS 旋转、Android 返回以及多台模拟器快速切换。",
+        },
+        relay: {
+          title: "Connect 仅做实时转发，文件始终留在本机",
+          body: "开启远程连接不需要把代码库或聊天记录上传云端托管。Bottega Connect 保护传输通信并经由隧道直达你的电脑，不对对话和项目文件做中心化存储；同局域网下自动优先直连，关闭 Connect 仍可纯本地运行。",
+        },
+      },
+      faq: {
+        title: "关于远程控制的常见问题",
+        subtitle: "全部答案直接展开，不用逐条点开查看。",
+        filterLabel: "按主题查看 FAQ",
+        allTab: "全部",
+        groups: [
+          {
+            id: "connection",
+            title: "连接与设备",
+            items: [
+              {
+                question: "需要配置公网 IP、端口映射或自建 VPN 吗？",
+                answer:
+                  "不需要。在电脑和手机上登录同一个 Bottega 账号即可自动组网。两台设备同处一个局域网时优先直连本机，出门切到 5G 或咖啡馆 Wi-Fi 时自动无感切到 Connect 隧道。",
+              },
+              {
+                question: "除了发消息和批命令，手机和平板还能做什么？",
+                answer:
+                  "支持发送语音笔记与排队消息调序；还可以在聊天卡片里直接审阅并合并 PR、查看和编辑 Base 表格、同步浏览 Canvas 画布与触控电脑运行的模拟器，以及通过安全回环隧道远程预览本机 localhost 网页。",
+              },
+            ],
+          },
+          {
+            id: "security",
+            title: "安全与隐私",
+            items: [
+              {
+                question: "中继会存储我的代码或聊天记录吗？",
+                answer:
+                  "不会。对话、代码和项目文件始终保存在你自己的电脑本地。Bottega Connect 保护传输中的通信、仅做实时转发，不对对话和项目文件做中心化存储；产品本身零遥测。",
+              },
+              {
+                question: "新设备连接怎么把关？手机遗失怎么办？",
+                answer:
+                  "每台设备持有独立 DPoP 身份密钥，可在设置里开启「新设备首次连接需本机审批」。手机遗失时，可在已联网的电脑上登出该设备以撤销其 Connect 会话及在线同账号主机权限；若有离线或不可写主机未完成撤销，请留意页面提示并在主机恢复在线后重试，独立手动配对会话也需在对应主机上单独撤销。",
+              },
+            ],
+          },
+          {
+            id: "plans",
+            title: "试用与方案",
+            items: [
+              {
+                question: "在自己电脑上使用需要付费吗？",
+                answer:
+                  "不用。在本地使用全部 Agent、App、Base 和编辑器永久免费。只要通过 Bottega Connect 让手机或其他设备连接到电脑，无论在家庭 Wi-Fi 还是移动网络下，都需要免费试用或年度方案。",
+              },
+              {
+                question: "一台电脑的「名额」怎么算？会暗中自动续费吗？",
+                answer:
+                  "名额只算允许外部连入的主机电脑，操控用的手机、iPad 和第二台电脑不占名额。桌面端登录即享 7 天 3 台主机免费试用（免绑卡）；Basic $30/年（1 台主机），Pro $50/年（3 台主机），付一次用一年，不自动扣款。",
+              },
+            ],
+          },
+        ],
+        contactTitle: "想了解多机名额与定价详情？",
+        contactDescription:
+          "查看 Free、Basic 与 Pro 完整名额拓扑图与常见问答，或随时写信联系我们。",
+        contactCta: "查看定价方案",
+      },
     },
     "review-ui": {
       metaTitle: "Review UI — 真实界面交互式离线验收地图",
@@ -947,6 +1097,18 @@ export const zhCN = {
             "所有 Base 表格、文档、画布和 PPT 都收在「创作空间」里，跨项目按整页缩略图一眼找到，点一下就能拉回对话继续改。",
           ],
           points: [],
+        },
+        {
+          title: "从 Issue 到合并 PR，不用切去浏览器。",
+          paragraphs: [
+            "不用在 GitHub、Linear、Jira 和聊天窗口之间来回复制链接。Bottega 把跨项目的 Issue 和 PR 直接收进工作台，你可以按项目和状态筛选待办，点开一条 Issue 就能关联对话交给 Agent 实现，也能在独立 Git worktree 里检出 PR，不打断手头正在改的分支。",
+            "Agent 提完 PR 后，聊天里会直接出现可展开的 PR 卡片：CI 检查进度、按优先级整理的待处理评审意见和变更统计一目了然。遇到报错或评审意见，点一下就能让 Agent 接着修；全部通过后，还可以按变更导览核对改动并直接完成合并。",
+          ],
+          points: [
+            "跨项目追踪 GitHub、GitLab、Linear 与 Jira 的 Issue 及关联对话",
+            "聊天内展开 PR 卡片查看检查与评审意见，一键修复或合并",
+            "支持变更导览、代码差异与独立 worktree 检出",
+          ],
         },
         {
           title: "离开工位，手机照样推进本机任务。",

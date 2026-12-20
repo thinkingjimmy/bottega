@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React, localized DemoData and SiteCatalog showcase copy, usePlayWhenSeen, shared icons, ProductThreadHeader, ProductComposerFrame, CanvasPanel/DevicePanel, and workflow panels.
- * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), WorkflowStepStage for single-step feature rows, WorkflowStepId, StageScaler, and useReducedMotion.
- * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked blog articles and the All-in-one feature page.
+ * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), WorkflowStepStage and WorkflowStepWindow for single-step feature rows, WorkflowStepId, StageScaler, and useReducedMotion.
+ * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked blog articles, All-in-one, and Remote Control feature pages.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -25,8 +25,18 @@ import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
 import { ProductComposerFrame } from "../../window/product-composer";
 import { ProductThreadHeader } from "../../window/product-window";
 import { HandoffElapsed } from "../figures/handoff-figure";
-import { CanvasPanel, DevicePanel } from "../stories/workspace/build-panels";
-import { WorkflowDataStack, WorkflowDocsPanel, WorkflowReviewPanel } from "./workflow-panels";
+import {
+  CanvasPanel,
+  DevicePanel,
+  type WorkspaceScreenId,
+} from "../stories/workspace/build-panels";
+import {
+  WorkflowDataStack,
+  WorkflowDocsPanel,
+  WorkflowPrCard,
+  WorkflowPrPanel,
+  WorkflowReviewPanel,
+} from "./workflow-panels";
 
 type ShowcaseCopy = SiteCatalog["home"]["workflow"]["showcase"];
 
@@ -55,16 +65,28 @@ const STEPS = [
   { id: "device", num: "03", agent: "codex", seconds: 222, artifactIcon: D.smartphone },
   { id: "review", num: "04", agent: "claude", seconds: 189, artifactIcon: D.shieldCheck },
   { id: "data", num: "05" },
+  { id: "pr", num: "06", agent: "codex", seconds: 168 },
 ] as const;
 
 type ChatStep = Extract<(typeof STEPS)[number], { agent: AgentId }>;
 export type WorkflowStepId = (typeof STEPS)[number]["id"];
+
+type WorkflowStepWindowOptions = {
+  minimalCanvas?: boolean;
+  windowClassName?: string;
+  canvasSelectedScreen?: WorkspaceScreenId;
+  canvasCommentPin?: { screen: WorkspaceScreenId; badge: string };
+  chatExtra?: ReactNode;
+  deviceScreen?: WorkspaceScreenId;
+  deviceTouchEchoLeft?: string;
+};
 
 function renderWorkflowStep(
   step: (typeof STEPS)[number],
   copy: ShowcaseCopy,
   demo: DemoData,
   locale: Locale,
+  options?: WorkflowStepWindowOptions,
 ): ReactNode {
   if (step.id === "data") {
     return <WorkflowDataStack copy={copy.dataPanel} />;
@@ -74,21 +96,75 @@ function renderWorkflowStep(
   if (step.id === "docs") {
     panel = <WorkflowDocsPanel copy={copy.docsPanel} />;
   } else if (step.id === "canvas") {
-    panel = <CanvasPanel demo={demo} />;
+    panel = (
+      <CanvasPanel
+        demo={demo}
+        minimal={options?.minimalCanvas}
+        selectedScreen={options?.canvasSelectedScreen}
+        commentPin={options?.canvasCommentPin}
+      />
+    );
   } else if (step.id === "device") {
-    panel = <DevicePanel />;
-  } else {
+    panel = (
+      <DevicePanel screen={options?.deviceScreen} touchEchoLeft={options?.deviceTouchEchoLeft} />
+    );
+  } else if (step.id === "review") {
     panel = <WorkflowReviewPanel copy={copy.reviewPanel} />;
+  } else {
+    panel = <WorkflowPrPanel copy={copy.prPanel} />;
   }
 
   return (
-    <div className="window wf-window">
+    <div
+      className={
+        options?.windowClassName
+          ? `window wf-window ${options.windowClassName}`
+          : "window wf-window"
+      }
+    >
       <div className="win-workspace wf-workspace">
-        <WorkflowChat demo={demo} locale={locale} step={step} copy={copy.steps[step.id]} />
+        <WorkflowChat
+          demo={demo}
+          locale={locale}
+          step={step}
+          copy={copy.steps[step.id]}
+          prPanel={step.id === "pr" ? copy.prPanel : undefined}
+          chatExtra={options?.chatExtra}
+        />
         <div className="ws-panel wf-panel">{panel}</div>
       </div>
     </div>
   );
+}
+
+export function WorkflowStepWindow({
+  stepId,
+  copy,
+  demo,
+  locale,
+  minimalCanvas,
+  windowClassName,
+  canvasSelectedScreen,
+  canvasCommentPin,
+  chatExtra,
+  deviceScreen,
+  deviceTouchEchoLeft,
+}: {
+  stepId: Exclude<WorkflowStepId, "data">;
+  copy: ShowcaseCopy;
+  demo: DemoData;
+  locale: Locale;
+} & WorkflowStepWindowOptions) {
+  const step = STEPS.find((candidate) => candidate.id === stepId) ?? STEPS[0];
+  return renderWorkflowStep(step, copy, demo, locale, {
+    minimalCanvas,
+    windowClassName,
+    canvasSelectedScreen,
+    canvasCommentPin,
+    chatExtra,
+    deviceScreen,
+    deviceTouchEchoLeft,
+  });
 }
 
 export function WorkflowStepStage({
@@ -115,14 +191,19 @@ function WorkflowChat({
   locale,
   step,
   copy,
+  prPanel,
+  chatExtra,
 }: {
   demo: DemoData;
   locale: Locale;
   step: ChatStep;
   copy: ShowcaseCopy["steps"][ChatStep["id"]];
+  prPanel?: ShowcaseCopy["prPanel"];
+  chatExtra?: ReactNode;
 }) {
   const { chrome } = demo.copy;
   const [beforeDuration, afterDuration] = chrome.workedFor.split("{duration}");
+  const artifactTitle = "artifact" in copy ? copy.artifact : null;
 
   return (
     <div className="win-main wf-chat" aria-hidden="true">
@@ -141,7 +222,7 @@ function WorkflowChat({
           </span>
         }
       />
-      <div className="chat wf-chat-body">
+      <div className={prPanel ? "chat wf-chat-body wf-chat-body--pr" : "chat wf-chat-body"}>
         <div className="bubble">{copy.ask}</div>
         <div className="turn">
           <span className="worked">
@@ -159,14 +240,18 @@ function WorkflowChat({
             <span>{copy.trace2}</span>
           </div>
         </div>
-        <div className="transcript-artifact wf-chat-artifact">
-          <Stroke d={step.artifactIcon} size={14} width={1.8} />
-          <span>{copy.artifact}</span>
-          <Stroke d={D.arrowUpRight} size={13} width={1.8} />
-        </div>
+        {"artifactIcon" in step && artifactTitle ? (
+          <div className="transcript-artifact wf-chat-artifact">
+            <Stroke d={step.artifactIcon} size={14} width={1.8} />
+            <span>{artifactTitle}</span>
+            <Stroke d={D.arrowUpRight} size={13} width={1.8} />
+          </div>
+        ) : null}
         <div className="reply">
           <p>{copy.reply}</p>
         </div>
+        {chatExtra}
+        {prPanel ? <WorkflowPrCard copy={prPanel} /> : null}
       </div>
       <ProductComposerFrame
         placeholder={chrome.askAnything}

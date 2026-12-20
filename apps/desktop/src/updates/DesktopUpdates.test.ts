@@ -327,6 +327,77 @@ describe("DesktopUpdates", () => {
     }).pipe(Effect.provide(TestClock.layer()));
   });
 
+  // bottega: A failed background check should not alert the user before its retry.
+  it.effect("reports a background check failure only if the retry also fails", () => {
+    const cause = new Error("net::ERR_CONNECTION_CLOSED");
+    let online = false;
+    const harness = makeHarness({
+      checkForUpdates: Effect.suspend(() => {
+        if (online) return Effect.sync(() => harness.emit("update-not-available"));
+        harness.emit("error", cause);
+        return Effect.fail(
+          new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({ channel: "latest", cause }),
+        );
+      }),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        const initial = yield* updates.getState;
+        yield* TestClock.adjust("15 seconds");
+        assert.equal(harness.checkCount(), 1);
+        assert.deepEqual(yield* updates.getState, initial);
+
+        online = true;
+        yield* TestClock.adjust("2 minutes");
+        const current = yield* updates.getState;
+        assert.equal(current.status, "up-to-date");
+        assert.isFalse(harness.sentStates.some((state) => state.status === "error"));
+
+        online = false;
+        harness.emit("resume");
+        yield* TestClock.adjust("15 seconds");
+        assert.deepEqual(yield* updates.getState, current);
+        yield* TestClock.adjust("2 minutes");
+        const failed = yield* updates.getState;
+        assert.equal(failed.status, "error");
+        assert.equal(failed.errorContext, "check");
+        assert.equal(harness.checkCount(), 4);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  // bottega: A quiet poll leaves the manual check button enabled.
+  it.effect("honors a manual check while the background request is still running", () => {
+    const release = Deferred.makeUnsafe<void>();
+    const failure = new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({
+      channel: "latest",
+      cause: new Error("net::ERR_CONNECTION_CLOSED"),
+    });
+    const harness = makeHarness({
+      checkForUpdates: Deferred.await(release).pipe(Effect.andThen(Effect.fail(failure))),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        yield* TestClock.adjust("15 seconds");
+        assert.isTrue(yield* updates.isActionActive);
+        const manual = yield* updates.check("web-ui").pipe(Effect.forkScoped);
+        yield* flushCallbacks;
+        assert.equal((yield* updates.getState).status, "checking");
+        yield* Deferred.succeed(release, undefined);
+        const result = yield* Fiber.join(manual);
+        assert.isTrue(result.checked);
+        assert.equal(result.state.errorContext, "check");
+        assert.equal(harness.checkCount(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("keeps an offered update and retries once when a poll fails", () => {
     let online = true;
     const harness = makeHarness({

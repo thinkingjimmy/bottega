@@ -1,0 +1,560 @@
+/**
+ * [INPUT]: Uses site theme tokens (--app-*, --ink, --ink-2, --green, --line), shared .aio-row/.wf-stage/.wf-window/.ws-device/.artifact-canvas rules, and .pricing-faq styles.
+ * [OUTPUT]: Styles RemoteControlFeatureArticle's centered copy rail and synchronized Desktop + Mobile Canvas/Device stages scaled inside StageScaler.
+ * [POS]: Dedicated presentation layer for /features/remote-control/, imported in app/globals.css after all-in-one-feature.css.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Centered editorial left copy rail (matches Option B design) ── */
+.rc-copy {
+  justify-content: center;
+  padding: 48px 28px 48px var(--edge);
+}
+
+.rc-copy h2 {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+}
+
+.rc-copy > p {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.66;
+  color: var(--ink-2);
+}
+
+/* ── Synchronized Desktop + Mobile stage (860×492 natural box) ──── */
+.rc-sync-stage {
+  display: grid;
+  grid-template-columns: 598px 44px 218px;
+  align-items: center;
+  width: 860px;
+  height: 492px;
+  color: var(--app-fg);
+}
+
+/* Compact homepage WorkflowWindow proportion inside the dual-device stage */
+.rc-sync-win {
+  width: 598px;
+  height: 488px;
+}
+
+.rc-sync-win .wf-chat {
+  flex: 0 0 226px;
+}
+
+.rc-sync-win .wf-chat .win-head {
+  height: 36px;
+  padding-inline: 10px;
+}
+
+.rc-sync-win .wf-chat .win-title {
+  font-size: 11.5px;
+}
+
+.rc-sync-win .wf-traffic {
+  gap: 5px;
+  margin-inline-end: 4px;
+}
+
+.rc-sync-win .wf-traffic i {
+  width: 8.5px;
+  height: 8.5px;
+}
+
+.rc-sync-win .wf-chat-body {
+  padding: 8px 12px 4px;
+  gap: 9px;
+  font-size: 11px;
+  line-height: 1.48;
+}
+
+.rc-sync-win .wf-chat-body .bubble {
+  max-width: 90%;
+  padding: 7px 9px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  line-height: 1.46;
+}
+
+.rc-sync-win .wf-chat-body .worked {
+  padding-bottom: 5px;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.rc-sync-win .wf-chat-traces {
+  padding-top: 6px;
+  gap: 3px;
+  font-size: 9.5px;
+  line-height: 1.42;
+}
+
+.rc-sync-win .wf-chat-artifact {
+  padding: 5px 7.5px;
+  gap: 5px;
+  border-radius: 6.5px;
+  font-size: 10px;
+}
+
+.rc-sync-win .wf-chat-body .reply {
+  font-size: 10.5px;
+  line-height: 1.48;
+}
+
+.rc-sync-win .wf-chat .composer {
+  --composer-gutter: 10px;
+
+  min-height: 68px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+}
+
+.rc-sync-win .wf-chat .composer-field {
+  padding: 9px 11px 2px;
+  font-size: 11px;
+}
+
+.rc-sync-win .wf-chat .composer-tools {
+  padding: 0 6px 6px;
+  gap: 2px;
+}
+
+.rc-sync-win .wf-chat .tool-round {
+  width: 22px;
+  height: 22px;
+}
+
+.rc-sync-win .wf-composer-model {
+  height: 22px;
+  padding-inline: 5px;
+  gap: 4px;
+  font-size: 10.5px;
+}
+
+.rc-sync-win .wf-chat .send {
+  width: 23px;
+  height: 23px;
+}
+
+/* Compact CanvasPanel inside .rc-sync-win */
+.rc-sync-win .artifact-head {
+  height: 34px;
+  padding-inline: 9px;
+}
+
+.rc-sync-win .artifact-editor-title .win-title {
+  font-size: 11.5px;
+}
+
+.rc-sync-win .artifact-canvas[data-minimal] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.rc-sync-win .artifact-page-picker,
+.rc-sync-win .artifact-toolbar {
+  margin: 7px;
+  border-radius: 8px;
+}
+
+.rc-sync-win .artifact-control {
+  min-height: 26px;
+  padding: 3px 7px;
+  gap: 4px;
+  font-size: 10.5px;
+}
+
+.rc-sync-win .wf-canvas-boards {
+  gap: 11px;
+  padding: 4px 12px 16px;
+}
+
+.rc-sync-win .wf-canvas-board {
+  width: 96px;
+}
+
+.rc-sync-win .ws-board figcaption {
+  margin-block-end: 4px;
+  font-size: 10px;
+}
+
+/* Compact DevicePanel inside .rc-sync-win */
+.rc-sync-win .ws-device {
+  padding-inline-end: 42px;
+  padding-block-end: 14px;
+}
+
+.rc-sync-win .ws-phone {
+  width: 168px;
+  padding: 8px;
+  border-radius: 36px;
+}
+
+.rc-sync-win .ws-phone img {
+  border-radius: 28px;
+}
+
+.rc-sync-win .ws-island {
+  top: 15px;
+  width: 48px;
+  height: 13px;
+}
+
+.rc-sync-win .ws-rail {
+  right: 9px;
+  padding: 6px;
+}
+
+.rc-sync-win .ws-rail-group {
+  gap: 3px;
+}
+
+.rc-sync-win .ws-rail-group:not([data-first]) {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.rc-sync-win .ws-rail-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.rc-sync-win .ws-rail-btn svg {
+  width: 12.5px;
+  height: 12.5px;
+}
+
+.rc-sync-win .ws-device-name {
+  right: 44px;
+  bottom: 11px;
+  font-size: 10.5px;
+}
+
+/* ── Center bidirectional sync indicator ────────────────────────── */
+.rc-sync-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rc-sync-arrow {
+  width: 34px;
+  height: 22px;
+}
+
+.rc-sync-line--fwd {
+  stroke: var(--app-ok-fg);
+}
+
+.rc-sync-line--ret {
+  stroke: color-mix(in srgb, var(--ink) 52%, transparent);
+}
+
+/* ── Right: Mobile-Adapted Phone Frame (matches .ra-phone shell) ── */
+.rc-phone {
+  width: 218px;
+  height: 468px;
+  padding: 4px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #4a4a4d, #2b2b2e 45%, #3a3a3d);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 28%),
+    0 0 0 1px rgb(0 0 0 / 28%),
+    0 2px 6px rgb(0 0 0 / 20%),
+    0 38px 66px -26px rgb(0 0 0 / 56%);
+}
+
+.rc-phone-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 30px;
+  background: var(--app-bg);
+  color: var(--app-fg);
+}
+
+.rc-phone-screen--device {
+  background: var(--app-sidebar);
+}
+
+/* Mobile Canvas header + dot-grid surface */
+.rc-mob-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 13px 10px 8px;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+
+.rc-mob-circle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--app-bg);
+  color: var(--app-fg);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+}
+
+[data-theme="dark"] .rc-mob-circle {
+  background: var(--app-accent);
+}
+
+.rc-mob-titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: center;
+}
+
+.rc-mob-title {
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--app-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-mob-sub {
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.25;
+  color: var(--app-muted-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-mob-canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 14px 12px 12px;
+  overflow: hidden;
+  background: radial-gradient(
+      color-mix(in srgb, var(--app-fg) 14%, transparent) 0.8px,
+      transparent 0.8px
+    )
+    0 0 / 16px 16px light-dark(#f1f1ef, #1e1e1e);
+}
+
+.rc-mob-board {
+  width: 138px;
+  margin: 6px 0 0;
+}
+
+.rc-mob-board figcaption {
+  margin-block-end: 5px;
+  font-size: 9.5px;
+  line-height: 1.3;
+  color: var(--app-muted-fg);
+}
+
+.rc-mob-board img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+  outline: 1.5px solid var(--app-info-fg);
+  outline-offset: 2.5px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 8%),
+    0 8px 20px -10px rgb(0 0 0 / 28%);
+}
+
+.rc-mob-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--app-border);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--app-bg) 86%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  font-size: 9.5px;
+  color: var(--app-muted-fg);
+}
+
+.rc-mob-switcher span {
+  padding: 3px 7px;
+  border-radius: 9999px;
+}
+
+.rc-mob-switcher .is-active {
+  background: var(--app-accent);
+  color: var(--app-fg);
+  font-weight: 600;
+}
+
+/* Mobile Device floating glass bar + live stream + horizontal rail */
+.rc-mob-device-top {
+  flex: none;
+  padding: 12px 9px 6px;
+}
+
+.rc-mob-glass-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--app-bg) 84%, transparent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 7%);
+}
+
+.rc-mob-close,
+.rc-mob-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+}
+
+.rc-mob-close {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
+.rc-mob-more {
+  color: var(--app-muted-fg);
+}
+
+.rc-mob-device-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--app-fg);
+}
+
+.rc-mob-device-label > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-mob-live-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--app-ok-fg);
+}
+
+.rc-mob-device-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 6px 14px 8px;
+  overflow: hidden;
+}
+
+.rc-mob-stream {
+  width: 148px;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 14px 28px -14px rgb(0 0 0 / 32%);
+}
+
+.rc-mob-stream img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rc-mob-rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--app-bg) 84%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 7%);
+}
+
+.rc-mob-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  color: var(--app-muted-fg);
+}
+
+.rc-mob-rail-btn.is-on {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
+.rc-mob-rail-sep {
+  width: 1px;
+  height: 12px;
+  margin: 0 2px;
+  background: var(--app-border);
+}
+
+.rc-mob-home-bar {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 5px 0 6px;
+  background: var(--app-bg);
+}
+
+.rc-mob-home-bar--device {
+  padding-top: 3px;
+  background: transparent;
+}
+
+.rc-mob-home-pill {
+  width: 74px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--app-fg);
+  opacity: 0.82;
+}
+
+@media (max-width: 1024px) {
+  .rc-copy {
+    padding: 36px var(--edge) 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .rc-copy {
+    padding: 32px var(--edge) 24px;
+  }
+
+  .rc-copy h2 {
+    font-size: 24px;
+  }
+}

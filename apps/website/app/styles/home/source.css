@@ -1,23 +1,9 @@
 /**
- * [INPUT]: Uses --ground, --card, --line, --line-2, the --ink scale, --green, --app-accent, --app-sidebar, --app-shadow, and the mono stack from ../tokens.css plus the shared .wf-* accordion grammar from ./workflow-showcase.css.
- * [OUTPUT]: Styles TrustSection's header with single right-aligned GitHub CTA, the 2-step open-source & Connect tunnel showcase, the floating verification terminal, and the minimal 3-node Connect tunnel pass-through flow.
+ * [INPUT]: Uses --ground, --card, --line, --line-2, the --ink scale, --green, --app-accent, --app-sidebar, --app-shadow, and the mono stack from ../tokens.css, shared header CTA grammar from ./sections.css, and the .wf-* accordion grammar from ./workflow-showcase.css.
+ * [OUTPUT]: Styles TrustSection's 2-step open-source & Connect tunnel showcase, the floating verification terminal, and the minimal 3-node Connect tunnel pass-through flow.
  * [POS]: Home-only presentation for components/home/trust-section.tsx and components/home/trust/trust-showcase.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-
-/* ── Section header: editorial title + lede on left, single GitHub CTA on right ── */
-.trust-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 28px;
-}
-
-.trust-intro {
-  flex: 1 1 560px;
-  min-width: 0;
-}
 
 .trust-body {
   gap: 12px;
@@ -50,36 +36,6 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-/* ── Repository CTA button ─────────────────────────────────────────────────────── */
-.trust-github {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 40px;
-  margin-inline-start: auto;
-  padding: 0 18px;
-  border-radius: 8px;
-  background: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ground);
-  transition: background 140ms ease;
-}
-
-.trust-github:hover {
-  background: var(--ink-2);
-}
-
-.trust-github svg:last-child {
-  transition: transform 140ms ease;
-}
-
-.trust-github:hover svg:last-child {
-  transform: translate(1.5px, -1.5px);
 }
 
 /* ── Step 01: Open-source & zero-telemetry terminal window ─────────────────────── */

@@ -1,13 +1,13 @@
 /**
- * [INPUT]: Uses theme and platform pre-paint scripts, the local Caveat asset, and one locale.
- * [OUTPUT]: Exports SiteDocument, the shared HTML root for English and prefixed locale route trees
- * [POS]: Multi-root-layout document boundary that guarantees a build-time-correct html lang and owns the one webfont the site loads
+ * [INPUT]: Uses theme/platform pre-paint scripts, optional Google Tag scripts, the local Caveat asset, and one locale.
+ * [OUTPUT]: Exports SiteDocument, the shared HTML root for English, prefixed locale, and tracker-free auth route trees
+ * [POS]: Multi-root-layout document boundary that guarantees a build-time-correct html lang, owns the one webfont, and scopes website analytics
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import localFont from "next/font/local";
 import type { Locale } from "@/lib/i18n/locale";
-import { PLATFORM_BOOT, THEME_BOOT } from "./boot";
+import { GOOGLE_TAG_BOOT, GOOGLE_TAG_SRC, PLATFORM_BOOT, THEME_BOOT } from "./boot";
 import { ThemeRuntime } from "./theme";
 
 const caveat = localFont({
@@ -17,7 +17,15 @@ const caveat = localFont({
   variable: "--font-caveat",
 });
 
-export function SiteDocument({ children, locale }: { children: React.ReactNode; locale: Locale }) {
+export function SiteDocument({
+  children,
+  locale,
+  analytics = true,
+}: {
+  children: React.ReactNode;
+  locale: Locale;
+  analytics?: boolean;
+}) {
   return (
     <html
       lang={locale}
@@ -29,6 +37,12 @@ export function SiteDocument({ children, locale }: { children: React.ReactNode; 
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + PLATFORM_BOOT }} />
+        {analytics ? (
+          <>
+            <script async src={GOOGLE_TAG_SRC} />
+            <script dangerouslySetInnerHTML={{ __html: GOOGLE_TAG_BOOT }} />
+          </>
+        ) : null}
       </head>
       <body>
         <ThemeRuntime />

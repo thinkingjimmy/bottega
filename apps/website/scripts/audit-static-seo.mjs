@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses the completed static export, canonical site identity, locale paths, and the public release snapshot
- * [OUTPUT]: Fails on crawler, metadata, social image, component license, release/download parity, sitemap alternate, or internal link regressions
+ * [INPUT]: Uses the completed static export, shared Google Tag constants, canonical site identity, locale paths, and the public release snapshot
+ * [OUTPUT]: Fails on crawler, metadata, analytics scoping, social image, component license, release/download parity, sitemap alternate, or internal link regressions
  * [POS]: Post-build SEO gate over the actual HTML and assets delivered to crawlers
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GOOGLE_TAG_BOOT, GOOGLE_TAG_SRC } from "../components/boot.ts";
 import { LOCALES, localizedPath, stripLocale } from "../lib/i18n/locale.ts";
 import { SITE_URL, SOCIAL_IMAGE, absoluteUrl } from "../lib/seo/site.ts";
 import {
@@ -115,6 +116,12 @@ for (const [index, url] of locations.entries()) {
   );
   assert.match(meta("googlebot"), /max-image-preview:large/, `${url}: large image previews`);
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1, `${url}: expected one primary heading`);
+  const headScripts = tags(head, "script");
+  assert.ok(
+    headScripts.some((tag) => tag.src === GOOGLE_TAG_SRC),
+    `${url}: missing Google Tag script`,
+  );
+  assert.ok(head.includes(GOOGLE_TAG_BOOT), `${url}: missing Google Tag bootstrap`);
 
   const image = meta("og:image");
   assert.ok(
@@ -216,6 +223,17 @@ const notFound = read("404.html");
 assert.ok(
   tags(notFound, "meta").some((tag) => tag.name === "robots" && tag.content.includes("noindex")),
   "404: must not be indexed",
+);
+const desktopAuthReturn = read("auth/desktop/index.html");
+assert.ok(
+  !desktopAuthReturn.includes("googletagmanager.com") && !desktopAuthReturn.includes("dataLayer"),
+  "auth/desktop: must not load analytics scripts",
+);
+assert.ok(
+  tags(desktopAuthReturn, "meta").some(
+    (tag) => tag.name === "referrer" && tag.content === "no-referrer",
+  ),
+  "auth/desktop: must suppress referrer leaks",
 );
 
 console.log(

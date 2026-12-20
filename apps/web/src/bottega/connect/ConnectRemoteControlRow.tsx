@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The host's remote control state, its busy and denial states, and the on/off handlers.
- * [OUTPUT]: The Remote control row with its turn-off confirmation, self-contained so the host card and the no-devices view share it.
+ * [INPUT]: The remote control state, its busy and denial states, the row's subject, and the on/off handlers.
+ * [OUTPUT]: The Remote control switch row for this computer (no confirmation) and for another computer (with its turn-off confirmation), shared by the host card, peer cards, and the no-devices view.
  * [POS]: Bottega Connect remote control switch row.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,6 +10,8 @@ import { useState } from "react";
 
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
 import { Switch } from "~/components/ui/switch";
+import { toastManager } from "~/components/ui/toast";
+import { cn } from "~/lib/utils";
 
 export function ConnectRemoteControlRow({
   state,
@@ -18,57 +20,126 @@ export function ConnectRemoteControlRow({
   onTurnOn,
   onTurnOff,
   hostControllerOnly = false,
+  variant = "standalone",
+  subject = "this-computer",
+  peerName,
+  pending = null,
 }: {
   readonly state: "on" | "off";
   readonly busy: boolean;
   readonly unavailableReason: string | null;
-  readonly onTurnOn: () => void;
+  readonly onTurnOn?: (() => void) | undefined;
   readonly onTurnOff: () => Promise<boolean>;
   readonly hostControllerOnly?: boolean;
+  /** "panel" reads as one list with the delegation rows below it; "standalone" is the loose card row. */
+  readonly variant?: "panel" | "standalone";
+  /** This computer turns off without a confirmation; another computer confirms first and cannot be turned back on from here. */
+  readonly subject?: "this-computer" | "other-computer";
+  /** Another computer's name, for its turn-off confirmation title. */
+  readonly peerName?: string | undefined;
+  /** The operation the user asked for, kept by the account so a remount cannot rename it. */
+  readonly pending?: "on" | "off" | null | undefined;
 }) {
   const gt = useGT();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const otherComputer = subject === "other-computer";
+  const busyOperation = busy ? (pending ?? (state === "on" ? "off" : "on")) : null;
+
+  const description = hostControllerOnly ? (
+    <T>This computer only controls other computers.</T>
+  ) : unavailableReason !== null ? (
+    unavailableReason
+  ) : busyOperation !== null ? (
+    busyOperation === "off" ? (
+      <T>Turning off…</T>
+    ) : (
+      <T>Turning on…</T>
+    )
+  ) : otherComputer ? (
+    state === "on" ? (
+      <T>
+        Your devices can use this computer. Once off, you can only turn it back on at that computer.
+      </T>
+    ) : (
+      <T>To use it again, turn remote control on at that computer.</T>
+    )
+  ) : state === "on" ? (
+    <T>Your phone, tablet, and other computers can use this computer.</T>
+  ) : (
+    <T>When on, your phone, tablet, and other computers can use this computer.</T>
+  );
+
+  const handleSwitchOff = () => {
+    if (otherComputer) {
+      setConfirmation({
+        title: gt`Turn off remote control for ${{ device: peerName ?? "" }}?`,
+        description: gt`Your devices will no longer be able to use it. It stays signed in to your account. To turn remote control back on, use that computer.`,
+        action: gt`Turn off`,
+        destructive: true,
+        run: async () => {
+          // The handler reports the failure in a toast; the dialog closes either way.
+          await onTurnOff();
+          return true;
+        },
+      });
+      return;
+    }
+    // This computer turns off in one click: the row reads "Turning off…" through `busy`,
+    // and a failure surfaces as a toast rather than behind a dialog.
+    void onTurnOff().then((ok) => {
+      if (!ok) {
+        toastManager.add({
+          type: "error",
+          title: gt`Could not turn off remote control.`,
+        });
+      }
+    });
+  };
 
   return (
     <>
-      <div id="remote-control" className="flex items-center justify-between gap-4 px-4 pt-0.5 pb-4">
+      <div
+        id="remote-control"
+        className={cn(
+          "flex items-center justify-between gap-4 px-4 pb-4",
+          variant === "panel" ? "pt-3" : "pt-0.5",
+        )}
+      >
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-foreground">
+          <p
+            className={cn(
+              "font-semibold text-foreground",
+              variant === "panel" ? "text-xs" : "text-sm",
+            )}
+          >
             <T>Remote control</T>
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {hostControllerOnly ? (
-              <T>This computer only controls other computers.</T>
-            ) : unavailableReason !== null ? (
-              unavailableReason
-            ) : busy ? (
-              state === "on" ? (
-                <T>Turning off…</T>
-              ) : (
-                <T>Turning on…</T>
-              )
-            ) : state === "on" ? (
-              <T>Your phone, tablet, and other computers can use this computer.</T>
-            ) : (
-              <T>When on, your phone, tablet, and other computers can use this computer.</T>
+          <p
+            className={cn(
+              "mt-0.5 text-xs text-muted-foreground",
+              variant === "panel" && "leading-relaxed",
             )}
+          >
+            {description}
           </p>
         </div>
         <Switch
           aria-label={gt`Remote control`}
-          checked={state === "on" && !hostControllerOnly}
-          disabled={hostControllerOnly || busy || unavailableReason !== null}
+          checked={
+            (busyOperation !== null ? busyOperation === "on" : state === "on") &&
+            !hostControllerOnly
+          }
+          disabled={
+            hostControllerOnly ||
+            busy ||
+            unavailableReason !== null ||
+            (otherComputer && state === "off")
+          }
           onCheckedChange={(next) => {
             if (next) {
-              onTurnOn();
+              onTurnOn?.();
             } else {
-              setConfirmation({
-                title: gt`Turn off remote control?`,
-                description: gt`Devices using this computer will disconnect. This computer stays signed in to your account.`,
-                action: gt`Turn off`,
-                destructive: true,
-                run: () => onTurnOff(),
-              });
+              handleSwitchOff();
             }
           }}
         />

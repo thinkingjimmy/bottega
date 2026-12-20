@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React state/timers, next/image, localized SiteCatalog trust showcase copy, usePlayWhenSeen, shared icons, and TerminalFigure.
- * [OUTPUT]: Exports TrustShowcase, the 2-step split autoplay accordion pairing open-source terminal verification with the minimal Connect tunnel pass-through diagram.
- * [POS]: Core interactive showcase rendered inside TrustSection on the homepage, sharing the 368px rail axis with WorkflowShowcase and RemoteAgentsShowcase.
+ * [OUTPUT]: Exports TrustShowcase and RelayFlowPanel, pairing open-source terminal verification with the minimal Connect tunnel pass-through diagram.
+ * [POS]: Core interactive showcase rendered inside TrustSection on the homepage, with RelayFlowPanel also reused by RemoteControlFeatureArticle.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -42,7 +42,7 @@ function getReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
-function RelayFlowPanel({ copy }: { copy: TrustShowcaseCopy["relayPanel"] }) {
+export function RelayFlowPanel({ copy }: { copy: TrustShowcaseCopy["relayPanel"] }) {
   return (
     <div className="trust-relay">
       <div className="trust-relay-grid">

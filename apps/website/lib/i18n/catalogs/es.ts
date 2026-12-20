@@ -82,10 +82,10 @@ export const es = {
     },
     workflow: {
       title: ["Planifica, diseña y valida.", "Todo en un mismo lugar."],
-      lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores y tablas. Tus especificaciones, pantallas, capturas y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
-      blogCta: "Leer el blog: Por qué Bottega apuesta por el todo en uno",
+      lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores, issues y PRs. Tus especificaciones, pantallas, capturas, revisiones de código y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
+      featureCta: "Explorar All-in-one",
       showcase: {
-        ariaLabel: "Cinco etapas de desarrollo de producto",
+        ariaLabel: "Seis etapas de desarrollo de producto",
         steps: {
           docs: {
             title: "Escribir especificaciones",
@@ -139,6 +139,17 @@ export const es = {
             title: "Presentaciones y datos",
             description:
               "Guarda notas y estado en tablas locales de Base que cualquier Agente puede leer, y arma presentaciones en minutos.",
+          },
+          pr: {
+            title: "Issues y revisión de PR",
+            description:
+              "Abre un hilo directo desde un Issue, sigue el estado de CI y comentarios en el Chat y fusiona el PR cuando todo pase.",
+            chatTitle: "Resolver #148 aviso móvil",
+            ask: "Añade la confirmación en datos móviles sobre 30 MB del Issue #148 y abre el PR.",
+            trace1: "Leído Issue #148 de GitHub y vinculado al hilo",
+            trace2: "Subido feat/offline-prompt y abierto PR #242",
+            reply:
+              "PR #242 abierto. Todos los checks de CI pasan y quedan 2 comentarios por atender:",
           },
         },
         docsPanel: {
@@ -212,6 +223,32 @@ export const es = {
           slideBody:
             "Rutas que funcionan sin señal: specs, pantallas de Canvas y 5 capturas reales sincronizadas directo en la presentación.",
           slideMetrics: ["3 flujos", "2 estados límite", "0 bloqueos"],
+        },
+        prPanel: {
+          filesChanged: "4 archivos",
+          checksPassed: "Todos los checks pasaron",
+          unresolvedReviews: "2 revisiones sin resolver",
+          openDetails: "Abrir detalles",
+          cardAction: "Atender revisiones",
+          squashMerge: "Squash y fusionar",
+          checkout: "Hacer checkout",
+          updatedAgo: "actualizado hace 4 min",
+          tabSummary: "Resumen",
+          tabGuide: "Guía",
+          tabCode: "Código",
+          reviewersLabel: "Revisores",
+          approved: "Aprobada",
+          labelsLabel: "Etiquetas",
+          descriptionLabel: "Descripción",
+          description:
+            "Muestra un aviso de confirmación antes de guardar paquetes mayores de 30 MB en datos móviles. Cierra {issue}.",
+          commentsHeading: "Comentarios (2)",
+          hiddenCount: "1 oculto",
+          commentAgo: "hace 3 min",
+          fixAction: "Corregir",
+          addToChat: "Añadir al chat",
+          commentBody:
+            "Al volver de red móvil a Wi-Fi el estado de confirmación queda activo; reinícialo cuando cambie la conexión.",
         },
       },
       stages: {
@@ -312,6 +349,7 @@ export const es = {
         "Con los Agentes que ya pagas.",
       ],
       lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con tus propias CLI y suscripciones, y los archivos del proyecto permanecen siempre en tu equipo.",
+      featureCta: "Explorar Control remoto",
       showcase: {
         ariaLabel: "Control remoto y capacidades multi-Agente",
         plansReelDescription:
@@ -323,10 +361,18 @@ export const es = {
             description:
               "Envía tareas, revisa cambios en archivos y aprueba comandos locales aunque no estés en tu escritorio. Bottega Connect retransmite el tráfico sin almacenar de forma centralizada tus chats ni archivos.",
           },
+          sync: {
+            title: "Canvas y simuladores en el móvil",
+            description:
+              "Revisa y comenta tu Canvas de escritorio desde el móvil, o controla al tacto los simuladores de iOS y Android que corren en tu ordenador: cada acción se sincroniza al instante.",
+            canvasHint: "Canvas · enfoque en pantalla y comentarios en vivo",
+            deviceHint: "Simuladores · señal en directo y control táctil",
+          },
           plans: {
             title: "Conserva tus planes de Agente",
             description:
               "Conéctate directamente a las CLI oficiales de Codex, Claude Code, Kimi Code, OpenCode o ACP que ya tienes activas en tu ordenador, sin pagar suscripciones duplicadas.",
+            blogLink: "Por qué mantengo varios planes de IA",
           },
           handoff: {
             title: "Relevo multi-Agente",
@@ -357,6 +403,16 @@ export const es = {
             "Se añadió el aviso sin conexión con desnivel en caché. Las 14 pruebas sin conexión pasaron en tu Mac.",
           desktopReply:
             "Se añadió el aviso sin conexión con desnivel en caché y barra de reintento. Las 14 pruebas sin conexión pasaron en local en tu Mac.",
+        },
+        syncPanel: {
+          canvasTab: "Revisión de Canvas",
+          deviceTab: "Control de simulador",
+          mobileBoard2: "Trail · 2 / 3",
+          mobileBoard3: "Saved · 3 / 3",
+          commentTitle: "Nota #1",
+          commentSynced: "Sincronizada en Mac",
+          commentText: "Añadir aviso de reintento sin conexión arriba",
+          pcCommentSource: "Nota Canvas móvil · Saved",
         },
       },
     },
@@ -526,7 +582,7 @@ export const es = {
     title: "Tu trabajo sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
-    updated: "Última actualización: 2026-12-17",
+    updated: "Última actualización: 2026-12-19",
     sections: [
       {
         title: "Lo que no recopilamos",
@@ -537,7 +593,6 @@ export const es = {
           "Ningún registro de lo que haces, de las funciones que usas ni de los modelos que eliges.",
           "Ningún informe de fallos o errores.",
           "Ningún identificador tuyo, de tu cuenta, de tu dispositivo ni de tu ordenador.",
-          "Ninguna analítica ni rastreador en este sitio web.",
         ],
       },
       {
@@ -563,6 +618,16 @@ export const es = {
           "Comentarios de los agentes: cuando pides a un agente que informe de un problema con Bottega, te muestra el informe en una tarjeta. Desde la tarjeta lo abres como una nueva issue de GitHub y lo envías tú, con tu cuenta de GitHub. El informe no contiene texto de los mensajes, y otras personas pueden leer la issue. Puedes desactivar esta función en Ajustes.",
           "Mapas: una vista de mapa en Base pide a OpenFreeMap la zona que está en pantalla.",
           "Exportación de trazas: solo a una dirección que tú mismo introduces en Ajustes.",
+        ],
+      },
+      {
+        title: "Analítica del sitio web",
+        paragraphs: [
+          "La promesa de cero telemetría cubre el producto Bottega en sí. El sitio web público de marketing (www.getbottega.app) utiliza Google Analytics para medir las visitas y el tráfico.",
+        ],
+        items: [
+          "Google Analytics solo se ejecuta en las páginas públicas de marketing, nunca dentro de las aplicaciones de escritorio, web o móvil de Bottega.",
+          "La página de retorno de inicio de sesión de escritorio (www.getbottega.app/auth/desktop/) omite Google Analytics para que los parámetros de retorno nunca lleguen a scripts de terceros.",
         ],
       },
       {
@@ -732,6 +797,96 @@ export const es = {
       label: "All-in-one",
       menuCopy: "Relevo multimodelo, flujo completo y control móvil",
       deck: "Conecta los Agentes a los que ya estás suscrito y reúne especificaciones, diseño UI, vistas previas en vivo, validación previa al lanzamiento y control móvil en una sola app. Tu contexto queda en un solo lugar y dejas de saltar entre herramientas.",
+    },
+    "remote-control": {
+      metaTitle: "Control remoto — Dirige y aprueba Agentes locales desde el móvil u otro equipo",
+      metaDescription:
+        "Inicia sesión con la misma cuenta de Bottega para conectar equipo y móvil: aprueba comandos, consulta Canvas y el simulador sincronizados, y mantén tus archivos en local.",
+      label: "Control remoto",
+      menuCopy: "Aprueba comandos y usa Canvas y Device desde el móvil",
+      title:
+        "Aléjate del escritorio y sigue avanzando tareas locales desde el móvil u otro ordenador.",
+      deck: "Inicia sesión con la misma cuenta de Bottega y tus dispositivos se enlazan solos. Envía tareas, aprueba comandos locales y sigue hilos y PR fuera del escritorio — siempre ejecutándose sobre tus CLI de Agente y archivos locales.",
+      rows: {
+        bridge: {
+          title: "Envía tareas y aprueba comandos sin volver al escritorio",
+          body: "Trabajar con IA suele ser esperar unos minutos mientras tu equipo ejecuta y tocar una vez para confirmar. Mientras tomas café, vas en transporte o descansas en el sofá, abre el móvil para enviar tareas, aprobar comandos locales y ver diffs y pruebas en vivo.",
+        },
+        canvas: {
+          title: "El lienzo Canvas de tu equipo, listo y sincronizado en el móvil",
+          body: "Las revisiones de diseño no tienen que esperar a que regreses al escritorio. Los tableros Canvas abiertos en tu ordenador se sincronizan en tiempo real con el móvil con foco en una pantalla, zoom táctil y cambio rápido entre vistas — con la misma experiencia que en PC.",
+          mobileSubtitle: "Saved · Pantalla 3 / 3",
+        },
+        device: {
+          title: "Toca y prueba los simuladores de tu equipo directo desde el móvil",
+          body: "Los simuladores de iOS y Android que corren en tu ordenador ya no quedan atados al monitor. La vista móvil adapta el simulador en vivo al control táctil con una barra flotante para inicio, selector de apps, recarga de señal, rotación en iOS, botón atrás en Android y cambio rápido entre simuladores activos.",
+        },
+        relay: {
+          title: "Connect solo reenvía en tiempo real; tus archivos siguen en tu equipo",
+          body: "Activar el control remoto nunca exige subir tu repositorio ni tus conversaciones a la nube. Bottega Connect protege el tráfico en tránsito y reenvía directo a tu ordenador sin almacenamiento centralizado; prioriza conexión directa en LAN y funciona 100 % en local al desactivar Connect.",
+        },
+      },
+      faq: {
+        title: "Preguntas frecuentes sobre Control remoto",
+        subtitle: "Todas las respuestas ya están abiertas; no hace falta desplegarlas una por una.",
+        filterLabel: "Filtrar preguntas frecuentes por tema",
+        allTab: "Todas",
+        groups: [
+          {
+            id: "connection",
+            title: "Conexión y dispositivos",
+            items: [
+              {
+                question: "¿Necesito IP pública, abrir puertos o montar una VPN propia?",
+                answer:
+                  "No. Inicia sesión con la misma cuenta de Bottega en tu ordenador y en el móvil para enlazarlos automáticamente. Si comparten red local priorizan conexión directa y pasan sin cortes al túnel de Connect al cambiar a 5G o Wi-Fi externo.",
+              },
+              {
+                question:
+                  "¿Qué más puedo hacer desde el móvil o tablet además de chatear y aprobar comandos?",
+                answer:
+                  "Enviar notas de voz, reordenar mensajes en cola, revisar y fusionar PR desde la tarjeta del chat, consultar y editar tablas de Base, explorar tableros Canvas, tocar simuladores del escritorio y previsualizar tu localhost mediante un túnel seguro.",
+              },
+            ],
+          },
+          {
+            id: "security",
+            title: "Seguridad y privacidad",
+            items: [
+              {
+                question: "¿El relé almacena mi código o historial de chat?",
+                answer:
+                  "No. Las conversaciones, el código y los archivos del proyecto permanecen siempre en tu ordenador. Bottega Connect protege las comunicaciones en tránsito y solo reenvía en tiempo real sin almacenamiento centralizado, con cero telemetría.",
+              },
+              {
+                question: "¿Cómo se controla un dispositivo nuevo y qué pasa si pierdo el móvil?",
+                answer:
+                  "Cada dispositivo guarda su propia clave DPoP y puedes activar la aprobación local en el equipo para cada nueva conexión desde Ajustes. Si pierdes el móvil, cierra su sesión desde un ordenador conectado para revocar su acceso Connect en los hosts accesibles y con permiso de escritura de la misma cuenta; revisa cualquier aviso de cierre incompleto para reintentarlo cuando el host afectado vuelva a estar accesible y editable, y revoca aparte cualquier emparejamiento manual en el propio host.",
+              },
+            ],
+          },
+          {
+            id: "plans",
+            title: "Prueba y planes",
+            items: [
+              {
+                question: "¿Tengo que pagar para usar Bottega en local en mi propio equipo?",
+                answer:
+                  "No. El uso local —todos los Agentes, Apps, vistas de Base y editores— es gratis para siempre. Conectar tu móvil u otro equipo a tu ordenador mediante Bottega Connect requiere la prueba gratuita o un plan anual en cualquier red, incluido el Wi-Fi de casa.",
+              },
+              {
+                question: "¿Cómo cuentan los cupos de equipo y hay renovación automática?",
+                answer:
+                  "Los cupos solo cuentan los ordenadores anfitriones que aceptan conexiones remotas; los móviles, tablets y equipos cliente nunca consumen cupo. Inicia sesión en escritorio para disfrutar de 7 días de prueba gratis en hasta 3 hosts (sin tarjeta); Basic cuesta $30/año (1 host) y Pro $50/año (3 hosts), sin renovación automática.",
+              },
+            ],
+          },
+        ],
+        contactTitle: "¿Quieres ver todos los detalles de cupos y precios?",
+        contactDescription:
+          "Consulta el mapa completo de Free, Basic y Pro junto con la FAQ de precios, o escríbenos cuando quieras.",
+        contactCta: "Ver planes y precios",
+      },
     },
     "review-ui": {
       metaTitle: "Review UI — Mapa interactivo sin conexión para validar UI",
@@ -974,6 +1129,18 @@ export const es = {
             "Cada tabla de Base, documento, Canvas y presentación también vive en Space con vistas previas de página completa entre proyectos, como archivos locales abiertos a cualquier Agente.",
           ],
           points: [],
+        },
+        {
+          title: "Del Issue al merge del PR, sin salir al navegador.",
+          paragraphs: [
+            "Deja de copiar enlaces entre GitHub, Linear, Jira y ventanas de chat. Bottega reúne los Issues y PRs de todos tus proyectos en el mismo espacio: filtra pendientes por proyecto o estado, abre un Issue para lanzar un hilo vinculado al Agente o haz checkout de un PR en un worktree aislado de Git sin tocar tu rama actual.",
+            "Cuando el Agente abre un PR, aparece una tarjeta desplegable en el Chat con los checks de CI, comentarios priorizados y estadísticas de cambios. Con un clic pides corregir cualquier observación, revisas el código paso a paso con la guía de cambios y fusionas cuando todo esté en verde.",
+          ],
+          points: [
+            "Sigue Issues de GitHub, GitLab, Linear y Jira entre proyectos con hilos vinculados",
+            "Revisa checks y comentarios en tarjetas de PR dentro del Chat, y corrige o fusiona en un clic",
+            "Incluye guía de cambios, diffs de código y checkout en worktree aislado",
+          ],
         },
         {
           title: "Aléjate del escritorio sin pausar tu ordenador.",

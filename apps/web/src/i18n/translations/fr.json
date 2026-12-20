@@ -8648,7 +8648,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Autorisez les agents à lancer des tâches ou poursuivre des discussions sur un autre ordinateur sans copier de codes.",
   "54710037353ded19": ["Connexion à ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconnexion…",
   "547d15c444d601ac": "Le script a été enregistré, mais cette connexion ne peut plus modifier les raccourcis clavier.",
@@ -9639,7 +9638,6 @@
   ],
   "5f92fd5ae0997594": "Lire les transferts de fil",
   "5f9328ee267bd6f3": "Prochaine tentative",
-  "5f9569952e517eff": "Transfert et délégation d’agents",
   "5f99025eb98f010d": "Compacter",
   "5fa8c0a0aa63ccbb": "Ce fichier contient trop d’entrées d’archive pour l’aperçu.",
   "5fa8f1eec56e4cc5": ["Pousser et créer ", ["shortLabel"], " depuis la branche par défaut ?"],
@@ -9729,7 +9727,6 @@
   ],
   "605d6aca9ffe186e": ["Configurer la capture ", ["desktop"]],
   "605ded004a2d1c82": "macOS peut inclure la mémoire des agents locaux et de leurs outils dans le total de Bottega.",
-  "6062bf907c3245c3": "Désactiver le contrôle à distance ?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Comportement des relances",
   "6073fdce618424d0": "Impossible de copier le SHA du commit dans le presse-papiers.",
@@ -13011,7 +13008,7 @@
   "7ddf4a6c388df5f9": "Unique",
   "7de1163e87f29054": "Le relais a expiré en contactant le point de terminaison de l’environnement.",
   "7de8abc5df9004cc": "Terminez une exécution dans ce fork avant de le fusionner en retour",
-  "7de8d5a77f28b27d": "Contrôle à distance activé",
+  "7de8d5a77f28b27d": "Distant : activé",
   "7de91e99c8908488": "Ouvrez Paramètres -> Gestion de versions et tickets pour configurer ce fournisseur.",
   "7de9d2f24736adbc": "URL d’aperçu (facultatif)",
   "7df42b68a7c35187": ["Reconnexion : ", ["error"]],
@@ -17417,7 +17414,6 @@
   "ac1779e153e2402e": "Non utilisée",
   "ac182180a73ea10e": "Trier et filtrer",
   "ac242b57dbfa5259": "Gérer les tâches planifiées",
-  "ac245c4960cbf7c3": "Les appareils qui utilisent cet ordinateur seront déconnectés. Cet ordinateur reste connecté à votre compte.",
   "ac28bbb4be426483": [["item"], " est revenu à sa place."],
   "ac298836b1483a1a": [
     "Confirmez sur",
@@ -17548,7 +17544,7 @@
   "ad619d52847bf4fb": "La branche de base a changé. Actualisez et confirmez avant de fusionner.",
   "ad6392ce4488c5dc": "Utiliser la CLI existante",
   "ad678fb2019d377c": "Connectez-vous à un hôte Bottega local ou distant pour utiliser Espace. Les tables Base sont enregistrées par projet dans des bases SQLite locales et les créations Open Artifact localement ; les éléments supprimés vont à la corbeille et peuvent être annulés.",
-  "ad6893fdc254fd5a": "Contrôle à distance désactivé",
+  "ad6893fdc254fd5a": "Distant : désactivé",
   "ad68fc61081a248e": "VM cloud",
   "ad6907b318bff5ab": [
     "sur ",
@@ -19280,6 +19276,7 @@
   "bdad1a43dd00bd8f": "Modifications",
   "bdb2a098bca0bcd6": "Détails du ticket",
   "bdb2f1444e74c895": "Associer le ticket à un fil",
+  "bdbb20fd9fb37108": "Pour l'utiliser à nouveau, activez le contrôle à distance sur l'autre ordinateur.",
   "bdbb9f9945e2b8cf": "Quitter le plein écran",
   "bdcdd717b7d6bdb4": "Commande de suppression",
   "bdce0ad68690fdc1": "Lit son historique de sessions, ainsi que sa connexion pour rattacher les limites à votre compte et demander à Anthropic vos crédits de réinitialisation.",
@@ -21242,7 +21239,6 @@
     " ? Les workflows qu’il définit ne pourront plus être démarrés."
   ],
   "d06cdbf2d15062e4": "Choisissez une heure.",
-  "d07123b1c3107dc0": "Désactiver son contrôle à distance",
   "d07e2b7e8fb4477a": "Le fichier n’a pas pu être chargé. Reconnectez-vous et réessayez.",
   "d08ccb18ce9f350f": "La connexion HTTP de l’environnement n’est pas prête.",
   "d09775b3946ffc98": "Assembleur",
@@ -24208,6 +24204,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Vos appareils peuvent utiliser cet ordinateur. Une fois désactivé, vous ne pourrez le réactiver que sur l'autre ordinateur.",
   "ed0208352abc7ead": "Appliquer la police",
   "ed11c79aa6b8865d": "Affichage de l’effort",
   "ed16b7112186fcee": "Trouvés dans vos agents",

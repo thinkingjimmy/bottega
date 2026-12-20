@@ -42,17 +42,10 @@ export function SoftwareUpdatesDialog({
 }) {
   const gt = useGT();
   const popupRef = useRef<HTMLDivElement>(null);
-  const fitPopupOnOpen = useStableCallback((popup: HTMLDivElement | null) => {
-    popupRef.current = popup;
-    if (!popup) return;
-    // Keep the centered dialog still as results arrive. A new opening fits the current list.
-    popup.style.height = "";
-    popup.style.height = `${popup.offsetHeight}px`;
-  });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup
-        ref={open ? fitPopupOnOpen : undefined}
+        ref={popupRef}
         initialFocus={popupRef}
         finalFocus={(interaction) => interaction === "keyboard"}
         bottomStickOnMobile={false}
@@ -63,7 +56,7 @@ export function SoftwareUpdatesDialog({
             <T>Software updates</T>
           </DialogTitle>
         </header>
-        <ScrollArea scrollFade className="min-h-0">
+        <ScrollArea scrollFade observeContent className="min-h-0">
           <div className="flex flex-col gap-3 px-5 pb-4">
             {groups.map((group) => (
               <section key={group.id ?? "this-computer"} className="flex min-w-0 flex-col gap-1">

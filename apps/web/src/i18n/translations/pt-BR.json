@@ -8589,7 +8589,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Permita que agentes iniciem tarefas ou continuem conversas em outro computador sem copiar códigos.",
   "54710037353ded19": ["Conectando a ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconectando…",
   "547d15c444d601ac": "O script foi salvo, mas esta conexão não pode mais alterar atalhos de teclado.",
@@ -9573,7 +9572,6 @@
   ],
   "5f92fd5ae0997594": "Ler transferências de threads",
   "5f9328ee267bd6f3": "Próxima tentativa",
-  "5f9569952e517eff": "Transferência e delegação de agentes",
   "5f99025eb98f010d": "Compactar",
   "5fa8c0a0aa63ccbb": "Este arquivo contém entradas compactadas demais para pré-visualizar.",
   "5fa8f1eec56e4cc5": ["Fazer push e criar ", ["shortLabel"], " a partir do branch padrão?"],
@@ -9663,7 +9661,6 @@
   ],
   "605d6aca9ffe186e": ["Configurar captura do ", ["desktop"]],
   "605ded004a2d1c82": "O macOS pode incluir os agentes locais e suas ferramentas no uso de memória do Bottega.",
-  "6062bf907c3245c3": "Desativar o controle remoto?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Comportamento de mensagens de acompanhamento",
   "6073fdce618424d0": "Falha ao copiar o SHA do commit para a área de transferência.",
@@ -12943,7 +12940,7 @@
   "7ddf4a6c388df5f9": "Único",
   "7de1163e87f29054": "O relay atingiu o tempo limite ao contatar o endpoint do ambiente.",
   "7de8abc5df9004cc": "Conclua uma execução neste fork antes de mesclá-lo de volta",
-  "7de8d5a77f28b27d": "Controle remoto ativado",
+  "7de8d5a77f28b27d": "Remoto ativado",
   "7de91e99c8908488": "Abra Configurações -> Controle de versão e issues para configurar este provedor.",
   "7de9d2f24736adbc": "URL de pré-visualização (opcional)",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
@@ -17358,7 +17355,6 @@
   "ac1779e153e2402e": "Sem uso",
   "ac182180a73ea10e": "Ordenar e filtrar",
   "ac242b57dbfa5259": "Gerenciar tarefas agendadas",
-  "ac245c4960cbf7c3": "Os dispositivos que usam este computador serão desconectados. Este computador permanece conectado à sua conta.",
   "ac28bbb4be426483": [["item"], " voltou ao seu lugar."],
   "ac298836b1483a1a": [
     "Confirme no",
@@ -17489,7 +17485,7 @@
   "ad619d52847bf4fb": "A branch base mudou. Atualize e confirme antes de mesclar.",
   "ad6392ce4488c5dc": "Usar o CLI existente",
   "ad678fb2019d377c": "Conecte-se a um host local ou remoto do Bottega para usar o Espaço. As tabelas Base são salvas por projeto em bancos SQLite locais e as criações do Open Artifact são salvas localmente; itens excluídos vão para a lixeira e podem ser desfeitos.",
-  "ad6893fdc254fd5a": "Controle remoto desativado",
+  "ad6893fdc254fd5a": "Remoto desativado",
   "ad68fc61081a248e": "VM na nuvem",
   "ad6907b318bff5ab": [
     "em ",
@@ -19200,6 +19196,7 @@
   "bdad1a43dd00bd8f": "Alterações",
   "bdb2a098bca0bcd6": "Detalhes da issue",
   "bdb2f1444e74c895": "Vincular a issue a uma thread",
+  "bdbb20fd9fb37108": "Para usá-lo novamente, ative o controle remoto naquele computador.",
   "bdbb9f9945e2b8cf": "Sair da tela cheia",
   "bdcdd717b7d6bdb4": "Comando de remoção",
   "bdce0ad68690fdc1": "Lê o histórico de sessões e o login para associar os limites à sua conta e consultar na Anthropic seus créditos de redefinição.",
@@ -21161,7 +21158,6 @@
     "? Os workflows que ele define não poderão mais ser iniciados."
   ],
   "d06cdbf2d15062e4": "Escolha um horário.",
-  "d07123b1c3107dc0": "Desativar o controle remoto dele",
   "d07e2b7e8fb4477a": "Não foi possível carregar o arquivo. Reconecte e tente novamente.",
   "d08ccb18ce9f350f": "A conexão HTTP do ambiente não está pronta.",
   "d09775b3946ffc98": "Assembly",
@@ -24111,6 +24107,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Seus dispositivos podem usar este computador. Depois de desativado, você só poderá reativá-lo naquele computador.",
   "ed0208352abc7ead": "Aplicar fonte",
   "ed11c79aa6b8865d": "Exibição do esforço",
   "ed16b7112186fcee": "Encontrados nos seus agentes",

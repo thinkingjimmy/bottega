@@ -131,7 +131,7 @@ export const compareEs = {
         },
         {
           label: "Telemetría y analítica",
-          bottega: "Cero código de seguimiento (eliminado en escritorio, web, móvil y sitio)",
+          bottega: "Cero código de seguimiento (eliminado en escritorio, web y móvil)",
           other: "Incluye analítica de producto, trazas de conexión e informes móviles",
         },
         {
@@ -148,7 +148,7 @@ export const compareEs = {
       differences: [
         {
           heading: "Cero telemetría eliminando el código, no con un interruptor",
-          body: "La privacidad es una línea firme en Bottega. La analítica, las trazas de conexión, los informes móviles y los rastreadores web se eliminaron del repositorio y están vigilados por pruebas automáticas.",
+          body: "La privacidad es una línea firme en Bottega. La analítica, las trazas de conexión y los informes móviles se eliminaron del código del producto y están vigilados por pruebas automáticas.",
         },
         {
           heading: "Más allá del código y los diffs",

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses DesktopAuthReturnPage, server-side SiteCatalog/CompareCatalog via LOCALES, featuresFor, buildSiteFooterCopy, and non-indexed page metadata.
+ * [INPUT]: Uses DesktopAuthReturnPage, server-side SiteCatalog/CompareCatalog via LOCALES, featuresFor, buildSiteFooterCopy, and non-indexed no-referrer page metadata.
  * [OUTPUT]: Statically exports /auth/desktop/ for desktop OAuth browser return handoff with server-assembled localized header/footer chrome.
  * [POS]: Utility return route excluded from sitemap and search indexing.
  * [PROTOCOL]: Update this header when making changes.
@@ -17,6 +17,7 @@ import { getCatalog, LOCALES, type Locale } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: "Signed in · Bottega",
   description: "Return to Bottega Desktop after signing in.",
+  referrer: "no-referrer",
   robots: {
     index: false,
     follow: false,

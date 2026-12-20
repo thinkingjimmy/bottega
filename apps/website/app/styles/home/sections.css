@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses --ground, --card, the --ink and --line scales, --accent, --edge and the mono stack from ../tokens.css
- * [OUTPUT]: Defines home section spacing, dividers, headings, editorial section links, responsive cell grids, coming-soon labels, and case lists.
+ * [OUTPUT]: Defines home section spacing, dividers, headings, shared right-aligned header CTA buttons, responsive cell grids, coming-soon labels, and case lists.
  * [POS]: Home-only layer above base.css; stories, figures, the Open source story and the FAQ build on it
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,45 +33,65 @@
   color: var(--ink-2);
 }
 
+.home-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.home-section-intro {
+  flex: 1 1 560px;
+  min-width: 0;
+}
+
 .home-section-cta {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  margin-top: 16px;
-  color: var(--ink);
-  font-size: 15px;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin-inline-start: auto;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--ink);
+  font-size: 14px;
   font-weight: 500;
-  transition: color 140ms ease;
+  color: var(--ground);
+  white-space: nowrap;
+  transition: background 140ms ease;
 }
 
-.home-section-cta span {
-  text-decoration: underline;
-  text-decoration-color: var(--line-2);
-  text-underline-offset: 4px;
-  transition: text-decoration-color 140ms ease;
+.home-section-cta:hover {
+  background: var(--ink-2);
 }
 
-.home-section-cta:hover span {
-  text-decoration-color: var(--ink);
+.home-section-cta:focus-visible {
+  outline: 2px solid var(--ink-3);
+  outline-offset: 2px;
 }
 
 .home-section-cta svg {
   flex: none;
+}
+
+.home-section-cta svg:last-child {
   transition: transform 140ms ease;
 }
 
-.home-section-cta:hover svg {
+.home-section-cta:hover svg:last-child {
   transform: translateX(2.5px);
 }
 
-.home-section-cta + .wf-split {
-  margin-top: 36px;
+.home-section-cta--external:hover svg:last-child {
+  transform: translate(1.5px, -1.5px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-section-cta,
-  .home-section-cta span,
-  .home-section-cta svg {
+  .home-section-cta svg:last-child {
     transition: none;
   }
 }

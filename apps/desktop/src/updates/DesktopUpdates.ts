@@ -38,6 +38,8 @@ import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopState from "../app/DesktopState.ts";
+// bottega: Keep automatic checks quiet while a retry is pending.
+import { makeUpdateChecks, type UpdateCheckFeedback } from "../bottega/updateCheckFeedback.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -653,10 +655,12 @@ export const make = Effect.gen(function* () {
       );
   });
 
-  const checkForUpdates = Effect.fn("desktop.updates.checkForUpdates")(function* (
+  // bottega: Let the caller control when a check becomes visible.
+  const runCheck = Effect.fn("desktop.updates.checkForUpdates")(function* (
     reason: string,
-    actionReservation: "acquire" | "held" = "acquire",
-    allowDowngrade = false,
+    actionReservation: "acquire" | "held",
+    allowDowngrade: boolean,
+    feedback: UpdateCheckFeedback,
   ) {
     yield* Effect.annotateCurrentSpan({ reason });
     if (yield* Ref.get(desktopState.quitting)) return false;
@@ -681,7 +685,11 @@ export const make = Effect.gen(function* () {
     const check = Effect.gen(function* () {
       // An offer stays on screen while re-checking, so finding it again changes nothing.
       if (!isOffered(state)) {
-        yield* setState(reduceDesktopUpdateStateOnCheckStart(state, yield* currentIsoTimestamp));
+        // bottega: A manual check can join a poll after it starts.
+        yield* feedback.onStart(
+          state,
+          setState(reduceDesktopUpdateStateOnCheckStart(state, yield* currentIsoTimestamp)),
+        );
       }
       yield* logUpdaterInfo("checking for updates", { reason });
 
@@ -693,6 +701,13 @@ export const make = Effect.gen(function* () {
             "desktop.updates.handleCheckForUpdatesFailure",
           )(function* (error) {
             yield* Ref.set(lastCheckFailedRef, true);
+            // bottega: Log both attempts, but only surface failures the user needs to see.
+            yield* logUpdaterError(error.message, {
+              errorTag: error._tag,
+              cause: describeUpdateErrorCause(error.cause),
+              channel: error.channel,
+            });
+            if (!feedback.showFailure) return true;
             const failedAt = yield* currentIsoTimestamp;
             yield* updateState((current) =>
               // A failed check does not withdraw the offer an earlier check found.
@@ -700,11 +715,6 @@ export const make = Effect.gen(function* () {
                 ? { ...current, checkedAt: failedAt }
                 : reduceDesktopUpdateStateOnCheckFailure(current, error.message, failedAt),
             );
-            yield* logUpdaterError(error.message, {
-              errorTag: error._tag,
-              cause: describeUpdateErrorCause(error.cause),
-              channel: error.channel,
-            });
             return true;
           }),
         }),
@@ -1243,16 +1253,19 @@ export const make = Effect.gen(function* () {
     };
   });
 
+  // bottega: The manual check button stays enabled during a silent poll.
+  const { poll, checkForUpdates } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
+
   // A check can fire before the network is back, as right after a wake. It gets one retry.
   const pollForUpdates = Effect.fn("desktop.updates.pollForUpdates")(function* (
     poller: DesktopUpdatePollerError["poller"],
   ) {
-    if (!(yield* checkForUpdates(poller))) return;
+    // bottega: Defer the background failure until the retry finishes.
+    if (!(yield* poll(poller))) return;
     if (yield* Ref.get(lastCheckFailedRef)) {
       yield* Effect.sleep(AUTO_UPDATE_RETRY_DELAY);
       if (!(yield* Ref.get(lastCheckFailedRef))) return;
-      if (!(yield* checkForUpdates(`${poller}-retry`)) || (yield* Ref.get(lastCheckFailedRef)))
-        return;
+      if (!(yield* poll(`${poller}-retry`, true)) || (yield* Ref.get(lastCheckFailedRef))) return;
     }
     const state = yield* Ref.get(updateStateRef);
     if (state.status === "available" && state.availableVersion !== previousInstallTarget) {
