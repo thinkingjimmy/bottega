@@ -5,11 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/routes/blog-post.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createDemoData } from "@/lib/agents";
 import { MdxContent } from "@/lib/blog/mdx";
-import { readBlogPost } from "@/lib/blog/posts";
+import { blogOpenGraphImage, readBlogPost } from "@/lib/blog/posts";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n/locale";
 import { DownloadSection } from "../download-section";
@@ -37,6 +38,13 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
         catalog={catalog}
         title={post.title}
         description={post.description}
+        image={blogOpenGraphImage(post)}
+        article={{
+          headline: post.title,
+          datePublished: post.date,
+          author: post.author,
+          section: post.category,
+        }}
       />
       <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
       <div className="feature-layout blog-layout">

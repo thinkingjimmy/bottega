@@ -11,7 +11,7 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
-import { RemoteAgentsShowcase } from "./remote-agents/remote-agents-showcase";
+import { LazyRemoteAgentsShowcase } from "./lazy-showcases";
 
 export function AgentsSection({
   demo,
@@ -47,7 +47,7 @@ export function AgentsSection({
           </Link>
         </div>
 
-        <RemoteAgentsShowcase
+        <LazyRemoteAgentsShowcase
           copy={copy.showcase}
           workflowCopy={catalog.home.workflow.showcase}
           demo={demo}

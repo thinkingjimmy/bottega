@@ -1,20 +1,25 @@
 "use client";
 
 /**
- * [INPUT]: Uses the shared onboarding sky, browser observers, localized copy, and product windows.
+ * [INPUT]: Uses the shared onboarding sky, browser observers, localized copy, hero window stylesheets, product windows, and dynamically loaded AppStudioWindow.
  * [OUTPUT]: Exports the animated background and interactive product preview of the homepage hero.
  * [POS]: Owns the ambient sky and switches the showcase between All-in-one (Canvas) and Anywhere (Chat + Phone) with preserved transitions.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { D, Stroke } from "./icons";
 import { OnboardingSky } from "./onboarding-sky";
-import { AppStudioWindow } from "./window/product-apps";
 import { ProductPhone } from "./window/product-phone";
 import { ProductWindow } from "./window/product-window";
 import type { App, ArtifactBoard, DemoData, DemoSurface } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
+
+const AppStudioWindow = dynamic(
+  () => import("./window/product-apps").then((mod) => mod.AppStudioWindow),
+  { ssr: false },
+);
 
 // Let the Apps card's press cue finish before opening the App window.
 const APP_LEAD_OPEN = 1150;
@@ -30,9 +35,11 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
   const [lead, setLead] = useState<"app" | "artifact" | null>(null);
   const [run, setRun] = useState(0);
   const [artifactRun, setArtifactRun] = useState(0);
+  const [appsGalleryReady, setAppsGalleryReady] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark" | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const artifactLead = lead === "artifact";
+  const handleAppsGalleryReady = useCallback(() => setAppsGalleryReady(true), []);
 
   const show = (next: DemoSurface, nextBoard: ArtifactBoard | null = null) => {
     if (next === "artifact" && surface !== "artifact") setArtifactRun((at) => at + 1);
@@ -40,7 +47,12 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
     if (next === "artifact") setBoard(nextBoard);
     setOpenApp(null);
     setLead(next === "app" ? "app" : null);
-    if (next === "app") setRun((at) => at + 1);
+    if (next === "app") {
+      if (surface !== "app") setAppsGalleryReady(false);
+      setRun((at) => at + 1);
+    } else {
+      setAppsGalleryReady(false);
+    }
   };
 
   const showArtifact = () => {
@@ -71,7 +83,7 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
         cancelled = true;
       };
     }
-    if (lead !== "app") return;
+    if (lead !== "app" || !appsGalleryReady) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = setTimeout(
       () => {
@@ -81,7 +93,7 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
       reduce ? 0 : APP_LEAD_OPEN,
     );
     return () => clearTimeout(timer);
-  }, [demo.galleryApps, lead, run]);
+  }, [appsGalleryReady, demo.galleryApps, lead, run]);
 
   return (
     <div className="scene">
@@ -101,6 +113,7 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
           onSurface={show}
           renderMirror={(chat) => <ProductPhone chat={chat} demo={demo} time={copy.phoneTime} />}
           onOpenApp={openNow}
+          onAppsGalleryReady={handleAppsGalleryReady}
           appOpen={openApp !== null}
           appLead={lead === "app"}
           previewTheme={previewTheme}

@@ -1,0 +1,21 @@
+/**
+ * [INPUT]: Imports the homepage hero and section stylesheets in exact original cascade order.
+ * [OUTPUT]: Route stylesheet consumed only by components/pages/home-page.tsx.
+ * [POS]: Keeps homepage styles out of non-home routes while preserving cascade order.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "../hero/shell.css";
+@import "../hero/surface.css";
+@import "../hero/artifact.css";
+@import "../hero/composer.css";
+@import "../hero/phone.css";
+@import "../hero/sidebar-footer.css";
+@import "../reels/shared.css";
+@import "../home/sections.css";
+@import "../home/figures.css";
+@import "../home/workspace.css";
+@import "../home/workflow-showcase.css";
+@import "../home/remote-agents-showcase.css";
+@import "../home/source.css";
+@import "../home/faq.css";

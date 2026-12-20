@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses @mdx-js/mdx, remark-gfm, React's production JSX runtime, localized SiteCatalog/DemoData, and interactive blog demo figures.
+ * [INPUT]: Uses @mdx-js/mdx, remark-gfm, React's production JSX runtime, localized SiteCatalog/DemoData, and dynamically loaded interactive blog demo figures.
  * [OUTPUT]: Exports MdxContent server component with automatic h2 section anchors, safe links, responsive tables, Callout, and BlogDemo.
  * [POS]: Build-time MDX compiler/renderer for static blog articles.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,11 +10,11 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
 import {
-  BlogAgentPlansDemo,
-  BlogRemoteControlDemo,
-  BlogWorkflowDemo,
-  type BlogDemoFigure,
-} from "@/components/blog/blog-demos";
+  LazyBlogAgentPlansDemo,
+  LazyBlogRemoteControlDemo,
+  LazyBlogWorkflowDemo,
+} from "@/components/blog/blog-demo-lazy";
+import type { BlogDemoFigure } from "@/components/blog/blog-demos";
 import type { DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
@@ -48,7 +48,7 @@ export async function MdxContent({
   function BlogDemo({ figure, caption }: { figure: BlogDemoFigure; caption?: string }) {
     if (figure === "agent-plans") {
       return (
-        <BlogAgentPlansDemo
+        <LazyBlogAgentPlansDemo
           demo={demo}
           description={catalog.home.agents.showcase.plansReelDescription}
           replayLabel={catalog.home.agents.showcase.replayPlans}
@@ -58,7 +58,7 @@ export async function MdxContent({
     }
     if (figure === "workflow") {
       return (
-        <BlogWorkflowDemo
+        <LazyBlogWorkflowDemo
           copy={catalog.home.workflow.showcase}
           demo={demo}
           locale={locale}
@@ -67,7 +67,7 @@ export async function MdxContent({
       );
     }
     return (
-      <BlogRemoteControlDemo
+      <LazyBlogRemoteControlDemo
         copy={catalog.home.agents.showcase.bridgePanel}
         demo={demo}
         phoneTime={catalog.home.hero.phoneTime}

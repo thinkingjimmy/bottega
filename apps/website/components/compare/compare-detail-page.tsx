@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/routes/compare-detail.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { compareBySlug } from "@/lib/compare";

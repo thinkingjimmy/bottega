@@ -1,0 +1,16 @@
+/**
+ * [INPUT]: Imports stylesheets used exclusively by the hidden homepage AppsSection in cascade order.
+ * [OUTPUT]: On-demand stylesheet bundled only behind LazyAppsSection.
+ * [POS]: Keeps hidden home-apps CSS out of the initial homepage payload while preserving reversibility.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "../apps/stage.css";
+@import "../apps/base.css";
+@import "../apps/canvas.css";
+@import "../apps/fitness.css";
+@import "../reels/shared.css";
+@import "../reels/base-views.css";
+@import "../home/sections.css";
+@import "../home/stories.css";
+@import "../home/dock.css";

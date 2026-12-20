@@ -1,20 +1,58 @@
 "use client";
 
 /**
- * [INPUT]: Uses React state, localized thread projects and ages, window modules, and product icons and wordmark.
+ * [INPUT]: Uses React state, localized thread projects and ages, window modules, dynamically loaded AppsGallery, and product icons and wordmark.
  * [OUTPUT]: Exports the workspace with thread, Canvas Artifact, and Apps views and an optional phone mirror. Exports the shared window frame, sidebar, project icon, minimal thread row, and thread header.
  * [POS]: Shared product window for the home preview and the Agents illustration.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 import type { App, ArtifactBoard, Chat, DemoData, DemoSurface, Project } from "@/lib/agents";
 import { BottegaWordmark, D, Stroke } from "../icons";
-import { AppsGallery } from "./product-apps";
 import { ProductComposer } from "./product-composer";
 import { ProductArtifactPanel } from "./product-artifact-panel";
 import { ProductSidebarFooter } from "./product-sidebar-footer";
 import { ProductTranscript } from "./product-transcript";
+
+function AppsGalleryLoading() {
+  return (
+    <div
+      aria-busy="true"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        gap: 16,
+        padding: 16,
+      }}
+    >
+      {[0, 1, 2, 3].map((slot) => (
+        <div
+          key={slot}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            padding: 16,
+            borderRadius: 10,
+            background: "var(--app-bg)",
+            boxShadow: "0 0 0 1px color-mix(in srgb, var(--app-fg) 10%, transparent)",
+          }}
+        >
+          <span className="sk" style={{ width: 96, height: 12 }} />
+          <span className="sk" style={{ width: "68%", height: 11 }} />
+          <span className="sk" style={{ width: "86%", height: 9 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const AppsGallery = dynamic(() => import("./product-apps").then((mod) => mod.AppsGallery), {
+  ssr: false,
+  loading: AppsGalleryLoading,
+});
 
 export function ProjectIcon({ project }: { project: Project | null }) {
   if (project?.favicon) {
@@ -211,6 +249,7 @@ export function ProductWindow({
   onSurface,
   renderMirror,
   onOpenApp,
+  onAppsGalleryReady,
   appOpen,
   appLead,
   previewTheme,
@@ -228,6 +267,7 @@ export function ProductWindow({
   /* 打开一只 App 得到的是一扇独立的窗，而那扇窗盖在这台机器之外——
      只有装得下第二扇窗的宿主（首屏那块桌面）给得出这只手。 */
   onOpenApp?: (app: App) => void;
+  onAppsGalleryReady?: () => void;
   appOpen?: boolean;
   appLead?: boolean;
   previewTheme?: "light" | "dark" | null;
@@ -339,6 +379,7 @@ export function ProductWindow({
             covered={appOpen === true}
             lead={appLead === true}
             onOpen={onOpenApp}
+            onReady={onAppsGalleryReady}
           />
         ) : (
           <>

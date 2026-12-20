@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses resolved localized metadata, locale paths, nullable release assets, and the current release URL and bundled component license disclosure
- * [OUTPUT]: Exports the page JSON-LD graph builder
- * [POS]: Server-side semantic description of existing pages and the shipped desktop application
+ * [INPUT]: Uses resolved localized metadata, optional article metadata, locale paths, nullable release assets, and the current release URL and bundled component license disclosure
+ * [OUTPUT]: Exports the page JSON-LD graph builder including Organization, WebSite, WebPage, SoftwareApplication, BreadcrumbList, and BlogPosting entities
+ * [POS]: Server-side semantic description of existing pages, blog articles, and the shipped desktop application
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -16,26 +16,44 @@ const OPERATING_SYSTEM: Record<PlatformId, string> = {
   linux: "Linux",
 };
 
+const DEVELOPER_GITHUB_URL = "https://github.com/thinkingjimmy";
+const DEVELOPER_X_URL = "https://x.com/thinkingjimmy";
+
 export function buildStructuredData(input: PageMetadataInput) {
-  const { locale, logicalPath, catalog } = input;
+  const { locale, logicalPath, catalog, article } = input;
   const page = resolvePageMetadata(input);
+  const organizationId = absoluteUrl("/#organization");
   const websiteId = absoluteUrl("/#website");
   const softwareId = absoluteUrl("/#software");
+  const webpageId = `${page.canonical}#webpage`;
+  const articleId = `${page.canonical}#article`;
   const isHome = logicalPath === "/";
 
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: "Bottega",
+        url: absoluteUrl("/"),
+        logo: {
+          "@type": "ImageObject",
+          url: absoluteUrl("/app-icon.png"),
+        },
+        sameAs: [REPO],
+      },
+      {
         "@type": "WebSite",
         "@id": websiteId,
         url: absoluteUrl("/"),
         name: "Bottega",
         inLanguage: LOCALES,
+        publisher: { "@id": organizationId },
       },
       {
         "@type": "WebPage",
-        "@id": `${page.canonical}#webpage`,
+        "@id": webpageId,
         url: page.canonical,
         name: page.title,
         description: page.description,
@@ -44,7 +62,10 @@ export function buildStructuredData(input: PageMetadataInput) {
         about: { "@id": softwareId },
         ...(isHome
           ? { mainEntity: { "@id": softwareId } }
-          : { breadcrumb: { "@id": `${page.canonical}#breadcrumb` } }),
+          : {
+              breadcrumb: { "@id": `${page.canonical}#breadcrumb` },
+              ...(article ? { mainEntity: { "@id": articleId } } : {}),
+            }),
       },
       ...(isHome
         ? [
@@ -63,6 +84,7 @@ export function buildStructuredData(input: PageMetadataInput) {
               downloadUrl: RELEASE_URL,
               license: `${REPO}#component-licenses`,
               sameAs: REPO,
+              publisher: { "@id": organizationId },
               isAccessibleForFree: true,
               offers: {
                 "@type": "Offer",
@@ -92,6 +114,37 @@ export function buildStructuredData(input: PageMetadataInput) {
               ],
             },
           ]),
+      ...(article
+        ? [
+            {
+              "@type": "BlogPosting",
+              "@id": articleId,
+              headline: article.headline,
+              description: page.description,
+              url: page.canonical,
+              inLanguage: locale,
+              image: [page.image.url],
+              ...(article.datePublished ? { datePublished: article.datePublished } : {}),
+              ...(article.dateModified || article.datePublished
+                ? { dateModified: article.dateModified || article.datePublished }
+                : {}),
+              ...(article.section ? { articleSection: article.section } : {}),
+              author: {
+                "@type": "Person",
+                name: article.author,
+                ...(article.author === "Jimmy"
+                  ? {
+                      url: DEVELOPER_GITHUB_URL,
+                      sameAs: [DEVELOPER_GITHUB_URL, DEVELOPER_X_URL],
+                    }
+                  : {}),
+              },
+              publisher: { "@id": organizationId },
+              isPartOf: { "@id": webpageId },
+              mainEntityOfPage: { "@id": webpageId },
+            },
+          ]
+        : []),
     ],
   };
 }

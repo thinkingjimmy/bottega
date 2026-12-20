@@ -1,0 +1,29 @@
+/**
+ * [INPUT]: Imports all feature landing page stylesheets in exact original cascade order.
+ * [OUTPUT]: Route stylesheet consumed only by components/pages/feature-page.tsx.
+ * [POS]: Guarantees deterministic layout across All-in-one, Remote Control, Review UI, Base, and document feature routes.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "../hero/shell.css";
+@import "../hero/surface.css";
+@import "../hero/artifact.css";
+@import "../hero/composer.css";
+@import "../features.css";
+@import "../base-feature/frame.css";
+@import "../base-feature/receipt.css";
+@import "../base-feature/views.css";
+@import "../base-feature/sharing.css";
+@import "../reels/shared.css";
+@import "../home/sections.css";
+@import "../home/stories.css";
+@import "../home/figures.css";
+@import "../home/workspace.css";
+@import "../home/review-ui.css";
+@import "../home/workflow-showcase.css";
+@import "../home/remote-agents-showcase.css";
+@import "../all-in-one-feature.css";
+@import "../remote-control-feature.css";
+@import "../home/dock.css";
+@import "../home/source.css";
+@import "../pages/pricing.css";

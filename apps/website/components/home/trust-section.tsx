@@ -9,7 +9,7 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { REPO } from "@/lib/release";
 import { D, Glyph, Stroke } from "../icons";
 import { Reveal } from "../reveal";
-import { TrustShowcase } from "./trust/trust-showcase";
+import { LazyTrustShowcase } from "./lazy-showcases";
 
 export function TrustSection({ catalog }: { catalog: SiteCatalog }) {
   const copy = catalog.home.trust;
@@ -39,7 +39,7 @@ export function TrustSection({ catalog }: { catalog: SiteCatalog }) {
           </a>
         </div>
 
-        <TrustShowcase copy={copy.showcase} />
+        <LazyTrustShowcase copy={copy.showcase} />
       </Reveal>
     </section>
   );

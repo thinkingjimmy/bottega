@@ -29,6 +29,14 @@ export function languageAlternates(logicalPath: string) {
   };
 }
 
+export type PageArticleMetadata = {
+  headline: string;
+  datePublished?: string;
+  dateModified?: string;
+  author: string;
+  section?: string;
+};
+
 export type PageMetadataInput = {
   locale: Locale;
   logicalPath: string;
@@ -36,6 +44,7 @@ export type PageMetadataInput = {
   description?: string;
   catalog: SiteCatalog;
   image?: { url: string; width: number; height: number; alt: string };
+  article?: PageArticleMetadata;
 };
 
 export function resolvePageMetadata({
@@ -87,7 +96,15 @@ export function buildMetadata(input: PageMetadataInput): Metadata {
       alternateLocale: LOCALES.filter((entry) => entry !== locale).map(
         (entry) => OG_LOCALES[entry],
       ),
-      type: "website",
+      ...(input.article
+        ? {
+            type: "article" as const,
+            publishedTime: input.article.datePublished || undefined,
+            modifiedTime: input.article.dateModified || input.article.datePublished || undefined,
+            authors: [input.article.author],
+            section: input.article.section || undefined,
+          }
+        : { type: "website" as const }),
       images: [page.image],
     },
     twitter: {

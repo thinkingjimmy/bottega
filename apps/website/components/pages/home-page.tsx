@@ -1,17 +1,18 @@
 /**
- * [INPUT]: Uses SiteCatalog, page structured data, the hero sky and preview, and home sections.
+ * [INPUT]: Uses SiteCatalog, page structured data, the hero sky and preview, home sections, and LazyAppsSection behind BOTTEGA_HIDDEN_FEATURES.
  * [OUTPUT]: Exports the localized homepage with its animated hero and static JSON-LD.
  * [POS]: Locale-neutral home composition and section visibility
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/routes/home.css";
 import { createDemoData } from "@/lib/agents";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { DownloadButton } from "../download";
 import { DownloadSection } from "../download-section";
 import { Hero, HeroSky } from "../hero";
 import { AgentsSection } from "../home/agents-section";
-import { AppsSection } from "../home/apps-section";
+import { LazyAppsSection } from "../home/apps-section-lazy";
 import { FaqSection } from "../home/faq-section";
 import { TrustSection } from "../home/trust-section";
 import { WorkflowSection } from "../home/workflow-section";
@@ -49,7 +50,7 @@ export function HomePageView({ locale }: { locale: Locale }) {
         <AgentsSection demo={demo} catalog={catalog} locale={locale} />
         <TrustSection catalog={catalog} />
         {!BOTTEGA_HIDDEN_FEATURES.has("home-apps") && (
-          <AppsSection demo={demo} catalog={catalog} locale={locale} />
+          <LazyAppsSection demo={demo} catalog={catalog} locale={locale} />
         )}
         <FaqSection catalog={catalog} />
         <DownloadSection catalog={catalog} />

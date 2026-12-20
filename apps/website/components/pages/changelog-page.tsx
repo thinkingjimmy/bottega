@@ -74,6 +74,7 @@ export function ChangelogPageView({ locale }: { locale: Locale }) {
                               width={image.width}
                               height={image.height}
                               loading="lazy"
+                              decoding="async"
                             />
                           </figure>
                         ))}

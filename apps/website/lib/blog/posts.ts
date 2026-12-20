@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:fs, node:path, localized MDX files under content/blog/<slug>/<locale>.mdx, and optional cover assets under public/blog/.
- * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, getBlogSlugs, readBlogPost, and readBlogPosts with cover and heading metadata.
+ * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, BLOG_COVER_DIMENSIONS, blogOpenGraphImage, getBlogSlugs, readBlogPost, and readBlogPosts with cover and heading metadata.
  * [POS]: Build-time MDX blog content loader and heading/cover/frontmatter extractor.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locale } from "../i18n/locale";
+import { websiteRoot } from "../website-root.ts";
 
 export type BlogHeading = {
   id: string;
@@ -32,13 +33,26 @@ export type BlogPost = BlogPostMeta & {
 
 const COVER_EXTENSIONS = [".webp", ".jpg", ".jpeg", ".png"] as const;
 
+export const BLOG_COVER_DIMENSIONS = { width: 1280, height: 720 } as const;
+
+export function blogOpenGraphImage(post: Pick<BlogPostMeta, "cover" | "title">) {
+  return post.cover
+    ? {
+        url: post.cover,
+        width: BLOG_COVER_DIMENSIONS.width,
+        height: BLOG_COVER_DIMENSIONS.height,
+        alt: post.title,
+      }
+    : undefined;
+}
+
 function blogRoot() {
-  return join(process.cwd(), "content", "blog");
+  return join(websiteRoot(), "content", "blog");
 }
 
 function resolveCover(slug: string, explicitCover?: string): string | null {
   if (explicitCover) return explicitCover;
-  const publicBlogDir = join(process.cwd(), "public", "blog");
+  const publicBlogDir = join(websiteRoot(), "public", "blog");
   for (const ext of COVER_EXTENSIONS) {
     if (existsSync(join(publicBlogDir, `${slug}${ext}`))) {
       return `/blog/${slug}${ext}`;

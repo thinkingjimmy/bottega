@@ -6,7 +6,7 @@
  */
 
 import { BlogPostPageView } from "@/components/blog/blog-post-page";
-import { getBlogSlugs, readBlogPost } from "@/lib/blog/posts";
+import { blogOpenGraphImage, getBlogSlugs, readBlogPost } from "@/lib/blog/posts";
 import { getCatalog } from "@/lib/i18n";
 import { buildMetadata } from "@/lib/i18n/metadata";
 
@@ -25,6 +25,13 @@ export async function generateMetadata({ params }: Props) {
     title: post.title,
     description: post.description,
     catalog,
+    image: blogOpenGraphImage(post),
+    article: {
+      headline: post.title,
+      datePublished: post.date,
+      author: post.author,
+      section: post.category,
+    },
   });
 }
 

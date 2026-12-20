@@ -7,6 +7,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/pages/auth-return.css";
 import {
   BOTTEGA_ANDROID_PLAY_STORE_URL,
   BOTTEGA_IOS_APP_STORE_URL,

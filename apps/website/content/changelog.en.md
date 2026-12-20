@@ -32,7 +32,7 @@ This file records product milestones, not internal implementation iterations. Da
   ![Collapsed and expanded pull request cards show passing checks, two unresolved reviews and the available merge actions.](/changelog/v0.2.4/chat-pr.png)
 - In the desktop Multi-column layout, drag the gap between columns to resize them or double-click it to reset their widths.
 - When you open, minimize or close a card, the other columns now smoothly resize to fill the space.
-  ![The conversation narrows as Files and Diff open beside it, then widens again as those cards close.](/changelog/v0.2.4/multi-column.gif)
+  ![The conversation narrows as Files and Diff open beside it, then widens again as those cards close.](/changelog/v0.2.4/multi-column.webp)
 - With three or more columns open, use the ⋯ menu on a card to find Minimize and Close.
 - In Multi-column, open the Base table menu to choose Add to sidebar or Open in new window.
 - File paths, diff controls and the browser address bar now line up across adjacent cards.
@@ -50,7 +50,7 @@ This file records product milestones, not internal implementation iterations. Da
 
 - On desktop, choose Multi-column in Settings → Labs → Workspace layout to view your main conversation, a side chat and a preview together.
 - Open a pinned Base table on desktop to start or resume a conversation about it in the right panel.
-  ![Ledger is pinned in the sidebar, with its Base table in the middle and a new conversation on the right.](/changelog/v0.2.3/base-chat.png)
+  ![Ledger is pinned in the sidebar, with its Base table in the middle and a new conversation on the right.](/changelog/v0.2.3/base-chat.webp)
 - Hover over a pinned conversation in the desktop sidebar to reveal the Unpin thread button.
 - In desktop settings, the Bottega Connect device count now includes connected phones and tablets.
 - On desktop, the menus for conversations and drafts now use your selected language.
@@ -69,7 +69,7 @@ This file records product milestones, not internal implementation iterations. Da
 - Tap + in Space on mobile, then press and hold a format such as a document or slide deck to start it in chat.
 - If the original conversation has ended or been archived, tap Ask agent in a mobile Space preview to reopen it or start a new one.
 - In Space on desktop and mobile, slide previews now show the whole slide and spreadsheet previews start at the top left.
-  ![The Space gallery shows eight previews, including a full slide, a spreadsheet and a whiteboard, with a title below each preview.](/changelog/v0.2.2/space.png)
+  ![The Space gallery shows eight previews, including a full slide, a spreadsheet and a whiteboard, with a title below each preview.](/changelog/v0.2.2/space.webp)
 - In chat, select Design to map out a user flow or compare three versions of a screen side by side.
 - If your project has a DESIGN.md file, Design uses it by default, and you can switch to any of six built-in styles.
 - Choose UI review in chat to capture a walkthrough of your app and explore the screenshots offline.
@@ -116,7 +116,7 @@ This file records product milestones, not internal implementation iterations. Da
 ## 2026-12-12 — v0.1.9
 
 - On desktop, open Space from Apps to search Base tables and Open Artifacts across projects, then filter by project, type, or when you last opened them.
-  ![Space shows tiles for creating new work above the gallery, with the Sort & filter menu open.](/changelog/v0.1.9/space.png)
+  ![Space shows tiles for creating new work above the gallery, with the Sort & filter menu open.](/changelog/v0.1.9/space.webp)
 - In Space, choose a tile to start with a blank table, document, or slide deck.
 - In Space, open a table or artifact’s ⋯ menu to rename it or add it to the sidebar.
 - When an artifact’s conversation has ended, choose Ask Agent in Space to reopen that chat or start a new one beside the artifact.
@@ -187,7 +187,7 @@ This file records product milestones, not internal implementation iterations. Da
 ## 2026-12-05 — v0.1.3
 
 - In chat, hover over a permission level to see what the agent can do before you select it.
-  ![The chat permission slider previews Supervised mode, which asks before running commands or changing files.](/changelog/v0.1.3/permission-slider.png)
+  ![The chat permission slider previews Supervised mode, which asks before running commands or changing files.](/changelog/v0.1.3/permission-slider.webp)
 - In Settings, open an agent provider to see the next step for installation or sign-in.
 - In Usage → Limits, you can give Bottega access to an agent’s usage and still see the quotas already available.
 - When the project switches Git branches, the chat shows the current branch and lets you stay on it or switch back.

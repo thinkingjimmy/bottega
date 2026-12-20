@@ -1,0 +1,12 @@
+/**
+ * [INPUT]: Imports the Hero Apps gallery and App Studio window stylesheets in cascade order.
+ * [OUTPUT]: On-demand stylesheet loaded only when a visitor opens Apps inside the Hero preview.
+ * [POS]: Keeps unused app-surface CSS out of the initial homepage payload.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "../hero/apps.css";
+@import "../apps/base.css";
+@import "../apps/canvas.css";
+@import "../apps/fitness.css";
+@import "../reels/base-views.css";

@@ -1,10 +1,11 @@
 /**
- * [INPUT]: Uses locale/slug, localized feature copy, page structured data, DemoData, landing showcase views, Base figures, DownloadSection, and site chrome.
+ * [INPUT]: Uses locale/slug, localized feature copy, routes/features.css, page structured data, DemoData, landing showcase articles, Base figures, DownloadSection, and site chrome.
  * [OUTPUT]: Exports FeaturePageView rendering homepage-style static landing pages with closing DownloadSection for all localized feature routes.
  * [POS]: Locale-neutral feature landing page composition with All-in-one, Remote Control, Review UI, and document branches.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/routes/features.css";
 import { notFound } from "next/navigation";
 import { createDemoData } from "@/lib/agents";
 import { getCatalog, type Locale } from "@/lib/i18n";

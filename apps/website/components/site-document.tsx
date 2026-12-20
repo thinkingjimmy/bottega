@@ -39,6 +39,7 @@ export function SiteDocument({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + PLATFORM_BOOT }} />
         {analytics ? (
           <>
+            <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt" />
             <script async src={GOOGLE_TAG_SRC} />
             <script dangerouslySetInnerHTML={{ __html: GOOGLE_TAG_BOOT }} />
           </>

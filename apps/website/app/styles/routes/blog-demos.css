@@ -1,0 +1,17 @@
+/**
+ * [INPUT]: Imports interactive product demo stylesheets for MDX blog articles in cascade order.
+ * [OUTPUT]: Route stylesheet consumed only by components/blog/blog-demos.tsx.
+ * [POS]: Isolates showcase styles to blog posts that embed interactive BlogDemo figures.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "../hero/shell.css";
+@import "../hero/surface.css";
+@import "../hero/artifact.css";
+@import "../hero/composer.css";
+@import "../reels/shared.css";
+@import "../home/figures.css";
+@import "../home/workspace.css";
+@import "../home/workflow-showcase.css";
+@import "../home/remote-agents-showcase.css";
+@import "../blog/blog-demos.css";

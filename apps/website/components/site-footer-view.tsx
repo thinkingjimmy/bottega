@@ -72,6 +72,7 @@ export function SiteFooterView({
         { label: copy.footer.links.terms, href: localizedPath(locale, "/terms-of-service/") },
         { label: copy.footer.links.thanks, href: localizedPath(locale, "/thanks/") },
         { label: copy.footer.links.docs, href: `${REPO}/tree/main/docs`, external: true },
+        { label: "llms.txt", href: "/llms.txt" },
         { label: copy.footer.links.github, href: REPO, external: true },
         { label: copy.footer.links.issues, href: `${REPO}/issues`, external: true },
       ],
@@ -132,7 +133,7 @@ export function SiteFooterView({
               <ul className="footer-col-list">
                 {column.links.map((link) => (
                   <li key={`${column.heading}:${link.href}`}>
-                    {link.href.startsWith("/") ? (
+                    {link.href.startsWith("/") && !/\.[a-z0-9]+$/i.test(link.href) ? (
                       <Link href={link.href}>{link.label}</Link>
                     ) : (
                       <a

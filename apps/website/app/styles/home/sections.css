@@ -96,20 +96,6 @@
   }
 }
 
-/* 眉题：等宽小字，全站一种。故事编号那一档借图标上那颗橙点的颜色——
-   这一页唯一的彩色，只给编号。 */
-.eyebrow {
-  margin-bottom: 14px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.eyebrow--num {
-  color: var(--accent);
-}
-
 .cell-grid {
   display: grid;
   margin-top: 44px;

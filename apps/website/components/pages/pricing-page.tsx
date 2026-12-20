@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/pages/pricing.css";
 import Link from "next/link";
 import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { getPricingCatalog } from "@/lib/pricing";
