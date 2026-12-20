@@ -368,8 +368,6 @@ export const User = {
         readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
       };
       readonly registerResponder?: boolean;
-      // bottega: a sign-in link names its remote control reservation; read when the step runs.
-      readonly remoteControlReservationId?: () => string;
     },
   ): Runner.StoryStep =>
     step("user", `${user.userId} completes link for ${host.id}`, (state) =>
@@ -416,9 +414,6 @@ export const User = {
             notificationsEnabled: options?.notificationsEnabled ?? true,
             liveActivitiesEnabled: options?.liveActivitiesEnabled ?? true,
             managedTunnelsEnabled: options?.managedTunnelsEnabled ?? true,
-            ...(options?.remoteControlReservationId === undefined
-              ? {}
-              : { remoteControlReservationId: options.remoteControlReservationId() }),
           }),
         });
         if (res.status === 200) {
@@ -477,36 +472,6 @@ export const User = {
         yield* state.http("DELETE", `/v1/client/environment-links/${host.id}/remote-control`, {
           headers: { authorization: `Bearer ${identity.sessionToken}` },
         });
-      }),
-    ),
-
-  // bottega: at sign-in a computer asks whether it turns remote control on.
-  reserveRemoteControl: (user: Runner.UserRef, host: Runner.HostRef): Runner.StoryStep =>
-    step("user", `${user.userId} reserves remote control for ${host.id}`, (state) =>
-      Effect.gen(function* () {
-        const identity = state.ensureUser(user);
-        yield* state.http(
-          "POST",
-          `/v1/client/environment-links/${host.id}/remote-control-reservation`,
-          { headers: { authorization: `Bearer ${identity.sessionToken}` } },
-        );
-      }),
-    ),
-
-  // bottega: the request id is read when the step runs, so a story can pass one it got earlier.
-  releaseRemoteControlReservation: (
-    user: Runner.UserRef,
-    host: Runner.HostRef,
-    requestId: () => string,
-  ): Runner.StoryStep =>
-    step("user", `${user.userId} releases the remote control reservation of ${host.id}`, (state) =>
-      Effect.gen(function* () {
-        const identity = state.ensureUser(user);
-        yield* state.http(
-          "DELETE",
-          `/v1/client/environment-links/${host.id}/remote-control-reservation/${requestId()}`,
-          { headers: { authorization: `Bearer ${identity.sessionToken}` } },
-        );
       }),
     ),
 

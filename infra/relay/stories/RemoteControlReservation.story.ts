@@ -1,17 +1,22 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, and in-memory Postgres.
- * [OUTPUT]: Proves only the first computer of an account turns remote control on at sign-in: the reserve decision, the link that uses it, release, expiry, and a link without a reservation.
+ * [OUTPUT]: Proves only the first computer of an account turns remote control on at sign-in: the reserve decision, the link that uses it, release, expiry before and during a link, a stale id, and a link without a reservation.
  * [POS]: Story coverage for Bottega Connect remote control reservations (infra/relay/src/bottega/remoteControlReservations.ts).
  * [PROTOCOL]: Update this header when making changes.
  */
 import { describe, expect, it } from "@effect/vitest";
 import { and, eq } from "drizzle-orm";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as RelaySchema from "../src/bottega/schema.ts";
+import * as Crypto from "../testkit/story/Crypto.ts";
 import * as Story from "../testkit/story/Story.ts";
 
 const START = "2026-08-25T12:00:00.000Z";
+const encodeJson = (value: unknown) => JSON.stringify(value);
 
 interface Reservation {
   readonly decision: "open" | "closed";
@@ -44,15 +49,75 @@ const expectReleased = (label: string, ok: boolean): Story.StoryStep =>
     expect((res.body as { readonly ok: boolean }).ok).toBe(ok);
   });
 
+const bearer = (state: Story.StoryState, user: Story.UserRef) => ({
+  authorization: `Bearer ${state.ensureUser(user).sessionToken}`,
+});
+
+const reservationPath = (host: Story.HostRef) =>
+  `/v1/client/environment-links/${host.id}/remote-control-reservation`;
+
+const reserveNow = (state: Story.StoryState, user: Story.UserRef, host: Story.HostRef) =>
+  state.http("POST", reservationPath(host), { headers: bearer(state, user) });
+
+const reserve = (user: Story.UserRef, host: Story.HostRef): Story.StoryStep =>
+  Story.do(`${user.userId} reserves remote control for ${host.id}`, (state) =>
+    Effect.asVoid(reserveNow(state, user, host)),
+  );
+
+const release = (user: Story.UserRef, host: Story.HostRef, requestId: () => string) =>
+  Story.do(`${user.userId} releases the remote control reservation of ${host.id}`, (state) =>
+    Effect.asVoid(
+      state.http("DELETE", `${reservationPath(host)}/${requestId()}`, {
+        headers: bearer(state, user),
+      }),
+    ),
+  );
+
+/** The sign-in link: a challenge, the host's proof for it, and the link request that names the reservation. */
+const linkNamingNow = Effect.fn(function* (
+  state: Story.StoryState,
+  user: Story.UserRef,
+  host: Story.HostRef,
+  requestId: string,
+) {
+  const capabilities = {
+    notificationsEnabled: true,
+    liveActivitiesEnabled: true,
+    managedTunnelsEnabled: true,
+  };
+  const headers = { ...bearer(state, user), "content-type": "application/json" };
+  const challenge = yield* state.http("POST", "/v1/client/environment-link-challenges", {
+    headers,
+    body: encodeJson(capabilities),
+  });
+  const proof = yield* Crypto.signLinkProof({
+    host: state.ensureHost(host),
+    challenge: (challenge.body as { readonly challenge: string }).challenge,
+    nowSeconds: yield* state.nowSeconds,
+    label: host.label,
+  });
+  const linked = yield* state.http("POST", "/v1/client/environment-links", {
+    headers,
+    body: encodeJson({ ...capabilities, proof, remoteControlReservationId: requestId }),
+  });
+  if (linked.status === 200) yield* state.recordLinkResponse(user, host, linked);
+  return linked;
+});
+
 const linkWithReservation = (
   user: Story.UserRef,
   host: Story.HostRef,
   reservation: { current: Reservation | null },
-): ReadonlyArray<Story.StoryStep> => [
-  Story.User.startLink(user),
-  Story.ok(),
-  Story.User.completeLink(user, host, { remoteControlReservationId: idOf(reservation) }),
-];
+): Story.StoryStep =>
+  Story.do(`${user.userId} links ${host.id} with its reservation`, (state) =>
+    Effect.asVoid(linkNamingNow(state, user, host, idOf(reservation)())),
+  );
+
+const expectReservationRefused = (res: Story.StoryResponse) => {
+  expect(res.status).toBe(409);
+  expect((res.body as any)._tag).toBe("RelayRemoteControlReservationInvalidError");
+  expect((res.body as any).code).toBe("remote_control_reservation_invalid");
+};
 
 const linkWithoutTunnel = (user: Story.UserRef, host: Story.HostRef) =>
   Story.User.link(user, host, { managedTunnelsEnabled: false, registerResponder: false });
@@ -96,6 +161,7 @@ const expectReservationRows = (
     ).pipe(Effect.map((rows) => expect(rows).toHaveLength(count))),
   );
 
+/** The computer has no link and no allocation, and Cloudflare holds `tunnels` live tunnels. */
 const expectNothingProvisioned = (
   label: string,
   user: Story.UserRef,
@@ -128,7 +194,10 @@ const expectNothingProvisioned = (
       );
       expect(allocations).toHaveLength(0);
       expect(links).toHaveLength(0);
-      expect(ctx.cloudflare.tunnels.size).toBe(tunnels);
+      // A deleted tunnel stays in the fake's map with its deletion time.
+      expect(
+        Array.from(ctx.cloudflare.tunnels.values()).filter((tunnel) => tunnel.deletedAt === null),
+      ).toHaveLength(tunnels);
     }),
   );
 
@@ -145,7 +214,7 @@ describe("Remote control at sign-in", () => {
       return story(
         Story.User.exists(user),
 
-        Story.User.reserveRemoteControl(user, hostA),
+        reserve(user, hostA),
         remember("A is the first computer", a),
         Story.expect("the reservation is open for 15 minutes", () =>
           Effect.sync(() => {
@@ -154,7 +223,7 @@ describe("Remote control at sign-in", () => {
           }),
         ),
         // Asking again does not make a second reservation or move the expiry.
-        Story.User.reserveRemoteControl(user, hostA),
+        reserve(user, hostA),
         Story.response("A asks again and gets the same reservation", (res) =>
           expect(res.body).toEqual(a.current),
         ),
@@ -165,7 +234,7 @@ describe("Remote control at sign-in", () => {
         expectLinkedWithTunnel("A links with its reservation and gets a tunnel"),
         expectReservationRows("the link used the reservation up", user, 0),
 
-        Story.User.reserveRemoteControl(user, hostB),
+        reserve(user, hostB),
         expectDecision("B signs in while A is on", "closed"),
         linkWithoutTunnel(user, hostB),
         expectComputers("the account lists both computers, only A on", user, {
@@ -191,16 +260,9 @@ describe("Remote control at sign-in", () => {
     return story(
       Story.User.exists(user),
       Story.do("both computers reserve at once", (state) =>
-        Effect.forEach(
-          hosts,
-          (host) =>
-            state.http(
-              "POST",
-              `/v1/client/environment-links/${host.id}/remote-control-reservation`,
-              { headers: { authorization: `Bearer ${state.ensureUser(user).sessionToken}` } },
-            ),
-          { concurrency: "unbounded" },
-        ).pipe(
+        Effect.forEach(hosts, (host) => reserveNow(state, user, host), {
+          concurrency: "unbounded",
+        }).pipe(
           Effect.map((responses) => {
             expect(responses.map((res) => res.status)).toEqual([200, 200]);
             expect(responses.map((res) => (res.body as Reservation).decision).toSorted()).toEqual([
@@ -229,24 +291,24 @@ describe("Remote control at sign-in", () => {
       Story.User.exists(user),
       Story.User.exists(stranger),
 
-      Story.User.reserveRemoteControl(user, hostA),
+      reserve(user, hostA),
       remember("A reserves", first),
-      Story.User.reserveRemoteControl(user, hostB),
+      reserve(user, hostB),
       expectDecision("B signs in while A holds the reservation", "closed"),
 
       // The user cancelled the install on A: A gives the place back, and B can take it.
-      Story.User.releaseRemoteControlReservation(user, hostA, idOf(first)),
+      release(user, hostA, idOf(first)),
       expectReleased("A releases with its id", true),
-      Story.User.reserveRemoteControl(user, hostB),
+      reserve(user, hostB),
       remember("B reserves after the release", b),
       Story.expect("B's reservation is open", () =>
         Effect.sync(() => expect(b.current?.decision).toBe("open")),
       ),
-      Story.User.releaseRemoteControlReservation(user, hostB, idOf(b)),
+      release(user, hostB, idOf(b)),
       expectReleased("B releases too", true),
 
       // A late release: A reserved again, and the release of its earlier reservation arrives now.
-      Story.User.reserveRemoteControl(user, hostA),
+      reserve(user, hostA),
       remember("A reserves again", second),
       Story.expect("the second reservation has its own id", () =>
         Effect.sync(() => {
@@ -254,12 +316,21 @@ describe("Remote control at sign-in", () => {
           expect(second.current?.requestId).not.toBe(first.current?.requestId);
         }),
       ),
-      Story.User.releaseRemoteControlReservation(user, hostA, idOf(first)),
+      release(user, hostA, idOf(first)),
       expectReleased("the old id releases nothing", false),
+      // A late link: a link request that still names the earlier reservation arrives now. It
+      // is refused, and it leaves the reservation A holds as it is.
+      linkWithReservation(user, hostA, first),
+      Story.response("a link that names the old id is refused", expectReservationRefused),
+      expectNothingProvisioned("the late link provisioned nothing", user, hostA, 0),
+      reserve(user, hostA),
+      Story.response("A still holds its second reservation", (res) =>
+        expect(res.body).toEqual(second.current),
+      ),
       // Another account that learned the id cannot release it either.
-      Story.User.releaseRemoteControlReservation(stranger, hostA, idOf(second)),
+      release(stranger, hostA, idOf(second)),
       expectReleased("a stranger releases nothing", false),
-      Story.User.reserveRemoteControl(user, hostB),
+      reserve(user, hostB),
       expectDecision("A's second reservation still holds", "closed"),
 
       // A reservation only stops other sign-ins. C's switch, turned on by hand, is not one.
@@ -290,29 +361,25 @@ describe("Remote control at sign-in", () => {
       Story.User.exists(alone),
 
       // A reserves and then takes longer than 15 minutes to install the tunnel program.
-      Story.User.reserveRemoteControl(user, hostA),
+      reserve(user, hostA),
       remember("A reserves", a),
-      Story.User.reserveRemoteControl(alone, hostD),
+      reserve(alone, hostD),
       remember("D reserves on another account", d),
       Story.advance("14 minutes"),
-      Story.User.reserveRemoteControl(user, hostB),
+      reserve(user, hostB),
       expectDecision("B signs in a minute before A's reservation ends", "closed"),
       Story.advance("1 minute"),
       Story.cron(),
       expectReservationRows("the cron pruned A's expired reservation", user, 0),
 
-      Story.User.reserveRemoteControl(user, hostB),
+      reserve(user, hostB),
       remember("B signs in after A's reservation ended", b),
       linkWithReservation(user, hostB, b),
       expectLinkedWithTunnel("B turns on"),
 
       // A finishes the install and links with the id it still remembers.
       linkWithReservation(user, hostA, a),
-      Story.response("A's link is refused with the reservation reason", (res) => {
-        expect(res.status).toBe(409);
-        expect((res.body as any)._tag).toBe("RelayRemoteControlReservationInvalidError");
-        expect((res.body as any).code).toBe("remote_control_reservation_invalid");
-      }),
+      Story.response("A's link is refused with the reservation reason", expectReservationRefused),
       expectNothingProvisioned("the refused link provisioned nothing for A", user, hostA, 1),
       expectReservationRows("and left no reservation behind", user, 0),
       linkWithoutTunnel(user, hostA),
@@ -328,4 +395,66 @@ describe("Remote control at sign-in", () => {
       expectReservationRows("D's link left no reservation behind", alone, 0),
     );
   });
+  it.effect(
+    "a reservation that ends while its link is being made does not turn a second computer on",
+    () => {
+      const story = Story.make({ name: "reservation-expires-mid-link", startTime: START });
+      const user = Story.User.ref("user_rsv_midlink");
+      const hostA = Story.Host.ref("env-rsv-midlink-a");
+      const hostB = Story.Host.ref("env-rsv-midlink-b");
+      const a: { current: Reservation | null } = { current: null };
+
+      return story(
+        Story.User.exists(user),
+        reserve(user, hostA),
+        remember("A reserves", a),
+        // A installs the tunnel program for almost the whole 15 minutes.
+        Story.advance("898 seconds"),
+
+        Story.do(
+          "A's link is at Cloudflare when its reservation ends, and B takes the place",
+          (state) =>
+            Effect.gen(function* () {
+              const atCloudflare = yield* Deferred.make<void>();
+              const cloudflareAnswers = yield* Deferred.make<void>();
+              let held = false;
+              // Only A's tunnel creation waits; the reservation was still valid when the link began.
+              state.ctx.cloudflare.onTunnelOp = (op) => {
+                if (op !== "tunnel.create" || held) return undefined;
+                held = true;
+                return Deferred.succeed(atCloudflare, undefined).pipe(
+                  Effect.andThen(Deferred.await(cloudflareAnswers)),
+                );
+              };
+              const linkA = yield* Effect.forkChild(linkNamingNow(state, user, hostA, idOf(a)()));
+              yield* Deferred.await(atCloudflare);
+
+              // 12:15:01. A's reservation has ended while Cloudflare makes its tunnel.
+              yield* TestClock.adjust("3 seconds");
+              const reservedB = yield* reserveNow(state, user, hostB);
+              expect((reservedB.body as Reservation).decision).toBe("open");
+              const linkedB = yield* linkNamingNow(
+                state,
+                user,
+                hostB,
+                (reservedB.body as Reservation).requestId ?? "",
+              );
+              expect(linkedB.status).toBe(200);
+
+              // A's tunnel is made, and its link reaches the commit with the place gone.
+              yield* Deferred.succeed(cloudflareAnswers, undefined);
+              expectReservationRefused(yield* Fiber.join(linkA));
+            }),
+        ),
+        // Exactly one computer is on: B's tunnel is the only one left, and A has no link.
+        expectNothingProvisioned("A's tunnel went with its refused link", user, hostA, 1),
+        expectComputers("only B is on", user, { [hostB.id]: "cloudflare_tunnel" }),
+        linkWithoutTunnel(user, hostA),
+        expectComputers("A joined with remote control off", user, {
+          [hostA.id]: "manual",
+          [hostB.id]: "cloudflare_tunnel",
+        }),
+      );
+    },
+  );
 });

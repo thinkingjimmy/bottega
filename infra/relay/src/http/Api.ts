@@ -58,7 +58,6 @@ import {
   RelayHostRequestRateLimitedError,
   RelayMobileDeviceNotRegisteredError,
   RelayRemoteControlOffError,
-  RelayRemoteControlReservationInvalidError,
 } from "@t3tools/contracts/relay";
 import {
   normalizeRelayIssuer,
@@ -968,23 +967,7 @@ const environmentLinkErrorCases = {
       traceId,
     }),
   // bottega: a sign-in link whose reservation no longer holds; the client links without a tunnel.
-  RemoteControlReservationInvalid: (
-    _error: RemoteControlReservations.RemoteControlReservationInvalid,
-    traceId: string,
-  ) =>
-    new RelayRemoteControlReservationInvalidError({
-      code: "remote_control_reservation_invalid",
-      traceId,
-    }),
-  RemoteControlReservationPersistenceError: (
-    _error: RemoteControlReservations.RemoteControlReservationPersistenceError,
-    traceId: string,
-  ) =>
-    new RelayEnvironmentLinkFailedError({
-      code: "environment_link_failed",
-      reason: "link_persistence_failed",
-      traceId,
-    }),
+  ...RemoteControlReservations.linkErrorCases,
 } as const;
 
 const hostRequestErrorCases = {
@@ -1139,8 +1122,6 @@ export const layerClientApi = HttpApiBuilder.group(
     const t3Chat = yield* T3ChatAccounts.T3ChatAccounts;
     const tunnelLimits = yield* ManagedTunnelLimits.ManagedTunnelLimits;
     const hostRequests = yield* HostRequests.HostRequests;
-    // bottega: the sign-in reservation of remote control.
-    const remoteControlReservations = yield* RemoteControlReservations.RemoteControlReservations;
     return handlers
       .handle(
         "listHostRequests",
@@ -1312,9 +1293,10 @@ export const layerClientApi = HttpApiBuilder.group(
         // bottega: at sign-in, only the first computer of an account turns remote control on.
         Effect.fn("relay.api.client.reserveEnvironmentRemoteControl")(function* (args) {
           const { userId } = yield* RelayClientPrincipal;
-          return yield* remoteControlReservations
-            .reserve({ userId, environmentId: args.params.environmentId })
-            .pipe(Effect.catch(() => relayInternalErrorResponse("persistence_failed")));
+          return yield* RemoteControlReservations.reserveForClient({
+            userId,
+            environmentId: args.params.environmentId,
+          }).pipe(Effect.catch(() => relayInternalErrorResponse("persistence_failed")));
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
@@ -1322,10 +1304,10 @@ export const layerClientApi = HttpApiBuilder.group(
         // bottega: the computer gives its reservation back when it does not turn on.
         Effect.fn("relay.api.client.releaseEnvironmentRemoteControlReservation")(function* (args) {
           const { userId } = yield* RelayClientPrincipal;
-          const released = yield* remoteControlReservations
-            .release({ userId, ...args.params })
-            .pipe(Effect.catch(() => relayInternalErrorResponse("persistence_failed")));
-          return { ok: released };
+          return yield* RemoteControlReservations.releaseForClient({
+            userId,
+            ...args.params,
+          }).pipe(Effect.catch(() => relayInternalErrorResponse("persistence_failed")));
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(

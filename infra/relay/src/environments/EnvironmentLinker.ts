@@ -316,8 +316,8 @@ const make = Effect.gen(function* () {
         });
       }
       // bottega: a link that names a reservation is refused here, before anything is torn down
-      // or provisioned, when another computer took the place; the hold lasts until the commit.
-      const reservationHold = yield* reservations.holdForLink({
+      // or provisioned, when the account's place is taken; the commit checks once more.
+      const reservationClaim = yield* reservations.checkLink({
         userId: input.userId,
         environmentId: verified.environmentId,
         request: input.request,
@@ -385,8 +385,10 @@ const make = Effect.gen(function* () {
                 environmentPublicKey: verified.environmentPublicKey,
               }),
             ),
-            // bottega: the link and the end of its reservation commit together.
-            Effect.tap(() => reservations.consume(reservationHold)),
+            // bottega: the reservation's second check runs first in this transaction, under the
+            // account lock; a link that lost its place rolls back, and one that kept it deletes
+            // its reservation in the same commit.
+            (writeLink) => Effect.andThen(reservations.commitLink(reservationClaim), writeLink),
           ),
         )
         .pipe(
@@ -398,6 +400,15 @@ const make = Effect.gen(function* () {
                   cause,
                 })
               : cause,
+          ),
+          // bottega: a link refused at commit gives back the tunnel this attempt made.
+          Effect.tapError((error) =>
+            RemoteControlReservations.withdrawRefusedLinkTunnel(managedEndpointProvider, {
+              error,
+              userId: input.userId,
+              environmentId: verified.environmentId,
+              linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
+            }),
           ),
         );
       return {
