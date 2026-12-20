@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the shared site tokens, header geometry, icon primitives, and feature page class names
  * [OUTPUT]: Styles the header dropdown, wiki sidebar, feature article, and responsive states
- * [POS]: Complete presentation layer for discovering and reading the four feature detail pages
+ * [POS]: Complete presentation layer for discovering and reading the feature detail pages
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -117,17 +117,17 @@
   align-items: center;
   padding: 8px 10px;
   border-radius: 8px;
-  transition: background 140ms ease;
+  transition: background-color 140ms ease;
 }
-/* hover 底色用 --surface 而不是 --ground-2。后者是为「压在 --ground 上」
-   调的——在那条带子上它是一记轻推（对比阶 1.09），可面板的地基是
-   --surface-2，高了两阶，同一个 token 落上去就成了 1.27 的一块板。
-   产品自己那只菜单是 1.10（--app-accent 压 --app-bg），这里回到 1.05。
-   敢让这一步这么轻，是因为它不是唯一的信号：下面那条让图标一并加深。
-   两个信号各喊各的，才是它读起来重的真正原因。 */
+/* hover 底色用 --app-accent，与产品自身菜单项（--app-accent 压 --app-bg）保持一致：
+   浅色面板 #ffffff 上落在 #f5f5f5，深色面板 #171717 上落在 #262626；
+   先前用的 --surface 在中性色阶收拢后与 --surface-2 完全同色，导致悬停态不可见。 */
 .nav-menu-panel a:hover,
 .nav-menu-panel a:focus-visible {
-  background: var(--surface);
+  background: var(--app-accent);
+}
+.nav-menu-panel a:active {
+  background: var(--app-sidebar-selected);
 }
 /* 图标不进画框。原来那只框底色 --surface 与面板 --surface-2 只差一档，
    边框在独扛存在感——读出来是左边四个空盒子，不是四枚图标。
@@ -580,6 +580,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-menu-panel,
+  .nav-menu-panel a,
+  .nav-menu-panel a > svg,
   .nav-trigger svg,
   .feature-toc-list a,
   .feature-toc-list a::before,
