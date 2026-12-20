@@ -2025,7 +2025,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 multiline ? "flex h-6 min-w-0 items-center gap-(--sidebar-control-gap)" : "contents"
               }
             >
-              {inFolder ? null : (
+              {inFolder || !laneShows("projectIcon") ? null : (
                 <span
                   className={cn(
                     "flex shrink-0 items-center transition-opacity",
