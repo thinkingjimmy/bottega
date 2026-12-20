@@ -32,6 +32,7 @@ const logicalPaths = [
   "/compare/claude-desktop/",
   "/compare/cursor/",
   "/features/why-all-in-one/",
+  "/features/remote-control/",
   "/features/review-ui/",
   "/features/apps/",
   "/features/customizable/",

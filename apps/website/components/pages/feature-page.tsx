@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses locale/slug, localized feature copy, page structured data, DemoData, landing showcase views, Base figures, DownloadSection, and site chrome.
  * [OUTPUT]: Exports FeaturePageView rendering homepage-style static landing pages with closing DownloadSection for all localized feature routes.
- * [POS]: Locale-neutral feature landing page composition with All-in-one, Review UI, and document branches.
+ * [POS]: Locale-neutral feature landing page composition with All-in-one, Remote Control, Review UI, and document branches.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -12,6 +12,7 @@ import { DownloadSection } from "../download-section";
 import { AllInOneFeatureArticle } from "../features/all-in-one-feature-article";
 import { baseSectionFigures } from "../features/base-feature-visuals";
 import { DocumentFeatureArticle } from "../features/document-feature-article";
+import { RemoteControlFeatureArticle } from "../features/remote-control-feature-article";
 import { ReviewUiFeatureArticle } from "../features/review-ui-feature-article";
 import { featureBySlug, featuresFor } from "../features/catalog";
 import { SiteFooter } from "../site-footer";
@@ -38,6 +39,13 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
       <SiteHeader locale={locale} catalog={catalog} features={features} />
       {feature.layout === "all-in-one" ? (
         <AllInOneFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
+      ) : feature.layout === "remote-control" ? (
+        <RemoteControlFeatureArticle
+          feature={feature}
+          catalog={catalog}
+          demo={demo}
+          locale={locale}
+        />
       ) : feature.layout === "review-ui" ? (
         <ReviewUiFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
       ) : (

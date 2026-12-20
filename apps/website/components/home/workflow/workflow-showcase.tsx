@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React, localized DemoData and SiteCatalog showcase copy, usePlayWhenSeen, shared icons, ProductThreadHeader, ProductComposerFrame, CanvasPanel/DevicePanel, and workflow panels.
- * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), WorkflowStepStage for single-step feature rows, WorkflowStepId, StageScaler, and useReducedMotion.
- * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked blog articles and the All-in-one feature page.
+ * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), WorkflowStepStage and WorkflowStepWindow for single-step feature rows, WorkflowStepId, StageScaler, and useReducedMotion.
+ * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked blog articles, All-in-one, and Remote Control feature pages.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -72,6 +72,7 @@ function renderWorkflowStep(
   copy: ShowcaseCopy,
   demo: DemoData,
   locale: Locale,
+  options?: { minimalCanvas?: boolean; windowClassName?: string },
 ): ReactNode {
   if (step.id === "data") {
     return <WorkflowDataStack copy={copy.dataPanel} />;
@@ -81,7 +82,7 @@ function renderWorkflowStep(
   if (step.id === "docs") {
     panel = <WorkflowDocsPanel copy={copy.docsPanel} />;
   } else if (step.id === "canvas") {
-    panel = <CanvasPanel demo={demo} />;
+    panel = <CanvasPanel demo={demo} minimal={options?.minimalCanvas} />;
   } else if (step.id === "device") {
     panel = <DevicePanel />;
   } else if (step.id === "review") {
@@ -91,7 +92,13 @@ function renderWorkflowStep(
   }
 
   return (
-    <div className="window wf-window">
+    <div
+      className={
+        options?.windowClassName
+          ? `window wf-window ${options.windowClassName}`
+          : "window wf-window"
+      }
+    >
       <div className="win-workspace wf-workspace">
         <WorkflowChat
           demo={demo}
@@ -104,6 +111,25 @@ function renderWorkflowStep(
       </div>
     </div>
   );
+}
+
+export function WorkflowStepWindow({
+  stepId,
+  copy,
+  demo,
+  locale,
+  minimalCanvas,
+  windowClassName,
+}: {
+  stepId: Exclude<WorkflowStepId, "data">;
+  copy: ShowcaseCopy;
+  demo: DemoData;
+  locale: Locale;
+  minimalCanvas?: boolean;
+  windowClassName?: string;
+}) {
+  const step = STEPS.find((candidate) => candidate.id === stepId) ?? STEPS[0];
+  return renderWorkflowStep(step, copy, demo, locale, { minimalCanvas, windowClassName });
 }
 
 export function WorkflowStepStage({

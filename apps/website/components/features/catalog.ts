@@ -10,6 +10,7 @@ import type { GlyphName } from "../icons";
 
 export const FEATURE_SLUGS = [
   "why-all-in-one",
+  "remote-control",
   "review-ui",
   "apps",
   "customizable",
@@ -37,6 +38,12 @@ export type AllInOneFeatureRecord = FeatureIdentity & {
   titleLines: readonly [string, string];
 };
 
+export type RemoteControlFeatureRecord = FeatureIdentity & {
+  slug: "remote-control";
+  layout: "remote-control";
+  title: string;
+};
+
 export type ReviewUiFeatureRecord = FeatureIdentity & {
   slug: "review-ui";
   layout: "review-ui";
@@ -60,7 +67,11 @@ export type DocumentFeatureRecord = FeatureIdentity & {
   sections: FeatureSection[];
 };
 
-export type FeatureRecord = AllInOneFeatureRecord | ReviewUiFeatureRecord | DocumentFeatureRecord;
+export type FeatureRecord =
+  | AllInOneFeatureRecord
+  | RemoteControlFeatureRecord
+  | ReviewUiFeatureRecord
+  | DocumentFeatureRecord;
 
 /* 结构型而不是 `SiteCatalog["features"]["base"]`：目录是 as const 的字面量，
    每一页的 points 各自是定长元组，拿其中一页的类型去收另一页必然对不上长度。
@@ -78,7 +89,7 @@ type DocumentCopy = {
 };
 
 function documentFeature(
-  slug: Exclude<FeatureSlug, "why-all-in-one" | "review-ui">,
+  slug: Exclude<FeatureSlug, "why-all-in-one" | "remote-control" | "review-ui">,
   icon: GlyphName,
   copy: DocumentCopy,
   screenshot?: FeatureScreenshot,
@@ -103,6 +114,7 @@ function documentFeature(
 export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
   const { apps, customizable, base } = catalog.features;
   const whyAllInOne = catalog.features["why-all-in-one"];
+  const remoteControl = catalog.features["remote-control"];
   const reviewUi = catalog.features["review-ui"];
   return [
     {
@@ -113,6 +125,15 @@ export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
       menuCopy: whyAllInOne.menuCopy,
       titleLines: catalog.home.workflow.title,
       deck: whyAllInOne.deck,
+    },
+    {
+      slug: "remote-control",
+      layout: "remote-control",
+      icon: "smartphone",
+      label: remoteControl.label,
+      menuCopy: remoteControl.menuCopy,
+      title: remoteControl.title,
+      deck: remoteControl.deck,
     },
     {
       slug: "review-ui",
