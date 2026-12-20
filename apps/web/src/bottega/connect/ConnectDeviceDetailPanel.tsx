@@ -700,7 +700,11 @@ export function ConnectDeviceDetailPanel({
                       description: gt`Your devices will no longer be able to use it. It stays signed in to your account. To turn remote control back on, use that computer.`,
                       action: gt`Turn off`,
                       destructive: true,
-                      run: () => onTurnOffDeviceRemoteControl(device),
+                      run: async () => {
+                        // The handler reports the failure in a toast; the dialog closes either way.
+                        await onTurnOffDeviceRemoteControl(device);
+                        return true;
+                      },
                     })
                   }
                 >
@@ -956,6 +960,28 @@ export function ConnectDeviceDetailPanel({
         </div>
       ) : null}
 
+      {/* Host ("This computer"): Remote control leads the controls list, one hairline under
+          the header; the delegation section's own top border is the hairline below it. */}
+      {device.role === "host" && remoteControl ? (
+        <>
+          <div aria-hidden="true" className="border-t border-border/60" />
+          <ConnectRemoteControlRow
+            state={remoteControl.state}
+            busy={remoteControl.busy}
+            unavailableReason={remoteControl.unavailableReason}
+            onTurnOn={remoteControl.onTurnOn}
+            onTurnOff={remoteControl.onTurnOff}
+            hostControllerOnly={hostControllerOnly}
+            variant="panel"
+            alignSwitchWithCards={
+              delegationRows.length > 0 &&
+              onSetDelegation !== undefined &&
+              onDisableDelegation !== undefined
+            }
+          />
+        </>
+      ) : null}
+
       {/* Cross-computer agent handoff & delegation controls (zero pairing codes) */}
       {delegationRows.length > 0 && onSetDelegation && onDisableDelegation ? (
         <ConnectDelegationSection
@@ -965,23 +991,7 @@ export function ConnectDeviceDetailPanel({
         />
       ) : null}
 
-      {/* Host ("This computer") Body: Controller-only switch + Windows WSL */}
-      {device.role === "host" ? (
-        <div className="flex flex-col">
-          {remoteControl ? (
-            <ConnectRemoteControlRow
-              state={remoteControl.state}
-              busy={remoteControl.busy}
-              unavailableReason={remoteControl.unavailableReason}
-              onTurnOn={remoteControl.onTurnOn}
-              onTurnOff={remoteControl.onTurnOff}
-              hostControllerOnly={hostControllerOnly}
-            />
-          ) : null}
-
-          <ConnectHostWslSection />
-        </div>
-      ) : null}
+      {device.role === "host" ? <ConnectHostWslSection /> : null}
 
       <AccessConfirmation request={confirmation} onClose={() => setConfirmation(null)} />
     </div>

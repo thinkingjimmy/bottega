@@ -491,7 +491,6 @@ function ConfiguredSharingAccount({
       const clerkToken = await relayClerkToken();
       const result = clerkToken === null ? null : await turnOffRelay({ clerkToken, environmentId });
       if (result === null || result._tag === "Failure") {
-        setMutationError(gt`Could not turn off remote control.`);
         return false;
       }
       const target = cloud.linkState.target;
@@ -505,11 +504,7 @@ function ConfiguredSharingAccount({
       cloud.linkState.refresh();
       await refreshRelayEnvironments();
       refreshManagedTunnelUsage();
-      if (syncFailed) {
-        setMutationError(gt`Could not turn off remote control.`);
-        return false;
-      }
-      return true;
+      return !syncFailed;
     };
     return run().finally(() => setMutating(false));
   };

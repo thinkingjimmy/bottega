@@ -245,7 +245,7 @@ it("turnOffRemoteControl calls the relay, then the host sync, then refreshes", a
   account.signedIn = false;
 });
 
-it("a relay failure stops before the host sync and reports the error", async () => {
+it("a relay failure stops before the host sync and leaves the account card clean", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
   account.turnOff.mockImplementation(async () => {
@@ -256,13 +256,13 @@ it("a relay failure stops before the host sync and reports the error", async () 
   await using _screen = await render(remoteControlGuide(capture));
   const view = viewOf(capture);
 
-  const ok = await view().turnOffRemoteControl();
+  const ok = await act(() => view().turnOffRemoteControl());
 
   expect(ok).toBe(false);
   expect(account.sync).not.toHaveBeenCalled();
-  await vi.waitFor(() => {
-    expect(view().error).toContain("Could not turn off remote control.");
-  });
+  // The error surfaces as a toast next to the confirmation, not as a host-error notice with a
+  // Retry button on the account card behind the dialog.
+  expect(view().error).toBeNull();
   account.signedIn = false;
 });
 
@@ -299,7 +299,7 @@ it("signOut from the off-member state still unlinks", async () => {
   account.signedIn = false;
 });
 
-it("a failed host sync after the relay turn-off reports the error and still refreshes", async () => {
+it("a failed host sync after the relay turn-off still refreshes and returns false", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
   account.sync.mockImplementation(async () => {
@@ -310,10 +310,10 @@ it("a failed host sync after the relay turn-off reports the error and still refr
   await using _screen = await render(remoteControlGuide(capture));
   const view = viewOf(capture);
 
-  const ok = await view().turnOffRemoteControl();
+  const ok = await act(() => view().turnOffRemoteControl());
 
-  // The relay is off, but this computer may still serve same-network devices — the user
-  // hears about it, the screens still refresh, and the turn-off reads as not done.
+  // The relay is off, but this computer may still serve same-network devices — the turn-off
+  // reads as not done (the toast says so), the screens still refresh, and the card stays clean.
   expect(ok).toBe(false);
   expect(account.events).toEqual([
     "relay",
@@ -322,9 +322,7 @@ it("a failed host sync after the relay turn-off reports the error and still refr
     "refresh-discovery",
     "refresh-usage",
   ]);
-  await vi.waitFor(() => {
-    expect(view().error).toContain("Could not turn off remote control.");
-  });
+  expect(view().error).toBeNull();
   account.signedIn = false;
 });
 

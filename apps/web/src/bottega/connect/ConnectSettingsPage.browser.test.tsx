@@ -16,9 +16,11 @@ import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { useState } from "react";
 
 import { render, stubGlobal } from "../../../test/render";
+import { ToastProvider } from "~/components/ui/toast";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import {
   __resetClientSettingsPersistenceForTests,
@@ -1136,12 +1138,14 @@ describe("remote control rows", () => {
     };
   }
 
-  it("asks for confirmation before turning off and only then calls the handler", async () => {
-    const onTurnOff = vi.fn(async () => true);
+  it("asks for confirmation before turning off, and a failure closes the dialog into an error toast", async () => {
+    const onTurnOff = vi.fn(async () => false);
     await using screen = await render(
-      <ConnectDeviceDetailPanel
-        {...panelProps({ remoteControl: remoteControlRow({ onTurnOff }) })}
-      />,
+      <ToastProvider>
+        <ConnectDeviceDetailPanel
+          {...panelProps({ remoteControl: remoteControlRow({ onTurnOff }) })}
+        />
+      </ToastProvider>,
     );
 
     await screen.getByRole("switch", { name: "Remote control" }).click();
@@ -1153,7 +1157,12 @@ describe("remote control rows", () => {
     await screen.getByRole("button", { name: "Turn off" }).click();
     await vi.waitFor(() => {
       expect(onTurnOff).toHaveBeenCalledOnce();
+      // The dialog closes either way; the failure surfaces as a toast, not behind the dialog.
+      expect(
+        screen.getByRole("alertdialog", { name: "Turn off remote control?" }).query(),
+      ).toBeNull();
     });
+    await expect.element(page.getByText("Could not turn off remote control.")).toBeVisible();
   });
 
   it("turning on has no confirmation", async () => {
@@ -1219,7 +1228,7 @@ describe("remote control rows", () => {
   }
 
   it("reaches the peer turn-off from the clipped page container in map view", async () => {
-    const onTurnOffDevice = vi.fn(async () => true);
+    const onTurnOffDevice = vi.fn(async () => false);
     // The page's overflow-hidden container with a header-only peer card: the menu must
     // portal out of it instead of clipping away.
     await using screen = await render(
@@ -1244,6 +1253,15 @@ describe("remote control rows", () => {
       .element(screen.getByRole("alertdialog", { name: "Turn off remote control for Mac mini?" }))
       .toBeVisible();
     expect(onTurnOffDevice).not.toHaveBeenCalled();
+
+    // The handler reports the failure in a toast; the dialog closes either way.
+    await screen.getByRole("button", { name: "Turn off" }).click();
+    await vi.waitFor(() => {
+      expect(onTurnOffDevice).toHaveBeenCalledOnce();
+      expect(
+        screen.getByRole("alertdialog", { name: "Turn off remote control for Mac mini?" }).query(),
+      ).toBeNull();
+    });
   });
 
   it("omits the peer menu item for a manual peer", async () => {
