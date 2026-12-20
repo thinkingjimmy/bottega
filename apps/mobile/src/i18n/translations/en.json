@@ -3676,6 +3676,7 @@
   "4099b1606b7e8dab": "References & skills",
   "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " at ", ["time"], " ", ["zone"]],
+  "40b3a2f037d77f4e": "Remote control off",
   "40b65812be393a15": "Keep mine",
   "40bad16ca15b4cb8": "Delete pending task?",
   "40c306c1398a9180": "Project checkout",
@@ -4096,6 +4097,7 @@
   "4933250bfa58a326": "Refresh the stack before merging.",
   "49360e90b2c3fd8e": "Loading changed files",
   "49413c094f376c9d": "This environment could not report usage.",
+  "49456d0b531c962d": "Turn remote control on at that computer to use it from here.",
   "4959f93cc44b0b17": "Windows-style paths are only supported on Windows environments.",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
@@ -5049,6 +5051,7 @@
   "5c29fd4f1c06394c": "Ocean",
   "5c45e4a749201072": "Ask to link an environment",
   "5c596848e31e0797": "Apply auto-settle defaults",
+  "5c695697e33fc35b": [["scope"], " · Remote control off"],
   "5c8950f0d328c8dd": "Did instead",
   "5c8bb123352e3c35": "Loading file...",
   "5c9546c1890c92e4": "Settings",
@@ -7182,7 +7185,6 @@
   ],
   "81cddad25a0e45f4": "An archive path is too long to preview.",
   "81e765a9d8205e0d": "This environment's server does not support reordering these threads. Update the server to arrange them.",
-  "81e88eb7eb09297d": [["repository"], " · Offline"],
   "81ee05ba25903b89": "Check reviews",
   "820956969bef9b61": "project",
   "820ab9da43259b4a": "Open question",
@@ -9963,6 +9965,7 @@
   "ad45a833487361a1": ["Asks: ", ["question"], " and ", ["more"], " more"],
   "ad4b2266be8e33a7": [["model"], " download progress"],
   "ad619d52847bf4fb": "Base branch changed. Refresh and confirm before merging.",
+  "ad6893fdc254fd5a": "Remote control off",
   "ad68fc61081a248e": "Cloud VM",
   "ad6fe1d968fa5d25": [
     [
@@ -13068,6 +13071,7 @@
   "e08b80d1dd34d864": "Failed to load refs.",
   "e091394cd447e258": "Merge methods changed. Refresh before merging.",
   "e0aa6fd386bfdbbc": "New thread each run",
+  "e0aec0e2d9dcf43e": ["Choose environment, ", ["label"], ", Remote control off"],
   "e0d8f72e5eb2c0a9": [["provider"], " repository"],
   "e0dba26c06830eb7": "Choose files",
   "e0f68c2e11d6a0a1": "Restarting…",
@@ -14579,6 +14583,7 @@
       }
     ]
   ],
+  "fd38019cf679151f": ["Remote control is off on ", ["computer"]],
   "fd51645cde0e6cce": "working section",
   "fd51ab16d2e59566": "commands edits searches",
   "fd52e169100bb009": [

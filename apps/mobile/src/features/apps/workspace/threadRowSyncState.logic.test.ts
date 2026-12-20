@@ -194,6 +194,20 @@ describe("resolveThreadRowSyncPresentation", () => {
       syncDimmed: false,
       environmentIndicator: "offline",
     });
+
+    // A remote-control-off host suppresses stale working/waiting timers exactly like offline;
+    // only the indicator tells the two apart.
+    for (const baseStatus of ["working", "waiting", "connecting", "reconnecting"] as const) {
+      const result = resolveThreadRowSyncPresentation({
+        variant: "slim",
+        baseStatus,
+        environmentAvailability: "remoteControlOff",
+        staleEnvironment: true,
+        pendingSync: false,
+      });
+      expect(result.status).toBe("offline");
+      expect(result.environmentIndicator).toBe("remoteControlOff");
+    }
   });
 
   it("surfaces awaiting-approval hosts explicitly and suppresses cached timers, Done badges, and Connecting/Reconnecting labels", () => {
@@ -251,6 +265,9 @@ describe("resolvePendingRowEnvironmentIndicator", () => {
     expect(resolvePendingRowEnvironmentIndicator({ environmentAvailability: "offline" })).toBe(
       "offline",
     );
+    expect(
+      resolvePendingRowEnvironmentIndicator({ environmentAvailability: "remoteControlOff" }),
+    ).toBe("remoteControlOff");
     expect(
       resolvePendingRowEnvironmentIndicator({
         environmentAvailability: "connecting",

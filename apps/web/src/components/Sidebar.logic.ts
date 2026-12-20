@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { resolveThreadConnectionStatus } from "@t3tools/client-runtime/state/models";
@@ -1297,6 +1298,8 @@ export function reduceSidebarProjectScopeMenuState(
 
 export function resolveThreadStatusPill(input: {
   thread: ThreadStatusInput;
+  // bottega: Host availability so the connection pill names remote-control-off instead of offline.
+  environmentAvailability?: EnvironmentListIssue | undefined;
 }): ThreadStatusPill | null {
   const { thread } = input;
 
@@ -1335,7 +1338,10 @@ export function resolveThreadStatusPill(input: {
           ? msg("Connecting")
           : connectionStatus === "reconnecting"
             ? msg("Reconnecting")
-            : msg("Offline"),
+            : // bottega: A computer whose remote control is off is not offline.
+              input.environmentAvailability === "remoteControlOff"
+              ? msg("Remote control off")
+              : msg("Offline"),
       colorClass: "text-sidebar-muted-foreground",
       dotClass: "bg-sidebar-muted-foreground",
       pulse: false,

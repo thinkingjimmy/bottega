@@ -765,6 +765,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       environment.connectionState,
       environmentAvailabilityById.get(environment.environmentId),
     ),
+    availability: environmentAvailabilityById.get(environment.environmentId),
     kind: machineByEnvironmentId.get(environment.environmentId),
   }));
   const threadFilter = buildThreadFilterState({

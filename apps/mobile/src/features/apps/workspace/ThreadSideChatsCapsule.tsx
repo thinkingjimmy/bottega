@@ -6,6 +6,7 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import { environmentAvailabilityByIdAtom } from "./environmentAvailabilityAtom";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   arrayElementsEqual,
@@ -440,6 +441,10 @@ function SideChatSheetRow(props: {
   const gt = useGT();
   const messages = useMessages();
   const { item } = props;
+  // bottega: Read host availability here by environment id; the offline-style label names it.
+  const hostAvailability = useAtomValue(environmentAvailabilityByIdAtom, (byId) =>
+    byId.get(item.shell.environmentId),
+  );
   const title = item.title.length > 0 ? item.title : gt`Side chat`;
 
   const subtitle =
@@ -452,7 +457,9 @@ function SideChatSheetRow(props: {
           : item.status === "reconnecting"
             ? gt({ context: "connection status" })`Reconnecting`
             : item.status === "offline"
-              ? gt({ context: "connection status" })`Offline`
+              ? hostAvailability === "remoteControlOff"
+                ? gt({ context: "connection status" })`Remote control off`
+                : gt({ context: "connection status" })`Offline`
               : item.status === "preparing"
                 ? gt`Starting…`
                 : item.status === "queued"

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { useAuth, useClerk, useUser } from "@clerk/expo";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
@@ -750,7 +751,9 @@ function MobileComputerTreeCard({
                           ? gt`Sign in again`
                           : computer.connectRefusal === "disconnected"
                             ? gt`Disconnected on computer`
-                            : gt`Offline`;
+                            : computer.status === "remoteControlOff"
+                              ? gt({ context: "connection status" })`Remote control off`
+                              : gt`Offline`;
             return (
               <Pressable
                 key={computer.environmentId}
@@ -784,7 +787,7 @@ function MobileComputerTreeCard({
                     {computer.name}
                   </Text>
                   <View className="flex-row items-center gap-1.5">
-                    {computer.status === "offline" && !isRefused ? (
+                    {isOfflineLikeAvailability(computer.status) && !isRefused ? (
                       <View
                         style={{
                           width: 7,

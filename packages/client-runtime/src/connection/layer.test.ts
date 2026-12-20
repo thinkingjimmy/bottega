@@ -15,7 +15,8 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import type { ConnectionRegistration } from "./catalog.ts";
 import * as EnvironmentRegistry from "./registry.ts";
 import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
-import { adoptDiscoveredEnvironments } from "./layer.ts";
+import { ConnectionBlockedError, RelayConnectionTarget } from "./model.ts";
+import { adoptDiscoveredEnvironments, wakeBackedOffDiscoveredEnvironments } from "./layer.ts";
 
 const tunnelEnvironment = {
   environmentId: EnvironmentId.make("environment-tunnel"),
@@ -23,7 +24,7 @@ const tunnelEnvironment = {
   endpoint: {
     httpBaseUrl: "https://tunnel.example.test",
     wsBaseUrl: "wss://tunnel.example.test",
-    providerKind: "cloudflare_tunnel",
+    providerKind: "cloudflare_tunnel" as const,
   },
   linkedAt: "2026-06-01T00:00:00.000Z",
 } satisfies RelayClientEnvironmentRecord;
@@ -109,5 +110,120 @@ describe("connection layer relay adoption", () => {
 
       expect(calls).toEqual([tunnelEnvironment.environmentId]);
     }),
+  );
+
+  it.effect(
+    "retries a tunnel_not_enabled-blocked relay connection once the listing offers the tunnel again",
+    () =>
+      Effect.gen(function* () {
+        const savedEntry = {
+          target: new RelayConnectionTarget({
+            environmentId: tunnelEnvironment.environmentId,
+            label: tunnelEnvironment.label,
+          }),
+          profile: Option.none(),
+          enabled: true,
+        };
+        const entries = yield* SubscriptionRef.make(
+          new Map([[tunnelEnvironment.environmentId, savedEntry]]),
+        );
+        const state = yield* SubscriptionRef.make(
+          RelayEnvironmentDiscovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE,
+        );
+        const retried: Array<string> = [];
+        const retriedOnce = yield* Deferred.make<void>();
+        const stateQueried = yield* Deferred.make<void>();
+        const blockedState = {
+          desired: true,
+          network: "online" as const,
+          phase: "blocked" as const,
+          stage: null,
+          attempt: 1,
+          generation: 1,
+          lastFailure: new ConnectionBlockedError({
+            reason: "permission",
+            detail: "The relay no longer manages this endpoint",
+            failureCause: "tunnel_not_enabled",
+          }),
+          retryAt: null,
+          refusedRouteIds: [],
+        };
+        const registry = EnvironmentRegistry.EnvironmentRegistry.of({
+          entries,
+          state: () =>
+            Effect.gen(function* () {
+              yield* Deferred.complete(stateQueried, Effect.void);
+              return blockedState;
+            }),
+          retryNow: (environmentId: string) =>
+            Effect.gen(function* () {
+              retried.push(environmentId);
+              yield* Deferred.complete(retriedOnce, Effect.void);
+            }),
+        } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]);
+        const discovery = RelayEnvironmentDiscovery.RelayEnvironmentDiscovery.of({
+          state,
+          refresh: Effect.void,
+        });
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            yield* wakeBackedOffDiscoveredEnvironments().pipe(Effect.forkScoped);
+            // A listing that still lacks the tunnel does not retry the blocked connection.
+            yield* SubscriptionRef.set(state, {
+              ...RelayEnvironmentDiscovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE,
+              environments: new Map([
+                [
+                  tunnelEnvironment.environmentId,
+                  {
+                    environment: {
+                      ...tunnelEnvironment,
+                      endpoint: { ...tunnelEnvironment.endpoint, providerKind: "manual" as const },
+                    },
+                    availability: "online" as const,
+                    status: Option.some({
+                      environmentId: tunnelEnvironment.environmentId,
+                      endpoint: tunnelEnvironment.endpoint,
+                      status: "online" as const,
+                      checkedAt: "2026-06-01T00:00:01.000Z",
+                    }),
+                    error: Option.none(),
+                  },
+                ],
+              ]),
+            });
+            yield* Deferred.await(stateQueried);
+            yield* Effect.yieldNow;
+            yield* Effect.yieldNow;
+            expect(retried).toEqual([]);
+            // When the listing offers the tunnel again, the blocked connection is retried.
+            yield* SubscriptionRef.set(state, {
+              ...RelayEnvironmentDiscovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE,
+              environments: new Map([
+                [
+                  tunnelEnvironment.environmentId,
+                  {
+                    environment: tunnelEnvironment,
+                    availability: "online" as const,
+                    status: Option.some({
+                      environmentId: tunnelEnvironment.environmentId,
+                      endpoint: tunnelEnvironment.endpoint,
+                      status: "online" as const,
+                      checkedAt: "2026-06-01T00:00:02.000Z",
+                    }),
+                    error: Option.none(),
+                  },
+                ],
+              ]),
+            });
+            yield* Deferred.await(retriedOnce);
+          }),
+        ).pipe(
+          Effect.provideService(EnvironmentRegistry.EnvironmentRegistry, registry),
+          Effect.provideService(RelayEnvironmentDiscovery.RelayEnvironmentDiscovery, discovery),
+        );
+
+        expect(retried).toEqual([tunnelEnvironment.environmentId]);
+      }),
   );
 });

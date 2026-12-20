@@ -103,6 +103,44 @@ describe("environmentConnectionToast.logic", () => {
     });
   });
 
+  it("reports no toast for a remote-control-off computer, still reports offline, and a mixed pair reports only the offline one", () => {
+    const initial = [
+      host(localMac, "MacBook Pro", "online"),
+      host(macMini, "Mac mini", "online"),
+      host(studio, "Studio", "online"),
+    ];
+    const observed = updateObservedActiveHosts(new Set(), initial);
+
+    const refusedOnly = evaluateBackgroundConnectionHosts({
+      hosts: [
+        host(localMac, "MacBook Pro", "online"),
+        host(macMini, "Mac mini", "remoteControlOff"),
+        host(studio, "Studio", "online"),
+      ],
+      observedActiveIds: observed,
+      dismissedHostIds: EMPTY_DISMISSED,
+      activeThreadEnvironmentId: localMac,
+      suppressedByRoute: false,
+    });
+    expect(refusedOnly.notice).toBeNull();
+
+    const mixedPair = evaluateBackgroundConnectionHosts({
+      hosts: [
+        host(localMac, "MacBook Pro", "online"),
+        host(macMini, "Mac mini", "remoteControlOff"),
+        host(studio, "Studio", "offline"),
+      ],
+      observedActiveIds: observed,
+      dismissedHostIds: EMPTY_DISMISSED,
+      activeThreadEnvironmentId: localMac,
+      suppressedByRoute: false,
+    });
+    expect(mixedPair.notice).toEqual({
+      kind: "offline",
+      hosts: [{ environmentId: studio, label: "Studio" }],
+    });
+  });
+
   it("ignores short reconnect blips, shows after the grace delay, upgrades in place to offline, and closes cleanly on recovery", () => {
     const reconnectingHosts = [
       host(localMac, "MacBook Pro", "online"),

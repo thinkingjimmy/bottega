@@ -3720,6 +3720,7 @@
   "4099b1606b7e8dab": "Referências e skills",
   "40a5dc7485c8277f": "Ciano",
   "40a6e4f62efd2581": [["days"], " às ", ["time"], " ", ["zone"]],
+  "40b3a2f037d77f4e": "Controle remoto desativado",
   "40b65812be393a15": "Manter o meu",
   "40bad16ca15b4cb8": "Excluir tarefa pendente?",
   "40c306c1398a9180": "Checkout do projeto",
@@ -4147,6 +4148,7 @@
   "4933250bfa58a326": "Atualize a pilha antes de mesclar.",
   "49360e90b2c3fd8e": "Carregando arquivos alterados",
   "49413c094f376c9d": "Este ambiente não conseguiu informar o uso.",
+  "49456d0b531c962d": "Ative o controle remoto naquele computador para usá-lo daqui.",
   "4959f93cc44b0b17": "Caminhos no estilo Windows só são compatíveis com ambientes Windows.",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
@@ -5105,6 +5107,7 @@
   "5c29fd4f1c06394c": "Oceano",
   "5c45e4a749201072": "Pedir para vincular um ambiente",
   "5c596848e31e0797": "Aplicar padrões de conclusão automática",
+  "5c695697e33fc35b": [["scope"], " · Controle remoto desativado"],
   "5c8950f0d328c8dd": "Alternativa utilizada",
   "5c8bb123352e3c35": "Carregando arquivo...",
   "5c9546c1890c92e4": "Configurações",
@@ -7264,7 +7267,6 @@
   ],
   "81cddad25a0e45f4": "Um caminho do arquivo compactado é longo demais para pré-visualizar.",
   "81e765a9d8205e0d": "O servidor deste ambiente não suporta reordenar estas threads. Atualize o servidor para organizá-las.",
-  "81e88eb7eb09297d": [["repository"], " · Offline"],
   "81ee05ba25903b89": "Verificar revisões",
   "820956969bef9b61": "projeto",
   "820ab9da43259b4a": "Abrir pergunta",
@@ -10078,6 +10080,7 @@
   "ad45a833487361a1": ["Pergunta: ", ["question"], " e mais ", ["more"]],
   "ad4b2266be8e33a7": ["Progresso do download de ", ["model"]],
   "ad619d52847bf4fb": "A branch base mudou. Atualize e confirme antes de mesclar.",
+  "ad6893fdc254fd5a": "Controle remoto desativado",
   "ad68fc61081a248e": "VM na nuvem",
   "ad6fe1d968fa5d25": [
     [
@@ -13230,6 +13233,7 @@
   "e08b80d1dd34d864": "Falha ao carregar as refs.",
   "e091394cd447e258": "Os métodos de mesclagem mudaram. Atualize antes de mesclar.",
   "e0aa6fd386bfdbbc": "Nova thread a cada execução",
+  "e0aec0e2d9dcf43e": ["Escolher ambiente, ", ["label"], ", Controle remoto desativado"],
   "e0d8f72e5eb2c0a9": ["Repositório do ", ["provider"]],
   "e0dba26c06830eb7": "Escolher arquivos",
   "e0f68c2e11d6a0a1": "Reiniciando…",
@@ -14778,6 +14782,7 @@
       }
     ]
   ],
+  "fd38019cf679151f": ["O controle remoto está desativado em ", ["computer"]],
   "fd51645cde0e6cce": "seção trabalhando",
   "fd51ab16d2e59566": "comandos edições pesquisas",
   "fd52e169100bb009": [

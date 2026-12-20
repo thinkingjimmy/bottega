@@ -44,6 +44,7 @@ import { ConnectDelegationSection } from "./ConnectDelegationSection";
 import type { ConnectDelegationRow } from "./connectDelegation.logic";
 import { ConnectDeviceGlyph, type ConnectGlyphKind } from "./ConnectDeviceIcons";
 import {
+  connectDevicePeerOfflineLabel,
   canConnectOutgoing,
   canSignOutConnectDevice,
   CONNECT_PICKABLE_ICONS,
@@ -466,7 +467,7 @@ export function ConnectDeviceDetailPanel({
                     ? gt`Disconnected there`
                     : device.status === "online"
                       ? gt`Online`
-                      : gt`Offline`,
+                      : connectDevicePeerOfflineLabel(device, gt),
     device.version ? gt`Bottega ${{ version: device.version }}` : null,
     device.role === "host" && remoteControl?.state === "off" ? gt`Remote control off` : null,
   ].filter(Boolean);

@@ -47,6 +47,8 @@ const GENERIC_NAMES = {
   tablet: "Tablet",
 } as const;
 
+// The testing resolver renders the English source, enough to pick a label branch.
+
 function makeHostConfig(overrides?: Partial<ServerConfig["settings"]>): ServerConfig {
   return {
     environment: {
@@ -1857,6 +1859,43 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     expect(peer).toBeDefined();
     expect(peer?.remoteControl).toBe("off");
     expect(peer?.direction).toBe("incoming");
+    // No outgoing connection, so no availability: its label stays today's, not "Remote control off".
+    expect(peer?.outgoingAvailability).toBeUndefined();
+  });
+
+  it("keeps a relay-only peer refused with tunnel_not_enabled listed with its direction and names remote control off", () => {
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      environments: [
+        {
+          environmentId: offId,
+          label: "Off mini",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "RelayConnectionTarget",
+              environmentId: offId,
+              label: "Off mini",
+            },
+            profile: Option.none(),
+          },
+          connection: {
+            phase: "error",
+            error: "The relay no longer manages this endpoint",
+            traceId: null,
+            failureCause: "tunnel_not_enabled",
+          },
+          serverConfig: null,
+        } as never,
+      ],
+      discoveredEnvironments: new Map(),
+      incomingDevices: [],
+    });
+    const peer = result.peers.find((item) => item.id === offId);
+    expect(peer).toBeDefined();
+    expect(peer?.direction).toBe("outgoing");
+    expect(peer?.outgoingAvailability).toBe("remoteControlOff");
   });
 });
 

@@ -32,6 +32,7 @@ import { tryOpenExternalUrl } from "../../../lib/openExternalUrl";
 import { useEnvironmentPresentation } from "../../../state/presentation";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
+import { environmentAvailabilityByIdAtom } from "../../apps/workspace/environmentAvailabilityAtom";
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import { ConnectionDiagnosisDetails, useConnectionDiagnosis } from "../ConnectionDiagnosisDetails";
 import { useRetryEnvironment } from "../useRetryEnvironment";
@@ -69,6 +70,10 @@ export function FirstEnvironmentStatus(props: {
   const { environmentId, environmentLabel, isRelayManaged } = props.environment;
   const { presentation } = useEnvironmentPresentation(environmentId);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+  // bottega: The shared availability rule decides remote-control-off, so a listing that offers
+  // the tunnel again falls through to the offline diagnosis with its Retry.
+  const remoteControlOff =
+    useAtomValue(environmentAvailabilityByIdAtom).get(environmentId) === "remoteControlOff";
   const { diagnosis, state } = useConnectionDiagnosis(environmentId, presentation);
   const retry = useRetryEnvironment();
   const [diagOpen, setDiagOpen] = useState(false);
@@ -116,6 +121,36 @@ export function FirstEnvironmentStatus(props: {
     failure?.failureCause === "clock_skew" ||
     failure?.failureCause === "not_linked" ||
     failure?.failureCause === "relay_error";
+  // bottega: A computer that turned remote control off is not asleep: the guidance replaces the
+  // wake-it diagnosis, and the automatic relist retry covers recovery, so there is no Retry.
+  if (remoteControlOff) {
+    const offMeta = [osLabel, gt`Remote control off`].filter(Boolean).join(" · ");
+    return (
+      <FirstEnvironmentScreen
+        title={gt`Remote control is off on ${{ computer: environmentLabel }}`}
+        detail={gt`Turn remote control on at that computer to use it from here.`}
+        busy={props.busy}
+        footer={<>{props.accountFootnote}</>}
+      >
+        <View className="gap-3">
+          {props.setupError ? <SetupNotice kind="error" title={props.setupError} /> : null}
+          <SettingsSection>
+            <ListRowLayout
+              leading={
+                <EnvironmentMachineSymbol
+                  kind={machineKind}
+                  size={22}
+                  tintColorClassName="accent-icon"
+                />
+              }
+              label={environmentLabel}
+              description={offMeta}
+            />
+          </SettingsSection>
+        </View>
+      </FirstEnvironmentScreen>
+    );
+  }
   const isCalmOffline =
     accountOnly &&
     isRelayManaged &&

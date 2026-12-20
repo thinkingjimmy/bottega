@@ -27,6 +27,7 @@ import {
   type ConnectDeviceItem,
   computeConnectMapLayout,
   isConnectPeerActive,
+  connectDevicePeerOfflineLabel,
 } from "./connectDevices.logic";
 
 export type ConnectViewMode = "map" | "list";
@@ -86,7 +87,8 @@ function directionPillMeta(
     return { label: gt`Disconnected there`, tone: "amber" };
   }
   if (!device.online) {
-    return { label: gt`Offline`, tone: "muted" };
+    // bottega: A computer that turned remote control off is not offline.
+    return { label: connectDevicePeerOfflineLabel(device, gt), tone: "muted" };
   }
   switch (device.direction) {
     case "both":
@@ -116,7 +118,7 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   if (device.status === "reconnecting") return gt`Reconnecting…`;
   if (device.connectRefusal === "signed_out") return gt`Sign in again`;
   if (device.connectRefusal === "disconnected") return gt`Disconnected there`;
-  if (!device.online) return gt`Offline`;
+  if (!device.online) return connectDevicePeerOfflineLabel(device, gt);
   return gt`Online`;
 }
 

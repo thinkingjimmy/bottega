@@ -113,6 +113,8 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { RelativeTime } from "../../components/RelativeTime";
 import { usePullRequestConnected } from "./usePullRequestConnected";
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
+import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlOffStatus";
 import { usePullRequestLiveChecks } from "./usePullRequestLiveChecks";
 import { pullRequestLabelColor } from "./pullRequestList";
 import { PullRequestReactions } from "./PullRequestReactions";
@@ -610,6 +612,10 @@ export function PullRequestRouteScreen({
       : undefined,
   );
   const connected = usePullRequestConnected(params.environmentId);
+  // bottega: Name a remote-control-off host in the subtitle instead of Offline.
+  const availability = useAtomValue(environmentAvailabilityByIdAtom, (byId) =>
+    byId.get(EnvironmentId.make(params.environmentId)),
+  );
   const [chosenSection, setSection] = useState<"overview" | "artifacts" | "activity" | "guide">(
     () => {
       const kind = parsePullRequestAnchor(params.navigationUrl)?.kind;
@@ -1047,7 +1053,9 @@ export function PullRequestRouteScreen({
         <AppBar
           title={`#${params.number}`}
           subtitle={
-            connected ? params.repository : gt`${{ repository: params.repository }} · Offline`
+            connected
+              ? params.repository
+              : disconnectedScopeSubtitle(gt, { scope: params.repository, availability })
           }
           // bottega: Delegate inspector and full-screen modal header controls to pullRequestInspectorAppBarProps.
           {...pullRequestInspectorAppBarProps({

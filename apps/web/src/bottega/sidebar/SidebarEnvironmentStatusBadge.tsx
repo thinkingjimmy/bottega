@@ -1,11 +1,14 @@
 /**
  * [INPUT]: Host availability issue, sidebar row layout/status state, and computer label/machine metadata.
- * [OUTPUT]: Row availability policy hook, quiet neutral Connecting / Reconnecting / Offline badges, and single-call sidebar row cells.
+ * [OUTPUT]: Row availability policy hook, quiet neutral Connecting / Reconnecting / Offline / Remote control off badges, and single-call sidebar row cells.
  * [POS]: Owns host availability policy and presentation for web/desktop sidebar rows, single-line rows, tooltips, and top tabs.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  isOfflineLikeAvailability,
+  type EnvironmentListIssue,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentMachineKind } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 
@@ -24,12 +27,15 @@ export function environmentAvailabilityLabel(
       return gt`Reconnecting`;
     case "offline":
       return gt`Offline`;
+    case "remoteControlOff":
+      return gt`Remote control off`;
   }
 }
 
 export function resolveSidebarConnectionTopStatus(
   status: string,
   gt: ReturnType<typeof useGT>,
+  environmentAvailability?: EnvironmentListIssue | undefined,
 ): {
   readonly label: string;
   readonly icon: "connection";
@@ -39,11 +45,17 @@ export function resolveSidebarConnectionTopStatus(
   if (status !== "connecting" && status !== "reconnecting" && status !== "offline") {
     return null;
   }
+  // A row whose own status is offline because the host's remote control is off keeps that
+  // status, but the visible label and dot come from the availability.
+  const issue: EnvironmentListIssue =
+    status === "offline" && isOfflineLikeAvailability(environmentAvailability)
+      ? environmentAvailability
+      : (status as EnvironmentListIssue);
   return {
-    label: environmentAvailabilityLabel(status, gt),
+    label: environmentAvailabilityLabel(issue, gt),
     icon: "connection",
     className: "text-muted-foreground font-normal",
-    availability: status,
+    availability: issue,
   };
 }
 
@@ -96,7 +108,7 @@ export function SidebarEnvironmentStatusDot(props: {
   readonly availability: EnvironmentListIssue;
   readonly className?: string;
 }) {
-  if (props.availability === "offline") {
+  if (isOfflineLikeAvailability(props.availability)) {
     return (
       <span
         aria-hidden="true"
@@ -229,7 +241,7 @@ export function SidebarEnvironmentCompactLane(props: {
         kind={props.machine}
         className={cn(
           "size-3.5 shrink-0 text-icon-muted",
-          props.availability === "offline" && "opacity-60",
+          isOfflineLikeAvailability(props.availability) && "opacity-60",
         )}
       />
       {props.badge ? <SidebarEnvironmentStatusDot availability={props.badge} /> : null}

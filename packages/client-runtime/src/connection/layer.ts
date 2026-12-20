@@ -78,7 +78,8 @@ const watchDiscoveredCompatibility = Effect.fn("connection.watchDiscoveredCompat
  * Cuts a Bottega Connect environment's retry backoff short once a fresh discovery health check
  * confirms the host is online again, such as when the user refocuses the app.
  */
-const wakeBackedOffDiscoveredEnvironments = Effect.fn(
+// bottega: Exported for the connection layer test; production wiring uses it only here.
+export const wakeBackedOffDiscoveredEnvironments = Effect.fn(
   "connection.wakeBackedOffDiscoveredEnvironments",
 )(function* () {
   const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
@@ -112,7 +113,12 @@ const wakeBackedOffDiscoveredEnvironments = Effect.fn(
               EnvironmentNotRegisteredError: () => Effect.undefined,
             }),
           );
-          if (connectionState?.phase === "backoff") {
+          // bottega: A connection refused because remote control was off never enters backoff,
+          // so the wake above misses it; retry it once the listing offers the tunnel again.
+          const blockedOnRemoteControlOff =
+            connectionState?.lastFailure?.failureCause === "tunnel_not_enabled" &&
+            entry.environment.endpoint.providerKind === "cloudflare_tunnel";
+          if (connectionState?.phase === "backoff" || blockedOnRemoteControlOff) {
             yield* registry.retryNow(environmentId);
           }
         }

@@ -14,7 +14,11 @@ import {
   hasConnectRelayRoute,
   resolveDiagnosisServerVersion,
 } from "@t3tools/client-runtime/bottega/connect-refusal";
-import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  type EnvironmentListAvailability,
+  resolveEnvironmentListAvailability,
+  isRemoteControlOffEnvironment,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 import { type EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
@@ -28,6 +32,7 @@ import {
   type EnvironmentMachineKind,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
+import type { useGT } from "gt-react";
 import {
   addRememberedId,
   genericConnectDeviceName,
@@ -87,8 +92,21 @@ export interface ConnectDeviceItem {
   readonly controllerOnly: boolean;
   /** Remote control of a computer; "unknown" for phones, tablets, pending requests, and unlisted peers. */
   readonly remoteControl: ConnectDeviceRemoteControl;
+  /** Outgoing availability of a peer; the offline-style labels read from it. */
+  readonly outgoingAvailability?: EnvironmentListAvailability;
   /** This host holds a disconnect rule for the device. */
   readonly incomingBlocked: boolean;
+}
+
+/**
+ * The offline-style status text of a peer in the map, the list, and the detail panel: a computer
+ * whose remote control is off is not offline, everything else keeps the Offline reading.
+ */
+export function connectDevicePeerOfflineLabel(
+  device: Pick<ConnectDeviceItem, "outgoingAvailability">,
+  gt: ReturnType<typeof useGT>,
+): string {
+  return device.outgoingAvailability === "remoteControlOff" ? gt`Remote control off` : gt`Offline`;
 }
 
 export function resolveConnectStage(input: {
@@ -726,10 +744,18 @@ export function buildConnectDeviceList(input: {
       discoveredDescriptor: discDescriptor,
     });
     const compatible = incompatibility === null;
+    // bottega: Presentation only: the availability reading also trusts the tunnel_not_enabled
+    // refusal, so a refused computer that stays listed reads "Remote control off". Visibility,
+    // direction, and controls above keep the listing-based rule.
     const outgoingAvailability = resolveEnvironmentListAvailability({
       connection: env?.connection ?? null,
       discoveryAvailability: disc?.availability,
       relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
+      remoteControlOff: isRemoteControlOffEnvironment({
+        relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
+        listedProviderKind: disc?.environment.endpoint?.providerKind,
+        connectionFailureCause: env?.connection.failureCause,
+      }),
     });
     const outgoingOnline =
       env !== null ? env.connection.phase === "connected" : disc?.availability === "online";
@@ -784,6 +810,7 @@ export function buildConnectDeviceList(input: {
       online,
       compatible,
       incompatibility,
+      outgoingAvailability,
       connectRefusal: outgoingEnabled ? (env?.connection.connectRefusal ?? null) : null,
       signInId: incomingSignInId,
       lastSeenAt: incoming?.lastActivity ?? null,

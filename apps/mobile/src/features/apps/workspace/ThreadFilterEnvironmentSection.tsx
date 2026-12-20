@@ -131,7 +131,10 @@ export function ThreadFilterEnvironmentSection(props: ThreadFilterEnvironmentSec
       </RowPressable>
 
       {props.environments.map((environment) => {
-        const statusLabel = statusLabels[environment.connectionState];
+        const statusLabel =
+          environment.availability === "remoteControlOff"
+            ? gt({ context: "connection status" })`Remote control off`
+            : statusLabels[environment.connectionState];
         const isConnecting =
           environment.connectionState === "connecting" ||
           environment.connectionState === "reconnecting";
@@ -172,7 +175,14 @@ export function ThreadFilterEnvironmentSection(props: ThreadFilterEnvironmentSec
                   {environment.label}
                 </AppText>
                 <View className="shrink-0 flex-row items-center gap-1">
-                  <EnvironmentPhaseDot phase={environment.connectionState} />
+                  {/* bottega: A remote-control-off host takes the quiet offline dot, not the error dot. */}
+                  <EnvironmentPhaseDot
+                    phase={
+                      environment.availability === "remoteControlOff"
+                        ? "offline"
+                        : environment.connectionState
+                    }
+                  />
                   <AppText
                     textRole="footnote"
                     className={cn(

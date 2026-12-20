@@ -13,6 +13,7 @@ import { type Ref, useImperativeHandle, useRef, useState } from "react";
 
 import { USAGE_MODEL_PRICES_ID } from "~/bottega/usage/settings";
 import { cn } from "../../lib/utils";
+import { environmentAvailabilityByIdAtom } from "../../bottega/sidebar/environmentAvailabilityAtom";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { environmentSession, readEnvironmentScope } from "../../state/session";
@@ -66,7 +67,10 @@ const priceTargetsAtom = Atom.make((get): readonly UsagePriceTarget[] =>
           : null,
       unavailable:
         environment.connection.phase !== "connected"
-          ? msg("Offline")
+          ? // bottega: A computer whose remote control is off is not offline.
+            get(environmentAvailabilityByIdAtom).get(environmentId) === "remoteControlOff"
+            ? msg("Remote control off")
+            : msg("Offline")
           : settings === null
             ? msg("Prices not loaded")
             : access === "pending"

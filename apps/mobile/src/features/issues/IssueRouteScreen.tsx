@@ -12,6 +12,7 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { createIssueCommentPager } from "@t3tools/client-runtime/state/issues";
 import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import { workflowRunsAboutIssue } from "@t3tools/client-runtime/workflows";
+import { EnvironmentId } from "@t3tools/contracts";
 import type {
   IssueComment,
   IssueCommentAudience,
@@ -76,6 +77,9 @@ import { ReactionPills } from "../pull-requests/PullRequestReactions";
 import { PullRequestSectionHeading } from "../pull-requests/PullRequestSectionHeading";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 import { usePullRequestConnected } from "../pull-requests/usePullRequestConnected";
+// bottega: Host availability feeds the remote-control-off subtitle decision.
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
+import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlOffStatus";
 import { IssueCommentComposer } from "./IssueCommentComposer";
 import { issueIdentity, issueParamsKey, issueTarget, type IssueParams } from "./issueParams";
 import {
@@ -551,6 +555,10 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
   );
   const [composerFocused, setComposerFocused] = useState(false);
   const connected = usePullRequestConnected(params.environmentId);
+  // bottega: Name a remote-control-off host in the subtitle instead of Offline.
+  const availability = useAtomValue(environmentAvailabilityByIdAtom, (byId) =>
+    byId.get(EnvironmentId.make(params.environmentId)),
+  );
   const detailAtom = issueEnvironment.detail(target);
   const detailQuery = useEnvironmentQuery(detailAtom);
   const pullRefresh = usePullToRefresh(detailAtom);
@@ -638,7 +646,11 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
       <View className="flex-1 bg-screen">
         <AppBar
           title={issue?.displayKey ?? params.issueKey}
-          subtitle={connected ? params.scope : gt`${{ scope: params.scope }} · Offline`}
+          subtitle={
+            connected
+              ? params.scope
+              : disconnectedScopeSubtitle(gt, { scope: params.scope, availability })
+          }
           onBack={layout.usesSplitView ? undefined : returnToList}
           menus={[
             {

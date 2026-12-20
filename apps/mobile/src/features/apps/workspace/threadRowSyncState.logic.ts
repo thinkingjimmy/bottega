@@ -1,11 +1,14 @@
 /**
  * [INPUT]: Thread row base status, host availability issue, approval wait flag, delayed stale-row state, and pending local sync flag.
  * [OUTPUT]: Unified row display status, unseen-completion suppression, gentle syncing dimming flag, and explicit host indicator for thread and pending rows.
- * [POS]: Enforces a single offline/approval > syncing (180ms delayed) > normal priority so mobile thread and draft rows transition cleanly without 0ms connect flicker or stale timers.
+ * [POS]: Enforces a single offline-like/approval > syncing (180ms delayed) > normal priority so mobile thread and draft rows transition cleanly without 0ms connect flicker or stale timers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  isOfflineLikeAvailability,
+  type EnvironmentListIssue,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 
 import type { ThreadListStatus } from "../../threads/threadList";
 import type { MobileRowHostIndicator } from "./ThreadRowConnectionIndicator";
@@ -47,7 +50,9 @@ export function resolvePendingRowEnvironmentIndicator(input: {
   readonly environmentAvailability?: EnvironmentListIssue | undefined;
   readonly awaitingApproval?: boolean | undefined;
 }): MobileRowHostIndicator | null {
-  if (input.environmentAvailability === "offline") return "offline";
+  if (isOfflineLikeAvailability(input.environmentAvailability)) {
+    return input.environmentAvailability;
+  }
   if (input.awaitingApproval === true) return "awaitingApproval";
   return null;
 }
@@ -59,7 +64,10 @@ export function resolvePendingRowEnvironmentIndicator(input: {
 export function resolveThreadRowSyncPresentation(
   input: ThreadRowSyncStateInput,
 ): ThreadRowSyncPresentation {
-  const isOffline = input.environmentAvailability === "offline" || input.baseStatus === "offline";
+  const offlineLikeAvailability = isOfflineLikeAvailability(input.environmentAvailability)
+    ? input.environmentAvailability
+    : undefined;
+  const isOffline = offlineLikeAvailability !== undefined || input.baseStatus === "offline";
 
   // Priority 1a: Offline hosts surface immediately and never keep stale working/waiting timers.
   if (isOffline) {
@@ -67,12 +75,13 @@ export function resolveThreadRowSyncPresentation(
       isTransientConnectionStatus(input.baseStatus) || isStaleRuntimeStatus(input.baseStatus)
         ? "offline"
         : input.baseStatus;
+    const indicator: MobileRowHostIndicator = offlineLikeAvailability ?? "offline";
     return {
       status,
       suppressUnseenCompletion: false,
       syncDimmed: false,
       environmentIndicator:
-        input.variant === "slim" ? "offline" : status === "offline" ? null : "offline",
+        input.variant === "slim" ? indicator : status === "offline" ? null : indicator,
     };
   }
 
