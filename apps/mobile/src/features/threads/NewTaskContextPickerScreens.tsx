@@ -674,6 +674,7 @@ export function BranchPickerScreen(props: {
       <ScreenContent
         insetHorizontal={props.androidOverlay ? false : undefined}
         cornerRadius={props.androidOverlay ? 0 : undefined}
+        avoidsKeyboard
       >
         {branchContent}
       </ScreenContent>
