@@ -1,4 +1,8 @@
-import { pasteTextToFocusComposer, shouldRedirectInputToComposer } from "./composerFocusRedirect";
+import {
+  pasteTextToFocusComposer,
+  shouldRedirectInputToComposer,
+  wslImagePasteReader,
+} from "./composerFocusRedirect";
 import { isPasteAsTextShortcut } from "@t3tools/client-runtime/text-paste";
 import { useEffect, useRef } from "react";
 import { isMacPlatform } from "../../lib/utils";
@@ -35,10 +39,19 @@ export function usePasteToFocusComposer(
       if (composerRef.current?.isModelPickerOpen()) return;
       const text = pasteTextToFocusComposer(event);
       const clipboardData = event.clipboardData;
-      if (text === null || clipboardData === null) return;
+      if (clipboardData === null) return;
+      const canPasteWslImage =
+        shouldRedirectInputToComposer(event) &&
+        Boolean(wslImagePasteReader(clipboardData, event.isTrusted));
+      if (text === null && !canPasteWslImage) return;
       const bypassAutoAttachment = Date.now() <= pasteAsTextShortcutUntilRef.current;
       pasteAsTextShortcutUntilRef.current = 0;
-      if (composerRef.current?.pasteTextAtEnd(clipboardData, { bypassAutoAttachment })) {
+      if (
+        composerRef.current?.pasteTextAtEnd(clipboardData, {
+          bypassAutoAttachment,
+          trusted: event.isTrusted,
+        })
+      ) {
         event.preventDefault();
         event.stopPropagation();
       }
