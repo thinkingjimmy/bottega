@@ -47,9 +47,11 @@ import {
   sortWorkingThreadsBySend,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
+  formatCompactRelativeElapsed,
+  relativeTimeElapsedMs,
+} from "@t3tools/client-runtime/relative-time";
+import {
   createMemoizedSettledThreadSorter,
-  elapsedTime,
-  formatElapsedTime,
   resolveThreadListSection,
   searchThreadList,
   type ThreadListSection,
@@ -948,17 +950,17 @@ function threadTimeLabelTimestamp(
 }
 
 function createThreadListTimeLabelResolver(resolve: MessageResolver) {
-  const elapsedLabels = new Map<string, string>();
+  const elapsedLabels = new Map<number, string>();
   return (item: ThreadListItem, showSnoozeWakeLabel: boolean): string => {
     if (showSnoozeWakeLabel || (item.variant === "card" && item.wokeAt !== null)) return "";
     const timestamp = threadTimeLabelTimestamp(item.thread, item.variant, item.snoozed);
     if (timestamp === null) return "";
-    const elapsed = elapsedTime(timestamp, Date.now());
-    const key = `${elapsed.unit}:${elapsed.count}`;
-    let label = elapsedLabels.get(key);
+    const elapsedMs = relativeTimeElapsedMs(timestamp);
+    if (elapsedMs === null) return "";
+    let label = elapsedLabels.get(elapsedMs);
     if (label === undefined) {
-      label = formatElapsedTime(elapsed, resolve);
-      elapsedLabels.set(key, label);
+      label = formatCompactRelativeElapsed(elapsedMs, resolve);
+      elapsedLabels.set(elapsedMs, label);
     }
     return label;
   };

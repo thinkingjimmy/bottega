@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 // bottega: Inline snooze labels use Bottega's snooze icon and the same minute clock as the sidebar.
 import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
 import { useNowMinute } from "../../hooks/useNowMinute";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { Button, InlineButton } from "../ui/button";
 
 export function ThreadStatusLine(props: {
@@ -129,7 +129,7 @@ export function SettledThreadStatusLine(props: {
       icon={<CheckCircle2Icon />}
       label={
         props.settledAt
-          ? gt`Settled ${{ time: formatRelativeTimeLabel(props.settledAt, nowMs, messages) }}`
+          ? gt`Settled ${{ time: formatRelativeTimeLabel(props.settledAt, messages, nowMs) }}`
           : gt({ context: "thread status" })`Settled`
       }
       clockMinute={nowMinute}

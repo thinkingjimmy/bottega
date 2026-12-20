@@ -49,7 +49,7 @@ import { mSource, msg, part, plural } from "gt-react-native";
 
 import type { MessageResolver } from "../../../i18n/messages";
 import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
-import { relativeTime } from "../../../lib/time";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { applyPendingThreadOrder, type PendingThreadOrder } from "../../threads/threadOrder";
 import {
   DEFAULT_THREAD_SWIPES,
@@ -706,7 +706,7 @@ export function resolveMobileGroupTimeLabel(
         latestIso = iso;
       }
     }
-    return latestIso ? relativeTime(latestIso, undefined, resolve) : "";
+    return latestIso ? formatCompactRelativeTime(latestIso, resolve) : "";
   }
   const pool = summary.activeMembers.length > 0 ? summary.activeMembers : summary.members;
   let latestIso: string | null = null;
@@ -719,7 +719,7 @@ export function resolveMobileGroupTimeLabel(
       latestIso = iso;
     }
   }
-  return latestIso ? relativeTime(latestIso, undefined, resolve) : "";
+  return latestIso ? formatCompactRelativeTime(latestIso, resolve) : "";
 }
 
 /**

@@ -25,7 +25,7 @@ import type { CSSProperties } from "react";
 
 import { ProviderInstanceIcon } from "../../components/chat/ProviderInstanceIcon";
 import { cn } from "../../lib/utils";
-import { formatRelativeTime } from "../../timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import type { OnboardingStep } from "./onboardingSteps.logic";
 import wordmarkUrl from "../sidebar/wordmark.png";
 
@@ -90,12 +90,8 @@ export function OnboardingPreview({
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const age = (lastActiveAt: string | null) => {
-    const relative =
-      lastActiveAt === null ? null : formatRelativeTime(lastActiveAt, undefined, messages);
-    if (relative === null) return "";
-    return relative.suffix === null ? gt({ context: "relative time" })`now` : relative.value;
-  };
+  const age = (lastActiveAt: string | null) =>
+    lastActiveAt === null ? "" : formatCompactRelativeTime(lastActiveAt, messages);
   const current = agents[0];
   const first = projects[0];
 

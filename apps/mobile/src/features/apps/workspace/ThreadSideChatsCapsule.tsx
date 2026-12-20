@@ -45,7 +45,7 @@ import { RowPressable } from "../../../components/ui/RowPressable";
 import { Sheet } from "../../../components/ui/Sheet";
 import { cn } from "../../../lib/cn";
 import { useNowMinuteMs } from "../../../lib/clock";
-import { relativeTime } from "../../../lib/time";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { environmentThreadShells } from "../../../state/threads";
 import { getComposerDraftSnapshot } from "../../../state/use-composer-drafts";
@@ -474,7 +474,7 @@ export function SideChatSheetRow(props: {
                       ? gt`Running`
                       : item.status === "failed"
                         ? gt({ context: "thread status" })`Failed`
-                        : relativeTime(item.updatedAt, props.nowMs, messages);
+                        : formatCompactRelativeTime(item.updatedAt, messages, props.nowMs);
 
   const row = (
     <RowPressable

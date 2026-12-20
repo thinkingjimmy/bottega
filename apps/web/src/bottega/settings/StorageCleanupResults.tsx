@@ -17,7 +17,7 @@ import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { formatBytes } from "../../lib/formatBytes";
 import { cn } from "../../lib/utils";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { SettingsSearchTarget } from "../../components/settings/settingsLayout";
 
 type CleanupOutcome = StorageCleanupReportEntry["outcome"];
@@ -62,7 +62,7 @@ function CleanupRunHeading({
         <Heading className="text-sm font-medium wrap-anywhere">{title}</Heading>
         {report && (
           <time className="text-xs text-muted-foreground" dateTime={report.finishedAt}>
-            {formatRelativeTimeLabel(report.finishedAt, nowMs, messages)}
+            {formatRelativeTimeLabel(report.finishedAt, messages, nowMs)}
           </time>
         )}
       </div>

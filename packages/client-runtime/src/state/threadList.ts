@@ -4,7 +4,6 @@ import {
   type EnvironmentId,
   type ThreadId,
 } from "@t3tools/contracts";
-import { mSource, msg, type M } from "gt-i18n";
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 
 import { scopeThreadRef, scopedThreadKey } from "../environment/scoped.ts";
@@ -511,45 +510,6 @@ export function resolveOlderSettledScopes(input: {
           })();
     return projectIds.length === 0 ? [] : [{ environmentId, projectIds }];
   });
-}
-
-export type ElapsedTime = {
-  readonly unit: "now" | "minutes" | "hours" | "days";
-  readonly count: number;
-};
-
-export function elapsedTime(timestamp: number, nowMs: number): ElapsedTime {
-  if (Number.isNaN(timestamp)) return { unit: "now", count: 0 };
-  const deltaSeconds = Math.max(0, Math.floor((nowMs - timestamp) / 1000));
-  if (deltaSeconds < 60) return { unit: "now", count: 0 };
-  const deltaMinutes = Math.floor(deltaSeconds / 60);
-  if (deltaMinutes < 60) return { unit: "minutes", count: deltaMinutes };
-  const deltaHours = Math.floor(deltaMinutes / 60);
-  if (deltaHours < 24) return { unit: "hours", count: deltaHours };
-  return { unit: "days", count: Math.floor(deltaHours / 24) };
-}
-
-export function formatElapsedTime({ unit, count }: ElapsedTime, resolve: M = mSource): string {
-  switch (unit) {
-    case "now":
-      return resolve(msg({ context: "compact elapsed time, under one minute" })`<1m`);
-    case "minutes":
-      return resolve(msg({ context: "compact elapsed minutes" })`${{ count: String(count) }}m`);
-    case "hours":
-      return resolve(msg({ context: "compact elapsed hours" })`${{ count: String(count) }}h`);
-    case "days":
-      return resolve(msg({ context: "compact elapsed days" })`${{ count: String(count) }}d`);
-  }
-}
-
-/** Compact elapsed time for list rows: "<1m", "5m", "3h", "2d". */
-export function relativeTime(
-  input: string,
-  // oxlint-disable-next-line effecttsgo/global-date -- compact relative time uses wall clock outside Effect
-  nowMs: number = Date.now(),
-  resolve: M = mSource,
-): string {
-  return formatElapsedTime(elapsedTime(Date.parse(input), nowMs), resolve);
 }
 
 /** The earliest `snoozedUntil` strictly after `nowMs`, in epoch ms. */

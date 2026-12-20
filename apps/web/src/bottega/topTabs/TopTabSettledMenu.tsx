@@ -12,7 +12,7 @@ import type {
 } from "@t3tools/client-runtime/state/shell";
 import { resolveSettledThreadTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { WakeIcon, CircleCheckIcon, ClockIcon, Undo2Icon } from "~/bottega/icons";
 import type { ReactNode } from "react";
 
@@ -25,7 +25,7 @@ import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
-import { formatRelativeTime } from "~/timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 
 function compactSettledTimeLabel(
   timestamp: string | null,
@@ -33,9 +33,7 @@ function compactSettledTimeLabel(
   resolve: MessageResolver,
 ): string | null {
   if (timestamp === null || !Number.isFinite(nowMs)) return null;
-  const parts = formatRelativeTime(timestamp, nowMs, resolve);
-  if (parts === null) return null;
-  return parts.suffix === null ? resolve(msg({ context: "relative time" })`now`) : parts.value;
+  return formatCompactRelativeTime(timestamp, resolve, nowMs) || null;
 }
 
 function TopTabSettledRow({

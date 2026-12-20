@@ -64,7 +64,7 @@ import { authEnvironment } from "~/state/auth";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { readEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { type IncomingDevice, sharingClientMetadata } from "../accessState";
 import type { SharingHost } from "../useSharingAccess";
 import { PermissionChooser, STANDARD_GRANT, usePermissionLabels } from "./PermissionChooser";
@@ -281,7 +281,6 @@ export function DeviceRow({
             ) : device.lastActivity === null ? null : (
               formatRelativeTimeLabel(
                 DateTime.formatIso(DateTime.makeUnsafe(device.lastActivity)),
-                undefined,
                 m,
               )
             )

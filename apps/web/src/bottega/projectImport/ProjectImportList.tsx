@@ -23,7 +23,7 @@ import {
 } from "../../onboarding/projectImport.logic";
 import type { useProjectScans } from "../../onboarding/useProjectScans";
 import { serverEnvironment } from "../../state/server";
-import { formatRelativeTime } from "../../timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { toggleAllOnboardingProjects } from "../onboarding/onboardingSteps.logic";
 import type { ImportCandidate, ImportProblem, useProjectImport } from "./useProjectImport";
 
@@ -378,15 +378,11 @@ export function useImportSourcesLabel(environmentId: EnvironmentId) {
 }
 
 function ImportRowAge({ lastActiveAt }: { readonly lastActiveAt: string | null }) {
-  const gt = useGT();
   const messages = useMessages();
-  const relative =
-    lastActiveAt === null ? null : formatRelativeTime(lastActiveAt, undefined, messages);
-  if (relative === null) return null;
+  const label = lastActiveAt === null ? "" : formatCompactRelativeTime(lastActiveAt, messages);
+  if (!label) return null;
   return (
-    <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-      {relative.suffix === null ? gt({ context: "relative time" })`now` : relative.value}
-    </span>
+    <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{label}</span>
   );
 }
 

@@ -52,7 +52,7 @@ import { Sheet } from "../../../components/ui/Sheet";
 import { cn } from "../../../lib/cn";
 import { useNowAfter, useNowMinuteMs } from "../../../lib/clock";
 import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
-import { relativeTime } from "../../../lib/time";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { uuidv4 } from "../../../lib/uuid";
 import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { useProjects, useServerConfigs } from "../../../state/entities";
@@ -478,7 +478,7 @@ function GroupMemberSheetRow(props: {
                             ? gt({ context: "thread status" })`Completed`
                             : member.isSnoozed
                               ? gt({ context: "thread status" })`Snoozed`
-                              : relativeTime(member.updatedAt, props.nowMs, messages);
+                              : formatCompactRelativeTime(member.updatedAt, messages, props.nowMs);
 
   const subtitleParts = [
     member.isCurrent ? gt({ context: "badge, active group member" })`Viewing` : null,

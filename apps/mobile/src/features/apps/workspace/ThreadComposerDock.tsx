@@ -14,7 +14,7 @@ import { ComposerEdgeFade } from "./AndroidComposerGlassSurface";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
-import { relativeTime } from "../../../lib/time";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 
 interface ComposerChrome {
   readonly borderRadius: number;
@@ -123,7 +123,7 @@ function SettledThreadControls(props: {
     else setPending(false);
   };
   const label = settled.settledAt
-    ? gt`Settled ${{ time: relativeTime(settled.settledAt, Date.parse(settled.now), messages) }} ago`
+    ? gt`Settled ${{ time: formatCompactRelativeTime(settled.settledAt, messages, Date.parse(settled.now)) }} ago`
     : gt({ context: "thread state" })`Settled`;
   return (
     <View className="min-h-[44px] flex-row items-center gap-2 ps-4 pe-1.5">
