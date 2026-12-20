@@ -28,8 +28,16 @@ import {
   RelayHostRequestRateLimitedError,
   RelayListHostRequestsResponse,
 } from "./relayHostRequests.ts";
+// bottega: only the first computer of an account turns remote control on at sign-in.
+import {
+  RelayRemoteControlReservationId,
+  RelayRemoteControlReservationInvalidError,
+  RelayRemoteControlReservationParams,
+  RelayRemoteControlReservationResponse,
+} from "./relayRemoteControlReservation.ts";
 
 export * from "./relayHostRequests.ts";
+export * from "./relayRemoteControlReservation.ts";
 
 export const RelayAgentAwarenessPlatform = Schema.Literals(["ios", "android"]);
 export type RelayAgentAwarenessPlatform = typeof RelayAgentAwarenessPlatform.Type;
@@ -345,6 +353,13 @@ export const RelayEnvironmentLinkRequest = Schema.Struct({
   notificationsEnabled: Schema.Boolean,
   liveActivitiesEnabled: Schema.Boolean,
   managedTunnelsEnabled: Schema.Boolean,
+  // bottega: a sign-in link names its reservation; a link without one turns on as before.
+  remoteControlReservationId: Schema.optional(
+    RelayRemoteControlReservationId.annotate({
+      description:
+        "The reservation this computer got at sign-in. Only read when managedTunnelsEnabled is true.",
+    }),
+  ),
 }).annotate({ description: "Links an authenticated cloud user to a Bottega environment." });
 export type RelayEnvironmentLinkRequest = typeof RelayEnvironmentLinkRequest.Type;
 
@@ -667,6 +682,8 @@ export const RelayProtectedError = Schema.Union([
   RelayAuthInvalidError,
   // bottega: remote control off is a protected answer the client can receive.
   RelayRemoteControlOffError,
+  // bottega: a sign-in link whose reservation no longer holds is a protected answer.
+  RelayRemoteControlReservationInvalidError,
   RelayEnvironmentLinkProofExpiredError,
   RelayEnvironmentLinkProofInvalidError,
   RelayEnvironmentConnectNotAuthorizedError,
@@ -695,6 +712,8 @@ const RelayEnvironmentLinkErrors = [
   RelayEnvironmentLinkUnavailableError,
   RelayEnvironmentLinkLimitExceededError,
   RelayEnvironmentLinkFailedError,
+  // bottega: the sign-in link's reservation no longer holds; the client links without a tunnel.
+  RelayRemoteControlReservationInvalidError,
   RelayInternalError,
 ] as const;
 
@@ -1225,6 +1244,37 @@ const RelayClientGroup = HttpApiGroup.make("client")
       .annotate(
         OpenApi.Description,
         "Keeps the environment link and its credential, and deletes its managed tunnel and DNS record. The environment stays a member of the account with remote control off. An ok false response means nothing changed: the environment is not linked, or its remote control is already off.",
+      ),
+    // bottega: at sign-in, only the first computer of an account turns remote control on.
+    HttpApiEndpoint.post(
+      "reserveEnvironmentRemoteControl",
+      "/v1/client/environment-links/:environmentId/remote-control-reservation",
+      {
+        headers: RelayBearerRequestHeaders,
+        params: RelayEnvironmentUnlinkParams,
+        success: RelayRemoteControlReservationResponse,
+        error: RelayAuthAndInternalErrors,
+      },
+    )
+      .annotate(OpenApi.Summary, "Ask whether this environment turns remote control on at sign-in")
+      .annotate(
+        OpenApi.Description,
+        "Answers open with a request id when no environment of the account has remote control on and no other environment holds a reservation. The reservation lasts 15 minutes and is not a tunnel: it only keeps other sign-ins from turning on. A still-valid reservation of the same environment is returned again. Otherwise the answer is closed, and the environment links without a managed tunnel.",
+      ),
+    HttpApiEndpoint.delete(
+      "releaseEnvironmentRemoteControlReservation",
+      "/v1/client/environment-links/:environmentId/remote-control-reservation/:requestId",
+      {
+        headers: RelayBearerRequestHeaders,
+        params: RelayRemoteControlReservationParams,
+        success: RelayOkResponse,
+        error: RelayAuthAndInternalErrors,
+      },
+    )
+      .annotate(OpenApi.Summary, "Release a remote control reservation")
+      .annotate(
+        OpenApi.Description,
+        "Releases the reservation with this request id. An ok false response means no such reservation exists: it expired, was used by a link, or the id belongs to an earlier reservation of the environment.",
       ),
     HttpApiEndpoint.get("listHostRequests", "/v1/client/host-requests", {
       headers: RelayBearerRequestHeaders,

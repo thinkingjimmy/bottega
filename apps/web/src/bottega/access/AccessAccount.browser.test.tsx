@@ -544,6 +544,80 @@ it("retryLink links a signed-in computer that is not a member yet", async () => 
 
   await view().retryLink();
 
-  expect(account.connect).toHaveBeenCalledWith({ managedTunnel: true, publish: true });
+  // The retry finishes the sign-in, so the relay decides about remote control as it does there.
+  expect(account.connect).toHaveBeenCalledWith(
+    { managedTunnel: true, publish: true },
+    { awaitRelayListing: false, atSignIn: expect.any(Function) },
+  );
   account.signedIn = false;
+});
+
+type SignInOptions = { readonly atSignIn?: (remoteControl: "on" | "off") => void };
+
+/** Signs in with the intent to join the account, with the link still running. */
+async function signInWithLinkRunning() {
+  resetRemoteControlAccount();
+  account.signedIn = false;
+  const link = Promise.withResolvers<boolean>();
+  let atSignIn: NonNullable<SignInOptions["atSignIn"]> = () => {};
+  account.connect.mockImplementation(((_desired: unknown, options?: SignInOptions) => {
+    atSignIn = options?.atSignIn ?? atSignIn;
+    return link.promise;
+  }) as never);
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using stack = new AsyncDisposableStack();
+  stack.defer(() => {
+    account.signedIn = false;
+  });
+  const screen = stack.use(await render(remoteControlGuide(capture)));
+  const view = viewOf(capture);
+  await act(() => view().activate(true));
+  account.signedIn = true;
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  expect(account.connect).toHaveBeenCalledOnce();
+  const mounted = stack.move();
+  return {
+    view,
+    link,
+    report: (remoteControl: "on" | "off") => act(() => atSignIn(remoteControl)),
+    [Symbol.asyncDispose]: () => mounted.disposeAsync(),
+  };
+}
+
+it("a computer that joins at sign-in with remote control off reads off and not busy once the link is written", async () => {
+  await using signIn = await signInWithLinkRunning();
+
+  // The relay's answer is not known yet: the switch waits, and does not claim "on".
+  expect(signIn.view().remoteControlOn).toBe(false);
+  expect(signIn.view().remoteControlBusy).toBe(true);
+
+  await signIn.report("off");
+  await act(async () => {
+    signIn.link.resolve(true);
+    await signIn.link.promise;
+  });
+
+  expect(signIn.view().remoteControlOn).toBe(false);
+  expect(signIn.view().remoteControlPending).toBeNull();
+  expect(signIn.view().remoteControlBusy).toBe(false);
+  expect(signIn.view().busy).toBe(false);
+});
+
+it("the first computer reads on from the reservation, and off again when the install is cancelled", async () => {
+  await using signIn = await signInWithLinkRunning();
+
+  // The turn-on is reserved: the switch reads on while the tunnel program installs.
+  await signIn.report("on");
+  expect(signIn.view().remoteControlOn).toBe(true);
+  expect(signIn.view().remoteControlBusy).toBe(true);
+
+  // The user cancels the install: the computer joins without it, and the reading follows.
+  await signIn.report("off");
+  await act(async () => {
+    signIn.link.resolve(true);
+    await signIn.link.promise;
+  });
+
+  expect(signIn.view().remoteControlOn).toBe(false);
+  expect(signIn.view().remoteControlBusy).toBe(false);
 });

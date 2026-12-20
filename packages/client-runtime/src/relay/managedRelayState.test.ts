@@ -65,6 +65,8 @@ function createClient(overrides?: Partial<ManagedRelay.ManagedRelayClient["Servi
     linkEnvironment: () => Effect.die("unused"),
     unlinkEnvironment: () => Effect.die("unused"),
     turnOffEnvironmentRemoteControl: () => Effect.die("unused"),
+    reserveEnvironmentRemoteControl: () => Effect.die("unused"),
+    releaseEnvironmentRemoteControlReservation: () => Effect.die("unused"),
     getT3ChatLink: () => Effect.die("unused"),
     createT3ChatLinkRequest: () => Effect.die("unused"),
     unlinkT3Chat: () => Effect.die("unused"),

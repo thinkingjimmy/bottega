@@ -1180,6 +1180,7 @@
   "172369da3b8a662e": "Not linked yet",
   "172bd168010e1783": "No speech model matches.",
   "172c38e93cdcebc6": "Dismissing...",
+  "1730e3c7a7836c63": "Checking whether this computer turns remote control on timed out.",
   "173bb3a942561a0e": "New session",
   "173f81f84a03e759": "Sign in with Bottega",
   "173fdc5b4643db9d": "Not installed on this machine.",
@@ -5248,6 +5249,7 @@
   "6121a350c9f27859": "Reconnect to merge.",
   "612d4933262f05d8": "Opens the thread. Swipe left to settle.",
   "613383a88d730855": "Link several environments",
+  "613390b4d97d353a": "Could not check whether this computer turns remote control on.",
   "614b0a0f5533606c": "This comment would make the message too long to send. Shorten the comment or draft.",
   "614cb7779d6932a5": "No projects available",
   "615176df27d7c853": [
@@ -6283,6 +6285,7 @@
   "728880184d08afe6": [["speed"], "×"],
   "7299e21472c048ce": "No matching projects",
   "729aee320c60dae6": "Hide all",
+  "729db21e6e46d315": "Could not check whether this computer turns remote control on:",
   "72c1b10a02a4137e": "Connecting to browser...",
   "72dea87608e4858d": ["Update to ", ["version"]],
   "72eea7fa7943b0d7": "This connection cannot respond to approvals.",
@@ -11022,6 +11025,7 @@
   "bffbde386696893e": "Could not save the description",
   "c0012a8eed24d513": ["Authenticated as ", ["account"]],
   "c00323370f90cbca": ["Available. ", ["hint"]],
+  "c0099ed3c14dc372": "Another computer on this account turned remote control on first.",
   "c00fece8b9e39d92": "Loading earlier activity…",
   "c014d27805c34e8e": ["assigned ", ["person"]],
   "c04f14e1b85eb47f": [

@@ -48,6 +48,10 @@ export class ManagedTunnelLimitExceeded extends Schema.TaggedError<ManagedTunnel
 
 const allocation = relayManagedEndpointAllocations;
 
+// bottega: one lock per account, shared with the remote control reservation decision.
+export const accountLock = (userId: string) =>
+  sql`select pg_advisory_xact_lock(hashtextextended(${`managed-tunnel-limit:${userId}`}, 0))`;
+
 const withdrawnLink = (since: typeof allocation.updatedAt) =>
   exists(
     new QueryBuilder()
@@ -157,7 +161,8 @@ const make = Effect.gen(function* () {
         // Held until commit, so the count below sees every reservation that took the lock first.
         yield* db
           .execute(
-            sql`select pg_advisory_xact_lock(hashtextextended(${`managed-tunnel-limit:${input.userId}`}, 0))`,
+            // bottega: the statement is exported above, so both users take one lock.
+            accountLock(input.userId),
           )
           .pipe(
             Effect.mapError(

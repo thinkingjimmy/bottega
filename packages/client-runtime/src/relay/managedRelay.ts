@@ -33,6 +33,8 @@ import {
   RelayUnregisterDeviceEndpoint,
   type RelayHostRequest,
   type RelayHostRequestId,
+  type RelayRemoteControlReservationId,
+  type RelayRemoteControlReservationResponse,
 } from "@t3tools/contracts/relay";
 import { encodeOAuthScope, oauthScopeSetEquals } from "@t3tools/shared/oauthScope";
 import { decodeRelayJwt } from "@t3tools/shared/relayJwt";
@@ -103,6 +105,9 @@ export const ManagedRelayRequestAction = Schema.Literals([
   "unlink relay environment",
   // bottega: remote control can be turned off from another device of the account.
   "turn off relay environment remote control",
+  // bottega: at sign-in, only the first computer of an account turns remote control on.
+  "reserve relay environment remote control",
+  "release relay environment remote control reservation",
   "get relay environment status",
   "connect relay environment",
   "register relay mobile device",
@@ -127,6 +132,9 @@ export const ManagedRelayRequestActivity = Schema.Literals([
   "Relay environment unlinking",
   // bottega: remote control can be turned off from another device of the account.
   "Relay environment remote control shutdown",
+  // bottega: at sign-in, only the first computer of an account turns remote control on.
+  "Relay environment remote control reservation",
+  "Relay environment remote control reservation release",
   "Relay environment status request",
   "Relay environment connection",
   "Relay mobile device registration",
@@ -142,6 +150,15 @@ export const ManagedRelayRequestActivity = Schema.Literals([
 ]);
 export type ManagedRelayRequestActivity = typeof ManagedRelayRequestActivity.Type;
 
+// bottega: reserve and release are two steps of one check the user never names apart.
+const REMOTE_CONTROL_RESERVATION_TIMED_OUT = msg(
+  "Checking whether this computer turns remote control on timed out.",
+);
+const REMOTE_CONTROL_RESERVATION_FAILED = {
+  failed: msg("Could not check whether this computer turns remote control on."),
+  failedWithDetail: msg("Could not check whether this computer turns remote control on:"),
+};
+
 const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   "Relay DPoP access token exchange": msg("Relay DPoP access token exchange timed out."),
   "Relay environment listing": msg("Relay environment listing timed out."),
@@ -151,6 +168,8 @@ const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   "Relay environment unlinking": msg("Relay environment unlinking timed out."),
   // bottega: Remote control shutdown is a Bottega Connect activity.
   "Relay environment remote control shutdown": msg("Turning off remote control timed out."),
+  "Relay environment remote control reservation": REMOTE_CONTROL_RESERVATION_TIMED_OUT,
+  "Relay environment remote control reservation release": REMOTE_CONTROL_RESERVATION_TIMED_OUT,
   "Relay environment status request": msg("Relay environment status request timed out."),
   "Relay environment connection": msg("Relay environment connection timed out."),
   "Relay mobile device registration": msg("Relay mobile device registration timed out."),
@@ -230,6 +249,8 @@ const REQUEST_FAILED_TEXT: Record<
     failed: msg("Could not turn off remote control for this computer."),
     failedWithDetail: msg("Could not turn off remote control for this computer:"),
   },
+  "reserve relay environment remote control": REMOTE_CONTROL_RESERVATION_FAILED,
+  "release relay environment remote control reservation": REMOTE_CONTROL_RESERVATION_FAILED,
   "get relay environment status": {
     failed: msg("Could not get relay environment status."),
     failedWithDetail: msg("Could not get relay environment status:"),
@@ -437,6 +458,16 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
       readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
+    // bottega: at sign-in, only the first computer of an account turns remote control on.
+    readonly reserveEnvironmentRemoteControl: (input: {
+      readonly clerkToken: string;
+      readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
+    }) => Effect.Effect<RelayRemoteControlReservationResponse, ManagedRelayClientError>;
+    readonly releaseEnvironmentRemoteControlReservation: (input: {
+      readonly clerkToken: string;
+      readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
+      readonly requestId: RelayRemoteControlReservationId;
+    }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
     readonly getT3ChatLink: (input: {
       readonly clerkToken: string;
     }) => Effect.Effect<RelayT3ChatLinkResponse, ManagedRelayClientError>;
@@ -621,6 +652,13 @@ function disabledManagedRelayClient(relayUrl: string): ManagedRelayClient["Servi
     // bottega: Remote control shutdown is a Bottega Connect activity.
     turnOffEnvironmentRemoteControl: unavailable(
       "clientRuntime.managedRelay.turnOffEnvironmentRemoteControl",
+    ),
+    // bottega: The sign-in reservation of remote control is a Bottega Connect activity.
+    reserveEnvironmentRemoteControl: unavailable(
+      "clientRuntime.managedRelay.reserveEnvironmentRemoteControl",
+    ),
+    releaseEnvironmentRemoteControlReservation: unavailable(
+      "clientRuntime.managedRelay.releaseEnvironmentRemoteControlReservation",
     ),
     getT3ChatLink: unavailable("clientRuntime.managedRelay.getT3ChatLink"),
     listHostRequests: unavailable("clientRuntime.managedRelay.listHostRequests"),
@@ -985,6 +1023,31 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
           timeoutRelayRequest("Relay environment remote control shutdown"),
         );
     }, Effect.withSpan("clientRuntime.managedRelay.turnOffEnvironmentRemoteControl")),
+    // bottega: The sign-in reservation of remote control is a Bottega Connect activity.
+    reserveEnvironmentRemoteControl: Effect.fnUntraced(function* (input) {
+      return yield* client.client
+        .reserveEnvironmentRemoteControl({
+          headers: bearerHeaders(input.clerkToken),
+          params: { environmentId: input.environmentId },
+        })
+        .pipe(
+          Effect.mapError(relayRequestError("reserve relay environment remote control")),
+          timeoutRelayRequest("Relay environment remote control reservation"),
+        );
+    }, Effect.withSpan("clientRuntime.managedRelay.reserveEnvironmentRemoteControl")),
+    releaseEnvironmentRemoteControlReservation: Effect.fnUntraced(function* (input) {
+      return yield* client.client
+        .releaseEnvironmentRemoteControlReservation({
+          headers: bearerHeaders(input.clerkToken),
+          params: { environmentId: input.environmentId, requestId: input.requestId },
+        })
+        .pipe(
+          Effect.mapError(
+            relayRequestError("release relay environment remote control reservation"),
+          ),
+          timeoutRelayRequest("Relay environment remote control reservation release"),
+        );
+    }, Effect.withSpan("clientRuntime.managedRelay.releaseEnvironmentRemoteControlReservation")),
     listHostRequests: Effect.fnUntraced(function* (input) {
       return yield* client.client
         .listHostRequests({ headers: bearerHeaders(input.clerkToken) })

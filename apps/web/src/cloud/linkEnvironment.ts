@@ -22,6 +22,7 @@ import {
   type RelayEnvironmentLinkResponse,
   type RelayManagedEndpointProviderKind,
   type RelayOkResponse,
+  type RelayRemoteControlReservationId,
 } from "@t3tools/contracts/relay";
 import { EnvironmentRegistry, EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { request, runStream } from "@t3tools/client-runtime/rpc";
@@ -57,7 +58,8 @@ const relayClientRpcError = (message: string) => (cause: unknown) =>
     cause,
   });
 
-const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelayClientAvailable")(
+// bottega: exported so the sign-in link asks to install only after the relay reserved the turn-on.
+export const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelayClientAvailable")(
   function* (
     environmentId: EnvironmentId,
   ): Effect.fn.Return<void, CloudEnvironmentLinkError, EnvironmentRegistry.EnvironmentRegistry> {
@@ -437,6 +439,8 @@ export const linkEnvironmentToCloud: (input: {
   readonly target: CloudLinkTarget;
   readonly clerkToken: string;
   readonly mode?: CloudLinkMode;
+  // bottega: the reservation a sign-in link got; a link without one turns on as before.
+  readonly remoteControlReservationId?: RelayRemoteControlReservationId;
 }) => Effect.Effect<
   void,
   CloudEnvironmentLinkError,
@@ -445,6 +449,7 @@ export const linkEnvironmentToCloud: (input: {
   readonly target: CloudLinkTarget;
   readonly clerkToken: string;
   readonly mode?: CloudLinkMode;
+  readonly remoteControlReservationId?: RelayRemoteControlReservationId;
 }) {
   const m = yield* Effect.promise(() => getMessages());
   const configuredRelayUrl = relayUrl();
@@ -511,6 +516,10 @@ export const linkEnvironmentToCloud: (input: {
         notificationsEnabled: true,
         liveActivitiesEnabled: true,
         managedTunnelsEnabled,
+        // bottega: the relay turns this computer on only while the reservation holds.
+        ...(input.remoteControlReservationId !== undefined && {
+          remoteControlReservationId: input.remoteControlReservationId,
+        }),
       },
     })
     .pipe(

@@ -4,6 +4,8 @@ import {
   createRuntimeCommand,
 } from "@t3tools/client-runtime/state/runtime";
 
+// bottega: the sign-in link, which joins the account and turns remote control on only when reserved.
+import { linkEnvironmentAtSignIn as linkEnvironmentToCloudAtSignIn } from "../bottega/access/signInLink";
 import { connectionAtomRuntime } from "../connection/runtime";
 import {
   checkCloudReachability,
@@ -32,6 +34,14 @@ export const linkEnvironment = createRuntimeCommand(connectionAtomRuntime, {
     readonly clerkToken: string;
     readonly mode?: CloudLinkMode;
   }) => linkEnvironmentToCloud(input),
+});
+
+// bottega: at sign-in the relay decides whether this computer turns remote control on.
+export const linkEnvironmentAtSignIn = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:cloud:link-environment-at-sign-in",
+  scheduler: cloudLinkScheduler,
+  concurrency: cloudLinkConcurrency,
+  execute: linkEnvironmentToCloudAtSignIn,
 });
 
 export const unlinkEnvironment = createRuntimeCommand(connectionAtomRuntime, {

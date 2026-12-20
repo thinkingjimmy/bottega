@@ -1204,6 +1204,7 @@
   "172369da3b8a662e": "Pas encore liée",
   "172bd168010e1783": "Aucun modèle vocal ne correspond.",
   "172c38e93cdcebc6": "Fermeture...",
+  "1730e3c7a7836c63": "La vérification de l'activation du contrôle à distance sur cet ordinateur a expiré.",
   "173bb3a942561a0e": "Nouvelle session",
   "173f81f84a03e759": "Se connecter avec Bottega",
   "173fdc5b4643db9d": "Non installé sur cette machine.",
@@ -5324,6 +5325,7 @@
   "6121a350c9f27859": "Reconnectez-vous pour fusionner.",
   "612d4933262f05d8": "Ouvre le fil. Balayez vers la gauche pour le clore.",
   "613383a88d730855": "Associer plusieurs environnements",
+  "613390b4d97d353a": "Impossible de vérifier si cet ordinateur active le contrôle à distance.",
   "614b0a0f5533606c": "Avec ce commentaire, le message serait trop long pour être envoyé. Raccourcissez le commentaire ou le brouillon.",
   "614cb7779d6932a5": "Aucun projet disponible",
   "615176df27d7c853": [
@@ -6379,6 +6381,7 @@
   "728880184d08afe6": [["speed"], "×"],
   "7299e21472c048ce": "Aucun projet correspondant",
   "729aee320c60dae6": "Tout masquer",
+  "729db21e6e46d315": "Impossible de vérifier si cet ordinateur active le contrôle à distance :",
   "72c1b10a02a4137e": "Connexion au navigateur...",
   "72dea87608e4858d": ["Mettre à jour vers ", ["version"]],
   "72eea7fa7943b0d7": "Cette connexion ne peut pas répondre aux approbations.",
@@ -11191,6 +11194,7 @@
   "bffbde386696893e": "Impossible d’enregistrer la description",
   "c0012a8eed24d513": ["Authentifié en tant que ", ["account"]],
   "c00323370f90cbca": ["Disponible. ", ["hint"]],
+  "c0099ed3c14dc372": "Un autre ordinateur de ce compte a activé le contrôle à distance en premier.",
   "c00fece8b9e39d92": "Chargement de l’activité antérieure…",
   "c014d27805c34e8e": ["a assigné ", ["person"]],
   "c04f14e1b85eb47f": [

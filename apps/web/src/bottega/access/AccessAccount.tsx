@@ -291,9 +291,25 @@ function ConfiguredSharingAccount({
     const timeout = setTimeout(() => setRemoteControlPending(null), 20_000);
     return () => clearTimeout(timeout);
   }, [remoteControlPending]);
+  // Joining the account is not the switch: the relay turns remote control on for the account's
+  // first computer only. The reading follows its answer — "on" from the moment the turn-on is
+  // reserved, and the link state alone (off, not busy) for a computer that joins without it.
+  const joinAccount = async () => {
+    if (cloud.managedTunnelActive) return;
+    setMutating(true);
+    const linked = await cloud.reconcileCloudState(
+      { managedTunnel: true, publish: cloud.publishAgentActivity },
+      {
+        awaitRelayListing: false,
+        atSignIn: (remoteControl) => setRemoteControlPending(remoteControl === "on" ? "on" : null),
+      },
+    );
+    setMutating(false);
+    if (!linked) setRemoteControlPending(null);
+  };
   const completeActivation = useEffectEvent(async () => {
     rememberIntent(false);
-    await turnOnRemoteControl();
+    await joinAccount();
   });
   const linkLoaded = cloud.linkState.data !== null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Finish a user-requested link after Clerk returns and the host link settings load.
@@ -440,17 +456,15 @@ function ConfiguredSharingAccount({
     setMutationError(null);
     cloud.linkState.refresh();
     // bottega: only a computer that is not a member yet, or whose link was revoked, links again —
-    // an off member must not have its remote control turned back on by a retry.
+    // an off member must not have its remote control turned back on by a retry. The retry
+    // finishes the sign-in, so the relay decides about remote control as it does there.
     if (
       isSignedIn &&
       turnOn.kind === "here" &&
       (!cloud.linked || cloud.linkRevoked) &&
       !outOfComputers
     ) {
-      setMutating(true);
-      await cloud
-        .reconcileCloudState({ managedTunnel: true, publish: cloud.publishAgentActivity })
-        .finally(() => setMutating(false));
+      await joinAccount();
     }
   };
 

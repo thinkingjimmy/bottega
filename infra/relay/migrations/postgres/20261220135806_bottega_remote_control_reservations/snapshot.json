@@ -1,0 +1,168 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f6b4b37f-0e24-4274-97a1-d5691aae0d9e",
+  "prevIds": ["2189658a-def8-4651-9e56-792aded88bc7"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "relay_bottega_remote_control_reservations"],
+      "writes": [
+        "s|tbl|public.relay_bottega_remote_control_reservations",
+        "n|tbl|public.relay_bottega_remote_control_reservations",
+        "e|tbl|public.relay_bottega_remote_control_reservations",
+        "n|rel|public.relay_bottega_remote_control_reservations",
+        "n|type|public.relay_bottega_remote_control_reservations",
+        "n|rel|public.relay_bottega_remote_control_reservations_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "relay_bottega_remote_control_reservations",
+        "idx_relay_bottega_remote_control_reservations_user"
+      ],
+      "writes": [
+        "s|idx|public.idx_relay_bottega_remote_control_reservations_user",
+        "n|idx|public.idx_relay_bottega_remote_control_reservations_user",
+        "e|idx|public.idx_relay_bottega_remote_control_reservations_user",
+        "n|rel|public.idx_relay_bottega_remote_control_reservations_user"
+      ],
+      "reads": [
+        "n|tbl|public.relay_bottega_remote_control_reservations",
+        "n|sch|public",
+        "n|col|public.relay_bottega_remote_control_reservations.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "relay_bottega_remote_control_reservations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_reservations",
+        "name": "request_id",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_reservations",
+        "name": "user_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_reservations",
+        "name": "environment_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_reservations",
+        "name": "created_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_reservations",
+        "name": "expires_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_reservations",
+        "name": "idx_relay_bottega_remote_control_reservations_user",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_reservations",
+        "name": "relay_bottega_remote_control_reservations_pkey",
+        "columns": ["request_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

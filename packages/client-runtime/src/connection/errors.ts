@@ -123,6 +123,8 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
       });
     // bottega: remote control off is a refusal the user acts on at the computer, like the other permission cases.
     case "RelayRemoteControlOffError":
+    // bottega: a link answer only; a connection never receives it.
+    case "RelayRemoteControlReservationInvalidError":
     case "RelayEnvironmentLinkProofInvalidError":
     case "RelayEnvironmentLinkLimitExceededError":
     case "RelayHostRequestInvalidError":
