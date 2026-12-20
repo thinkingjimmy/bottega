@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, the managed endpoint provider, and secure random ids.
- * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the cleanup of a link refused at commit, the prune of expired rows, and what the client endpoints answer.
+ * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the capture and the cleanup of the tunnel of a link refused at commit, the prune of expired rows, and what the client endpoints answer.
  * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,7 +9,7 @@ import {
   type RelayEnvironmentLinkRequest,
   RelayRemoteControlReservationInvalidError,
 } from "@t3tools/contracts/relay";
-import { and, eq, isNull, lte, ne } from "drizzle-orm";
+import { and, eq, gt, isNull, lte, ne } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -123,9 +123,9 @@ const make = Effect.gen(function* () {
       new RemoteControlReservationPersistenceError({ operation, cause });
 
   /**
-   * The account's state for one decision. Takes the account lock, so the caller is in a
-   * transaction. Reservations are read before links: a link deletes its reservation and writes
-   * itself in one transaction, so a decision that no longer sees the reservation sees the link.
+   * The account's state for one decision, under the account lock and without a write: expired
+   * reservations are left out and wait for the prune. Reservations are read before links, so
+   * a decision that misses a reservation its link just deleted sees that link.
    */
   const readAccount = Effect.fnUntraced(function* (input: {
     readonly userId: string;
@@ -134,9 +134,6 @@ const make = Effect.gen(function* () {
     yield* db.execute(accountLock(input.userId));
     const now = yield* DateTime.now;
     const nowIso = DateTime.formatIso(now);
-    yield* db
-      .delete(reservation)
-      .where(and(eq(reservation.userId, input.userId), lte(reservation.expiresAt, nowIso)));
     const reservations = yield* db
       .select({
         requestId: reservation.requestId,
@@ -144,7 +141,7 @@ const make = Effect.gen(function* () {
         expiresAt: reservation.expiresAt,
       })
       .from(reservation)
-      .where(eq(reservation.userId, input.userId));
+      .where(and(eq(reservation.userId, input.userId), gt(reservation.expiresAt, nowIso)));
     // On means a committed link with a tunnel; a computer that sleeps still counts.
     const otherComputerOn = yield* db
       .select({ environmentId: relayEnvironmentLinks.environmentId })
@@ -310,36 +307,68 @@ export const releaseForClient = (input: {
     Effect.map((released) => ({ ok: released })),
   );
 
+/** The allocation one link attempt provisioned, as that attempt left it. */
+export type LinkTunnel = ManagedEndpointProvider.ManagedEndpointDeprovisionTarget;
+
 /**
- * A link refused when it commits already made its tunnel, and no link will use it. The tunnel
- * goes now; a failure leaves it to the teardown that every later link of the computer starts
- * with. `linkHasTunnel`: the computer was on before this attempt, and provisioning reused the
- * tunnel its committed link still serves.
+ * What a link refused at commit may take down, read right after provisioning. Null when the
+ * computer's committed link serves the tunnel, and when another attempt touched the row
+ * already: provisioning ends with one write that sets `readyAt` and `updatedAt` together.
+ */
+export const captureLinkTunnel = Effect.fn(
+  "relay.bottega.remote_control_reservations.capture_link_tunnel",
+)(function* (
+  provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
+  input: {
+    readonly claim: RemoteControlLinkClaim | null;
+    readonly provisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
+    readonly linkHasTunnel: boolean;
+  },
+) {
+  const { claim, provisioned } = input;
+  if (claim === null || provisioned === null || input.linkHasTunnel) return null;
+  const allocation = yield* provider.prepareDeprovision(claim).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("Could not read the allocation a sign-in link provisioned", {
+        environmentId: claim.environmentId,
+        errorTag: error._tag,
+      }).pipe(Effect.as(null)),
+    ),
+  );
+  return allocation !== null &&
+    allocation.tunnelId === provisioned.runtime.tunnelId &&
+    allocation.updatedAt === allocation.readyAt
+    ? allocation
+    : null;
+});
+
+/**
+ * Removes the tunnel of a link refused at commit, only as that attempt left it: the claim pins
+ * the generation and `updatedAt`, which every provisioning write moves, so a later attempt of
+ * the computer keeps its tunnel. A failure is logged; the next link reuses or removes the rest.
  */
 export const withdrawRefusedLinkTunnel = Effect.fn(
   "relay.bottega.remote_control_reservations.withdraw_refused_link_tunnel",
 )(function* (
   provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
-  input: {
-    readonly error: unknown;
-    readonly userId: string;
-    readonly environmentId: string;
-    readonly linkHasTunnel: boolean;
-  },
+  input: { readonly error: unknown; readonly tunnel: LinkTunnel | null },
 ) {
-  if (!isRemoteControlReservationInvalid(input.error) || input.linkHasTunnel) return;
-  const key = { userId: input.userId, environmentId: input.environmentId };
-  yield* provider.prepareDeprovision(key).pipe(
-    Effect.flatMap((target) =>
-      target === null
-        ? Effect.succeed(true)
-        : provider.deprovision({ ...key, target, forceDisconnect: true }),
-    ),
-    Effect.catch((error) =>
-      Effect.logWarning("Could not remove the tunnel of a link refused for its reservation", {
-        environmentId: input.environmentId,
-        errorTag: error._tag,
-      }),
-    ),
-  );
+  const { tunnel } = input;
+  if (!isRemoteControlReservationInvalid(input.error) || tunnel === null) return;
+  yield* provider
+    .deprovision({
+      userId: tunnel.userId,
+      environmentId: tunnel.environmentId,
+      target: tunnel,
+      forceDisconnect: true,
+      expectedUpdatedAt: tunnel.updatedAt,
+    })
+    .pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("Could not remove the tunnel of a link refused for its reservation", {
+          environmentId: tunnel.environmentId,
+          errorTag: error._tag,
+        }),
+      ),
+    );
 });

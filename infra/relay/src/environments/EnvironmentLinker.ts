@@ -366,6 +366,16 @@ const make = Effect.gen(function* () {
             origin: verified.origin,
           })
         : null;
+      // bottega: the allocation as this attempt left it, so a link refused at commit gives back
+      // this tunnel and never one that a later attempt of the computer made.
+      const linkTunnel = yield* RemoteControlReservations.captureLinkTunnel(
+        managedEndpointProvider,
+        {
+          claim: reservationClaim,
+          provisioned,
+          linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
+        },
+      );
       const endpoint = provisioned?.endpoint ?? verified.endpoint;
       // Only advertised managed endpoints need secure URLs; publish-only links route out of band.
       if (input.request.managedTunnelsEnabled && !isSecureManagedEndpoint(endpoint)) {
@@ -405,9 +415,7 @@ const make = Effect.gen(function* () {
           Effect.tapError((error) =>
             RemoteControlReservations.withdrawRefusedLinkTunnel(managedEndpointProvider, {
               error,
-              userId: input.userId,
-              environmentId: verified.environmentId,
-              linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
+              tunnel: linkTunnel,
             }),
           ),
         );

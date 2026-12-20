@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, and in-memory Postgres.
- * [OUTPUT]: Proves only the first computer of an account turns remote control on at sign-in: the reserve decision, the link that uses it, release, expiry before and during a link, a stale id, and a link without a reservation.
+ * [OUTPUT]: Proves only the first computer of an account turns remote control on at sign-in: the reserve decision, the link that uses it, release, expiry before and during a link, a stale id, the cleanup of a refused link next to a later attempt, and a link without a reservation.
  * [POS]: Story coverage for Bottega Connect remote control reservations (infra/relay/src/bottega/remoteControlReservations.ts).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,9 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as RemoteControlReservations from "../src/bottega/remoteControlReservations.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
+import * as ManagedEndpointProvider from "../src/environments/ManagedEndpointProvider.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
 import * as Story from "../testkit/story/Story.ts";
 
@@ -449,11 +451,126 @@ describe("Remote control at sign-in", () => {
         // Exactly one computer is on: B's tunnel is the only one left, and A has no link.
         expectNothingProvisioned("A's tunnel went with its refused link", user, hostA, 1),
         expectComputers("only B is on", user, { [hostB.id]: "cloudflare_tunnel" }),
+        // No decision deletes an expired reservation: not B's reserve, and not the first check
+        // of a link, which runs before anything is provisioned. The row waits for the prune.
+        expectReservationRows("A's expired reservation is still stored", user, 1),
+        linkWithReservation(user, hostA, a),
+        Story.response("A's second link is refused before provisioning", expectReservationRefused),
+        expectReservationRows("the refused link deleted nothing", user, 1),
+        Story.cron(),
+        expectReservationRows("the cron pruned it", user, 0),
         linkWithoutTunnel(user, hostA),
         expectComputers("A joined with remote control off", user, {
           [hostA.id]: "manual",
           [hostB.id]: "cloudflare_tunnel",
         }),
+      );
+    },
+  );
+  it.effect(
+    "the cleanup of a refused link leaves the tunnel of a later attempt of the same computer",
+    () => {
+      const story = Story.make({ name: "reservation-cleanup-pin", startTime: START });
+      const user = Story.User.ref("user_rsv_pin");
+      const hostA = Story.Host.ref("env-rsv-pin-a");
+      const claim = {
+        userId: user.userId,
+        environmentId: hostA.id,
+        requestId: "rcr_0123456789abcdef",
+      };
+      let firstAttempt: RemoteControlReservations.LinkTunnel | null = null;
+      let firstProvisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null = null;
+      const withProvider = <A, E>(
+        state: Story.StoryState,
+        use: (
+          provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
+        ) => Effect.Effect<A, E>,
+      ) => state.ctx.run(Effect.flatMap(ManagedEndpointProvider.ManagedEndpointProvider, use));
+
+      return story(
+        Story.User.exists(user),
+        // A is a member with remote control off, so a later turn-on finds a link and does not
+        // start with the teardown that a computer without a link gets.
+        linkWithoutTunnel(user, hostA),
+        // The first attempt, up to the moment before its commit: its tunnel is made, and it
+        // remembers the allocation as it left it.
+        Story.do("A's first link attempt makes its tunnel", (state) =>
+          withProvider(state, (provider) =>
+            Effect.gen(function* () {
+              const provisioned = yield* provider.provision({
+                ...claim,
+                origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+              });
+              firstProvisioned = provisioned;
+              firstAttempt = yield* RemoteControlReservations.captureLinkTunnel(provider, {
+                claim,
+                provisioned,
+                linkHasTunnel: false,
+              });
+              expect(firstAttempt).not.toBeNull();
+            }),
+          ),
+        ),
+        Story.advance("1 second"),
+
+        Story.do(
+          "A links again, and the first attempt's cleanup runs while that link is at Cloudflare",
+          (state) =>
+            Effect.gen(function* () {
+              const atCloudflare = yield* Deferred.make<void>();
+              const cloudflareAnswers = yield* Deferred.make<void>();
+              let held = false;
+              // The second attempt has reserved the allocation, which moves its updatedAt and not
+              // its generation, and now looks its tunnel up.
+              state.ctx.cloudflare.onTunnelOp = (op) => {
+                if (op !== "tunnel.list" || held) return undefined;
+                held = true;
+                return Deferred.succeed(atCloudflare, undefined).pipe(
+                  Effect.andThen(Deferred.await(cloudflareAnswers)),
+                );
+              };
+              yield* Story.User.startLink(user).run(state);
+              const secondAttempt = yield* Effect.forkChild(
+                Story.User.completeLink(user, hostA).run(state),
+              );
+              yield* Deferred.await(atCloudflare);
+
+              // Had the first attempt read the allocation only now, it would not take it for its own.
+
+              const lateRead = yield* withProvider(state, (provider) =>
+                RemoteControlReservations.captureLinkTunnel(provider, {
+                  claim,
+
+                  provisioned: firstProvisioned,
+
+                  linkHasTunnel: false,
+                }),
+              );
+
+              expect(lateRead).toBeNull();
+
+              // The first attempt is refused at commit now, and gives back what it made.
+              yield* withProvider(state, (provider) =>
+                RemoteControlReservations.withdrawRefusedLinkTunnel(provider, {
+                  error: new RemoteControlReservations.RemoteControlReservationInvalid(claim),
+                  tunnel: firstAttempt,
+                }),
+              );
+
+              yield* Deferred.succeed(cloudflareAnswers, undefined);
+              yield* Fiber.join(secondAttempt);
+            }),
+        ),
+        expectLinkedWithTunnel("the second attempt links with the tunnel it found"),
+        Story.expect("one live tunnel, the one the second attempt serves", (state) =>
+          Effect.sync(() => {
+            const live = Array.from(state.ctx.cloudflare.tunnels.values()).filter(
+              (tunnel) => tunnel.deletedAt === null,
+            );
+            expect(live.map((tunnel) => tunnel.id)).toEqual([state.getLinkedHost(hostA).tunnelId]);
+          }),
+        ),
+        expectComputers("A is on", user, { [hostA.id]: "cloudflare_tunnel" }),
       );
     },
   );
