@@ -10,14 +10,13 @@ import { COMPARE_SLUGS, type CompareSlug } from "@/lib/compare/types";
 import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { REPO, RELEASES_URL } from "@/lib/release";
+import { DEVELOPER_X_URL, SUPPORT_EMAIL } from "@/lib/seo/structured-data";
 import { FEATURE_SLUGS, type FeatureSlug } from "./features/catalog";
 import { BottegaWordmark, D, Glyph, Stroke } from "./icons";
 import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme";
 
 const COPYRIGHT = "Bottega © 2026. All rights reserved.";
-const SUPPORT_EMAIL = "support@getbottega.app";
-const DEVELOPER_X_URL = "https://x.com/thinkingjimmy";
 const DEVELOPER_X_HANDLE = "@thinkingjimmy";
 
 type FooterLink = { label: string; href: string; external?: boolean };
@@ -71,7 +70,6 @@ export function SiteFooterView({
         { label: copy.footer.links.privacy, href: localizedPath(locale, "/privacy-policy/") },
         { label: copy.footer.links.terms, href: localizedPath(locale, "/terms-of-service/") },
         { label: copy.footer.links.thanks, href: localizedPath(locale, "/thanks/") },
-        { label: copy.footer.links.docs, href: `${REPO}/tree/main/docs`, external: true },
         { label: "llms.txt", href: "/llms.txt" },
         { label: copy.footer.links.github, href: REPO, external: true },
         { label: copy.footer.links.issues, href: `${REPO}/issues`, external: true },

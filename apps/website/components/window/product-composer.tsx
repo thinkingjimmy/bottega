@@ -149,7 +149,7 @@ function UserInputCard({
       <div className="ask-head">
         <div className="ask-title">
           <p className="ask-eyebrow">{question.eyebrow}</p>
-          <h2>{question.question}</h2>
+          <p className="ask-question">{question.question}</p>
         </div>
         <span className="icon-slot">
           <Stroke d={D.x} size={16} width={1.9} />

@@ -58,9 +58,9 @@ export function WorkflowDocsPanel({ copy }: { copy: ShowcaseCopy["docsPanel"] })
         </span>
       </div>
       <div className="wf-docs-body">
-        <h4 className="wf-docs-h1">{copy.heading}</h4>
+        <p className="wf-docs-h1">{copy.heading}</p>
         <p className="wf-docs-p">{copy.intro}</p>
-        <h5 className="wf-docs-h2">{copy.fieldsHeading}</h5>
+        <p className="wf-docs-h2">{copy.fieldsHeading}</p>
         <div className="wf-docs-table">
           <div className="wf-docs-row wf-docs-row--head">
             <span>{copy.colField}</span>
@@ -78,7 +78,7 @@ export function WorkflowDocsPanel({ copy }: { copy: ShowcaseCopy["docsPanel"] })
             <span className="wf-docs-note">{copy.row2Note}</span>
           </div>
         </div>
-        <h5 className="wf-docs-h2">{copy.checklistHeading}</h5>
+        <p className="wf-docs-h2">{copy.checklistHeading}</p>
         <ul className="wf-docs-checks">
           {copy.checks.map((line) => (
             <li key={line}>{line}</li>
@@ -414,7 +414,7 @@ export function WorkflowDataStack({ copy }: { copy: ShowcaseCopy["dataPanel"] })
                 <Stroke d={D.chevronDown} size={10} />
               </span>
               <div className="wf-slide-canvas">
-                <h4>Weekend Atlas v1.2</h4>
+                <p className="wf-slide-title">Weekend Atlas v1.2</p>
                 <p>{copy.slideBody}</p>
                 <div className="wf-slide-metrics">
                   {copy.slideMetrics.map((metric, index) => (
@@ -504,7 +504,7 @@ export function WorkflowPrPanel({ copy }: { copy: ShowcaseCopy["prPanel"] }) {
       </div>
 
       <div className="wf-pr-header">
-        <h4 className="wf-pr-title">feat(offline): prompt on cellular above 30 MB</h4>
+        <p className="wf-pr-title">feat(offline): prompt on cellular above 30 MB</p>
         <div className="wf-pr-meta-row">
           <span>
             <strong>jimmy</strong> · {copy.updatedAgo}

@@ -68,7 +68,6 @@ export const en = {
       privacy: "Privacy",
       terms: "Terms",
       thanks: "Special Thanks",
-      docs: "Docs",
       github: "GitHub",
       issues: "Issues",
       download: "Download",

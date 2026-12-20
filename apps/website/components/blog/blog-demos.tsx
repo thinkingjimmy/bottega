@@ -36,7 +36,9 @@ function BlogDemoShell({
 }) {
   return (
     <figure className={`blog-demo blog-demo--${variant}`}>
-      <div className="blog-demo-frame">{children}</div>
+      <div className="blog-demo-frame" data-markdown-ignore="true">
+        {children}
+      </div>
       {caption ? <figcaption className="blog-demo-caption">{caption}</figcaption> : null}
     </figure>
   );

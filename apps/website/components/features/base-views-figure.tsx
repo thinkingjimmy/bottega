@@ -73,7 +73,7 @@ export function BaseViewsFigure({ demo }: { demo: DemoData }) {
 
   return (
     <figure className="bfd-figure">
-      <div className="bfd-visual bfd-views" ref={frame}>
+      <div className="bfd-visual bfd-views" ref={frame} data-markdown-ignore="true">
         <div className="bfd-bar">
           {/* 页签是真开关：点得动，点了就停在那一格。给一个按不动的东西
               悬停反馈，等于许一个兑现不了的诺。 */}

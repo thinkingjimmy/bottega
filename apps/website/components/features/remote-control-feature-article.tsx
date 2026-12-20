@@ -209,6 +209,7 @@ export function RemoteControlFeatureArticle({
           </div>
           <div
             className="wf-stage"
+            data-markdown-ignore="true"
             ref={remoteFrame}
             role="region"
             aria-label={copy.rows.bridge.title}

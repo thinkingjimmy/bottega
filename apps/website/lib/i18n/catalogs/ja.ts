@@ -64,7 +64,6 @@ export const ja = {
       privacy: "プライバシー",
       terms: "利用規約",
       thanks: "特別感謝",
-      docs: "ドキュメント",
       github: "GitHub",
       issues: "Issues",
       download: "ダウンロード",

@@ -96,7 +96,7 @@ export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]
   }, [appsGalleryReady, demo.galleryApps, lead, run]);
 
   return (
-    <div className="scene">
+    <div className="scene" data-markdown-ignore="true">
       <div
         className="scene-body"
         ref={stageRef}

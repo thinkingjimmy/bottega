@@ -41,75 +41,77 @@ export function TermsPageView({ locale }: { locale: Locale }) {
         description={copy.metaDescription}
       />
       <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
-      <section className="section" style={{ paddingTop: 96 }}>
-        <div className="wrap">
-          <p className="mono eyebrow">{copy.eyebrow}</p>
-          <h1 style={{ fontSize: 56, lineHeight: 1.03, maxWidth: "18ch", marginBottom: 22 }}>
-            {copy.title}
-          </h1>
-          <p style={{ fontSize: 18, lineHeight: 1.62, color: "var(--ink-2)", maxWidth: "62ch" }}>
-            {copy.introduction}
-          </p>
-          <div style={{ marginTop: 56 }}>
-            {copy.sections.map((section, index) => (
-              <article
-                className="entry"
-                id={SECTION_IDS[index]}
-                key={section.title}
-                style={{ scrollMarginTop: 88 }}
-              >
-                <div>
-                  <p className="mono" style={{ fontSize: 13, color: "var(--ink-3)" }}>
-                    {String(index + 1).padStart(2, "0")}
-                  </p>
-                </div>
-                <div>
-                  <h2 style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 16 }}>
-                    {section.title}
-                  </h2>
-                  {section.paragraphs.map((paragraph) => (
-                    <p
-                      key={paragraph}
-                      style={{
-                        marginTop: 0,
-                        marginBottom: 16,
-                        fontSize: 15.5,
-                        lineHeight: 1.62,
-                        color: "var(--ink-2)",
-                      }}
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                  <ul>
-                    {section.items.map((item) => (
-                      <li key={item}>
-                        <LegalText text={item} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </article>
-            ))}
-          </div>
-          <div className="legal-footer">
-            <div />
-            <div className="legal-footer-body">
-              <div className="legal-related">
-                <p className="legal-related-copy">{copy.privacyNote}</p>
-                <Link
-                  className="legal-related-link"
-                  href={localizedPath(locale, "/privacy-policy/")}
+      <main>
+        <section className="section" style={{ paddingTop: 96 }}>
+          <div className="wrap">
+            <p className="mono eyebrow">{copy.eyebrow}</p>
+            <h1 style={{ fontSize: 56, lineHeight: 1.03, maxWidth: "18ch", marginBottom: 22 }}>
+              {copy.title}
+            </h1>
+            <p style={{ fontSize: 18, lineHeight: 1.62, color: "var(--ink-2)", maxWidth: "62ch" }}>
+              {copy.introduction}
+            </p>
+            <div style={{ marginTop: 56 }}>
+              {copy.sections.map((section, index) => (
+                <article
+                  className="entry"
+                  id={SECTION_IDS[index]}
+                  key={section.title}
+                  style={{ scrollMarginTop: 88 }}
                 >
-                  <span>{copy.privacyLink}</span>
-                  <Stroke d={D.arrowRight} size={14} width={1.8} />
-                </Link>
+                  <div>
+                    <p className="mono" style={{ fontSize: 13, color: "var(--ink-3)" }}>
+                      {String(index + 1).padStart(2, "0")}
+                    </p>
+                  </div>
+                  <div>
+                    <h2 style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 16 }}>
+                      {section.title}
+                    </h2>
+                    {section.paragraphs.map((paragraph) => (
+                      <p
+                        key={paragraph}
+                        style={{
+                          marginTop: 0,
+                          marginBottom: 16,
+                          fontSize: 15.5,
+                          lineHeight: 1.62,
+                          color: "var(--ink-2)",
+                        }}
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                    <ul>
+                      {section.items.map((item) => (
+                        <li key={item}>
+                          <LegalText text={item} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="legal-footer">
+              <div />
+              <div className="legal-footer-body">
+                <div className="legal-related">
+                  <p className="legal-related-copy">{copy.privacyNote}</p>
+                  <Link
+                    className="legal-related-link"
+                    href={localizedPath(locale, "/privacy-policy/")}
+                  >
+                    <span>{copy.privacyLink}</span>
+                    <Stroke d={D.arrowRight} size={14} width={1.8} />
+                  </Link>
+                </div>
+                <p className="mono legal-updated">{copy.updated}</p>
               </div>
-              <p className="mono legal-updated">{copy.updated}</p>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
       <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} />
     </div>
   );

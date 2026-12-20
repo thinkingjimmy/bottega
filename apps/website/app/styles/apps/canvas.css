@@ -229,7 +229,7 @@
   padding: 8px 6px 7px 11px;
   border-bottom: 1px solid var(--dc-line);
 }
-.dc-pins-head h4 {
+.dc-pins-title {
   margin: 0;
   font-size: 12px;
   font-weight: 650;

@@ -62,7 +62,6 @@ export const zhCN = {
       privacy: "隐私",
       terms: "服务条款",
       thanks: "特别感谢",
-      docs: "文档",
       github: "GitHub",
       issues: "问题",
       download: "下载",

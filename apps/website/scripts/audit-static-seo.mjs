@@ -15,6 +15,7 @@ import { BLOG_COVER_DIMENSIONS, readBlogPost, readBlogPosts } from "../lib/blog/
 import { resolveRelatedPosts } from "../lib/blog/related.ts";
 import { parseImageSize } from "../lib/changelog.ts";
 import { LOCALES, localizedPath, stripLocale } from "../lib/i18n/locale.ts";
+import { htmlToMarkdown } from "../lib/seo/html-to-markdown.ts";
 import { SITE_URL, SOCIAL_IMAGE, absoluteUrl } from "../lib/seo/site.ts";
 import {
   PLATFORMS,
@@ -141,7 +142,6 @@ for (const [index, url] of locations.entries()) {
     `${url}: Google indexing blocked`,
   );
   assert.match(meta("googlebot"), /max-image-preview:large/, `${url}: large image previews`);
-  assert.equal((html.match(/<h1\b/g) ?? []).length, 1, `${url}: expected one primary heading`);
   const headScripts = tags(head, "script");
   assert.ok(
     headScripts.some((tag) => tag.src === GOOGLE_TAG_SRC),
@@ -195,6 +195,16 @@ for (const [index, url] of locations.entries()) {
   };
   const organization = entity("Organization");
   assert.equal(organization.url, absoluteUrl("/"), `${url}: organization URL`);
+  assert.equal(organization.email, "support@getbottega.app", `${url}: organization email`);
+  assert.equal(
+    organization.contactPoint?.email,
+    "support@getbottega.app",
+    `${url}: organization contactPoint email`,
+  );
+  assert.ok(
+    Array.isArray(organization.knowsAbout) && organization.knowsAbout.length > 0,
+    `${url}: organization knowsAbout`,
+  );
   const website = entity("WebSite");
   assert.equal(website.publisher["@id"], organization["@id"], `${url}: website publisher`);
   const webpage = entity("WebPage");
@@ -209,6 +219,16 @@ for (const [index, url] of locations.entries()) {
     assert.equal(software.description, description, `${url}: application description`);
     assert.equal(software["@id"], webpage.mainEntity["@id"], `${url}: main application`);
     assert.equal(software.publisher["@id"], organization["@id"], `${url}: software publisher`);
+    assert.equal(
+      software.screenshot,
+      absoluteUrl("/features/apps-library.jpg"),
+      `${url}: software screenshot`,
+    );
+    assert.ok(statSync(fileFor(software.screenshot)).isFile(), `${url}: missing screenshot asset`);
+    assert.ok(
+      typeof software.keywords === "string" && software.keywords.includes("Claude Code"),
+      `${url}: software keywords`,
+    );
     assert.deepEqual(
       software.operatingSystem,
       availablePlatforms.map((platform) => operatingSystems[platform]),
@@ -424,6 +444,38 @@ for (const [index, url] of locations.entries()) {
     }
   }
 
+  const htmlWithoutScripts = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, "");
+  const mainLandmarks = [...htmlWithoutScripts.matchAll(/<main\b[^>]*>/gi)];
+  assert.equal(mainLandmarks.length, 1, `${url}: expected exactly one <main> landmark`);
+
+  const headingLevels = [...htmlWithoutScripts.matchAll(/<h([1-6])\b[^>]*>/gi)].map(([, level]) =>
+    Number(level),
+  );
+  assert.equal(headingLevels[0], 1, `${url}: first heading must be h1`);
+  assert.equal(
+    headingLevels.filter((level) => level === 1).length,
+    1,
+    `${url}: expected exactly one h1`,
+  );
+  for (let i = 1; i < headingLevels.length; i += 1) {
+    assert.ok(
+      headingLevels[i] <= headingLevels[i - 1] + 1,
+      `${url}: heading level skipped from h${headingLevels[i - 1]} to h${headingLevels[i]}`,
+    );
+  }
+
+  const footerMatch = htmlWithoutScripts.match(
+    /<footer\b[^>]*class="[^"]*\bsite-footer\b[^"]*"[^>]*>([\s\S]*?)<\/footer>/i,
+  );
+  assert.ok(footerMatch, `${url}: missing site-footer landmark`);
+  assert.ok(
+    !tags(footerMatch[1], "a").some((tag) => tag.href === `${REPO}/tree/main/docs`),
+    `${url}: site footer must not link to internal repository docs directory`,
+  );
+
   for (const { href } of tags(html, "a")) {
     if (!href) continue;
     const target = new URL(href, url);
@@ -443,13 +495,51 @@ assert.ok(robots.includes(`Sitemap: ${absoluteUrl("/sitemap.xml")}`), "robots: c
 
 const llmsTxt = read("llms.txt");
 assert.match(llmsTxt, /^# Bottega\b/m, "llms.txt: site heading");
+assert.match(llmsTxt, /^## When to use Bottega$/m, "llms.txt: when-to-use guidance");
+assert.match(llmsTxt, /^## Quickstart$/m, "llms.txt: quickstart steps");
 assert.ok(llmsTxt.includes(absoluteUrl("/pricing/")), "llms.txt: pricing link");
 for (const [, targetUrl] of llmsTxt.matchAll(/\]\((https:\/\/www\.getbottega\.app[^)]+)\)/g)) {
   assert.ok(statSync(fileFor(targetUrl)).isFile(), `llms.txt: broken link ${targetUrl}`);
 }
+const homeHtml = read("index.html");
 assert.ok(
-  tags(read("index.html"), "a").some((tag) => tag.href === "/llms.txt"),
+  tags(homeHtml, "a").some((tag) => tag.href === "/llms.txt"),
   "homepage: must link /llms.txt in visible HTML",
+);
+const homeMarkdown = htmlToMarkdown(homeHtml, absoluteUrl("/"));
+assert.ok(
+  homeMarkdown.length >= 500,
+  "homepage Markdown negotiation must emit substantial content",
+);
+assert.match(homeMarkdown, /^# /m, "homepage Markdown must include H1 heading");
+assert.ok(
+  homeMarkdown.includes(absoluteUrl("/llms.txt")),
+  "homepage Markdown must reference llms.txt",
+);
+assert.ok(
+  !homeMarkdown.includes("Weekend Atlas"),
+  "homepage Markdown must exclude simulated product demonstrations",
+);
+const blogHubHtml = read("blog/index.html");
+const blogHubH1 = decode(
+  blogHubHtml
+    .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+    ?.replace(/<[^>]+>/g, "")
+    .trim() ?? "",
+);
+assert.ok(blogHubH1.length > 0, "blog hub: missing exported h1");
+const blogHubMarkdown = htmlToMarkdown(blogHubHtml, absoluteUrl("/blog/"));
+assert.ok(
+  blogHubMarkdown.includes(`# ${blogHubH1}`),
+  `blog hub Markdown must preserve exported H1 (# ${blogHubH1}) inside <main><header>`,
+);
+const baseFeatureMarkdown = htmlToMarkdown(
+  read("features/base/index.html"),
+  absoluteUrl("/features/base/"),
+);
+assert.ok(
+  !baseFeatureMarkdown.includes("Didi, airport run"),
+  "Base feature Markdown must exclude simulated ledger rows while keeping prose and captions",
 );
 
 const preview = readFileSync(fileFor(SOCIAL_IMAGE.url));
