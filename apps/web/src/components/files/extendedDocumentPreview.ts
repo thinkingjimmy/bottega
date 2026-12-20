@@ -7,11 +7,13 @@ import {
   RTF_TAB,
   rtfCodePageDecoder,
   rtfFontDecoder,
+  rtfStyleFlag,
   closeRtfParagraph,
   isRtfTableParagraph,
   rtfSymbolField,
   symbolGlyph,
   symbolText,
+  type RtfCharacterStyle,
   type RtfDecoder,
   type RtfParagraph,
 } from "@t3tools/shared/rtf";
@@ -935,8 +937,16 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
   let state = {
     skip: false,
     nestedTableProperties: false,
-    deleted: false,
-    hiddenText: false,
+    // \v and \deleted written in the run win over its character style's.
+    deleted: undefined as boolean | undefined,
+    hiddenText: undefined as boolean | undefined,
+    styleDeleted: false,
+    styleHidden: false,
+    // The enclosing group's style flags, for a style that sets neither.
+    inheritedDeleted: false,
+    inheritedHidden: false,
+    stylesheet: false,
+    definedStyle: undefined as RtfCharacterStyle | undefined,
     paragraph: { inTable: false } as RtfParagraph,
     lineStart: 0,
     // A text box in a cell stays in that cell after its own \pard.
@@ -956,6 +966,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
   };
   // A font's \cpg, else its \fcharset, encodes the bytes written in that font. A \cpg inside
   // \fontfile encodes the font's file name instead.
+  const characterStyles = new Map<number, RtfCharacterStyle>();
   const fontCharsets = new Map<number, RtfDecoder>();
   const fontCodePages = new Map<number, RtfDecoder>();
   // Word writes its Symbol and Wingdings list bullets as bytes in a symbol font (\fcharset2).
@@ -1033,7 +1044,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     resolveLines();
     if (noteDepth === undefined) paragraphStarted = false;
   };
-  const hidden = (run = state) => run.skip || run.deleted || run.hiddenText;
+  const hidden = (run = state) =>
+    run.skip || (run.deleted ?? run.styleDeleted) || (run.hiddenText ?? run.styleHidden);
   const encoded = new Uint8Array(bytes.byteLength);
   let encodedLength = 0;
   const decodeBytes = () => {
@@ -1090,7 +1102,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     }
   };
   const nestedTablePropertiesHeader = /[\r\n]*\\\*[\r\n]*\\nesttableprops(?![A-Za-z])/y;
-  const keptOptionalDestination = /\*[\r\n]*\\(?:shpinst|footnote)(?![A-Za-z])/y;
+  // OpenOffice and StarWriter star the character style of a text run: {\*\cs7 text}.
+  const keptOptionalDestination = /\*[\r\n]*\\(?:(?:shpinst|footnote)(?![A-Za-z])|cs-?\d)/y;
   // \upr pairs an ANSI group with a {\*\ud} Unicode group; find where the Unicode text starts.
   const rtfToken = /[{}]|\\(?:bin(\d+) ?|[^])/g;
   const unicodeHeader = /[\r\n]*\{[\r\n]*\\\*[\r\n]*\\ud(?![A-Za-z]|-?\d) ?/y;
@@ -1115,6 +1128,9 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     if (stack.length > 100) throw new PreviewError({ code: "rtf-too-deep" });
     stack.push({ ...state });
     state.paragraph = { inTable: state.paragraph.inTable };
+    state.definedStyle = undefined;
+    state.inheritedDeleted = state.styleDeleted;
+    state.inheritedHidden = state.styleHidden;
   };
   for (let i = 0; i < source.length;) {
     const char = source[i++];
@@ -1228,12 +1244,12 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
         // LibreOffice saves a placeholder as a MACROBUTTON field with no result; Word and LibreOffice show its text.
         const button = macroButtonHeader.exec(source.slice(i, i + 4096));
         const field = stack.at(-1);
-        if (button && field && !field.skip && !field.deleted && !field.hiddenText) {
+        if (button && field && !hidden(field)) {
           startParagraph();
           decodeBytes();
           state.skip = false;
           i += button[0].length;
-        } else if (field && !field.skip && !field.deleted && !field.hiddenText) {
+        } else if (field && !hidden(field)) {
           shownEntry = dropDownChoice(i);
           const glyph = rtfSymbolField(source, i);
           if (glyph) emit(glyph, false);
@@ -1265,8 +1281,18 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           "datastore",
           "themedata",
         ].includes(word!)
-      )
+      ) {
         state.skip = true;
+        if (word === "stylesheet") state.stylesheet = true;
+      } else if (word === "cs" && match[2] !== undefined) {
+        if (state.stylesheet) characterStyles.set(arg, (state.definedStyle = {}));
+        else {
+          state.styleDeleted =
+            rtfStyleFlag(characterStyles, arg, "deleted") ?? state.inheritedDeleted;
+          state.styleHidden =
+            rtfStyleFlag(characterStyles, arg, "hiddenText") ?? state.inheritedHidden;
+        }
+      } else if (word === "sbasedon" && state.definedStyle) state.definedStyle.basedOn = arg;
       else if (word === "mac") state.decoder = new TextDecoder("macintosh");
       else if (word === "pc") state.decoder = rtfCodePageDecoder(437)!;
       else if (word === "pca") state.decoder = rtfCodePageDecoder(850)!;
@@ -1285,8 +1311,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
       // \up and \dn raise or lower by half-points; LibreOffice writes them for x² and H₂O.
       else if (word === "up" || word === "dn")
         state.script = arg === 0 ? null : word === "up" ? "sup" : "sub";
-      else if (word === "deleted") state.deleted = arg !== 0;
-      else if (word === "v") state.hiddenText = arg !== 0;
+      else if (word === "deleted") (state.definedStyle ?? state).deleted = arg !== 0;
+      else if (word === "v") (state.definedStyle ?? state).hiddenText = arg !== 0;
       // \intbl is a paragraph property, so it lasts until \pard resets the paragraph.
       else if (word === "intbl" || word === "pard") {
         state.paragraph.inTable = word === "intbl" || state.storyInTable;
@@ -1298,11 +1324,16 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
         state.lineStart = heldLines.length;
         state.paragraph.textBox = true;
         state.storyInTable = state.paragraph.inTable;
-      } else if (word === "plain")
+      } else if (word === "plain") {
+        if (state.definedStyle) state.definedStyle.deleted = state.definedStyle.hiddenText = false;
         state = {
           ...state,
-          deleted: false,
-          hiddenText: false,
+          deleted: undefined,
+          hiddenText: undefined,
+          styleDeleted: false,
+          styleHidden: false,
+          inheritedDeleted: false,
+          inheritedHidden: false,
           bold: false,
           italic: false,
           underline: false,
@@ -1310,7 +1341,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           script: null,
           font: defaultFont,
         };
-      else if (word === "uc") state.uc = Math.max(0, arg);
+      } else if (word === "uc") state.uc = Math.max(0, arg);
       // WordPad and older Word versions write list markers as \pntext.
       else if (word === "listtext" || word === "pntext") state.listText = true;
       else if (word === "u") {
