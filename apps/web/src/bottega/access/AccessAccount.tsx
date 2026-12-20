@@ -287,25 +287,21 @@ function ConfiguredSharingAccount({
   // listing refreshes, then the link state speaks for itself again.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A wall-clock deadline: after 20 s the listing's silence outweighs the requested operation.
   useEffect(() => {
-    if (remoteControlPending === null) return;
+    // The deadline is for the confirmation, so it starts when the mutation has finished: an
+    // install prompt the user leaves open must not flip the switch back.
+    if (remoteControlPending === null || mutating) return;
     const timeout = setTimeout(() => setRemoteControlPending(null), 20_000);
     return () => clearTimeout(timeout);
-  }, [remoteControlPending]);
+  }, [remoteControlPending, mutating]);
   // Joining the account is not the switch: the relay turns remote control on for the account's
   // first computer only. The reading follows its answer — "on" from the moment the turn-on is
   // reserved, and the link state alone (off, not busy) for a computer that joins without it.
   const joinAccount = async () => {
-    if (cloud.managedTunnelActive) return;
-    // bottega: a computer that already belongs to this account keeps the state the user left
-    // it in — signing out and back in is not a join, so nothing is reserved and nothing linked.
-    if (
-      cloud.linked &&
-      !cloud.linkRevoked &&
-      cloud.linkState.data?.cloudUserId != null &&
-      cloud.linkState.data.cloudUserId === user?.id
-    ) {
-      return;
-    }
+    // The computer's membership is decided here, once, and only a computer without a live link
+    // joins. A computer of this account keeps the state the user left it in: signing out and
+    // back in is not a join. A computer of another account is not moved: its account card says
+    // whose it is, and nothing is reserved or linked for the account that signed in.
+    if (cloud.linked && !cloud.linkRevoked) return;
     setMutating(true);
     const linked = await cloud.reconcileCloudState(
       { managedTunnel: true, publish: cloud.publishAgentActivity },

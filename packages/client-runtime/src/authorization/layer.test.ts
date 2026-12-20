@@ -202,6 +202,7 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
     linkEnvironment: unexpected,
     unlinkEnvironment: unexpected,
     turnOffEnvironmentRemoteControl: unexpected,
+    // bottega: the relay client's two sign-in reservation requests.
     reserveEnvironmentRemoteControl: unexpected,
     releaseEnvironmentRemoteControlReservation: unexpected,
     getT3ChatLink: unexpected,

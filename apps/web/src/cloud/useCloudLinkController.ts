@@ -27,6 +27,7 @@ import { isCloudEnvironmentLinkError, type CloudLinkTarget } from "./linkEnviron
 import { refreshManagedTunnelUsage } from "./managedRelayState";
 import {
   linkEnvironment as linkEnvironmentAtom,
+  // bottega: the link a computer makes when it joins the account at sign-in.
   linkEnvironmentAtSignIn as linkEnvironmentAtSignInAtom,
   unlinkEnvironment as unlinkEnvironmentAtom,
   updateEnvironmentPreferences as updateEnvironmentPreferencesAtom,
@@ -228,7 +229,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
           ? await linkEnvironmentAtSignIn({
               target,
               clerkToken,
-              member: currentLinkState.linked && currentLinkState.linkRevoked !== true,
+              freshClerkToken: () => getToken(resolveRelayClerkTokenOptions()),
               onRemoteControl: options.atSignIn,
             })
           : await linkEnvironment({

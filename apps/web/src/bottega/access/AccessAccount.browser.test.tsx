@@ -12,7 +12,7 @@ import { expect, it, vi } from "vite-plus/test";
 
 import { useLayoutEffect } from "react";
 
-import { act, render } from "../../../test/render";
+import { act, fakeTimers, render } from "../../../test/render";
 import { SharingAccountProvider, SharingSignIn, useSharingAccount } from "./AccessAccount";
 
 const account = vi.hoisted(() => ({
@@ -98,6 +98,8 @@ vi.mock("~/state/session", () => ({ useEnvironmentScope: () => true }));
 
 function setup() {
   account.signedIn = false;
+  // The computer that signs in here is not a member of any account yet.
+  account.linked = false;
   account.openSignIn.mockReset();
   account.connect.mockReset().mockResolvedValue(true);
   const abandoned = Promise.withResolvers<void>();
@@ -538,47 +540,44 @@ it("retryLink does not link again for an off member", async () => {
   account.signedIn = false;
 });
 
-it("an off member that signs in again neither reserves nor links, and stays off", async () => {
-  resetRemoteControlAccount();
-  // The computer is already a member of the account that signs in: linked, not revoked, same user.
-  account.userId = "account-1";
-  account.signedIn = false;
-  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
-  await using screen = await render(remoteControlGuide(capture));
-  const view = viewOf(capture);
+it.each([
+  ["the account that signs in", "account-1", false],
+  ["another account", "account-2", false],
+  ["another account, with remote control on", "account-2", true],
+])(
+  "a computer that belongs to %s sends nothing at sign-in and keeps its state",
+  async (_owner, signedInUser, remoteControlOn) => {
+    resetRemoteControlAccount();
+    // The computer has a live link to account-1.
+    account.userId = signedInUser;
+    account.managedTunnelActive = remoteControlOn;
+    account.signedIn = false;
+    const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+    await using stack = new AsyncDisposableStack();
+    stack.defer(() => {
+      account.signedIn = false;
+      account.userId = null;
+    });
+    const screen = stack.use(await render(remoteControlGuide(capture)));
+    const view = viewOf(capture);
 
-  await act(() => view().activate(true));
-  account.signedIn = true;
-  await act(() => screen.rerender(remoteControlGuide(capture)));
+    await act(() => view().activate(true));
+    account.signedIn = true;
+    await act(() => screen.rerender(remoteControlGuide(capture)));
 
-  // Signing out and back in is not a join: no reservation, no link, and the off state the user
-  // left this computer in is untouched.
-  expect(account.connect).not.toHaveBeenCalled();
-  expect(view().remoteControlOn).toBe(false);
-  expect(view().remoteControlPending).toBeNull();
-  account.signedIn = false;
-  account.userId = null;
-});
-
-it("a computer linked to another account runs the reservation flow at sign-in", async () => {
-  resetRemoteControlAccount();
-  account.userId = "account-2";
-  account.signedIn = false;
-  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
-  await using screen = await render(remoteControlGuide(capture));
-  const view = viewOf(capture);
-
-  await act(() => view().activate(true));
-  account.signedIn = true;
-  await act(() => screen.rerender(remoteControlGuide(capture)));
-
-  expect(account.connect).toHaveBeenCalledWith(
-    { managedTunnel: true, publish: true },
-    { awaitRelayListing: false, atSignIn: expect.any(Function) },
-  );
-  account.signedIn = false;
-  account.userId = null;
-});
+    // Nothing is reserved and nothing linked: a member keeps the state its user left, and a
+    // computer of another account is not moved to the one that signed in. The sign-in itself
+    // is complete, without an error and without a switch that waits.
+    expect(account.connect).not.toHaveBeenCalled();
+    expect(account.turnOff).not.toHaveBeenCalled();
+    expect(view().signedIn).toBe(true);
+    expect(view().userId).toBe(signedInUser);
+    expect(view().remoteControlOn).toBe(remoteControlOn);
+    expect(view().remoteControlPending).toBeNull();
+    expect(view().busy).toBe(false);
+    expect(view().error).toBeNull();
+  },
+);
 
 it("retryLink links a signed-in computer that is not a member yet", async () => {
   resetRemoteControlAccount();
@@ -604,6 +603,8 @@ type SignInOptions = { readonly atSignIn?: (remoteControl: "on" | "off") => void
 async function signInWithLinkRunning() {
   resetRemoteControlAccount();
   account.signedIn = false;
+  // The computer joins: it has no link yet.
+  account.linked = false;
   const link = Promise.withResolvers<boolean>();
   let atSignIn: NonNullable<SignInOptions["atSignIn"]> = () => {};
   account.connect.mockImplementation(((_desired: unknown, options?: SignInOptions) => {
@@ -666,4 +667,29 @@ it("the first computer reads on from the reservation, and off again when the ins
 
   expect(signIn.view().remoteControlOn).toBe(false);
   expect(signIn.view().remoteControlBusy).toBe(false);
+});
+
+it("the switch stays on while the install prompt is open longer than the confirmation deadline", async () => {
+  await using signIn = await signInWithLinkRunning();
+  using _timers = fakeTimers();
+
+  // The turn-on is reserved and the install prompt opens. The user leaves it open for 25 s.
+  await signIn.report("on");
+  await act(() => void vi.advanceTimersByTime(25_000));
+  expect(signIn.view().remoteControlOn).toBe(true);
+  expect(signIn.view().remoteControlPending).toBe("on");
+
+  // The install finishes and the link is written. The listing has not caught up yet.
+  await act(async () => {
+    signIn.link.resolve(true);
+    await signIn.link.promise;
+  });
+  expect(signIn.view().remoteControlOn).toBe(true);
+
+  // The deadline counts from the finished link: a listing that never arrives frees the switch
+  // 20 s after it, not before.
+  await act(() => void vi.advanceTimersByTime(19_000));
+  expect(signIn.view().remoteControlPending).toBe("on");
+  await act(() => void vi.advanceTimersByTime(2_000));
+  expect(signIn.view().remoteControlPending).toBeNull();
 });

@@ -37,6 +37,7 @@ import {
 } from "./relayRemoteControlReservation.ts";
 
 export * from "./relayHostRequests.ts";
+// bottega: the reservation's wire shapes are part of the relay contract.
 export * from "./relayRemoteControlReservation.ts";
 
 export const RelayAgentAwarenessPlatform = Schema.Literals(["ios", "android"]);
@@ -1261,6 +1262,7 @@ const RelayClientGroup = HttpApiGroup.make("client")
         OpenApi.Description,
         "Answers open with a request id when no environment of the account has remote control on and no other environment holds a reservation. The reservation lasts 15 minutes and is not a tunnel: it only keeps other sign-ins from turning on. A still-valid reservation of the same environment is returned again. Otherwise the answer is closed, and the environment links without a managed tunnel.",
       ),
+    // bottega: the computer gives its reservation back when it does not turn on.
     HttpApiEndpoint.delete(
       "releaseEnvironmentRemoteControlReservation",
       "/v1/client/environment-links/:environmentId/remote-control-reservation/:requestId",

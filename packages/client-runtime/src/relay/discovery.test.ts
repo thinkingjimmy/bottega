@@ -122,6 +122,7 @@ const makeHarness = Effect.fn("RelayDiscoveryTest.makeHarness")(function* () {
     linkEnvironment: () => Effect.die("unused"),
     unlinkEnvironment: () => Effect.die("unused"),
     turnOffEnvironmentRemoteControl: () => Effect.die("unused"),
+    // bottega: the relay client's two sign-in reservation requests.
     reserveEnvironmentRemoteControl: () => Effect.die("unused"),
     releaseEnvironmentRemoteControlReservation: () => Effect.die("unused"),
     getT3ChatLink: () => Effect.die("unused"),
