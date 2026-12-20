@@ -1430,6 +1430,7 @@
   "0f1a9d9ead44bb4a": "Account verified",
   "0f1b6a056664b5d9": "Unable to open path",
   "0f1b9c191a09242e": "Record ten seconds and play it back. The audio stays on this device.",
+  "0f200b2115333bf7": "Open",
   "0f2d3267c005ee86": "reason",
   "0f2f621b14cb9594": "Expanded",
   "0f31682a17c49180": [["used"], "% used"],
@@ -1746,6 +1747,7 @@
       }
     ]
   ],
+  "136254dfa4a62822": "Got it",
   "136571175c7b2f33": "Choose a window to capture from any app.",
   "13718a03e3144142": "Every layer being merged must be open and ready for review.",
   "1374044e6d7d4c5a": "You're not connected to a server yet.",
@@ -2294,6 +2296,7 @@
   "1877c45dea85b5ca": "Through your account. Approve only if its screen shows the same code.",
   "1878ef25fdc8e3b5": "Changes requested, before the latest commits",
   "1879b8ed43369156": "Usage limit reached.",
+  "187b9a155e11535d": "Scan the code with your phone's camera to get the Bottega app.",
   "187e78d55e31df98": "Terminal write failed",
   "187fc7727daac71e": "Select where to clone",
   "1889dba20d4bd661": "Checking",
@@ -3361,6 +3364,7 @@
   "23c21fc94bcafcba": "Close device tab?",
   "23c96ff466d411db": "Clicking a pull request link opens it in Bottega. Turn off to open pull request links like any other link, on your git host.",
   "23cc5aaa9124554a": "Command",
+  "23d4a5bec11ba753": "It connects by itself after you sign in.",
   "23d9cb78e50a71b5": "Could not disconnect agent session",
   "23deac1c3ab0c1ab": ["Could not set connection routes: ", ["cause"]],
   "23e49546650db09c": "Turning off remote control timed out.",
@@ -5547,6 +5551,7 @@
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "39aebd2218bc4d01": ["Use dark variant, currently ", ["label"]],
   "39b198b273068df8": "Linking…",
+  "39b6ac5bac891ada": "This computer is ready",
   "39b83a62239554fc": "Reset usage limit bar direction to default",
   "39c1d8fd019489ba": "Lease minutes",
   "39c2d2c7b54388eb": [
@@ -6252,6 +6257,7 @@
   "3f661cf6f276edfa": "Hold",
   "3f66bd24d7665636": "The extension isn't ready yet. Try again in a moment.",
   "3f671ca6449aa067": "Reset time format to default",
+  "3f67390e7854f90f": ["Sign in with ", ["email"]],
   "3f6cbae9912730a2": "Try a shortcut such as Ctrl+Shift+2.",
   "3f6d72fd4277b411": "Add to group",
   "3f7a4f552eb9ee75": "Connected",
@@ -9146,6 +9152,10 @@
   "5b971ee9c0fee782": ["Repositories start from ", ["branch"], " where they have it"],
   "5b9acf8a434c232e": "Saved securely and kept private",
   "5baf27d764acc26d": "Run only when every filter matches. Other requests are logged as filtered. Separate “is one of” values with commas; a value can't contain a comma.",
+  "5bb3f49d35fba9e8": [
+    ["device"],
+    " is connected. Try it: send a message to an agent from your phone."
+  ],
   "5bbac0e5afeec779": "Current thread",
   "5bbacca51fb6de81": ["Could not prepare the SSH environment: ", ["message"]],
   "5bbb6ed279c8181a": "Account connections always get full control. You can remove the device anytime.",
@@ -11721,6 +11731,7 @@
   "74e11fa4858279e7": "Memory",
   "74e3163daa24f352": "Timeline",
   "74e399545dcd6c39": "Next Friday",
+  "74e3e183903edf3f": ["This computer can use ", ["computer"], " now."],
   "74edce5ae54a0c49": "Diff too large to display.",
   "74ef638b35b6ad6f": ["Bottega doesn't keep these settings: ", ["settings"], "."],
   "74f1d3921fdf22c1": "Remote control",
@@ -12513,6 +12524,7 @@
   "7b7075fbefa09a51": ["Remove ", ["route"], " route"],
   "7b8a7cd89a22d822": "Copy as PNG",
   "7b997d0cd8ace5ec": "Forward",
+  "7baaa4a8a5de0c41": "Sign in with the same email",
   "7bab2b82defa0500": "You cannot comment here.",
   "7bad506049b1cd9a": ["Already added ", ["name"]],
   "7baec0e91cb4ca72": "Next Monday",
@@ -15625,6 +15637,7 @@
   "9dbc2a4add6ed9b7": "Download video",
   "9dbc8bb0779bb4c4": [["summary"], ". Per-machine results"],
   "9dbe8b76006179c9": "Connection failed",
+  "9dca69e95e15069d": "Remote control is off",
   "9dcb18a39ba4ef62": "Files in this stop",
   "9dcc6e2b130570c0": "Kind",
   "9dcd26f7ea2bd417": "Machines & projects",
@@ -19142,6 +19155,7 @@
   "bfc01d4f6a9097b3": "In Gemini, open Settings, then Connected apps.",
   "bfc21e2e57c739c5": "Allow retry",
   "bfc39d8ddada60e9": "Puzzle",
+  "bfcd466afe454f60": "Open Bottega on your phone",
   "bfd4ecb7c3b3287e": "Open downloads",
   "bfd67f86669476ae": "Source control writer model not saved",
   "bfdccecd97e6868e": "Devices that sign in to your Bottega Connect account wait until someone already connected here approves them.",
@@ -21682,6 +21696,7 @@
       }
     ]
   ],
+  "d7f6ad9eb9ef2634": "You can also open Bottega on another computer and sign in to the same account.",
   "d80eb0fbe8db13df": [["label"], " source"],
   "d810ec7c6078968a": ["Delete ", ["name"]],
   "d8110806b37e275e": "Could not create thread",
@@ -22036,6 +22051,10 @@
   "dbd54874f8c4c135": "The route order must list every saved route once.",
   "dbdefddd97dbdbac": "Move thread",
   "dbe183a9dbab32db": "Show link",
+  "dbe543ddd88f9a87": [
+    ["device"],
+    " is connected. Try it: send a message to an agent from your tablet."
+  ],
   "dbe99ef5d6f0cbc0": "Process",
   "dbee46a576ebeb45": [
     "Revoke \"Bottega · …\" in ",
@@ -22500,6 +22519,7 @@
   "e0cbb5c79ac6b295": "Failed to delete worktree",
   "e0d104c2adfd66b8": "Custom",
   "e0dba26c06830eb7": "Choose files",
+  "e0de9fb769b812ce": "Remote control is on.",
   "e0e454ea066773e1": "An unexpected error occurred.",
   "e0f1789c4964d62c": "Address or command",
   "e0f68c2e11d6a0a1": "Restarting…",
@@ -22934,6 +22954,7 @@
     ]
   ],
   "e5cfa2ed817ba430": "Reply to this conversation",
+  "e5cfda7b4f42090f": ["Open ", ["computer"]],
   "e5d2c41a59c3848f": "Remove selected",
   "e5d6452f7cc33d19": "Save image",
   "e5d971af81227ba0": "Loading app…",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, PeerLink state, update checks, and client settings.
- * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 QR Guidance, Stage 3 Unified Map/List + Detail + Cross-Computer Delegation + Advanced).
+ * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 three-step guide, Stage 3 one-time onboarding hint + Unified Map/List + Detail + Cross-Computer Delegation + Advanced).
  * [POS]: Single unified Connect settings screen replacing both Environments and Sharing & access.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -65,6 +65,7 @@ import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { isElectron } from "~/env";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useNowMinute } from "~/hooks/useNowMinute";
+import { useScratchProject } from "~/hooks/useScratchProject";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
@@ -107,6 +108,7 @@ import { ConnectDevicesHeader, ConnectDeviceStage, type ConnectViewMode } from "
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
+import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import { sharingClientMetadata } from "~/bottega/access/accessState";
 import {
@@ -165,6 +167,7 @@ export function ConnectSettingsPage() {
   useLiveCloudLinkState(primaryId);
   const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const updateHostSettings = useUpdateEnvironmentSettings(primaryId);
+  const { startScratchThread } = useScratchProject();
   const hashTargetId = useLocation({
     select: (location) => location.hash.replace(/^#/u, "") || null,
   });
@@ -267,6 +270,7 @@ export function ConnectSettingsPage() {
     hostLinked: host.account.id !== null,
     peerCount: peers.length,
     hostRemoteControlOff,
+    accountComputersListed: discovery.listed,
   });
 
   const [userViewMode, setUserViewMode] = useState<ConnectViewMode | null>(null);
@@ -1107,6 +1111,12 @@ export function ConnectSettingsPage() {
     return true;
   };
 
+  // bottega: "Open" is the app's start-without-a-project action on that computer: a new thread
+  // that runs there, with that computer's projects in its project picker.
+  const handleOpenDevice = (device: ConnectDeviceItem) => {
+    if (device.environmentId !== null) void startScratchThread(device.environmentId);
+  };
+
   const handleToggleControllerOnly = async (nextControllerOnly: boolean): Promise<boolean> => {
     const setEnabled = window.desktopBridge?.setLocalEnvironmentEnabled;
     if (!setEnabled) return false;
@@ -1209,6 +1219,13 @@ export function ConnectSettingsPage() {
         <>
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
+          <ConnectOnboardingNotice
+            accountId={account.signedIn ? account.userId : null}
+            remoteControlOn={account.remoteControlOn}
+            peers={peers}
+            onOpenComputer={handleOpenDevice}
+          />
+
           <section
             id="connect-devices"
             ref={devicesTarget}
@@ -1288,6 +1305,7 @@ export function ConnectSettingsPage() {
                 onTurnOffDeviceRemoteControl={
                   account.signedIn ? handleTurnOffDeviceRemoteControl : undefined
                 }
+                onOpenDevice={handleOpenDevice}
               />
             </div>
           </section>

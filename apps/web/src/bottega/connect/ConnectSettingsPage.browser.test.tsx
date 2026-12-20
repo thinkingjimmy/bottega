@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Finalized desktop Connect UI components (Signed-Out B3, Unified Map/List, Detail Panel, Advanced).
- * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, Advanced load balancing disclosure, and PRD §8.6 copy rules.
+ * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, the guide's first step, the one-time onboarding hint, Advanced load balancing disclosure, and PRD §8.6 copy rules.
  * [POS]: Component-level browser regression suite for the redesigned Connect experience.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,6 +22,7 @@ import { useState } from "react";
 import { render, stubGlobal } from "../../../test/render";
 import { ToastProvider } from "~/components/ui/toast";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
+import { removeLocalStorageItem } from "~/hooks/useLocalStorage";
 import {
   __resetClientSettingsPersistenceForTests,
   __setClientSettingsForTests,
@@ -38,8 +39,10 @@ import { ConnectDevicesHeader, ConnectDeviceStage } from "./ConnectDeviceMap";
 import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
+import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import type { ConnectDeviceItem } from "./connectDevices.logic";
+import { CONNECT_ONBOARDING_HINTS_STORAGE_KEY } from "./connectOnboarding.logic";
 
 const accountMock = vi.hoisted(() => ({
   signInStatus: "ready" as "unavailable" | "loading" | "failed" | "ready",
@@ -1445,7 +1448,7 @@ describe("slice B2 computer cards", () => {
   });
 });
 
-describe("no-devices remote control row and standalone controller-only row", () => {
+describe("no-devices guide and standalone controller-only row", () => {
   const noDevicesHost = {
     environmentId: EnvironmentId.make("host"),
     canWriteSettings: true,
@@ -1466,26 +1469,39 @@ describe("no-devices remote control row and standalone controller-only row", () 
     },
   } as unknown as SharingHost;
 
-  it("zero peers: the Remote control switch calls the handler in one click, with no confirmation", async () => {
+  it("zero peers: the guide's first step turns remote control off and on in one click, with no confirmation", async () => {
     accountMock.signedIn = true;
     accountMock.remoteControlOn = true;
     accountMock.busy = false;
     accountMock.hostDenial = null;
     accountMock.turnOffRemoteControl = vi.fn(async () => ({ ok: true as const }));
+    accountMock.turnOnRemoteControl = vi.fn(async () => {});
     try {
+      {
+        await using screen = await render(
+          <ConnectNoDevicesView host={noDevicesHost} controllerOnly={false} />,
+        );
+
+        const rowSwitch = screen.getByRole("switch", { name: "Remote control" });
+        await expect.element(rowSwitch).toBeVisible();
+        await rowSwitch.click();
+        await vi.waitFor(() => {
+          expect(accountMock.turnOffRemoteControl).toHaveBeenCalledOnce();
+        });
+        expect(screen.getByRole("alertdialog").query()).toBeNull();
+      }
+
+      // Off: the first step is the thing to do, and its switch is the action.
+      accountMock.remoteControlOn = false;
       await using screen = await render(
         <ConnectNoDevicesView host={noDevicesHost} controllerOnly={false} />,
       );
-
-      const rowSwitch = screen.getByRole("switch", { name: "Remote control" });
-      await expect.element(rowSwitch).toBeVisible();
-      await rowSwitch.click();
-      await vi.waitFor(() => {
-        expect(accountMock.turnOffRemoteControl).toHaveBeenCalledOnce();
-      });
+      await screen.getByRole("switch", { name: "Remote control" }).click();
+      expect(accountMock.turnOnRemoteControl).toHaveBeenCalledOnce();
       expect(screen.getByRole("alertdialog").query()).toBeNull();
     } finally {
       accountMock.signedIn = false;
+      accountMock.remoteControlOn = true;
     }
   });
 
@@ -1516,5 +1532,45 @@ describe("no-devices remote control row and standalone controller-only row", () 
     await vi.waitFor(() => {
       expect(onToggleControllerOnly).toHaveBeenCalledWith(false);
     });
+  });
+});
+
+describe("onboarding hint", () => {
+  it("offers a second computer the Open action once, and stays quiet on the next visit", async () => {
+    removeLocalStorageItem(CONNECT_ONBOARDING_HINTS_STORAGE_KEY);
+    const macBookPro: ConnectDeviceItem = {
+      ...macMiniDevice,
+      id: "mbp",
+      name: "MacBook Pro",
+      updateVersion: null,
+      remoteControl: "on",
+      environmentId: EnvironmentId.make("mbp"),
+      environment: {
+        environmentId: EnvironmentId.make("mbp"),
+        connection: { phase: "connected" },
+        serverConfig: { scratchWorkspaceRoot: "/home/scratch" },
+      } as never,
+    };
+    const onOpenComputer = vi.fn();
+    const notice = () => (
+      <ConnectOnboardingNotice
+        accountId="acct_1"
+        remoteControlOn={false}
+        peers={[macBookPro]}
+        onOpenComputer={onOpenComputer}
+      />
+    );
+
+    {
+      await using screen = await render(notice());
+      await expect
+        .element(screen.getByText("This computer can use MacBook Pro now."))
+        .toBeVisible();
+      await screen.getByRole("button", { name: "Open MacBook Pro" }).click();
+      expect(onOpenComputer).toHaveBeenCalledWith(macBookPro);
+    }
+
+    await using screen = await render(notice());
+    expect(screen.getByRole("status").query()).toBeNull();
   });
 });

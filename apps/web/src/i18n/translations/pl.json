@@ -1535,6 +1535,7 @@
   "0f1a9d9ead44bb4a": "Konto zweryfikowane",
   "0f1b6a056664b5d9": "Nie można otworzyć ścieżki",
   "0f1b9c191a09242e": "Nagraj dziesięć sekund i odtwórz. Dźwięk zostaje na tym urządzeniu.",
+  "0f200b2115333bf7": "Otwórz",
   "0f2d3267c005ee86": "powód",
   "0f2f621b14cb9594": "Rozwinięte",
   "0f31682a17c49180": [["used"], "% w użyciu"],
@@ -1871,6 +1872,7 @@
       }
     ]
   ],
+  "136254dfa4a62822": "Rozumiem",
   "136571175c7b2f33": "Wybierz okno do przechwycenia z dowolnej aplikacji.",
   "13718a03e3144142": "Każda scalana warstwa musi być otwarta i gotowa do przeglądu.",
   "1374044e6d7d4c5a": "Nie jesteś jeszcze połączony z żadnym serwerem.",
@@ -2447,6 +2449,7 @@
   "1877c45dea85b5ca": "Przez Twoje konto. Zatwierdź tylko wtedy, gdy na jego ekranie jest ten sam kod.",
   "1878ef25fdc8e3b5": "Zażądano zmian, przed najnowszymi commitami",
   "1879b8ed43369156": "Osiągnięto limit użycia.",
+  "187b9a155e11535d": "Zeskanuj kod aparatem telefonu, aby pobrać aplikację Bottega.",
   "187e78d55e31df98": "Zapis do terminala nie powiódł się",
   "187fc7727daac71e": "Wybierz, gdzie sklonować",
   "1889dba20d4bd661": "Sprawdzanie",
@@ -3593,6 +3596,7 @@
   "23c21fc94bcafcba": "Close device tab?",
   "23c96ff466d411db": "Kliknięcie linku pull request otwiera go w Bottega. Wyłącz, aby otwierać linki pull request jak każdy inny, na Twoim hoście gita.",
   "23cc5aaa9124554a": "Polecenie",
+  "23d4a5bec11ba753": "Po zalogowaniu połączenie nawiąże się samo.",
   "23d9cb78e50a71b5": "Nie udało się rozłączyć sesji agenta",
   "23deac1c3ab0c1ab": ["Nie udało się ustawić tras połączenia: ", ["cause"]],
   "23e49546650db09c": "Wyłączanie zdalnego sterowania przekroczyło limit czasu.",
@@ -5896,6 +5900,7 @@
   "39adbae8d6cc5a6e": ["za ", ["duration"]],
   "39aebd2218bc4d01": ["Użyj ciemnego wariantu, bieżący: ", ["label"]],
   "39b198b273068df8": "Powiązywanie…",
+  "39b6ac5bac891ada": "Ten komputer jest gotowy",
   "39b83a62239554fc": "Zresetuj kierunek pasków limitów użycia do domyślnego",
   "39c1d8fd019489ba": "Minuty dzierżawy",
   "39c2d2c7b54388eb": [
@@ -6663,6 +6668,7 @@
   "3f661cf6f276edfa": "Przytrzymanie",
   "3f66bd24d7665636": "Rozszerzenie nie jest jeszcze gotowe. Spróbuj ponownie za chwilę.",
   "3f671ca6449aa067": "Zresetuj format czasu do domyślnego",
+  "3f67390e7854f90f": ["Zaloguj się jako ", ["email"]],
   "3f6cbae9912730a2": "Wypróbuj skrót, np. Ctrl+Shift+2.",
   "3f6d72fd4277b411": "Dodaj do grupy",
   "3f7a4f552eb9ee75": "Połączono",
@@ -9794,6 +9800,11 @@
   "5b971ee9c0fee782": ["Repozytoria zaczynają od ", ["branch"], ", gdzie ją mają"],
   "5b9acf8a434c232e": "Zapisane bezpiecznie i zachowane w prywatności",
   "5baf27d764acc26d": "Uruchamiaj tylko, gdy wszystkie filtry pasują. Pozostałe żądania są rejestrowane jako odfiltrowane. Oddziel wartości „należy do” przecinkami; wartość nie może zawierać przecinka.",
+  "5bb3f49d35fba9e8": [
+    "Urządzenie ",
+    ["device"],
+    " jest połączone. Wypróbuj: wyślij z telefonu wiadomość do agenta."
+  ],
   "5bbac0e5afeec779": "Bieżący wątek",
   "5bbacca51fb6de81": ["Nie udało się przygotować środowiska SSH: ", ["message"]],
   "5bbb6ed279c8181a": "Połączenia przez konto zawsze mają pełną kontrolę. Urządzenie możesz w każdej chwili usunąć.",
@@ -12600,6 +12611,7 @@
   "74e11fa4858279e7": "Pamięć",
   "74e3163daa24f352": "Oś czasu",
   "74e399545dcd6c39": "Przyszły piątek",
+  "74e3e183903edf3f": ["Ten komputer może już korzystać z komputera ", ["computer"], "."],
   "74edce5ae54a0c49": "Różnice zbyt duże do wyświetlenia.",
   "74ef638b35b6ad6f": ["Bottega nie zachowuje tych ustawień: ", ["settings"], "."],
   "74f1d3921fdf22c1": "Zdalne sterowanie",
@@ -13452,6 +13464,7 @@
   "7b7075fbefa09a51": ["Usuń trasę ", ["route"]],
   "7b8a7cd89a22d822": "Kopiuj jako PNG",
   "7b997d0cd8ace5ec": "Dalej",
+  "7baaa4a8a5de0c41": "Zaloguj się tym samym adresem e-mail",
   "7bab2b82defa0500": "Nie możesz tutaj komentować.",
   "7bad506049b1cd9a": ["Już dodano ", ["name"]],
   "7baec0e91cb4ca72": "Przyszły poniedziałek",
@@ -16753,6 +16766,7 @@
   "9dbc2a4add6ed9b7": "Pobierz wideo",
   "9dbc8bb0779bb4c4": [["summary"], ". Wyniki dla poszczególnych komputerów"],
   "9dbe8b76006179c9": "Połączenie nie powiodło się",
+  "9dca69e95e15069d": "Zdalne sterowanie jest wyłączone",
   "9dcb18a39ba4ef62": "Pliki w tym przystanku",
   "9dcc6e2b130570c0": "Rodzaj",
   "9dcd26f7ea2bd417": "Komputery i projekty",
@@ -20630,6 +20644,7 @@
   "bfc01d4f6a9097b3": "W Gemini otwórz Settings, a następnie Connected apps.",
   "bfc21e2e57c739c5": "Zezwól na ponowienie",
   "bfc39d8ddada60e9": "Puzzle",
+  "bfcd466afe454f60": "Otwórz aplikację Bottega na telefonie",
   "bfd4ecb7c3b3287e": "Otwórz stronę pobierania",
   "bfd67f86669476ae": "Nie zapisano modelu agenta zapisu kontroli wersji",
   "bfdccecd97e6868e": "Urządzenia, które logują się na Twoje konto Bottega Connect, czekają, aż ktoś już połączony tutaj je zatwierdzi.",
@@ -23422,6 +23437,7 @@
       }
     ]
   ],
+  "d7f6ad9eb9ef2634": "Możesz też otworzyć aplikację Bottega na innym komputerze i zalogować się na to samo konto.",
   "d80eb0fbe8db13df": ["Źródło ", ["label"]],
   "d810ec7c6078968a": ["Usuń ", ["name"]],
   "d8110806b37e275e": "Nie udało się utworzyć wątku",
@@ -23791,6 +23807,11 @@
   "dbd54874f8c4c135": "Kolejność tras musi zawierać każdą zapisaną trasę dokładnie raz.",
   "dbdefddd97dbdbac": "Przenieś wątek",
   "dbe183a9dbab32db": "Pokaż link",
+  "dbe543ddd88f9a87": [
+    "Urządzenie ",
+    ["device"],
+    " jest połączone. Wypróbuj: wyślij z tabletu wiadomość do agenta."
+  ],
   "dbe99ef5d6f0cbc0": "Proces",
   "dbee46a576ebeb45": [
     "Odwołaj \"Bottega · …\" w Udostępnianiu i dostępie ",
@@ -24309,6 +24330,7 @@
   "e0cbb5c79ac6b295": "Nie udało się usunąć worktree",
   "e0d104c2adfd66b8": "Niestandardowy",
   "e0dba26c06830eb7": "Wybierz pliki",
+  "e0de9fb769b812ce": "Zdalne sterowanie jest włączone.",
   "e0e454ea066773e1": "Wystąpił nieoczekiwany błąd.",
   "e0f1789c4964d62c": "Adres lub polecenie",
   "e0f68c2e11d6a0a1": "Ponowne uruchamianie…",
@@ -24763,6 +24785,7 @@
     ]
   ],
   "e5cfa2ed817ba430": "Odpowiedz na tę rozmowę",
+  "e5cfda7b4f42090f": ["Otwórz ", ["computer"]],
   "e5d2c41a59c3848f": "Usuń zaznaczone",
   "e5d6452f7cc33d19": "Zapisz obraz",
   "e5d971af81227ba0": "Loading app…",

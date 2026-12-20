@@ -1459,6 +1459,7 @@
   "0f1a9d9ead44bb4a": "Compte vérifié",
   "0f1b6a056664b5d9": "Impossible d’ouvrir le chemin",
   "0f1b9c191a09242e": "Enregistrez dix secondes et écoutez le résultat. Le son reste sur cet appareil.",
+  "0f200b2115333bf7": "Ouvrir",
   "0f2d3267c005ee86": "motif",
   "0f2f621b14cb9594": "Développés",
   "0f31682a17c49180": [["used"], " % utilisé"],
@@ -1782,6 +1783,7 @@
       }
     ]
   ],
+  "136254dfa4a62822": "Compris",
   "136571175c7b2f33": "Choisissez une fenêtre à capturer dans n’importe quelle app.",
   "13718a03e3144142": "Chaque couche fusionnée doit être ouverte et prête pour la revue.",
   "1374044e6d7d4c5a": "Vous n’êtes encore connecté à aucun serveur.",
@@ -2332,6 +2334,7 @@
   "1877c45dea85b5ca": "Via votre compte. N’approuvez que si son écran affiche le même code.",
   "1878ef25fdc8e3b5": "Modifications demandées, avant les derniers commits",
   "1879b8ed43369156": "Limite d’utilisation atteinte.",
+  "187b9a155e11535d": "Scannez le code avec l’appareil photo de votre téléphone pour obtenir l’app Bottega.",
   "187e78d55e31df98": "Échec de l’écriture dans le terminal",
   "187fc7727daac71e": "Choisissez où cloner",
   "1889dba20d4bd661": "Vérification",
@@ -3419,6 +3422,7 @@
   "23c21fc94bcafcba": "Close device tab?",
   "23c96ff466d411db": "Un clic sur un lien de pull request l’ouvre dans Bottega. Désactivez cette option pour ouvrir ces liens comme les autres, sur votre hébergeur git.",
   "23cc5aaa9124554a": "Commande",
+  "23d4a5bec11ba753": "Une fois connecté à votre compte, la liaison se fait toute seule.",
   "23d9cb78e50a71b5": "Impossible de déconnecter la session de l’agent",
   "23deac1c3ab0c1ab": ["Impossible de définir les routes de la connexion : ", ["cause"]],
   "23e49546650db09c": "La désactivation du contrôle à distance a expiré.",
@@ -5644,6 +5648,7 @@
   "39adbae8d6cc5a6e": ["dans ", ["duration"]],
   "39aebd2218bc4d01": ["Utiliser la variante sombre, actuellement ", ["label"]],
   "39b198b273068df8": "Association…",
+  "39b6ac5bac891ada": "Cet ordinateur est prêt",
   "39b83a62239554fc": "Réinitialiser le sens des barres de limite d’utilisation à la valeur par défaut",
   "39c1d8fd019489ba": "Minutes de location",
   "39c2d2c7b54388eb": [
@@ -6362,6 +6367,7 @@
   "3f661cf6f276edfa": "Appui long",
   "3f66bd24d7665636": "L’extension n’est pas encore prête. Réessayez dans un instant.",
   "3f671ca6449aa067": "Réinitialiser le format de l’heure à la valeur par défaut",
+  "3f67390e7854f90f": ["Connectez-vous avec ", ["email"]],
   "3f6cbae9912730a2": "Essayez un raccourci comme Ctrl+Shift+2.",
   "3f6d72fd4277b411": "Ajouter à un groupe",
   "3f7a4f552eb9ee75": "Connecté",
@@ -9335,6 +9341,10 @@
   "5b971ee9c0fee782": ["Les dépôts partent de ", ["branch"], " lorsqu’ils l’ont"],
   "5b9acf8a434c232e": "Enregistré de façon sécurisée et gardé privé",
   "5baf27d764acc26d": "N’exécute que si tous les filtres correspondent. Les autres requêtes sont journalisées comme filtrées. Séparez les valeurs « fait partie de » par des virgules ; une valeur ne peut pas contenir de virgule.",
+  "5bb3f49d35fba9e8": [
+    ["device"],
+    " est connecté. Essayez : envoyez un message à un agent depuis votre téléphone."
+  ],
   "5bbac0e5afeec779": "Fil actuel",
   "5bbacca51fb6de81": ["Impossible de préparer l’environnement SSH : ", ["message"]],
   "5bbb6ed279c8181a": "Les connexions par compte obtiennent toujours le contrôle total. Vous pouvez retirer l’appareil à tout moment.",
@@ -11951,6 +11961,7 @@
   "74e11fa4858279e7": "Mémoire",
   "74e3163daa24f352": "Chronologie",
   "74e399545dcd6c39": "Vendredi prochain",
+  "74e3e183903edf3f": ["Cet ordinateur peut maintenant utiliser ", ["computer"], "."],
   "74edce5ae54a0c49": "Diff trop volumineux pour être affiché.",
   "74ef638b35b6ad6f": ["Bottega ne conserve pas ces réglages : ", ["settings"], "."],
   "74f1d3921fdf22c1": "Contrôle à distance",
@@ -12751,6 +12762,7 @@
   "7b7075fbefa09a51": ["Supprimer la route ", ["route"]],
   "7b8a7cd89a22d822": "Copier en PNG",
   "7b997d0cd8ace5ec": "Suivant",
+  "7baaa4a8a5de0c41": "Connectez-vous avec la même adresse e-mail",
   "7bab2b82defa0500": "Vous ne pouvez pas commenter ici.",
   "7bad506049b1cd9a": [["name"], " déjà ajouté"],
   "7baec0e91cb4ca72": "Lundi prochain",
@@ -15907,6 +15919,7 @@
   "9dbc2a4add6ed9b7": "Télécharger la vidéo",
   "9dbc8bb0779bb4c4": [["summary"], ". Résultats par machine"],
   "9dbe8b76006179c9": "Échec de la connexion",
+  "9dca69e95e15069d": "Le contrôle à distance est désactivé",
   "9dcb18a39ba4ef62": "Fichiers de cette étape",
   "9dcc6e2b130570c0": "Type",
   "9dcd26f7ea2bd417": "Machines et projets",
@@ -19496,6 +19509,7 @@
   "bfc01d4f6a9097b3": "Dans Gemini, ouvrez Paramètres, puis Applications connectées.",
   "bfc21e2e57c739c5": "Autoriser une nouvelle tentative",
   "bfc39d8ddada60e9": "Puzzle",
+  "bfcd466afe454f60": "Ouvrez Bottega sur votre téléphone",
   "bfd4ecb7c3b3287e": "Voir les téléchargements",
   "bfd67f86669476ae": "Modèle de rédaction pour la gestion de versions non enregistré",
   "bfdccecd97e6868e": "Les appareils qui se connectent à votre compte Bottega Connect attendent qu’un appareil déjà connecté ici les approuve.",
@@ -22068,6 +22082,7 @@
       }
     ]
   ],
+  "d7f6ad9eb9ef2634": "Vous pouvez aussi ouvrir Bottega sur un autre ordinateur et vous connecter au même compte.",
   "d80eb0fbe8db13df": ["Source de ", ["label"]],
   "d810ec7c6078968a": ["Supprimer ", ["name"]],
   "d8110806b37e275e": "Impossible de créer le fil",
@@ -22430,6 +22445,10 @@
   "dbd54874f8c4c135": "L’ordre des routes doit lister chaque route enregistrée une seule fois.",
   "dbdefddd97dbdbac": "Déplacer le fil",
   "dbe183a9dbab32db": "Afficher le lien",
+  "dbe543ddd88f9a87": [
+    ["device"],
+    " est connecté. Essayez : envoyez un message à un agent depuis votre tablette."
+  ],
   "dbe99ef5d6f0cbc0": "Processus",
   "dbee46a576ebeb45": [
     "Révoquez « Bottega · … » dans Partage et accès sur ",
@@ -22899,6 +22918,7 @@
   "e0cbb5c79ac6b295": "Échec de la suppression du worktree",
   "e0d104c2adfd66b8": "Personnalisé",
   "e0dba26c06830eb7": "Choisir des fichiers",
+  "e0de9fb769b812ce": "Le contrôle à distance est activé.",
   "e0e454ea066773e1": "Une erreur inattendue s’est produite.",
   "e0f1789c4964d62c": "Adresse ou commande",
   "e0f68c2e11d6a0a1": "Redémarrage…",
@@ -23349,6 +23369,7 @@
     ]
   ],
   "e5cfa2ed817ba430": "Répondre à cette conversation",
+  "e5cfda7b4f42090f": ["Ouvrir ", ["computer"]],
   "e5d2c41a59c3848f": "Supprimer la sélection",
   "e5d6452f7cc33d19": "Enregistrer l’image",
   "e5d971af81227ba0": "Chargement de l’application…",

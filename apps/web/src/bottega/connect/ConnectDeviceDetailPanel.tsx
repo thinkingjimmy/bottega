@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, delegation state, outgoing availability reason, and direction/delegation/retry/sign-in/rename/update/kick callbacks.
- * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list (Option D direction cards with outgoing-unavailable guard & recovery notice, cross-computer agent delegation controls, calm offline/connecting recovery strip, and incompatible notice).
+ * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, delegation state, outgoing availability reason, and direction/delegation/retry/sign-in/rename/update/kick/open callbacks.
+ * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list (Open button for a computer this one can use, Option D direction cards with outgoing-unavailable guard & recovery notice, cross-computer agent delegation controls, calm offline/connecting recovery strip, and incompatible notice).
  * [POS]: Lower half of the finalized 14px Connect container (straight 1px seam, no inner divider, no close button, borderless ghost "...").
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -53,6 +53,7 @@ import {
   type ConnectOutgoingUnavailableReason,
   showsRemoteControlOff,
 } from "./connectDevices.logic";
+import { canOpenConnectComputer } from "./connectOnboarding.logic";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
 
@@ -327,6 +328,7 @@ export function ConnectDeviceDetailPanel({
   hostRemoteControlOff = false,
   remoteControl,
   onTurnOffDeviceRemoteControl,
+  onOpenDevice,
 }: {
   readonly device: ConnectDeviceItem | null;
   readonly host: ConnectDeviceItem | null;
@@ -382,6 +384,8 @@ export function ConnectDeviceDetailPanel({
   readonly onTurnOffDeviceRemoteControl?:
     | ((device: ConnectDeviceItem) => Promise<RemoteControlTurnOffResult>)
     | undefined;
+  /** Starts work on another computer from this one; the button shows only while that can work. */
+  readonly onOpenDevice?: ((device: ConnectDeviceItem) => void) | undefined;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -674,6 +678,19 @@ export function ConnectDeviceDetailPanel({
             {subtitleParts.join(" · ")}
           </p>
         </div>
+
+        {/* Another computer this computer can use right now: start work on it from here. An
+            offered update keeps the one filled button of the header. */}
+        {onOpenDevice && canOpenConnectComputer(device) ? (
+          <Button
+            size="sm"
+            variant={showUpdateButton ? "outline" : "default"}
+            aria-label={gt`Open ${{ computer: device.name }}`}
+            onClick={() => onOpenDevice(device)}
+          >
+            <T context="verb, starts work on another computer from this one">Open</T>
+          </Button>
+        ) : null}
 
         {showUpdateButton && device.environmentId && device.updateVersion ? (
           <ServerUpdateAction

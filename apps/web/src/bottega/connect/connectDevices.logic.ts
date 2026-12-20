@@ -113,12 +113,16 @@ export function resolveConnectStage(input: {
   readonly signedIn: boolean;
   readonly hostLinked: boolean;
   readonly peerCount: number;
-  // bottega: an off member still needs its host card and remote control switch, which the
-  // no-devices guidance (connect a phone) cannot offer.
   readonly hostRemoteControlOff: boolean;
+  /** The account's list of computers has loaded at least once. */
+  readonly accountComputersListed: boolean;
 }): ConnectStage {
   if (!input.signedIn && !input.hostLinked) return "signed-out";
-  return input.peerCount === 0 && !input.hostRemoteControlOff ? "no-devices" : "connected";
+  if (input.peerCount > 0) return "connected";
+  // bottega: the guide's first step asks an off computer to turn remote control on. That is
+  // right only for the account's one computer: a second computer uses the first as it is. Until
+  // the list has loaded the two look the same, so the off computer keeps its own card.
+  return input.hostRemoteControlOff && !input.accountComputersListed ? "connected" : "no-devices";
 }
 
 export type ConnectAccountCardNotice =

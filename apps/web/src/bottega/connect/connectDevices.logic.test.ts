@@ -112,6 +112,7 @@ describe("resolveConnectStage", () => {
         hostLinked: false,
         peerCount: 0,
         hostRemoteControlOff: false,
+        accountComputersListed: true,
       }),
     ).toBe("signed-out");
     expect(
@@ -120,6 +121,7 @@ describe("resolveConnectStage", () => {
         hostLinked: true,
         peerCount: 0,
         hostRemoteControlOff: false,
+        accountComputersListed: true,
       }),
     ).toBe("no-devices");
     expect(
@@ -128,19 +130,28 @@ describe("resolveConnectStage", () => {
         hostLinked: true,
         peerCount: 1,
         hostRemoteControlOff: false,
+        accountComputersListed: true,
       }),
     ).toBe("connected");
   });
 
-  // bottega: an off member reaches the devices stage so its host card and switch stay reachable.
-  it("sends a linked host with remote control off to the devices stage even with zero peers", () => {
+  // bottega: the guide tells an off computer to turn remote control on, which is wrong for a
+  // second computer; the two are told apart only once the account's computers are listed.
+  it("shows an off computer with zero peers the guide only once the account's computers are listed", () => {
+    const offWithZeroPeers = {
+      signedIn: true,
+      hostLinked: true,
+      peerCount: 0,
+      hostRemoteControlOff: true,
+    };
+    expect(resolveConnectStage({ ...offWithZeroPeers, accountComputersListed: false })).toBe(
+      "connected",
+    );
+    expect(resolveConnectStage({ ...offWithZeroPeers, accountComputersListed: true })).toBe(
+      "no-devices",
+    );
     expect(
-      resolveConnectStage({
-        signedIn: true,
-        hostLinked: true,
-        peerCount: 0,
-        hostRemoteControlOff: true,
-      }),
+      resolveConnectStage({ ...offWithZeroPeers, peerCount: 1, accountComputersListed: true }),
     ).toBe("connected");
   });
 });
