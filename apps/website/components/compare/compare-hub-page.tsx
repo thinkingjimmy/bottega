@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/compare/compare.css";
 import Link from "next/link";
 import { COMPARE_SLUGS, getCompareCatalog } from "@/lib/compare";
 import { getCatalog, type Locale } from "@/lib/i18n";

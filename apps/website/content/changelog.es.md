@@ -30,7 +30,7 @@ Este archivo registra hitos del producto, no iteraciones internas de implementac
   ![Las tarjetas de pull requests, plegadas y desplegadas, muestran las comprobaciones superadas, dos revisiones pendientes y las opciones de fusión.](/changelog/v0.2.4/chat-pr.png)
 - En el diseño «Multicolumna» del ordenador, arrastra el espacio entre dos columnas para ajustar su ancho o haz doble clic para restablecerlo.
 - Al abrir, minimizar o cerrar una tarjeta, las demás columnas se ajustan suavemente al espacio disponible.
-  ![La conversación se estrecha al abrir las tarjetas de archivos y cambios a su lado, y vuelve a ensancharse al cerrarlas.](/changelog/v0.2.4/multi-column.gif)
+  ![La conversación se estrecha al abrir las tarjetas de archivos y cambios a su lado, y vuelve a ensancharse al cerrarlas.](/changelog/v0.2.4/multi-column.webp)
 - Con tres o más columnas abiertas, encontrarás «Minimizar» y «Cerrar» en el menú ⋯ de la tarjeta.
 - En «Multicolumna», abre el menú de la tabla de Base para elegir «Añadir a la barra lateral» o «Abrir en una ventana nueva».
 - Las rutas de los archivos, los controles de cambios y la barra de direcciones del navegador quedan alineados en tarjetas contiguas.
@@ -48,7 +48,7 @@ Este archivo registra hitos del producto, no iteraciones internas de implementac
 
 - En el ordenador, elige «Multicolumna» en Ajustes → Experimentos → Diseño del espacio de trabajo para ver juntos la conversación, un chat lateral y una vista previa.
 - Abre una tabla de Base fijada en el ordenador para iniciar o retomar una conversación sobre ella en el panel derecho.
-  ![Ledger está fijada en la barra lateral, con la tabla de Base en el centro y una nueva conversación a la derecha.](/changelog/v0.2.3/base-chat.png)
+  ![Ledger está fijada en la barra lateral, con la tabla de Base en el centro y una nueva conversación a la derecha.](/changelog/v0.2.3/base-chat.webp)
 - En el ordenador, pasa el cursor sobre una conversación fijada en la barra lateral para ver el botón «Desfijar hilo».
 - En los ajustes de Bottega para ordenador, Bottega Connect ahora incluye los móviles y las tabletas en el recuento de dispositivos conectados.
 - En el ordenador, los menús de conversaciones y borradores ya aparecen en el idioma que has elegido.
@@ -67,7 +67,7 @@ Este archivo registra hitos del producto, no iteraciones internas de implementac
 - En Espacio, toca + en el móvil y mantén pulsado un formato, como un documento o una presentación, para empezar a crearlo en el chat.
 - Si la conversación original ha terminado o está archivada, toca «Preguntar al agente» en la vista previa de Espacio en el móvil para reabrirla o iniciar otra.
 - En Espacio, tanto en el ordenador como en el móvil, las vistas previas muestran las diapositivas completas y las hojas de cálculo desde la esquina superior izquierda.
-  ![La galería de Espacio muestra ocho vistas previas, entre ellas una diapositiva completa, una hoja de cálculo y una pizarra, con el título debajo de cada una.](/changelog/v0.2.2/space.png)
+  ![La galería de Espacio muestra ocho vistas previas, entre ellas una diapositiva completa, una hoja de cálculo y una pizarra, con el título debajo de cada una.](/changelog/v0.2.2/space.webp)
 - En el chat, selecciona «Diseño» para trazar el recorrido de un usuario o comparar tres versiones de una pantalla en paralelo.
 - Si el proyecto tiene un archivo DESIGN.md, Diseño usa su estilo de forma predeterminada, aunque también puedes elegir uno de los seis estilos incluidos.
 - Elige «Revisión de UI» en el chat para capturar un recorrido por tu aplicación y examinar las capturas paso a paso sin conexión.
@@ -114,7 +114,7 @@ Este archivo registra hitos del producto, no iteraciones internas de implementac
 ## 2026-12-12 — v0.1.9
 
 - En el ordenador, abre Espacio desde Aplicaciones para buscar tablas de Base y creaciones de Open Artifact en todos tus proyectos y filtrar los resultados por proyecto, tipo o fecha de la última apertura.
-  ![Espacio muestra las opciones para crear contenido sobre la galería, con el menú «Ordenar y filtrar» abierto.](/changelog/v0.1.9/space.png)
+  ![Espacio muestra las opciones para crear contenido sobre la galería, con el menú «Ordenar y filtrar» abierto.](/changelog/v0.1.9/space.webp)
 - En Espacio, elige una tarjeta para crear una tabla, un documento o una presentación en blanco.
 - En Espacio, abre el menú ⋯ de una tabla o creación para cambiarle el nombre o añadirla a la barra lateral.
 - Si la conversación de una creación ya ha terminado, elige «Preguntar al agente» en Espacio para reabrirla o empezar otra junto a la creación.
@@ -185,7 +185,7 @@ Este archivo registra hitos del producto, no iteraciones internas de implementac
 ## 2026-12-05 — v0.1.3
 
 - En el chat, pasa el puntero por un nivel de permisos para ver qué puede hacer el agente antes de seleccionarlo.
-  ![El selector de permisos del chat muestra el modo supervisado, que pide confirmación antes de ejecutar comandos o cambiar archivos.](/changelog/v0.1.3/permission-slider.png)
+  ![El selector de permisos del chat muestra el modo supervisado, que pide confirmación antes de ejecutar comandos o cambiar archivos.](/changelog/v0.1.3/permission-slider.webp)
 - En Ajustes, abre la ficha de un proveedor de agentes para ver el siguiente paso de la instalación o del inicio de sesión.
 - En Uso → Límites, elige de qué agentes puede leer Bottega los datos de uso sin perder de vista las cuotas disponibles.
 - Cuando el proyecto cambia de rama de Git, el chat muestra la rama actual y te permite quedarte en ella o volver a la anterior.

@@ -1,0 +1,10 @@
+/**
+ * [INPUT]: Imports the shared feature layout, comparison table, and FAQ stylesheets in cascade order.
+ * [OUTPUT]: Route stylesheet consumed only by components/compare/compare-detail-page.tsx.
+ * [POS]: Route-scoped CSS bundle for /compare/[slug]/ pages.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "../features.css";
+@import "../compare/compare.css";
+@import "../home/faq.css";

@@ -7,6 +7,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/routes/blog-demos.css";
 import type { ReactNode } from "react";
 import type { DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";

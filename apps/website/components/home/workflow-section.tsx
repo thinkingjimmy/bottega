@@ -11,7 +11,7 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
-import { WorkflowShowcase } from "./workflow/workflow-showcase";
+import { LazyWorkflowShowcase } from "./lazy-showcases";
 
 export function WorkflowSection({
   demo,
@@ -46,7 +46,7 @@ export function WorkflowSection({
           </Link>
         </div>
 
-        <WorkflowShowcase copy={copy.showcase} demo={demo} locale={locale} />
+        <LazyWorkflowShowcase copy={copy.showcase} demo={demo} locale={locale} />
       </Reveal>
     </section>
   );

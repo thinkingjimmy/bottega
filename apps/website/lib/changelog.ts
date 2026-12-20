@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses node:fs/node:path and one locale-specific content/changelog.*.md snapshot
- * [OUTPUT]: Exports Entry, readEntries(locale), and renderInline() for milestone lists, release-context paragraphs, and safe inline formatting
+ * [INPUT]: Uses node:fs/node:path, one locale-specific content/changelog.*.md snapshot, and static changelog image files under public/changelog/
+ * [OUTPUT]: Exports Entry, parseImageSize(), readEntries(locale), and renderInline() for milestone lists, release-context paragraphs, image dimensions, and safe inline formatting
  * [POS]: Build-time Changelog data layer; every locale reads an independent static snapshot
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locale } from "./i18n/locale";
+import { websiteRoot } from "./website-root.ts";
 
 export type EntryImage = {
   src: string;
@@ -28,12 +29,90 @@ export type Entry = {
   paragraphs: string[];
 };
 
-/** A PNG keeps its pixel size big-endian at bytes 16-24; no dependency needed for that. */
-function pngSize(path: string): { width: number; height: number } | null {
-  try {
-    const bytes = readFileSync(path);
-    if (bytes.length < 24 || bytes.readUInt32BE(0) !== 0x89504e47) return null;
+const JPEG_SOF_MARKERS = new Set([
+  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+]);
+
+/** Reads pixel dimensions from PNG, WebP (VP8/VP8L/VP8X), GIF, or JPEG headers without external dependencies. */
+export function parseImageSize(bytes: Buffer): { width: number; height: number } | null {
+  // PNG: big-endian IHDR width/height at bytes 16-24.
+  if (bytes.length >= 24 && bytes.readUInt32BE(0) === 0x89504e47) {
     return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  }
+
+  // GIF87a / GIF89a: little-endian logical screen dimensions at bytes 6-10.
+  if (
+    bytes.length >= 10 &&
+    (bytes.subarray(0, 6).toString("ascii") === "GIF87a" ||
+      bytes.subarray(0, 6).toString("ascii") === "GIF89a")
+  ) {
+    return { width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) };
+  }
+
+  // WebP: RIFF....WEBP followed by VP8X, VP8 , or VP8L chunk.
+  if (
+    bytes.length >= 25 &&
+    bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+    bytes.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    const chunk = bytes.subarray(12, 16).toString("ascii");
+    if (chunk === "VP8X" && bytes.length >= 30) {
+      const width = (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)) + 1;
+      const height = (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16)) + 1;
+      return { width, height };
+    }
+    if (
+      chunk === "VP8 " &&
+      bytes.length >= 30 &&
+      bytes[23] === 0x9d &&
+      bytes[24] === 0x01 &&
+      bytes[25] === 0x2a
+    ) {
+      return {
+        width: bytes.readUInt16LE(26) & 0x3fff,
+        height: bytes.readUInt16LE(28) & 0x3fff,
+      };
+    }
+    if (chunk === "VP8L" && bytes.length >= 25 && bytes[20] === 0x2f) {
+      const bits = bytes.readUInt32LE(21);
+      return {
+        width: (bits & 0x3fff) + 1,
+        height: ((bits >>> 14) & 0x3fff) + 1,
+      };
+    }
+  }
+
+  // JPEG: scan marker segments until Start of Frame (SOF).
+  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 1 < bytes.length) {
+      while (offset < bytes.length && bytes[offset] !== 0xff) offset += 1;
+      while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
+      if (offset >= bytes.length) break;
+      const marker = bytes[offset];
+      offset += 1;
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+      if (offset + 2 > bytes.length) break;
+      const length = bytes.readUInt16BE(offset);
+      if (length < 2 || offset + length > bytes.length) break;
+      if (JPEG_SOF_MARKERS.has(marker)) {
+        if (offset + 7 > bytes.length) break;
+        return {
+          height: bytes.readUInt16BE(offset + 3),
+          width: bytes.readUInt16BE(offset + 5),
+        };
+      }
+      offset += length;
+    }
+  }
+
+  return null;
+}
+
+function imageSize(path: string): { width: number; height: number } | null {
+  try {
+    return parseImageSize(readFileSync(path));
   } catch {
     return null;
   }
@@ -41,7 +120,8 @@ function pngSize(path: string): { width: number; height: number } | null {
 
 /** Keeps milestone lists unchanged and collects plain release context without a Markdown dependency. */
 export function readEntries(locale: Locale): Entry[] {
-  const raw = readFileSync(join(process.cwd(), "content", `changelog.${locale}.md`), "utf8");
+  const root = websiteRoot();
+  const raw = readFileSync(join(root, "content", `changelog.${locale}.md`), "utf8");
   const entries: Entry[] = [];
   let current: Entry | null = null;
   let paragraph: string[] = [];
@@ -89,7 +169,7 @@ export function readEntries(locale: Locale): Entry[] {
     const image = line.match(/^\s*!\[([^\]]*)\]\((\/changelog\/[^)\s]+)\)\s*$/);
     if (image && current && current.items.length > 0) {
       flushParagraph();
-      const size = pngSize(join(process.cwd(), "public", image[2]));
+      const size = imageSize(join(root, "public", image[2]));
       current.items[current.items.length - 1].images.push({
         src: image[2],
         alt: image[1],

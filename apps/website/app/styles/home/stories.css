@@ -280,6 +280,17 @@
     border-block-start: 1px solid var(--line);
   }
 }
+@media (max-width: 900px) {
+  .figure-card {
+    width: 100%;
+  }
+  .cases {
+    gap: 6px;
+  }
+  .cases-description {
+    display: none;
+  }
+}
 @media (max-width: 640px) {
   .stories {
     gap: 80px;

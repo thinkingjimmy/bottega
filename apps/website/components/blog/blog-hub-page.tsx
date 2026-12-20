@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/blog/blog.css";
 import { readBlogPosts } from "@/lib/blog/posts";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n/locale";

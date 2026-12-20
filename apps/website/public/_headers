@@ -1,15 +1,59 @@
 # [INPUT]: The paths of the files that Cloudflare serves from the static export without the Worker
-# [OUTPUT]: A one-year immutable cache lifetime for hashed build files and versioned fonts, and cross-origin access to fonts
+# [OUTPUT]: Non-overlapping cache policies for hashed build assets, versioned fonts, changelog/blog/feature/root media, and UTF-8 /llms.txt (never matching Next.js .txt RSC payloads)
 # [POS]: Response headers for directly served files; wrangler.jsonc sends files past worker.ts, so the Worker cannot set them
 # [PROTOCOL]: Update this header when making changes.
 
-# A file under /_next/static has a content hash in its name, and a font has a version in its name,
+# A file under /_next/static has a content hash in its name, a font has a version in its name,
+# and changelog screenshots live under immutable release folders (/changelog/v0.x.y/...),
 # so the browser keeps each one without asking again.
-# A rule also applies to a 404. A browser that asks for a new file in the few seconds while a
-# deployment spreads can keep that 404 until the file name changes.
+# Rules are scoped by file extension or exact root path so Cloudflare never merges two
+# Cache-Control headers on one file and never caches Next.js client-navigation .txt payloads.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
 /fonts/*.woff2
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
+
+/changelog/*.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/changelog/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+
+/blog/*.jpg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/features/*.jpg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/app-screens/*.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/hero-onboarding-dark.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/hero-onboarding-light.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/app-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/mark.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/bottega-wordmark.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/antigravity-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/weekend-atlas-icon.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/og.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

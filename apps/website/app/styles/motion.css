@@ -43,7 +43,7 @@
   /* 换页与那条进度线一并停。脚本在 apps-stage.tsx 里也会读同一条查询，
      于是「不再自动走」与「不再有动画」是同一个决定的两半。 */
   .app-pane {
-    transition: none;
+    transition: none !important;
   }
   /* 首屏 App 那一面同理：按下那一格与开窗那一下都不演，窗仍然开——
      hero.tsx 读的是同一条查询，那一拍的等待也一并撤掉。
@@ -53,7 +53,7 @@
     animation: none !important;
   }
   .app-card {
-    transition: none;
+    transition: none !important;
   }
   .cases button::after {
     animation: none !important;

@@ -290,3 +290,9 @@
   background: var(--app-fg);
   opacity: 0.85;
 }
+
+@media (max-width: 900px) {
+  .phone {
+    display: none;
+  }
+}

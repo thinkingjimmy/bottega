@@ -30,7 +30,7 @@ Ce fichier consigne les jalons du produit, pas les itérations internes d’impl
   ![Les cartes de pull requests repliées et dépliées affichent les vérifications réussies, deux avis en attente et les options de fusion.](/changelog/v0.2.4/chat-pr.png)
 - Dans la disposition « Multi-colonnes » sur ordinateur, faites glisser l’espace entre deux colonnes pour régler leur largeur ou double-cliquez pour la réinitialiser.
 - Quand vous ouvrez, réduisez ou fermez une carte, les autres colonnes s’ajustent en douceur à l’espace disponible.
-  ![La discussion se rétrécit à l’ouverture des cartes des fichiers et des différences, puis s’élargit à leur fermeture.](/changelog/v0.2.4/multi-column.gif)
+  ![La discussion se rétrécit à l’ouverture des cartes des fichiers et des différences, puis s’élargit à leur fermeture.](/changelog/v0.2.4/multi-column.webp)
 - Quand trois colonnes ou plus sont ouvertes, le menu ⋯ de la carte propose les commandes « Réduire » et « Fermer ».
 - En mode « Multi-colonnes », ouvrez le menu de la table Base pour choisir « Ajouter à la barre latérale » ou « Ouvrir dans une nouvelle fenêtre ».
 - Les chemins des fichiers, les commandes de comparaison et la barre d’adresse du navigateur s’alignent désormais dans les cartes voisines.
@@ -48,7 +48,7 @@ Ce fichier consigne les jalons du produit, pas les itérations internes d’impl
 
 - Sur ordinateur, choisissez « Multi-colonnes » dans Paramètres → Labs → Disposition de l’espace de travail pour afficher côte à côte une discussion, une discussion annexe et un aperçu.
 - Sur ordinateur, ouvrez une table Base épinglée pour démarrer ou reprendre une discussion à son sujet dans le volet de droite.
-  ![La table Ledger est épinglée dans la barre latérale, avec la table Base au centre et une nouvelle discussion à droite.](/changelog/v0.2.3/base-chat.png)
+  ![La table Ledger est épinglée dans la barre latérale, avec la table Base au centre et une nouvelle discussion à droite.](/changelog/v0.2.3/base-chat.webp)
 - Sur ordinateur, survolez une discussion épinglée dans la barre latérale pour voir le bouton « Désépingler le fil ».
 - Dans les paramètres de Bottega sur ordinateur, Bottega Connect inclut désormais les téléphones et les tablettes dans le nombre d’appareils connectés.
 - Sur ordinateur, les menus des discussions et des brouillons s’affichent désormais dans la langue de votre choix.
@@ -67,7 +67,7 @@ Ce fichier consigne les jalons du produit, pas les itérations internes d’impl
 - Sur mobile, touchez + dans l’Espace, puis appuyez longuement sur un format, comme un document ou une présentation, pour commencer dans la discussion.
 - Si la discussion liée à une création est terminée ou archivée, touchez « Demander à l’agent » dans l’aperçu mobile pour la rouvrir ou en créer une autre.
 - Dans l’Espace, sur ordinateur et sur mobile, les aperçus affichent les diapositives en entier et les feuilles de calcul à partir du coin supérieur gauche.
-  ![La galerie de l’Espace affiche huit aperçus, dont une diapositive entière, une feuille de calcul et un tableau blanc, avec un titre sous chaque aperçu.](/changelog/v0.2.2/space.png)
+  ![La galerie de l’Espace affiche huit aperçus, dont une diapositive entière, une feuille de calcul et un tableau blanc, avec un titre sous chaque aperçu.](/changelog/v0.2.2/space.webp)
 - Dans la discussion, sélectionnez « Maquette » pour tracer un parcours utilisateur ou comparer côte à côte trois versions d’un même écran.
 - Si votre projet contient un fichier DESIGN.md, Maquette reprend son style par défaut, mais vous pouvez aussi choisir l’un des six styles intégrés.
 - Choisissez « Revue UI » dans la discussion pour capturer un parcours dans votre application et examiner les captures d’écran hors ligne, étape par étape.
@@ -114,7 +114,7 @@ Ce fichier consigne les jalons du produit, pas les itérations internes d’impl
 ## 2026-12-12 — v0.1.9
 
 - Sur ordinateur, ouvrez Espace dans Applications pour rechercher des tables Base et des créations Open Artifact dans tous vos projets, puis filtrez les résultats par projet, par type ou par date de dernière ouverture.
-  ![Dans Espace, les tuiles de création apparaissent au-dessus de la galerie et le menu « Trier et filtrer » est ouvert.](/changelog/v0.1.9/space.png)
+  ![Dans Espace, les tuiles de création apparaissent au-dessus de la galerie et le menu « Trier et filtrer » est ouvert.](/changelog/v0.1.9/space.webp)
 - Dans Espace, choisissez une tuile pour créer une table, un document ou une présentation vierge.
 - Le menu ⋯ d’Espace permet de renommer une table ou une création et de l’ajouter à la barre latérale.
 - Si la discussion liée à une création est close, choisissez « Demander à l’agent » dans Espace pour la rouvrir ou en commencer une autre à côté de la création.
@@ -185,7 +185,7 @@ Ce fichier consigne les jalons du produit, pas les itérations internes d’impl
 ## 2026-12-05 — v0.1.3
 
 - Dans une conversation, survolez un niveau d’autorisation pour voir ce que l’agent peut faire avant de le sélectionner.
-  ![Le curseur d’autorisations affiche un aperçu du mode supervisé, qui demande confirmation avant d’exécuter une commande ou de modifier un fichier.](/changelog/v0.1.3/permission-slider.png)
+  ![Le curseur d’autorisations affiche un aperçu du mode supervisé, qui demande confirmation avant d’exécuter une commande ou de modifier un fichier.](/changelog/v0.1.3/permission-slider.webp)
 - Dans les paramètres, ouvrez la fiche d’un fournisseur d’agents pour voir la prochaine étape de l’installation ou de la connexion.
 - Dans Utilisation → Limites, choisissez les agents dont Bottega peut lire les données d’utilisation tout en gardant les quotas disponibles à l’écran.
 - Quand le projet change de branche Git, la conversation affiche la branche active et vous permet d’y rester ou de revenir à la précédente.

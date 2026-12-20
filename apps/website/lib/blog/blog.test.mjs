@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:test/assert, blog pagination logic, and the real localized blog posts and cover assets.
- * [OUTPUT]: Verifies pagination slicing across Page 1 (lead + grid) and Page 2+ (grid only), page-rail ellipsis tokens, query parsing, and cover/heading loading.
+ * [OUTPUT]: Verifies pagination slicing across Page 1 (lead + grid) and Page 2+ (grid only), page-rail ellipsis tokens, query parsing, cover/heading loading, and absence of draft placeholders.
  * [POS]: Unit test suite for the Blog data and pagination layer.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -20,7 +20,7 @@ const {
   parseBlogPageParam,
   sliceBlogPage,
 } = await import("./pagination.ts");
-const { readBlogPosts } = await import("./posts.ts");
+const { getBlogSlugs, readBlogPost, readBlogPosts } = await import("./posts.ts");
 
 const WEBSITE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -76,8 +76,20 @@ test("query param parsing and page indicator formatting handle invalid and valid
 const SUPPLIED_COVER_SLUGS = [
   "how-i-build-with-bottega",
   "why-all-in-one",
-  "why-we-charge",
   "why-i-built-bottega",
+  "why-multiple-ai-subscriptions",
+  "why-we-charge",
+];
+
+const DRAFT_PLACEHOLDER_PATTERNS = [
+  /Draft outline/i,
+  /structured starter draft/i,
+  /Draft note:/i,
+  /文章框架（待补充）/,
+  /待补充：/,
+  /下書きフレームワーク/,
+  /Plan de départ/,
+  /Borrador inicial/,
 ];
 
 test("supplied blog covers exist on disk and featured article extracts headings across locales", () => {
@@ -100,5 +112,23 @@ test("supplied blog covers exist on disk and featured article extracts headings 
       featured && featured.headings.length > 0,
       `${locale}: featured article extracts headings`,
     );
+  }
+});
+
+test("published blog posts contain no draft placeholders across locales", () => {
+  const slugs = getBlogSlugs();
+  assert.ok(slugs.length > 0, "expected at least one published blog post");
+  for (const locale of ["en", "zh-CN", "ja", "fr", "es"]) {
+    for (const slug of slugs) {
+      const post = readBlogPost(locale, slug);
+      assert.ok(post, `${locale}/${slug}: expected post`);
+      for (const pattern of DRAFT_PLACEHOLDER_PATTERNS) {
+        assert.doesNotMatch(
+          post.body,
+          pattern,
+          `${locale}/${slug}: published post must not contain draft placeholder ${pattern}`,
+        );
+      }
+    }
   }
 });

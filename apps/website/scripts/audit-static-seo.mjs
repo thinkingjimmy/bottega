@@ -6,10 +6,12 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GOOGLE_TAG_BOOT, GOOGLE_TAG_SRC } from "../components/boot.ts";
+import { BLOG_COVER_DIMENSIONS, readBlogPost } from "../lib/blog/posts.ts";
+import { parseImageSize } from "../lib/changelog.ts";
 import { LOCALES, localizedPath, stripLocale } from "../lib/i18n/locale.ts";
 import { SITE_URL, SOCIAL_IMAGE, absoluteUrl } from "../lib/seo/site.ts";
 import {
@@ -149,6 +151,13 @@ for (const [index, url] of locations.entries()) {
     }
   }
 
+  assert.ok(
+    tags(head, "link").some(
+      (tag) => tag.rel === "alternate" && tag.type === "text/plain" && tag.href === "/llms.txt",
+    ),
+    `${url}: missing head link to /llms.txt`,
+  );
+
   const scripts = [...html.matchAll(/<script\b([^>]*)>(.*?)<\/script>/gs)].filter(
     ([, attributesText]) => attributes(attributesText).type === "application/ld+json",
   );
@@ -160,17 +169,22 @@ for (const [index, url] of locations.entries()) {
     assert.equal(matches.length, 1, `${url}: expected one ${type}`);
     return matches[0];
   };
+  const organization = entity("Organization");
+  assert.equal(organization.url, absoluteUrl("/"), `${url}: organization URL`);
+  const website = entity("WebSite");
+  assert.equal(website.publisher["@id"], organization["@id"], `${url}: website publisher`);
   const webpage = entity("WebPage");
   assert.equal(webpage.url, url, `${url}: structured page URL`);
   assert.equal(webpage.name, title, `${url}: structured title`);
   assert.equal(webpage.description, description, `${url}: structured description`);
   assert.equal(webpage.inLanguage, locale, `${url}: structured language`);
-  assert.equal(webpage.isPartOf["@id"], entity("WebSite")["@id"], `${url}: website identity`);
+  assert.equal(webpage.isPartOf["@id"], website["@id"], `${url}: website identity`);
   if (logicalPath === "/") {
     const software = entity("SoftwareApplication");
     assert.equal(software.url, url, `${url}: application URL`);
     assert.equal(software.description, description, `${url}: application description`);
     assert.equal(software["@id"], webpage.mainEntity["@id"], `${url}: main application`);
+    assert.equal(software.publisher["@id"], organization["@id"], `${url}: software publisher`);
     assert.deepEqual(
       software.operatingSystem,
       availablePlatforms.map((platform) => operatingSystems[platform]),
@@ -192,6 +206,40 @@ for (const [index, url] of locations.entries()) {
       ],
       `${url}: breadcrumbs must lead to real localized pages`,
     );
+    const blogMatch = /^\/blog\/([^/]+)\/$/.exec(logicalPath);
+    if (blogMatch) {
+      const slug = blogMatch[1];
+      const post = readBlogPost(locale, slug);
+      assert.ok(post?.cover, `${url}: blog post must resolve a cover asset`);
+      const expectedCoverUrl = absoluteUrl(post.cover);
+      assert.equal(meta("og:type"), "article", `${url}: blog post og:type`);
+      assert.equal(image, expectedCoverUrl, `${url}: blog post must use its own cover image`);
+      assert.equal(
+        meta("og:image:width"),
+        String(BLOG_COVER_DIMENSIONS.width),
+        `${url}: blog cover og:image:width`,
+      );
+      assert.equal(
+        meta("og:image:height"),
+        String(BLOG_COVER_DIMENSIONS.height),
+        `${url}: blog cover og:image:height`,
+      );
+      const coverSize = parseImageSize(readFileSync(fileFor(expectedCoverUrl)));
+      assert.deepEqual(
+        coverSize,
+        BLOG_COVER_DIMENSIONS,
+        `${url}: blog cover file dimensions must match metadata`,
+      );
+      const posting = entity("BlogPosting");
+      assert.equal(posting["@id"], webpage.mainEntity["@id"], `${url}: main blog posting`);
+      assert.equal(posting.url, url, `${url}: blog posting URL`);
+      assert.equal(posting.inLanguage, locale, `${url}: blog posting language`);
+      assert.equal(posting.publisher["@id"], organization["@id"], `${url}: blog posting publisher`);
+      assert.ok(posting.headline?.trim(), `${url}: blog posting headline`);
+      assert.ok(posting.datePublished?.trim(), `${url}: blog posting datePublished`);
+      assert.ok(posting.author?.name?.trim(), `${url}: blog posting author`);
+      assert.deepEqual(posting.image, [expectedCoverUrl], `${url}: blog posting image parity`);
+    }
   }
 
   for (const { href } of tags(html, "a")) {
@@ -210,6 +258,17 @@ assert.match(robots, /^User-Agent: \*$/m, "robots: default crawler policy");
 assert.match(robots, /^Allow: \/$/m, "robots: public pages allowed");
 assert.doesNotMatch(robots, /^Disallow:\s*\S/m, "robots: public content must remain crawlable");
 assert.ok(robots.includes(`Sitemap: ${absoluteUrl("/sitemap.xml")}`), "robots: canonical sitemap");
+
+const llmsTxt = read("llms.txt");
+assert.match(llmsTxt, /^# Bottega\b/m, "llms.txt: site heading");
+assert.ok(llmsTxt.includes(absoluteUrl("/pricing/")), "llms.txt: pricing link");
+for (const [, targetUrl] of llmsTxt.matchAll(/\]\((https:\/\/www\.getbottega\.app[^)]+)\)/g)) {
+  assert.ok(statSync(fileFor(targetUrl)).isFile(), `llms.txt: broken link ${targetUrl}`);
+}
+assert.ok(
+  tags(read("index.html"), "a").some((tag) => tag.href === "/llms.txt"),
+  "homepage: must link /llms.txt in visible HTML",
+);
 
 const preview = readFileSync(fileFor(SOCIAL_IMAGE.url));
 assert.equal(
@@ -235,6 +294,55 @@ assert.ok(
   ),
   "auth/desktop: must suppress referrer leaks",
 );
+
+// Verify _headers rules never overlap Cache-Control on any exported file and never cache Next.js .txt RSC payloads.
+const headerRules = [];
+let activeRule = null;
+for (const rawLine of read("_headers").split("\n")) {
+  const line = rawLine.trim();
+  if (!line || line.startsWith("#")) continue;
+  if (!rawLine.startsWith(" ") && !rawLine.startsWith("\t")) {
+    activeRule = {
+      pattern: line,
+      regex: new RegExp(`^${line.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`),
+      hasCacheControl: false,
+    };
+    headerRules.push(activeRule);
+  } else if (activeRule && /^cache-control\s*:/i.test(line)) {
+    activeRule.hasCacheControl = true;
+  }
+}
+const walkExportFiles = (dir, prefix = "") => {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = `${prefix}/${entry.name}`;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...walkExportFiles(full, rel));
+    else files.push(rel);
+  }
+  return files;
+};
+for (const exportedPath of walkExportFiles(output)) {
+  const matchedCacheRules = headerRules.filter(
+    (rule) => rule.hasCacheControl && rule.regex.test(exportedPath),
+  );
+  assert.ok(
+    matchedCacheRules.length <= 1,
+    `_headers: ${exportedPath} matches conflicting Cache-Control rules (${matchedCacheRules.map((r) => r.pattern).join(", ")})`,
+  );
+  if (
+    exportedPath.endsWith(".txt") &&
+    exportedPath !== "/llms.txt" &&
+    exportedPath !== "/robots.txt" &&
+    !exportedPath.startsWith("/fonts/")
+  ) {
+    assert.equal(
+      matchedCacheRules.length,
+      0,
+      `_headers: Next.js navigation payload ${exportedPath} must not receive a static Cache-Control rule`,
+    );
+  }
+}
 
 console.log(
   `audit-static-seo: ${locations.length} pages, crawler policy, social assets, structured data, and internal links passed`,

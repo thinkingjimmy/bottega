@@ -1,10 +1,14 @@
+"use client";
+
 /**
- * [INPUT]: Uses localized DemoData App identities, the shared APP_SURFACES lookup, and product icons
- * [OUTPUT]: Exports AppsGallery and AppStudioWindow
+ * [INPUT]: Uses React useEffect, routes/hero-apps.css, localized DemoData App identities, the shared APP_SURFACES lookup, and product icons
+ * [OUTPUT]: Exports AppsGallery (with mount notification) and AppStudioWindow
  * [POS]: The Hero window's App surface: the Apps page inside the main column, and the standalone Studio window that opens over the desktop
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "@/app/styles/routes/hero-apps.css";
+import { useEffect } from "react";
 import type { App, DemoData } from "@/lib/agents";
 import { APP_SURFACES } from "../apps/surfaces";
 import { D, Stroke } from "../icons";
@@ -22,6 +26,7 @@ export function AppsGallery({
   covered,
   lead,
   onOpen,
+  onReady,
 }: {
   apps: App[];
   ready: string;
@@ -32,7 +37,12 @@ export function AppsGallery({
      不是「这一页现在看得见」。 */
   lead: boolean;
   onOpen?: (app: App) => void;
+  onReady?: () => void;
 }) {
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
+
   const card = (app: App) => (
     <div className="ac-head">
       {/* 名字与那句话住在左栏里，右上角那两枚不参与换行——产品的卡片

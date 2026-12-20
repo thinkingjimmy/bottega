@@ -1,0 +1,210 @@
+/**
+ * [INPUT]: Uses the shared site tokens and header geometry from tokens.css and base.css
+ * [OUTPUT]: Styles the header Features dropdown trigger, panel, and narrow-screen compact nav links
+ * [POS]: Shared site-header navigation menu stylesheet loaded globally via app/globals.css
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Header feature menu ────────────────────────────────────────
+ * 面板始终在 DOM 里；opacity / visibility / pointer-events 决定它现不现身。
+ *
+ * 现身与否只认一个条件：details 的 open。原来 :hover 与 :focus-within 也各自
+ * 能把它打开——三个开关并联，于是「点触发器把它关掉」在鼠标还停在上面时
+ * 永远不成立：open 被取消了，hover 还举着它。触屏上更糟，第一次点同时触发
+ * 两者。开合归 FeatureMenu（点、点空白处、Esc），这里只负责画。
+ * ────────────────────────────────────────────────────────────── */
+.nav-menu {
+  position: relative;
+  height: 32px;
+  min-width: 0;
+}
+.nav-menu summary {
+  list-style: none;
+}
+.nav-menu summary::-webkit-details-marker {
+  display: none;
+}
+.nav-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  max-width: 100%;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+.nav-trigger-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nav-trigger:hover,
+.nav-menu[open] .nav-trigger {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+.nav-trigger > svg {
+  flex: none;
+  transition: transform 160ms ease;
+}
+.nav-menu[open] .nav-trigger > svg {
+  transform: rotate(180deg);
+}
+
+.nav-trigger-compact {
+  display: none;
+}
+
+.nav-menu-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  display: block;
+  width: 352px;
+  max-height: calc(100vh - var(--site-header-height) - 16px);
+  max-height: calc(100dvh - var(--site-header-height) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition:
+    opacity 150ms ease,
+    visibility 150ms ease,
+    transform 150ms ease;
+}
+.nav-menu[open] .nav-menu-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+.nav-menu-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-menu-panel li + li {
+  margin-top: 1px;
+}
+.nav-menu-panel .nav-menu-compact-links {
+  display: none;
+}
+.nav-menu-panel a {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 11px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  transition: background-color 140ms ease;
+}
+.nav-menu-panel a:hover,
+.nav-menu-panel a:focus-visible {
+  background: var(--app-accent);
+}
+.nav-menu-panel a:active {
+  background: var(--app-sidebar-selected);
+}
+.nav-menu-panel a > svg {
+  color: var(--ink-2);
+  transition: color 140ms ease;
+}
+.nav-menu-panel a:hover > svg,
+.nav-menu-panel a:focus-visible > svg {
+  color: var(--ink);
+}
+.nav-menu-panel strong,
+.nav-menu-panel small {
+  display: block;
+}
+.nav-menu-panel strong {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.nav-menu-panel small {
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.38;
+}
+
+@media (max-width: 960px) {
+  .nav-menu-panel {
+    position: fixed;
+    top: calc(var(--site-header-height) - 4px);
+    right: 16px;
+    left: 16px;
+    width: auto;
+    padding: 6px;
+  }
+}
+
+@media (max-width: 720px) {
+  .nav-menu-panel .nav-menu-compact-links {
+    display: block;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+
+  .nav-menu-panel .nav-menu-compact-links a {
+    display: block;
+    padding: 9px 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .site-header .nav-trigger {
+    padding-inline: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu-panel,
+  .nav-menu-panel a,
+  .nav-menu-panel a > svg,
+  .nav-trigger svg {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-header .nav-menu {
+    flex: none;
+  }
+
+  .site-header .nav-trigger {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+
+  .nav-trigger-label,
+  .nav-trigger > svg {
+    display: none;
+  }
+
+  .nav-trigger-compact {
+    display: flex;
+  }
+}

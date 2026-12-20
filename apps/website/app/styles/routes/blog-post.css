@@ -1,0 +1,9 @@
+/**
+ * [INPUT]: Imports the shared feature layout and blog article stylesheets in cascade order.
+ * [OUTPUT]: Route stylesheet consumed by components/blog/blog-post-page.tsx.
+ * [POS]: Route-scoped CSS bundle for blog articles without pulling homepage or feature showcase styles.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "../features.css";
+@import "../blog/blog.css";
