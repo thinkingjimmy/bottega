@@ -148,6 +148,17 @@ describe("canOpenConnectComputer", () => {
     expect(canOpenConnectComputer(makeComputer("mbp"), signedOut)).toBe(false);
     expect(canOpenConnectComputer(makeComputer("mbp", { route: "direct" }), signedOut)).toBe(true);
 
+    // The listing says off before the old connection drops. A computer reached only through
+    // the account then has no direction left; one with its own route keeps it, and the button.
+    const listedOff = { remoteControl: "off", direction: "incoming" } as const;
+    expect(canOpenConnectComputer(makeComputer("mbp", listedOff), access)).toBe(false);
+    expect(
+      canOpenConnectComputer(
+        makeComputer("mbp", { route: "direct", remoteControl: "off", direction: "both" }),
+        access,
+      ),
+    ).toBe(true);
+
     expect(canOpenConnectComputer(makeComputer("mbp", { phase: "reconnecting" }), access)).toBe(
       false,
     );

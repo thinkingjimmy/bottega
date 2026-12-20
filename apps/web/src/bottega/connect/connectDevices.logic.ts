@@ -132,13 +132,17 @@ export function resolveConnectStage(input: {
 /**
  * A refresh clears the account's list until it answers. The answer that was loaded stays the
  * page's answer meanwhile, so a refresh does not move a computer that reads off from the guide
- * to its own card and back.
+ * to its own card and back. It stays only for the account it was loaded for.
  */
 export function retainAccountComputersListed(
-  previous: boolean,
+  previous: { readonly accountId: string | null; readonly listed: boolean },
+  accountId: string | null,
   discovery: Pick<Discovery.RelayEnvironmentDiscoveryState, "listed" | "refreshing">,
 ): boolean {
-  return discovery.listed || (discovery.refreshing && previous);
+  return (
+    discovery.listed ||
+    (discovery.refreshing && previous.listed && previous.accountId === accountId)
+  );
 }
 
 export type ConnectAccountCardNotice =

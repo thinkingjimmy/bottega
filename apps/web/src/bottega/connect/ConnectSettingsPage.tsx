@@ -277,13 +277,17 @@ export function ConnectSettingsPage() {
     hostAccountId: host.account.id,
     viewerMatchesHost: host.account.viewerMatches,
   });
-  const [accountComputersListed, setAccountComputersListed] = useState(discovery.listed);
-  const nextAccountComputersListed = retainAccountComputersListed(
-    accountComputersListed,
+  const [lastListing, setLastListing] = useState({
+    accountId: account.userId,
+    listed: discovery.listed,
+  });
+  const accountComputersListed = retainAccountComputersListed(
+    lastListing,
+    account.userId,
     discovery,
   );
-  if (nextAccountComputersListed !== accountComputersListed) {
-    setAccountComputersListed(nextAccountComputersListed);
+  if (lastListing.accountId !== account.userId || lastListing.listed !== accountComputersListed) {
+    setLastListing({ accountId: account.userId, listed: accountComputersListed });
   }
 
   const stage = resolveConnectStage({

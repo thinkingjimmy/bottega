@@ -13,6 +13,7 @@ import {
   canConnectOutgoing,
   type ConnectDeviceItem,
   isConnectPeerActive,
+  showsRemoteControlOff,
 } from "./connectDevices.logic";
 
 /**
@@ -51,13 +52,11 @@ export function resolveConnectGuideFirstStep(input: {
 /**
  * True when this client can start work on the computer right now: it may operate it, it has a
  * usable route of its own to it and a live, compatible connection, and the computer offers a
- * place to start without a project.
+ * place to start without a project. A computer that reads as remote-control-off is out even
+ * while its old connection has not dropped yet.
  */
 export function canOpenConnectComputer(
-  device: Pick<
-    ConnectDeviceItem,
-    "role" | "compatible" | "environment" | "discovered" | "relayManaged"
-  >,
+  device: ConnectDeviceItem,
   access: {
     readonly hasAccountSession: boolean;
     /** This client's session on that computer may start threads there. */
@@ -67,6 +66,7 @@ export function canOpenConnectComputer(
   return (
     access.canOperate &&
     device.compatible &&
+    !showsRemoteControlOff(device) &&
     canConnectOutgoing(device, { hasAccountSession: access.hasAccountSession }) &&
     availableScratchWorkspaceRoot(
       device.environment?.connection.phase,

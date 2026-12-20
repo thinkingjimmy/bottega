@@ -167,12 +167,21 @@ describe("resolveConnectStage", () => {
   );
 
   it("keeps the loaded account list as the answer while a refresh has cleared it", () => {
-    expect(retainAccountComputersListed(false, { listed: true, refreshing: false })).toBe(true);
+    const loaded = { accountId: "acct_1", listed: true };
+    const notLoaded = { accountId: "acct_1", listed: false };
+    const refreshing = { listed: false, refreshing: true };
+    expect(
+      retainAccountComputersListed(notLoaded, "acct_1", { listed: true, refreshing: false }),
+    ).toBe(true);
     // Every refresh starts by clearing the list; the page must not fall back to "not listed".
-    expect(retainAccountComputersListed(true, { listed: false, refreshing: true })).toBe(true);
-    expect(retainAccountComputersListed(false, { listed: false, refreshing: true })).toBe(false);
-    // A refresh that ended without a list (offline, an error, another account) is not an answer.
-    expect(retainAccountComputersListed(true, { listed: false, refreshing: false })).toBe(false);
+    expect(retainAccountComputersListed(loaded, "acct_1", refreshing)).toBe(true);
+    expect(retainAccountComputersListed(notLoaded, "acct_1", refreshing)).toBe(false);
+    // The list of the last account says nothing about the next account's computers.
+    expect(retainAccountComputersListed(loaded, "acct_2", refreshing)).toBe(false);
+    // A refresh that ended without a list (offline, an error) is not an answer.
+    expect(
+      retainAccountComputersListed(loaded, "acct_1", { listed: false, refreshing: false }),
+    ).toBe(false);
   });
 });
 
