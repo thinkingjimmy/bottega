@@ -79,10 +79,10 @@ export const zhCN = {
     },
     workflow: {
       title: ["从写需求、做设计，到验收上线，", "都在一个地方完成。"],
-      lede: "不用在文档、画布、模拟器和表格之间来回切换。需求、设计稿、验收截图和业务数据都放在同一个地方，AI 随时能读到全部内容，不会丢掉上下文。",
+      lede: "不用在文档、画布、模拟器、Issue 和 PR 之间来回切换。需求、设计稿、验收截图、代码评审和业务数据都留在同一个地方，AI 随时能读到完整上下文。",
       featureCta: "了解 All-in-one",
       showcase: {
-        ariaLabel: "产品开发 5 个步骤",
+        ariaLabel: "产品开发 6 个步骤",
         steps: {
           docs: {
             title: "写需求开发文档",
@@ -131,6 +131,16 @@ export const zhCN = {
             title: "做汇报与存数据",
             description:
               "反馈和进度存在本地 Base，换别的 Agent 也能接着读；要汇报时顺手生成评审 PPT。",
+          },
+          pr: {
+            title: "管 Issue 与审 PR",
+            description:
+              "从 Issue 直接拉起对话写代码，在聊天里查看 CI 检查与待处理评审，条件满足即可一键合并 PR。",
+            chatTitle: "处理 #148 离线流量提醒",
+            ask: "按 Issue #148 补上蜂窝网络超 30 MB 确认提示，改完顺手提 PR。",
+            trace1: "读取 GitHub Issue #148 约束并关联对话",
+            trace2: "推送 feat/offline-prompt 并打开 PR #242",
+            reply: "已提交 PR #242，CI 检查全部通过，有 2 条评审意见待处理：",
           },
         },
         docsPanel: {
@@ -204,6 +214,30 @@ export const zhCN = {
           slideBody:
             "进山断网也能顺畅看路线：离线缓存、设计稿与 5 态真机验收截图已直接同步进汇报。",
           slideMetrics: ["3 主流程已验", "2 异常态通过", "0 阻塞"],
+        },
+        prPanel: {
+          filesChanged: "4 个文件",
+          checksPassed: "所有检查均已通过",
+          unresolvedReviews: "2 条未解决评审",
+          openDetails: "打开详情",
+          cardAction: "处理评审",
+          squashMerge: "Squash 合并",
+          checkout: "检出",
+          updatedAgo: "4 分钟前更新",
+          tabSummary: "摘要",
+          tabGuide: "导览",
+          tabCode: "代码",
+          reviewersLabel: "审查者",
+          approved: "已批准",
+          labelsLabel: "标签",
+          descriptionLabel: "描述",
+          description: "蜂窝网络下缓存超 30 MB 路线包前弹出确认框，关联 {issue}。",
+          commentsHeading: "评论 (2)",
+          hiddenCount: "已隐藏 1 条",
+          commentAgo: "3 分钟前",
+          fixAction: "修复",
+          addToChat: "添加到聊天",
+          commentBody: "蜂窝切回 Wi-Fi 后未重置弹窗确认态，建议在网络监听变化时自动收起提示。",
         },
       },
       stages: {
@@ -948,6 +982,18 @@ export const zhCN = {
             "所有 Base 表格、文档、画布和 PPT 都收在「创作空间」里，跨项目按整页缩略图一眼找到，点一下就能拉回对话继续改。",
           ],
           points: [],
+        },
+        {
+          title: "从 Issue 到合并 PR，不用切去浏览器。",
+          paragraphs: [
+            "不用在 GitHub、Linear、Jira 和聊天窗口之间来回复制链接。Bottega 把跨项目的 Issue 和 PR 直接收进工作台，你可以按项目和状态筛选待办，点开一条 Issue 就能关联对话交给 Agent 实现，也能在独立 Git worktree 里检出 PR，不打断手头正在改的分支。",
+            "Agent 提完 PR 后，聊天里会直接出现可展开的 PR 卡片：CI 检查进度、按优先级整理的待处理评审意见和变更统计一目了然。遇到报错或评审意见，点一下就能让 Agent 接着修；全部通过后，还可以按变更导览核对改动并直接完成合并。",
+          ],
+          points: [
+            "跨项目追踪 GitHub、GitLab、Linear 与 Jira 的 Issue 及关联对话",
+            "聊天内展开 PR 卡片查看检查与评审意见，一键修复或合并",
+            "支持变更导览、代码差异与独立 worktree 检出",
+          ],
         },
         {
           title: "离开工位，手机照样推进本机任务。",

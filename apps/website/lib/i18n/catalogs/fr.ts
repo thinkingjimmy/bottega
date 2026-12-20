@@ -82,10 +82,10 @@ export const fr = {
     },
     workflow: {
       title: ["Planifiez, concevez, validez.", "Tout au même endroit."],
-      lede: "Fini les allers-retours entre documents, outils de design, simulateurs et tableaux. Vos specs, écrans, captures et données vivent au même endroit pour que votre IA garde tout le contexte sans rien perdre.",
+      lede: "Fini les allers-retours entre documents, outils de design, simulateurs, issues et PR. Vos specs, écrans, captures, revues de code et données vivent au même endroit pour que votre IA garde tout le contexte sans rien perdre.",
       featureCta: "Découvrir All-in-one",
       showcase: {
-        ariaLabel: "Cinq étapes de création produit",
+        ariaLabel: "Six étapes de création produit",
         steps: {
           docs: {
             title: "Rédiger les specs",
@@ -139,6 +139,17 @@ export const fr = {
             title: "Présentations et données",
             description:
               "Gardez retours et suivi dans des tables Base locales partagées entre Agents, et générez vos supports de revue en quelques minutes.",
+          },
+          pr: {
+            title: "Issues et revues de PR",
+            description:
+              "Lancez un fil depuis une Issue, suivez les checks CI et commentaires dans le Chat, puis fusionnez la PR dès que tout passe.",
+            chatTitle: "Traiter #148 alerte cellulaire",
+            ask: "Ajoute la confirmation cellulaire au-delà de 30 Mo selon l’Issue #148, puis ouvre une PR.",
+            trace1: "Issue GitHub #148 lue et liée à la conversation",
+            trace2: "Branche feat/offline-prompt poussée et PR #242 ouverte",
+            reply:
+              "PR #242 ouverte. Tous les checks CI passent, avec 2 retours de revue à traiter :",
           },
         },
         docsPanel: {
@@ -212,6 +223,32 @@ export const fr = {
           slideBody:
             "Des sentiers lisibles même sans réseau : specs, maquettes Canvas et 5 captures réelles synchronisées dans le support.",
           slideMetrics: ["3 flux clés", "2 cas limites", "0 bloquant"],
+        },
+        prPanel: {
+          filesChanged: "4 fichiers",
+          checksPassed: "Tous les checks sont passés",
+          unresolvedReviews: "2 revues non résolues",
+          openDetails: "Ouvrir les détails",
+          cardAction: "Traiter les avis",
+          squashMerge: "Squash et fusion",
+          checkout: "Récupérer",
+          updatedAgo: "mis à jour il y a 4 min",
+          tabSummary: "Résumé",
+          tabGuide: "Guide",
+          tabCode: "Code",
+          reviewersLabel: "Relecteurs",
+          approved: "Approuvée",
+          labelsLabel: "Libellés",
+          descriptionLabel: "Description",
+          description:
+            "Affiche une confirmation sur réseau mobile avant de mettre en cache un pack de plus de 30 Mo. Ferme {issue}.",
+          commentsHeading: "Commentaires (2)",
+          hiddenCount: "1 masqué",
+          commentAgo: "il y a 3 min",
+          fixAction: "Corriger",
+          addToChat: "Ajouter à la discussion",
+          commentBody:
+            "Le passage du cellulaire au Wi-Fi laisse la confirmation ouverte ; réinitialisez-la lors du changement réseau.",
         },
       },
       stages: {
@@ -975,6 +1012,18 @@ export const fr = {
             "Toutes vos tables Base, docs, Canvas et présentations sont aussi réunies dans Space avec aperçu pleine page entre projets, stockées en fichiers locaux prêts à être rouverts avec n’importe quel Agent.",
           ],
           points: [],
+        },
+        {
+          title: "De l’Issue au merge de la PR, sans quitter Bottega.",
+          paragraphs: [
+            "Fini de copier des liens entre GitHub, Linear, Jira et vos fenêtres de chat. Bottega rassemble les Issues et PR de tous vos projets dans le même espace : filtrez par projet ou statut, ouvrez une Issue pour démarrer un fil lié à l’Agent, ou récupérez une PR dans un worktree Git isolé sans interrompre votre branche en cours.",
+            "Dès que l’Agent ouvre une PR, une carte dépliable apparaît dans le Chat avec l’avancement CI, les commentaires priorisés et les statistiques de diff. Cliquez pour renvoyer un échec ou une remarque à l’Agent, parcourez les changements avec le guide de revue et fusionnez dès que tout est vert.",
+          ],
+          points: [
+            "Suivez les Issues GitHub, GitLab, Linear et Jira entre projets avec fils liés",
+            "Consultez checks et retours dans les cartes PR du Chat, puis corrigez ou fusionnez en un clic",
+            "Inclut guide de changements, diff de code et checkout dans un worktree isolé",
+          ],
         },
         {
           title: "Quittez votre bureau sans mettre votre ordinateur en pause.",

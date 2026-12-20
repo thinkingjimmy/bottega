@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and WorkflowShowcase.
- * [OUTPUT]: Exports WorkflowSection with the editorial header, right-aligned CTA button to /features/why-all-in-one/, and the 5-step interactive workflow showcase.
- * [POS]: First homepage section after the hero, showing specs, Canvas design, live iPhone preview, UI review, and Base/Slides all in one place.
+ * [OUTPUT]: Exports WorkflowSection with the editorial header, right-aligned CTA button to /features/why-all-in-one/, and the 6-step interactive workflow showcase.
+ * [POS]: First homepage section after the hero, showing specs, Canvas design, live iPhone preview, UI review, Base/Slides, and PR/Issue management all in one place.
  * [PROTOCOL]: Update this header when making changes.
  */
 

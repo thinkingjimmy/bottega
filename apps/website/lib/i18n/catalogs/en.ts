@@ -88,10 +88,10 @@ export const en = {
     },
     workflow: {
       title: ["Plan it, design it, verify it.", "All in one place."],
-      lede: "No more switching between docs, design tools, simulators, and tables. Your specs, screens, captures, and data all live in one place, so your AI keeps the full picture and never loses context.",
+      lede: "No more switching between docs, design tools, simulators, issues, and PRs. Your specs, screens, captures, code reviews, and data all live in one place, so your AI keeps the full picture and never loses context.",
       featureCta: "Explore All-in-one",
       showcase: {
-        ariaLabel: "Five product development stages",
+        ariaLabel: "Six product development stages",
         steps: {
           docs: {
             title: "Write product specs",
@@ -145,6 +145,16 @@ export const en = {
             title: "Decks & shared data",
             description:
               "Keep feedback and release status in local Base tables any Agent can read, and turn them into launch decks in minutes.",
+          },
+          pr: {
+            title: "Issues & PR reviews",
+            description:
+              "Start a thread straight from an Issue, track CI checks and review comments inside Chat, and merge the PR when everything passes.",
+            chatTitle: "Handle #148 cellular prompt",
+            ask: "Implement the 30 MB cellular confirmation prompt from Issue #148, then open a PR.",
+            trace1: "Read GitHub Issue #148 rules & linked thread",
+            trace2: "Pushed feat/offline-prompt and opened PR #242",
+            reply: "Opened PR #242. All CI checks pass, with 2 review comments to address:",
           },
         },
         docsPanel: {
@@ -218,6 +228,32 @@ export const en = {
           slideBody:
             "Trails that work offline: specs, Canvas designs, and 5 real device captures synced straight into the deck.",
           slideMetrics: ["3 main flows", "2 edge states", "0 blockers"],
+        },
+        prPanel: {
+          filesChanged: "4 files",
+          checksPassed: "All checks passed",
+          unresolvedReviews: "2 unresolved reviews",
+          openDetails: "Open details",
+          cardAction: "Address reviews",
+          squashMerge: "Squash merge",
+          checkout: "Check out",
+          updatedAgo: "updated 4m ago",
+          tabSummary: "Summary",
+          tabGuide: "Guide",
+          tabCode: "Code",
+          reviewersLabel: "Reviewers",
+          approved: "Approved",
+          labelsLabel: "Labels",
+          descriptionLabel: "Description",
+          description:
+            "Show a confirmation dialog before caching trail packs over 30 MB on cellular. Closes {issue}.",
+          commentsHeading: "Comments (2)",
+          hiddenCount: "1 hidden",
+          commentAgo: "3m ago",
+          fixAction: "Fix",
+          addToChat: "Add to chat",
+          commentBody:
+            "Switching from cellular back to Wi-Fi leaves the confirmation state open; reset it when the network listener fires.",
         },
       },
       stages: {
@@ -978,6 +1014,18 @@ export const en = {
             "Every Base table, doc, Canvas, and deck also lives in Space with full-page visual previews across projects, stored as plain local files you can reopen with any Agent anytime.",
           ],
           points: [],
+        },
+        {
+          title: "From Issue to merged PR, without leaving Bottega.",
+          paragraphs: [
+            "Stop copying links back and forth between GitHub, Linear, Jira, and chat windows. Bottega brings cross-project Issues and PRs straight into your workspace: filter open work by project or status, open an Issue to launch a linked Agent thread, or check out any PR into an isolated Git worktree without disturbing your active branch.",
+            "Once your Agent opens a PR, an expandable PR card lands directly in Chat with CI check status, prioritized review comments, and diff stats. Click once to send failures or review notes back to the Agent, walk through changes with the review guide, and merge when every check is green.",
+          ],
+          points: [
+            "Track GitHub, GitLab, Linear, and Jira Issues across projects with linked threads",
+            "Inspect checks and review comments in inline Chat PR cards, then fix or merge in one click",
+            "Walk changes with review guides, code diffs, and isolated Git worktree checkout",
+          ],
         },
         {
           title: "Step away without pausing your computer.",

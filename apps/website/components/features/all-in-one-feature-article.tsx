@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses AllInOneFeatureRecord, localized SiteCatalog and DemoData, DownloadButton, FeatureLink, shared icons, AgentPlansReel, WorkflowStepStage, StageScaler, RemoteBridgePanel, usePlayWhenSeen, and useReducedMotion.
- * [OUTPUT]: Exports AllInOneFeatureArticle rendering the /features/why-all-in-one/ landing page with a left-aligned hero and 7 vertical rows reusing unmodified homepage/blog interactive stages in the exact homepage split ratio.
+ * [OUTPUT]: Exports AllInOneFeatureArticle rendering the /features/why-all-in-one/ landing page with a left-aligned hero and 8 vertical rows reusing unmodified homepage/blog interactive stages in the exact homepage split ratio.
  * [POS]: Dedicated All-in-one feature page (replacing the legacy Agents feature page) inside FeaturePageView.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,8 +29,8 @@ const REMOTE_BRIDGE_NATURAL_HEIGHT = 492;
 
 const STEP_SPECS: readonly (
   | { index: "01"; kind: "plans" }
-  | { index: "02" | "03" | "04" | "05" | "06"; kind: "workflow"; stepId: WorkflowStepId }
-  | { index: "07"; kind: "remote" }
+  | { index: "02" | "03" | "04" | "05" | "06" | "07"; kind: "workflow"; stepId: WorkflowStepId }
+  | { index: "08"; kind: "remote" }
 )[] = [
   { index: "01", kind: "plans" },
   { index: "02", kind: "workflow", stepId: "docs" },
@@ -38,7 +38,8 @@ const STEP_SPECS: readonly (
   { index: "04", kind: "workflow", stepId: "device" },
   { index: "05", kind: "workflow", stepId: "review" },
   { index: "06", kind: "workflow", stepId: "data" },
-  { index: "07", kind: "remote" },
+  { index: "07", kind: "workflow", stepId: "pr" },
+  { index: "08", kind: "remote" },
 ];
 
 export function AllInOneFeatureArticle({
