@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses next/image, localized SiteCatalog showcase copy, and shared icons.
- * [OUTPUT]: Exports WorkflowDocsPanel, WorkflowReviewPanel, and WorkflowDataStack for the homepage workflow showcase.
- * [POS]: Right-stage product panels paired with WorkflowShowcase in components/home/workflow/workflow-showcase.tsx.
+ * [OUTPUT]: Exports WorkflowDocsPanel, WorkflowReviewPanel, WorkflowDataStack, WorkflowPrCard, and WorkflowPrPanel for the homepage workflow showcase.
+ * [POS]: Right-stage product panels and inline PR card paired with WorkflowShowcase in components/home/workflow/workflow-showcase.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -434,6 +434,162 @@ export function WorkflowDataStack({ copy }: { copy: ShowcaseCopy["dataPanel"] })
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function WorkflowPrCard({ copy }: { copy: ShowcaseCopy["prPanel"] }) {
+  return (
+    <div className="wf-pr-card">
+      <div className="wf-pr-card-head">
+        <span className="wf-pr-card-glyph">
+          <Stroke d={D.gitPullRequestArrow} size={13} width={2} />
+        </span>
+        <div className="wf-pr-card-meta">
+          <div className="wf-pr-card-title">
+            <span className="wf-mono">#242</span> cellular 30 MB prompt
+          </div>
+          <div className="wf-mono wf-pr-card-branch">
+            feat/offline-prompt → main · {copy.filesChanged} <span className="wf-pr-add">+118</span>{" "}
+            <span className="wf-pr-del">-24</span>
+          </div>
+        </div>
+      </div>
+      <div className="wf-pr-card-row">
+        <span className="wf-pr-card-icon wf-pr-card-icon--ok">
+          <Stroke d={D.circleCheck} size={12} width={2} />
+        </span>
+        <span>{copy.checksPassed}</span>
+        <span className="wf-mono wf-pr-card-count">3/3</span>
+      </div>
+      <div className="wf-pr-card-row">
+        <span className="wf-pr-card-icon wf-pr-card-icon--warn">
+          <Stroke d={D.message} size={12} width={1.9} />
+        </span>
+        <span>{copy.unresolvedReviews}</span>
+      </div>
+      <div className="wf-pr-card-foot">
+        <span className="wf-pr-card-link">
+          <span>{copy.openDetails}</span>
+          <Stroke d={D.arrowUpRight} size={10} width={2} />
+        </span>
+        <span className="wf-pr-card-action">{copy.cardAction}</span>
+      </div>
+    </div>
+  );
+}
+
+export function WorkflowPrPanel({ copy }: { copy: ShowcaseCopy["prPanel"] }) {
+  const [beforeIssue, afterIssue] = copy.description.split("{issue}");
+
+  return (
+    <div className="wf-pr" aria-hidden="true">
+      <div className="wf-pr-top">
+        <div className="wf-pr-crumbs">
+          <span className="wf-pr-repo">weekend-atlas/app</span>
+          <span className="wf-pr-num">
+            <span>#242</span>
+            <Stroke d={D.arrowUpRight} size={10} width={2.1} />
+          </span>
+        </div>
+        <div className="wf-pr-actions">
+          <span className="wf-pr-btn-primary">{copy.squashMerge}</span>
+          <span className="wf-pr-btn-outline">
+            <span>{copy.checkout}</span>
+            <Stroke d={D.chevronDown} size={10} width={2} />
+          </span>
+        </div>
+      </div>
+
+      <div className="wf-pr-header">
+        <h4 className="wf-pr-title">feat(offline): prompt on cellular above 30 MB</h4>
+        <div className="wf-pr-meta-row">
+          <span>
+            <strong>jimmy</strong> · {copy.updatedAgo}
+          </span>
+          <span className="wf-mono wf-pr-cmd">gh pr checkout 242</span>
+        </div>
+        <div className="wf-pr-branch-row">
+          <span className="wf-mono wf-pr-branches">
+            <strong>main</strong>
+            <Stroke d={D.arrowLeft} size={11} width={1.9} />
+            <span>feat/offline-prompt</span>
+          </span>
+          <span className="wf-mono wf-pr-stat">
+            {copy.filesChanged} <span className="wf-pr-add">+118</span>{" "}
+            <span className="wf-pr-del">-24</span>
+          </span>
+        </div>
+      </div>
+
+      <div className="wf-pr-tabbar">
+        <div className="wf-pr-seg">
+          <span data-active="">{copy.tabSummary}</span>
+          <span>{copy.tabGuide}</span>
+          <span>{copy.tabCode}</span>
+        </div>
+        <span className="wf-pr-checks">
+          <span className="wf-pr-checks-icon">
+            <Stroke d={D.check} size={12} width={2.2} />
+          </span>
+          <span>{copy.checksPassed}</span>
+        </span>
+      </div>
+
+      <div className="wf-pr-body">
+        <div className="wf-pr-kv-list">
+          <div className="wf-pr-kv">
+            <span className="wf-pr-kv-label">{copy.reviewersLabel}</span>
+            <span className="wf-pr-approved">{copy.approved}</span>
+          </div>
+          <div className="wf-pr-kv">
+            <span className="wf-pr-kv-label">{copy.labelsLabel}</span>
+            <span className="wf-pr-labels">
+              <span className="wf-pr-label wf-pr-label--indigo">offline</span>
+              <span className="wf-pr-label wf-pr-label--teal">ios</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="wf-pr-section">
+          <div className="wf-pr-sec-head">
+            <span className="wf-pr-sec-title">
+              <Stroke d={D.chevronDown} size={11} width={2} />
+              <span>{copy.descriptionLabel}</span>
+            </span>
+          </div>
+          <p className="wf-pr-desc">
+            {beforeIssue}
+            <span className="wf-pr-issue-ref">#148</span>
+            {afterIssue}
+          </p>
+        </div>
+
+        <div className="wf-pr-section wf-pr-section--grow">
+          <div className="wf-pr-sec-head">
+            <span className="wf-pr-sec-title">
+              <Stroke d={D.chevronDown} size={11} width={2} />
+              <span>{copy.commentsHeading}</span>
+            </span>
+            <span className="wf-pr-hidden-note">{copy.hiddenCount}</span>
+          </div>
+          <article className="wf-pr-comment">
+            <div className="wf-pr-comment-head">
+              <span className="wf-pr-comment-meta">
+                <strong>review-bot</strong> · {copy.commentAgo} ·{" "}
+                <strong className="wf-mono wf-pr-p1">P1</strong>
+              </span>
+              <span className="wf-pr-comment-actions">
+                {copy.fixAction} · {copy.addToChat}
+              </span>
+            </div>
+            <div className="wf-pr-comment-body">
+              <div className="wf-mono wf-pr-comment-path">src/offline/OfflineBanner.tsx:84</div>
+              <p>{copy.commentBody}</p>
+            </div>
+          </article>
         </div>
       </div>
     </div>

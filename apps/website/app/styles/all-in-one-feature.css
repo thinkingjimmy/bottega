@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site theme tokens (--ground, --ink, --ink-2, --line, --edge, --home-rail-w) and shared showcase stage rules from ./home/workflow-showcase.css and ./home/remote-agents-showcase.css.
- * [OUTPUT]: Styles the /features/why-all-in-one/ hero actions and 7 vertical rows matching the homepage split rail ratio (minmax(300px, var(--home-rail-w)) minmax(0, 1fr)).
+ * [OUTPUT]: Styles the /features/why-all-in-one/ hero actions and 8 vertical rows matching the homepage split rail ratio (minmax(300px, var(--home-rail-w)) minmax(0, 1fr)).
  * [POS]: Dedicated presentation layer for AllInOneFeatureArticle, imported in app/globals.css after home showcase styles.
  * [PROTOCOL]: Update this header when making changes.
  */

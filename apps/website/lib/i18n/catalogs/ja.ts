@@ -82,10 +82,10 @@ export const ja = {
     },
     workflow: {
       title: ["仕様書から設計、検収まで。", "すべてをひとつの場所で。"],
-      lede: "仕様書、デザインツール、シミュレーター、表の間を行き来する必要はありません。仕様、画面案、検収キャプチャ、データまで同じ場所にそろっているので、AI が文脈を見失わず全体を読み続けられます。",
+      lede: "仕様書、デザインツール、シミュレーター、Issue、PR の間を行き来する必要はありません。仕様、画面案、検収キャプチャ、コードレビュー、データまで同じ場所にそろっているので、AI が文脈を見失わず全体を読み続けられます。",
       featureCta: "All-in-one を詳しく見る",
       showcase: {
-        ariaLabel: "プロダクト開発の 5 つのステップ",
+        ariaLabel: "プロダクト開発の 6 つのステップ",
         steps: {
           docs: {
             title: "仕様・要件を書く",
@@ -139,6 +139,16 @@ export const ja = {
             title: "報告資料とデータ共有",
             description:
               "フィードバックや進捗はローカル Base に保存してどの Agent からでも参照。発表用スライドも数分でまとまります。",
+          },
+          pr: {
+            title: "Issue 管理と PR レビュー",
+            description:
+              "Issue からそのままスレッドを開いて実装し、チャット上で CI と未対応レビューを確認。条件を満たせばワンクリックでマージできます。",
+            chatTitle: "#148 通信量の確認ダイアログ対応",
+            ask: "Issue #148 に沿って 30 MB 超のモバイル通信確認を追加し、終わったら PR を作って。",
+            trace1: "GitHub Issue #148 の要件を読み込みスレッドに紐付け",
+            trace2: "feat/offline-prompt を push して PR #242 を作成",
+            reply: "PR #242 を作成しました。CI はすべて通過し、未対応のレビューが 2 件あります：",
           },
         },
         docsPanel: {
@@ -212,6 +222,32 @@ export const ja = {
           slideBody:
             "圏外でも迷わないルート案内。仕様書、Canvas 画面案、5 状態の実機検収をそのままスライドに同期しました。",
           slideMetrics: ["主経路 3 画面", "例外 2 状態", "ブロッカー 0"],
+        },
+        prPanel: {
+          filesChanged: "4 ファイル",
+          checksPassed: "すべてのチェックに成功",
+          unresolvedReviews: "2 件の未解決レビュー",
+          openDetails: "詳細を開く",
+          cardAction: "レビュー対応",
+          squashMerge: "スカッシュマージ",
+          checkout: "チェックアウト",
+          updatedAgo: "4 分前に更新",
+          tabSummary: "概要",
+          tabGuide: "ガイド",
+          tabCode: "コード",
+          reviewersLabel: "レビュー担当者",
+          approved: "承認済み",
+          labelsLabel: "ラベル",
+          descriptionLabel: "説明",
+          description:
+            "モバイル回線で 30 MB を超えるオフラインパックを保存する前に確認ダイアログを表示。関連：{issue}。",
+          commentsHeading: "コメント (2)",
+          hiddenCount: "1 件非表示",
+          commentAgo: "3 分前",
+          fixAction: "修正",
+          addToChat: "チャットに追加",
+          commentBody:
+            "モバイル回線から Wi-Fi へ切り替わった後も確認状態が残っています。回線変化イベント時にリセットしてください。",
         },
       },
       stages: {
@@ -967,6 +1003,18 @@ export const ja = {
             "すべての Base テーブル、ドキュメント、Canvas、スライドは「Space」に一覧化され、プロジェクトを横断してページサムネイルからすぐ見つけて会話へ呼び戻せます。",
           ],
           points: [],
+        },
+        {
+          title: "Issue 確認から PR マージまで、ブラウザーに戻らない。",
+          paragraphs: [
+            "GitHub、Linear、Jira とチャット画面の間でリンクを何度も貼り直す必要はありません。Bottega はプロジェクト横断の Issue と PR をワークスペース内に統合。プロジェクトや状態で絞り込み、Issue を開いてスレッドを紐付けたまま Agent に実装を任せたり、作業中のブランチを止めずに独立した Git worktree へ PR をチェックアウトできます。",
+            "Agent が PR を作成すると、チャット内に展開できる PR カードがそのまま表示され、CI の進捗、優先度別の未対応レビュー、差分統計を一目で確認できます。エラーや指摘もワンクリックで Agent へ修正を依頼でき、すべて通ったら変更ガイドで差分を確かめてそのままマージできます。",
+          ],
+          points: [
+            "GitHub・GitLab・Linear・Jira の Issue と紐付けスレッドを横断管理",
+            "チャット内の PR カードで CI とレビューを確認し、ワンクリックで修正・マージ",
+            "変更ガイド、コード差分、独立 Git worktree チェックアウトに対応",
+          ],
         },
         {
           title: "席を離れても、スマホから自分の PC の作業を前進。",

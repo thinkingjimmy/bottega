@@ -82,10 +82,10 @@ export const es = {
     },
     workflow: {
       title: ["Planifica, diseña y valida.", "Todo en un mismo lugar."],
-      lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores y tablas. Tus especificaciones, pantallas, capturas y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
+      lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores, issues y PRs. Tus especificaciones, pantallas, capturas, revisiones de código y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
       featureCta: "Explorar All-in-one",
       showcase: {
-        ariaLabel: "Cinco etapas de desarrollo de producto",
+        ariaLabel: "Seis etapas de desarrollo de producto",
         steps: {
           docs: {
             title: "Escribir especificaciones",
@@ -139,6 +139,17 @@ export const es = {
             title: "Presentaciones y datos",
             description:
               "Guarda notas y estado en tablas locales de Base que cualquier Agente puede leer, y arma presentaciones en minutos.",
+          },
+          pr: {
+            title: "Issues y revisión de PR",
+            description:
+              "Abre un hilo directo desde un Issue, sigue el estado de CI y comentarios en el Chat y fusiona el PR cuando todo pase.",
+            chatTitle: "Resolver #148 aviso móvil",
+            ask: "Añade la confirmación en datos móviles sobre 30 MB del Issue #148 y abre el PR.",
+            trace1: "Leído Issue #148 de GitHub y vinculado al hilo",
+            trace2: "Subido feat/offline-prompt y abierto PR #242",
+            reply:
+              "PR #242 abierto. Todos los checks de CI pasan y quedan 2 comentarios por atender:",
           },
         },
         docsPanel: {
@@ -212,6 +223,32 @@ export const es = {
           slideBody:
             "Rutas que funcionan sin señal: specs, pantallas de Canvas y 5 capturas reales sincronizadas directo en la presentación.",
           slideMetrics: ["3 flujos", "2 estados límite", "0 bloqueos"],
+        },
+        prPanel: {
+          filesChanged: "4 archivos",
+          checksPassed: "Todos los checks pasaron",
+          unresolvedReviews: "2 revisiones sin resolver",
+          openDetails: "Abrir detalles",
+          cardAction: "Atender revisiones",
+          squashMerge: "Squash y fusionar",
+          checkout: "Hacer checkout",
+          updatedAgo: "actualizado hace 4 min",
+          tabSummary: "Resumen",
+          tabGuide: "Guía",
+          tabCode: "Código",
+          reviewersLabel: "Revisores",
+          approved: "Aprobada",
+          labelsLabel: "Etiquetas",
+          descriptionLabel: "Descripción",
+          description:
+            "Muestra un aviso de confirmación antes de guardar paquetes mayores de 30 MB en datos móviles. Cierra {issue}.",
+          commentsHeading: "Comentarios (2)",
+          hiddenCount: "1 oculto",
+          commentAgo: "hace 3 min",
+          fixAction: "Corregir",
+          addToChat: "Añadir al chat",
+          commentBody:
+            "Al volver de red móvil a Wi-Fi el estado de confirmación queda activo; reinícialo cuando cambie la conexión.",
         },
       },
       stages: {
@@ -975,6 +1012,18 @@ export const es = {
             "Cada tabla de Base, documento, Canvas y presentación también vive en Space con vistas previas de página completa entre proyectos, como archivos locales abiertos a cualquier Agente.",
           ],
           points: [],
+        },
+        {
+          title: "Del Issue al merge del PR, sin salir al navegador.",
+          paragraphs: [
+            "Deja de copiar enlaces entre GitHub, Linear, Jira y ventanas de chat. Bottega reúne los Issues y PRs de todos tus proyectos en el mismo espacio: filtra pendientes por proyecto o estado, abre un Issue para lanzar un hilo vinculado al Agente o haz checkout de un PR en un worktree aislado de Git sin tocar tu rama actual.",
+            "Cuando el Agente abre un PR, aparece una tarjeta desplegable en el Chat con los checks de CI, comentarios priorizados y estadísticas de cambios. Con un clic pides corregir cualquier observación, revisas el código paso a paso con la guía de cambios y fusionas cuando todo esté en verde.",
+          ],
+          points: [
+            "Sigue Issues de GitHub, GitLab, Linear y Jira entre proyectos con hilos vinculados",
+            "Revisa checks y comentarios en tarjetas de PR dentro del Chat, y corrige o fusiona en un clic",
+            "Incluye guía de cambios, diffs de código y checkout en worktree aislado",
+          ],
         },
         {
           title: "Aléjate del escritorio sin pausar tu ordenador.",

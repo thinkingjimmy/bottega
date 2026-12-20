@@ -26,7 +26,13 @@ import { ProductComposerFrame } from "../../window/product-composer";
 import { ProductThreadHeader } from "../../window/product-window";
 import { HandoffElapsed } from "../figures/handoff-figure";
 import { CanvasPanel, DevicePanel } from "../stories/workspace/build-panels";
-import { WorkflowDataStack, WorkflowDocsPanel, WorkflowReviewPanel } from "./workflow-panels";
+import {
+  WorkflowDataStack,
+  WorkflowDocsPanel,
+  WorkflowPrCard,
+  WorkflowPrPanel,
+  WorkflowReviewPanel,
+} from "./workflow-panels";
 
 type ShowcaseCopy = SiteCatalog["home"]["workflow"]["showcase"];
 
@@ -55,6 +61,7 @@ const STEPS = [
   { id: "device", num: "03", agent: "codex", seconds: 222, artifactIcon: D.smartphone },
   { id: "review", num: "04", agent: "claude", seconds: 189, artifactIcon: D.shieldCheck },
   { id: "data", num: "05" },
+  { id: "pr", num: "06", agent: "codex", seconds: 168 },
 ] as const;
 
 type ChatStep = Extract<(typeof STEPS)[number], { agent: AgentId }>;
@@ -77,14 +84,22 @@ function renderWorkflowStep(
     panel = <CanvasPanel demo={demo} />;
   } else if (step.id === "device") {
     panel = <DevicePanel />;
-  } else {
+  } else if (step.id === "review") {
     panel = <WorkflowReviewPanel copy={copy.reviewPanel} />;
+  } else {
+    panel = <WorkflowPrPanel copy={copy.prPanel} />;
   }
 
   return (
     <div className="window wf-window">
       <div className="win-workspace wf-workspace">
-        <WorkflowChat demo={demo} locale={locale} step={step} copy={copy.steps[step.id]} />
+        <WorkflowChat
+          demo={demo}
+          locale={locale}
+          step={step}
+          copy={copy.steps[step.id]}
+          prPanel={step.id === "pr" ? copy.prPanel : undefined}
+        />
         <div className="ws-panel wf-panel">{panel}</div>
       </div>
     </div>
@@ -115,14 +130,17 @@ function WorkflowChat({
   locale,
   step,
   copy,
+  prPanel,
 }: {
   demo: DemoData;
   locale: Locale;
   step: ChatStep;
   copy: ShowcaseCopy["steps"][ChatStep["id"]];
+  prPanel?: ShowcaseCopy["prPanel"];
 }) {
   const { chrome } = demo.copy;
   const [beforeDuration, afterDuration] = chrome.workedFor.split("{duration}");
+  const artifactTitle = "artifact" in copy ? copy.artifact : null;
 
   return (
     <div className="win-main wf-chat" aria-hidden="true">
@@ -141,7 +159,7 @@ function WorkflowChat({
           </span>
         }
       />
-      <div className="chat wf-chat-body">
+      <div className={prPanel ? "chat wf-chat-body wf-chat-body--pr" : "chat wf-chat-body"}>
         <div className="bubble">{copy.ask}</div>
         <div className="turn">
           <span className="worked">
@@ -159,14 +177,17 @@ function WorkflowChat({
             <span>{copy.trace2}</span>
           </div>
         </div>
-        <div className="transcript-artifact wf-chat-artifact">
-          <Stroke d={step.artifactIcon} size={14} width={1.8} />
-          <span>{copy.artifact}</span>
-          <Stroke d={D.arrowUpRight} size={13} width={1.8} />
-        </div>
+        {"artifactIcon" in step && artifactTitle ? (
+          <div className="transcript-artifact wf-chat-artifact">
+            <Stroke d={step.artifactIcon} size={14} width={1.8} />
+            <span>{artifactTitle}</span>
+            <Stroke d={D.arrowUpRight} size={13} width={1.8} />
+          </div>
+        ) : null}
         <div className="reply">
           <p>{copy.reply}</p>
         </div>
+        {prPanel ? <WorkflowPrCard copy={prPanel} /> : null}
       </div>
       <ProductComposerFrame
         placeholder={chrome.askAnything}
