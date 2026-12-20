@@ -4,6 +4,7 @@
  * [POS]: The voice onboarding flow launched from the composer.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { speechLanguageLabel } from "@t3tools/client-runtime/speech-model-search";
 import { useMessages, T, Var, msg, useGT, useLocale } from "gt-react";
 import { MicrophonePicker } from "~/bottega/speech/MicrophonePicker";
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -27,7 +28,6 @@ import { useEnvironment } from "../../state/environments";
 import { AuthSettingsWriteScope } from "@t3tools/contracts";
 import { speechModelDownloadPercent } from "@t3tools/shared/speech";
 import { useEnvironmentScope } from "../../state/session";
-import { languageLabel } from "../settings/SpeechLanguageSelect";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { WizardFooter, WizardHeader, WizardPanel, WizardPopup } from "../ui/wizard";
@@ -53,7 +53,7 @@ export function VoiceInputSetup(props: {
   const locale = useLocale();
   const navigate = useNavigate();
   const environment = useEnvironment(props.environmentId);
-  const languageName = props.language ? languageLabel(props.language, locale) : null;
+  const languageName = props.language ? speechLanguageLabel(props.language, locale) : null;
   const canManage = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const [microphones, setMicrophones] = useState<BrowserMicrophone[]>([]);
   // bottega: Setup saves the same device choice used by Settings and dictation.
