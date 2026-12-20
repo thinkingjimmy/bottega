@@ -485,6 +485,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // bottega: Enable in-app toast notifications by default so new users notice finished or blocked threads without an OS permission prompt.
   inAppNotificationsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  notificationsOnlyWhenNeeded: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
