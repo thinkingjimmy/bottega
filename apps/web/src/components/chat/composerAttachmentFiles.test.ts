@@ -65,6 +65,7 @@ describe("composer attachment files", () => {
       expect(normalizeComposerImageFileMimeType(file).type).toBe("image/png");
     }
   });
+
   it("sends a JPEG labelled image/jpg as image/jpeg", () => {
     const file = new File(["jpeg"], "photo.jpg", { type: "image/jpg" });
     expect(classifyComposerAttachmentFile(file)).toBe("image");
