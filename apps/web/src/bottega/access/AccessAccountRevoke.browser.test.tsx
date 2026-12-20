@@ -25,6 +25,7 @@ vi.mock("~/cloud/publicConfig", () => ({
 }));
 vi.mock("~/cloud/managedRelayState", () => ({
   useManagedTunnelUsage: () => ({ used: 0, limit: 1 }),
+  useManagedRelayEnvironments: () => ({ data: [] }),
 }));
 vi.mock("~/cloud/useCloudLinkController", () => ({
   useCloudLinkController: () => ({

@@ -125,6 +125,11 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
     case "RelayRemoteControlOffError":
     // bottega: a link answer only; a connection never receives it.
     case "RelayRemoteControlReservationInvalidError":
+    // bottega: answers about a remote control swap; a connection never receives them.
+    case "RelayRemoteControlSwapNotFullError":
+    case "RelayRemoteControlSwapReplacedNotOnError":
+    case "RelayRemoteControlSwapPendingError":
+    case "RelayRemoteControlSwapInvalidError":
     case "RelayEnvironmentLinkProofInvalidError":
     case "RelayEnvironmentLinkLimitExceededError":
     case "RelayHostRequestInvalidError":

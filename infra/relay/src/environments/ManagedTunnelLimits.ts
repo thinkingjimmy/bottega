@@ -8,6 +8,8 @@ import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 import { DEFAULT_MANAGED_TUNNEL_LIMIT, T3CHAT_PLAN_TUNNEL_LIMITS } from "@t3tools/contracts/relay";
 
+// bottega: the two computers of an unconfirmed swap hold one place.
+import { holdsOwnPlace } from "../bottega/remoteControlSwapPlaces.ts";
 import * as RelayDb from "../db.ts";
 import {
   relayEnvironmentLinks,
@@ -83,6 +85,8 @@ export const countedAllocations = (input: {
   and(
     eq(allocation.userId, input.userId),
     input.environment(allocation.environmentId, input.environmentId),
+    // bottega: the new computer of an unconfirmed swap shares the place of the one it replaces.
+    holdsOwnPlace(input.environmentId),
     or(
       // Reserved but not yet holding a tunnel. Release writes updatedAt = tunnelReleasedAt and
       // a relink reserves before rewriting its link, so only a newer reservation counts here.

@@ -26,7 +26,10 @@ import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, EllipsisIcon, ExternalLinkIcon, PencilIcon } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
-import { type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
+import {
+  type RemoteControlOperation,
+  type RemoteControlTurnOffResult,
+} from "~/bottega/access/AccessAccount";
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
 import { RetryConnectionButton } from "~/bottega/composer/RetryConnectionButton";
 import {
@@ -376,7 +379,7 @@ export function ConnectDeviceDetailPanel({
         readonly onTurnOff: () => Promise<
           { readonly ok: true } | { readonly ok: false; readonly reason: string | null }
         >;
-        readonly pending?: "on" | "off" | null | undefined;
+        readonly pending?: RemoteControlOperation | null | undefined;
       }
     | undefined;
   readonly onTurnOffDeviceRemoteControl?:

@@ -44,6 +44,8 @@ import * as HttpClientError from "effect/http/HttpClientError";
 
 // bottega: remote control off notifies the computer through a signed check-state request.
 import { makeNotifyStateChanged } from "../bottega/remoteControl.ts";
+// bottega: the new computer of an unconfirmed swap is not connectable.
+import * as RemoteControlSwaps from "../bottega/remoteControlSwaps.ts";
 import { diagnoseEndpointFailure } from "./endpointFailure.ts";
 import * as EnvironmentLinks from "./EnvironmentLinks.ts";
 import * as ManagedEndpointAllocations from "./ManagedEndpointAllocations.ts";
@@ -384,6 +386,8 @@ const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const signature = yield* Signature.Signature;
   const mint = yield* CloudMintSigner.CloudMintSigner;
+  // bottega: read before a connect credential is requested.
+  const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
   const relayIssuer = normalizeRelayIssuer(settings.relayIssuer);
   const makeEnvironmentClient = (httpBaseUrl: string) =>
     makeEnvironmentHttpApiClient(httpBaseUrl).pipe(
@@ -602,6 +606,19 @@ const make = Effect.gen(function* () {
           environmentId: input.environmentId,
           operation: "connect",
           reason: "environment_link_not_found",
+        });
+      }
+      // bottega: until the new computer of a swap confirmed that its tunnel is connected, no
+      // credential to connect to it is requested. Clients already wait and retry on this reason.
+      if (
+        yield* swaps
+          .isUnconfirmed(input)
+          .pipe(Effect.mapError(RemoteControlSwaps.connectLookupError(input)))
+      ) {
+        return yield* new EnvironmentConnectNotAuthorized({
+          environmentId: input.environmentId,
+          operation: "connect",
+          reason: "managed_endpoint_allocation_not_ready",
         });
       }
       const endpoint = yield* resolveManagedEndpoint({

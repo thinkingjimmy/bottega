@@ -41,6 +41,7 @@ import {
   hasSharingSetup,
 } from "./SharingAccessSettings.logic";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { ConnectAccountFullDialog } from "~/bottega/connect/ConnectAccountFullDialog";
 import { ConnectSettingsPage } from "~/bottega/connect/ConnectSettingsPage";
 import { useSharingAccess } from "./useSharingAccess";
 
@@ -51,6 +52,7 @@ export function SharingAccessSettings() {
     return (
       <SharingAccountProvider environmentId={localId}>
         <ConnectSettingsPage />
+        <ConnectAccountFullDialog />
       </SharingAccountProvider>
     );
   }
@@ -77,6 +79,7 @@ function LegacySharingAccessSettings({ localId }: { readonly localId: Environmen
         localId={localId}
         remote={remote}
       />
+      <ConnectAccountFullDialog />
     </SharingAccountProvider>
   );
 }

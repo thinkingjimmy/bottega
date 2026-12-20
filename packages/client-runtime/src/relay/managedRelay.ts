@@ -59,6 +59,16 @@ import {
   type RemoteControlReservationRequests,
   unavailableRemoteControlReservationRequests,
 } from "../bottega/remoteControlReservationRequests.ts";
+// bottega: so do the two client requests of a remote control swap.
+import {
+  makeRemoteControlSwapRequests,
+  REMOTE_CONTROL_SWAP_ACTIONS,
+  REMOTE_CONTROL_SWAP_ACTIVITIES,
+  REMOTE_CONTROL_SWAP_FAILED_TEXT,
+  REMOTE_CONTROL_SWAP_TIMED_OUT_TEXT,
+  type RemoteControlSwapRequests,
+  unavailableRemoteControlSwapRequests,
+} from "../bottega/remoteControlSwapRequests.ts";
 import { NETWORK_BLOCKING_HINT } from "../errors/network.ts";
 import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
 import { relayRequestFailureText } from "./errorPresentation.ts";
@@ -115,6 +125,8 @@ export const ManagedRelayRequestAction = Schema.Literals([
   "turn off relay environment remote control",
   // bottega: the sign-in reservation's requests.
   ...REMOTE_CONTROL_RESERVATION_ACTIONS,
+  // bottega: the swap's requests.
+  ...REMOTE_CONTROL_SWAP_ACTIONS,
   "get relay environment status",
   "connect relay environment",
   "register relay mobile device",
@@ -141,6 +153,8 @@ export const ManagedRelayRequestActivity = Schema.Literals([
   "Relay environment remote control shutdown",
   // bottega: the sign-in reservation's requests.
   ...REMOTE_CONTROL_RESERVATION_ACTIVITIES,
+  // bottega: the swap's requests.
+  ...REMOTE_CONTROL_SWAP_ACTIVITIES,
   "Relay environment status request",
   "Relay environment connection",
   "Relay mobile device registration",
@@ -167,6 +181,8 @@ const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   "Relay environment remote control shutdown": msg("Turning off remote control timed out."),
   // bottega: the sign-in reservation's requests.
   ...REMOTE_CONTROL_RESERVATION_TIMED_OUT_TEXT,
+  // bottega: the swap's requests.
+  ...REMOTE_CONTROL_SWAP_TIMED_OUT_TEXT,
   "Relay environment status request": msg("Relay environment status request timed out."),
   "Relay environment connection": msg("Relay environment connection timed out."),
   "Relay mobile device registration": msg("Relay mobile device registration timed out."),
@@ -248,6 +264,8 @@ const REQUEST_FAILED_TEXT: Record<
   },
   // bottega: the sign-in reservation's requests.
   ...REMOTE_CONTROL_RESERVATION_FAILED_TEXT,
+  // bottega: the swap's requests.
+  ...REMOTE_CONTROL_SWAP_FAILED_TEXT,
   "get relay environment status": {
     failed: msg("Could not get relay environment status."),
     failedWithDetail: msg("Could not get relay environment status:"),
@@ -505,8 +523,9 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
     }) => Effect.Effect<RelayAgentActivitySnapshotResponse, ManagedRelayClientError>;
     readonly resetTokenCache: Effect.Effect<void>;
-    // bottega: plus the sign-in reservation's two requests.
-  } & RemoteControlReservationRequests<ManagedRelayClientError>
+    // bottega: plus the sign-in reservation's two requests and the swap's two.
+  } & RemoteControlReservationRequests<ManagedRelayClientError> &
+    RemoteControlSwapRequests<ManagedRelayClientError>
 >()("@t3tools/client-runtime/relay/managedRelay/ManagedRelayClient") {}
 
 const isRelayProtectedError = Schema.is(RelayProtectedError);
@@ -643,6 +662,8 @@ function disabledManagedRelayClient(relayUrl: string): ManagedRelayClient["Servi
     ),
     // bottega: the sign-in reservation's requests.
     ...unavailableRemoteControlReservationRequests(unavailable),
+    // bottega: the swap's requests.
+    ...unavailableRemoteControlSwapRequests(unavailable),
     getT3ChatLink: unavailable("clientRuntime.managedRelay.getT3ChatLink"),
     listHostRequests: unavailable("clientRuntime.managedRelay.listHostRequests"),
     approveHostRequest: unavailable("clientRuntime.managedRelay.approveHostRequest"),
@@ -1008,6 +1029,13 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
     }, Effect.withSpan("clientRuntime.managedRelay.turnOffEnvironmentRemoteControl")),
     // bottega: the sign-in reservation's requests.
     ...makeRemoteControlReservationRequests<RelayHttpRequestError, ManagedRelayClientError>({
+      endpoints: client.client,
+      bearerHeaders,
+      failed: relayRequestError,
+      timeout: timeoutRelayRequest,
+    }),
+    // bottega: the swap's requests.
+    ...makeRemoteControlSwapRequests<RelayHttpRequestError, ManagedRelayClientError>({
       endpoints: client.client,
       bearerHeaders,
       failed: relayRequestError,

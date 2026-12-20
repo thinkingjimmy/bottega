@@ -33,6 +33,8 @@ import * as DpopProofs from "./auth/DpopProofs.ts";
 import * as RelayTokens from "./auth/RelayTokens.ts";
 // bottega: only the first computer of an account turns remote control on at sign-in.
 import * as RemoteControlReservations from "./bottega/remoteControlReservations.ts";
+// bottega: on a full account, a computer takes the place of another one.
+import * as RemoteControlSwaps from "./bottega/remoteControlSwaps.ts";
 import * as RelayDb from "./db.ts";
 import * as CloudflareApiPause from "./environments/CloudflareApiPause.ts";
 import * as EnvironmentConnector from "./environments/EnvironmentConnector.ts";
@@ -126,6 +128,8 @@ export const layerRelayRuntime = Layer.empty.pipe(
   Layer.provideMerge(ApnsDeliveryQueue.layer),
   Layer.provideMerge(Layer.mergeAll(AgentActivityRows.layer, Devices.layer)),
   Layer.provideMerge(EnvironmentCredentials.layer),
+  // bottega: the linker, the connector and the API read remote control swaps.
+  Layer.provideMerge(RemoteControlSwaps.layer),
   Layer.provideMerge(
     Layer.mergeAll(
       CloudflareApiPause.layer,
@@ -194,6 +198,8 @@ export const runRelayCronPrune = Effect.partition(
     RemoteControlReservations.RemoteControlReservations.use(
       (reservations) => reservations.pruneExpired,
     ),
+    // bottega: swaps nobody confirmed in time, and confirmed ones that answered long enough.
+    RemoteControlSwaps.finishExpiredSwaps(),
   ],
   (cleanup) => Unify.unify(cleanup),
   { concurrency: "unbounded" },

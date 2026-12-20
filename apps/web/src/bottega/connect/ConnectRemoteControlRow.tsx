@@ -8,7 +8,10 @@
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
-import { type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
+import {
+  type RemoteControlOperation,
+  type RemoteControlTurnOffResult,
+} from "~/bottega/access/AccessAccount";
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
@@ -39,7 +42,7 @@ export function ConnectRemoteControlRow({
   /** Another computer's name, for its turn-off confirmation title. */
   readonly peerName?: string | undefined;
   /** The operation the user asked for, kept by the account so a remount cannot rename it. */
-  readonly pending?: "on" | "off" | null | undefined;
+  readonly pending?: RemoteControlOperation | null | undefined;
 }) {
   const gt = useGT();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -55,6 +58,8 @@ export function ConnectRemoteControlRow({
   ) : busyOperation !== null ? (
     busyOperation === "off" ? (
       <T>Turning off…</T>
+    ) : busyOperation === "switch" ? (
+      <T>Switching to this computer…</T>
     ) : (
       <T>Turning on…</T>
     )
@@ -130,7 +135,7 @@ export function ConnectRemoteControlRow({
         <Switch
           aria-label={gt`Remote control`}
           checked={
-            (busyOperation !== null ? busyOperation === "on" : state === "on") &&
+            (busyOperation !== null ? busyOperation !== "off" : state === "on") &&
             !hostControllerOnly
           }
           disabled={

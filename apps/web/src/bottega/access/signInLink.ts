@@ -23,7 +23,8 @@ export type SignInRemoteControl = "on" | "off";
 
 const isRelayRequestFailed = Schema.is(ManagedRelay.ManagedRelayRequestFailedError);
 
-const relayFailure = (cause: ManagedRelay.ManagedRelayClientError) => {
+/** A relay request's failure, as the link steps report theirs. */
+export const relayFailure = (cause: ManagedRelay.ManagedRelayClientError) => {
   const traceId = "traceId" in cause ? cause.traceId : undefined;
   return new CloudEnvironmentLinkError({
     message: cause.message,

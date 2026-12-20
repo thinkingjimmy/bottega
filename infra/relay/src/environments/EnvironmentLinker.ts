@@ -22,6 +22,8 @@ import * as RelayTokens from "../auth/RelayTokens.ts";
 import * as RelayDb from "../db.ts";
 // bottega: a sign-in link turns remote control on only with a valid reservation.
 import * as RemoteControlReservations from "../bottega/remoteControlReservations.ts";
+// bottega: a link that takes the place of another computer names a pending swap.
+import * as RemoteControlSwaps from "../bottega/remoteControlSwaps.ts";
 import * as EnvironmentCredentials from "./EnvironmentCredentials.ts";
 import * as EnvironmentLinks from "./EnvironmentLinks.ts";
 import * as ManagedEndpointProvider from "./ManagedEndpointProvider.ts";
@@ -79,7 +81,10 @@ export type EnvironmentLinkError =
   | ManagedEndpointProvider.ManagedEndpointProviderError
   // bottega: the refusal and the storage failure of a sign-in link's reservation.
   | RemoteControlReservations.RemoteControlReservationInvalid
-  | RemoteControlReservations.RemoteControlReservationPersistenceError;
+  | RemoteControlReservations.RemoteControlReservationPersistenceError
+  // bottega: the refusal and the storage failure of a link's swap.
+  | RemoteControlSwaps.RemoteControlSwapInvalid
+  | RemoteControlSwaps.RemoteControlSwapPersistenceError;
 
 export class EnvironmentLinker extends Context.Service<
   EnvironmentLinker,
@@ -157,6 +162,8 @@ const make = Effect.gen(function* () {
   const signature = yield* Signature.Signature;
   // bottega: the reservation check of a sign-in link.
   const reservations = yield* RemoteControlReservations.RemoteControlReservations;
+  // bottega: the swap check of a link that takes the place of another computer.
+  const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
 
   return EnvironmentLinker.of({
     link: Effect.fn("relay.environment_linker.link")(function* (input) {
@@ -322,6 +329,13 @@ const make = Effect.gen(function* () {
         environmentId: verified.environmentId,
         request: input.request,
       });
+      // bottega: a link that names a swap is refused here when the swap no longer holds; a
+      // link that does not name this computer's own unconfirmed swap ends that swap first.
+      const swapClaim = yield* swaps.checkLink({
+        userId: input.userId,
+        environmentId: verified.environmentId,
+        request: input.request,
+      });
       // An unlink whose teardown failed leaves its tunnel behind, and provisioning would reuse it by
       // name. Finish the teardown before any new link, publish-only too: once that link is active
       // it could turn tunnels on and inherit the old one. Forced, because a host whose link was
@@ -389,6 +403,8 @@ const make = Effect.gen(function* () {
             // account lock; a link that lost its place rolls back, and one that kept it deletes
             // its reservation in the same commit.
             (writeLink) => Effect.andThen(reservations.commitLink(reservationClaim), writeLink),
+            // bottega: the swap's second check, under the same lock; the swap stays pending.
+            (writeLink) => Effect.andThen(swaps.commitLink(swapClaim), writeLink),
           ),
         )
         .pipe(
@@ -405,6 +421,14 @@ const make = Effect.gen(function* () {
           // as its own provisioning left it.
           Effect.tapError((error) =>
             RemoteControlReservations.withdrawRefusedLinkTunnel(managedEndpointProvider, {
+              error,
+              provisioned,
+              linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
+            }),
+          ),
+          // bottega: the same for a link refused for its swap.
+          Effect.tapError((error) =>
+            RemoteControlSwaps.withdrawRefusedLinkTunnel(managedEndpointProvider, {
               error,
               provisioned,
               linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",

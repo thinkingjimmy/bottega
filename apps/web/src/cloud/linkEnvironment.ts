@@ -24,6 +24,8 @@ import {
   type RelayOkResponse,
   // bottega: the id of the reservation a sign-in link names.
   type RelayRemoteControlReservationId,
+  // bottega: the id of the swap a link names when it takes the place of another computer.
+  type RelayRemoteControlSwapId,
 } from "@t3tools/contracts/relay";
 import { EnvironmentRegistry, EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { request, runStream } from "@t3tools/client-runtime/rpc";
@@ -449,6 +451,8 @@ export const linkEnvironmentToCloud: (input: {
   readonly remoteControlReservationId?: RelayRemoteControlReservationId;
   // bottega: the sign-in link already checked the tunnel program, once, before this link.
   readonly relayClientChecked?: boolean;
+  // bottega: the pending swap this link belongs to; the relay and the computer both hear it.
+  readonly remoteControlSwapId?: RelayRemoteControlSwapId;
 }) => Effect.Effect<
   void,
   CloudEnvironmentLinkError,
@@ -457,9 +461,10 @@ export const linkEnvironmentToCloud: (input: {
   readonly target: CloudLinkTarget;
   readonly clerkToken: string;
   readonly mode?: CloudLinkMode;
-  // bottega: the two inputs of the sign-in link, as declared above.
+  // bottega: the inputs of the sign-in link and of the swap link, as declared above.
   readonly remoteControlReservationId?: RelayRemoteControlReservationId;
   readonly relayClientChecked?: boolean;
+  readonly remoteControlSwapId?: RelayRemoteControlSwapId;
 }) {
   const m = yield* Effect.promise(() => getMessages());
   const configuredRelayUrl = relayUrl();
@@ -531,6 +536,10 @@ export const linkEnvironmentToCloud: (input: {
         ...(input.remoteControlReservationId !== undefined && {
           remoteControlReservationId: input.remoteControlReservationId,
         }),
+        // bottega: the relay links this computer on a full account only while the swap holds.
+        ...(input.remoteControlSwapId !== undefined && {
+          remoteControlSwapId: input.remoteControlSwapId,
+        }),
       },
     })
     .pipe(
@@ -565,6 +574,10 @@ export const linkEnvironmentToCloud: (input: {
             environmentCredential: link.environmentCredential,
             cloudMintPublicKey: link.cloudMintPublicKey,
             endpointRuntime: link.endpointRuntime,
+            // bottega: the computer confirms this swap once its tunnel is connected.
+            ...(input.remoteControlSwapId !== undefined && {
+              remoteControlSwapId: input.remoteControlSwapId,
+            }),
           },
         }),
     },

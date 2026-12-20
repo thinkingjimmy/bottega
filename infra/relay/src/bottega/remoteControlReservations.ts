@@ -313,18 +313,16 @@ export const releaseForClient = (input: {
  * reservation or provisioning write moves them, so a newer attempt of the computer keeps its
  * tunnel. `linkHasTunnel`: the computer's committed link already serves the tunnel.
  */
-export const withdrawRefusedLinkTunnel = Effect.fn(
-  "relay.bottega.remote_control_reservations.withdraw_refused_link_tunnel",
+export const withdrawLinkTunnel = Effect.fn(
+  "relay.bottega.remote_control_reservations.withdraw_link_tunnel",
 )(function* (
   provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
   input: {
-    readonly error: unknown;
     readonly provisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
     readonly linkHasTunnel: boolean;
   },
 ) {
   const allocation = input.provisioned?.allocation;
-  if (!isRemoteControlReservationInvalid(input.error)) return;
   if (allocation === undefined || input.linkHasTunnel) return;
   // A failure is logged; the computer's next link reuses or removes what is left.
   yield* provider
@@ -337,10 +335,23 @@ export const withdrawRefusedLinkTunnel = Effect.fn(
     })
     .pipe(
       Effect.catch((error) =>
-        Effect.logWarning("Could not remove the tunnel of a link refused for its reservation", {
+        Effect.logWarning("Could not remove the tunnel of a link refused at commit", {
           environmentId: allocation.environmentId,
           errorTag: error._tag,
         }),
       ),
     );
 });
+
+/** The cleanup of a link refused at commit for its reservation. */
+export const withdrawRefusedLinkTunnel = (
+  provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
+  input: {
+    readonly error: unknown;
+    readonly provisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
+    readonly linkHasTunnel: boolean;
+  },
+) =>
+  isRemoteControlReservationInvalid(input.error)
+    ? withdrawLinkTunnel(provider, input)
+    : Effect.void;

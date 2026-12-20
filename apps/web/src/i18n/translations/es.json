@@ -414,6 +414,7 @@
   "0437621fc311ddec": "Comprobaciones",
   "0437f14dc850d81d": ["Preferencia de carga de ", ["environment"]],
   "044369796ba7ef03": "Se agotó el tiempo de espera de Bottega Connect. Vuelve a intentarlo.",
+  "0444dcde8a2e7cd9": "El control remoto del otro equipo sigue activado. Inténtalo de nuevo.",
   "04481c193cb84b5b": ["¿Hacer checkout de ", ["pullRequest"], "?"],
   "0449dbaf4b856fcd": "Empezar a grabar el navegador de vista previa",
   "044afcb0ca6a65e0": "Restablecer la resolución automática al fusionar al valor predeterminado",
@@ -2244,6 +2245,7 @@
   "17465962a6b31078": "No hay hilos archivados que coincidan",
   "1751980789931c79": "Mostrar texto extraído",
   "1751d18a38fa7550": "No se pudo conectar a este dispositivo",
+  "175e6bc94a6a6a51": "No se pudo conectar con este equipo, así que el control remoto del otro equipo sigue activado.",
   "1764defd1d3b1deb": "Dispositivo",
   "17705d2a5c2f4986": "actualizar disponibilidad versiones estado de autenticación modelos sondeos en segundo plano segundos desactivado",
   "1772cf06f647b1bf": "Se interrumpió la grabación de voz.",
@@ -3185,6 +3187,7 @@
     " when closing the tab."
   ],
   "21fbd82ecb2862c7": "Plan",
+  "21fc565baf4bf0ce": "Ahora mismo se está cambiando a otro equipo de esta cuenta. Inténtalo de nuevo en unos minutos.",
   "21ff4feb8f6feec3": "Usa Bottega para escritorio para volver automáticamente",
   "22061727f95c9104": "Script de control",
   "2209c5cc5fccb393": ["Vídeo adjunto, ", ["label"], ", ", ["size"]],
@@ -6055,6 +6058,7 @@
   "3d505b9c30df37a2": "Descargada",
   "3d51a008799623ef": ["El id de tema \"", ["id"], "\" está reservado."],
   "3d57efc5e941cd4b": "Hilos",
+  "3d580a345bb04591": "Este equipo no estuvo listo a tiempo, así que el control remoto del otro equipo sigue activado.",
   "3d5a6604541ab778": [
     [
       "count",
@@ -6422,6 +6426,7 @@
   "406bfbc6b51dda02": "No se informó de ninguna comprobación.",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "406cdde8249ecb16": "Acota tu búsqueda para encontrar más pull requests.",
+  "406f13483205ad54": "No se pudo cambiar a este equipo",
   "407113bb14a60fff": "Reinicia Bottega en este dispositivo.",
   "407884d418462d6c": "La primera ejecución inicia un hilo con el espacio de trabajo y el modelo de abajo. Las siguientes publican allí, cada una en una sesión nueva sin el contexto de las anteriores.",
   "407cf5c07f44ac11": "Activar la fusión automática",
@@ -8126,6 +8131,7 @@
   ],
   "505798f02721ab9f": "Mantén los controles de rama y worktree debajo del cuadro de mensaje después de que empiece un hilo.",
   "50582c6b45965a9f": "Navegar",
+  "505832560f69469a": "Equipo en el que se desactiva el control remoto",
   "505a2a9deaa8fa0e": "Cerrar sesión",
   "506a913cf8c3de06": "Superficie de código",
   "506b8c7398c3eba8": "Comando",
@@ -8598,6 +8604,7 @@
   ],
   "54710037353ded19": ["Conectando con ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconectando…",
+  "547a3635b2c2f54d": "El cambio terminó antes de que este equipo estuviera listo. El control remoto del otro equipo sigue activado.",
   "547d15c444d601ac": "El script se guardó, pero esta conexión ya no puede cambiar los atajos de teclado.",
   "547f96861c267f10": "Archivo leído",
   "5480cdeb9795f7a1": "Ningún entorno conectado puede añadir un proyecto",
@@ -9005,6 +9012,7 @@
   "591d0c71e4717e80": "¿Confirmar la fusión?",
   "592397da9be96acd": "Inicia primero un hilo de Codex",
   "59242bf7656eda70": "En pausa",
+  "592633b40cc34e6e": "El equipo que elegiste ya no tiene el control remoto activado.",
   "592fa6b64e637926": "Las actualizaciones automáticas no están disponibles en esta compilación.",
   "59328be299fd24dc": [["error"], " Guárdalo o ábrelo en otra app."],
   "5933fca88a9e6e44": "Contexto",
@@ -10506,6 +10514,7 @@
   "68ef4fc97532f710": "Token de acceso",
   "68f5659ea150ca22": "Borrar color",
   "68fe54fc4a6d82fb": "Tokens procesados por hora",
+  "6900646e2c16c389": "No se encontró ningún equipo en el que desactivar el control remoto. Inténtalo de nuevo en un momento.",
   "690ededdfdb226e2": "Ordenar",
   "6914a3bab90407f8": "Eliminar el modelo de sincronización de palabras",
   "69154433587763c0": "No hay acciones que coincidan.",
@@ -18666,6 +18675,17 @@
   "b84cb5fb6b409c3e": "Crea y gestiona tus tablas de Base y creaciones de Open Artifact entre proyectos.",
   "b84ceb271c31d4d2": "Eliminado, pero lo que se ejecuta aún no se ha actualizado.",
   "b84fcf0d52765fd5": "Devolver el dispositivo al grupo",
+  "b8542ee81cb84e22": [
+    "El control remoto ya está activado en ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " equipo"],
+        "other": [["count"], " equipos"]
+      }
+    ]
+  ],
   "b85b2b5b53c9a874": "Respondió otro entorno",
   "b85ba380508d8652": [["model"], " detecta el idioma automáticamente."],
   "b8699141a765d996": "Diapositiva oculta",
@@ -18759,6 +18779,7 @@
   "b93a0fc300745519": "No se pudieron sincronizar los mensajes",
   "b94341b87c064d6e": [["target"], " no está en línea en Bottega."],
   "b94750dcbef2bb4d": ["Desfijar (", ["count"], ")"],
+  "b94d9d1478f25f44": "Se agotó el tiempo de espera al cambiar el control remoto a este equipo.",
   "b9581c6450f30308": "Herramientas del dispositivo",
   "b95a220c0339e4a2": "Plantilla de presentación",
   "b964f298bb5a040b": "Usar para claro y oscuro",
@@ -19198,6 +19219,7 @@
   "bdad1a43dd00bd8f": "Cambios",
   "bdb2a098bca0bcd6": "Detalles de la incidencia",
   "bdb2f1444e74c895": "Vincular la issue a un hilo",
+  "bdb80acf3ade7920": "Tu cuenta ya tiene sitio para este equipo.",
   "bdbb20fd9fb37108": "Para volver a usarlo, activa el control remoto en ese equipo.",
   "bdbb9f9945e2b8cf": "Salir de pantalla completa",
   "bdcdd717b7d6bdb4": "Comando de eliminación",
@@ -19876,6 +19898,7 @@
     ["repository"],
     ". Las ramas locales y los worktrees no cambian."
   ],
+  "c4d74f9abcd6ac54": "No se pudo cambiar el control remoto a este equipo.",
   "c4d98b8e8539d89c": "Panel del hilo: alternar",
   "c4e024a0269050de": ["¿Eliminar el chat lateral \"", ["title"], "\"?"],
   "c4e68ca143d1cb28": "Cambiar de cuenta",
@@ -20702,6 +20725,18 @@
   "cc988b75573bfe24": "Apilado",
   "cc9dd50b81f36873": "No se puede cargar la imagen.",
   "cca1b18e73991009": ["Subagente ", ["model"], ": ", ["status"]],
+  "cca3caec6f6af354": [
+    "Tu cuenta puede tener el control remoto activado en ",
+    [
+      "allowed",
+      "plural",
+      {
+        "one": [["allowed"], " equipo"],
+        "other": [["allowed"], " equipos"]
+      }
+    ],
+    ". Si cambias a este equipo, se desactiva en el que elijas. Ese equipo mantiene la sesión iniciada."
+  ],
   "cca4308fd3271348": "Unirse a un hilo compartido",
   "cca73d77b4caa2c8": ["No se pudo cargar el catálogo de conexiones local: ", ["cause"]],
   "ccb1bd8c7385aa66": "Cargando issue",
@@ -21556,6 +21591,7 @@
   "d5369c73812d6bce": "Debe ser un agente de código: lee la pull request en muchos pasos. Desactivado usa el modelo de escritura, o Codex o Claude si ese modelo es un generador de texto.",
   "d53e5e16b5632f2a": "Usa variables con !, &&, || y paréntesis.",
   "d53ef55e129913b7": "Rediseño de interfaz",
+  "d5400df2d8d87b22": "No se pudo cambiar el control remoto a este equipo:",
   "d55514f06c3526dd": "Renombrar las secciones de ajustes",
   "d55b31cfbd775004": "No se pudo iniciar un chat lateral.",
   "d5604fd43cb6d42a": ["Abre este hilo en ", ["label"], " para ver este elemento visual."],
@@ -23290,6 +23326,7 @@
   "e63f39d2dec63ede": "Desfijar grupo",
   "e64864f32abc0e2c": "No se pudo verificar el adjunto subido. Vuelve a intentarlo cuando el servidor se reconecte.",
   "e64a058cde21bcdc": "Actualiza el cliente y el servidor a versiones compatibles.",
+  "e64bf812820b761f": "Cambiar a este equipo",
   "e65136ce506339f5": "Todos los entornos conectados seleccionados deben admitir la continuación tras reinicios.",
   "e6555a3c44282e13": ["Se vinculó ", ["target"], " · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -23809,6 +23846,7 @@
       }
     ]
   ],
+  "eab82ce79963730f": "Cambiando a este equipo…",
   "eacca1311c486942": ["Descarga de ", ["name"]],
   "ead08e66b5cca9e2": [
     [

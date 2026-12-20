@@ -131,6 +131,8 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     options?: {
       readonly awaitRelayListing?: boolean;
       readonly atSignIn?: (remoteControl: "on" | "off") => void;
+      // bottega: hears that the relay refused the link because the account is full.
+      readonly onAccountFull?: () => void;
     },
   ): Promise<boolean> => {
     setOperationError(null);
@@ -251,7 +253,11 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
             // The caller shows an upgrade prompt instead of an error.
             const limit = tunnelLimitFromLinkFailure(cause);
             if (limit === null) reportUpdateFailure(cause);
-            else setTunnelLimit(limit);
+            else {
+              setTunnelLimit(limit);
+              // bottega: the caller offers to switch remote control to this computer.
+              options?.onAccountFull?.();
+            }
           }
           cloudLinkState.refresh();
           return false;

@@ -419,6 +419,7 @@
   "0437621fc311ddec": "Checks",
   "0437f14dc850d81d": [["environment"], " load preference"],
   "044369796ba7ef03": "Bottega Connect timed out. Try again.",
+  "0444dcde8a2e7cd9": "The other computer stays on. Try again.",
   "04481c193cb84b5b": ["Check out ", ["pullRequest"], "?"],
   "0449dbaf4b856fcd": "Start recording the preview browser",
   "044afcb0ca6a65e0": "Reset auto-settle on merge to default",
@@ -2220,6 +2221,7 @@
   "17465962a6b31078": "No matching archived threads",
   "1751980789931c79": "Show extracted text",
   "1751d18a38fa7550": "Could not connect to this device",
+  "175e6bc94a6a6a51": "This computer could not be reached, so the other computer stays on.",
   "1764defd1d3b1deb": "Device",
   "17705d2a5c2f4986": "refresh availability versions auth state models background probes seconds off",
   "1772cf06f647b1bf": "Voice recording was interrupted.",
@@ -3150,6 +3152,7 @@
     " when closing the tab."
   ],
   "21fbd82ecb2862c7": "Plan",
+  "21fc565baf4bf0ce": "Another computer on this account is being switched right now. Try again in a few minutes.",
   "21ff4feb8f6feec3": "Use Bottega desktop for automatic return",
   "22061727f95c9104": "Gate script",
   "2209c5cc5fccb393": ["Video attachment, ", ["label"], ", ", ["size"]],
@@ -5986,6 +5989,7 @@
   "3d505b9c30df37a2": "Downloaded",
   "3d51a008799623ef": ["The theme id \"", ["id"], "\" is reserved."],
   "3d57efc5e941cd4b": "Threads",
+  "3d580a345bb04591": "This computer was not ready in time, so the other computer stays on.",
   "3d5a6604541ab778": [
     [
       "count",
@@ -6340,6 +6344,7 @@
   "406bfbc6b51dda02": "No checks reported.",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "406cdde8249ecb16": "Narrow your search to find more pull requests.",
+  "406f13483205ad54": "Could not switch to this computer",
   "407113bb14a60fff": "Restart Bottega on this device.",
   "407884d418462d6c": "The first run starts a thread with the workspace and model below. Later runs post there, each in a fresh session without earlier runs' context.",
   "407cf5c07f44ac11": "Enable auto-merge",
@@ -8024,6 +8029,7 @@
   ],
   "505798f02721ab9f": "Keep branch and worktree controls below the composer after a thread starts.",
   "50582c6b45965a9f": "Navigate",
+  "505832560f69469a": "Computer to turn off",
   "505a2a9deaa8fa0e": "Sign out",
   "506a913cf8c3de06": "Code surface",
   "506b8c7398c3eba8": "Command",
@@ -8496,6 +8502,7 @@
   ],
   "54710037353ded19": ["Connecting to ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconnecting…",
+  "547a3635b2c2f54d": "The switch ended before this computer was ready. The other computer stays on.",
   "547d15c444d601ac": "The script was saved, but this connection can no longer change keyboard shortcuts.",
   "547f96861c267f10": "Read file",
   "5480cdeb9795f7a1": "No connected environment can add a project",
@@ -8876,6 +8883,7 @@
   "591d0c71e4717e80": "Confirm merge?",
   "592397da9be96acd": "Start a Codex thread first",
   "59242bf7656eda70": "Paused",
+  "592633b40cc34e6e": "Remote control is no longer on for the computer you chose.",
   "592fa6b64e637926": "Automatic updates are not available in this build.",
   "59328be299fd24dc": [["error"], " Save it or open it in another app."],
   "5933fca88a9e6e44": "Context",
@@ -10371,6 +10379,7 @@
   "68ef4fc97532f710": "Access token",
   "68f5659ea150ca22": "Clear color",
   "68fe54fc4a6d82fb": "Hourly processed tokens",
+  "6900646e2c16c389": "No computer to turn off was found. Try again in a moment.",
   "690ededdfdb226e2": "Sort",
   "6914a3bab90407f8": "Delete the word timing model",
   "69154433587763c0": "No matching actions.",
@@ -18412,6 +18421,17 @@
   "b84cb5fb6b409c3e": "Create and manage your Base tables and Open Artifact creations across projects.",
   "b84ceb271c31d4d2": "Deleted, but what runs has not caught up yet.",
   "b84fcf0d52765fd5": "Return device to the pool",
+  "b8542ee81cb84e22": [
+    "Remote control is already on for ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer"],
+        "other": [["count"], " computers"]
+      }
+    ]
+  ],
   "b85b2b5b53c9a874": "Another environment answered",
   "b85ba380508d8652": [["model"], " detects the language automatically."],
   "b8699141a765d996": "Hidden slide",
@@ -18505,6 +18525,7 @@
   "b93a0fc300745519": "Could not sync messages",
   "b94341b87c064d6e": [["target"], " is not online in Bottega."],
   "b94750dcbef2bb4d": ["Unpin (", ["count"], ")"],
+  "b94d9d1478f25f44": "Switching remote control to this computer timed out.",
   "b9581c6450f30308": "Device tools",
   "b95a220c0339e4a2": "Presentation template",
   "b964f298bb5a040b": "Use for both light and dark",
@@ -18930,6 +18951,7 @@
   "bdad1a43dd00bd8f": "Changes",
   "bdb2a098bca0bcd6": "Issue details",
   "bdb2f1444e74c895": "Link issue to a thread",
+  "bdb80acf3ade7920": "Your account has room for this computer now.",
   "bdbb20fd9fb37108": "To use it again, turn remote control on at that computer.",
   "bdbb9f9945e2b8cf": "Exit full screen",
   "bdcdd717b7d6bdb4": "Remove command",
@@ -19595,6 +19617,7 @@
     ["repository"],
     ". Local branches and worktrees are not changed."
   ],
+  "c4d74f9abcd6ac54": "Could not switch remote control to this computer.",
   "c4d98b8e8539d89c": "Thread Panel: Toggle",
   "c4e024a0269050de": ["Delete side chat \"", ["title"], "\"?"],
   "c4e68ca143d1cb28": "Change account",
@@ -20421,6 +20444,18 @@
   "cc988b75573bfe24": "Stacked",
   "cc9dd50b81f36873": "Unable to load image.",
   "cca1b18e73991009": [["model"], " subagent: ", ["status"]],
+  "cca3caec6f6af354": [
+    "Your account can have ",
+    [
+      "allowed",
+      "plural",
+      {
+        "one": [["allowed"], " computer"],
+        "other": [["allowed"], " computers"]
+      }
+    ],
+    " with remote control on. Switch to this computer, and the one you choose is turned off. It stays signed in."
+  ],
   "cca4308fd3271348": "Join a shared thread",
   "cca73d77b4caa2c8": ["Could not load the local connection catalog: ", ["cause"]],
   "ccb1bd8c7385aa66": "Loading issue",
@@ -21268,6 +21303,7 @@
   "d5369c73812d6bce": "Must be a coding agent: it reads the pull request over many steps. Off uses the writer model, or Codex or Claude if that model is a text generator.",
   "d53e5e16b5632f2a": "Use variables with !, &&, ||, and parentheses.",
   "d53ef55e129913b7": "Interface redesign",
+  "d5400df2d8d87b22": "Could not switch remote control to this computer:",
   "d55514f06c3526dd": "Rename the settings sections",
   "d55b31cfbd775004": "Could not start a side chat.",
   "d5604fd43cb6d42a": ["Open this thread on ", ["label"], " to see this visual."],
@@ -22985,6 +23021,7 @@
   "e63f39d2dec63ede": "Unpin group",
   "e64864f32abc0e2c": "Uploaded attachment could not be verified. Retry when the server reconnects.",
   "e64a058cde21bcdc": "Update the client and server to compatible versions.",
+  "e64bf812820b761f": "Switch to this computer",
   "e65136ce506339f5": "All selected connected environments must support restart continuation.",
   "e6555a3c44282e13": ["Linked ", ["target"], " · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -23501,6 +23538,7 @@
       }
     ]
   ],
+  "eab82ce79963730f": "Switching to this computer…",
   "eacca1311c486942": [["name"], " download"],
   "ead08e66b5cca9e2": [
     "Undid unpin of ",

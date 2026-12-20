@@ -26,6 +26,8 @@ import * as EnvironmentKeys from "./environmentKeys.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 // bottega: Connect sessions prove the revocation a syncRemoteControl-confirmed turn-off runs.
 import { makeDpopKey } from "../auth/dpop.testkit.ts";
+// bottega: The swap id a link leaves behind until the relay confirmed it.
+import { CLOUD_REMOTE_CONTROL_SWAP_SECRET } from "../bottega/remoteControlSwap.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfigModule from "../config.ts";
@@ -139,6 +141,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
     readonly applyConfigCalls: Array<unknown>;
     readonly requests: Array<HttpClientRequest.HttpClientRequest>;
     readonly onRequest?: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<void>;
+    // bottega: What the running connector reports; a swap is confirmed once it has a connection.
+    readonly inspectConnector?: Effect.Effect<ManagedEndpointRuntime.ConnectorFacts | null>;
     readonly respond?: () => Response;
     readonly address?: HttpServer.HttpServer["Service"]["address"];
     readonly respondEffect?: Effect.Effect<Response>;
@@ -203,7 +207,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
           requestRecovery: () => Effect.void,
           restartConnector: () => Effect.succeed(false),
           tunnelConnected: Stream.empty,
-          inspectConnector: Effect.succeed(null),
+          // bottega: The harness may report a connector with a registered connection.
+          inspectConnector: harness.inspectConnector ?? Effect.succeed(null),
           readinessChanged: Stream.empty,
           withLinkStateLock: (effect) => effect,
         }),
@@ -1352,5 +1357,182 @@ describe("releaseManagedTunnelOnShutdown", () => {
         );
       },
     );
+  });
+
+  // bottega: A link that switches remote control to this computer confirms it with the relay.
+  describe("remote control switched to this computer", () => {
+    const SWAP_ID = "rcs_0123456789abcdefghij";
+    const tunnel = {
+      providerKind: "cloudflare_tunnel" as const,
+      connectorToken: "swap-token",
+      tunnelId: "swap-tunnel",
+    };
+    const relayConfig = {
+      relayUrl: "https://relay.example.test",
+      cloudUserId: "user-123",
+      environmentCredential: "environment-credential",
+      cloudMintPublicKey:
+        "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAqZ2u2LjMoAyG2QTHXmITJ9w6RzZtVUAv394XCcPV0zE=\n-----END PUBLIC KEY-----",
+      endpointRuntime: tunnel,
+      remoteControlSwapId: SWAP_ID,
+    };
+    /** The link of a computer whose server restarted before the swap was confirmed. */
+    const linkedSecrets = [
+      [CLOUD_ENDPOINT_RUNTIME_CONFIG, JSON.stringify(tunnel)],
+      [RELAY_URL_SECRET, "https://relay.example.test"],
+      [CLOUD_LINKED_USER_ID, "user-123"],
+      [RELAY_ENVIRONMENT_CREDENTIAL_SECRET, "environment-credential"],
+      [CLOUD_REMOTE_CONTROL_SWAP_SECRET, SWAP_ID],
+    ] as const;
+    const connected: ManagedEndpointRuntime.ConnectorFacts = {
+      pid: 123,
+      readyConnections: 1,
+      hostname: null,
+      origin: null,
+      protocol: "quic",
+    };
+    const isConfirm = (request: HttpClientRequest.HttpClientRequest) =>
+      request.url === "https://relay.example.test/v1/environments/env_123/remote-control-swap";
+    const jsonBody = (request: HttpClientRequest.HttpClientRequest): unknown =>
+      request.body._tag === "Uint8Array"
+        ? JSON.parse(new TextDecoder().decode(request.body.body))
+        : undefined;
+    const confirmation = { cloudUserId: "user-123", requestId: SWAP_ID };
+    /** A secret store that says when `secret` is removed: the milestone a swap ends on. */
+    const secretsUntilRemoved = (
+      secret: string,
+      initial: Iterable<readonly [string, string]> = [],
+    ) => {
+      const { store, values } = makeMemorySecretStore(initial);
+      const removed = Deferred.makeUnsafe<void>();
+      const watched: ServerSecretStore.ServerSecretStore["Service"] = {
+        ...store,
+        remove: (name) =>
+          store
+            .remove(name)
+            .pipe(
+              Effect.tap(() =>
+                name === secret ? Deferred.succeed(removed, undefined) : Effect.void,
+              ),
+            ),
+      };
+      return { store: watched, values, removed };
+    };
+    /** The relay accepts the confirmation, and every registration finds the tunnel ready. */
+    const relayConfirms = (requests: ReadonlyArray<HttpClientRequest.HttpClientRequest>) => () => {
+      const request = requests.at(-1);
+      return Response.json(
+        request !== undefined && isConfirm(request) ? { ok: true } : { status: "ready" },
+      );
+    };
+
+    it.effect("confirms with the relay only after the tunnel connection is registered", () => {
+      const { store, values, removed } = secretsUntilRemoved(CLOUD_REMOTE_CONTROL_SWAP_SECRET);
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      let connector: ManagedEndpointRuntime.ConnectorFacts | null = null;
+      let asked = Deferred.makeUnsafe<void>();
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        yield* link.applyRelayConfig(relayConfig);
+        expect(new TextDecoder().decode(values.get(CLOUD_REMOTE_CONTROL_SWAP_SECRET))).toBe(
+          SWAP_ID,
+        );
+
+        // The connector runs without a connection: the server asks it again and waits.
+        yield* Deferred.await(asked);
+        asked = Deferred.makeUnsafe<void>();
+        yield* TestClock.adjust("1 second");
+        yield* Deferred.await(asked);
+        expect(requests.filter(isConfirm)).toHaveLength(0);
+
+        connector = connected;
+        yield* TestClock.adjust("1 second");
+        yield* Deferred.await(removed);
+        const confirmations = requests.filter(isConfirm);
+        expect(confirmations.map(jsonBody)).toEqual([confirmation]);
+        expect(confirmations[0]?.headers.authorization).toBe("Bearer environment-credential");
+        // Confirmed: the id is forgotten and the tunnel stays.
+        expect(values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+        expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls: [],
+          requests,
+          inspectConnector: Effect.suspend(() =>
+            Deferred.succeed(asked, undefined).pipe(Effect.as(connector)),
+          ),
+          respond: relayConfirms(requests),
+        }),
+      );
+    });
+
+    it.effect("a server that restarted between the link and the confirmation confirms", () => {
+      const { store, values, removed } = secretsUntilRemoved(
+        CLOUD_REMOTE_CONTROL_SWAP_SECRET,
+        linkedSecrets,
+      );
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+      return Effect.gen(function* () {
+        // Nothing is asked of the service: it finds the stored id when it starts.
+        yield* CloudLink.CloudLink;
+        yield* Deferred.await(removed);
+
+        expect(requests.filter(isConfirm).map(jsonBody)).toEqual([confirmation]);
+        expect(values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+        expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls: [],
+          requests,
+          inspectConnector: Effect.succeed(connected),
+          respond: relayConfirms(requests),
+        }),
+      );
+    });
+
+    it.effect("a refused confirmation asks for the state and turns remote control off", () => {
+      // The swap ends for this test when the tunnel's configuration is removed.
+      const { store, values, removed } = secretsUntilRemoved(
+        CLOUD_ENDPOINT_RUNTIME_CONFIG,
+        linkedSecrets,
+      );
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      const refusal = (tag: string, code: string) =>
+        Response.json({ _tag: tag, code, traceId: "trace-swap" }, { status: 409 });
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        yield* Deferred.await(removed);
+
+        expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
+          "/v1/environments/env_123/remote-control-swap",
+          "/v1/environments/env_123/tunnel/recovery",
+        ]);
+        expect(applyConfigCalls).toEqual([null]);
+        expect(values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+        // The computer is a member of the account without a tunnel again.
+        const state = yield* link.linkState();
+        expect(state.linked).toBe(true);
+        expect(state.linkRevoked).toBe(false);
+        expect(state.managedTunnelActive).toBe(false);
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls,
+          requests,
+          inspectConnector: Effect.succeed(connected),
+          // The relay withdrew this computer, so its state check answers "remote control off".
+          respond: () =>
+            requests.length === 1
+              ? refusal("RelayRemoteControlSwapInvalidError", "remote_control_swap_invalid")
+              : refusal("RelayRemoteControlOffError", "remote_control_off"),
+        }),
+      );
+    });
   });
 });

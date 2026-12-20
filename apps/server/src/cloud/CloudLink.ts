@@ -44,6 +44,8 @@ import {
   makeConfirmRemoteControlOff,
   makeRemoteControlStateCheck,
 } from "../bottega/remoteControl.ts";
+// bottega: A link that switches remote control to this computer is confirmed with the relay.
+import { makeRemoteControlSwapConfirmation } from "../bottega/remoteControlSwap.ts";
 import { isSecureRelayUrl, normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -1342,9 +1344,22 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     return status !== null;
   });
 
+  // bottega: The swap a link belongs to is confirmed once the tunnel connection is registered;
+  // a refused confirmation converges through the state check (bottega/remoteControlSwap.ts).
+  const remoteControlSwap = yield* makeRemoteControlSwapConfirmation({
+    secrets,
+    endpointRuntime,
+    scope: serviceScope,
+    environmentId: environment.getEnvironmentId,
+    confirm: (request) => relayClientRequest({ ...request, schema: RelayOkResponse }),
+    checkState: Effect.suspend(() => syncRemoteControl()),
+  });
+
   const applyRelayConfig = Effect.fn("environment.cloud.relayConfig")(
     function* (payload: RelayEnvironmentConfigRequest) {
       const result = yield* applyCloudRelayConfig(payload, { replaceRevokedLink: true });
+      // bottega: Remembered with the link, so a restart before the confirmation keeps it.
+      yield* remoteControlSwap.track(payload.remoteControlSwapId);
       if (payload.endpointRuntime?.providerKind === "cloudflare_tunnel") {
         const address = httpServer.address;
         if (typeof address === "string" || !("port" in address)) {

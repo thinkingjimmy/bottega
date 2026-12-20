@@ -228,6 +228,39 @@ and clients keep their bindings. Every mutation on an allocation bumps its
 `generation`, and deletion locks the row at the generation it claimed, so a
 host that reconnects mid-sweep wins.
 
+<!-- bottega: On a full account a computer takes the place of another one in two steps. -->
+
+## A full account switches remote control in two steps
+
+When the account's limit is reached, the user can switch remote control from
+another computer to this one. The other computer must stay usable until this
+one can be reached, so the relay does not turn it off when it writes the new
+link. The client, the relay and the new computer each do one part:
+
+- The client installs the connection helper first, then asks the relay to
+  prepare the swap, then links with the swap's request id and hands the id to
+  the computer with its relay configuration. A link that fails cancels the swap.
+- The relay records the swap for 15 minutes. Until it is confirmed, the new
+  computer has a tunnel and a link like any computer that is on, but it holds
+  no place of its own (the two computers count as one against the limit), the
+  account's listing shows it as off, and a connect request for it gets
+  `managed_endpoint_allocation_not_ready`, which clients already wait on.
+- The new computer confirms with its environment credential once `cloudflared`
+  reports a registered connection. It keeps the request id with its link
+  secrets, so a restart between the link and the confirmation still confirms,
+  and it repeats the confirmation while the answer is lost.
+
+The confirmation is the only step that touches the other computer: under the
+account lock it marks the swap confirmed and turns the other computer off on
+the path of an ordinary turn-off. Every other end (a cancel, the 15 minutes, a
+confirmation that finds the other computer off or unlinked) withdraws only the
+new computer: its link goes back to a link without a tunnel and its tunnel is
+queued for teardown. A refused confirmation makes the computer ask for its
+state, which answers `remote_control_off`. See the
+[relay module](../../infra/relay/src/bottega/remoteControlSwaps.ts), the
+[host module](../../apps/server/src/bottega/remoteControlSwap.ts) and the
+[client module](../../apps/web/src/bottega/access/switchLink.ts).
+
 ## A paid T3 Chat plan raises the tunnel cap
 
 T3 Chat uses WorkOS, not Clerk, so the two accounts are linked by consent
