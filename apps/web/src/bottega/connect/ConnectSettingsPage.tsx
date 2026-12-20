@@ -116,6 +116,7 @@ import {
   mergeIncompleteSignOutDevices,
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
+  showsRemoteControlOff,
 } from "./connectDevices.logic";
 
 const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
@@ -268,6 +269,16 @@ export function ConnectSettingsPage() {
           : (peers[0]?.id ?? hostNode?.id ?? null);
 
   const selectedDevice = all.find((item) => item.id === resolvedSelectedId) ?? null;
+  // bottega: rename persists either on the reachable peer itself or in the local host's
+  // customizations; with neither destination the pencil would silently discard the edit.
+  const selectedDeviceCanRename =
+    selectedDevice === null
+      ? false
+      : selectedDevice.role === "host" ||
+        (primaryId !== null && host.canWriteSettings) ||
+        (selectedDevice.environmentId !== null &&
+          selectedDevice.environment?.connection.phase === "connected" &&
+          readEnvironmentScope(selectedDevice.environmentId, AuthSettingsWriteScope));
   const selectedSourceEnvId =
     selectedDevice !== null &&
     (selectedDevice.role === "host" ||
@@ -432,6 +443,8 @@ export function ConnectSettingsPage() {
   const selectedPrepared = usePreparedConnection(selectedDevice?.environmentId ?? null);
   const selectedMcpUrl = (() => {
     if (!selectedDevice?.environment) return null;
+    // bottega: a computer that reads as remote-control-off has no address to offer at all.
+    if (showsRemoteControlOff(selectedDevice)) return null;
     const relayHttp = selectedDevice.discovered?.environment.endpoint.httpBaseUrl;
     const connectedTarget =
       selectedDevice.environment.connection.phase === "connected" &&
@@ -856,6 +869,77 @@ export function ConnectSettingsPage() {
     return ok;
   };
 
+  const resolveSignOutProofKey = (device: ConnectDeviceItem): string | null => {
+    const rawProofKey =
+      device.proofKeyThumbprint ??
+      (device.incoming?.kind === "account"
+        ? device.incoming.device.proofKeyThumbprint
+        : device.incoming?.kind === "session" && device.incoming.method === "connect"
+          ? (device.incoming.session.proofKeyThumbprint ?? null)
+          : null);
+    return rawProofKey !== null && rawProofKey !== device.environmentId ? rawProofKey : null;
+  };
+
+  const resolveSignOutSignInId = (device: ConnectDeviceItem): string | undefined =>
+    device.signInId ??
+    (device.incoming?.kind === "account"
+      ? sharingClientMetadata(device.incoming.device)?.signInId
+      : device.incoming?.kind === "session" && device.incoming.method === "connect"
+        ? sharingClientMetadata(device.incoming.session)?.signInId
+        : undefined) ??
+    undefined;
+
+  const buildSignOutHostCandidates = (localSessionId: AuthSessionId | null) => [
+    ...(primaryId !== null
+      ? [
+          {
+            environmentId: primaryId,
+            label: hostNode?.name ?? primaryEnvironment?.label ?? gt`This computer`,
+            isConnected:
+              primaryEnvironment?.connection.phase === "connected" || hostConfig !== null,
+            isSameAccountConnect: primaryIsSameAccount,
+            canWriteAccessAndSettings:
+              readEnvironmentScope(primaryId, AuthAccessWriteScope) &&
+              readEnvironmentScope(primaryId, AuthSettingsWriteScope),
+            host: {
+              environmentId: primaryId,
+              localSessionId,
+            },
+          },
+        ]
+      : []),
+    ...environments.map((env) => ({
+      environmentId: env.environmentId,
+      label: env.label,
+      isConnected: env.connection.phase === "connected",
+      isSameAccountConnect:
+        env.environmentId === primaryId
+          ? primaryIsSameAccount
+          : discoveredEnvironments.has(env.environmentId),
+      canWriteAccessAndSettings:
+        readEnvironmentScope(env.environmentId, AuthAccessWriteScope) &&
+        readEnvironmentScope(env.environmentId, AuthSettingsWriteScope),
+      host: {
+        environmentId: env.environmentId,
+        localSessionId: null as AuthSessionId | null,
+      },
+    })),
+  ];
+
+  // bottega: sign-out is offered only when the target can resolve — its own proof key or
+  // sign-in identity, or one eligible connected host that can look it up.
+  const canResolveSignOut = (device: ConnectDeviceItem): boolean => {
+    if (resolveSignOutProofKey(device) !== null || resolveSignOutSignInId(device) !== undefined) {
+      return true;
+    }
+    return (
+      selectSameAccountConnectHosts({
+        candidates: buildSignOutHostCandidates(null),
+        targetEnvironmentId: device.environmentId,
+      }).length > 0
+    );
+  };
+
   const handleSignOutDevice = async (device: ConnectDeviceItem): Promise<boolean> => {
     if (!canSignOutConnectDevice(device)) {
       if (primaryId !== null && device.incoming?.kind === "session") {
@@ -868,63 +952,14 @@ export function ConnectSettingsPage() {
       return false;
     }
 
-    const rawProofKey =
-      device.proofKeyThumbprint ??
-      (device.incoming?.kind === "account"
-        ? device.incoming.device.proofKeyThumbprint
-        : device.incoming?.kind === "session" && device.incoming.method === "connect"
-          ? (device.incoming.session.proofKeyThumbprint ?? null)
-          : null);
-    const proofKeyThumbprint =
-      rawProofKey !== null && rawProofKey !== device.environmentId ? rawProofKey : null;
-    const signInId =
-      device.signInId ??
-      (device.incoming?.kind === "account"
-        ? sharingClientMetadata(device.incoming.device)?.signInId
-        : device.incoming?.kind === "session" && device.incoming.method === "connect"
-          ? sharingClientMetadata(device.incoming.session)?.signInId
-          : undefined) ??
-      undefined;
+    const proofKeyThumbprint = resolveSignOutProofKey(device);
+    const signInId = resolveSignOutSignInId(device);
 
-    const hostCandidates = [
-      ...(primaryId !== null
-        ? [
-            {
-              environmentId: primaryId,
-              label: hostNode?.name ?? primaryEnvironment?.label ?? gt`This computer`,
-              isConnected:
-                primaryEnvironment?.connection.phase === "connected" || hostConfig !== null,
-              isSameAccountConnect: primaryIsSameAccount,
-              canWriteAccessAndSettings:
-                readEnvironmentScope(primaryId, AuthAccessWriteScope) &&
-                readEnvironmentScope(primaryId, AuthSettingsWriteScope),
-              host: {
-                environmentId: primaryId,
-                localSessionId:
-                  device.incoming?.kind === "session" && device.incoming.method === "connect"
-                    ? device.incoming.session.sessionId
-                    : null,
-              },
-            },
-          ]
-        : []),
-      ...environments.map((env) => ({
-        environmentId: env.environmentId,
-        label: env.label,
-        isConnected: env.connection.phase === "connected",
-        isSameAccountConnect:
-          env.environmentId === primaryId
-            ? primaryIsSameAccount
-            : discoveredEnvironments.has(env.environmentId),
-        canWriteAccessAndSettings:
-          readEnvironmentScope(env.environmentId, AuthAccessWriteScope) &&
-          readEnvironmentScope(env.environmentId, AuthSettingsWriteScope),
-        host: {
-          environmentId: env.environmentId,
-          localSessionId: null as AuthSessionId | null,
-        },
-      })),
-    ];
+    const hostCandidates = buildSignOutHostCandidates(
+      device.incoming?.kind === "session" && device.incoming.method === "connect"
+        ? device.incoming.session.sessionId
+        : null,
+    );
 
     const selectedHosts = selectSameAccountConnectHosts({
       candidates: hostCandidates,
@@ -1211,6 +1246,8 @@ export function ConnectSettingsPage() {
                 onCopyMcpUrl={(url) => copyText(url)}
                 onCopyDiagnosticId={(id) => copyText(id)}
                 onSignOutDevice={handleSignOutDevice}
+                canRename={selectedDeviceCanRename}
+                signOutResolvable={selectedDevice !== null && canResolveSignOut(selectedDevice)}
                 hostRemoteControlOff={hostRemoteControlOff}
                 remoteControl={
                   account.signedIn && (host.account.id === null || host.account.viewerMatches)
@@ -1220,6 +1257,7 @@ export function ConnectSettingsPage() {
                         unavailableReason: account.hostDenial,
                         onTurnOn: () => void account.turnOnRemoteControl(),
                         onTurnOff: account.turnOffRemoteControl,
+                        pending: account.remoteControlPending,
                       }
                     : undefined
                 }

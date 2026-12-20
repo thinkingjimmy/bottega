@@ -8491,7 +8491,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Let agents start tasks or continue chats on another computer without copying codes.",
   "54710037353ded19": ["Connecting to ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconnecting…",
   "547d15c444d601ac": "The script was saved, but this connection can no longer change keyboard shortcuts.",
@@ -9446,7 +9445,6 @@
   ],
   "5f92fd5ae0997594": "Read thread transfers",
   "5f9328ee267bd6f3": "Next retry",
-  "5f9569952e517eff": "Agent handoff & delegation",
   "5f99025eb98f010d": "Compact",
   "5fa8c0a0aa63ccbb": "This file contains too many archive entries to preview.",
   "5fa8f1eec56e4cc5": ["Push & create ", ["shortLabel"], " from default branch?"],
@@ -9536,7 +9534,6 @@
   ],
   "605d6aca9ffe186e": ["Set up ", ["desktop"], " capture"],
   "605ded004a2d1c82": "macOS can include local agents and their tools in Bottega’s memory total.",
-  "6062bf907c3245c3": "Turn off remote control?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Follow-up behavior",
   "6073fdce618424d0": "Failed to copy commit SHA to the clipboard.",
@@ -17109,7 +17106,6 @@
   "ac1779e153e2402e": "Not in use",
   "ac182180a73ea10e": "Sort & filter",
   "ac242b57dbfa5259": "Manage scheduled tasks",
-  "ac245c4960cbf7c3": "Devices using this computer will disconnect. This computer stays signed in to your account.",
   "ac28bbb4be426483": [["item"], " is back in its place."],
   "ac298836b1483a1a": [
     "Confirm on",
@@ -18928,6 +18924,7 @@
   "bdad1a43dd00bd8f": "Changes",
   "bdb2a098bca0bcd6": "Issue details",
   "bdb2f1444e74c895": "Link issue to a thread",
+  "bdbb20fd9fb37108": "To use it again, turn remote control on at that computer.",
   "bdbb9f9945e2b8cf": "Exit full screen",
   "bdcdd717b7d6bdb4": "Remove command",
   "bdce0ad68690fdc1": "Reads its session history, and its sign-in to match limits to your account and ask Anthropic for your reset credits.",
@@ -20863,7 +20860,6 @@
   "d0615e8d78797816": ["Could not create the ", ["label"], " repository"],
   "d06916c7f844b313": ["Delete ", ["file"], "? The workflows it defines can no longer be started."],
   "d06cdbf2d15062e4": "Pick a time.",
-  "d07123b1c3107dc0": "Turn off its remote control",
   "d07e2b7e8fb4477a": "The file could not be loaded. Reconnect and try again.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "d09775b3946ffc98": "Assembly",
@@ -23786,6 +23782,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Your devices can use this computer. Once off, you can only turn it back on at that computer.",
   "ed0208352abc7ead": "Apply font",
   "ed11c79aa6b8865d": "Effort display",
   "ed16b7112186fcee": "Found in your agents",

@@ -16,9 +16,11 @@ import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { useState } from "react";
 
 import { render, stubGlobal } from "../../../test/render";
+import { ToastProvider } from "~/components/ui/toast";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import {
   __resetClientSettingsPersistenceForTests,
@@ -64,6 +66,7 @@ const accountMock = vi.hoisted(() => ({
   signOutClient: vi.fn(async () => true),
   revokeDeviceSignIn: vi.fn(async () => "revoked" as const),
   remoteControl: "on" as "on" | "off",
+  remoteControlPending: null,
   turnOnRemoteControl: vi.fn(async () => {}),
   turnOffRemoteControl: vi.fn(async () => true),
   turnOffRemoteControlFor: vi.fn(async () => true),
@@ -1095,7 +1098,7 @@ describe("Hosted Web / controller-only peer-to-peer delegation (no primary)", ()
   });
 });
 
-// bottega: the remote control switch on this computer's card and the peer menu turn-off.
+// bottega: the remote control switch rows on this computer's card and on a peer card.
 describe("remote control rows", () => {
   function panelProps(overrides?: Record<string, unknown>) {
     return {
@@ -1136,24 +1139,65 @@ describe("remote control rows", () => {
     };
   }
 
-  it("asks for confirmation before turning off and only then calls the handler", async () => {
-    const onTurnOff = vi.fn(async () => true);
+  it("turning off this computer asks no confirmation, and a failure surfaces as an error toast", async () => {
+    const onTurnOff = vi.fn(async () => false);
     await using screen = await render(
-      <ConnectDeviceDetailPanel
-        {...panelProps({ remoteControl: remoteControlRow({ onTurnOff }) })}
-      />,
+      <ToastProvider>
+        <ConnectDeviceDetailPanel
+          {...panelProps({ remoteControl: remoteControlRow({ onTurnOff }) })}
+        />
+      </ToastProvider>,
     );
 
     await screen.getByRole("switch", { name: "Remote control" }).click();
-    await expect
-      .element(screen.getByRole("alertdialog", { name: "Turn off remote control?" }))
-      .toBeVisible();
-    expect(onTurnOff).not.toHaveBeenCalled();
-
-    await screen.getByRole("button", { name: "Turn off" }).click();
     await vi.waitFor(() => {
       expect(onTurnOff).toHaveBeenCalledOnce();
     });
+    expect(screen.getByRole("alertdialog").query()).toBeNull();
+    await expect.element(page.getByText("Could not turn off remote control.")).toBeVisible();
+  });
+
+  it("reads 'Turning off…' for the whole operation even when the row remounts mid-flight", async () => {
+    let finishTurnOff: (ok: boolean) => void = () => {};
+    function Harness() {
+      // The account-level owner of the requested operation: the state refresh flips to off,
+      // the page stage changes (zero peers → connected), and the row mounts anew — the
+      // requested operation survives because the account, not the row, remembers it.
+      const [row, setRow] = useState<{
+        state: "on" | "off";
+        busy: boolean;
+        pending: "on" | "off" | null;
+        stage: number;
+      }>({ state: "on", busy: false, pending: null, stage: 0 });
+      return (
+        <ConnectDeviceDetailPanel
+          key={row.stage}
+          {...panelProps({
+            remoteControl: {
+              ...remoteControlRow(),
+              state: row.state,
+              busy: row.busy,
+              pending: row.pending,
+              onTurnOff: () => {
+                setRow({ state: "off", busy: true, pending: "off", stage: 1 });
+                return new Promise<boolean>((resolve) => {
+                  finishTurnOff = resolve;
+                });
+              },
+            },
+          })}
+        />
+      );
+    }
+    await using screen = await render(<Harness />);
+
+    await screen.getByRole("switch", { name: "Remote control" }).click();
+    await expect.element(page.getByText("Turning off…")).toBeVisible();
+    expect(page.getByText("Turning on…").query()).toBeNull();
+    await expect
+      .element(screen.getByRole("switch", { name: "Remote control" }))
+      .toHaveAttribute("aria-checked", "false");
+    finishTurnOff(true);
   });
 
   it("turning on has no confirmation", async () => {
@@ -1166,13 +1210,12 @@ describe("remote control rows", () => {
 
     await screen.getByRole("switch", { name: "Remote control" }).click();
     expect(onTurnOn).toHaveBeenCalledOnce();
-    expect(
-      screen.getByRole("alertdialog", { name: "Turn off remote control?" }).query(),
-    ).toBeNull();
+    expect(screen.getByRole("alertdialog").query()).toBeNull();
   });
 
   const tunnelPeer: ConnectDeviceItem = {
     ...macMiniDevice,
+    remoteControl: "on",
     discovered: {
       environment: {
         environmentId: macMiniDevice.environmentId,
@@ -1181,25 +1224,6 @@ describe("remote control rows", () => {
           httpBaseUrl: "https://mini.example",
           wsBaseUrl: "wss://mini.example",
           providerKind: "cloudflare_tunnel",
-        },
-        linkedAt: DateTime.makeUnsafe(1000),
-      },
-      availability: "online",
-      status: Option.none(),
-      error: Option.none(),
-    } as never,
-  };
-
-  const manualPeer: ConnectDeviceItem = {
-    ...tunnelPeer,
-    discovered: {
-      environment: {
-        environmentId: macMiniDevice.environmentId,
-        label: "Mac mini",
-        endpoint: {
-          httpBaseUrl: "https://mini.example",
-          wsBaseUrl: "wss://mini.example",
-          providerKind: "manual",
         },
         linkedAt: DateTime.makeUnsafe(1000),
       },
@@ -1218,10 +1242,8 @@ describe("remote control rows", () => {
     } as const;
   }
 
-  it("reaches the peer turn-off from the clipped page container in map view", async () => {
-    const onTurnOffDevice = vi.fn(async () => true);
-    // The page's overflow-hidden container with a header-only peer card: the menu must
-    // portal out of it instead of clipping away.
+  it("turns a peer off through its switch row inside the clipped page container", async () => {
+    const onTurnOffDevice = vi.fn(async () => false);
     await using screen = await render(
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <ConnectDeviceStage
@@ -1238,24 +1260,20 @@ describe("remote control rows", () => {
       </div>,
     );
 
-    await screen.getByRole("button", { name: "More actions" }).click();
-    await screen.getByRole("menuitem", { name: "Turn off its remote control" }).click();
+    await screen.getByRole("switch", { name: "Remote control" }).click();
     await expect
       .element(screen.getByRole("alertdialog", { name: "Turn off remote control for Mac mini?" }))
       .toBeVisible();
     expect(onTurnOffDevice).not.toHaveBeenCalled();
-  });
 
-  it("omits the peer menu item for a manual peer", async () => {
-    await using screen = await render(<ConnectDeviceDetailPanel {...peerPanelProps(manualPeer)} />);
-
-    await screen.getByRole("button", { name: "More actions" }).click();
-    expect(
-      screen.getByRole("menuitem", { name: "Turn off its remote control" }).query(),
-    ).toBeNull();
-    await expect
-      .element(screen.getByRole("menuitem", { name: "Sign it out of my account" }))
-      .toBeVisible();
+    // The handler reports the failure in a toast; the dialog closes either way.
+    await screen.getByRole("button", { name: "Turn off" }).click();
+    await vi.waitFor(() => {
+      expect(onTurnOffDevice).toHaveBeenCalledOnce();
+      expect(
+        screen.getByRole("alertdialog", { name: "Turn off remote control for Mac mini?" }).query(),
+      ).toBeNull();
+    });
   });
 });
 
@@ -1287,6 +1305,8 @@ describe("slice B2 computer cards", () => {
       ...macMiniDevice,
       direction: "incoming",
       remoteControl: "off",
+      // The two-choice tiles exist only while there is an incoming side to manage.
+      incoming: { kind: "account", connected: true } as never,
     };
     await using screen = await render(
       <ConnectDeviceDetailPanel {...panelProps({ device: offComputer })} />,
@@ -1424,7 +1444,7 @@ describe("no-devices remote control row and standalone controller-only row", () 
     },
   } as unknown as SharingHost;
 
-  it("zero peers: the Remote control switch is there and confirms before calling the handler", async () => {
+  it("zero peers: the Remote control switch calls the handler in one click, with no confirmation", async () => {
     accountMock.signedIn = true;
     accountMock.remoteControl = "on";
     accountMock.busy = false;
@@ -1438,15 +1458,10 @@ describe("no-devices remote control row and standalone controller-only row", () 
       const rowSwitch = screen.getByRole("switch", { name: "Remote control" });
       await expect.element(rowSwitch).toBeVisible();
       await rowSwitch.click();
-      await expect
-        .element(screen.getByRole("alertdialog", { name: "Turn off remote control?" }))
-        .toBeVisible();
-      expect(accountMock.turnOffRemoteControl).not.toHaveBeenCalled();
-
-      await screen.getByRole("button", { name: "Turn off" }).click();
       await vi.waitFor(() => {
         expect(accountMock.turnOffRemoteControl).toHaveBeenCalledOnce();
       });
+      expect(screen.getByRole("alertdialog").query()).toBeNull();
     } finally {
       accountMock.signedIn = false;
     }

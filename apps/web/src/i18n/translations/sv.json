@@ -8539,7 +8539,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Låt agenter starta uppgifter eller fortsätta chattar på en annan dator utan att kopiera koder.",
   "54710037353ded19": ["Ansluter till ", ["device"], "…"],
   "54749e4dbf685fcb": "Återansluter…",
   "547d15c444d601ac": "Skriptet sparades, men den här anslutningen kan inte längre ändra kortkommandon.",
@@ -9516,7 +9515,6 @@
   ],
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "5f9328ee267bd6f3": "Nästa försök",
-  "5f9569952e517eff": "Agentöverlämning och delegering",
   "5f99025eb98f010d": "Komprimera",
   "5fa8c0a0aa63ccbb": "Den här filen innehåller för många arkivposter för att förhandsvisas.",
   "5fa8f1eec56e4cc5": ["Pusha och skapa ", ["shortLabel"], " från standardgrenen?"],
@@ -9606,7 +9604,6 @@
   ],
   "605d6aca9ffe186e": ["Konfigurera skärmfångst för ", ["desktop"]],
   "605ded004a2d1c82": "macOS kan räkna in lokala agenter och deras verktyg i minnesanvändningen för Bottega.",
-  "6062bf907c3245c3": "Stänga av fjärrstyrningen?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Beteende för uppföljningar",
   "6073fdce618424d0": "Kunde inte kopiera commit-SHA till urklipp.",
@@ -17200,7 +17197,6 @@
   "ac1779e153e2402e": "Används inte",
   "ac182180a73ea10e": "Sortera & filtrera",
   "ac242b57dbfa5259": "Hantera schemalagda uppgifter",
-  "ac245c4960cbf7c3": "Enheter som använder den här datorn kopplas från. Datorn förblir inloggad på ditt konto.",
   "ac28bbb4be426483": [["item"], " är tillbaka på sin plats."],
   "ac298836b1483a1a": [
     "Bekräfta på",
@@ -19058,6 +19054,7 @@
   "bdad1a43dd00bd8f": "Ändringar",
   "bdb2a098bca0bcd6": "Ärendedetaljer",
   "bdb2f1444e74c895": "Länka ärendet till en tråd",
+  "bdbb20fd9fb37108": "För att använda den igen, slå på fjärrstyrningen på den datorn.",
   "bdbb9f9945e2b8cf": "Avsluta helskärm",
   "bdcdd717b7d6bdb4": "Kommando för att ta bort",
   "bdce0ad68690fdc1": "Läser sessionshistoriken och inloggningen för att koppla gränserna till ditt konto och fråga Anthropic om dina återställningskrediter.",
@@ -21005,7 +21002,6 @@
     "? Arbetsflödena som den definierar kan inte längre startas."
   ],
   "d06cdbf2d15062e4": "Välj en tid.",
-  "d07123b1c3107dc0": "Stäng av dess fjärrstyrning",
   "d07e2b7e8fb4477a": "Filen kunde inte läsas in. Återanslut och försök igen.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
   "d09775b3946ffc98": "Assembly",
@@ -23939,6 +23935,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Dina enheter kan använda den här datorn. När den har stängts av kan du bara slå på den igen på den datorn.",
   "ed0208352abc7ead": "Använd teckensnitt",
   "ed11c79aa6b8865d": "Visning av ansträngning",
   "ed16b7112186fcee": "Hittade i dina agenter",

@@ -102,12 +102,12 @@ function DelegationDirectionRow({
   const selectedAccess = accessConfig[currentAccess];
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 px-3.5 py-2.5">
+    <div className="border-t border-border/60 px-4 pt-3 pb-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-foreground">{title}</p>
+          <p className="text-xs font-semibold text-foreground">{title}</p>
           {state.enabled && statusLabel !== null ? (
-            <p className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted-foreground">
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
               <span
                 aria-hidden="true"
                 className={cn("size-1.5 shrink-0 rounded-full", statusToneClass(state.health))}
@@ -115,7 +115,7 @@ function DelegationDirectionRow({
               <span className="truncate">{statusLabel}</span>
             </p>
           ) : (
-            <p className="mt-0.5 text-2xs leading-relaxed text-muted-foreground">{offSubtitle}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{offSubtitle}</p>
           )}
         </div>
 
@@ -147,8 +147,8 @@ function DelegationDirectionRow({
       </div>
 
       {state.enabled && state.access !== null ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
-          <span className="text-2xs text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
             <T>What agents may do</T>
           </span>
           <Select
@@ -247,34 +247,18 @@ export function ConnectDelegationSection({
   };
 
   return (
-    <div
-      id="linked-environments"
-      ref={sectionTargetRef}
-      tabIndex={-1}
-      className="space-y-2 border-t border-border/60 px-4 pt-3 pb-4 outline-none"
-    >
-      <div className="space-y-0.5">
-        <p className="text-xs font-semibold text-foreground">
-          <T>Agent handoff &amp; delegation</T>
-        </p>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          <T>Let agents start tasks or continue chats on another computer without copying codes.</T>
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        {rows.map((row) => (
-          <DelegationDirectionRow
-            key={row.id}
-            row={row}
-            title={rowTitle(row)}
-            offSubtitle={rowOffSubtitle(row)}
-            busy={busyRowId !== null}
-            onSet={(targetRow, access) => runBusy(targetRow.id, () => onSet(targetRow, access))}
-            onDisable={(targetRow) => runBusy(targetRow.id, () => onDisable(targetRow))}
-          />
-        ))}
-      </div>
+    <div id="linked-environments" ref={sectionTargetRef} tabIndex={-1} className="outline-none">
+      {rows.map((row) => (
+        <DelegationDirectionRow
+          key={row.id}
+          row={row}
+          title={rowTitle(row)}
+          offSubtitle={rowOffSubtitle(row)}
+          busy={busyRowId !== null}
+          onSet={(targetRow, access) => runBusy(targetRow.id, () => onSet(targetRow, access))}
+          onDisable={(targetRow) => runBusy(targetRow.id, () => onDisable(targetRow))}
+        />
+      ))}
     </div>
   );
 }

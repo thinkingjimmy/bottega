@@ -9088,7 +9088,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Pozwól agentom uruchamiać zadania lub kontynuować czaty na innym komputerze bez kopiowania kodów.",
   "54710037353ded19": ["Łączenie z ", ["device"], "…"],
   "54749e4dbf685fcb": "Ponowne łączenie…",
   "547d15c444d601ac": "Skrypt został zapisany, ale to połączenie nie może już zmieniać skrótów klawiszowych.",
@@ -10099,7 +10098,6 @@
   ],
   "5f92fd5ae0997594": "Przeczytaj transfery wątków",
   "5f9328ee267bd6f3": "Następna próba",
-  "5f9569952e517eff": "Przekazywanie i delegowanie agentów",
   "5f99025eb98f010d": "Skompaktuj",
   "5fa8c0a0aa63ccbb": "Ten plik zawiera zbyt dużo wpisów archiwum do podglądu.",
   "5fa8f1eec56e4cc5": ["Push i utworzenie ", ["shortLabel"], " z domyślnej gałęzi?"],
@@ -10207,7 +10205,6 @@
   ],
   "605d6aca9ffe186e": ["Skonfiguruj przechwytywanie w ", ["desktop"]],
   "605ded004a2d1c82": "macOS może wliczać pamięć lokalnych agentów i ich narzędzi do pamięci używanej przez Bottega.",
-  "6062bf907c3245c3": "Wyłączyć zdalne sterowanie?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Zachowanie kontynuacji",
   "6073fdce618424d0": "Nie udało się skopiować SHA commita do schowka.",
@@ -13715,7 +13712,7 @@
   "7ddf4a6c388df5f9": "Pojedynczy",
   "7de1163e87f29054": "Relay przekroczyło limit czasu podczas kontaktu z punktem końcowym środowiska.",
   "7de8abc5df9004cc": "Zakończ uruchomienie w tym forku przed scaleniem z powrotem",
-  "7de8d5a77f28b27d": "Zdalne sterowanie włączone",
+  "7de8d5a77f28b27d": "Zdalne: włączone",
   "7de91e99c8908488": "Otwórz Ustawienia -> Kontrola wersji i zgłoszenia, aby skonfigurować tego dostawcę.",
   "7de9d2f24736adbc": "Adres URL podglądu (opcjonalnie)",
   "7df42b68a7c35187": ["Ponowne łączenie: ", ["error"]],
@@ -18369,7 +18366,6 @@
   "ac1779e153e2402e": "Nieużywane",
   "ac182180a73ea10e": "Sortuj i filtruj",
   "ac242b57dbfa5259": "Zarządzaj zaplanowanymi zadaniami",
-  "ac245c4960cbf7c3": "Urządzenia korzystające z tego komputera zostaną odłączone. Ten komputer pozostanie zalogowany na Twoje konto.",
   "ac28bbb4be426483": [["item"], " wrócił na swoje miejsce."],
   "ac298836b1483a1a": [
     "Potwierdź na",
@@ -18513,7 +18509,7 @@
   "ad619d52847bf4fb": "Gałąź bazowa uległa zmianie. Odśwież i potwierdź przed scaleniem.",
   "ad6392ce4488c5dc": "Użyj istniejącego CLI",
   "ad678fb2019d377c": "Połącz się z lokalnym lub zdalnym hostem Bottega, aby korzystać z Przestrzeni. Tabele Base są zapisywane w lokalnych bazach SQLite projektu, a prace Open Artifact lokalnie; usunięte elementy trafiają do kosza i można je przywrócić.",
-  "ad6893fdc254fd5a": "Zdalne sterowanie wyłączone",
+  "ad6893fdc254fd5a": "Zdalne: wyłączone",
   "ad68fc61081a248e": "VM w chmurze",
   "ad6907b318bff5ab": [
     "na ",
@@ -20378,6 +20374,7 @@
   "bdad1a43dd00bd8f": "Zmiany",
   "bdb2a098bca0bcd6": "Issue details",
   "bdb2f1444e74c895": "Podlinkuj zgłoszenie do wątku",
+  "bdbb20fd9fb37108": "Aby znowu z niego korzystać, włącz zdalne sterowanie na tamtym komputerze.",
   "bdbb9f9945e2b8cf": "Wyjdź z pełnego ekranu",
   "bdcdd717b7d6bdb4": "Polecenie usuwania",
   "bdce0ad68690fdc1": "Odczytuje historię sesji oraz dane logowania, aby przypisać limity do Twojego konta i zapytać Anthropic o Twoje kredyty resetu.",
@@ -22574,7 +22571,6 @@
     "? Zdefiniowanych w nim workflowów nie będzie można już uruchomić."
   ],
   "d06cdbf2d15062e4": "Wybierz godzinę.",
-  "d07123b1c3107dc0": "Wyłącz jego zdalne sterowanie",
   "d07e2b7e8fb4477a": "Nie udało się wczytać pliku. Połącz się ponownie i spróbuj jeszcze raz.",
   "d08ccb18ce9f350f": "Połączenie HTTP ze środowiskiem nie jest gotowe.",
   "d09775b3946ffc98": "Asembler",
@@ -25657,6 +25653,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Twoje urządzenia mogą korzystać z tego komputera. Po wyłączeniu włączysz je ponownie tylko na tamtym komputerze.",
   "ed0208352abc7ead": "Apply font",
   "ed11c79aa6b8865d": "Wyświetlanie poziomu rozumowania",
   "ed16b7112186fcee": "Znalezione u Twoich agentów",

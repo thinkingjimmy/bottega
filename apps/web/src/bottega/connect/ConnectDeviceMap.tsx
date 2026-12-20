@@ -21,12 +21,14 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { QRCodeSvg } from "~/components/ui/qr-code";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { ConnectDeviceGlyph } from "./ConnectDeviceIcons";
 import {
   type ConnectDeviceItem,
   computeConnectMapLayout,
   isConnectPeerActive,
+  showsRemoteControlOff,
 } from "./connectDevices.logic";
 
 export type ConnectViewMode = "map" | "list";
@@ -67,6 +69,11 @@ function directionPillMeta(
   if (!device.compatible && device.role !== "host") {
     return { label: gt`Update required`, tone: "amber" };
   }
+  // bottega: A computer whose remote control is off reads so before any connection state,
+  // including an inferred disconnect.
+  if (showsRemoteControlOff(device)) {
+    return { label: gt`Remote control off`, tone: "muted" };
+  }
   if (device.status === "host-controller-only") {
     return { label: gt`Can't reach this computer`, tone: "muted" };
   }
@@ -87,6 +94,13 @@ function directionPillMeta(
   }
   if (!device.online) {
     return { label: gt`Offline`, tone: "muted" };
+  }
+  // bottega: An online computer or server reads its remote control state; the connectors
+  // carry the direction. Phones and tablets keep the direction pill.
+  if (device.role === "computer" || device.role === "server") {
+    return device.remoteControl === "on"
+      ? { label: gt`Remote control on`, tone: "emerald" }
+      : { label: gt`Online`, tone: "emerald" };
   }
   switch (device.direction) {
     case "both":
@@ -110,6 +124,9 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   }
   if (device.status === "pending-approval") return gt`Waiting for approval`;
   if (!device.compatible) return gt`Update required`;
+  // bottega: A computer whose remote control is off reads so before any connection state,
+  // including an inferred disconnect.
+  if (showsRemoteControlOff(device)) return gt`Remote control off`;
   if (device.status === "host-controller-only") return gt`Can't reach this computer`;
   if (device.status === "disconnected") return gt`Disconnected`;
   if (device.status === "connecting") return gt`Connecting…`;
@@ -117,6 +134,8 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   if (device.connectRefusal === "signed_out") return gt`Sign in again`;
   if (device.connectRefusal === "disconnected") return gt`Disconnected there`;
   if (!device.online) return gt`Offline`;
+  // bottega: A reachable computer whose remote control is on says so.
+  if (device.remoteControl === "on") return gt`Remote control on`;
   return gt`Online`;
 }
 
@@ -441,11 +460,11 @@ export function ConnectDeviceStage({
       }}
     >
       <div onKeyDown={handleListKeyDown} className="overflow-x-auto">
-        <div className="relative mx-auto w-[650px]" style={{ height: `${canvasHeight}px` }}>
+        <div className="relative mx-auto w-[682px]" style={{ height: `${canvasHeight}px` }}>
           <svg
-            width={650}
+            width={682}
             height={canvasHeight}
-            viewBox={`0 0 650 ${canvasHeight}`}
+            viewBox={`0 0 682 ${canvasHeight}`}
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
           >
@@ -536,7 +555,7 @@ export function ConnectDeviceStage({
             <button
               type="button"
               onClick={() => onSelect(host.id)}
-              style={{ left: "325px", top: `${layout.centerY}px` }}
+              style={{ left: "341px", top: `${layout.centerY}px` }}
               className={cn(
                 "absolute flex w-[218px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-xl py-2 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 host.controllerOnly || host.remoteControl === "off"
@@ -597,6 +616,8 @@ export function ConnectDeviceStage({
                 peer.status === "host-controller-only");
             const isWarningBorder =
               peer.status === "pending-approval" || !peer.compatible || peer.connectRefusal != null;
+            // bottega: the subtitle carries a title so a truncating locale still reads in full.
+            const subtitle = deviceStatusSubtitle(peer, gt);
 
             return (
               <button
@@ -605,12 +626,17 @@ export function ConnectDeviceStage({
                 onClick={() => onSelect(peer.id)}
                 style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
                 className={cn(
-                  "absolute flex w-[156px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-xl border bg-card py-1.5 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "absolute flex w-[176px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-xl border bg-card py-1.5 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isSelected
                     ? "border-foreground shadow-sm ring-1 ring-inset ring-foreground/20"
                     : isWarningBorder
                       ? "border-warning/60"
-                      : "border-border hover:border-foreground/40",
+                      : showsRemoteControlOff(peer)
+                        ? "border-foreground/60"
+                        : "border-border hover:border-foreground/40",
+                  // bottega: a computer whose remote control is off takes the same dashed card
+                  // this computer has when off, independent of selection and warning colours.
+                  showsRemoteControlOff(peer) && "border-dashed",
                   dimmed && !isSelected && "opacity-65",
                 )}
               >
@@ -633,7 +659,12 @@ export function ConnectDeviceStage({
                     )}
                   >
                     <DeviceStatusDot variant={dotVariant} />
-                    <span className="truncate">{deviceStatusSubtitle(peer, gt)}</span>
+                    <Tooltip>
+                      <TooltipTrigger render={<span className="truncate" />}>
+                        {subtitle}
+                      </TooltipTrigger>
+                      <TooltipPopup>{subtitle}</TooltipPopup>
+                    </Tooltip>
                   </span>
                 </span>
               </button>
