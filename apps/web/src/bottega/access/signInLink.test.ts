@@ -29,6 +29,10 @@ import {
   respondToRelayClientInstallConfirmation,
   subscribeRelayClientInstallDialog,
 } from "../../cloud/relayClientInstallDialog";
+import { toastManager } from "~/components/ui/toast";
+
+// The real manager only buffers in memory; the spy counts what the sign-in link shows.
+const toastAdd = vi.spyOn(toastManager, "add");
 import { __resetDesktopPrimaryAuthForTests } from "../../environments/primary/desktopAuth";
 import { linkEnvironmentAtSignIn } from "./signInLink";
 
@@ -41,16 +45,18 @@ interface Scenario {
   readonly reservation: "open" | "closed";
   readonly relayClient?: "available" | "missing";
   readonly refuseReservedLink?: boolean;
+  /** The user confirms the install prompt, and the install itself then fails. */
+  readonly installFails?: boolean;
 }
 
-/** The user at the install prompt: counts how often it opens and cancels it each time. */
-function userCancelsInstallPrompts() {
+/** The user at the install prompt: counts how often it opens and answers it each time. */
+function userAnswersInstallPrompts(confirmed: boolean) {
   let prompts = 0;
   subscribeRelayClientInstallDialog(() => {
     if (readRelayClientInstallDialogState().status !== "confirming") return;
     prompts += 1;
     // The dialog publishes "confirming" before it can take an answer.
-    queueMicrotask(() => respondToRelayClientInstallConfirmation(false));
+    queueMicrotask(() => respondToRelayClientInstallConfirmation(confirmed));
   });
   return () => prompts;
 }
@@ -125,7 +131,8 @@ function fakeBoundaries(scenario: Scenario) {
                   version: "2026.6.0",
                 };
           }),
-        [WS_METHODS.cloudInstallRelayClient]: () => Stream.empty,
+        [WS_METHODS.cloudInstallRelayClient]: () =>
+          scenario.installFails === true ? Stream.fail(new Error("install broke")) : Stream.empty,
       } as unknown as RpcSession["client"];
       const target = new PrimaryConnectionTarget({
         environmentId: ENVIRONMENT_ID,
@@ -184,7 +191,8 @@ const signIn = Effect.fn(function* (scenario: Scenario, options?: { readonly mem
     } as unknown as DesktopBridge,
   });
   const layerHttp = layerRemoteHttpClient(globalThis.fetch);
-  const installPrompts = userCancelsInstallPrompts();
+  // The failing install needs the user's confirmation first; every other scenario cancels.
+  const installPrompts = userAnswersInstallPrompts(scenario.installFails === true);
   const readings: Array<string> = [];
   const remoteControl = yield* linkEnvironmentAtSignIn({
     target: { environmentId: ENVIRONMENT_ID },
@@ -226,6 +234,7 @@ const INSTALL_CHECK = "host rpc relay-client-status";
 
 beforeEach(() => {
   vi.stubEnv("VITE_T3CODE_RELAY_URL", RELAY);
+  toastAdd.mockClear();
 });
 
 afterEach(() => {
@@ -292,7 +301,35 @@ describe("sign-in link", () => {
         expect(result.linkBodies).toEqual([
           expect.objectContaining({ managedTunnelsEnabled: false }),
         ]);
+        // The user knows they cancelled: no toast.
+        expect(toastAdd).not.toHaveBeenCalled();
       }),
+  );
+
+  it.effect("a failed install joins with remote control off and says so in one toast", () =>
+    Effect.gen(function* () {
+      const result = yield* signIn({
+        reservation: "open",
+        relayClient: "missing",
+        installFails: true,
+      });
+
+      expect(result.installPrompts).toBe(1);
+      expect(result.remoteControl).toBe("off");
+      expect(result.readings).toEqual(["on", "off"]);
+      expect(result.seen).toContain(RELEASE);
+      expect(result.linkBodies).toEqual([
+        expect.objectContaining({ managedTunnelsEnabled: false }),
+      ]);
+      expect(toastAdd).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          type: "warning",
+          title: "Remote control is off",
+          description:
+            "The connection helper could not be installed. Turn remote control on here to try again.",
+        }),
+      );
+    }),
   );
 
   it.effect(

@@ -25,6 +25,8 @@ const account = vi.hoisted(() => ({
   linkPending: false,
   linked: true,
   linkRevoked: false,
+  userId: null as string | null,
+  cloudUserId: "account-1" as string | null,
   events: [] as Array<string>,
   getToken: vi.fn<() => Promise<string | null>>(),
   clerkSignOut: vi.fn<() => Promise<void>>(),
@@ -39,7 +41,7 @@ const account = vi.hoisted(() => ({
 vi.mock("@clerk/react", () => ({
   useAuth: () => ({ getToken: account.getToken, isLoaded: true, isSignedIn: account.signedIn }),
   useClerk: () => ({ openSignIn: account.openSignIn, signOut: account.clerkSignOut }),
-  useUser: () => ({ user: null }),
+  useUser: () => ({ user: account.userId === null ? null : { id: account.userId } }),
 }));
 vi.mock("@clerk/react/legacy", () => ({
   useSignIn: () => ({
@@ -67,7 +69,7 @@ vi.mock("~/cloud/useCloudLinkController", () => ({
     linkRevoked: account.linkRevoked,
     operationError: null,
     linkState: {
-      data: { linked: true, cloudUserId: "account-1" },
+      data: { linked: true, cloudUserId: account.cloudUserId },
       error: null,
       isPending: account.linkPending,
       refresh: account.refreshLink,
@@ -183,6 +185,8 @@ function resetRemoteControlAccount() {
   account.linkPending = false;
   account.linked = true;
   account.linkRevoked = false;
+  account.userId = null;
+  account.cloudUserId = "account-1";
   account.getToken.mockReset().mockResolvedValue("clerk-token");
   account.clerkSignOut.mockReset().mockResolvedValue(undefined);
   account.connect.mockReset().mockResolvedValue(true);
@@ -532,6 +536,48 @@ it("retryLink does not link again for an off member", async () => {
 
   expect(account.connect).not.toHaveBeenCalled();
   account.signedIn = false;
+});
+
+it("an off member that signs in again neither reserves nor links, and stays off", async () => {
+  resetRemoteControlAccount();
+  // The computer is already a member of the account that signs in: linked, not revoked, same user.
+  account.userId = "account-1";
+  account.signedIn = false;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().activate(true));
+  account.signedIn = true;
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+
+  // Signing out and back in is not a join: no reservation, no link, and the off state the user
+  // left this computer in is untouched.
+  expect(account.connect).not.toHaveBeenCalled();
+  expect(view().remoteControlOn).toBe(false);
+  expect(view().remoteControlPending).toBeNull();
+  account.signedIn = false;
+  account.userId = null;
+});
+
+it("a computer linked to another account runs the reservation flow at sign-in", async () => {
+  resetRemoteControlAccount();
+  account.userId = "account-2";
+  account.signedIn = false;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().activate(true));
+  account.signedIn = true;
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+
+  expect(account.connect).toHaveBeenCalledWith(
+    { managedTunnel: true, publish: true },
+    { awaitRelayListing: false, atSignIn: expect.any(Function) },
+  );
+  account.signedIn = false;
+  account.userId = null;
 });
 
 it("retryLink links a signed-in computer that is not a member yet", async () => {

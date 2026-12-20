@@ -1,12 +1,13 @@
 /**
  * [INPUT]: The relay client, the environment link steps of cloud/linkEnvironment, and the computer's membership.
- * [OUTPUT]: linkEnvironmentAtSignIn: joins the account and turns remote control on only when the relay reserved it for this computer.
+ * [OUTPUT]: linkEnvironmentAtSignIn: joins the account and turns remote control on only when the relay reserved it for this computer, and the toast when the tunnel program install fails.
  * [POS]: Bottega Connect sign-in: the first computer of an account turns remote control on; every other computer joins with it off and is asked nothing.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import { getMessages, msg } from "gt-react";
 
 import {
   CloudEnvironmentLinkError,
@@ -14,6 +15,7 @@ import {
   ensureRelayClientAvailable,
   linkEnvironmentToCloud,
 } from "~/cloud/linkEnvironment";
+import { toastManager } from "~/components/ui/toast";
 
 export type SignInRemoteControl = "on" | "off";
 
@@ -81,6 +83,22 @@ export const linkEnvironmentAtSignIn = Effect.fn("bottega.access.linkEnvironment
       const installed = yield* ensureRelayClientAvailable(environmentId).pipe(Effect.result);
       if (installed._tag === "Failure") {
         yield* release;
+        // The computer joins with remote control off either way; a user who cancelled knows,
+        // but an install that failed on its own would otherwise stay silent.
+        if (installed.failure.installCancelled !== true) {
+          const m = yield* Effect.promise(() => getMessages());
+          yield* Effect.sync(() =>
+            toastManager.add({
+              type: "warning",
+              title: m(msg("Remote control is off")),
+              description: m(
+                msg(
+                  "The connection helper could not be installed. Turn remote control on here to try again.",
+                ),
+              ),
+            }),
+          );
+        }
         return yield* joinWithRemoteControlOff;
       }
       const linked = yield* linkEnvironmentToCloud({

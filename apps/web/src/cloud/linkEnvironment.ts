@@ -47,6 +47,9 @@ export class CloudEnvironmentLinkError extends Schema.TaggedError<CloudEnvironme
     i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.optional(Schema.Defect()),
     traceId: Schema.optional(Schema.String),
+    // bottega: the sign-in link stays silent when the user cancelled the tunnel program install;
+    // every other install failure gets a toast.
+    installCancelled: Schema.optionalKey(Schema.Boolean),
   },
 ) {}
 
@@ -86,6 +89,7 @@ export const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelay
     if (!confirmed) {
       return yield* new CloudEnvironmentLinkError({
         message: m(msg("Relay client installation was cancelled.")),
+        installCancelled: true,
       });
     }
 

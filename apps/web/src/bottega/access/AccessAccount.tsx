@@ -296,6 +296,16 @@ function ConfiguredSharingAccount({
   // reserved, and the link state alone (off, not busy) for a computer that joins without it.
   const joinAccount = async () => {
     if (cloud.managedTunnelActive) return;
+    // bottega: a computer that already belongs to this account keeps the state the user left
+    // it in — signing out and back in is not a join, so nothing is reserved and nothing linked.
+    if (
+      cloud.linked &&
+      !cloud.linkRevoked &&
+      cloud.linkState.data?.cloudUserId != null &&
+      cloud.linkState.data.cloudUserId === user?.id
+    ) {
+      return;
+    }
     setMutating(true);
     const linked = await cloud.reconcileCloudState(
       { managedTunnel: true, publish: cloud.publishAgentActivity },
