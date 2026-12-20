@@ -588,6 +588,8 @@ export interface ThreadManagementServiceShape {
     readonly threadId: ThreadId;
     readonly commandId: CommandId;
   }) => Effect.Effect<boolean, CommandReceiptStore.CommandReceiptStoreV2Error>;
+  /** Only accepted commands made a message and a run; dispatch replays a rejected one. */
+  readonly hasAcceptedReceipt: (commandId: CommandId) => Effect.Effect<boolean>;
   readonly waitForThread: (
     input: ThreadManagementWaitInput,
   ) => Effect.Effect<ThreadManagementWaitResult, ThreadManagementError>;
@@ -784,6 +786,12 @@ const make = Effect.gen(function* () {
             receipt.value.commandType === "message.dispatch",
         ),
       );
+
+  const hasAcceptedReceipt: ThreadManagementServiceShape["hasAcceptedReceipt"] = (commandId) =>
+    receipts.getByCommandId(commandId).pipe(
+      Effect.map((receipt) => Option.isSome(receipt) && receipt.value.status === "accepted"),
+      Effect.orElseSucceed(() => false),
+    );
 
   const ensureLegacyTranscript = Effect.fn(
     "orchestrationV2.threadManagement.ensureLegacyTranscript",
@@ -2459,6 +2467,7 @@ const make = Effect.gen(function* () {
     hasReceipt,
     // bottega: Callbacks need the accepted receipt even when there is no queued row left.
     hasAcceptedMessageDispatch,
+    hasAcceptedReceipt,
     waitForThread,
     settleAfterRun,
     settleThread,
