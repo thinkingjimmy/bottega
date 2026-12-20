@@ -65,6 +65,7 @@ import * as PullRequestRefreshes from "./pullRequestRefreshes.ts";
 import type { PullRequestRefreshLog } from "./pullRequestRefreshes.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
+import { canPerformPullRequestAction } from "../pullRequestActions.ts";
 import { isStalePullRequestReply } from "../pullRequestReply.ts";
 import { sourceControlClients } from "../sourceControlClients.ts";
 import { reuseUnchanged } from "./serverConfigProjection.ts";
@@ -1825,12 +1826,8 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       const reference = { projectId, host, repository, number, allowStale: false };
       const detail = yield* routedRequest(WS_METHODS.pullRequestsDetail, reference);
       if (
-        detail.state !== "open" ||
-        detail.isDraft ||
-        (actionInput.action === "enable-auto-merge" &&
-          (detail.autoMergeEnabled === true || detail.mergeQueue !== undefined)) ||
-        !detail.capabilities.actions.includes(actionInput.action) ||
-        !detail.viewerPermissions.actions.includes(actionInput.action)
+        !canPerformPullRequestAction(detail, actionInput.action) ||
+        (actionInput.action === "enable-auto-merge" && detail.mergeQueue !== undefined)
       ) {
         return yield* new PullRequestOperationError({
           operation: "runAction",

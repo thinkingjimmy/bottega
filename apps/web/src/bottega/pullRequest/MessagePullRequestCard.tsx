@@ -58,8 +58,8 @@ import {
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
+import { allowedPullRequestMergeMethods } from "@t3tools/client-runtime/pull-request-actions";
 import {
-  allowedPullRequestMergeMethods,
   allowsSinglePullRequestMerge,
   buildFixFindingsHandoff,
   buildResolveConflictsPrompt,
@@ -1500,7 +1500,7 @@ export function MessagePullRequestCard({
         summary?.checksState === "passing"
       ? summary.checksState
       : "none";
-  const allowedMergeMethods = allowedPullRequestMergeMethods(detail);
+  const allowedMergeMethods = detail ? allowedPullRequestMergeMethods(detail) : [];
   const unresolvedCount = activitySummary?.unresolvedCount ?? 0;
   const cardAction = resolveMessagePullRequestCardAction({
     detail,

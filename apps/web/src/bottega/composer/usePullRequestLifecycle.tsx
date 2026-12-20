@@ -26,8 +26,8 @@ import {
   changeRequestTermKind,
   type ChangeRequestTermKind,
 } from "~/components/pullRequest/changeRequestTerm";
+import { allowedPullRequestMergeMethods } from "@t3tools/client-runtime/pull-request-actions";
 import {
-  allowedPullRequestMergeMethods,
   buildFixFindingsHandoff,
   buildResolveConflictsPrompt,
   classifyPullRequestChecks,
@@ -295,7 +295,7 @@ export function usePullRequestLifecycle(input: {
   const checksState = detail === null ? "none" : classifyPullRequestChecks(detail.checks);
   const checksRollup = detail === null ? null : pullRequestChecksState(detail.checks);
   const selectedMergeMethod = resolvePullRequestMergeMethod(
-    allowedPullRequestMergeMethods(detail),
+    detail ? allowedPullRequestMergeMethods(detail) : [],
     null,
     resolveProjectDefaultMergeMethod(),
     lastSelectedMergeMethod,
