@@ -116,6 +116,8 @@ interface SharingAccount {
   }) => Promise<void>;
   /** "on" while this computer can be used from the account's other devices. */
   readonly remoteControl: "on" | "off";
+  /** The remote control operation the user asked for while it runs, surviving row remounts. */
+  readonly remoteControlPending: "on" | "off" | null;
   readonly turnOnRemoteControl: () => Promise<void>;
   readonly turnOffRemoteControl: () => Promise<boolean>;
   /** Turns off another computer of the account; turning it back on happens there. */
@@ -149,6 +151,7 @@ const SharingAccountContext = createContext<SharingAccount>({
   revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
   remoteControl: "off",
+  remoteControlPending: null,
   turnOnRemoteControl: async () => {},
   turnOffRemoteControl: async () => false,
   turnOffRemoteControlFor: async () => false,
@@ -204,6 +207,7 @@ function ConfiguredSharingAccount({
     }
   });
   const [mutating, setMutating] = useState(false);
+  const [remoteControlPending, setRemoteControlPending] = useState<"on" | "off" | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [oauthBusy, setOAuthBusy] = useState(false);
   const [oauthReturn, setOAuthReturn] = useState(() => {
@@ -241,9 +245,13 @@ function ConfiguredSharingAccount({
   const turnOnRemoteControl = async () => {
     if (cloud.managedTunnelActive) return;
     setMutating(true);
+    setRemoteControlPending("on");
     await cloud
       .reconcileCloudState({ managedTunnel: true, publish: cloud.publishAgentActivity })
-      .finally(() => setMutating(false));
+      .finally(() => {
+        setMutating(false);
+        setRemoteControlPending(null);
+      });
   };
   const completeActivation = useEffectEvent(async () => {
     rememberIntent(false);
@@ -487,6 +495,7 @@ function ConfiguredSharingAccount({
     if (!environmentId) return false;
     setMutationError(null);
     setMutating(true);
+    setRemoteControlPending("off");
     const run = async (): Promise<boolean> => {
       const clerkToken = await relayClerkToken();
       const result = clerkToken === null ? null : await turnOffRelay({ clerkToken, environmentId });
@@ -506,7 +515,10 @@ function ConfiguredSharingAccount({
       refreshManagedTunnelUsage();
       return !syncFailed;
     };
-    return run().finally(() => setMutating(false));
+    return run().finally(() => {
+      setMutating(false);
+      setRemoteControlPending(null);
+    });
   };
 
   const turnOffRemoteControlFor: SharingAccount["turnOffRemoteControlFor"] = async (targetId) => {
@@ -598,6 +610,7 @@ function ConfiguredSharingAccount({
         holdWebhooks: cloud.holdWebhooksWhileOffline,
         canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
         remoteControl: cloud.managedTunnelActive ? "on" : "off",
+        remoteControlPending,
         turnOnRemoteControl,
         turnOffRemoteControl,
         turnOffRemoteControlFor,

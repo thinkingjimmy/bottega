@@ -9726,7 +9726,6 @@
   ],
   "605d6aca9ffe186e": ["Configurer la capture ", ["desktop"]],
   "605ded004a2d1c82": "macOS peut inclure la mémoire des agents locaux et de leurs outils dans le total de Bottega.",
-  "6062bf907c3245c3": "Désactiver le contrôle à distance ?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Comportement des relances",
   "6073fdce618424d0": "Impossible de copier le SHA du commit dans le presse-papiers.",
@@ -17414,7 +17413,6 @@
   "ac1779e153e2402e": "Non utilisée",
   "ac182180a73ea10e": "Trier et filtrer",
   "ac242b57dbfa5259": "Gérer les tâches planifiées",
-  "ac245c4960cbf7c3": "Les appareils qui utilisent cet ordinateur seront déconnectés. Cet ordinateur reste connecté à votre compte.",
   "ac28bbb4be426483": [["item"], " est revenu à sa place."],
   "ac298836b1483a1a": [
     "Confirmez sur",
@@ -19277,6 +19275,7 @@
   "bdad1a43dd00bd8f": "Modifications",
   "bdb2a098bca0bcd6": "Détails du ticket",
   "bdb2f1444e74c895": "Associer le ticket à un fil",
+  "bdbb20fd9fb37108": "Pour l'utiliser à nouveau, activez le contrôle à distance sur l'autre ordinateur.",
   "bdbb9f9945e2b8cf": "Quitter le plein écran",
   "bdcdd717b7d6bdb4": "Commande de suppression",
   "bdce0ad68690fdc1": "Lit son historique de sessions, ainsi que sa connexion pour rattacher les limites à votre compte et demander à Anthropic vos crédits de réinitialisation.",
@@ -21238,7 +21237,6 @@
     " ? Les workflows qu’il définit ne pourront plus être démarrés."
   ],
   "d06cdbf2d15062e4": "Choisissez une heure.",
-  "d07123b1c3107dc0": "Désactiver son contrôle à distance",
   "d07e2b7e8fb4477a": "Le fichier n’a pas pu être chargé. Reconnectez-vous et réessayez.",
   "d08ccb18ce9f350f": "La connexion HTTP de l’environnement n’est pas prête.",
   "d09775b3946ffc98": "Assembleur",
@@ -24204,6 +24202,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Vos appareils peuvent utiliser cet ordinateur. Une fois désactivé, vous ne pourrez le réactiver que sur l'autre ordinateur.",
   "ed0208352abc7ead": "Appliquer la police",
   "ed11c79aa6b8865d": "Affichage de l’effort",
   "ed16b7112186fcee": "Trouvés dans vos agents",

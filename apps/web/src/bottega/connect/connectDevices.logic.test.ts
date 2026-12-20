@@ -33,6 +33,7 @@ import {
   resolveOutgoingUnavailableReason,
   resolveSidebarConnectCardMode,
   resolveSidebarConnectedDeviceCount,
+  showsRemoteControlOff,
   type ConnectDeviceItem,
 } from "./connectDevices.logic";
 
@@ -1752,13 +1753,18 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     genericDeviceNames: GENERIC_NAMES,
   };
 
-  it("does not list an off peer with no incoming entry", () => {
+  it("lists an off peer with no incoming entry as off and not online", () => {
     const result = buildConnectDeviceList({
       ...baseInput,
       discoveredEnvironments: new Map([[offId, makeOffDiscovered()]]),
       incomingDevices: [],
     });
-    expect(result.peers.find((peer) => peer.id === offId)).toBeUndefined();
+    const peer = result.peers.find((item) => item.id === offId);
+    expect(peer).toBeDefined();
+    expect(peer?.remoteControl).toBe("off");
+    expect(peer?.online).toBe(false);
+    expect(showsRemoteControlOff(peer!)).toBe(true);
+    expect(result.onlinePeerCount).toBe(0);
   });
 
   it("lists an off peer with an incoming entry as incoming-only", () => {
@@ -1778,6 +1784,9 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     const peer = result.peers.find((item) => item.id === offId);
     expect(peer).toBeDefined();
     expect(peer?.direction).toBe("incoming");
+    expect(peer?.online).toBe(true);
+    expect(showsRemoteControlOff(peer!)).toBe(true);
+    expect(result.onlinePeerCount).toBe(1);
   });
 
   it("keeps listing a computer as today when the relay listing is not loaded", () => {
@@ -1837,7 +1846,11 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     const peer = result.peers.find((item) => item.id === offId);
     expect(peer).toBeDefined();
     expect(peer?.direction).toBe("outgoing");
-    expect(peer?.remoteControl).not.toBe("off");
+    // The account status comes from the listing alone, but its own route keeps it usable,
+    // so it does not read as remote-control-off.
+    expect(peer?.remoteControl).toBe("off");
+    expect(peer?.online).toBe(true);
+    expect(showsRemoteControlOff(peer!)).toBe(false);
   });
 
   it("gives an incoming-only computer with no route of its own the off two-choice card", () => {

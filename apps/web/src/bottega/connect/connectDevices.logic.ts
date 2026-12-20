@@ -478,6 +478,17 @@ function normalizeMatchKey(
   return `${cleanLabel}::${cleanOs}`;
 }
 
+/**
+ * True when a peer reads as remote-control-off: the account listing says off AND this client
+ * has no working route of its own to it. A computer reached over its own direct/SSH route keeps
+ * its normal Online/Offline reading even when the listing says off.
+ */
+export function showsRemoteControlOff(device: ConnectDeviceItem): boolean {
+  return (
+    device.remoteControl === "off" && device.direction !== "outgoing" && device.direction !== "both"
+  );
+}
+
 export function isConnectPeerActive(
   peer: Pick<ConnectDeviceItem, "compatible" | "status" | "direction" | "connectRefusal">,
 ): boolean {
@@ -693,18 +704,16 @@ export function buildConnectDeviceList(input: {
     const hasIncoming = incoming !== null || discRecord !== null;
     const role = inferRoleFromComputer(machineKind, hasIncoming);
 
-    // bottega: a computer whose remote control is off has no outgoing side; with neither an
-    // incoming entry nor a remembered disconnect record it is not listed. The off reading only
-    // applies when the entry has no route of its own: a computer saved over a direct or SSH
-    // route stays listed and usable whatever the relay listing says.
-    const remoteControlOff =
+    // bottega: two facts stay separate. The account's remote control status comes from the
+    // relay listing alone; the route-level flag says this client has no usable relay route
+    // AND no route of its own, and keeps deciding outgoing/online/direction.
+    const relayRouteOff =
       disc !== null &&
       disc.environment.endpoint.providerKind !== "cloudflare_tunnel" &&
       (env === null || isRelayOnlyConnection(env.entry, env.relayManaged));
-    if (remoteControlOff && !hasIncoming) continue;
 
     const outgoingEnabled =
-      !remoteControlOff &&
+      !relayRouteOff &&
       !input.removedEnvironmentIds.has(envId) &&
       (env !== null ? env.entry.enabled : disc !== null);
     const incomingBlocked =
@@ -731,8 +740,11 @@ export function buildConnectDeviceList(input: {
       discoveryAvailability: disc?.availability,
       relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
     });
+    // bottega: the relay may still reach a computer whose remote control is off, but no route
+    // of ours can use it; only its incoming side can make it online here.
     const outgoingOnline =
-      env !== null ? env.connection.phase === "connected" : disc?.availability === "online";
+      !relayRouteOff &&
+      (env !== null ? env.connection.phase === "connected" : disc?.availability === "online");
     const outgoingTransitStatus: "connecting" | "reconnecting" | null =
       outgoingEnabled &&
       compatible &&
@@ -796,7 +808,12 @@ export function buildConnectDeviceList(input: {
       relayManaged: env ? env.relayManaged : disc !== null,
       traceId: env?.connection.traceId ?? null,
       controllerOnly: false,
-      remoteControl: disc === null ? "unknown" : remoteControlOff ? "off" : ("on" as const),
+      remoteControl:
+        disc === null
+          ? "unknown"
+          : disc.environment.endpoint.providerKind === "cloudflare_tunnel"
+            ? ("on" as const)
+            : ("off" as const),
       incomingBlocked,
     });
   }
@@ -1083,7 +1100,7 @@ export interface MapNodePosition {
 }
 
 /**
- * Computes balanced left/right map node coordinates inside a 650px-wide dot-matrix stage.
+ * Computes balanced left/right map node coordinates inside a 682px-wide dot-matrix stage.
  * Phones/tablets/servers prefer the left side; peer computers prefer the right side.
  */
 export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>): {
@@ -1121,14 +1138,15 @@ export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>)
     const span = (count - 1) * rowPitch;
     const topY = centerY - span / 2;
     const dir = side === "right" ? 1 : -1;
-    const edgeStartX = side === "left" ? 214 : 436;
-    const edgeEndX = side === "left" ? 164 : 486;
+    // bottega: wider peer cards ("Remote control off" fits) moved the columns outward.
+    const edgeStartX = side === "left" ? 230 : 452;
+    const edgeEndX = side === "left" ? 188 : 494;
     const gap = Math.abs(edgeEndX - edgeStartX);
     const midIndex = (count - 1) / 2;
     const maxTier = Math.floor(count / 2) - 1;
     items.forEach((item, index) => {
       const y = Math.round(topY + index * rowPitch);
-      const x = side === "left" ? 84 : 566;
+      const x = side === "left" ? 98 : 584;
       const hostOffset = count === 1 ? 0 : Math.round((index / (count - 1) - 0.5) * 28);
       // Stagger vertical trunks so outer rows bend closer to the host and never cross inner rows.
       const tier = Math.floor(Math.abs(index - midIndex));

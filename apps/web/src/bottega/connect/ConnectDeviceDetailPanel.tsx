@@ -49,6 +49,7 @@ import {
   CONNECT_PICKABLE_ICONS,
   type ConnectDeviceItem,
   type ConnectOutgoingUnavailableReason,
+  showsRemoteControlOff,
 } from "./connectDevices.logic";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
@@ -319,6 +320,8 @@ export function ConnectDeviceDetailPanel({
   onCopyMcpUrl,
   onCopyDiagnosticId,
   onSignOutDevice,
+  canRename = true,
+  signOutResolvable = true,
   hostRemoteControlOff = false,
   remoteControl,
   onTurnOffDeviceRemoteControl,
@@ -355,6 +358,10 @@ export function ConnectDeviceDetailPanel({
   readonly onCopyMcpUrl: (url: string) => void;
   readonly onCopyDiagnosticId: (id: string) => void;
   readonly onSignOutDevice: (device: ConnectDeviceItem) => Promise<boolean>;
+  /** False when neither the peer nor a local host can persist a rename. */
+  readonly canRename?: boolean;
+  /** False when no identity or eligible connected host can resolve the sign-out target. */
+  readonly signOutResolvable?: boolean;
   /** True while this computer's remote control is off; peers then have no incoming side. */
   readonly hostRemoteControlOff?: boolean;
   /** Present only when the remote control row should show on this computer's card. */
@@ -365,6 +372,7 @@ export function ConnectDeviceDetailPanel({
         readonly unavailableReason: string | null;
         readonly onTurnOn: () => void;
         readonly onTurnOff: () => Promise<boolean>;
+        readonly pending?: "on" | "off" | null | undefined;
       }
     | undefined;
   readonly onTurnOffDeviceRemoteControl?:
@@ -400,7 +408,7 @@ export function ConnectDeviceDetailPanel({
     device.role === "host" ? splitHostDisplayName(device.name, hostSuffix) : null;
   const canPickComputerIcon =
     device.role === "host" || device.role === "computer" || device.role === "server";
-  const canSignOut = canSignOutConnectDevice(device);
+  const canSignOut = canSignOutConnectDevice(device) && signOutResolvable;
   const showComputerMenuItems = device.role === "computer" || device.role === "server";
   const showMoreMenu =
     device.role !== "host" &&
@@ -446,8 +454,13 @@ export function ConnectDeviceDetailPanel({
     setSavingIdentity(false);
   };
 
-  const subtitleParts = [
-    device.os,
+  // bottega: for another computer whose remote control is off, the offline word is the
+  // remote control state itself (its reachability is unknown); when it is online through
+  // its incoming side the state appends as a separate item, as the host's line does.
+  const peerRemoteControlOff =
+    (device.role === "computer" || device.role === "server") && showsRemoteControlOff(device);
+  const remoteControlOffLabel = gt`Remote control off`;
+  const statusWord =
     device.role !== "host" && !device.compatible
       ? gt`Update required`
       : device.status === "pending-approval"
@@ -466,12 +479,27 @@ export function ConnectDeviceDetailPanel({
                     ? gt`Disconnected there`
                     : device.status === "online"
                       ? gt`Online`
-                      : gt`Offline`,
+                      : peerRemoteControlOff
+                        ? remoteControlOffLabel
+                        : gt`Offline`;
+
+  const subtitleParts = [
+    device.os,
+    statusWord,
     device.version ? gt`Bottega ${{ version: device.version }}` : null,
     device.role === "host" && remoteControl?.state === "off" ? gt`Remote control off` : null,
+    peerRemoteControlOff && statusWord !== remoteControlOffLabel ? remoteControlOffLabel : null,
   ].filter(Boolean);
 
-  const directions = availableDirectionsForRole(device.role, device.remoteControl);
+  // bottega: the off computer's two-choice tiles manage its incoming side, so they exist
+  // only when there is one; an off computer that never used this computer has header + switch.
+  const hasIncomingSide = device.incoming !== null || device.incomingBlocked;
+  const directions =
+    device.role === "computer" &&
+    device.remoteControl === "off" &&
+    !(showsRemoteControlOff(device) && hasIncomingSide)
+      ? []
+      : availableDirectionsForRole(device.role, device.remoteControl);
   // A computer whose remote control is off can only use this computer, so it keeps
   // the phone-style choice.
   const phoneStyleChoice =
@@ -624,7 +652,7 @@ export function ConnectDeviceDetailPanel({
             ) : (
               <span className="truncate">{device.name}</span>
             )}
-            {device.status !== "pending-approval" ? (
+            {device.status !== "pending-approval" && canRename ? (
               <button
                 type="button"
                 aria-label={gt`Rename device`}
@@ -666,18 +694,22 @@ export function ConnectDeviceDetailPanel({
               <EllipsisIcon className="size-4" aria-hidden="true" />
             </MenuTrigger>
             {/* bottega: the portalled menu escapes the clipping panel, so a header-only card
-                still reaches "Turn off its remote control". */}
+                still reaches its menu items. */}
             <MenuPopup align="end" className="w-[224px]">
               {showComputerMenuItems ? (
                 <>
-                  <MenuItem
-                    disabled={!mcpUrl}
-                    onClick={() => {
-                      if (mcpUrl) onCopyMcpUrl(mcpUrl);
-                    }}
-                  >
-                    <T>Copy address for other AI apps</T>
-                  </MenuItem>
+                  {/* bottega: a computer that reads as remote-control-off has no address to
+                      copy, so the item goes instead of disabling. */}
+                  {!showsRemoteControlOff(device) ? (
+                    <MenuItem
+                      disabled={!mcpUrl}
+                      onClick={() => {
+                        if (mcpUrl) onCopyMcpUrl(mcpUrl);
+                      }}
+                    >
+                      <T>Copy address for other AI apps</T>
+                    </MenuItem>
+                  ) : null}
                   <MenuItem
                     disabled={!diagnosticId}
                     onClick={() => {
@@ -688,28 +720,6 @@ export function ConnectDeviceDetailPanel({
                   </MenuItem>
                   {canSignOut ? <MenuSeparator /> : null}
                 </>
-              ) : null}
-              {hasAccountSession &&
-              onTurnOffDeviceRemoteControl &&
-              device.discovered?.environment.endpoint.providerKind === "cloudflare_tunnel" ? (
-                <MenuItem
-                  variant="destructive"
-                  onClick={() =>
-                    setConfirmation({
-                      title: gt`Turn off remote control for ${{ device: device.name }}?`,
-                      description: gt`Your devices will no longer be able to use it. It stays signed in to your account. To turn remote control back on, use that computer.`,
-                      action: gt`Turn off`,
-                      destructive: true,
-                      run: async () => {
-                        // The handler reports the failure in a toast; the dialog closes either way.
-                        await onTurnOffDeviceRemoteControl(device);
-                        return true;
-                      },
-                    })
-                  }
-                >
-                  <T>Turn off its remote control</T>
-                </MenuItem>
               ) : null}
               {canSignOut ? (
                 <MenuItem
@@ -777,6 +787,27 @@ export function ConnectDeviceDetailPanel({
             <T>Save</T>
           </button>
         </form>
+      ) : null}
+
+      {/* Another computer with its remote control listed gets the same switch row this computer
+          has, directly under the header; turning it off is confirmed here and can only be
+          reversed at that computer. */}
+      {isComputerOrServer &&
+      (device.remoteControl === "on" || device.remoteControl === "off") &&
+      hasAccountSession &&
+      onTurnOffDeviceRemoteControl ? (
+        <>
+          <div aria-hidden="true" className="border-t border-border/60" />
+          <ConnectRemoteControlRow
+            subject="other-computer"
+            peerName={device.name}
+            state={device.remoteControl}
+            busy={false}
+            unavailableReason={null}
+            onTurnOff={() => onTurnOffDeviceRemoteControl(device)}
+            variant="panel"
+          />
+        </>
       ) : null}
 
       {updatingState && updatingState.status !== "idle" ? (
@@ -971,6 +1002,7 @@ export function ConnectDeviceDetailPanel({
             unavailableReason={remoteControl.unavailableReason}
             onTurnOn={remoteControl.onTurnOn}
             onTurnOff={remoteControl.onTurnOff}
+            pending={remoteControl.pending}
             hostControllerOnly={hostControllerOnly}
             variant="panel"
           />

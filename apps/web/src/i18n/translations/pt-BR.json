@@ -9660,7 +9660,6 @@
   ],
   "605d6aca9ffe186e": ["Configurar captura do ", ["desktop"]],
   "605ded004a2d1c82": "O macOS pode incluir os agentes locais e suas ferramentas no uso de memória do Bottega.",
-  "6062bf907c3245c3": "Desativar o controle remoto?",
   "6066693d4bd53250": "Only control other computers",
   "606a5e428d8689d7": "Comportamento de mensagens de acompanhamento",
   "6073fdce618424d0": "Falha ao copiar o SHA do commit para a área de transferência.",
@@ -17355,7 +17354,6 @@
   "ac1779e153e2402e": "Sem uso",
   "ac182180a73ea10e": "Ordenar e filtrar",
   "ac242b57dbfa5259": "Gerenciar tarefas agendadas",
-  "ac245c4960cbf7c3": "Os dispositivos que usam este computador serão desconectados. Este computador permanece conectado à sua conta.",
   "ac28bbb4be426483": [["item"], " voltou ao seu lugar."],
   "ac298836b1483a1a": [
     "Confirme no",
@@ -19197,6 +19195,7 @@
   "bdad1a43dd00bd8f": "Alterações",
   "bdb2a098bca0bcd6": "Detalhes da issue",
   "bdb2f1444e74c895": "Vincular a issue a uma thread",
+  "bdbb20fd9fb37108": "Para usá-lo novamente, ative o controle remoto naquele computador.",
   "bdbb9f9945e2b8cf": "Sair da tela cheia",
   "bdcdd717b7d6bdb4": "Comando de remoção",
   "bdce0ad68690fdc1": "Lê o histórico de sessões e o login para associar os limites à sua conta e consultar na Anthropic seus créditos de redefinição.",
@@ -21157,7 +21156,6 @@
     "? Os workflows que ele define não poderão mais ser iniciados."
   ],
   "d06cdbf2d15062e4": "Escolha um horário.",
-  "d07123b1c3107dc0": "Desativar o controle remoto dele",
   "d07e2b7e8fb4477a": "Não foi possível carregar o arquivo. Reconecte e tente novamente.",
   "d08ccb18ce9f350f": "A conexão HTTP do ambiente não está pronta.",
   "d09775b3946ffc98": "Assembly",
@@ -24107,6 +24105,7 @@
       "v": "v"
     }
   ],
+  "ecfa30f61a8ca42f": "Seus dispositivos podem usar este computador. Depois de desativado, você só poderá reativá-lo naquele computador.",
   "ed0208352abc7ead": "Aplicar fonte",
   "ed11c79aa6b8865d": "Exibição do esforço",
   "ed16b7112186fcee": "Encontrados nos seus agentes",

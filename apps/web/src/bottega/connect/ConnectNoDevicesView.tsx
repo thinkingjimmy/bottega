@@ -47,6 +47,7 @@ export function ConnectNoDevicesView({
             unavailableReason={account.hostDenial}
             onTurnOn={() => void account.turnOnRemoteControl()}
             onTurnOff={account.turnOffRemoteControl}
+            pending={account.remoteControlPending}
             hostControllerOnly={controllerOnly}
           />
         </div>

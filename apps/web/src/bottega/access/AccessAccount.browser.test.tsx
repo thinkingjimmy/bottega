@@ -245,6 +245,33 @@ it("turnOffRemoteControl calls the relay, then the host sync, then refreshes", a
   account.signedIn = false;
 });
 
+it("remoteControlPending names the requested operation while it runs and clears after", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  let finishRelay: (result: unknown) => void = () => {};
+  account.turnOff.mockImplementation(async () => {
+    account.events.push("relay");
+    return await new Promise((resolve) => {
+      finishRelay = resolve;
+    });
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  expect(view().remoteControlPending).toBeNull();
+  let outcome!: Promise<boolean>;
+  await act(async () => {
+    outcome = view().turnOffRemoteControl();
+    await Promise.resolve();
+  });
+  expect(view().remoteControlPending).toBe("off");
+  finishRelay({ _tag: "Success", value: { ok: true } });
+  await act(() => outcome);
+  expect(view().remoteControlPending).toBeNull();
+  account.signedIn = false;
+});
+
 it("a relay failure stops before the host sync and leaves the account card clean", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
