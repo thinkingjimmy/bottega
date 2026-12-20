@@ -13,6 +13,7 @@ import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import { QRCodeSvg } from "~/components/ui/qr-code";
 import { ConnectAccountCard } from "./ConnectAccountCard";
 import { ConnectGuide } from "./ConnectGuide";
+import { isViewerComputer } from "./connectOnboarding.logic";
 
 export function ConnectNoDevicesView({
   host,
@@ -29,19 +30,20 @@ export function ConnectNoDevicesView({
       : (host.account.label ?? account.email ?? account.name);
 
   // bottega: the guide starts at "this computer is ready", so it needs a computer that this
-  // account can switch. Hosted web has no primary environment, and a computer of another
-  // account is not the viewer's to share.
-  const showGuide =
-    host.environmentId !== null &&
-    account.signedIn &&
-    (host.account.id === null || host.account.viewerMatches);
+  // account can share.
+  const showGuide = isViewerComputer({
+    hostEnvironmentId: host.environmentId,
+    signedIn: account.signedIn,
+    hostAccountId: host.account.id,
+    viewerMatchesHost: host.account.viewerMatches,
+  });
 
   return (
     <>
       <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
       {showGuide ? (
-        <ConnectGuide email={email} controllerOnly={controllerOnly} />
+        <ConnectGuide />
       ) : (
         <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
           <div className="flex size-[116px] shrink-0 items-center justify-center rounded-xl border border-border/70 bg-white p-2.5">

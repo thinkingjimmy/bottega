@@ -1,14 +1,37 @@
 /**
- * [INPUT]: This computer's remote control reading, the Connect device list, the account id, and the record of hints this client already showed.
- * [OUTPUT]: The state of the guide's first step, whether a computer can be opened from here, the one-time hint that is due, and the stored record of shown hints.
+ * [INPUT]: This computer's host and remote control readings, the Connect device list, the computers that can be opened, the account id, and the record of hints this client already showed.
+ * [OUTPUT]: Whether this computer is the viewer's to share, the state of the guide's first step, whether a computer can be opened from here, the one-time hint that is due and whether it still applies, and the stored record of shown hints.
  * [POS]: Pure onboarding model of the Connect page: the three-step guide and its two one-time hints.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { availableScratchWorkspaceRoot } from "@t3tools/client-runtime/operations/projects";
+import type { EnvironmentId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
-import { type ConnectDeviceItem, isConnectPeerActive } from "./connectDevices.logic";
+import {
+  canConnectOutgoing,
+  type ConnectDeviceItem,
+  isConnectPeerActive,
+} from "./connectDevices.logic";
+
+/**
+ * True when this app runs on a computer that the signed-in account can share. Hosted web has no
+ * computer, and a computer linked to another account is not the viewer's. The guide and the
+ * hints are about this computer, so they need it.
+ */
+export function isViewerComputer(input: {
+  readonly hostEnvironmentId: EnvironmentId | null;
+  readonly signedIn: boolean;
+  readonly hostAccountId: string | null;
+  readonly viewerMatchesHost: boolean;
+}): boolean {
+  return (
+    input.hostEnvironmentId !== null &&
+    input.signedIn &&
+    (input.hostAccountId === null || input.viewerMatchesHost)
+  );
+}
 
 /**
  * "ready": remote control is on, so the step is done and the phone steps are next.
@@ -20,25 +43,31 @@ export type ConnectGuideFirstStep = "ready" | "turning-on" | "off";
 export function resolveConnectGuideFirstStep(input: {
   readonly remoteControlOn: boolean;
   readonly remoteControlPending: "on" | "off" | null;
-  readonly controllerOnly: boolean;
 }): ConnectGuideFirstStep {
-  // A controller-only computer cannot be used from another device, whatever its link says.
-  if (input.controllerOnly) return "off";
   if (input.remoteControlPending === "on") return "turning-on";
   return input.remoteControlOn ? "ready" : "off";
 }
 
 /**
- * True when this client can start work on the computer right now: it holds a live, compatible
- * connection to it, and the computer offers a place to start without a project.
+ * True when this client can start work on the computer right now: it may operate it, it has a
+ * usable route of its own to it and a live, compatible connection, and the computer offers a
+ * place to start without a project.
  */
 export function canOpenConnectComputer(
-  device: Pick<ConnectDeviceItem, "role" | "environmentId" | "compatible" | "environment">,
+  device: Pick<
+    ConnectDeviceItem,
+    "role" | "compatible" | "environment" | "discovered" | "relayManaged"
+  >,
+  access: {
+    readonly hasAccountSession: boolean;
+    /** This client's session on that computer may start threads there. */
+    readonly canOperate: boolean;
+  },
 ): boolean {
   return (
-    (device.role === "computer" || device.role === "server") &&
-    device.environmentId !== null &&
+    access.canOperate &&
     device.compatible &&
+    canConnectOutgoing(device, { hasAccountSession: access.hasAccountSession }) &&
     availableScratchWorkspaceRoot(
       device.environment?.connection.phase,
       device.environment?.serverConfig,
@@ -61,56 +90,51 @@ export const EMPTY_CONNECT_ONBOARDING_HINTS_STATE: ConnectOnboardingHintsState =
   secondComputerAccounts: [],
 };
 
-export type ConnectOnboardingHint =
-  | {
-      readonly kind: "device-connected";
-      readonly deviceId: string;
-      readonly deviceName: string;
-      readonly deviceRole: "phone" | "tablet";
-    }
-  | {
-      readonly kind: "second-computer";
-      readonly computerId: string;
-      readonly computerName: string;
-    };
+export interface ConnectOnboardingHint {
+  /**
+   * "device-connected": the first phone or tablet uses this computer.
+   * "second-computer": this computer can use another computer of the account.
+   */
+  readonly kind: "device-connected" | "second-computer";
+  /** The device the hint is about; the hint reads its name from the device as it is now. */
+  readonly deviceId: string;
+}
+
+/** True while the device is what the hint says: a connected phone or tablet, or a computer with remote control on that can be opened. */
+export function connectOnboardingHintApplies(
+  kind: ConnectOnboardingHint["kind"],
+  peer: ConnectDeviceItem,
+  openableComputerIds: ReadonlySet<string>,
+): boolean {
+  return kind === "device-connected"
+    ? (peer.role === "phone" || peer.role === "tablet") && isConnectPeerActive(peer)
+    : peer.remoteControl === "on" && openableComputerIds.has(peer.id);
+}
 
 /**
- * The hint that is due for this account on this client, or null.
- * - Remote control on: the first phone or tablet that is connected.
- * - Remote control off: the first other computer with remote control on that can be opened from
- *   here. This is the second computer of an account: it needs no guide, only the way in.
+ * The hint that is due for this account on this client: with remote control on, the first
+ * connected phone or tablet; with it off, the first computer that can be opened from here.
+ * A hint is recorded once it is due, so nothing is due while the reading is not settled.
  */
 export function resolveConnectOnboardingHint(input: {
-  readonly accountId: string | null;
-  readonly remoteControlOn: boolean;
+  readonly accountId: string;
+  /** Null while a remote control operation is pending or this computer's link state has not loaded. */
+  readonly remoteControl: "on" | "off" | null;
   readonly peers: ReadonlyArray<ConnectDeviceItem>;
+  readonly openableComputerIds: ReadonlySet<string>;
   readonly shown: ConnectOnboardingHintsState;
 }): ConnectOnboardingHint | null {
-  const { accountId } = input;
-  if (accountId === null) return null;
-
-  if (input.remoteControlOn) {
-    if (input.shown.deviceConnectedAccounts.includes(accountId)) return null;
-    for (const peer of input.peers) {
-      if ((peer.role === "phone" || peer.role === "tablet") && isConnectPeerActive(peer)) {
-        return {
-          kind: "device-connected",
-          deviceId: peer.id,
-          deviceName: peer.name,
-          deviceRole: peer.role,
-        };
-      }
-    }
-    return null;
-  }
-
-  if (input.shown.secondComputerAccounts.includes(accountId)) return null;
-  const computer = input.peers.find(
-    (peer) => peer.remoteControl === "on" && canOpenConnectComputer(peer),
+  if (input.remoteControl === null) return null;
+  const kind = input.remoteControl === "on" ? "device-connected" : "second-computer";
+  const shownAccounts =
+    kind === "device-connected"
+      ? input.shown.deviceConnectedAccounts
+      : input.shown.secondComputerAccounts;
+  if (shownAccounts.includes(input.accountId)) return null;
+  const device = input.peers.find((peer) =>
+    connectOnboardingHintApplies(kind, peer, input.openableComputerIds),
   );
-  return computer
-    ? { kind: "second-computer", computerId: computer.id, computerName: computer.name }
-    : null;
+  return device ? { kind, deviceId: device.id } : null;
 }
 
 export function markConnectOnboardingHintShown(

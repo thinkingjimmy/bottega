@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The pure onboarding model of the Connect page.
- * [OUTPUT]: Unit tests for the guide's first step, the Open eligibility of a computer, and which one-time hint is due and when it stops.
+ * [OUTPUT]: Unit tests for whose computer the guide and hints are about, the guide's first step, the Open eligibility of a computer, and which one-time hint is due, while it applies, and when it stops.
  * [POS]: Regression tests for connectOnboarding.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,9 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ConnectDeviceItem } from "./connectDevices.logic";
 import {
   canOpenConnectComputer,
+  connectOnboardingHintApplies,
   EMPTY_CONNECT_ONBOARDING_HINTS_STATE,
+  isViewerComputer,
   markConnectOnboardingHintShown,
   resolveConnectGuideFirstStep,
   resolveConnectOnboardingHint,
@@ -52,15 +54,37 @@ function makeComputer(
   overrides?: Partial<ConnectDeviceItem> & {
     readonly phase?: string;
     readonly scratchWorkspaceRoot?: string | null;
+    /** "relay" is reached through the account; "direct" is a route of this client's own. */
+    readonly route?: "relay" | "direct";
   },
 ) {
-  const { phase = "connected", scratchWorkspaceRoot = "/home/scratch", ...rest } = overrides ?? {};
+  const {
+    phase = "connected",
+    scratchWorkspaceRoot = "/home/scratch",
+    route = "relay",
+    ...rest
+  } = overrides ?? {};
+  const environmentId = EnvironmentId.make(id);
   return makeDevice({
     id,
     name: "MacBook Pro",
-    environmentId: EnvironmentId.make(id),
+    environmentId,
+    relayManaged: route === "relay",
     environment: {
-      environmentId: EnvironmentId.make(id),
+      environmentId,
+      relayManaged: route === "relay",
+      entry: {
+        enabled: true,
+        target:
+          route === "relay"
+            ? { _tag: "RelayConnectionTarget", environmentId, label: "MacBook Pro" }
+            : {
+                _tag: "BearerConnectionTarget",
+                environmentId,
+                connectionId: `lan-${id}`,
+                label: "MacBook Pro",
+              },
+      },
       connection: { phase },
       serverConfig: scratchWorkspaceRoot === null ? {} : { scratchWorkspaceRoot },
     } as never,
@@ -71,23 +95,36 @@ function makeComputer(
 
 const iphone = makeDevice({ id: "iphone", role: "phone", name: "iPhone", direction: "incoming" });
 const ipad = makeDevice({ id: "ipad", role: "tablet", name: "iPad", direction: "incoming" });
+const NONE: ReadonlySet<string> = new Set();
+
+describe("isViewerComputer", () => {
+  it.each([
+    { name: "linked to the viewer", hostAccountId: "acct_1", viewerMatchesHost: true, is: true },
+    { name: "not linked yet", hostAccountId: null, viewerMatchesHost: false, is: true },
+    { name: "linked to another account", hostAccountId: "acct_2", viewerMatchesHost: false },
+    { name: "hosted web, no computer", hostEnvironmentId: null, hostAccountId: null },
+    { name: "app signed out", signedIn: false, hostAccountId: "acct_1" },
+  ])("$name", ({ name: _name, is = false, ...overrides }) => {
+    expect(
+      isViewerComputer({
+        hostEnvironmentId: EnvironmentId.make("host"),
+        signedIn: true,
+        viewerMatchesHost: false,
+        ...overrides,
+      }),
+    ).toBe(is);
+  });
+});
 
 describe("resolveConnectGuideFirstStep", () => {
   it.each([
-    { remoteControlOn: true, remoteControlPending: null, controllerOnly: false, step: "ready" },
-    { remoteControlOn: false, remoteControlPending: null, controllerOnly: false, step: "off" },
+    { remoteControlOn: true, remoteControlPending: null, step: "ready" },
+    { remoteControlOn: false, remoteControlPending: null, step: "off" },
     // The account reads "on" as soon as the user asks; the step is done only when it holds.
-    {
-      remoteControlOn: true,
-      remoteControlPending: "on",
-      controllerOnly: false,
-      step: "turning-on",
-    },
-    { remoteControlOn: false, remoteControlPending: "off", controllerOnly: false, step: "off" },
-    // A controller-only computer cannot be used from a phone, even with a link that reads on.
-    { remoteControlOn: true, remoteControlPending: null, controllerOnly: true, step: "off" },
+    { remoteControlOn: true, remoteControlPending: "on", step: "turning-on" },
+    { remoteControlOn: false, remoteControlPending: "off", step: "off" },
   ] as const)(
-    "on=$remoteControlOn pending=$remoteControlPending controllerOnly=$controllerOnly is $step",
+    "on=$remoteControlOn pending=$remoteControlPending is $step",
     ({ step, ...input }) => {
       expect(resolveConnectGuideFirstStep(input)).toBe(step);
     },
@@ -95,40 +132,60 @@ describe("resolveConnectGuideFirstStep", () => {
 });
 
 describe("canOpenConnectComputer", () => {
-  it("needs a live, compatible connection to a computer that can start without a project", () => {
-    expect(canOpenConnectComputer(makeComputer("mbp"))).toBe(true);
-    expect(canOpenConnectComputer(makeComputer("mbp", { role: "server" }))).toBe(true);
+  const access = { hasAccountSession: true, canOperate: true };
 
-    expect(canOpenConnectComputer(makeComputer("mbp", { phase: "reconnecting" }))).toBe(false);
-    expect(canOpenConnectComputer(makeComputer("mbp", { compatible: false }))).toBe(false);
+  it("needs permission to operate, a usable route, a live compatible connection, and a place to start without a project", () => {
+    expect(canOpenConnectComputer(makeComputer("mbp"), access)).toBe(true);
+    expect(canOpenConnectComputer(makeComputer("mbp", { role: "server" }), access)).toBe(true);
+
+    // A read-only session has the same connection, but the server refuses to start a thread.
+    expect(canOpenConnectComputer(makeComputer("mbp"), { ...access, canOperate: false })).toBe(
+      false,
+    );
+    // A computer reached through the account needs the account session; a route of this
+    // client's own does not.
+    const signedOut = { ...access, hasAccountSession: false };
+    expect(canOpenConnectComputer(makeComputer("mbp"), signedOut)).toBe(false);
+    expect(canOpenConnectComputer(makeComputer("mbp", { route: "direct" }), signedOut)).toBe(true);
+
+    expect(canOpenConnectComputer(makeComputer("mbp", { phase: "reconnecting" }), access)).toBe(
+      false,
+    );
+    expect(canOpenConnectComputer(makeComputer("mbp", { compatible: false }), access)).toBe(false);
     // An older server offers no place to start without a project.
-    expect(canOpenConnectComputer(makeComputer("mbp", { scratchWorkspaceRoot: null }))).toBe(false);
+    expect(
+      canOpenConnectComputer(makeComputer("mbp", { scratchWorkspaceRoot: null }), access),
+    ).toBe(false);
     // Listed on the account, but this client holds no connection to it.
-    expect(canOpenConnectComputer(makeComputer("mbp", { environment: null }))).toBe(false);
-    expect(canOpenConnectComputer(iphone)).toBe(false);
+    expect(canOpenConnectComputer(makeComputer("mbp", { environment: null }), access)).toBe(false);
+    expect(canOpenConnectComputer(iphone, access)).toBe(false);
   });
 });
 
 describe("resolveConnectOnboardingHint", () => {
+  const mbp = makeComputer("mbp");
   const base = {
     accountId: "acct_1",
-    remoteControlOn: true,
+    remoteControl: "on" as "on" | "off" | null,
     peers: [iphone],
+    openableComputerIds: NONE,
     shown: EMPTY_CONNECT_ONBOARDING_HINTS_STATE,
+  };
+  const second = {
+    ...base,
+    remoteControl: "off" as const,
+    peers: [iphone, mbp],
+    openableComputerIds: new Set(["mbp"]),
   };
 
   it("announces the first connected phone or tablet while this computer's remote control is on", () => {
     expect(resolveConnectOnboardingHint(base)).toEqual({
       kind: "device-connected",
       deviceId: "iphone",
-      deviceName: "iPhone",
-      deviceRole: "phone",
     });
-    expect(resolveConnectOnboardingHint({ ...base, peers: [makeComputer("mbp"), ipad] })).toEqual({
+    expect(resolveConnectOnboardingHint({ ...base, peers: [mbp, ipad] })).toEqual({
       kind: "device-connected",
       deviceId: "ipad",
-      deviceName: "iPad",
-      deviceRole: "tablet",
     });
 
     // A phone that is not connected right now is not "connected".
@@ -139,35 +196,42 @@ describe("resolveConnectOnboardingHint", () => {
       }),
     ).toBeNull();
     // Another computer alone is not the phone the guide asked for.
-    expect(resolveConnectOnboardingHint({ ...base, peers: [makeComputer("mbp")] })).toBeNull();
-    expect(resolveConnectOnboardingHint({ ...base, accountId: null })).toBeNull();
+    expect(
+      resolveConnectOnboardingHint({ ...second, remoteControl: "on", peers: [mbp] }),
+    ).toBeNull();
   });
 
   it("tells a computer with remote control off that it can use another computer of the account", () => {
-    const second = { ...base, remoteControlOn: false, peers: [iphone, makeComputer("mbp")] };
     expect(resolveConnectOnboardingHint(second)).toEqual({
       kind: "second-computer",
-      computerId: "mbp",
-      computerName: "MacBook Pro",
+      deviceId: "mbp",
     });
 
-    // The other computer must have remote control on and be reachable from here.
+    // The other computer must have remote control on and be one that can be opened from here.
     expect(
-      resolveConnectOnboardingHint({
-        ...second,
-        peers: [makeComputer("mbp", { remoteControl: "off" })],
-      }),
+      resolveConnectOnboardingHint({ ...second, peers: [{ ...mbp, remoteControl: "off" }] }),
     ).toBeNull();
+    expect(resolveConnectOnboardingHint({ ...second, openableComputerIds: NONE })).toBeNull();
+  });
+
+  // A hint is recorded once it is due. A turn-off that fails returns to on, and a link state
+  // that has not loaded reads off, so neither may use up the second-computer hint.
+  it("announces nothing while this computer's remote control reading is not settled", () => {
+    expect(resolveConnectOnboardingHint({ ...second, remoteControl: null })).toBeNull();
+    expect(resolveConnectOnboardingHint({ ...base, remoteControl: null })).toBeNull();
+  });
+
+  it("stops applying when the phone disconnects or the computer can no longer be opened", () => {
+    expect(connectOnboardingHintApplies("device-connected", iphone, NONE)).toBe(true);
     expect(
-      resolveConnectOnboardingHint({
-        ...second,
-        peers: [makeComputer("mbp", { phase: "connecting" })],
-      }),
-    ).toBeNull();
-    // While this computer's remote control is on, another computer needs no announcement.
-    expect(
-      resolveConnectOnboardingHint({ ...second, remoteControlOn: true, peers: [second.peers[1]!] }),
-    ).toBeNull();
+      connectOnboardingHintApplies(
+        "device-connected",
+        { ...iphone, status: "offline", online: false },
+        NONE,
+      ),
+    ).toBe(false);
+    expect(connectOnboardingHintApplies("second-computer", mbp, new Set(["mbp"]))).toBe(true);
+    expect(connectOnboardingHintApplies("second-computer", mbp, NONE)).toBe(false);
   });
 
   it("shows each hint once for an account and keeps the two hints and other accounts apart", () => {
@@ -181,7 +245,6 @@ describe("resolveConnectOnboardingHint", () => {
       resolveConnectOnboardingHint({ ...base, accountId: "acct_2", shown: afterDevice })?.kind,
     ).toBe("device-connected");
 
-    const second = { ...base, remoteControlOn: false, peers: [makeComputer("mbp")] };
     expect(resolveConnectOnboardingHint({ ...second, shown: afterDevice })?.kind).toBe(
       "second-computer",
     );

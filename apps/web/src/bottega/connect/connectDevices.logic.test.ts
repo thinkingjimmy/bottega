@@ -34,6 +34,7 @@ import {
   resolveOutgoingUnavailableReason,
   resolveSidebarConnectCardMode,
   resolveSidebarConnectedDeviceCount,
+  retainAccountComputersListed,
   showsRemoteControlOff,
   type ConnectDeviceItem,
 } from "./connectDevices.logic";
@@ -111,7 +112,7 @@ describe("resolveConnectStage", () => {
         signedIn: false,
         hostLinked: false,
         peerCount: 0,
-        hostRemoteControlOff: false,
+        thisComputerReadsOff: false,
         accountComputersListed: true,
       }),
     ).toBe("signed-out");
@@ -120,7 +121,7 @@ describe("resolveConnectStage", () => {
         signedIn: true,
         hostLinked: true,
         peerCount: 0,
-        hostRemoteControlOff: false,
+        thisComputerReadsOff: false,
         accountComputersListed: true,
       }),
     ).toBe("no-devices");
@@ -129,30 +130,49 @@ describe("resolveConnectStage", () => {
         signedIn: true,
         hostLinked: true,
         peerCount: 1,
-        hostRemoteControlOff: false,
+        thisComputerReadsOff: false,
         accountComputersListed: true,
       }),
     ).toBe("connected");
   });
 
-  // bottega: the guide tells an off computer to turn remote control on, which is wrong for a
-  // second computer; the two are told apart only once the account's computers are listed.
-  it("shows an off computer with zero peers the guide only once the account's computers are listed", () => {
-    const offWithZeroPeers = {
-      signedIn: true,
-      hostLinked: true,
-      peerCount: 0,
-      hostRemoteControlOff: true,
-    };
-    expect(resolveConnectStage({ ...offWithZeroPeers, accountComputersListed: false })).toBe(
-      "connected",
-    );
-    expect(resolveConnectStage({ ...offWithZeroPeers, accountComputersListed: true })).toBe(
-      "no-devices",
-    );
-    expect(
-      resolveConnectStage({ ...offWithZeroPeers, peerCount: 1, accountComputersListed: true }),
-    ).toBe("connected");
+  // bottega: the guide tells a computer that reads off to turn remote control on, which is wrong
+  // for a second computer; the two are told apart only once the account's computers are listed.
+  it.each([
+    { name: "linked and off", hostLinked: true },
+    { name: "not linked yet, or its link state still loading", hostLinked: false },
+  ])(
+    "shows a computer that reads off ($name) the guide only once the account's computers are listed",
+    ({ hostLinked }) => {
+      const readsOffWithZeroPeers = {
+        signedIn: true,
+        hostLinked,
+        peerCount: 0,
+        thisComputerReadsOff: true,
+      };
+      expect(resolveConnectStage({ ...readsOffWithZeroPeers, accountComputersListed: false })).toBe(
+        "connected",
+      );
+      expect(resolveConnectStage({ ...readsOffWithZeroPeers, accountComputersListed: true })).toBe(
+        "no-devices",
+      );
+      expect(
+        resolveConnectStage({
+          ...readsOffWithZeroPeers,
+          peerCount: 1,
+          accountComputersListed: true,
+        }),
+      ).toBe("connected");
+    },
+  );
+
+  it("keeps the loaded account list as the answer while a refresh has cleared it", () => {
+    expect(retainAccountComputersListed(false, { listed: true, refreshing: false })).toBe(true);
+    // Every refresh starts by clearing the list; the page must not fall back to "not listed".
+    expect(retainAccountComputersListed(true, { listed: false, refreshing: true })).toBe(true);
+    expect(retainAccountComputersListed(false, { listed: false, refreshing: true })).toBe(false);
+    // A refresh that ended without a list (offline, an error, another account) is not an answer.
+    expect(retainAccountComputersListed(true, { listed: false, refreshing: false })).toBe(false);
   });
 });
 

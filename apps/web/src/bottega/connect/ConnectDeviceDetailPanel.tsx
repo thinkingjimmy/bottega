@@ -53,7 +53,6 @@ import {
   type ConnectOutgoingUnavailableReason,
   showsRemoteControlOff,
 } from "./connectDevices.logic";
-import { canOpenConnectComputer } from "./connectOnboarding.logic";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
 
@@ -384,7 +383,7 @@ export function ConnectDeviceDetailPanel({
   readonly onTurnOffDeviceRemoteControl?:
     | ((device: ConnectDeviceItem) => Promise<RemoteControlTurnOffResult>)
     | undefined;
-  /** Starts work on another computer from this one; the button shows only while that can work. */
+  /** Starts work on another computer from this one; present only while this computer can open it. */
   readonly onOpenDevice?: ((device: ConnectDeviceItem) => void) | undefined;
 }) {
   const gt = useGT();
@@ -681,7 +680,7 @@ export function ConnectDeviceDetailPanel({
 
         {/* Another computer this computer can use right now: start work on it from here. An
             offered update keeps the one filled button of the header. */}
-        {onOpenDevice && canOpenConnectComputer(device) ? (
+        {onOpenDevice ? (
           <Button
             size="sm"
             variant={showUpdateButton ? "outline" : "default"}

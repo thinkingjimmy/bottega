@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Finalized desktop Connect UI components (Signed-Out B3, Unified Map/List, Detail Panel, Advanced).
- * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, the guide's first step, the one-time onboarding hint, Advanced load balancing disclosure, and PRD §8.6 copy rules.
+ * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, the one-time onboarding hint, Advanced load balancing disclosure, and PRD §8.6 copy rules.
  * [POS]: Component-level browser regression suite for the redesigned Connect experience.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -1448,7 +1448,7 @@ describe("slice B2 computer cards", () => {
   });
 });
 
-describe("no-devices guide and standalone controller-only row", () => {
+describe("no-devices remote control row and standalone controller-only row", () => {
   const noDevicesHost = {
     environmentId: EnvironmentId.make("host"),
     canWriteSettings: true,
@@ -1469,39 +1469,26 @@ describe("no-devices guide and standalone controller-only row", () => {
     },
   } as unknown as SharingHost;
 
-  it("zero peers: the guide's first step turns remote control off and on in one click, with no confirmation", async () => {
+  it("zero peers: the Remote control switch calls the handler in one click, with no confirmation", async () => {
     accountMock.signedIn = true;
     accountMock.remoteControlOn = true;
     accountMock.busy = false;
     accountMock.hostDenial = null;
     accountMock.turnOffRemoteControl = vi.fn(async () => ({ ok: true as const }));
-    accountMock.turnOnRemoteControl = vi.fn(async () => {});
     try {
-      {
-        await using screen = await render(
-          <ConnectNoDevicesView host={noDevicesHost} controllerOnly={false} />,
-        );
-
-        const rowSwitch = screen.getByRole("switch", { name: "Remote control" });
-        await expect.element(rowSwitch).toBeVisible();
-        await rowSwitch.click();
-        await vi.waitFor(() => {
-          expect(accountMock.turnOffRemoteControl).toHaveBeenCalledOnce();
-        });
-        expect(screen.getByRole("alertdialog").query()).toBeNull();
-      }
-
-      // Off: the first step is the thing to do, and its switch is the action.
-      accountMock.remoteControlOn = false;
       await using screen = await render(
         <ConnectNoDevicesView host={noDevicesHost} controllerOnly={false} />,
       );
-      await screen.getByRole("switch", { name: "Remote control" }).click();
-      expect(accountMock.turnOnRemoteControl).toHaveBeenCalledOnce();
+
+      const rowSwitch = screen.getByRole("switch", { name: "Remote control" });
+      await expect.element(rowSwitch).toBeVisible();
+      await rowSwitch.click();
+      await vi.waitFor(() => {
+        expect(accountMock.turnOffRemoteControl).toHaveBeenCalledOnce();
+      });
       expect(screen.getByRole("alertdialog").query()).toBeNull();
     } finally {
       accountMock.signedIn = false;
-      accountMock.remoteControlOn = true;
     }
   });
 
@@ -1536,41 +1523,35 @@ describe("no-devices guide and standalone controller-only row", () => {
 });
 
 describe("onboarding hint", () => {
-  it("offers a second computer the Open action once, and stays quiet on the next visit", async () => {
+  it("shows once for each account, and only while its device is connected", async () => {
     removeLocalStorageItem(CONNECT_ONBOARDING_HINTS_STORAGE_KEY);
-    const macBookPro: ConnectDeviceItem = {
-      ...macMiniDevice,
-      id: "mbp",
-      name: "MacBook Pro",
-      updateVersion: null,
-      remoteControl: "on",
-      environmentId: EnvironmentId.make("mbp"),
-      environment: {
-        environmentId: EnvironmentId.make("mbp"),
-        connection: { phase: "connected" },
-        serverConfig: { scratchWorkspaceRoot: "/home/scratch" },
-      } as never,
-    };
-    const onOpenComputer = vi.fn();
-    const notice = () => (
+    const notice = (accountId: string, phone: ConnectDeviceItem = iphoneDevice) => (
       <ConnectOnboardingNotice
-        accountId="acct_1"
-        remoteControlOn={false}
-        peers={[macBookPro]}
-        onOpenComputer={onOpenComputer}
+        accountId={accountId}
+        remoteControl="on"
+        peers={[phone]}
+        openableComputerIds={new Set()}
+        onOpenComputer={vi.fn()}
       />
     );
+    await using screen = await render(notice("acct_1"));
+    const hint = screen.getByRole("status");
+    await expect.element(hint).toBeVisible();
+    await screen.getByRole("button").click();
+    await expect.element(hint).not.toBeInTheDocument();
 
-    {
-      await using screen = await render(notice());
-      await expect
-        .element(screen.getByText("This computer can use MacBook Pro now."))
-        .toBeVisible();
-      await screen.getByRole("button", { name: "Open MacBook Pro" }).click();
-      expect(onOpenComputer).toHaveBeenCalledWith(macBookPro);
-    }
+    // Another account on the same page gets its own hint: the closed one does not carry over.
+    await screen.rerender(notice("acct_2"));
+    await expect.element(hint).toBeVisible();
 
-    await using screen = await render(notice());
-    expect(screen.getByRole("status").query()).toBeNull();
+    // The hint follows its device: it goes when the phone disconnects and does not come back.
+    await screen.rerender(notice("acct_2", { ...iphoneDevice, status: "offline", online: false }));
+    await expect.element(hint).not.toBeInTheDocument();
+    await screen.rerender(notice("acct_2"));
+    expect(hint.query()).toBeNull();
+
+    // The first account's hint was recorded when it showed.
+    await screen.rerender(notice("acct_1"));
+    expect(hint.query()).toBeNull();
   });
 });

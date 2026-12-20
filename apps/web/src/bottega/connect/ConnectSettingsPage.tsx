@@ -35,6 +35,7 @@ import {
   AuthAccessReadScope,
   AuthAccessWriteScope,
   type AuthMcpClientAccess,
+  AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
   type AuthSessionId,
   type EnvironmentId,
@@ -107,6 +108,7 @@ import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage, type ConnectViewMode } from "./ConnectDeviceMap";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
+import { ConnectHostWslSection } from "./ConnectHostWslSection";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
 import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
@@ -120,8 +122,10 @@ import {
   overlayPeerTurnedOffRemoteControl,
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
+  retainAccountComputersListed,
   showsRemoteControlOff,
 } from "./connectDevices.logic";
+import { canOpenConnectComputer, isViewerComputer } from "./connectOnboarding.logic";
 
 const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
 const connectDelegationAccessAtom = environmentAtomList(
@@ -265,12 +269,29 @@ export function ConnectSettingsPage() {
     incompleteDevices: incompleteSignOutDevices,
   });
 
+  // bottega: the guide and the one-time hints are about this computer, so they need one that
+  // the signed-in account can share.
+  const viewerComputer = isViewerComputer({
+    hostEnvironmentId: host.environmentId,
+    signedIn: account.signedIn,
+    hostAccountId: host.account.id,
+    viewerMatchesHost: host.account.viewerMatches,
+  });
+  const [accountComputersListed, setAccountComputersListed] = useState(discovery.listed);
+  const nextAccountComputersListed = retainAccountComputersListed(
+    accountComputersListed,
+    discovery,
+  );
+  if (nextAccountComputersListed !== accountComputersListed) {
+    setAccountComputersListed(nextAccountComputersListed);
+  }
+
   const stage = resolveConnectStage({
     signedIn: account.signedIn,
     hostLinked: host.account.id !== null,
     peerCount: peers.length,
-    hostRemoteControlOff,
-    accountComputersListed: discovery.listed,
+    thisComputerReadsOff: viewerComputer && !account.remoteControlOn,
+    accountComputersListed,
   });
 
   const [userViewMode, setUserViewMode] = useState<ConnectViewMode | null>(null);
@@ -318,6 +339,21 @@ export function ConnectSettingsPage() {
   );
   const readablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthAccessReadScope);
   const writablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthAccessWriteScope);
+  // bottega: "Open" starts a thread on the computer, which its server allows only to a session
+  // that may operate it.
+  const operablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthOrchestrationOperateScope);
+  const hasAccountSession = account.signedIn && account.signInStatus === "ready";
+  const openableComputerIds = new Set(
+    peers.flatMap((peer) =>
+      peer.environmentId !== null &&
+      canOpenConnectComputer(peer, {
+        hasAccountSession,
+        canOperate: operablePeerIds.has(peer.environmentId),
+      })
+        ? [peer.id]
+        : [],
+    ),
+  );
 
   const hostOffersLinks = primaryId !== null && offersLinkedEnvironments(hostConfig);
   const selectedPeerOffersLinks =
@@ -557,7 +593,6 @@ export function ConnectSettingsPage() {
           ? "interrupted"
           : "failed";
 
-    const hasAccountSession = account.signedIn && account.signInStatus === "ready";
     const outcome = await executeConnectDirectionChange({
       device,
       nextDirection,
@@ -1129,7 +1164,6 @@ export function ConnectSettingsPage() {
   const showControllerOnlyToggle =
     typeof window.desktopBridge?.setLocalEnvironmentEnabled === "function";
 
-  const hasAccountSession = account.signedIn && account.signInStatus === "ready";
   const discoveryErrorObj = Option.getOrNull(discovery.error);
   const discoveryError = discoveryErrorObj
     ? (thrownErrorMessage(discoveryErrorObj, m) ?? discoveryErrorObj.message)
@@ -1162,6 +1196,19 @@ export function ConnectSettingsPage() {
       </p>
     </div>
   );
+
+  const moreSettings =
+    primaryId !== null ? (
+      <ConnectMoreSettings
+        host={host}
+        loadBalancingEnvironments={loadBalancingEnvironments}
+        onToggleControllerOnly={handleToggleControllerOnly}
+      />
+    ) : showControllerOnlyToggle ? (
+      <div className="rounded-xl border border-border bg-card">
+        <ConnectControllerOnlyRow onToggleControllerOnly={handleToggleControllerOnly} />
+      </div>
+    ) : null;
 
   if (connectPolicyDenial) {
     return (
@@ -1209,7 +1256,16 @@ export function ConnectSettingsPage() {
       ) : stage === "no-devices" ? (
         <>
           <ConnectNoDevicesView host={host} controllerOnly={controllerOnly} />
-          {showControllerOnlyToggle ? (
+          {hostRemoteControlOff ? (
+            // bottega: a linked computer with remote control off had its own card and the
+            // settings below it before it got the guide; what only they offer stays here.
+            <>
+              <div className="overflow-hidden rounded-xl border border-border bg-card empty:hidden [&>div]:border-t-0">
+                <ConnectHostWslSection />
+              </div>
+              {moreSettings}
+            </>
+          ) : showControllerOnlyToggle ? (
             <div className="rounded-xl border border-border bg-card">
               <ConnectControllerOnlyRow onToggleControllerOnly={handleToggleControllerOnly} />
             </div>
@@ -1220,9 +1276,18 @@ export function ConnectSettingsPage() {
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
           <ConnectOnboardingNotice
-            accountId={account.signedIn ? account.userId : null}
-            remoteControlOn={account.remoteControlOn}
+            accountId={viewerComputer ? account.userId : null}
+            // A hint is recorded once it shows, so it reads the settled state: not the reading
+            // asked for while an operation runs, and not a link state that has not loaded.
+            remoteControl={
+              account.remoteControlPending !== null || host.account.loading
+                ? null
+                : account.remoteControlOn
+                  ? "on"
+                  : "off"
+            }
             peers={peers}
+            openableComputerIds={openableComputerIds}
             onOpenComputer={handleOpenDevice}
           />
 
@@ -1305,22 +1370,16 @@ export function ConnectSettingsPage() {
                 onTurnOffDeviceRemoteControl={
                   account.signedIn ? handleTurnOffDeviceRemoteControl : undefined
                 }
-                onOpenDevice={handleOpenDevice}
+                onOpenDevice={
+                  selectedDevice !== null && openableComputerIds.has(selectedDevice.id)
+                    ? handleOpenDevice
+                    : undefined
+                }
               />
             </div>
           </section>
 
-          {primaryId !== null ? (
-            <ConnectMoreSettings
-              host={host}
-              loadBalancingEnvironments={loadBalancingEnvironments}
-              onToggleControllerOnly={handleToggleControllerOnly}
-            />
-          ) : showControllerOnlyToggle ? (
-            <div className="rounded-xl border border-border bg-card">
-              <ConnectControllerOnlyRow onToggleControllerOnly={handleToggleControllerOnly} />
-            </div>
-          ) : null}
+          {moreSettings}
         </>
       )}
     </SettingsPageContainer>

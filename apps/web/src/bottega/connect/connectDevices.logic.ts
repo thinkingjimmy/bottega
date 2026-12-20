@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and persisted removed environment IDs.
- * [OUTPUT]: Unified Connect stage, deduplicated device list, active peer predicate, sidebar connected-device count, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, role/direction helpers, and the peer turn-off overlay.
+ * [OUTPUT]: Unified Connect stage, the retained account-list reading, deduplicated device list, active peer predicate, sidebar connected-device count, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, role/direction helpers, and the peer turn-off overlay.
  * [POS]: Pure presentation and orchestration model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -113,16 +113,32 @@ export function resolveConnectStage(input: {
   readonly signedIn: boolean;
   readonly hostLinked: boolean;
   readonly peerCount: number;
-  readonly hostRemoteControlOff: boolean;
-  /** The account's list of computers has loaded at least once. */
+  /**
+   * This computer is the viewer's and its remote control does not read on: it is off, it is
+   * not linked yet, or its link state has not loaded.
+   */
+  readonly thisComputerReadsOff: boolean;
+  /** The account's list of computers is loaded. */
   readonly accountComputersListed: boolean;
 }): ConnectStage {
   if (!input.signedIn && !input.hostLinked) return "signed-out";
   if (input.peerCount > 0) return "connected";
-  // bottega: the guide's first step asks an off computer to turn remote control on. That is
-  // right only for the account's one computer: a second computer uses the first as it is. Until
-  // the list has loaded the two look the same, so the off computer keeps its own card.
-  return input.hostRemoteControlOff && !input.accountComputersListed ? "connected" : "no-devices";
+  // bottega: the guide's first step asks a computer that reads off to turn remote control on.
+  // That is right only for the account's one computer: a second computer uses the first as it
+  // is. Until the list is loaded the two look the same, so the computer keeps its own card.
+  return input.thisComputerReadsOff && !input.accountComputersListed ? "connected" : "no-devices";
+}
+
+/**
+ * A refresh clears the account's list until it answers. The answer that was loaded stays the
+ * page's answer meanwhile, so a refresh does not move a computer that reads off from the guide
+ * to its own card and back.
+ */
+export function retainAccountComputersListed(
+  previous: boolean,
+  discovery: Pick<Discovery.RelayEnvironmentDiscoveryState, "listed" | "refreshing">,
+): boolean {
+  return discovery.listed || (discovery.refreshing && previous);
 }
 
 export type ConnectAccountCardNotice =

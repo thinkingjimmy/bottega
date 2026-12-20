@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The account's remote control state and handlers, the account's email, and the controller-only flag.
+ * [INPUT]: The account's remote control state and handlers, and the account's email.
  * [OUTPUT]: The three-step guide of the no-devices stage: this computer is ready (the Remote control switch), get the app from the QR code, sign in with the same email.
  * [POS]: Bottega Connect onboarding guide; the device map replaces it when the first device connects.
  * [PROTOCOL]: Update this header when making changes.
@@ -84,19 +84,12 @@ function StepText({
   );
 }
 
-export function ConnectGuide({
-  email,
-  controllerOnly,
-}: {
-  readonly email: string | null;
-  readonly controllerOnly: boolean;
-}) {
+export function ConnectGuide() {
   const gt = useGT();
   const account = useSharingAccount();
   const firstStep = resolveConnectGuideFirstStep({
     remoteControlOn: account.remoteControlOn,
     remoteControlPending: account.remoteControlPending,
-    controllerOnly,
   });
   const ready = firstStep === "ready";
 
@@ -122,7 +115,6 @@ export function ConnectGuide({
             onTurnOn={() => void account.turnOnRemoteControl()}
             onTurnOff={account.turnOffRemoteControl}
             pending={account.remoteControlPending}
-            hostControllerOnly={controllerOnly}
           />
         </GuideStep>
 
@@ -142,7 +134,12 @@ export function ConnectGuide({
 
         <GuideStep index={3} state="upcoming" reachable={ready}>
           <StepText
-            title={email ? gt`Sign in with ${{ email }}` : gt`Sign in with the same email`}
+            // A display name is not something to sign in with, so only an email is named.
+            title={
+              account.email
+                ? gt`Sign in with ${{ email: account.email }}`
+                : gt`Sign in with the same email`
+            }
             description={<T>It connects by itself after you sign in.</T>}
           />
         </GuideStep>
