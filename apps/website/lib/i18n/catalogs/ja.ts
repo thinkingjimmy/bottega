@@ -540,7 +540,7 @@ export const ja = {
     },
   },
   blog: {
-    metaTitle: "ブログ",
+    metaTitle: "Bottega ブログ — ローカル優先 AI とマルチ Agent 記事",
     metaDescription:
       "Bottega の設計思想、ローカル優先のアーキテクチャ、マルチ Agent ワークフローに関する記事。",
     eyebrow: "ブログ",
@@ -548,20 +548,34 @@ export const ja = {
     introduction:
       "なぜ Bottega をこの形で作っているのか——プロダクトの考え方、ローカル設計、Agent 活用の実践を記録します。",
     readPost: "記事を読む",
-    backToBlog: "記事一覧に戻る",
     leadSectionLabel: "注目の記事",
     morePostsLabel: "その他の記事",
     outlineLabel: "この記事の構成",
+    updatedLabel: "更新: {date}",
+    authorCard: {
+      eyebrow: "著者",
+      role: "Bottega 開発者・メンテナー",
+      bio: "オープンソース基盤・テレメトリーなしのローカル優先 AI Agent ワークスペースを開発中。",
+      githubLabel: "GitHub",
+      xLabel: "@thinkingjimmy",
+    },
+    related: {
+      heading: "あわせて読む",
+      allPosts: "すべての記事",
+    },
     pagination: {
       label: "記事ページ送り",
       previous: "前へ",
       next: "次へ",
       pageIndicator: "{page} / {total} ページ",
       pageLabel: "{page} ページ",
+      pageTitle: "Bottega ブログ — {page} ページ",
+      pageDescription:
+        "Bottega ブログ {page} / {total} ページ — 開発チームによるストーリー、アーキテクチャメモ、ワークフローガイド。",
     },
   },
   changelog: {
-    metaTitle: "更新履歴",
+    metaTitle: "Bottega 更新履歴 — リリースと製品マイルストーン",
     metaDescription:
       "Bottega の各機能が、初めて一貫した形になった時点を記録する製品マイルストーン。",
     eyebrow: "更新履歴",
@@ -792,7 +806,7 @@ export const ja = {
       deck: "すでに契約している各社の Agent をつなぎ、仕様書作成、画面設計、実機プレビュー、リリース前検証、スマホからの遠隔操作までひとつのアプリに集約。文脈が 1 か所に残り、ツールを行き来する必要がなくなります。",
     },
     "remote-control": {
-      metaTitle: "リモート操作 — 席を離れてもスマホや別の PC からローカル作業を続行",
+      metaTitle: "リモート操作 — スマホからローカル Agent を操作",
       metaDescription:
         "同じ Bottega アカウントでサインインするだけで自動接続。スマホからのタスク指示やコマンド承認、Canvas とシミュレーターの同期操作に対応し、ファイルはローカルに留まります。",
       label: "リモート操作",

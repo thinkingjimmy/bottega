@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses the completed static export, shared Google Tag constants, canonical site identity, locale paths, and the public release snapshot
- * [OUTPUT]: Fails on crawler, metadata, analytics scoping, social image, component license, release/download parity, sitemap alternate, or internal link regressions
+ * [INPUT]: Uses the completed static export, shared Google Tag constants, canonical site identity, locale paths, blog post/pagination/related resolvers, and the public release snapshot
+ * [OUTPUT]: Fails on crawler, metadata/title/description budget, sitemap lastmod parity, crawlable pagination links, analytics scoping, social image, BreadcrumbList, author E-E-A-T card/avatar, related links/covers, component license, release/download parity, or internal link regressions
  * [POS]: Post-build SEO gate over the actual HTML and assets delivered to crawlers
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,7 +10,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GOOGLE_TAG_BOOT, GOOGLE_TAG_SRC } from "../components/boot.ts";
-import { BLOG_COVER_DIMENSIONS, readBlogPost } from "../lib/blog/posts.ts";
+import { blogPageLogicalPath, countBlogPages } from "../lib/blog/pagination.ts";
+import { BLOG_COVER_DIMENSIONS, readBlogPost, readBlogPosts } from "../lib/blog/posts.ts";
+import { resolveRelatedPosts } from "../lib/blog/related.ts";
 import { parseImageSize } from "../lib/changelog.ts";
 import { LOCALES, localizedPath, stripLocale } from "../lib/i18n/locale.ts";
 import { SITE_URL, SOCIAL_IMAGE, absoluteUrl } from "../lib/seo/site.ts";
@@ -65,6 +67,13 @@ const entries = [...sitemap.matchAll(/<url>(.*?)<\/url>/gs)].map(([, entry]) => 
 const locations = entries.map((entry) => decode(entry.match(/<loc>(.*?)<\/loc>/s)[1]));
 assert.ok(locations.length > 0, "sitemap: no pages");
 assert.equal(new Set(locations).size, locations.length, "sitemap: duplicate pages");
+const sitemapLastmod = new Map();
+for (const [index, entry] of entries.entries()) {
+  const lastmod = entry.match(/<lastmod>(.*?)<\/lastmod>/s)?.[1]?.trim();
+  assert.ok(lastmod, `${locations[index]}: missing sitemap <lastmod>`);
+  assert.match(lastmod, /^\d{4}-\d{2}-\d{2}$/, `${locations[index]}: invalid <lastmod> ${lastmod}`);
+  sitemapLastmod.set(locations[index], lastmod);
+}
 const knownPages = new Set(locations);
 const seenTitles = new Map();
 const seenDescriptions = new Map();
@@ -92,6 +101,21 @@ for (const [index, url] of locations.entries()) {
   };
   const description = meta("description");
   assert.ok(title.includes("Bottega"), `${url}: missing brand in title`);
+  assert.equal(
+    (title.match(/bottega/gi) ?? []).length,
+    1,
+    `${url}: duplicate brand in title (${title})`,
+  );
+  if (locale === "en") {
+    assert.ok(
+      title.length <= 65,
+      `${url}: English title exceeds 65 chars (${title.length}): ${title}`,
+    );
+    assert.ok(
+      description.length <= 165,
+      `${url}: English meta description exceeds 165 chars (${description.length}): ${description}`,
+    );
+  }
   for (const [value, seen, field] of [
     [title, seenTitles, "title"],
     [description, seenDescriptions, "description"],
@@ -198,21 +222,104 @@ for (const [index, url] of locations.entries()) {
   } else {
     const breadcrumb = entity("BreadcrumbList");
     assert.equal(webpage.breadcrumb["@id"], breadcrumb["@id"], `${url}: breadcrumb identity`);
+    const blogMatch = /^\/blog\/(?!page\/)([^/]+)\/$/.exec(logicalPath);
+    const blogPageMatch = /^\/blog\/page\/(\d+)\/$/.exec(logicalPath);
+    const compareMatch = /^\/compare\/([^/]+)\/$/.exec(logicalPath);
+    const expectedBreadcrumb =
+      blogMatch || blogPageMatch
+        ? [
+            [1, absoluteUrl(localizedPath(locale, "/"))],
+            [2, absoluteUrl(localizedPath(locale, "/blog/"))],
+            [3, url],
+          ]
+        : compareMatch
+          ? [
+              [1, absoluteUrl(localizedPath(locale, "/"))],
+              [2, absoluteUrl(localizedPath(locale, "/compare/"))],
+              [3, url],
+            ]
+          : [
+              [1, absoluteUrl(localizedPath(locale, "/"))],
+              [2, url],
+            ];
     assert.deepEqual(
       breadcrumb.itemListElement.map((item) => [item.position, item.item]),
-      [
-        [1, absoluteUrl(localizedPath(locale, "/"))],
-        [2, url],
-      ],
+      expectedBreadcrumb,
       `${url}: breadcrumbs must lead to real localized pages`,
     );
-    const blogMatch = /^\/blog\/([^/]+)\/$/.exec(logicalPath);
+    for (const item of breadcrumb.itemListElement) {
+      assert.ok(
+        statSync(fileFor(item.item)).isFile(),
+        `${url}: breadcrumb target missing ${item.item}`,
+      );
+    }
+    if (logicalPath === "/blog/" || blogPageMatch) {
+      const localePosts = readBlogPosts(locale);
+      const latestLocaleBlogDate = localePosts
+        .map((post) => post.updated ?? post.date)
+        .sort()
+        .at(-1);
+      assert.equal(
+        sitemapLastmod.get(url),
+        latestLocaleBlogDate,
+        `${url}: sitemap <lastmod> must match latest localized blog date`,
+      );
+      const totalPages = countBlogPages(localePosts.length);
+      if (totalPages > 1) {
+        const currentPage = blogPageMatch ? Number(blogPageMatch[1]) : 1;
+        const navMatch = html.match(
+          /<nav\b[^>]*class="[^"]*\bblog-pagination\b[^"]*"[^>]*>([\s\S]*?)<\/nav>/,
+        );
+        assert.ok(navMatch, `${url}: missing blog-pagination nav`);
+        const navAnchors = tags(navMatch[1], "a");
+        assert.ok(
+          navAnchors.every((tag) => !tag.href?.includes("?page=")),
+          `${url}: blog pagination must not use ?page= query links`,
+        );
+        const prevAnchor = navAnchors.find((tag) => tag.rel === "prev");
+        const nextAnchor = navAnchors.find((tag) => tag.rel === "next");
+        if (currentPage > 1) {
+          assert.equal(
+            prevAnchor?.href,
+            localizedPath(locale, blogPageLogicalPath(currentPage - 1)),
+            `${url}: blog pagination rel="prev" must target previous localized page`,
+          );
+        } else {
+          assert.equal(prevAnchor, undefined, `${url}: page 1 must not emit rel="prev"`);
+        }
+        if (currentPage < totalPages) {
+          assert.equal(
+            nextAnchor?.href,
+            localizedPath(locale, blogPageLogicalPath(currentPage + 1)),
+            `${url}: blog pagination rel="next" must target next localized page`,
+          );
+        } else {
+          assert.equal(nextAnchor, undefined, `${url}: last page must not emit rel="next"`);
+        }
+      }
+    }
     if (blogMatch) {
       const slug = blogMatch[1];
+      const localePosts = readBlogPosts(locale);
       const post = readBlogPost(locale, slug);
       assert.ok(post?.cover, `${url}: blog post must resolve a cover asset`);
+      assert.equal(
+        description,
+        post.metaDescription,
+        `${url}: blog post meta description must match post.metaDescription`,
+      );
       const expectedCoverUrl = absoluteUrl(post.cover);
+      const expectedModified = post.updated ?? post.date;
+      assert.equal(
+        sitemapLastmod.get(url),
+        expectedModified,
+        `${url}: sitemap <lastmod> must match localized article dateModified`,
+      );
       assert.equal(meta("og:type"), "article", `${url}: blog post og:type`);
+      assert.ok(
+        meta("article:modified_time").startsWith(expectedModified),
+        `${url}: blog post article:modified_time must match ${expectedModified}`,
+      );
       assert.equal(image, expectedCoverUrl, `${url}: blog post must use its own cover image`);
       assert.equal(
         meta("og:image:width"),
@@ -236,9 +343,84 @@ for (const [index, url] of locations.entries()) {
       assert.equal(posting.inLanguage, locale, `${url}: blog posting language`);
       assert.equal(posting.publisher["@id"], organization["@id"], `${url}: blog posting publisher`);
       assert.ok(posting.headline?.trim(), `${url}: blog posting headline`);
-      assert.ok(posting.datePublished?.trim(), `${url}: blog posting datePublished`);
+      assert.equal(posting.datePublished, post.date, `${url}: blog posting datePublished`);
+      assert.equal(posting.dateModified, expectedModified, `${url}: blog posting dateModified`);
       assert.ok(posting.author?.name?.trim(), `${url}: blog posting author`);
       assert.deepEqual(posting.image, [expectedCoverUrl], `${url}: blog posting image parity`);
+
+      if (post.updated && post.updated !== post.date) {
+        const metaBlock = html.match(
+          /<div\b[^>]*class="[^"]*\bblog-post-meta\b[^"]*"[^>]*>([\s\S]*?)<\/div>/,
+        );
+        assert.ok(metaBlock, `${url}: missing blog-post-meta block`);
+        const updatedTimes = [
+          ...metaBlock[1].matchAll(/<time\b([^>]*)>([\s\S]*?)<\/time>/g),
+        ].filter(([, attrs]) => attributes(attrs).datetime === post.updated);
+        assert.ok(
+          updatedTimes.some(([, , innerText]) => decode(innerText).includes(post.updated)),
+          `${url}: blog-post-meta must render visible updated date ${post.updated}`,
+        );
+      }
+
+      if (post.author === "Jimmy") {
+        const expectedAvatar = "/blog/author-jimmy.webp";
+        const authorCard = html.match(
+          /<aside\b[^>]*class="[^"]*\bblog-author-card\b[^"]*"[^>]*>([\s\S]*?)<\/aside>/,
+        );
+        assert.ok(authorCard, `${url}: missing Jimmy author E-E-A-T card`);
+        const authorAnchors = tags(authorCard[1], "a").map((tag) => tag.href);
+        assert.ok(
+          authorAnchors.includes("https://github.com/thinkingjimmy") &&
+            authorAnchors.includes("https://x.com/thinkingjimmy"),
+          `${url}: Jimmy author card must link to both GitHub and X profiles`,
+        );
+        const authorImages = tags(authorCard[1], "img").map((tag) => tag.src);
+        assert.deepEqual(
+          authorImages,
+          [expectedAvatar],
+          `${url}: Jimmy author card must render expected avatar ${expectedAvatar}`,
+        );
+        assert.equal(
+          posting.author?.image,
+          absoluteUrl(expectedAvatar),
+          `${url}: Jimmy BlogPosting author.image must match ${expectedAvatar}`,
+        );
+        assert.ok(
+          statSync(fileFor(absoluteUrl(expectedAvatar))).isFile(),
+          `${url}: author avatar asset missing ${expectedAvatar}`,
+        );
+      }
+
+      const relatedSection = html.match(
+        /<section\b[^>]*class="[^"]*\bblog-related\b[^"]*"[^>]*>([\s\S]*?)<\/section>/,
+      );
+      assert.ok(relatedSection, `${url}: missing blog-related internal links section`);
+      const relatedPosts = resolveRelatedPosts(slug, localePosts);
+      const expectedRelatedHrefs = [
+        localizedPath(locale, "/blog/"),
+        ...relatedPosts.map((item) => localizedPath(locale, `/blog/${item.slug}/`)),
+      ];
+      assert.deepEqual(
+        tags(relatedSection[1], "a").map((tag) => tag.href),
+        expectedRelatedHrefs,
+        `${url}: blog-related links must match localized blog hub and related posts`,
+      );
+      const expectedRelatedCovers = relatedPosts.map((item) => item.cover);
+      assert.ok(
+        expectedRelatedCovers.every((cover) => typeof cover === "string" && cover.length > 0),
+        `${url}: related posts must resolve cover assets`,
+      );
+      assert.deepEqual(
+        tags(relatedSection[1], "img").map((tag) => tag.src),
+        expectedRelatedCovers,
+        `${url}: blog-related cards must render expected cover images`,
+      );
+      for (const cover of expectedRelatedCovers) {
+        assert.ok(
+          statSync(fileFor(absoluteUrl(cover))).isFile(),
+          `${url}: related cover asset missing ${cover}`,
+        );
+      }
     }
   }
 

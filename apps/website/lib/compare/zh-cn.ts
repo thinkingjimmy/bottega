@@ -9,7 +9,7 @@ import type { CompareCatalog } from "./types.ts";
 
 export const compareZhCN = {
   hub: {
-    metaTitle: "对比 Bottega — T3 Code、Codex App、Claude Desktop 与 Cursor 对比",
+    metaTitle: "Bottega 对比 T3 Code、Codex、Claude 与 Cursor",
     metaDescription:
       "客观对比 Bottega 与 T3 Code、Codex App、Claude Desktop、Cursor 的核心差异：多 Agent 支持、可视化编辑器、本地 Base 数据与零遥测隐私。",
     eyebrow: "产品对比",
@@ -84,7 +84,7 @@ export const compareZhCN = {
     "t3-code": {
       competitor: "T3 Code",
       navLabel: "对比 T3 Code",
-      metaTitle: "Bottega 对比 T3 Code — 本地数据、可视化编辑器与零遥测",
+      metaTitle: "Bottega vs T3 Code：本地数据、编辑器与零遥测",
       metaDescription:
         "寻找 T3 Code 替代方案？全面对比 Bottega 与 T3 Code：内置 Canvas/文档/PPT/表格编辑器、本地 Base 共享数据、隐私与零遥测差异。",
       tag: "上游分支 · 编辑器、Base 与零遥测",
@@ -174,7 +174,7 @@ export const compareZhCN = {
     "codex-app": {
       competitor: "Codex App",
       navLabel: "对比 Codex App",
-      metaTitle: "Bottega 对比 Codex App — 一个工作台同时用 Codex 与 Claude",
+      metaTitle: "Bottega vs Codex App：多 Agent 本地工作台",
       metaDescription:
         "对比 Bottega 与 OpenAI Codex App：在沿用官方 Codex CLI 与订阅的同时，并排使用 Claude Code、Kimi Code、OpenCode，并获得本地 Base 数据与零遥测。",
       tag: "多 Agent · 官方 Codex CLI + Claude、Kimi 与 OpenCode",
@@ -262,7 +262,7 @@ export const compareZhCN = {
     "claude-desktop": {
       competitor: "Claude Desktop",
       navLabel: "对比 Claude Desktop",
-      metaTitle: "Bottega 对比 Claude Desktop — 多 Agent 协作与本地数据工作台",
+      metaTitle: "Bottega vs Claude Desktop：开发与本地数据",
       metaDescription:
         "寻找适合开发与本地数据沉淀的 Claude Desktop 替代品？对比 Bottega 与 Claude Desktop：多 Agent 支持、本地文件夹存储、可视化编辑与手机遥控。",
       tag: "本地优先 · Claude Code + Codex、Base 与手机遥控",
@@ -352,7 +352,7 @@ export const compareZhCN = {
     cursor: {
       competitor: "Cursor",
       navLabel: "对比 Cursor",
-      metaTitle: "Bottega 对比 Cursor — 无需额外订阅的多 Agent 工作台",
+      metaTitle: "Bottega vs Cursor：无加价多 Agent 工作台",
       metaDescription:
         "对比 Bottega 与 Cursor：了解 Agent 优先的开源桌面工作台与 AI 代码 IDE 的核心区别，以及如何配合使用，不花冤枉钱重复订阅。",
       tag: "Agent 优先 · 用你已有的 CLI 订阅，而非再装一个 IDE",

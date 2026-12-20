@@ -1,11 +1,12 @@
 /**
- * [INPUT]: Uses Locale, SiteCatalog, readBlogPosts, BlogHubContent, PageStructuredData, DownloadSection, and shared site chrome.
- * [OUTPUT]: Exports BlogHubPageView rendering the localized /blog/ editorial magazine hub and post grid.
+ * [INPUT]: Uses Locale, optional page number, SiteCatalog, readBlogPosts, pagination helpers, BlogHubContent, PageStructuredData, DownloadSection, and shared site chrome.
+ * [OUTPUT]: Exports BlogHubPageView rendering the localized /blog/ and /blog/page/[page]/ editorial magazine hub and post grid.
  * [POS]: Locale-neutral Blog hub composition.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import "@/app/styles/blog/blog.css";
+import { blogPageLogicalPath, countBlogPages, resolveBlogHubMetadata } from "@/lib/blog/pagination";
 import { readBlogPosts } from "@/lib/blog/posts";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n/locale";
@@ -16,12 +17,13 @@ import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { BlogHubContent, type BlogHubItem } from "./blog-hub-content";
 
-const LOGICAL_PATH = "/blog/";
-
-export function BlogHubPageView({ locale }: { locale: Locale }) {
+export function BlogHubPageView({ locale, page = 1 }: { locale: Locale; page?: number }) {
   const catalog = getCatalog(locale);
   const copy = catalog.blog;
-  const items: BlogHubItem[] = readBlogPosts(locale).map((post, index) => ({
+  const posts = readBlogPosts(locale);
+  const logicalPath = blogPageLogicalPath(page);
+  const { title, description } = resolveBlogHubMetadata(copy, page, countBlogPages(posts.length));
+  const items: BlogHubItem[] = posts.map((post, index) => ({
     slug: post.slug,
     href: localizedPath(locale, `/blog/${post.slug}/`),
     title: post.title,
@@ -44,17 +46,17 @@ export function BlogHubPageView({ locale }: { locale: Locale }) {
     <div className="content">
       <PageStructuredData
         locale={locale}
-        logicalPath={LOGICAL_PATH}
+        logicalPath={logicalPath}
         catalog={catalog}
-        title={copy.metaTitle}
-        description={copy.metaDescription}
+        title={title}
+        description={description}
       />
       <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
       <main className="blog-hub">
-        <BlogHubContent items={items} copy={copy} />
+        <BlogHubContent locale={locale} items={items} copy={copy} page={page} />
         <DownloadSection catalog={catalog} />
       </main>
-      <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} />
+      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
     </div>
   );
 }

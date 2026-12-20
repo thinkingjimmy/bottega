@@ -8,7 +8,7 @@
 import type { PricingCatalog } from "./types";
 
 export const pricingZhCN: PricingCatalog = {
-  metaTitle: "定价",
+  metaTitle: "Bottega 定价 — 本地免费使用与 Connect 方案",
   metaDescription:
     "在自己的电脑上免费使用 Bottega，包含全部 Agent、App、Base 和编辑器。需要跨设备连接时，选择 Bottega Connect 年度方案，付一次用一年，不自动扣款。",
   hero: {

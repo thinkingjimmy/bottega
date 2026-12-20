@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:fs, node:path, localized MDX files under content/blog/<slug>/<locale>.mdx, and optional cover assets under public/blog/.
- * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, BLOG_COVER_DIMENSIONS, blogOpenGraphImage, getBlogSlugs, readBlogPost, and readBlogPosts with cover and heading metadata.
+ * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, BLOG_COVER_DIMENSIONS, blogOpenGraphImage, getBlogSlugs, parseBlogMarkdown, readBlogPost, and readBlogPosts with cover and heading metadata.
  * [POS]: Build-time MDX blog content loader and heading/cover/frontmatter extractor.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,7 +19,9 @@ export type BlogPostMeta = {
   slug: string;
   title: string;
   description: string;
+  metaDescription: string;
   date: string;
+  updated?: string;
   category: string;
   author: string;
   readingTime: string;
@@ -129,6 +131,25 @@ export function getBlogSlugs(): string[] {
     .sort();
 }
 
+export function parseBlogMarkdown(slug: string, raw: string): BlogPost {
+  const { fields, body } = parseFrontmatter(raw);
+  const description = fields.description ?? "";
+  return {
+    slug,
+    title: fields.title ?? slug,
+    description,
+    metaDescription: fields.metaDescription || description,
+    date: fields.date ?? "",
+    ...(fields.updated ? { updated: fields.updated } : {}),
+    category: fields.category ?? "",
+    author: fields.author ?? "Bottega",
+    readingTime: fields.readingTime ?? "",
+    cover: resolveCover(slug, fields.cover),
+    body,
+    headings: extractHeadings(body),
+  };
+}
+
 export function readBlogPost(locale: Locale, slug: string): BlogPost | null {
   const dir = join(blogRoot(), slug);
   const localizedFile = join(dir, `${locale}.mdx`);
@@ -140,20 +161,7 @@ export function readBlogPost(locale: Locale, slug: string): BlogPost | null {
       : null;
   if (!file) return null;
 
-  const raw = readFileSync(file, "utf8");
-  const { fields, body } = parseFrontmatter(raw);
-  return {
-    slug,
-    title: fields.title ?? slug,
-    description: fields.description ?? "",
-    date: fields.date ?? "",
-    category: fields.category ?? "",
-    author: fields.author ?? "Bottega",
-    readingTime: fields.readingTime ?? "",
-    cover: resolveCover(slug, fields.cover),
-    body,
-    headings: extractHeadings(body),
-  };
+  return parseBlogMarkdown(slug, readFileSync(file, "utf8"));
 }
 
 export function readBlogPosts(locale: Locale): BlogPostMeta[] {
@@ -161,15 +169,31 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
     .map((slug) => readBlogPost(locale, slug))
     .filter((post): post is BlogPost => post !== null)
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(({ slug, title, description, date, category, author, readingTime, cover, headings }) => ({
-      slug,
-      title,
-      description,
-      date,
-      category,
-      author,
-      readingTime,
-      cover,
-      headings,
-    }));
+    .map(
+      ({
+        slug,
+        title,
+        description,
+        metaDescription,
+        date,
+        updated,
+        category,
+        author,
+        readingTime,
+        cover,
+        headings,
+      }) => ({
+        slug,
+        title,
+        description,
+        metaDescription,
+        date,
+        ...(updated ? { updated } : {}),
+        category,
+        author,
+        readingTime,
+        cover,
+        headings,
+      }),
+    );
 }
