@@ -3744,7 +3744,7 @@
   "4099b1606b7e8dab": "Referenzen & Skills",
   "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " um ", ["time"], " ", ["zone"]],
-  "40b3a2f037d77f4e": "Fernsteuerung deaktiviert",
+  "40b3a2f037d77f4e": "Fernsteuerung aus",
   "40b65812be393a15": "Meinen behalten",
   "40bad16ca15b4cb8": "Ausstehende Aufgabe löschen?",
   "40c306c1398a9180": "Projekt-Checkout",
@@ -10094,7 +10094,7 @@
   "ad45a833487361a1": ["Fragt: ", ["question"], " und ", ["more"], " weitere"],
   "ad4b2266be8e33a7": ["Downloadfortschritt von ", ["model"]],
   "ad619d52847bf4fb": "Der Ziel-Branch hat sich geändert. Aktualisieren und vor dem Mergen bestätigen.",
-  "ad6893fdc254fd5a": "Fernsteuerung deaktiviert",
+  "ad6893fdc254fd5a": "Fernsteuerung aus",
   "ad68fc61081a248e": "Cloud-VM",
   "ad6fe1d968fa5d25": [
     [

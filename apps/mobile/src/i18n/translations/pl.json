@@ -3869,7 +3869,7 @@
   "4099b1606b7e8dab": "Odwołania i umiejętności",
   "40a5dc7485c8277f": "Cyjan",
   "40a6e4f62efd2581": [["days"], " o ", ["time"], " ", ["zone"]],
-  "40b3a2f037d77f4e": "Zdalne sterowanie wyłączone",
+  "40b3a2f037d77f4e": "Zdalne: wyłączone",
   "40b65812be393a15": "Zachowaj mój",
   "40bad16ca15b4cb8": "Usunąć oczekujące zadanie?",
   "40c306c1398a9180": "Checkout projektu",
@@ -10780,7 +10780,7 @@
   "ad45a833487361a1": ["Pyta: ", ["question"], " i jeszcze ", ["more"]],
   "ad4b2266be8e33a7": ["Postęp pobierania ", ["model"]],
   "ad619d52847bf4fb": "Gałąź bazowa uległa zmianie. Odśwież i potwierdź przed scaleniem.",
-  "ad6893fdc254fd5a": "Zdalne sterowanie wyłączone",
+  "ad6893fdc254fd5a": "Zdalne: wyłączone",
   "ad68fc61081a248e": "VM w chmurze",
   "ad6fe1d968fa5d25": [
     [
