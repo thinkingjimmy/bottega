@@ -202,6 +202,12 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     } else {
       const currentLinkState = readLinkState();
       if (currentLinkState === null) return false;
+      // bottega: a sign-in joins only a computer without a live link. This state is read after
+      // the token wait, so a link that a refresh found meanwhile (an off member, say) is seen
+      // here: nothing is reserved, linked, or written for it.
+      if (options?.atSignIn && currentLinkState.linked && currentLinkState.linkRevoked !== true) {
+        return true;
+      }
       if (tokenResult._tag === "Failure") {
         reportUpdateFailure(squashAtomCommandFailure(tokenResult));
         return false;
