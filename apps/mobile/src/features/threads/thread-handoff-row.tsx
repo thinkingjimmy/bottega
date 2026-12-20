@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread handoff and model switch events, scoped provider catalogs, and provider icons.
- * [OUTPUT]: ThreadModelSwitchDivider, ThreadHandoffRow, and ThreadHandoffDivider.
+ * [OUTPUT]: ThreadModelSwitchNote, ThreadHandoffRow, and ThreadHandoffDivider.
  * [POS]: Presents handoff and model changes in the mobile thread feed.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   resolveHandoffEndpoints,
   resolveModelSwitchChange,
+  resolveModelSwitchLabel,
   type HandoffEndpoints,
 } from "@t3tools/client-runtime/handoff";
 import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
@@ -116,15 +117,15 @@ export function ThreadMovedDivider(props: {
   );
 }
 
-/** A same-harness model or effort change. Shows only what changed. */
-export function ThreadModelSwitchDivider(props: {
+/** A same-harness model or effort change, under the message that made it. Shows only what changed. */
+export function ThreadModelSwitchNote(props: {
   environmentId: EnvironmentId;
   modelSwitch: OrchestrationV2ModelSwitch;
-  iconColor: ColorValue;
 }) {
   const providers = useAtomValue(serverEnvironment.providersValueAtom(props.environmentId)) ?? [];
   const change = resolveModelSwitchChange(props.modelSwitch, providers);
-  if (change === null) return null;
+  const accessibleLabel = resolveModelSwitchLabel(props.modelSwitch, providers);
+  if (change === null || accessibleLabel === null) return null;
   // bottega: Keep each model or effort label paired with its provider icon.
   const renderEndpoint = (selection: ModelSelection, effort: string | undefined) => {
     const provider = providers.find((candidate) => candidate.instanceId === selection.instanceId);
@@ -140,7 +141,7 @@ export function ThreadModelSwitchDivider(props: {
           {provider ? (
             <ProviderIcon provider={provider.driver} iconUrl={provider.iconUrl} size={12} />
           ) : (
-            <SymbolView name="robot" tintColor={props.iconColor} size={12} />
+            <SymbolView name="robot" tintColorClassName="accent-icon-subtle" size={12} />
           )}
         </View>
         <Text className="shrink font-t3-medium text-xs text-foreground-muted">{label}</Text>
@@ -149,16 +150,15 @@ export function ThreadModelSwitchDivider(props: {
   };
   const { from, to } = props.modelSwitch;
   return (
-    <ThreadContextDivider
-      iconColor={props.iconColor}
-      label={
-        <View accessible className="min-w-0 shrink flex-row items-center justify-center gap-1.5">
-          {renderEndpoint(from, change.effort?.from)}
-          <Text className="shrink-0 font-t3-medium text-xs text-foreground-muted">→</Text>
-          {renderEndpoint(to, change.effort?.to)}
-        </View>
-      }
-    />
+    <View
+      accessible
+      accessibilityLabel={accessibleLabel}
+      className="mt-1 min-w-0 shrink flex-row items-center justify-end gap-1.5 pr-0.5"
+    >
+      {renderEndpoint(from, change.effort?.from)}
+      <Text className="shrink-0 font-t3-medium text-xs text-foreground-muted">→</Text>
+      {renderEndpoint(to, change.effort?.to)}
+    </View>
   );
 }
 
