@@ -19,6 +19,11 @@ import { uuidv4 } from "../../lib/uuid";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { readEnvironmentScope } from "../../state/session";
 import { environmentThreadShells, threadEnvironment } from "../../state/threads";
+import {
+  resolveThreadGroupHeadingAction,
+  type ThreadGroupHeadingAction,
+  type ThreadListGroupHeading,
+} from "./threadList";
 
 // Native menus and prompts call these outside React, as the web dialog's actions do.
 
@@ -155,4 +160,55 @@ export function ungroupThreadGroup(group: ThreadGroup, m: M) {
       void setThreadGroups(targets.map((thread) => ({ thread, group: null })));
     },
   });
+}
+
+export type ThreadGroupHeadingChoice =
+  | Exclude<ThreadGroupHeadingAction, "snooze">
+  | { readonly snoozedUntil: string; readonly snoozeNote?: string | undefined };
+
+// bottega: Run whole-group actions directly from single-thread handlers without declined ThreadListSelectionBar.
+export interface ThreadGroupHeadingActions {
+  readonly pinThreads: (threads: ReadonlyArray<Thread>) => void | Promise<unknown>;
+  readonly unpinThreads: (threads: ReadonlyArray<Thread>) => void | Promise<unknown>;
+  readonly settleThreads: (threads: ReadonlyArray<Thread>) => void | Promise<unknown>;
+  readonly unsettleThreads: (threads: ReadonlyArray<Thread>) => void | Promise<unknown>;
+  readonly snoozeThreads: (
+    threads: ReadonlyArray<Thread>,
+    snoozedUntil: string,
+    snoozeNote?: string,
+  ) => void | Promise<unknown>;
+  readonly unsnoozeThreads: (threads: ReadonlyArray<Thread>) => void | Promise<unknown>;
+}
+
+/** A group heading's Pin, Settle, Snooze and Wake run the group actions on its threads. */
+export function runThreadGroupHeadingAction(
+  heading: ThreadListGroupHeading,
+  choice: ThreadGroupHeadingChoice,
+  actions: ThreadGroupHeadingActions,
+  m: M,
+) {
+  const plan = resolveThreadGroupHeadingAction({
+    heading,
+    action: typeof choice === "string" ? choice : "snooze",
+    threads: liveThreads(),
+    now: new Date().toISOString(),
+  });
+  switch (plan.kind) {
+    case "pin":
+      return void actions.pinThreads(plan.threads);
+    case "unpin":
+      return void actions.unpinThreads(plan.threads);
+    case "settle":
+      return void actions.settleThreads(plan.threads);
+    case "unsettle":
+      return void actions.unsettleThreads(plan.threads);
+    case "unsnooze":
+      return void actions.unsnoozeThreads(plan.threads);
+    case "snooze":
+      if (typeof choice !== "string")
+        void actions.snoozeThreads(plan.threads, choice.snoozedUntil, choice.snoozeNote);
+      return;
+    case "cannot-snooze":
+      Dialog.alert(m(msg("Could not snooze group")), m(plan.reason));
+  }
 }

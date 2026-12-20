@@ -6,6 +6,8 @@
  */
 
 import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
+import { threadGroupHeadingPermissions } from "../threads/threadList";
+import type { ThreadGroupHeadingActions } from "../threads/threadGroupActions";
 import { useGT, useMessages } from "gt-react-native";
 
 import { useContentTopInset } from "../../components/ui/useBarInset";
@@ -673,9 +675,38 @@ export function HomeScreen(props: HomeScreenProps) {
         <ThreadListGroupHeader
           heading={item.heading}
           sharedWakeLabelText={item.sharedWakeLabelText}
-          canEdit={item.heading.environmentIds.every(
-            (id) => rowPermissionsByEnvironmentId.get(id)?.canOperateThread === true,
-          )}
+          {...threadGroupHeadingPermissions({
+            heading: item.heading,
+            canOperate: (id) => rowPermissionsByEnvironmentId.get(id)?.canOperateThread === true,
+            canTriage: (id) => {
+              const permissions = rowPermissionsByEnvironmentId.get(id);
+              return permissions?.canOperateThread === true || permissions?.triageOnly === true;
+            },
+            pinningEnvironmentIds,
+            settlementEnvironmentIds,
+            snoozeEnvironmentIds,
+          })}
+          snoozePresets={resolvedSnoozePresets.get(item.heading.environmentIds[0]!)}
+          snoozePresetSettings={snoozePresetsByEnvironmentId.get(item.heading.environmentIds[0]!)}
+          actions={
+            // bottega: Run whole-group actions directly from single-thread handlers without declined multi-select.
+            {
+              pinThreads: (targets) =>
+                Promise.all(targets.map((target) => handlePinThread(target))),
+              unpinThreads: (targets) =>
+                Promise.all(targets.map((target) => handleUnpinThread(target))),
+              settleThreads: (targets) =>
+                Promise.all(targets.map((target) => handleSettleThread(target))),
+              unsettleThreads: (targets) =>
+                Promise.all(targets.map((target) => handleUnsettleThread(target))),
+              snoozeThreads: (targets, snoozedUntil, snoozeNote) =>
+                Promise.all(
+                  targets.map((target) => handleSnoozeThread(target, snoozedUntil, snoozeNote)),
+                ),
+              unsnoozeThreads: (targets) =>
+                Promise.all(targets.map((target) => handleUnsnoozeThread(target))),
+            } satisfies ThreadGroupHeadingActions
+          }
           onToggle={toggleThreadGroup}
           pane={sidebarSurface ? "sidebar" : "screen"}
         />

@@ -99,8 +99,12 @@ import {
   addThreadToNewGroup,
   joinThreadGroup,
   removeThreadFromGroup,
+  runThreadGroupHeadingAction,
   ungroupThreadGroup,
+  type ThreadGroupHeadingActions,
+  type ThreadGroupHeadingChoice,
 } from "./threadGroupActions";
+import { threadGroupPinnable } from "@t3tools/client-runtime/state/thread-groups";
 import { threadCanArchive } from "../home/threadArchive";
 import {
   threadCanChangeProject,
@@ -577,14 +581,34 @@ function ThreadGroupRail(props: {
   );
 }
 
-const GROUP_MENU_ACTION_IDS = { edit: "group:edit", ungroup: "group:ungroup" } as const;
+const GROUP_MENU_ACTION_IDS = {
+  edit: "group:edit",
+  ungroup: "group:ungroup",
+  pin: "group:pin",
+  settle: "group:settle",
+  wake: "group:wake",
+  snooze: "group:snooze",
+} as const;
 
-/** A thread group's heading: toggles its rows, and long press or ⋯ renames or ungroups it. */
+/**
+ * A thread group's heading: toggles its rows, and long press or ⋯ pins, settles, snoozes,
+ * renames or ungroups it.
+ */
 export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: {
   readonly heading: ThreadListGroupHeading;
   readonly sharedWakeLabelText: string | undefined;
   /** Every machine under the heading lets this connection change its threads. */
   readonly canEdit: boolean;
+  /** Every machine under the heading supports pinning and lets this connection change threads. */
+  readonly canPin: boolean;
+  /** Every machine under the heading supports settling and lets this connection triage. */
+  readonly canSettle: boolean;
+  /** Every machine under the heading supports snoozing and lets this connection triage. */
+  readonly canSnooze: boolean;
+  /** The snooze choices of the heading's first machine. */
+  readonly snoozePresets: ReadonlyArray<SnoozePreset> | undefined;
+  readonly snoozePresetSettings: ReadonlyArray<SnoozePresetSetting> | undefined;
+  readonly actions: ThreadGroupHeadingActions;
   readonly pane?: "screen" | "sidebar";
   readonly onToggle: (heading: ThreadListGroupHeading) => void;
 }) {
@@ -594,6 +618,10 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
   const navigation = useNavigation();
   const { fontScale } = useWindowDimensions();
   const titleTypography = useScaledTextRole("body");
+  // bottega: Share MobileSnoozeSheet for group heading snooze instead of nested submenus.
+  const { open: openSnooze, sheet: snoozeSheet } = useMobileSnooze(
+    props.canSnooze ? heading.key : null,
+  );
   const sidebarPane = props.pane === "sidebar";
   const projectIconSize = sidebarPane ? 16 : titleTypography.fontSize * 1.25 * fontScale;
   const mutedText = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
@@ -608,7 +636,39 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
   );
   const countLabel = `${heading.count}${heading.partial ? "+" : ""}`;
   const pullRequestLabel = `${heading.pullRequestCount}${heading.partial ? "+" : ""}`;
+  const settled = heading.section === "settled";
+  const snoozed = heading.section === "snoozed";
+  const pinned = heading.section === "pinned";
   const menuActions: MenuAction[] = [
+    ...(threadGroupPinnable(heading.section)
+      ? [
+          {
+            id: GROUP_MENU_ACTION_IDS.pin,
+            title: pinned ? gt`Unpin group` : gt`Pin group`,
+            image: pinned ? "pin.slash" : "pin",
+            attributes: { disabled: !props.canPin },
+          } satisfies MenuAction,
+        ]
+      : []),
+    {
+      id: GROUP_MENU_ACTION_IDS.settle,
+      title: settled ? gt`Reopen group` : gt`Settle group`,
+      image: settled ? "arrow.uturn.backward" : "checkmark",
+      attributes: { disabled: !props.canSettle },
+    },
+    snoozed
+      ? {
+          id: GROUP_MENU_ACTION_IDS.wake,
+          title: gt`Wake group`,
+          image: "clock",
+          attributes: { disabled: !props.canSnooze },
+        }
+      : {
+          id: GROUP_MENU_ACTION_IDS.snooze,
+          title: gt`Snooze group`,
+          image: "clock",
+          attributes: { disabled: !props.canSnooze },
+        },
     {
       id: GROUP_MENU_ACTION_IDS.edit,
       title: gt`Edit group`,
@@ -622,10 +682,16 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
       attributes: { disabled: !props.canEdit, destructive: true },
     },
   ];
+  const run = (choice: ThreadGroupHeadingChoice) =>
+    runThreadGroupHeadingAction(heading, choice, props.actions, m);
   const onMenuAction = ({ nativeEvent }: { readonly nativeEvent: { readonly event: string } }) => {
-    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.edit)
-      navigation.navigate("ThreadGroupEdit", heading.group);
-    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.ungroup) ungroupThreadGroup(heading.group, m);
+    const { event } = nativeEvent;
+    if (event === GROUP_MENU_ACTION_IDS.edit) navigation.navigate("ThreadGroupEdit", heading.group);
+    if (event === GROUP_MENU_ACTION_IDS.ungroup) ungroupThreadGroup(heading.group, m);
+    if (event === GROUP_MENU_ACTION_IDS.pin && props.canPin) run("pin");
+    if (event === GROUP_MENU_ACTION_IDS.settle && props.canSettle) run("settle");
+    if (event === GROUP_MENU_ACTION_IDS.wake && props.canSnooze) run("wake");
+    if (event === GROUP_MENU_ACTION_IDS.snooze && props.canSnooze) openSnooze();
   };
   const accessibilityLabel = [
     heading.group.name,
@@ -744,6 +810,12 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
           <SymbolView name="ellipsis" size={14} tintColorClassName={mutedTint} type="monochrome" />
         </View>
       </Menu>
+      {snoozeSheet({
+        group: true,
+        presets: props.snoozePresetSettings,
+        shown: props.snoozePresets,
+        onSnooze: (snoozedUntil, snoozeNote) => run({ snoozedUntil, snoozeNote }),
+      })}
     </View>
   );
 });
