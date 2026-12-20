@@ -200,6 +200,54 @@ it.layer(NodeServices.layer)("bottega install", (it) => {
       );
       yield* windows(installCli());
       assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${executable}" %*`);
+      // A junction to binDir on PATH is still this install; another bottega still shadows it.
+      const binJunction = path.join(root, "bin-junction");
+      yield* fs.symlink(path.join(root, "bin"), binJunction);
+      const otherWinBin = path.join(root, "other-win-bin");
+      yield* fs.makeDirectory(otherWinBin);
+      yield* fs.writeFileString(path.join(otherWinBin, "bottega.exe"), "");
+      const windowsOnPath = (PATH: string) =>
+        provide(installCli().pipe(Effect.provideService(HostProcess.Platform, "win32")), { PATH });
+      const viaJunction = yield* windowsOnPath(`${binJunction};${otherWinBin}`);
+      assert.isTrue(viaJunction.onPath);
+      assert.isUndefined(viaJunction.shadowedBy);
+      const viaJunctionCased = yield* provide(
+        installCli().pipe(
+          Effect.provideService(HostProcess.Platform, "win32"),
+          Effect.provideService(FileSystem.FileSystem, {
+            ...fs,
+            realPath: (target) =>
+              target === path.join(binJunction, "bottega.cmd")
+                ? fs.realPath(target).pipe(Effect.map((real) => real.toUpperCase()))
+                : fs.realPath(target),
+          }),
+        ),
+        { PATH: `${binJunction};${otherWinBin}` },
+      );
+      assert.isTrue(viaJunctionCased.onPath);
+      assert.isUndefined(viaJunctionCased.shadowedBy);
+      const shadowedWin = yield* windowsOnPath(`${otherWinBin};${binJunction}`);
+      assert.isFalse(shadowedWin.onPath);
+      assert.equal(shadowedWin.shadowedBy, path.join(otherWinBin, "bottega.exe"));
+      // A higher-precedence bottega.exe in binDir (direct or junctioned) still shadows bottega.cmd.
+      const directBinDir = path.join(root, "bin");
+      const sameDirExe = path.join(directBinDir, "bottega.exe");
+      yield* fs.writeFileString(sameDirExe, "");
+      for (const candidateDir of [binJunction, directBinDir]) {
+        const shadowedSameDir = yield* windowsOnPath(`${candidateDir};${otherWinBin}`);
+        assert.isFalse(shadowedSameDir.onPath);
+        assert.equal(shadowedSameDir.shadowedBy, path.join(candidateDir, "bottega.exe"));
+        const cmdFirst = yield* provide(
+          installCli().pipe(Effect.provideService(HostProcess.Platform, "win32")),
+          { PATH: `${candidateDir};${otherWinBin}`, PATHEXT: ".CMD;.EXE" },
+        );
+        assert.isTrue(cmdFirst.onPath);
+        assert.isUndefined(cmdFirst.shadowedBy);
+      }
+      yield* fs.remove(sameDirExe);
+      const directNoExe = yield* windowsOnPath(`${directBinDir};${otherWinBin}`);
+      assert.isTrue(directNoExe.onPath);
+      assert.isUndefined(directNoExe.shadowedBy);
       const unrunnable = yield* windows(
         installCli().pipe(
           Effect.provideService(
