@@ -83,7 +83,7 @@ export const fr = {
     workflow: {
       title: ["Planifiez, concevez, validez.", "Tout au même endroit."],
       lede: "Fini les allers-retours entre documents, outils de design, simulateurs et tableaux. Vos specs, écrans, captures et données vivent au même endroit pour que votre IA garde tout le contexte sans rien perdre.",
-      blogCta: "Lire le blog : Pourquoi Bottega choisit le tout-en-un",
+      featureCta: "Découvrir All-in-one",
       showcase: {
         ariaLabel: "Cinq étapes de création produit",
         steps: {
@@ -327,6 +327,7 @@ export const fr = {
             title: "Garder vos abonnements d’Agent",
             description:
               "Branchez directement vos CLI Codex, Claude Code, Kimi Code, OpenCode ou ACP déjà connectées sur votre ordinateur, sans payer deux fois.",
+            blogLink: "Pourquoi plusieurs abonnements IA",
           },
           handoff: {
             title: "Relais multi-Agents",

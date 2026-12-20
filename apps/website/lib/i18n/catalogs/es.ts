@@ -83,7 +83,7 @@ export const es = {
     workflow: {
       title: ["Planifica, diseña y valida.", "Todo en un mismo lugar."],
       lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores y tablas. Tus especificaciones, pantallas, capturas y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
-      blogCta: "Leer el blog: Por qué Bottega apuesta por el todo en uno",
+      featureCta: "Explorar All-in-one",
       showcase: {
         ariaLabel: "Cinco etapas de desarrollo de producto",
         steps: {
@@ -327,6 +327,7 @@ export const es = {
             title: "Conserva tus planes de Agente",
             description:
               "Conéctate directamente a las CLI oficiales de Codex, Claude Code, Kimi Code, OpenCode o ACP que ya tienes activas en tu ordenador, sin pagar suscripciones duplicadas.",
+            blogLink: "Por qué mantengo varios planes de IA",
           },
           handoff: {
             title: "Relevo multi-Agente",

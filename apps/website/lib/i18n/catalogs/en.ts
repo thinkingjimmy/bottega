@@ -89,7 +89,7 @@ export const en = {
     workflow: {
       title: ["Plan it, design it, verify it.", "All in one place."],
       lede: "No more switching between docs, design tools, simulators, and tables. Your specs, screens, captures, and data all live in one place, so your AI keeps the full picture and never loses context.",
-      blogCta: "Read the blog: Why Bottega is all-in-one",
+      featureCta: "Explore All-in-one",
       showcase: {
         ariaLabel: "Five product development stages",
         steps: {
@@ -333,6 +333,7 @@ export const en = {
             title: "Keep your existing Agent plans",
             description:
               "Connect straight to the Codex, Claude Code, Kimi Code, OpenCode, or local ACP CLIs already signed in on your computer—no duplicate subscriptions.",
+            blogLink: "Why I subscribe to multiple AI plans",
           },
           handoff: {
             title: "Multi-Agent handoff",

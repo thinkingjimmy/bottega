@@ -1,9 +1,51 @@
 /**
  * [INPUT]: Uses site theme tokens (--ground, --card, --ink, --line, --accent, --green, --app-*, --wall) and the shared .wf-* accordion grammar from ./workflow-showcase.css.
- * [OUTPUT]: Styles RemoteAgentsShowcase, the animated real-UI phone-to-Mac command bridge, and the full-bleed embedded AgentPlansReel and HandoffReel stages.
+ * [OUTPUT]: Styles RemoteAgentsShowcase, step body links, the animated real-UI phone-to-Mac command bridge, and the full-bleed embedded AgentPlansReel and HandoffReel stages.
  * [POS]: Home-only presentation for components/home/remote-agents/, imported after workflow-showcase.css in app/globals.css.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+.ra-body {
+  gap: 14px;
+}
+
+.ra-step-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  transition: color 140ms ease;
+}
+
+.ra-step-link span {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 140ms ease;
+}
+
+.ra-step-link:hover span {
+  text-decoration-color: var(--ink);
+}
+
+.ra-step-link:focus-visible {
+  outline: 2px solid var(--ink-3);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.ra-step-link svg {
+  flex: none;
+  transition: transform 140ms ease;
+}
+
+.ra-step-link:hover svg {
+  transform: translateX(2.5px);
+}
 
 .ra-stage {
   height: 628px;
@@ -1148,6 +1190,14 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .ra-step-link,
+  .ra-step-link span,
+  .ra-step-link svg {
+    transition: none;
+  }
+}
+
 /* ── Responsive ───────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .ra-stage {
@@ -1160,7 +1210,11 @@
   }
 
   .ra-desc {
-    min-height: calc(3 * 1.72em);
+    min-height: 0;
+  }
+
+  .ra-body {
+    min-height: 132px;
   }
 }
 
@@ -1178,13 +1232,13 @@
     font-size: 15px;
   }
 
-  .ra-desc {
-    min-height: calc(5 * 1.72em);
+  .ra-body {
+    min-height: 184px;
   }
 }
 
 @media (max-width: 420px) {
-  .ra-desc {
-    min-height: calc(7 * 1.72em);
+  .ra-body {
+    min-height: 228px;
   }
 }
