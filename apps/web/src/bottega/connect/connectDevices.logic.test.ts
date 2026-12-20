@@ -28,6 +28,7 @@ import {
   computeConnectMapLayout,
   executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
+  overlayPeerTurnedOffRemoteControl,
   resolveConnectAccountCardNotice,
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
@@ -2068,5 +2069,96 @@ describe("buildConnectDeviceList remote control directions", () => {
     const gone = result.peers.find((item) => item.id === "jkt-gone-mini");
     expect(gone).toBeDefined();
     expect(gone?.remoteControl).toBe("off");
+  });
+});
+
+describe("overlayPeerTurnedOffRemoteControl", () => {
+  const overlayMiniId = EnvironmentId.make("overlay-mini");
+  const peerOn: ConnectDeviceItem = {
+    id: "overlay-mini",
+    role: "computer",
+    name: "Overlay mini",
+    icon: "laptop",
+    os: "macOS",
+    version: null,
+    updateVersion: null,
+    status: "online",
+    direction: "incoming",
+    online: true,
+    compatible: true,
+    incompatibility: null,
+    connectRefusal: null,
+    signInId: null,
+    lastSeenAt: null,
+    environmentId: overlayMiniId,
+    environment: null,
+    discovered: null,
+    incoming: null,
+    pendingRequest: null,
+    proofKeyThumbprint: null,
+    relayManaged: true,
+    traceId: null,
+    controllerOnly: false,
+    remoteControl: "on",
+    incomingBlocked: false,
+  };
+  const discoveredWith = (providerKind: string) =>
+    new Map([[overlayMiniId as string, { environment: { endpoint: { providerKind } } }]]);
+
+  it("reads a turned-off peer as off while the listing still shows its tunnel", () => {
+    const { peers, unconfirmedIds } = overlayPeerTurnedOffRemoteControl(
+      [peerOn],
+      new Set([overlayMiniId]),
+      discoveredWith("cloudflare_tunnel"),
+    );
+    expect(peers[0]?.remoteControl).toBe("off");
+    expect(unconfirmedIds.has(overlayMiniId)).toBe(true);
+  });
+
+  it("lifts the overlay once the listing itself reads the computer as off", () => {
+    const { peers, unconfirmedIds } = overlayPeerTurnedOffRemoteControl(
+      [{ ...peerOn, remoteControl: "off" as const }],
+      new Set([overlayMiniId]),
+      discoveredWith("manual"),
+    );
+    expect(unconfirmedIds.size).toBe(0);
+    expect(peers[0]?.remoteControl).toBe("off");
+  });
+
+  it("keeps the overlay while the computer is missing from the listing", () => {
+    const { unconfirmedIds } = overlayPeerTurnedOffRemoteControl(
+      [peerOn],
+      new Set([overlayMiniId]),
+      new Map(),
+    );
+    expect(unconfirmedIds.has(overlayMiniId)).toBe(true);
+  });
+
+  it("a pruned id lets a later tunnel listing read on again", () => {
+    // The listing confirms the off reading: the id leaves the unconfirmed set.
+    const confirmed = overlayPeerTurnedOffRemoteControl(
+      [{ ...peerOn, remoteControl: "off" as const }],
+      new Set([overlayMiniId]),
+      discoveredWith("manual"),
+    );
+    expect(confirmed.unconfirmedIds.size).toBe(0);
+    // The computer is turned back on at its own keyboard and the listing shows the tunnel again:
+    // with the id pruned, nothing holds the row off.
+    const backOn = overlayPeerTurnedOffRemoteControl(
+      [peerOn],
+      new Set(confirmed.unconfirmedIds),
+      discoveredWith("cloudflare_tunnel"),
+    );
+    expect(backOn.peers[0]?.remoteControl).toBe("on");
+  });
+
+  it("does not touch peers the page did not turn off", () => {
+    const { peers } = overlayPeerTurnedOffRemoteControl(
+      [peerOn],
+      new Set(),
+      discoveredWith("cloudflare_tunnel"),
+    );
+    expect(peers[0]?.remoteControl).toBe("on");
+    expect(peers[0]).toBe(peerOn);
   });
 });

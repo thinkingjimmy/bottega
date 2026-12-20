@@ -6,6 +6,8 @@
  */
 
 import { EnvironmentId } from "@t3tools/contracts";
+import { ManagedRelay } from "@t3tools/client-runtime/relay";
+import * as Cause from "effect/Cause";
 import { expect, it, vi } from "vite-plus/test";
 
 import { useLayoutEffect } from "react";
@@ -19,6 +21,8 @@ const account = vi.hoisted(() => ({
   connect: vi.fn<() => Promise<boolean>>(),
   signedIn: false,
   managedTunnelActive: false,
+  listedTunnelActive: false,
+  linkPending: false,
   linked: true,
   linkRevoked: false,
   events: [] as Array<string>,
@@ -56,6 +60,7 @@ vi.mock("~/cloud/managedRelayState", () => ({
 vi.mock("~/cloud/useCloudLinkController", () => ({
   useCloudLinkController: (environmentId: EnvironmentId | null) => ({
     managedTunnelActive: account.managedTunnelActive,
+    listedTunnelActive: account.listedTunnelActive,
     publishAgentActivity: true,
     holdWebhooksWhileOffline: false,
     linked: account.linked,
@@ -64,7 +69,7 @@ vi.mock("~/cloud/useCloudLinkController", () => ({
     linkState: {
       data: { linked: true, cloudUserId: "account-1" },
       error: null,
-      isPending: false,
+      isPending: account.linkPending,
       refresh: account.refreshLink,
       target: environmentId === null ? null : { environmentId },
     },
@@ -81,7 +86,7 @@ vi.mock("~/state/use-atom-command", () => ({
   useAtomCommand: (command: unknown) => command,
 }));
 vi.mock("~/state/relay", () => ({
-  relayEnvironmentDiscovery: { refresh: account.refreshDiscovery },
+  relayEnvironmentDiscovery: { refreshAfterMutation: account.refreshDiscovery },
 }));
 vi.mock("~/cloud/useT3ConnectTurnOn", () => ({ useT3ConnectTurnOn: () => ({ kind: "here" }) }));
 vi.mock("~/components/clerk/T3ConnectAccountPages", () => ({
@@ -174,6 +179,8 @@ function RemoteControlProbe({
 function resetRemoteControlAccount() {
   account.events.length = 0;
   account.managedTunnelActive = false;
+  account.listedTunnelActive = false;
+  account.linkPending = false;
   account.linked = true;
   account.linkRevoked = false;
   account.getToken.mockReset().mockResolvedValue("clerk-token");
@@ -219,35 +226,41 @@ function viewOf(capture: { current: ReturnType<typeof useSharingAccount> | null 
   };
 }
 
-it("turnOffRemoteControl calls the relay, then the host sync, then refreshes", async () => {
+it("turnOffRemoteControl answers after the host sync while the discovery refresh is still pending", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
+  // The discovery refresh never settles: an asleep computer of the account would hold it for
+  // seconds. The turn-off must not wait for it.
+  account.refreshDiscovery.mockImplementation(() => {
+    account.events.push("refresh-discovery");
+    return new Promise(() => {});
+  });
   const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
   await using _screen = await render(remoteControlGuide(capture));
   const view = viewOf(capture);
 
-  const ok = await view().turnOffRemoteControl();
+  const result = await view().turnOffRemoteControl();
 
-  expect(ok).toBe(true);
+  expect(result).toEqual({ ok: true });
   expect(account.turnOff).toHaveBeenCalledWith({
     clerkToken: "clerk-token",
     environmentId: EnvironmentId.make("desktop"),
   });
-  // The ordering is the contract: the relay confirms first, the host closes second, and the
-  // screens refresh once the state is settled.
-  expect(account.events).toEqual([
-    "relay",
-    "sync",
-    "refresh-link",
-    "refresh-discovery",
-    "refresh-usage",
-  ]);
+  // The awaited ordering is the contract: the relay confirms first, the host closes second.
+  // Everything after is started, not awaited — the promise above resolved with the discovery
+  // refresh still in flight.
+  expect(account.events.slice(0, 2)).toEqual(["relay", "sync"]);
+  expect(account.events).toContain("refresh-discovery");
+  expect(account.events).toContain("refresh-usage");
+  expect(view().busy).toBe(false);
   account.signedIn = false;
 });
 
-it("remoteControlPending names the requested operation while it runs and clears after", async () => {
+it("remoteControlPending names the requested operation and holds off until the link state confirms", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
+  // The computer starts on; turning it off is the operation under test.
+  account.managedTunnelActive = true;
   let finishRelay: (result: unknown) => void = () => {};
   account.turnOff.mockImplementation(async () => {
     account.events.push("relay");
@@ -256,11 +269,13 @@ it("remoteControlPending names the requested operation while it runs and clears 
     });
   });
   const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
-  await using _screen = await render(remoteControlGuide(capture));
+  await using screen = await render(remoteControlGuide(capture));
   const view = viewOf(capture);
 
   expect(view().remoteControlPending).toBeNull();
-  let outcome!: Promise<boolean>;
+  let outcome!: Promise<
+    { readonly ok: true } | { readonly ok: false; readonly reason: string | null }
+  >;
   await act(async () => {
     outcome = view().turnOffRemoteControl();
     await Promise.resolve();
@@ -268,27 +283,176 @@ it("remoteControlPending names the requested operation while it runs and clears 
   expect(view().remoteControlPending).toBe("off");
   finishRelay({ _tag: "Success", value: { ok: true } });
   await act(() => outcome);
+  // The operation is over but the link state still reads on: the off reading is the requested
+  // operation, not the stale state, so the switch cannot flip back on in between.
+  expect(view().remoteControlPending).toBe("off");
+  expect(view().remoteControlOn).toBe(false);
+
+  // A post-operation link-state read reports the computer inactive: the reading is confirmed
+  // and the pending operation steps aside.
+  account.managedTunnelActive = false;
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlOn).toBe(false);
+  account.signedIn = false;
+});
+
+it("remoteControlPending is not cleared while the mutation is still running", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.managedTunnelActive = true;
+  let finishRelay: (result: unknown) => void = () => {};
+  account.turnOff.mockImplementation(async () => {
+    account.events.push("relay");
+    return await new Promise((resolve) => {
+      finishRelay = resolve;
+    });
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  let outcome!: Promise<
+    { readonly ok: true } | { readonly ok: false; readonly reason: string | null }
+  >;
+  await act(async () => {
+    outcome = view().turnOffRemoteControl();
+    await Promise.resolve();
+  });
+  // The link state already reads inactive — the confirmation holds — but the relay request is
+  // still in flight, so the mutation is not over and the reading cannot leave yet.
+  account.managedTunnelActive = false;
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  expect(view().remoteControlPending).toBe("off");
+  expect(view().remoteControlBusy).toBe(true);
+
+  finishRelay({ _tag: "Success", value: { ok: true } });
+  await act(() => outcome);
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlBusy).toBe(false);
+  account.signedIn = false;
+});
+
+it("a turn-on right after the off confirmation runs the link", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.managedTunnelActive = true;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().turnOffRemoteControl());
+  // The off reading confirms: the link state reads inactive, the mutation is over.
+  account.managedTunnelActive = false;
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  expect(view().remoteControlPending).toBeNull();
+
+  await act(() => view().turnOnRemoteControl());
+  expect(account.connect).toHaveBeenCalledWith(
+    { managedTunnel: true, publish: true },
+    { awaitRelayListing: false },
+  );
+  expect(view().remoteControlOn).toBe(true);
+  account.signedIn = false;
+});
+
+it("turnOffRemoteControl keeps the off reading while the link-state refresh is still pending", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.managedTunnelActive = true;
+  // The re-read the turn-off started has not come back: isPending is the local server's read
+  // still in flight, so nothing the link state says is newer than the operation.
+  account.linkPending = true;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  const result = await act(() => view().turnOffRemoteControl());
+
+  expect(result).toEqual({ ok: true });
+  expect(view().remoteControlOn).toBe(false);
+  expect(view().remoteControlPending).toBe("off");
+  // The row reads busy from this: the switch is disabled until the confirmation lands.
+  expect(view().remoteControlBusy).toBe(true);
+  account.signedIn = false;
+});
+
+it("turnOnRemoteControl reads on once the link is written, before the listing arrives", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.managedTunnelActive = false;
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().turnOnRemoteControl());
+
+  // The link is written and the mutation is over, but the relay listing has not caught up
+  // (managedTunnelActive still reads off): the requested operation carries the switch instead
+  // of flickering back to off.
+  expect(account.connect).toHaveBeenCalledWith(
+    { managedTunnel: true, publish: true },
+    { awaitRelayListing: false },
+  );
+  expect(view().busy).toBe(false);
+  expect(view().remoteControlOn).toBe(true);
+  expect(view().remoteControlPending).toBe("on");
+
+  // The listing catches up and the link state agrees: the reading is confirmed, so the
+  // pending operation steps aside without the reading moving.
+  account.listedTunnelActive = true;
+  account.managedTunnelActive = true;
+  await act(() => _screen.rerender(remoteControlGuide(capture)));
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlOn).toBe(true);
+  account.signedIn = false;
+});
+
+it("turnOnRemoteControl drops the on reading when the link fails", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.managedTunnelActive = false;
+  account.connect.mockResolvedValue(false);
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().turnOnRemoteControl());
+
+  expect(view().remoteControlOn).toBe(false);
   expect(view().remoteControlPending).toBeNull();
   account.signedIn = false;
 });
 
-it("a relay failure stops before the host sync and leaves the account card clean", async () => {
+it("a relay failure stops before the host sync and returns its reason", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
   account.turnOff.mockImplementation(async () => {
     account.events.push("relay");
-    return { _tag: "Failure" };
+    return {
+      _tag: "Failure",
+      cause: Cause.fail(
+        new ManagedRelay.ManagedRelayRequestFailedError({
+          action: "turn off relay environment remote control",
+          transportFailed: true,
+          cause: new Error("socket closed"),
+        }),
+      ),
+    };
   });
   const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
   await using _screen = await render(remoteControlGuide(capture));
   const view = viewOf(capture);
 
-  const ok = await act(() => view().turnOffRemoteControl());
+  const result = await act(() => view().turnOffRemoteControl());
 
-  expect(ok).toBe(false);
+  expect(result).toEqual({
+    ok: false,
+    reason: "Could not reach Bottega Connect. Check your network.",
+  });
   expect(account.sync).not.toHaveBeenCalled();
-  // The error surfaces as a toast next to the confirmation, not as a host-error notice with a
-  // Retry button on the account card behind the dialog.
+  // The error surfaces as a toast next to the switch, not as a host-error notice with a
+  // Retry button on the account card.
   expect(view().error).toBeNull();
   account.signedIn = false;
 });
@@ -326,7 +490,7 @@ it("signOut from the off-member state still unlinks", async () => {
   account.signedIn = false;
 });
 
-it("a failed host sync after the relay turn-off still refreshes and returns false", async () => {
+it("a failed host sync after the relay turn-off still refreshes and reads as not done", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
   account.sync.mockImplementation(async () => {
@@ -337,11 +501,11 @@ it("a failed host sync after the relay turn-off still refreshes and returns fals
   await using _screen = await render(remoteControlGuide(capture));
   const view = viewOf(capture);
 
-  const ok = await act(() => view().turnOffRemoteControl());
+  const result = await act(() => view().turnOffRemoteControl());
 
   // The relay is off, but this computer may still serve same-network devices — the turn-off
   // reads as not done (the toast says so), the screens still refresh, and the card stays clean.
-  expect(ok).toBe(false);
+  expect(result).toEqual({ ok: false, reason: null });
   expect(account.events).toEqual([
     "relay",
     "sync",
@@ -357,6 +521,8 @@ it("retryLink does not link again for an off member", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
   account.managedTunnelActive = false;
+  account.listedTunnelActive = false;
+  account.linkPending = false;
   account.linked = true;
   const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
   await using _screen = await render(remoteControlGuide(capture));

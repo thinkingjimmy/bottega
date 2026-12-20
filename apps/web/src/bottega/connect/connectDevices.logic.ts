@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and persisted removed environment IDs.
- * [OUTPUT]: Unified Connect stage, deduplicated device list, active peer predicate, sidebar connected-device count, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, and role/direction helpers.
+ * [OUTPUT]: Unified Connect stage, deduplicated device list, active peer predicate, sidebar connected-device count, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, role/direction helpers, and the peer turn-off overlay.
  * [POS]: Pure presentation and orchestration model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -1174,4 +1174,40 @@ export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>)
   placeSide(rightPeers, "right");
 
   return { height, centerY, positions };
+}
+
+/**
+ * Rows with `remoteControl` overlaid to "off" for the computers this client turned off, and the
+ * ids still unconfirmed. The overlay ends when the listing itself reads the computer as off —
+ * an entry that already reads off confirms the operation, and anything else still needs it.
+ */
+type PeerTurnedOffListing = ReadonlyMap<
+  string,
+  { readonly environment: { readonly endpoint: { readonly providerKind: string } } }
+>;
+
+export function overlayPeerTurnedOffRemoteControl(
+  peers: ReadonlyArray<ConnectDeviceItem>,
+  turnedOffIds: ReadonlySet<EnvironmentId>,
+  discoveredEnvironments: PeerTurnedOffListing,
+): {
+  readonly peers: ReadonlyArray<ConnectDeviceItem>;
+  readonly unconfirmedIds: ReadonlySet<EnvironmentId>;
+} {
+  const unconfirmedIds = new Set(
+    [...turnedOffIds].filter((id) => {
+      const entry = discoveredEnvironments.get(id);
+      return entry === undefined || entry.environment.endpoint.providerKind === "cloudflare_tunnel";
+    }),
+  );
+  return {
+    unconfirmedIds,
+    peers: peers.map((peer) =>
+      peer.environmentId !== null &&
+      unconfirmedIds.has(peer.environmentId) &&
+      peer.remoteControl === "on"
+        ? { ...peer, remoteControl: "off" as const }
+        : peer,
+    ),
+  };
 }

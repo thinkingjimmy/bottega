@@ -56,7 +56,9 @@ function tunnelLimitFromLinkFailure(cause: unknown): number | null {
 export function useCloudLinkController(environmentId: EnvironmentId | null) {
   const m = useMessages();
   const { getToken, isSignedIn } = useAuth();
-  const refreshRelayEnvironments = useAtomCommand(relayEnvironmentDiscovery.refresh, {
+  // bottega: the post-mutation refresh runs serial behind any in-flight one, so it cannot
+  // join a listing fetch that started before the mutation and come back pre-mutation.
+  const refreshRelayEnvironments = useAtomCommand(relayEnvironmentDiscovery.refreshAfterMutation, {
     reportFailure: false,
   });
   const linkEnvironment = useAtomCommand(linkEnvironmentAtom, {
@@ -115,7 +117,11 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     linkData !== null &&
     cloudChangeReplacesLink(linkData, relayProviderKind, desired);
 
-  const reconcileCloudState = async (desired: CloudLinkDesiredState): Promise<boolean> => {
+  const reconcileCloudState = async (
+    desired: CloudLinkDesiredState,
+    // bottega: a turn-on answers when the link is written; the listing catches up on its own.
+    options?: { readonly awaitRelayListing?: boolean },
+  ): Promise<boolean> => {
     setOperationError(null);
     setTunnelLimit(null);
     const target = cloudLinkState.target;
@@ -247,12 +253,20 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     }
 
     cloudLinkState.refresh();
-    const refreshResult = await refreshRelayEnvironments();
-    if (refreshResult._tag === "Failure" && !isAtomCommandInterrupted(refreshResult)) {
-      reportUpdateFailure(squashAtomCommandFailure(refreshResult));
-      return false;
+    // bottega: one post-mutation refresh, built once: with awaitRelayListing false the caller
+    // does not pay the listing's wait; its failure is reported either way.
+    const refreshed = refreshRelayEnvironments().then((refreshResult) => {
+      if (refreshResult._tag === "Failure" && !isAtomCommandInterrupted(refreshResult)) {
+        reportUpdateFailure(squashAtomCommandFailure(refreshResult));
+        return false;
+      }
+      return true;
+    });
+    if (options?.awaitRelayListing === false) {
+      void refreshed;
+      return true;
     }
-    return true;
+    return refreshed;
   };
 
   // bottega: A preference write that never touches the link, for a computer whose remote
@@ -277,6 +291,9 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
   return {
     isSignedIn,
     linkState: cloudLinkState,
+    // bottega: true only when the relay listing itself contains this environment's tunnel —
+    // the turn-on confirmation, which a missing listing must not satisfy.
+    listedTunnelActive: relayProviderKind === "cloudflare_tunnel",
     linked,
     linkRevoked,
     managedTunnelActive,

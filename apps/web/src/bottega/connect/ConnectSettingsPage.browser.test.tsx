@@ -65,11 +65,12 @@ const accountMock = vi.hoisted(() => ({
   signOut: vi.fn(async () => true),
   signOutClient: vi.fn(async () => true),
   revokeDeviceSignIn: vi.fn(async () => "revoked" as const),
-  remoteControl: "on" as "on" | "off",
+  remoteControlOn: true,
   remoteControlPending: null,
+  remoteControlBusy: false,
   turnOnRemoteControl: vi.fn(async () => {}),
-  turnOffRemoteControl: vi.fn(async () => true),
-  turnOffRemoteControlFor: vi.fn(async () => true),
+  turnOffRemoteControl: vi.fn(async () => ({ ok: true as const })),
+  turnOffRemoteControlFor: vi.fn(async () => ({ ok: true as const })),
 }));
 
 vi.mock("~/bottega/access/AccessAccount", () => ({
@@ -1126,7 +1127,9 @@ describe("remote control rows", () => {
       busy: boolean;
       unavailableReason: string | null;
       onTurnOn: () => void;
-      onTurnOff: () => Promise<boolean>;
+      onTurnOff: () => Promise<
+        { readonly ok: true } | { readonly ok: false; readonly reason: string | null }
+      >;
     }>,
   ) {
     return {
@@ -1134,13 +1137,16 @@ describe("remote control rows", () => {
       busy: false,
       unavailableReason: null,
       onTurnOn: vi.fn(),
-      onTurnOff: vi.fn(async () => true),
+      onTurnOff: vi.fn(async () => ({ ok: true as const })),
       ...overrides,
     };
   }
 
-  it("turning off this computer asks no confirmation, and a failure surfaces as an error toast", async () => {
-    const onTurnOff = vi.fn(async () => false);
+  it("turning off this computer asks no confirmation, and a failure surfaces as an error toast with its reason", async () => {
+    const onTurnOff = vi.fn(async () => ({
+      ok: false as const,
+      reason: "Could not reach Bottega Connect. Check your network.",
+    }));
     await using screen = await render(
       <ToastProvider>
         <ConnectDeviceDetailPanel
@@ -1155,10 +1161,13 @@ describe("remote control rows", () => {
     });
     expect(screen.getByRole("alertdialog").query()).toBeNull();
     await expect.element(page.getByText("Could not turn off remote control.")).toBeVisible();
+    await expect
+      .element(page.getByText("Could not reach Bottega Connect. Check your network."))
+      .toBeVisible();
   });
 
   it("reads 'Turning off…' for the whole operation even when the row remounts mid-flight", async () => {
-    let finishTurnOff: (ok: boolean) => void = () => {};
+    let finishTurnOff: (result: { readonly ok: true }) => void = () => {};
     function Harness() {
       // The account-level owner of the requested operation: the state refresh flips to off,
       // the page stage changes (zero peers → connected), and the row mounts anew — the
@@ -1180,7 +1189,7 @@ describe("remote control rows", () => {
               pending: row.pending,
               onTurnOff: () => {
                 setRow({ state: "off", busy: true, pending: "off", stage: 1 });
-                return new Promise<boolean>((resolve) => {
+                return new Promise<{ readonly ok: true }>((resolve) => {
                   finishTurnOff = resolve;
                 });
               },
@@ -1197,7 +1206,7 @@ describe("remote control rows", () => {
     await expect
       .element(screen.getByRole("switch", { name: "Remote control" }))
       .toHaveAttribute("aria-checked", "false");
-    finishTurnOff(true);
+    finishTurnOff({ ok: true });
   });
 
   it("turning on has no confirmation", async () => {
@@ -1237,13 +1246,26 @@ describe("remote control rows", () => {
     return {
       ...panelProps({ device }),
       device,
-      onTurnOffDeviceRemoteControl: vi.fn(async () => true),
+      onTurnOffDeviceRemoteControl: vi.fn(async () => ({ ok: true as const })),
       ...overrides,
     } as const;
   }
 
+  it("a peer the page turned off reads off with its switch disabled before the listing arrives", async () => {
+    // What the page's overlay produces after the handler answers ok: the row reads off even
+    // though the relay listing has not caught up, and the switch cannot take a second click.
+    const overlaidOffPeer: ConnectDeviceItem = { ...tunnelPeer, remoteControl: "off" };
+    await using screen = await render(
+      <ConnectDeviceDetailPanel {...peerPanelProps(overlaidOffPeer)} />,
+    );
+
+    const switchControl = screen.getByRole("switch", { name: "Remote control" });
+    await expect.element(switchControl).toHaveAttribute("aria-checked", "false");
+    await expect.element(switchControl).toBeDisabled();
+  });
+
   it("turns a peer off through its switch row inside the clipped page container", async () => {
-    const onTurnOffDevice = vi.fn(async () => false);
+    const onTurnOffDevice = vi.fn(async () => ({ ok: false as const, reason: null }));
     await using screen = await render(
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <ConnectDeviceStage
@@ -1446,10 +1468,10 @@ describe("no-devices remote control row and standalone controller-only row", () 
 
   it("zero peers: the Remote control switch calls the handler in one click, with no confirmation", async () => {
     accountMock.signedIn = true;
-    accountMock.remoteControl = "on";
+    accountMock.remoteControlOn = true;
     accountMock.busy = false;
     accountMock.hostDenial = null;
-    accountMock.turnOffRemoteControl = vi.fn(async () => true);
+    accountMock.turnOffRemoteControl = vi.fn(async () => ({ ok: true as const }));
     try {
       await using screen = await render(
         <ConnectNoDevicesView host={noDevicesHost} controllerOnly={false} />,

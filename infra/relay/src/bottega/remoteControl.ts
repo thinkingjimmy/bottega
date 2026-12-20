@@ -1,5 +1,5 @@
 /**
- * [INPUT]: EnvironmentLinks, ManagedEndpointProvider, EnvironmentConnector, the relay database, and the relay mint signer.
+ * [INPUT]: EnvironmentLinks, EnvironmentConnector, the cleanup queue sender, the relay database, and the relay mint signer.
  * [OUTPUT]: turnOffRemoteControl and the signed check-state notification behind EnvironmentConnector.notifyStateChanged.
  * [POS]: Bottega Connect remote control: another device of the account turns one computer's remote control off while its link and credential stay.
  * [PROTOCOL]: Update this header when making changes.
@@ -14,13 +14,17 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import * as RelayDb from "../db.ts";
-import { relayEnvironmentLinks } from "../persistence/schema.ts";
+import { relayEnvironmentLinks, relayManagedEndpointAllocations } from "../persistence/schema.ts";
 import * as EnvironmentConnector from "../environments/EnvironmentConnector.ts";
 import * as EnvironmentLinks from "../environments/EnvironmentLinks.ts";
-import * as ManagedEndpointProvider from "../environments/ManagedEndpointProvider.ts";
+import {
+  processRemoteControlOffCleanup,
+  REMOTE_CONTROL_CLEANUP_DELAY_SECONDS,
+  RemoteControlCleanupQueueSender,
+} from "./remoteControlCleanupQueue.ts";
 
 export class RemoteControlPersistenceError extends Schema.TaggedError<RemoteControlPersistenceError>()(
   "RemoteControlPersistenceError",
@@ -105,18 +109,19 @@ export const makeNotifyStateChanged = (deps: {
     );
   });
 
-const NOTIFY_STATE_CHANGED_TIMEOUT = Duration.seconds(3);
+const NOTIFY_STATE_CHANGED_TIMEOUT = Duration.seconds(2);
 
 /**
- * Commit first, then tell the computer, then delete: a teardown that errors fails the
- * request with the link already committed off, and a repeated request finishes what is
- * left — the relay no longer mints for the link either way.
+ * Commit first, answer right after: the computer is told and the teardown is queued
+ * concurrently, so the request pays no Cloudflare call. A queue that refuses the job
+ * runs the cleanup inline instead — a tunnel is never left without an owner. A repeated
+ * request re-notifies and re-queues while a deprovision target is still there.
  */
 export const turnOffRemoteControl = Effect.fn("relay.bottega.turn_off_remote_control")(
   function* (input: { readonly userId: string; readonly environmentId: string }) {
     const links = yield* EnvironmentLinks.EnvironmentLinks;
     const connector = yield* EnvironmentConnector.EnvironmentConnector;
-    const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
+    const cleanupQueue = yield* RemoteControlCleanupQueueSender;
     const db = yield* RelayDb.RelayDb;
     const owner = { userId: input.userId, environmentId: input.environmentId };
 
@@ -138,31 +143,51 @@ export const turnOffRemoteControl = Effect.fn("relay.bottega.turn_off_remote_con
         ),
       );
 
+    // The job is pinned to the allocation this turn-off withdraws by its updatedAt — even a
+    // reservation moves it, so an in-flight turn-on cannot hide behind the pin — and it rides
+    // with a delivery delay: the notice travels through the tunnel, so the tunnel must still be
+    // there when the computer reads it. No target at turn-off means nothing to tear down.
+    const notifyAndScheduleCleanup = Effect.fnUntraced(function* (
+      httpBaseUrlForNotice: string,
+      allocationUpdatedAt: string,
+    ) {
+      const enqueued = yield* Effect.all(
+        [
+          notify(httpBaseUrlForNotice),
+          cleanupQueue
+            .send(
+              { kind: "remote_control_off", ...owner, allocationUpdatedAt },
+              { delaySeconds: REMOTE_CONTROL_CLEANUP_DELAY_SECONDS },
+            )
+            .pipe(
+              Effect.as(true),
+              Effect.orElseSucceed(() => false),
+            ),
+        ],
+        { concurrency: 2 },
+      ).pipe(Effect.map(([, enqueued]) => enqueued));
+      if (enqueued) return;
+      // A queue that refuses the job leaves the tunnel without an owner, so the request does
+      // the cleanup itself, as before the queue existed — after the notice had its chance.
+      yield* Effect.logWarning(
+        "Remote control cleanup could not be queued; running it in the request",
+        { userId: input.userId, environmentId: input.environmentId },
+      );
+      yield* processRemoteControlOffCleanup({ ...owner, allocationUpdatedAt });
+    });
+
     if (link.endpoint.providerKind !== "cloudflare_tunnel") {
-      // A repeated request finishes an incomplete teardown. The fresh target comes
-      // first, then the link is re-read: a computer that turned remote control back
-      // on in between keeps its new tunnel, as in unlinkEnvironmentRecord.
-      const retryTarget = yield* managedEndpointProvider.prepareDeprovision(owner);
-      if (retryTarget === null) {
-        return { ok: false };
-      }
-      const currentLink = yield* links.getForUser(owner);
-      if (currentLink === null || currentLink.endpoint.providerKind === "cloudflare_tunnel") {
-        return { ok: false };
-      }
-      // The row still holds the old tunnel URL, so the computer can be told again.
-      yield* notify(currentLink.endpoint.httpBaseUrl);
-      const removed = yield* managedEndpointProvider.deprovision({
-        ...owner,
-        target: retryTarget,
-        forceDisconnect: true,
-      });
-      return { ok: removed };
+      // A repeated request commits nothing, so it enqueues nothing: the first job's pin is the
+      // only one that may delete, and a turn-on in progress keeps the tunnel it is provisioning.
+      // The computer is told again — its row still holds the old tunnel URL.
+      yield* notify(link.endpoint.httpBaseUrl);
+      return { ok: false };
     }
 
     const httpBaseUrl = link.endpoint.httpBaseUrl;
-    const target = yield* managedEndpointProvider.prepareDeprovision(owner);
 
+    // The pin is captured atomically with the commit itself: the allocation's updatedAt at this
+    // instant is the one thing the job may ever delete. No allocation means nothing to tear down.
     const now = DateTime.formatIso(yield* DateTime.now);
     const committedRows = yield* db
       .update(relayEnvironmentLinks)
@@ -175,34 +200,25 @@ export const turnOffRemoteControl = Effect.fn("relay.bottega.turn_off_remote_con
           eq(relayEnvironmentLinks.managedTunnelsEnabled, true),
         ),
       )
-      .returning({ environmentId: relayEnvironmentLinks.environmentId })
+      .returning({
+        environmentId: relayEnvironmentLinks.environmentId,
+        allocationUpdatedAt: sql<string | null>`(
+          select ${relayManagedEndpointAllocations.updatedAt}
+          from ${relayManagedEndpointAllocations}
+          where ${eq(relayManagedEndpointAllocations.userId, input.userId)}
+            and ${eq(relayManagedEndpointAllocations.environmentId, input.environmentId)}
+        )`,
+      })
       .pipe(Effect.mapError((cause) => new RemoteControlPersistenceError({ ...owner, cause })));
     if (committedRows.length === 0) {
       return { ok: false };
     }
 
-    yield* notify(httpBaseUrl);
-
-    const deprovisioned = yield* managedEndpointProvider.deprovision({
-      ...owner,
-      target,
-      forceDisconnect: true,
-    });
-    if (!deprovisioned) {
-      // The claim lost a race once. Retry with a fresh target, but only while the
-      // link is still off: a computer that already turned remote control back on
-      // keeps its new tunnel.
-      const retryTarget = yield* managedEndpointProvider.prepareDeprovision(owner);
-      if (retryTarget !== null) {
-        const currentLink = yield* links.getForUser(owner);
-        if (currentLink !== null && currentLink.endpoint.providerKind !== "cloudflare_tunnel") {
-          yield* managedEndpointProvider.deprovision({
-            ...owner,
-            target: retryTarget,
-            forceDisconnect: true,
-          });
-        }
-      }
+    const allocationUpdatedAt = committedRows[0]?.allocationUpdatedAt ?? null;
+    if (allocationUpdatedAt !== null) {
+      yield* notifyAndScheduleCleanup(httpBaseUrl, allocationUpdatedAt);
+    } else {
+      yield* notify(httpBaseUrl);
     }
     return { ok: true };
   },

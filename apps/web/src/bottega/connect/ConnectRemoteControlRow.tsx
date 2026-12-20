@@ -8,6 +8,7 @@
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
+import { type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
@@ -29,7 +30,7 @@ export function ConnectRemoteControlRow({
   readonly busy: boolean;
   readonly unavailableReason: string | null;
   readonly onTurnOn?: (() => void) | undefined;
-  readonly onTurnOff: () => Promise<boolean>;
+  readonly onTurnOff: () => Promise<RemoteControlTurnOffResult>;
   readonly hostControllerOnly?: boolean;
   /** "panel" reads as one list with the delegation rows below it; "standalone" is the loose card row. */
   readonly variant?: "panel" | "standalone";
@@ -43,7 +44,9 @@ export function ConnectRemoteControlRow({
   const gt = useGT();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const otherComputer = subject === "other-computer";
-  const busyOperation = busy ? (pending ?? (state === "on" ? "off" : "on")) : null;
+  // The operation's name comes only from the account's pending: inferring it from the state
+  // would reverse it for a state that has not caught up.
+  const busyOperation = busy && pending != null ? pending : null;
 
   const description = hostControllerOnly ? (
     <T>This computer only controls other computers.</T>
@@ -86,11 +89,12 @@ export function ConnectRemoteControlRow({
     }
     // This computer turns off in one click: the row reads "Turning off…" through `busy`,
     // and a failure surfaces as a toast rather than behind a dialog.
-    void onTurnOff().then((ok) => {
-      if (!ok) {
+    void onTurnOff().then((result) => {
+      if (!result.ok) {
         toastManager.add({
           type: "error",
           title: gt`Could not turn off remote control.`,
+          ...(result.reason !== null ? { description: result.reason } : {}),
         });
       }
     });
