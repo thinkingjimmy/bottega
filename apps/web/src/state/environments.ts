@@ -6,7 +6,10 @@ import {
 } from "@t3tools/client-runtime/connection";
 import { Discovery } from "@t3tools/client-runtime/relay";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { resolveEnvironmentDisplayName } from "@t3tools/contracts/server";
+import {
+  resolveEnvironmentDisplayName,
+  resolveEnvironmentMachineKind,
+} from "@t3tools/contracts/server";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
@@ -116,6 +119,7 @@ export function useEnvironment(
 }
 
 const NO_ENVIRONMENT_CATALOG_ATOM = Atom.make<null>(null);
+const NO_ENVIRONMENT_PRESENTATION_ATOM = Atom.make<null>(null);
 const NO_CONNECTION_PHASE_ATOM = Atom.make<undefined>(undefined);
 
 /** Whether `environmentId` is in this client's catalog. Unrelated environment changes do not re-render. */
@@ -144,6 +148,15 @@ export function useEnvironmentConnected(environmentId: EnvironmentId | null): bo
       ? NO_CONNECTION_PHASE_ATOM
       : environmentPresentations.connectionPhaseAtom(environmentId),
     (phase) => phase === "connected",
+  );
+}
+/** The machine kind the environment reports, for its icon. Unrelated config updates do not re-render. */
+export function useEnvironmentMachineKind(environmentId: EnvironmentId | null) {
+  return useAtomValue(
+    environmentId === null
+      ? NO_ENVIRONMENT_PRESENTATION_ATOM
+      : environmentPresentations.presentationAtom(environmentId),
+    (presentation) => resolveEnvironmentMachineKind(presentation?.serverConfig ?? null),
   );
 }
 export function usePrimaryEnvironment(): EnvironmentPresentation | null {
