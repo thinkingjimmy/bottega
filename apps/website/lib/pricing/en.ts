@@ -64,6 +64,11 @@ export const pricingEn: PricingCatalog = {
       cta: "Download desktop to start",
     },
   ],
+  whyWeCharge: {
+    lead: "Why charge for open-source software?",
+    body: "An honest look at hosting costs, ongoing work beyond T3 Code, and free options if you prefer not to pay.",
+    cta: "Read Why We Charge for Bottega",
+  },
   connect: {
     title: "What does a computer slot mean?",
     description:

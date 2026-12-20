@@ -17,8 +17,8 @@ export function TrustSection({ catalog }: { catalog: SiteCatalog }) {
   return (
     <section className="home-section home-section--table-end" id="local-first">
       <Reveal>
-        <div className="trust-head">
-          <div className="trust-intro">
+        <div className="home-section-head">
+          <div className="home-section-intro">
             <h2 className="home-title">
               {copy.title[0]}
               <br />
@@ -27,7 +27,12 @@ export function TrustSection({ catalog }: { catalog: SiteCatalog }) {
             <p className="home-lede">{copy.lede}</p>
           </div>
 
-          <a className="trust-github" href={REPO} rel="noreferrer" target="_blank">
+          <a
+            className="home-section-cta home-section-cta--external"
+            href={REPO}
+            rel="noreferrer"
+            target="_blank"
+          >
             <Glyph d={D.github} size={16} />
             <span>{copy.github}</span>
             <Stroke d={D.arrowUpRight} size={13} width={1.9} />

@@ -80,7 +80,7 @@ export const zhCN = {
     workflow: {
       title: ["从写需求、做设计，到验收上线，", "都在一个地方完成。"],
       lede: "不用在文档、画布、模拟器和表格之间来回切换。需求、设计稿、验收截图和业务数据都放在同一个地方，AI 随时能读到全部内容，不会丢掉上下文。",
-      blogCta: "阅读博客：为什么 Bottega 要做 All-in-one",
+      featureCta: "了解 All-in-one",
       showcase: {
         ariaLabel: "产品开发 5 个步骤",
         steps: {
@@ -316,6 +316,7 @@ export const zhCN = {
             title: "沿用已有 Agent 订阅",
             description:
               "直接登录你电脑里装好的 Codex、Claude Code、Kimi Code、OpenCode 等官方 CLI，或通过 ACP 接入更多 Agent，不用重复付费。",
+            blogLink: "为什么我同时订阅了多个 AI 套餐",
           },
           handoff: {
             title: "多 Agent 接力协作",

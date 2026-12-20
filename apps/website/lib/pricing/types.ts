@@ -42,6 +42,11 @@ export interface PricingCatalog {
     readonly note: string;
   };
   readonly plans: readonly [PricingPlanCard, PricingPlanCard, PricingPlanCard];
+  readonly whyWeCharge: {
+    readonly lead: string;
+    readonly body: string;
+    readonly cta: string;
+  };
   readonly connect: {
     readonly title: string;
     readonly description: string;

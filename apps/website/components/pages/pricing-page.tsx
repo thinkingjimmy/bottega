@@ -1,11 +1,12 @@
 /**
- * [INPUT]: Uses Locale, SiteCatalog, PricingCatalog, DownloadButton, ConnectDiagram, PricingFaq, LegalText, PageStructuredData, and shared chrome
- * [OUTPUT]: Exports PricingPageView composing the 4-section Bottega pricing page for all five locales
+ * [INPUT]: Uses next/link, Locale, localizedPath, SiteCatalog, PricingCatalog, DownloadButton, ConnectDiagram, PricingFaq, LegalText, PageStructuredData, and shared chrome
+ * [OUTPUT]: Exports PricingPageView composing the 4-section Bottega pricing page (including the why-we-charge editorial strip below the plan ledger) for all five locales
  * [POS]: Locale-neutral pricing page composition rendered by app/(english)/pricing and app/[locale]/pricing
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { getCatalog, type Locale } from "@/lib/i18n";
+import Link from "next/link";
+import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { getPricingCatalog } from "@/lib/pricing";
 import { RELEASES_URL } from "@/lib/release";
 import { DownloadButton } from "../download";
@@ -108,6 +109,16 @@ export function PricingPageView({ locale }: { locale: Locale }) {
                 </div>
               </article>
             ))}
+          </div>
+
+          <div className="pricing-why-strip">
+            <p className="pricing-why-copy">
+              <strong>{copy.whyWeCharge.lead}</strong> {copy.whyWeCharge.body}
+            </p>
+            <Link className="pricing-why-link" href={localizedPath(locale, "/blog/why-we-charge/")}>
+              <span>{copy.whyWeCharge.cta}</span>
+              <Stroke d={D.arrowRight} size={14} width={1.9} />
+            </Link>
           </div>
         </section>
 

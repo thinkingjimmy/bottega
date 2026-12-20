@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * [INPUT]: Uses React, localized DemoData and SiteCatalog agents showcase copy, usePlayWhenSeen, shared icons, RemoteBridgePanel, AgentPlansReel, and HandoffReel.
- * [OUTPUT]: Exports RemoteAgentsShowcase, the 3-step split autoplay accordion covering mobile remote control, animated existing Agent subscription switching, and multi-Agent handoff.
+ * [INPUT]: Uses React, next/link, localizedPath, localized DemoData and SiteCatalog agents showcase copy, usePlayWhenSeen, shared icons, RemoteBridgePanel, AgentPlansReel, and HandoffReel.
+ * [OUTPUT]: Exports RemoteAgentsShowcase, the 3-step split autoplay accordion covering mobile remote control, animated existing Agent subscription switching with a link to /blog/why-multiple-ai-subscriptions/, and multi-Agent handoff.
  * [POS]: Core interactive showcase rendered inside AgentsSection on the homepage, matching WorkflowShowcase's 368px rail axis.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,9 +17,10 @@ import {
   type FocusEvent,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 import type { DemoData } from "@/lib/agents";
 import type { SiteCatalog } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n/locale";
+import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../../icons";
 import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
 import { HandoffReel } from "../stories/handoff/handoff-reel";
@@ -159,8 +160,17 @@ export function RemoteAgentsShowcase({
 
                 {isActive ? (
                   <>
-                    <div className="wf-body">
+                    <div className="wf-body ra-body">
                       <p className="wf-desc ra-desc">{stepCopy.description}</p>
+                      {step.id === "plans" ? (
+                        <Link
+                          className="ra-step-link"
+                          href={localizedPath(locale, "/blog/why-multiple-ai-subscriptions/")}
+                        >
+                          <span>{copy.steps.plans.blogLink}</span>
+                          <Stroke d={D.arrowRight} size={14} width={1.8} />
+                        </Link>
+                      ) : null}
                     </div>
                     <div className="wf-progress" aria-hidden="true">
                       <span

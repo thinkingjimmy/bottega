@@ -61,6 +61,11 @@ export const pricingZhCN: PricingCatalog = {
       cta: "下载桌面端开启试用",
     },
   ],
+  whyWeCharge: {
+    lead: "为什么开源软件还要收费？",
+    body: "坦诚说明托管运维成本、长期维护投入，以及免费的替代选择。",
+    cta: "阅读《为什么 Bottega 需要收费》",
+  },
   connect: {
     title: "一台电脑的「名额」是什么意思？",
     description:

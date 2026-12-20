@@ -83,7 +83,7 @@ export const ja = {
     workflow: {
       title: ["仕様書から設計、検収まで。", "すべてをひとつの場所で。"],
       lede: "仕様書、デザインツール、シミュレーター、表の間を行き来する必要はありません。仕様、画面案、検収キャプチャ、データまで同じ場所にそろっているので、AI が文脈を見失わず全体を読み続けられます。",
-      blogCta: "ブログを読む：なぜオールインワンを目指すのか",
+      featureCta: "All-in-one を詳しく見る",
       showcase: {
         ariaLabel: "プロダクト開発の 5 つのステップ",
         steps: {
@@ -324,6 +324,7 @@ export const ja = {
             title: "お持ちの Agent プランをそのまま",
             description:
               "パソコンに導入済みの Codex、Claude Code、Kimi Code、OpenCode やローカル ACP に直接接続。二重の契約は不要です。",
+            blogLink: "複数の AI プランを同時契約する理由",
           },
           handoff: {
             title: "マルチ Agent の連携リレー",
