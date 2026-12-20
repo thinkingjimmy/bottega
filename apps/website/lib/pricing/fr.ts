@@ -72,6 +72,11 @@ export const pricingFr: PricingCatalog = {
       cta: "Télécharger l’app bureau",
     },
   ],
+  whyWeCharge: {
+    lead: "Pourquoi proposer une offre payante sur un outil open source ?",
+    body: "Les coûts réels d’hébergement, le travail continu au-delà de T3 Code et les options gratuites si vous ne souhaitez pas payer.",
+    cta: "Lire « Pourquoi nous proposons une offre payante »",
+  },
   connect: {
     title: "Que signifie un « emplacement » ordinateur ?",
     description:

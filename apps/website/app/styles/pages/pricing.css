@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site tokens from ../tokens.css (light and dark scales, --edge, --site-control-radius)
- * [OUTPUT]: Styles the /pricing/ page: architectural hero and 3-column plan ledger, radial Connect topology diagram, and open 2-column FAQ
+ * [OUTPUT]: Styles the /pricing/ page: architectural hero, 3-column plan ledger with why-we-charge footer strip, radial Connect topology diagram, and open 2-column FAQ
  * [POS]: Page stylesheet for PricingPageView (imported in app/globals.css before motion.css)
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -238,6 +238,67 @@
 
 .pricing-plan-cta--pro:hover {
   opacity: 0.9;
+}
+
+.pricing-why-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px clamp(22px, 2.8vw, 36px);
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.pricing-why-copy {
+  flex: 1 1 360px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.pricing-why-copy strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.pricing-why-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  transition: color 140ms ease;
+}
+
+.pricing-why-link span {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 140ms ease;
+}
+
+.pricing-why-link:hover span {
+  text-decoration-color: var(--ink);
+}
+
+.pricing-why-link:focus-visible {
+  outline: 2px solid var(--ink-3);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.pricing-why-link svg {
+  flex: none;
+  transition: transform 140ms ease;
+}
+
+.pricing-why-link:hover svg {
+  transform: translateX(2.5px);
 }
 
 /* ── Shared Segmented Switcher ───────────────────────────────── */
@@ -778,6 +839,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pricing-plan-cta,
+  .pricing-why-link,
+  .pricing-why-link span,
+  .pricing-why-link svg,
   .pricing-segmented-btn,
   .pricing-inline-link,
   .pricing-contact-cta {

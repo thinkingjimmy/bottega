@@ -68,6 +68,11 @@ export const pricingEs: PricingCatalog = {
       cta: "Descargar app de escritorio",
     },
   ],
+  whyWeCharge: {
+    lead: "¿Por qué cobrar en un proyecto open source?",
+    body: "Explicamos con transparencia el coste de infraestructura, el mantenimiento continuo y las alternativas gratuitas.",
+    cta: "Leer «Por qué cobramos por Bottega»",
+  },
   connect: {
     title: "¿Qué significa un «cupo» de ordenador?",
     description:

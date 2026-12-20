@@ -67,6 +67,11 @@ export const pricingJa: PricingCatalog = {
       cta: "デスクトップ版をダウンロードして開始",
     },
   ],
+  whyWeCharge: {
+    lead: "オープンソースなのに有料プランがある理由は？",
+    body: "中継インフラの運用コストや継続開発への投資、費用をかけずに使う選択肢を率直にまとめました。",
+    cta: "「Bottega が有料プランを提供する理由」を読む",
+  },
   connect: {
     title: "パソコンの「接続枠」とは？",
     description:
