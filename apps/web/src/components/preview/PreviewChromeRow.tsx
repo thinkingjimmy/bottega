@@ -32,6 +32,7 @@ import { Button } from "~/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { preloadThreadPreviewMiniPlayer } from "./ThreadPreviewMiniPlayerHost";
 
 interface Props {
@@ -200,6 +201,7 @@ export function PreviewChromeRow({
                   <span
                     id={profileDescriptionId}
                     className="hidden max-w-24 truncate @min-[14rem]/address:block"
+                    dir={textDirection(profile.name)}
                   >
                     {profile.name}
                   </span>
