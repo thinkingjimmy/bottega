@@ -624,6 +624,14 @@ export const EnvironmentCloudLinkStateResult = Schema.Struct({
 });
 export type EnvironmentCloudLinkStateResult = typeof EnvironmentCloudLinkStateResult.Type;
 
+// bottega: What `bottega connect remote on` gets from the host. The account's tunnel limit is
+// an answer the command line names, so it is a result and not one of the errors.
+export const EnvironmentRemoteControlTurnOnResult = Schema.Union([
+  Schema.Struct({ status: Schema.Literal("on") }),
+  Schema.Struct({ status: Schema.Literal("tunnel_limit"), limit: Schema.Number }),
+]);
+export type EnvironmentRemoteControlTurnOnResult = typeof EnvironmentRemoteControlTurnOnResult.Type;
+
 export const EnvironmentCloudPreferencesRequest = Schema.Struct({
   publishAgentActivity: Schema.Boolean,
   holdWebhooksWhileOffline: Schema.optional(Schema.Boolean),
@@ -1281,12 +1289,20 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
   )
   .add(
     // bottega: After the account turns this computer's remote control off elsewhere, the client
-    // asks the host to converge now instead of waiting for the relay's notice. The host also
-    // applies a turn-on its command line asked for.
+    // asks the host to converge now instead of waiting for the relay's notice.
     HttpApiEndpoint.post("syncRemoteControl", "/api/connect/remote-control/sync", {
       headers: OptionalBearerHeaders,
       success: EnvironmentCloudLinkStateResult,
       error: EnvironmentHttpCloudErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    // bottega: The command line turns this computer's remote control on through its running
+    // host, which links with a tunnel now. Linking needs the scope the link endpoints need.
+    HttpApiEndpoint.post("turnOnRemoteControl", "/api/connect/remote-control/turn-on", {
+      headers: OptionalBearerHeaders,
+      success: EnvironmentRemoteControlTurnOnResult,
+      error: [...EnvironmentHttpCloudErrors, EnvironmentCloudEndpointUnavailableError],
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(

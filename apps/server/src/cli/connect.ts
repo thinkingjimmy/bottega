@@ -30,8 +30,8 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
-// bottega: Remote control is one switch; the CLI reports it and records an explicit turn-on.
-import { remoteControlSetting, requestRemoteControlOn } from "../bottega/remoteControl.ts";
+// bottega: Remote control is one switch; `connect status` reports it.
+import { remoteControlSetting } from "../bottega/remoteControl.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -596,6 +596,8 @@ const linkEnvironmentForConnect = Effect.fn("cloud.cli.link_environment")(functi
   readonly publishOnly?: boolean;
   /** For `t3 up`, where the user already chose T3 Connect: install it quietly, without asking. */
   readonly installRelayClient?: boolean;
+  // bottega: Checks the relay client and the sign-in, and stores nothing.
+  readonly prepareOnly?: boolean;
 }) {
   const publishOnly = options.publishOnly ?? false;
   if (!publishOnly) {
@@ -620,10 +622,10 @@ const linkEnvironmentForConnect = Effect.fn("cloud.cli.link_environment")(functi
   }
 
   const identity = yield* authorizeCli(options);
+  // bottega: `connect remote on` links through the running server, which stores the wish
+  // itself and only when the relay links.
+  if (options.prepareOnly === true) return { identity } as const;
   yield* CliState.setCliDesiredCloudLink(true, publishOnly ? "publish_only" : "managed");
-  // bottega: The next start links for an explicit turn-on without asking the relay whether the
-  // account turned this computer off; for a plain restart it asks first.
-  if (!publishOnly) yield* requestRemoteControlOn;
   if (yield* CliState.dropRevokedCloudLink) {
     yield* Console.log("Replacing the link Bottega Connect revoked.");
   }

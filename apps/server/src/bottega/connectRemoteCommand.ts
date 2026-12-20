@@ -1,11 +1,12 @@
 /**
- * [INPUT]: The CLI's stored sign-in and link wish, the relay's account requests, the running server's sync endpoint, and the link step `bottega connect link` uses.
+ * [INPUT]: The CLI's stored sign-in and link wish, the relay's account requests, the running server's turn-on and sync endpoints, and the relay client and sign-in checks of `bottega connect link`.
  * [OUTPUT]: The `bottega connect remote on|off` commands.
- * [POS]: The command-line switch for one computer's remote control. Turning off goes through the relay and keeps the computer signed in; turning on is the link the next start makes, applied now when a server runs.
+ * [POS]: The command-line switch for one computer's remote control. Turning on is a link the running server makes now; turning off goes through the relay, keeps the computer signed in, and reports success only when the tunnel is gone.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AuthRelayWriteScope } from "@t3tools/contracts";
+import { AuthRelayConfigureScope, AuthRelayWriteScope } from "@t3tools/contracts";
+import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -38,14 +39,12 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { readLiveServerRuntimeState } from "../serverRuntimeState.ts";
 import {
-  clearRemoteControlTurnOnRequest,
   closeRemoteControlLocally,
   isRemoteControlOn,
   remoteControlSetting,
 } from "./remoteControl.ts";
 import {
   hasRemoteControlOn,
-  isRemoteControlOffForAccount,
   listAccountComputers,
   turnOffAccountRemoteControl,
 } from "./remoteControlAccount.ts";
@@ -89,14 +88,19 @@ const readAccountRequest = Effect.gen(function* () {
   };
 });
 
-const formatTunnelLimitReached = (
-  computers: ReadonlyArray<string>,
-  commands: { readonly off: string; readonly on: string },
-) =>
+const notChanged = (reason: string) => fail(`Remote control was not changed. ${reason}`);
+
+const notThisAccount = (loginCommand: string) =>
+  fail(
+    `Remote control was not changed: the Bottega account signed in here does not have this computer. Sign in with the account that has it (\`${loginCommand}\`), or use the Bottega app.`,
+  );
+
+const formatTunnelLimitReached = (computers: ReadonlyArray<string>, onCommand: string) =>
   [
     "Remote control is still off. Your Bottega account already has as many computers with remote control on as it allows:",
     ...computers.map((label) => `  ${label}`),
-    `Turn one off first: run \`${commands.off}\` on that computer, or use the Bottega app. Then run \`${commands.on}\` here again.`,
+    // Typed on another computer, so not this machine's launcher path.
+    `Turn one off first: run \`bottega connect remote off\` on that computer, or use the Bottega app. Then run \`${onCommand}\` here again.`,
   ].join("\n");
 
 const turnOn = Effect.fn("cli.connect.remote.on")(function* (flags: {
@@ -106,91 +110,85 @@ const turnOn = Effect.fn("cli.connect.remote.on")(function* (flags: {
   yield* requireConnectAllowed;
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const config = yield* ServerConfig.ServerConfig;
+  const onCommand = yield* resolveHostCliHint("connect remote on", flags.baseDir);
   if ((yield* isRemoteControlOn(secrets)) && (yield* readSetting) === "on") {
     return yield* Console.log("Remote control is already on for this computer.");
   }
-
-  const wishBefore = yield* readWish;
-  const linked = yield* linkEnvironmentForConnect({ headless: flags.headless });
-  // The user declined the relay client, and the link step said so.
-  if (linked === null) return;
-
+  // The running server makes the link. Without one, nothing is stored for a later start.
   const running = yield* readLiveServerRuntimeState(config.serverRuntimeStatePath);
   if (Option.isNone(running)) {
-    return yield* Console.log(
-      `✓ Remote control turns on when Bottega starts.\n\nNext\n  Start Bottega with \`${yield* resolveHostCliHint("serve", flags.baseDir)}\`.`,
+    return yield* fail(
+      `Bottega is not running on this computer. Start it (\`${yield* resolveHostCliHint("serve", flags.baseDir)}\`), then run \`${onCommand}\` again.`,
     );
   }
 
-  const synced = yield* RunningServer.serverClient(running.value.origin, [
-    AuthRelayWriteScope,
+  const prepared = yield* linkEnvironmentForConnect({
+    headless: flags.headless,
+    prepareOnly: true,
+  });
+  // The user declined the relay client, and the link step said so.
+  if (prepared === null) return;
+  const loginCommand = yield* resolveHostCliHint("connect login", flags.baseDir);
+  const request = yield* readAccountRequest;
+  if (request === null) {
+    return yield* fail(`Sign in first: run \`${loginCommand}\`, then run \`${onCommand}\` again.`);
+  }
+  const readComputers = listAccountComputers(request);
+
+  // A link made with another account's sign-in replaces this computer's link at the relay
+  // before the server can refuse it. The listing shows which account holds the computer.
+  let computers: ReadonlyArray<RelayClientEnvironmentRecord> | null = null;
+  if (Option.isSome(yield* secrets.get(CLOUD_LINKED_USER_ID))) {
+    const listed = yield* readComputers.pipe(Effect.result);
+    if (Result.isFailure(listed)) return yield* notChanged(listed.failure.message);
+    computers = listed.success;
+    if (!computers.some(({ environmentId }) => environmentId === request.environmentId)) {
+      return yield* notThisAccount(loginCommand);
+    }
+  }
+
+  const answer = yield* RunningServer.serverClient(running.value.origin, [
+    AuthRelayConfigureScope,
   ]).pipe(
-    Effect.flatMap((client) => client.connect.syncRemoteControl({ headers: {} })),
+    Effect.flatMap((client) => client.connect.turnOnRemoteControl({ headers: {} })),
     Effect.timeout(TURN_ON_TIMEOUT),
     Effect.scoped,
     Effect.result,
   );
-  if (Result.isSuccess(synced)) {
-    return yield* synced.success.managedTunnelActive === true
-      ? Console.log(
-          "✓ Remote control is on. Your other devices can use this computer when they sign in to the same Bottega account.",
-        )
-      : fail(
-          `Remote control did not turn on. Check with \`${yield* resolveHostCliHint("connect status", flags.baseDir)}\`.`,
+  if (Result.isFailure(answer)) {
+    const failure = answer.failure;
+    switch (failure._tag) {
+      case "EnvironmentHttpBadRequestError":
+      case "EnvironmentHttpUnauthorizedError":
+      case "EnvironmentHttpForbiddenError":
+      case "EnvironmentHttpConflictError":
+      case "EnvironmentHttpInternalServerError":
+      case "EnvironmentCloudEndpointUnavailableError":
+      case "EnvironmentScopeRequiredError":
+        return yield* fail(`Remote control is still off. ${failure.message}`);
+      default:
+        return yield* fail(
+          `Bottega did not answer, so remote control may or may not be on. Check with \`${yield* resolveHostCliHint("connect status", flags.baseDir)}\`.`,
         );
-  }
-
-  const failure = synced.failure;
-  switch (failure._tag) {
-    case "EnvironmentHttpBadRequestError":
-    case "EnvironmentHttpUnauthorizedError":
-    case "EnvironmentHttpForbiddenError":
-    case "EnvironmentHttpConflictError":
-    case "EnvironmentHttpInternalServerError":
-    case "EnvironmentScopeRequiredError":
-      break;
-    default:
-      // No answer says nothing about the link, so the wish stays for the server to finish.
-      return yield* fail(
-        `Bottega did not answer, so remote control may or may not be on. Check with \`${yield* resolveHostCliHint("connect status", flags.baseDir)}\`.`,
-      );
-  }
-
-  // The link can succeed before a later step of the sync fails; the tunnel config shows it.
-  if (yield* isRemoteControlOn(secrets)) {
-    return yield* fail(
-      `Remote control is on, but Bottega did not confirm that your other devices can reach this computer. Check with \`${yield* resolveHostCliHint("connect status", flags.baseDir)}\`.`,
-    );
-  }
-  // Nothing was linked: the next start must not try again by itself.
-  yield* CliState.setCliDesiredCloudLink(wishBefore.desired, wishBefore.mode);
-  yield* clearRemoteControlTurnOnRequest(secrets);
-
-  // The relay refuses a link over the account's limit with 403. The listing confirms it: at
-  // the limit, at least one other computer has remote control on.
-  if (failure._tag === "EnvironmentHttpForbiddenError") {
-    const request = yield* readAccountRequest;
-    const others =
-      request === null
-        ? []
-        : (yield* listAccountComputers(request).pipe(Effect.orElseSucceed(() => []))).filter(
-            (computer) =>
-              hasRemoteControlOn(computer) && computer.environmentId !== request.environmentId,
-          );
-    if (others.length > 0) {
-      return yield* fail(
-        formatTunnelLimitReached(
-          others.map(({ label }) => label),
-          {
-            // Typed on another computer, so not this machine's launcher path.
-            off: "bottega connect remote off",
-            on: yield* resolveHostCliHint("connect remote on", flags.baseDir),
-          },
-        ),
-      );
     }
   }
-  return yield* fail(`Remote control is still off. ${failure.message}`);
+  if (answer.success.status === "tunnel_limit") {
+    const others = (
+      computers ?? (yield* readComputers.pipe(Effect.orElseSucceed(() => [])))
+    ).filter(
+      (computer) =>
+        hasRemoteControlOn(computer) && computer.environmentId !== request.environmentId,
+    );
+    return yield* fail(
+      formatTunnelLimitReached(
+        others.map(({ label }) => label),
+        onCommand,
+      ),
+    );
+  }
+  yield* Console.log(
+    "✓ Remote control is on. Your other devices can use this computer when they sign in to the same Bottega account.",
+  );
 });
 
 const turnOff = Effect.fn("cli.connect.remote.off")(function* (flags: {
@@ -198,68 +196,67 @@ const turnOff = Effect.fn("cli.connect.remote.off")(function* (flags: {
 }) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
-  const turnOnHint = yield* resolveHostCliHint("connect remote on", flags.baseDir);
+  const loginCommand = yield* resolveHostCliHint("connect login", flags.baseDir);
 
-  if (Option.isNone(yield* secrets.get(CLOUD_LINKED_USER_ID))) {
-    // Nothing is linked yet. A turn-on that waits for the next start is withdrawn.
-    const wish = yield* readWish;
-    if (!wish.desired || wish.mode !== "managed") {
-      return yield* Console.log("Remote control is already off for this computer.");
-    }
-    yield* CliState.setCliDesiredCloudLink(false);
-    yield* clearRemoteControlTurnOnRequest(secrets);
-    return yield* Console.log("✓ Remote control is off for this computer.");
+  // Only a tunnel is turned off. A wish without one, such as `connect link --publish-only`
+  // leaves, is already off and stays as it is.
+  const wish = yield* readWish;
+  if (!(wish.desired && wish.mode === "managed") && !(yield* isRemoteControlOn(secrets))) {
+    return yield* Console.log("Remote control is already off for this computer.");
   }
 
   const request = yield* readAccountRequest;
   if (request === null) {
     return yield* fail(
-      `Sign in to turn remote control off: run \`${yield* resolveHostCliHint("connect login", flags.baseDir)}\`, then run this command again. You can also turn it off from the Bottega app.`,
+      `Sign in to turn remote control off: run \`${loginCommand}\`, then run this command again. You can also turn it off from the Bottega app.`,
     );
   }
-  const answer = yield* turnOffAccountRemoteControl(request).pipe(
-    // `false` is also the answer for a computer the account does not hold.
-    Effect.flatMap((turnedOff) =>
-      turnedOff ? Effect.succeed(true) : isRemoteControlOffForAccount(request),
-    ),
-    Effect.result,
-  );
-  if (Result.isFailure(answer)) {
-    return yield* fail(`Remote control was not changed. ${answer.failure.message}`);
-  }
-  if (!answer.success) {
+  // The stored state changes only on evidence that the relay holds this computer as off:
+  // its own answer, or the listing. `false` is also its answer while a first link is being
+  // made, and for a computer the account does not hold.
+  const linked = Option.isSome(yield* secrets.get(CLOUD_LINKED_USER_ID));
+  const answer = yield* Effect.gen(function* () {
+    if (yield* turnOffAccountRemoteControl(request)) return "off" as const;
+    const computer = (yield* listAccountComputers(request)).find(
+      ({ environmentId }) => environmentId === request.environmentId,
+    );
+    if (computer === undefined) return linked ? ("not-held" as const) : ("setting-up" as const);
+    return hasRemoteControlOn(computer) ? ("setting-up" as const) : ("off" as const);
+  }).pipe(Effect.result);
+  if (Result.isFailure(answer)) return yield* notChanged(answer.failure.message);
+  if (answer.success === "not-held") return yield* notThisAccount(loginCommand);
+  if (answer.success === "setting-up") {
     return yield* fail(
-      `Remote control was not changed: the Bottega account signed in here does not have this computer. Sign in with the account that has it (\`${yield* resolveHostCliHint("connect login", flags.baseDir)}\`), or turn it off from the Bottega app.`,
+      "Remote control is still being set up on this computer. Try again in a moment.",
     );
   }
-
-  // The relay holds the decision now. The stored wish follows it first: a turn-on that still
-  // waits must not be applied by the sync below, and the next start must stay off.
-  const wish = yield* readWish;
-  if (wish.desired && wish.mode === "managed") {
-    yield* CliState.setCliDesiredCloudLink(true, "publish_only");
-  }
-  yield* clearRemoteControlTurnOnRequest(secrets);
 
   // A running server reads the relay and stops its tunnel; with no server, the same local
-  // state is written here.
-  const converged = yield* RunningServer.changeState({
+  // state is written here. Either way the tunnel must be gone before this reports success.
+  const closed = yield* RunningServer.changeState({
     scopes: [AuthRelayWriteScope],
-    viaServer: (client) => client.connect.syncRemoteControl({ headers: {} }),
+    viaServer: (client) =>
+      client.connect
+        .syncRemoteControl({ headers: {} })
+        .pipe(Effect.map((state) => state.managedTunnelActive === false)),
     locally: closeRemoteControlLocally({
       secrets,
       stopTunnel: Effect.void,
       revokeConnectAccess: environmentAuth.revokeConnectAccess(),
-    }).pipe(Effect.as(null)),
+    }).pipe(Effect.as(true)),
   }).pipe(Effect.result);
-
-  if (Result.isFailure(converged)) {
+  if (Result.isFailure(closed) || !closed.success) {
     return yield* fail(
       `Remote control is off for your Bottega account, but Bottega on this computer did not confirm it. Restart Bottega to finish: \`${yield* resolveHostCliHint("service restart", flags.baseDir)}\` for the background service, or stop the server and start it again.`,
     );
   }
+  // A server that held no tunnel had nothing to confirm and left the wish as it was.
+  const wishNow = yield* readWish;
+  if (wishNow.desired && wishNow.mode === "managed") {
+    yield* CliState.setCliDesiredCloudLink(true, "publish_only");
+  }
   yield* Console.log(
-    `✓ Remote control is off for this computer. It stays signed in to your Bottega account.\n\nTurn it on again with \`${turnOnHint}\`.`,
+    `✓ Remote control is off for this computer. It stays signed in to your Bottega account.\n\nTurn it on again with \`${yield* resolveHostCliHint("connect remote on", flags.baseDir)}\`.`,
   );
 });
 

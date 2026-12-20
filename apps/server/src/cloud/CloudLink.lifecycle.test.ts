@@ -7,7 +7,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
@@ -29,11 +28,6 @@ import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { makeDpopKey } from "../auth/dpop.testkit.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-// bottega: The turn-on request an explicit command leaves for the next start or sync.
-import {
-  REMOTE_CONTROL_TURN_ON_REQUESTED,
-  requestRemoteControlOn,
-} from "../bottega/remoteControl.ts";
 import * as ServerConfigModule from "../config.ts";
 import { writeServiceState } from "../serviceLauncher.ts";
 import {
@@ -145,6 +139,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
     readonly applyConfigCalls: Array<unknown>;
     readonly requests: Array<HttpClientRequest.HttpClientRequest>;
     readonly onRequest?: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<void>;
+    // bottega: The relay of the remote control tests answers by request.
     readonly respond?: (request: HttpClientRequest.HttpClientRequest) => Response;
     readonly address?: HttpServer.HttpServer["Service"]["address"];
     readonly respondEffect?: Effect.Effect<Response>;
@@ -184,6 +179,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
             Effect.andThen(
               harness.respondEffect ??
                 Effect.sync(() =>
+                  // bottega: The relay of the remote control tests answers by request.
                   (harness.respond ?? (() => Response.json({ ok: true })))(request),
                 ),
             ),
@@ -1347,30 +1343,40 @@ describe("releaseManagedTunnelOnShutdown", () => {
       {
         name: "turned off elsewhere while it was shut down: it stays off",
         turnedOffWhileDown: true,
-        turnOnRequested: false,
+        linkCommand: null,
         expected: "publish_only",
       },
       {
         name: "still on at the relay: it links again",
         turnedOffWhileDown: false,
-        turnOnRequested: false,
+        linkCommand: null,
         expected: "managed",
       },
       {
-        name: "turned off elsewhere, then turned on with the command line: it links again",
+        name: "`connect link` ran while it was shut down, then it was turned off elsewhere: it stays off",
         turnedOffWhileDown: true,
-        turnOnRequested: true,
-        expected: "managed",
+        linkCommand: "before the turn-off",
+        expected: "publish_only",
+      },
+      {
+        name: "turned off elsewhere, then `connect link` ran while it was shut down: it stays off",
+        turnedOffWhileDown: true,
+        linkCommand: "after the turn-off",
+        expected: "publish_only",
       },
     ] as const)(
       "start after a clean shutdown, $name",
-      ({ turnedOffWhileDown, turnOnRequested, expected }) => {
+      ({ turnedOffWhileDown, linkCommand, expected }) => {
         const { store, values } = openComputerSecrets([
           [CLOUD_ENDPOINT_CONFIRMED_ORIGIN, "confirmed-origin"],
         ]);
         const applyConfigCalls: Array<unknown> = [];
         const requests: Array<HttpClientRequest.HttpClientRequest> = [];
         const { relay, respond } = makeRelay();
+        // All that `connect link` and `bottega connect` store on a stopped computer.
+        const storeManagedWish = store
+          .set(CLOUD_CLI_DESIRED_LINK_SECRET, new TextEncoder().encode("managed"))
+          .pipe(Effect.orDie);
 
         return Effect.gen(function* () {
           const link = yield* CloudLink.CloudLink;
@@ -1379,12 +1385,9 @@ describe("releaseManagedTunnelOnShutdown", () => {
           expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
           expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("managed");
 
+          if (linkCommand === "before the turn-off") yield* storeManagedWish;
           if (turnedOffWhileDown) relay.remoteControl = "off";
-          if (turnOnRequested) {
-            yield* requestRemoteControlOn.pipe(
-              Effect.provideService(ServerSecretStore.ServerSecretStore, store),
-            );
-          }
+          if (linkCommand === "after the turn-off") yield* storeManagedWish;
           applyConfigCalls.length = 0;
           requests.length = 0;
 
@@ -1401,7 +1404,6 @@ describe("releaseManagedTunnelOnShutdown", () => {
           expect(state.linked).toBe(true);
           expect(state.cloudUserId).toBe("user-123");
           expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe(expected);
-          expect(values.has(REMOTE_CONTROL_TURN_ON_REQUESTED)).toBe(false);
           if (expected === "publish_only") {
             // Nothing was provisioned, and the account and its credential are kept.
             expect(linkRequests(requests)).toEqual([]);
@@ -1420,49 +1422,69 @@ describe("releaseManagedTunnelOnShutdown", () => {
       },
     );
 
-    it.effect.each([
-      { name: "links now", tunnelLimitReached: false },
-      { name: "provisions nothing at the tunnel limit", tunnelLimitReached: true },
-    ])(
-      "syncRemoteControl: a turn-on the command line asked for $name",
-      ({ tunnelLimitReached }) => {
-        // An off member: linked, credential kept, no tunnel, and the wish the turn-off left.
-        const { store, values } = openComputerSecrets();
-        values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+    it.effect(
+      "a computer that is not a member yet links at start without reading the listing",
+      () => {
+        const { store, values } = makeMemorySecretStore([
+          [RELAY_URL_SECRET, "https://relay.example.test"],
+          [CLOUD_CLI_DESIRED_LINK_SECRET, "managed"],
+        ]);
         const applyConfigCalls: Array<unknown> = [];
         const requests: Array<HttpClientRequest.HttpClientRequest> = [];
-        const { relay, respond } = makeRelay({ tunnelLimitReached });
-        relay.remoteControl = "off";
+        const { respond } = makeRelay();
 
         return Effect.gen(function* () {
           const link = yield* CloudLink.CloudLink;
-          yield* requestRemoteControlOn.pipe(
-            Effect.provideService(ServerSecretStore.ServerSecretStore, store),
+          expect(yield* link.reconcileDesiredLinkIfStillDesired("http://127.0.0.1:3773")).toBe(
+            "managed",
           );
-
-          const result = yield* link.syncRemoteControl().pipe(Effect.result);
-          if (tunnelLimitReached) {
-            expect(Result.isFailure(result) && result.failure).toMatchObject({
-              _tag: "RelayRequestError",
-              rejection: "forbidden",
-            });
-            expect(applyConfigCalls.filter((config) => config !== null)).toEqual([]);
-            expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
-            expect(text(values.get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET))).toBe(
-              "environment-credential",
-            );
-          } else {
-            expect(Result.isSuccess(result) && result.success.managedTunnelActive).toBe(true);
-            expect(applyConfigCalls).toContainEqual(newTunnel);
-            expect(values.has(REMOTE_CONTROL_TURN_ON_REQUESTED)).toBe(false);
-            // A second sync has no request left to apply, so it does not link again.
-            requests.length = 0;
-            yield* link.syncRemoteControl();
-            expect(linkRequests(requests)).toEqual([]);
-          }
+          expect(requests.map((request) => request.method)).toEqual(["POST", "POST"]);
+          expect(text(values.get(CLOUD_LINKED_USER_ID))).toBe("user-123");
+          expect(applyConfigCalls).toContainEqual(newTunnel);
         }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests, respond }));
       },
     );
+
+    it.effect.each([
+      { name: "links now and stores the wish", tunnelLimitReached: false },
+      {
+        name: "answers the account's limit, provisions nothing and leaves the wish",
+        tunnelLimitReached: true,
+      },
+    ])("turnOnRemoteControl: an off member $name", ({ tunnelLimitReached }) => {
+      // An off member: linked, credential kept, no tunnel, and the wish the turn-off left.
+      const { store, values } = openComputerSecrets();
+      values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+      values.set(CLOUD_CLI_DESIRED_LINK_SECRET, new TextEncoder().encode("publish_only"));
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      const { relay, respond } = makeRelay({ tunnelLimitReached });
+      relay.remoteControl = "off";
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+
+        const result = yield* link.turnOnRemoteControl();
+        if (tunnelLimitReached) {
+          expect(result).toEqual({ status: "tunnel_limit", limit: 3 });
+          expect(applyConfigCalls.filter((config) => config !== null)).toEqual([]);
+          expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
+          expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("publish_only");
+          expect(text(values.get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET))).toBe(
+            "environment-credential",
+          );
+        } else {
+          expect(result).toEqual({ status: "on" });
+          expect(applyConfigCalls).toContainEqual(newTunnel);
+          expect((yield* link.linkState()).managedTunnelActive).toBe(true);
+          expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("managed");
+          // On already: a second request links nothing.
+          requests.length = 0;
+          expect(yield* link.turnOnRemoteControl()).toEqual({ status: "on" });
+          expect(linkRequests(requests)).toEqual([]);
+        }
+      }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests, respond }));
+    });
 
     it.effect(
       "a check-state proof is answered and starts one registration; a status proof starts none; both scopes are rejected",

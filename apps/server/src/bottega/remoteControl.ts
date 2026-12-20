@@ -1,13 +1,15 @@
 /**
  * [INPUT]: Server secret store state, the session store, the pairing grant store, the managed endpoint runtime, and the CLI's stored link wish.
- * [OUTPUT]: The remote-control predicates shared by every local entrance, the Connect access revocation a turned-off computer runs, the local off state and its confirmation, the turn-on request an explicit command leaves, the link guard a restart runs, the shared state check, and the exchange guard.
+ * [OUTPUT]: The remote-control predicates shared by every local entrance, the Connect access revocation a turned-off computer runs, the local off state and its confirmation, the link guard a start runs, the turn-on a command asks for, the shared state check, and the exchange guard.
  * [POS]: Bottega's host-side remote control logic, kept out of inherited auth and cloud modules.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts";
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { HttpClient } from "effect/http";
 
 import {
@@ -37,7 +39,13 @@ import {
   CLOUD_LINKED_USER_ID,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
 } from "../cloud/config.ts";
+import { RelayRequestError } from "../cloud/relayResponse.ts";
 import { isRemoteControlOffForAccount } from "./remoteControlAccount.ts";
+
+const isRelayRequestError = Schema.is(RelayRequestError);
+type TunnelLimitRefusal = RelayRequestError & { readonly tunnelLimit: number };
+const isTunnelLimitRefusal = (error: unknown): error is TunnelLimitRefusal =>
+  isRelayRequestError(error) && error.tunnelLimit !== undefined;
 
 /**
  * Remote control is on while the computer is linked, carries no revoked mark, and still holds
@@ -153,30 +161,8 @@ export const remoteControlSetting = (link: {
     : "off";
 
 /**
- * Present from an explicit turn-on on this computer until a link is installed. A stopped
- * computer that was on and one that was turned off elsewhere hold the same local state, so
- * this is the only record that the user asked for the tunnel after the relay last answered.
- */
-export const REMOTE_CONTROL_TURN_ON_REQUESTED = "bottega-remote-control-turn-on-requested";
-
-/** Records an explicit turn-on. A computer that is on has nothing to ask for. */
-export const requestRemoteControlOn = Effect.gen(function* () {
-  const secrets = yield* ServerSecretStore.ServerSecretStore;
-  if (yield* isRemoteControlOn(secrets)) return;
-  yield* secrets.set(REMOTE_CONTROL_TURN_ON_REQUESTED, new TextEncoder().encode("true"));
-});
-
-const isRemoteControlTurnOnRequested = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
-  secrets.get(REMOTE_CONTROL_TURN_ON_REQUESTED).pipe(Effect.map(Option.isSome));
-
-/** Every installed link answers the request, and a turn-off withdraws it. */
-export const clearRemoteControlTurnOnRequest = (
-  secrets: ServerSecretStore.ServerSecretStore["Service"],
-) => secrets.remove(REMOTE_CONTROL_TURN_ON_REQUESTED);
-
-/**
  * The local state of a computer whose remote control is off: the link, the credential and the
- * account stay; the tunnel, the CLI's tunnel wish, a pending turn-on and remote access go.
+ * account stay; the tunnel, the CLI's tunnel wish and remote access go.
  * The caller holds the link-state lock when a server runs.
  */
 export const closeRemoteControlLocally = <E>(deps: {
@@ -194,9 +180,8 @@ export const closeRemoteControlLocally = <E>(deps: {
         deps.secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
         deps.secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN),
         deps.secrets.remove(CLOUD_LINK_REVOKED),
-        clearRemoteControlTurnOnRequest(deps.secrets),
       ],
-      { concurrency: 4 },
+      { concurrency: 3 },
     );
     if (yield* readCliDesiredCloudLink.pipe(withSecrets)) {
       yield* setCliDesiredCloudLink(true, "publish_only").pipe(withSecrets);
@@ -238,8 +223,8 @@ export const makeConfirmRemoteControlOff = <E>(deps: {
 
 /**
  * The start-up link of a CLI host. A clean shutdown and a turn-off made elsewhere leave the
- * same local state, so a restart reads the relay's decision before it provisions. An explicit
- * turn-on, a wish without a tunnel and a computer without a link have nothing to ask.
+ * same local state, so a member reads the relay's decision before it provisions, whatever
+ * stored the "managed" wish. Only `bottega connect remote on` turns an off member on.
  */
 export const makeLinkUnlessTurnedOff = <TokenError, RelayUrlError, RevocationError>(deps: {
   readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
@@ -271,33 +256,119 @@ export const makeLinkUnlessTurnedOff = <TokenError, RelayUrlError, RevocationErr
   return <E, R>(link: Effect.Effect<CliDesiredLinkMode, E, R>) =>
     Effect.gen(function* () {
       if ((yield* readCliDesiredLinkMode.pipe(withSecrets)) !== "managed") return yield* link;
-      if (yield* isRemoteControlTurnOnRequested(deps.secrets)) return yield* link;
       // A revoked mark does not change the question: a clock-skew 401 can set it on a live link.
       if (Option.isNone(yield* deps.secrets.get(CLOUD_LINKED_USER_ID))) return yield* link;
       if (!(yield* isOffForAccount)) return yield* link;
       yield* close;
-      yield* Effect.logInfo(
-        "Remote control was turned off for this computer while Bottega was stopped; it stays off.",
+      yield* Effect.logWarning(
+        "Remote control is off for this computer, so Bottega did not turn it on. Run `bottega connect remote on` to turn it on.",
       );
       return "publish_only" as const;
     });
 };
 
-/** Sync applies a turn-on the command line asked for, with the link the next start would make. */
-export const makeApplyRequestedTurnOn = (
-  secrets: ServerSecretStore.ServerSecretStore["Service"],
-) => {
-  const withSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, secrets);
-  return <E, R>(link: Effect.Effect<unknown, E, R>) =>
-    Effect.gen(function* () {
-      // A wish changed to publish-only since the request no longer asks for a tunnel.
-      if (
-        (yield* isRemoteControlTurnOnRequested(secrets)) &&
-        (yield* readCliDesiredLinkMode.pipe(withSecrets)) === "managed"
-      ) {
-        yield* link;
-      }
-    });
+// What the HTTP layer reports as it is; every other failure of the link is internal.
+const REPORTED_TURN_ON_FAILURES = [
+  "RelayRequestError",
+  "CloudLinkAccountMismatchError",
+  "CloudLinkAuthorizationMissingError",
+  "CloudLinkEndpointUnavailableError",
+  "CloudLinkInternalError",
+  "CloudLinkOriginInvalidError",
+  "CloudLinkRelayConfigInvalidError",
+] as const;
+type ReportedTurnOnFailure = (typeof REPORTED_TURN_ON_FAILURES)[number];
+const isReportedTurnOnFailure = <E extends { readonly _tag: string }>(
+  error: E,
+): error is Extract<E, { readonly _tag: ReportedTurnOnFailure }> =>
+  (REPORTED_TURN_ON_FAILURES as ReadonlyArray<string>).includes(error._tag);
+
+/**
+ * `bottega connect remote on`: the managed link a start makes, made now. The wish becomes
+ * "managed" only when the relay links; a refusal leaves it as it was, so no later start
+ * provisions by itself. The relay's tunnel limit is an answer, not a failure.
+ */
+export const makeTurnOnRemoteControl = <
+  LinkError extends { readonly _tag: string },
+  RegisterError,
+  OriginError,
+  NotOnError,
+  InternalError,
+>(deps: {
+  readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
+  readonly endpointRuntime: Pick<CloudManagedEndpointRuntime["Service"], "withLinkStateLock">;
+  readonly localOrigin: Effect.Effect<string, OriginError>;
+  /** The start-up link with a tunnel. It stores the "managed" wish once the relay links. */
+  readonly link: (localOrigin: string) => Effect.Effect<unknown, LinkError>;
+  /** The state check that follows a link; it takes the link-state lock itself. */
+  readonly register: (localOrigin: string) => Effect.Effect<unknown, RegisterError>;
+  /** A turn-off raced the link, and the tunnel is gone again. */
+  readonly notOn: Effect.Effect<never, NotOnError>;
+  readonly internalError: (cause: unknown) => Effect.Effect<never, InternalError>;
+}) => {
+  const withSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, deps.secrets);
+  const readState = Effect.gen(function* () {
+    const desired = yield* readCliDesiredCloudLink.pipe(withSecrets);
+    const mode = yield* readCliDesiredLinkMode.pipe(withSecrets);
+    const tunnel = yield* isRemoteControlOn(deps.secrets);
+    return {
+      desired,
+      mode,
+      // A tunnel under a publish-only wish does not start again, so that state still links.
+      on:
+        tunnel &&
+        remoteControlSetting({
+          cliDesired: desired,
+          cliMode: mode,
+          managedTunnel: true,
+          revoked: false,
+        }) === "on",
+    };
+  }).pipe(Effect.catch(deps.internalError));
+  const reportOrInternal = (
+    error: LinkError,
+  ): Effect.Effect<
+    never,
+    Extract<LinkError, { readonly _tag: ReportedTurnOnFailure }> | InternalError
+  > => (isReportedTurnOnFailure(error) ? Effect.fail(error) : deps.internalError(error));
+  const linkWithTunnel = (localOrigin: string) =>
+    deps.endpointRuntime.withLinkStateLock(
+      Effect.gen(function* () {
+        const before = yield* readState;
+        if (before.on) return { status: "on" } as const;
+        return yield* deps.link(localOrigin).pipe(
+          Effect.as({ status: "on" } as const),
+          Effect.tapError(() =>
+            setCliDesiredCloudLink(before.desired, before.mode).pipe(withSecrets, Effect.ignore),
+          ),
+          Effect.catchIf(
+            (error): error is LinkError & TunnelLimitRefusal => isTunnelLimitRefusal(error),
+            ({ tunnelLimit }) =>
+              Effect.succeed({ status: "tunnel_limit", limit: tunnelLimit } as const),
+          ),
+          Effect.catch(reportOrInternal),
+        );
+      }),
+    );
+  return Effect.fn("remoteControl.turnOn")(function* () {
+    const localOrigin = yield* deps.localOrigin;
+    const result = yield* linkWithTunnel(localOrigin);
+    if (result.status !== "on") return result;
+    // As at start-up, a failed registration does not undo the link; the recovery loop retries it.
+    yield* deps.register(localOrigin).pipe(
+      Effect.catchCause((cause) =>
+        Cause.hasInterrupts(cause)
+          ? Effect.interrupt
+          : Effect.logWarning("Failed to register the tunnel after remote control turned on", {
+              errors: Cause.prettyErrors(cause).map((error) => error.message),
+            }),
+      ),
+    );
+    if (!(yield* isRemoteControlOn(deps.secrets).pipe(Effect.catch(deps.internalError)))) {
+      return yield* deps.notOn;
+    }
+    return result;
+  });
 };
 
 type StateCheckRegistration = {
