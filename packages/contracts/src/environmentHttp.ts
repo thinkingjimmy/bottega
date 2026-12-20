@@ -624,11 +624,13 @@ export const EnvironmentCloudLinkStateResult = Schema.Struct({
 });
 export type EnvironmentCloudLinkStateResult = typeof EnvironmentCloudLinkStateResult.Type;
 
-// bottega: What `bottega connect remote on` gets from the host. The account's tunnel limit is
-// an answer the command line names, so it is a result and not one of the errors.
+// bottega: What `bottega connect remote on` gets from the host. The account's tunnel limit,
+// and a link the relay made whose tunnel did not start on the host, are answers the command
+// line names, so they are results and not errors.
 export const EnvironmentRemoteControlTurnOnResult = Schema.Union([
   Schema.Struct({ status: Schema.Literal("on") }),
   Schema.Struct({ status: Schema.Literal("tunnel_limit"), limit: Schema.Number }),
+  Schema.Struct({ status: Schema.Literal("connector_not_started") }),
 ]);
 export type EnvironmentRemoteControlTurnOnResult = typeof EnvironmentRemoteControlTurnOnResult.Type;
 

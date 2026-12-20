@@ -226,6 +226,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         reports: "\n  Studio\n  Laptop\nTurn one off first",
       },
       {
+        name: "the relay links but the tunnel does not start here: it says so",
+        account: [computer(ENVIRONMENT_ID, "This computer", "off")],
+        answer: { status: "connector_not_started" },
+        asksServer: true,
+        reports: "the connection helper did not start on this computer",
+      },
+      {
         name: "the signed-in account does not have the computer: the server is not asked",
         account: [computer("env_studio", "Studio", "on")],
         answer: { status: "on" },
@@ -265,31 +272,58 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       }),
     );
 
+    // What the relay answers for this computer: its place in the listing, and the turn-off.
+    const relayHolding =
+      (
+        remoteControl: "on" | "off" | "not-listed",
+        turnOff: { readonly ok: boolean } = { ok: true },
+      ) =>
+      (request: string) =>
+        request === TURN_OFF
+          ? Response.json(turnOff)
+          : remoteControl === "not-listed"
+            ? listing()
+            : listing(computer(ENVIRONMENT_ID, "This computer", remoteControl));
+
     it.effect.each([
-      { name: "a running server confirms that the tunnel is gone", serverRunning: true },
-      { name: "no server runs, so the off state is stored here", serverRunning: false },
-    ])("remote off turns a computer that is on off at the relay: $name", ({ serverRunning }) =>
+      {
+        name: "a running server confirms that the tunnel is gone",
+        serverRunning: true,
+        secrets: onMember,
+      },
+      {
+        name: "no server runs, so the off state is stored here",
+        serverRunning: false,
+        secrets: onMember,
+      },
+      {
+        // After a clean shutdown and `connect link --publish-only`: no local sign of a tunnel.
+        name: "a publish-only wish does not hide the tunnel the relay still lists",
+        serverRunning: false,
+        secrets: offMember,
+      },
+    ])("remote off turns off what the relay lists with a tunnel: $name", (row) =>
       Effect.gen(function* () {
         const { serverRequests, relayRequests, printed, failure, secret } = yield* runRemote(
           "off",
           {
-            serverRunning,
-            secrets: onMember,
-            relay: () => Response.json({ ok: true }),
+            serverRunning: row.serverRunning,
+            secrets: row.secrets,
+            relay: relayHolding("on"),
             server: () => ({ status: 200, body: linkState(false) }),
           },
         );
 
         assert.isNull(failure);
-        assert.deepEqual(relayRequests, [TURN_OFF]);
-        assert.deepEqual(serverRequests, serverRunning ? [SYNC] : []);
+        assert.deepEqual(relayRequests, [LISTING, TURN_OFF]);
+        assert.deepEqual(serverRequests, row.serverRunning ? [SYNC] : []);
         // The next start stays off, and the account, its credential and the sign-in are kept.
         assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "publish_only");
         assert.equal(secret(CLOUD_LINKED_USER_ID), "user_1");
         assert.equal(secret(RELAY_ENVIRONMENT_CREDENTIAL_SECRET), "relay_credential");
         assert.equal(secret(CLI_SIGN_IN_SECRET), cliSignIn);
         // With no server, the tunnel config this computer stored is gone too.
-        if (!serverRunning) assert.isNull(secret(CLOUD_ENDPOINT_RUNTIME_CONFIG));
+        if (!row.serverRunning) assert.isNull(secret(CLOUD_ENDPOINT_RUNTIME_CONFIG));
         assert.include(printed, "Remote control is off for this computer");
       }),
     );
@@ -297,26 +331,22 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
     it.effect.each([
       {
         name: "the server still holds an active tunnel after the sync",
-        relay: () => Response.json({ ok: true }),
-        relayRequests: [TURN_OFF],
+        relay: relayHolding("on"),
+        relayRequests: [LISTING, TURN_OFF],
         serverRequests: [SYNC],
         reports: "did not confirm",
       },
       {
         name: "the relay changed nothing and still lists the computer with a tunnel",
-        relay: (request: string) =>
-          request === TURN_OFF
-            ? Response.json({ ok: false })
-            : listing(computer(ENVIRONMENT_ID, "This computer", "on")),
-        relayRequests: [TURN_OFF, LISTING],
+        relay: relayHolding("on", { ok: false }),
+        relayRequests: [LISTING, TURN_OFF, LISTING],
         serverRequests: [],
         reports: "still being set up",
       },
       {
         name: "the signed-in account does not have the computer",
-        relay: (request: string) =>
-          request === TURN_OFF ? Response.json({ ok: false }) : listing(),
-        relayRequests: [TURN_OFF, LISTING],
+        relay: relayHolding("not-listed"),
+        relayRequests: [LISTING],
         serverRequests: [],
         reports: "does not have this computer",
       },
@@ -337,25 +367,54 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
     );
 
     it.effect.each([
-      { name: "an off member", secrets: offMember },
+      {
+        name: "a member the relay lists without a tunnel",
+        secrets: offMember,
+        relayRequests: [LISTING],
+      },
       {
         name: "a publish-only link that waits for the first start",
         secrets: {
           [CLI_SIGN_IN_SECRET]: cliSignIn,
           [CLOUD_CLI_DESIRED_LINK_SECRET]: "publish_only",
         },
+        relayRequests: [],
       },
-    ])("remote off leaves $name as it is", ({ secrets }) =>
+    ])("remote off leaves $name as it is", ({ secrets, relayRequests: expected }) =>
       Effect.gen(function* () {
-        const { serverRequests, relayRequests, failure, secret } = yield* runRemote("off", {
-          serverRunning: true,
-          secrets,
-        });
+        const { serverRequests, relayRequests, printed, failure, secret } = yield* runRemote(
+          "off",
+          { serverRunning: true, secrets, relay: relayHolding("off") },
+        );
 
         assert.isNull(failure);
-        assert.deepEqual(relayRequests, []);
+        assert.include(printed, "already off");
+        assert.deepEqual(relayRequests, expected);
         assert.deepEqual(serverRequests, []);
         assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "publish_only");
+      }),
+    );
+
+    it.effect.each([
+      { name: "no server runs: the wish is withdrawn", serverRunning: false, wish: null },
+      {
+        name: "a running server is making the link: nothing changes",
+        serverRunning: true,
+        wish: "managed",
+      },
+    ])("remote off before the first link, $name", ({ serverRunning, wish }) =>
+      Effect.gen(function* () {
+        const { serverRequests, relayRequests, failure, secret } = yield* runRemote("off", {
+          serverRunning,
+          secrets: { [CLI_SIGN_IN_SECRET]: cliSignIn, [CLOUD_CLI_DESIRED_LINK_SECRET]: "managed" },
+        });
+
+        assert.equal(failure === null, !serverRunning);
+        if (serverRunning) assert.include(failure ?? "", "still being set up");
+        assert.deepEqual(relayRequests, []);
+        assert.deepEqual(serverRequests, []);
+        // Without the wish, the next start does not link with a tunnel.
+        assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), wish);
       }),
     );
   },

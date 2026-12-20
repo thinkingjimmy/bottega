@@ -38,7 +38,8 @@ import {
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ExternalLauncher from "../process/externalLauncher.ts";
-import { CLOUD_CLI_DESIRED_LINK_SECRET } from "./CliState.ts";
+// bottega: `connect link` drops a link with a revoked mark before the start reads the relay.
+import { CLOUD_CLI_DESIRED_LINK_SECRET, dropRevokedCloudLink } from "./CliState.ts";
 import * as CliTokenManager from "./CliTokenManager.ts";
 import {
   RelayEnvironmentLinkProofPayload,
@@ -143,6 +144,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
     readonly respond?: (request: HttpClientRequest.HttpClientRequest) => Response;
     readonly address?: HttpServer.HttpServer["Service"]["address"];
     readonly respondEffect?: Effect.Effect<Response>;
+    // bottega: A tunnel the relay made can fail to start on the host.
+    readonly connectorFailsToStart?: boolean;
   }
 
   const writeLauncherState = (update: ServiceUpdateRecord) =>
@@ -193,6 +196,15 @@ describe("releaseManagedTunnelOnShutdown", () => {
           applyConfig: (config) =>
             Effect.sync(() => {
               harness.applyConfigCalls.push(config);
+              // bottega: A tunnel the relay made can fail to start on the host.
+              if (config !== null && harness.connectorFailsToStart) {
+                return {
+                  status: "failed",
+                  providerKind: "cloudflare_tunnel",
+                  failure: "spawn-failed",
+                  reason: "The relay client did not start.",
+                } satisfies ManagedEndpointRuntime.CloudManagedEndpointRuntimeStatus;
+              }
               return config === null
                 ? ({
                     status: "disabled",
@@ -1280,9 +1292,17 @@ describe("releaseManagedTunnelOnShutdown", () => {
       tunnelId: "new-tunnel",
     } as const;
     const makeRelay = (options?: { readonly tunnelLimitReached?: boolean }) => {
-      const relay = { remoteControl: "on" as "on" | "off" };
+      const relay = { remoteControl: "on" as "on" | "off", listsComputer: true };
+      const asksForTunnel = (request: HttpClientRequest.HttpClientRequest) =>
+        request.body._tag === "Uint8Array" &&
+        (
+          JSON.parse(new TextDecoder().decode(request.body.body)) as {
+            readonly managedTunnelsEnabled?: boolean;
+          }
+        ).managedTunnelsEnabled === true;
       const respond = (request: HttpClientRequest.HttpClientRequest) => {
         if (request.method === "GET" && request.url.endsWith("/v1/environments")) {
+          if (!relay.listsComputer) return Response.json({ environments: [] });
           return Response.json({
             environments: [
               {
@@ -1313,7 +1333,9 @@ describe("releaseManagedTunnelOnShutdown", () => {
               { status: 403 },
             );
           }
-          relay.remoteControl = "on";
+          const withTunnel = asksForTunnel(request);
+          relay.remoteControl = withTunnel ? "on" : "off";
+          relay.listsComputer = true;
           return Response.json({
             ok: true,
             cloudUserId: "user-123",
@@ -1321,9 +1343,9 @@ describe("releaseManagedTunnelOnShutdown", () => {
             endpoint: {
               httpBaseUrl: "https://env-123.example.test",
               wsBaseUrl: "wss://env-123.example.test",
-              providerKind: "cloudflare_tunnel",
+              providerKind: withTunnel ? "cloudflare_tunnel" : "manual",
             },
-            endpointRuntime: newTunnel,
+            endpointRuntime: withTunnel ? newTunnel : null,
             relayIssuer: "https://relay.example.test",
             environmentCredential: "fresh-credential",
             cloudMintPublicKey,
@@ -1422,68 +1444,121 @@ describe("releaseManagedTunnelOnShutdown", () => {
       },
     );
 
+    it.effect("a computer the account does not list links at start", () => {
+      const { store, values } = makeMemorySecretStore([
+        [RELAY_URL_SECRET, "https://relay.example.test"],
+        [CLOUD_CLI_DESIRED_LINK_SECRET, "managed"],
+      ]);
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      const { relay, respond } = makeRelay();
+      relay.listsComputer = false;
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        expect(yield* link.reconcileDesiredLinkIfStillDesired("http://127.0.0.1:3773")).toBe(
+          "managed",
+        );
+        expect(linkRequests(requests)).toHaveLength(2);
+        expect(text(values.get(CLOUD_LINKED_USER_ID))).toBe("user-123");
+        expect(applyConfigCalls).toContainEqual(newTunnel);
+      }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests, respond }));
+    });
+
+    // regression: `connect link` drops a link that carries a revoked mark, and a start that
+    // judged membership by the stored link then provisioned for a computer the relay holds as off.
     it.effect(
-      "a computer that is not a member yet links at start without reading the listing",
+      "start after `connect link` dropped a link with a stale revoked mark: the listing still keeps it off",
       () => {
-        const { store, values } = makeMemorySecretStore([
-          [RELAY_URL_SECRET, "https://relay.example.test"],
-          [CLOUD_CLI_DESIRED_LINK_SECRET, "managed"],
-        ]);
+        const { store, values } = openComputerSecrets([[CLOUD_LINK_REVOKED, "true"]]);
+        values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
         const applyConfigCalls: Array<unknown> = [];
         const requests: Array<HttpClientRequest.HttpClientRequest> = [];
-        const { respond } = makeRelay();
+        const { relay, respond } = makeRelay();
+        relay.remoteControl = "off";
 
         return Effect.gen(function* () {
           const link = yield* CloudLink.CloudLink;
+          // What `connect link` does on a stopped computer after it stored the wish.
+          expect(
+            yield* dropRevokedCloudLink.pipe(
+              Effect.provideService(ServerSecretStore.ServerSecretStore, store),
+            ),
+          ).toBe(true);
+          expect(values.has(CLOUD_LINKED_USER_ID)).toBe(false);
+
           expect(yield* link.reconcileDesiredLinkIfStillDesired("http://127.0.0.1:3773")).toBe(
-            "managed",
+            "publish_only",
           );
-          expect(requests.map((request) => request.method)).toEqual(["POST", "POST"]);
-          expect(text(values.get(CLOUD_LINKED_USER_ID))).toBe("user-123");
-          expect(applyConfigCalls).toContainEqual(newTunnel);
+
+          // No tunnel, and the computer is a member again through a link without one.
+          expect(applyConfigCalls.filter((config) => config !== null)).toEqual([]);
+          expect(relay.remoteControl).toBe("off");
+          const state = yield* link.linkState();
+          expect(state.linked).toBe(true);
+          expect(state.managedTunnelActive).toBe(false);
+          expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("publish_only");
         }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests, respond }));
       },
     );
 
     it.effect.each([
-      { name: "links now and stores the wish", tunnelLimitReached: false },
+      { name: "links now and stores the wish", expected: { status: "on" } },
       {
         name: "answers the account's limit, provisions nothing and leaves the wish",
         tunnelLimitReached: true,
+        expected: { status: "tunnel_limit", limit: 3 },
       },
-    ])("turnOnRemoteControl: an off member $name", ({ tunnelLimitReached }) => {
+      {
+        // The relay made the link, so it is on for the account and the wish says so.
+        name: "answers that the tunnel did not start, and keeps the link the relay made",
+        connectorFailsToStart: true,
+        expected: { status: "connector_not_started" },
+      },
+    ] as const)("turnOnRemoteControl: an off member $name", ({ expected, ...row }) => {
       // An off member: linked, credential kept, no tunnel, and the wish the turn-off left.
       const { store, values } = openComputerSecrets();
       values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
       values.set(CLOUD_CLI_DESIRED_LINK_SECRET, new TextEncoder().encode("publish_only"));
       const applyConfigCalls: Array<unknown> = [];
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
-      const { relay, respond } = makeRelay({ tunnelLimitReached });
+      const { relay, respond } = makeRelay({
+        tunnelLimitReached: "tunnelLimitReached" in row,
+      });
       relay.remoteControl = "off";
 
       return Effect.gen(function* () {
         const link = yield* CloudLink.CloudLink;
 
-        const result = yield* link.turnOnRemoteControl();
-        if (tunnelLimitReached) {
-          expect(result).toEqual({ status: "tunnel_limit", limit: 3 });
+        expect(yield* link.turnOnRemoteControl()).toEqual(expected);
+        const linkedAtRelay = expected.status !== "tunnel_limit";
+        expect(relay.remoteControl).toBe(linkedAtRelay ? "on" : "off");
+        expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(linkedAtRelay);
+        expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe(
+          linkedAtRelay ? "managed" : "publish_only",
+        );
+        if (expected.status === "tunnel_limit") {
           expect(applyConfigCalls.filter((config) => config !== null)).toEqual([]);
-          expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
-          expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("publish_only");
           expect(text(values.get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET))).toBe(
             "environment-credential",
           );
-        } else {
-          expect(result).toEqual({ status: "on" });
-          expect(applyConfigCalls).toContainEqual(newTunnel);
+        }
+        if (expected.status === "on") {
           expect((yield* link.linkState()).managedTunnelActive).toBe(true);
-          expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("managed");
           // On already: a second request links nothing.
           requests.length = 0;
           expect(yield* link.turnOnRemoteControl()).toEqual({ status: "on" });
           expect(linkRequests(requests)).toEqual([]);
         }
-      }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests, respond }));
+      }).pipe(
+        provideReleaseHarness({
+          store,
+          applyConfigCalls,
+          requests,
+          respond,
+          connectorFailsToStart: "connectorFailsToStart" in row,
+        }),
+      );
     });
 
     it.effect(

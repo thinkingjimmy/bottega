@@ -223,8 +223,9 @@ export const makeConfirmRemoteControlOff = <E>(deps: {
 
 /**
  * The start-up link of a CLI host. A clean shutdown and a turn-off made elsewhere leave the
- * same local state, so a member reads the relay's decision before it provisions, whatever
- * stored the "managed" wish. Only `bottega connect remote on` turns an off member on.
+ * same local state, so a start reads the relay's decision before it provisions, whatever
+ * stored the "managed" wish. The listing decides, not the local link: `connect link` drops
+ * a link with a revoked mark. Only `bottega connect remote on` turns an off computer on.
  */
 export const makeLinkUnlessTurnedOff = <TokenError, RelayUrlError, RevocationError>(deps: {
   readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
@@ -256,14 +257,15 @@ export const makeLinkUnlessTurnedOff = <TokenError, RelayUrlError, RevocationErr
   return <E, R>(link: Effect.Effect<CliDesiredLinkMode, E, R>) =>
     Effect.gen(function* () {
       if ((yield* readCliDesiredLinkMode.pipe(withSecrets)) !== "managed") return yield* link;
-      // A revoked mark does not change the question: a clock-skew 401 can set it on a live link.
-      if (Option.isNone(yield* deps.secrets.get(CLOUD_LINKED_USER_ID))) return yield* link;
       if (!(yield* isOffForAccount)) return yield* link;
+      const holdsLink = Option.isSome(yield* deps.secrets.get(CLOUD_LINKED_USER_ID));
       yield* close;
       yield* Effect.logWarning(
         "Remote control is off for this computer, so Bottega did not turn it on. Run `bottega connect remote on` to turn it on.",
       );
-      return "publish_only" as const;
+      // The wish asks for no tunnel now, so a computer that dropped its link gets it back
+      // without one and stays a member.
+      return holdsLink ? ("publish_only" as const) : yield* link;
     });
 };
 
@@ -286,7 +288,7 @@ const isReportedTurnOnFailure = <E extends { readonly _tag: string }>(
 /**
  * `bottega connect remote on`: the managed link a start makes, made now. The wish becomes
  * "managed" only when the relay links; a refusal leaves it as it was, so no later start
- * provisions by itself. The relay's tunnel limit is an answer, not a failure.
+ * provisions by itself. The relay's tunnel limit and a tunnel that does not start are answers.
  */
 export const makeTurnOnRemoteControl = <
   LinkError extends { readonly _tag: string },
@@ -338,15 +340,31 @@ export const makeTurnOnRemoteControl = <
         if (before.on) return { status: "on" } as const;
         return yield* deps.link(localOrigin).pipe(
           Effect.as({ status: "on" } as const),
-          Effect.tapError(() =>
-            setCliDesiredCloudLink(before.desired, before.mode).pipe(withSecrets, Effect.ignore),
+          Effect.catch((error) =>
+            Effect.gen(function* () {
+              // A stored tunnel config means the relay accepted the link, so remote control
+              // is on for the account and the "managed" wish is true. Only a link the relay
+              // did not make puts the wish back.
+              if (yield* isRemoteControlOn(deps.secrets).pipe(Effect.catch(deps.internalError))) {
+                if (error._tag !== "CloudLinkEndpointUnavailableError") {
+                  return yield* reportOrInternal(error);
+                }
+                yield* Effect.logWarning(
+                  "Remote control is on for the account, but the tunnel did not start on this computer",
+                  { error: error._tag },
+                );
+                return { status: "connector_not_started" } as const;
+              }
+              yield* setCliDesiredCloudLink(before.desired, before.mode).pipe(
+                withSecrets,
+                Effect.ignore,
+              );
+              if (isTunnelLimitRefusal(error)) {
+                return { status: "tunnel_limit", limit: error.tunnelLimit } as const;
+              }
+              return yield* reportOrInternal(error);
+            }),
           ),
-          Effect.catchIf(
-            (error): error is LinkError & TunnelLimitRefusal => isTunnelLimitRefusal(error),
-            ({ tunnelLimit }) =>
-              Effect.succeed({ status: "tunnel_limit", limit: tunnelLimit } as const),
-          ),
-          Effect.catch(reportOrInternal),
         );
       }),
     );
