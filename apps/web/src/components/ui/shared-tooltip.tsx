@@ -421,6 +421,7 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
 
 export interface SharedTooltipTriggerProps {
   onPointerEnter: (event: PointerEvent<HTMLElement>) => void;
+  onPointerMoveCapture: (event: PointerEvent<HTMLElement>) => void;
   onPointerLeave: (event: PointerEvent<HTMLElement>) => void;
   onFocus: (event: FocusEvent<HTMLElement>) => void;
   onBlur: (event: FocusEvent<HTMLElement>) => void;
@@ -443,6 +444,9 @@ export function useSharedTooltip(
       ? { ...ownContent, holdPositionOnExit: true }
       : ownContent;
   const anchorRef = useRef<HTMLElement | null>(null);
+  // A trigger that appears under a resting pointer (Save in a popover that opens beneath it) gets
+  // pointerenter without any pointermove; it opens only once the pointer moves over it.
+  const awaitingPointerMove = useRef(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes an open shared tooltip when its trigger's label changes, and closes it when the trigger is disabled
   useEffect(() => {
     if (!api || !anchorRef.current) return;
@@ -462,6 +466,13 @@ export function useSharedTooltip(
     // Touch never opens it, as Base UI's mouseOnly trigger; taps also send compatibility mouse events.
     onPointerEnter: (event) => {
       if (event.pointerType === "touch" || !enabled) return;
+      anchorRef.current = event.currentTarget;
+      awaitingPointerMove.current = true;
+    },
+    // Capture runs outer triggers first, so a nested trigger still wins as it did on pointerenter.
+    onPointerMoveCapture: (event) => {
+      if (!awaitingPointerMove.current || event.pointerType === "touch" || !enabled) return;
+      awaitingPointerMove.current = false;
       const trigger = event.currentTarget;
       anchorRef.current = trigger;
       // Scrolling the timeline closes it, as it does a TooltipTrigger's.
@@ -469,14 +480,16 @@ export function useSharedTooltip(
         scrollTracker?.hover(trigger, api, () => api.dismiss(trigger)),
       );
     },
-    onPointerLeave: (event) =>
+    onPointerLeave: (event) => {
+      awaitingPointerMove.current = false;
       api.leave(event.currentTarget, {
         type: event.type,
         clientX: event.clientX,
         clientY: event.clientY,
         target: event.target,
         relatedTarget: event.relatedTarget,
-      }),
+      });
+    },
     // Keyboard focus shows it at once, as Base UI does.
     onFocus: (event) => {
       // A wrapper's handler sees focus bubble from the control inside it, so check the focused element.
