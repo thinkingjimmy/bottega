@@ -355,8 +355,10 @@ export function useQueuedRunEdit(input: {
     } else discardQueuedEditDraft(target);
   };
 
+  const isSaveInFlight = () => editKey in appAtomRegistry.get(queuedRunEdits.savingAtom);
+
   const beginEdit = useStableCallback((request: EditQueuedRunRequest) => {
-    if (activeThreadId === null) return;
+    if (activeThreadId === null || isSaveInFlight()) return;
     const message = serverProjection?.messages.find((message) => message.id === request.messageId);
     // bottega: The original note and selection must be changed together in the artifact.
     if (message && readUserArtifactFeedback(message) !== undefined) return;
@@ -472,7 +474,7 @@ export function useQueuedRunEdit(input: {
     focusComposerSoon();
   });
   const cancelEdit = useStableCallback(() => {
-    if (editing === null) return;
+    if (editing === null || isSaveInFlight()) return;
     clearEditDraft(editing.runId);
     queuedRunEdits.end(editKey);
     focusComposerSoon();
@@ -641,8 +643,11 @@ export function useQueuedRunEdit(input: {
     });
     const changedAfterSave = error === null && draftChanged();
     const current = finishSave(error === null && !changedAfterSave);
+    const activeEdit = appAtomRegistry.get(queuedRunEdits.atom)[editKey];
+    const replacedByAnotherEdit = activeEdit !== undefined && activeEdit !== editing;
     // Once the edit has closed, there are no newer changes left to save again.
-    if (current || !changedAfterSave) {
+    // Nor should a settled save overwrite a different edit's error state.
+    if (!replacedByAnotherEdit && (current || !changedAfterSave)) {
       setThreadError(
         editing.threadId,
         changedAfterSave

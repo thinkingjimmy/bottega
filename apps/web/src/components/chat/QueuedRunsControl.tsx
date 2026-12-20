@@ -122,6 +122,7 @@ export function QueuedRunsControl({
     Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments">
   >;
   readonly editingRunId: RunId | null;
+  readonly isSavingEdit?: boolean;
   /** Set while something else holds the composer, such as an open question. */
   readonly workspaceMissing?: boolean;
   readonly editBlockedReason: string | null;
@@ -269,6 +270,7 @@ export function QueuedRunsControl({
         !latest ||
         !latest.editable ||
         props.editingRunId !== null ||
+        props.isSavingEdit === true ||
         props.editBlockedReason !== null ||
         busyRunId !== null
       ) {
@@ -467,6 +469,7 @@ export function QueuedRunsControl({
                       size="xs"
                       variant="ghost"
                       aria-label={gt`Cancel editing queued message`}
+                      disabled={props.isSavingEdit === true}
                       onClick={props.onCancelEdit}
                     >
                       <T>Cancel</T>
@@ -494,6 +497,7 @@ export function QueuedRunsControl({
                               item.runId === null ||
                               !item.editable ||
                               busyRunId !== null ||
+                              props.isSavingEdit === true ||
                               props.editBlockedReason !== null
                             }
                             onClick={() => {
