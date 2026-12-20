@@ -3869,6 +3869,7 @@
   "4099b1606b7e8dab": "Odwołania i umiejętności",
   "40a5dc7485c8277f": "Cyjan",
   "40a6e4f62efd2581": [["days"], " o ", ["time"], " ", ["zone"]],
+  "40b3a2f037d77f4e": "Zdalne: wyłączone",
   "40b65812be393a15": "Zachowaj mój",
   "40bad16ca15b4cb8": "Usunąć oczekujące zadanie?",
   "40c306c1398a9180": "Checkout projektu",
@@ -4333,6 +4334,7 @@
   "4933250bfa58a326": "Odśwież stos przed scaleniem.",
   "49360e90b2c3fd8e": "Wczytywanie zmienionych plików",
   "49413c094f376c9d": "To środowisko nie mogło zgłosić użycia.",
+  "49456d0b531c962d": "Włącz zdalne sterowanie na tamtym komputerze, aby korzystać z niego tutaj.",
   "4959f93cc44b0b17": "Ścieżki w stylu Windows są obsługiwane tylko w środowiskach Windows.",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
@@ -5333,6 +5335,7 @@
   "5c29fd4f1c06394c": "Ocean",
   "5c45e4a749201072": "Poproś o podłączenie środowiska",
   "5c596848e31e0797": "Zastosuj domyślne automatyczne dokańczanie",
+  "5c695697e33fc35b": [["scope"], " · Zdalne sterowanie wyłączone"],
   "5c8950f0d328c8dd": "Zrobił zamiast tego",
   "5c8bb123352e3c35": "Wczytywanie pliku...",
   "5c9546c1890c92e4": "Ustawienia",
@@ -7710,7 +7713,6 @@
   ],
   "81cddad25a0e45f4": "Ścieżka w archiwum jest za długa do podglądu.",
   "81e765a9d8205e0d": "Serwer tego środowiska nie obsługuje jeszcze zmieniania kolejności tych wątków. Zaktualizuj serwer, aby je ułożyć.",
-  "81e88eb7eb09297d": [["repository"], " · Offline"],
   "81ee05ba25903b89": "Sprawdź recenzje",
   "820956969bef9b61": "projekt",
   "820ab9da43259b4a": "Otwórz pytanie",
@@ -10778,6 +10780,7 @@
   "ad45a833487361a1": ["Pyta: ", ["question"], " i jeszcze ", ["more"]],
   "ad4b2266be8e33a7": ["Postęp pobierania ", ["model"]],
   "ad619d52847bf4fb": "Gałąź bazowa uległa zmianie. Odśwież i potwierdź przed scaleniem.",
+  "ad6893fdc254fd5a": "Zdalne: wyłączone",
   "ad68fc61081a248e": "VM w chmurze",
   "ad6fe1d968fa5d25": [
     [
@@ -14276,6 +14279,7 @@
   "e08b80d1dd34d864": "Nie udało się wczytać refów.",
   "e091394cd447e258": "Metody scalania uległy zmianie. Odśwież przed scaleniem.",
   "e0aa6fd386bfdbbc": "Nowy wątek przy każdym uruchomieniu",
+  "e0aec0e2d9dcf43e": ["Wybierz środowisko, ", ["label"], ", Zdalne sterowanie wyłączone"],
   "e0d8f72e5eb2c0a9": ["Repozytorium ", ["provider"]],
   "e0dba26c06830eb7": "Wybierz pliki",
   "e0f68c2e11d6a0a1": "Ponowne uruchamianie…",
@@ -15882,6 +15886,7 @@
       }
     ]
   ],
+  "fd38019cf679151f": ["Zdalne sterowanie na komputerze ", ["computer"], " jest wyłączone"],
   "fd51645cde0e6cce": "sekcja robocza",
   "fd51ab16d2e59566": "polecenia edycje wyszukiwania",
   "fd52e169100bb009": [

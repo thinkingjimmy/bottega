@@ -3732,6 +3732,7 @@
   "4099b1606b7e8dab": "Références et skills",
   "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " à ", ["time"], " ", ["zone"]],
+  "40b3a2f037d77f4e": "Distant : désactivé",
   "40b65812be393a15": "Garder le mien",
   "40bad16ca15b4cb8": "Supprimer la tâche en attente ?",
   "40c306c1398a9180": "Checkout du projet",
@@ -4155,6 +4156,7 @@
   "4933250bfa58a326": "Actualisez la pile avant de fusionner.",
   "49360e90b2c3fd8e": "Chargement des fichiers modifiés",
   "49413c094f376c9d": "Cet environnement n’a pas pu signaler son utilisation.",
+  "49456d0b531c962d": "Activez le contrôle à distance sur cet ordinateur pour l’utiliser depuis ici.",
   "4959f93cc44b0b17": "Les chemins de style Windows ne sont pris en charge que dans les environnements Windows.",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
@@ -5125,6 +5127,7 @@
   "5c29fd4f1c06394c": "Océan",
   "5c45e4a749201072": "Demander l’association d’un environnement",
   "5c596848e31e0797": "Appliquer les valeurs par défaut de clôture automatique",
+  "5c695697e33fc35b": [["scope"], " · Contrôle à distance désactivé"],
   "5c8950f0d328c8dd": "Solution de repli",
   "5c8bb123352e3c35": "Chargement du fichier...",
   "5c9546c1890c92e4": "Paramètres",
@@ -7301,7 +7304,6 @@
   ],
   "81cddad25a0e45f4": "Un chemin de l’archive est trop long pour l’aperçu.",
   "81e765a9d8205e0d": "Le serveur de cet environnement ne permet pas de réordonner ces fils. Mettez à jour le serveur pour les organiser.",
-  "81e88eb7eb09297d": [["repository"], " · Hors ligne"],
   "81ee05ba25903b89": "Vérifier les revues",
   "820956969bef9b61": "projet",
   "820ab9da43259b4a": "Ouvrir la question",
@@ -10100,6 +10102,7 @@
   "ad45a833487361a1": ["Demande : ", ["question"], " et ", ["more"], " de plus"],
   "ad4b2266be8e33a7": ["Progression du téléchargement de ", ["model"]],
   "ad619d52847bf4fb": "La branche de base a changé. Actualisez et confirmez avant de fusionner.",
+  "ad6893fdc254fd5a": "Distant : désactivé",
   "ad68fc61081a248e": "VM cloud",
   "ad6fe1d968fa5d25": [
     [
@@ -13266,6 +13269,7 @@
   "e08b80d1dd34d864": "Échec du chargement des refs.",
   "e091394cd447e258": "Les méthodes de fusion ont changé. Actualisez avant de fusionner.",
   "e0aa6fd386bfdbbc": "Nouveau fil à chaque exécution",
+  "e0aec0e2d9dcf43e": ["Choisir l’environnement, ", ["label"], ", Contrôle à distance désactivé"],
   "e0d8f72e5eb2c0a9": ["Dépôt ", ["provider"]],
   "e0dba26c06830eb7": "Choisir des fichiers",
   "e0f68c2e11d6a0a1": "Redémarrage…",
@@ -14834,6 +14838,7 @@
       }
     ]
   ],
+  "fd38019cf679151f": ["Le contrôle à distance est désactivé sur ", ["computer"]],
   "fd51645cde0e6cce": "section en cours",
   "fd51ab16d2e59566": "commandes modifications recherches",
   "fd52e169100bb009": [

@@ -26,6 +26,8 @@ import { Sheet } from "../../components/ui/Sheet";
 import { SelectionRow } from "../../components/ui/SelectionRow";
 // bottega: Draft destination pickers stay on top of the draft.
 import { measurePickerAnchor } from "../apps/workspace/AndroidPickerOverlay";
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
+import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlOffStatus";
 import { ThreadId } from "@t3tools/contracts";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -225,6 +227,12 @@ export function NewTaskDraftScreen(props: {
   })();
   const { onReconnectEnvironment } = useRemoteConnections();
   const environmentRuntime = useRemoteEnvironmentRuntime(selectedProject?.environmentId ?? null);
+  // bottega: Name a remote-control-off host in the draft environment controls instead of Offline.
+  const draftEnvironmentAvailability = useAtomValue(environmentAvailabilityByIdAtom, (byId) =>
+    selectedProject?.environmentId === undefined
+      ? undefined
+      : byId.get(selectedProject.environmentId),
+  );
   const connectionState = environmentRuntime?.connectionState ?? "offline";
   const selectedEnvironmentServerConfig = useEnvironmentServerConfig(
     selectedProject?.environmentId ?? null,
@@ -815,6 +823,7 @@ export function NewTaskDraftScreen(props: {
         machineKind={resolveEnvironmentMachineKind(selectedEnvironmentServerConfig)}
         disabled={isComposerInteractionLocked}
         onChooseEnvironment={() => openContextPicker("NewTaskEnvironment")}
+        availability={draftEnvironmentAvailability}
       />
     </View>
   );
@@ -941,11 +950,12 @@ export function NewTaskDraftScreen(props: {
       </View>
       <View ref={environmentPickerTrigger} collapsable={false} className="min-w-0 shrink">
         <ComposerInlineControl
-          accessibilityLabel={
-            connectionState === "connected"
-              ? gt`Choose environment, ${{ label: selectedEnvironmentLabel }}, Connected`
-              : gt`Choose environment, ${{ label: selectedEnvironmentLabel }}, Offline`
-          }
+          // bottega: One shared label names remote-control-off for VoiceOver in every draft control.
+          accessibilityLabel={chooseEnvironmentAccessibilityLabel(gt, {
+            label: selectedEnvironmentLabel,
+            connected: connectionState === "connected",
+            availability: draftEnvironmentAvailability,
+          })}
           chevronDirection="right"
           disabled={isComposerInteractionLocked}
           renderIcon={(size) => (

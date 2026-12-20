@@ -51,6 +51,9 @@ import {
 } from "../apps/workspace/AndroidPickerOverlay";
 
 import { useEnvironmentPresentation } from "../../state/presentation";
+import { useAtomValue } from "@effect/atom-react";
+// bottega: Name remote-control-off computers in the environment picker rows.
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { ConnectionStatusDot } from "../connection/ConnectionStatusDot";
 import {
@@ -58,6 +61,7 @@ import {
   useConnectionDiagnosis,
 } from "../connection/ConnectionDiagnosisDetails";
 import { environmentStatusText } from "../connection/environmentStatusText";
+import { remoteControlOffStatusText } from "../apps/connect/remoteControlOffStatus";
 
 const BRANCH_SEARCH_DEBOUNCE_MS = 150;
 
@@ -76,7 +80,13 @@ function EnvironmentPickerRow(props: {
   const { diagnosis, state } = useConnectionDiagnosis(props.environmentId, presentation);
   const { onReconnectEnvironment } = useRemoteConnections();
   const connection = presentation?.connection;
+  // bottega: Read host availability so the remote-control-off decision below has its input.
+  const availability = useAtomValue(environmentAvailabilityByIdAtom, (byId) =>
+    byId.get(props.environmentId),
+  );
+  // bottega: One shared decision names a remote-control-off host instead of Offline.
   const status =
+    remoteControlOffStatusText(availability, gt) ??
     diagnosis?.headline ??
     (connection ? environmentStatusText({ ...connection, error: null }, messages) : gt`Offline`);
   return (

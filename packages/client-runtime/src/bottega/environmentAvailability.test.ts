@@ -66,6 +66,7 @@ function makePresentation(
 function makeDiscovered(
   environmentId: EnvironmentId,
   availability: RelayEnvironmentAvailability,
+  providerKind: "manual" | "cloudflare_tunnel" | "t3_relay" = "cloudflare_tunnel",
 ): RelayDiscoveredEnvironment {
   return {
     environment: {
@@ -74,7 +75,7 @@ function makeDiscovered(
       endpoint: {
         httpBaseUrl: "https://relay.example.com",
         wsBaseUrl: "wss://relay.example.com",
-        providerKind: "cloudflare_tunnel",
+        providerKind,
       },
       linkedAt: "2026-12-01T00:00:00.000Z",
     },
@@ -128,6 +129,28 @@ describe("resolveEnvironmentListAvailability", () => {
         discoveryAvailability: "online",
       }),
     ).toBe("connecting");
+    // The remote-control-off signal wins over connecting/reconnecting but never over connected.
+    expect(
+      resolveEnvironmentListAvailability({
+        connection: { phase: "reconnecting", error: null },
+        discoveryAvailability: "online",
+        remoteControlOff: true,
+      }),
+    ).toBe("remoteControlOff");
+    expect(
+      resolveEnvironmentListAvailability({
+        connection: { phase: "connecting", error: null },
+        discoveryAvailability: "offline",
+        relayOnly: true,
+        remoteControlOff: true,
+      }),
+    ).toBe("remoteControlOff");
+    expect(
+      resolveEnvironmentListAvailability({
+        connection: { phase: "connected", error: null },
+        remoteControlOff: true,
+      }),
+    ).toBe("online");
   });
 
   it("uses relay discovery offline status during initial connect only for relay-only entries", () => {
@@ -188,6 +211,8 @@ describe("row and filter status helpers", () => {
     expect(resolveFilterEnvironmentPhase("unsupported", "offline")).toBe("unsupported");
     expect(normalizeConnectionRowStatus("ready", "offline")).toBe("ready");
     expect(normalizeConnectionRowStatus("failed", "connecting")).toBe("failed");
+    expect(resolveFilterEnvironmentPhase("reconnecting", "remoteControlOff")).toBe("offline");
+    expect(normalizeConnectionRowStatus("working", "remoteControlOff")).toBe("working");
   });
 
   it("shows subtitle availability indicators on non-connection rows and suppresses duplicates when primary status is already a connection state", () => {
@@ -199,6 +224,8 @@ describe("row and filter status helpers", () => {
       expect(resolveRowAvailabilityIndicator(status, "offline")).toBeNull();
       expect(resolveRowAvailabilityIndicator(status, "connecting")).toBeNull();
     }
+    expect(resolveRowAvailabilityIndicator("ready", "remoteControlOff")).toBe("remoteControlOff");
+    expect(resolveRowAvailabilityIndicator("offline", "remoteControlOff")).toBeNull();
   });
 });
 
@@ -206,12 +233,14 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
   const macMini = EnvironmentId.make("env-mac-mini");
   const macBook = EnvironmentId.make("env-macbook-pro");
   const lanServer = EnvironmentId.make("env-lan-server");
+  const rcMini = EnvironmentId.make("env-rc-mini");
 
   it("tracks connecting, reconnecting, and offline environments reactively with reference stability", () => {
     const registry = AtomRegistry.make();
     const miniEntry = makeRelayEntry(macMini, "Mac mini");
     const mbpEntry = makeRelayEntry(macBook, "MacBook Pro");
     const lanEntry = makeDirectEntry(lanServer, "LAN Server");
+    const rcEntry = makeRelayEntry(rcMini, "RC mini");
 
     const catalogAtom = Atom.make<EnvironmentCatalogState>({
       isReady: true,
@@ -219,6 +248,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         [macMini, miniEntry],
         [macBook, mbpEntry],
         [lanServer, lanEntry],
+        [rcMini, rcEntry],
       ]),
     });
     const presentationById = new Map<EnvironmentId, Atom.Writable<EnvironmentPresentation | null>>([
@@ -238,6 +268,17 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         lanServer,
         Atom.make<EnvironmentPresentation | null>(
           makePresentation(lanEntry, { phase: "connecting", error: null, traceId: null }),
+        ),
+      ],
+      [
+        rcMini,
+        Atom.make<EnvironmentPresentation | null>(
+          makePresentation(rcEntry, {
+            phase: "error",
+            error: "The relay no longer manages this endpoint",
+            traceId: null,
+            failureCause: "tunnel_not_enabled",
+          }),
         ),
       ],
     ]);
@@ -260,11 +301,13 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
     });
 
     // Relay-only MacBook Pro is offline via discovery even while initial connect is in flight;
-    // direct LAN Server stays connecting while attempting its direct route.
+    // direct LAN Server stays connecting while attempting its direct route. RC mini is refused
+    // with tunnel_not_enabled and absent from the listing, so it reads remoteControlOff.
     const initial = registry.get(availabilityByIdAtom);
     expect([...initial.entries()]).toEqual([
       [macBook, "offline"],
       [lanServer, "connecting"],
+      [rcMini, "remoteControlOff"],
     ]);
 
     // When MacBook Pro moves into reconnecting backoff with an error, the map stays identical.
@@ -292,6 +335,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         [macMini, "reconnecting"],
         [macBook, "offline"],
         [lanServer, "connecting"],
+        [rcMini, "remoteControlOff"],
       ]),
     );
 
@@ -309,6 +353,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         [macMini, "reconnecting"],
         [macBook, "offline"],
         [lanServer, "offline"],
+        [rcMini, "remoteControlOff"],
       ]),
     );
 
@@ -321,6 +366,28 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
       presentationById.get(macBook)!,
       makePresentation(mbpEntry, { phase: "connected", error: null, traceId: null }),
     );
-    expect([...registry.get(availabilityByIdAtom).entries()]).toEqual([[lanServer, "offline"]]);
+    expect([...registry.get(availabilityByIdAtom).entries()]).toEqual([
+      [lanServer, "offline"],
+      [rcMini, "remoteControlOff"],
+    ]);
+
+    // A listing that agrees remote control is off keeps the reading; one that offers the
+    // tunnel again wins over the stored refusal, and the computer goes back to plain offline.
+    registry.set(discoveryAtom, {
+      environments: new Map([[rcMini, makeDiscovered(rcMini, "offline", "manual")]]),
+      listed: true,
+      refreshing: false,
+      offline: false,
+      error: Option.none(),
+    });
+    expect(registry.get(availabilityByIdAtom).get(rcMini)).toBe("remoteControlOff");
+    registry.set(discoveryAtom, {
+      environments: new Map([[rcMini, makeDiscovered(rcMini, "online", "cloudflare_tunnel")]]),
+      listed: true,
+      refreshing: false,
+      offline: false,
+      error: Option.none(),
+    });
+    expect(registry.get(availabilityByIdAtom).get(rcMini)).toBe("offline");
   });
 });

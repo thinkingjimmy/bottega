@@ -219,6 +219,7 @@ export function HomeRouteScreen(props: {
         environment.connectionState,
         environmentAvailabilityById.get(environment.environmentId),
       ),
+      availability: environmentAvailabilityById.get(environment.environmentId),
       kind: machineByEnvironmentId.get(environment.environmentId),
     })),
     selectedEnvironmentId,

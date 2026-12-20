@@ -18,7 +18,11 @@ import { USAGE_SETTINGS_PATH } from "~/bottega/usage/settings";
 
 import { cn } from "../../lib/utils";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
-import { useEnvironments, type EnvironmentPresentation } from "../../state/environments";
+import {
+  useEnvironmentAvailabilityById,
+  useEnvironments,
+  type EnvironmentPresentation,
+} from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { useVirtualizedCombobox, VirtualizedComboboxList } from "../VirtualizedComboboxList";
@@ -189,6 +193,8 @@ interface ScopeOption {
   secondary?: string;
   icon?: ReactNode;
   offline?: boolean;
+  // bottega: A computer whose remote control is off is not offline.
+  remoteControlOff?: boolean;
 }
 
 const EMPTY_SCOPE_OPTIONS: readonly ScopeOption[] = [];
@@ -212,7 +218,7 @@ function ScopeOptionLabel({ option }: { option: ScopeOption }) {
       />
       {option.offline ? (
         <span className="shrink-0 text-xs text-muted-foreground">
-          <T>Offline</T>
+          {option.remoteControlOff ? <T>Remote control off</T> : <T>Offline</T>}
         </span>
       ) : null}
     </>
@@ -428,6 +434,8 @@ function EnvironmentScopeMenu({
 }: SettingsScopeMenuProps) {
   const messages = useMessages();
   const gt = useGT();
+  // bottega: Read host availability so a remote-control-off computer is not labeled offline.
+  const environmentAvailabilityById = useEnvironmentAvailabilityById();
   const resolved = resolveSettingsScope(value, groups, environments, messages);
   const environmentValue = environmentAxisValue(
     value,
@@ -495,6 +503,8 @@ function EnvironmentScopeMenu({
               />
             ),
             offline: environment.connection.phase !== "connected",
+            remoteControlOff:
+              environmentAvailabilityById.get(environment.environmentId) === "remoteControlOff",
           };
         })
       }

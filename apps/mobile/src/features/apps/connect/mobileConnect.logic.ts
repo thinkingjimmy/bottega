@@ -14,7 +14,11 @@ import {
   hasConnectRelayRoute,
   resolveDiagnosisServerVersion,
 } from "@t3tools/client-runtime/bottega/connect-refusal";
-import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  isRemoteControlOffEnvironment,
+  resolveEnvironmentListAvailability,
+  isOfflineLikeAvailability,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 import {
   type ConnectionAttemptError,
   type ConnectionCatalogEntry,
@@ -52,6 +56,7 @@ export type MobileComputerStatus =
   | "connecting"
   | "reconnecting"
   | "offline"
+  | "remoteControlOff"
   | "incompatible"
   | "disconnected";
 
@@ -134,10 +139,17 @@ export function buildMobileComputerList(input: {
     const enabled =
       !input.removedEnvironmentIds.has(environmentId) &&
       (env !== null ? env.entry.enabled : disc !== null);
+    const relayOnly = env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged);
+    const remoteControlOff = isRemoteControlOffEnvironment({
+      relayOnly,
+      listedProviderKind: disc?.environment.endpoint?.providerKind,
+      connectionFailureCause: env?.connection.failureCause,
+    });
     const availability = resolveEnvironmentListAvailability({
       connection: env?.connection ?? null,
       discoveryAvailability: disc?.availability,
-      relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
+      relayOnly,
+      remoteControlOff,
     });
     const online =
       compatible &&
@@ -155,7 +167,8 @@ export function buildMobileComputerList(input: {
         ? "disconnected"
         : online
           ? "online"
-          : (transitStatus ?? "offline");
+          : (transitStatus ??
+            (availability === "remoteControlOff" ? "remoteControlOff" : "offline"));
 
     const fallbackName = env?.label ?? disc?.environment.label ?? environmentId;
     const version =
@@ -192,7 +205,7 @@ export function buildMobileComputerList(input: {
       ? 0
       : item.status === "connecting" || item.status === "reconnecting"
         ? 1
-        : item.status === "offline"
+        : isOfflineLikeAvailability(item.status)
           ? 2
           : item.status === "incompatible"
             ? 3

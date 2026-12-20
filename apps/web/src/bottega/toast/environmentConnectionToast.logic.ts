@@ -4,7 +4,10 @@
  * [POS]: Coordinates bottom-right connection toasts so background host drops stay visible without colliding with the active composer or flashing on brief blips.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  isOfflineLikeAvailability,
+  type EnvironmentListAvailability,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentId } from "@t3tools/contracts";
 
 export const BACKGROUND_CONNECTION_TOAST_SHOW_DELAY_MS = 2_000;
@@ -72,7 +75,7 @@ export function updateObservedActiveHosts(
 
   for (const host of hosts) {
     if (!host.enabled || host.awaitingApproval === true) continue;
-    if (host.availability !== "offline") {
+    if (!isOfflineLikeAvailability(host.availability)) {
       activeIds.add(host.environmentId);
       if (!current.has(host.environmentId)) {
         changed = true;
@@ -147,6 +150,8 @@ export function evaluateBackgroundConnectionHosts(input: {
 
     const isReconnecting =
       host.availability === "connecting" || host.availability === "reconnecting";
+    // bottega: A computer whose remote control is off is not a connection problem and gets no
+    // toast; only a genuinely offline host reports.
     const isDroppedOffline =
       host.availability === "offline" && input.observedActiveIds.has(host.environmentId);
 

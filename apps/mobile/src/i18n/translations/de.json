@@ -3744,6 +3744,7 @@
   "4099b1606b7e8dab": "Referenzen & Skills",
   "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " um ", ["time"], " ", ["zone"]],
+  "40b3a2f037d77f4e": "Fernsteuerung aus",
   "40b65812be393a15": "Meinen behalten",
   "40bad16ca15b4cb8": "Ausstehende Aufgabe löschen?",
   "40c306c1398a9180": "Projekt-Checkout",
@@ -4176,6 +4177,7 @@
   "4933250bfa58a326": "Aktualisiere den Stack vor dem Mergen.",
   "49360e90b2c3fd8e": "Geänderte Dateien werden geladen",
   "49413c094f376c9d": "Diese Umgebung konnte keine Nutzung melden.",
+  "49456d0b531c962d": "Schalte die Fernsteuerung auf dem anderen Computer ein, um ihn von hier aus zu verwenden.",
   "4959f93cc44b0b17": "Windows-Pfade werden nur in Windows-Umgebungen unterstützt.",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
@@ -5131,6 +5133,7 @@
   "5c29fd4f1c06394c": "Ozean",
   "5c45e4a749201072": "Verknüpfung einer Umgebung anfragen",
   "5c596848e31e0797": "Standards für automatisches Erledigen anwenden",
+  "5c695697e33fc35b": [["scope"], " · Fernsteuerung deaktiviert"],
   "5c8950f0d328c8dd": "Stattdessen getan",
   "5c8bb123352e3c35": "Datei wird geladen...",
   "5c9546c1890c92e4": "Einstellungen",
@@ -7296,7 +7299,6 @@
   ],
   "81cddad25a0e45f4": "Ein Pfad im Archiv ist zu lang für die Vorschau.",
   "81e765a9d8205e0d": "Der Server dieser Umgebung unterstützt das Neuordnen dieser Threads nicht. Aktualisiere den Server, um sie anzuordnen.",
-  "81e88eb7eb09297d": [["repository"], " · Offline"],
   "81ee05ba25903b89": "Reviews prüfen",
   "820956969bef9b61": "projekt",
   "820ab9da43259b4a": "Frage öffnen",
@@ -10092,6 +10094,7 @@
   "ad45a833487361a1": ["Fragt: ", ["question"], " und ", ["more"], " weitere"],
   "ad4b2266be8e33a7": ["Downloadfortschritt von ", ["model"]],
   "ad619d52847bf4fb": "Der Ziel-Branch hat sich geändert. Aktualisieren und vor dem Mergen bestätigen.",
+  "ad6893fdc254fd5a": "Fernsteuerung aus",
   "ad68fc61081a248e": "Cloud-VM",
   "ad6fe1d968fa5d25": [
     [
@@ -13275,6 +13278,7 @@
   "e08b80d1dd34d864": "Refs konnten nicht geladen werden.",
   "e091394cd447e258": "Die Merge-Methoden haben sich geändert. Vor dem Mergen aktualisieren.",
   "e0aa6fd386bfdbbc": "Neuer Thread bei jeder Ausführung",
+  "e0aec0e2d9dcf43e": ["Umgebung wählen, ", ["label"], ", Fernsteuerung deaktiviert"],
   "e0d8f72e5eb2c0a9": [["provider"], "-Repository"],
   "e0dba26c06830eb7": "Dateien auswählen",
   "e0f68c2e11d6a0a1": "Wird neu gestartet…",
@@ -14835,6 +14839,7 @@
       }
     ]
   ],
+  "fd38019cf679151f": ["Auf ", ["computer"], " ist die Fernsteuerung deaktiviert"],
   "fd51645cde0e6cce": "bereich in arbeit",
   "fd51ab16d2e59566": "befehle bearbeitungen suchen",
   "fd52e169100bb009": [

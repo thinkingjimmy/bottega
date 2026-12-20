@@ -9,7 +9,12 @@ import { connectRefusalFromState } from "../bottega/connectRefusal.ts";
 
 import { type MarkedText, resolveMarkedText } from "../errors/translatable.ts";
 import type { ConnectionCatalogEntry } from "./catalog.ts";
-import type { ConnectionTarget, SupervisorConnectionState } from "./model.ts";
+import type {
+  // bottega: The structured cause marks remote-control-off refusals on the presentation.
+  ConnectionFailureCause,
+  ConnectionTarget,
+  SupervisorConnectionState,
+} from "./model.ts";
 import { connectionRouteId, connectionRoutes, routeHttpBaseUrl } from "./routes.ts";
 
 export type EnvironmentConnectionPhase =
@@ -34,6 +39,9 @@ export interface EnvironmentConnectionPresentation {
   readonly awaitingApproval?: true;
   // bottega: Set when the host refused this device because it was signed out or disconnected there.
   readonly connectRefusal?: ConnectPeerRefusalReason;
+  // bottega: The failure's structured cause, so availability can tell a remote-control-off
+  // refusal (tunnel_not_enabled) apart without parsing message text.
+  readonly failureCause?: ConnectionFailureCause;
 }
 
 /**
@@ -51,13 +59,15 @@ export interface EnvironmentPresentation {
   readonly refusedRouteIds: ReadonlyArray<string>;
 }
 
+// bottega: Carry the failure's structured cause onto the presentation.
 function failureError(
   failure: SupervisorConnectionState["lastFailure"],
-): Pick<EnvironmentConnectionPresentation, "error" | "i18nError" | "traceId"> {
+): Pick<EnvironmentConnectionPresentation, "error" | "i18nError" | "traceId" | "failureCause"> {
   return {
     error: failure?.message ?? null,
     ...(failure?.i18nMessage !== undefined ? { i18nError: failure.i18nMessage } : {}),
     traceId: failure?.traceId ?? null,
+    ...(failure?.failureCause !== undefined ? { failureCause: failure.failureCause } : {}),
   };
 }
 

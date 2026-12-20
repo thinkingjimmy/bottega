@@ -21,8 +21,20 @@ import type {
 import type { EnvironmentCatalogState } from "../state/connections.ts";
 import { isRelayOnlyConnection } from "./connectCompatibility.ts";
 
-export type EnvironmentListAvailability = "online" | "connecting" | "reconnecting" | "offline";
+export type EnvironmentListAvailability =
+  | "online"
+  | "connecting"
+  | "reconnecting"
+  | "offline"
+  | "remoteControlOff";
 export type EnvironmentListIssue = Exclude<EnvironmentListAvailability, "online">;
+
+/** Offline-like for every behavioural decision; only the visible label tells the two apart. */
+export function isOfflineLikeAvailability(
+  value: string | undefined,
+): value is "offline" | "remoteControlOff" {
+  return value === "offline" || value === "remoteControlOff";
+}
 
 function sameAvailabilityMap(
   left: ReadonlyMap<EnvironmentId, EnvironmentListIssue>,
@@ -46,9 +58,13 @@ export function resolveEnvironmentListAvailability(input: {
     | undefined;
   readonly discoveryAvailability?: RelayEnvironmentAvailability | undefined;
   readonly relayOnly?: boolean | undefined;
+  readonly remoteControlOff?: boolean | undefined;
 }): EnvironmentListAvailability {
-  const { connection, discoveryAvailability, relayOnly } = input;
+  const { connection, discoveryAvailability, relayOnly, remoteControlOff } = input;
   if (connection?.phase === "connected") return "online";
+  // A computer reached over another working route is online above; when it is not, remote
+  // control off reads before the offline/connecting branches so it never mislabels.
+  if (remoteControlOff === true) return "remoteControlOff";
   if (connection?.awaitingApproval === true) return "connecting";
   if (connection == null) {
     if (discoveryAvailability === "offline") return "offline";
@@ -76,7 +92,10 @@ export function normalizeConnectionRowStatus<T extends string>(
   status: T,
   availability: EnvironmentListAvailability | undefined,
 ): T | "offline" {
-  if (availability === "offline" && (status === "connecting" || status === "reconnecting")) {
+  if (
+    isOfflineLikeAvailability(availability) &&
+    (status === "connecting" || status === "reconnecting")
+  ) {
     return "offline";
   }
   return status;
@@ -108,6 +127,24 @@ export function resolveFilterEnvironmentPhase(
   return normalizeConnectionRowStatus(connectionState, availability);
 }
 
+/**
+ * True when a relay-only computer's remote control is off: the relay listing no longer offers
+ * its tunnel, or the live connection was refused because the endpoint is not managed any more.
+ */
+export function isRemoteControlOffEnvironment(input: {
+  readonly relayOnly: boolean;
+  readonly listedProviderKind: string | undefined;
+  readonly connectionFailureCause: string | undefined;
+}): boolean {
+  if (!input.relayOnly) return false;
+  // A fresh listing is decisive: when it offers the tunnel again, remote control is back on
+  // and any stored tunnel_not_enabled refusal is stale.
+  if (input.listedProviderKind !== undefined) {
+    return input.listedProviderKind !== "cloudflare_tunnel";
+  }
+  return input.connectionFailureCause === "tunnel_not_enabled";
+}
+
 export function createEnvironmentAvailabilityByIdAtom(input: {
   readonly catalogValueAtom: Atom.Atom<EnvironmentCatalogState>;
   readonly presentationAtom: (
@@ -127,6 +164,11 @@ export function createEnvironmentAvailabilityByIdAtom(input: {
         connection: presentation?.connection ?? null,
         discoveryAvailability: discovered?.availability,
         relayOnly,
+        remoteControlOff: isRemoteControlOffEnvironment({
+          relayOnly,
+          listedProviderKind: discovered?.environment.endpoint?.providerKind,
+          connectionFailureCause: presentation?.connection.failureCause,
+        }),
       });
       if (availability !== "online") {
         next.set(environmentId, availability);

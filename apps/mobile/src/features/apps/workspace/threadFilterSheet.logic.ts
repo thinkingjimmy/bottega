@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
@@ -34,6 +35,8 @@ export interface ThreadFilterEnvironment {
   readonly label: string;
   readonly connectionState: EnvironmentConnectionPhase;
   readonly kind?: EnvironmentMachineKind | undefined;
+  /** Host availability issue; the row label names remoteControlOff instead of offline. */
+  readonly availability?: EnvironmentListIssue | undefined;
 }
 
 export interface ThreadFilterEnvironmentRow extends ThreadFilterEnvironment {

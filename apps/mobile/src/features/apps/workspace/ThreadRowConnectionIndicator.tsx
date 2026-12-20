@@ -14,7 +14,6 @@ import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachine
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
 import { selectedThreadRowColors } from "../../threads/thread-list-row-appearance";
-
 export type MobileRowHostIndicator = EnvironmentListIssue | "awaitingApproval";
 
 export function threadRowConnectionLabel(
@@ -30,6 +29,9 @@ export function threadRowConnectionLabel(
       return gt({ context: "connection status" })`Reconnecting`;
     case "offline":
       return gt({ context: "connection status" })`Offline`;
+    // bottega: A computer whose remote control is off is not offline.
+    case "remoteControlOff":
+      return gt({ context: "connection status" })`Remote control off`;
   }
 }
 

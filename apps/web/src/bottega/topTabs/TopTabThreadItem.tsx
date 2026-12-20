@@ -9,6 +9,7 @@ import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
   normalizeConnectionRowStatus,
   type EnvironmentListIssue,
+  isOfflineLikeAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { resolveThreadConnectionStatus } from "@t3tools/client-runtime/state/models";
@@ -269,19 +270,25 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
     connectionStatus === null
       ? null
       : normalizeConnectionRowStatus(connectionStatus, environmentAvailability);
-  const statusPill = resolveThreadStatusPill({ thread });
+  const statusPill = resolveThreadStatusPill({ thread, environmentAvailability });
   const rawAttentionKind = classifyThreadAttention(thread);
   const attentionKind = classifyThreadAttention(thread, environmentAvailability);
   const suppressStaleWorking =
     environmentAvailability !== undefined && rawAttentionKind === "working";
   const hasUrgentAttention = attentionKind === "attention";
-  const hostStatusIndicator = normalizedConnectionStatus ?? environmentAvailability ?? null;
+  // A row pinned offline by a remote-control-off host keeps that status, but the visible
+  // label comes from the availability.
+  const normalizedConnectionIssue =
+    normalizedConnectionStatus === "offline" && isOfflineLikeAvailability(environmentAvailability)
+      ? environmentAvailability
+      : normalizedConnectionStatus;
+  const hostStatusIndicator = normalizedConnectionIssue ?? environmentAvailability ?? null;
   const statusLabel = hasUrgentAttention
     ? statusPill
       ? messages(statusPill.label)
       : null
-    : normalizedConnectionStatus !== null
-      ? environmentAvailabilityLabel(normalizedConnectionStatus, gt)
+    : normalizedConnectionIssue !== null
+      ? environmentAvailabilityLabel(normalizedConnectionIssue, gt)
       : suppressStaleWorking
         ? null
         : statusPill
@@ -356,7 +363,9 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
                 className={cn(
                   "size-3.5 shrink-0",
                   !isActive && "opacity-80",
-                  hostStatusIndicator === "offline" && "opacity-60",
+                  hostStatusIndicator !== null &&
+                    isOfflineLikeAvailability(hostStatusIndicator) &&
+                    "opacity-60",
                 )}
               />
               {attentionKind !== "idle" ? (

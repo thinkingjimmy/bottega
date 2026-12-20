@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { connectionErrorText } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
@@ -133,7 +134,8 @@ export function MobileConnectComputerSheet({
   const isOnline = computer.status === "online";
   const isReconnecting = computer.status === "reconnecting";
   const isConnecting = computer.status === "connecting" || isReconnecting;
-  const isOffline = computer.status === "offline";
+  const isRemoteControlOff = computer.status === "remoteControlOff";
+  const isOffline = isOfflineLikeAvailability(computer.status);
   const isIncompatible = computer.status === "incompatible";
   const isBlockedError = computer.environment?.connection.phase === "error";
   const showUseSwitch = isOnline || computer.status === "disconnected";
@@ -152,7 +154,9 @@ export function MobileConnectComputerSheet({
               ? gt`Sign in again`
               : computer.connectRefusal === "disconnected"
                 ? gt`Disconnected on computer`
-                : gt`Offline`;
+                : isRemoteControlOff
+                  ? gt({ context: "connection status" })`Remote control off`
+                  : gt`Offline`;
   const metaText = [computer.os, statusText, computer.version].filter(Boolean).join(" · ");
 
   const handleToggleRename = () => {
@@ -256,16 +260,18 @@ export function MobileConnectComputerSheet({
                       ? gt`This device was signed out on ${{ computer: computer.name }}. Sign out of your account and sign in again on this device to reconnect.`
                       : computer.connectRefusal === "disconnected"
                         ? gt`${{ computer: computer.name }} disconnected this device. Open Connect settings on ${{ computer: computer.name }} to allow this device again.`
-                        : isReconnecting
-                          ? gt`Reconnecting…`
-                          : isConnecting
-                            ? gt`Connecting to ${{ machine: computer.name }}…`
-                            : isBlockedError
-                              ? gt`Can’t connect to ${{ computer: computer.name }}. Automatic reconnect is paused. Open connection details to see what to try.`
-                              : gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
+                        : isRemoteControlOff
+                          ? gt`Turn remote control on at that computer to use it from here.`
+                          : isReconnecting
+                            ? gt`Reconnecting…`
+                            : isConnecting
+                              ? gt`Connecting to ${{ machine: computer.name }}…`
+                              : isBlockedError
+                                ? gt`Can’t connect to ${{ computer: computer.name }}. Automatic reconnect is paused. Open connection details to see what to try.`
+                                : gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
                   </Text>
                 </View>
-                {computer.environment ? (
+                {computer.environment && !isRemoteControlOff ? (
                   <OfflineDiagnosisDisclosure
                     environmentId={computer.environmentId}
                     hostLabel={computer.name}
@@ -407,7 +413,12 @@ export function MobileConnectComputerSheet({
           </SettingsSection>
 
           {/* Offline / Connecting: native full-width Retry + Disconnect action group */}
-          {isOffline || isConnecting ? (
+          {/* bottega: Disconnect needs a saved environment; a discovery-only computer has none,
+              and the section goes away entirely when no row inside it applies. */}
+          {(isOffline || isConnecting) &&
+          (computer.connectRefusal === "signed_out" ||
+            !isRemoteControlOff ||
+            computer.environment !== null) ? (
             <SettingsSection>
               {computer.connectRefusal === "signed_out" ? (
                 <ListActionRow
@@ -424,35 +435,39 @@ export function MobileConnectComputerSheet({
                   onPress={onSignOutAccount}
                 />
               ) : null}
-              <ListActionRow
-                leading={
-                  <SymbolView
-                    name="arrow.clockwise"
-                    size={18}
-                    tintColorClassName="accent-icon"
-                    type="monochrome"
-                  />
-                }
-                label={retrying ? gt`Retrying…` : gt`Retry now`}
-                separated={computer.connectRefusal === "signed_out"}
-                loading={retrying}
-                disabled={busy}
-                onPress={handleRetry}
-              />
-              <ListActionRow
-                leading={
-                  <SymbolView
-                    name="slash.circle"
-                    size={18}
-                    tintColorClassName="accent-icon-muted"
-                    type="monochrome"
-                  />
-                }
-                label={gt`Disconnect from this phone`}
-                separated
-                disabled={busy || retrying}
-                onPress={handleDisconnect}
-              />
+              {isRemoteControlOff ? null : (
+                <ListActionRow
+                  leading={
+                    <SymbolView
+                      name="arrow.clockwise"
+                      size={18}
+                      tintColorClassName="accent-icon"
+                      type="monochrome"
+                    />
+                  }
+                  label={retrying ? gt`Retrying…` : gt`Retry now`}
+                  separated={computer.connectRefusal === "signed_out"}
+                  loading={retrying}
+                  disabled={busy}
+                  onPress={handleRetry}
+                />
+              )}
+              {computer.environment !== null ? (
+                <ListActionRow
+                  leading={
+                    <SymbolView
+                      name="slash.circle"
+                      size={18}
+                      tintColorClassName="accent-icon-muted"
+                      type="monochrome"
+                    />
+                  }
+                  label={gt`Disconnect from this phone`}
+                  separated
+                  disabled={busy || retrying}
+                  onPress={handleDisconnect}
+                />
+              ) : null}
             </SettingsSection>
           ) : null}
 

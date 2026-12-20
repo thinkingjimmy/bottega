@@ -28,6 +28,7 @@ import {
   type ConnectDeviceItem,
   computeConnectMapLayout,
   isConnectPeerActive,
+  connectDevicePeerOfflineLabel,
   showsRemoteControlOff,
 } from "./connectDevices.logic";
 
@@ -93,7 +94,8 @@ function directionPillMeta(
     return { label: gt`Disconnected there`, tone: "amber" };
   }
   if (!device.online) {
-    return { label: gt`Offline`, tone: "muted" };
+    // bottega: A computer that turned remote control off is not offline.
+    return { label: connectDevicePeerOfflineLabel(device, gt), tone: "muted" };
   }
   // bottega: An online computer or server reads its remote control state; the connectors
   // carry the direction. Phones and tablets keep the direction pill.
@@ -133,7 +135,7 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   if (device.status === "reconnecting") return gt`Reconnecting…`;
   if (device.connectRefusal === "signed_out") return gt`Sign in again`;
   if (device.connectRefusal === "disconnected") return gt`Disconnected there`;
-  if (!device.online) return gt`Offline`;
+  if (!device.online) return connectDevicePeerOfflineLabel(device, gt);
   // bottega: A reachable computer whose remote control is on says so.
   if (device.remoteControl === "on") return gt`Remote control on`;
   return gt`Online`;

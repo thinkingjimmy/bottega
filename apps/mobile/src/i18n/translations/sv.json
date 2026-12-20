@@ -3694,6 +3694,7 @@
   "4099b1606b7e8dab": "Referenser och färdigheter",
   "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " kl. ", ["time"], " ", ["zone"]],
+  "40b3a2f037d77f4e": "Fjärrstyrning av",
   "40b65812be393a15": "Behåll mitt",
   "40bad16ca15b4cb8": "Ta bort väntande uppgift?",
   "40c306c1398a9180": "Projektets utcheckning",
@@ -4113,6 +4114,7 @@
   "4933250bfa58a326": "Uppdatera stacken innan du mergar.",
   "49360e90b2c3fd8e": "Läser in ändrade filer",
   "49413c094f376c9d": "Den här miljön kunde inte rapportera användning.",
+  "49456d0b531c962d": "Slå på fjärrstyrning på den datorn för att använda den härifrån.",
   "4959f93cc44b0b17": "Sökvägar i Windows-stil stöds bara i Windows-miljöer.",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
@@ -5066,6 +5068,7 @@
   "5c29fd4f1c06394c": "Hav",
   "5c45e4a749201072": "Be om att länka en miljö",
   "5c596848e31e0797": "Tillämpa standardvärden för automatisk markering som klar",
+  "5c695697e33fc35b": [["scope"], " · Fjärrstyrning av"],
   "5c8950f0d328c8dd": "Gjorde i stället",
   "5c8bb123352e3c35": "Läser in filen...",
   "5c9546c1890c92e4": "Inställningar",
@@ -7212,7 +7215,6 @@
   ],
   "81cddad25a0e45f4": "En sökväg i arkivet är för lång för att förhandsvisas.",
   "81e765a9d8205e0d": "Miljöns server stöder inte omordning av de här trådarna. Uppdatera servern för att ordna dem.",
-  "81e88eb7eb09297d": [["repository"], " · Offline"],
   "81ee05ba25903b89": "Granska kommentarer",
   "820956969bef9b61": "projekt",
   "820ab9da43259b4a": "Öppna fråga",
@@ -10002,6 +10004,7 @@
   "ad45a833487361a1": ["Frågar: ", ["question"], " och ", ["more"], " till"],
   "ad4b2266be8e33a7": ["Nedladdningsförlopp för ", ["model"]],
   "ad619d52847bf4fb": "Basgrenen har ändrats. Uppdatera och bekräfta innan du slår samman.",
+  "ad6893fdc254fd5a": "Fjärrstyrning av",
   "ad68fc61081a248e": "Moln-VM",
   "ad6fe1d968fa5d25": [
     [
@@ -13138,6 +13141,7 @@
   "e08b80d1dd34d864": "Det gick inte att läsa in refs.",
   "e091394cd447e258": "Sammanslagningsmetoderna har ändrats. Uppdatera innan du slår samman.",
   "e0aa6fd386bfdbbc": "Ny tråd vid varje körning",
+  "e0aec0e2d9dcf43e": ["Välj miljö, ", ["label"], ", Fjärrstyrning av"],
   "e0d8f72e5eb2c0a9": [["provider"], "-repo"],
   "e0dba26c06830eb7": "Välj filer",
   "e0f68c2e11d6a0a1": "Startar om…",
@@ -14650,6 +14654,7 @@
       }
     ]
   ],
+  "fd38019cf679151f": ["Fjärrstyrning är avstängd på ", ["computer"]],
   "fd51645cde0e6cce": "avsnittet arbetar",
   "fd51ab16d2e59566": "kommandon redigeringar sökningar",
   "fd52e169100bb009": [

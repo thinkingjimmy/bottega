@@ -911,7 +911,7 @@ export function resolveSidebarThreadStatus(
     thread.settledOverride !== "settled";
   // bottega: Share Bottega's quiet connection status presentation with RecentThreadSwitcher.
   const topStatus =
-    resolveSidebarConnectionTopStatus(status, gt) ??
+    resolveSidebarConnectionTopStatus(status, gt, environmentAvailability) ??
     resolveThreadStatusPresentation(gt, {
       status,
       goal: thread.goal?.status === "active",
@@ -1212,7 +1212,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       ? { ...SIDEBAR_DRAFT_STATUS, label: messages(SIDEBAR_DRAFT_STATUS.label) }
       : null);
   // bottega: Delegate quiet connecting, reconnecting, and offline top statuses to the Bottega sidebar module.
-  const connectionTopStatus = resolveSidebarConnectionTopStatus(status, gt);
+  const connectionTopStatus = resolveSidebarConnectionTopStatus(
+    status,
+    gt,
+    props.environmentAvailability,
+  );
   const topStatus = connectionTopStatus ?? runStatus;
   const isDraftStatus = topStatus?.icon === "draft";
   const showWorkingSpinner = props.boringSidebarEnabled && topStatus?.icon === "working";

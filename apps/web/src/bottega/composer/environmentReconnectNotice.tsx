@@ -4,7 +4,10 @@
  * [POS]: Keeps active auto-reconnects calm and neutral in the composer while escalating confirmed offline, approval, and error states with minimal edits in inherited useSystemComposerBanners.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  isOfflineLikeAvailability,
+  type EnvironmentListAvailability,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
@@ -58,7 +61,7 @@ export function resolveEnvironmentReconnectNoticeSpec(input: {
   }
   const activeReconnect =
     (connection.phase === "connecting" || connection.phase === "reconnecting") &&
-    availability !== "offline" &&
+    !isOfflineLikeAvailability(availability) &&
     !(connection.phase === "reconnecting" && connection.error !== null);
   if (activeReconnect) {
     return {
@@ -120,7 +123,9 @@ export function useEnvironmentUnavailableComposerBanner(input: {
         ? gt`${{ environment: label }} is waiting to approve this device`
         : spec.kind === "reconnecting"
           ? gt`${{ environment: label }} is reconnecting`
-          : gt`${{ environment: label }} is offline`,
+          : availabilityById.get(environmentId) === "remoteControlOff"
+            ? gt`Remote control is off on ${{ environment: label }}`
+            : gt`${{ environment: label }} is offline`,
     description: awaitingApproval ? (
       (connection.error ?? undefined)
     ) : input.activeEnvironment ? (

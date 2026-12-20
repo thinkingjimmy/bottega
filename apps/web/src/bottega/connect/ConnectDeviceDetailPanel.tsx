@@ -45,6 +45,7 @@ import { ConnectDelegationSection } from "./ConnectDelegationSection";
 import type { ConnectDelegationRow } from "./connectDelegation.logic";
 import { ConnectDeviceGlyph, type ConnectGlyphKind } from "./ConnectDeviceIcons";
 import {
+  connectDevicePeerOfflineLabel,
   canConnectOutgoing,
   canSignOutConnectDevice,
   CONNECT_PICKABLE_ICONS,
@@ -484,7 +485,7 @@ export function ConnectDeviceDetailPanel({
                       ? gt`Online`
                       : peerRemoteControlOff
                         ? remoteControlOffLabel
-                        : gt`Offline`;
+                        : connectDevicePeerOfflineLabel(device, gt);
 
   const subtitleParts = [
     device.os,
