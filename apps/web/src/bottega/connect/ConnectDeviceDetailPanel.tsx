@@ -973,11 +973,6 @@ export function ConnectDeviceDetailPanel({
             onTurnOff={remoteControl.onTurnOff}
             hostControllerOnly={hostControllerOnly}
             variant="panel"
-            alignSwitchWithCards={
-              delegationRows.length > 0 &&
-              onSetDelegation !== undefined &&
-              onDisableDelegation !== undefined
-            }
           />
         </>
       ) : null}

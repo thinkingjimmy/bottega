@@ -21,7 +21,6 @@ export function ConnectRemoteControlRow({
   onTurnOff,
   hostControllerOnly = false,
   variant = "standalone",
-  alignSwitchWithCards = false,
 }: {
   readonly state: "on" | "off";
   readonly busy: boolean;
@@ -29,10 +28,8 @@ export function ConnectRemoteControlRow({
   readonly onTurnOn: () => void;
   readonly onTurnOff: () => Promise<boolean>;
   readonly hostControllerOnly?: boolean;
-  /** "panel" reads as one list with the delegation section below it; "standalone" is the loose card row. */
+  /** "panel" reads as one list with the delegation rows below it; "standalone" is the loose card row. */
   readonly variant?: "panel" | "standalone";
-  /** Insets the switch so its right edge lines up with the switches inside the delegation cards. */
-  readonly alignSwitchWithCards?: boolean;
 }) {
   const gt = useGT();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -79,7 +76,6 @@ export function ConnectRemoteControlRow({
           </p>
         </div>
         <Switch
-          className={alignSwitchWithCards ? "mr-[15px]" : undefined}
           aria-label={gt`Remote control`}
           checked={state === "on" && !hostControllerOnly}
           disabled={hostControllerOnly || busy || unavailableReason !== null}

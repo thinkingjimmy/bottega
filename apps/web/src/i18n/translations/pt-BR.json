@@ -8588,7 +8588,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Permita que agentes iniciem tarefas ou continuem conversas em outro computador sem copiar códigos.",
   "54710037353ded19": ["Conectando a ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconectando…",
   "547d15c444d601ac": "O script foi salvo, mas esta conexão não pode mais alterar atalhos de teclado.",
@@ -9572,7 +9571,6 @@
   ],
   "5f92fd5ae0997594": "Ler transferências de threads",
   "5f9328ee267bd6f3": "Próxima tentativa",
-  "5f9569952e517eff": "Transferência e delegação de agentes",
   "5f99025eb98f010d": "Compactar",
   "5fa8c0a0aa63ccbb": "Este arquivo contém entradas compactadas demais para pré-visualizar.",
   "5fa8f1eec56e4cc5": ["Fazer push e criar ", ["shortLabel"], " a partir do branch padrão?"],

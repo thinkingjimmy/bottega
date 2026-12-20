@@ -8539,7 +8539,6 @@
       }
     ]
   ],
-  "546ab889f4f1f564": "Låt agenter starta uppgifter eller fortsätta chattar på en annan dator utan att kopiera koder.",
   "54710037353ded19": ["Ansluter till ", ["device"], "…"],
   "54749e4dbf685fcb": "Återansluter…",
   "547d15c444d601ac": "Skriptet sparades, men den här anslutningen kan inte längre ändra kortkommandon.",
@@ -9516,7 +9515,6 @@
   ],
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "5f9328ee267bd6f3": "Nästa försök",
-  "5f9569952e517eff": "Agentöverlämning och delegering",
   "5f99025eb98f010d": "Komprimera",
   "5fa8c0a0aa63ccbb": "Den här filen innehåller för många arkivposter för att förhandsvisas.",
   "5fa8f1eec56e4cc5": ["Pusha och skapa ", ["shortLabel"], " från standardgrenen?"],
