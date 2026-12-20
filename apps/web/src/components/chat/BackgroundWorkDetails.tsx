@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 
 // bottega: The shelf and the inline details share each task's command and output identity.
 import type { BackgroundWorkRow } from "~/bottega/composer/backgroundWork/rows";
+import { textDirection } from "~/textDirection";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { Button } from "../ui/button";
@@ -106,7 +107,10 @@ function BackgroundWorkDetailsContent(props: {
               <BackgroundWorkBranchRow key={task.taskId} isLast={isLast}>
                 <section className="space-y-1.5 px-1.5 py-1 text-xs">
                   <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="min-w-0 wrap-anywhere font-medium text-foreground">
+                    <h3
+                      dir={commandHeading ? undefined : textDirection(title)}
+                      className="min-w-0 wrap-anywhere font-medium text-foreground"
+                    >
                       {commandHeading ? (
                         <code className="whitespace-pre-wrap">{label}</code>
                       ) : (
