@@ -780,6 +780,98 @@ export const fr = {
       menuCopy: "Relais multi-modèles, flux complet et contrôle mobile",
       deck: "Connectez les Agents auxquels vous êtes déjà abonné et réunissez rédaction de specs, design UI, aperçus réels, vérifications avant mise en ligne et contrôle mobile dans une seule application. Tout votre contexte reste au même endroit, sans sauter d’un outil à l’autre.",
     },
+    "remote-control": {
+      metaTitle: "Contrôle à distance — Pilotez vos Agents locaux depuis votre téléphone",
+      metaDescription:
+        "Connectez-vous au même compte Bottega pour relier ordinateur et mobile : approuvez les commandes, consultez Canvas et le simulateur synchronisés, tout en gardant vos fichiers en local.",
+      label: "Contrôle à distance",
+      menuCopy: "Approuvez vos commandes et pilotez Canvas et Device sur mobile",
+      title:
+        "Quittez votre bureau et faites avancer vos tâches locales depuis votre téléphone ou un autre ordinateur.",
+      deck: "Connectez-vous au même compte Bottega pour relier automatiquement vos appareils. Lancez une tâche, approuvez une commande locale et suivez vos fils et PR en déplacement — toujours sur vos CLI d’Agent et fichiers locaux.",
+      rows: {
+        bridge: {
+          title: "Lancez des tâches et approuvez les commandes sans revenir au bureau",
+          body: "Travailler avec l’IA consiste souvent à laisser la machine tourner quelques minutes puis à cliquer une fois pour valider. Dans le train ou sur le canapé, ouvrez votre téléphone pour envoyer des instructions, approuver une commande et lire les diffs et tests en direct.",
+        },
+        canvas: {
+          title: "Votre Canvas de bureau, synchronisé et prêt sur mobile",
+          body: "Inutile d’attendre de rentrer au bureau pour valider une maquette. Les écrans Canvas ouverts sur votre ordinateur se synchronisent en direct sur mobile avec vue centrée, zoom tactile et changement rapide d’écran — avec la même cohérence que sur bureau.",
+          mobileSubtitle: "Saved · Écran 3 / 3",
+        },
+        device: {
+          title: "Touchez et testez les simulateurs du bureau directement sur téléphone",
+          body: "Les simulateurs iOS et Android lancés sur votre ordinateur ne sont plus coincés devant votre écran. La vue mobile adapte le flux en direct au tactile avec une barre flottante : accueil, sélecteur d’apps, rechargement du flux, rotation sur iOS, retour sur Android et bascule rapide entre simulateurs actifs.",
+        },
+        relay: {
+          title: "Connect relaie en temps réel, vos fichiers restent sur votre ordinateur",
+          body: "Le contrôle à distance n’exige jamais d’envoyer votre dépôt ou votre historique dans le cloud. Bottega Connect protège le trafic en transit et relaie directement vers votre machine sans stockage centralisé, privilégie le réseau local direct et reste 100 % local lorsque Connect est coupé.",
+        },
+      },
+      faq: {
+        title: "Questions fréquentes sur le contrôle à distance",
+        subtitle: "Toutes les réponses sont déjà ouvertes — inutile de déplier chaque question.",
+        filterLabel: "Filtrer la FAQ par thème",
+        allTab: "Tout",
+        groups: [
+          {
+            id: "connection",
+            title: "Connexion et appareils",
+            items: [
+              {
+                question: "Faut-il configurer une IP publique, une redirection de port ou un VPN ?",
+                answer:
+                  "Non. Connectez-vous au même compte Bottega sur votre ordinateur et votre téléphone pour les relier automatiquement. Sur le même réseau local, la connexion directe est privilégiée, puis bascule sans coupure vers le tunnel Connect en 5G ou sur le Wi-Fi d’un café.",
+              },
+              {
+                question:
+                  "Que peut-on faire d’autre sur téléphone ou tablette en plus du chat et des validations ?",
+                answer:
+                  "Envoyer des notes vocales, réorganiser les messages en file d’attente, relire et fusionner les PR directement dans le fil, consulter et éditer vos tables Base, parcourir Canvas, manipuler les simulateurs du bureau et prévisualiser votre localhost via un tunnel sécurisé.",
+              },
+            ],
+          },
+          {
+            id: "security",
+            title: "Sécurité et confidentialité",
+            items: [
+              {
+                question: "Le relais stocke-t-il mon code ou mon historique de conversation ?",
+                answer:
+                  "Non. Vos conversations, votre code et vos fichiers de projet restent sur votre ordinateur. Bottega Connect protège les communications en transit et relaie uniquement en temps réel sans stockage centralisé, avec zéro télémétrie.",
+              },
+              {
+                question:
+                  "Comment contrôler un nouvel appareil et que faire si je perds mon téléphone ?",
+                answer:
+                  "Chaque appareil dispose de sa propre clé DPoP et vous pouvez activer l’approbation locale lors de la première connexion dans les réglages. En cas de perte, déconnectez l’appareil depuis un ordinateur connecté pour révoquer sa session Connect sur les hôtes joignables et modifiables du même compte : vérifiez tout avis de déconnexion incomplète pour réessayer dès que l’hôte concerné est de nouveau joignable et modifiable, et révoquez séparément toute session d’appairage manuel sur l’hôte concerné.",
+              },
+            ],
+          },
+          {
+            id: "plans",
+            title: "Essai et formules",
+            items: [
+              {
+                question: "Dois-je payer pour utiliser Bottega en local sur mon ordinateur ?",
+                answer:
+                  "Non. L’usage local — tous les Agents, Apps, vues Base et éditeurs — est gratuit pour toujours. Toute connexion entre un téléphone ou un autre appareil et votre ordinateur via Bottega Connect nécessite l’essai gratuit ou un forfait annuel, sur tous les réseaux y compris le Wi-Fi domestique.",
+              },
+              {
+                question:
+                  "Comment sont comptés les emplacements d’ordinateur ? Y a-t-il un renouvellement automatique ?",
+                answer:
+                  "Seuls les ordinateurs hôtes acceptant des connexions entrantes comptent : les téléphones, tablettes et postes clients n’utilisent aucun emplacement. Connectez-vous sur bureau pour profiter de 7 jours d’essai gratuit sur 3 hôtes (sans carte) ; Basic coûte 30 $/an (1 hôte) et Pro 50 $/an (3 hôtes), sans reconduction automatique.",
+              },
+            ],
+          },
+        ],
+        contactTitle: "Besoin des détails complets sur les emplacements et tarifs ?",
+        contactDescription:
+          "Consultez la topologie complète Free, Basic et Pro ainsi que la FAQ tarifaire, ou écrivez-nous à tout moment.",
+        contactCta: "Voir les tarifs",
+      },
+    },
     "review-ui": {
       metaTitle: "Review UI — Carte de validation UI hors ligne",
       metaDescription:

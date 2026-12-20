@@ -782,6 +782,96 @@ export const en = {
       menuCopy: "Multi-Agent handoff, full workflow, and mobile control",
       deck: "Plug in the Agents you already subscribe to, and keep specs, UI design, live previews, pre-launch checks, and mobile control in one app. Your context stays in one place, and you stop jumping between tools.",
     },
+    "remote-control": {
+      metaTitle: "Remote Control — Run and Approve Local Agents from Phone or Any Computer",
+      metaDescription:
+        "Sign in with the same Bottega account to reach your computer from your phone or another machine—approve commands, view synced Canvas and Device previews, and keep files local.",
+      label: "Remote Control",
+      menuCopy: "Approve commands and inspect Canvas & Device from mobile",
+      title:
+        "Step away from your desk and keep local tasks moving from your phone or another computer.",
+      deck: "Sign in to the same Bottega account and your devices link automatically. Dispatch tasks, approve local commands, and follow threads and PR progress on the go—still backed by the Agent CLIs and files on your own machine.",
+      rows: {
+        bridge: {
+          title: "Dispatch tasks and approve commands without returning to your desk",
+          body: "Working with AI often means waiting minutes while your machine runs, then tapping once to approve. Grab coffee, commute, or lean back on the couch—open your phone to send prompts, approve local commands, and watch live diffs and test results.",
+        },
+        canvas: {
+          title: "Your desktop Canvas, viewable and ready on mobile too",
+          body: "Design reviews don’t have to wait until you’re back at your desk. Multi-screen Canvas boards open on your computer stay live-synced to your phone with single-board focus, touch zoom, and quick board switching—matching your desktop Canvas experience.",
+          mobileSubtitle: "Saved · Board 3 / 3",
+        },
+        device: {
+          title: "Touch and test live desktop simulators right from your phone",
+          body: "iOS and Android simulators running on your computer aren’t tied to your monitor anymore. Mobile adapts the live simulator view for touch with a floating control bar for Home, app switcher, stream reload, iOS rotation, Android back, and quick switching across running simulators.",
+        },
+        relay: {
+          title: "Connect forwards in real time while files stay on your computer",
+          body: "Remote access never requires uploading your repository or chat history to cloud storage. Bottega Connect protects traffic in transit and forwards straight to your machine without centralized storage—preferring direct LAN links when on the same network, and working offline locally when Connect is off.",
+        },
+      },
+      faq: {
+        title: "Frequently asked questions about Remote Control",
+        subtitle: "Every answer is already open—no expanding accordions one by one.",
+        filterLabel: "Filter FAQ by topic",
+        allTab: "All",
+        groups: [
+          {
+            id: "connection",
+            title: "Connection & devices",
+            items: [
+              {
+                question: "Do I need a public IP, port forwarding, or a self-hosted VPN?",
+                answer:
+                  "No. Sign in with the same Bottega account on your computer and phone to link automatically. Devices on the same LAN connect directly first, and seamlessly switch to the Connect tunnel when you step out onto 5G or café Wi-Fi.",
+              },
+              {
+                question:
+                  "What else can I do from a phone or tablet besides chat and command approvals?",
+                answer:
+                  "Send voice notes, reorder queued prompts, review and merge PR cards inline, view and edit Base tables, inspect synced Canvas boards, touch live desktop simulators, and preview your computer’s localhost web apps through a secure loopback tunnel.",
+              },
+            ],
+          },
+          {
+            id: "security",
+            title: "Security & privacy",
+            items: [
+              {
+                question: "Does the relay store my code or chat history?",
+                answer:
+                  "No. Conversations, source code, and project files stay on your own computer. Bottega Connect protects traffic in transit and only forwards in real time without centralized storage, and the product ships with zero telemetry.",
+              },
+              {
+                question: "How are new devices checked, and what if I lose my phone?",
+                answer:
+                  "Each device holds its own DPoP identity key, and you can enable local approval for every first-time device connection in Settings. If your phone is lost, sign it out from a connected computer to revoke its Connect session on reachable, writable same-account hosts—check any incomplete sign-out notice and retry once the affected host is reachable and writable, and revoke any separate manual pairing sessions on the host itself.",
+              },
+            ],
+          },
+          {
+            id: "plans",
+            title: "Trial & plans",
+            items: [
+              {
+                question: "Do I have to pay to use Bottega locally on my own computer?",
+                answer:
+                  "No. Local use—every Agent, App, Base view, and editor—is free forever. Connecting a phone or another device to your computer through Bottega Connect requires either the free trial or an annual plan, on every network including home Wi-Fi.",
+              },
+              {
+                question: "How do computer slots work, and will it auto-renew?",
+                answer:
+                  "Slots only count host computers that accept remote connections—controlling phones, tablets, and secondary devices never use a slot. Sign in on desktop for a free 7-day trial on up to 3 hosts (no card required); Basic is $30/year (1 host) and Pro is $50/year (3 hosts), paid once per year with no automatic renewal.",
+              },
+            ],
+          },
+        ],
+        contactTitle: "Want full multi-device slot details and pricing?",
+        contactDescription:
+          "See the full Free, Basic, and Pro host topology and pricing FAQ, or write to us anytime.",
+        contactCta: "View pricing plans",
+      },
+    },
     "review-ui": {
       metaTitle: "Review UI — Interactive Offline UI Journey Sign-off",
       metaDescription:

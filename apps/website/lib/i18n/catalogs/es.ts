@@ -780,6 +780,96 @@ export const es = {
       menuCopy: "Relevo multimodelo, flujo completo y control móvil",
       deck: "Conecta los Agentes a los que ya estás suscrito y reúne especificaciones, diseño UI, vistas previas en vivo, validación previa al lanzamiento y control móvil en una sola app. Tu contexto queda en un solo lugar y dejas de saltar entre herramientas.",
     },
+    "remote-control": {
+      metaTitle: "Control remoto — Dirige y aprueba Agentes locales desde el móvil u otro equipo",
+      metaDescription:
+        "Inicia sesión con la misma cuenta de Bottega para conectar equipo y móvil: aprueba comandos, consulta Canvas y el simulador sincronizados, y mantén tus archivos en local.",
+      label: "Control remoto",
+      menuCopy: "Aprueba comandos y usa Canvas y Device desde el móvil",
+      title:
+        "Aléjate del escritorio y sigue avanzando tareas locales desde el móvil u otro ordenador.",
+      deck: "Inicia sesión con la misma cuenta de Bottega y tus dispositivos se enlazan solos. Envía tareas, aprueba comandos locales y sigue hilos y PR fuera del escritorio — siempre ejecutándose sobre tus CLI de Agente y archivos locales.",
+      rows: {
+        bridge: {
+          title: "Envía tareas y aprueba comandos sin volver al escritorio",
+          body: "Trabajar con IA suele ser esperar unos minutos mientras tu equipo ejecuta y tocar una vez para confirmar. Mientras tomas café, vas en transporte o descansas en el sofá, abre el móvil para enviar tareas, aprobar comandos locales y ver diffs y pruebas en vivo.",
+        },
+        canvas: {
+          title: "El lienzo Canvas de tu equipo, listo y sincronizado en el móvil",
+          body: "Las revisiones de diseño no tienen que esperar a que regreses al escritorio. Los tableros Canvas abiertos en tu ordenador se sincronizan en tiempo real con el móvil con foco en una pantalla, zoom táctil y cambio rápido entre vistas — con la misma experiencia que en PC.",
+          mobileSubtitle: "Saved · Pantalla 3 / 3",
+        },
+        device: {
+          title: "Toca y prueba los simuladores de tu equipo directo desde el móvil",
+          body: "Los simuladores de iOS y Android que corren en tu ordenador ya no quedan atados al monitor. La vista móvil adapta el simulador en vivo al control táctil con una barra flotante para inicio, selector de apps, recarga de señal, rotación en iOS, botón atrás en Android y cambio rápido entre simuladores activos.",
+        },
+        relay: {
+          title: "Connect solo reenvía en tiempo real; tus archivos siguen en tu equipo",
+          body: "Activar el control remoto nunca exige subir tu repositorio ni tus conversaciones a la nube. Bottega Connect protege el tráfico en tránsito y reenvía directo a tu ordenador sin almacenamiento centralizado; prioriza conexión directa en LAN y funciona 100 % en local al desactivar Connect.",
+        },
+      },
+      faq: {
+        title: "Preguntas frecuentes sobre Control remoto",
+        subtitle: "Todas las respuestas ya están abiertas; no hace falta desplegarlas una por una.",
+        filterLabel: "Filtrar preguntas frecuentes por tema",
+        allTab: "Todas",
+        groups: [
+          {
+            id: "connection",
+            title: "Conexión y dispositivos",
+            items: [
+              {
+                question: "¿Necesito IP pública, abrir puertos o montar una VPN propia?",
+                answer:
+                  "No. Inicia sesión con la misma cuenta de Bottega en tu ordenador y en el móvil para enlazarlos automáticamente. Si comparten red local priorizan conexión directa y pasan sin cortes al túnel de Connect al cambiar a 5G o Wi-Fi externo.",
+              },
+              {
+                question:
+                  "¿Qué más puedo hacer desde el móvil o tablet además de chatear y aprobar comandos?",
+                answer:
+                  "Enviar notas de voz, reordenar mensajes en cola, revisar y fusionar PR desde la tarjeta del chat, consultar y editar tablas de Base, explorar tableros Canvas, tocar simuladores del escritorio y previsualizar tu localhost mediante un túnel seguro.",
+              },
+            ],
+          },
+          {
+            id: "security",
+            title: "Seguridad y privacidad",
+            items: [
+              {
+                question: "¿El relé almacena mi código o historial de chat?",
+                answer:
+                  "No. Las conversaciones, el código y los archivos del proyecto permanecen siempre en tu ordenador. Bottega Connect protege las comunicaciones en tránsito y solo reenvía en tiempo real sin almacenamiento centralizado, con cero telemetría.",
+              },
+              {
+                question: "¿Cómo se controla un dispositivo nuevo y qué pasa si pierdo el móvil?",
+                answer:
+                  "Cada dispositivo guarda su propia clave DPoP y puedes activar la aprobación local en el equipo para cada nueva conexión desde Ajustes. Si pierdes el móvil, cierra su sesión desde un ordenador conectado para revocar su acceso Connect en los hosts accesibles y con permiso de escritura de la misma cuenta; revisa cualquier aviso de cierre incompleto para reintentarlo cuando el host afectado vuelva a estar accesible y editable, y revoca aparte cualquier emparejamiento manual en el propio host.",
+              },
+            ],
+          },
+          {
+            id: "plans",
+            title: "Prueba y planes",
+            items: [
+              {
+                question: "¿Tengo que pagar para usar Bottega en local en mi propio equipo?",
+                answer:
+                  "No. El uso local —todos los Agentes, Apps, vistas de Base y editores— es gratis para siempre. Conectar tu móvil u otro equipo a tu ordenador mediante Bottega Connect requiere la prueba gratuita o un plan anual en cualquier red, incluido el Wi-Fi de casa.",
+              },
+              {
+                question: "¿Cómo cuentan los cupos de equipo y hay renovación automática?",
+                answer:
+                  "Los cupos solo cuentan los ordenadores anfitriones que aceptan conexiones remotas; los móviles, tablets y equipos cliente nunca consumen cupo. Inicia sesión en escritorio para disfrutar de 7 días de prueba gratis en hasta 3 hosts (sin tarjeta); Basic cuesta $30/año (1 host) y Pro $50/año (3 hosts), sin renovación automática.",
+              },
+            ],
+          },
+        ],
+        contactTitle: "¿Quieres ver todos los detalles de cupos y precios?",
+        contactDescription:
+          "Consulta el mapa completo de Free, Basic y Pro junto con la FAQ de precios, o escríbenos cuando quieras.",
+        contactCta: "Ver planes y precios",
+      },
+    },
     "review-ui": {
       metaTitle: "Review UI — Mapa interactivo sin conexión para validar UI",
       metaDescription:

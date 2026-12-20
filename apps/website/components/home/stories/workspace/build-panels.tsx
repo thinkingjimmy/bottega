@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses localized DemoData (Canvas chrome and the Build apps demo copy), the Weekend Atlas screen captures, and product icons.
- * [OUTPUT]: Exports CanvasPanel and DevicePanel, the Canvas and iPhone simulator right-hand panels for the homepage workflow showcase.
+ * [OUTPUT]: Exports CanvasPanel (supporting full and minimal chrome modes) and DevicePanel, the Canvas and iPhone simulator right-hand panels for the homepage workflow showcase and Remote Control feature page.
  * [POS]: Shared panel content imported by components/home/workflow/workflow-showcase.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,7 +15,7 @@ const SCREEN_NAMES = { explore: "Explore", trail: "Trail", saved: "Saved" } as c
 const CANVAS_TITLE = "Weekend Atlas · App screens";
 const DEVICE_NAME = "iPhone 18 Pro · iOS 26";
 
-export function CanvasPanel({ demo }: { demo: DemoData }) {
+export function CanvasPanel({ demo, minimal = false }: { demo: DemoData; minimal?: boolean }) {
   const artifact = demo.copy.artifact;
   const copy = demo.copy.build.canvas;
   return (
@@ -26,7 +26,7 @@ export function CanvasPanel({ demo }: { demo: DemoData }) {
           <Stroke d={D.chevronDown} size={12} />
         </span>
       </div>
-      <div className="artifact-canvas">
+      <div className="artifact-canvas" data-minimal={minimal || undefined}>
         <span className="artifact-page-picker">
           <span className="artifact-control">
             {artifact.page.replace("{number}", "1")}
@@ -56,26 +56,30 @@ export function CanvasPanel({ demo }: { demo: DemoData }) {
               <Image src={`/app-screens/${screen}.webp`} width={402} height={874} alt="" />
             </figure>
           ))}
-          <div className="ws-comment wf-canvas-comment">
-            <span className="ws-comment-pin">{copy.author.slice(0, 1)}</span>
-            <span className="ws-comment-card">
-              <strong>{copy.author}</strong>
-              {copy.comment}
-              <span className="ws-comment-send">{copy.send}</span>
+          {minimal ? null : (
+            <div className="ws-comment wf-canvas-comment">
+              <span className="ws-comment-pin">{copy.author.slice(0, 1)}</span>
+              <span className="ws-comment-card">
+                <strong>{copy.author}</strong>
+                {copy.comment}
+                <span className="ws-comment-send">{copy.send}</span>
+              </span>
+            </div>
+          )}
+        </div>
+        {minimal ? null : (
+          <div className="artifact-tool-dock">
+            <span className="artifact-selected-tool">
+              <Stroke d={D.mousePointer} size={14} />
             </span>
+            <Stroke d={D.hand} size={14} />
+            <Stroke d={D.type} size={14} />
+            <Stroke d={D.hash} size={14} />
+            <Stroke d={D.stickyNote} size={14} />
+            <Stroke d={D.pencilLine} size={14} />
+            <span className="artifact-ask-tool">{artifact.askAgent}</span>
           </div>
-        </div>
-        <div className="artifact-tool-dock">
-          <span className="artifact-selected-tool">
-            <Stroke d={D.mousePointer} size={14} />
-          </span>
-          <Stroke d={D.hand} size={14} />
-          <Stroke d={D.type} size={14} />
-          <Stroke d={D.hash} size={14} />
-          <Stroke d={D.stickyNote} size={14} />
-          <Stroke d={D.pencilLine} size={14} />
-          <span className="artifact-ask-tool">{artifact.askAgent}</span>
-        </div>
+        )}
       </div>
     </div>
   );
