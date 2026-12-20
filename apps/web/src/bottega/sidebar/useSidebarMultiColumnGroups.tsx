@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
@@ -17,6 +16,7 @@ import { sidebarFolderExpansionKeys } from "~/components/Sidebar.logic";
 import { useRightPanelSheetLayout } from "~/hooks/useRightPanelSheetLayout";
 import { useClientSettings } from "~/hooks/useSettings";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { readEnvironmentThreadGroupsEnabled } from "~/state/entities";
 import { resolveProjectExpanded, useUiStateStore } from "~/uiStateStore";
 
 import {
@@ -41,7 +41,7 @@ interface SidebarProjectFolderSummary {
 
 export interface UseSidebarMultiColumnGroupsInput {
   readonly isMobile: boolean;
-  readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+  readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly listedThreads: readonly EnvironmentThreadShell[];
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
@@ -155,7 +155,7 @@ export function useSidebarMultiColumnGroups(
     compactSheet,
     threadGroupsHidden: isHidden("thread-groups"),
     isThreadGroupsEnabled: (environmentId) =>
-      input.serverConfigs.get(environmentId)?.settings?.threadGroupsEnabled === true,
+      input.serverConfigs.has(environmentId) && readEnvironmentThreadGroupsEnabled(environmentId),
     allVisibleThreads:
       desktopWorkspaceLayout === "multi-column" && input.scopedProjectKeys !== null
         ? filterVisibleThreadListThreads(input.listedThreads, {

@@ -13,7 +13,7 @@ import { handleProjectMovedOutError } from "~/bottega/projectMove/projectMoveMen
 
 import { newProjectId } from "../lib/utils";
 import { readProjects, waitForProject } from "../state/entities";
-import { useEnvironment } from "../state/environments";
+import { readEnvironment, useEnvironmentConnectedWithConfig } from "../state/environments";
 import { localEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { projectEnvironment } from "../state/projects";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
@@ -30,21 +30,21 @@ import { useNewThreadHandler } from "./useHandleNewThread";
  */
 export function useOpenLocalWorkspace() {
   const m = useMessages();
-  const localEnvironment = useEnvironment(useAtomValue(localEnvironmentIdAtom));
+  const localEnvironmentId = useAtomValue(localEnvironmentIdAtom);
+  const localConnectedWithConfig = useEnvironmentConnectedWithConfig(localEnvironmentId);
   const createProject = useAtomCommand(projectEnvironment.create, { reportFailure: false });
   const updateProject = useOrchestrationCommand(projectEnvironment.update, {
     label: "project unarchive",
   });
   const openThread = useNewThreadHandler();
-  const shellHasSnapshot = useEnvironmentShellHasSnapshot(localEnvironment?.environmentId ?? null);
-  const ready =
-    localEnvironment?.connection.phase === "connected" &&
-    localEnvironment.serverConfig !== null &&
-    shellHasSnapshot;
+  const shellHasSnapshot = useEnvironmentShellHasSnapshot(localEnvironmentId);
+  const ready = localConnectedWithConfig && shellHasSnapshot;
 
   const open = (request: DesktopAppActivationRequest) =>
     handleDesktopAppActivationRequest(request, {
       getTarget: () => {
+        if (localEnvironmentId === null) return null;
+        const localEnvironment = readEnvironment(localEnvironmentId);
         if (
           localEnvironment?.connection.phase !== "connected" ||
           localEnvironment.serverConfig === null
@@ -76,7 +76,7 @@ export function useOpenLocalWorkspace() {
         if (result._tag === "Failure") {
           const error = squashAtomCommandFailure(result);
           // bottega: Show the moved-out redirect dialog when reopening a moved-out folder.
-          handleProjectMovedOutError(error, environmentId, localEnvironment?.label);
+          handleProjectMovedOutError(error, environmentId, readEnvironment(environmentId)?.label);
           throw error instanceof Error
             ? error
             : new Error(m(msg("Bottega could not add the project.")));

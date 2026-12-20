@@ -19,7 +19,6 @@ import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@t3tools/contracts/environment";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 // bottega: A dragged thread can join a conversation or supply context to its composer.
 import { useSidebarThreadDrag } from "~/bottega/panel/ThreadGroupDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
@@ -195,12 +194,12 @@ import {
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
   useProjects,
-  useServerConfigs,
+  useServerConfigEnvironmentIds,
   useQuietThreadShells,
   readEnvironmentThreadGroupsEnabled,
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
-import { primaryServerKeybindingsAtom } from "../state/server";
+import { environmentServerConfigsAtom, primaryServerKeybindingsAtom } from "../state/server";
 import { environmentProjects, projectIconFallbacksByKeyAtom } from "../state/projects";
 import { threadEnvironment } from "../state/threads";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../state/olderSettledShelf";
@@ -473,7 +472,7 @@ interface SidebarThreadPartitionInput {
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   /** Tasks linked environments run for a listed thread; they show under it. */
   readonly delegatedUnderParent: ReadonlySet<string>;
-  readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+  readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly workingShelfEnabled: boolean;
@@ -555,7 +554,7 @@ function resolveDraggedSettledOrder(
 function useSidebarThreads(input: {
   readonly projectScopeKey: string | null;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
-  readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+  readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly threads: readonly EnvironmentThreadShell[];
@@ -951,11 +950,11 @@ function isOptimisticDropReleased(input: {
 function useSidebarLookups(excludedEnvironmentIds: ReadonlySet<EnvironmentId>) {
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
-  const allServerConfigs = useServerConfigs();
+  const allServerConfigs = useServerConfigEnvironmentIds();
   const serverConfigs =
     excludedEnvironmentIds.size === 0
       ? allServerConfigs
-      : new Map([...allServerConfigs].filter(([id]) => !excludedEnvironmentIds.has(id)));
+      : new Set([...allServerConfigs].filter((id) => !excludedEnvironmentIds.has(id)));
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const projectGroups = useSidebarProjectGroups(excludedEnvironmentIds);
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
@@ -3427,8 +3426,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           null;
         const configLoaded = serverConfigs.has(thread.environmentId);
         const supportsAutoSettleOptOut =
-          serverConfigs.get(thread.environmentId)?.environment.capabilities
-            .threadAutoSettleOptOut === true;
+          appAtomRegistry.get(environmentServerConfigsAtom).get(thread.environmentId)?.environment
+            .capabilities.threadAutoSettleOptOut === true;
         const isRegeneratingTitle = thread.titleRegeneration != null;
         const isSettled = settledThreadKeysRef.current.has(threadKey);
         const isSnoozed = snoozedThreadKeysRef.current.has(threadKey);
@@ -3894,7 +3893,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const hasRealProject = projects.some(
     (project) =>
       project.archivedAt == null &&
-      !isScratchProject(project, serverConfigs.get(project.environmentId)?.scratchWorkspaceRoot),
+      !isScratchProject(
+        project,
+        serverConfigs.has(project.environmentId)
+          ? appAtomRegistry.get(environmentServerConfigsAtom).get(project.environmentId)
+              ?.scratchWorkspaceRoot
+          : undefined,
+      ),
   );
   return (
     <SidebarFolderDrop>

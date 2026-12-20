@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -661,7 +660,7 @@ export interface SidebarMultiColumnGroupRowBindings {
   readonly jumpLabelByKey: ReadonlyMap<string, string>;
   readonly groupTintEnabled: boolean;
   readonly threads: readonly EnvironmentThreadShell[];
-  readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+  readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
   readonly projectDisplayNameByKey: ReadonlyMap<string, string>;
