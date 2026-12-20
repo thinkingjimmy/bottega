@@ -513,6 +513,35 @@ export function resolveOlderSettledScopes(input: {
   });
 }
 
+export type ElapsedTime = {
+  readonly unit: "now" | "minutes" | "hours" | "days";
+  readonly count: number;
+};
+
+export function elapsedTime(timestamp: number, nowMs: number): ElapsedTime {
+  if (Number.isNaN(timestamp)) return { unit: "now", count: 0 };
+  const deltaSeconds = Math.max(0, Math.floor((nowMs - timestamp) / 1000));
+  if (deltaSeconds < 60) return { unit: "now", count: 0 };
+  const deltaMinutes = Math.floor(deltaSeconds / 60);
+  if (deltaMinutes < 60) return { unit: "minutes", count: deltaMinutes };
+  const deltaHours = Math.floor(deltaMinutes / 60);
+  if (deltaHours < 24) return { unit: "hours", count: deltaHours };
+  return { unit: "days", count: Math.floor(deltaHours / 24) };
+}
+
+export function formatElapsedTime({ unit, count }: ElapsedTime, resolve: M = mSource): string {
+  switch (unit) {
+    case "now":
+      return resolve(msg({ context: "compact elapsed time, under one minute" })`<1m`);
+    case "minutes":
+      return resolve(msg({ context: "compact elapsed minutes" })`${{ count: String(count) }}m`);
+    case "hours":
+      return resolve(msg({ context: "compact elapsed hours" })`${{ count: String(count) }}h`);
+    case "days":
+      return resolve(msg({ context: "compact elapsed days" })`${{ count: String(count) }}d`);
+  }
+}
+
 /** Compact elapsed time for list rows: "<1m", "5m", "3h", "2d". */
 export function relativeTime(
   input: string,
@@ -520,30 +549,7 @@ export function relativeTime(
   nowMs: number = Date.now(),
   resolve: M = mSource,
 ): string {
-  const underAMinute = () =>
-    resolve(msg({ context: "compact elapsed time, under one minute" })`<1m`);
-  const timestamp = Date.parse(input);
-  if (Number.isNaN(timestamp)) {
-    return underAMinute();
-  }
-
-  const deltaSeconds = Math.max(0, Math.floor((nowMs - timestamp) / 1000));
-  if (deltaSeconds < 60) return underAMinute();
-
-  const deltaMinutes = Math.floor(deltaSeconds / 60);
-  if (deltaMinutes < 60) {
-    return resolve(
-      msg({ context: "compact elapsed minutes" })`${{ count: String(deltaMinutes) }}m`,
-    );
-  }
-
-  const deltaHours = Math.floor(deltaMinutes / 60);
-  if (deltaHours < 24) {
-    return resolve(msg({ context: "compact elapsed hours" })`${{ count: String(deltaHours) }}h`);
-  }
-
-  const deltaDays = Math.floor(deltaHours / 24);
-  return resolve(msg({ context: "compact elapsed days" })`${{ count: String(deltaDays) }}d`);
+  return formatElapsedTime(elapsedTime(Date.parse(input), nowMs), resolve);
 }
 
 /** The earliest `snoozedUntil` strictly after `nowMs`, in epoch ms. */

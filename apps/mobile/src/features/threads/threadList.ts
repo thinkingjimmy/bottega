@@ -48,14 +48,16 @@ import {
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   createMemoizedSettledThreadSorter,
+  elapsedTime,
+  formatElapsedTime,
   resolveThreadListSection,
   searchThreadList,
   type ThreadListSection,
 } from "@t3tools/client-runtime/state/thread-list";
 import {
-  sortActiveThreadsByOrderKey,
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
+  sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
 } from "@t3tools/client-runtime/state/thread-sort";
 import {
@@ -84,7 +86,6 @@ import {
 } from "../apps/workspace/mobileGroupList.logic";
 import type { ThreadMoveAvailability } from "./threadOrder";
 
-import { relativeTime } from "../../lib/time";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import type { MessageResolver } from "../../i18n/messages";
 
@@ -916,27 +917,51 @@ export function threadListListItemsAreEqual(
   }
 }
 
-function resolveThreadListItemTimeLabel(
-  item: ThreadListItem,
-  showSnoozeWakeLabel: boolean,
-  resolve: MessageResolver,
-): string {
-  const { thread, variant, snoozed } = item;
-  if (showSnoozeWakeLabel) return "";
-  if (
+// Shells are replaced on change, so a shell's status checks and parsed label time stay valid.
+const threadTimeLabelSources = new WeakMap<
+  EnvironmentThreadShell,
+  {
+    readonly variant: ThreadListItem["variant"];
+    readonly snoozed: boolean;
+    readonly timestamp: number | null;
+  }
+>();
+
+function threadTimeLabelTimestamp(
+  thread: EnvironmentThreadShell,
+  variant: ThreadListItem["variant"],
+  snoozed: boolean,
+): number | null {
+  const cached = threadTimeLabelSources.get(thread);
+  if (cached?.variant === variant && cached.snoozed === snoozed) return cached.timestamp;
+  const timestamp =
     variant === "card" &&
-    (resolveThreadListRowStatus(thread) !== "ready" ||
-      item.wokeAt !== null ||
-      threadHasUnseenCompletion(thread))
-  )
-    return "";
-  const settledTimestamp =
-    variant === "slim" && !snoozed ? resolveSettledThreadTimestamp(thread) : null;
-  return relativeTime(
-    settledTimestamp ?? resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
-    undefined,
-    resolve,
-  );
+    (resolveThreadListRowStatus(thread) !== "ready" || threadHasUnseenCompletion(thread))
+      ? null
+      : Date.parse(
+          (variant === "slim" && !snoozed ? resolveSettledThreadTimestamp(thread) : null) ??
+            resolveThreadActivityTimestamp(thread) ??
+            thread.createdAt,
+        );
+  threadTimeLabelSources.set(thread, { variant, snoozed, timestamp });
+  return timestamp;
+}
+
+function createThreadListTimeLabelResolver(resolve: MessageResolver) {
+  const elapsedLabels = new Map<string, string>();
+  return (item: ThreadListItem, showSnoozeWakeLabel: boolean): string => {
+    if (showSnoozeWakeLabel || (item.variant === "card" && item.wokeAt !== null)) return "";
+    const timestamp = threadTimeLabelTimestamp(item.thread, item.variant, item.snoozed);
+    if (timestamp === null) return "";
+    const elapsed = elapsedTime(timestamp, Date.now());
+    const key = `${elapsed.unit}:${elapsed.count}`;
+    let label = elapsedLabels.get(key);
+    if (label === undefined) {
+      label = formatElapsedTime(elapsed, resolve);
+      elapsedLabels.set(key, label);
+    }
+    return label;
+  };
 }
 
 export function buildThreadListListItems(input: {
@@ -963,6 +988,7 @@ export function buildThreadListListItems(input: {
   readonly resolve?: MessageResolver;
 }): ThreadListListItem[] {
   const resolve = input.resolve ?? mSource;
+  const timeLabel = createThreadListTimeLabelResolver(resolve);
   const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
   const headings = input.groupHeadings ?? [];
   // A Snoozed heading that shows one wake time for its rows replaces their own labels.
@@ -1000,7 +1026,7 @@ export function buildThreadListListItems(input: {
       key: `thread:${item.thread.environmentId}:${item.thread.id}`,
       item,
       snoozeWakeLabelText,
-      timeLabel: resolveThreadListItemTimeLabel(item, snoozeWakeLabelText !== undefined, resolve),
+      timeLabel: timeLabel(item, snoozeWakeLabelText !== undefined),
       snoozePresetMinute,
       showTrailingDivider: false,
       hasQueuedMessages:
