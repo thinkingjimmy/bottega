@@ -20,7 +20,7 @@ type SlashSearchItem = Extract<
   { type: "bottega-action" | "slash-command" | "provider-slash-command" | "skill" }
 >;
 
-/** Only skills and the model picker work inside a message. */
+/** Only skills, the model picker and /secret work inside a message. */
 export function slashCommandItemsForPromptPosition(
   items: ReadonlyArray<SlashSearchItem>,
   isAtPromptStart: boolean,
@@ -32,7 +32,7 @@ export function slashCommandItemsForPromptPosition(
     (item) =>
       item.type === "skill" ||
       item.type === "bottega-action" ||
-      (item.type === "slash-command" && item.command === "model"),
+      (item.type === "slash-command" && (item.command === "model" || item.command === "secret")),
   );
 }
 

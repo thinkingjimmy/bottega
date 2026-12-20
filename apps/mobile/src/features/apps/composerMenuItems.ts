@@ -61,6 +61,7 @@ export function buildComposerSlashCommandItems(
     readonly offersFreshSession?: boolean;
     readonly offersFork?: boolean;
     readonly offersSideChat?: boolean;
+    readonly offersSecret?: boolean;
     readonly groupSideChatAliases?: boolean;
     readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
   },
@@ -78,6 +79,16 @@ export function buildComposerSlashCommandItems(
         },
       ]
     : [];
+
+  if (input.offersSecret && "secret".includes(query)) {
+    items.push({
+      id: "cmd:secret",
+      type: "slash-command",
+      command: "secret",
+      label: "/secret",
+      description: resolve(msg("Add a key or password, kept out of chat")),
+    });
+  }
 
   // Providers expand commands only at the start of a message. T3 commands
   // change local state and do not have this restriction, except `/clear`.
@@ -266,6 +277,7 @@ export function buildComposerMenuItems(
     offersFreshSession,
     offersFork,
     offersSideChat,
+    offersSecret,
     environmentId,
     currentThreadId,
     threadShells,
@@ -290,6 +302,7 @@ export function buildComposerMenuItems(
     readonly offersFreshSession: boolean;
     readonly offersFork?: boolean;
     readonly offersSideChat: boolean;
+    readonly offersSecret?: boolean;
     readonly environmentId: EnvironmentId | null;
     readonly currentThreadId: ThreadId | null;
     readonly threadShells: ReadonlyArray<EnvironmentThreadShell>;
@@ -317,6 +330,7 @@ export function buildComposerMenuItems(
         offersFreshSession,
         ...(offersFork === undefined ? {} : { offersFork }),
         offersSideChat,
+        ...(offersSecret === undefined ? {} : { offersSecret }),
         groupSideChatAliases: !!slashActions,
         selectedProviderStatus: selectedProviderStatus
           ? {

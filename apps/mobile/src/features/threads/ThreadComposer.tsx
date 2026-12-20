@@ -69,7 +69,9 @@ import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import {
+  type ComposerDraftInsertion,
   captureComposerDraftInsertion,
+  insertComposerDraftText,
   getComposerDraftSnapshot,
   rememberComposerDraftSelection,
   setComposerDraftText,
@@ -97,6 +99,9 @@ import { AppText as Text } from "../../components/ui/AppText";
 // bottega: The native composer mounts the shared drawing editor.
 import { useComposerSketch } from "../apps/sketch/useComposerSketch";
 import { ComposerAttachmentButton } from "./ComposerAttachmentButton";
+import { ComposerAddSecretSheet } from "./ComposerAddSecretSheet";
+import { useSecurePastedKeys } from "./useSecurePastedKeys";
+import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
 import {
   ComposerAttachmentStrip,
   ComposerAttachmentThumbnail,
@@ -522,6 +527,38 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     android && !props.hidden && (props.canOperateThread || props.connectionState !== "connected");
   // bottega: Track expanded trigger sheet search queries scoped to this composer draft.
   const sheetSearch = useComposerTriggerSheetSearch(composerDraftKey);
+  const supportsPastedSecretFiles = useAtomValue(
+    serverEnvironment.configValueAtom(props.environmentId),
+    (config) => config?.pastedSecretFiles === true,
+  );
+  const mayStorePastedSecret = useAtomValue(
+    serverEnvironment.storePastedSecret.permissionAtom(props.environmentId),
+  );
+  const canAddSecret = props.canOperateThread && mayStorePastedSecret && supportsPastedSecretFiles;
+  const offerToSecurePastedKeys = useSecurePastedKeys({
+    environmentId: props.environmentId,
+    threadId: props.selectedThread.id,
+    draftKey: composerDraftKey,
+    canStore: canAddSecret,
+    canFill: props.canOperateThread,
+  });
+  const [addingSecret, setAddingSecret] = useState<{
+    readonly target: ComposerDraftInsertion;
+    readonly takenNames: readonly string[];
+  } | null>(null);
+  // A caret, never a selection: edits made while the sheet is open must not be replaced.
+  const openAddSecret = (target: ComposerDraftInsertion) =>
+    setAddingSecret({
+      target: { ...target, end: target.start },
+      takenNames: pastedSecretReferenceFiles(target.text).map((ref) => ref.name),
+    });
+  const insertSecretReference = (reference: string) => {
+    const target = addingSecret?.target;
+    if (!target) return;
+    const before = target.text[target.start - 1];
+    const prefix = before !== undefined && !/\s/u.test(before) ? " " : "";
+    insertComposerDraftText(composerDraftKey, `${prefix}${reference} `, target);
+  };
   const composerMenu = useComposerCommandMenu({
     projects,
     draftMessage: draftMessage,
@@ -554,6 +591,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     slashActions: { project: composerProject, canSketch: sketchAvailable },
     // bottega: Drive suggestion filtering from the expanded trigger sheet's search bar when active.
     searchQueryOverride: sheetSearch.query,
+    ...(canAddSecret ? { onAddSecret: openAddSecret } : {}),
   });
   const rawAudioEnabled = useAtomValue(rawAudioChoiceAtom);
   const showingAudioHint = useRef(false);
@@ -1127,7 +1165,22 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                 onSketch={sketchEnabled ? sketch.create : undefined}
                 onPickMedia={props.onPickDraftMedia}
                 onPickFiles={props.onPickDraftFiles}
+                {...(canAddSecret
+                  ? {
+                      onAddSecret: () =>
+                        openAddSecret(captureComposerDraftInsertion(composerDraftKey)),
+                    }
+                  : {})}
               />
+              {addingSecret ? (
+                <ComposerAddSecretSheet
+                  environmentId={props.environmentId}
+                  threadId={props.selectedThread.id}
+                  takenNames={addingSecret.takenNames}
+                  onAdded={insertSecretReference}
+                  onClose={() => setAddingSecret(null)}
+                />
+              ) : null}
               <Animated.View
                 className="min-w-0 flex-1"
                 onLayout={compactEditor.onEditorLayout}
@@ -1197,7 +1250,9 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                       );
                       return;
                     }
+                    const previous = getComposerDraftSnapshot(composerDraftKey).text;
                     props.onChangeDraftMessage(text);
+                    offerToSecurePastedKeys(previous, text);
                   }}
                   onSelectionChange={(selection) => {
                     const accepted = acceptedSuggestionRef.current;

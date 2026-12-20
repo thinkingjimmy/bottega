@@ -33,6 +33,11 @@ const FILES_MENU_ACTION = {
   title: msg("Choose Files"),
   image: "folder",
 } as const satisfies MenuAction;
+const SECRET_MENU_ACTION = {
+  id: "secret",
+  title: msg("Add Secret"),
+  image: "lock",
+} as const satisfies MenuAction;
 
 export function ComposerAttachmentButton(props: {
   readonly disabled?: boolean;
@@ -43,6 +48,8 @@ export function ComposerAttachmentButton(props: {
   readonly onSketch?: (() => void) | undefined;
   readonly onPickMedia: (source: ComposerMediaSource) => Promise<void>;
   readonly onPickFiles?: () => Promise<void>;
+  /** Present when the environment can keep a key out of chat. */
+  readonly onAddSecret?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -59,10 +66,11 @@ export function ComposerAttachmentButton(props: {
     : skills.length
       ? gt`Add to message`
       : gt`Add attachment`;
-  const attachments =
-    props.supportsFiles && props.onPickFiles
-      ? [...MEDIA_MENU_ACTIONS, FILES_MENU_ACTION]
-      : MEDIA_MENU_ACTIONS;
+  const attachments = [
+    ...MEDIA_MENU_ACTIONS,
+    ...(props.supportsFiles && props.onPickFiles ? [FILES_MENU_ACTION] : []),
+    ...(props.onAddSecret ? [SECRET_MENU_ACTION] : []),
+  ];
   const actions: ReadonlyArray<MenuAction> = [
     ...attachments,
     ...(props.onSketch ? [{ id: "sketch", title: msg("Sketch"), image: "pencil" }] : []),
@@ -73,6 +81,7 @@ export function ComposerAttachmentButton(props: {
     if (id === "camera") void props.onPickMedia({ captureMedia });
     else if (id === "photos") void props.onPickMedia("library");
     else if (id === "files") void props.onPickFiles?.();
+    else if (id === "secret") props.onAddSecret?.();
     else if (id === "sketch") props.onSketch?.();
     else if (skillDraft) {
       const skill = skills.find((action) => action.id === id);

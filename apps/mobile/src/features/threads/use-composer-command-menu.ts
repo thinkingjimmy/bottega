@@ -180,6 +180,7 @@ export function useComposerCommandMenu({
   slashActions,
   // bottega: Allow the expanded trigger sheet's search bar to filter commands and mentions without editing the draft.
   searchQueryOverride = null,
+  onAddSecret,
 }: {
   readonly draftMessage: string;
   readonly ownerKey: string | null;
@@ -215,6 +216,8 @@ export function useComposerCommandMenu({
   };
   // bottega: Optional query override while the expanded trigger sheet's own search bar is active.
   readonly searchQueryOverride?: string | null;
+  /** `/secret` opens the add-secret sheet, which inserts where the command was typed. */
+  readonly onAddSecret?: (target: ComposerDraftInsertion) => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -332,6 +335,7 @@ export function useComposerCommandMenu({
         offersFreshSession: onFreshSession !== undefined,
         offersFork: onForkLatest !== undefined,
         offersSideChat,
+        offersSecret: onAddSecret !== undefined,
         environmentId,
         currentThreadId,
         threadShells,
@@ -433,7 +437,9 @@ export function useComposerCommandMenu({
       active = mapped;
       if (
         (item.type === "provider-slash-command" ||
-          (item.type === "slash-command" && item.command !== "model")) &&
+          (item.type === "slash-command" &&
+            item.command !== "model" &&
+            item.command !== "secret")) &&
         !isTriggerAtPromptStart(text, active)
       )
         return;
@@ -611,6 +617,13 @@ export function useComposerCommandMenu({
       clearTrigger();
       onOpenModelPicker();
       recordMruForTrigger(item);
+      return;
+    }
+    if (item.type === "slash-command" && item.command === "secret" && onAddSecret) {
+      const cleared = replaceTextRange(text, active.rangeStart, active.rangeEnd, "");
+      setSelection({ start: cleared.cursor, end: cleared.cursor });
+      onChangeDraftMessage(cleared.text);
+      onAddSecret({ text: cleared.text, start: cleared.cursor, end: cleared.cursor });
       return;
     }
     if (item.type === "slash-command" && item.command === "fork" && onForkLatest) {
