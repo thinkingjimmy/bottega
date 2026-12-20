@@ -510,7 +510,7 @@ export const zhCN = {
     title: "你的工作属于你自己。",
     introduction:
       "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
-    updated: "最后更新：2026-12-17",
+    updated: "最后更新：2026-12-19",
     sections: [
       {
         title: "我们不收集什么",
@@ -519,7 +519,6 @@ export const zhCN = {
           "不记录你做了什么、用了哪些功能、选了哪个模型。",
           "不上报崩溃和错误。",
           "不记录你、你的账号、设备或电脑的标识。",
-          "本网站没有统计脚本和追踪器。",
         ],
       },
       {
@@ -541,6 +540,16 @@ export const zhCN = {
           "Agent 反馈：你让 agent 报告 Bottega 的问题时，它会先在一张卡片里把报告给你看。你从卡片把它作为新的 GitHub issue 打开，并用自己的 GitHub 账号提交。报告不包含对话内容，其他人可以看到这个 issue。你可以在设置里关闭这个功能。",
           "地图：Base 的地图视图向 OpenFreeMap 请求屏幕上的区域。",
           "追踪导出：只发送到你自己在设置里填写的地址。",
+        ],
+      },
+      {
+        title: "官网统计",
+        paragraphs: [
+          "零遥测承诺覆盖 Bottega 产品本身。公开官网（www.getbottega.app）使用 Google Analytics 来统计页面访问与流量情况。",
+        ],
+        items: [
+          "Google Analytics 仅运行在公开营销页面，绝不会运行在 Bottega 桌面端、网页端或移动端应用内。",
+          "桌面端登录回跳页（www.getbottega.app/auth/desktop/）不加载 Google Analytics，登录回调参数不会发送给第三方脚本。",
         ],
       },
       {

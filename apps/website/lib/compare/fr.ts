@@ -125,7 +125,7 @@ export const compareFr = {
         },
         {
           label: "Télémétrie et analytique",
-          bottega: "Zéro code de suivi (supprimé sur bureau, web, mobile et site)",
+          bottega: "Zéro code de suivi (supprimé sur bureau, web et mobile)",
           other: "Inclut analytique produit, traces de connexion et rapports mobiles",
         },
         {
@@ -142,7 +142,7 @@ export const compareFr = {
       differences: [
         {
           heading: "Zéro télémétrie par suppression, pas par simple option",
-          body: "La confidentialité est une ligne rouge dans Bottega. L’analytique, les traces de connexion, les rapports de crash mobiles et les scripts web sont retirés du code et vérifiés par des tests automatiques.",
+          body: "La confidentialité est une ligne rouge dans Bottega. L’analytique, les traces de connexion et les rapports de crash mobiles sont retirés du code produit et vérifiés par des tests automatiques.",
         },
         {
           heading: "Aller au-delà du code et des diffs",

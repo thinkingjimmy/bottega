@@ -527,7 +527,7 @@ export const es = {
     title: "Tu trabajo sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
-    updated: "Última actualización: 2026-12-17",
+    updated: "Última actualización: 2026-12-19",
     sections: [
       {
         title: "Lo que no recopilamos",
@@ -538,7 +538,6 @@ export const es = {
           "Ningún registro de lo que haces, de las funciones que usas ni de los modelos que eliges.",
           "Ningún informe de fallos o errores.",
           "Ningún identificador tuyo, de tu cuenta, de tu dispositivo ni de tu ordenador.",
-          "Ninguna analítica ni rastreador en este sitio web.",
         ],
       },
       {
@@ -564,6 +563,16 @@ export const es = {
           "Comentarios de los agentes: cuando pides a un agente que informe de un problema con Bottega, te muestra el informe en una tarjeta. Desde la tarjeta lo abres como una nueva issue de GitHub y lo envías tú, con tu cuenta de GitHub. El informe no contiene texto de los mensajes, y otras personas pueden leer la issue. Puedes desactivar esta función en Ajustes.",
           "Mapas: una vista de mapa en Base pide a OpenFreeMap la zona que está en pantalla.",
           "Exportación de trazas: solo a una dirección que tú mismo introduces en Ajustes.",
+        ],
+      },
+      {
+        title: "Analítica del sitio web",
+        paragraphs: [
+          "La promesa de cero telemetría cubre el producto Bottega en sí. El sitio web público de marketing (www.getbottega.app) utiliza Google Analytics para medir las visitas y el tráfico.",
+        ],
+        items: [
+          "Google Analytics solo se ejecuta en las páginas públicas de marketing, nunca dentro de las aplicaciones de escritorio, web o móvil de Bottega.",
+          "La página de retorno de inicio de sesión de escritorio (www.getbottega.app/auth/desktop/) omite Google Analytics para que los parámetros de retorno nunca lleguen a scripts de terceros.",
         ],
       },
       {

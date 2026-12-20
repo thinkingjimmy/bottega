@@ -20,7 +20,7 @@ You do not need to be a developer to use Bottega. The screens use plain words, t
 
 ## Private by design
 
-- **No telemetry.** Bottega sends no usage events, crash reports, or identifiers to its maker. The code that would send them is not in this repository, so no setting can turn it on. [Privacy](docs/bottega/privacy.md) lists every request that leaves your computer and why.
+- **No telemetry.** Bottega sends no usage events, crash reports, or identifiers to its maker. The code that would send them is not in the product, so no setting can turn it on. [Privacy](docs/bottega/privacy.md) lists every request that leaves your computer and why.
 - **Your files, on your computer.** Projects, chats, and data are stored in a folder that you can open, copy, and back up.
 - **Your accounts.** Each agent runs through its own program with your login. Bottega does not sit between you and the provider.
 - **Open source.** Read the code, build it yourself, or fork it.

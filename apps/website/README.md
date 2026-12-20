@@ -72,7 +72,9 @@ To inspect an existing export, run `pnpm audit:i18n` and `pnpm audit:seo`.
 
 After deploying, submit `https://www.getbottega.app/sitemap.xml` in the site's Google Search Console
 property and inspect representative English and translated URLs. Local export checks do not measure
-index coverage. The site loads no analytics, measurement, or other third-party script. SoftwareApplication
+index coverage. Public marketing pages load Google Analytics (`G-D852HRD2JY` via Google Tag); the
+desktop OAuth return page (`/auth/desktop/`) omits it so sign-in callback parameters never reach
+third-party scripts. SoftwareApplication
 markup describes the product; eligibility for app rich results also requires a genuine published rating
 or review under
 [Google's software app guidelines](https://developers.google.com/search/docs/appearance/structured-data/software-app).

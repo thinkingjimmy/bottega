@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Has no dependencies
- * [OUTPUT]: Exports THEME_KEY, THEME_QUERY, THEME_BOOT, and PLATFORM_BOOT
- * [POS]: The pre-paint contract shared by the server document root and the client theme runtime
+ * [OUTPUT]: Exports THEME_KEY, THEME_QUERY, THEME_BOOT, PLATFORM_BOOT, and the website Google Tag constants
+ * [POS]: The pre-paint and head-script contract shared by the server document root, client theme runtime, and export audits
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -40,3 +40,7 @@ export const THEME_BOOT = `(function(){var d=document.documentElement,m="auto";t
  * 当下的主力平台。Android 的 UA 里也有 Linux，得先把它让开。
  */
 export const PLATFORM_BOOT = `(function(){var u=navigator.userAgent||"",p="mac";if(/Windows|Win64|Win32/i.test(u))p="windows";else if(/Linux/i.test(u)&&!/Android/i.test(u))p="linux";document.documentElement.dataset.platform=p;})();`;
+
+export const GOOGLE_TAG_ID = "G-D852HRD2JY";
+export const GOOGLE_TAG_SRC = `https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_ID}`;
+export const GOOGLE_TAG_BOOT = `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`;
