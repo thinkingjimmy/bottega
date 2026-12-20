@@ -13007,7 +13007,7 @@
   "7ddf4a6c388df5f9": "Unique",
   "7de1163e87f29054": "Le relais a expiré en contactant le point de terminaison de l’environnement.",
   "7de8abc5df9004cc": "Terminez une exécution dans ce fork avant de le fusionner en retour",
-  "7de8d5a77f28b27d": "Contrôle à distance activé",
+  "7de8d5a77f28b27d": "Distant : activé",
   "7de91e99c8908488": "Ouvrez Paramètres -> Gestion de versions et tickets pour configurer ce fournisseur.",
   "7de9d2f24736adbc": "URL d’aperçu (facultatif)",
   "7df42b68a7c35187": ["Reconnexion : ", ["error"]],
@@ -17543,7 +17543,7 @@
   "ad619d52847bf4fb": "La branche de base a changé. Actualisez et confirmez avant de fusionner.",
   "ad6392ce4488c5dc": "Utiliser la CLI existante",
   "ad678fb2019d377c": "Connectez-vous à un hôte Bottega local ou distant pour utiliser Espace. Les tables Base sont enregistrées par projet dans des bases SQLite locales et les créations Open Artifact localement ; les éléments supprimés vont à la corbeille et peuvent être annulés.",
-  "ad6893fdc254fd5a": "Contrôle à distance désactivé",
+  "ad6893fdc254fd5a": "Distant : désactivé",
   "ad68fc61081a248e": "VM cloud",
   "ad6907b318bff5ab": [
     "sur ",

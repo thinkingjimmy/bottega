@@ -13712,7 +13712,7 @@
   "7ddf4a6c388df5f9": "Pojedynczy",
   "7de1163e87f29054": "Relay przekroczyło limit czasu podczas kontaktu z punktem końcowym środowiska.",
   "7de8abc5df9004cc": "Zakończ uruchomienie w tym forku przed scaleniem z powrotem",
-  "7de8d5a77f28b27d": "Zdalne sterowanie włączone",
+  "7de8d5a77f28b27d": "Zdalne: włączone",
   "7de91e99c8908488": "Otwórz Ustawienia -> Kontrola wersji i zgłoszenia, aby skonfigurować tego dostawcę.",
   "7de9d2f24736adbc": "Adres URL podglądu (opcjonalnie)",
   "7df42b68a7c35187": ["Ponowne łączenie: ", ["error"]],
@@ -18509,7 +18509,7 @@
   "ad619d52847bf4fb": "Gałąź bazowa uległa zmianie. Odśwież i potwierdź przed scaleniem.",
   "ad6392ce4488c5dc": "Użyj istniejącego CLI",
   "ad678fb2019d377c": "Połącz się z lokalnym lub zdalnym hostem Bottega, aby korzystać z Przestrzeni. Tabele Base są zapisywane w lokalnych bazach SQLite projektu, a prace Open Artifact lokalnie; usunięte elementy trafiają do kosza i można je przywrócić.",
-  "ad6893fdc254fd5a": "Zdalne sterowanie wyłączone",
+  "ad6893fdc254fd5a": "Zdalne: wyłączone",
   "ad68fc61081a248e": "VM w chmurze",
   "ad6907b318bff5ab": [
     "na ",

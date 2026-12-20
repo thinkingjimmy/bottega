@@ -12976,7 +12976,7 @@
   "7ddf4a6c388df5f9": "Einzeln",
   "7de1163e87f29054": "Zeitüberschreitung des Relays beim Kontaktieren des Endpunkts der Umgebung.",
   "7de8abc5df9004cc": "Schließe einen Lauf in diesem Fork ab, bevor du ihn zurückführst",
-  "7de8d5a77f28b27d": "Fernsteuerung aktiviert",
+  "7de8d5a77f28b27d": "Fernsteuerung an",
   "7de91e99c8908488": "Öffne Einstellungen -> Versionskontrolle & Issues, um diesen Anbieter zu konfigurieren.",
   "7de9d2f24736adbc": "Vorschau-URL (optional)",
   "7df42b68a7c35187": ["Verbindung wird wiederhergestellt: ", ["error"]],
@@ -17501,7 +17501,7 @@
   "ad619d52847bf4fb": "Der Ziel-Branch hat sich geändert. Aktualisieren und vor dem Mergen bestätigen.",
   "ad6392ce4488c5dc": "Vorhandene CLI verwenden",
   "ad678fb2019d377c": "Verbinde dich mit einem lokalen oder entfernten Bottega-Host, um Space zu nutzen. Base-Tabellen werden pro Projekt in lokalen SQLite-Datenbanken und Open Artifact-Werke lokal gespeichert; gelöschte Elemente wandern in den Papierkorb und können wiederhergestellt werden.",
-  "ad6893fdc254fd5a": "Fernsteuerung deaktiviert",
+  "ad6893fdc254fd5a": "Fernsteuerung aus",
   "ad68fc61081a248e": "Cloud-VM",
   "ad6907b318bff5ab": [
     "auf ",

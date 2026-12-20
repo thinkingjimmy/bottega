@@ -12939,7 +12939,7 @@
   "7ddf4a6c388df5f9": "Único",
   "7de1163e87f29054": "O relay atingiu o tempo limite ao contatar o endpoint do ambiente.",
   "7de8abc5df9004cc": "Conclua uma execução neste fork antes de mesclá-lo de volta",
-  "7de8d5a77f28b27d": "Controle remoto ativado",
+  "7de8d5a77f28b27d": "Remoto ativado",
   "7de91e99c8908488": "Abra Configurações -> Controle de versão e issues para configurar este provedor.",
   "7de9d2f24736adbc": "URL de pré-visualização (opcional)",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
@@ -17484,7 +17484,7 @@
   "ad619d52847bf4fb": "A branch base mudou. Atualize e confirme antes de mesclar.",
   "ad6392ce4488c5dc": "Usar o CLI existente",
   "ad678fb2019d377c": "Conecte-se a um host local ou remoto do Bottega para usar o Espaço. As tabelas Base são salvas por projeto em bancos SQLite locais e as criações do Open Artifact são salvas localmente; itens excluídos vão para a lixeira e podem ser desfeitos.",
-  "ad6893fdc254fd5a": "Controle remoto desativado",
+  "ad6893fdc254fd5a": "Remoto desativado",
   "ad68fc61081a248e": "VM na nuvem",
   "ad6907b318bff5ab": [
     "em ",

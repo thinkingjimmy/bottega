@@ -12948,7 +12948,7 @@
   "7ddf4a6c388df5f9": "Individual",
   "7de1163e87f29054": "Se agotó el tiempo de espera del relay al contactar con el endpoint del entorno.",
   "7de8abc5df9004cc": "Completa una ejecución en esta bifurcación antes de fusionarla de vuelta",
-  "7de8d5a77f28b27d": "Control remoto activado",
+  "7de8d5a77f28b27d": "Remoto activado",
   "7de91e99c8908488": "Abre Ajustes -> Control de versiones e issues para configurar este proveedor.",
   "7de9d2f24736adbc": "URL de vista previa (opcional)",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
@@ -17468,7 +17468,7 @@
   "ad619d52847bf4fb": "La rama base cambió. Actualiza y confirma antes de fusionar.",
   "ad6392ce4488c5dc": "Usar la CLI existente",
   "ad678fb2019d377c": "Conéctate a un host local o remoto de Bottega para usar Espacio. Las tablas de Base se guardan por proyecto en bases SQLite locales y las creaciones de Open Artifact se guardan localmente; los elementos eliminados van a la papelera y pueden deshacerse.",
-  "ad6893fdc254fd5a": "Control remoto desactivado",
+  "ad6893fdc254fd5a": "Remoto desactivado",
   "ad68fc61081a248e": "VM en la nube",
   "ad6907b318bff5ab": [
     "en ",
