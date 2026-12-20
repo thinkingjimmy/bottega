@@ -335,6 +335,7 @@ export const zhCN = {
     agents: {
       title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅。"],
       lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。背后直接连你电脑里已登录的 Codex、Claude Code、Kimi Code 等官方 CLI，不用另买订阅，项目文件也始终留在你的电脑里。",
+      featureCta: "了解远程控制",
       showcase: {
         ariaLabel: "远程控制与多 Agent 能力",
         plansReelDescription:
@@ -345,6 +346,13 @@ export const zhCN = {
             title: "手机遥控电脑",
             description:
               "人在外面也能用手机发任务、看实时文件改动、批准本机命令；Bottega Connect 只负责转发传输，不对对话和项目文件做中心化存储。",
+          },
+          sync: {
+            title: "手机看画布、控真机",
+            description:
+              "电脑上的 Canvas 画布同步到手机，随时切屏查看、点画面留批注；电脑跑着的 iOS 与 Android 真机模拟器，也能在手机上直接触控调试，操作实时回传本机。",
+            canvasHint: "Canvas 画布 · 单屏聚焦与批注同步",
+            deviceHint: "真机模拟器 · 实时画面与直接触控",
           },
           plans: {
             title: "沿用已有 Agent 订阅",
@@ -380,6 +388,16 @@ export const zhCN = {
           phoneReply: "已补上离线降级横幅与缓存海拔，14 项离线测试均在你的 Mac 上通过。",
           desktopReply:
             "已补上带缓存海拔和重试条的离线降级横幅，14 项离线测试均已在你的 Mac 本机通过。",
+        },
+        syncPanel: {
+          canvasTab: "Canvas 画布看评",
+          deviceTab: "真机模拟器触控",
+          mobileBoard2: "Trail · 画板 2 / 3",
+          mobileBoard3: "Saved · 画板 3 / 3",
+          commentTitle: "批注 #1",
+          commentSynced: "已同步到电脑",
+          commentText: "顶部补一行离线重试提示",
+          pcCommentSource: "手机画布批注 · Saved",
         },
       },
     },

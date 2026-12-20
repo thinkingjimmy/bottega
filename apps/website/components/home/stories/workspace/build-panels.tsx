@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses localized DemoData (Canvas chrome and the Build apps demo copy), the Weekend Atlas screen captures, and product icons.
- * [OUTPUT]: Exports CanvasPanel (supporting full and minimal chrome modes) and DevicePanel, the Canvas and iPhone simulator right-hand panels for the homepage workflow showcase and Remote Control feature page.
+ * [OUTPUT]: Exports WorkspaceScreenId, CanvasPanel (supporting full/minimal chrome, active screen highlight, and optional comment pin), and DevicePanel (supporting live screen switching and optional touch echo).
  * [POS]: Shared panel content imported by components/home/workflow/workflow-showcase.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,11 +11,26 @@ import { D, Stroke } from "../../../icons";
 
 /* The demo app is English product content, like the editor screenshots, so its screen names stay fixed. */
 const SCREENS = ["explore", "trail", "saved"] as const;
-const SCREEN_NAMES = { explore: "Explore", trail: "Trail", saved: "Saved" } as const;
+export type WorkspaceScreenId = (typeof SCREENS)[number];
+const SCREEN_NAMES: Record<WorkspaceScreenId, string> = {
+  explore: "Explore",
+  trail: "Trail",
+  saved: "Saved",
+};
 const CANVAS_TITLE = "Weekend Atlas · App screens";
 const DEVICE_NAME = "iPhone 18 Pro · iOS 26";
 
-export function CanvasPanel({ demo, minimal = false }: { demo: DemoData; minimal?: boolean }) {
+export function CanvasPanel({
+  demo,
+  minimal = false,
+  selectedScreen = "saved",
+  commentPin,
+}: {
+  demo: DemoData;
+  minimal?: boolean;
+  selectedScreen?: WorkspaceScreenId;
+  commentPin?: { screen: WorkspaceScreenId; badge: string };
+}) {
   const artifact = demo.copy.artifact;
   const copy = demo.copy.build.canvas;
   return (
@@ -49,11 +64,14 @@ export function CanvasPanel({ demo, minimal = false }: { demo: DemoData; minimal
           {SCREENS.map((screen) => (
             <figure
               className="ws-board wf-canvas-board"
-              data-selected={screen === "saved"}
+              data-selected={screen === selectedScreen}
               key={screen}
             >
               <figcaption>{SCREEN_NAMES[screen]}</figcaption>
               <Image src={`/app-screens/${screen}.webp`} width={402} height={874} alt="" />
+              {commentPin && commentPin.screen === screen ? (
+                <span className="ra-sync-pc-pin">{commentPin.badge}</span>
+              ) : null}
             </figure>
           ))}
           {minimal ? null : (
@@ -92,12 +110,25 @@ const RAIL = [
   ["cube", "square"],
 ] as const;
 
-export function DevicePanel() {
+export function DevicePanel({
+  screen = "trail",
+  touchEchoLeft,
+}: {
+  screen?: WorkspaceScreenId;
+  touchEchoLeft?: string;
+} = {}) {
   return (
     <div className="ws-device">
       <div className="ws-phone">
         <span className="ws-island" />
-        <Image src="/app-screens/trail.webp" width={402} height={874} alt="" />
+        <Image src={`/app-screens/${screen}.webp`} width={402} height={874} alt="" />
+        {touchEchoLeft ? (
+          <span
+            key={`${screen}-${touchEchoLeft}`}
+            className="ra-sync-pc-echo"
+            style={{ left: touchEchoLeft }}
+          />
+        ) : null}
       </div>
       <div className="ws-rail">
         {RAIL.map((group, index) => (

@@ -349,6 +349,7 @@ export const fr = {
         "Avec les Agents que vous payez déjà.",
       ],
       lede: "Lancez des tâches, suivez l’avancement en direct et approuvez les modifications depuis votre téléphone. Chaque Agent tourne localement sur votre ordinateur via vos propres CLI et abonnements, et vos fichiers restent sur votre machine.",
+      featureCta: "Découvrir le contrôle à distance",
       showcase: {
         ariaLabel: "Contrôle à distance et multi-Agents",
         plansReelDescription:
@@ -359,6 +360,13 @@ export const fr = {
             title: "Piloter votre PC au téléphone",
             description:
               "Envoyez une tâche, suivez les fichiers modifiés et approuvez une commande à distance. Bottega Connect relaie le trafic sans stockage centralisé de vos chats ni de vos fichiers.",
+          },
+          sync: {
+            title: "Canvas et simulateurs sur mobile",
+            description:
+              "Consultez et commentez votre Canvas de bureau sur téléphone, ou pilotez au toucher les simulateurs iOS et Android lancés sur votre ordinateur — chaque action se synchronise aussitôt.",
+            canvasHint: "Canvas · vue dédiée et commentaires synchronisés",
+            deviceHint: "Simulateurs · flux en direct et contrôle tactile",
           },
           plans: {
             title: "Garder vos abonnements d’Agent",
@@ -395,6 +403,16 @@ export const fr = {
             "Bandeau hors ligne avec dénivelé en cache ajouté. Les 14 tests hors ligne sont passés sur votre Mac.",
           desktopReply:
             "Bandeau hors ligne avec dénivelé en cache et barre de relance ajouté. Les 14 tests hors ligne sont passés en local sur votre Mac.",
+        },
+        syncPanel: {
+          canvasTab: "Revue Canvas",
+          deviceTab: "Simulateur tactile",
+          mobileBoard2: "Trail · 2 / 3",
+          mobileBoard3: "Saved · 3 / 3",
+          commentTitle: "Note #1",
+          commentSynced: "Synchronisée sur Mac",
+          commentText: "Ajouter un indice de relance hors ligne en haut",
+          pcCommentSource: "Note Canvas mobile · Saved",
         },
       },
     },

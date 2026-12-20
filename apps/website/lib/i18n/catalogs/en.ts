@@ -354,6 +354,7 @@ export const en = {
         "With the Agents you already pay for.",
       ],
       lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer through your own CLI logins and subscriptions, and your project files stay on your machine.",
+      featureCta: "Explore Remote Control",
       showcase: {
         ariaLabel: "Remote control and multi-Agent capabilities",
         plansReelDescription:
@@ -364,6 +365,13 @@ export const en = {
             title: "Remote control from your phone",
             description:
               "Start tasks, watch live file edits, and approve local commands while away from your desk. Bottega Connect relays traffic without centrally storing your chats or project files.",
+          },
+          sync: {
+            title: "Canvas & simulator sync on mobile",
+            description:
+              "Review and comment on your desktop Canvas from your phone, or touch-control live iOS and Android simulators running on your computer—with every action synced right back.",
+            canvasHint: "Canvas · single-screen focus & synced comments",
+            deviceHint: "Simulators · live stream & direct touch",
           },
           plans: {
             title: "Keep your existing Agent plans",
@@ -400,6 +408,16 @@ export const en = {
             "Added the offline fallback banner with cached elevation. All 14 offline tests passed on your Mac.",
           desktopReply:
             "Added the offline fallback banner with cached elevation and a retry bar. All 14 offline tests passed locally on your Mac.",
+        },
+        syncPanel: {
+          canvasTab: "Canvas review",
+          deviceTab: "Simulator touch",
+          mobileBoard2: "Trail · 2 / 3",
+          mobileBoard3: "Saved · 3 / 3",
+          commentTitle: "Comment #1",
+          commentSynced: "Synced to Mac",
+          commentText: "Add an offline retry hint at the top",
+          pcCommentSource: "Mobile Canvas note · Saved",
         },
       },
     },
