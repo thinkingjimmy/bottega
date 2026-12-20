@@ -160,6 +160,15 @@ export function SettingsLabsRouteScreen() {
             description={m(backgroundCompactionDescription)}
           />
         ) : null}
+        {/* bottega: MCP gateway keeps its feature visibility guard. */}
+        {!isHidden("mcp-gateway") ? (
+          <MachineBetaSection
+            title={gt`MCP gateway`}
+            icon="server.rack"
+            setting="mcpGatewayEnabled"
+            description={gt`Agents reach HTTP MCP servers through Bottega, which signs them in and keeps the sign-in out of the agent's config. Servers signed in elsewhere sign in again here. Open threads switch over when their agent restarts.`}
+          />
+        ) : null}
         <AgentFeedbackSection />
       </ScrollView>
     </SettingsScreen>
@@ -381,7 +390,8 @@ type MachineBetaSetting =
   | "fastWorktreeCheckout"
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
-  | "backgroundCompactionEnabled";
+  | "backgroundCompactionEnabled"
+  | "mcpGatewayEnabled";
 
 const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly mode: AgentFeedbackMode;
