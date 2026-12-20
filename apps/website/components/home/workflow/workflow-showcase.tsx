@@ -180,7 +180,12 @@ export function WorkflowStepStage({
 }) {
   const step = STEPS.find((candidate) => candidate.id === stepId) ?? STEPS[0];
   return (
-    <div className="wf-stage" role="region" aria-label={copy.steps[step.id].title}>
+    <div
+      className="wf-stage"
+      data-markdown-ignore="true"
+      role="region"
+      aria-label={copy.steps[step.id].title}
+    >
       <StageScaler>{renderWorkflowStep(step, copy, demo, locale)}</StageScaler>
     </div>
   );
@@ -419,6 +424,7 @@ export function WorkflowShowcase({
 
         <div
           className="wf-stage wf-stage--stacked"
+          data-markdown-ignore="true"
           id={stageId}
           role="tabpanel"
           aria-labelledby={activeTabId}
@@ -474,7 +480,13 @@ export function WorkflowShowcase({
         </div>
       </div>
 
-      <div className="wf-stage" id={stageId} role="region" aria-label={currentMeta.title}>
+      <div
+        className="wf-stage"
+        data-markdown-ignore="true"
+        id={stageId}
+        role="region"
+        aria-label={currentMeta.title}
+      >
         <StageScaler>{rightStage}</StageScaler>
       </div>
     </div>

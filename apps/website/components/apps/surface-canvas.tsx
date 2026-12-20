@@ -186,7 +186,7 @@ export function CanvasSurface({ demo }: { demo: DemoData }) {
       <div className="dc-float dc-pins">
         <div className="dc-pins-head">
           <span className="dc-pin-mark">{DC.pin}</span>
-          <h4>{copy.anchors}</h4>
+          <p className="dc-pins-title">{copy.anchors}</p>
           <span className="dc-tally">{copy.selectedCount.replace("{count}", "3")}</span>
           <span className="dc-collapse">{DC.chevron}</span>
         </div>

@@ -209,6 +209,7 @@ export function RemoteAgentsShowcase({
       <div
         className="wf-stage ra-stage"
         data-bleed={isBleed || undefined}
+        data-markdown-ignore="true"
         id={stageId}
         role="region"
         aria-label={currentMeta.title}

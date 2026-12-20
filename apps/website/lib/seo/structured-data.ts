@@ -19,6 +19,29 @@ const OPERATING_SYSTEM: Record<PlatformId, string> = {
 export const DEVELOPER_GITHUB_URL = "https://github.com/thinkingjimmy";
 export const DEVELOPER_X_URL = "https://x.com/thinkingjimmy";
 export const DEVELOPER_AVATAR_PATH = "/blog/author-jimmy.webp";
+export const SUPPORT_EMAIL = "support@getbottega.app";
+
+const ORGANIZATION_KNOWS_ABOUT = [
+  "AI Agents",
+  "local-first AI workspace",
+  "Claude Code",
+  "Codex",
+  "OpenCode",
+  "Kimi Code",
+  "Open Artifact",
+] as const;
+
+const SOFTWARE_KEYWORDS = [
+  "Bottega",
+  "AI Agents workspace",
+  "local-first workspace",
+  "Claude Code",
+  "Codex",
+  "OpenCode",
+  "Kimi Code",
+  "Bottega Base",
+  "Open Artifact",
+].join(", ");
 
 const BLOG_DETAIL_OR_PAGE_RE = /^\/blog\/(?:page\/\d+|(?!page\/)[^/]+)\/$/;
 const COMPARE_DETAIL_RE = /^\/compare\/[^/]+\/$/;
@@ -81,10 +104,17 @@ export function buildStructuredData(input: PageMetadataInput) {
         "@id": organizationId,
         name: "Bottega",
         url: absoluteUrl("/"),
+        email: SUPPORT_EMAIL,
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: SUPPORT_EMAIL,
+        },
         logo: {
           "@type": "ImageObject",
           url: absoluteUrl("/app-icon.png"),
         },
+        knowsAbout: ORGANIZATION_KNOWS_ABOUT,
         sameAs: [REPO],
       },
       {
@@ -120,6 +150,8 @@ export function buildStructuredData(input: PageMetadataInput) {
               url: page.canonical,
               description: catalog.meta.siteDescription,
               image: absoluteUrl("/app-icon.png"),
+              screenshot: absoluteUrl("/features/apps-library.jpg"),
+              keywords: SOFTWARE_KEYWORDS,
               applicationCategory: "DeveloperApplication",
               operatingSystem: PLATFORMS.filter(
                 (platform) => RELEASE.assets[platform] !== null,

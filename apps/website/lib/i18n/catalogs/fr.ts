@@ -64,7 +64,6 @@ export const fr = {
       privacy: "Confidentialité",
       terms: "Conditions",
       thanks: "Remerciements",
-      docs: "Documentation",
       github: "GitHub",
       issues: "Issues",
       download: "Télécharger",

@@ -55,136 +55,138 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
         }}
       />
       <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
-      <div className="feature-layout blog-layout">
-        <article className="feature-article blog-article">
-          <div className="blog-article-inner">
-            <p className="mono eyebrow">
-              <Link href={localizedPath(locale, "/blog/")}>{copy.eyebrow}</Link>
-              {post.category ? ` / ${post.category}` : null}
-            </p>
-            <h1>{post.title}</h1>
-            <p className="feature-deck">{post.description}</p>
-            <div className="mono blog-post-meta">
-              <span>{post.author}</span>
-              {post.date ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <time dateTime={post.date}>{post.date}</time>
-                </>
-              ) : null}
-              {post.updated && post.updated !== post.date ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <time dateTime={post.updated}>
-                    {copy.updatedLabel.replaceAll("{date}", post.updated)}
-                  </time>
-                </>
-              ) : null}
-              {post.readingTime ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{post.readingTime}</span>
-                </>
+      <main>
+        <div className="feature-layout blog-layout">
+          <article className="feature-article blog-article">
+            <div className="blog-article-inner">
+              <p className="mono eyebrow">
+                <Link href={localizedPath(locale, "/blog/")}>{copy.eyebrow}</Link>
+                {post.category ? ` / ${post.category}` : null}
+              </p>
+              <h1>{post.title}</h1>
+              <p className="feature-deck">{post.description}</p>
+              <div className="mono blog-post-meta">
+                <span>{post.author}</span>
+                {post.date ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={post.date}>{post.date}</time>
+                  </>
+                ) : null}
+                {post.updated && post.updated !== post.date ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={post.updated}>
+                      {copy.updatedLabel.replaceAll("{date}", post.updated)}
+                    </time>
+                  </>
+                ) : null}
+                {post.readingTime ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{post.readingTime}</span>
+                  </>
+                ) : null}
+              </div>
+
+              <div className="blog-post-divider" />
+
+              <MdxContent source={post.body} locale={locale} catalog={catalog} demo={demo} />
+            </div>
+          </article>
+
+          <div className="blog-rail">
+            <div className="blog-rail-sticky">
+              <FeatureSidebar label={catalog.features.onThisPage} sections={post.headings} />
+              {post.author === "Jimmy" ? (
+                <aside className="blog-author-card" aria-label={copy.authorCard.eyebrow}>
+                  <p className="blog-author-eyebrow">{copy.authorCard.eyebrow}</p>
+                  <div className="blog-author-profile">
+                    <img
+                      className="blog-author-avatar"
+                      src={DEVELOPER_AVATAR_PATH}
+                      alt={post.author}
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div className="blog-author-identity">
+                      <span className="blog-author-name">{post.author}</span>
+                      <span className="blog-author-role">{copy.authorCard.role}</span>
+                    </div>
+                  </div>
+                  <p className="blog-author-bio">{copy.authorCard.bio}</p>
+                  <div className="mono blog-author-links">
+                    <a href={DEVELOPER_GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                      <Glyph d={D.github} size={13} />
+                      <span>{copy.authorCard.githubLabel}</span>
+                    </a>
+                    <a
+                      href={DEVELOPER_X_URL}
+                      aria-label={`X (${copy.authorCard.xLabel})`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Glyph d={D.xSocial} size={11} />
+                      <span>{copy.authorCard.xLabel}</span>
+                    </a>
+                  </div>
+                </aside>
               ) : null}
             </div>
-
-            <div className="blog-post-divider" />
-
-            <MdxContent source={post.body} locale={locale} catalog={catalog} demo={demo} />
-          </div>
-        </article>
-
-        <div className="blog-rail">
-          <div className="blog-rail-sticky">
-            <FeatureSidebar label={catalog.features.onThisPage} sections={post.headings} />
-            {post.author === "Jimmy" ? (
-              <aside className="blog-author-card" aria-label={copy.authorCard.eyebrow}>
-                <p className="blog-author-eyebrow">{copy.authorCard.eyebrow}</p>
-                <div className="blog-author-profile">
-                  <img
-                    className="blog-author-avatar"
-                    src={DEVELOPER_AVATAR_PATH}
-                    alt={post.author}
-                    width={40}
-                    height={40}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="blog-author-identity">
-                    <span className="blog-author-name">{post.author}</span>
-                    <span className="blog-author-role">{copy.authorCard.role}</span>
-                  </div>
-                </div>
-                <p className="blog-author-bio">{copy.authorCard.bio}</p>
-                <div className="mono blog-author-links">
-                  <a href={DEVELOPER_GITHUB_URL} target="_blank" rel="noopener noreferrer">
-                    <Glyph d={D.github} size={13} />
-                    <span>{copy.authorCard.githubLabel}</span>
-                  </a>
-                  <a
-                    href={DEVELOPER_X_URL}
-                    aria-label={`X (${copy.authorCard.xLabel})`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Glyph d={D.xSocial} size={11} />
-                    <span>{copy.authorCard.xLabel}</span>
-                  </a>
-                </div>
-              </aside>
-            ) : null}
           </div>
         </div>
-      </div>
 
-      {relatedPosts.length > 0 ? (
-        <section className="blog-related" aria-labelledby="blog-related-heading">
-          <div className="blog-related-inner">
-            <div className="blog-related-header">
-              <h2 className="blog-related-heading" id="blog-related-heading">
-                {copy.related.heading}
-              </h2>
-              <Link className="blog-related-all" href={localizedPath(locale, "/blog/")}>
-                <span>{copy.related.allPosts}</span>
-                <Stroke d={D.arrowRight} size={14} width={1.8} />
-              </Link>
-            </div>
-            <div className="blog-related-grid">
-              {relatedPosts.map((item) => (
-                <Link
-                  className="blog-related-card"
-                  href={localizedPath(locale, `/blog/${item.slug}/`)}
-                  key={item.slug}
-                >
-                  {item.cover ? (
-                    <div className="blog-related-media" aria-hidden="true">
-                      <img
-                        src={item.cover}
-                        alt=""
-                        width={1280}
-                        height={720}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </div>
-                  ) : null}
-                  <div className="blog-related-copy">
-                    <div className="mono blog-related-meta">
-                      {item.category ? <span>{item.category}</span> : null}
-                      {item.category && item.date ? <span aria-hidden="true">·</span> : null}
-                      {item.date ? <time dateTime={item.date}>{item.date}</time> : null}
-                    </div>
-                    <h3 className="blog-related-title">{item.title}</h3>
-                    <p className="blog-related-desc">{item.metaDescription}</p>
-                  </div>
+        {relatedPosts.length > 0 ? (
+          <section className="blog-related" aria-labelledby="blog-related-heading">
+            <div className="blog-related-inner">
+              <div className="blog-related-header">
+                <h2 className="blog-related-heading" id="blog-related-heading">
+                  {copy.related.heading}
+                </h2>
+                <Link className="blog-related-all" href={localizedPath(locale, "/blog/")}>
+                  <span>{copy.related.allPosts}</span>
+                  <Stroke d={D.arrowRight} size={14} width={1.8} />
                 </Link>
-              ))}
+              </div>
+              <div className="blog-related-grid">
+                {relatedPosts.map((item) => (
+                  <Link
+                    className="blog-related-card"
+                    href={localizedPath(locale, `/blog/${item.slug}/`)}
+                    key={item.slug}
+                  >
+                    {item.cover ? (
+                      <div className="blog-related-media" aria-hidden="true">
+                        <img
+                          src={item.cover}
+                          alt=""
+                          width={1280}
+                          height={720}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    ) : null}
+                    <div className="blog-related-copy">
+                      <div className="mono blog-related-meta">
+                        {item.category ? <span>{item.category}</span> : null}
+                        {item.category && item.date ? <span aria-hidden="true">·</span> : null}
+                        {item.date ? <time dateTime={item.date}>{item.date}</time> : null}
+                      </div>
+                      <h3 className="blog-related-title">{item.title}</h3>
+                      <p className="blog-related-desc">{item.metaDescription}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
-      ) : null}
+          </section>
+        ) : null}
 
-      <DownloadSection catalog={catalog} />
+        <DownloadSection catalog={catalog} />
+      </main>
       <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
     </div>
   );
