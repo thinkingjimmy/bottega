@@ -478,7 +478,6 @@ describe("Remote control at sign-in", () => {
         environmentId: hostA.id,
         requestId: "rcr_0123456789abcdef",
       };
-      let firstAttempt: RemoteControlReservations.LinkTunnel | null = null;
       let firstProvisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null = null;
       const withProvider = <A, E>(
         state: Story.StoryState,
@@ -492,8 +491,8 @@ describe("Remote control at sign-in", () => {
         // A is a member with remote control off, so a later turn-on finds a link and does not
         // start with the teardown that a computer without a link gets.
         linkWithoutTunnel(user, hostA),
-        // The first attempt, up to the moment before its commit: its tunnel is made, and it
-        // remembers the allocation as it left it.
+        // The first attempt, up to the moment before its commit: its tunnel is made, and its
+        // provisioning answers the allocation as its last write left it.
         Story.do("A's first link attempt makes its tunnel", (state) =>
           withProvider(state, (provider) =>
             Effect.gen(function* () {
@@ -502,12 +501,7 @@ describe("Remote control at sign-in", () => {
                 origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
               });
               firstProvisioned = provisioned;
-              firstAttempt = yield* RemoteControlReservations.captureLinkTunnel(provider, {
-                claim,
-                provisioned,
-                linkHasTunnel: false,
-              });
-              expect(firstAttempt).not.toBeNull();
+              expect(provisioned.allocation?.readyAt).not.toBeNull();
             }),
           ),
         ),
@@ -520,8 +514,8 @@ describe("Remote control at sign-in", () => {
               const atCloudflare = yield* Deferred.make<void>();
               const cloudflareAnswers = yield* Deferred.make<void>();
               let held = false;
-              // The second attempt has reserved the allocation, which moves its updatedAt and not
-              // its generation, and now looks its tunnel up.
+              // The second attempt has reserved the allocation, which moves its generation and
+              // updatedAt, and now looks its tunnel up.
               state.ctx.cloudflare.onTunnelOp = (op) => {
                 if (op !== "tunnel.list" || held) return undefined;
                 held = true;
@@ -535,25 +529,12 @@ describe("Remote control at sign-in", () => {
               );
               yield* Deferred.await(atCloudflare);
 
-              // Had the first attempt read the allocation only now, it would not take it for its own.
-
-              const lateRead = yield* withProvider(state, (provider) =>
-                RemoteControlReservations.captureLinkTunnel(provider, {
-                  claim,
-
-                  provisioned: firstProvisioned,
-
-                  linkHasTunnel: false,
-                }),
-              );
-
-              expect(lateRead).toBeNull();
-
               // The first attempt is refused at commit now, and gives back what it made.
               yield* withProvider(state, (provider) =>
                 RemoteControlReservations.withdrawRefusedLinkTunnel(provider, {
                   error: new RemoteControlReservations.RemoteControlReservationInvalid(claim),
-                  tunnel: firstAttempt,
+                  provisioned: firstProvisioned,
+                  linkHasTunnel: false,
                 }),
               );
 

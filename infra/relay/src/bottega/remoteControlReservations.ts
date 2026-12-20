@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, the managed endpoint provider, and secure random ids.
- * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the capture and the cleanup of the tunnel of a link refused at commit, the prune of expired rows, and what the client endpoints answer.
+ * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the cleanup of the tunnel of a link refused at commit, the prune of expired rows, and what the client endpoints answer.
  * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -307,66 +307,38 @@ export const releaseForClient = (input: {
     Effect.map((released) => ({ ok: released })),
   );
 
-/** The allocation one link attempt provisioned, as that attempt left it. */
-export type LinkTunnel = ManagedEndpointProvider.ManagedEndpointDeprovisionTarget;
-
 /**
- * What a link refused at commit may take down, read right after provisioning. Null when the
- * computer's committed link serves the tunnel, and when another attempt touched the row
- * already: provisioning ends with one write that sets `readyAt` and `updatedAt` together.
- */
-export const captureLinkTunnel = Effect.fn(
-  "relay.bottega.remote_control_reservations.capture_link_tunnel",
-)(function* (
-  provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
-  input: {
-    readonly claim: RemoteControlLinkClaim | null;
-    readonly provisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
-    readonly linkHasTunnel: boolean;
-  },
-) {
-  const { claim, provisioned } = input;
-  if (claim === null || provisioned === null || input.linkHasTunnel) return null;
-  const allocation = yield* provider.prepareDeprovision(claim).pipe(
-    Effect.catch((error) =>
-      Effect.logWarning("Could not read the allocation a sign-in link provisioned", {
-        environmentId: claim.environmentId,
-        errorTag: error._tag,
-      }).pipe(Effect.as(null)),
-    ),
-  );
-  return allocation !== null &&
-    allocation.tunnelId === provisioned.runtime.tunnelId &&
-    allocation.updatedAt === allocation.readyAt
-    ? allocation
-    : null;
-});
-
-/**
- * Removes the tunnel of a link refused at commit, only as that attempt left it: the claim pins
- * the generation and `updatedAt`, which every provisioning write moves, so a later attempt of
- * the computer keeps its tunnel. A failure is logged; the next link reuses or removes the rest.
+ * Removes the tunnel of a link refused at commit, only as that attempt's own provisioning left
+ * it: the claim pins the generation and `updatedAt` of its last write, and every later
+ * reservation or provisioning write moves them, so a newer attempt of the computer keeps its
+ * tunnel. `linkHasTunnel`: the computer's committed link already serves the tunnel.
  */
 export const withdrawRefusedLinkTunnel = Effect.fn(
   "relay.bottega.remote_control_reservations.withdraw_refused_link_tunnel",
 )(function* (
   provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
-  input: { readonly error: unknown; readonly tunnel: LinkTunnel | null },
+  input: {
+    readonly error: unknown;
+    readonly provisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
+    readonly linkHasTunnel: boolean;
+  },
 ) {
-  const { tunnel } = input;
-  if (!isRemoteControlReservationInvalid(input.error) || tunnel === null) return;
+  const allocation = input.provisioned?.allocation;
+  if (!isRemoteControlReservationInvalid(input.error)) return;
+  if (allocation === undefined || input.linkHasTunnel) return;
+  // A failure is logged; the computer's next link reuses or removes what is left.
   yield* provider
     .deprovision({
-      userId: tunnel.userId,
-      environmentId: tunnel.environmentId,
-      target: tunnel,
+      userId: allocation.userId,
+      environmentId: allocation.environmentId,
+      target: allocation,
       forceDisconnect: true,
-      expectedUpdatedAt: tunnel.updatedAt,
+      expectedUpdatedAt: allocation.updatedAt,
     })
     .pipe(
       Effect.catch((error) =>
         Effect.logWarning("Could not remove the tunnel of a link refused for its reservation", {
-          environmentId: tunnel.environmentId,
+          environmentId: allocation.environmentId,
           errorTag: error._tag,
         }),
       ),

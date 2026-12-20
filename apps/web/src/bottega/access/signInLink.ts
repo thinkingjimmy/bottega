@@ -147,6 +147,9 @@ export const linkEnvironmentAtSignIn = Effect.fn("bottega.access.linkEnvironment
         relayClientChecked: true,
       }).pipe(Effect.result);
       if (linked._tag === "Success") return "on" as const;
+      // The relay starts the join below with a teardown of what this computer left. That is
+      // safe because the refused attempt was this computer's only one: the sign-in link runs
+      // as a serial command per computer, so no newer attempt of it can be in flight.
       if (reservationRefused(linked.failure)) return yield* joinWithRemoteControlOff;
       yield* release;
       return yield* linked.failure;

@@ -144,6 +144,8 @@ export type ManagedEndpointProviderError =
 export interface ManagedEndpointProvisioningResult {
   readonly endpoint: RelayManagedEndpoint;
   readonly runtime: RelayManagedEndpointRuntimeConfig;
+  // bottega: the allocation as this provisioning's last write left it; absent for a reused tunnel.
+  readonly allocation?: ManagedEndpointAllocations.ManagedEndpointAllocation;
 }
 
 export type ManagedEndpointOriginSyncResult = "ready" | "recovery_required";
@@ -1654,6 +1656,8 @@ const make = Effect.gen(function* () {
           tunnelId: tunnel.id,
           tunnelName: tunnel.name,
         },
+        // bottega: handed to the linker for the cleanup of a link refused at commit.
+        allocation: ready,
       } satisfies ManagedEndpointProvisioningResult;
     }),
   });

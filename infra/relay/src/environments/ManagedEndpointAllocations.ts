@@ -148,9 +148,11 @@ export class ManagedEndpointAllocations extends Context.Service<
     readonly recordDns: (
       input: RecordManagedEndpointDnsInput,
     ) => Effect.Effect<number | null, ManagedEndpointAllocationPersistenceError>;
+    // bottega: answers the row as this write left it, or null, so a link attempt can later
+    // withdraw exactly the allocation that it provisioned.
     readonly markReady: (
       input: MarkManagedEndpointReadyInput,
-    ) => Effect.Effect<boolean, ManagedEndpointAllocationPersistenceError>;
+    ) => Effect.Effect<ManagedEndpointAllocation | null, ManagedEndpointAllocationPersistenceError>;
     readonly enableRecovery: (
       input: EnableManagedEndpointRecoveryInput,
     ) => Effect.Effect<boolean, ManagedEndpointAllocationPersistenceError>;
@@ -264,7 +266,12 @@ const make = Effect.gen(function* () {
               relayManagedEndpointAllocations.userId,
               relayManagedEndpointAllocations.environmentId,
             ],
-            set: { updatedAt: now },
+            // bottega: a re-reservation also moves the generation, so a teardown claim taken
+            // before it finds no row and deletes nothing.
+            set: {
+              updatedAt: now,
+              generation: sql`${relayManagedEndpointAllocations.generation} + 1`,
+            },
           })
           .returning(allocationSelection)
           .pipe(
@@ -362,6 +369,7 @@ const make = Effect.gen(function* () {
       input: MarkManagedEndpointReadyInput,
     ) {
       const now = DateTime.formatIso(yield* DateTime.now);
+      // bottega: returns the written row, not only whether one was written.
       return yield* db
         .update(relayManagedEndpointAllocations)
         .set({
@@ -377,9 +385,9 @@ const make = Effect.gen(function* () {
             eq(relayManagedEndpointAllocations.generation, input.generation),
           ),
         )
-        .returning({ environmentId: relayManagedEndpointAllocations.environmentId })
+        .returning(allocationSelection)
         .pipe(
-          Effect.map((rows) => rows.length > 0),
+          Effect.map((rows) => rows[0] ?? null),
           Effect.mapError(
             (cause) =>
               new ManagedEndpointAllocationPersistenceError({
