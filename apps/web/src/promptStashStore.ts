@@ -75,6 +75,8 @@ function resolveBaseStorage(): { storage: StateStorage; durable: boolean } {
 const { storage: baseStashStorage, durable: storageIsDurable } = resolveBaseStorage();
 
 const unpersistedFinalizedEntryIds = new Set<string>();
+// Locally synthesized orphan entries stay in memory only so they never overwrite storage.
+const orphanedEntries = new Map<string, PromptStashEntry>();
 
 // A Web Lock is released when its tab closes or crashes, so other tabs can tell an image that
 // is still being encoded from one whose encoder is gone. The lock is requested asynchronously,
@@ -137,12 +139,16 @@ function persistEntries(entries: ReadonlyArray<PromptStashEntry>): {
   written: boolean;
   durable: boolean;
 } {
+  const persisted =
+    orphanedEntries.size === 0
+      ? entries
+      : entries.map((entry) => orphanedEntries.get(entry.id) ?? entry);
   try {
     baseStashStorage.setItem(
       PROMPT_STASH_STORAGE_KEY,
       JSON.stringify({
         version: PROMPT_STASH_STORAGE_VERSION,
-        state: { entries },
+        state: { entries: persisted },
       }),
     );
     unpersistedFinalizedEntryIds.clear();
@@ -182,11 +188,16 @@ function latestEntries(
   for (const id of unpersistedFinalizedEntryIds) {
     if (!storedIds.has(id)) unpersistedFinalizedEntryIds.delete(id);
   }
+  for (const id of orphanedEntries.keys()) {
+    if (!storedIds.has(id)) orphanedEntries.delete(id);
+  }
   for (const id of releaseOwnEncoding.keys()) {
     if (!storedIds.has(id)) endOwnEncoding(id);
   }
   const memoryById = new Map(memory.map((entry) => [entry.id, entry]));
   return stored.map((entry) => {
+    if (!entry.pendingImageCount) orphanedEntries.delete(entry.id);
+    else if (orphanedEntries.has(entry.id)) orphanedEntries.set(entry.id, entry);
     const local = memoryById.get(entry.id);
     if (
       local &&
@@ -199,7 +210,10 @@ function latestEntries(
         ? { ...local, pendingQueueMove: false }
         : local;
     }
-    if (entry.id === abandonedEntryId) return recoverStashImages(entry);
+    if (entry.id === abandonedEntryId && entry.pendingImageCount) {
+      orphanedEntries.set(entry.id, entry);
+      return recoverStashImages(entry);
+    }
     // bottega: Older entries saved before pendingQueueMove existed still normalize once loaded.
     return !entry.pendingImageCount && entry.preparing ? recoverStashImages(entry) : entry;
   });
@@ -257,16 +271,22 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
     const nextEntries = entries.filter((candidate) => candidate.id !== entryId);
     const { durable } = persistEntries(nextEntries);
     unpersistedFinalizedEntryIds.delete(entryId);
+    orphanedEntries.delete(entryId);
     endOwnEncoding(entryId);
     set(() => ({ entries: nextEntries }));
     return { entry, durable };
   },
   // bottega: A confirmed queue cancellation and a completed image encode are independent milestones.
-  finishQueueMove: (entryId) => updatePreparingEntry(entryId, { pendingQueueMove: false }),
+  finishQueueMove: (entryId) => {
+    const orphaned = orphanedEntries.get(entryId);
+    if (orphaned) orphanedEntries.set(entryId, { ...orphaned, pendingQueueMove: false });
+    updatePreparingEntry(entryId, { pendingQueueMove: false });
+  },
   finalizeEntryImages: (entryId, images) =>
     updatePreparingEntry(entryId, (existing) => {
       // Also after a rejected write: other tabs must not wait on a save that is not running.
       endOwnEncoding(entryId);
+      orphanedEntries.delete(entryId);
       const keptImageIds = new Set(images.attachments.map((image) => image.id));
       let prompt = existing.prompt;
       for (const id of images.sourceImageIds) {
@@ -339,6 +359,7 @@ export function claimLocalStashForHost(id: string, environmentId: EnvironmentId)
   if (!entry || entry.pendingQueueMove || entry.pendingImageCount || entry.restoreRequestId)
     return null;
   if (entry.sharingWith) return entry.sharingWith === environmentId ? entry : null;
+  orphanedEntries.delete(id);
   const claimed = { ...entry, sharingWith: environmentId };
   const next = entries.map((item) => (item.id === id ? claimed : item));
   if (!persistEntries(next).written) return null;
