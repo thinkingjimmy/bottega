@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Server secret store state, the session store, the pairing grant store, and the managed endpoint runtime.
- * [OUTPUT]: The remote-control predicates shared by every local entrance, the Connect access revocation a turned-off computer runs, the off confirmation, the shared state check, and the exchange guard.
+ * [INPUT]: Server secret store state, the session store, the pairing grant store, the managed endpoint runtime, and the CLI's stored link wish.
+ * [OUTPUT]: The remote-control predicates shared by every local entrance, the Connect access revocation a turned-off computer runs, the local off state and its confirmation, the turn-on request an explicit command leaves, the link guard a restart runs, the shared state check, and the exchange guard.
  * [POS]: Bottega's host-side remote control logic, kept out of inherited auth and cloud modules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@
 import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import { HttpClient } from "effect/http";
 
 import {
   ServerAuthInvalidCredentialError,
@@ -22,7 +23,12 @@ import type * as PairingGrantStore from "../auth/PairingGrantStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import type * as SessionStore from "../auth/SessionStore.ts";
 import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
-import { readCliDesiredCloudLink, setCliDesiredCloudLink } from "../cloud/CliState.ts";
+import {
+  type CliDesiredLinkMode,
+  readCliDesiredCloudLink,
+  readCliDesiredLinkMode,
+  setCliDesiredCloudLink,
+} from "../cloud/CliState.ts";
 import type { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts";
 import {
   CLOUD_ENDPOINT_CONFIRMED_ORIGIN,
@@ -31,6 +37,7 @@ import {
   CLOUD_LINKED_USER_ID,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
 } from "../cloud/config.ts";
+import { isRemoteControlOffForAccount } from "./remoteControlAccount.ts";
 
 /**
  * Remote control is on while the computer is linked, carries no revoked mark, and still holds
@@ -131,9 +138,76 @@ export const revokeConnectAccess = Effect.fn("remoteControl.revokeConnectAccess"
 const bytesToString = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
 /**
- * The local half of a turn-off the relay confirmed: the link, the credential and the account
- * stay; the tunnel, the CLI's tunnel wish and remote access go. The answer is about the
- * credential that was sent; a newer link holds another one and is left alone.
+ * What the command line reports, and what the next start acts on. The CLI's wish decides when
+ * it holds one: the server starts no tunnel for a publish-only wish, even with an old tunnel
+ * config. An app's link stores a tunnel config and no wish. A revoked link is off.
+ */
+export const remoteControlSetting = (link: {
+  readonly cliDesired: boolean;
+  readonly cliMode: CliDesiredLinkMode;
+  readonly managedTunnel: boolean;
+  readonly revoked: boolean;
+}): "on" | "off" =>
+  !link.revoked && (link.cliDesired ? link.cliMode === "managed" : link.managedTunnel)
+    ? "on"
+    : "off";
+
+/**
+ * Present from an explicit turn-on on this computer until a link is installed. A stopped
+ * computer that was on and one that was turned off elsewhere hold the same local state, so
+ * this is the only record that the user asked for the tunnel after the relay last answered.
+ */
+export const REMOTE_CONTROL_TURN_ON_REQUESTED = "bottega-remote-control-turn-on-requested";
+
+/** Records an explicit turn-on. A computer that is on has nothing to ask for. */
+export const requestRemoteControlOn = Effect.gen(function* () {
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  if (yield* isRemoteControlOn(secrets)) return;
+  yield* secrets.set(REMOTE_CONTROL_TURN_ON_REQUESTED, new TextEncoder().encode("true"));
+});
+
+const isRemoteControlTurnOnRequested = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+  secrets.get(REMOTE_CONTROL_TURN_ON_REQUESTED).pipe(Effect.map(Option.isSome));
+
+/** Every installed link answers the request, and a turn-off withdraws it. */
+export const clearRemoteControlTurnOnRequest = (
+  secrets: ServerSecretStore.ServerSecretStore["Service"],
+) => secrets.remove(REMOTE_CONTROL_TURN_ON_REQUESTED);
+
+/**
+ * The local state of a computer whose remote control is off: the link, the credential and the
+ * account stay; the tunnel, the CLI's tunnel wish, a pending turn-on and remote access go.
+ * The caller holds the link-state lock when a server runs.
+ */
+export const closeRemoteControlLocally = <E>(deps: {
+  readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
+  /** Stops the running tunnel. A command without a server has none to stop. */
+  readonly stopTunnel: Effect.Effect<unknown>;
+  /** The caller decides how its errors surface. */
+  readonly revokeConnectAccess: Effect.Effect<unknown, E>;
+}) => {
+  const withSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, deps.secrets);
+  return Effect.gen(function* () {
+    yield* deps.stopTunnel;
+    yield* Effect.all(
+      [
+        deps.secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
+        deps.secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN),
+        deps.secrets.remove(CLOUD_LINK_REVOKED),
+        clearRemoteControlTurnOnRequest(deps.secrets),
+      ],
+      { concurrency: 4 },
+    );
+    if (yield* readCliDesiredCloudLink.pipe(withSecrets)) {
+      yield* setCliDesiredCloudLink(true, "publish_only").pipe(withSecrets);
+    }
+    yield* deps.revokeConnectAccess;
+  });
+};
+
+/**
+ * The local half of a turn-off the relay confirmed. The answer is about the credential that
+ * was sent; a newer link holds another one and is left alone.
  */
 export const makeConfirmRemoteControlOff = <E>(deps: {
   readonly endpointRuntime: Pick<
@@ -144,7 +218,11 @@ export const makeConfirmRemoteControlOff = <E>(deps: {
   /** Runs inside the link-state lock on every confirmation; the caller decides how its errors surface. */
   readonly revokeConnectAccess: Effect.Effect<unknown, E>;
 }) => {
-  const withSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, deps.secrets);
+  const close = closeRemoteControlLocally({
+    secrets: deps.secrets,
+    stopTunnel: deps.endpointRuntime.applyConfig(null),
+    revokeConnectAccess: deps.revokeConnectAccess,
+  });
   return (credential: string) =>
     deps.endpointRuntime.withLinkStateLock(
       Effect.gen(function* () {
@@ -152,22 +230,74 @@ export const makeConfirmRemoteControlOff = <E>(deps: {
         if (Option.isNone(current) || bytesToString(current.value) !== credential) {
           return false;
         }
-        yield* deps.endpointRuntime.applyConfig(null);
-        yield* Effect.all(
-          [
-            deps.secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
-            deps.secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN),
-            deps.secrets.remove(CLOUD_LINK_REVOKED),
-          ],
-          { concurrency: 3 },
-        );
-        if (yield* readCliDesiredCloudLink.pipe(withSecrets)) {
-          yield* setCliDesiredCloudLink(true, "publish_only").pipe(withSecrets);
-        }
-        yield* deps.revokeConnectAccess;
+        yield* close;
         return true;
       }),
     );
+};
+
+/**
+ * The start-up link of a CLI host. A clean shutdown and a turn-off made elsewhere leave the
+ * same local state, so a restart reads the relay's decision before it provisions. An explicit
+ * turn-on, a wish without a tunnel and a computer without a link have nothing to ask.
+ */
+export const makeLinkUnlessTurnedOff = <TokenError, RelayUrlError, RevocationError>(deps: {
+  readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
+  readonly endpointRuntime: Pick<CloudManagedEndpointRuntime["Service"], "applyConfig">;
+  readonly revokeConnectAccess: Effect.Effect<unknown, RevocationError>;
+  /** The account sign-in the link itself uses; the host's credential cannot read the listing. */
+  readonly accountToken: Effect.Effect<Option.Option<{ readonly accessToken: string }>, TokenError>;
+  readonly relayUrl: Effect.Effect<string, RelayUrlError>;
+  readonly environmentId: Effect.Effect<string>;
+  readonly httpClient: HttpClient.HttpClient;
+}) => {
+  const withSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, deps.secrets);
+  const isOffForAccount = Effect.gen(function* () {
+    const token = yield* deps.accountToken;
+    // Without a sign-in the link fails on its own, and nobody can be asked.
+    if (Option.isNone(token)) return false;
+    return yield* isRemoteControlOffForAccount({
+      relayUrl: yield* deps.relayUrl,
+      accessToken: token.value.accessToken,
+      environmentId: yield* deps.environmentId,
+    }).pipe(Effect.provideService(HttpClient.HttpClient, deps.httpClient));
+  });
+  const close = closeRemoteControlLocally({
+    secrets: deps.secrets,
+    stopTunnel: deps.endpointRuntime.applyConfig(null),
+    revokeConnectAccess: deps.revokeConnectAccess,
+  });
+  // The caller holds the link-state lock, as the link it guards needs.
+  return <E, R>(link: Effect.Effect<CliDesiredLinkMode, E, R>) =>
+    Effect.gen(function* () {
+      if ((yield* readCliDesiredLinkMode.pipe(withSecrets)) !== "managed") return yield* link;
+      if (yield* isRemoteControlTurnOnRequested(deps.secrets)) return yield* link;
+      // A revoked mark does not change the question: a clock-skew 401 can set it on a live link.
+      if (Option.isNone(yield* deps.secrets.get(CLOUD_LINKED_USER_ID))) return yield* link;
+      if (!(yield* isOffForAccount)) return yield* link;
+      yield* close;
+      yield* Effect.logInfo(
+        "Remote control was turned off for this computer while Bottega was stopped; it stays off.",
+      );
+      return "publish_only" as const;
+    });
+};
+
+/** Sync applies a turn-on the command line asked for, with the link the next start would make. */
+export const makeApplyRequestedTurnOn = (
+  secrets: ServerSecretStore.ServerSecretStore["Service"],
+) => {
+  const withSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, secrets);
+  return <E, R>(link: Effect.Effect<unknown, E, R>) =>
+    Effect.gen(function* () {
+      // A wish changed to publish-only since the request no longer asks for a tunnel.
+      if (
+        (yield* isRemoteControlTurnOnRequested(secrets)) &&
+        (yield* readCliDesiredLinkMode.pipe(withSecrets)) === "managed"
+      ) {
+        yield* link;
+      }
+    });
 };
 
 type StateCheckRegistration = {

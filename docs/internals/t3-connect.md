@@ -171,6 +171,25 @@ an idle resource, retaining the hostname reservation for the next startup.
 It also retains the allocation record so the environment remains "offline"
 rather than becoming "not authorized".
 
+<!-- bottega: A restart asks the relay before it links again; an explicit turn-on does not. -->
+
+That shutdown leaves a CLI host with its "managed" wish, its account and its
+credential, and no tunnel config. A host whose remote control the account turned
+off while it was stopped holds exactly the same state, so the host cannot tell
+the two apart. The relay holds the decision. Before the start-up link, a host
+that holds a link reads the account's listing with the CLI sign-in the link
+itself uses; a link the relay lists without a tunnel stays off, and the wish
+becomes publish-only. The host's own credential cannot ask this question: the
+recovery registration needs the tunnel id that the shutdown dropped, and the
+recovery request provisions a tunnel when the link is on.
+
+An explicit turn-on (`bottega connect`, `connect link`, `connect remote on`)
+must not be undone by that answer, so it stores a turn-on request beside the
+wish. A start that finds the request links without asking, and installing any
+link removes it. A running server applies the request when it is asked to sync
+remote control, so `connect remote on` needs no restart
+([host logic](../../apps/server/src/bottega/remoteControl.ts)).
+
 Two cases must retain the tunnel across shutdown. A link installed through a
 client has no startup provisioning path and depends on its stored connector
 token. An update handoff immediately starts a replacement server, and replacing

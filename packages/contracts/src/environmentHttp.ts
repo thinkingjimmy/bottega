@@ -1281,7 +1281,8 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
   )
   .add(
     // bottega: After the account turns this computer's remote control off elsewhere, the client
-    // asks the host to converge now instead of waiting for the relay's notice.
+    // asks the host to converge now instead of waiting for the relay's notice. The host also
+    // applies a turn-on its command line asked for.
     HttpApiEndpoint.post("syncRemoteControl", "/api/connect/remote-control/sync", {
       headers: OptionalBearerHeaders,
       success: EnvironmentCloudLinkStateResult,

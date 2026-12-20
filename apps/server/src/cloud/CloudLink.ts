@@ -40,8 +40,11 @@ import {
 import { isConnectPeerDisconnected } from "@t3tools/shared/bottega/connect";
 // bottega: One predicate decides whether remote control is on at every local entrance.
 import {
+  clearRemoteControlTurnOnRequest,
   isRemoteControlOn,
+  makeApplyRequestedTurnOn,
   makeConfirmRemoteControlOff,
+  makeLinkUnlessTurnedOff,
   makeRemoteControlStateCheck,
 } from "../bottega/remoteControl.ts";
 import { isSecureRelayUrl, normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
@@ -455,9 +458,12 @@ export class CloudLink extends Context.Service<
       EnvironmentCloudLinkStateResult,
       CloudLinkInternalError
     >;
-    // bottega: Converges now after the account changed this computer's remote control elsewhere.
+    // bottega: Converges now: after the account changed this computer's remote control
+    // elsewhere, and after the command line asked for a turn-on.
     readonly syncRemoteControl: () => Effect.Effect<
       EnvironmentCloudLinkStateResult,
+      | CloudLinkAccountMismatchError
+      | CloudLinkAuthorizationMissingError
       | CloudLinkInternalError
       | CloudLinkOriginInvalidError
       | RelayRequestError
@@ -868,6 +874,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       // The linked user goes last: it marks a complete link that startup can recover. After a
       // partial write the machine stays unlinked, recovery skips it, and `--for` can ask again.
       yield* secrets.set(CLOUD_LINKED_USER_ID, stringToBytes(payload.cloudUserId));
+      // bottega: An installed link answers a turn-on the command line asked for.
+      yield* clearRemoteControlTurnOnRequest(secrets);
       yield* requestAwarenessCatchUp();
       // bottega: Switching to a link without a tunnel ends Connect access; same-network devices
       // never crossed the relay, so only this revocation reaches them.
@@ -1059,7 +1067,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         if (!(yield* readCliDesiredCloudLink.pipe(withSecrets))) {
           return null;
         }
-        return yield* reconcileDesiredCloudLinkWith(localOrigin);
+        // bottega: A restart reads the relay first, so a computer the account turned off while
+        // it was stopped stays off (logic in bottega/remoteControl.ts).
+        return yield* linkUnlessTurnedOff(reconcileDesiredCloudLinkWith(localOrigin));
       }),
     );
   });
@@ -1136,6 +1146,18 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     endpointRuntime,
     revokeConnectAccess: revokeConnectAccessCatching,
   });
+  // bottega: The start-up link reads the account's listing first; a sync applies a turn-on the
+  // command line asked for (logic in bottega/remoteControl.ts).
+  const linkUnlessTurnedOff = makeLinkUnlessTurnedOff({
+    secrets,
+    endpointRuntime,
+    revokeConnectAccess: revokeConnectAccessCatching,
+    accountToken: cliTokenManager.getExisting,
+    relayUrl: requireRelayUrl,
+    environmentId: environment.getEnvironmentId,
+    httpClient,
+  });
+  const applyRequestedTurnOn = makeApplyRequestedTurnOn(secrets);
 
   const registerManagedTunnelRecovery = Effect.fn(
     "environment.cloud.registerManagedCloudTunnelRecovery",
@@ -1509,23 +1531,23 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       return yield* new CloudLinkInternalError({ operation: "resolve-server-origin" });
     }
     const localOrigin = `http://${loopbackUrlHostForAddress(address)}:${address.port}`;
-    // bottega: The foreground form of the check-state notice; the one state check lives in
-    // bottega/remoteControl.ts and the background health answer runs the same one.
-    yield* remoteControlStateCheck(
-      registerManagedTunnelRecovery(localOrigin).pipe(
-        Effect.catch((error) => {
-          switch (error._tag) {
-            case "RelayRequestError":
-            case "CloudLinkOriginInvalidError":
-            case "CloudLinkInternalError":
-              return Effect.fail(error);
-            default:
-              return internalError("sync-remote-control")(error);
-          }
-        }),
-      ),
-    ).pipe(
-      Effect.catchIf(ServerSecretStore.isSecretStoreError, internalError("sync-remote-control")),
+    // bottega: A turn-on the command line asked for is applied first, with the link the next
+    // start would make. Then the foreground form of the check-state notice; the one state check
+    // lives in bottega/remoteControl.ts and the background health answer runs the same one.
+    yield* applyRequestedTurnOn(reconcileDesiredLinkIfStillDesired(localOrigin)).pipe(
+      Effect.andThen(remoteControlStateCheck(registerManagedTunnelRecovery(localOrigin))),
+      Effect.catch((error) => {
+        switch (error._tag) {
+          case "RelayRequestError":
+          case "CloudLinkOriginInvalidError":
+          case "CloudLinkInternalError":
+          case "CloudLinkAccountMismatchError":
+          case "CloudLinkAuthorizationMissingError":
+            return Effect.fail(error);
+          default:
+            return internalError("sync-remote-control")(error);
+        }
+      }),
     );
     return yield* linkState();
   });

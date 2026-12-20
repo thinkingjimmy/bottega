@@ -11,6 +11,9 @@ import * as CliError from "effect/cli/CliError";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+// bottega: Remote control is one switch, with its own commands and one rule for "on".
+import { connectRemoteCommand } from "../bottega/connectRemoteCommand.ts";
+import { remoteControlSetting } from "../bottega/remoteControl.ts";
 import * as BootService from "../cloud/bootService.ts";
 import * as CliState from "../cloud/CliState.ts";
 import { CLOUD_ENDPOINT_RUNTIME_CONFIG, CLOUD_LINK_REVOKED } from "../cloud/config.ts";
@@ -76,8 +79,8 @@ export const connectEnabled = (link: {
   readonly managedTunnel: boolean;
   readonly revoked: boolean;
 }) =>
-  // The server starts no tunnel for a CLI publish-only link, even with an old tunnel config.
-  !link.revoked && (link.cliDesired ? link.cliMode === "managed" : link.managedTunnel);
+  // bottega: One rule decides "on" for `bottega status` and `bottega connect status`.
+  remoteControlSetting(link) === "on";
 
 const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   const { baseDir } = yield* ServerConfig.ServerConfig;
@@ -564,7 +567,8 @@ export const connectCommand = Command.make("connect", {
       { quietLogs: true },
     ),
   ),
-  Command.withSubcommands([...connectSubcommands, connectRequestCommand]),
+  // bottega: `connect remote on|off` is the command-line switch for remote control.
+  Command.withSubcommands([...connectSubcommands, connectRequestCommand, connectRemoteCommand]),
 );
 
 /** `t3 status --json`, for scripts and agents. */
