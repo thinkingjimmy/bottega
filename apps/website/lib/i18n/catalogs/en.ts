@@ -568,7 +568,7 @@ export const en = {
     title: "Your work stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-17",
+    updated: "Last updated: 2026-12-19",
     sections: [
       {
         title: "What we do not collect",
@@ -579,7 +579,6 @@ export const en = {
           "No record of what you do, which features you use, or which models you choose.",
           "No crash or error reports.",
           "No identifier of you, your account, your device, or your computer.",
-          "No analytics or trackers on this website.",
         ],
       },
       {
@@ -603,6 +602,16 @@ export const en = {
           "Agent feedback: when you ask an agent to report a problem with Bottega, it shows you the report in a card. From the card you open it as a new GitHub issue and submit it yourself, under your GitHub account. The report holds no message text, and others can read the issue. You can turn this off in Settings.",
           "Maps: a map view in Base asks OpenFreeMap for the area on the screen.",
           "Trace export: only to an address that you enter yourself in Settings.",
+        ],
+      },
+      {
+        title: "Website analytics",
+        paragraphs: [
+          "The zero-telemetry promise covers the Bottega product itself. The public marketing website (www.getbottega.app) uses Google Analytics to measure site visits and traffic.",
+        ],
+        items: [
+          "Google Analytics runs only on public marketing pages, never inside the Bottega desktop, web, or mobile apps.",
+          "The desktop sign-in return page (www.getbottega.app/auth/desktop/) omits Google Analytics so sign-in callback parameters never reach third-party scripts.",
         ],
       },
       {

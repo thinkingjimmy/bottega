@@ -123,7 +123,7 @@ export const compareEn = {
         },
         {
           label: "Telemetry & analytics",
-          bottega: "Zero tracking code—removed from desktop, web, mobile & site",
+          bottega: "Zero tracking code—removed from desktop, web & mobile",
           other: "Includes product analytics, connection traces & mobile crash reports",
         },
         {
@@ -140,7 +140,7 @@ export const compareEn = {
       differences: [
         {
           heading: "Zero telemetry by deletion, not by toggle",
-          body: "Privacy is a hard line in Bottega. Product analytics, connection traces, mobile crash reporting, and website trackers are deleted from the codebase and verified by automated tests—so no flag or release build can turn them back on.",
+          body: "Privacy is a hard line in Bottega. Product analytics, connection traces, and mobile crash reporting are deleted from the product codebase and verified by automated tests—so no flag or release build can turn them back on.",
         },
         {
           heading: "More than code and diffs",

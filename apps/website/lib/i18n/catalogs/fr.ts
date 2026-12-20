@@ -564,7 +564,7 @@ export const fr = {
     title: "Votre travail reste le vôtre.",
     introduction:
       "Bottega ne collecte aucune donnée sur votre utilisation. Le code qui enverrait ces données n’existe pas dans le produit : il n’y a donc rien à désactiver.",
-    updated: "Dernière mise à jour : 2026-12-17",
+    updated: "Dernière mise à jour : 2026-12-19",
     sections: [
       {
         title: "Ce que nous ne collectons pas",
@@ -575,7 +575,6 @@ export const fr = {
           "Aucun enregistrement de ce que vous faites, des fonctions utilisées ou des modèles choisis.",
           "Aucun rapport de plantage ou d’erreur.",
           "Aucun identifiant de vous, de votre compte, de votre appareil ou de votre ordinateur.",
-          "Aucun outil d’analyse ni traceur sur ce site.",
         ],
       },
       {
@@ -601,6 +600,16 @@ export const fr = {
           "Retours des agents : quand vous demandez à un agent de signaler un problème avec Bottega, il vous montre le rapport dans une carte. Depuis la carte, vous l’ouvrez comme une nouvelle issue GitHub et vous l’envoyez vous-même, avec votre compte GitHub. Le rapport ne contient aucun texte de message, et d’autres personnes peuvent lire l’issue. Vous pouvez désactiver cette fonction dans les réglages.",
           "Cartes : une vue carte dans Base demande à OpenFreeMap la zone affichée à l’écran.",
           "Export de traces : uniquement vers une adresse que vous saisissez vous-même dans les réglages.",
+        ],
+      },
+      {
+        title: "Analytique du site web",
+        paragraphs: [
+          "La promesse zéro télémétrie s’applique au produit Bottega lui-même. Le site marketing public (www.getbottega.app) utilise Google Analytics pour mesurer les visites et le trafic.",
+        ],
+        items: [
+          "Google Analytics s’exécute uniquement sur les pages marketing publiques, jamais dans les applications Bottega de bureau, web ou mobiles.",
+          "La page de retour de connexion ordinateur (www.getbottega.app/auth/desktop/) n’intègre pas Google Analytics afin que les paramètres de retour de connexion n’atteignent jamais un script tiers.",
         ],
       },
       {
