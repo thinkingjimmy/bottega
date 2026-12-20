@@ -345,6 +345,7 @@ export const ja = {
     agents: {
       title: ["スマホからパソコンへ指示を出し、", "いつもの Agent とプランで動かす。"],
       lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。裏側ではパソコンにログイン済みの Codex、Claude Code、Kimi Code などの公式 CLI をそのまま呼び出すため、追加契約は不要でファイルも手元に残ります。",
+      featureCta: "リモート操作を詳しく見る",
       showcase: {
         ariaLabel: "リモート操作とマルチ Agent 機能",
         plansReelDescription:
@@ -355,6 +356,13 @@ export const ja = {
             title: "スマホでパソコンを遠隔操作",
             description:
               "席を離れていてもスマホから指示を送り、ファイル変更を確認してコマンドを承認できます。Bottega Connect は通信を転送するだけで、会話やプロジェクトファイルを中央保存しません。",
+          },
+          sync: {
+            title: "Canvas と実機をスマホで同期操作",
+            description:
+              "PC で開いた Canvas をスマホから閲覧・コメントでき、PC 上で動く iOS / Android シミュレーターもスマホからそのままタッチ操作。すべての操作がリアルタイムに反映されます。",
+            canvasHint: "Canvas · 1画面フォーカスとコメント同期",
+            deviceHint: "シミュレーター · ライブ映像と直接タッチ",
           },
           plans: {
             title: "お持ちの Agent プランをそのまま",
@@ -391,6 +399,16 @@ export const ja = {
             "キャッシュ標高付きのオフラインバナーを追加しました。Mac で14件のテストがすべて通過しました。",
           desktopReply:
             "キャッシュ標高と再試行バー付きのオフラインバナーを追加しました。14件のオフラインテストが Mac 上ですべて合格しました。",
+        },
+        syncPanel: {
+          canvasTab: "Canvas 閲覧・コメント",
+          deviceTab: "シミュレーター操作",
+          mobileBoard2: "Trail · 2 / 3",
+          mobileBoard3: "Saved · 3 / 3",
+          commentTitle: "コメント #1",
+          commentSynced: "Mac に同期済み",
+          commentText: "上部にオフライン再試行ヒントを追加",
+          pcCommentSource: "スマホの Canvas コメント · Saved",
         },
       },
     },

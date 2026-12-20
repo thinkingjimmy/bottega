@@ -25,7 +25,11 @@ import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
 import { ProductComposerFrame } from "../../window/product-composer";
 import { ProductThreadHeader } from "../../window/product-window";
 import { HandoffElapsed } from "../figures/handoff-figure";
-import { CanvasPanel, DevicePanel } from "../stories/workspace/build-panels";
+import {
+  CanvasPanel,
+  DevicePanel,
+  type WorkspaceScreenId,
+} from "../stories/workspace/build-panels";
 import {
   WorkflowDataStack,
   WorkflowDocsPanel,
@@ -67,12 +71,22 @@ const STEPS = [
 type ChatStep = Extract<(typeof STEPS)[number], { agent: AgentId }>;
 export type WorkflowStepId = (typeof STEPS)[number]["id"];
 
+type WorkflowStepWindowOptions = {
+  minimalCanvas?: boolean;
+  windowClassName?: string;
+  canvasSelectedScreen?: WorkspaceScreenId;
+  canvasCommentPin?: { screen: WorkspaceScreenId; badge: string };
+  chatExtra?: ReactNode;
+  deviceScreen?: WorkspaceScreenId;
+  deviceTouchEchoLeft?: string;
+};
+
 function renderWorkflowStep(
   step: (typeof STEPS)[number],
   copy: ShowcaseCopy,
   demo: DemoData,
   locale: Locale,
-  options?: { minimalCanvas?: boolean; windowClassName?: string },
+  options?: WorkflowStepWindowOptions,
 ): ReactNode {
   if (step.id === "data") {
     return <WorkflowDataStack copy={copy.dataPanel} />;
@@ -82,9 +96,18 @@ function renderWorkflowStep(
   if (step.id === "docs") {
     panel = <WorkflowDocsPanel copy={copy.docsPanel} />;
   } else if (step.id === "canvas") {
-    panel = <CanvasPanel demo={demo} minimal={options?.minimalCanvas} />;
+    panel = (
+      <CanvasPanel
+        demo={demo}
+        minimal={options?.minimalCanvas}
+        selectedScreen={options?.canvasSelectedScreen}
+        commentPin={options?.canvasCommentPin}
+      />
+    );
   } else if (step.id === "device") {
-    panel = <DevicePanel />;
+    panel = (
+      <DevicePanel screen={options?.deviceScreen} touchEchoLeft={options?.deviceTouchEchoLeft} />
+    );
   } else if (step.id === "review") {
     panel = <WorkflowReviewPanel copy={copy.reviewPanel} />;
   } else {
@@ -106,6 +129,7 @@ function renderWorkflowStep(
           step={step}
           copy={copy.steps[step.id]}
           prPanel={step.id === "pr" ? copy.prPanel : undefined}
+          chatExtra={options?.chatExtra}
         />
         <div className="ws-panel wf-panel">{panel}</div>
       </div>
@@ -120,16 +144,27 @@ export function WorkflowStepWindow({
   locale,
   minimalCanvas,
   windowClassName,
+  canvasSelectedScreen,
+  canvasCommentPin,
+  chatExtra,
+  deviceScreen,
+  deviceTouchEchoLeft,
 }: {
   stepId: Exclude<WorkflowStepId, "data">;
   copy: ShowcaseCopy;
   demo: DemoData;
   locale: Locale;
-  minimalCanvas?: boolean;
-  windowClassName?: string;
-}) {
+} & WorkflowStepWindowOptions) {
   const step = STEPS.find((candidate) => candidate.id === stepId) ?? STEPS[0];
-  return renderWorkflowStep(step, copy, demo, locale, { minimalCanvas, windowClassName });
+  return renderWorkflowStep(step, copy, demo, locale, {
+    minimalCanvas,
+    windowClassName,
+    canvasSelectedScreen,
+    canvasCommentPin,
+    chatExtra,
+    deviceScreen,
+    deviceTouchEchoLeft,
+  });
 }
 
 export function WorkflowStepStage({
@@ -157,12 +192,14 @@ function WorkflowChat({
   step,
   copy,
   prPanel,
+  chatExtra,
 }: {
   demo: DemoData;
   locale: Locale;
   step: ChatStep;
   copy: ShowcaseCopy["steps"][ChatStep["id"]];
   prPanel?: ShowcaseCopy["prPanel"];
+  chatExtra?: ReactNode;
 }) {
   const { chrome } = demo.copy;
   const [beforeDuration, afterDuration] = chrome.workedFor.split("{duration}");
@@ -213,6 +250,7 @@ function WorkflowChat({
         <div className="reply">
           <p>{copy.reply}</p>
         </div>
+        {chatExtra}
         {prPanel ? <WorkflowPrCard copy={prPanel} /> : null}
       </div>
       <ProductComposerFrame

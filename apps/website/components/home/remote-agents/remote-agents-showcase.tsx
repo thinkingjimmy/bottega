@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * [INPUT]: Uses React, next/link, localizedPath, localized DemoData and SiteCatalog agents showcase copy, usePlayWhenSeen, shared icons, RemoteBridgePanel, AgentPlansReel, and HandoffReel.
- * [OUTPUT]: Exports RemoteAgentsShowcase, the 3-step split autoplay accordion covering mobile remote control, animated existing Agent subscription switching with a link to /blog/why-multiple-ai-subscriptions/, and multi-Agent handoff.
+ * [INPUT]: Uses React, next/link, localizedPath, localized DemoData and SiteCatalog agents/workflow showcase copy, usePlayWhenSeen, shared icons, RemoteBridgePanel, RemoteSyncPanel, AgentPlansReel, and HandoffReel.
+ * [OUTPUT]: Exports RemoteAgentsShowcase, the 4-step split autoplay accordion covering mobile remote control, live Canvas + Device mobile sync, animated existing Agent subscription switching with a link to /blog/why-multiple-ai-subscriptions/, and multi-Agent handoff.
  * [POS]: Core interactive showcase rendered inside AgentsSection on the homepage, matching WorkflowShowcase's 368px rail axis.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,8 +26,10 @@ import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
 import { HandoffReel } from "../stories/handoff/handoff-reel";
 import { AGENT_PLANS_CYCLE_MS, AgentPlansReel } from "./agent-plans-reel";
 import { REMOTE_BRIDGE_CYCLE_MS, RemoteBridgePanel } from "./remote-agents-panels";
+import { REMOTE_SYNC_CYCLE_MS, RemoteSyncPanel, type RemoteSyncAct } from "./remote-sync-panel";
 
 type RemoteShowcaseCopy = SiteCatalog["home"]["agents"]["showcase"];
+type WorkflowShowcaseCopy = SiteCatalog["home"]["workflow"]["showcase"];
 
 const NATURAL_WIDTH = 860;
 const NATURAL_HEIGHT = 572;
@@ -35,8 +37,9 @@ const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 const STEPS = [
   { id: "remote", num: "01", dwellMs: REMOTE_BRIDGE_CYCLE_MS },
-  { id: "plans", num: "02", dwellMs: AGENT_PLANS_CYCLE_MS },
-  { id: "handoff", num: "03", dwellMs: 14000 },
+  { id: "sync", num: "02", dwellMs: REMOTE_SYNC_CYCLE_MS },
+  { id: "plans", num: "03", dwellMs: AGENT_PLANS_CYCLE_MS },
+  { id: "handoff", num: "04", dwellMs: 14000 },
 ] as const;
 
 function subscribeReducedMotion(onChange: () => void) {
@@ -80,11 +83,13 @@ function StageScaler({ children }: { children: ReactNode }) {
 
 export function RemoteAgentsShowcase({
   copy,
+  workflowCopy,
   demo,
   locale,
   phoneTime,
 }: {
   copy: RemoteShowcaseCopy;
+  workflowCopy: WorkflowShowcaseCopy;
   demo: DemoData;
   locale: Locale;
   phoneTime: string;
@@ -92,6 +97,7 @@ export function RemoteAgentsShowcase({
   const { frame, play } = usePlayWhenSeen();
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
   const [active, setActive] = useState(0);
+  const [syncAct, setSyncAct] = useState<RemoteSyncAct>("canvas");
   const [autoStopped, setAutoStopped] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
   const stageId = useId();
@@ -162,6 +168,18 @@ export function RemoteAgentsShowcase({
                   <>
                     <div className="wf-body ra-body">
                       <p className="wf-desc ra-desc">{stepCopy.description}</p>
+                      {step.id === "sync" ? (
+                        <ul className="ra-sync-hints" aria-hidden="true">
+                          <li data-active={syncAct === "canvas" || undefined}>
+                            <span className="ra-sync-hint-dot" />
+                            <span>{copy.steps.sync.canvasHint}</span>
+                          </li>
+                          <li data-active={syncAct === "device" || undefined}>
+                            <span className="ra-sync-hint-dot" />
+                            <span>{copy.steps.sync.deviceHint}</span>
+                          </li>
+                        </ul>
+                      ) : null}
                       {step.id === "plans" ? (
                         <Link
                           className="ra-step-link"
@@ -207,6 +225,20 @@ export function RemoteAgentsShowcase({
               replayLabel={copy.replayPlans}
               reducedMotion={reducedMotion}
               onReplay={pauseAuto}
+            />
+          </div>
+        ) : currentStep.id === "sync" ? (
+          <div className="ra-stage-pad">
+            <RemoteSyncPanel
+              copy={copy.syncPanel}
+              workflowCopy={workflowCopy}
+              demo={demo}
+              locale={locale}
+              play={play}
+              reducedMotion={reducedMotion}
+              loop={!running}
+              onInteract={pauseAuto}
+              onActChange={setSyncAct}
             />
           </div>
         ) : (

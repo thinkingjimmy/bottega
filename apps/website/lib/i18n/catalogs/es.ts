@@ -349,6 +349,7 @@ export const es = {
         "Con los Agentes que ya pagas.",
       ],
       lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con tus propias CLI y suscripciones, y los archivos del proyecto permanecen siempre en tu equipo.",
+      featureCta: "Explorar Control remoto",
       showcase: {
         ariaLabel: "Control remoto y capacidades multi-Agente",
         plansReelDescription:
@@ -359,6 +360,13 @@ export const es = {
             title: "Controla tu PC desde el móvil",
             description:
               "Envía tareas, revisa cambios en archivos y aprueba comandos locales aunque no estés en tu escritorio. Bottega Connect retransmite el tráfico sin almacenar de forma centralizada tus chats ni archivos.",
+          },
+          sync: {
+            title: "Canvas y simuladores en el móvil",
+            description:
+              "Revisa y comenta tu Canvas de escritorio desde el móvil, o controla al tacto los simuladores de iOS y Android que corren en tu ordenador: cada acción se sincroniza al instante.",
+            canvasHint: "Canvas · enfoque en pantalla y comentarios en vivo",
+            deviceHint: "Simuladores · señal en directo y control táctil",
           },
           plans: {
             title: "Conserva tus planes de Agente",
@@ -395,6 +403,16 @@ export const es = {
             "Se añadió el aviso sin conexión con desnivel en caché. Las 14 pruebas sin conexión pasaron en tu Mac.",
           desktopReply:
             "Se añadió el aviso sin conexión con desnivel en caché y barra de reintento. Las 14 pruebas sin conexión pasaron en local en tu Mac.",
+        },
+        syncPanel: {
+          canvasTab: "Revisión de Canvas",
+          deviceTab: "Control de simulador",
+          mobileBoard2: "Trail · 2 / 3",
+          mobileBoard3: "Saved · 3 / 3",
+          commentTitle: "Nota #1",
+          commentSynced: "Sincronizada en Mac",
+          commentText: "Añadir aviso de reintento sin conexión arriba",
+          pcCommentSource: "Nota Canvas móvil · Saved",
         },
       },
     },
