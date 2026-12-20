@@ -135,35 +135,63 @@ describe("SidebarUpdatePill availability", () => {
 });
 
 describe("SidebarUpdatePill upgrade list", () => {
-  it("opens known updates without rescanning and keeps the dialog still as results arrive", async () => {
+  // bottega: Let SoftwareUpdatesDialog grow to fit arriving rows and scroll only past viewport height.
+  it("opens known updates without rescanning and grows to fit arriving results before scrolling", async () => {
     setup(NO_UPDATE_FEED, [serverTarget("Development server")]);
     await using screen = await render(<SidebarUpdatePill />);
     const button = screen.getByRole("button", { name: "Software updates" });
     const list = page.getByRole("dialog", { name: "Software updates" });
-    const bounds = () => {
+    const metrics = () => {
       const popup = list.element() as HTMLElement;
-      return { top: popup.offsetTop, height: popup.offsetHeight };
+      const viewport = popup.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
+      return {
+        height: popup.offsetHeight,
+        clientHeight: viewport.clientHeight,
+        scrollHeight: viewport.scrollHeight,
+        overflowEnd: viewport.hasAttribute("data-overflow-y-end"),
+      };
     };
 
     await userEvent.click(button);
     await expect
       .element(list.getByRole("button", { name: /Upgrade.*Development server/ }))
       .toBeVisible();
-    const opened = bounds();
+    const opened = metrics();
+    expect(opened.scrollHeight).toBeLessThanOrEqual(opened.clientHeight);
     expect(mocks.checkProviders).not.toHaveBeenCalled();
 
     await publish(nightlyUpdate([]));
+    await expect.element(list.getByRole("button", { name: "Download Bottega" })).toBeVisible();
     await expect
-      .element(list.getByRole("button", { name: "Download Bottega" }))
-      .toBeInTheDocument();
-    expect(bounds()).toEqual(opened);
+      .element(list.getByRole("button", { name: /Upgrade.*Development server/ }))
+      .toBeVisible();
+    const expanded = metrics();
+    expect(expanded.height).toBeGreaterThan(opened.height);
+    expect(expanded.scrollHeight).toBeLessThanOrEqual(expanded.clientHeight);
     await userEvent.keyboard("{Escape}");
     await expect.element(list).not.toBeInTheDocument();
 
     await userEvent.click(button);
     await expect.element(list.getByRole("button", { name: "Download Bottega" })).toBeVisible();
-    expect(bounds().height).toBeGreaterThan(opened.height);
+    expect(metrics().height).toBe(expanded.height);
+    expect(metrics().scrollHeight).toBeLessThanOrEqual(metrics().clientHeight);
     expect(mocks.checkProviders).not.toHaveBeenCalled();
+
+    mocks.servers = [
+      serverTarget("Development server"),
+      ...Array.from({ length: 24 }, (_, index) => serverTarget(`Build server ${index + 1}`)),
+    ];
+    await publish(nightlyUpdate([]));
+    await expect
+      .element(list.getByRole("button", { name: /Upgrade.*Build server 1$/ }))
+      .toBeVisible();
+    await vi.waitFor(() => {
+      const overflowed = metrics();
+      expect(overflowed.height).toBeGreaterThan(expanded.height);
+      expect(overflowed.height).toBeLessThanOrEqual(window.innerHeight);
+      expect(overflowed.scrollHeight).toBeGreaterThan(overflowed.clientHeight);
+      expect(overflowed.overflowEnd).toBe(true);
+    });
   });
 
   it("does not refocus the update button after a pointer close", async () => {
