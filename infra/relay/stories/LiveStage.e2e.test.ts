@@ -412,6 +412,32 @@ const runLiveRelayE2e = Effect.fn("LiveStage.runLiveRelayE2e")(function* (rawBas
       status: "offline",
     });
 
+    // bottega: what only a deployed stage proves about the fast turn-off — the request
+    // answers ok at once, and the listing stops offering the tunnel.
+    const turnOffRes = yield* sendJson(
+      `${baseUrl}/v1/client/environment-links/${host.environmentId}/remote-control`,
+      {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${clerkSession.token}` },
+      },
+    );
+    expect(turnOffRes.status).toBe(200);
+    expect(turnOffRes.body).toEqual({ ok: true });
+
+    const listedAfterTurnOff = yield* sendJson(`${baseUrl}/v1/environments`, {
+      headers: { authorization: `Bearer ${clerkSession.token}` },
+    });
+    expect(listedAfterTurnOff.status).toBe(200);
+    const turnedOffEntry = (
+      listedAfterTurnOff.body as {
+        readonly environments: ReadonlyArray<{
+          readonly environmentId: string;
+          readonly endpoint: { readonly providerKind: string } | undefined;
+        }>;
+      }
+    ).environments.find((env) => env.environmentId === host.environmentId);
+    expect(turnedOffEntry?.endpoint?.providerKind).not.toBe("cloudflare_tunnel");
+
     // 6. Unlink revokes link and tears down the real Cloudflare Tunnel & DNS CNAME.
     const unlinkRes = yield* sendJson(
       `${baseUrl}/v1/client/environment-links/${host.environmentId}`,

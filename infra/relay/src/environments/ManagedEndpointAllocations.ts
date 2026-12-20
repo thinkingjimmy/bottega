@@ -122,6 +122,8 @@ interface EnableManagedEndpointRecoveryInput extends ManagedEndpointAllocationKe
 
 interface ClaimManagedEndpointDeprovisionInput extends ManagedEndpointAllocationKey {
   readonly generation: number;
+  // bottega: a remote-control cleanup pins the allocation it may delete by this value.
+  readonly expectedUpdatedAt?: string | undefined;
 }
 
 interface RemoveClaimedManagedEndpointAllocationInput extends ManagedEndpointAllocationKey {
@@ -593,6 +595,11 @@ const make = Effect.gen(function* () {
             and(
               whereAllocation(input),
               eq(relayManagedEndpointAllocations.generation, input.generation),
+              // bottega: with the pin present the claim itself refuses a touched allocation,
+              // so a turn-on between the read and the claim cannot be torn down.
+              ...(input.expectedUpdatedAt === undefined
+                ? []
+                : [eq(relayManagedEndpointAllocations.updatedAt, input.expectedUpdatedAt)]),
             ),
           )
           .returning({ generation: relayManagedEndpointAllocations.generation })

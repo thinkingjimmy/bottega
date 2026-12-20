@@ -42,8 +42,8 @@ export function ConnectNoDevicesView({
       {showRemoteControl ? (
         <div className="rounded-xl border border-border bg-card pt-4">
           <ConnectRemoteControlRow
-            state={account.remoteControl}
-            busy={account.busy}
+            state={account.remoteControlOn ? "on" : "off"}
+            busy={account.remoteControlBusy}
             unavailableReason={account.hostDenial}
             onTurnOn={() => void account.turnOnRemoteControl()}
             onTurnOff={account.turnOffRemoteControl}

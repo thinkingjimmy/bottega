@@ -48,6 +48,8 @@ import {
   RelayTunnelReleaseDeadLetterQueue,
   RelayTunnelReleaseQueue,
 } from "./queues.ts";
+// bottega: remote-control cleanups ride the tunnel release queue.
+import * as RemoteControlCleanupQueue from "./bottega/remoteControlCleanupQueue.ts";
 import * as RelayRuntime from "./runtime.ts";
 import { ManagedEndpointZone, RelayApiZone, RelayDeploymentConfig } from "./zone.ts";
 
@@ -341,6 +343,23 @@ export const layer = Api.make(
         ),
       }),
     );
+    // bottega: the cleanup queue is the release queue; only the message shape differs.
+    const layerRemoteControlCleanupQueueSender = Layer.succeed(
+      RemoteControlCleanupQueue.RemoteControlCleanupQueueSender,
+      RemoteControlCleanupQueue.RemoteControlCleanupQueueSender.of({
+        send: Effect.fn("RemoteControlCleanupQueueSender.send")(
+          function* (job, options) {
+            // bottega: the native queue binding takes delaySeconds and the alchemy client
+            // passes its options straight through; only the declared SendOptions type lacks it.
+            return yield* tunnelReleaseQueueSender.send(
+              job,
+              options as Parameters<typeof tunnelReleaseQueueSender.send>[1],
+            );
+          },
+          Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext),
+        ),
+      }),
+    );
     const layerRuntime = RelayRuntime.layerRelayRuntime.pipe(
       Layer.provideMerge(
         layerCloudflareClients.pipe(
@@ -356,6 +375,8 @@ export const layer = Api.make(
           layerApnsQueueSender,
           layerFcmQueueSender,
           layerTunnelReleaseQueueSender,
+          // bottega: remote-control cleanups ride the release queue.
+          layerRemoteControlCleanupQueueSender,
         ),
       ),
       Layer.provideMerge(IdentityProvider.layerClerk),

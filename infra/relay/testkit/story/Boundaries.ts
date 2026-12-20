@@ -2,6 +2,8 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cloudflare from "@alchemy.run/cloudflare";
+// bottega: the cleanup enqueue failure is a real SendError.
+import { Queues as CloudflareQueues } from "@alchemy.run/cloudflare";
 import type { RelayT3ChatLink } from "@t3tools/contracts/relay";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import {
@@ -47,6 +49,8 @@ import * as EnvironmentCredentials from "../../src/environments/EnvironmentCrede
 import * as HostRequests from "../../src/environments/HostRequests.ts";
 import * as ManagedEndpointProvider from "../../src/environments/ManagedEndpointProvider.ts";
 import * as ManagedEndpointReleaseQueue from "../../src/environments/ManagedEndpointReleaseQueue.ts";
+// bottega: the fake queue also carries remote-control cleanups.
+import * as RemoteControlCleanupQueue from "../../src/bottega/remoteControlCleanupQueue.ts";
 import * as HookForwarder from "../../src/hooks/HookForwarder.ts";
 import * as HookInbox from "../../src/hooks/HookInbox.ts";
 import * as HookInboxStore from "../../src/hooks/HookInboxStore.ts";
@@ -910,6 +914,9 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   const apnsJobs: Array<unknown> = [];
   const fcmJobs: Array<unknown> = [];
   const tunnelReleaseJobs: Array<unknown> = [];
+  // bottega: the fake records each cleanup's delivery delay so a story can assert it.
+  const cleanupJobDelays: Array<number | undefined> = [];
+  let cleanupEnqueueFails = false;
   const sentEmails: Array<AccountEmails.AccountEmailMessage> = [];
   let emailFailNext: Error | null = null;
   const rateLimits = {
@@ -941,6 +948,23 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
         sendBatch: (jobs) =>
           Effect.sync(() => {
             tunnelReleaseJobs.push(...jobs);
+          }),
+      }),
+    ),
+    // bottega: cleanup jobs share the release queue's jobs so the drain runs the real consumer.
+    Layer.succeed(
+      RemoteControlCleanupQueue.RemoteControlCleanupQueueSender,
+      RemoteControlCleanupQueue.RemoteControlCleanupQueueSender.of({
+        send: (job, options) =>
+          Effect.suspend(() => {
+            if (cleanupEnqueueFails) {
+              return Effect.fail(
+                new CloudflareQueues.SendError({ message: "queue refused the cleanup job" }),
+              );
+            }
+            tunnelReleaseJobs.push(job);
+            cleanupJobDelays.push(options?.delaySeconds);
+            return Effect.void;
           }),
       }),
     ),
@@ -1104,7 +1128,16 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     cloudflare: cloudflare.state,
     http,
     hookInbox,
-    queues: { apnsJobs, fcmJobs, tunnelReleaseJobs },
+    // bottega: job lists and the failure knobs the stories drive.
+    queues: {
+      apnsJobs,
+      fcmJobs,
+      tunnelReleaseJobs,
+      cleanupJobDelays,
+      failCleanupEnqueue: () => {
+        cleanupEnqueueFails = true;
+      },
+    },
     emails: {
       sent: sentEmails,
       failNext: (error: Error) => {

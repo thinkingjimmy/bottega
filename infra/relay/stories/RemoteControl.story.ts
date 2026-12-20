@@ -172,6 +172,7 @@ describe("Remote control turned off from another device", () => {
     const dpop = Story.Dpop.ref("rc-client");
     const seenByB: Array<HostRequestSeen> = [];
     let requestsBeforeSecondTurnOff = 0;
+    let cloudflareCallsBeforeTurnOff = 0;
 
     return story(
       Story.User.exists(user),
@@ -201,18 +202,50 @@ describe("Remote control turned off from another device", () => {
         }),
       ),
 
-      // 1. The account turns B's remote control off through the client endpoint while B's tunnel is connected.
+      // 1. The account turns B's remote control off through the client endpoint while B's tunnel
+      // is connected. The request answers after the commit: not one Cloudflare call is made on the
+      // way, the tunnel and its allocation are still there, and the teardown waits on the queue.
+      Story.do("count Cloudflare calls so far", (state) =>
+        Effect.sync(() => {
+          cloudflareCallsBeforeTurnOff = state.ctx.boundaryCalls.filter((line) =>
+            line.startsWith("cloudflare"),
+          ).length;
+        }),
+      ),
       Story.User.turnOffRemoteControl(user, hostB),
       Story.response("turn off B through the client endpoint", (res) => {
         expect(res.status).toBe(200);
         expect((res.body as any).ok).toBe(true);
       }),
-      inspectRows("B after the turn-off", user, hostB, (rows) => {
+      Story.do("the turn-off request made no Cloudflare call", (state) =>
+        Effect.sync(() => {
+          const during = state.ctx.boundaryCalls
+            .slice(0)
+            .filter((line) => line.startsWith("cloudflare")).length;
+          expect(during - cloudflareCallsBeforeTurnOff).toBe(0);
+        }),
+      ),
+      inspectRows("B right after the turn-off", user, hostB, (rows) => {
         expect(rows.link.revokedAt).toBeNull();
         expect(rows.link.managedTunnelsEnabled).toBe(false);
         expect(rows.link.endpointProviderKind).toBe("manual");
-        expect(rows.allocation).toBeNull();
+        expect(rows.allocation).not.toBeNull();
         expect(rows.credentials.filter((c) => c.revokedAt === null)).toHaveLength(1);
+      }),
+      Story.do("B's tunnel is still there before the queue drains", (state) =>
+        Effect.sync(() => {
+          const linked = state.getLinkedHost(hostB);
+          const tunnel = linked.tunnelId ? state.ctx.cloudflare.tunnels.get(linked.tunnelId) : null;
+          expect(tunnel == null || Boolean((tunnel as any).deletedAt)).toBe(false);
+        }),
+      ),
+      Story.do("drain the tunnel release queue", (state) =>
+        state.ctx.drainTunnelReleaseQueue().pipe(Effect.orDie),
+      ),
+      inspectRows("B after the cleanup", user, hostB, (rows) => {
+        expect(rows.link.managedTunnelsEnabled).toBe(false);
+        expect(rows.link.endpointProviderKind).toBe("manual");
+        expect(rows.allocation).toBeNull();
       }),
       Story.do("B's tunnel and DNS record are gone", (state) =>
         Effect.sync(() => {
@@ -278,7 +311,8 @@ describe("Remote control turned off from another device", () => {
       Story.User.connect(user, hostA, { dpop }),
       Story.response("a device asks to connect to A", (res) => expect(res.status).toBe(200)),
 
-      // 5. Turning B off again changes nothing and does not notify.
+      // 5. Turning B off again commits nothing and enqueues nothing — the first job's pin is the
+      // only one that may delete — but the computer is told once more, in case it missed the first.
       Story.do("remember how many requests reached B so far", () =>
         Effect.sync(() => {
           requestsBeforeSecondTurnOff = seenByB.length;
@@ -289,9 +323,13 @@ describe("Remote control turned off from another device", () => {
         expect(res.status).toBe(200);
         expect((res.body as any).ok).toBe(false);
       }),
-      Story.do("no further request reached B", () =>
+      Story.do("B is told again, and nothing else is queued", (state) =>
         Effect.sync(() => {
-          expect(seenByB).toHaveLength(requestsBeforeSecondTurnOff);
+          expect(seenByB.length).toBeGreaterThan(requestsBeforeSecondTurnOff);
+          const cleanups = state.ctx.queues.tunnelReleaseJobs.filter(
+            (job: any) => job.kind === "remote_control_off" && job.environmentId === hostB.id,
+          );
+          expect(cleanups).toHaveLength(0);
         }),
       ),
 
@@ -317,6 +355,9 @@ describe("Remote control turned off from another device", () => {
         expect(res.status).toBe(200);
         expect((res.body as any).ok).toBe(true);
       }),
+      Story.do("drain the tunnel release queue for C", (state) =>
+        state.ctx.drainTunnelReleaseQueue().pipe(Effect.orDie),
+      ),
       inspectRows("C after the turn-off", user, hostC, (rows) => {
         expect(rows.link.revokedAt).toBeNull();
         expect(rows.link.endpointProviderKind).toBe("manual");
@@ -328,9 +369,9 @@ describe("Remote control turned off from another device", () => {
     );
   });
 
-  it.effect("a failed teardown fails the request, and a repeat finishes it", () => {
+  it.effect("a failed cleanup is retried by the queue and succeeds", () => {
     const story = Story.make({
-      name: "remote-control-teardown-failure",
+      name: "remote-control-cleanup-retry",
       startTime: START,
       config: { managedEndpointCleanupMode: "enabled" },
     });
@@ -344,18 +385,28 @@ describe("Remote control turned off from another device", () => {
       Story.response("D registers recovery", (res) => expect(res.status).toBe(200)),
       Story.Host.respondWith(hostD, {}),
 
-      // The tunnel deletion fails once: the request fails, but the link is already off.
+      // The tunnel deletion will fail once. The request does not know: it never calls Cloudflare.
       Story.Cloudflare.failTunnelOp("tunnel.delete", { once: true }),
       Story.User.turnOffRemoteControl(user, hostD),
-      Story.response("turn off D while the deletion fails", (res) => {
-        expect(res.status).toBe(500);
-        expect((res.body as any).reason).toBe("upstream_unavailable");
+      Story.response("turn off D while the deletion would fail", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).ok).toBe(true);
       }),
-      inspectRows("D after the failed teardown", user, hostD, (rows) => {
+      inspectRows("D after the turn-off", user, hostD, (rows) => {
         expect(rows.link.revokedAt).toBeNull();
         expect(rows.link.endpointProviderKind).toBe("manual");
         expect(rows.link.managedTunnelsEnabled).toBe(false);
       }),
+
+      // The first drain hits the injected failure: the same message goes back on the queue — its
+      // pin survives, because a claim never writes updatedAt. The tunnel survives the attempt.
+      Story.do("drain the queue into the failure", (state) =>
+        Effect.gen(function* () {
+          const result = yield* state.ctx.drainTunnelReleaseQueue().pipe(Effect.orDie);
+          expect(result.failed).toBe(1);
+          expect(result.retried).toBe(1);
+        }),
+      ),
       Story.do("D's tunnel is still there", (state) =>
         Effect.sync(() => {
           const linked = state.getLinkedHost(hostD);
@@ -364,12 +415,14 @@ describe("Remote control turned off from another device", () => {
         }),
       ),
 
-      // The repeated request finishes the job and answers ok.
-      Story.User.turnOffRemoteControl(user, hostD),
-      Story.response("turn off D again", (res) => {
-        expect(res.status).toBe(200);
-        expect((res.body as any).ok).toBe(true);
-      }),
+      // The failure was a one-shot: the redelivered message removes the tunnel and the DNS record
+      // on the next drain, without anyone asking again.
+      Story.do("drain the queue again", (state) =>
+        Effect.gen(function* () {
+          const result = yield* state.ctx.drainTunnelReleaseQueue().pipe(Effect.orDie);
+          expect(result.failed).toBe(0);
+        }),
+      ),
       Story.do("D's tunnel and DNS record are gone", (state) =>
         Effect.sync(() => {
           const linked = state.getLinkedHost(hostD);
@@ -381,6 +434,9 @@ describe("Remote control turned off from another device", () => {
           expect(dnsForD).toHaveLength(0);
         }),
       ),
+      inspectRows("D after the retried cleanup", user, hostD, (rows) => {
+        expect(rows.allocation).toBeNull();
+      }),
 
       // Once nothing is left, the same request answers ok false.
       Story.User.turnOffRemoteControl(user, hostD),
@@ -390,4 +446,263 @@ describe("Remote control turned off from another device", () => {
       }),
     );
   });
+
+  it.effect("off then on again before the queue drains keeps the new tunnel", () => {
+    const story = Story.make({
+      name: "remote-control-off-on-race",
+      startTime: START,
+      config: { managedEndpointCleanupMode: "enabled" },
+    });
+    const user = Story.User.ref("user_rc_race");
+    const hostE = Story.Host.ref("env-rc-e");
+
+    return story(
+      Story.User.exists(user),
+      link(user, hostE),
+      Story.Host.registerRecovery(hostE),
+      Story.response("E registers recovery", (res) => expect(res.status).toBe(200)),
+      Story.Host.respondWith(hostE, {}),
+
+      Story.User.turnOffRemoteControl(user, hostE),
+      Story.response("turn off E", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).ok).toBe(true);
+      }),
+
+      // E turns remote control back on before the queued cleanup runs. The link completion
+      // is the turn-on's provisioning: it rewrites the allocation and publishes the link in one
+      // request, so the drain here is the earliest a queued job can meet the new allocation —
+      // the updatedAt the job is pinned to no longer matches it.
+      link(user, hostE),
+      inspectRows("E opened again before the drain", user, hostE, (rows) => {
+        expect(rows.link.endpointProviderKind).toBe("cloudflare_tunnel");
+        expect(rows.allocation).not.toBeNull();
+      }),
+
+      Story.do("drain the queue after the re-open", (state) =>
+        state.ctx.drainTunnelReleaseQueue().pipe(Effect.orDie),
+      ),
+      Story.Host.registerRecovery(hostE),
+      Story.response("E registers recovery after opening again", (res) =>
+        expect(res.status).toBe(200),
+      ),
+      Story.do("E's new tunnel survived the drained cleanup", (state) =>
+        Effect.sync(() => {
+          const linked = state.getLinkedHost(hostE);
+          const tunnel = linked.tunnelId ? state.ctx.cloudflare.tunnels.get(linked.tunnelId) : null;
+          expect(tunnel == null || Boolean((tunnel as any).deletedAt)).toBe(false);
+        }),
+      ),
+      inspectRows("E after the drained cleanup", user, hostE, (rows) => {
+        expect(rows.link.endpointProviderKind).toBe("cloudflare_tunnel");
+        expect(rows.allocation).not.toBeNull();
+      }),
+    );
+  });
+
+  it.effect("a queue that refuses the cleanup job runs it in the request instead", () => {
+    const story = Story.make({
+      name: "remote-control-enqueue-failure",
+      startTime: START,
+      config: { managedEndpointCleanupMode: "enabled" },
+    });
+    const user = Story.User.ref("user_rc_noqueue");
+    const hostF = Story.Host.ref("env-rc-f");
+    let cloudflareCallsBefore = 0;
+    let cloudflareCallsDuring = 0;
+
+    return story(
+      Story.User.exists(user),
+      link(user, hostF),
+      Story.Host.registerRecovery(hostF),
+      Story.response("F registers recovery", (res) => expect(res.status).toBe(200)),
+      Story.Host.respondWith(hostF, {}),
+
+      Story.do("the queue refuses cleanup jobs", (state) =>
+        Effect.sync(() => {
+          state.ctx.queues.failCleanupEnqueue();
+          cloudflareCallsBefore = state.ctx.boundaryCalls.filter((line) =>
+            line.startsWith("cloudflare"),
+          ).length;
+        }),
+      ),
+      Story.User.turnOffRemoteControl(user, hostF),
+      Story.response("turn off F with a refusing queue", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).ok).toBe(true);
+      }),
+      Story.do("the inline cleanup paid the Cloudflare calls the queue path defers", (state) =>
+        Effect.sync(() => {
+          cloudflareCallsDuring =
+            state.ctx.boundaryCalls.filter((line) => line.startsWith("cloudflare")).length -
+            cloudflareCallsBefore;
+          expect(cloudflareCallsDuring).toBeGreaterThan(0);
+          expect(state.ctx.queues.tunnelReleaseJobs).toHaveLength(0);
+        }),
+      ),
+      // Inline is what the request did before the queue existed: tunnel and DNS are already gone
+      // when the request answers.
+      Story.do("F's tunnel and DNS record are already gone", (state) =>
+        Effect.sync(() => {
+          const linked = state.getLinkedHost(hostF);
+          const tunnel = linked.tunnelId ? state.ctx.cloudflare.tunnels.get(linked.tunnelId) : null;
+          expect(tunnel == null || Boolean((tunnel as any).deletedAt)).toBe(true);
+          const dnsForF = Array.from(state.ctx.cloudflare.dnsRecords.values()).filter(
+            (r: any) => r.name === linked.hostname,
+          );
+          expect(dnsForF).toHaveLength(0);
+        }),
+      ),
+      inspectRows("F after the inline cleanup", user, hostF, (rows) => {
+        expect(rows.link.endpointProviderKind).toBe("manual");
+        expect(rows.allocation).toBeNull();
+      }),
+    );
+  });
+
+  it.effect("duplicate cleanup jobs race for the claim and the tunnel goes exactly once", () => {
+    const story = Story.make({
+      name: "remote-control-lost-claim",
+      startTime: START,
+      config: { managedEndpointCleanupMode: "enabled" },
+    });
+    const user = Story.User.ref("user_rc_lost");
+    const hostG = Story.Host.ref("env-rc-g");
+
+    return story(
+      Story.User.exists(user),
+      link(user, hostG),
+      Story.Host.registerRecovery(hostG),
+      Story.response("G registers recovery", (res) => expect(res.status).toBe(200)),
+      Story.Host.respondWith(hostG, {}),
+
+      // Two copies of one job pinned to the same allocation ride one batch — the queue can
+      // deliver a message more than once. The batch is worked concurrently, so one claim wins and
+      // the other's `deprovision` answers false: another owner, nothing to retry, nothing to delete twice.
+      Story.User.turnOffRemoteControl(user, hostG),
+      Story.response("turn off G", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).ok).toBe(true);
+      }),
+      Story.do("a duplicate of the job rides the same batch", (state) =>
+        Effect.sync(() => {
+          const jobs = state.ctx.queues.tunnelReleaseJobs;
+          const cleanup = jobs.find(
+            (job: any) => job.kind === "remote_control_off" && job.environmentId === hostG.id,
+          );
+          jobs.push({ ...(cleanup as object) });
+        }),
+      ),
+      Story.do("two jobs are queued for one allocation", (state) =>
+        Effect.sync(() => {
+          const cleanups = state.ctx.queues.tunnelReleaseJobs.filter(
+            (job: any) => job.kind === "remote_control_off" && job.environmentId === hostG.id,
+          );
+          expect(cleanups.length).toBe(2);
+        }),
+      ),
+
+      Story.do("drain the batch with both jobs in it", (state) =>
+        Effect.gen(function* () {
+          const result = yield* state.ctx.drainTunnelReleaseQueue().pipe(Effect.orDie);
+          expect(result.failed).toBe(0);
+          expect(result.retried).toBe(0);
+        }),
+      ),
+      Story.do("G's tunnel and DNS record are gone exactly once", (state) =>
+        Effect.sync(() => {
+          const linked = state.getLinkedHost(hostG);
+          const tunnel = linked.tunnelId ? state.ctx.cloudflare.tunnels.get(linked.tunnelId) : null;
+          expect(tunnel == null || Boolean((tunnel as any).deletedAt)).toBe(true);
+          const dnsForG = Array.from(state.ctx.cloudflare.dnsRecords.values()).filter(
+            (r: any) => r.name === linked.hostname,
+          );
+          expect(dnsForG.length).toBe(0);
+        }),
+      ),
+      inspectRows("G's allocation is removed", user, hostG, (rows) => {
+        expect(rows.allocation).toBeNull();
+      }),
+    );
+  });
+
+  it.effect(
+    "a cleanup job is done without deleting when a turn-on has reserved the allocation",
+    () => {
+      const story = Story.make({
+        name: "remote-control-reserve-race",
+        startTime: START,
+        config: { managedEndpointCleanupMode: "enabled" },
+      });
+      const user = Story.User.ref("user_rc_reserve");
+      const hostH = Story.Host.ref("env-rc-h");
+
+      return story(
+        Story.User.exists(user),
+        link(user, hostH),
+        Story.Host.registerRecovery(hostH),
+        Story.response("H registers recovery", (res) => expect(res.status).toBe(200)),
+        Story.Host.respondWith(hostH, {}),
+
+        Story.User.turnOffRemoteControl(user, hostH),
+        Story.response("turn off H", (res) => {
+          expect(res.status).toBe(200);
+          expect((res.body as any).ok).toBe(true);
+        }),
+
+        // A turn-on's first step reserves the allocation: it touches updatedAt WITHOUT advancing
+        // the generation — a pin on the generation would not see it, the updatedAt pin does.
+        Story.do("reserve the allocation behind the job", (state) =>
+          Effect.gen(function* () {
+            // A minute past the story clock: the pin must move even where the clock has not.
+            const updatedAt = DateTime.formatIso(DateTime.add(yield* DateTime.now, { minutes: 1 }));
+            yield* Effect.promise(() =>
+              state.ctx.db
+                .update(RelaySchema.relayManagedEndpointAllocations)
+                .set({ updatedAt })
+                .where(
+                  and(
+                    eq(RelaySchema.relayManagedEndpointAllocations.userId, user.userId),
+                    eq(RelaySchema.relayManagedEndpointAllocations.environmentId, hostH.id),
+                  ),
+                ),
+            );
+          }),
+        ),
+
+        // A repeated turn-off in this window commits nothing, enqueues nothing and answers
+        // ok false — the reservation's tunnel is the turn-on's, not the job's.
+        Story.User.turnOffRemoteControl(user, hostH),
+        Story.response("turn off H again while the turn-on is provisioning", (res) => {
+          expect(res.status).toBe(200);
+          expect((res.body as any).ok).toBe(false);
+        }),
+        Story.do("still exactly one cleanup job queued", (state) =>
+          Effect.sync(() => {
+            const cleanups = state.ctx.queues.tunnelReleaseJobs.filter(
+              (job: any) => job.kind === "remote_control_off" && job.environmentId === hostH.id,
+            );
+            expect(cleanups).toHaveLength(1);
+          }),
+        ),
+
+        Story.do("drain the queue with the reservation in flight", (state) =>
+          Effect.gen(function* () {
+            const result = yield* state.ctx.drainTunnelReleaseQueue().pipe(Effect.orDie);
+            expect(result.failed).toBe(0);
+            expect(result.retried).toBe(0);
+          }),
+        ),
+        Story.do("H's tunnel survives for the provision in flight", (state) =>
+          Effect.sync(() => {
+            const linked = state.getLinkedHost(hostH);
+            const tunnel = linked.tunnelId
+              ? state.ctx.cloudflare.tunnels.get(linked.tunnelId)
+              : null;
+            expect(tunnel == null || Boolean((tunnel as any).deletedAt)).toBe(false);
+          }),
+        ),
+      );
+    },
+  );
 });

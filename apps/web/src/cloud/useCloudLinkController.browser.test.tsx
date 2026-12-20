@@ -61,7 +61,7 @@ vi.mock(import("../state/relay"), async (original) => {
     ...actual,
     relayEnvironmentDiscovery: {
       ...actual.relayEnvironmentDiscovery,
-      refresh: testState.refreshDiscovery,
+      refreshAfterMutation: testState.refreshDiscovery,
     } as never,
   };
 });

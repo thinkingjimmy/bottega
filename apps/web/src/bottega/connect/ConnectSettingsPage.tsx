@@ -50,7 +50,7 @@ import { msg, T, useGT, useMessages } from "gt-react";
 import { LockIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 
-import { useSharingAccount } from "~/bottega/access/AccessAccount";
+import { useSharingAccount, type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { useSharingAccess } from "~/bottega/access/useSharingAccess";
 import { deregisterManagedRelayEnvironmentCommand } from "~/cloud/managedRelayState";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
@@ -92,6 +92,7 @@ import {
 import { useAtomCommand } from "~/state/use-atom-command";
 import { resolveServerConfigVersionMismatch } from "~/versionSkew";
 import { ConnectAccountCard } from "./ConnectAccountCard";
+import { useLiveCloudLinkState } from "./useLiveCloudLinkState";
 import {
   extractIncomingPeerLinkSessionsFromSnapshot,
   resolveConnectDelegationRows,
@@ -114,6 +115,7 @@ import {
   type ConnectDeviceItem,
   executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
+  overlayPeerTurnedOffRemoteControl,
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
   showsRemoteControlOff,
@@ -158,6 +160,9 @@ export function ConnectSettingsPage() {
       refreshAccountComputers();
     }
   }, [account.signedIn]);
+  // bottega: a computer turned off from another device re-reads its link state while this page
+  // is open, so the switch does not stay stale.
+  useLiveCloudLinkState(primaryId);
   const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const updateHostSettings = useUpdateEnvironmentSettings(primaryId);
   const hashTargetId = useLocation({
@@ -212,9 +217,12 @@ export function ConnectSettingsPage() {
   const [incompleteSignOutDevices, setIncompleteSignOutDevices] = useState<
     ReadonlyArray<ConnectDeviceItem>
   >([]);
+  // bottega: ids of peers this page turned off, so their rows read off at once instead of
+  // flipping back on while the relay listing catches up.
+  const [peerTurnedOffIds, setPeerTurnedOffIds] = useState<ReadonlySet<EnvironmentId>>(new Set());
 
   const hostRemoteControlOff =
-    account.signedIn && host.account.id !== null && account.remoteControl === "off";
+    account.signedIn && host.account.id !== null && !account.remoteControlOn;
 
   const { host: hostNode, peers: livePeers } = buildConnectDeviceList({
     primaryEnvironmentId: primaryId,
@@ -240,9 +248,17 @@ export function ConnectSettingsPage() {
     },
   });
 
+  // bottega: the overlay holds until the listing itself reads the computer as off; a confirmed
+  // id leaves the set, so a computer turned back on at its own keyboard reads on again.
+  const { peers: overlaidPeers, unconfirmedIds: unconfirmedTurnedOffIds } =
+    overlayPeerTurnedOffRemoteControl(livePeers, peerTurnedOffIds, discoveredEnvironments);
+  if (unconfirmedTurnedOffIds.size !== peerTurnedOffIds.size) {
+    setPeerTurnedOffIds(new Set(unconfirmedTurnedOffIds));
+  }
+
   const { peers, all } = mergeIncompleteSignOutDevices({
     host: hostNode,
-    peers: livePeers,
+    peers: overlaidPeers,
     incompleteDevices: incompleteSignOutDevices,
   });
 
@@ -852,11 +868,14 @@ export function ConnectSettingsPage() {
     });
   };
 
-  const handleTurnOffDeviceRemoteControl = async (device: ConnectDeviceItem): Promise<boolean> => {
-    if (!device.environmentId) return false;
-    const ok = await account.turnOffRemoteControlFor(device.environmentId);
+  const handleTurnOffDeviceRemoteControl = async (
+    device: ConnectDeviceItem,
+  ): Promise<RemoteControlTurnOffResult> => {
+    const targetId = device.environmentId;
+    if (targetId === null) return { ok: false, reason: null };
+    const result = await account.turnOffRemoteControlFor(targetId);
     toastManager.add(
-      ok
+      result.ok
         ? {
             type: "success",
             title: gt`Remote control is off for ${{ device: device.name }}.`,
@@ -864,9 +883,14 @@ export function ConnectSettingsPage() {
         : {
             type: "error",
             title: gt`Could not turn off remote control for ${{ device: device.name }}.`,
+            ...(result.reason !== null ? { description: result.reason } : {}),
           },
     );
-    return ok;
+    if (result.ok) {
+      // The row reads off at once; the overlay ends when a listing confirms the reading itself.
+      setPeerTurnedOffIds((current) => new Set(current).add(targetId));
+    }
+    return result;
   };
 
   const resolveSignOutProofKey = (device: ConnectDeviceItem): string | null => {
@@ -1252,8 +1276,8 @@ export function ConnectSettingsPage() {
                 remoteControl={
                   account.signedIn && (host.account.id === null || host.account.viewerMatches)
                     ? {
-                        state: account.remoteControl,
-                        busy: account.busy,
+                        state: account.remoteControlOn ? "on" : "off",
+                        busy: account.remoteControlBusy,
                         unavailableReason: account.hostDenial,
                         onTurnOn: () => void account.turnOnRemoteControl(),
                         onTurnOff: account.turnOffRemoteControl,

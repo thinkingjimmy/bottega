@@ -7,6 +7,8 @@ import * as Stream from "effect/Stream";
 
 import * as RelayConfiguration from "../Config.ts";
 import * as ManagedEndpointProvider from "./ManagedEndpointProvider.ts";
+// bottega: remote-control cleanups ride this queue; the bottega module owns their handling.
+import * as RemoteControlCleanupQueue from "../bottega/remoteControlCleanupQueue.ts";
 
 /** One expired tunnel the reaper found; the consumer re-checks it with Cloudflare before deleting. */
 export const ReleaseJob = Schema.Struct({
@@ -53,6 +55,17 @@ export const processBatch = Effect.fn("relay.managed_endpoint_reaper.release_bat
   yield* Effect.forEach(
     messages,
     Effect.fnUntraced(function* (message) {
+      // bottega: a remote-control cleanup shares this queue; the bottega module handles it and
+      // the release logic below never sees it. It is a user's explicit action, so no cleanup mode gates it.
+      const cleanup = yield* RemoteControlCleanupQueue.handleCleanupMessage(message, {
+        rateLimited,
+      });
+      if (cleanup === "failed") failed += 1;
+      if (cleanup === "rate-limited") {
+        failed += 1;
+        rateLimited = true;
+      }
+      if (cleanup !== "not-a-cleanup") return;
       const job = decodeJob(message.body);
       if (Option.isNone(job)) {
         message.retry();
