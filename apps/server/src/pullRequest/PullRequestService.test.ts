@@ -1636,6 +1636,7 @@ it.effect("a listing narrowed to some projects is its own cache entry", () =>
 it.effect("a finished turn leaves another project's cached listing in place", () =>
   Effect.gen(function* () {
     const reads: string[] = [];
+    let forgotten = 0;
     const service = yield* makeService({
       projects: [
         project({ id: "p1", title: "web", workspaceRoot: "/a", repository: "acme/web" }),
@@ -1647,6 +1648,7 @@ it.effect("a finished turn leaves another project's cached listing in place", ()
             reads.push(repository);
             return Effect.succeed({ items: [], truncated: false, continues: false });
           },
+          forgetListedChangeRequests: Effect.sync(() => void forgotten++),
         }),
       ],
     });
@@ -1664,6 +1666,11 @@ it.effect("a finished turn leaves another project's cached listing in place", ()
     yield* service.refreshAfterTurn("p2" as ProjectId, { pushed: true });
     yield* service.list(everyListing);
     assert.deepStrictEqual(reads.toSorted(), ["acme/api", "acme/web"]);
+
+    // Only somebody who refreshes makes the provider ask for rows again that did not move.
+    assert.strictEqual(forgotten, 0);
+    yield* service.invalidate({});
+    assert.strictEqual(forgotten, 1);
   }),
 );
 
