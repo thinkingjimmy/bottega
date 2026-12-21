@@ -11,7 +11,7 @@ import {
   RelayRemoteControlSwapReplacedNotOnError,
 } from "@t3tools/contracts";
 import { type RelayEnvironmentLinkRequest, RelayInternalError } from "@t3tools/contracts/relay";
-import { and, eq, inArray, isNotNull, isNull, lte, not, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, not } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -26,7 +26,11 @@ import * as EnvironmentConnector from "../environments/EnvironmentConnector.ts";
 import * as ManagedEndpointAllocations from "../environments/ManagedEndpointAllocations.ts";
 import * as ManagedEndpointProvider from "../environments/ManagedEndpointProvider.ts";
 import * as ManagedTunnelLimits from "../environments/ManagedTunnelLimits.ts";
-import { relayEnvironmentLinks, relayManagedEndpointAllocations } from "../persistence/schema.ts";
+import {
+  relayEnvironmentCredentials,
+  relayEnvironmentLinks,
+  relayManagedEndpointAllocations,
+} from "../persistence/schema.ts";
 import {
   commitRemoteControlOff,
   finishRemoteControlOff,
@@ -49,6 +53,7 @@ const EXPIRED_BATCH_SIZE = 100;
 
 const swap = relayBottegaRemoteControlSwaps;
 const link = relayEnvironmentLinks;
+const credential = relayEnvironmentCredentials;
 
 type Owner = { readonly userId: string; readonly environmentId: string };
 type SwapRow = typeof swap.$inferSelect;
@@ -322,7 +327,6 @@ const make = Effect.gen(function* () {
         environmentId: link.environmentId,
         environmentPublicKey: link.environmentPublicKey,
         on: link.managedTunnelsEnabled,
-        updatedAt: link.updatedAt,
       })
       .from(link)
       .where(
@@ -523,17 +527,42 @@ const make = Effect.gen(function* () {
     if (target !== null) yield* Ref.set(admission.afterCommit, { _tag: "release", target });
   });
 
-  /** The swap remembers the link that was made for it, by the `updatedAt` that link wrote. */
-  const rememberLink = (admission: RemoteControlLinkAdmission) =>
-    admission.swapRequestId === null
-      ? Effect.void
-      : db
-          .update(swap)
-          .set({
-            linkedAt: sql`(select ${link.updatedAt} from ${link} where ${ownedBy(admission)} and ${isNull(link.revokedAt)})`,
-          })
-          .where(eq(swap.requestId, admission.swapRequestId))
-          .pipe(Effect.mapError(persistenceError("commit-link")));
+  /**
+   * The credential of a computer's key that is not revoked. Each link issues a new one and
+   * revokes the one before, and nothing else does: a preference write keeps it.
+   */
+  const currentCredentialOf = (environmentId: string, environmentPublicKey: string) =>
+    db
+      .select({ credentialId: credential.credentialId })
+      .from(credential)
+      .where(
+        and(
+          eq(credential.environmentId, environmentId),
+          eq(credential.environmentPublicKey, environmentPublicKey),
+          isNull(credential.revokedAt),
+        ),
+      )
+      .limit(1)
+      .pipe(Effect.map((rows) => rows[0]?.credentialId ?? null));
+
+  /** The swap remembers the link that was made for it, by the credential that link issued. */
+  const rememberLink = Effect.fnUntraced(function* (admission: RemoteControlLinkAdmission) {
+    if (admission.swapRequestId === null) return;
+    const [written] = yield* db
+      .select({ environmentPublicKey: link.environmentPublicKey })
+      .from(link)
+      .where(and(ownedBy(admission), isNull(link.revokedAt)))
+      .limit(1);
+    yield* db
+      .update(swap)
+      .set({
+        linkCredentialId:
+          written === undefined
+            ? null
+            : yield* currentCredentialOf(admission.environmentId, written.environmentPublicKey),
+      })
+      .where(eq(swap.requestId, admission.swapRequestId));
+  });
 
   const withdrawRefusedLinkTunnel = Effect.fn(
     "relay.bottega.remote_control_swaps.withdraw_refused_link_tunnel",
@@ -671,7 +700,7 @@ const make = Effect.gen(function* () {
         Effect.mapError(keepTyped("commit-link", isAdmissionRefusal)),
       );
       const written = yield* writeLink;
-      yield* rememberLink(admission);
+      yield* rememberLink(admission).pipe(Effect.mapError(persistenceError("commit-link")));
       return written;
     }),
 
@@ -735,11 +764,14 @@ const make = Effect.gen(function* () {
         if (newLink !== undefined && newLink.environmentPublicKey !== input.environmentPublicKey) {
           return { _tag: "invalid" } as const;
         }
+        // The link made for this swap is still the computer's link: no link since replaced
+        // the credential it issued. A preference write changes the link row and not that.
         const linkedForThisSwap =
           newLink !== undefined &&
           newLink.on &&
-          row.linkedAt !== null &&
-          newLink.updatedAt === row.linkedAt;
+          row.linkCredentialId !== null &&
+          row.linkCredentialId ===
+            (yield* currentCredentialOf(row.environmentId, newLink.environmentPublicKey));
         // The place the two computers share must still be there: the replaced computer's
         // link can read "on" a moment after its tunnel went and another computer took the place.
         const placeTaken =

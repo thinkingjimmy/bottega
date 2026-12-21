@@ -26,9 +26,9 @@ export const relayBottegaRemoteControlReservations = pgTable(
 );
 
 // "Switch to this computer": `environmentId` takes the place of `replacedEnvironmentId`. The
-// one unconfirmed swap of an account keeps its new computer unusable. `linkedAt` is the
-// `updatedAt` of the link made for it. A confirmed swap stays until `expiresAt`, so a repeated
-// confirmation gets the same answer.
+// one unconfirmed swap of an account keeps its new computer unusable. `linkCredentialId` is the
+// credential that the link made for the swap issued; only a new link replaces it. A confirmed
+// swap stays until `expiresAt`, so a repeated confirmation gets the same answer.
 export const relayBottegaRemoteControlSwaps = pgTable(
   "relay_bottega_remote_control_swaps",
   {
@@ -38,7 +38,7 @@ export const relayBottegaRemoteControlSwaps = pgTable(
     replacedEnvironmentId: varchar("replaced_environment_id", { length: 191 }).notNull(),
     createdAt: varchar("created_at", { length: 64 }).notNull(),
     expiresAt: varchar("expires_at", { length: 64 }).notNull(),
-    linkedAt: varchar("linked_at", { length: 64 }),
+    linkCredentialId: varchar("link_credential_id", { length: 64 }),
     confirmedAt: varchar("confirmed_at", { length: 64 }),
   },
   (table) => [

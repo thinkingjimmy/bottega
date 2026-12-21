@@ -5,7 +5,7 @@ CREATE TABLE "relay_bottega_remote_control_swaps" (
 	"replaced_environment_id" varchar(191) NOT NULL,
 	"created_at" varchar(64) NOT NULL,
 	"expires_at" varchar(64) NOT NULL,
-	"linked_at" varchar(64),
+	"link_credential_id" varchar(64),
 	"confirmed_at" varchar(64)
 );
 --> statement-breakpoint

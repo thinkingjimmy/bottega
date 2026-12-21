@@ -16,6 +16,7 @@ import * as RemoteControlSwaps from "../src/bottega/remoteControlSwaps.ts";
 import * as RemoteControlCleanupQueue from "../src/bottega/remoteControlCleanupQueue.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
 import * as RelayDb from "../src/db.ts";
+import * as EnvironmentCredentials from "../src/environments/EnvironmentCredentials.ts";
 import * as ManagedEndpointProvider from "../src/environments/ManagedEndpointProvider.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
 import * as Story from "../testkit/story/Story.ts";
@@ -1815,6 +1816,101 @@ describe("Switch remote control to this computer", () => {
           Effect.sync(() => expect(linkAtDelete).toEqual([false])),
         ),
         expectMemberWithoutTunnel("B is a member without a tunnel again", user, hostB),
+      );
+    },
+  );
+
+  it.effect(
+    "a preference write on the new computer keeps its link for the swap, and a new credential does not",
+    () => {
+      const story = Story.make({ name: "swap-link-identity", startTime: START });
+      const user = Story.User.ref("user_swap_identity");
+      const hostA = Story.Host.ref("env-swap-identity-a");
+      const hostB = Story.Host.ref("env-swap-identity-b");
+      const dpop = Story.Dpop.ref("swap-identity-client");
+      const swap: SwapRef = { current: null };
+      const newCredential: { current: string | null } = { current: null };
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 1),
+        turnOn(user, hostA),
+        join(user, hostB),
+
+        // B changes a preference between its link and its confirmation. That writes B's link
+        // row, and the link is still the one that was made for the swap.
+        prepare(user, hostB, hostA),
+        remember("B prepares to replace A", swap),
+        linkNewComputer(user, hostB, swap),
+        Story.Host.respondWith(hostB, {}),
+        Story.advance("1 second"),
+        Story.do("B turns its live activities off", (state) =>
+          Effect.asVoid(
+            state.http("POST", `/v1/environments/${hostB.id}/live-activity-preference`, {
+              headers: {
+                authorization: `Bearer ${state.getLinkedHost(hostB).environmentCredential}`,
+                "content-type": "application/json",
+              },
+              body: encodeJson({ cloudUserId: user.userId, liveActivitiesEnabled: false }),
+            }),
+          ),
+        ),
+        expectOk("the preference is written", true),
+        inspect("the write moved the link row", user, hostB, (rows) => {
+          expect(rows.link.liveActivitiesEnabled).toBe(false);
+          expect(rows.link.updatedAt).toBe("2026-08-25T12:00:01.000Z");
+        }),
+        confirm(hostB, idOf(swap)),
+        expectOk("B confirms", true),
+        drainQueue,
+        expectOn("B is on", user, hostB),
+        expectConnectable(user, hostB, dpop),
+        expectMemberWithoutTunnel("A is off", user, hostA),
+
+        // The other way round: A takes B's place, and A is linked again outside the swap
+        // before it confirms. A link issues a new credential, so the link that was made for
+        // the swap is no longer A's link.
+        prepare(user, hostA, hostB),
+        remember("A prepares to replace B", swap),
+        linkNewComputer(user, hostA, swap),
+        Story.do("another link of A replaces its credential", (state) =>
+          state.ctx.run(
+            Effect.gen(function* () {
+              const credentials = yield* EnvironmentCredentials.EnvironmentCredentials;
+              const db = yield* RelayDb.RelayDb;
+              const [linked] = yield* db
+                .select({ key: RelaySchema.relayEnvironmentLinks.environmentPublicKey })
+                .from(RelaySchema.relayEnvironmentLinks)
+                .where(
+                  and(
+                    eq(RelaySchema.relayEnvironmentLinks.userId, user.userId),
+                    eq(RelaySchema.relayEnvironmentLinks.environmentId, hostA.id),
+                  ),
+                );
+              newCredential.current = yield* credentials.create({
+                environmentId: hostA.id,
+                environmentPublicKey: linked!.key,
+              });
+            }),
+          ),
+        ),
+        Story.do("A confirms with the credential of that other link", (state) =>
+          Effect.asVoid(
+            state.http("POST", `/v1/environments/${hostA.id}/remote-control-swap`, {
+              headers: {
+                authorization: `Bearer ${newCredential.current}`,
+                "content-type": "application/json",
+              },
+              body: encodeJson({ cloudUserId: user.userId, requestId: idOf(swap)() }),
+            }),
+          ),
+        ),
+        expectRefused("the confirmation is refused", "remote_control_swap_invalid"),
+        // The confirmed swap of the first half is still kept for its repeated confirmations.
+        expectSwapRows("A's swap is gone", user, 1),
+        drainQueue,
+        expectMemberWithoutTunnel("A is withdrawn", user, hostA),
+        expectOn("B is untouched", user, hostB),
       );
     },
   );

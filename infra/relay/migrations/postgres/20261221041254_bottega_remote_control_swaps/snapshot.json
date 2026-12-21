@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "f8929e2c-5341-4e67-ad31-7ec7ef2190c0",
+  "id": "4a582531-ae81-4917-861b-48d0648b9249",
   "prevIds": ["f6b4b37f-0e24-4274-97a1-d5691aae0d9e"],
   "footprints": [
     {
@@ -170,7 +170,7 @@
       "row": {
         "schema": "public",
         "table": "relay_bottega_remote_control_swaps",
-        "name": "linked_at",
+        "name": "link_credential_id",
         "type": "varchar(64)",
         "typeSchema": null,
         "notNull": false,

@@ -262,7 +262,8 @@ because of a few rules, and each rule is enforced in one place.
   An ordinary turn-off or unlink writes those rows, so it waits: one that
   commits first makes the confirmation refuse, and one that arrives later
   applies after it. The confirmation needs the link that was made for the
-  swap; the swap row remembers that link's `updatedAt`. It also checks the
+  swap; the swap row remembers the credential that link issued, which only a
+  new link replaces. It also checks the
   account's capacity again, because the replaced computer's link can read "on"
   a moment after its tunnel went and another computer took the place.
 - **A withdrawal is one transaction.** It removes the swap and turns the new
