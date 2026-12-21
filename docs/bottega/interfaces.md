@@ -745,31 +745,38 @@ App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样
 
 新增的方法加在 `<repo>/packages/contracts/src/rpc.ts` 的 `WS_METHODS`，处理函数加在 `<repo>/apps/server/src/ws.ts`。类型定义放在新文件 `<repo>/packages/contracts/src/bottega.ts`。
 
-| 方法名                | 输入                                                                  | 输出                                 | 说明                                                                    |
-| --------------------- | --------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
-| `projectDb.query`     | `{ projectId, sql, params, limit, offset, withRecordIdentity? }`      | `{ rows, hasMore, recordIdentity? }` |                                                                         |
-| `projectDb.exec`      | `{ projectId, sql, params, source }`                                  | `{ changes, lastInsertRowid }`       |                                                                         |
-| `projectDb.updateRow` | `{ projectId, table, tableId, key, recordRevision, columns, source }` | `{ status, record?, committed? }`    | 服务端构造参数化条件 `UPDATE`，同事务核验记录身份、字段改型与触发器结果 |
-| `projectDb.migrate`   | `{ projectId, name, sql, tables?, source }`                           | `{ id }`                             | `source` 可为 `agent`、`app:<appId>` 或 `user`                          |
-| `projectDb.tables`    | `{ projectId }`                                                       | 表的数组（含 `tableId`）             |                                                                         |
-| `projectDb.subscribe` | `{ projectId, tables }`                                               | `ProjectDbChanged` 的流              | 流式 RPC                                                                |
-| `apps.list`           | `{ projectId?, baseCatalog? }`                                        | `AppSummary[]`                       | 不给 `projectId` 时返回所有项目的 App 和全局 App                        |
-| `apps.get`            | `{ projectId, appId, embedOrigin? }`                                  | `AppDetail`                          | 包含清单和已签名的入口地址、附件地址前缀                                |
-| `apps.pin`            | `{ projectId, appId, pinned, route? }`                                | `{}`                                 | 固定到 sidebar                                                          |
-| `apps.remove`         | `{ projectId, appId }`                                                | `{}`                                 | 删除工作文件夹和全部版本。不删除数据                                    |
-| `apps.publish`        | `{ projectId, appId }`                                                | `{ version }`                        | 第 3.1 节的发布步骤。不运行检查                                         |
-| `apps.versions`       | `{ projectId, appId }`                                                | `AppVersion[]`                       | 从新到旧                                                                |
-| `apps.restore`        | `{ projectId, appId, snapshotId }`                                    | `{}`                                 | 第 3.1 节的恢复步骤                                                     |
-| `apps.aiCall`         | `{ projectId, appId, name, input }`                                   | `{ result }`                         | 第 11.1 节                                                              |
-| `apps.agentRun`       | `{ projectId, appId, prompt, title }`                                 | `{ threadId }`                       | 第 11.2 节                                                              |
-| `apps.getSettings`    | `{ projectId, appId }`                                                | `AppSettings`                        | 第 11.3 节                                                              |
-| `apps.setSettings`    | `{ projectId, appId, settings }`                                      | `{}`                                 | 第 11.3 节                                                              |
-| `apps.aiLog`          | `{ projectId, appId }`                                                | 最近 50 次 AI 调用的记录             | 第 11.1 节                                                              |
-| `apps.reportError`    | `{ projectId, appId, version?, report, recentCalls? }`                | `{}`                                 | 第 6.5 节。`recentCalls` 最多 20 条。带版本时忽略旧页面的记录           |
-| `apps.errors`         | `{ projectId, appId }`                                                | `{ errors, recentCalls }`            | 第 6.5 节                                                               |
-| `apps.clearErrors`    | `{ projectId, appId }`                                                | `{}`                                 | "忽略"按钮                                                              |
-| `apps.subscribe`      | `{}`                                                                  | App 列表变更的流                     | sidebar 用                                                              |
-| `files.put`           | `{ projectId, name, bytes }`                                          | `{ id, url, type?, size? }`          | 服务端魔数优先嗅探媒体类型并核实字节数                                  |
+| 方法名                                    | 输入                                                                    | 输出                                 | 说明                                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| `projectDb.query`                         | `{ projectId, sql, params, limit, offset, withRecordIdentity? }`        | `{ rows, hasMore, recordIdentity? }` |                                                                         |
+| `projectDb.exec`                          | `{ projectId, sql, params, source }`                                    | `{ changes, lastInsertRowid }`       |                                                                         |
+| `projectDb.updateRow`                     | `{ projectId, table, tableId, key, recordRevision, columns, source }`   | `{ status, record?, committed? }`    | 服务端构造参数化条件 `UPDATE`，同事务核验记录身份、字段改型与触发器结果 |
+| `projectDb.migrate`                       | `{ projectId, name, sql, tables?, source }`                             | `{ id }`                             | `source` 可为 `agent`、`app:<appId>` 或 `user`                          |
+| `projectDb.tables`                        | `{ projectId }`                                                         | 表的数组（含 `tableId`）             |                                                                         |
+| `projectDb.subscribe`                     | `{ projectId, tables }`                                                 | `ProjectDbChanged` 的流              | 流式 RPC                                                                |
+| `apps.list`                               | `{ projectId?, baseCatalog? }`                                          | `AppSummary[]`                       | 不给 `projectId` 时返回所有项目的 App 和全局 App                        |
+| `apps.get`                                | `{ projectId, appId, embedOrigin? }`                                    | `AppDetail`                          | 包含清单和已签名的入口地址、附件地址前缀                                |
+| `apps.pin`                                | `{ projectId, appId, pinned, route? }`                                  | `{}`                                 | 固定到 sidebar                                                          |
+| `apps.remove`                             | `{ projectId, appId }`                                                  | `{}`                                 | 删除工作文件夹和全部版本。不删除数据                                    |
+| `apps.publish`                            | `{ projectId, appId }`                                                  | `{ version }`                        | 第 3.1 节的发布步骤。不运行检查                                         |
+| `apps.versions`                           | `{ projectId, appId }`                                                  | `AppVersion[]`                       | 从新到旧                                                                |
+| `apps.restore`                            | `{ projectId, appId, snapshotId }`                                      | `{}`                                 | 第 3.1 节的恢复步骤                                                     |
+| `apps.aiCall`                             | `{ projectId, appId, name, input }`                                     | `{ result }`                         | 第 11.1 节                                                              |
+| `apps.agentRun`                           | `{ projectId, appId, prompt, title }`                                   | `{ threadId }`                       | 第 11.2 节                                                              |
+| `apps.getSettings`                        | `{ projectId, appId }`                                                  | `AppSettings`                        | 第 11.3 节                                                              |
+| `apps.setSettings`                        | `{ projectId, appId, settings }`                                        | `{}`                                 | 第 11.3 节                                                              |
+| `apps.aiLog`                              | `{ projectId, appId }`                                                  | 最近 50 次 AI 调用的记录             | 第 11.1 节                                                              |
+| `apps.reportError`                        | `{ projectId, appId, version?, report, recentCalls? }`                  | `{}`                                 | 第 6.5 节。`recentCalls` 最多 20 条。带版本时忽略旧页面的记录           |
+| `apps.errors`                             | `{ projectId, appId }`                                                  | `{ errors, recentCalls }`            | 第 6.5 节                                                               |
+| `apps.clearErrors`                        | `{ projectId, appId }`                                                  | `{}`                                 | "忽略"按钮                                                              |
+| `apps.subscribe`                          | `{}`                                                                    | App 列表变更的流                     | sidebar 用                                                              |
+| `files.put`                               | `{ projectId, name, bytes }`                                            | `{ id, url, type?, size? }`          | 服务端魔数优先嗅探媒体类型并核实字节数                                  |
+| `spaceFolders.list`                       | 无                                                                      | `SpaceFolderCatalogSnapshot`         | 列出所有项目文件夹与个人草稿文件夹及其成员关系                          |
+| `spaceFolders.create`                     | `{ projectId?, name, description?, parentId?, defaultDesignSystemId? }` | `SpaceFolderSummary`                 | `projectId` 为 `null` 或省略表示个人草稿文件夹                          |
+| `spaceFolders.update`                     | `{ id, name?, description?, parentId?, defaultDesignSystemId? }`        | `SpaceFolderSummary`                 | 校验同项目边界、防环及 Design System 兼容性                             |
+| `spaceFolders.delete`                     | `{ id }`                                                                | `SpaceFolderDeleteResult`            | 事务内非破坏删除：子文件夹与直属成员上移至父文件夹或顶层                |
+| `spaceFolders.moveItems`                  | `{ items, folderId }`                                                   | `{ folderId, movedCount }`           | 移动 Open Artifact 或 Base 表；`folderId: null` 移回顶层                |
+| `spaceFolders.resolveDefaultDesignSystem` | `{ folderId? }`                                                         | `ResolvedDefaultDesignSystem`        | 按当前文件夹→最近祖先链解析，不设全局或项目级默认                       |
+| `spaceFolders.subscribe`                  | 无                                                                      | `SpaceFolderChanged` 的流            | 文件夹、成员关系与默认 Design System 变更实时通知                       |
 
 ```ts
 type AppSummary = {
@@ -802,21 +809,23 @@ type AppDetail = AppSummary & {
 
 服务端的模块：
 
-| 文件                                                    | 职责                               |
-| ------------------------------------------------------- | ---------------------------------- |
-| `<repo>/apps/server/src/projectDb/ProjectDb.ts`         | 服务接口、项目锁、变更发布         |
-| `<repo>/apps/server/src/projectDb/ConnectionWorker.ts`  | 每个项目一个子进程，4.1 的时间限制 |
-| `<repo>/apps/server/src/projectDb/worker/Connection.ts` | 打开数据库、执行查询和写入         |
-| `<repo>/apps/server/src/projectDb/worker/SqlPolicy.ts`  | 4.3 的 SQL 限制                    |
-| `<repo>/apps/server/src/projectDb/worker/Migrator.ts`   | 4.4 的步骤                         |
-| `<repo>/apps/server/src/projectDb/Changes.ts`           | 4.5 的广播                         |
-| `<repo>/apps/server/src/apps/AppRegistry.ts`            | 读取每个 App 的当前版本，校验清单  |
-| `<repo>/apps/server/src/apps/AppVersions.ts`            | 第 3.1 节的发布、列出、恢复        |
-| `<repo>/apps/server/src/apps/AppAssets.ts`              | 第 7 节的两个路由、注入、CSP       |
-| `<repo>/apps/server/src/apps/ai/AppAi.ts`               | 第 11.1 节                         |
-| `<repo>/apps/server/src/apps/ai/AppAgent.ts`            | 第 11.2 节                         |
-| `<repo>/apps/server/src/apps/AppErrors.ts`              | 第 6.5 节的记录                    |
-| `<repo>/apps/server/src/apps/check/AppCheck.ts`         | 第 9.2 节的检查                    |
+| 文件                                                                | 职责                                                                        |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `<repo>/apps/server/src/projectDb/ProjectDb.ts`                     | 服务接口、项目锁、变更发布                                                  |
+| `<repo>/apps/server/src/projectDb/ConnectionWorker.ts`              | 每个项目一个子进程，4.1 的时间限制                                          |
+| `<repo>/apps/server/src/projectDb/worker/Connection.ts`             | 打开数据库、执行查询和写入                                                  |
+| `<repo>/apps/server/src/projectDb/worker/SqlPolicy.ts`              | 4.3 的 SQL 限制                                                             |
+| `<repo>/apps/server/src/projectDb/worker/Migrator.ts`               | 4.4 的步骤                                                                  |
+| `<repo>/apps/server/src/projectDb/Changes.ts`                       | 4.5 的广播                                                                  |
+| `<repo>/apps/server/src/apps/AppRegistry.ts`                        | 读取每个 App 的当前版本，校验清单                                           |
+| `<repo>/apps/server/src/apps/AppVersions.ts`                        | 第 3.1 节的发布、列出、恢复                                                 |
+| `<repo>/apps/server/src/apps/AppAssets.ts`                          | 第 7 节的两个路由、注入、CSP                                                |
+| `<repo>/apps/server/src/apps/ai/AppAi.ts`                           | 第 11.1 节                                                                  |
+| `<repo>/apps/server/src/apps/ai/AppAgent.ts`                        | 第 11.2 节                                                                  |
+| `<repo>/apps/server/src/apps/AppErrors.ts`                          | 第 6.5 节的记录                                                             |
+| `<repo>/apps/server/src/apps/check/AppCheck.ts`                     | 第 9.2 节的检查                                                             |
+| `<repo>/apps/server/src/bottega/spaceFolders/SpaceFolderService.ts` | Space 文件夹域逻辑、同项目边界、默认 Design System 继承解析与变更流         |
+| `<repo>/apps/server/src/bottega/spaceFolders/SpaceFolderStore.ts`   | 主机 SQLite `bottega_space_folders` / `bottega_space_folder_items` 事务存储 |
 
 ### 8.1 聊天链接预览
 
@@ -830,10 +839,20 @@ type AppDetail = AppSummary & {
 
 `promptStash.save` 按条目 ID 去重。`promptStash.take` 按请求 ID 确认取回或删除。多台电脑同时取回时，只有第一台成功，同一请求断线后可以重试。取回到另一台主机的对话时，客户端先从原主机读取附件，再交给目标对话上传。
 
-### 8.3 项目跨机转移契约、持久化与底层预检
+### 8.3 Space 文件夹与默认 Design System
+
+Space 文件夹保存在主机 SQLite（迁移 `005_SpaceFolders.ts`）的 `bottega_space_folders` 与 `bottega_space_folder_items` 两张表中，按项目隔离（`project_id` 为 `ProjectId` 表示项目内文件夹，`NULL` 表示个人草稿文件夹）。不设 Space 全局默认或项目级默认 Design System，默认 Design System 只保存在文件夹上，按「当前文件夹 → 最近祖先文件夹」解析并跳过已删除或当前工作区不可访问的制品。
+
+成员身份规则：
+
+- `kind = "artifact"` 时，`item_key` 为 `OpenArtifactId`。制品切换归属项目（例如个人草稿被对话认领，或所属对话迁移到其他项目）时，服务端自动清理与新项目不匹配的文件夹成员记录。
+- `kind = "base"` 时，`item_key` 使用 `${encodeURIComponent(projectId)}:${encodeURIComponent(tableId)}`（`tableId` 取自 `_bottega_tables.table_id`，随 `ProjectDb.tables` 与 `base-index.json` 暴露）。重命名、迁移重建和软删除撤销（`trashTable` / `restoreTable`）均保留同一 `table_id`；`DROP TABLE` 或软删除期间新建同名表会获得新的 `table_id`，不会误继承旧成员关系。`spaceFolders.moveItems` 接受 `tableId` 或按 SQLite ASCII 规则（`nameKey`）匹配的 `tableName`。
+- 权限：`spaceFolders.list`、`spaceFolders.resolveDefaultDesignSystem`、`spaceFolders.subscribe` 要求 `orchestration:read`；`spaceFolders.create`、`spaceFolders.update`、`spaceFolders.delete`、`spaceFolders.moveItems` 要求 `orchestration:operate`。
+
+### 8.4 项目跨机转移契约、持久化与底层预检
 
 - **契约与能力位**：`<repo>/packages/contracts/src/bottegaProjectMove.ts`（经 `bottega.ts` 导出）定义首版传输上限（`PROJECT_MOVE_MAX_BYTES = 200 MiB`、`PROJECT_MOVE_CHUNK_BYTES = 8 MiB`、`PROJECT_MOVE_MAX_ENTRIES = 100_000`）、`ProjectMoveId`、`ProjectMovePhase`、`ProjectMoveBlocker`、`ProjectMoveSkippedItem`、`ProjectMoveManifest`（v1）、`SanitizedOpenArtifactRecord`、闭集设置白名单 `ProjectMoveSettingsWhitelist`（仅含 13 项安全项目偏好，严格排除 `defaultRuntimeMode`、`enableAgentBrowserAccess`、`enableAgentDeviceAccess`、模型选择、`providerInstances`、`mcpServers`、`disabledSkills`、`defaultAutoPull` 与 `defaultProjectScripts`）、`ProjectMoveCapabilitiesResult`、`ProjectMovePreflightResult`（含 `sameRepositoryOnTarget`）、`ProjectMoveStatus`、`MovedOutProjectNotice`、`ProjectMoveOriginMapping` 及错误类型（`ProjectMoveError`、`ProjectMovedOutError`、`ProjectMoveInProgressError`）。`ExecutionEnvironmentCapabilities.projectMove` 为可选布尔能力位，仅在服务端转移路由就绪后广播为 `true`。
-- **宿主持久化（`005_ProjectMove.ts`）**：登记在 `bottega_host_migrations` 序号 5，创建 4 张 `WITHOUT ROWID` 表：`bottega_project_move_outgoing`（以 `project_id` 为主键保证单项目互斥）、`bottega_project_move_moved_out`（附 `idx_bottega_project_move_moved_out_root` 索引）、`bottega_project_move_incoming`（接收账本与终止墓碑）和 `bottega_project_move_origin`（按 `(source_environment_id, source_project_id)` 唯一映射）。
+- **宿主持久化（`006_ProjectMove.ts`）**：登记在 `bottega_host_migrations` 序号 6，创建 4 张 `WITHOUT ROWID` 表：`bottega_project_move_outgoing`（以 `project_id` 为主键保证单项目互斥）、`bottega_project_move_moved_out`（附 `idx_bottega_project_move_moved_out_root` 索引）、`bottega_project_move_incoming`（接收账本与终止墓碑）和 `bottega_project_move_origin`（按 `(source_environment_id, source_project_id)` 唯一映射）。
 - **只读缺库预检与 Git 探测**：`<repo>/apps/server/src/bottega/projectMove/preflightDb.ts` 仅使用 `lstat` 与 `O_RDONLY | O_NOFOLLOW` 判定 `has_db`、`blank_never_used_base` 或 `blocked_missing_db`（缺失 `data.db` 时，只要存在侧文件、非空或损坏的 `base-index.json`、`migrations/*.sql` 或非空 `backups/` 即拦停并列出残留路径，全程绝不打开或创建 SQLite）。`<repo>/apps/server/src/bottega/projectMove/gitAvailability.ts` 以 `LC_ALL=C git --version` 探测 `probeGitAvailable()`，统一识别 `ENOENT` 与 macOS Apple Git 桩（`isUnavailableAppleGit`）。
 
 ## 9. MCP 工具
@@ -931,6 +950,17 @@ data to files. Call bottega_base_list_tables first and reuse a table when its de
 ```
 
 Bottega 通过 MCP `initialize.instructions` 或 `server/discover.instructions` 向有 Base 工具访问权限的对话提供说明。Pi 的 MCP 桥把收到的说明附到 system prompt。脚本化 ACP 验收检查了说明和直出的五个工具。Claude Code、Codex 和 ACP 真人模型的采纳效果仍待验证。验收时在不带 skill 的对话里发送"帮我记一笔账：午饭 35 元"，确认模型调用 `bottega_base_*` 并把记录存进数据库。
+
+### 9.4 `space-folders` 工具集
+
+`bottega_space_folders` 保持按需发现（deferred，不加入常驻直出工具列表），以单工具多动作方式提供 `list`、`create`、`update`、`delete`、`move_item`、`set_default_design_system`、`resolve_default_design_system`。
+
+安全与隔离规则：
+
+- 所有动作严格限定在调用对话所属的 `caller.projectId` 内：`create` 始终写入 `caller.projectId`，`list` 仅返回本项目的文件夹、对当前工作区可见的制品、当前存活的 Base 表（含 `tableId` 与当前表名）以及可用的 Design System（含本项目工作区与无主的个人 Space 草稿 Design System），绝不泄露其他项目或个人草稿文件夹。
+- 任何写动作在 `plan` 模式下返回 `capability_denied`。
+- 跨工作区或不可访问的 `defaultDesignSystemId` 在 `list` 和 `update` 返回值中脱敏为 `null`，并在 `resolve_default_design_system` 中跳过。
+- `bottega_open_artifact` 在 `quickstart`（针对 `design` / `slides`）与新建 `publish` 时接受可选 `folder_id`（转发给 daemon 前剥离）：`quickstart` 返回当前工作区可访问的 `default_design_system`；`publish` 在 `plan` 模式或更新已有 `url` 时拒绝 `folder_id`，并在制品创建后若目标文件夹已消失则保留已建制品、发出库变更通知并返回告警。
 
 ## 10. Base
 
@@ -1292,7 +1322,7 @@ T3 已有的 `skill` 类型是对 provider 自己的 skill 的引用，不携带
 | daemon → 适配器 | `host.open`                         | 在该对话的浏览器面板里打开给出的地址                                                     |
 | daemon → 适配器 | `wake.deliver`                      | 把本人反馈送入制品所属对话，把后台任务结果送入发起对话。空闲时开始新的一轮，运行中时排队 |
 
-适配器在 daemon 数据目录的 `harnesses/` 里写入 `bottega.json`，并用 daemon 的本地令牌完成握手。MCP 工具以 `bottega_open_artifact`、`bottega_open_artifact_data` 和 `bottega_open_artifact_comments` 注册。工具使用调用它的对话的工作目录。独立 Git 工作树中的对话在该工作树内生成设计和读取上传素材。
+适配器在 daemon 数据目录的 `harnesses/` 里写入 `bottega.json`，并用 daemon 的本地令牌完成握手。MCP 工具以 `bottega_open_artifact`、`bottega_open_artifact_data` 和 `bottega_open_artifact_comments` 注册。工具使用调用它的对话的工作目录。独立 Git 工作树中的对话在该工作树内生成设计和读取上传素材。位于 `<baseDir>/space-artifacts/` 下且无主的个人 Space 草稿 Design System 允许受管工作区对话只读访问（`Artifact.read`、`ArtifactData` 只读动作与 `systemSource`），禁止写入、删除及符号链接越界读取。`openArtifacts.create` 支持可选 `folderId` 与 `designSystemId`，在未显式指定且未选择 `style: "none"` 或 `designSystemId: null` 时，为 `design` / `slides` 自动按目标项目工作区权限解析文件夹继承的默认 Design System。
 
 `host.open` 向受管 daemon 核对制品的 ID、所有者对话和实际类型，再把 ID 和类型保存到卡片。早期卡片可以在重新核对归属后打开。侧边对话的卡片通过 `preview.open` 同时提供卡片所在对话和父面板对话，父面板持有预览，评论回到原对话。
 

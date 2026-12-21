@@ -1,6 +1,6 @@
 /**
- * [INPUT]: ProjectStore, project folders, SQLite workers, change subscriptions, and the Base card writer.
- * [OUTPUT]: ProjectDb serves SQL, table pins, lock-protected VACUUM INTO snapshots, and subscriptions, and records tables created by agents.
+ * [INPUT]: ProjectStore, project folders, SQLite workers, change subscriptions, SpaceFolderService (optional), and the Base card writer.
+ * [OUTPUT]: ProjectDb serves SQL, table pins, lock-protected VACUUM INTO snapshots, subscriptions, and Space folder Base catalog lookup, and records tables created by agents.
  * [POS]: Owns the project database service, its per-project lock, the idle close of each unwatched project's subprocess, and change publishing. RPC and MCP use the same service. SQL runs in ConnectionWorker subprocesses.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import {
   ProjectDbError,
+  SpaceFolderError,
   baseTableRoute,
   type ProjectDbChanged,
   type ProjectDbCreateBlankTableInput,
@@ -48,6 +49,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { inspectAttachment } from "../apps/AppFiles.ts";
+import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { ProjectCloneTracker } from "../project/ProjectCloneTracker.ts";
 import * as Changes from "./Changes.ts";
@@ -86,6 +88,7 @@ interface ProjectDbOptions {
   readonly idleLimit?: number | undefined;
   readonly workers?: ReturnType<typeof makeConnectionWorkers>;
   readonly recordBaseTableCards?: RecordBaseTableCards;
+  readonly spaceFolders?: SpaceFolderService["Service"] | undefined;
 }
 
 export class ProjectDb extends Context.Service<
@@ -214,8 +217,11 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     idleLimit = 5 * 60_000,
     workers = makeConnectionWorkers(),
     recordBaseTableCards,
+    spaceFolders: explicitSpaceFolders,
   }: ProjectDbOptions = {},
 ) {
+  const spaceFolders =
+    explicitSpaceFolders ?? Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
   const limits = { ...defaultTimeLimits, ...timeLimits };
   const lock = yield* KeyedLock.make<string>();
   const connections = new Map<string, { projectId: ProjectId; connection: ConnectionWorker }>();
@@ -463,6 +469,35 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     };
   });
 
+  const tables = Effect.fn("ProjectDb.tables")(({ projectId }: ProjectDbTablesInput) =>
+    withProject(projectId, (connection, root) =>
+      Effect.tryPromise({
+        try: () => connection.call("tables", null, limits.tables),
+        catch: dbError,
+      }).pipe(Effect.tap(() => refreshIndex(root, connection))),
+    ),
+  );
+
+  if (spaceFolders !== undefined) {
+    yield* spaceFolders.registerBaseTableCatalogLookup((projectId) =>
+      tables({ projectId }).pipe(
+        Effect.map((entries) =>
+          entries.flatMap((entry) =>
+            entry.tableId ? [{ tableId: entry.tableId, name: entry.name }] : [],
+          ),
+        ),
+        Effect.mapError(
+          (error) =>
+            new SpaceFolderError({
+              code: error.code === "invalid_request" ? "invalid_request" : "unavailable",
+              message: error.message,
+            }),
+        ),
+      ),
+    );
+    yield* Effect.addFinalizer(() => spaceFolders.registerBaseTableCatalogLookup(null));
+  }
+
   return ProjectDb.of({
     query: Effect.fn("ProjectDb.query")(({ projectId, ...input }: ProjectDbQueryInput) =>
       checkSize(input.sql, input.params).pipe(
@@ -510,14 +545,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
         applyMigration(connection, root, input, limits.migrate),
       ),
     ),
-    tables: Effect.fn("ProjectDb.tables")(({ projectId }: ProjectDbTablesInput) =>
-      withProject(projectId, (connection, root) =>
-        Effect.tryPromise({
-          try: () => connection.call("tables", null, limits.tables),
-          catch: dbError,
-        }).pipe(Effect.tap(() => refreshIndex(root, connection))),
-      ),
-    ),
+    tables,
     createBlankTable: Effect.fn("ProjectDb.createBlankTable")(function* ({
       projectId,
       name: rawName,

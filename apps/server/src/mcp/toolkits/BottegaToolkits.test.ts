@@ -11,6 +11,7 @@ import {
   BOTTEGA_APP_TOOLS as app,
   BOTTEGA_BASE_TOOLS as base,
   BOTTEGA_OPEN_ARTIFACT_TOOLS as artifact,
+  BOTTEGA_SPACE_FOLDERS_TOOLS as spaceFoldersTools,
   BOTTEGA_UI_REVIEW_TOOLS as uiReview,
   EnvironmentId,
   ThreadId,
@@ -20,6 +21,7 @@ import * as Layer from "effect/Layer";
 import { McpSchema, McpServer } from "effect/ai";
 import { AppRegistry } from "../../apps/AppRegistry.ts";
 import { AppCheck } from "../../apps/check/AppCheck.ts";
+import { SpaceFolderService } from "../../bottega/spaceFolders/SpaceFolderService.ts";
 import { UiReviewService } from "../../bottega/uiReview/UiReviewService.ts";
 import { OpenArtifact } from "../../openArtifact/Adapter.ts";
 import { ThreadManagementService } from "../../orchestration-v2/ThreadManagementService.ts";
@@ -34,6 +36,8 @@ import * as BaseHandlers from "./base/handlers.ts";
 import { BaseToolkit } from "./base/tools.ts";
 import * as ArtifactHandlers from "./openArtifact/handlers.ts";
 import { OpenArtifactToolkit } from "./openArtifact/tools.ts";
+import * as SpaceFoldersHandlers from "./spaceFolders/handlers.ts";
+import { SpaceFoldersToolkit } from "./spaceFolders/tools.ts";
 import * as UiReviewHandlers from "./uiReview/handlers.ts";
 import { UiReviewToolkit } from "./uiReview/tools.ts";
 
@@ -58,6 +62,7 @@ const layer = Layer.mergeAll(
   toolkitRegistration(AppToolkit, AppHandlers.layer),
   toolkitRegistration(OpenArtifactToolkit, ArtifactHandlers.layer),
   toolkitRegistration(UiReviewToolkit, UiReviewHandlers.layer),
+  toolkitRegistration(SpaceFoldersToolkit, SpaceFoldersHandlers.layer),
 ).pipe(
   Layer.provideMerge(layerInProcessMcpServer),
   Layer.provide(NodeCrypto.layer),
@@ -144,6 +149,30 @@ const layer = Layer.mergeAll(
       }),
       Layer.mock(OpenArtifact)({
         call: (owner, tool) => Effect.succeed({ owner, tool }),
+        listAuthorizedArtifactsForThread: () => Effect.succeed([]),
+        listReadablePersonalDraftDesignSystems: () => Effect.succeed([]),
+        isArtifactAuthorizedForThread: () => Effect.succeed(true),
+        isDesignSystemInfoAuthorizedForThread: () => Effect.succeed(true),
+      }),
+      Layer.mock(SpaceFolderService)({
+        list: () =>
+          Effect.succeed({
+            folders: [],
+            memberships: [],
+          }),
+        listProjectBaseTables: () => Effect.succeed([]),
+        getFolder: (id) =>
+          Effect.succeed({
+            id,
+            projectId: thread.projectId,
+            name: "Brand Assets",
+            description: null,
+            parentId: null,
+            defaultDesignSystemId: null,
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+          }),
+        resolveDefaultDesignSystemDetailed: () => Effect.succeed(null),
       }),
     ),
   ),
@@ -348,6 +377,18 @@ const cases = [
     valid: { inputPath: ".bottega/ui-reviews/demo/spec.json" },
     result: { id: "checkout-review", screenshots: 2 },
     invalid: { inputPath: "" },
+  },
+  {
+    name: spaceFoldersTools.folders,
+    valid: { action: "list" },
+    result: { folders: [], memberships: [], baseTables: [], availableDesignSystems: [] },
+    invalid: { action: "unknown_action" },
+  },
+  {
+    name: spaceFoldersTools.folders,
+    valid: { action: "resolve_default_design_system", folder_id: "sfld_brand001" },
+    result: { default_design_system: null },
+    invalid: { action: "resolve_default_design_system", folder_id: "not-a-folder-id" },
   },
 ];
 

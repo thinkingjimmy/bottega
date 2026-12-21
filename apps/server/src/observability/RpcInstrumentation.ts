@@ -252,6 +252,14 @@ const RPC_AGGREGATES = {
   [WS_METHODS.openArtifactsSetToolbar]: "openArtifacts",
   [WS_METHODS.openArtifactsResolveChat]: "openArtifacts",
   [WS_METHODS.openArtifactsSubscribe]: "openArtifacts",
+  // bottega: Group Space folder operations separately from Open Artifact and project database traffic.
+  [WS_METHODS.spaceFoldersList]: "spaceFolders",
+  [WS_METHODS.spaceFoldersCreate]: "spaceFolders",
+  [WS_METHODS.spaceFoldersUpdate]: "spaceFolders",
+  [WS_METHODS.spaceFoldersDelete]: "spaceFolders",
+  [WS_METHODS.spaceFoldersMoveItems]: "spaceFolders",
+  [WS_METHODS.spaceFoldersResolveDefaultDesignSystem]: "spaceFolders",
+  [WS_METHODS.spaceFoldersSubscribe]: "spaceFolders",
   // bottega: Group App runtime traffic separately from project database traffic.
   [WS_METHODS.appsList]: "apps",
   [WS_METHODS.appsGet]: "apps",

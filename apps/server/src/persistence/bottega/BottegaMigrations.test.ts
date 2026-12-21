@@ -20,7 +20,7 @@ import { SERVICE_LAUNCHER_PROTOCOL } from "../../cloud/serviceProtocol.ts";
 import { BUILD_MIGRATION_HEAD, databaseMigrationHead } from "../databaseMigrationHead.ts";
 import { hasPendingMigrations, migrationManifest, runMigrations } from "../Migrations.ts";
 import AppAiCalls from "./001_AppAiCalls.ts";
-import ProjectMove from "./005_ProjectMove.ts";
+import ProjectMove from "./006_ProjectMove.ts";
 import { BOTTEGA_LEDGER, bottegaMigrationManifest } from "./BottegaMigrations.ts";
 
 // The last upstream migration that existed when Bottega recorded its own one as 103.
@@ -80,20 +80,50 @@ const databaseWithoutAgentFeedback = Effect.gen(function* () {
 describe("Bottega migrations", () => {
   it.effect("a new database keeps the two sequences in their own ledgers", () =>
     Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();
 
       assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
       assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
       assert.isTrue(yield* tableExists("bottega_app_ai_calls"));
+      assert.isTrue(yield* tableExists("bottega_space_folders"));
+      assert.isTrue(yield* tableExists("bottega_space_folder_items"));
+      assert.isFalse(yield* tableExists("bottega_space_settings"));
       assert.isTrue(yield* tableExists("bottega_project_move_outgoing"));
       assert.isTrue(yield* tableExists("bottega_project_move_moved_out"));
       assert.isTrue(yield* tableExists("bottega_project_move_incoming"));
       assert.isTrue(yield* tableExists("bottega_project_move_origin"));
       assert.isFalse(yield* hasPendingMigrations());
+
+      // Verify project-scoped Space folders tables and CHECK constraint on item_kind.
+      yield* sql`PRAGMA foreign_keys = ON`;
+      yield* sql`
+        INSERT INTO bottega_space_folders (id, project_id, name, description, parent_id, default_design_system_id, created_at, updated_at)
+        VALUES ('sfld_brand01', 'proj-1', 'Brand Assets', 'Logos and tokens', NULL, NULL, '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')
+      `;
+      yield* sql`
+        INSERT INTO bottega_space_folders (id, project_id, name, description, parent_id, default_design_system_id, created_at, updated_at)
+        VALUES ('sfld_personal01', NULL, 'Personal Ideas', NULL, NULL, NULL, '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')
+      `;
+      yield* sql`
+        INSERT INTO bottega_space_folder_items (item_kind, item_key, folder_id, moved_at)
+        VALUES ('artifact', 'art_0123456789', 'sfld_brand01', '2026-12-21T00:00:00.000Z')
+      `;
+      yield* sql`
+        INSERT INTO bottega_space_folder_items (item_kind, item_key, folder_id, moved_at)
+        VALUES ('base', 'proj-1:expenses', 'sfld_brand01', '2026-12-21T00:00:00.000Z')
+      `;
+      const invalidKind = yield* Effect.exit(
+        sql`
+          INSERT INTO bottega_space_folder_items (item_kind, item_key, folder_id, moved_at)
+          VALUES ('app', 'proj-1:tracker', 'sfld_brand01', '2026-12-21T00:00:00.000Z')
+        `,
+      );
+      assert.strictEqual(invalidKind._tag, "Failure");
     }).pipe(memory),
   );
 
-  it.effect("005_ProjectMove enforces lease, moved-out, incoming, and origin constraints", () =>
+  it.effect("006_ProjectMove enforces lease, moved-out, incoming, and origin constraints", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The Bottega migration runner of the host state database.
  * [OUTPUT]: Host persistence tables and indexes for project move leases, moved-out archives, incoming transfers, and origin mappings.
- * [POS]: Migration 005 in Bottega's independent host migration ledger (`bottega_host_migrations`).
+ * [POS]: Migration 006 in Bottega's independent host migration ledger (`bottega_host_migrations`).
  * [PROTOCOL]: Update this header when making changes.
  */
 

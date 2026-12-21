@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Open Artifact daemon HTTP responses, Bottega projects and threads, and optional AssetSigner.
- * [OUTPUT]: Typed daemon library calls, project/thread resolution, signed revision-specific thumbnail URLs, and Space summary mapping.
+ * [OUTPUT]: Typed daemon library calls, project/thread resolution, workspace and personal draft path checks, signed revision-specific thumbnail URLs, and Space summary mapping.
  * [POS]: Bridges the private Open Artifact daemon's library API with Bottega's Space and sidebar contracts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -262,6 +262,23 @@ export async function isArtifactPathAuthorized(input: {
   }
 
   return true;
+}
+
+export async function isPersonalSpaceDraftPath(input: {
+  readonly artifactRoot: string;
+  readonly spaceArtifactsDir: string;
+}): Promise<boolean> {
+  let realRoot: string;
+  let realDraftsDir: string;
+  try {
+    [realRoot, realDraftsDir] = await Promise.all([
+      NodeFSP.realpath(input.artifactRoot),
+      NodeFSP.realpath(input.spaceArtifactsDir),
+    ]);
+  } catch {
+    return false;
+  }
+  return realRoot !== realDraftsDir && isInsideRoot(realRoot, realDraftsDir);
 }
 
 export function matchProjectForArtifact(
