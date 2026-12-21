@@ -32,6 +32,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 // bottega: Portal Multi-column side-chat header actions beside the card title.
 import { SideChatCardTitleAction } from "~/bottega/panel/PreviewControlMenu";
+// bottega: Bind embedded group-peer ChatView tool-diff and shell-command actions to the peer thread's own checkout.
+import { useGroupPeerParentPanel } from "~/bottega/panel/multiColumnTargetSurface";
 import { useClosedViewStore } from "../../closedViewStore";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { ComposerHandleContext } from "../../composerHandleContext";
@@ -156,14 +158,21 @@ export default function SideThreadPane(props: {
   const { threadId } = surface;
   const gt = useGT();
   const m = useMessages();
-  const threadRef = scopeThreadRef(parentRef.environmentId, threadId);
+  // bottega: Support peer threads from another connected environment in Multi-column thread groups.
+  const targetEnvironmentId = surface.environmentId ?? parentRef.environmentId;
+  const threadRef = scopeThreadRef(targetEnvironmentId, threadId);
   const poppedOut = useThreadPopout(threadRef) !== undefined;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the parent panel as host in the panel store, and closes this side chat's find with its pane
   useEffect(() => {
     // A popped-out thread is not shown here, so its panel actions stay its own.
     if (poppedOut) return;
-    const ref = scopeThreadRef(parentRef.environmentId, threadId);
-    const unhost = hostRightPanel(ref, parentRef);
+    const ref = scopeThreadRef(targetEnvironmentId, threadId);
+    // bottega: Preserve peer checkout ownership for files/diffs opened from embedded group peer chats.
+    const unhost = hostRightPanel(
+      ref,
+      parentRef,
+      surface.groupPeer ? { preserveGuestCheckout: true } : undefined,
+    );
     return () => {
       unhost();
       // Crossing the sheet breakpoint remounts the pane in the same commit, which re-hosts it.
@@ -171,14 +180,15 @@ export default function SideThreadPane(props: {
         if (rightPanelHostRef(ref) === ref) closeThreadFindIn(scopedThreadKey(ref));
       });
     };
-  }, [parentRef, poppedOut, threadId]);
+  }, [parentRef, poppedOut, surface.groupPeer, targetEnvironmentId, threadId]);
+  // bottega: Support cross-environment group peers via targetEnvironmentId and peer-bound checkout callbacks.
   const shell = useQuietThreadShell(threadRef);
   const bootstrapComplete = isThreadRouteSnapshotAuthoritative(
-    useEnvironmentShellStatus(parentRef.environmentId),
+    useEnvironmentShellStatus(targetEnvironmentId),
   );
   // The shell can leave an idle subagent out, so its own detail says whether it still exists.
   const unlistedDetail = useEnvironmentThread(
-    shell === null ? parentRef.environmentId : null,
+    shell === null ? targetEnvironmentId : null,
     shell === null ? threadId : null,
   );
   useOpenThreadFamily(threadRef, bootstrapComplete && shell === null);
@@ -195,22 +205,32 @@ export default function SideThreadPane(props: {
     unlistedDetail.error,
   );
   const projection = useQuietThreadProjection(threadRef)?.projection;
-  const providers = useEnvironmentProviders().get(parentRef.environmentId);
+  const providers = useEnvironmentProviders().get(targetEnvironmentId);
   const thread = shell ?? projection?.thread ?? null;
   // `EnvironmentThreadShell` omits `creationSource`; read the underlying wire shell or projection thread.
   const threadMeta = shell?.source ?? projection?.thread ?? null;
   const ownerParentId = thread?.lineage.parentThreadId ?? null;
   const ownerParentRef =
     ownerParentId !== null && ownerParentId !== threadId
-      ? scopeThreadRef(parentRef.environmentId, ownerParentId)
+      ? scopeThreadRef(targetEnvironmentId, ownerParentId)
       : parentRef;
   const ownerParentProjection = useQuietThreadProjection(ownerParentRef)?.projection;
+  // bottega: Peer threads in a Multi-column thread group own their card header and skip SubagentPaneHeader.
+  const isGroupPeer =
+    surface.groupPeer === true || (threadMeta !== null && sideThreadKindOf(threadMeta) === null);
+  // bottega: Bind group-peer diff and shell operations to the peer's own environment, project, and checkout.
+  const effectiveParentPanel = useGroupPeerParentPanel({
+    parentRef,
+    threadRef,
+    isGroupPeer,
+    fallbackParentPanel: props.parentPanel,
+  });
   // A tab opens for side chats and subagents only, so an unloaded one is still one of them.
   const kind = sideThreadKindOf(threadMeta) ?? "subagent";
-  const isSideChat = kind === "side-chat";
-  const canOperate = useEnvironmentScope(parentRef.environmentId, AuthOrchestrationOperateScope);
+  const isSideChat = !isGroupPeer && kind === "side-chat";
+  const canOperate = useEnvironmentScope(targetEnvironmentId, AuthOrchestrationOperateScope);
   const canOperateWorkflow = useAtomValue(
-    orchestrationEnvironment.stopWorkflow.permissionAtom(parentRef.environmentId),
+    orchestrationEnvironment.stopWorkflow.permissionAtom(targetEnvironmentId),
   );
   const deleteThread = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
   const interruptTurn = useAtomCommand(threadEnvironment.interruptTurn, { reportFailure: false });
@@ -362,7 +382,7 @@ export default function SideThreadPane(props: {
         !props.cardEmbedded && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
       )}
     >
-      {isSideChat && props.cardEmbedded ? (
+      {isGroupPeer && props.cardEmbedded ? null : isSideChat && props.cardEmbedded ? (
         // bottega: In Multi-column cards, place Add to chat beside the card title and hide the delete button.
         <SideChatCardTitleAction canAddToChat={canAddToChat} onAddToChat={addToChat} />
       ) : isSideChat ? (
@@ -498,11 +518,12 @@ export default function SideThreadPane(props: {
       ) : (
         <BackgroundThreadContext value>
           <ComposerHandleContext value={null}>
+            {/* bottega: Mount peer ChatView against targetEnvironmentId with peer-bound checkout actions. */}
             <ChatView
-              environmentId={parentRef.environmentId}
+              environmentId={targetEnvironmentId}
               threadId={threadId}
               routeKind="server"
-              embedded={props.parentPanel}
+              embedded={effectiveParentPanel}
             />
           </ComposerHandleContext>
         </BackgroundThreadContext>

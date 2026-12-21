@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Les commandes du terminal peuvent lire ou modifier des fichiers selon les autorisations du compte serveur.",
   "004c41aff9c97873": "Exécutions",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Dossier du projet principal",
   "00599d4c3d46849e": "Rechercher dans le fichier",
   "005ac9d13408140f": [
     "Continuez avec ChatGPT pour utiliser le Codex intégré de Bottega, ou lancez l’installateur officiel sur ",
@@ -505,6 +506,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Groupes",
   "0521142bfed308ba": [
     "Le point de terminaison distant de l’environnement ",
     ["url"],
@@ -1552,6 +1554,7 @@
   "10365074973908d6": "Échec de la saisie vocale",
   "10380e725279d57a": "Vérification du téléchargement",
   "104218af94c13aa3": [["computer"], " est hors ligne"],
+  "10445104862b4cda": ["En cours (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "L’ouverture de liens n’est pas disponible.",
   "105506af8603c729": "La connexion au compte n’est pas disponible ici.",
   "105692901fd804b5": "L'API du presse-papiers est indisponible lors de la copie du SHA du commit.",
@@ -1650,6 +1653,7 @@
   "116978c1acb7c03c": "Police du code",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Donnez cette URL à un agent hébergé, comme ChatGPT : ", ["url"]],
+  "11808094777900f8": "Rouvrir le groupe",
   "1182b54562fdf722": [
     "Aucun éditeur disponible ne peut ouvrir ",
     ["targetPath"],
@@ -1779,6 +1783,7 @@
   "1319c18e1326713e": "Connectez-vous directement avec une clé API.",
   "131a84c2305cb464": ["Toujours actif sur : ", ["computers"], "."],
   "131f2af2717d2232": "Expression régulière non valide",
+  "131f58ec6cb471d1": ["Autres fils (", ["count"], ")"],
   "1327f20ad8a52cb1": "Valeur par défaut du fournisseur",
   "132cfb95901ed257": "Impossible de transcrire cet enregistrement.",
   "132e8b3bf51eaaf2": "Valeur par défaut de la config SSH",
@@ -3876,6 +3881,7 @@
     ["action"],
     " » s’est terminée sans résultat final."
   ],
+  "27d2e730321e3af4": ["Rouvrir ", ["title"]],
   "27e2c59b9e59f246": "Cette connexion ne peut pas importer de projets ni d’historique de fils.",
   "27e7ad8e58037a82": "La passerelle MCP est désactivée, vous ne pouvez donc pas vous connecter ici.",
   "27eaed50af3b806b": "Cette connexion ne peut pas modifier les paramètres de l’environnement.",
@@ -5579,6 +5585,7 @@
   "38bddb27443e301f": "Aperçu limité : ce document Word contient des chemins d’archive non pris en charge.",
   "38c1697744ef934b": "Saisir manuellement",
   "38cbf60286c00f12": "Cette app a été mise à jour",
+  "38cff4f1fa314e4a": "Restaurer",
   "38d3b175ee996092": "Utilisation du compte depuis Cursor",
   "38d4d47cd607fbd1": "Bottega va redémarrer le backend WSL sur la nouvelle distribution. Les sessions encore en cours sur la distribution actuelle seront interrompues.",
   "38d6f9a6c39ef905": "En attente",
@@ -5957,6 +5964,7 @@
   "3b7f35692d960ae2": "Non pris en charge",
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "3b890173a6021412": "Mettez à jour le serveur de cet environnement pour réordonner les fils actifs.",
+  "3b8c9d6756882875": "Dans la barre latérale Dossiers de projet, placer les groupes de fils multi-projets dans le dossier de leur projet principal.",
   "3b8cc10f6d501f5b": "Échec du clonage",
   "3b91d2c532294f88": "Utiliser le checkout du projet",
   "3b920b9d4a91546f": "Expirée",
@@ -6195,6 +6203,7 @@
   "3dade534f028d632": "Impossible de lire le chemin du runtime",
   "3db2fe8775c0c11c": "La session de l’environnement a été révoquée.",
   "3db84e4b31c6c2bb": "Prêt",
+  "3db8b22d75420338": "Section Groupes en haut",
   "3dbc99316ad469fa": "La pull request n’est pas disponible dans cet environnement.",
   "3dc32bdc83646cfd": "Impossible de lire cet hôte.",
   "3dc5298b137a9434": [
@@ -6641,6 +6650,7 @@
   "41997756eb5309f0": "Options du diff",
   "419f0d628cf40808": "Branche",
   "41a2829acf1b4b06": ["Depuis ", ["source"]],
+  "41a56c46e2dd681d": "Désépingler le groupe",
   "41ac21fdaa637d6d": "L’annotation a été conservée sans la capture d’écran.",
   "41b6d988e2415a3f": "Aperçu limité au premier Mo. Enregistrez le fichier pour le lire en entier.",
   "41c978af6006ea19": "Plus d’agents dans l’ACP Registry",
@@ -8631,6 +8641,7 @@
   "539e8eba01e1978b": "Réinitialiser le modèle de génération de texte à la valeur par défaut",
   "53a7e2c8c19a08f3": "Supprimer",
   "53aa3165c34a2082": "Copier la commande",
+  "53ae11ac35051433": ["+", ["count"], " de plus"],
   "53ae361d4ac01e63": "Ouvre les fichiers développés ou réduits à l’ouverture des diffs ou de l’onglet Code d’une pull request.",
   "53b4624b67231aaf": "L’aperçu n’est disponible que dans l’app desktop Bottega.",
   "53bacacd1fa6358a": "Connectez-vous à Antigravity dans les paramètres des fournisseurs avant d’envoyer.",
@@ -8938,6 +8949,7 @@
   "56c556d2f7d7c682": "Connectez-vous sur l’autre ordinateur",
   "56ca2955e2fedab7": [["device"], " a déconnecté cet ordinateur"],
   "56d3f4a265db57b9": "Actualisation…",
+  "56e278bd33a44b00": "Groupes multi-projets",
   "56e37d3423dd9ed7": [
     "Créer la ref « ",
     {
@@ -9010,6 +9022,7 @@
   "578398896f46bdc1": "Couleur du thème",
   "5785fd3d7b2b3e8d": "Coût par jour et par fournisseur",
   "578735bb1c0efe74": "La saisie vocale est prête",
+  "57886ae9c159ba86": "Requiert votre attention",
   "5788fa069068d1f3": "Sélectionnez Sign in pour ce serveur dans Settings → MCP.",
   "578d93cf12c118e9": "Saisissez une durée positive.",
   "5792186af998d39a": [
@@ -9686,6 +9699,7 @@
   "5ef0f0c490befdec": ["Refusé · ", ["label"]],
   "5efa21c55ba2ac54": "Cette connexion peut créer des liens d’accès, mais ne peut pas voir les clients autorisés.",
   "5efc72c86adec3f5": "Cette connexion ne peut pas contrôler les terminaux.",
+  "5f014d7bc67f460f": ["Requiert votre attention (", ["count"], ")"],
   "5f029a6440de2840": "Éléments associés indisponibles",
   "5f1018e6ac1d0b37": "Fichiers…",
   "5f1711481437fd76": "Cette image contient trop de métadonnées.",
@@ -11438,6 +11452,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Enregistrer",
   "6e884c1f8bd20472": "Mot",
+  "6e8a03b314b28718": "Clore le groupe",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Chargement des environnements…",
   "6e9c8c936d00accd": "Demande d’autorisation",
@@ -12287,6 +12302,7 @@
     ["environment"],
     "."
   ],
+  "77286e4af874377e": ["Masquer ", ["title"]],
   "77291fccf028a520": "Leurs dépôts git distants",
   "772c8a1e8bbce185": [
     "code de sortie ",
@@ -12723,6 +12739,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Reporter le groupe",
   "7a61b2730cab41ba": "Voir toutes les revues dans les détails",
   "7a679c7892b828b7": "Impossible de copier le rapport d’erreur dans le presse-papiers.",
   "7a6c6ecad7f35995": "Contrôlés par cet ordinateur",
@@ -15423,6 +15440,7 @@
   "965d8ab76e022c91": "Passer en vue liste",
   "965f8441ae89f0ab": ["Commande de mise à jour de ", ["provider"], " copiée"],
   "9664d6196205ab00": "exposer backend distant appairage machine locale interfaces hôte redémarrer",
+  "966982d8fc5c3171": "Dans la barre latérale Dossiers de projet, afficher les groupes de fils multi-projets dans une section Groupes au-dessus des dossiers de projet.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Nettoyage",
   "96779bfcd5c272b8": "Ouvert sur GitHub",
@@ -18027,6 +18045,7 @@
   "afdaed9cb0f89a4b": "Réinitialiser les options de report à la valeur par défaut",
   "afdcf9a76edcdcff": [["additions"], " ajouts, ", ["deletions"], " suppressions"],
   "afdd4f7405c2b82b": [["size"], " Mo"],
+  "afde69808103c234": "Agrandir",
   "afe1cc07ca4f38b9": "Réessayer de charger les modèles",
   "afe99176d9110617": "Créer un fork depuis cette réponse",
   "afeb64b247fd2852": "Créer et cloner",
@@ -18830,6 +18849,7 @@
   "b75105bef8f564a4": "Affichage des 1 024 premières colonnes. Source et Enregistrer conservent toutes les colonnes.",
   "b751a2090c6d9411": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
   "b752d257b98e76e8": "Dépôt Git",
+  "b760b67a19021b58": "bêta multi colonnes groupes fils multi projets dossiers projet principal section haut barre latérale placement",
   "b764659e41b91f22": "Impossible de lire le fil déposé",
   "b7670144df114730": [
     "Installez la CLI GitCafe avec ",
@@ -20093,7 +20113,6 @@
     ]
   ],
   "c45431083208136c": ["Exécuter ", ["title"], " maintenant"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Téléchargement de la mise à jour (", ["percent"], " %)"],
   "c46600b6a15c453d": "aperçu page échelle onglets pourcentage",
   "c46db0d198f29fb3": "Raccourci enregistré.",
@@ -20371,6 +20390,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Aucun ticket ni aucune demande de modification correspondant",
+  "c69d08e56ab21f18": "Discussion annexe",
   "c6a62a801b7b9054": "Pousser sur la branche par défaut ?",
   "c6ab5df45811c818": "Supprimer",
   "c6acf88eaa6bb6a3": "Saisissez un code d’appairage.",
@@ -20381,7 +20401,6 @@
   "c6cf90f7bf8cd51f": "Sous-modules des worktrees",
   "c6d95913632d30f9": "Fusion",
   "c6f1cf8fa65bd731": "Interrogez l’agent sur ces lignes…",
-  "c6f8ad8eb55f0ca1": ["Réduire ", ["title"]],
   "c6f9bb1c747cc0f0": "Retour à la ligne",
   "c6fcc247fc1ddb08": "Réinitialiser la suggestion du prochain prompt à la valeur par défaut",
   "c6fd2848c9e031cd": ["L’entrée de licence ", ["number"], " n’est pas un objet."],
@@ -22568,6 +22587,7 @@
   "daaf231245542f3e": "Ouvrir une page dans le navigateur d’aperçu",
   "daafb41c2b3c066f": "Dans le fichier d’espace de travail",
   "dabb89229d3981c7": "Xcode est installé, mais aucun simulateur iOS n’est disponible. Installez un runtime dans Réglages de Xcode → Components.",
+  "dabce79473702a2b": "Réveiller le groupe",
   "dabd13e188044e64": [
     [
       "count",
@@ -23239,6 +23259,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Masquer du canevas",
   "e1ee7933d7e81c9e": "Rapport d’erreur",
   "e1f48e1e3fde408a": "Le dessin n'a pas pu être enregistré. Réessayez ou annulez.",
   "e1f54944fff26b54": "Réinstallez-la comme vous l’aviez installée, ou définissez le chemin du binaire ci-dessous. Puis vérifiez à nouveau.",
@@ -24110,7 +24131,9 @@
   "ea5ada135b0ccf17": "Impossible d’échanger le jeton d’accès DPoP du relais.",
   "ea5bf68561e439e3": "Mise à jour...",
   "ea63f60d442e9f7b": "Voir les diagnostics et l’utilisation",
+  "ea64e3280d1052b1": "Autres fils",
   "ea6854b703167275": "L’instantané n’est pas prêt à être copié.",
+  "ea6c1f6091fa653a": "Au moins une carte doit rester visible",
   "ea854dbad6af20c2": [
     [
       "status",
@@ -25750,6 +25773,7 @@
   "fa8c2a354a92a66a": ["Ce fil se poursuit sur ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " refusé"],
   "fa9ae82cd3823ae7": "Rouvrir la page de connexion",
+  "fa9c85e51c3cf8d6": ["Fils clos (", ["count"], ")"],
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",
   "faa750474945192c": [
     [
@@ -26155,6 +26179,7 @@
   "ff0d4c73e81f7e0e": "Dépôt créé",
   "ff14af278ec777a8": ["Ignorer le message de ", ["guestName"]],
   "ff16061e72d7207b": "Réinitialiser l’état par défaut des fichiers du diff à la valeur par défaut",
+  "ff1728d6a7065373": "En cours",
   "ff1dd4ea3170126c": "Impossible de vérifier la disponibilité du client relais.",
   "ff20cd8ef9ef937b": "Le téléchargement du fichier est incomplet. Fermez-le et réessayez.",
   "ff20ebd6cbe36638": "Toutes les exécutions",

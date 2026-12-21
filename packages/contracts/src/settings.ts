@@ -129,6 +129,16 @@ export function resolveDesktopWorkspaceLayout(
   return "default";
 }
 
+// bottega: Placement of cross-project thread groups in Project folders sidebar under Multi-column.
+export const MultiColumnCrossProjectGroupPlacement = Schema.Literals([
+  "primary-project",
+  "top-section",
+]);
+export type MultiColumnCrossProjectGroupPlacement =
+  typeof MultiColumnCrossProjectGroupPlacement.Type;
+const DEFAULT_MULTI_COLUMN_CROSS_PROJECT_GROUP_PLACEMENT: MultiColumnCrossProjectGroupPlacement =
+  "primary-project";
+
 export const SidebarThreadSortOrder = Schema.Literals(["updated_at", "created_at"]);
 export type SidebarThreadSortOrder = typeof SidebarThreadSortOrder.Type;
 const DEFAULT_SIDEBAR_THREAD_SORT_ORDER: SidebarThreadSortOrder = "updated_at";
@@ -664,6 +674,10 @@ export const ClientSettingsSchema = Schema.Struct({
   // bottega: Labs workspace layout mode, mutually exclusive between top tab bar and multi-column cards.
   desktopWorkspaceLayout: DesktopWorkspaceLayout.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_DESKTOP_WORKSPACE_LAYOUT)),
+  ),
+  // bottega: Labs placement of cross-project thread groups in Project folders sidebar under Multi-column.
+  multiColumnCrossProjectGroupPlacement: MultiColumnCrossProjectGroupPlacement.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_MULTI_COLUMN_CROSS_PROJECT_GROUP_PLACEMENT)),
   ),
   // bottega: Desktop Labs toggle enabling View -> Use Custom Frontend in the application menu.
   customDesktopFrontendEnabled: Schema.Boolean.pipe(

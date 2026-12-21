@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Terminal commands can read or change files within the server account’s permissions.",
   "004c41aff9c97873": "Runs",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Primary project folder",
   "00599d4c3d46849e": "Find in file",
   "005ac9d13408140f": [
     "Continue with ChatGPT to use Bottega's built-in Codex, or run the official installer on ",
@@ -505,6 +506,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Groups",
   "0521142bfed308ba": [
     "Remote environment endpoint ",
     ["url"],
@@ -1523,6 +1525,7 @@
   "10365074973908d6": "Voice input failed",
   "10380e725279d57a": "Verifying download",
   "104218af94c13aa3": [["computer"], " is offline"],
+  "10445104862b4cda": ["Working (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
   "105506af8603c729": "Account sign-in is unavailable here.",
   "105692901fd804b5": "Clipboard API is unavailable while copying commit SHA.",
@@ -1614,6 +1617,7 @@
   "116978c1acb7c03c": "Code font",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Give this URL to a hosted agent, such as ChatGPT: ", ["url"]],
+  "11808094777900f8": "Reopen group",
   "1182b54562fdf722": [
     "No available editor can open ",
     ["targetPath"],
@@ -1743,6 +1747,7 @@
   "1319c18e1326713e": "Connect directly with an API key.",
   "131a84c2305cb464": ["Still active on: ", ["computers"], "."],
   "131f2af2717d2232": "Invalid regular expression",
+  "131f58ec6cb471d1": ["Other threads (", ["count"], ")"],
   "1327f20ad8a52cb1": "Provider default",
   "132cfb95901ed257": "Could not transcribe this recording.",
   "132e8b3bf51eaaf2": "SSH config default",
@@ -3805,6 +3810,7 @@
   "27c5912abdd81aef": "Use this link",
   "27c5ae7ed9835197": "Immediately",
   "27c857ea3a48247a": ["Source control action '", ["action"], "' ended without a terminal result."],
+  "27d2e730321e3af4": ["Reopen ", ["title"]],
   "27e2c59b9e59f246": "This connection cannot import projects or thread history.",
   "27e7ad8e58037a82": "The MCP gateway is off, so you can't sign in here.",
   "27eaed50af3b806b": "This connection cannot change environment settings.",
@@ -5481,6 +5487,7 @@
   "38bddb27443e301f": "Preview limited: this Word document has unsupported archive paths.",
   "38c1697744ef934b": "Enter manually",
   "38cbf60286c00f12": "Updated this app",
+  "38cff4f1fa314e4a": "Restore",
   "38d3b175ee996092": "Account usage from Cursor",
   "38d4d47cd607fbd1": "Bottega will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
   "38d6f9a6c39ef905": "Waiting",
@@ -5858,6 +5865,7 @@
   "3b7f35692d960ae2": "Unsupported",
   "3b86a20ad2f01d95": "Found in the stack",
   "3b890173a6021412": "Update this environment's server to reorder active threads.",
+  "3b8c9d6756882875": "In Project folders sidebar, place cross-project thread groups inside their primary project folder.",
   "3b8cc10f6d501f5b": "Clone failed",
   "3b91d2c532294f88": "Use the project checkout",
   "3b920b9d4a91546f": "Expired",
@@ -6089,6 +6097,7 @@
   "3dade534f028d632": "Could not read runtime path",
   "3db2fe8775c0c11c": "The environment session was revoked.",
   "3db84e4b31c6c2bb": "Ready",
+  "3db8b22d75420338": "Top Groups section",
   "3dbc99316ad469fa": "The pull request is not available in this environment.",
   "3dc32bdc83646cfd": "This host could not be read.",
   "3dc5298b137a9434": [
@@ -6525,6 +6534,7 @@
   "41997756eb5309f0": "Diff options",
   "419f0d628cf40808": "Branch",
   "41a2829acf1b4b06": ["From ", ["source"]],
+  "41a56c46e2dd681d": "Unpin group",
   "41ac21fdaa637d6d": "The annotation was kept without the screenshot.",
   "41b6d988e2415a3f": "Preview limited to the first 1 MB. Save the file to read it in full.",
   "41c978af6006ea19": "More agents in the ACP Registry",
@@ -8472,6 +8482,7 @@
   "539e8eba01e1978b": "Reset text generation model to default",
   "53a7e2c8c19a08f3": "Remove",
   "53aa3165c34a2082": "Copy command",
+  "53ae11ac35051433": ["+", ["count"], " more"],
   "53ae361d4ac01e63": "Start with files expanded or collapsed when opening diffs or a pull request's Code tab.",
   "53b4624b67231aaf": "Preview is only available in the Bottega desktop app.",
   "53bacacd1fa6358a": "Sign in to Antigravity in provider settings before sending.",
@@ -8769,6 +8780,7 @@
   "56c556d2f7d7c682": "Sign in on the other computer",
   "56ca2955e2fedab7": [["device"], " disconnected this computer"],
   "56d3f4a265db57b9": "Refreshing…",
+  "56e278bd33a44b00": "Cross-project groups",
   "56e37d3423dd9ed7": [
     "Create new ref \"",
     {
@@ -8835,6 +8847,7 @@
   "578398896f46bdc1": "Theme color",
   "5785fd3d7b2b3e8d": "Daily cost by provider",
   "578735bb1c0efe74": "Voice input is ready",
+  "57886ae9c159ba86": "Needs attention",
   "5788fa069068d1f3": "Select Sign in for it under Settings → MCP.",
   "578d93cf12c118e9": "Enter a positive duration.",
   "5792186af998d39a": [
@@ -9490,6 +9503,7 @@
   "5ef0f0c490befdec": ["Declined · ", ["label"]],
   "5efa21c55ba2ac54": "This connection can create access links but cannot view authorized clients.",
   "5efc72c86adec3f5": "This connection cannot control terminals.",
+  "5f014d7bc67f460f": ["Needs attention (", ["count"], ")"],
   "5f029a6440de2840": "Linked items unavailable",
   "5f1018e6ac1d0b37": "Files…",
   "5f1711481437fd76": "This image has too much metadata.",
@@ -11220,6 +11234,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Save",
   "6e884c1f8bd20472": "Word",
+  "6e8a03b314b28718": "Settle group",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Loading environments…",
   "6e9c8c936d00accd": "Authorization request",
@@ -12047,6 +12062,7 @@
   "77221593aa145243": "This row or column could not be resized.",
   "77232d220989c075": "Refresh resource telemetry",
   "77270e69fabec88c": ["This device needs the View relay permission on ", ["environment"], "."],
+  "77286e4af874377e": ["Hide ", ["title"]],
   "77291fccf028a520": "Their git remotes",
   "772c8a1e8bbce185": [
     "exit ",
@@ -12481,6 +12497,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Snooze group",
   "7a61b2730cab41ba": "View all reviews in details",
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
   "7a6c6ecad7f35995": "Controlled by this computer",
@@ -15139,6 +15156,7 @@
   "965d8ab76e022c91": "Switch to list view",
   "965f8441ae89f0ab": [["provider"], " update command copied"],
   "9664d6196205ab00": "expose backend remote pairing local machine interfaces host restart",
+  "966982d8fc5c3171": "In Project folders sidebar, show cross-project thread groups in a Groups section above project folders.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Cleanup",
   "96779bfcd5c272b8": "Opened on GitHub",
@@ -17703,6 +17721,7 @@
   "afdaed9cb0f89a4b": "Reset snooze options to default",
   "afdcf9a76edcdcff": [["additions"], " additions, ", ["deletions"], " deletions"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Maximize",
   "afe1cc07ca4f38b9": "Retry loading models",
   "afe99176d9110617": "Fork from this response",
   "afeb64b247fd2852": "Create & Clone",
@@ -18489,6 +18508,7 @@
   "b75105bef8f564a4": "Showing the first 1,024 columns. Source and Save retain every column.",
   "b751a2090c6d9411": "Runs before each scheduled run. The agent starts only if it exits 0.",
   "b752d257b98e76e8": "Git repository",
+  "b760b67a19021b58": "beta multi column thread groups cross project folders primary project top section sidebar placement",
   "b764659e41b91f22": "Unable to read the dropped thread",
   "b7670144df114730": [
     "Install the GitCafe CLI with ",
@@ -19721,7 +19741,6 @@
     ]
   ],
   "c45431083208136c": ["Run ", ["title"], " now"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Downloading update (", ["percent"], "%)"],
   "c46600b6a15c453d": "preview page scale tabs percent",
   "c46db0d198f29fb3": "Shortcut saved.",
@@ -20000,6 +20019,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "No matching issues or change requests",
+  "c69d08e56ab21f18": "Side chat",
   "c6a62a801b7b9054": "Push to default branch?",
   "c6ab5df45811c818": "Delete",
   "c6acf88eaa6bb6a3": "Enter a pairing code.",
@@ -20010,7 +20030,6 @@
   "c6cf90f7bf8cd51f": "Worktree submodules",
   "c6d95913632d30f9": "Merging",
   "c6f1cf8fa65bd731": "Ask the agent about these lines…",
-  "c6f8ad8eb55f0ca1": ["Minimize ", ["title"]],
   "c6f9bb1c747cc0f0": "Wrap lines",
   "c6fcc247fc1ddb08": "Reset suggest next prompt to default",
   "c6fd2848c9e031cd": ["License entry ", ["number"], " is not an object."],
@@ -22164,6 +22183,7 @@
   "daaf231245542f3e": "Open a page in the preview browser",
   "daafb41c2b3c066f": "In workspace file",
   "dabb89229d3981c7": "Xcode is installed, but no iOS Simulator is available. Install a runtime in Xcode Settings → Components.",
+  "dabce79473702a2b": "Wake group",
   "dabd13e188044e64": [
     [
       "count",
@@ -22831,6 +22851,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Hide from canvas",
   "e1ee7933d7e81c9e": "Error report",
   "e1f48e1e3fde408a": "The drawing could not be saved. Try again or cancel.",
   "e1f54944fff26b54": "Reinstall it the way you installed it, or set Binary path below. Then check again.",
@@ -23682,7 +23703,9 @@
   "ea5ada135b0ccf17": "Could not exchange relay DPoP access token.",
   "ea5bf68561e439e3": "Updating...",
   "ea63f60d442e9f7b": "View diagnostics and usage",
+  "ea64e3280d1052b1": "Other threads",
   "ea6854b703167275": "The snapshot is not ready to copy.",
+  "ea6c1f6091fa653a": "At least one card must stay visible",
   "ea854dbad6af20c2": [
     [
       "status",
@@ -25285,6 +25308,7 @@
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
   "fa9ae82cd3823ae7": "Reopen sign-in page",
+  "fa9c85e51c3cf8d6": ["Settled threads (", ["count"], ")"],
   "faa445c38ffaeb3f": "Dismiss feedback notice",
   "faa750474945192c": [
     [
@@ -25682,6 +25706,7 @@
   "ff0d4c73e81f7e0e": "Repository created",
   "ff14af278ec777a8": ["Dismiss message from ", ["guestName"]],
   "ff16061e72d7207b": "Reset default diff file state to default",
+  "ff1728d6a7065373": "Working",
   "ff1dd4ea3170126c": "Could not check relay client availability.",
   "ff20cd8ef9ef937b": "The file download was incomplete. Close it and try again.",
   "ff20ebd6cbe36638": "All runs",

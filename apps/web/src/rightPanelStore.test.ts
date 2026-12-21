@@ -4,7 +4,11 @@ import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { toggleMultiColumnPreview } from "./bottega/panel/multiColumnActions.logic";
-import { registerMultiColumnQuotaHost } from "./bottega/panel/multiColumnStore.logic";
+import {
+  filterInactiveGroupPeerPanelState,
+  registerMultiColumnQuotaHost,
+} from "./bottega/panel/multiColumnStore.logic";
+import { collectOwnedPanelTerminalIds } from "./bottega/panel/multiColumnTargetSurface";
 import { readThreadPreviewState } from "./previewStateStore";
 
 import { useClosedViewStore } from "./closedViewStore";
@@ -1191,5 +1195,260 @@ describe("rightPanelStore", () => {
       },
     });
     expect(migrated.byThreadKey["env-1:thread-A"]?.minimizedSurfaceIds).toEqual(["diff"]);
+  });
+
+  it("supports checkout-scoped targetThreadRef on diff, files, file, and terminal surfaces plus silent group workspace sync", () => {
+    const store = useRightPanelStore.getState();
+    const state = () =>
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+
+    // Opening diff/files/file/terminal with a targetThreadRef records the owning checkout and scopes file/files IDs.
+    store.open(refA, "diff", refB);
+    store.open(refA, "files", refB);
+    store.navigateFolder(refA, "files:env-1:thread-B", "src/components", "src/components");
+    expect(state().surfaces).toEqual([
+      { id: "diff", kind: "diff", targetThreadRef: refB },
+      {
+        id: "file:env-1:thread-B:src/components",
+        kind: "file",
+        relativePath: "src/components",
+        revealLine: null,
+        revealRequestId: 1,
+        targetThreadRef: refB,
+      },
+    ]);
+    // Navigating back up to root from B stays in B's checkout without colliding with A's root folder.
+    store.open(refA, "files", refA);
+    store.navigateFolder(refA, "file:env-1:thread-B:src/components", "", "src/components");
+    expect(state().surfaces).toEqual([
+      { id: "diff", kind: "diff", targetThreadRef: refB },
+      {
+        id: "files:env-1:thread-B",
+        kind: "files",
+        folderTrail: "src/components",
+        targetThreadRef: refB,
+      },
+      { id: "files:env-1:thread-A", kind: "files", targetThreadRef: refA },
+    ]);
+
+    // Identically named files across A and B do not overwrite each other; preview and keepFile stay checkout-scoped.
+    store.openFile(refA, "README.md", 1, "kept", refA);
+    store.openFile(refA, "README.md", 12, "preview", refB);
+    expect(state().surfaces.map((surface) => surface.id)).toContain(
+      "file:env-1:thread-A:README.md",
+    );
+    expect(state().surfaces.map((surface) => surface.id)).toContain(
+      "file:env-1:thread-B:README.md",
+    );
+    store.keepFile(refA, "README.md", refB);
+    expect(
+      state().surfaces.find((surface) => surface.id === "file:env-1:thread-B:README.md"),
+    ).not.toHaveProperty("tabMode");
+
+    store.openTerminal(refA, "term-b1", refB);
+    expect(state().surfaces.find((surface) => surface.id === "terminal:term-b1")).toEqual({
+      id: "terminal:term-b1",
+      kind: "terminal",
+      resourceId: "term-b1",
+      terminalIds: ["term-b1"],
+      activeTerminalId: "term-b1",
+      targetThreadRef: refB,
+    });
+
+    // Host thread terminal reconciliation skips refB's terminal, while execution-scoped reconciliation tracks refB.
+    expect([...collectOwnedPanelTerminalIds(state().surfaces, refA)]).toEqual([]);
+    const snapA = Symbol("snap-a");
+    store.reconcileTerminalSurfaces(refA, [], snapA);
+    expect(state().surfaces.some((surface) => surface.id === "terminal:term-b1")).toBe(true);
+    const snapB = Symbol("snap-b");
+    store.reconcileTerminalSurfaces(refA, ["term-b1"], snapB, refB);
+    expect(state().surfaces.some((surface) => surface.id === "terminal:term-b1")).toBe(true);
+    store.reconcileTerminalSurfaces(refA, [], snapB, refB);
+    expect(state().surfaces.some((surface) => surface.id === "terminal:term-b1")).toBe(false);
+
+    // Re-opening diff targeting host refA preserves explicit targetThreadRef so route switches keep A as owner.
+    store.open(refA, "diff", refA);
+    expect(state().surfaces.find((surface) => surface.id === "diff")).toEqual({
+      id: "diff",
+      kind: "diff",
+      targetThreadRef: refA,
+    });
+
+    // Opening peer B's diff then host A's diff without an explicit target clears B's checkout target.
+    store.open(refA, "diff", refB);
+    expect(state().surfaces.find((surface) => surface.id === "diff")).toEqual({
+      id: "diff",
+      kind: "diff",
+      targetThreadRef: refB,
+    });
+    store.open(refA, "diff");
+    expect(state().surfaces.find((surface) => surface.id === "diff")).toEqual({
+      id: "diff",
+      kind: "diff",
+    });
+
+    // syncGroupWorkspaceSurfaces adds/removes groupPeer surfaces (including cross-environment) without closing revision bump.
+    const closeRevBefore =
+      useRightPanelStore.getState().closeRevisionByThreadKey["env-1:thread-A"] ?? 0;
+    const remoteEnv = EnvironmentId.make("env-remote");
+    store.syncGroupWorkspaceSurfaces(refA, {
+      addSurfaces: [
+        {
+          id: "thread:env-remote:peer-remote",
+          kind: "thread",
+          threadId: ThreadId.make("peer-remote"),
+          environmentId: remoteEnv,
+          groupPeer: true,
+        },
+      ],
+      activateSurfaceId: "thread:env-remote:peer-remote",
+      openIfVisibleSurfaces: true,
+    });
+    expect(
+      state().surfaces.find((surface) => surface.id === "thread:env-remote:peer-remote"),
+    ).toEqual({
+      id: "thread:env-remote:peer-remote",
+      kind: "thread",
+      threadId: ThreadId.make("peer-remote"),
+      environmentId: remoteEnv,
+      groupPeer: true,
+    });
+
+    store.syncGroupWorkspaceSurfaces(refA, {
+      removeSurfaceIds: ["thread:env-remote:peer-remote"],
+      addSurfaces: [
+        {
+          id: "thread:peer-local",
+          kind: "thread",
+          threadId: ThreadId.make("peer-local"),
+          groupPeer: true,
+        },
+      ],
+      activateSurfaceId: "thread:peer-local",
+      openIfVisibleSurfaces: true,
+    });
+    expect(state().surfaces.map((surface) => surface.id)).toContain("thread:peer-local");
+    expect(state().surfaces.map((surface) => surface.id)).not.toContain(
+      "thread:env-remote:peer-remote",
+    );
+    expect(state().activeSurfaceId).toBe("thread:peer-local");
+    expect(
+      filterInactiveGroupPeerPanelState(state(), false)?.surfaces.map((surface) => surface.id),
+    ).not.toContain("thread:peer-local");
+    expect(useRightPanelStore.getState().closeRevisionByThreadKey["env-1:thread-A"] ?? 0).toBe(
+      closeRevBefore,
+    );
+
+    // Persisted migration preserves valid targetThreadRef / groupPeer / environmentId, normalizes IDs, and drops malformed ones.
+    const migrated = migratePersistedRightPanelState({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: true,
+          activeSurfaceId: "diff",
+          surfaces: [
+            { id: "diff", kind: "diff", targetThreadRef: refB },
+            { id: "files", kind: "files", targetThreadRef: { environmentId: "env-1" } },
+            { id: "files", kind: "files", targetThreadRef: refB },
+            {
+              id: "file:README.md",
+              kind: "file",
+              relativePath: "README.md",
+              revealLine: null,
+              revealRequestId: 1,
+              targetThreadRef: refB,
+            },
+            {
+              id: "thread:env-remote:peer-remote",
+              kind: "thread",
+              threadId: "peer-remote",
+              environmentId: "env-remote",
+              groupPeer: true,
+            },
+          ],
+        },
+      },
+    });
+    expect(migrated.byThreadKey["env-1:thread-A"]?.surfaces).toEqual([
+      { id: "diff", kind: "diff", targetThreadRef: refB },
+      { id: "files", kind: "files" },
+      { id: "files:env-1:thread-B", kind: "files", targetThreadRef: refB },
+      {
+        id: "file:env-1:thread-B:README.md",
+        kind: "file",
+        relativePath: "README.md",
+        revealLine: null,
+        revealRequestId: 1,
+        targetThreadRef: refB,
+      },
+      {
+        id: "thread:env-remote:peer-remote",
+        kind: "thread",
+        threadId: ThreadId.make("peer-remote"),
+        environmentId: remoteEnv,
+        groupPeer: true,
+      },
+    ]);
+  });
+
+  it("preserves peer checkout ownership for files opened from hosted group peers", () => {
+    const store = useRightPanelStore.getState();
+    store.openFile(refA, "README.md");
+    const unhost = hostRightPanel(refB, refA, { preserveGuestCheckout: true });
+    try {
+      store.openFile(refB, "README.md", undefined, "preview");
+      const surfaces = selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        refA,
+      ).surfaces;
+      expect(surfaces.some((surface) => surface.id === "file:README.md")).toBe(true);
+      const peerFile = surfaces.find((surface) => surface.id === "file:env-1:thread-B:README.md");
+      expect(peerFile).toMatchObject({
+        kind: "file",
+        relativePath: "README.md",
+        tabMode: "preview",
+        targetThreadRef: refB,
+      });
+
+      store.keepFile(refB, "README.md");
+      const keptPeerFile = selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        refA,
+      ).surfaces.find((surface) => surface.id === "file:env-1:thread-B:README.md");
+      expect(keptPeerFile).toBeDefined();
+      expect(isPreviewFileSurface(keptPeerFile!)).toBe(false);
+    } finally {
+      unhost();
+    }
+  });
+
+  it("isolates cross-environment preview surfaces during host and peer reconciliation", () => {
+    const store = useRightPanelStore.getState();
+    const remotePeer = scopeThreadRef(EnvironmentId.make("env-remote"), ThreadId.make("peer-r"));
+    const unhost = hostRightPanel(remotePeer, refA, { preserveGuestCheckout: true });
+    try {
+      store.openBrowser(refA, "tab-local");
+      store.openBrowser(refA, "tab-remote", remotePeer);
+
+      // Host server reconciliation drops missing host tabs but keeps remote-owned preview cards.
+      store.reconcileBrowserSurfaces(refA, []);
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA).surfaces,
+      ).toEqual([
+        {
+          id: "browser:tab-remote",
+          kind: "preview",
+          resourceId: "tab-remote",
+          targetThreadRef: remotePeer,
+        },
+      ]);
+
+      // Peer server reconciliation drops the remote-owned preview card once closed on its server.
+      store.reconcileBrowserSurfaces(remotePeer, []);
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA).surfaces,
+      ).toEqual([]);
+    } finally {
+      unhost();
+    }
   });
 });

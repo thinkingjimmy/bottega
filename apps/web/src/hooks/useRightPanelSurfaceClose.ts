@@ -74,21 +74,30 @@ export function useRightPanelSurfaceClose(input: {
 
   const releaseSurfaceResources = (ref: ScopedThreadRef, surface: RightPanelSurface) => {
     // Without preview access, server state remains until an authorized close or restart.
-    if (canOperatePreview && surface.kind === "preview" && surface.resourceId) {
-      void closePreviewSession({
-        closePreview,
-        snapshot: readThreadPreviewState(ref).sessions[surface.resourceId] ?? null,
-        tabId: surface.resourceId,
-        threadRef: ref,
-      });
+    if (surface.kind === "preview" && surface.resourceId) {
+      // bottega: Release cross-environment group artifact previews against their owning server threadRef.
+      const previewRef = surface.targetThreadRef ?? ref;
+      const canCloseThisPreview =
+        surface.targetThreadRef !== undefined
+          ? readEnvironmentScope(previewRef.environmentId, AuthPreviewOperateScope)
+          : canOperatePreview;
+      if (canCloseThisPreview) {
+        void closePreviewSession({
+          closePreview,
+          snapshot: readThreadPreviewState(previewRef).sessions[surface.resourceId] ?? null,
+          tabId: surface.resourceId,
+          threadRef: previewRef,
+        });
+      }
     }
-    if (
-      surface.kind === "terminal" &&
-      readEnvironmentScope(ref.environmentId, AuthTerminalOperateScope)
-    ) {
-      for (const terminalId of surface.terminalIds) {
-        storeCloseTerminal(ref, terminalId);
-        terminalActions.closeTerminalSession(terminalId, ref);
+    if (surface.kind === "terminal") {
+      // bottega: Release terminal session on targetThreadRef when opened for another checkout in a group.
+      const terminalRef = surface.targetThreadRef ?? ref;
+      if (readEnvironmentScope(terminalRef.environmentId, AuthTerminalOperateScope)) {
+        for (const terminalId of surface.terminalIds) {
+          storeCloseTerminal(terminalRef, terminalId);
+          terminalActions.closeTerminalSession(terminalId, terminalRef);
+        }
       }
     }
     if (
@@ -218,11 +227,14 @@ export function useRightPanelSurfaceClose(input: {
         : candidates;
     if (toClose.length === 0) return;
     closeAfterAgentBrowserConfirmation(toClose, () => {
-      const labels = readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
-        ? toClose.flatMap((surface) =>
-            surface.kind === "terminal" ? surface.terminalIds.map(labelFor) : [],
-          )
-        : [];
+      // bottega: Prompt for each terminal surface whose owning execution environment allows terminal operation.
+      const labels = toClose.flatMap((surface) => {
+        if (surface.kind !== "terminal") return [];
+        const terminalEnvId = (surface.targetThreadRef ?? threadRef).environmentId;
+        return readEnvironmentScope(terminalEnvId, AuthTerminalOperateScope)
+          ? surface.terminalIds.map(labelFor)
+          : [];
+      });
       const [first, ...rest] = labels;
       if (first === undefined) {
         closeWithDeviceConfirmation(toClose, (devicesToStop) =>
@@ -254,7 +266,11 @@ export function useRightPanelSurfaceClose(input: {
     }
     if (
       surface.kind !== "terminal" ||
-      !readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
+      // bottega: Check write scope on the terminal's execution owner when closing a group terminal card.
+      !readEnvironmentScope(
+        (surface.targetThreadRef ?? threadRef).environmentId,
+        AuthTerminalOperateScope,
+      )
     ) {
       finishClose([surface]);
       return;

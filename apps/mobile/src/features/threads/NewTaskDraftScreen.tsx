@@ -28,7 +28,7 @@ import { SelectionRow } from "../../components/ui/SelectionRow";
 import { measurePickerAnchor } from "../apps/workspace/AndroidPickerOverlay";
 import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
 import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlOffStatus";
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId, type ThreadGroup } from "@t3tools/contracts";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
@@ -182,8 +182,9 @@ export function NewTaskDraftScreen(props: {
     readonly worktreePath?: string | null;
     readonly cloning?: boolean;
   };
-  // bottega: The target comes from the App page.
+  // bottega: The target comes from the App page, and optional group attaches new threads to an existing thread group.
   readonly appEdit?: AppEditIntent | undefined;
+  readonly group?: ThreadGroup | undefined;
   readonly draftId?: string;
   readonly incomingShareId?: string;
 }) {
@@ -736,6 +737,8 @@ export function NewTaskDraftScreen(props: {
 
     const message = flow.buildPendingTaskMessage(creationMetadata, {
       currentCheckoutBranch: queuesInsteadOfStarting ? null : flow.currentCheckoutBranchName,
+      // bottega: Attach the selected thread group when started from "+ New thread in group".
+      ...(props.group ? { group: props.group } : {}),
     });
     if (!message) {
       return null;

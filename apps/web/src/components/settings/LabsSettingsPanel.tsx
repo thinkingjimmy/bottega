@@ -2,6 +2,8 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Experimental desktop top tab bar toggle in Labs.
 import { TopTabBarLabRow } from "~/bottega/settings/TopTabBarLabRow";
+// bottega: Secondary Labs setting for cross-project thread group placement under Multi-column.
+import { MultiColumnGroupLabRow } from "~/bottega/settings/MultiColumnGroupLabRow";
 // bottega: Desktop-only Labs toggle for View -> Use Custom Frontend.
 import { CustomDesktopFrontendLabRow } from "~/bottega/settings/CustomDesktopFrontendLabRow";
 import { msg } from "gt-react";
@@ -135,6 +137,8 @@ function LabsSettings() {
         {!isHidden("thread-groups") && !isHidden("thread-group-background-tint") ? (
           <ThreadGroupTintRow />
         ) : null}
+        {/* bottega: Cross-project thread group placement for Project folders sidebar under Multi-column. */}
+        <MultiColumnGroupLabRow />
         <BroadcastModeRow />
         {/* bottega: Thread pop-out windows stays hidden until Bottega decides on the feature. */}
         {!isHidden("thread-popout-windows") && threadPopoutsSupported ? (

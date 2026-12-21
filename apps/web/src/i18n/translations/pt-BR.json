@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Os comandos do terminal podem ler ou alterar arquivos conforme as permissões da conta do servidor.",
   "004c41aff9c97873": "Execuções",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Pasta do projeto principal",
   "00599d4c3d46849e": "Localizar no arquivo",
   "005ac9d13408140f": [
     "Continue com o ChatGPT para usar o Codex integrado do Bottega, ou execute o instalador oficial em ",
@@ -499,6 +500,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Grupos",
   "0521142bfed308ba": [
     "O endpoint do ambiente remoto ",
     ["url"],
@@ -1534,6 +1536,7 @@
   "10365074973908d6": "Falha na entrada de voz",
   "10380e725279d57a": "Verificando o download",
   "104218af94c13aa3": [["computer"], " está offline"],
+  "10445104862b4cda": ["Trabalhando (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "Não é possível abrir links.",
   "105506af8603c729": "O login da conta não está disponível aqui.",
   "105692901fd804b5": "A API da área de transferência está indisponível ao copiar o SHA do commit.",
@@ -1632,6 +1635,7 @@
   "116978c1acb7c03c": "Fonte do código",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Forneça esta URL a um agente hospedado, como o ChatGPT: ", ["url"]],
+  "11808094777900f8": "Reabrir grupo",
   "1182b54562fdf722": [
     "Nenhum editor disponível consegue abrir ",
     ["targetPath"],
@@ -1761,6 +1765,7 @@
   "1319c18e1326713e": "Conecte-se diretamente com uma chave de API.",
   "131a84c2305cb464": ["Ainda ativo em: ", ["computers"], "."],
   "131f2af2717d2232": "Expressão regular inválida",
+  "131f58ec6cb471d1": ["Outros tópicos (", ["count"], ")"],
   "1327f20ad8a52cb1": "Padrão do provedor",
   "132cfb95901ed257": "Não foi possível transcrever esta gravação.",
   "132e8b3bf51eaaf2": "Padrão da configuração SSH",
@@ -3852,6 +3857,7 @@
     ["action"],
     "' terminou sem um resultado final."
   ],
+  "27d2e730321e3af4": ["Reabrir ", ["title"]],
   "27e2c59b9e59f246": "Esta conexão não pode importar projetos nem histórico de threads.",
   "27e7ad8e58037a82": "O Gateway MCP está desativado, então você não pode fazer login aqui.",
   "27eaed50af3b806b": "Esta conexão não pode alterar as configurações do ambiente.",
@@ -5538,6 +5544,7 @@
   "38bddb27443e301f": "Pré-visualização limitada: este documento do Word tem caminhos de arquivo compactado não suportados.",
   "38c1697744ef934b": "Informar manualmente",
   "38cbf60286c00f12": "Este app foi atualizado",
+  "38cff4f1fa314e4a": "Restaurar",
   "38d3b175ee996092": "Uso da conta obtido da Cursor",
   "38d4d47cd607fbd1": "O Bottega vai reiniciar o backend do WSL na nova distro. As sessões ainda em execução na distro atual serão interrompidas.",
   "38d6f9a6c39ef905": "Aguardando",
@@ -5913,6 +5920,7 @@
   "3b7f35692d960ae2": "Não suportado",
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "3b890173a6021412": "Atualize o servidor deste ambiente para reordenar as threads ativas.",
+  "3b8c9d6756882875": "Na barra lateral de pastas de projeto, coloque grupos de threads entre projetos na pasta do projeto principal.",
   "3b8cc10f6d501f5b": "Falha no clone",
   "3b91d2c532294f88": "Usar o checkout do projeto",
   "3b920b9d4a91546f": "Expirado",
@@ -6147,6 +6155,7 @@
   "3dade534f028d632": "Não foi possível ler o caminho do runtime",
   "3db2fe8775c0c11c": "A sessão do ambiente foi revogada.",
   "3db84e4b31c6c2bb": "Pronto",
+  "3db8b22d75420338": "Seção superior Grupos",
   "3dbc99316ad469fa": "O pull request não está disponível neste ambiente.",
   "3dc32bdc83646cfd": "Não foi possível ler este host.",
   "3dc5298b137a9434": [
@@ -6590,6 +6599,7 @@
   "41997756eb5309f0": "Opções do diff",
   "419f0d628cf40808": "Branch",
   "41a2829acf1b4b06": ["A partir de ", ["source"]],
+  "41a56c46e2dd681d": "Desafixar grupo",
   "41ac21fdaa637d6d": "A anotação foi mantida sem a captura de tela.",
   "41b6d988e2415a3f": "Pré-visualização limitada ao primeiro 1 MB. Salve o arquivo para lê-lo por inteiro.",
   "41c978af6006ea19": "Mais agentes no ACP Registry",
@@ -8564,6 +8574,7 @@
   "539e8eba01e1978b": "Redefinir o modelo de geração de texto para o padrão",
   "53a7e2c8c19a08f3": "Remover",
   "53aa3165c34a2082": "Copiar comando",
+  "53ae11ac35051433": ["+", ["count"], " mais"],
   "53ae361d4ac01e63": "Começa com os arquivos expandidos ou recolhidos ao abrir diffs ou a aba Código de um pull request.",
   "53b4624b67231aaf": "A pré-visualização só está disponível no app para desktop do Bottega.",
   "53bacacd1fa6358a": "Entre no Antigravity nas configurações de provedores antes de enviar.",
@@ -8866,6 +8877,7 @@
   "56c556d2f7d7c682": "Entre no outro computador",
   "56ca2955e2fedab7": [["device"], " desconectou este computador"],
   "56d3f4a265db57b9": "Atualizando…",
+  "56e278bd33a44b00": "Grupos entre projetos",
   "56e37d3423dd9ed7": [
     "Criar nova ref \"",
     {
@@ -8938,6 +8950,7 @@
   "578398896f46bdc1": "Cor do tema",
   "5785fd3d7b2b3e8d": "Custo por dia, por provedor",
   "578735bb1c0efe74": "A entrada de voz está pronta",
+  "57886ae9c159ba86": "Precisa de atenção",
   "5788fa069068d1f3": "Selecione Sign in para ele em Settings → MCP.",
   "578d93cf12c118e9": "Informe uma duração positiva.",
   "5792186af998d39a": [
@@ -9612,6 +9625,7 @@
   "5ef0f0c490befdec": ["Recusado · ", ["label"]],
   "5efa21c55ba2ac54": "Esta conexão pode criar links de acesso, mas não pode ver os clientes autorizados.",
   "5efc72c86adec3f5": "Esta conexão não pode controlar terminais.",
+  "5f014d7bc67f460f": ["Precisa de atenção (", ["count"], ")"],
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "5f1018e6ac1d0b37": "Arquivos…",
   "5f1711481437fd76": "Esta imagem tem metadados demais.",
@@ -11370,6 +11384,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Salvar",
   "6e884c1f8bd20472": "Palavra",
+  "6e8a03b314b28718": "Concluir grupo",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Carregando ambientes…",
   "6e9c8c936d00accd": "Pedido de autorização",
@@ -12212,6 +12227,7 @@
   "77221593aa145243": "Não foi possível redimensionar esta linha ou coluna.",
   "77232d220989c075": "Atualizar telemetria de recursos",
   "77270e69fabec88c": ["Este dispositivo precisa da permissão Ver relay em ", ["environment"], "."],
+  "77286e4af874377e": ["Ocultar ", ["title"]],
   "77291fccf028a520": "Os remotes git delas",
   "772c8a1e8bbce185": [
     "saída ",
@@ -12648,6 +12664,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Adiar grupo",
   "7a61b2730cab41ba": "Ver todas as revisões nos detalhes",
   "7a679c7892b828b7": "Falha ao copiar o relatório de erro para a área de transferência.",
   "7a6c6ecad7f35995": "Controlados por este computador",
@@ -15347,6 +15364,7 @@
   "965d8ab76e022c91": "Mudar para visualização em lista",
   "965f8441ae89f0ab": ["Comando de atualização do ", ["provider"], " copiado"],
   "9664d6196205ab00": "expor backend remoto pareamento máquina local interfaces host reiniciar",
+  "966982d8fc5c3171": "Na barra lateral de pastas de projeto, mostre grupos de threads entre projetos em uma seção Grupos acima das pastas de projeto.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Limpeza",
   "96779bfcd5c272b8": "Aberto no GitHub",
@@ -17946,6 +17964,7 @@
   "afdaed9cb0f89a4b": "Redefinir as opções de adiamento para o padrão",
   "afdcf9a76edcdcff": [["additions"], " adições, ", ["deletions"], " remoções"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Maximizar",
   "afe1cc07ca4f38b9": "Tentar carregar os modelos novamente",
   "afe99176d9110617": "Criar fork a partir desta resposta",
   "afeb64b247fd2852": "Criar e clonar",
@@ -18742,6 +18761,7 @@
   "b75105bef8f564a4": "Mostrando as primeiras 1.024 colunas. O código-fonte e o arquivo salvo mantêm todas as colunas.",
   "b751a2090c6d9411": "Executa antes de cada execução agendada. O agente só começa se o script terminar com 0.",
   "b752d257b98e76e8": "Repositório Git",
+  "b760b67a19021b58": "beta multicolunas grupos threads entre projetos pastas projeto principal seção superior barra lateral posicionamento",
   "b764659e41b91f22": "Não foi possível ler a thread solta",
   "b7670144df114730": [
     "Instale a CLI do GitCafe com ",
@@ -20005,7 +20025,6 @@
     ]
   ],
   "c45431083208136c": ["Executar ", ["title"], " agora"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Baixando atualização (", ["percent"], "%)"],
   "c46600b6a15c453d": "pré-visualização página escala abas porcentagem",
   "c46db0d198f29fb3": "Atalho salvo.",
@@ -20289,6 +20308,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Nenhuma issue ou solicitação de alteração correspondente",
+  "c69d08e56ab21f18": "Chat paralelo",
   "c6a62a801b7b9054": "Fazer push no branch padrão?",
   "c6ab5df45811c818": "Excluir",
   "c6acf88eaa6bb6a3": "Informe um código de pareamento.",
@@ -20299,7 +20319,6 @@
   "c6cf90f7bf8cd51f": "Submódulos do worktree",
   "c6d95913632d30f9": "Mesclagem",
   "c6f1cf8fa65bd731": "Pergunte ao agente sobre estas linhas…",
-  "c6f8ad8eb55f0ca1": ["Minimizar ", ["title"]],
   "c6f9bb1c747cc0f0": "Quebrar linhas",
   "c6fcc247fc1ddb08": "Redefinir a sugestão do próximo prompt para o padrão",
   "c6fd2848c9e031cd": ["A entrada de licença ", ["number"], " não é um objeto."],
@@ -22475,6 +22494,7 @@
   "daaf231245542f3e": "Abrir uma página no navegador de pré-visualização",
   "daafb41c2b3c066f": "No arquivo de workspace",
   "dabb89229d3981c7": "O Xcode está instalado, mas nenhum iOS Simulator está disponível. Instale um runtime em Xcode Settings → Components.",
+  "dabce79473702a2b": "Despertar grupo",
   "dabd13e188044e64": [
     [
       "count",
@@ -23146,6 +23166,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Ocultar da tela",
   "e1ee7933d7e81c9e": "Relatório de erro",
   "e1f48e1e3fde408a": "Não foi possível salvar o desenho. Tente novamente ou cancele.",
   "e1f54944fff26b54": "Reinstale do jeito que você instalou ou defina o caminho do binário abaixo. Depois verifique novamente.",
@@ -24009,7 +24030,9 @@
   "ea5ada135b0ccf17": "Não foi possível trocar o token de acesso DPoP do relay.",
   "ea5bf68561e439e3": "Atualizando...",
   "ea63f60d442e9f7b": "Ver diagnóstico e uso",
+  "ea64e3280d1052b1": "Outros tópicos",
   "ea6854b703167275": "O snapshot não está pronto para copiar.",
+  "ea6c1f6091fa653a": "Pelo menos um cartão deve permanecer visível",
   "ea854dbad6af20c2": [
     [
       "status",
@@ -25641,6 +25664,7 @@
   "fa8c2a354a92a66a": ["Esta thread continua em ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " recusado"],
   "fa9ae82cd3823ae7": "Reabrir página de login",
+  "fa9c85e51c3cf8d6": ["Tópicos concluídos (", ["count"], ")"],
   "faa445c38ffaeb3f": "Dispensar aviso de feedback",
   "faa750474945192c": [
     [
@@ -26045,6 +26069,7 @@
   "ff0d4c73e81f7e0e": "Repositório criado",
   "ff14af278ec777a8": ["Dispensar a mensagem de ", ["guestName"]],
   "ff16061e72d7207b": "Redefinir o estado padrão dos arquivos no diff para o padrão",
+  "ff1728d6a7065373": "Trabalhando",
   "ff1dd4ea3170126c": "Não foi possível verificar a disponibilidade do cliente do relay.",
   "ff20cd8ef9ef937b": "O download do arquivo ficou incompleto. Feche-o e tente novamente.",
   "ff20ebd6cbe36638": "Todas as execuções",

@@ -19,36 +19,44 @@ export function cycleThreadTerminal(
   const terminalOrder = new Map(drawerState.terminalIds.map((id, index) => [id, index]));
   const groupRank = (ids: readonly string[]) =>
     Math.min(...ids.map((id) => terminalOrder.get(id) ?? Number.POSITIVE_INFINITY));
-  const terminalIds =
-    owner === "drawer"
-      ? drawerState.terminalGroups
-          .toSorted((left, right) => groupRank(left.terminalIds) - groupRank(right.terminalIds))
-          .flatMap((group) => group.terminalIds)
-      : panelState.surfaces.flatMap((surface) =>
-          surface.kind === "terminal" ? surface.terminalIds : [],
-        );
-  const activeTerminalId =
-    owner === "drawer"
-      ? drawerState.activeTerminalId
-      : activeSurface?.kind === "terminal"
-        ? activeSurface.activeTerminalId
-        : null;
-  const index = activeTerminalId === null ? -1 : terminalIds.indexOf(activeTerminalId);
-  if (index === -1 || (owner === "drawer" ? !drawerState.terminalOpen : !panelState.isOpen))
-    return false;
   const offset = direction === "next" ? 1 : -1;
-  const terminalId = terminalIds[(index + offset + terminalIds.length) % terminalIds.length];
-  if (terminalId === undefined) return false;
   if (owner === "drawer") {
+    const terminalIds = drawerState.terminalGroups
+      .toSorted((left, right) => groupRank(left.terminalIds) - groupRank(right.terminalIds))
+      .flatMap((group) => group.terminalIds);
+    const index = terminalIds.indexOf(drawerState.activeTerminalId);
+    if (index === -1 || !drawerState.terminalOpen) return false;
+    const terminalId = terminalIds[(index + offset + terminalIds.length) % terminalIds.length];
+    if (terminalId === undefined) return false;
     drawer.setActiveTerminal(threadRef, terminalId);
-  } else {
-    const surface = panelState.surfaces.find(
-      (surface) => surface.kind === "terminal" && surface.terminalIds.includes(terminalId),
-    );
-    if (!surface) return false;
-    panels.activateTerminal(threadRef, surface.id, terminalId);
-    panels.activateSurface(threadRef, surface.id);
+    focusTerminal(threadRef, terminalId);
+    return true;
   }
-  focusTerminal(threadRef, terminalId);
+
+  // bottega: Cycle panel terminals by (surfaceId, terminalId) and focus the terminal's execution owner.
+  const panelEntries = panelState.surfaces.flatMap((surface) =>
+    surface.kind === "terminal"
+      ? surface.terminalIds.map((terminalId) => ({
+          surfaceId: surface.id,
+          terminalId,
+          executionRef: surface.targetThreadRef ?? threadRef,
+        }))
+      : [],
+  );
+  const activeEntryIndex =
+    activeSurface?.kind === "terminal"
+      ? panelEntries.findIndex(
+          (entry) =>
+            entry.surfaceId === activeSurface.id &&
+            entry.terminalId === activeSurface.activeTerminalId,
+        )
+      : -1;
+  if (activeEntryIndex === -1 || !panelState.isOpen) return false;
+  const nextEntry =
+    panelEntries[(activeEntryIndex + offset + panelEntries.length) % panelEntries.length];
+  if (!nextEntry) return false;
+  panels.activateTerminal(threadRef, nextEntry.surfaceId, nextEntry.terminalId);
+  panels.activateSurface(threadRef, nextEntry.surfaceId);
+  focusTerminal(nextEntry.executionRef, nextEntry.terminalId);
   return true;
 }

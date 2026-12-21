@@ -91,3 +91,37 @@ it("cycles panel terminal surfaces and splits without changing the drawer", () =
   panels.close(ref);
   expect(cycleThreadTerminal(ref, "right-panel", "next")).toBe(false);
 });
+
+it("focuses the execution owner when cycling to a foreign checkout panel terminal", () => {
+  const hostRef = setup();
+  const peerRef = scopeThreadRef(EnvironmentId.make("local"), ThreadId.make("peer"));
+  const panels = useRightPanelStore.getState();
+  panels.openTerminal(hostRef, "term-host");
+  panels.openTerminal(hostRef, "term-peer", peerRef);
+  panels.activateSurface(hostRef, "terminal:term-host");
+
+  const focused: Array<string> = [];
+  const disposeHost = registerTerminalFocusTarget({
+    threadRef: hostRef,
+    terminalId: "term-peer",
+    focus: () => {
+      focused.push("host:term-peer");
+      return true;
+    },
+  });
+  const disposePeer = registerTerminalFocusTarget({
+    threadRef: peerRef,
+    terminalId: "term-peer",
+    focus: () => {
+      focused.push("peer:term-peer");
+      return true;
+    },
+  });
+  try {
+    expect(cycleThreadTerminal(hostRef, "right-panel", "next")).toBe(true);
+    expect(focused).toEqual(["peer:term-peer"]);
+  } finally {
+    disposeHost();
+    disposePeer();
+  }
+});
