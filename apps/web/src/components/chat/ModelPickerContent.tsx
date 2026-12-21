@@ -28,6 +28,12 @@ import {
   type RefObject,
 } from "react";
 import { ChevronRightIcon } from "lucide-react";
+// bottega: Expand search over the provider tabs without resizing the model list.
+import {
+  ModelPickerHeader,
+  useModelPickerSearch,
+} from "~/bottega/composer/modelOptions/ModelPickerHeader";
+import { ModelPickerProviderStrip } from "~/bottega/composer/modelOptions/ModelPickerProviderStrip";
 import { ModelListRow } from "./ModelListRow";
 import { ModelPickerSidebar } from "./ModelPickerSidebar";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
@@ -40,13 +46,7 @@ import {
   parseModelPickerModelKey,
 } from "./modelPickerKeys";
 import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
-import {
-  Combobox,
-  ComboboxEmpty,
-  ComboboxSearchInput,
-  ComboboxItem,
-  ComboboxListVirtualized,
-} from "../ui/combobox";
+import { Combobox, ComboboxEmpty, ComboboxItem, ComboboxListVirtualized } from "../ui/combobox";
 import { ModelEsque } from "./providerIconUtils";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
@@ -277,11 +277,13 @@ function ModelPickerProviderNotices({
 }
 
 function ModelPickerList({
+  docked,
   listRef,
   itemKeys,
   extraData,
   renderItem,
 }: {
+  docked: boolean;
   listRef: RefObject<LegendListRef | null>;
   itemKeys: ReadonlyArray<string>;
   extraData: unknown;
@@ -305,7 +307,8 @@ function ModelPickerList({
         itemKeys.length > 0 ? "flex-1" : "h-0",
       )}
     >
-      <ComboboxListVirtualized aria-label={gt`Models`}>
+      {/* bottega: The virtualizer already reserves the inset for the docked list. */}
+      <ComboboxListVirtualized flush={docked} aria-label={gt`Models`}>
         <LegendList<string>
           ref={scrollRef}
           data={itemKeys}
@@ -368,12 +371,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
   /** The owning popup moves focus here when it opens (its `initialFocus`). */
   searchInputRef: RefObject<HTMLInputElement | null>;
-  /** Sits beside an effort column: fills the shared row, and stacks above it on narrow screens. */
+  /** bottega: The docked picker reserves space below the list for model settings. */
   docked?: boolean;
   /** Right at the end of the search text moves into the popup's effort column. */
   onFocusEffort?: () => void;
-  /** Closes the list column, inside the popup's fixed height. */
-  listFooter?: ReactNode;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -389,13 +390,20 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     onRequestClose,
     onOpenProviderSetup,
   } = props;
-  const [searchQuery, setSearchQuery] = useState("");
   const modelListRef = useRef<LegendListRef | null>(null);
   const pickerContentRef = useRef<HTMLDivElement>(null);
   const view = useOwnerWindow();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
   useLayoutEffect(() => registerModelPickerContent(view.document), [view]);
   const highlightedModelKeyRef = useRef<string | null>(null);
+  // bottega: Search restores the highlighted model even when its row index changes.
+  const search = useModelPickerSearch(
+    Boolean(props.docked),
+    searchInputRef,
+    modelListRef,
+    highlightedModelKeyRef,
+  );
+  const searchQuery = search.query;
   const { favorites } = useEnvironmentModelPreferences(props.environmentId);
   const activeEntry = props.instanceEntries.find(
     (entry) => entry.instanceId === props.activeInstanceId,
@@ -443,6 +451,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const [selectedInstanceId, setSelectedInstanceId] = useState<ProviderInstanceId | "favorites">(
     () => {
       if (
+        // bottega: The docked picker opens on the model that owns the controls.
+        (props.docked && activeEntry && isProviderInstancePickerReady(activeEntry)) ||
         props.lockedProvider !== null ||
         activeInstanceHasSelectableUnavailableModel ||
         activeInstanceNeedsSetup
@@ -548,6 +558,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     const resolvedModel = resolveSelectableModel(entry.driverKind, modelSlug, options);
     if (!resolvedModel) return null;
+    // bottega: Reveal the provider and section that own the chosen search result.
+    search.pick(instanceId, modelSlug, options, {
+      setSelectedInstanceId,
+      setExpandedLegacyInstances,
+      setExpandedSubProviderKeys,
+    });
     if (additive && onToggleModel) {
       onToggleModel(instanceId, resolvedModel);
     } else {
@@ -938,7 +954,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         disabledInstanceIds: lockedDisabledInstanceIds,
         selectableUnavailableInstanceIds,
       });
-      setSearchQuery("");
+      // bottega: Switching providers exits search.
+      search.change(null);
       handleSelectInstance(next);
       announce(
         next === "favorites" ? gt`Favorites` : (entryByInstanceId.get(next)?.displayName ?? next),
@@ -948,6 +965,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     const jumpIndex = modelPickerJumpIndexFromCommand(command ?? "");
     if (jumpIndex === null) {
+      // bottega: Respect configured picker shortcuts before type-to-search.
+      search.handleKey(event);
       return;
     }
     event.preventDefault();
@@ -969,9 +988,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     announce(gt`Model: ${{ name: name ?? selectedSlug }}`, "model-picker");
   };
 
-  const providerSidebar = (orientation: "vertical" | "horizontal") => (
-    <ModelPickerSidebar
-      orientation={orientation}
+  // bottega: Keep the standalone settings sidebar and share its provider rules with the docked strip.
+  const ProviderTabs = props.docked ? ModelPickerProviderStrip : ModelPickerSidebar;
+  const providerTabs = (
+    <ProviderTabs
       selectedInstanceId={selectedInstanceId}
       onSelectInstance={handleSelectInstance}
       onFocusSearch={focusSearchInput}
@@ -997,8 +1017,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ref={pickerContentRef}
         className={cn(
           "relative flex overflow-hidden",
-          // bottega: Docked, the providers sit in a row under search and the list fills the popup.
-          props.docked ? "min-h-0 w-full flex-1 flex-col" : "w-screen max-w-90 flex-row max-h-86.5",
+          // bottega: Keep a toolbar and at least one model reachable in short windows.
+          props.docked
+            ? "min-h-26 w-full flex-1 flex-col"
+            : "w-screen max-w-90 flex-row max-h-86.5",
         )}
         // Docked, the popup sets the height; a minimum here would overflow short windows.
         style={
@@ -1011,15 +1033,20 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 }
         }
         data-model-picker-content="true"
+        // bottega: Name the selected model on its controls while browsing another list.
+        data-other-model={
+          props.docked && activeModelKey && !filteredModelByKey.has(activeModelKey) ? "" : undefined
+        }
       >
-        {showSidebar && !props.docked ? providerSidebar("vertical") : null}
+        {showSidebar && !props.docked ? providerTabs : null}
 
         <Combobox<string, boolean>
           inline
           items={allItemKeys}
           filteredItems={filteredItemKeys}
           filter={null}
-          autoHighlight
+          // bottega: Only highlight automatically when filtering the docked list.
+          autoHighlight={!props.docked || isSearching}
           open
           virtualized
           multiple={onToggleModel !== undefined}
@@ -1062,19 +1089,23 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         >
           <div
             className={cn(
-              "flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/40",
+              "flex min-h-0 flex-1 flex-col overflow-hidden",
+              // bottega: The model list sits on the sheet between two tinted controls.
+              props.docked ? "bg-popover" : "bg-muted/40",
               showSidebar && !props.docked && "border-l border-border/70",
             )}
           >
-            <ComboboxSearchInput
+            {/* bottega: Search replaces the toolbar in place. */}
+            <ModelPickerHeader
               ref={searchInputRef}
-              // bottega: Docked, the search runs straight into the provider row with no rule.
-              divider={!props.docked}
+              providers={props.docked ? providerTabs : null}
+              search={search}
               placeholder={gt`Search models...`}
               value={searchQuery}
               onChange={(e) => {
-                if (!isSearching) setSearchHeight(pickerContentRef.current?.offsetHeight ?? 0);
-                setSearchQuery(e.target.value);
+                if (!props.docked && !isSearching)
+                  setSearchHeight(pickerContentRef.current?.offsetHeight ?? 0);
+                search.change(e.target.value);
               }}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing || e.keyCode === 229) {
@@ -1084,6 +1115,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 }
                 if (
                   showSidebar &&
+                  !search.open &&
                   !e.altKey &&
                   !e.ctrlKey &&
                   !e.metaKey &&
@@ -1159,9 +1191,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onMouseDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
             />
-            {showSidebar && props.docked ? providerSidebar("horizontal") : null}
 
             <ModelPickerList
+              docked={Boolean(props.docked)}
               listRef={modelListRef}
               itemKeys={filteredItemKeys}
               extraData={modelListExtraData}
@@ -1172,13 +1204,24 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                       hideIndicator
                       index={index}
                       value={modelKey}
+                      // bottega: Restore virtual focus on a section after search.
+                      data-picker-key={modelKey}
                       aria-expanded={legacySection.isExpanded}
                       className="group w-full cursor-pointer"
                     >
-                      <span className="text-sm leading-snug text-muted-foreground group-hover:text-foreground group-data-highlighted:text-foreground">
+                      <span className="inline-flex items-center gap-1 text-sm leading-snug text-muted-foreground group-hover:text-foreground group-data-highlighted:text-foreground">
                         {legacySection.isExpanded
                           ? gt({ context: "collapses the list of older models" })`Show less`
                           : gt({ context: "expands the list of older models" })`Show more`}
+                        {props.docked ? (
+                          <ChevronRightIcon
+                            aria-hidden="true"
+                            className={cn(
+                              "size-3 transition-transform motion-reduce:transition-none",
+                              legacySection.isExpanded ? "-rotate-90" : "rotate-90",
+                            )}
+                          />
+                        ) : null}
                       </span>
                     </ComboboxItem>
                   );
@@ -1191,6 +1234,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                       hideIndicator
                       index={index}
                       value={modelKey}
+                      // bottega: Restore virtual focus on a section after search.
+                      data-picker-key={modelKey}
                       disabled={unavailable}
                       aria-expanded={unavailable ? undefined : subProviderSection.isExpanded}
                       className="group w-full cursor-pointer"
@@ -1247,7 +1292,19 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                         ? selectedModelKeySet.has(modelKey)
                         : modelKey === activeModelKey
                     }
-                    favoriteStarOnHover={selectedInstanceId === "favorites" && !isSearching}
+                    // bottega: The active provider is already named in the header.
+                    providerDisplay={
+                      !props.docked
+                        ? "icon"
+                        : isSearching
+                          ? "origin"
+                          : selectedInstanceId === "favorites"
+                            ? "icon"
+                            : "none"
+                    }
+                    favoriteStarOnHover={
+                      !props.docked && selectedInstanceId === "favorites" && !isSearching
+                    }
                     showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
                     providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
                     showNewBadge={model.badge === "new"}
@@ -1272,7 +1329,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onRequestClose={onRequestClose}
               onOpenProviderSetup={onOpenProviderSetup}
             />
-            {props.listFooter}
           </div>
         </Combobox>
       </div>

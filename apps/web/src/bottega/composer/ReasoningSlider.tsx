@@ -1,11 +1,14 @@
 /**
- * [INPUT]: Model reasoning choices, the shared stepped track, and the bottega-reasoning-* keyframes.
+ * [INPUT]: Model reasoning choices, response speed, and the shared stepped track.
  * [OUTPUT]: Provides ReasoningSlider, a stepped slider that names the selected level above it.
- * [POS]: apps/web/src/bottega/composer's reasoning control under the model list; the top level plays a speed effect.
+ * [POS]: apps/web/src/bottega/composer's reasoning control under the model list; color shows effort and motion shows speed.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { type KeyboardEvent, type PointerEvent, useRef } from "react";
+import "./ReasoningSlider.css";
+import { ZapIcon } from "lucide-react";
+import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef } from "react";
 
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
 import {
   sliderStopAt,
@@ -31,13 +34,35 @@ const STREAKS = [
   { top: "78%", width: "0.5rem", duration: "0.95s", delay: "-0.85s" },
 ] as const;
 
-/** The top level's fill: a gradient with fast streaks racing across it. */
-function SpeedEffect() {
+type ResponseSpeed = "fast" | "ultrafast";
+
+function SpeedEffect({ speed, compact = false }: { speed: ResponseSpeed; compact?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- change the running animations' rate without resetting their positions
+  useLayoutEffect(() => {
+    if (reducedMotion) return;
+    for (const animation of ref.current?.getAnimations({ subtree: true }) ?? []) {
+      if ("animationName" in animation && animation.animationName === "bottega-reasoning-streak") {
+        animation.updatePlaybackRate(speed === "ultrafast" ? 1.6 : 1);
+      }
+    }
+  }, [speed, reducedMotion]);
+
+  if (reducedMotion) return null;
+  // At the first stop the thumb covers the fill, so the streak crosses a bolt.
+  if (compact) {
+    return (
+      <span ref={ref} aria-hidden="true" className="relative overflow-hidden">
+        <ZapIcon className="size-4 fill-current" />
+        <span className="absolute inset-y-0 start-1/2 w-[200%]" data-reasoning-glint />
+      </span>
+    );
+  }
+
+  // The full track sets the travel distance. The fill only clips it.
   return (
-    <span
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden rounded-full bg-linear-to-r from-info to-primary motion-reduce:hidden"
-    >
+    <span ref={ref} aria-hidden="true" className="absolute inset-y-0 left-0 w-[100cqi]">
       {STREAKS.map((streak) => (
         <span
           key={`${streak.top}:${streak.delay}`}
@@ -57,57 +82,29 @@ function SpeedEffect() {
   );
 }
 
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 export function ReasoningSlider(props: {
   readonly label: string;
   readonly options: ReadonlyArray<ReasoningSliderOption>;
   /** No stop shows as selected when the value is not one of the options, such as Ultrathink. */
   readonly value: string | undefined;
   readonly disabled?: boolean;
+  readonly speed: ResponseSpeed | null;
+  readonly subject?: React.ReactNode;
   readonly onPick: (id: string) => void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLSpanElement>(null);
   const draggingRef = useRef(false);
-  // The stop the last pointer move picked, read on release before the new value renders.
-  const pickedRef = useRef(-1);
-  const { options } = props;
+  const { options, speed } = props;
   const count = options.length;
   const index = options.findIndex((option) => option.id === props.value);
-  const selected = index >= 0 ? options[index] : undefined;
-  const atTop = count >= 3 && index === count - 1;
-  const isTop = (stop: number) => count >= 3 && stop === count - 1;
-
-  /** Landing on the top level pops the thumb and sends a ring out from it. */
-  const celebrate = () => {
-    if (prefersReducedMotion()) return;
-    thumbRef.current?.animate(
-      [
-        { transform: "scale(1)" },
-        { transform: "scale(1.18)", offset: 0.35 },
-        { transform: "scale(0.96)", offset: 0.7 },
-        { transform: "scale(1)" },
-      ],
-      { duration: 420, easing: "ease-out" },
-    );
-    ringRef.current?.animate(
-      [
-        { transform: "scale(1)", opacity: 0.65 },
-        { transform: "scale(2.2)", opacity: 0 },
-      ],
-      { duration: 560, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" },
-    );
-  };
+  const selected = options[index];
+  const atStart = index === 0 && count > 1;
+  const label = selected?.label ?? (props.value === "ultrathink" ? "Ultrathink" : "");
 
   const pick = (next: number) => {
     const stop = Math.min(count - 1, Math.max(0, next));
-    pickedRef.current = stop;
     const option = options[stop];
     if (option && option.id !== props.value) props.onPick(option.id);
-    return stop;
   };
   const pickAt = (clientX: number) => {
     const track = trackRef.current;
@@ -125,8 +122,7 @@ export function ReasoningSlider(props: {
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (draggingRef.current) pickAt(event.clientX);
   };
-  const endDrag = (released: boolean) => {
-    if (draggingRef.current && released && isTop(pickedRef.current)) celebrate();
+  const endDrag = () => {
     draggingRef.current = false;
   };
 
@@ -150,30 +146,38 @@ export function ReasoningSlider(props: {
     if (next === null || (event.key === "ArrowLeft" && from === 0)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (isTop(pick(next)) && !atTop) celebrate();
+    pick(next);
   };
 
   return (
-    <div className={cn("flex flex-col gap-1.5", props.disabled && "opacity-64")}>
+    <div
+      className={cn("flex flex-col gap-1.5", props.disabled && "opacity-64")}
+      data-reasoning-level={selected?.id.toLowerCase() ?? ""}
+    >
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="text-muted-foreground">{props.label}</span>
+        <span className="shrink-0 text-muted-foreground">{props.label}</span>
+        {props.subject}
         <span
           aria-hidden="true"
-          className={cn("truncate font-medium text-foreground", atTop && "text-primary")}
+          className="max-w-1/2 shrink-0 truncate font-medium text-(--effort-text) transition-colors motion-reduce:transition-none"
         >
-          {selected?.label ?? ""}
+          {label}
         </span>
       </div>
       <SteppedSliderTrack
         ref={trackRef}
         index={index}
         count={count}
-        fill={atTop ? <SpeedEffect /> : null}
-        className={props.disabled ? "cursor-not-allowed" : "cursor-pointer"}
+        fill={speed && !atStart ? <SpeedEffect speed={speed} /> : null}
+        fillClassName="bg-(--effort) bg-(image:--effort-shading) transition-[width,background-color]"
+        className={cn(
+          "@container dark:bg-foreground/12",
+          props.disabled ? "cursor-not-allowed" : "cursor-pointer",
+        )}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={() => endDrag(true)}
-        onPointerCancel={() => endDrag(false)}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
       >
         {count > 1
           ? options.map((option, stop) => (
@@ -182,33 +186,33 @@ export function ReasoningSlider(props: {
                 aria-hidden="true"
                 className={cn(
                   "pointer-events-none absolute top-1/2 ml-[calc(var(--slider-thumb-size)/2)] size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
-                  stop <= index ? "bg-primary-foreground/55" : "bg-muted-foreground/40",
-                  atTop && stop <= index && "bg-white/70",
+                  stop <= index ? "bg-white/68" : "bg-muted-foreground/40",
                 )}
                 style={{ left: sliderStopOffset(stop, count) }}
               />
             ))
           : null}
-        <span
-          ref={ringRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-(--slider-thumb-left) size-(--slider-thumb-size) rounded-full opacity-0 ring-2 ring-primary"
-        />
         <SteppedSliderThumb
-          ref={thumbRef}
+          className={cn(
+            "text-(--effort) transition-[left,color]",
+            atStart && "inset-ring-2 inset-ring-current",
+            !selected && "bg-transparent shadow-none ring-0",
+          )}
           role="slider"
           tabIndex={props.disabled ? -1 : 0}
           aria-label={props.label}
           aria-valuemin={0}
           aria-valuemax={Math.max(0, count - 1)}
           aria-valuenow={index < 0 ? undefined : index}
-          aria-valuetext={selected?.label}
+          aria-valuetext={label}
           aria-disabled={props.disabled || undefined}
           // Focus lands on the level after a model pick.
           data-effort-level
           data-effort-row
           onKeyDown={onKeyDown}
-        />
+        >
+          {speed && atStart ? <SpeedEffect speed={speed} compact /> : null}
+        </SteppedSliderThumb>
       </SteppedSliderTrack>
     </div>
   );

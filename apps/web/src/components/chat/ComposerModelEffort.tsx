@@ -18,8 +18,13 @@ import { WorkflowIcon } from "lucide-react";
 import type { ReactNode } from "react";
 // bottega: Reasoning levels show as one stepped slider.
 import { ReasoningSlider } from "~/bottega/composer/ReasoningSlider";
+// bottega: Identify the model whose controls are visible when browsing another tab.
+import { ModelPickerSubject } from "~/bottega/composer/modelOptions/ComposerPickerFooter";
 // bottega: The slider and footer share the same option roles.
-import { getModelPickerControls } from "~/bottega/composer/modelOptions/modelPickerControls";
+import {
+  getModelPickerControls,
+  getResponseSpeed,
+} from "~/bottega/composer/modelOptions/modelPickerControls";
 
 import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
@@ -145,7 +150,7 @@ const COLUMN_LABEL = "pt-1.5 pb-1 font-medium text-muted-foreground text-xs";
 function EffortLevels(props: { traits: TraitsSelectionInput }) {
   const traits = useTraitsSelection(props.traits);
   // bottega: Reasoning follows the option roles shared with the footer.
-  const { reasoning } = getModelPickerControls(traits.descriptors);
+  const { reasoning, speed } = getModelPickerControls(traits.descriptors);
   if (traits.modelIsUnavailable) {
     return (
       <>
@@ -161,16 +166,29 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
       </>
     );
   }
-  if (!reasoning) return <NoEffortRow />;
+  // bottega: The controls still edit the current model when another tab is open.
+  const subject = <ModelPickerSubject traits={props.traits} />;
+  if (!reasoning) return <NoEffortRow subject={subject} />;
   // Ultrathink in the prompt locks the levels.
   const locked = reasoning.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
-  return <EffortRows descriptor={reasoning} traits={traits} locked={locked} />;
+  // bottega: Motion follows the same speed setting as the footer.
+  return (
+    <EffortRows
+      subject={subject}
+      speed={getResponseSpeed(speed, traits.selectValue)}
+      descriptor={reasoning}
+      traits={traits}
+      locked={locked}
+    />
+  );
 }
 
 type TraitsSelection = ReturnType<typeof useTraitsSelection>;
 
 function EffortRows(props: {
   descriptor: ProviderOptionDescriptor;
+  speed: ReturnType<typeof getResponseSpeed>;
+  subject: ReactNode;
   traits: TraitsSelection;
   locked: boolean;
 }) {
@@ -182,6 +200,8 @@ function EffortRows(props: {
   if (descriptor.type === "boolean") {
     return (
       <ReasoningSlider
+        subject={props.subject}
+        speed={props.speed}
         label={label}
         options={[
           { id: "off", label: gt({ context: "option state" })`Off` },
@@ -202,6 +222,8 @@ function EffortRows(props: {
         </div>
       ) : null}
       <ReasoningSlider
+        subject={props.subject}
+        speed={props.speed}
         label={label}
         options={selectableProviderOptionChoices(descriptor)}
         value={traits.selectValue(descriptor)}
@@ -212,11 +234,12 @@ function EffortRows(props: {
   );
 }
 
-function NoEffortRow() {
+function NoEffortRow({ subject }: { subject?: ReactNode }) {
   const gt = useGT();
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
-      <span className="text-muted-foreground">{gt`Reasoning effort`}</span>
+      <span className="shrink-0 text-muted-foreground">{gt`Reasoning effort`}</span>
+      {subject}
       <span className="text-muted-foreground/70">
         <T>No effort levels</T>
       </span>
