@@ -167,7 +167,12 @@ export default function SideThreadPane(props: {
     // A popped-out thread is not shown here, so its panel actions stay its own.
     if (poppedOut) return;
     const ref = scopeThreadRef(targetEnvironmentId, threadId);
-    const unhost = hostRightPanel(ref, parentRef);
+    // bottega: Preserve peer checkout ownership for files/diffs opened from embedded group peer chats.
+    const unhost = hostRightPanel(
+      ref,
+      parentRef,
+      surface.groupPeer ? { preserveGuestCheckout: true } : undefined,
+    );
     return () => {
       unhost();
       // Crossing the sheet breakpoint remounts the pane in the same commit, which re-hosts it.
@@ -175,7 +180,7 @@ export default function SideThreadPane(props: {
         if (rightPanelHostRef(ref) === ref) closeThreadFindIn(scopedThreadKey(ref));
       });
     };
-  }, [parentRef, poppedOut, targetEnvironmentId, threadId]);
+  }, [parentRef, poppedOut, surface.groupPeer, targetEnvironmentId, threadId]);
   // bottega: Support cross-environment group peers via targetEnvironmentId and peer-bound checkout callbacks.
   const shell = useQuietThreadShell(threadRef);
   const bootstrapComplete = isThreadRouteSnapshotAuthoritative(

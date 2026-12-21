@@ -534,4 +534,22 @@ describe("Project folders (boringSidebarEnabled) cross-project group placement",
       group: { group: { id: "g-multi-env-same-repo" }, isCrossProject: false },
     });
   });
+
+  it("filters grouped working members out of visibleUngroupedWorkingThreads when an ungrouped working thread exists", () => {
+    const group: ThreadGroup = { id: "g-working", name: "Grouped Work" };
+    const groupedWorking = makeThread("w-grouped", { group });
+    const ungroupedWorking = makeThread("w-solo");
+    const projected = projectWithDefaults([groupedWorking, ungroupedWorking], {
+      workingThreads: [groupedWorking, ungroupedWorking],
+      visibleWorkingThreads: [groupedWorking, ungroupedWorking],
+    });
+
+    expect(projected.activeGroups.map((entry) => entry.group.id)).toEqual(["g-working"]);
+    expect(projected.ungroupedWorkingThreads.map((thread) => thread.id)).toEqual([
+      ungroupedWorking.id,
+    ]);
+    expect(projected.visibleUngroupedWorkingThreads.map((thread) => thread.id)).toEqual([
+      ungroupedWorking.id,
+    ]);
+  });
 });

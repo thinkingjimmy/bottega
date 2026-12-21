@@ -168,6 +168,7 @@ import {
   subscribeMultiColumnWeights,
 } from "./multiColumnResize.logic";
 import { registerMultiColumnQuotaHost } from "./multiColumnStore.logic";
+import { useMergedGroupPreviewSessions } from "./multiColumnTargetSurface";
 import { MultiColumnTopShelf } from "./MultiColumnTopShelf";
 import { useMultiColumnTransition } from "./useMultiColumnTransition";
 
@@ -207,6 +208,7 @@ export interface MultiColumnWorkspaceState {
   readonly groupContext: MultiColumnGroupWorkspaceContext | null;
   readonly threadRef: ScopedThreadRef | null;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
+  readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly deck: MultiColumnDeck;
   /** Logical ordered visible column IDs (may place `"chat"` at any index or omit it when hidden). */
   readonly orderedColumnIds: readonly string[];
@@ -627,7 +629,7 @@ function restoreMultiColumnCard(
   useRightPanelStore.getState().restoreSurfaces(threadRef, card.surfaceIds, card.surface.id);
   dockFloatingPreviewInPanel(threadRef);
   if (card.surface.kind === "preview" && card.surface.resourceId) {
-    setActivePreviewTab(threadRef, card.surface.resourceId);
+    setActivePreviewTab(card.surface.targetThreadRef ?? threadRef, card.surface.resourceId);
   }
   return true;
 }
@@ -641,7 +643,7 @@ function focusMultiColumnCard(
   useRightPanelStore.getState().activateSurface(threadRef, card.surface.id);
   dockFloatingPreviewInPanel(threadRef);
   if (card.surface.kind === "preview" && card.surface.resourceId) {
-    setActivePreviewTab(threadRef, card.surface.resourceId);
+    setActivePreviewTab(card.surface.targetThreadRef ?? threadRef, card.surface.resourceId);
   }
 }
 
@@ -798,6 +800,11 @@ export function useMultiColumnWorkspace(input: {
           (groupMode || !(surface.kind === "thread" && surface.groupPeer === true)),
       )
     : EMPTY_SURFACES;
+  const mergedPreviewSessions = useMergedGroupPreviewSessions(
+    input.threadRef,
+    surfaces,
+    input.previewSessions,
+  );
   const deck = useMultiColumnDeck({
     enabled: selected,
     compactSheet: input.compactSheet,
@@ -808,7 +815,7 @@ export function useMultiColumnWorkspace(input: {
     surfaces,
     minimizedSurfaceIds: input.rightPanelState.minimizedSurfaceIds ?? [],
     activeSurfaceId: input.rightPanelState.activeSurfaceId,
-    previewSessions: input.previewSessions,
+    previewSessions: mergedPreviewSessions,
     sideChatThreadIds,
   });
 
@@ -1564,6 +1571,7 @@ export function useMultiColumnWorkspace(input: {
     groupContext,
     threadRef: input.threadRef,
     surfaces,
+    previewSessions: mergedPreviewSessions,
     deck,
     orderedColumnIds: resolvedColumns.orderedColumnIds,
     renderedColumnIds: resolvedColumns.renderedColumnIds,
@@ -1620,7 +1628,7 @@ export function MultiColumnHeaderAddTrigger(props: {
         {...props.addActions}
         threadRef={threadRef}
         deck={deck}
-        previewSessions={props.previewSessions}
+        previewSessions={props.workspace.previewSessions}
         keybindings={props.keybindings}
         getShortcutContext={props.getShortcutContext}
         groupContext={props.workspace.groupContext ?? undefined}
@@ -1800,7 +1808,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
       onSelectContainerSurface={(_card, surface) => {
         useRightPanelStore.getState().activateSurface(props.threadRef, surface.id);
         if (surface.kind === "preview" && surface.resourceId) {
-          setActivePreviewTab(props.threadRef, surface.resourceId);
+          setActivePreviewTab(surface.targetThreadRef ?? props.threadRef, surface.resourceId);
         }
       }}
       onCloseSingleSurface={props.onCloseSurface}
@@ -1838,7 +1846,6 @@ export function MultiColumnWorkspaceShell({
   activeSurfaceId,
   rightPanelOpen,
   previewServerEpoch,
-  previewSessions,
   desktopByTabId,
   terminalLabelsById,
   keybindings,
@@ -2068,7 +2075,7 @@ export function MultiColumnWorkspaceShell({
           visualOrderById={visualOrderById}
           layoutRevision={layoutRevision}
           previewServerEpoch={previewServerEpoch}
-          previewSessions={previewSessions}
+          previewSessions={workspace.previewSessions}
           desktopByTabId={desktopByTabId}
           terminalLabelsById={terminalLabelsById}
           keybindings={keybindings}
@@ -2104,7 +2111,7 @@ export function MultiColumnWorkspaceShell({
           groupContext={workspace.groupContext ?? undefined}
           surfaces={workspace.surfaces}
           deck={workspace.deck}
-          previewSessions={previewSessions}
+          previewSessions={workspace.previewSessions}
           desktopByTabId={desktopByTabId}
           terminalLabelsById={terminalLabelsById}
           onClearMaximize={workspace.clearMaximize}

@@ -78,6 +78,7 @@ export interface SidebarMultiColumnGroupsView {
   readonly pinnedThreads: readonly EnvironmentThreadShell[];
   readonly activeThreads: readonly EnvironmentThreadShell[];
   readonly workingThreads: readonly EnvironmentThreadShell[];
+  readonly visibleWorkingThreads: readonly EnvironmentThreadShell[];
   readonly snoozedCount: number;
   readonly visibleSnoozedThreads: readonly EnvironmentThreadShell[];
   readonly settledCount: number;
@@ -226,6 +227,9 @@ export function useSidebarMultiColumnGroups(
     pinnedThreads: active ? projection.ungroupedPinnedThreads : input.pinnedThreads,
     activeThreads: active ? projection.ungroupedActiveThreads : input.activeThreads,
     workingThreads: active ? projection.ungroupedWorkingThreads : input.workingThreads,
+    visibleWorkingThreads: active
+      ? projection.visibleUngroupedWorkingThreads
+      : input.visibleWorkingThreads,
     snoozedCount: active ? projection.snoozedCount : input.snoozedThreads.length,
     visibleSnoozedThreads: active
       ? projection.visibleUngroupedSnoozedThreads

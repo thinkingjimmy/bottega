@@ -344,8 +344,14 @@ export function useCardArtifactInfo(
       ? previewSessions[card.surface.resourceId]
       : undefined;
   const artifactItemId = snapshot?.artifactItemId;
+  const previewOwner =
+    card.surface.kind === "preview" &&
+    card.surface.resourceId !== null &&
+    card.surface.targetThreadRef !== undefined
+      ? card.surface.targetThreadRef
+      : threadRef;
   const sourceThreadRef = artifactItemId
-    ? scopeThreadRef(threadRef.environmentId, snapshot.artifactThreadId ?? threadRef.threadId)
+    ? scopeThreadRef(previewOwner.environmentId, snapshot.artifactThreadId ?? previewOwner.threadId)
     : null;
   const turnItems = useTimelineVisibleTurnItems(sourceThreadRef);
   if (!artifactItemId) return null;

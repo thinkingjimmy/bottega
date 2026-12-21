@@ -22,7 +22,7 @@ import {
 import { Atom } from "effect/reactivity";
 import * as Haptics from "expo-haptics";
 import { part, plural, useGT, useMessages } from "gt-react-native";
-import { use, useCallback, useState, type ReactNode, type RefObject } from "react";
+import { use, useCallback, useState, type ReactNode, type Ref, type RefObject } from "react";
 import {
   Keyboard,
   Platform,
@@ -31,6 +31,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FormSheet } from "react-native-screens";
@@ -1507,6 +1508,40 @@ export function useThreadGroupHeaderControl(input: {
     titleMenu,
     customSnoozeSheet,
   };
+}
+
+export function AndroidThreadGroupHeaderTitle({
+  title,
+  groupTitle,
+  groupIcon,
+  ref,
+}: {
+  readonly title: string;
+  readonly groupTitle: string;
+  readonly groupIcon?: ThreadGroup["icon"] | undefined;
+  readonly ref: Ref<ViewInstance>;
+}) {
+  return (
+    <View ref={ref} collapsable={false} className="min-w-0">
+      <View className="min-w-0 flex-row items-center gap-1.5">
+        {groupIcon ? (
+          <View
+            className="shrink-0"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <ThreadGroupIcon icon={groupIcon} size={14} />
+          </View>
+        ) : null}
+        <Text className="min-w-0 shrink text-sm font-t3-semibold text-foreground" numberOfLines={1}>
+          {groupTitle}
+        </Text>
+      </View>
+      <Text className="min-w-0 text-xs text-foreground-muted" numberOfLines={1}>
+        {title}
+      </Text>
+    </View>
+  );
 }
 
 const EMPTY_BOOL_ATOM = Atom.make(false);

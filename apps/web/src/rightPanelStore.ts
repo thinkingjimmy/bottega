@@ -83,7 +83,13 @@ export interface DeviceTabTarget {
 }
 
 export type RightPanelSurface =
-  | { id: `browser:${string}`; kind: "preview"; resourceId: string }
+  | {
+      id: `browser:${string}`;
+      kind: "preview";
+      resourceId: string;
+      // bottega: Optional server preview owner for cross-environment group artifact cards.
+      targetThreadRef?: ScopedThreadRef;
+    }
   | { id: "browser:new"; kind: "preview"; resourceId: null }
   | { id: "device" | `device:${string}`; kind: "device"; target?: DeviceTabTarget; title?: string }
   | {
@@ -315,7 +321,12 @@ interface RightPanelStoreState {
   // bottega: Return a powered-off device tab to the Device List without closing the right panel.
   returnDeviceToPicker: (ref: ScopedThreadRef, surfaceId: string) => void;
   renameDevice: (ref: ScopedThreadRef, surfaceId: string, title: string, fallback: string) => void;
-  openBrowser: (ref: ScopedThreadRef, tabId: string | null) => void;
+  // bottega: Optional targetThreadRef separates server preview ownership from panel placement for cross-environment group peers.
+  openBrowser: (
+    ref: ScopedThreadRef,
+    tabId: string | null,
+    targetThreadRef?: ScopedThreadRef,
+  ) => void;
   openFile: (
     ref: ScopedThreadRef,
     relativePath: string,
@@ -479,9 +490,18 @@ const singletonSurface = (
   }
 };
 
-const browserSurface = (tabId: string | null): RightPanelSurface =>
+// bottega: Preserve optional server owner targetThreadRef for cross-environment group artifact previews.
+const browserSurface = (
+  tabId: string | null,
+  targetThreadRef?: ScopedThreadRef,
+): RightPanelSurface =>
   tabId
-    ? { id: `browser:${tabId}`, kind: "preview", resourceId: tabId }
+    ? {
+        id: `browser:${tabId}`,
+        kind: "preview",
+        resourceId: tabId,
+        ...(targetThreadRef ? { targetThreadRef } : {}),
+      }
     : { id: "browser:new", kind: "preview", resourceId: null };
 
 type FileSurface = Extract<RightPanelSurface, { kind: "file" }>;
@@ -723,14 +743,37 @@ const automaticUpdate = (
 
 // A side chat pane has no panel of its own, so its panel actions open in its parent's panel.
 const panelHosts = new Map<string, ScopedThreadRef>();
+// bottega: Embedded group peers can own distinct checkouts even while hosted in the active thread's panel.
+const hostedGuestCheckoutKeys = new Set<string>();
 
 /** Routes `guest`'s panel actions to `host`'s panel until the returned cleanup runs. */
-export function hostRightPanel(guest: ScopedThreadRef, host: ScopedThreadRef): () => void {
+export function hostRightPanel(
+  guest: ScopedThreadRef,
+  host: ScopedThreadRef,
+  options?: { readonly preserveGuestCheckout?: boolean },
+): () => void {
   const guestKey = scopedThreadKey(guest);
   panelHosts.set(guestKey, host);
+  if (options?.preserveGuestCheckout) hostedGuestCheckoutKeys.add(guestKey);
+  else hostedGuestCheckoutKeys.delete(guestKey);
   return () => {
-    if (panelHosts.get(guestKey) === host) panelHosts.delete(guestKey);
+    if (panelHosts.get(guestKey) === host) {
+      panelHosts.delete(guestKey);
+      hostedGuestCheckoutKeys.delete(guestKey);
+    }
   };
+}
+
+// bottega: Preserve the guest thread's checkout when a group peer calls panel file/diff actions without an explicit target.
+function resolveHostedCheckoutTarget(
+  ref: ScopedThreadRef,
+  explicitTarget?: ScopedThreadRef,
+): ScopedThreadRef | undefined {
+  if (explicitTarget !== undefined) return explicitTarget;
+  const refKey = scopedThreadKey(ref);
+  if (!hostedGuestCheckoutKeys.has(refKey)) return undefined;
+  const host = panelHosts.get(refKey);
+  return host !== undefined && scopedThreadKey(host) !== refKey ? ref : undefined;
 }
 
 /** The thread whose panel shows `ref`'s panel actions, so it also owns their browser tabs. */
@@ -889,6 +932,11 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                     if (surface.kind === "linked-thread") {
                       const decoded = decodeLinkedThreadSurface(surface);
                       return decoded === null ? [] : [decoded];
+                    }
+                    if (surface.kind === "preview" && surface.resourceId !== null) {
+                      // bottega: Sanitize optional cross-environment targetThreadRef on persisted preview surfaces.
+                      const { targetThreadRef: rawTarget, ...rest } = surface;
+                      return [{ ...rest, ...sanitizePersistedTargetThreadRef(rawTarget) }];
                     }
                     if (surface.kind === "diff") {
                       // bottega: Sanitize optional cross-checkout targetThreadRef on persisted Diff surfaces.
@@ -1227,18 +1275,19 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               return upsertSurface(current, existing ?? browserSurface(null));
             }
             // bottega: Always update diff targetThreadRef (clearing stale peer targets when omitted) and scope targeted Files cards.
+            const effectiveTarget = resolveHostedCheckoutTarget(ref, targetThreadRef);
             if (kind === "diff") {
               const surface: RightPanelSurface =
-                targetThreadRef !== undefined
-                  ? { id: "diff", kind: "diff", targetThreadRef }
+                effectiveTarget !== undefined
+                  ? { id: "diff", kind: "diff", targetThreadRef: effectiveTarget }
                   : { id: "diff", kind: "diff" };
               return upsertTargetedSingletonSurface(current, surface);
             }
-            if (targetThreadRef !== undefined && kind === "files") {
+            if (effectiveTarget !== undefined && kind === "files") {
               const surface: RightPanelSurface = {
-                id: checkoutFilesSurfaceId(targetThreadRef),
+                id: checkoutFilesSurfaceId(effectiveTarget),
                 kind: "files",
-                targetThreadRef,
+                targetThreadRef: effectiveTarget,
               };
               return upsertTargetedSingletonSurface(current, surface);
             }
@@ -1351,10 +1400,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           })),
         ),
-      openBrowser: (ref, tabId) =>
+      openBrowser: (ref, tabId, targetThreadRef) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
-            const surface = browserSurface(tabId);
+            const surface = browserSurface(tabId, targetThreadRef);
             const withoutPlaceholder = tabId
               ? current.surfaces.filter((entry) => entry.id !== "browser:new")
               : current.surfaces;
@@ -1454,13 +1503,14 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             const host = rightPanelHostRef(ref);
-            // bottega: Preserve explicit checkout targetThreadRef and isolate file IDs, explorer roots, and preview replacement per checkout.
+            // bottega: Preserve peer or explicit checkout targetThreadRef and isolate file IDs, explorer roots, and preview replacement per checkout.
+            const effectiveTarget = resolveHostedCheckoutTarget(ref, targetThreadRef);
             if (requestedPath === ".") {
-              return targetThreadRef !== undefined
+              return effectiveTarget !== undefined
                 ? upsertTargetedSingletonSurface(current, {
-                    id: checkoutFilesSurfaceId(targetThreadRef),
+                    id: checkoutFilesSurfaceId(effectiveTarget),
                     kind: "files",
-                    targetThreadRef,
+                    targetThreadRef: effectiveTarget,
                   })
                 : upsertSurface(current, singletonSurface("files"));
             }
@@ -1468,9 +1518,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             const withoutStandaloneExplorer = current.surfaces.filter(
               (surface) =>
                 surface.kind !== "files" ||
-                !sameCheckoutTarget(surface.targetThreadRef, targetThreadRef, host),
+                !sameCheckoutTarget(surface.targetThreadRef, effectiveTarget, host),
             );
-            const surfaceId = checkoutFileSurfaceId(relativePath, targetThreadRef);
+            const surfaceId = checkoutFileSurfaceId(relativePath, effectiveTarget);
             const existing = withoutStandaloneExplorer.find(
               (surface): surface is FileSurface =>
                 surface.id === surfaceId && surface.kind === "file",
@@ -1481,13 +1531,13 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               normalizeRevealLine(line),
               ++lastFileRevealRequestId,
               preview ? "preview" : "kept",
-              targetThreadRef,
+              effectiveTarget,
             );
             const previewIndex = preview
               ? withoutStandaloneExplorer.findIndex(
                   (entry) =>
                     isPreviewFileSurface(entry) &&
-                    sameCheckoutTarget(entry.targetThreadRef, targetThreadRef, host),
+                    sameCheckoutTarget(entry.targetThreadRef, effectiveTarget, host),
                 )
               : -1;
             // bottega: Opening a file restores it if it was minimized in Multi-column mode.
@@ -1515,15 +1565,16 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           const host = rightPanelHostRef(ref);
           const threadKey = scopedThreadKey(host);
           const normalizedPath = normalizeWorkspaceFilePath(requestedPath);
-          // bottega: Match checkout-scoped file surface IDs when keeping a preview file.
-          const surfaceId = checkoutFileSurfaceId(normalizedPath, targetThreadRef);
+          // bottega: Match peer or explicit checkout-scoped file surface IDs when keeping a preview file.
+          const effectiveTarget = resolveHostedCheckoutTarget(ref, targetThreadRef);
+          const surfaceId = checkoutFileSurfaceId(normalizedPath, effectiveTarget);
           const existing = state.byThreadKey[threadKey]?.surfaces.find(
             (surface): surface is FileSurface & { tabMode: "preview" } =>
               isPreviewFileSurface(surface) &&
               (surface.id === surfaceId ||
-                (targetThreadRef !== undefined &&
+                (effectiveTarget !== undefined &&
                   surface.relativePath === normalizedPath &&
-                  sameCheckoutTarget(surface.targetThreadRef, targetThreadRef, host))),
+                  sameCheckoutTarget(surface.targetThreadRef, effectiveTarget, host))),
           );
           if (!existing) return state;
           const { tabMode: _tabMode, ...kept } = existing;
@@ -1784,11 +1835,43 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       },
       reconcileBrowserSurfaces: (ref, tabIds, hiddenTabIds, openerTabIds) => {
         const state = get();
-        const next = automaticUpdate(state, scopedThreadKey(ref), (current) => {
+        const refKey = scopedThreadKey(ref);
+        const host = rightPanelHostRef(ref);
+        const hostKey = scopedThreadKey(host);
+        // bottega: Reconcile cross-environment peer previews hosted in another thread's panel without dropping foreign tabs during host reconciliation.
+        if (refKey !== hostKey) {
+          const validIds = new Set(tabIds.map((tabId) => `browser:${tabId}`));
+          const next = automaticUpdate(state, hostKey, (current) => {
+            const surfaces = current.surfaces.filter((surface) => {
+              if (surface.kind !== "preview" || !surface.resourceId || !surface.targetThreadRef) {
+                return true;
+              }
+              if (scopedThreadKey(surface.targetThreadRef) !== refKey) return true;
+              return validIds.has(surface.id);
+            });
+            if (surfaces.length === current.surfaces.length) return current;
+            const activeStillExists = surfaces.some(
+              (surface) => surface.id === current.activeSurfaceId,
+            );
+            return {
+              ...current,
+              surfaces,
+              activeSurfaceId: activeStillExists
+                ? current.activeSurfaceId
+                : (surfaces[0]?.id ?? null),
+            };
+          });
+          if (next.byThreadKey !== state.byThreadKey) set(next);
+          return;
+        }
+        const next = automaticUpdate(state, refKey, (current) => {
           const validIds = new Set(tabIds.map((tabId) => `browser:${tabId}`));
           const kept = current.surfaces.filter(
             (surface) =>
               surface.kind !== "preview" ||
+              (surface.resourceId !== null &&
+                surface.targetThreadRef !== undefined &&
+                scopedThreadKey(surface.targetThreadRef) !== refKey) ||
               (surface.id !== "browser:new" && validIds.has(surface.id)),
           );
           const knownIds = new Set(kept.map((surface) => surface.id));

@@ -6,15 +6,18 @@
  */
 
 import { useEffect } from "react";
+import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
   type EditorId,
   type EnvironmentId,
+  type PreviewSessionSnapshot,
   type ProjectId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { nextTerminalId } from "@t3tools/shared/terminalLabels";
@@ -24,6 +27,7 @@ import { useDiffPanelStore, type ToolCallDiffTarget } from "~/diffPanelStore";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 import { focusActivePanelTerminal, focusTerminal } from "~/lib/terminalFocus";
 import { randomUUID } from "~/lib/utils";
+import { previewStateAtom } from "~/previewStateStore";
 import {
   selectThreadRightPanelState,
   useRightPanelStore,
@@ -504,4 +508,43 @@ export function ForeignPanelTerminalReconcilers({
       ))}
     </>
   );
+}
+
+const EMPTY_PREVIEW_SESSIONS: Readonly<Record<string, PreviewSessionSnapshot>> = {};
+
+const foreignPreviewSessionsAtom = Atom.family((keysJson: string) => {
+  const keys = JSON.parse(keysJson) as readonly string[];
+  return Atom.make<Readonly<Record<string, PreviewSessionSnapshot>>>((get) => {
+    if (keys.length === 0) return EMPTY_PREVIEW_SESSIONS;
+    const merged: Record<string, PreviewSessionSnapshot> = {};
+    for (const key of keys) {
+      Object.assign(merged, get(previewStateAtom(key)).sessions);
+    }
+    return merged;
+  });
+});
+
+/**
+ * Merges server preview snapshots from foreign `targetThreadRef` preview surfaces (such as
+ * cross-environment group artifacts) into the host thread's previewSessions lookup.
+ */
+export function useMergedGroupPreviewSessions(
+  hostThreadRef: ScopedThreadRef | null,
+  surfaces: ReadonlyArray<RightPanelSurface>,
+  hostPreviewSessions: Readonly<Record<string, PreviewSessionSnapshot>>,
+): Readonly<Record<string, PreviewSessionSnapshot>> {
+  const hostKey = hostThreadRef ? scopedThreadKey(hostThreadRef) : null;
+  const foreignKeys: string[] = [];
+  const seen = new Set<string>();
+  for (const surface of surfaces) {
+    if (surface.kind !== "preview" || !surface.resourceId || !surface.targetThreadRef) continue;
+    const key = scopedThreadKey(surface.targetThreadRef);
+    if (key === hostKey || seen.has(key)) continue;
+    seen.add(key);
+    foreignKeys.push(key);
+  }
+  foreignKeys.sort();
+  const foreignSessions = useAtomValue(foreignPreviewSessionsAtom(JSON.stringify(foreignKeys)));
+  if (foreignKeys.length === 0) return hostPreviewSessions;
+  return { ...foreignSessions, ...hostPreviewSessions };
 }

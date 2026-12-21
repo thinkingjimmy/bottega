@@ -159,7 +159,10 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
         <Suspense fallback={null}>
           <PreviewPanel
             mode="embedded"
-            threadRef={threadRef}
+            // bottega: Route cross-environment group artifact previews to their owning server threadRef.
+            threadRef={
+              (surface.resourceId !== null ? surface.targetThreadRef : undefined) ?? threadRef
+            }
             tabId={surface.resourceId}
             configuredUrls={getConfiguredPreviewUrls(props.previewScripts)}
             visible={visible}

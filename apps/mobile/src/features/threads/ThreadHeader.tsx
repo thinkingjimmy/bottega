@@ -49,9 +49,11 @@ import {
   useThreadHeaderInspectorControl,
   type ThreadHeaderInspectorLauncher,
 } from "../apps/workspace/inspector/threadInspectorIntegration";
-// bottega: Surface group title and group-level triage actions in ThreadHeader for grouped threads.
-import { useThreadGroupHeaderControl } from "../apps/workspace/ThreadGroupCapsule";
-import { ThreadGroupIcon } from "./ThreadGroupEditSheet";
+// bottega: Surface group title, Android group title layout, and group-level triage actions in ThreadHeader for grouped threads.
+import {
+  AndroidThreadGroupHeaderTitle,
+  useThreadGroupHeaderControl,
+} from "../apps/workspace/ThreadGroupCapsule";
 import type { ThreadGroup } from "@t3tools/contracts";
 // bottega: Hide the middle-column inspector toggle while the inline third column is open.
 import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
@@ -98,30 +100,15 @@ function AndroidThreadHeaderTitle({
   readonly groupIcon?: ThreadGroup["icon"] | undefined;
   readonly ref: Ref<ViewInstance>;
 }) {
+  // bottega: Delegate Android thread-group title presentation to Bottega's workspace module.
   if (!draft && groupTitle) {
     return (
-      <View ref={ref} collapsable={false} className="min-w-0">
-        <View className="min-w-0 flex-row items-center gap-1.5">
-          {groupIcon ? (
-            <View
-              className="shrink-0"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <ThreadGroupIcon icon={groupIcon} size={14} />
-            </View>
-          ) : null}
-          <AppText
-            className="min-w-0 shrink text-sm font-t3-semibold text-foreground"
-            numberOfLines={1}
-          >
-            {groupTitle}
-          </AppText>
-        </View>
-        <AppText className="min-w-0 text-xs text-foreground-muted" numberOfLines={1}>
-          {title}
-        </AppText>
-      </View>
+      <AndroidThreadGroupHeaderTitle
+        ref={ref}
+        title={title}
+        groupTitle={groupTitle}
+        groupIcon={groupIcon}
+      />
     );
   }
   return (

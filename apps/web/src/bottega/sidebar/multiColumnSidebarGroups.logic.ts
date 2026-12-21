@@ -190,6 +190,7 @@ export interface MultiColumnSidebarProjection<
   readonly ungroupedPinnedThreads: readonly TThread[];
   readonly ungroupedActiveThreads: readonly TThread[];
   readonly ungroupedWorkingThreads: readonly TThread[];
+  readonly visibleUngroupedWorkingThreads: readonly TThread[];
   readonly ungroupedSnoozedThreads: readonly TThread[];
   readonly ungroupedSettledThreads: readonly TThread[];
   readonly visibleUngroupedSnoozedThreads: readonly TThread[];
@@ -603,6 +604,7 @@ function emptyInactiveProjection<
     ungroupedPinnedThreads: input.pinnedThreads,
     ungroupedActiveThreads: input.activeThreads,
     ungroupedWorkingThreads: input.workingThreads,
+    visibleUngroupedWorkingThreads: input.visibleWorkingThreads,
     ungroupedSnoozedThreads: input.snoozedThreads,
     ungroupedSettledThreads: input.settledThreads,
     visibleUngroupedSnoozedThreads: [],
@@ -1029,6 +1031,7 @@ export function projectMultiColumnSidebar<
     ungroupedPinnedThreads,
     ungroupedActiveThreads,
     ungroupedWorkingThreads,
+    visibleUngroupedWorkingThreads,
     ungroupedSnoozedThreads,
     ungroupedSettledThreads,
     visibleUngroupedSnoozedThreads,

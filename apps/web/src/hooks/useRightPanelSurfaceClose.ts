@@ -74,13 +74,21 @@ export function useRightPanelSurfaceClose(input: {
 
   const releaseSurfaceResources = (ref: ScopedThreadRef, surface: RightPanelSurface) => {
     // Without preview access, server state remains until an authorized close or restart.
-    if (canOperatePreview && surface.kind === "preview" && surface.resourceId) {
-      void closePreviewSession({
-        closePreview,
-        snapshot: readThreadPreviewState(ref).sessions[surface.resourceId] ?? null,
-        tabId: surface.resourceId,
-        threadRef: ref,
-      });
+    if (surface.kind === "preview" && surface.resourceId) {
+      // bottega: Release cross-environment group artifact previews against their owning server threadRef.
+      const previewRef = surface.targetThreadRef ?? ref;
+      const canCloseThisPreview =
+        surface.targetThreadRef !== undefined
+          ? readEnvironmentScope(previewRef.environmentId, AuthPreviewOperateScope)
+          : canOperatePreview;
+      if (canCloseThisPreview) {
+        void closePreviewSession({
+          closePreview,
+          snapshot: readThreadPreviewState(previewRef).sessions[surface.resourceId] ?? null,
+          tabId: surface.resourceId,
+          threadRef: previewRef,
+        });
+      }
     }
     if (surface.kind === "terminal") {
       // bottega: Release terminal session on targetThreadRef when opened for another checkout in a group.

@@ -25,13 +25,15 @@ export async function openArtifactPreview(
   itemId: TurnItemId,
   host = rightPanelHostRef(source),
 ) {
+  const crossEnvironment = host.environmentId !== source.environmentId;
+  const previewOwner = crossEnvironment ? source : host;
   const result = await runAtomCommand(
     appAtomRegistry,
     previewEnvironment.open,
     {
       environmentId: source.environmentId,
       input: {
-        threadId: host.threadId,
+        threadId: previewOwner.threadId,
         artifactThreadId: source.threadId,
         artifactItemId: itemId,
         runtime: artifactPreviewRuntime(source.environmentId),
@@ -40,8 +42,10 @@ export async function openArtifactPreview(
     { reportFailure: false },
   );
   if (result._tag === "Success") {
-    applyPreviewServerSnapshot(host, result.value);
-    useRightPanelStore.getState().openBrowser(host, result.value.tabId);
+    applyPreviewServerSnapshot(previewOwner, result.value);
+    useRightPanelStore
+      .getState()
+      .openBrowser(host, result.value.tabId, crossEnvironment ? previewOwner : undefined);
   }
   return result;
 }

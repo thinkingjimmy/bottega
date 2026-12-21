@@ -2453,7 +2453,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     items.push(...activeRows);
     if (multiColumnSidebar.workingThreads.length > 0) {
       items.push({ kind: "marker", marker: "working-header" });
-      items.push(...rowsOf(visibleWorkingThreads, "working"));
+      items.push(...rowsOf(multiColumnSidebar.visibleWorkingThreads, "working"));
     }
     if (multiColumnSidebar.snoozedCount > 0) {
       items.push({ kind: "marker", marker: "snoozed-header" });

@@ -1389,4 +1389,66 @@ describe("rightPanelStore", () => {
       },
     ]);
   });
+
+  it("preserves peer checkout ownership for files opened from hosted group peers", () => {
+    const store = useRightPanelStore.getState();
+    store.openFile(refA, "README.md");
+    const unhost = hostRightPanel(refB, refA, { preserveGuestCheckout: true });
+    try {
+      store.openFile(refB, "README.md", undefined, "preview");
+      const surfaces = selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        refA,
+      ).surfaces;
+      expect(surfaces.some((surface) => surface.id === "file:README.md")).toBe(true);
+      const peerFile = surfaces.find((surface) => surface.id === "file:env-1:thread-B:README.md");
+      expect(peerFile).toMatchObject({
+        kind: "file",
+        relativePath: "README.md",
+        tabMode: "preview",
+        targetThreadRef: refB,
+      });
+
+      store.keepFile(refB, "README.md");
+      const keptPeerFile = selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        refA,
+      ).surfaces.find((surface) => surface.id === "file:env-1:thread-B:README.md");
+      expect(keptPeerFile).toBeDefined();
+      expect(isPreviewFileSurface(keptPeerFile!)).toBe(false);
+    } finally {
+      unhost();
+    }
+  });
+
+  it("isolates cross-environment preview surfaces during host and peer reconciliation", () => {
+    const store = useRightPanelStore.getState();
+    const remotePeer = scopeThreadRef(EnvironmentId.make("env-remote"), ThreadId.make("peer-r"));
+    const unhost = hostRightPanel(remotePeer, refA, { preserveGuestCheckout: true });
+    try {
+      store.openBrowser(refA, "tab-local");
+      store.openBrowser(refA, "tab-remote", remotePeer);
+
+      // Host server reconciliation drops missing host tabs but keeps remote-owned preview cards.
+      store.reconcileBrowserSurfaces(refA, []);
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA).surfaces,
+      ).toEqual([
+        {
+          id: "browser:tab-remote",
+          kind: "preview",
+          resourceId: "tab-remote",
+          targetThreadRef: remotePeer,
+        },
+      ]);
+
+      // Peer server reconciliation drops the remote-owned preview card once closed on its server.
+      store.reconcileBrowserSurfaces(remotePeer, []);
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA).surfaces,
+      ).toEqual([]);
+    } finally {
+      unhost();
+    }
+  });
 });
