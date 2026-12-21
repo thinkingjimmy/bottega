@@ -30,8 +30,10 @@ const quietly = (end: RemoteControlSwitchEnd) => ({ end, quiet: true });
 function world(options: {
   /** Whether the relay records the swap before the link ends. */
   readonly prepares?: boolean;
-  /** The link's answer. Without one the test ends the link itself, with `linkEnds`. */
+  /** The link's answer. With "later" the test ends the link itself, with `linkEnds`. */
   readonly link?: LinkAnswer | "later";
+  /** The answers of the links after the first one, in order. */
+  readonly nextLinks?: ReadonlyArray<LinkAnswer>;
   /** The relay's answers to the cancel, in order; the last one repeats. */
   readonly withdraw?: ReadonlyArray<WithdrawAnswer>;
 }) {
@@ -46,6 +48,7 @@ function world(options: {
     /** What the listing says about this computer; null while it cannot be read. */
     listed: false as boolean | null,
     refreshes: 0,
+    links: 0,
     withdrawals: [] as Array<unknown>,
     ends: [] as Array<{ readonly end: RemoteControlSwitchEnd; readonly quiet: boolean }>,
     /** The switch that keeps the row busy. */
@@ -61,8 +64,11 @@ function world(options: {
       shown = next;
     },
     link: async ({ onPrepared }) => {
+      const next = state.links > 0 ? options.nextLinks?.[state.links - 1] : undefined;
+      state.links += 1;
+      // The same two computers get the same swap again while it is pending.
       if (options.prepares !== false) onPrepared(SWAP_ID);
-      return linked.promise;
+      return next ?? linked.promise;
     },
     withdraw: async (request) => {
       state.withdrawals.push(request);
@@ -288,6 +294,38 @@ it("another switch can start once the row is free, and the relay's own window en
   state.listed = false;
   expect(await start()).toBe("started");
   expect(state.shown()).toMatchObject({ requestId: SWAP_ID, phase: "waiting" });
+});
+
+it("a retry with the same two computers takes the swap over from an attempt that left the row", async () => {
+  const { state, start } = world({ withdraw: ["unanswered"], nextLinks: [{ outcome: "linked" }] });
+  // Bottega Connect cannot be reached: the first attempt leaves the row without an outcome,
+  // and goes on asking the relay to cancel its swap.
+  state.listed = null;
+  void start();
+  await vi.advanceTimersByTimeAsync(240_000);
+  expect(state.ends).toEqual([told({ kind: "unconfirmed" })]);
+  const cancelsOfTheFirstAttempt = state.withdrawals.length;
+  expect(cancelsOfTheFirstAttempt).toBeGreaterThan(20);
+
+  // The user tries again. The swap is still pending, so the relay answers the same id, and
+  // the new attempt links with it.
+  expect(await start()).toBe("started");
+  expect(state.shown()).toMatchObject({ requestId: SWAP_ID, phase: "waiting" });
+
+  // The first attempt must not cancel the swap that the retry is waiting on.
+  await vi.advanceTimersByTimeAsync(90_000);
+  expect(state.withdrawals).toHaveLength(cancelsOfTheFirstAttempt);
+  expect(state.shown()).toMatchObject({ requestId: SWAP_ID, phase: "waiting" });
+
+  // The computer confirms, and the retry ends as any switch does. The first attempt says
+  // nothing more.
+  state.listed = true;
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(state.ends).toEqual([told({ kind: "unconfirmed" }), told({ kind: "switched" })]);
+  expect(state.shown()).toBeNull();
+  await vi.advanceTimersByTimeAsync(20 * 60_000);
+  expect(state.withdrawals).toHaveLength(cancelsOfTheFirstAttempt);
+  expect(state.ends).toHaveLength(2);
 });
 
 it("withdraws a swap whose link failed, and keeps it until the relay answered", async () => {

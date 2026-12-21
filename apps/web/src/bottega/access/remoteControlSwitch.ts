@@ -92,6 +92,8 @@ interface Switch {
   /** A withdraw request is in flight. */
   asking: boolean;
   looks: number;
+  /** A newer attempt for the same two computers is asking the relay; this one sends nothing meanwhile. */
+  silent: boolean;
 }
 
 export function createRemoteControlSwitch(ports: RemoteControlSwitchPorts) {
@@ -159,7 +161,7 @@ export function createRemoteControlSwitch(ports: RemoteControlSwitchPorts) {
     }
     // The relay no longer holds the swap, and the listing shows the computer without a tunnel.
     if (pending.phase === "settling" && listed === false) return end(current, { kind: "ended" });
-    if (!ask) return;
+    if (!ask || current.silent) return;
     current.looks += 1;
     if (!current.shown && current.looks % BACKGROUND_ASK_EVERY !== 0) return;
 
@@ -203,17 +205,33 @@ export function createRemoteControlSwitch(ports: RemoteControlSwitchPorts) {
       readonly replacedEnvironmentId: EnvironmentId;
     }): Promise<"started" | "not-full" | "ended"> {
       for (const other of switches) if (other.shown) return "ended";
+      // The relay answers the same swap again for the same two computers. An earlier attempt
+      // that left the row may still be cancelling that swap, so it is silent while this one
+      // asks, and it is retired when this one gets its id.
+      const earlier = [...switches].filter(
+        (other) =>
+          other.pending.target.environmentId === input.target.environmentId &&
+          other.pending.replacedEnvironmentId === input.replacedEnvironmentId,
+      );
+      for (const other of earlier) other.silent = true;
       const current: Switch = {
         pending: { ...input, requestId: null, deadlineAt: null, phase: "starting", giveUp: null },
         shown: true,
         asking: false,
         looks: 0,
+        silent: false,
       };
       switches.add(current);
       ports.show(current.pending);
       const linked = await ports.link({
         ...input,
         onPrepared: (requestId) => {
+          // This attempt owns the swap now: a watcher of the same id would cancel what this
+          // attempt is linking. A watcher of another id goes on.
+          for (const other of earlier) {
+            if (other.pending.requestId === requestId) forget(other);
+            else other.silent = false;
+          }
           // The deadline counts from here, also while the link request runs.
           update(current, {
             requestId,
@@ -225,7 +243,8 @@ export function createRemoteControlSwitch(ports: RemoteControlSwitchPorts) {
       });
       if (!switches.has(current)) return "ended";
       if (current.pending.requestId === null) {
-        // The relay holds nothing for this switch.
+        // The relay holds nothing for this switch, so an earlier attempt's swap is still its own.
+        for (const other of earlier) other.silent = false;
         forget(current);
         ports.show(null);
         if (linked.outcome === "failed") {
