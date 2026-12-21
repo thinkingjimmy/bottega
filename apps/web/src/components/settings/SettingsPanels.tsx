@@ -505,6 +505,12 @@ export function useSettingsRestore(onRestored?: () => void) {
     !isHidden("desktop-notifications-attention-only")
       ? [gt`Only when a thread needs you`]
       : []),
+    // bottega: Keep join request notifications hidden while connect-host-requests is off.
+    ...(isElectron &&
+    !settings.hostRequestNotificationsEnabled &&
+    !isHidden("connect-host-requests")
+      ? [gt`Bottega Connect join requests`]
+      : []),
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
       ? [gt`In-app notifications`]
       : []),
@@ -719,6 +725,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       usageLimitsShowUsed: DEFAULT_UNIFIED_SETTINGS.usageLimitsShowUsed,
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
+      hostRequestNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.hostRequestNotificationsEnabled,
       inAppNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled,
       notificationsOnlyWhenNeeded: DEFAULT_UNIFIED_SETTINGS.notificationsOnlyWhenNeeded,
       wordWrap: DEFAULT_UNIFIED_SETTINGS.wordWrap,
@@ -1029,6 +1036,27 @@ export function GeneralSettingsPanel() {
             />
           }
         />
+        {/* bottega: Keep join request notification toggle hidden while connect-host-requests is off. */}
+        {isElectron && !isHidden("connect-host-requests") ? (
+          <SettingsRow
+            {...setting("host-request-notifications")}
+            description={
+              <T>
+                Show a notification when a machine asks to join. Dismissing or rejecting a request
+                silences new notifications for 24 hours.
+              </T>
+            }
+            control={
+              <Switch
+                checked={settings.hostRequestNotificationsEnabled}
+                onCheckedChange={(checked) =>
+                  updateSettings({ hostRequestNotificationsEnabled: checked })
+                }
+                aria-label={gt`Bottega Connect join requests`}
+              />
+            }
+          />
+        ) : null}
       </SettingsSection>
 
       {/* bottega: Sidebar settings moved to AppearanceSettingsPanel (SidebarAppearanceSection). */}

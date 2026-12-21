@@ -993,6 +993,18 @@ export const SETTINGS_SEARCH_ITEMS = [
           searchTerms: [msg("notification sound quiet completion finished approval input failure")],
         },
       ]),
+  // bottega: Keep join request notifications hidden while connect-host-requests is off.
+  ...(isHidden("connect-host-requests")
+    ? []
+    : [
+        {
+          id: "host-request-notifications" as const,
+          title: msg("Bottega Connect join requests"),
+          to: "/settings/general" as const,
+          desktopOnly: true,
+          searchTerms: [msg("Notifications"), msg("Add machine")],
+        },
+      ]),
   {
     id: "in-app-notifications",
     title: msg("In-app notifications"),

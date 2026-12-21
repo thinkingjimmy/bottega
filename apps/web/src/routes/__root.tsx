@@ -19,6 +19,8 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+// bottega: Hide desktop join request notices while connect-host-requests is off.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -53,6 +55,7 @@ import { RunningThreadKeepAlive } from "../components/desktop/RunningThreadKeepA
 import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut";
 import { isShellLessPage } from "../components/sidebar/mainAppLocation";
 import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
+import { DesktopHostRequestNotice } from "../components/cloud/HostRequests";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
 // bottega: A paused computer asks its server to check the plan when the window comes back.
 import { PausedHostPlanCheck } from "../bottega/connect/PausedHostPlanCheck";
@@ -270,6 +273,8 @@ function RootRouteBranch() {
       <DesktopArchitectureToastCoordinator />
       {/* bottega: Surface severe host memory and disk pressure in the bottom-right toast slot. */}
       <HostPressureToastCoordinator />
+      {/* bottega: Keep desktop join request notices hidden while connect-host-requests is off. */}
+      {isElectron && !isHidden("connect-host-requests") ? <DesktopHostRequestNotice /> : null}
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
