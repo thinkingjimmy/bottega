@@ -1,6 +1,7 @@
 // bottega: Name Bottega on the lock-screen player without tripping the untranslated-copy lint.
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import {
+  appleSystemSpeechRate,
   createEnvironmentReadAloud,
   createReadAloudController,
   type SpeechPlayback,
@@ -61,7 +62,7 @@ function systemPlayback(text: string, settings: ReadAloudSettings): SpeechPlayba
       Speech.speak(text.slice(start), {
         ...(settings.voice ? { voice: settings.voice } : {}),
         ...(settings.language !== "auto" ? { language: settings.language } : {}),
-        rate: settings.speed,
+        rate: Platform.OS === "ios" ? appleSystemSpeechRate(settings.speed) : settings.speed,
         useApplicationAudioSession: true,
         onBoundary: (event: { charIndex: number }) => {
           if (current !== generation) return;
