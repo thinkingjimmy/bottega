@@ -168,6 +168,17 @@ function makeProviderCandidate(
   } as ProviderUpdateCandidate;
 }
 
+// userEvent.click advances fake timers in real time while Playwright waits, and expect.element
+// retries advance the fake clock too, so a slow runner can burn the 3s disarm timeout inside one
+// arm-confirm pair. A synchronous press dispatches the same events a click produces — the rows
+// disarm on outside pointerdown — in one tick, with no fake time spent and no polling in between.
+function press(element: HTMLElement): void {
+  const init = { bubbles: true, cancelable: true, button: 0, pointerId: 1, isPrimary: true };
+  element.dispatchEvent(new PointerEvent("pointerdown", init));
+  element.dispatchEvent(new PointerEvent("pointerup", init));
+  element.click();
+}
+
 function acquireFixture(): Disposable {
   mocks.desktop = makeDesktop();
   mocks.servers = [];
@@ -711,10 +722,10 @@ describe("UnifiedSidebarUpdateControl", () => {
     await expect.element(codexButton).toHaveAccessibleName(/Upgrade Codex/);
     expect(mocks.updateOneProvider).not.toHaveBeenCalled();
 
-    // Arming another provider disarms the previously armed one, and a second click confirms.
-    await userEvent.click(codexButton);
+    // Arming another provider disarms the previously armed one, and a second press confirms.
+    press(codexButton.element() as HTMLElement);
     await expect.element(codexButton.getByText("Confirm upgrade?")).toBeVisible();
-    await userEvent.click(claudeButton);
+    press(claudeButton.element() as HTMLElement);
     await expect.element(codexButton.getByText("Confirm upgrade?")).not.toBeInTheDocument();
     await expect.element(claudeButton.getByText("Confirm upgrade?")).toBeVisible();
 
@@ -729,18 +740,19 @@ describe("UnifiedSidebarUpdateControl", () => {
     expect(installUpdate).not.toHaveBeenCalled();
 
     // Clicking a provider disarms the restart row and arms the provider.
-    await userEvent.click(claudeButton);
+    press(claudeButton.element() as HTMLElement);
     await expect
       .element(list.getByText("Bottega will restart. Running threads may stop."))
       .not.toBeInTheDocument();
     await expect.element(claudeButton.getByText("Confirm upgrade?")).toBeVisible();
 
-    await userEvent.click(claudeButton);
+    // A second press on the armed button confirms.
+    press(claudeButton.element() as HTMLElement);
     expect(mocks.updateOneProvider).toHaveBeenCalledExactlyOnceWith(LOCAL_ENV, claude.instanceId);
     await expect.element(list.getByText("Upgraded", { exact: true })).toBeVisible();
 
     // A background target-version change disarms a pending desktop confirmation.
-    await userEvent.click(desktopButton);
+    press(desktopButton.element() as HTMLElement);
     await expect
       .element(list.getByText("Bottega will restart. Running threads may stop."))
       .toBeVisible();
@@ -757,8 +769,13 @@ describe("UnifiedSidebarUpdateControl", () => {
       .not.toBeInTheDocument();
 
     // Confirming the desktop restart calls installUpdate.
-    await userEvent.click(desktopButton);
-    await userEvent.click(list.getByRole("button", { name: /Restart and upgrade Bottega/ }));
+    press(desktopButton.element() as HTMLElement);
+    await expect
+      .element(list.getByText("Bottega will restart. Running threads may stop."))
+      .toBeVisible();
+    press(
+      list.getByRole("button", { name: /Restart and upgrade Bottega/ }).element() as HTMLElement,
+    );
     expect(installUpdate).toHaveBeenCalledOnce();
 
     // Clicking the remote environment's CLI auto-update control closes the dialog and opens that environment's Providers setting.
