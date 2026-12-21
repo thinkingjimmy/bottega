@@ -823,6 +823,7 @@
   ],
   "0fd616f271df36e3": "öppen",
   "0fd6203341cdd1b0": [["size"], " pt"],
+  "0fd8078faacdee97": ["Visa ", ["count"]],
   "0fd8b9a4441ca901": "återuppta automatiskt",
   "0feae8f3c10ad0ea": "Auto-merge aktiverad",
   "0ff2465b58b32b0c": "Inte installerad",
@@ -2969,6 +2970,7 @@
   "356b52cd742988fa": "komprimering i bakgrunden",
   "356ec2ce33231586": "Gästen ser tråden på samma sätt som du, inklusive kommandoutdata och agentens resonemang. Varje meddelande som gästen skickar väntar på att du hanterar det.",
   "357ace21164fa023": ["Använd ", ["provider"]],
+  "3585388371acea71": ["Visa bilder (", ["count"], ")"],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -6255,6 +6257,7 @@
       }
     ]
   ],
+  "7199195463b3da5c": "Dölj bilder",
   "71a445a24349db4f": "Tilläggspaketet har ZIP64-metadata som inte stöds.",
   "71ad2e0105adec60": "Kunde inte visa filförhandsvisningen.",
   "71b67c1bc402a020": "Läser in poster…",

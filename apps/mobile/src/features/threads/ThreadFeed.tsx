@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread entries and actions, shared bubble geometry, and native message and artifact views.
- * [OUTPUT]: The native feed, including user message bubbles and steer markers.
+ * [OUTPUT]: The native feed, including expandable image stacks, user message bubbles and steer markers.
  * [POS]: Displays the conversation in the native thread screen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -446,6 +446,8 @@ import {
 } from "./ThreadMarkdownImage";
 import { INLINE_SVG_DATA_URL } from "../../lib/svgDataUrl";
 import { ZoomableImagePressable } from "./ZoomableImagePressable";
+// bottega: Stacks share the feed's pending and delivered image sources.
+import { anchorImageStack, MessageImageStack, useStackImageSize } from "../apps/MessageImageStack";
 import { openSettings } from "../settings/settings-navigation";
 import { loopbackUrlForDevice } from "../browser/browserTabs";
 import { useOpenLocalPreview } from "../browser/useOpenLocalPreview";
@@ -712,7 +714,6 @@ function MessageImage(props: {
   readonly source: ComponentPropsWithRef<typeof ExpoImage>["source"];
   readonly className: string;
   readonly maxWidth?: number;
-  readonly height?: number;
   readonly accessibilityLabel: string;
   readonly handoff?: SentImageHandoff;
   readonly onPress: () => void;
@@ -726,14 +727,16 @@ function MessageImage(props: {
     loadedSize ??
     (props.handoff ? { width: props.handoff.aspectRatio * 4096, height: 4096 } : null);
   const contentFit = props.maxWidth === undefined ? "cover" : "contain";
+  // bottega: A stack uses one size for each photo throughout the disclosure.
   const displaySize =
-    props.maxWidth !== undefined && size !== null
+    useStackImageSize(size) ??
+    (props.maxWidth !== undefined && size !== null
       ? resolveMarkdownImageDisplaySize({
           sourceWidth: size.width,
           sourceHeight: size.height,
           availableWidth: props.maxWidth,
         })
-      : null;
+      : null);
   return (
     <ZoomableImagePressable
       accessibilityRole="imagebutton"
@@ -747,9 +750,7 @@ function MessageImage(props: {
               width: Math.min(props.maxWidth, MARKDOWN_IMAGE_MAX_WIDTH),
               aspectRatio: 1.3,
             })
-          : props.height !== undefined
-            ? { height: props.height }
-            : undefined,
+          : undefined,
       ]}
     >
       <ExpoImage
@@ -776,7 +777,6 @@ function MessageAttachmentImage(props: {
   readonly mimeType: string;
   readonly className: string;
   readonly maxWidth?: number;
-  readonly height?: number;
   readonly handoff?: SentImageHandoff;
   readonly onImageLoad?: (image: SentImageHandoff) => void;
   readonly onPressPreview: (source: FilePreviewSource) => void;
@@ -789,6 +789,8 @@ function MessageAttachmentImage(props: {
   const uri = useAssetUrl(props.environmentId, resource);
   const refreshAssetUrl = useRefreshAssetUrl(props.environmentId, resource);
   const retriedImage = useRef(false);
+  // bottega: Reserve a stack preview while the attachment URL loads.
+  const stackPlaceholder = useStackImageSize(null);
   const { handoff } = props;
   const source =
     uri !== null
@@ -802,11 +804,10 @@ function MessageAttachmentImage(props: {
       <View
         className={`${props.className} items-center justify-center`}
         style={
-          props.maxWidth !== undefined
+          stackPlaceholder ??
+          (props.maxWidth !== undefined
             ? { width: Math.min(props.maxWidth, MARKDOWN_IMAGE_MAX_WIDTH), aspectRatio: 1.3 }
-            : props.height !== undefined
-              ? { height: props.height }
-              : undefined
+            : undefined)
         }
       >
         <AppActivityIndicator />
@@ -821,7 +822,6 @@ function MessageAttachmentImage(props: {
         source={source}
         className={props.className}
         maxWidth={props.maxWidth}
-        height={props.height}
         accessibilityLabel={gt`Open ${{ name: props.name }}`}
         {...handoffProps(handoff)}
         onPress={() => props.onPressPreview(withGallery({ ...previewSource, sourceIdentifier }))}
@@ -1076,6 +1076,10 @@ function MessageAttachmentFile(props: {
 const handoffProps = (handoff: SentImageHandoff | undefined) => (handoff ? { handoff } : {});
 
 function UserMessageMedia(props: {
+  // bottega: Use the feed's per-message disclosure state so it survives scrolling.
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+  readonly bubbleMaxWidth: number | `${number}%`;
   readonly messageId: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly pendingAttachments: QueuedThreadMessage["attachments"];
@@ -1085,18 +1089,12 @@ function UserMessageMedia(props: {
   readonly onPlaybackStart: () => void;
 }) {
   const attachments = [...props.pendingAttachments, ...props.attachments];
-  const collage = attachments.length > 1 && attachments.every(isImageAttachment);
-  const imageProps = (index: number) => ({
+  // bottega: Keep mixed media and individual images in their original layout.
+  const stacked = attachments.length > 1 && attachments.every(isImageAttachment);
+  const imageProps = {
     className: "w-full bg-user-bubble-foreground/15",
-    maxWidth: collage ? undefined : props.maxWidth,
-    height: !collage
-      ? undefined
-      : attachments.length === 2 || (attachments.length === 3 && index === 0)
-        ? 192
-        : attachments.length === 3
-          ? (192 - StyleSheet.hairlineWidth) / 2
-          : 96,
-  });
+    maxWidth: props.maxWidth,
+  };
   const media = [
     ...props.pendingAttachments.map((attachment, index) => {
       const image = isImageAttachment(attachment);
@@ -1109,7 +1107,8 @@ function UserMessageMedia(props: {
               attachmentId={attachment.uploadedAttachmentId}
               name={attachment.name}
               mimeType={attachment.mimeType}
-              {...imageProps(index)}
+              // bottega: The stack supplies dimensions for pending and delivered previews.
+              {...imageProps}
               {...handoffProps(sentImageHandoff(props.messageId, index, attachment.id))}
               onImageLoad={(loaded) => rememberSentImage(props.messageId, index, loaded)}
               onPressPreview={props.onPressPreview}
@@ -1130,7 +1129,8 @@ function UserMessageMedia(props: {
           ) : (
             <PendingMessageImage
               attachment={attachment}
-              {...imageProps(index)}
+              // bottega: Use the same preview layout before delivery.
+              {...imageProps}
               {...handoffProps(sentImageHandoff(props.messageId, index, attachment.id))}
               onImageLoad={(image) => rememberSentImage(props.messageId, index, image)}
               onPressPreview={props.onPressPreview}
@@ -1146,7 +1146,8 @@ function UserMessageMedia(props: {
           attachmentId={attachment.id}
           name={attachment.name}
           mimeType={attachment.mimeType}
-          {...imageProps(props.pendingAttachments.length + index)}
+          // bottega: Use the same preview layout after delivery.
+          {...imageProps}
           {...handoffProps(sentImageHandoff(props.messageId, index))}
           onPressPreview={props.onPressPreview}
         />
@@ -1162,48 +1163,19 @@ function UserMessageMedia(props: {
       ) : null,
     })),
   ];
-  return collage ? (
-    <View
-      className="overflow-hidden bg-border"
-      style={{
-        width: 320,
-        maxWidth: "100%",
-        alignSelf: "flex-end",
-        gap: StyleSheet.hairlineWidth,
-        borderRadius: USER_MESSAGE_BUBBLE.radius,
-      }}
-    >
-      {media.length === 3 ? (
-        <View className="flex-row" style={{ gap: StyleSheet.hairlineWidth }}>
-          <View className="min-w-0" style={{ flex: 3 }}>
-            {media[0]!.content}
-          </View>
-          <View className="min-w-0" style={{ flex: 2, gap: StyleSheet.hairlineWidth }}>
-            {media[1]!.content}
-            {media[2]!.content}
-          </View>
-        </View>
-      ) : (
-        media
-          .filter((_, index) => index % 2 === 0)
-          .map((item, index) => (
-            // oxlint-disable-next-line react/no-array-index-key -- delivery re-ids attachments; position is the stable identity
-            <View key={index} className="flex-row" style={{ gap: StyleSheet.hairlineWidth }}>
-              <View className="min-w-0 flex-1">{item.content}</View>
-              {media[index * 2 + 1] ? (
-                <View className="min-w-0 flex-1">{media[index * 2 + 1]!.content}</View>
-              ) : null}
-            </View>
-          ))
-      )}
-      <View
-        pointerEvents="none"
-        className="absolute inset-0 border border-border"
-        style={{ borderRadius: USER_MESSAGE_BUBBLE.radius }}
+  // bottega: Use the full row for the disclosure while keeping photos inside the bubble width.
+  if (stacked) {
+    return (
+      <MessageImageStack
+        images={media}
+        expanded={props.expanded}
+        onToggle={props.onToggle}
+        bubbleWidth={props.maxWidth}
       />
-    </View>
-  ) : (
-    <View className="items-end gap-2">
+    );
+  }
+  return (
+    <View className="items-end gap-2" style={{ width: props.bubbleMaxWidth }}>
       {media.map((item, index) => (
         <View
           // oxlint-disable-next-line react/no-array-index-key -- delivery re-ids attachments; a new key would remount the media
@@ -1231,7 +1203,6 @@ function PendingMessageImage(props: {
   readonly attachment: QueuedThreadMessage["attachments"][number];
   readonly className: string;
   readonly maxWidth?: number;
-  readonly height?: number;
   readonly handoff?: SentImageHandoff;
   readonly onImageLoad?: (image: SentImageHandoff) => void;
   readonly onPressPreview: (source: FilePreviewSource) => void;
@@ -1250,7 +1221,6 @@ function PendingMessageImage(props: {
       source={uri == null ? undefined : { uri }}
       className={props.className}
       maxWidth={props.maxWidth}
-      height={props.height}
       accessibilityLabel={gt`Open ${{ name: attachment.name }}`}
       {...handoffProps(handoff)}
       onLoad={(size) => {
@@ -2903,8 +2873,13 @@ function renderFeedEntry(
           ) : null}
           {intentBadge ? <UserMessageIntentMarker {...intentBadge} /> : null}
           {mediaAttachments.length + pendingMedia.length > 0 ? (
-            <View className={hasBubble ? "mb-2" : undefined} style={{ width: bubbleMaxWidth }}>
+            // bottega: The disclosure can use the margin to the left of the photos.
+            <View className={hasBubble ? "mb-2 items-end" : "items-end"} style={{ width: "100%" }}>
               <UserMessageMedia
+                bubbleMaxWidth={bubbleMaxWidth}
+                // bottega: Anchor the message before changing the height of its image stack.
+                expanded={props.expandedWorkRows[`images:${message.id}`] ?? false}
+                onToggle={() => props.onToggleUserMessage(`images:${message.id}`, entry.id)}
                 messageId={message.id}
                 attachments={mediaAttachments}
                 pendingAttachments={pendingMedia}
@@ -5215,6 +5190,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
 
   const onToggleUserMessage = (rowId: string, anchorKey: string) => {
     const list = listRef.current;
+    // bottega: The stack handles its own row animation.
+    if (anchorImageStack(list, rowId, anchorKey)) return toggleWorkRow(rowId);
     if (expandedWorkRows[rowId] && list) {
       const anchor = list.anchorVisibleContent({ key: anchorKey, hold: false });
       const nextKey = groupedFeed[groupedFeed.findIndex((item) => item.id === anchorKey) + 1]?.id;

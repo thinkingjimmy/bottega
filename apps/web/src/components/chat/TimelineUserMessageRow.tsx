@@ -1,10 +1,12 @@
 /**
  * [INPUT]: Timeline messages, attachments, user message actions, and verified artifact feedback.
- * [OUTPUT]: User message rows, including the inline composer host.
+ * [OUTPUT]: User message rows, including expandable image stacks and the inline composer host.
  * [POS]: Renders sent prompts and actions in the conversation.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { PopoverTrigger } from "../ui/popover";
+// bottega: Ordinary image groups expand inline before opening the gallery.
+import { MessageImageStack } from "~/bottega/MessageImageStack";
 import { ArtifactFeedbackDetails } from "~/bottega/artifacts/ArtifactFeedbackDetails";
 import { ComposerSurface } from "./ComposerSurface";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
@@ -723,8 +725,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   const standaloneMedia = mediaOnly || mediaAboveText;
   // A lone image keeps its own shape; a 4:3 crop hides most of a wide screenshot.
   const loneImage = standaloneMedia && userVideos.length === 0 && regularImages.length === 1;
-  // Several images share one rounded shape, split by hairlines.
-  const collage =
+  // bottega: Keep snapshots and their controls out of the stack.
+  const stacked =
     standaloneMedia &&
     userVideos.length === 0 &&
     regularImages.length > 1 &&
@@ -901,8 +903,19 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
     );
   };
 
-  const mediaBlock =
-    regularImages.length > 0 || userVideos.length > 0 ? (
+  // bottega: The stack and individual images share the same ordered gallery.
+  const previewImage = (imageId: string) => {
+    const preview = buildExpandedImagePreview(regularImages, imageId, copySnapshot);
+    if (preview) ctx.onImageExpand(preview);
+  };
+  // bottega: Only ordinary image groups use the disclosure.
+  let mediaBlock = null;
+  if (stacked) {
+    mediaBlock = (
+      <MessageImageStack images={regularImages} rowId={row.id} onPreview={previewImage} />
+    );
+  } else if (regularImages.length > 0 || userVideos.length > 0) {
+    mediaBlock = (
       <div
         className={cn(
           "grid",
@@ -910,23 +923,12 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
             ? "mb-2 max-w-[210px] grid-cols-2 gap-2"
             : loneImage
               ? "max-w-full"
-              : collage
-                ? cn(
-                    MEDIA_EDGE_CLASS_NAME,
-                    "w-80 max-w-full gap-px overflow-hidden bg-black/9 dark:bg-white/12",
-                    BUBBLE_RADIUS_CLASS_NAME,
-                    regularImages.length === 2
-                      ? "auto-rows-[12rem] grid-cols-2"
-                      : regularImages.length === 3
-                        ? "auto-rows-[calc(6rem-0.5px)] grid-cols-[3fr_2fr]"
-                        : "auto-rows-[6rem] grid-cols-2",
-                  )
-                : regularImages.length + userVideos.length === 1
-                  ? "w-80 max-w-full"
-                  : "w-80 max-w-full grid-cols-2 gap-2",
+              : regularImages.length + userVideos.length === 1
+                ? "w-80 max-w-full"
+                : "w-80 max-w-full grid-cols-2 gap-2",
         )}
       >
-        {regularImages.map((image, index) => (
+        {regularImages.map((image) => (
           <div
             key={image.id}
             className={cn(
@@ -944,22 +946,13 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
                   )
                 : loneImage
                   ? cn(MEDIA_EDGE_CLASS_NAME, "overflow-hidden", BUBBLE_RADIUS_CLASS_NAME)
-                  : collage
+                  : standaloneMedia
                     ? cn(
-                        "overflow-hidden bg-background",
-                        regularImages.length === 3 && index === 0 && "row-span-2",
-                        regularImages.length > 3 &&
-                          regularImages.length % 2 === 1 &&
-                          index === regularImages.length - 1 &&
-                          "col-span-2",
+                        MEDIA_EDGE_CLASS_NAME,
+                        "aspect-[4/3] overflow-hidden",
+                        BUBBLE_RADIUS_CLASS_NAME,
                       )
-                    : standaloneMedia
-                      ? cn(
-                          MEDIA_EDGE_CLASS_NAME,
-                          "aspect-[4/3] overflow-hidden",
-                          BUBBLE_RADIUS_CLASS_NAME,
-                        )
-                      : "aspect-[4/3] overflow-hidden rounded-lg border border-border/80",
+                    : "aspect-[4/3] overflow-hidden rounded-lg border border-border/80",
             )}
           >
             {image.previewUrl ? (
@@ -967,11 +960,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
                 type="button"
                 className="block h-full w-full cursor-zoom-in"
                 aria-label={gt`Preview ${{ label: image.name }}`}
-                onClick={() => {
-                  const preview = buildExpandedImagePreview(regularImages, image.id, copySnapshot);
-                  if (!preview) return;
-                  ctx.onImageExpand(preview);
-                }}
+                onClick={() => previewImage(image.id)}
               >
                 {/* Isolate the thumbnail raster from nearby activity repaints in Chromium. */}
                 <AttachmentImage
@@ -996,7 +985,6 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
                 className={cn(
                   "flex min-h-[72px] items-center justify-center px-2 py-3 text-center text-2xs text-muted-foreground/70",
                   loneImage && "h-48 w-64 max-w-full",
-                  collage && "h-full",
                 )}
               >
                 {image.name}
@@ -1014,7 +1002,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           <UserVideoAttachment key={file.id} file={file} standalone={standaloneMedia} />
         ))}
       </div>
-    ) : null;
+    );
+  }
 
   // Touch shows actions all the time, and narrow lanes have no room beside the
   // bubble, so both keep the actions on their own line.
@@ -1104,7 +1093,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         />
       ) : null}
       {mediaAboveText ? (
-        <div className="flex max-w-[80%] justify-end">
+        // bottega: The stack uses the space beside the bubble for its disclosure.
+        <div className={cn("flex justify-end", stacked ? "max-w-full" : "max-w-[80%]")}>
           {/* The heading leads the media so screen readers reach it before the images. */}
           <MessageAuthorHeading>
             {gt({ context: "author of the user's own message" })`You`}
@@ -1127,7 +1117,9 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       ) : null}
       <div
         className={cn(
-          "relative min-w-0 max-w-[80%] text-message-foreground",
+          // bottega: Image-only messages also reserve space beside the first photo.
+          "relative min-w-0 text-message-foreground",
+          stacked && mediaOnly ? "max-w-full" : "max-w-[80%]",
           BUBBLE_RADIUS_CLASS_NAME,
           BUBBLE_CHIP_CLASS_NAME,
           userMessage.attribution === "guest"

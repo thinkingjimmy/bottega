@@ -1595,6 +1595,7 @@
   ],
   "0fd4ccd2f7765a83": "Nie znaleziono powtarzających się niepowodzeń.",
   "0fd73b26bb7d56d5": "Przywróć ten prompt, gdy jego obrazy zostaną zapisane.",
+  "0fd8078faacdee97": ["Rozwiń ", ["count"]],
   "0fe287ef0e9482b7": "Wymagają aktualizacji",
   "0fe6e693462795bc": "beta grupa wątków odcień kolor tło wyróżnienie pasek boczny tint colour background",
   "0feae8f3c10ad0ea": "Auto-merge włączony",
@@ -5464,6 +5465,7 @@
   "3576642664a6a337": "Zaktualizuj rozszerzenie GNOME, a następnie wyloguj się i zaloguj ponownie, aby włączyć efekty.",
   "3577f8e035557271": "Czas aktualizacji niedostępny",
   "357990deea2bcf58": "Dostawcy agentów",
+  "3585388371acea71": ["Rozwiń obrazy (", ["count"], ")"],
   "35856b73c20c09cc": "Wywołanie narzędzia",
   "3590f38baae16865": "Jeszcze nie połączono.",
   "3594cfa554c8f4b0": [
@@ -12248,6 +12250,7 @@
     ["status"],
     ")."
   ],
+  "7199195463b3da5c": "Zwiń obrazy",
   "719979312f837062": "Dodaj opcjonalny komentarz...",
   "7199856a5d1f82f9": "Wklej adres URL z karty logowania",
   "71a445a24349db4f": "Ten pakiet rozszerzenia ma nieobsługiwane metadane ZIP64.",
@@ -17073,6 +17076,7 @@
   "9fd5212336a33d65": "Nie udało się wczytać modeli transkrypcji. Sprawdź połączenie i spróbuj ponownie.",
   "9fd5e1a67eef8abb": "Tekst i obrazy. Układ i osadzone obiekty mogą różnić się od oryginału.",
   "9fe662d0d3580421": ["Ładowanie reguł i umiejętności ", ["provider"]],
+  "9fe82cc5ff72fe82": "Zwiń",
   "9fe8ab688d5a67b8": "Ścieżka CODEX_HOME",
   "9ff3645f0472c778": [
     [

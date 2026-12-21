@@ -840,6 +840,7 @@
   ],
   "0fd616f271df36e3": "otwarty",
   "0fd6203341cdd1b0": [["size"], " pt"],
+  "0fd8078faacdee97": ["Rozwiń ", ["count"]],
   "0fd8b9a4441ca901": "automatyczne wznawianie",
   "0feae8f3c10ad0ea": "Auto-merge włączony",
   "0ff2465b58b32b0c": "Niezainstalowane",
@@ -3101,6 +3102,7 @@
   "356b52cd742988fa": "kompaktowanie w tle",
   "356ec2ce33231586": "Gość widzi wątek tak jak Ty, łącznie z wyjściem poleceń i rozumowaniem agenta. Każda wiadomość, którą wyśle, czeka na Ciebie.",
   "357ace21164fa023": ["Użyj ", ["provider"]],
+  "3585388371acea71": ["Rozwiń obrazy (", ["count"], ")"],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -6642,6 +6644,7 @@
       }
     ]
   ],
+  "7199195463b3da5c": "Zwiń obrazy",
   "71a445a24349db4f": "Ten pakiet rozszerzenia ma nieobsługiwane metadane ZIP64.",
   "71ad2e0105adec60": "Nie udało się wyświetlić podglądu pliku.",
   "71b67c1bc402a020": "Ładowanie rekordów…",

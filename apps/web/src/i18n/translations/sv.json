@@ -1486,6 +1486,7 @@
   ],
   "0fd4ccd2f7765a83": "Inga återkommande fel hittades.",
   "0fd73b26bb7d56d5": "Återställ den här prompten när dess bilder har sparats.",
+  "0fd8078faacdee97": ["Visa ", ["count"]],
   "0fe287ef0e9482b7": "Behöver uppdateras",
   "0fe6e693462795bc": "beta trådgrupp ton färg bakgrund markering sidofält tint colour background",
   "0feae8f3c10ad0ea": "Auto-merge aktiverad",
@@ -5179,6 +5180,7 @@
   "3576642664a6a337": "Uppdatera GNOME-tillägget och logga sedan ut och in igen för att aktivera effekter.",
   "3577f8e035557271": "Uppdateringstiden är inte tillgänglig",
   "357990deea2bcf58": "Agentleverantörer",
+  "3585388371acea71": ["Visa bilder (", ["count"], ")"],
   "35856b73c20c09cc": "Verktygsanrop",
   "3590f38baae16865": "Inte ansluten än.",
   "3594cfa554c8f4b0": [
@@ -11483,6 +11485,7 @@
     ["status"],
     ")."
   ],
+  "7199195463b3da5c": "Dölj bilder",
   "719979312f837062": "Lägg till en valfri kommentar...",
   "7199856a5d1f82f9": "Klistra in URL:en från inloggningsfliken",
   "71a445a24349db4f": "Tilläggspaketet har ZIP64-metadata som inte stöds.",
@@ -16015,6 +16018,7 @@
   "9fd5212336a33d65": "Kunde inte läsa in transkriberingsmodeller. Kontrollera anslutningen och försök igen.",
   "9fd5e1a67eef8abb": "Text och bilder. Layout och inbäddade objekt kan skilja sig från originalet.",
   "9fe662d0d3580421": ["Läser in regler och färdigheter för ", ["provider"]],
+  "9fe82cc5ff72fe82": "Dölj",
   "9fe8ab688d5a67b8": "CODEX_HOME-sökväg",
   "9ff3645f0472c778": [
     [
