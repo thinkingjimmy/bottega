@@ -19,6 +19,7 @@ import {
   GITHUB_ALERT_MARKER,
   GITHUB_ALERT_MARKER_PREFIX,
 } from "@t3tools/shared/markdownGithubAlerts";
+import { parseUrl } from "@t3tools/shared/url";
 import { isWindowsDrivePath } from "@t3tools/shared/path";
 import { absoluteFilePathMatches, literalFileLinkLabel } from "@t3tools/shared/markdownLinks";
 import {
@@ -625,6 +626,15 @@ const UNSAFE_URL_CHARACTERS = /[\\[\]`{}|^"<> ]/g;
 const normalizeUri = (value: string) =>
   value.replace(UNSAFE_URL_CHARACTERS, (character) => encodeURIComponent(character));
 
+// Words also escapes the brackets delimiting an IPv6 host. Restore only those, not URL data.
+const restoreIpv6Host = (href: string) => {
+  const restored = href.replace(
+    /^(https?:\/\/)%5B([\da-f:.]+)%5D(?=(?::\d+)?(?:[/?#]|$))/i,
+    "$1[$2]",
+  );
+  return restored !== href && parseUrl(restored) ? restored : href;
+};
+
 const windowsPath = (url: string) => {
   const path = url.replace(/%5C/gi, "\\");
   return /^[A-Za-z]:[\\/]/.test(path) ? path : undefined;
@@ -1054,6 +1064,7 @@ function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: bo
       const page = walk.options.extensions.changeRequest ?? walk.options.extensions.mediaPage;
       const href = page ? resolveChangeRequestMediaUrl(props.href, page) : props.href;
       props.href = path ? driveFileUrl(path) : normalizeUri(href);
+      if (child.position) props.href = restoreIpv6Host(props.href);
     } else if (tagName === "img" && typeof props.src === "string") {
       const page = walk.options.extensions.changeRequest ?? walk.options.extensions.mediaPage;
       const src = page ? resolveChangeRequestMediaUrl(props.src, page) : props.src;
