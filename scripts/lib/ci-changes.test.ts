@@ -21,7 +21,29 @@ function suiteNames(outputs: ReturnType<typeof decideCi>["outputs"]): Array<stri
   return suites.map((entry) => entry.suite);
 }
 
-const ALL_SUITES = ["web-unit", "web-browser-1", "web-browser-2", "desktop", "mobile", "packages"];
+// The packages of each package suite, by suite name.
+function packageFilters(outputs: ReturnType<typeof decideCi>["outputs"]): Record<string, string> {
+  const suites = JSON.parse(outputs.workspace_suites) as ReadonlyArray<{
+    readonly suite: string;
+    readonly package_filters?: string;
+  }>;
+  return Object.fromEntries(
+    suites.flatMap((entry) =>
+      entry.package_filters === undefined ? [] : [[entry.suite, entry.package_filters]],
+    ),
+  );
+}
+
+const WEB_SUITES = ["web-unit", "web-browser-1", "web-browser-2", "web-browser-3"];
+const ALL_SUITES = [...WEB_SUITES, "desktop", "mobile", "packages-1", "packages-2"];
+const HEAVY_PACKAGES = "@t3tools/client-runtime @t3tools/oxlint-plugin-t3code @t3tools/shared";
+const APP_PACKAGES = [
+  "bottega",
+  "@t3tools/web",
+  "@t3tools/desktop",
+  "@t3tools/mobile",
+  "@t3tools/monorepo",
+];
 
 describe("ci-changes decideCi", () => {
   it.each([
@@ -56,7 +78,7 @@ describe("ci-changes decideCi", () => {
     expect(outputs.test_web).toBe(false);
     expect(outputs.test_desktop).toBe(false);
     expect(outputs.test_mobile).toBe(false);
-    expect(suiteNames(outputs)).toEqual(["packages"]);
+    expect(suiteNames(outputs)).toEqual(["packages-2"]);
   });
 
   it.each([
@@ -83,7 +105,7 @@ describe("ci-changes decideCi", () => {
       expect(outputs.docs_only).toBe(false);
       expect(outputs.has_workspace_tests).toBe(true);
       expect(suiteNames(outputs)).toEqual(ALL_SUITES);
-      expect(outputs.package_filters).toBe("");
+      expect(packageFilters(outputs)["packages-1"]).toBe(HEAVY_PACKAGES);
       expect(outputs.test_web).toBe(true);
       expect(outputs.test_desktop).toBe(true);
       expect(outputs.test_mobile).toBe(true);
@@ -99,15 +121,13 @@ describe("ci-changes decideCi", () => {
     expect(outputs.test_server).toBe(true);
     expect(outputs.acceptance).toBe(true);
     expect(outputs.test_packages).toBe(true);
-    expect(outputs.package_filters.split(" ")).toEqual([
-      "@t3tools/evals",
-      "@t3tools/scripts",
-      "@t3tools/ssh",
-    ]);
+    expect(packageFilters(outputs)).toEqual({
+      "packages-2": "@t3tools/evals @t3tools/scripts @t3tools/ssh",
+    });
     expect(outputs.test_web).toBe(false);
     expect(outputs.test_desktop).toBe(false);
     expect(outputs.test_mobile).toBe(false);
-    expect(suiteNames(outputs)).toEqual(["packages"]);
+    expect(suiteNames(outputs)).toEqual(["packages-2"]);
   });
 
   it("scopes a web-only change to Web suites and scripts tests, skipping server, desktop, mobile, and acceptance", () => {
@@ -115,12 +135,12 @@ describe("ci-changes decideCi", () => {
     expect(outputs.docs_only).toBe(false);
     expect(outputs.test_web).toBe(true);
     expect(outputs.test_packages).toBe(true);
-    expect(outputs.package_filters).toBe("@t3tools/scripts");
+    expect(packageFilters(outputs)).toEqual({ "packages-2": "@t3tools/scripts" });
     expect(outputs.test_desktop).toBe(false);
     expect(outputs.test_mobile).toBe(false);
     expect(outputs.test_server).toBe(false);
     expect(outputs.acceptance).toBe(false);
-    expect(suiteNames(outputs)).toEqual(["web-unit", "web-browser-1", "web-browser-2", "packages"]);
+    expect(suiteNames(outputs)).toEqual([...WEB_SUITES, "packages-2"]);
   });
 
   it.each([
@@ -142,13 +162,13 @@ describe("ci-changes decideCi", () => {
     const { outputs } = decideCi(["apps/base/src/ui/views/TableView.tsx"], packages, false);
     expect(outputs.docs_only).toBe(false);
     expect(outputs.test_packages).toBe(true);
-    expect(outputs.package_filters).toBe("@bottega/base");
+    expect(packageFilters(outputs)).toEqual({ "packages-2": "@bottega/base" });
     expect(outputs.test_web).toBe(true);
     expect(outputs.test_desktop).toBe(false);
     expect(outputs.test_mobile).toBe(false);
     expect(outputs.test_server).toBe(false);
     expect(outputs.acceptance).toBe(false);
-    expect(suiteNames(outputs)).toEqual(["web-unit", "web-browser-1", "web-browser-2", "packages"]);
+    expect(suiteNames(outputs)).toEqual([...WEB_SUITES, "packages-2"]);
   });
 
   it("scopes a desktop-only change to desktop, acceptance, and scripts tests", () => {
@@ -157,11 +177,11 @@ describe("ci-changes decideCi", () => {
     expect(outputs.test_desktop).toBe(true);
     expect(outputs.acceptance).toBe(true);
     expect(outputs.test_packages).toBe(true);
-    expect(outputs.package_filters).toBe("@t3tools/scripts");
+    expect(packageFilters(outputs)).toEqual({ "packages-2": "@t3tools/scripts" });
     expect(outputs.test_web).toBe(false);
     expect(outputs.test_mobile).toBe(false);
     expect(outputs.test_server).toBe(false);
-    expect(suiteNames(outputs)).toEqual(["desktop", "packages"]);
+    expect(suiteNames(outputs)).toEqual(["desktop", "packages-2"]);
   });
 
   it("scopes a mobile-only change to mobile and scripts tests", () => {
@@ -169,12 +189,12 @@ describe("ci-changes decideCi", () => {
     expect(outputs.docs_only).toBe(false);
     expect(outputs.test_mobile).toBe(true);
     expect(outputs.test_packages).toBe(true);
-    expect(outputs.package_filters).toBe("@t3tools/scripts");
+    expect(packageFilters(outputs)).toEqual({ "packages-2": "@t3tools/scripts" });
     expect(outputs.test_web).toBe(false);
     expect(outputs.test_desktop).toBe(false);
     expect(outputs.test_server).toBe(false);
     expect(outputs.acceptance).toBe(false);
-    expect(suiteNames(outputs)).toEqual(["mobile", "packages"]);
+    expect(suiteNames(outputs)).toEqual(["mobile", "packages-2"]);
   });
 
   it("scopes a client-runtime change to clients and relay without running server-tests", () => {
@@ -183,6 +203,8 @@ describe("ci-changes decideCi", () => {
     expect(outputs.test_desktop).toBe(true);
     expect(outputs.test_mobile).toBe(true);
     expect(outputs.test_packages).toBe(true);
+    // The heavy packages have their own job, and it runs only the one that changed.
+    expect(packageFilters(outputs)["packages-1"]).toBe("@t3tools/client-runtime");
     expect(outputs.acceptance).toBe(true);
     expect(outputs.test_server).toBe(false);
   });
@@ -200,13 +222,13 @@ describe("ci-changes decideCi", () => {
   it("scopes an infra/relay change to the relay package suite only", () => {
     const { outputs } = decideCi(["infra/relay/src/worker.ts"], packages, false);
     expect(outputs.test_packages).toBe(true);
-    expect(outputs.package_filters).toBe("t3code-relay");
+    expect(packageFilters(outputs)).toEqual({ "packages-2": "t3code-relay" });
     expect(outputs.test_web).toBe(false);
     expect(outputs.test_desktop).toBe(false);
     expect(outputs.test_mobile).toBe(false);
     expect(outputs.test_server).toBe(false);
     expect(outputs.acceptance).toBe(false);
-    expect(suiteNames(outputs)).toEqual(["packages"]);
+    expect(suiteNames(outputs)).toEqual(["packages-2"]);
   });
 
   it.each([
@@ -255,7 +277,14 @@ describe("ci-changes decideCi", () => {
       expect(outputs.docs_only).toBe(false);
       expect(outputs.has_workspace_tests).toBe(true);
       expect(suiteNames(outputs)).toEqual(ALL_SUITES);
-      expect(outputs.package_filters).toBe("");
+      expect(packageFilters(outputs)["packages-1"]).toBe(HEAVY_PACKAGES);
+      // The two package suites together run each tested package that has no job of its own, once.
+      expect(Object.values(packageFilters(outputs)).join(" ").split(" ").toSorted()).toEqual(
+        packages
+          .filter((pkg) => pkg.hasTest && !APP_PACKAGES.includes(pkg.name))
+          .map((pkg) => pkg.name)
+          .toSorted(),
+      );
       expect(outputs.test_server).toBe(true);
       expect(outputs.acceptance).toBe(true);
     }

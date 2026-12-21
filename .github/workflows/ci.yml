@@ -34,7 +34,6 @@ jobs:
       docs_only: ${{ steps.detect.outputs.docs_only }}
       has_workspace_tests: ${{ steps.detect.outputs.has_workspace_tests }}
       workspace_suites: ${{ steps.detect.outputs.workspace_suites }}
-      package_filters: ${{ steps.detect.outputs.package_filters }}
       test_web: ${{ steps.detect.outputs.test_web }}
       test_desktop: ${{ steps.detect.outputs.test_desktop }}
       test_mobile: ${{ steps.detect.outputs.test_mobile }}
@@ -68,8 +67,7 @@ jobs:
               cat <<'EOF' | tee -a "$GITHUB_OUTPUT"
           docs_only=false
           has_workspace_tests=true
-          workspace_suites=[{"suite":"web-unit","timeout":12,"test_timeout":9},{"suite":"web-browser-1","browser_batches":"1 3 5","timeout":14,"test_timeout":10},{"suite":"web-browser-2","browser_batches":"2 4 6","timeout":15,"test_timeout":11},{"suite":"desktop","timeout":8,"test_timeout":5},{"suite":"mobile","timeout":10,"test_timeout":7},{"suite":"packages","timeout":14,"test_timeout":11}]
-          package_filters=
+          workspace_suites=[{"suite":"web-unit","timeout":12,"test_timeout":9},{"suite":"web-browser-1","browser_batches":"1 5","timeout":10,"test_timeout":7},{"suite":"web-browser-2","browser_batches":"2 6","timeout":10,"test_timeout":7},{"suite":"web-browser-3","browser_batches":"3 4","timeout":10,"test_timeout":7},{"suite":"desktop","timeout":8,"test_timeout":5},{"suite":"mobile","timeout":10,"test_timeout":7},{"suite":"packages","timeout":14,"test_timeout":11}]
           test_web=true
           test_desktop=true
           test_mobile=true
@@ -240,11 +238,12 @@ jobs:
         run: pnpm --dir apps/mobile run test
         if: matrix.suite == 'mobile'
       - name: Run package tests
-        if: matrix.suite == 'packages'
+        if: startsWith(matrix.suite, 'packages')
         timeout-minutes: ${{ matrix.test_timeout }}
         env:
-          PACKAGE_FILTERS: ${{ needs.changes.outputs.package_filters }}
+          PACKAGE_FILTERS: ${{ matrix.package_filters }}
         run: |
+          # Only the fallback suite of the changes job has no list: it runs every package.
           filters=(--filter '!bottega' --filter '!@t3tools/web' --filter '!@t3tools/desktop' --filter '!@t3tools/mobile')
           if [[ -n "$PACKAGE_FILTERS" ]]; then
             filters=()
@@ -293,15 +292,15 @@ jobs:
       needs.changes.outputs.docs_only != 'true' &&
       needs.changes.outputs.test_server != 'false'
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 9
+    timeout-minutes: 11
     strategy:
       fail-fast: false
       # bottega: The shards carry equal loads, and each runs three test files side by side:
-      # about 2 minutes of tests on these runners, against 4 with one file at a time. The server
-      # config keeps one file at a time for local runs. If a test fails here only under load,
-      # fix the test or take --fileParallelism out again.
+      # about half the time of one file at a time. The server config keeps one file at a time
+      # for local runs. If a test fails here only under load, fix the test or take
+      # --fileParallelism out again. Five shards end before the longest client suite does.
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         timeout-minutes: 3
@@ -323,7 +322,7 @@ jobs:
       - name: Setup Chromium
         timeout-minutes: 4
         uses: ./.github/actions/setup-chromium
-      - timeout-minutes: 6
+      - timeout-minutes: 8
         run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --fileParallelism --maxWorkers=3
 
   acceptance:
