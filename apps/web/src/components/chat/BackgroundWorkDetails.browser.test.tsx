@@ -123,3 +123,50 @@ it("offers to open a subagent running in a linked environment inline", async () 
   await trigger.click();
   await expect.element(details).not.toBeInTheDocument();
 });
+
+it("shows Waiting for an awaited command in background work details while its turn item runs", async () => {
+  const commandItemId = TurnItemId.make("awaited-cmd-1");
+  await using screen = await render(
+    <BackgroundWorkBar
+      environmentId={EnvironmentId.make("test")}
+      threadId={ThreadId.make("thread")}
+      tasks={[
+        {
+          taskId: "awaited-cmd",
+          itemId: commandItemId,
+          kind: "command",
+          command: "sleep 600 && echo done",
+          awaited: true,
+        },
+      ]}
+      turnItems={[
+        {
+          id: commandItemId,
+          threadId: ThreadId.make("thread"),
+          runId: null,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: 1,
+          status: "running",
+          title: null,
+          startedAt: DateTime.makeUnsafe("2026-11-09T00:00:00Z"),
+          completedAt: null,
+          updatedAt: DateTime.makeUnsafe("2026-11-09T00:00:00Z"),
+          type: "command_execution",
+          input: "sleep 600 && echo done",
+        },
+      ]}
+      stopDisabled={false}
+      stopping={false}
+      onStop={async () => undefined}
+      onOpenThread={() => undefined}
+    />,
+  );
+  await screen.getByRole("button", { name: /Show details for/ }).click();
+  const details = page.getByRole("region", { name: "Background work" });
+  await expect.element(details.getByText("Waiting", { exact: true })).toBeVisible();
+  await expect.element(details.getByText("Command output stream")).toBeVisible();
+});

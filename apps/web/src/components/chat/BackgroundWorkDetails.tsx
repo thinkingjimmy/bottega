@@ -118,7 +118,7 @@ function BackgroundWorkDetailsContent(props: {
                       )}
                     </h3>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {backgroundWorkHoldsCompletion([task])
+                      {item?.status === "waiting" || backgroundWorkHoldsCompletion([task])
                         ? gt({ context: "status of background work" })`Waiting`
                         : gt({ context: "status of background work" })`Running`}
                     </span>
