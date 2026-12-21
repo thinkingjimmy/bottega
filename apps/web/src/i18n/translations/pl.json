@@ -1626,6 +1626,7 @@
   "10365074973908d6": "Wprowadzanie głosowe nie powiodło się",
   "10380e725279d57a": "Weryfikowanie pobrania",
   "104218af94c13aa3": [["computer"], " jest offline"],
+  "10445104862b4cda": ["W toku (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "Otwieranie linków jest niedostępne.",
   "105506af8603c729": "Logowanie do konta jest tu niedostępne.",
   "105692901fd804b5": "Interfejs API schowka jest niedostępny podczas kopiowania SHA commita.",
@@ -1858,6 +1859,7 @@
   "1319c18e1326713e": "Połącz bezpośrednio za pomocą klucza API.",
   "131a84c2305cb464": ["Nadal aktywne na: ", ["computers"], "."],
   "131f2af2717d2232": "Nieprawidłowe wyrażenie regularne",
+  "131f58ec6cb471d1": ["Inne wątki (", ["count"], ")"],
   "1327f20ad8a52cb1": "Domyślne dostawcy",
   "132cfb95901ed257": "Nie udało się transkrybować tego nagrania.",
   "132e8b3bf51eaaf2": "Domyślny z konfiguracji SSH",
@@ -4050,6 +4052,7 @@
     ["action"],
     "' zakończyła się bez wyniku końcowego."
   ],
+  "27d2e730321e3af4": ["Otwórz ponownie ", ["title"]],
   "27e2c59b9e59f246": "To połączenie nie może importować projektów ani historii wątków.",
   "27e7ad8e58037a82": "Brama MCP jest wyłączona, więc nie możesz się tu zalogować.",
   "27eaed50af3b806b": "To połączenie nie może zmieniać ustawień środowiska.",
@@ -9416,6 +9419,7 @@
   "578398896f46bdc1": "Kolor motywu",
   "5785fd3d7b2b3e8d": "Koszt dzienny według dostawcy",
   "578735bb1c0efe74": "Wprowadzanie głosowe jest gotowe",
+  "57886ae9c159ba86": "Wymaga uwagi",
   "5788fa069068d1f3": "Wybierz dla niego Sign in w Settings → MCP.",
   "578d93cf12c118e9": "Podaj dodatni czas trwania.",
   "5792186af998d39a": [
@@ -10091,6 +10095,7 @@
   "5ef0f0c490befdec": ["Odrzucono · ", ["label"]],
   "5efa21c55ba2ac54": "To połączenie może tworzyć linki dostępu, ale nie może wyświetlać autoryzowanych klientów.",
   "5efc72c86adec3f5": "To połączenie nie może sterować terminalami.",
+  "5f014d7bc67f460f": ["Wymaga uwagi (", ["count"], ")"],
   "5f029a6440de2840": "Powiązane elementy są niedostępne",
   "5f1018e6ac1d0b37": "Pliki…",
   "5f1711481437fd76": "Ten obraz ma zbyt dużo metadanych.",
@@ -21189,7 +21194,6 @@
     ]
   ],
   "c45431083208136c": ["Uruchom ", ["title"], " teraz"],
-  "c45458479459e3f9": "Czat",
   "c45575c537bfaa12": ["Pobieranie aktualizacji (", ["percent"], "%)"],
   "c46600b6a15c453d": "podgląd skala strony karty procent",
   "c46db0d198f29fb3": "Skrót zapisany.",
@@ -21484,6 +21488,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Brak pasujących zgłoszeń lub change requestów",
+  "c69d08e56ab21f18": "Czat boczny",
   "c6a62a801b7b9054": "Push na domyślną gałąź?",
   "c6ab5df45811c818": "Usuń",
   "c6acf88eaa6bb6a3": "Podaj kod parowania.",
@@ -25438,6 +25443,7 @@
   "ea5ada135b0ccf17": "Nie udało się wymienić tokena dostępu DPoP relay.",
   "ea5bf68561e439e3": "Aktualizowanie...",
   "ea63f60d442e9f7b": "Wyświetlanie diagnostyki i użycia",
+  "ea64e3280d1052b1": "Inne wątki",
   "ea6854b703167275": "Migawka nie jest gotowa do skopiowania.",
   "ea854dbad6af20c2": [
     [
@@ -27129,6 +27135,7 @@
   "fa8c2a354a92a66a": ["Ten wątek jest kontynuowany na ", ["machine"]],
   "fa8fc2599c4baea4": ["Odrzucono ", ["program"]],
   "fa9ae82cd3823ae7": "Otwórz stronę logowania ponownie",
+  "fa9c85e51c3cf8d6": ["Dokończone wątki (", ["count"], ")"],
   "faa445c38ffaeb3f": "Zamknij informację o opinii",
   "faa750474945192c": [
     [
@@ -27578,6 +27585,7 @@
   "ff0d4c73e81f7e0e": "Repozytorium utworzone",
   "ff14af278ec777a8": ["Zamknij wiadomość od ", ["guestName"]],
   "ff16061e72d7207b": "Zresetuj domyślny stan pliku w diffach do domyślnego",
+  "ff1728d6a7065373": "W toku",
   "ff1dd4ea3170126c": "Nie udało się sprawdzić dostępności klienta relay.",
   "ff20cd8ef9ef937b": "Pobieranie pliku nie zostało ukończone. Zamknij go i spróbuj ponownie.",
   "ff20ebd6cbe36638": "Wszystkie uruchomienia",

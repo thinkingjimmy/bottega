@@ -1545,6 +1545,7 @@
   "10365074973908d6": "Échec de la saisie vocale",
   "10380e725279d57a": "Vérification du téléchargement",
   "104218af94c13aa3": [["computer"], " est hors ligne"],
+  "10445104862b4cda": ["En cours (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "L’ouverture de liens n’est pas disponible.",
   "105506af8603c729": "La connexion au compte n’est pas disponible ici.",
   "105692901fd804b5": "L'API du presse-papiers est indisponible lors de la copie du SHA du commit.",
@@ -1769,6 +1770,7 @@
   "1319c18e1326713e": "Connectez-vous directement avec une clé API.",
   "131a84c2305cb464": ["Toujours actif sur : ", ["computers"], "."],
   "131f2af2717d2232": "Expression régulière non valide",
+  "131f58ec6cb471d1": ["Autres fils (", ["count"], ")"],
   "1327f20ad8a52cb1": "Valeur par défaut du fournisseur",
   "132cfb95901ed257": "Impossible de transcrire cet enregistrement.",
   "132e8b3bf51eaaf2": "Valeur par défaut de la config SSH",
@@ -3853,6 +3855,7 @@
     ["action"],
     " » s’est terminée sans résultat final."
   ],
+  "27d2e730321e3af4": ["Rouvrir ", ["title"]],
   "27e2c59b9e59f246": "Cette connexion ne peut pas importer de projets ni d’historique de fils.",
   "27e7ad8e58037a82": "La passerelle MCP est désactivée, vous ne pouvez donc pas vous connecter ici.",
   "27eaed50af3b806b": "Cette connexion ne peut pas modifier les paramètres de l’environnement.",
@@ -8958,6 +8961,7 @@
   "578398896f46bdc1": "Couleur du thème",
   "5785fd3d7b2b3e8d": "Coût par jour et par fournisseur",
   "578735bb1c0efe74": "La saisie vocale est prête",
+  "57886ae9c159ba86": "Requiert votre attention",
   "5788fa069068d1f3": "Sélectionnez Sign in pour ce serveur dans Settings → MCP.",
   "578d93cf12c118e9": "Saisissez une durée positive.",
   "5792186af998d39a": [
@@ -9629,6 +9633,7 @@
   "5ef0f0c490befdec": ["Refusé · ", ["label"]],
   "5efa21c55ba2ac54": "Cette connexion peut créer des liens d’accès, mais ne peut pas voir les clients autorisés.",
   "5efc72c86adec3f5": "Cette connexion ne peut pas contrôler les terminaux.",
+  "5f014d7bc67f460f": ["Requiert votre attention (", ["count"], ")"],
   "5f029a6440de2840": "Éléments associés indisponibles",
   "5f1018e6ac1d0b37": "Fichiers…",
   "5f1711481437fd76": "Cette image contient trop de métadonnées.",
@@ -19983,7 +19988,6 @@
     ]
   ],
   "c45431083208136c": ["Exécuter ", ["title"], " maintenant"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Téléchargement de la mise à jour (", ["percent"], " %)"],
   "c46600b6a15c453d": "aperçu page échelle onglets pourcentage",
   "c46db0d198f29fb3": "Raccourci enregistré.",
@@ -20260,6 +20264,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Aucun ticket ni aucune demande de modification correspondant",
+  "c69d08e56ab21f18": "Discussion annexe",
   "c6a62a801b7b9054": "Pousser sur la branche par défaut ?",
   "c6ab5df45811c818": "Supprimer",
   "c6acf88eaa6bb6a3": "Saisissez un code d’appairage.",
@@ -23989,6 +23994,7 @@
   "ea5ada135b0ccf17": "Impossible d’échanger le jeton d’accès DPoP du relais.",
   "ea5bf68561e439e3": "Mise à jour...",
   "ea63f60d442e9f7b": "Voir les diagnostics et l’utilisation",
+  "ea64e3280d1052b1": "Autres fils",
   "ea6854b703167275": "L’instantané n’est pas prêt à être copié.",
   "ea854dbad6af20c2": [
     [
@@ -25626,6 +25632,7 @@
   "fa8c2a354a92a66a": ["Ce fil se poursuit sur ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " refusé"],
   "fa9ae82cd3823ae7": "Rouvrir la page de connexion",
+  "fa9c85e51c3cf8d6": ["Fils clos (", ["count"], ")"],
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",
   "faa750474945192c": [
     [
@@ -26029,6 +26036,7 @@
   "ff0d4c73e81f7e0e": "Dépôt créé",
   "ff14af278ec777a8": ["Ignorer le message de ", ["guestName"]],
   "ff16061e72d7207b": "Réinitialiser l’état par défaut des fichiers du diff à la valeur par défaut",
+  "ff1728d6a7065373": "En cours",
   "ff1dd4ea3170126c": "Impossible de vérifier la disponibilité du client relais.",
   "ff20cd8ef9ef937b": "Le téléchargement du fichier est incomplet. Fermez-le et réessayez.",
   "ff20ebd6cbe36638": "Toutes les exécutions",

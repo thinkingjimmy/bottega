@@ -1516,6 +1516,7 @@
   "10365074973908d6": "Voice input failed",
   "10380e725279d57a": "Verifying download",
   "104218af94c13aa3": [["computer"], " is offline"],
+  "10445104862b4cda": ["Working (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
   "105506af8603c729": "Account sign-in is unavailable here.",
   "105692901fd804b5": "Clipboard API is unavailable while copying commit SHA.",
@@ -1733,6 +1734,7 @@
   "1319c18e1326713e": "Connect directly with an API key.",
   "131a84c2305cb464": ["Still active on: ", ["computers"], "."],
   "131f2af2717d2232": "Invalid regular expression",
+  "131f58ec6cb471d1": ["Other threads (", ["count"], ")"],
   "1327f20ad8a52cb1": "Provider default",
   "132cfb95901ed257": "Could not transcribe this recording.",
   "132e8b3bf51eaaf2": "SSH config default",
@@ -3782,6 +3784,7 @@
   "27c5912abdd81aef": "Use this link",
   "27c5ae7ed9835197": "Immediately",
   "27c857ea3a48247a": ["Source control action '", ["action"], "' ended without a terminal result."],
+  "27d2e730321e3af4": ["Reopen ", ["title"]],
   "27e2c59b9e59f246": "This connection cannot import projects or thread history.",
   "27e7ad8e58037a82": "The MCP gateway is off, so you can't sign in here.",
   "27eaed50af3b806b": "This connection cannot change environment settings.",
@@ -8787,6 +8790,7 @@
   "578398896f46bdc1": "Theme color",
   "5785fd3d7b2b3e8d": "Daily cost by provider",
   "578735bb1c0efe74": "Voice input is ready",
+  "57886ae9c159ba86": "Needs attention",
   "5788fa069068d1f3": "Select Sign in for it under Settings → MCP.",
   "578d93cf12c118e9": "Enter a positive duration.",
   "5792186af998d39a": [
@@ -9437,6 +9441,7 @@
   "5ef0f0c490befdec": ["Declined · ", ["label"]],
   "5efa21c55ba2ac54": "This connection can create access links but cannot view authorized clients.",
   "5efc72c86adec3f5": "This connection cannot control terminals.",
+  "5f014d7bc67f460f": ["Needs attention (", ["count"], ")"],
   "5f029a6440de2840": "Linked items unavailable",
   "5f1018e6ac1d0b37": "Files…",
   "5f1711481437fd76": "This image has too much metadata.",
@@ -19621,7 +19626,6 @@
     ]
   ],
   "c45431083208136c": ["Run ", ["title"], " now"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Downloading update (", ["percent"], "%)"],
   "c46600b6a15c453d": "preview page scale tabs percent",
   "c46db0d198f29fb3": "Shortcut saved.",
@@ -19899,6 +19903,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "No matching issues or change requests",
+  "c69d08e56ab21f18": "Side chat",
   "c6a62a801b7b9054": "Push to default branch?",
   "c6ab5df45811c818": "Delete",
   "c6acf88eaa6bb6a3": "Enter a pairing code.",
@@ -23571,6 +23576,7 @@
   "ea5ada135b0ccf17": "Could not exchange relay DPoP access token.",
   "ea5bf68561e439e3": "Updating...",
   "ea63f60d442e9f7b": "View diagnostics and usage",
+  "ea64e3280d1052b1": "Other threads",
   "ea6854b703167275": "The snapshot is not ready to copy.",
   "ea854dbad6af20c2": [
     [
@@ -25171,6 +25177,7 @@
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
   "fa9ae82cd3823ae7": "Reopen sign-in page",
+  "fa9c85e51c3cf8d6": ["Settled threads (", ["count"], ")"],
   "faa445c38ffaeb3f": "Dismiss feedback notice",
   "faa750474945192c": [
     [
@@ -25566,6 +25573,7 @@
   "ff0d4c73e81f7e0e": "Repository created",
   "ff14af278ec777a8": ["Dismiss message from ", ["guestName"]],
   "ff16061e72d7207b": "Reset default diff file state to default",
+  "ff1728d6a7065373": "Working",
   "ff1dd4ea3170126c": "Could not check relay client availability.",
   "ff20cd8ef9ef937b": "The file download was incomplete. Close it and try again.",
   "ff20ebd6cbe36638": "All runs",
