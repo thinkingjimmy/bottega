@@ -8,6 +8,7 @@ import {
   type ProjectId,
   type ProviderInteractionMode,
   type RuntimeMode,
+  type ThreadGroup,
 } from "@t3tools/contracts";
 import {
   deriveThreadTitleSeed,
@@ -40,6 +41,8 @@ export interface ProjectThreadStartTurnSpec {
   readonly startFromOrigin: boolean;
   /** Tracked repositories a new worktree takes, by path; absent leaves the choice to the server. */
   readonly worktreeRepositories?: ReadonlyArray<string>;
+  // bottega: Optional thread group membership applied when bootstrapping a new thread.
+  readonly group?: ThreadGroup;
 }
 
 export function buildProjectThreadStartTurnInput(
@@ -75,6 +78,8 @@ export function buildProjectThreadStartTurnInput(
         interactionMode: spec.interactionMode,
         branch: spec.branch,
         worktreePath: isWorktree ? null : spec.worktreePath,
+        // bottega: Assign initial group membership during thread bootstrap when launched from a group.
+        ...(spec.group ? { group: spec.group } : {}),
         createdAt: spec.createdAt,
       },
       ...(isWorktree

@@ -14,6 +14,7 @@ import {
   ProjectId,
   ProviderInteractionMode,
   RuntimeMode,
+  ThreadGroup,
   ThreadId,
   type ModelSelection as ModelSelectionType,
   type ProjectId as ProjectIdType,
@@ -21,6 +22,7 @@ import {
   type RuntimeMode as RuntimeModeType,
   type ServerProvider,
   type ServerProviderModel,
+  type ThreadGroup as ThreadGroupType,
 } from "@t3tools/contracts";
 import {
   shouldRetryThreadOutboxDelivery,
@@ -56,6 +58,8 @@ const QueuedThreadCreationSchema = Schema.Struct({
   pullRequestReference: Schema.optional(Schema.String),
   repositories: Schema.optional(Schema.Array(Schema.String)),
   startsFromRepositoryDefaults: Schema.optional(Schema.Boolean),
+  // bottega: Persist optional thread group membership for queued "+ New thread in group" drafts.
+  group: Schema.optional(ThreadGroup),
 });
 
 export const QueuedThreadMessageSchema = Schema.Struct({
@@ -94,6 +98,8 @@ export interface QueuedThreadCreation {
   readonly repositories?: ReadonlyArray<string>;
   /** The project folder is no Git repository, so a new worktree needs no base branch. */
   readonly startsFromRepositoryDefaults?: boolean;
+  // bottega: Optional thread group when creating a new thread inside an existing group.
+  readonly group?: ThreadGroupType;
 }
 
 export interface QueuedThreadMessage {

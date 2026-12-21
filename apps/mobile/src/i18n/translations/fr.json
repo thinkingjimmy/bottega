@@ -378,6 +378,7 @@
   "06cb7c90db590aa7": [["ratio"], "x le coût brut"],
   "06cd6b2977eca575": "S’applique à la zone de saisie quand un clavier physique est connecté.",
   "06d3ece653f15dc6": "Documentation",
+  "06d824749013e56a": "Nouveau fil dans le groupe",
   "06e095c8cf5adbd3": "Tâche en cours",
   "06e3ce911dc8cc02": "Modèle désactivé pour ce projet",
   "06e55e9e27679d55": "Vos autres commentaires de revue seront conservés.",
@@ -907,6 +908,7 @@
   "11635de46626cc0f": "Refuser",
   "116f7f1241573507": "Cette discussion n’est plus disponible.",
   "11758500a6495dbb": "Touchez deux fois pour afficher le prompt.",
+  "11808094777900f8": "Rouvrir le groupe",
   "1181fa7e29e65192": "Relecteur inconnu",
   "1198db7616284396": "Agrandir la page",
   "119fe48bea301ca9": "Refresh computers",
@@ -1083,6 +1085,7 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " sur ", ["count"]],
   "14a6a3829120a098": "Vérifications",
   "14a799ffe5d53894": "Créer un commit de fusion",
+  "14b1515bd01fc468": ["Passer à ", ["title"], ", saisie requise"],
   "14bbcad4e392e8f7": ["Crée ", ["path"], " sur ", ["environment"]],
   "14c2ff17a39ed3b7": "Échec de l’actualisation des branches.",
   "14d96e3d6fdce978": "Jamais",
@@ -2216,6 +2219,7 @@
   "2677b2dcc81ecb76": "Afficher la source",
   "267814be0b7b15ce": "Aucun modèle installé · Choisissez-en un à télécharger",
   "2682ac8c9cb59733": "Échec de l’envoi. Touchez pour réessayer.",
+  "2690554bd66de96e": "Ouvert",
   "26916b8f5cd2d44b": "Modèle d’e-mail",
   "26a8e439cedbce61": "Chargement des archives...",
   "26ba7633b90e5509": ["Insérer ", ["token"]],
@@ -2540,6 +2544,7 @@
   "2c4a1f91841daf05": "Un seul fil, même conversation",
   "2c5ad3233c3687d6": "Connecté",
   "2c5bf0d0534bc852": "Impossible de charger le diff. Sélectionnez le fichier pour réessayer.",
+  "2c6dc453600beaee": "Ouvre la liste des fils de ce groupe",
   "2c810fe24aa3cabc": "Trouver une branche",
   "2c8c9a369371dbc7": "Les widgets d’écran d’accueil ne sont pas pris en charge dans cette application.",
   "2c8ebd861f54dfe7": "Vérification de la pile…",
@@ -3778,6 +3783,7 @@
       }
     ]
   ],
+  "41a56c46e2dd681d": "Désépingler le groupe",
   "41b67c1c5549c994": ["Mettez à jour et redémarrez ", ["product"], " sur cette machine."],
   "41d68be383b90306": "Fusion indisponible",
   "41eefa9664feb838": "Poser une question annexe",
@@ -4337,6 +4343,7 @@
   ],
   "4c6b2d924da2c94d": "Aucun environnement connecté pour l’instant.",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8a1ee83d5e3939": "Impossible de reporter le groupe",
   "4c90a3a03d1720a2": "Cette action n’est pas disponible.",
   "4c968027a95196eb": "Options du guide",
   "4ca0309557e3e88e": ["Une fois, le ", ["date"], " à ", ["time"]],
@@ -4405,6 +4412,7 @@
     ],
     " ?"
   ],
+  "4da8560a17b4d404": "Épingler le groupe",
   "4daec1de835dc173": "pièces jointes",
   "4db44b94b0c2ae1c": "Le flux de l’appareil a renvoyé une réponse non valide. Nouvelle tentative…",
   "4dc2eff55b627972": [
@@ -4776,6 +4784,7 @@
   "54c7a415088f5c81": "Titre du fil",
   "54c8274338c255ec": "Modifier la gestion de versions",
   "54dc64ded641cab5": "Utilisez des versions compatibles de l’app et du serveur pour vous connecter.",
+  "54f227493008fb24": "Bascule directement vers l’autre fil actif de ce groupe",
   "54fd6e1ac343fa04": "Sujet",
   "55023ba0bf45e03e": "En attente",
   "55122b5dbc32e6d1": "La découverte des fournisseurs a échoué.",
@@ -5197,6 +5206,7 @@
   "5d90387035d41443": "Autoriser l’accès à la caméra",
   "5d909061745095f6": "personne n’a répondu",
   "5d91deb6e6c5cb88": "Prêt",
+  "5d941e754e3b1b2f": "Reporté",
   "5d951bbad16901a1": "Épinglé",
   "5d9ec13a4496fad2": "Impossible d’enregistrer l’image",
   "5da082b32876f6ff": "Faire glisser dans le navigateur d’aperçu",
@@ -5289,6 +5299,7 @@
   ],
   "605b0c558dad1c54": ["« ", ["name"], " » n’est pas un type d’image pris en charge."],
   "605ded004a2d1c82": "macOS peut inclure la mémoire des agents locaux et de leurs outils dans le total de Bottega.",
+  "607b03dd6672465b": ["Passer à ", ["title"], ", approbation requise"],
   "607d719bf7cd6933": ["Activer ", ["environment"]],
   "60886391b6fa0380": "La clé de cette demande ne correspond pas. Refusez-la.",
   "60b223a4ed49fb07": "La clé de cette machine a changé. Actualisez et comparez à nouveau le code.",
@@ -5352,6 +5363,7 @@
       }
     ]
   ],
+  "6161042f53498ea0": "Terminé",
   "616ec985c9a18180": ["Ajouter ", ["name"]],
   "618b3551410eea8b": [
     [
@@ -5531,6 +5543,7 @@
   "649cf2b56d20bc6c": "Les dépôts apparaissent ici dès que ce fil les modifie.",
   "64ae3e89d0e2c944": "Cet onglet a été fermé.",
   "64b1023f84cd0e93": "30 derniers jours",
+  "64b5f9dbcd78713d": "Clore ce fil",
   "64d07c90396d11ae": "Impossible d'ajouter la machine.",
   "64e950d19d0040cd": "Impossible d’afficher le diagramme.",
   "64f1aeaf473ec492": "Aucun modèle correspondant",
@@ -6191,6 +6204,7 @@
   "6e7f53f8debf9323": "URL",
   "6e8122bde65de7f1": "Rechercher des commandes, des projets et des fils…",
   "6e83fbbb615c4c51": "Appuyez longuement pour retirer de cet appareil",
+  "6e8a03b314b28718": "Clore le groupe",
   "6e8b9059989646de": "Ouvre le diagramme en plein écran",
   "6e92f493282cda43": ["Impossible de retirer ", ["labels"]],
   "6e9b4ff40564b4a5": "Ouvre la liste des discussions annexes de cette conversation",
@@ -6468,6 +6482,7 @@
     ]
   ],
   "740f6aa3417c6886": "Aucune revue non résolue",
+  "741df6f25765168c": "Reporter le groupe jusqu’à",
   "7421576012c25066": [
     "Cette action va commiter et pousser les modifications sur « ",
     ["branch"],
@@ -7845,6 +7860,7 @@
   "8a87fc86137536a5": "Feuilles",
   "8a8c007a40e085a1": "Résumé requis pour demander des modifications…",
   "8a8ff278f0e01f14": "Actualiser les environnements cloud",
+  "8a93e58d6891b837": "Clos",
   "8aa55921887920b0": ["Démarre sur ", ["triggers"]],
   "8aa71ee61d42f2ae": ["Épuisé dans ~", ["duration"]],
   "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement.",
@@ -8377,6 +8393,7 @@
   "90a904efa41ed1d8": "Ouvrir les paramètres du microphone",
   "90ad2e9842897efe": "Conversations",
   "90b4f7b247511d54": "Copier l’ID du fil",
+  "90c2b212708c3aa5": "Fils du groupe",
   "90de47fa94f44b62": "Touchez la première et la dernière ligne pour sélectionner une plage.",
   "90e1ef609e516583": "environnements associés",
   "90ecdfedb06bde94": "Vérifiez la connexion à l’environnement et vos autorisations sur les paramètres.",
@@ -8475,6 +8492,7 @@
   "9291d0f6e8eeb956": "Photothèque",
   "929542200fbf35bf": "Filtrer",
   "929573e3cfc82ae9": "Un seul modèle peut être téléchargé ou modifié à la fois. Attendez la fin de l’opération en cours, puis réessayez.",
+  "929daedfc89d9e03": "Clos",
   "92b38d7625968c1e": "Mot de passe incorrect. Réessayez.",
   "92bd394f12ce9d85": "Depuis la dernière mise à jour",
   "92be104537cb5f65": "Démarrage du fil…",
@@ -9995,6 +10013,7 @@
   "a9fc75232c0c5868": [["ms"], " ms"],
   "a9fea5530c531a91": "Les inclusions du thème contiennent un cycle.",
   "aa068f21963581f9": ["Impossible de supprimer le catalogue local des connexions : ", ["cause"]],
+  "aa0ab9801eb162f1": [["group"], ", ", ["summary"]],
   "aa0df4eab06f5182": "Lettres",
   "aa1821390e8c368e": "Impossible d’envoyer le code de vérification.",
   "aa18b8da1f090fd6": "Tout va bien",
@@ -10304,6 +10323,7 @@
   "b06180a9433ec7bc": "Notifications indisponibles",
   "b069ded57ef01684": "Relire les textes d’accueil",
   "b06f166cdf106eab": "Impossible de charger l’aperçu de la table",
+  "b07d5b2884282d2f": "Rouvrir",
   "b081c01918943e5b": "Échec de la copie du lien de la PR",
   "b0869ddd3f0cf8c2": "Cette connexion ne peut pas lire les fichiers de l’hôte. Appairez à nouveau avec un nouveau lien pour les voir.",
   "b08c65636c1e0169": ["Téléchargement de ", ["model"], " · ", ["percent"], " %"],
@@ -11929,6 +11949,7 @@
   "cdb305d7c5065a39": "Fil",
   "cdc0f1dd80a50702": "Non résolu",
   "cddc988a3dec56bf": "Utilise le dernier commit de la branche distante suivie par la branche de base, même si son nom diffère. Sinon, utilise la branche du même nom sur origin. Utilise votre branche locale si cette branche distante n’existe pas.",
+  "cde59e4c53c5d15b": ["Passer à ", ["title"]],
   "cdf115e53b0571cf": "Annuler la connexion",
   "cdf6b33794300dfa": "Turn off notifications",
   "ce0aeaa2e95f8368": "Fusion…",
@@ -12334,6 +12355,7 @@
   "d4471bc42477dbff": "Recherche web effectuée",
   "d45c9b60b0f0ab3d": "Impossible d’activer la dictée dans le cloud",
   "d45dc451f6f567a2": "Organiser",
+  "d47191da9e9a5455": "Rouvrir ce fil",
   "d472f574a42a836f": "Épaisseur du trait",
   "d475e4e108c9d838": [
     "Travailler sur la ",
@@ -12791,6 +12813,7 @@
   "daa8d4e15cd5e730": "Annuler la configuration du worktree",
   "daaf231245542f3e": "Ouvrir une page dans le navigateur d’aperçu",
   "dab15818ceaf3daa": "Tokens",
+  "dabce79473702a2b": "Réveiller le groupe",
   "dabd13e188044e64": [
     [
       "count",
@@ -13576,6 +13599,7 @@
   ],
   "e5f06e14a8030fcd": [["disclosure"], " Sélectionnez Cet appareil pour arrêter le partage."],
   "e6158759290ae1bb": "Détails de l’app",
+  "e62526e12fd6c546": "Tout afficher dans le groupe",
   "e64a058cde21bcdc": "Mettez à jour le client et le serveur vers des versions compatibles.",
   "e6535d88f90039cc": "Hériter",
   "e6555a3c44282e13": [["target"], " associé · ", ["access"]],
@@ -14117,6 +14141,7 @@
   "ef26178bd63b5b75": "Réduit les fils en cours.",
   "ef2f7c9e97179446": ["Autoriser ", ["server"], " à exécuter ", ["tool"], " ?"],
   "ef321515d35aa916": "Installez un build plus récent de l’app pour activer les notifications",
+  "ef327596025a8dba": "Artefact",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Association…",
   "ef53234e7822c472": "Connectez un environnement pour voir et créer des tâches planifiées.",
@@ -14370,6 +14395,16 @@
   "f48e45a740513248": ["L’audio est envoyé via ", ["environment"], " avec sa clé d’API."],
   "f49d6ba6c406a5f7": "Rouge",
   "f4abbd30baa9742f": "OpenRouter n’a pas accepté ce code. Reconnectez-vous.",
+  "f4ae3b371631d628": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dans le groupe"],
+        "other": [["count"], " dans le groupe"]
+      }
+    ]
+  ],
   "f4ae9e9654a0e0dc": "Taille du texte",
   "f4b94267b8a4b59d": "La dictée dans un environnement est désactivée pour cette session. Enregistrez à nouveau avant de fermer l’app, sinon votre choix précédent pourrait revenir au redémarrage.",
   "f4c0c48b4025fd85": [
@@ -14717,6 +14752,7 @@
   ],
   "fab1b6c87b210073": "Ignorer sans répondre",
   "fab434b13ad60559": ["Arrêté · ", ["path"]],
+  "fabba4dd23d021d5": "Limite atteinte",
   "fabf341453338782": "Clavier",
   "fac006738a9bb6b1": "Partager le lien",
   "fac83bd7643624dd": ["Arrêter ", ["label"], " ?"],

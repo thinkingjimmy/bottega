@@ -374,6 +374,7 @@
   "06cb7c90db590aa7": [["ratio"], "x die Rohkosten"],
   "06cd6b2977eca575": "Gilt für das Eingabefeld, wenn eine Hardware-Tastatur verbunden ist.",
   "06d3ece653f15dc6": "Doku",
+  "06d824749013e56a": "Neuer Thread in Gruppe",
   "06e095c8cf5adbd3": "Aufgabe läuft",
   "06e3ce911dc8cc02": "Modell für dieses Projekt ausgeschaltet",
   "06e55e9e27679d55": "Deine anderen Review-Kommentare bleiben erhalten.",
@@ -903,6 +904,7 @@
   "11635de46626cc0f": "Ablehnen",
   "116f7f1241573507": "Diese Diskussion ist nicht mehr verfügbar.",
   "11758500a6495dbb": "Doppeltippen, um den Prompt anzuzeigen.",
+  "11808094777900f8": "Gruppe wieder öffnen",
   "1181fa7e29e65192": "Unbekannter Reviewer",
   "1198db7616284396": "Seite maximieren",
   "119fe48bea301ca9": "Refresh computers",
@@ -1078,6 +1080,7 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " von ", ["count"]],
   "14a6a3829120a098": "Checks",
   "14a799ffe5d53894": "Merge-Commit erstellen",
+  "14b1515bd01fc468": ["Zu ", ["title"], " wechseln, Eingabe erforderlich"],
   "14bbcad4e392e8f7": ["Erstellt ", ["path"], " auf ", ["environment"]],
   "14c2ff17a39ed3b7": "Branches konnten nicht aktualisiert werden.",
   "14d96e3d6fdce978": "Nie",
@@ -2213,6 +2216,7 @@
   "2677b2dcc81ecb76": "Quelltext anzeigen",
   "267814be0b7b15ce": "Kein Modell installiert · Wähle eines zum Herunterladen",
   "2682ac8c9cb59733": "Upload fehlgeschlagen. Zum Wiederholen tippen.",
+  "2690554bd66de96e": "Geöffnet",
   "26916b8f5cd2d44b": "E-Mail-Vorlage",
   "26a8e439cedbce61": "Archiv wird geladen...",
   "26ba7633b90e5509": [["token"], " einfügen"],
@@ -2536,6 +2540,7 @@
   "2c4a1f91841daf05": "Ein Thread, gleiche Unterhaltung",
   "2c5ad3233c3687d6": "Angemeldet",
   "2c5bf0d0534bc852": "Diff konnte nicht geladen werden. Wähle die Datei, um es erneut zu versuchen.",
+  "2c6dc453600beaee": "Öffnet die Liste der Threads in dieser Gruppe",
   "2c810fe24aa3cabc": "Branch suchen",
   "2c8c9a369371dbc7": "Startbildschirm-Widgets werden in dieser App nicht unterstützt.",
   "2c8ebd861f54dfe7": "Stack wird geprüft…",
@@ -3798,6 +3803,7 @@
       }
     ]
   ],
+  "41a56c46e2dd681d": "Gruppe loslösen",
   "41b67c1c5549c994": [["product"], " auf diesem Rechner aktualisieren und neu starten."],
   "41d68be383b90306": "Mergen nicht verfügbar",
   "41eefa9664feb838": "Eine Nebenfrage stellen",
@@ -4346,6 +4352,7 @@
   ],
   "4c6b2d924da2c94d": "Noch keine Umgebungen verbunden.",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8a1ee83d5e3939": "Gruppe konnte nicht zurückgestellt werden",
   "4c90a3a03d1720a2": "Diese Aktion ist nicht verfügbar.",
   "4c968027a95196eb": "Leitfaden-Optionen",
   "4ca0309557e3e88e": ["Einmal, ", ["date"], " um ", ["time"]],
@@ -4410,6 +4417,7 @@
       }
     ]
   ],
+  "4da8560a17b4d404": "Gruppe anheften",
   "4daec1de835dc173": "anhänge",
   "4db44b94b0c2ae1c": "Der Gerätestream hat eine ungültige Antwort zurückgegeben. Neuer Versuch…",
   "4dc2eff55b627972": [
@@ -4782,6 +4790,7 @@
   "54c7a415088f5c81": "Thread-Titel",
   "54c8274338c255ec": "Versionskontrolle ändern",
   "54dc64ded641cab5": "Verwende kompatible Versionen von App und Server, um dich zu verbinden.",
+  "54f227493008fb24": "Wechselt direkt zum anderen aktiven Thread in dieser Gruppe",
   "54fd6e1ac343fa04": "Betreff",
   "55023ba0bf45e03e": "Wartet",
   "55122b5dbc32e6d1": "Anbietererkennung fehlgeschlagen.",
@@ -5202,6 +5211,7 @@
   "5d90387035d41443": "Kamerazugriff erlauben",
   "5d909061745095f6": "niemand hat geantwortet",
   "5d91deb6e6c5cb88": "Bereit",
+  "5d941e754e3b1b2f": "Zurückgestellt",
   "5d951bbad16901a1": "Angeheftet",
   "5d9ec13a4496fad2": "Bild konnte nicht gespeichert werden",
   "5da082b32876f6ff": "Im Vorschaubrowser ziehen",
@@ -5294,6 +5304,7 @@
   ],
   "605b0c558dad1c54": ["'", ["name"], "' ist kein unterstützter Bildtyp."],
   "605ded004a2d1c82": "macOS kann lokale Agenten und ihre Tools zum Speicherverbrauch von Bottega zählen.",
+  "607b03dd6672465b": ["Zu ", ["title"], " wechseln, Genehmigung erforderlich"],
   "607d719bf7cd6933": [["environment"], " aktivieren"],
   "60886391b6fa0380": "Der Schlüssel dieser Anfrage passt nicht. Lehne sie ab.",
   "60b223a4ed49fb07": "Der Schlüssel dieses Rechners hat sich geändert. Aktualisiere und vergleiche den Code erneut.",
@@ -5357,6 +5368,7 @@
       }
     ]
   ],
+  "6161042f53498ea0": "Abgeschlossen",
   "616ec985c9a18180": [["name"], " hinzufügen"],
   "618b3551410eea8b": [
     [
@@ -5536,6 +5548,7 @@
   "649cf2b56d20bc6c": "Repositorys erscheinen hier, sobald dieser Thread sie ändert.",
   "64ae3e89d0e2c944": "Dieser Tab wurde geschlossen.",
   "64b1023f84cd0e93": "Letzte 30 Tage",
+  "64b5f9dbcd78713d": "Diesen Thread erledigen",
   "64d07c90396d11ae": "Der Rechner konnte nicht hinzugefügt werden.",
   "64e950d19d0040cd": "Das Diagramm konnte nicht gerendert werden.",
   "64f1aeaf473ec492": "Keine passenden Modelle",
@@ -6192,6 +6205,7 @@
   "6e7f53f8debf9323": "URL",
   "6e8122bde65de7f1": "Befehle, Projekte und Threads durchsuchen…",
   "6e83fbbb615c4c51": "Lange drücken, um von diesem Gerät zu entfernen",
+  "6e8a03b314b28718": "Gruppe erledigen",
   "6e8b9059989646de": "Öffnet das Diagramm im Vollbild",
   "6e92f493282cda43": [["labels"], " konnte nicht entfernt werden"],
   "6e9b4ff40564b4a5": "Öffnet die Liste der Nebenchats für diese Unterhaltung",
@@ -6469,6 +6483,7 @@
     ]
   ],
   "740f6aa3417c6886": "Keine ungelösten Reviews",
+  "741df6f25765168c": "Gruppe zurückstellen bis",
   "7421576012c25066": [
     "Diese Aktion committet und pusht Änderungen auf „",
     ["branch"],
@@ -7834,6 +7849,7 @@
   "8a87fc86137536a5": "Tabellenblätter",
   "8a8c007a40e085a1": "Zum Anfordern von Änderungen ist eine Zusammenfassung nötig…",
   "8a8ff278f0e01f14": "Cloud-Umgebungen aktualisieren",
+  "8a93e58d6891b837": "Erledigt",
   "8aa55921887920b0": ["Startet bei ", ["triggers"]],
   "8aa71ee61d42f2ae": ["Aufgebraucht in ~", ["duration"]],
   "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung.",
@@ -8360,6 +8376,7 @@
   "90a904efa41ed1d8": "Mikrofoneinstellungen öffnen",
   "90ad2e9842897efe": "Threads",
   "90b4f7b247511d54": "Thread-ID kopieren",
+  "90c2b212708c3aa5": "Gruppen-Threads",
   "90de47fa94f44b62": "Tippe auf die erste und letzte Zeile, um einen Bereich auszuwählen.",
   "90e1ef609e516583": "verknüpfte umgebungen",
   "90ecdfedb06bde94": "Prüfe die Verbindung zur Umgebung und deine Berechtigungen für Einstellungen.",
@@ -8458,6 +8475,7 @@
   "9291d0f6e8eeb956": "Fotomediathek",
   "929542200fbf35bf": "Filtern",
   "929573e3cfc82ae9": "Es kann immer nur ein Modell gleichzeitig heruntergeladen oder geändert werden. Warten Sie, bis der aktuelle Vorgang abgeschlossen ist, und versuchen Sie es dann erneut.",
+  "929daedfc89d9e03": "Erledigt",
   "92b38d7625968c1e": "Falsches Passwort. Versuche es erneut.",
   "92bd394f12ce9d85": "Seit der letzten Aktualisierung",
   "92be104537cb5f65": "Thread wird gestartet…",
@@ -9976,6 +9994,7 @@
   "a9fc75232c0c5868": [["ms"], " ms"],
   "a9fea5530c531a91": "Design-Includes enthalten einen Zyklus.",
   "aa068f21963581f9": ["Der lokale Verbindungskatalog konnte nicht gelöscht werden: ", ["cause"]],
+  "aa0ab9801eb162f1": [["group"], ", ", ["summary"]],
   "aa0df4eab06f5182": "Buchstaben",
   "aa1821390e8c368e": "Bestätigungscode konnte nicht gesendet werden.",
   "aa18b8da1f090fd6": "Alles im grünen Bereich",
@@ -10305,6 +10324,7 @@
   "b06180a9433ec7bc": "Benachrichtigungen nicht verfügbar",
   "b069ded57ef01684": "Die Onboarding-Texte prüfen",
   "b06f166cdf106eab": "Tabellenvorschau konnte nicht geladen werden",
+  "b07d5b2884282d2f": "Wieder öffnen",
   "b081c01918943e5b": "PR-Link konnte nicht kopiert werden",
   "b0869ddd3f0cf8c2": "Diese Verbindung kann keine Dateien des Hosts lesen. Kopple erneut mit einem neuen Link, um sie anzuzeigen.",
   "b08c65636c1e0169": [["model"], " wird heruntergeladen · ", ["percent"], " %"],
@@ -11931,6 +11951,7 @@
   "cdb305d7c5065a39": "Thread",
   "cdc0f1dd80a50702": "Ungelöst",
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
+  "cde59e4c53c5d15b": ["Zu ", ["title"], " wechseln"],
   "cdf115e53b0571cf": "Verbindung abbrechen",
   "cdf6b33794300dfa": "Turn off notifications",
   "ce0aeaa2e95f8368": "Wird gemergt…",
@@ -12341,6 +12362,7 @@
   "d4471bc42477dbff": "Im Web gesucht",
   "d45c9b60b0f0ab3d": "Cloud-Diktieren konnte nicht aktiviert werden",
   "d45dc451f6f567a2": "Anordnen",
+  "d47191da9e9a5455": "Diesen Thread wieder öffnen",
   "d472f574a42a836f": "Stiftbreite",
   "d475e4e108c9d838": [
     [
@@ -12798,6 +12820,7 @@
   "daa8d4e15cd5e730": "Worktree-Einrichtung abbrechen",
   "daaf231245542f3e": "Seite im Vorschaubrowser öffnen",
   "dab15818ceaf3daa": "Tokens",
+  "dabce79473702a2b": "Gruppe wecken",
   "dabd13e188044e64": [
     [
       "count",
@@ -13581,6 +13604,7 @@
   ],
   "e5f06e14a8030fcd": [["disclosure"], " Wähle „Dieses Gerät“, um das Teilen zu beenden."],
   "e6158759290ae1bb": "App-Details",
+  "e62526e12fd6c546": "Alle in der Gruppe anzeigen",
   "e64a058cde21bcdc": "Aktualisiere Client und Server auf kompatible Versionen.",
   "e6535d88f90039cc": "Übernehmen",
   "e6555a3c44282e13": [["target"], " verknüpft · ", ["access"]],
@@ -14123,6 +14147,7 @@
   "ef26178bd63b5b75": "Klappt die laufenden Threads ein.",
   "ef2f7c9e97179446": [["server"], " erlauben, ", ["tool"], " auszuführen?"],
   "ef321515d35aa916": "Installiere einen neueren App-Build, um Benachrichtigungen zu aktivieren",
+  "ef327596025a8dba": "Artefakt",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Wird gekoppelt…",
   "ef53234e7822c472": "Verbinde eine Umgebung, um geplante Aufgaben anzusehen und zu erstellen.",
@@ -14370,6 +14395,16 @@
   "f48e45a740513248": ["Audio wird über ", ["environment"], " mit deren API-Schlüssel gesendet."],
   "f49d6ba6c406a5f7": "Rot",
   "f4abbd30baa9742f": "OpenRouter hat diesen Code nicht akzeptiert. Melde dich erneut an.",
+  "f4ae3b371631d628": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " in Gruppe"],
+        "other": [["count"], " in Gruppe"]
+      }
+    ]
+  ],
   "f4ae9e9654a0e0dc": "Textgröße",
   "f4b94267b8a4b59d": "Diktieren in einer Umgebung ist für diese Sitzung aus. Speichere erneut, bevor du die App schließt, sonst kehrt deine vorherige Wahl beim Neustart eventuell zurück.",
   "f4c0c48b4025fd85": [
@@ -14718,6 +14753,7 @@
   ],
   "fab1b6c87b210073": "Ohne Antwort schließen",
   "fab434b13ad60559": ["Gestoppt · ", ["path"]],
+  "fabba4dd23d021d5": "Ratenlimit erreicht",
   "fabf341453338782": "Tastatur",
   "fac006738a9bb6b1": "Link teilen",
   "fac83bd7643624dd": [["label"], " stoppen?"],
