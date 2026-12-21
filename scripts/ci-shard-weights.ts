@@ -19,8 +19,10 @@ import * as NodePath from "node:path";
 const WEIGHTS_PATH = "apps/server/src/bottega/ciShardWeights.json";
 const ANSI = /\u001B\[[0-9;]*m/g;
 const LOG_TIMESTAMP = /^\S+Z /;
-const FILE_LINE = /^\s*✓\s+(\S+\.test\.tsx?)\s+\(\d+ tests?[^)]*\)\s+(\d+)ms\s*$/;
-const FILE_COUNT = /^\s*Test Files\s+(\d+) passed \(\d+\)\s*$/;
+// A test file is a `.test.ts` or a story (`.story.ts`). A file that skips every test prints no
+// time and counts as skipped, not as passed: it gets no weight.
+const FILE_LINE = /^\s*✓\s+(\S+\.tsx?)\s+\(\d+ tests?[^)]*\)\s+(\d+)ms\s*$/;
+const FILE_COUNT = /^\s*Test Files\s+(\d+) passed(?: \| \d+ skipped)? \(\d+\)\s*$/;
 const TEST_SHARE = /^\s*Duration\s.*\btests (\d+)%/;
 const SHARD = /--shard=(\d+)\/(\d+)\b/;
 
