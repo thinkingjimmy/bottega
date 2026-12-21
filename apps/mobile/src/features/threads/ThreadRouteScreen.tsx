@@ -8,6 +8,7 @@
 // bottega: Apply the shared feature policy to mobile entry points.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Dialog from "../../components/ui/Dialog";
+import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { type EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useRememberThreadProject } from "./useRememberThreadProject";
@@ -1048,7 +1049,9 @@ function ThreadRouteContent(
     const params = {
       environmentId: String(selectedThread.environmentId),
       threadId: String(selectedThread.id),
-      path: path.split("/").filter((segment) => segment.length > 0),
+      path: projectPanelPath(path)
+        .split("/")
+        .filter((segment) => segment.length > 0),
     };
     navigation.navigate("ThreadFile", params);
   };
