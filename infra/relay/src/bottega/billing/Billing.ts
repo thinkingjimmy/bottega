@@ -277,12 +277,6 @@ export class Billing extends Context.Service<
       userIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<BatchEntitlement> | "unavailable">;
     /**
-     * The account's plan, asked of the service now and kept, for the cron: it tells a
-     * service that cannot be asked from one that refuses this account. Never call it inside
-     * a transaction.
-     */
-    readonly freshPlan: (userId: string) => Effect.Effect<FreshPlan>;
-    /**
      * Runs `decide` with the account's plan, read before `decide` opens its transaction.
      * When `decide` fails with PlanUnconfirmed, its transaction is over: the plan is read
      * again without the cache and `decide` runs again, twice at most; after that it runs
@@ -308,6 +302,12 @@ export class Billing extends Context.Service<
     readonly readingIsCurrent: (
       answer: Pick<Entitlement, "userId" | "version" | "nextChangeAt">,
     ) => Effect.Effect<boolean, BillingPersistenceError>;
+    /**
+     * The account's plan, asked of the service now and kept, for the cron: it tells a
+     * service that cannot be asked from one that refuses this account. Never call it inside
+     * a transaction.
+     */
+    readonly freshPlan: (userId: string) => Effect.Effect<FreshPlan>;
     /**
      * ManagedTunnelLimits.withCapacity with billing on: `reserve` runs in a transaction under
      * the account lock when the plan has a place. Null with billing off. `relay` gives the
@@ -909,10 +909,10 @@ const make = Effect.gen(function* () {
     startsAt: config.billing?.startsAt ?? null,
     readPlan,
     plansOf,
-    freshPlan,
     withPlan,
     placeRefusal,
     readingIsCurrent,
+    freshPlan,
     computersOn,
     reportTrialStart,
 
