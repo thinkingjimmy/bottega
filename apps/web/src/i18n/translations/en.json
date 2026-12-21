@@ -2239,6 +2239,7 @@
   "1751980789931c79": "Show extracted text",
   "1751d18a38fa7550": "Could not connect to this device",
   "1764defd1d3b1deb": "Device",
+  "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "refresh availability versions auth state models background probes seconds off",
   "1772cf06f647b1bf": "Voice recording was interrupted.",
   "1774ab1bf4f8947d": "Shared panel width",
@@ -5446,6 +5447,7 @@
   "38bddb27443e301f": "Preview limited: this Word document has unsupported archive paths.",
   "38c1697744ef934b": "Enter manually",
   "38cbf60286c00f12": "Updated this app",
+  "38cff4f1fa314e4a": "Restore",
   "38d3b175ee996092": "Account usage from Cursor",
   "38d4d47cd607fbd1": "Bottega will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
   "38d6f9a6c39ef905": "Waiting",
@@ -11995,6 +11997,7 @@
   "77221593aa145243": "This row or column could not be resized.",
   "77232d220989c075": "Refresh resource telemetry",
   "77270e69fabec88c": ["This device needs the View relay permission on ", ["environment"], "."],
+  "77286e4af874377e": ["Hide ", ["title"]],
   "77291fccf028a520": "Their git remotes",
   "772c8a1e8bbce185": [
     "exit ",
@@ -17613,6 +17616,7 @@
   "afdaed9cb0f89a4b": "Reset snooze options to default",
   "afdcf9a76edcdcff": [["additions"], " additions, ", ["deletions"], " deletions"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Maximize",
   "afe1cc07ca4f38b9": "Retry loading models",
   "afe99176d9110617": "Fork from this response",
   "afeb64b247fd2852": "Create & Clone",
@@ -22729,6 +22733,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Hide from canvas",
   "e1ee7933d7e81c9e": "Error report",
   "e1f48e1e3fde408a": "The drawing could not be saved. Try again or cancel.",
   "e1f54944fff26b54": "Reinstall it the way you installed it, or set Binary path below. Then check again.",
@@ -23578,6 +23583,7 @@
   "ea63f60d442e9f7b": "View diagnostics and usage",
   "ea64e3280d1052b1": "Other threads",
   "ea6854b703167275": "The snapshot is not ready to copy.",
+  "ea6c1f6091fa653a": "At least one card must stay visible",
   "ea854dbad6af20c2": [
     [
       "status",

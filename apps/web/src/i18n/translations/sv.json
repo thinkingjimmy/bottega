@@ -2246,6 +2246,7 @@
   "1751980789931c79": "Visa extraherad text",
   "1751d18a38fa7550": "Kunde inte ansluta till den här enheten",
   "1764defd1d3b1deb": "Enhet",
+  "176f8619593ef94a": ["Maximera ", ["title"]],
   "17705d2a5c2f4986": "uppdatera tillgänglighet versioner autentiseringsstatus modeller bakgrundskontroller sekunder av",
   "1772cf06f647b1bf": "Röstinspelningen avbröts.",
   "1774ab1bf4f8947d": "Delad panelbredd",
@@ -5487,6 +5488,7 @@
   "38bddb27443e301f": "Begränsad förhandsvisning: det här Word-dokumentet har arkivsökvägar som inte stöds.",
   "38c1697744ef934b": "Ange manuellt",
   "38cbf60286c00f12": "Uppdaterade den här appen",
+  "38cff4f1fa314e4a": "Återställ",
   "38d3b175ee996092": "Kontots användning från Cursor",
   "38d4d47cd607fbd1": "Bottega startar om WSL-backenden på den nya distributionen. Sessioner som fortfarande körs på den nuvarande distributionen avbryts.",
   "38d6f9a6c39ef905": "Väntar",
@@ -12080,6 +12082,7 @@
   "77221593aa145243": "Raden eller kolumnen kunde inte ändra storlek.",
   "77232d220989c075": "Uppdatera resurstelemetri",
   "77270e69fabec88c": ["Den här enheten behöver behörigheten Visa relä på ", ["environment"], "."],
+  "77286e4af874377e": ["Dölj ", ["title"]],
   "77291fccf028a520": "Deras git-fjärrar",
   "772c8a1e8bbce185": [
     "avslutningskod ",
@@ -17726,6 +17729,7 @@
   "afdaed9cb0f89a4b": "Återställ alternativ för snooze till standard",
   "afdcf9a76edcdcff": [["additions"], " tillägg, ", ["deletions"], " borttagningar"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Maximera",
   "afe1cc07ca4f38b9": "Försök läsa in modellerna igen",
   "afe99176d9110617": "Forka från det här svaret",
   "afeb64b247fd2852": "Skapa och klona",
@@ -22884,6 +22888,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Dölj från arbetsytan",
   "e1ee7933d7e81c9e": "Felrapport",
   "e1f48e1e3fde408a": "Teckningen kunde inte sparas. Försök igen eller avbryt.",
   "e1f54944fff26b54": "Installera om den på samma sätt som du installerade den, eller ange binärsökvägen nedan. Kontrollera sedan igen.",
@@ -23738,6 +23743,7 @@
   "ea63f60d442e9f7b": "Visa diagnostik och användning",
   "ea64e3280d1052b1": "Andra trådar",
   "ea6854b703167275": "Ögonblicksbilden är inte redo att kopieras.",
+  "ea6c1f6091fa653a": "Minst ett kort måste förbli synligt",
   "ea854dbad6af20c2": [
     [
       "status",

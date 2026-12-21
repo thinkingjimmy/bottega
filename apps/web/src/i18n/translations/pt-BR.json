@@ -2258,6 +2258,7 @@
   "1751980789931c79": "Mostrar texto extraído",
   "1751d18a38fa7550": "Não foi possível conectar a este dispositivo",
   "1764defd1d3b1deb": "Dispositivo",
+  "176f8619593ef94a": ["Maximizar ", ["title"]],
   "17705d2a5c2f4986": "atualizar disponibilidade versões estado de autenticação modelos verificações em segundo plano segundos desativado",
   "1772cf06f647b1bf": "A gravação de voz foi interrompida.",
   "1774ab1bf4f8947d": "Largura de painel compartilhada",
@@ -5507,6 +5508,7 @@
   "38bddb27443e301f": "Pré-visualização limitada: este documento do Word tem caminhos de arquivo compactado não suportados.",
   "38c1697744ef934b": "Informar manualmente",
   "38cbf60286c00f12": "Este app foi atualizado",
+  "38cff4f1fa314e4a": "Restaurar",
   "38d3b175ee996092": "Uso da conta obtido da Cursor",
   "38d4d47cd607fbd1": "O Bottega vai reiniciar o backend do WSL na nova distro. As sessões ainda em execução na distro atual serão interrompidas.",
   "38d6f9a6c39ef905": "Aguardando",
@@ -12164,6 +12166,7 @@
   "77221593aa145243": "Não foi possível redimensionar esta linha ou coluna.",
   "77232d220989c075": "Atualizar telemetria de recursos",
   "77270e69fabec88c": ["Este dispositivo precisa da permissão Ver relay em ", ["environment"], "."],
+  "77286e4af874377e": ["Ocultar ", ["title"]],
   "77291fccf028a520": "Os remotes git delas",
   "772c8a1e8bbce185": [
     "saída ",
@@ -17860,6 +17863,7 @@
   "afdaed9cb0f89a4b": "Redefinir as opções de adiamento para o padrão",
   "afdcf9a76edcdcff": [["additions"], " adições, ", ["deletions"], " remoções"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Maximizar",
   "afe1cc07ca4f38b9": "Tentar carregar os modelos novamente",
   "afe99176d9110617": "Criar fork a partir desta resposta",
   "afeb64b247fd2852": "Criar e clonar",
@@ -23042,6 +23046,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Ocultar da tela",
   "e1ee7933d7e81c9e": "Relatório de erro",
   "e1f48e1e3fde408a": "Não foi possível salvar o desenho. Tente novamente ou cancele.",
   "e1f54944fff26b54": "Reinstale do jeito que você instalou ou defina o caminho do binário abaixo. Depois verifique novamente.",
@@ -23903,6 +23908,7 @@
   "ea63f60d442e9f7b": "Ver diagnóstico e uso",
   "ea64e3280d1052b1": "Outros tópicos",
   "ea6854b703167275": "O snapshot não está pronto para copiar.",
+  "ea6c1f6091fa653a": "Pelo menos um cartão deve permanecer visível",
   "ea854dbad6af20c2": [
     [
       "status",

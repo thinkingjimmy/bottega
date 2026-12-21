@@ -1,16 +1,18 @@
 /**
- * [INPUT]: Right-panel surfaces, minimized surface IDs, per-container child selections, preview snapshots, and thread metadata.
- * [OUTPUT]: Pure multi-column card deck derivation, container-card grouping, shared add/restore quotas, retained App tracking, and projected card reorder mapping.
+ * [INPUT]: Right-panel surfaces, minimized surface IDs, per-container child selections, preview snapshots, group-mode metadata, and thread metadata.
+ * [OUTPUT]: Pure multi-column card deck derivation (including group-thread classification and persistent group shelf), container-card grouping, shared add/restore quotas, retained App tracking, and unified column/surface reorder mapping.
  * [POS]: Owns the state projection and quota rules for the Labs Multi-column workspace layout.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { PreviewSessionSnapshot } from "@t3tools/contracts";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentId, PreviewSessionSnapshot } from "@t3tools/contracts";
 
 import type { RightPanelSurface } from "~/rightPanelStore";
 
 export type MultiColumnCardCategory =
   | "chat"
+  | "group-thread"
   | "subagent"
   | "artifact"
   | "browser"
@@ -89,6 +91,7 @@ export interface MultiColumnAddMenuState {
 
 const MULTI_COLUMN_CARD_LIMITS: Partial<Record<MultiColumnCardCategory, number | null>> = {
   chat: null,
+  "group-thread": null,
   artifact: 2,
   browser: 2,
   app: 2,
@@ -119,6 +122,8 @@ function classifyMultiColumnSurface(
   surface: RightPanelSurface,
   previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>,
   sideChatThreadIds?: ReadonlySet<string>,
+  groupMemberThreadKeys?: ReadonlySet<string>,
+  activeEnvironmentId?: EnvironmentId,
 ): {
   readonly cardId: string;
   readonly category: MultiColumnCardCategory;
@@ -148,6 +153,21 @@ function classifyMultiColumnSurface(
       };
     }
     case "thread": {
+      const targetEnvId = surface.environmentId ?? activeEnvironmentId;
+      const isGroupMember =
+        surface.groupPeer === true ||
+        (groupMemberThreadKeys !== undefined &&
+          targetEnvId !== undefined &&
+          groupMemberThreadKeys.has(
+            scopedThreadKey(scopeThreadRef(targetEnvId, surface.threadId)),
+          ));
+      if (isGroupMember) {
+        return {
+          cardId: surface.id,
+          category: "group-thread",
+          container: false,
+        };
+      }
       const isSideChat = sideChatThreadIds ? sideChatThreadIds.has(surface.threadId) : true;
       return {
         cardId: surface.id,
@@ -176,6 +196,9 @@ export function deriveMultiColumnDeck(input: {
   readonly activeSurfaceId: string | null;
   readonly rightPanelOpen?: boolean | undefined;
   readonly compactSheet?: boolean | undefined;
+  readonly groupMode?: boolean | undefined;
+  readonly groupMemberThreadKeys?: ReadonlySet<string> | undefined;
+  readonly activeEnvironmentId?: EnvironmentId | undefined;
   readonly selectedSurfaceIdByContainer?: Readonly<Record<string, string>> | undefined;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly sideChatThreadIds?: ReadonlySet<string> | undefined;
@@ -186,11 +209,18 @@ export function deriveMultiColumnDeck(input: {
     activeSurfaceId,
     rightPanelOpen = true,
     compactSheet = false,
+    groupMode = false,
+    groupMemberThreadKeys,
+    activeEnvironmentId,
     selectedSurfaceIdByContainer,
     previewSessions,
     sideChatThreadIds,
   } = input;
-  if (surfaces.length === 0) return EMPTY_MULTI_COLUMN_DECK;
+  if (surfaces.length === 0) {
+    return groupMode && !compactSheet
+      ? { ...EMPTY_MULTI_COLUMN_DECK, shelfActive: true }
+      : EMPTY_MULTI_COLUMN_DECK;
+  }
 
   const minimizedIndexById = new Map<string, number>();
   minimizedSurfaceIds.forEach((id, index) => {
@@ -208,7 +238,13 @@ export function deriveMultiColumnDeck(input: {
   >();
 
   for (const surface of surfaces) {
-    const info = classifyMultiColumnSurface(surface, previewSessions, sideChatThreadIds);
+    const info = classifyMultiColumnSurface(
+      surface,
+      previewSessions,
+      sideChatThreadIds,
+      groupMemberThreadKeys,
+      activeEnvironmentId,
+    );
     const existing = groups.get(info.cardId);
     if (existing) {
       existing.entries.push(surface);
@@ -302,7 +338,13 @@ export function deriveMultiColumnDeck(input: {
   }
 
   const visibleCards = rightPanelOpen ? openCards : [];
-  const minimizedCards = rightPanelOpen ? allMinimizedCards : [];
+  // In group mode, off-canvas group member threads live in the left-side group status chips,
+  // never in the right-side minimized tool dock.
+  const minimizedCards = rightPanelOpen
+    ? groupMode
+      ? allMinimizedCards.filter((card) => card.category !== "group-thread")
+      : allMinimizedCards
+    : [];
 
   return {
     visibleCards,
@@ -313,7 +355,7 @@ export function deriveMultiColumnDeck(input: {
     mountedCards,
     collapsedWithRetained: !rightPanelOpen && retainedCount > 0,
     retainedCount,
-    shelfActive: rightPanelOpen && retainedCount > 0,
+    shelfActive: groupMode ? true : rightPanelOpen && retainedCount > 0,
   };
 }
 
@@ -418,6 +460,26 @@ export function reorderMultiColumnSurfaces(
     .map((surface) => surface.id);
 
   return [...orderedVisibleIds, ...remainingIds];
+}
+
+/**
+ * Reorders an ordered column list (which may include the peer main Chat column `"chat"`)
+ * by moving `sourceColumnId` to `targetColumnId`'s index.
+ */
+export function reorderMultiColumnColumnIds(
+  orderedColumnIds: ReadonlyArray<string>,
+  sourceColumnId: string,
+  targetColumnId: string,
+): readonly string[] | null {
+  if (sourceColumnId === targetColumnId) return null;
+  const fromIndex = orderedColumnIds.indexOf(sourceColumnId);
+  const toIndex = orderedColumnIds.indexOf(targetColumnId);
+  if (fromIndex < 0 || toIndex < 0) return null;
+  const next = [...orderedColumnIds];
+  const [moved] = next.splice(fromIndex, 1);
+  if (!moved) return null;
+  next.splice(toIndex, 0, moved);
+  return next;
 }
 
 export function previewHostLabel(url: string): string | null {

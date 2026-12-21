@@ -2263,6 +2263,7 @@
   "1751980789931c79": "Mostrar texto extraído",
   "1751d18a38fa7550": "No se pudo conectar a este dispositivo",
   "1764defd1d3b1deb": "Dispositivo",
+  "176f8619593ef94a": ["Maximizar ", ["title"]],
   "17705d2a5c2f4986": "actualizar disponibilidad versiones estado de autenticación modelos sondeos en segundo plano segundos desactivado",
   "1772cf06f647b1bf": "Se interrumpió la grabación de voz.",
   "1774ab1bf4f8947d": "Ancho de panel compartido",
@@ -5510,6 +5511,7 @@
   "38bddb27443e301f": "Vista previa limitada: este documento de Word tiene rutas de archivo comprimido no compatibles.",
   "38c1697744ef934b": "Introducir manualmente",
   "38cbf60286c00f12": "Se actualizó esta app",
+  "38cff4f1fa314e4a": "Restaurar",
   "38d3b175ee996092": "Uso de la cuenta desde Cursor",
   "38d4d47cd607fbd1": "Bottega reiniciará el backend de WSL en la nueva distro. Las sesiones que sigan en ejecución en la distro actual se interrumpirán.",
   "38d6f9a6c39ef905": "Esperando",
@@ -12169,6 +12171,7 @@
   "77221593aa145243": "No se pudo cambiar el tamaño de esta fila o columna.",
   "77232d220989c075": "Actualizar telemetría de recursos",
   "77270e69fabec88c": ["Este dispositivo necesita el permiso Ver relay en ", ["environment"], "."],
+  "77286e4af874377e": ["Ocultar ", ["title"]],
   "77291fccf028a520": "Sus remotos de git",
   "772c8a1e8bbce185": [
     "salida ",
@@ -17856,6 +17859,7 @@
   "afdaed9cb0f89a4b": "Restablecer las opciones de posponer al valor predeterminado",
   "afdcf9a76edcdcff": [["additions"], " adiciones, ", ["deletions"], " eliminaciones"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Maximizar",
   "afe1cc07ca4f38b9": "Reintentar la carga de modelos",
   "afe99176d9110617": "Bifurcar desde esta respuesta",
   "afeb64b247fd2852": "Crear y clonar",
@@ -23021,6 +23025,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Ocultar del lienzo",
   "e1ee7933d7e81c9e": "Informe de error",
   "e1f48e1e3fde408a": "No se pudo guardar el dibujo. Inténtalo de nuevo o cancela.",
   "e1f54944fff26b54": "Reinstálala como la instalaste o define la ruta del binario abajo. Luego vuelve a comprobar.",
@@ -23886,6 +23891,7 @@
   "ea63f60d442e9f7b": "Ver diagnóstico y uso",
   "ea64e3280d1052b1": "Otros hilos",
   "ea6854b703167275": "La instantánea no está lista para copiarla.",
+  "ea6c1f6091fa653a": "Al menos una tarjeta debe permanecer visible",
   "ea854dbad6af20c2": [
     [
       "status",

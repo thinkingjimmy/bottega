@@ -2264,6 +2264,7 @@
   "1751980789931c79": "Extrahierten Text anzeigen",
   "1751d18a38fa7550": "Verbindung zu diesem Gerät nicht möglich",
   "1764defd1d3b1deb": "Gerät",
+  "176f8619593ef94a": [["title"], " maximieren"],
   "17705d2a5c2f4986": "aktualisieren verfügbarkeit versionen anmeldestatus modelle hintergrund prüfungen sekunden aus",
   "1772cf06f647b1bf": "Die Sprachaufnahme wurde unterbrochen.",
   "1774ab1bf4f8947d": "Gemeinsame Panelbreite",
@@ -5522,6 +5523,7 @@
   "38bddb27443e301f": "Vorschau eingeschränkt: Dieses Word-Dokument hat nicht unterstützte Archivpfade.",
   "38c1697744ef934b": "Manuell eingeben",
   "38cbf60286c00f12": "Diese App aktualisiert",
+  "38cff4f1fa314e4a": "Wiederherstellen",
   "38d3b175ee996092": "Kontonutzung von Cursor",
   "38d4d47cd607fbd1": "Bottega startet das WSL-Backend mit der neuen Distribution neu. Sitzungen, die noch in der aktuellen Distribution laufen, werden unterbrochen.",
   "38d6f9a6c39ef905": "Wartet",
@@ -12204,6 +12206,7 @@
     ["environment"],
     "."
   ],
+  "77286e4af874377e": [["title"], " ausblenden"],
   "77291fccf028a520": "Ihre Git-Remotes",
   "772c8a1e8bbce185": [
     "Exit ",
@@ -17901,6 +17904,7 @@
   "afdaed9cb0f89a4b": "Optionen zum Zurückstellen auf Standard zurücksetzen",
   "afdcf9a76edcdcff": [["additions"], " Hinzufügungen, ", ["deletions"], " Löschungen"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Maximieren",
   "afe1cc07ca4f38b9": "Laden der Modelle wiederholen",
   "afe99176d9110617": "Ab dieser Antwort forken",
   "afeb64b247fd2852": "Erstellen & klonen",
@@ -23081,6 +23085,7 @@
     ],
     " aktualisieren"
   ],
+  "e1eb46306b55286d": "Von der Arbeitsfläche ausblenden",
   "e1ee7933d7e81c9e": "Fehlerbericht",
   "e1f48e1e3fde408a": "Die Zeichnung konnte nicht gespeichert werden. Versuche es erneut oder brich ab.",
   "e1f54944fff26b54": "Installiere sie so neu, wie du sie installiert hast, oder lege unten den Binärpfad fest. Prüfe dann erneut.",
@@ -23949,6 +23954,7 @@
   "ea63f60d442e9f7b": "Diagnose und Nutzung ansehen",
   "ea64e3280d1052b1": "Weitere Threads",
   "ea6854b703167275": "Der Snapshot ist noch nicht bereit zum Kopieren.",
+  "ea6c1f6091fa653a": "Mindestens eine Karte muss sichtbar bleiben",
   "ea854dbad6af20c2": [
     [
       "status",

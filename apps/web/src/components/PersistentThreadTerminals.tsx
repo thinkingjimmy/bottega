@@ -293,29 +293,34 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   closeShortcutLabel,
 }: PersistentThreadTerminalPanelProps) {
   const messages = useMessages();
-  const serverWorkspace = useThreadWorkspace(threadRef);
-  const draftThread = useComposerDraftStore((store) => store.getDraftThreadByRef(threadRef));
+  // bottega: Resolve workspace and terminal sessions from targetThreadRef when opened for another checkout in a group.
+  const effectiveThreadRef = surface.targetThreadRef ?? threadRef;
+  const effectiveLaunchContext = surface.targetThreadRef ? null : launchContext;
+  const serverWorkspace = useThreadWorkspace(effectiveThreadRef);
+  const draftThread = useComposerDraftStore((store) =>
+    store.getDraftThreadByRef(effectiveThreadRef),
+  );
   const projectRef = serverWorkspace
-    ? scopeProjectRef(threadRef.environmentId, serverWorkspace.projectId)
+    ? scopeProjectRef(effectiveThreadRef.environmentId, serverWorkspace.projectId)
     : draftThread
       ? scopeProjectRef(draftThread.environmentId, draftThread.projectId)
       : null;
   const project = useProject(projectRef);
   const knownTerminalSessions = useKnownTerminalSessions({
-    environmentId: threadRef.environmentId,
-    threadId: threadRef.threadId,
+    environmentId: effectiveThreadRef.environmentId,
+    threadId: effectiveThreadRef.threadId,
   });
   const threadWorktreePath = serverWorkspace?.worktreePath ?? draftThread?.worktreePath ?? null;
   const activeSummary =
     knownTerminalSessions?.find((session) => session.target.terminalId === surface.activeTerminalId)
       ?.state.summary ?? null;
   const worktreePath = resolveTerminalWorktreePath({
-    launchContext,
+    launchContext: effectiveLaunchContext,
     summary: activeSummary,
     threadWorktreePath,
   });
   const cwd =
-    launchContext?.cwd ??
+    effectiveLaunchContext?.cwd ??
     activeSummary?.cwd ??
     (project ? projectScriptCwd({ project: { cwd: project.workspaceRoot }, worktreePath }) : null);
   const runtimeEnv = project
@@ -330,13 +335,13 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
     terminalLabelsById.set(terminalId, resolveTerminalSessionLabel(terminalId, summary, messages));
     if (!project) continue;
     const terminalWorktreePath = resolveTerminalWorktreePath({
-      launchContext,
+      launchContext: effectiveLaunchContext,
       summary,
       threadWorktreePath,
     });
     terminalLaunchLocationsById.set(terminalId, {
       cwd:
-        launchContext?.cwd ??
+        effectiveLaunchContext?.cwd ??
         summary?.cwd ??
         projectScriptCwd({
           project: { cwd: project.workspaceRoot },
@@ -357,8 +362,8 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
       <ThreadTerminalDrawer
         mode="panel"
         visible={visible}
-        threadRef={threadRef}
-        threadId={threadRef.threadId}
+        threadRef={effectiveThreadRef}
+        threadId={effectiveThreadRef.threadId}
         cwd={cwd}
         worktreePath={worktreePath}
         runtimeEnv={runtimeEnv}

@@ -2277,6 +2277,7 @@
   "1751980789931c79": "Afficher le texte extrait",
   "1751d18a38fa7550": "Impossible de se connecter à cet appareil",
   "1764defd1d3b1deb": "Appareil",
+  "176f8619593ef94a": ["Agrandir ", ["title"]],
   "17705d2a5c2f4986": "actualiser disponibilité versions état d’authentification modèles sondes en arrière-plan secondes désactivé",
   "1772cf06f647b1bf": "L’enregistrement vocal a été interrompu.",
   "1774ab1bf4f8947d": "Largeur de panneau partagée",
@@ -5544,6 +5545,7 @@
   "38bddb27443e301f": "Aperçu limité : ce document Word contient des chemins d’archive non pris en charge.",
   "38c1697744ef934b": "Saisir manuellement",
   "38cbf60286c00f12": "Cette app a été mise à jour",
+  "38cff4f1fa314e4a": "Restaurer",
   "38d3b175ee996092": "Utilisation du compte depuis Cursor",
   "38d4d47cd607fbd1": "Bottega va redémarrer le backend WSL sur la nouvelle distribution. Les sessions encore en cours sur la distribution actuelle seront interrompues.",
   "38d6f9a6c39ef905": "En attente",
@@ -12231,6 +12233,7 @@
     ["environment"],
     "."
   ],
+  "77286e4af874377e": ["Masquer ", ["title"]],
   "77291fccf028a520": "Leurs dépôts git distants",
   "772c8a1e8bbce185": [
     "code de sortie ",
@@ -17933,6 +17936,7 @@
   "afdaed9cb0f89a4b": "Réinitialiser les options de report à la valeur par défaut",
   "afdcf9a76edcdcff": [["additions"], " ajouts, ", ["deletions"], " suppressions"],
   "afdd4f7405c2b82b": [["size"], " Mo"],
+  "afde69808103c234": "Agrandir",
   "afe1cc07ca4f38b9": "Réessayer de charger les modèles",
   "afe99176d9110617": "Créer un fork depuis cette réponse",
   "afeb64b247fd2852": "Créer et cloner",
@@ -23127,6 +23131,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Masquer du canevas",
   "e1ee7933d7e81c9e": "Rapport d’erreur",
   "e1f48e1e3fde408a": "Le dessin n'a pas pu être enregistré. Réessayez ou annulez.",
   "e1f54944fff26b54": "Réinstallez-la comme vous l’aviez installée, ou définissez le chemin du binaire ci-dessous. Puis vérifiez à nouveau.",
@@ -23996,6 +24001,7 @@
   "ea63f60d442e9f7b": "Voir les diagnostics et l’utilisation",
   "ea64e3280d1052b1": "Autres fils",
   "ea6854b703167275": "L’instantané n’est pas prêt à être copié.",
+  "ea6c1f6091fa653a": "Au moins une carte doit rester visible",
   "ea854dbad6af20c2": [
     [
       "status",

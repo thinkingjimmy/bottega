@@ -82,13 +82,14 @@ export function useRightPanelSurfaceClose(input: {
         threadRef: ref,
       });
     }
-    if (
-      surface.kind === "terminal" &&
-      readEnvironmentScope(ref.environmentId, AuthTerminalOperateScope)
-    ) {
-      for (const terminalId of surface.terminalIds) {
-        storeCloseTerminal(ref, terminalId);
-        terminalActions.closeTerminalSession(terminalId, ref);
+    if (surface.kind === "terminal") {
+      // bottega: Release terminal session on targetThreadRef when opened for another checkout in a group.
+      const terminalRef = surface.targetThreadRef ?? ref;
+      if (readEnvironmentScope(terminalRef.environmentId, AuthTerminalOperateScope)) {
+        for (const terminalId of surface.terminalIds) {
+          storeCloseTerminal(terminalRef, terminalId);
+          terminalActions.closeTerminalSession(terminalId, terminalRef);
+        }
       }
     }
     if (
