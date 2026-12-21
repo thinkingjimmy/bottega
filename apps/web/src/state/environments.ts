@@ -7,6 +7,7 @@ import {
 import { Discovery } from "@t3tools/client-runtime/relay";
 import { resolveEnvironmentDisplayName, type EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
+import * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
 
 import { environmentCatalog } from "../connection/catalog";
@@ -97,6 +98,38 @@ export function useEnvironment(
   return environmentId === null || presentation === null
     ? null
     : projectEnvironmentPresentation(environmentId, presentation);
+}
+
+const NO_ENVIRONMENT_CATALOG_ATOM = Atom.make<null>(null);
+const NO_CONNECTION_PHASE_ATOM = Atom.make<undefined>(undefined);
+
+/** Whether `environmentId` is in this client's catalog. Unrelated environment changes do not re-render. */
+export function useEnvironmentSaved(environmentId: EnvironmentId | null): boolean {
+  return useAtomValue(
+    environmentId === null ? NO_ENVIRONMENT_CATALOG_ATOM : environmentCatalog.catalogValueAtom,
+    (catalog) => environmentId !== null && catalog !== null && catalog.entries.has(environmentId),
+  );
+}
+
+/** The environment's label, or null when this client has no such environment. Connection changes do not re-render. */
+export function useEnvironmentLabel(environmentId: EnvironmentId | null): string | null {
+  return useAtomValue(
+    environmentId === null ? NO_ENVIRONMENT_CATALOG_ATOM : environmentCatalog.catalogValueAtom,
+    (catalog) =>
+      environmentId === null || catalog === null
+        ? null
+        : (catalog.entries.get(environmentId)?.target.label ?? null),
+  );
+}
+
+/** Whether `environmentId` is connected. Unrelated config updates do not re-render. */
+export function useEnvironmentConnected(environmentId: EnvironmentId | null): boolean {
+  return useAtomValue(
+    environmentId === null
+      ? NO_CONNECTION_PHASE_ATOM
+      : environmentPresentations.connectionPhaseAtom(environmentId),
+    (phase) => phase === "connected",
+  );
 }
 
 export function usePrimaryEnvironment(): EnvironmentPresentation | null {
