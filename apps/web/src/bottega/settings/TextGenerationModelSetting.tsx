@@ -51,7 +51,7 @@ export function TextGenerationModelSetting({ children }: { readonly children?: R
   const setting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const { environment, connectedEnvironments, target } = useSettingsScope();
+  const { environment, connectedEnvironments, target, configPending } = useSettingsScope();
   const mixed = useScopedSettingsMixed(["textGenerationModelSelection"]);
   const providersByEnvironment = useEnvironmentProviders();
   const environmentId = environment?.environmentId ?? null;
@@ -143,7 +143,11 @@ export function TextGenerationModelSetting({ children }: { readonly children?: R
         control={
           !connected ? (
             <span className="text-sm text-muted-foreground">
-              <T>Connect an environment to choose its text generation model.</T>
+              {configPending ? (
+                <T>Loading…</T>
+              ) : (
+                <T>Connect an environment to choose its text generation model.</T>
+              )}
             </span>
           ) : !hasProvider ? (
             <span className="text-sm text-muted-foreground">

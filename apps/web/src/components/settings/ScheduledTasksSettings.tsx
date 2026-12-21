@@ -4,6 +4,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
+import { isServerConfigPending } from "@t3tools/client-runtime/state/shared-settings";
 import { scheduledTaskDestinationRows } from "@t3tools/client-runtime/scheduled-task-destination";
 import { AsyncResult } from "effect/reactivity";
 import {
@@ -783,7 +784,9 @@ function ScheduledTaskEnvironmentSection({
           />
         }
       >
-        {!connected ? (
+        {isServerConfigPending(environment) ? (
+          <ScheduledTaskRowsSkeleton />
+        ) : !connected ? (
           <SettingsRow
             title={gt`Environment disconnected`}
             description={gt`Reconnect ${{ label: environment.label }} to view its scheduled tasks.`}

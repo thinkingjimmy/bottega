@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { SettingsScopeNotice } from "~/components/settings/SettingsScopeNotice";
 import { useSettingsScope } from "~/components/settings/SettingsScopeContext";
 import { usesSharedSettingsScope } from "~/components/settings/SettingsScopeSentence";
-import { SettingsPageContainer } from "~/components/settings/settingsLayout";
+import { SettingsLoadingNotice, SettingsPageContainer } from "~/components/settings/settingsLayout";
 import {
   getSettingsSearchTargetScope,
   getThreadAutoSettlementSearchAvailability,
@@ -26,7 +26,7 @@ export function SettingsScopeBoundary({
   pathname: string;
   children: ReactNode;
 }) {
-  const { scope, connectedEnvironments } = useSettingsScope();
+  const { scope, connectedEnvironments, configPending } = useSettingsScope();
   const { environments } = useEnvironments();
   const gt = useGT();
   const m = useMessages();
@@ -59,6 +59,7 @@ export function SettingsScopeBoundary({
       : null);
   if (
     scope.kind !== "unavailable" &&
+    !configPending &&
     searchTarget &&
     targetAvailability &&
     !targetAvailability.isTargetAvailable
@@ -106,6 +107,13 @@ export function SettingsScopeBoundary({
         <p className="text-sm text-muted-foreground">{scope.message}</p>
       </SettingsPageContainer>
     );
+  if (scope.kind === "environment" && configPending) {
+    return (
+      <SettingsPageContainer>
+        <SettingsLoadingNotice />
+      </SettingsPageContainer>
+    );
+  }
   if (scope.kind === "environment" && connectedEnvironments.length === 0) {
     return (
       <SettingsPageContainer>
