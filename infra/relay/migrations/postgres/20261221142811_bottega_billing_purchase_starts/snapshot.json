@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "3932fda3-98dd-4f88-b6b5-df9bebc00079",
+  "id": "6144b640-af99-4311-9a6c-e47b03237b91",
   "prevIds": ["efb44f76-33b6-420b-8758-7c32ce7c94a9"],
   "footprints": [
     {
@@ -83,7 +83,7 @@
         "schema": "public",
         "table": "relay_bottega_billing_purchase_starts",
         "name": "relay_bottega_billing_purchase_starts_pkey",
-        "columns": ["user_id"],
+        "columns": ["user_id", "environment_id"],
         "nameExplicit": false,
         "entityType": "pks"
       }

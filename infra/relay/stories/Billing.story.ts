@@ -376,17 +376,29 @@ describe("Billing off", () => {
       }),
       clientPost(signingIn, `/v1/client/environment-links/${hostC.id}/remote-control-reservation`),
       Story.ok({ decision: "open" }),
+      // What the phone's registration queued is out of the way first.
+      Story.drainFcm(),
+      Story.External.clearRecorded("fcm"),
       Story.Host.publishActivity(hostA, "thread-bill-off", { phase: "waiting_for_approval" }),
-      Story.response("agent activity goes to the account's phone", (res, state) => {
-        expect(res.status).toBe(200);
-        expect(state.ctx.queues.fcmJobs.length).toBeGreaterThan(0);
-      }),
+      Story.ok(),
+      Story.drainFcm(),
+      Story.expect("the thread's activity reaches the account's phone", (state) =>
+        expect(
+          state.ctx.http.fcmRequests.filter((request) =>
+            request.bodyText.includes("thread-bill-off"),
+          ),
+        ).toHaveLength(1),
+      ),
       Story.expect("the plans of many accounts are unavailable", (state) =>
         Effect.map(state.ctx.run(Billing.plansOf([user.userId, billedBefore.userId])), (plans) =>
           expect(plans).toBe("unavailable"),
         ),
       ),
-      clientPost(user, "/v1/client/plan/purchase-link", { offer: "pro", locale: "en" }),
+      clientPost(user, "/v1/client/plan/purchase-link", {
+        offer: "pro",
+        environmentId: hostA.id,
+        locale: "en",
+      }),
       Story.response("a purchase needs billing", expectBillingOff),
       clientPost(user, "/v1/client/plan/orders-link", { locale: "en" }),
       Story.response("so do the orders", expectBillingOff),

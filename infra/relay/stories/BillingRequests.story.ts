@@ -1,13 +1,16 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves what an ended plan means for a request, with billing on: no credential to connect, also not when the service answers again after it was down; a tunnel recovery refused before Cloudflare, typed, with the time to ask again by the age of the end, after "off" and also for a full plan; the computer a purchase was started on asks again fast for half an hour; no reservation at sign-in; computers listed as paused; no push to phones. Also the time a computer reads its plan again, on the link, both recoveries and the plan endpoint, with billing on and off; and the batch read of plans.
- * [POS]: Story coverage for infra/relay/src/bottega/billing/planRequests.ts and purchaseStarts.ts. Billing.story.ts proves that nothing of this asks the billing service with billing off.
+ * [OUTPUT]: Proves what the plan means for a request, with billing on. An ended plan gives no credential to connect, by a reading that is still current and an end that was confirmed, also when the plan ends or is paid while it is looked up. A tunnel recovery is refused before Cloudflare, typed, with the time to ask again by the age of the end, after "off"; a plan that ends while the tunnel is made gets no tunnel and the tunnel is given back; a registration and a recovery give one answer. Each computer a purchase was started on asks again fast for its own half hour. No reservation at sign-in, also when the plan ends while the reservation waits for the lock, and no question when the account closes anyway. Computers listed as paused. No push to phones, also from a queued job or a replay, with one question a minute. Also the time a computer reads its plan again, by one rule in every answer, with billing on and off; and the batch read of plans.
+ * [POS]: Story coverage for infra/relay/src/bottega/billing/planRequests.ts, planRecovery.ts and purchaseStarts.ts, and for the plan in remoteControlReservations.ts. Billing.story.ts proves that nothing of this asks the billing service with billing off.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { describe, expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as Billing from "../src/bottega/billing/Billing.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
@@ -114,24 +117,36 @@ const endedFor = (user: Story.UserRef, seconds: number): Story.StoryStep =>
     ),
   );
 
+/** The notice names the account's version at the moment it is sent. */
+const postAccountChanged = (state: Story.StoryState, user: Story.UserRef) =>
+  Effect.suspend(() =>
+    state.http("POST", "/v1/internal/billing/account-changed", {
+      headers: {
+        authorization: `Bearer ${BillingService.TEST_BILLING_API_SECRET}`,
+        "content-type": "application/json",
+      },
+      body: encodeJson({ userId: user.userId, version: service(state).versionOf(user.userId) }),
+    }),
+  ).pipe(Effect.map((res) => expect(res.status).toBe(204)));
+
 /** The billing service tells the relay that the account changed: what the relay kept is dropped. */
-const accountChanged = (user: Story.UserRef): ReadonlyArray<Story.StoryStep> => [
+const accountChanged = (user: Story.UserRef): Story.StoryStep =>
   Story.do(`the billing service says ${user.userId} changed`, (state) =>
-    Effect.asVoid(
-      state.http("POST", "/v1/internal/billing/account-changed", {
-        headers: {
-          authorization: `Bearer ${BillingService.TEST_BILLING_API_SECRET}`,
-          "content-type": "application/json",
-        },
-        body: encodeJson({
-          userId: user.userId,
-          version: service(state).versionOf(user.userId),
-        }),
-      }),
-    ),
-  ),
-  Story.status(204),
-];
+    postAccountChanged(state, user),
+  );
+
+/** `act` runs once, after the service made its next plan answer and before the relay has it. */
+const whileThePlanIsLookedUp = (state: Story.StoryState, act: Effect.Effect<void>) =>
+  service(state).betweenNextAnswerAndItsArrival(act);
+
+/** `act` runs once, after the relay has its next plan answer and before the transaction that decides with it. */
+const betweenNextReadingAndItsDecision = (state: Story.StoryState, act: Effect.Effect<void>) =>
+  service(state).betweenNextAnswerAndItsArrival(
+    Effect.sync(() => state.ctx.beforeNextTransaction(act)),
+  );
+
+const liveTunnels = (state: Story.StoryState) =>
+  Array.from(state.ctx.cloudflare.tunnels.values()).filter((tunnel) => tunnel.deletedAt === null);
 
 const setDown = (down: boolean): Story.StoryStep =>
   Story.do(`the billing service is ${down ? "down" : "up"}`, (state) =>
@@ -242,6 +257,106 @@ describe("Billing on: an ended plan and a device that connects", () => {
       ),
     );
   });
+
+  it.effect("the credential follows a plan that changes while it is looked up", () => {
+    const story = billingOn("billing-requests-connect-races");
+    const ending = Story.User.ref("user_req_race_ending");
+    const timed = Story.User.ref("user_req_race_timed");
+    const paying = Story.User.ref("user_req_race_paying");
+    const quiet = Story.User.ref("user_req_race_quiet");
+    const endingHost = Story.Host.ref("env-req-race-ending");
+    const timedHost = Story.Host.ref("env-req-race-timed");
+    const payingHost = Story.Host.ref("env-req-race-paying");
+    const quietHost = Story.Host.ref("env-req-race-quiet");
+    const expectCredential = (label: string) =>
+      Story.response(label, (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).credential).toEqual(expect.any(String));
+      });
+    const endNow = (state: Story.StoryState, user: Story.UserRef) =>
+      Effect.map(service(state).timeFromNow(0), (expiredAt) =>
+        service(state).setAccount(user.userId, { status: "expired", limit: 0, expiredAt }),
+      );
+
+    return story(
+      // The relay's question got "trial". The plan ends and its notice arrives before the
+      // relay has that answer: the reading is older than what the relay heard of.
+      setAccount(ending, TRIAL),
+      Story.User.link(ending, endingHost),
+      Story.do("the plan ends while it is looked up, and the notice arrives", (state) =>
+        Effect.map(postAccountChanged(state, ending), () =>
+          whileThePlanIsLookedUp(
+            state,
+            Effect.andThen(endNow(state, ending), postAccountChanged(state, ending)),
+          ),
+        ),
+      ),
+      Story.User.connect(ending, endingHost),
+      Story.response("the reading from before the end gives no credential", (res) =>
+        expectError(403, "plan_expired")(res),
+      ),
+
+      // The same without a notice: the answer says the plan ends in 2 seconds, and takes 3.
+      setAccount(timed, PRO),
+      Story.User.link(timed, timedHost),
+      Story.do("the plan ends by time while it is looked up", (state) =>
+        Effect.gen(function* () {
+          const endsAt = yield* service(state).timeFromNow(2_000);
+          service(state).setAccount(timed.userId, {
+            ...PRO,
+            validUntil: endsAt,
+            nextChangeAt: endsAt,
+          });
+          yield* postAccountChanged(state, timed);
+          whileThePlanIsLookedUp(
+            state,
+            Effect.gen(function* () {
+              yield* TestClock.adjust("3 seconds");
+              service(state).setAccount(timed.userId, {
+                status: "expired",
+                limit: 0,
+                expiredAt: endsAt,
+              });
+            }),
+          );
+        }),
+      ),
+      Story.User.connect(timed, timedHost),
+      Story.response("the reading that ran out gives no credential", (res) =>
+        expectError(403, "plan_expired")(res),
+      ),
+
+      // The relay's question got "expired". The user pays, and the notice arrives before the
+      // relay has that answer.
+      Story.User.link(paying, payingHost),
+      endedFor(paying, DAY),
+      accountChanged(paying),
+      Story.do("the user pays while the plan is looked up, and the notice arrives", (state) =>
+        whileThePlanIsLookedUp(
+          state,
+          Effect.suspend(() => {
+            service(state).setAccount(paying.userId, PRO);
+            return postAccountChanged(state, paying);
+          }),
+        ),
+      ),
+      Story.User.connect(paying, payingHost),
+      expectCredential("the reading from before the payment refuses nothing"),
+
+      // The same without a notice: the question after the end first showed finds the plan.
+      Story.User.link(quiet, quietHost),
+      endedFor(quiet, DAY),
+      accountChanged(quiet),
+      Story.do("the user pays while the first answer is on its way, and no notice comes", (state) =>
+        whileThePlanIsLookedUp(
+          state,
+          Effect.sync(() => service(state).setAccount(quiet.userId, PRO)),
+        ),
+      ),
+      Story.User.connect(quiet, quietHost),
+      expectCredential("an end is confirmed before it refuses"),
+    );
+  });
 });
 
 describe("Billing on: an ended plan and a computer that asks for its tunnel", () => {
@@ -280,10 +395,8 @@ describe("Billing on: an ended plan and a computer that asks for its tunnel", ()
           [
             ["a second before 7 days", 7 * DAY - 1, 5 * MINUTE],
             ["7 days", 7 * DAY, HOUR],
-            ["10 days", 10 * DAY, HOUR],
             ["30 days", 30 * DAY, HOUR],
             ["a second after 30 days", 30 * DAY + 1, DAY],
-            ["40 days", 40 * DAY, DAY],
           ] as const
         ).flatMap(([age, ended, wait]) => [
           endedFor(user, ended),
@@ -310,99 +423,184 @@ describe("Billing on: an ended plan and a computer that asks for its tunnel", ()
     },
   );
 
-  it.effect("a full plan refuses a recovery with the time to ask again", () => {
-    const story = billingOn("billing-requests-recovery-full");
-    const user = Story.User.ref("user_req_full");
-    const hostA = Story.Host.ref("env-req-full-a", { label: "Studio Mac" });
-    const hostB = Story.Host.ref("env-req-full-b");
-    const swap = { requestId: "" };
+  it.effect("a plan that ends while the tunnel is made gets no tunnel", () => {
+    const story = billingOn("billing-requests-recovery-midway");
+    const user = Story.User.ref("user_req_midway");
+    const hostA = Story.Host.ref("env-req-midway-a");
 
     return story(
-      setAccount(user, BASIC),
+      setAccount(user, TRIAL),
       Story.User.link(user, hostA),
-      // B takes A's place in two steps. Until B confirms, A holds the plan's one place.
-      clientPost(user, `/v1/client/environment-links/${hostB.id}/remote-control-swap`, {
-        replacedEnvironmentId: hostA.id,
-      }),
-      Story.response("B prepares to take the place of A", (res) => {
-        expect(res.status).toBe(200);
-        swap.requestId = (res.body as { readonly requestId: string }).requestId;
-      }),
-      linkWithSwap(user, hostB, () => swap.requestId),
-      Story.Host.recoverTunnel(hostB),
-      expectRefusal("B's recovery is told the plan is full", "plan_full", 5 * MINUTE),
-      Story.response("and which computer is on", (res) => {
-        expect((res.body as any).limit).toBe(1);
-        expect((res.body as any).computersOn).toEqual([
-          { environmentId: hostA.id, name: "Studio Mac" },
-        ]);
+      // A sleeps: its idle tunnel is released, so its recovery makes a new one.
+      Story.User.releaseTunnel(user, hostA),
+      Story.ok({ ok: true }),
+      Story.expect("A has no tunnel", (state) => expect(liveTunnels(state)).toHaveLength(0)),
+      Story.do("the plan ends while Cloudflare works on A's recovery", (state) =>
+        Effect.gen(function* () {
+          const atCloudflare = yield* Deferred.make<void>();
+          const cloudflareAnswers = yield* Deferred.make<void>();
+          let held = false;
+          state.ctx.cloudflare.onTunnelOp = () => {
+            if (held) return undefined;
+            held = true;
+            return Deferred.succeed(atCloudflare, undefined).pipe(
+              Effect.andThen(Deferred.await(cloudflareAnswers)),
+            );
+          };
+          // The recovery passed its check before provisioning: the plan was a trial.
+          const recovery = yield* Effect.forkChild(Story.Host.recoverTunnel(hostA).run(state));
+          yield* Deferred.await(atCloudflare);
+          service(state).setAccount(user.userId, {
+            status: "expired",
+            limit: 0,
+            expiredAt: yield* service(state).timeFromNow(0),
+          });
+          yield* postAccountChanged(state, user);
+          yield* Deferred.succeed(cloudflareAnswers, undefined);
+          yield* Fiber.join(recovery);
+          state.ctx.cloudflare.onTunnelOp = undefined;
+        }),
+      ),
+      expectRefusal(
+        "the recovery answers the ended plan, not a tunnel",
+        "plan_expired",
+        5 * MINUTE,
+      ),
+      Story.expect("and the tunnel this attempt made is given back", (state) => {
+        expect(state.ctx.cloudflare.calls.some((call) => call.op === "tunnel.create")).toBe(true);
+        expect(liveTunnels(state)).toHaveLength(0);
       }),
     );
   });
 
-  it.effect("the computer a purchase was started on asks again fast for half an hour", () => {
+  it.effect("a registration and a recovery give one answer", () => {
+    const story = billingOn("billing-requests-registration");
+    const user = Story.User.ref("user_req_downgrade");
+    const swapper = Story.User.ref("user_req_swapper");
+    const hostA = Story.Host.ref("env-req-downgrade-a");
+    const hostB = Story.Host.ref("env-req-downgrade-b");
+    const kept = Story.Host.ref("env-req-swap-kept", { label: "Studio Mac" });
+    const incoming = Story.Host.ref("env-req-swap-incoming");
+    const swap = { requestId: "" };
+    const cloudflareCalls = { current: 0 };
+    const expectFull = (label: string) => [
+      expectRefusal(label, "plan_full", 5 * MINUTE),
+      Story.response("and which computer is on", (res) => {
+        expect((res.body as any).limit).toBe(1);
+        expect((res.body as any).computersOn).toEqual([
+          { environmentId: kept.id, name: "Studio Mac" },
+        ]);
+      }),
+    ];
+
+    return story(
+      // A smaller plan: a computer that is on holds its place for both requests. Which
+      // computers a smaller plan keeps is the cron's decision, not a recovery's.
+      setAccount(user, PRO),
+      Story.User.link(user, hostA),
+      Story.User.link(user, hostB),
+      setAccount(user, BASIC),
+      accountChanged(user),
+      Story.Host.registerRecovery(hostB),
+      Story.ok({ status: "ready" }),
+      Story.Host.recoverTunnel(hostB),
+      Story.ok(),
+
+      // The new computer of a pending switch shares the place of the one it replaces, so it
+      // registers its recovery before it confirms, as with billing off.
+      setAccount(swapper, BASIC),
+      Story.User.link(swapper, kept),
+      clientPost(swapper, `/v1/client/environment-links/${incoming.id}/remote-control-swap`, {
+        replacedEnvironmentId: kept.id,
+      }),
+      Story.response("the incoming computer prepares to take the place", (res) => {
+        expect(res.status).toBe(200);
+        swap.requestId = (res.body as { readonly requestId: string }).requestId;
+      }),
+      linkWithSwap(swapper, incoming, () => swap.requestId),
+      Story.Host.registerRecovery(incoming),
+      Story.ok({ status: "ready" }),
+
+      // The switch expires unconfirmed. The incoming computer has no place, for both requests.
+      Story.advance("15 minutes"),
+      Story.do("count the calls to Cloudflare so far", (state) => {
+        cloudflareCalls.current = state.ctx.cloudflare.calls.length;
+      }),
+      Story.Host.registerRecovery(incoming),
+      ...expectFull("its registration is told the plan is full"),
+      Story.Host.recoverTunnel(incoming),
+      ...expectFull("and so is its recovery"),
+      Story.expect("neither asked anything of Cloudflare", (state) =>
+        expect(state.ctx.cloudflare.calls).toHaveLength(cloudflareCalls.current),
+      ),
+    );
+  });
+
+  it.effect("each computer a purchase was started on asks again fast for its own half hour", () => {
     const story = billingOn("billing-requests-purchase");
     const user = Story.User.ref("user_req_buy", { email: "buyer@example.test" });
     const hostA = Story.Host.ref("env-req-buy-a");
     const hostB = Story.Host.ref("env-req-buy-b");
     const purchaseStarts = (state: Story.StoryState) =>
-      Effect.promise(() =>
-        state.ctx.db.select().from(RelaySchema.relayBottegaBillingPurchaseStarts),
+      Effect.map(
+        Effect.promise(() =>
+          state.ctx.db.select().from(RelaySchema.relayBottegaBillingPurchaseStarts),
+        ),
+        (rows) => rows.map((row) => row.environmentId).toSorted(),
       );
+    const buyOn = (host: Story.HostRef | null) => [
+      clientPost(user, "/v1/client/plan/purchase-link", {
+        offer: "basic",
+        locale: "en",
+        ...(host === null ? {} : { environmentId: host.id }),
+      }),
+      Story.ok(),
+    ];
+    const expectWait = (host: Story.HostRef, label: string, seconds: number) => [
+      Story.Host.recoverTunnel(host),
+      expectRefusal(label, "plan_expired", seconds),
+    ];
 
     return story(
       Story.User.link(user, hostA),
       Story.User.link(user, hostB),
       endedFor(user, 10 * DAY),
       accountChanged(user),
-      Story.Host.recoverTunnel(hostA),
-      expectRefusal("before a purchase A waits the usual hour", "plan_expired", HOUR),
+      ...expectWait(hostA, "before a purchase A waits the usual hour", HOUR),
 
-      clientPost(user, "/v1/client/plan/purchase-link", {
-        offer: "basic",
-        environmentId: hostA.id,
-        locale: "en",
-      }),
-      Story.ok(),
-      Story.Host.recoverTunnel(hostA),
-      expectRefusal(
-        "the purchase was started on A: it asks again in 10 seconds",
-        "plan_expired",
-        10,
-      ),
+      ...buyOn(hostA),
+      ...expectWait(hostA, "the purchase was started on A: it asks again in 10 seconds", 10),
       Story.Host.registerRecovery(hostA),
       expectRefusal("also on the recovery that provisions nothing", "plan_expired", 10),
-      Story.Host.recoverTunnel(hostB),
-      expectRefusal("B waits the usual hour", "plan_expired", HOUR),
+      ...expectWait(hostB, "B waits the usual hour", HOUR),
 
-      Story.advance("29 minutes"),
+      // A second purchase, on B, 20 minutes later: A keeps its own half hour.
+      Story.advance("20 minutes"),
+      ...buyOn(hostB),
+      ...expectWait(hostB, "B asks again fast from its own purchase", 10),
+      ...expectWait(hostA, "and A still asks fast", 10),
+      Story.advance("9 minutes"),
       Story.advance("59 seconds"),
-      Story.Host.recoverTunnel(hostA),
-      expectRefusal("A still asks fast just before the half hour ends", "plan_expired", 10),
+      ...expectWait(hostA, "A asks fast just before its half hour ends", 10),
       Story.advance("1 second"),
-      Story.Host.recoverTunnel(hostA),
-      expectRefusal("and waits the usual hour after it", "plan_expired", HOUR),
+      ...expectWait(hostA, "and waits the usual hour after it", HOUR),
+      ...expectWait(hostB, "while B has 20 minutes left", 10),
+      Story.advance("20 minutes"),
+      ...expectWait(hostB, "B waits the usual hour after its own half hour", HOUR),
 
-      // A link that names no computer starts no fast asking, and a newer purchase replaces the last.
-      clientPost(user, "/v1/client/plan/purchase-link", { offer: "pro", locale: "en" }),
-      Story.ok(),
-      Story.Host.recoverTunnel(hostA),
-      expectRefusal("a purchase without a computer changes nothing", "plan_expired", HOUR),
-      clientPost(user, "/v1/client/plan/purchase-link", {
-        offer: "pro",
-        environmentId: hostB.id,
-        locale: "en",
-      }),
-      Story.ok(),
-      Story.expect("the account has one purchase start, of the newest purchase", (state) =>
-        Effect.map(purchaseStarts(state), (rows) =>
-          expect(rows.map((row) => [row.userId, row.environmentId])).toEqual([
-            [user.userId, hostB.id],
-          ]),
-        ),
+      // A purchase that names no computer starts no fast asking. A purchase link removes the
+      // starts that no longer count, so the table keeps no old rows.
+      ...buyOn(null),
+      ...expectWait(hostA, "a purchase without a computer changes nothing", HOUR),
+      Story.expect("the two starts that ran out are still kept", (state) =>
+        Effect.map(purchaseStarts(state), (rows) => expect(rows).toEqual([hostA.id, hostB.id])),
+      ),
+      ...buyOn(hostB),
+      Story.expect("the next purchase link leaves only its own start", (state) =>
+        Effect.map(purchaseStarts(state), (rows) => expect(rows).toEqual([hostB.id])),
       ),
 
-      // The purchase start names the account and a computer: it goes with the account.
+      // A purchase start names the account and a computer: it goes with the account.
       Story.Webhook.clerk({ type: "user.deleted", data: { id: user.userId } }),
       Story.ok(),
       Story.expect("the account's deletion removes it", (state) =>
@@ -416,11 +614,15 @@ describe("Billing on: an ended plan and the account's computers", () => {
   it.effect("an ended plan turns nothing on at sign-in", () => {
     const story = billingOn("billing-requests-reservation");
     const user = Story.User.ref("user_req_reserve");
+    const waiting = Story.User.ref("user_req_reserve_waiting");
+    const full = Story.User.ref("user_req_reserve_full");
     const hostA = Story.Host.ref("env-req-reserve-a");
-    const reserve = clientPost(
-      user,
-      `/v1/client/environment-links/${hostA.id}/remote-control-reservation`,
-    );
+    const waitingHost = Story.Host.ref("env-req-reserve-waiting");
+    const fullOn = Story.Host.ref("env-req-reserve-full-on");
+    const fullNew = Story.Host.ref("env-req-reserve-full-new");
+    const asked = { current: 0 };
+    const reserve = (owner: Story.UserRef, host: Story.HostRef) =>
+      clientPost(owner, `/v1/client/environment-links/${host.id}/remote-control-reservation`);
     const reservations = (state: Story.StoryState) =>
       Effect.promise(() =>
         state.ctx.db.select().from(RelaySchema.relayBottegaRemoteControlReservations),
@@ -428,14 +630,47 @@ describe("Billing on: an ended plan and the account's computers", () => {
 
     return story(
       endedFor(user, DAY),
-      reserve,
+      reserve(user, hostA),
       Story.ok({ decision: "closed" }),
-      Story.expect("and no reservation is kept", (state) =>
+
+      // The reservation read "no plan yet", which opens. The plan ends and its notice
+      // arrives while the reservation waits for the account lock.
+      Story.do("the plan ends between the reservation's reading and its lock", (state) =>
+        betweenNextReadingAndItsDecision(
+          state,
+          Effect.gen(function* () {
+            service(state).setAccount(waiting.userId, {
+              status: "expired",
+              limit: 0,
+              expiredAt: yield* service(state).timeFromNow(0),
+            });
+            yield* postAccountChanged(state, waiting);
+          }),
+        ),
+      ),
+      reserve(waiting, waitingHost),
+      Story.ok({ decision: "closed" }),
+      Story.expect("neither ended plan left a reservation", (state) =>
         Effect.map(reservations(state), (rows) => expect(rows).toEqual([])),
       ),
+
+      // An account that closes anyway is not worth a question to the billing service.
+      setAccount(full, PRO),
+      Story.User.link(full, fullOn),
+      // The relay keeps no answer for the account, so a question about its plan would show.
+      accountChanged(full),
+      Story.do("count what was asked so far", (state) => {
+        asked.current = entitlementQuestions(state);
+      }),
+      reserve(full, fullNew),
+      Story.ok({ decision: "closed" }),
+      Story.expect("another computer is on: nobody was asked about the plan", (state) =>
+        expect(entitlementQuestions(state)).toBe(asked.current),
+      ),
+
       // Rule 19: without a plan the first computer turns on as before.
       setDown(true),
-      reserve,
+      reserve(user, hostA),
       Story.ok({ decision: "open" }),
     );
   });
@@ -487,11 +722,28 @@ describe("Billing on: an ended plan and the account's computers", () => {
     const hostA = Story.Host.ref("env-req-push-a");
     const iphone = Story.Device.ios("ios-req-push", { pushToken: "apns-req-push" });
     const pixel = Story.Device.android("android-req-push", { pushToken: "fcm-req-push" });
-    const pushJobs = (state: Story.StoryState) =>
+    const asked = { current: 0 };
+    const queued = (state: Story.StoryState) =>
       state.ctx.queues.apnsJobs.length + state.ctx.queues.fcmJobs.length;
     const deliveries = (res: Story.StoryResponse) =>
       (res.body as { readonly deliveries: ReadonlyArray<unknown> }).deliveries;
-    const paid = { jobs: 0 };
+    const publish = (threadId: string) =>
+      Story.Host.publishActivity(hostA, threadId, { phase: "waiting_for_approval" });
+    /** Runs both delivery queues, and says what reached Apple and Google since the last time. */
+    const deliver = (
+      label: string,
+      expected: { readonly apns: boolean; readonly fcm: boolean },
+    ) => [
+      Story.drainApns(),
+      Story.drainFcm(),
+      Story.expect(label, (state) => {
+        expect(state.ctx.http.apnsRequests.length > 0).toBe(expected.apns);
+        expect(state.ctx.http.fcmRequests.length > 0).toBe(expected.fcm);
+        state.ctx.http.apnsRequests.length = 0;
+        state.ctx.http.fcmRequests.length = 0;
+      }),
+    ];
+    const nothing = { apns: false, fcm: false };
 
     return story(
       setAccount(user, PRO),
@@ -500,30 +752,76 @@ describe("Billing on: an ended plan and the account's computers", () => {
       Story.User.registerDevice(user, pixel),
       Story.ok(),
       Story.User.link(user, hostA),
-      Story.Host.publishActivity(hostA, "thread-paid", { phase: "waiting_for_approval" }),
-      Story.response("a paid account's activity goes to its phones", (res, state) => {
-        expect(res.status).toBe(200);
-        paid.jobs = pushJobs(state);
-        expect(deliveries(res).length).toBeGreaterThan(0);
-        expect(paid.jobs).toBeGreaterThan(0);
-      }),
+      // What the registrations queued is out of the way.
+      Story.drainApns(),
+      Story.drainFcm(),
+      Story.External.clearRecorded("apns"),
+      Story.External.clearRecorded("fcm"),
 
+      publish("thread-paid"),
+      Story.response("a paid account's activity is queued for its phones", (res) => {
+        expect(res.status).toBe(200);
+        expect(deliveries(res).length).toBeGreaterThan(0);
+      }),
+      ...deliver("and reaches both phones", { apns: true, fcm: true }),
+
+      // Queued while the plan was paid, delivered after it ended.
+      Story.advance("1 second"),
+      publish("thread-queued"),
+      Story.ok(),
       endedFor(user, DAY),
       accountChanged(user),
-      Story.Host.publishActivity(hostA, "thread-ended", { phase: "waiting_for_approval" }),
-      Story.response("an ended plan's activity is taken and pushed to nobody", (res, state) => {
-        expect(res.status).toBe(200);
-        expect(deliveries(res)).toEqual([]);
-        expect(pushJobs(state)).toBe(paid.jobs);
+      Story.do("count what was asked so far", (state) => {
+        asked.current = entitlementQuestions(state);
       }),
+      ...deliver("a job that was queued before the end is not delivered", nothing),
+
+      Story.advance("1 second"),
+      publish("thread-ended"),
+      Story.response(
+        "activity under the ended plan is taken and queued for nobody",
+        (res, state) => {
+          expect(res.status).toBe(200);
+          expect(deliveries(res)).toEqual([]);
+          expect(queued(state)).toBe(0);
+        },
+      ),
+
+      // A phone that registers again is replayed the account's activity.
+      Story.User.registerDevice(user, pixel),
+      Story.ok(),
+      Story.User.registerDevice(user, iphone),
+      Story.ok(),
+      ...deliver("the replay of a registration is not delivered either", nothing),
+      Story.expect("the end was asked for once, and confirmed, for all of these", (state) =>
+        expect(entitlementQuestions(state)).toBe(asked.current + 2),
+      ),
+
+      // The user pays. The end is remembered for a minute, for pushes only.
+      setAccount(user, PRO),
+      accountChanged(user),
+      Story.advance("58 seconds"),
+      publish("thread-just-paid"),
+      Story.response("59 seconds after the end was read the phones still get nothing", (res) =>
+        expect(deliveries(res)).toEqual([]),
+      ),
+      Story.advance("1 second"),
+      publish("thread-paid-again"),
+      Story.response("after it the paid plan is read", (res) =>
+        expect(deliveries(res).length).toBeGreaterThan(0),
+      ),
+      ...deliver("and its activity reaches both phones", { apns: true, fcm: true }),
 
       // Rule 19: a plan the relay cannot read stops no push.
+      endedFor(user, DAY),
+      accountChanged(user),
       setDown(true),
-      Story.Host.publishActivity(hostA, "thread-unknown", { phase: "waiting_for_approval" }),
-      Story.response("with the service down the phones are told", (res, state) => {
-        expect(deliveries(res).length).toBeGreaterThan(0);
-        expect(pushJobs(state)).toBeGreaterThan(paid.jobs);
-      }),
+      Story.advance("1 second"),
+      publish("thread-unknown"),
+      Story.response("with the service down the phones are told", (res) =>
+        expect(deliveries(res).length).toBeGreaterThan(0),
+      ),
+      ...deliver("and the delivery goes out", { apns: true, fcm: true }),
     );
   });
 });
@@ -562,9 +860,11 @@ describe("The time a computer reads its plan again", () => {
       hostGetPlan(hostA),
       Story.ok({ status: "paid", planNextCheckAt: A_YEAR_LATER }),
 
-      // A computer whose remote control is off has nothing to check.
+      // One rule for every answer: a computer whose remote control is off reads the same time.
       linkWithoutTunnel(user, hostB),
-      expectNextCheck("a link without a tunnel carries no time", null),
+      expectNextCheck("a link without a tunnel carries the end of the paid plan", A_YEAR_LATER),
+      hostGetPlan(hostB),
+      Story.ok({ billing: "on", remoteControl: "off", planNextCheckAt: A_YEAR_LATER }),
 
       // An account without a trial yet: its first link's answer comes before the trial starts.
       Story.User.link(fresh, freshHost),
@@ -580,7 +880,11 @@ describe("The time a computer reads its plan again", () => {
   it.effect("with billing off it is null unless the planned start is ahead", () => {
     const user = Story.User.ref("user_req_off");
     const hostA = Story.Host.ref("env-req-off-a");
-    const steps = [
+    const hostB = Story.Host.ref("env-req-off-b");
+    const nobodyWasAsked = Story.expect("and nobody asked the billing service", (state) =>
+      expect(service(state).requests).toEqual([]),
+    );
+    const noTime = [
       Story.User.link(user, hostA),
       Story.response("the link's answer carries no time", (res) =>
         expect(nextCheckOf(res)).toBeNull(),
@@ -589,17 +893,40 @@ describe("The time a computer reads its plan again", () => {
       Story.ok({ status: "ready", planNextCheckAt: null }),
       hostGetPlan(hostA),
       Story.ok({ billing: "off", planNextCheckAt: null }),
-      Story.expect("and nobody asked the billing service", (state) =>
-        expect(service(state).requests).toEqual([]),
-      ),
+      nobodyWasAsked,
     ];
-    return Effect.andThen(
-      Story.make({ name: "billing-requests-off-no-start", startTime: START })(...steps),
+    // Billing.story.ts proves the time of a computer that is on. One whose remote control
+    // is off reads its time by the same rule, in its link and in its plan.
+    const start = Date.parse("2027-01-15T00:00:00.000Z");
+    const linked = { nextCheckAt: "" };
+    const aheadForAnOffComputer = [
+      linkWithoutTunnel(user, hostB),
+      Story.response("a link without a tunnel carries a time after the planned start", (res) => {
+        expect(res.status).toBe(200);
+        linked.nextCheckAt = nextCheckOf(res) ?? "";
+        const delay = Date.parse(linked.nextCheckAt) - start;
+        expect(delay).toBeGreaterThanOrEqual(0);
+        expect(delay).toBeLessThanOrEqual(10 * MINUTE * 1_000);
+      }),
+      hostGetPlan(hostB),
+      Story.response("and its plan names the same time", (res) =>
+        expect(nextCheckOf(res)).toBe(linked.nextCheckAt),
+      ),
+      nobodyWasAsked,
+    ];
+    const off = (name: string, startsAt: string | null) =>
       Story.make({
-        name: "billing-requests-off-past-start",
+        name: `billing-requests-off-${name}`,
         startTime: START,
-        config: { billing: { service: null, startsAt: "2026-12-21T11:59:59.000Z" } },
-      })(...steps),
+        ...(startsAt === null ? {} : { config: { billing: { service: null, startsAt } } }),
+      });
+    return Effect.all(
+      [
+        off("no-start", null)(...noTime),
+        off("past-start", "2026-12-21T11:59:59.000Z")(...noTime),
+        off("ahead", "2027-01-15T00:00:00.000Z")(...aheadForAnOffComputer),
+      ],
+      { discard: true },
     );
   });
 });

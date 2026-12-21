@@ -170,16 +170,6 @@ unset.
 | `BILLING_LINK_SECRET`     | Secret   | Shared with the billing service. The relay signs the 10-minute links that a browser opens at the billing service with it.                                                                                              |
 | `RELAY_BILLING_STARTS_AT` | Variable | Optional ISO 8601 time when billing is planned to start. While billing is off, a computer that asks for its plan is told to ask again at this time. A text that is not a time is ignored, with one warning in the log. |
 
-Three more values are optional, and the workflow does not pass them. Each is a whole number of
-seconds: how long a computer whose plan has ended waits before it asks for its tunnel again. A
-value the relay cannot read keeps its default, with one warning in the log.
-
-| Value                                     | Default | The plan ended        |
-| ----------------------------------------- | ------- | --------------------- |
-| `RELAY_BILLING_RETRY_FIRST_WEEK_SECONDS`  | 300     | less than 7 days ago  |
-| `RELAY_BILLING_RETRY_FIRST_MONTH_SECONDS` | 3600    | 7 to 30 days ago      |
-| `RELAY_BILLING_RETRY_LATER_SECONDS`       | 86400   | more than 30 days ago |
-
 Billing is on only when `RELAY_BILLING_MODE` is `enabled` and the address and both secrets are
 set. When one of the three is missing, the mode is `off` whatever the variable says. Use two
 different secrets, and different ones for each stage.

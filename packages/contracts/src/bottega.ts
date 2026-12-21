@@ -312,9 +312,9 @@ export const RelayPublicOffersResponse = Schema.Struct({
 export type RelayPublicOffersResponse = typeof RelayPublicOffersResponse.Type;
 
 /**
- * When a computer reads its plan again by itself: the end of a trial or a paid plan, or,
- * with billing off, the planned start of billing plus the computer's own delay of up to 10
- * minutes. Null when there is no such moment; an older relay sends none.
+ * When a computer reads its plan again by itself, also one whose remote control is off: the
+ * end of a trial or a paid plan, or, with billing off, the planned start of billing plus the
+ * computer's own delay of up to 10 minutes. Null when there is none; an older relay omits it.
  */
 export const RelayPlanNextCheckAt = Schema.optionalKey(Schema.NullOr(IsoDateTime));
 
@@ -330,7 +330,11 @@ export const RelayEnvironmentPlanResponse = Schema.Union([
     nextCheckAt: Schema.NullOr(IsoDateTime),
     planNextCheckAt: RelayPlanNextCheckAt,
   }),
-  Schema.Struct({ billing: Schema.Literal("on"), remoteControl: Schema.Literal("off") }),
+  Schema.Struct({
+    billing: Schema.Literal("on"),
+    remoteControl: Schema.Literal("off"),
+    planNextCheckAt: RelayPlanNextCheckAt,
+  }),
   Schema.Struct({
     billing: Schema.Literal("on"),
     remoteControl: Schema.Literal("on"),

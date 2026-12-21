@@ -1,69 +1,62 @@
 /**
- * [INPUT]: Billing for the account's plan, RelayConfiguration for the retry intervals, the relay database for the computer a purchase was started on, and the relay's wire shapes.
- * [OUTPUT]: What an ended plan means for a request, one function for each caller: no credential to connect (connectGate), no tunnel back and the time to ask again (refuseRecoveryWhenEnded, recoveryRefusal), no reservation at sign-in (planEnded), a computer listed as paused (withRemoteControlPaused), no push to phones (pushGate). And the time a computer reads its plan again (planNextCheckAt, nextCheckOfPlan, nextCheckBeforeBilling, withPlanNextCheckAt).
- * [POS]: Bottega Connect billing: the requests of an account whose plan has ended. Each caller reads the plan before any transaction, through Billing.withPlan. A plan the relay cannot read refuses nothing. With billing off every function answers at once and asks nobody.
+ * [INPUT]: Billing for the account's plan and the check that a reading is still current, and the relay's wire shapes.
+ * [OUTPUT]: What an ended plan means for a request that takes no account lock: no credential to connect (connectGate), no push to phones (pushGate, pausedPush), a computer listed as paused (withRemoteControlPaused). And the time a computer reads its plan again (planNextCheckAt, nextCheckOfPlan, nextCheckBeforeBilling, withPlanNextCheckAt).
+ * [POS]: Bottega Connect billing: the requests of an account whose plan has ended. A refusal follows the protocol of the place decision in Billing.ts: the reading is still current, and a question that started after the refusal first showed confirmed it. A plan the relay cannot read refuses nothing. With billing off every function answers at once and asks nobody. The tunnel recovery is in planRecovery.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { sha256 } from "@noble/hashes/sha2";
-import {
-  RelayPlanExpiredError,
-  RelayPlanFullError,
-  type RelayPlanComputer,
-} from "@t3tools/contracts";
-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+import type {
+  RelayClientEnvironmentRecord,
+  RelayDeliveryKind,
+  RelayDeliveryResult,
+} from "@t3tools/contracts/relay";
+import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import * as RelayConfiguration from "../../Config.ts";
-import * as RelayDb from "../../db.ts";
-import { Billing, PlanExpired, type PlanRefusal } from "./Billing.ts";
+import { Billing, PlanExpired, PlanUnconfirmed } from "./Billing.ts";
 import type { Entitlement } from "./client.ts";
-import { type BillingRetryIntervals, DEFAULT_BILLING_RETRY } from "./config.ts";
-import * as PurchaseStarts from "./purchaseStarts.ts";
 
-const DAY_MILLIS = 24 * 60 * 60 * 1_000;
-// For this long after a purchase link was made for a computer, that computer asks again fast.
-const PURCHASE_FOLLOW_UP_MILLIS = 30 * 60 * 1_000;
-const PURCHASE_RETRY_SECONDS = 10;
 // The planned start of billing reaches each computer with a delay of its own, up to this.
 const START_SPREAD_MILLIS = 10 * 60 * 1_000;
+// A Worker instance remembers this long that an account's plan has ended, for pushes only: a
+// computer of an older version publishes each step, and each would ask the billing service.
+// The cost is that pushes start again up to this long after a payment.
+const PUSH_PAUSE_MEMO_MILLIS = 60_000;
+const PUSH_PAUSE_MEMO_ACCOUNTS = 2_000;
 
-const currentTraceId = Effect.currentParentSpan.pipe(
-  Effect.map((span) => span.traceId),
-  Effect.orElseSucceed(() => "unavailable"),
-);
+// Worker-instance state, as the billing module's: the relay builds its services again for a request.
+const pushPausedUntil = new Map<string, number>();
+
+export function __resetPushGateForTest(): void {
+  pushPausedUntil.clear();
+}
 
 type Account = { readonly userId: string; readonly environmentId?: string | undefined };
 type Computer = { readonly userId: string; readonly environmentId: string };
 
-const epochMillis = (iso: string | null) =>
-  iso === null ? null : Option.getOrNull(Option.map(DateTime.make(iso), DateTime.toEpochMillis));
-
 /**
- * The account's plan when it has ended, else null. An ended plan is never read from the
- * cache, so this answer is the billing service's own. Null also when the relay cannot read
- * the plan: without a plan nothing is refused.
+ * The account's plan when it has ended, else null. It decides as the place decision does:
+ * only with a reading that is still current, and it refuses only on an answer that was asked
+ * for after the end first showed. Null when the relay has no plan, cannot check the reading,
+ * or could not confirm it: without a plan nothing is refused.
  */
-export const planEnded = (billing: Billing["Service"], account: Account) =>
-  billing.withPlan(account, (plan) =>
-    Effect.succeed(
-      plan?._tag === "answer" && plan.answer.status === "expired" ? plan.answer : null,
-    ),
-  );
-
-const refuseWhenEnded = (billing: Billing["Service"], computer: Computer) =>
-  Effect.flatMap(planEnded(billing, computer), (ended) =>
-    ended === null
-      ? Effect.void
-      : Effect.fail(
-          new PlanExpired({
-            userId: computer.userId,
-            environmentId: computer.environmentId,
-            expiredAt: ended.expiredAt,
-          }),
-        ),
-  );
+const endedPlan = (billing: Billing["Service"], account: Account) =>
+  billing
+    .withPlan(
+      account,
+      Effect.fnUntraced(function* (plan) {
+        if (plan?._tag !== "answer") return null;
+        if (!(yield* billing.readingIsCurrent(plan.answer))) {
+          return yield* new PlanUnconfirmed({ reason: "stale" });
+        }
+        if (plan.answer.status !== "expired") return null;
+        if (!plan.afterRefusal) return yield* new PlanUnconfirmed({ reason: "refusal" });
+        return plan.answer;
+      }),
+    )
+    .pipe(Effect.catchTags({ BillingPersistenceError: () => Effect.succeed(null) }));
 
 /**
  * For EnvironmentConnector: a device gets no credential to connect to a computer of an
@@ -73,77 +66,48 @@ const refuseWhenEnded = (billing: Billing["Service"], computer: Computer) =>
 export const connectGate = Effect.gen(function* () {
   const billing = yield* Billing;
   return (computer: Computer, link: { readonly endpoint: { readonly providerKind: string } }) =>
-    link.endpoint.providerKind === "cloudflare_tunnel"
-      ? refuseWhenEnded(billing, computer)
-      : Effect.void;
+    link.endpoint.providerKind !== "cloudflare_tunnel"
+      ? Effect.void
+      : Effect.flatMap(endedPlan(billing, computer), (ended) =>
+          ended === null
+            ? Effect.void
+            : Effect.fail(
+                new PlanExpired({
+                  userId: computer.userId,
+                  environmentId: computer.environmentId,
+                  expiredAt: ended.expiredAt,
+                }),
+              ),
+        );
 });
 
 /**
- * For the recovery that provisions nothing. The recovery that provisions is refused by the
- * capacity check, before anything is made at Cloudflare.
+ * For the publisher and for both deliveries: false while the account's plan has ended, so
+ * its phones get nothing, also not from a job that was queued before or a replay. An end
+ * that was confirmed is remembered for a minute; a plan the relay cannot read stops nothing.
  */
-export const refuseRecoveryWhenEnded = (computer: Computer) =>
-  Billing.use((billing) => refuseWhenEnded(billing, computer));
-
-/**
- * How long a computer that its plan refused waits before it asks for its tunnel again. A
- * computer a purchase was started on asks again fast for half an hour. Otherwise the wait
- * grows with the time since the plan ended; a plan whose computers are all in use, and a
- * plan with no end time, wait the shortest interval.
- */
-const retrySeconds = (input: {
-  readonly nowMillis: number;
-  readonly expiredAt: string | null;
-  readonly purchaseStartedAt: string | null;
-  readonly intervals: BillingRetryIntervals;
-}) => {
-  const purchaseStarted = epochMillis(input.purchaseStartedAt);
-  if (purchaseStarted !== null && input.nowMillis - purchaseStarted < PURCHASE_FOLLOW_UP_MILLIS) {
-    return PURCHASE_RETRY_SECONDS;
-  }
-  const ended = epochMillis(input.expiredAt);
-  const endedDays = ended === null ? 0 : (input.nowMillis - ended) / DAY_MILLIS;
-  if (endedDays < 7) return input.intervals.firstWeekSeconds;
-  return endedDays <= 30 ? input.intervals.firstMonthSeconds : input.intervals.laterSeconds;
-};
-
-/**
- * What both recovery endpoints answer for a refusal of the plan: the typed refusal with
- * `retryAt`. A purchase start that cannot be read leaves the usual interval.
- */
-export const recoveryRefusal = Effect.fnUntraced(function* (refusal: PlanRefusal) {
-  const config = yield* RelayConfiguration.RelayConfiguration;
-  const db = yield* RelayDb.RelayDb;
-  const purchaseStartedAt = yield* PurchaseStarts.startedAt(db, refusal).pipe(
-    Effect.orElseSucceed(() => null),
-  );
-  const now = yield* DateTime.now;
-  const retryAt = DateTime.formatIso(
-    DateTime.add(now, {
-      seconds: retrySeconds({
-        nowMillis: DateTime.toEpochMillis(now),
-        expiredAt: refusal._tag === "PlanExpired" ? refusal.expiredAt : null,
-        purchaseStartedAt,
-        intervals: config.billing?.retry ?? DEFAULT_BILLING_RETRY,
-      }),
-    }),
-  );
-  const traceId = yield* currentTraceId;
-  if (refusal._tag === "PlanExpired") {
-    return yield* new RelayPlanExpiredError({
-      code: "plan_expired",
-      expiredAt: refusal.expiredAt,
-      retryAt,
-      traceId,
-    });
-  }
-  return yield* new RelayPlanFullError({
-    code: "plan_full",
-    limit: refusal.limit,
-    computersOn: refusal.computersOn as ReadonlyArray<RelayPlanComputer>,
-    retryAt,
-    traceId,
+export const pushGate = Effect.gen(function* () {
+  const billing = yield* Billing;
+  if (!billing.enabled) return (_userId: string) => Effect.succeed(true);
+  return Effect.fnUntraced(function* (userId: string) {
+    const now = yield* Clock.currentTimeMillis;
+    if ((pushPausedUntil.get(userId) ?? 0) > now) return false;
+    pushPausedUntil.delete(userId);
+    if ((yield* endedPlan(billing, { userId })) === null) return true;
+    if (pushPausedUntil.size >= PUSH_PAUSE_MEMO_ACCOUNTS) pushPausedUntil.clear();
+    pushPausedUntil.set(userId, now + PUSH_PAUSE_MEMO_MILLIS);
+    return false;
   });
+});
+
+/** What a delivery that the push gate stopped answers: nothing was sent. */
+export const pausedPush = (deviceId: string, kind: RelayDeliveryKind): RelayDeliveryResult => ({
+  deviceId,
+  kind,
+  ok: false,
+  apnsStatus: null,
+  apnsReason: "The account's plan has ended.",
+  apnsId: null,
 });
 
 /** With billing on: the moment a trial or a paid plan ends. */
@@ -159,7 +123,10 @@ export const nextCheckBeforeBilling = (input: {
   readonly environmentId: string;
   readonly nowMillis: number;
 }) => {
-  const start = epochMillis(input.startsAt);
+  const start =
+    input.startsAt === null
+      ? null
+      : Option.getOrNull(Option.map(DateTime.make(input.startsAt), DateTime.toEpochMillis));
   if (start === null || start <= input.nowMillis) return null;
   const [a = 0, b = 0, c = 0, d = 0] = sha256(new TextEncoder().encode(input.environmentId));
   const delay = (((a << 24) | (b << 16) | (c << 8) | d) >>> 0) % (START_SPREAD_MILLIS + 1);
@@ -167,19 +134,17 @@ export const nextCheckBeforeBilling = (input: {
 };
 
 /**
- * When the computer reads its plan again. Null for a computer whose remote control is off,
- * for an account without a trial or a paid plan, and when the relay cannot read the plan.
+ * When a computer of the account reads its plan again, by one rule for every answer, also
+ * for a computer whose remote control is off. Null for an account without a trial or a paid
+ * plan, and when the relay cannot read the plan.
  */
-export const planNextCheckAt = Effect.fnUntraced(function* (
-  computer: Computer & { readonly remoteControlOn: boolean },
-) {
-  if (!computer.remoteControlOn) return null;
+export const planNextCheckAt = Effect.fnUntraced(function* (computer: Computer) {
   const billing = yield* Billing;
   if (!billing.enabled) {
     return nextCheckBeforeBilling({
       startsAt: billing.startsAt,
       environmentId: computer.environmentId,
-      nowMillis: DateTime.toEpochMillis(yield* DateTime.now),
+      nowMillis: yield* Clock.currentTimeMillis,
     });
   }
   return yield* billing.withPlan(computer, (plan) =>
@@ -192,16 +157,16 @@ export const withPlanNextCheckAt =
   (userId: string, environmentId: string) =>
   <A extends object, E, R>(answer: Effect.Effect<A, E, R>) =>
     // In sequence: a recovery that fails asks for no plan.
-    Effect.zipWith(
-      answer,
-      planNextCheckAt({ userId, environmentId, remoteControlOn: true }),
-      (success, nextCheckAt) => ({ ...success, planNextCheckAt: nextCheckAt }),
-    );
+    Effect.zipWith(answer, planNextCheckAt({ userId, environmentId }), (success, nextCheckAt) => ({
+      ...success,
+      planNextCheckAt: nextCheckAt,
+    }));
 
 /**
  * The account's listing with `remoteControlPaused` on each computer: true when the plan has
- * ended and the computer's remote control is on. An account with no computer on is not
- * asked about, and a plan the relay cannot read leaves the listing as it is.
+ * ended and the computer's remote control is on. It refuses nothing, so one reading decides.
+ * An account with no computer on is not asked about, and a plan the relay cannot read leaves
+ * the listing as it is.
  */
 export const withRemoteControlPaused = Effect.fnUntraced(function* <
   Environment extends Pick<RelayClientEnvironmentRecord, "endpoint">,
@@ -220,35 +185,4 @@ export const withRemoteControlPaused = Effect.fnUntraced(function* <
           })),
     ),
   );
-});
-
-/**
- * For AgentActivityPublisher: the accounts a publish is pushed to, without those whose plan
- * has ended. Their phones cannot open the computer, and a computer of an older version
- * still publishes.
- */
-export const pushGate = Effect.gen(function* () {
-  const billing = yield* Billing;
-  return <
-    Delivery extends {
-      readonly deliveryUser: { readonly userId: string };
-      readonly targets: ReadonlyArray<unknown>;
-    },
-  >(
-    deliveries: ReadonlyArray<Delivery>,
-  ): Effect.Effect<ReadonlyArray<Delivery>> =>
-    billing.enabled
-      ? Effect.filter(
-          deliveries,
-          // An account without a phone is not asked about.
-          (delivery) =>
-            delivery.targets.length === 0
-              ? Effect.succeed(true)
-              : Effect.map(
-                  planEnded(billing, { userId: delivery.deliveryUser.userId }),
-                  (ended) => ended === null,
-                ),
-          { concurrency: 4 },
-        )
-      : Effect.succeed(deliveries);
 });

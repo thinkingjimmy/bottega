@@ -32,7 +32,7 @@ import * as RelayDb from "../../db.ts";
 import { relayEnvironmentLinks } from "../../persistence/schema.ts";
 import { awaitsSwapConfirmation } from "../remoteControlSwapPlaces.ts";
 import { Billing } from "./Billing.ts";
-import { nextCheckBeforeBilling, nextCheckOfPlan } from "./planRequests.ts";
+import { nextCheckBeforeBilling, nextCheckOfPlan, planNextCheckAt } from "./planRequests.ts";
 
 /** One address may ask for the list prices this often. */
 export const OFFERS_RATE_LIMIT = { limit: 30, periodSeconds: 60 } as const;
@@ -160,7 +160,22 @@ export const planForEnvironment = Effect.fnUntraced(function* (computer: {
     .orderBy(desc(link.updatedAt))
     .pipe(Effect.catch(() => internalError("persistence_failed")));
   const on = links.find((row) => row.on && !row.awaitsSwapConfirmation);
-  if (on === undefined) return { billing: "on", remoteControl: "off" };
+  if (on === undefined) {
+    // The time follows the same rule as for a computer that is on: the plan of the account
+    // that linked the computer last. A plan the relay cannot read gives none.
+    const [linked] = links;
+    return {
+      billing: "on",
+      remoteControl: "off",
+      planNextCheckAt:
+        linked === undefined
+          ? null
+          : yield* planNextCheckAt({
+              userId: linked.userId,
+              environmentId: computer.environmentId,
+            }),
+    };
+  }
   const lookup = yield* billing.readPlan({
     userId: on.userId,
     environmentId: computer.environmentId,

@@ -90,7 +90,8 @@ import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 // bottega: the refusals of a link by the account's plan, and the plan endpoints.
 import * as Billing from "../bottega/billing/Billing.ts";
 import * as PlanApi from "../bottega/billing/planApi.ts";
-// bottega: what an ended plan means for a recovery, a listing and a link's answer.
+// bottega: what the plan means for a tunnel recovery, a listing and a link's answer.
+import * as PlanRecovery from "../bottega/billing/planRecovery.ts";
 import * as PlanRequests from "../bottega/billing/planRequests.ts";
 // bottega: remote control off is a first-class answer and a client endpoint.
 import * as RemoteControl from "../bottega/remoteControl.ts";
@@ -666,8 +667,8 @@ export const registerEnvironmentTunnelRecovery = Effect.fn(
   ) {
     return yield* new HttpApiError.Unauthorized({});
   }
-  // bottega: with billing on, a plan that has ended refuses here, before Cloudflare is asked.
-  yield* PlanRequests.refuseRecoveryWhenEnded(input);
+  // bottega: with billing on, the plan decides as for a recovery, before Cloudflare is asked.
+  yield* PlanRecovery.admitRegistration(input);
   const status = yield* managedEndpointProvider.reconcileOrigin({
     userId: input.userId,
     environmentId: input.environmentId,
@@ -766,6 +767,9 @@ export const recoverEnvironmentTunnelRecord = Effect.fn(
     }
     return yield* new HttpApiError.Unauthorized({});
   }
+  // bottega: with billing on, the plan is asked again after Cloudflare: one that ended
+  // meanwhile gets no tunnel, and the tunnel this attempt made is given back.
+  yield* PlanRecovery.confirmRecovery(input, recovered);
 
   const enabled = yield* allocations.enableRecovery({
     userId: input.userId,
@@ -1115,7 +1119,6 @@ export const layerHostEnrollmentApi = HttpApiBuilder.group(
               planNextCheckAt: yield* PlanRequests.planNextCheckAt({
                 userId: result.cloudUserId,
                 environmentId: result.environmentId,
-                remoteControlOn: result.endpointRuntime !== null,
               }),
             };
           },
@@ -1234,7 +1237,6 @@ export const layerClientApi = HttpApiBuilder.group(
               planNextCheckAt: yield* PlanRequests.planNextCheckAt({
                 userId,
                 environmentId: result.environmentId,
-                remoteControlOn: result.endpointRuntime !== null,
               }),
             };
           },
@@ -1808,8 +1810,8 @@ export const layerServerApi = HttpApiBuilder.group(
               relayInternalErrorResponse("upstream_unavailable"),
             ManagedTunnelLimitExceeded: () => relayInternalErrorResponse("upstream_unavailable"),
             // bottega: the refusals of a plan are told to the computer, with the time to ask again.
-            PlanExpired: PlanRequests.recoveryRefusal,
-            PlanFull: PlanRequests.recoveryRefusal,
+            PlanExpired: PlanRecovery.recoveryRefusal,
+            PlanFull: PlanRecovery.recoveryRefusal,
           }),
           mapRelayCommonApiErrors("not_authorized"),
         ),
@@ -1850,8 +1852,8 @@ export const layerServerApi = HttpApiBuilder.group(
               relayInternalErrorResponse("upstream_unavailable"),
             ManagedTunnelLimitExceeded: () => relayInternalErrorResponse("upstream_unavailable"),
             // bottega: the refusals of a plan are told to the computer, with the time to ask again.
-            PlanExpired: PlanRequests.recoveryRefusal,
-            PlanFull: PlanRequests.recoveryRefusal,
+            PlanExpired: PlanRecovery.recoveryRefusal,
+            PlanFull: PlanRecovery.recoveryRefusal,
           }),
           mapRelayCommonApiErrors("not_authorized"),
         ),

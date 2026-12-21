@@ -78,7 +78,7 @@ const make = Effect.gen(function* () {
   const apnsDeliveries = yield* ApnsDeliveries.ApnsDeliveries;
   const fcmDeliveries = yield* FcmDeliveries.FcmDeliveries;
   // bottega: see publish.
-  const withoutEndedPlans = yield* PlanRequests.pushGate;
+  const pushAllowed = yield* PlanRequests.pushGate;
 
   const publishForDeliveryUser = Effect.fnUntraced(function* (input: {
     readonly deliveryUser: EnvironmentLinks.AgentAwarenessDeliveryUserRecord;
@@ -230,7 +230,7 @@ const make = Effect.gen(function* () {
       const now = yield* DateTime.now;
       const deliveriesByUser = yield* Effect.forEach(
         // bottega: with billing on, the phones of an account whose plan has ended get nothing.
-        yield* withoutEndedPlans(deliveryTargets),
+        yield* Effect.filter(deliveryTargets, (target) => pushAllowed(target.deliveryUser.userId)),
         ({ deliveryUser, targets }) =>
           publishForDeliveryUser({
             deliveryUser,

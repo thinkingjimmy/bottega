@@ -44,6 +44,8 @@ import * as DeliveryAttempts from "./DeliveryAttempts.ts";
 import * as LiveActivities from "./LiveActivities.ts";
 import * as RelayConfiguration from "../Config.ts";
 import * as ApnsDeliveryQueue from "./ApnsDeliveryQueue.ts";
+// bottega: an account whose plan has ended gets no push.
+import * as PlanRequests from "../bottega/billing/planRequests.ts";
 
 import {
   alertForAttentionTransition,
@@ -512,6 +514,8 @@ const make = Effect.gen(function* () {
   const mac = yield* Mac.Mac;
   const apns = yield* Apns.ApnsClient;
   const activityRows = yield* AgentActivityRows.AgentActivityRows;
+  // bottega: see processSignedJob.
+  const pushAllowed = yield* PlanRequests.pushGate;
 
   const userHasContentToShow = Effect.fnUntraced(function* (userId: string) {
     const now = yield* DateTime.now;
@@ -945,6 +949,11 @@ const make = Effect.gen(function* () {
       "relay.delivery.kind": payload.kind,
       "relay.delivery.job_id": payload.jobId,
     });
+    // bottega: with billing on, an account whose plan has ended gets nothing, also from a
+    // job that was queued before the end or by a replay.
+    if (!(yield* pushAllowed(payload.target.userId))) {
+      return PlanRequests.pausedPush(payload.target.deviceId, payload.kind);
+    }
     return yield* Effect.suspend(() => {
       switch (payload.kind) {
         case "live_activity_update":
