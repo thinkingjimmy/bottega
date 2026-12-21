@@ -650,8 +650,8 @@ describe("Remote control turned off from another device", () => {
           expect((res.body as any).ok).toBe(true);
         }),
 
-        // A turn-on's first step reserves the allocation: it touches updatedAt WITHOUT advancing
-        // the generation — a pin on the generation would not see it, the updatedAt pin does.
+        // A turn-on's first step reserves the allocation and moves its updatedAt. The job reads
+        // the generation only when it runs, so the updatedAt pin is what sees the reservation.
         Story.do("reserve the allocation behind the job", (state) =>
           Effect.gen(function* () {
             // A minute past the story clock: the pin must move even where the clock has not.

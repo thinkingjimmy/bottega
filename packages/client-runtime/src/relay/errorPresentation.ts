@@ -50,6 +50,9 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
     // bottega: the relay's remote-control-off answer gets the computer's own words.
     case "RelayRemoteControlOffError":
       return [msg("Remote control is off for this computer.")];
+    // bottega: the sign-in link falls back to a link without a tunnel; this text is for a caller that does not.
+    case "RelayRemoteControlReservationInvalidError":
+      return [msg("Another computer on this account turned remote control on first.")];
     case "RelayEnvironmentLinkProofExpiredError":
       return [msg("Relay rejected an expired environment link proof.")];
     case "RelayEnvironmentLinkProofInvalidError":

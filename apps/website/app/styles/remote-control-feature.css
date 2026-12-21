@@ -1,28 +1,15 @@
 /**
- * [INPUT]: Uses site theme tokens (--app-*, --ink, --ink-2, --green, --line), shared .aio-row/.wf-stage/.wf-window/.ws-device/.artifact-canvas rules, and .pricing-faq styles.
- * [OUTPUT]: Styles RemoteControlFeatureArticle's centered copy rail and synchronized Desktop + Mobile Canvas/Device stages scaled inside StageScaler.
- * [POS]: Dedicated presentation layer for /features/remote-control/, imported in app/globals.css after all-in-one-feature.css.
+ * [INPUT]: Uses site theme tokens and shared .aio-copy, .wf-stage, .wf-window, .ws-device, and .artifact-canvas rules.
+ * [OUTPUT]: Sets Chinese heading line breaks and styles the synchronized desktop and mobile Canvas and Device demos.
+ * [POS]: Dedicated presentation layer for /features/remote-control/, imported by app/styles/routes/features.css after all-in-one-feature.css.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-/* ── Centered editorial left copy rail (matches Option B design) ── */
-.rc-copy {
-  justify-content: center;
-  padding: 48px 28px 48px var(--edge);
-}
-
-.rc-copy h2 {
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.16;
-  letter-spacing: -0.028em;
-}
-
-.rc-copy > p {
-  margin-top: 16px;
-  font-size: 15px;
-  line-height: 1.66;
-  color: var(--ink-2);
+/* Prefer a break after the comma over balancing lines mid-word. */
+.rc-landing .aio-copy h2:lang(zh) {
+  text-wrap: wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* ── Synchronized Desktop + Mobile stage (860×492 natural box) ──── */
@@ -541,20 +528,4 @@
   border-radius: 9999px;
   background: var(--app-fg);
   opacity: 0.82;
-}
-
-@media (max-width: 1024px) {
-  .rc-copy {
-    padding: 36px var(--edge) 28px;
-  }
-}
-
-@media (max-width: 640px) {
-  .rc-copy {
-    padding: 32px var(--edge) 24px;
-  }
-
-  .rc-copy h2 {
-    font-size: 24px;
-  }
 }

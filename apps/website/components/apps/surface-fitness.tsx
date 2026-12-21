@@ -71,12 +71,12 @@ export function FitnessSurface({ demo }: { demo: DemoData }) {
   const copy = demo.copy.fitness;
   return (
     <div className="fl">
-      <header className="fl-header">
+      <div className="fl-header">
         <div className="fl-rule" />
         <div className="fl-masthead">
           <div>
             <p className="fl-eyebrow">{copy.trainingRecord}</p>
-            <h3>{copy.title}</h3>
+            <p className="fl-masthead-title">{copy.title}</p>
             <p className="fl-sub">{copy.subtitle}</p>
           </div>
           <div className="fl-actions">
@@ -87,14 +87,14 @@ export function FitnessSurface({ demo }: { demo: DemoData }) {
             <span className="fl-cta">{copy.createPlan}</span>
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="fl-main">
+      <div className="fl-main">
         <section>
           <div className="fl-sec">
             <div>
               <p className="fl-eyebrow">{copy.coverage}</p>
-              <h4>{copy.heatmap}</h4>
+              <p className="fl-sec-title">{copy.heatmap}</p>
             </div>
             <div className="fl-controls">
               <Field label={copy.body} value={copy.male} />
@@ -133,7 +133,7 @@ export function FitnessSurface({ demo }: { demo: DemoData }) {
           <div className="fl-sec">
             <div>
               <p className="fl-eyebrow">{copy.offlineCatalog}</p>
-              <h4>{copy.exerciseCatalog}</h4>
+              <p className="fl-sec-title">{copy.exerciseCatalog}</p>
             </div>
             <span className="fl-ghost">{copy.clearFilters}</span>
           </div>
@@ -152,10 +152,10 @@ export function FitnessSurface({ demo }: { demo: DemoData }) {
           </p>
           {GROUPS.map((group, index) => (
             <div className="fl-group" key={copy.groups[index]}>
-              <h5>
+              <p className="fl-group-title">
                 {copy.groups[index]}
                 <b>{group.count}</b>
-              </h5>
+              </p>
               <div className="fl-cards">
                 {group.rows.map((width) => (
                   <div className="fl-card" key={width}>
@@ -168,7 +168,7 @@ export function FitnessSurface({ demo }: { demo: DemoData }) {
             </div>
           ))}
         </section>
-      </main>
+      </div>
     </div>
   );
 }

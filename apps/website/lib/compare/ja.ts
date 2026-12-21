@@ -9,7 +9,7 @@ import type { CompareCatalog } from "./types.ts";
 
 export const compareJa = {
   hub: {
-    metaTitle: "Bottega の比較 — T3 Code・Codex App・Claude Desktop・Cursor との違い",
+    metaTitle: "Bottega 比較：T3 Code・Codex・Claude・Cursor",
     metaDescription:
       "Bottega と T3 Code・Codex App・Claude Desktop・Cursor を公平に比較。マルチ Agent 対応、ビジュアルエディター、ローカル Base データ、テレメトリーなしの違いを確認できます。",
     eyebrow: "比較",
@@ -90,7 +90,7 @@ export const compareJa = {
     "t3-code": {
       competitor: "T3 Code",
       navLabel: "vs T3 Code",
-      metaTitle: "Bottega vs T3 Code — ローカルデータ・エディター・テレメトリーなし",
+      metaTitle: "Bottega vs T3 Code：ローカルデータ・編集・プライバシー",
       metaDescription:
         "T3 Code の代替をお探しですか？Bottega と T3 Code を Canvas・文書・スライド・表計算エディター、ローカル Base、プライバシーとテレメトリーで比較します。",
       tag: "アップストリームフォーク · エディター・Base・テレメトリーなし",
@@ -180,7 +180,7 @@ export const compareJa = {
     "codex-app": {
       competitor: "Codex App",
       navLabel: "vs Codex App",
-      metaTitle: "Bottega vs Codex App — Codex も Claude もひとつのワークスペースで",
+      metaTitle: "Bottega vs Codex App：マルチ Agent 環境",
       metaDescription:
         "Bottega と OpenAI Codex App を比較。公式 Codex CLI をそのまま使いながら、Claude Code・Kimi Code・OpenCode・Canvas・ローカル Base も一緒に使えます。",
       tag: "マルチ Agent · 公式 Codex CLI + Claude・Kimi・OpenCode",
@@ -270,7 +270,7 @@ export const compareJa = {
     "claude-desktop": {
       competitor: "Claude Desktop",
       navLabel: "vs Claude Desktop",
-      metaTitle: "Bottega vs Claude Desktop — マルチ Agent 開発とローカルデータ管理",
+      metaTitle: "Bottega vs Claude Desktop：開発とローカルデータ",
       metaDescription:
         "開発やローカルデータ管理向けの Claude Desktop 代替を比較。マルチ Agent 対応、ローカルフォルダー保存、編集可能な Canvas/Base、プライバシーの違いを解説。",
       tag: "ローカル優先 · Claude Code + Codex・Base・スマホ操作",
@@ -360,7 +360,7 @@ export const compareJa = {
     cursor: {
       competitor: "Cursor",
       navLabel: "vs Cursor",
-      metaTitle: "Bottega vs Cursor — 追加契約不要の Agent ファーストワークスペース",
+      metaTitle: "Bottega vs Cursor：追加契約不要の Agent 作業台",
       metaDescription:
         "Bottega と Cursor を比較。AI コード IDE と、既存の CLI プランで複数 Agent・ビジュアル編集・ローカルデータを操る Agent ファースト環境の違いと併用方法を解説。",
       tag: "Agent ファースト · 既存 CLI プランを活かすワークスペース",

@@ -24,6 +24,7 @@ export function FigureCard({
   return (
     <div
       className={flow ? "figure-card figure-card--flow" : "figure-card"}
+      data-markdown-ignore="true"
       style={position ? ({ "--wall-pos": position } as React.CSSProperties) : undefined}
     >
       {flow ? (
@@ -47,6 +48,7 @@ export function Story({
   locale,
   readMore,
   figureFirst = false,
+  headingLevel = "h3",
   children,
   figure,
 }: {
@@ -59,16 +61,18 @@ export function Story({
   locale: Locale;
   readMore: string;
   figureFirst?: boolean;
+  headingLevel?: "h2" | "h3";
   /* 正文与出口之间的那份案例清单，有就放这里。 */
   children?: ReactNode;
   figure: ReactNode;
 }) {
+  const Heading = headingLevel;
   const copy = (
     <div className="story-copy">
       <p className="eyebrow eyebrow--num">
         {number} / {eyebrow}
       </p>
-      <h3>{title}</h3>
+      <Heading>{title}</Heading>
       <p>{body}</p>
       {children}
       {slug ? <FeatureLink slug={slug} locale={locale} label={readMore} /> : null}

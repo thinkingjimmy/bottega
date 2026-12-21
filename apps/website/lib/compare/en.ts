@@ -7,9 +7,9 @@
 
 export const compareEn = {
   hub: {
-    metaTitle: "Compare Bottega — Alternatives to T3 Code, Codex App, Claude Desktop & Cursor",
+    metaTitle: "Compare Bottega vs T3 Code, Codex, Claude & Cursor",
     metaDescription:
-      "Honest side-by-side comparisons of Bottega vs T3 Code, Codex App, Claude Desktop, and Cursor. See differences in multi-agent support, local data, editors, and privacy.",
+      "Side-by-side comparisons of Bottega vs T3 Code, Codex App, Claude Desktop, and Cursor across multi-agent support, local data, editors, and privacy.",
     eyebrow: "Compare",
     title: "How Bottega compares.",
     introduction:
@@ -82,9 +82,9 @@ export const compareEn = {
     "t3-code": {
       competitor: "T3 Code",
       navLabel: "vs T3 Code",
-      metaTitle: "Bottega vs T3 Code — Local Data, Visual Editors & Zero Telemetry",
+      metaTitle: "Bottega vs T3 Code: Local Data, Editors & Privacy",
       metaDescription:
-        "Looking for a T3 Code alternative? Compare Bottega vs T3 Code across visual editors (Canvas, Docs, Slides, Sheets), local Base data, privacy, and telemetry.",
+        "Looking for a T3 Code alternative? Compare Bottega vs T3 Code across visual editors (Canvas, Docs, Slides, Sheets), local Base data, and zero telemetry.",
       tag: "Upstream fork · Editors, Base & zero telemetry",
       cardSummary:
         "Bottega starts from T3 Code’s open foundation and adds visual editors, shared local Base data, and zero telemetry.",
@@ -172,9 +172,9 @@ export const compareEn = {
     "codex-app": {
       competitor: "Codex App",
       navLabel: "vs Codex App",
-      metaTitle: "Bottega vs Codex App — Use Codex, Claude & More in One Workspace",
+      metaTitle: "Bottega vs Codex App: Multi-Agent Local Workspace",
       metaDescription:
-        "Comparing Bottega vs OpenAI’s Codex App? Run the official Codex CLI alongside Claude Code, Kimi Code, and OpenCode with local Base data, Canvas editors, and zero telemetry.",
+        "Comparing Bottega vs Codex App? Run the official Codex CLI alongside Claude Code, Kimi Code, and OpenCode with local Base data and visual editors.",
       tag: "Multi-Agent · Codex CLI + Claude, Kimi & OpenCode",
       cardSummary:
         "Run the official Codex CLI with your OpenAI plan—and switch to Claude Code, Kimi, or OpenCode without leaving your workspace.",
@@ -262,9 +262,9 @@ export const compareEn = {
     "claude-desktop": {
       competitor: "Claude Desktop",
       navLabel: "vs Claude Desktop",
-      metaTitle: "Bottega vs Claude Desktop — Multi-Agent Coding & Local Data",
+      metaTitle: "Bottega vs Claude Desktop: Coding & Local Data",
       metaDescription:
-        "Looking for a Claude Desktop alternative for coding and local work? Compare Bottega vs Claude Desktop on multi-agent support, local storage, visual editors, and privacy.",
+        "Looking for a Claude Desktop alternative for coding and local work? Compare Bottega vs Claude Desktop on multi-agent support, local Base, and editors.",
       tag: "Local-first · Claude Code + Codex, Base & mobile control",
       cardSummary:
         "Use your local Claude Code subscription alongside Codex and OpenCode, with all Chats and data stored in your own folder.",
@@ -352,9 +352,9 @@ export const compareEn = {
     cursor: {
       competitor: "Cursor",
       navLabel: "vs Cursor",
-      metaTitle: "Bottega vs Cursor — Agent-First Workspace Without Extra Subscriptions",
+      metaTitle: "Bottega vs Cursor: Multi-Agent Workspace, No Markup",
       metaDescription:
-        "Comparing Bottega vs Cursor? See how an Agent-first, open-source workspace with your own CLI plans differs from an AI code IDE—and how they work together.",
+        "Comparing Bottega vs Cursor? See how an Agent-first, open-source workspace with your own CLI plans differs from an AI code IDE—and how they pair.",
       tag: "Agent-first · Bring your own CLI plans, not another IDE",
       cardSummary:
         "Cursor is an AI code IDE. Bottega is an Agent-first workspace for running multiple CLIs, visual editors, and local data—with zero extra subscription.",

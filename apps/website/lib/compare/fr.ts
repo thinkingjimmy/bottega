@@ -9,7 +9,7 @@ import type { CompareCatalog } from "./types.ts";
 
 export const compareFr = {
   hub: {
-    metaTitle: "Comparer Bottega — Alternatives à T3 Code, Codex App, Claude Desktop et Cursor",
+    metaTitle: "Comparer Bottega : T3 Code, Codex, Claude & Cursor",
     metaDescription:
       "Comparaisons honnêtes de Bottega face à T3 Code, Codex App, Claude Desktop et Cursor : multi-agents, éditeurs visuels, données locales Base et confidentialité.",
     eyebrow: "Comparer",
@@ -84,7 +84,7 @@ export const compareFr = {
     "t3-code": {
       competitor: "T3 Code",
       navLabel: "vs T3 Code",
-      metaTitle: "Bottega vs T3 Code — Données locales, éditeurs visuels et zéro télémétrie",
+      metaTitle: "Bottega vs T3 Code : Données locales et éditeurs",
       metaDescription:
         "Vous cherchez une alternative à T3 Code ? Comparez Bottega et T3 Code sur les éditeurs visuels (Canvas, Docs, Diapos, Tableur), Base locale et zéro télémétrie.",
       tag: "Fork amont · Éditeurs, Base et zéro télémétrie",
@@ -174,7 +174,7 @@ export const compareFr = {
     "codex-app": {
       competitor: "Codex App",
       navLabel: "vs Codex App",
-      metaTitle: "Bottega vs Codex App — Utilisez Codex, Claude et plus au même endroit",
+      metaTitle: "Bottega vs Codex App : Espace multi-agents local",
       metaDescription:
         "Vous comparez Bottega et Codex App d’OpenAI ? Lancez la CLI officielle Codex à côté de Claude Code, Kimi Code et OpenCode, avec Base locale et zéro télémétrie.",
       tag: "Multi-Agent · CLI Codex + Claude, Kimi et OpenCode",
@@ -264,9 +264,9 @@ export const compareFr = {
     "claude-desktop": {
       competitor: "Claude Desktop",
       navLabel: "vs Claude Desktop",
-      metaTitle: "Bottega vs Claude Desktop — Multi-Agents et données locales",
+      metaTitle: "Bottega vs Claude Desktop : Code et données locales",
       metaDescription:
-        "Vous cherchez une alternative à Claude Desktop pour coder et garder vos données en local ? Comparez Bottega et Claude Desktop sur le multi-agents, Base et la confidentialité.",
+        "Alternative à Claude Desktop pour coder en local ? Comparez Bottega et Claude Desktop sur le multi-agents, les données locales Base et les éditeurs.",
       tag: "Local-first · Claude Code + Codex, Base et contrôle mobile",
       cardSummary:
         "Utilisez votre abonnement Claude Code en local avec Codex et OpenCode, tous vos Chats et données rangés dans votre dossier.",
@@ -354,9 +354,9 @@ export const compareFr = {
     cursor: {
       competitor: "Cursor",
       navLabel: "vs Cursor",
-      metaTitle: "Bottega vs Cursor — Espace orienté Agents sans abonnement supplémentaire",
+      metaTitle: "Bottega vs Cursor : Multi-agents, sans surcoût",
       metaDescription:
-        "Comparez Bottega et Cursor : découvrez la différence entre un IDE IA et un espace open source orienté Agents utilisant vos propres abonnements CLI — et comment les combiner.",
+        "Comparez Bottega et Cursor : la différence entre un IDE IA et un espace open source multi-agents avec vos propres abonnements CLI.",
       tag: "Agent-first · Vos propres abonnements CLI, pas un autre IDE",
       cardSummary:
         "Cursor est un IDE de code IA. Bottega est un espace orienté Agents pour vos CLI, éditeurs visuels et données locales — sans abonnement en plus.",

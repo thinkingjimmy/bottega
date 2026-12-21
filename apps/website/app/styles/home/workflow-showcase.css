@@ -1428,15 +1428,16 @@
   box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.38);
 }
 
-.wf-slide-canvas h4 {
+.wf-slide-canvas .wf-slide-title {
   margin: 0;
+  color: #fafafa;
   font-size: 23px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.025em;
 }
 
-.wf-slide-canvas p {
+.wf-slide-canvas p:not(.wf-slide-title) {
   max-width: 34ch;
   color: #d1fae5;
   font-size: 12px;

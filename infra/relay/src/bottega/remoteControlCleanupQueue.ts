@@ -21,8 +21,8 @@ export const RemoteControlCleanupJob = Schema.Struct({
   userId: Schema.String,
   environmentId: Schema.String,
   // The allocation the turn-off withdrew, pinned by its updatedAt at the instant the link was
-  // committed off: a reservation that does not advance the generation still moves updatedAt, so
-  // an in-flight turn-on cannot hide behind it. One pin for the job's whole life — nothing re-pins.
+  // committed off: the job reads the generation only when it runs, after a reservation may have
+  // moved it, so the pin is what an in-flight turn-on cannot hide behind. Nothing re-pins.
   allocationUpdatedAt: Schema.String,
 });
 export type RemoteControlCleanupJob = typeof RemoteControlCleanupJob.Type;

@@ -94,7 +94,7 @@ export function AllInOneFeatureArticle({
 
           const stage =
             spec.kind === "plans" ? (
-              <div className="wf-stage ra-stage aio-stage-bleed">
+              <div className="wf-stage ra-stage aio-stage-bleed" data-markdown-ignore="true">
                 <div className="ra-handoff-wrap">
                   <AgentPlansReel
                     demo={demo}
@@ -114,6 +114,7 @@ export function AllInOneFeatureArticle({
             ) : (
               <div
                 className="wf-stage"
+                data-markdown-ignore="true"
                 ref={remoteFrame}
                 role="region"
                 aria-label={agentsShowcase.steps.remote.title}

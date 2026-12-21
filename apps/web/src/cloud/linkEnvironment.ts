@@ -16,6 +16,8 @@ import {
   EnvironmentHttpInternalServerError,
   EnvironmentHttpUnauthorizedError,
   EnvironmentId,
+  // bottega: the id of the reservation a sign-in link names.
+  type RelayRemoteControlReservationId,
   WS_METHODS,
 } from "@t3tools/contracts";
 import {
@@ -46,6 +48,9 @@ export class CloudEnvironmentLinkError extends Schema.TaggedError<CloudEnvironme
     i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.optional(Schema.Defect()),
     traceId: Schema.optional(Schema.String),
+    // bottega: the sign-in link stays silent when the user cancelled the tunnel program install;
+    // every other install failure gets a toast.
+    installCancelled: Schema.optionalKey(Schema.Boolean),
   },
 ) {}
 
@@ -57,7 +62,8 @@ const relayClientRpcError = (message: string) => (cause: unknown) =>
     cause,
   });
 
-const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelayClientAvailable")(
+// bottega: exported so the sign-in link asks to install only after the relay reserved the turn-on.
+export const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelayClientAvailable")(
   function* (
     environmentId: EnvironmentId,
   ): Effect.fn.Return<void, CloudEnvironmentLinkError, EnvironmentRegistry.EnvironmentRegistry> {
@@ -84,6 +90,8 @@ const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelayClientA
     if (!confirmed) {
       return yield* new CloudEnvironmentLinkError({
         message: m(msg("Relay client installation was cancelled.")),
+        // bottega: the sign-in link shows no toast for a cancel.
+        installCancelled: true,
       });
     }
 
@@ -437,6 +445,10 @@ export const linkEnvironmentToCloud: (input: {
   readonly target: CloudLinkTarget;
   readonly clerkToken: string;
   readonly mode?: CloudLinkMode;
+  // bottega: the reservation a sign-in link got; a link without one turns on as before.
+  readonly remoteControlReservationId?: RelayRemoteControlReservationId;
+  // bottega: the sign-in link already checked the tunnel program, once, before this link.
+  readonly relayClientChecked?: boolean;
 }) => Effect.Effect<
   void,
   CloudEnvironmentLinkError,
@@ -445,6 +457,9 @@ export const linkEnvironmentToCloud: (input: {
   readonly target: CloudLinkTarget;
   readonly clerkToken: string;
   readonly mode?: CloudLinkMode;
+  // bottega: the two inputs of the sign-in link, as declared above.
+  readonly remoteControlReservationId?: RelayRemoteControlReservationId;
+  readonly relayClientChecked?: boolean;
 }) {
   const m = yield* Effect.promise(() => getMessages());
   const configuredRelayUrl = relayUrl();
@@ -460,7 +475,8 @@ export const linkEnvironmentToCloud: (input: {
   const relayClient = yield* ManagedRelay.ManagedRelayClient;
   // The environment only signs a proof for the loopback origin this request reaches it on.
   const endpoint = yield* preparedEndpoint(input.target, m);
-  if (managedTunnelsEnabled) {
+  // bottega: the sign-in link ran this check itself; a second run could ask the user again.
+  if (managedTunnelsEnabled && input.relayClientChecked !== true) {
     yield* ensureRelayClientAvailable(input.target.environmentId);
   }
 
@@ -511,6 +527,10 @@ export const linkEnvironmentToCloud: (input: {
         notificationsEnabled: true,
         liveActivitiesEnabled: true,
         managedTunnelsEnabled,
+        // bottega: the relay turns this computer on only while the reservation holds.
+        ...(input.remoteControlReservationId !== undefined && {
+          remoteControlReservationId: input.remoteControlReservationId,
+        }),
       },
     })
     .pipe(

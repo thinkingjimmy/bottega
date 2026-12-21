@@ -1,23 +1,20 @@
 /**
- * [INPUT]: Uses localized BlogHubItem summaries, catalog.blog copy, pagination helpers, icons, Next.js navigation hooks, and next/link.
- * [OUTPUT]: Exports BlogHubItem and BlogHubContent rendering the Editorial Magazine blog index (Page 1 lead + 3-col grid, Page 2+ 3-col grid, and URL-synced architectural pagination).
- * [POS]: Interactive presentation body of the /blog/ hub inside BlogHubPageView.
+ * [INPUT]: Uses localized BlogHubItem summaries, Locale, current page number, catalog.blog copy, pagination helpers, icons, and next/link.
+ * [OUTPUT]: Exports BlogHubItem and BlogHubContent rendering the Editorial Magazine blog index (Page 1 lead + 3-col grid, Page 2+ 3-col grid, and crawlable static link pagination).
+ * [POS]: Server-rendered presentation body of the /blog/ and /blog/page/[page]/ hubs inside BlogHubPageView.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-"use client";
-
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
+  blogPageLogicalPath,
   buildBlogPageTokens,
   countBlogPages,
   formatBlogPageIndicator,
-  parseBlogPageParam,
   sliceBlogPage,
 } from "@/lib/blog/pagination";
-import type { SiteCatalog } from "@/lib/i18n";
+import type { Locale, SiteCatalog } from "@/lib/i18n";
+import { localizedPath } from "@/lib/i18n/locale";
 import { D, Stroke } from "../icons";
 
 export type BlogHubItem = {
@@ -33,24 +30,6 @@ export type BlogHubItem = {
 };
 
 type BlogCopy = SiteCatalog["blog"];
-
-function BlogPageParamSync({
-  totalPages,
-  onPageChange,
-}: {
-  totalPages: number;
-  onPageChange: (page: number) => void;
-}) {
-  const searchParams = useSearchParams();
-  const rawPage = searchParams.get("page");
-
-  useEffect(() => {
-    const query = rawPage === null ? "" : `?page=${encodeURIComponent(rawPage)}`;
-    onPageChange(parseBlogPageParam(query, totalPages));
-  }, [rawPage, totalPages, onPageChange]);
-
-  return null;
-}
 
 function BlogMeta({
   category,
@@ -84,49 +63,28 @@ function BlogMeta({
   );
 }
 
-export function BlogHubContent({ items, copy }: { items: readonly BlogHubItem[]; copy: BlogCopy }) {
-  const router = useRouter();
+export function BlogHubContent({
+  locale,
+  items,
+  copy,
+  page = 1,
+}: {
+  locale: Locale;
+  items: readonly BlogHubItem[];
+  copy: BlogCopy;
+  page?: number;
+}) {
   const totalPages = countBlogPages(items.length);
-  const [page, setPage] = useState(1);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  const goToPage = useCallback(
-    (nextPage: number) => {
-      if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
-      setPage(nextPage);
-
-      const url = new URL(window.location.href);
-      if (nextPage === 1) {
-        url.searchParams.delete("page");
-      } else {
-        url.searchParams.set("page", String(nextPage));
-      }
-      router.push(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
-
-      headingRef.current?.focus({ preventScroll: true });
-      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
-    },
-    [page, router, totalPages],
-  );
-
   const slice = sliceBlogPage(items, page);
   const pageTokens = totalPages > 1 ? buildBlogPageTokens(slice.page, totalPages) : [];
+  const pageHref = (targetPage: number) => localizedPath(locale, blogPageLogicalPath(targetPage));
 
   return (
     <>
-      {totalPages > 1 ? (
-        <Suspense fallback={null}>
-          <BlogPageParamSync totalPages={totalPages} onPageChange={setPage} />
-        </Suspense>
-      ) : null}
-
       <header className="wrap blog-hub-intro">
         <div className="blog-hub-intro-row">
           <div className="blog-hub-intro-copy">
-            <h1 ref={headingRef} tabIndex={-1}>
-              {copy.title}
-            </h1>
+            <h1>{copy.title}</h1>
             <p className="blog-hub-lede">{copy.introduction}</p>
           </div>
           {totalPages > 1 && slice.page > 1 ? (
@@ -223,15 +181,17 @@ export function BlogHubContent({ items, copy }: { items: readonly BlogHubItem[];
 
       {totalPages > 1 ? (
         <nav className="blog-pagination" aria-label={copy.pagination.label}>
-          <button
-            type="button"
-            className="blog-page-nav"
-            disabled={slice.page <= 1}
-            onClick={() => goToPage(slice.page - 1)}
-          >
-            <Stroke d={D.arrowLeft} size={14} width={1.8} />
-            <span>{copy.pagination.previous}</span>
-          </button>
+          {slice.page <= 1 ? (
+            <span className="blog-page-nav blog-page-nav--disabled" aria-disabled="true">
+              <Stroke d={D.arrowLeft} size={14} width={1.8} />
+              <span>{copy.pagination.previous}</span>
+            </span>
+          ) : (
+            <Link className="blog-page-nav" href={pageHref(slice.page - 1)} rel="prev">
+              <Stroke d={D.arrowLeft} size={14} width={1.8} />
+              <span>{copy.pagination.previous}</span>
+            </Link>
+          )}
 
           <div className="blog-page-rail">
             {pageTokens.map((token, index) =>
@@ -243,30 +203,39 @@ export function BlogHubContent({ items, copy }: { items: readonly BlogHubItem[];
                 >
                   …
                 </span>
-              ) : (
-                <button
-                  type="button"
+              ) : token === slice.page ? (
+                <span
                   className="mono blog-page-num"
-                  aria-current={token === slice.page ? "page" : undefined}
+                  aria-current="page"
                   aria-label={copy.pagination.pageLabel.replaceAll("{page}", String(token))}
-                  onClick={() => goToPage(token)}
                   key={token}
                 >
                   {token}
-                </button>
+                </span>
+              ) : (
+                <Link
+                  className="mono blog-page-num"
+                  href={pageHref(token)}
+                  aria-label={copy.pagination.pageLabel.replaceAll("{page}", String(token))}
+                  key={token}
+                >
+                  {token}
+                </Link>
               ),
             )}
           </div>
 
-          <button
-            type="button"
-            className="blog-page-nav"
-            disabled={slice.page >= totalPages}
-            onClick={() => goToPage(slice.page + 1)}
-          >
-            <span>{copy.pagination.next}</span>
-            <Stroke d={D.arrowRight} size={14} width={1.8} />
-          </button>
+          {slice.page >= totalPages ? (
+            <span className="blog-page-nav blog-page-nav--disabled" aria-disabled="true">
+              <span>{copy.pagination.next}</span>
+              <Stroke d={D.arrowRight} size={14} width={1.8} />
+            </span>
+          ) : (
+            <Link className="blog-page-nav" href={pageHref(slice.page + 1)} rel="next">
+              <span>{copy.pagination.next}</span>
+              <Stroke d={D.arrowRight} size={14} width={1.8} />
+            </Link>
+          )}
         </nav>
       ) : null}
     </>

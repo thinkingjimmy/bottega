@@ -1220,6 +1220,7 @@
   "172369da3b8a662e": "Jeszcze niepowiązany",
   "172bd168010e1783": "Żaden model mowy nie pasuje.",
   "172c38e93cdcebc6": "Odrzucanie...",
+  "1730e3c7a7836c63": "Sprawdzanie, czy ten komputer włącza zdalne sterowanie, przekroczyło limit czasu.",
   "173bb3a942561a0e": "Nowa sesja",
   "173f81f84a03e759": "Zaloguj się przez Bottega",
   "173fdc5b4643db9d": "Nie zainstalowano na tej maszynie.",
@@ -5536,6 +5537,7 @@
   "6121a350c9f27859": "Połącz ponownie, aby scalić.",
   "612d4933262f05d8": "Otwiera wątek. Przesuń w lewo, aby dokończyć.",
   "613383a88d730855": "Połącz kilka środowisk",
+  "613390b4d97d353a": "Nie udało się sprawdzić, czy ten komputer włącza zdalne sterowanie.",
   "614b0a0f5533606c": "Ten komentarz sprawiłby, że wiadomość byłaby za długa, by ją wysłać. Skróć komentarz albo szkic.",
   "614cb7779d6932a5": "Brak dostępnych projektów",
   "615176df27d7c853": [
@@ -6694,6 +6696,7 @@
   "728880184d08afe6": [["speed"], "×"],
   "7299e21472c048ce": "Brak pasujących projektów",
   "729aee320c60dae6": "Ukryj wszystko",
+  "729db21e6e46d315": "Nie udało się sprawdzić, czy ten komputer włącza zdalne sterowanie:",
   "72c1b10a02a4137e": "Łączenie z przeglądarką...",
   "72dea87608e4858d": ["Zaktualizuj do ", ["version"]],
   "72eea7fa7943b0d7": "To połączenie nie może odpowiadać na zatwierdzenia.",
@@ -11929,6 +11932,7 @@
   "bffbde386696893e": "Nie udało się zapisać opisu",
   "c0012a8eed24d513": ["Uwierzytelniono jako ", ["account"]],
   "c00323370f90cbca": ["Dostępne. ", ["hint"]],
+  "c0099ed3c14dc372": "Inny komputer na tym koncie włączył zdalne sterowanie jako pierwszy.",
   "c00fece8b9e39d92": "Ładowanie wcześniejszej aktywności…",
   "c014d27805c34e8e": ["przypisał ", ["person"]],
   "c04f14e1b85eb47f": [

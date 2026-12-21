@@ -43,7 +43,7 @@
   text-transform: uppercase;
   color: var(--fl-accent);
 }
-.fl-masthead h3 {
+.fl-masthead-title {
   margin-top: 10px;
   font-family: var(--font-serif);
   font-size: 32px;
@@ -110,7 +110,7 @@
   border-bottom: 1px solid var(--fl-rule);
   margin-bottom: 14px;
 }
-.fl-sec h4 {
+.fl-sec-title {
   margin-top: 5px;
   font-family: var(--font-serif);
   font-size: 21px;
@@ -312,7 +312,7 @@
 .fl-group:first-of-type {
   margin-top: 8px;
 }
-.fl-group h5 {
+.fl-group-title {
   display: flex;
   align-items: baseline;
   gap: 9px;
@@ -324,7 +324,7 @@
   font-weight: 500;
   line-height: 1.3;
 }
-.fl-group h5 b {
+.fl-group-title b {
   margin-left: auto;
   font-family: var(--font-serif);
   font-size: 12px;
