@@ -1,6 +1,6 @@
 /**
  * [INPUT]: EnvironmentLinks, EnvironmentConnector, the cleanup queue sender, the relay database with the account lock, and the relay mint signer.
- * [OUTPUT]: turnOffRemoteControl, its two halves for a caller that owns the transaction (commitRemoteControlOff, finishRemoteControlOff), the signed check-state notification behind EnvironmentConnector.notifyStateChanged, and tellComputerToCheckState, which sends it to a tunnel address the caller holds.
+ * [OUTPUT]: turnOffRemoteControl, its two halves for a caller that owns the transaction (commitRemoteControlOff, finishRemoteControlOff), the commit's statement for a caller that holds the account lock (turnLinkOffUnderLock), the signed check-state notification behind EnvironmentConnector.notifyStateChanged, and tellComputerToCheckState, which sends it to a tunnel address the caller holds.
  * [POS]: Bottega Connect remote control: another device of the account turns one computer's remote control off while its link and credential stay.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -131,18 +131,18 @@ export const allocationUpdatedAtOf = (owner: Owner) => sql<string | null>`(
 )`;
 
 /**
- * The one commit that turns a computer off, under the account lock, so it is serialized with
- * a turn-on and with every decision made under that lock. The lock covers the commit only.
- * The allocation's updatedAt at this instant is the one thing the cleanup job may delete.
- * Null: the computer was not on, or its link is not the one read (`expectedUpdatedAt`).
+ * The one statement that turns a computer off, for a caller that holds the account lock in
+ * its transaction. The time is taken here, under the lock: a provisioning that waited for
+ * the lock wrote the allocation earlier, so the link reads as withdrawn after it. The
+ * allocation's updatedAt at this instant is the one thing the cleanup job may delete.
  */
-export const commitRemoteControlOff = Effect.fnUntraced(function* (
+export const turnLinkOffUnderLock = Effect.fnUntraced(function* (
   owner: Owner,
   expectedUpdatedAt?: string,
 ) {
   const db = yield* RelayDb.RelayDb;
   const now = DateTime.formatIso(yield* DateTime.now);
-  const commit = db
+  const committedRows = yield* db
     .update(relayEnvironmentLinks)
     .set({ managedTunnelsEnabled: false, endpointProviderKind: "manual", updatedAt: now })
     .where(
@@ -160,11 +160,26 @@ export const commitRemoteControlOff = Effect.fnUntraced(function* (
       httpBaseUrl: relayEnvironmentLinks.endpointHttpBaseUrl,
       allocationUpdatedAt: allocationUpdatedAtOf(owner),
     });
-  const committedRows = yield* db.$client.withTransaction(
-    Effect.andThen(db.execute(accountLock(owner.userId)), commit),
-  );
   const committed = committedRows[0];
   return committed === undefined ? null : (committed satisfies RemoteControlOffCommit);
+});
+
+/**
+ * The commit that turns a computer off, under the account lock, so it is serialized with a
+ * turn-on and with every decision made under that lock. The lock covers the commit only.
+ * Null: the computer was not on, or its link is not the one read (`expectedUpdatedAt`).
+ */
+export const commitRemoteControlOff = Effect.fnUntraced(function* (
+  owner: Owner,
+  expectedUpdatedAt?: string,
+) {
+  const db = yield* RelayDb.RelayDb;
+  return yield* db.$client.withTransaction(
+    Effect.andThen(
+      db.execute(accountLock(owner.userId)),
+      turnLinkOffUnderLock(owner, expectedUpdatedAt),
+    ),
+  );
 });
 
 /**
