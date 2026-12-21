@@ -137,7 +137,7 @@ export function ProjectImportList({
         ) : null}
       </div>
       {canWrite ? (
-        <ScrollArea scrollFade className="h-auto min-h-0 shrink">
+        <ScrollArea scrollFade chainVerticalScroll className="h-auto min-h-0 shrink">
           <fieldset className="min-w-0 px-2.5 pt-1 pb-2" disabled={isImporting}>
             <ImportCandidateList
               candidates={candidates}

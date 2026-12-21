@@ -626,3 +626,13 @@ it("keeps the agent list, dimmed and paused, while the connection comes back", a
   expect(button("Install").disabled).toBe(true);
   expect(button("Install").closest("[inert]")).not.toBeNull();
 });
+
+it("passes vertical scrolling over the import list on to the Welcome page", async () => {
+  using _now = setup();
+  await using _screen = await mountWelcome();
+  await toProjects();
+
+  const list = document.querySelector("[data-slot=scroll-area-viewport]");
+  if (!(list instanceof HTMLElement)) throw new Error("Missing import list");
+  expect(getComputedStyle(list).overscrollBehaviorY).toBe("auto");
+});
