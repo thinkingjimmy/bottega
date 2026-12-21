@@ -73,10 +73,12 @@ describe("summarizeHostStorage", () => {
           isBottegaStorage: false,
         },
       ],
-      totalAllBytes: 1200 * GB,
-      freeAllBytes: 340 * GB,
-      usedAllBytes: 860 * GB,
-      allUsedPercent: 72,
+      combined: {
+        freeBytes: 340 * GB,
+        usedBytes: 860 * GB,
+        totalBytes: 1200 * GB,
+        usedPercent: 72,
+      },
     });
   });
 
@@ -98,10 +100,12 @@ describe("summarizeHostStorage", () => {
         usedPercent: 65,
       },
       primarySource: "disks",
-      totalAllBytes: 1000 * GB,
-      freeAllBytes: 350 * GB,
-      usedAllBytes: 650 * GB,
-      allUsedPercent: 65,
+      combined: {
+        freeBytes: 350 * GB,
+        usedBytes: 650 * GB,
+        totalBytes: 1000 * GB,
+        usedPercent: 65,
+      },
     });
     expect(summary?.disks.map((disk) => disk.displayName)).toEqual([
       "Macintosh HD",
