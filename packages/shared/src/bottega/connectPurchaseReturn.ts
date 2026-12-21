@@ -28,19 +28,21 @@ export type ConnectPurchaseReturn =
 
 /**
  * What the buyer came back with, from a query string. Null when the query is not a return:
- * a state the service does not send, or a purchase id that is not one of its ids.
+ * a state the service does not send, or a purchase id that is not one of its ids. The id is
+ * checked whatever the state says.
  */
 export function readConnectPurchaseReturn(search: string): ConnectPurchaseReturn | null {
   const params = new URLSearchParams(search);
-  const state = params.get(CONNECT_PURCHASE_STATE_PARAM);
-  if (state === "recorded") return { kind: "recorded" };
+  const state = params.get(CONNECT_PURCHASE_STATE_PARAM) ?? "";
+  const purchaseId = params.get(CONNECT_PURCHASE_ID_PARAM);
+  if (purchaseId !== null && !PURCHASE_ID.test(purchaseId)) return null;
+  // A checkout that did not open may have no purchase to name.
   const failed = FAILED_STATES.find((candidate) => candidate === state);
   if (failed !== undefined) return { kind: failed };
+  if (purchaseId === null) return null;
+  if (state === "recorded") return { kind: "recorded" };
   // After a payment the service sends the purchase alone.
-  const purchaseId = params.get(CONNECT_PURCHASE_ID_PARAM) ?? "";
-  return (state === null || state === "") && PURCHASE_ID.test(purchaseId)
-    ? { kind: "confirming", purchaseId }
-    : null;
+  return state === "" ? { kind: "confirming", purchaseId } : null;
 }
 
 /**

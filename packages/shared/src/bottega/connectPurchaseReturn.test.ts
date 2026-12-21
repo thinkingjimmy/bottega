@@ -28,6 +28,10 @@ describe("the return from the checkout", () => {
     for (const link of [
       "bottega://connect/purchase",
       "bottega://connect/purchase?purchase=not-a-purchase",
+      // An id of another shape is not a purchase, whatever the state says.
+      "bottega://connect/purchase?purchase=bad&state=recorded",
+      "bottega://connect/purchase?purchase=bad&state=unavailable",
+      "bottega://connect/purchase?state=recorded",
       `bottega://connect/purchase?purchase=${PURCHASE}&state=made-up`,
       `bottega://connect/other?purchase=${PURCHASE}`,
       `bottega://pair?purchase=${PURCHASE}`,
@@ -50,6 +54,7 @@ describe("the return from the checkout", () => {
     });
     for (const kind of ["link-expired", "not-allowed", "unavailable"] as const) {
       expect(readConnectPurchaseReturn(`?state=${kind}`)).toEqual({ kind });
+      expect(readConnectPurchaseReturn(`?purchase=${PURCHASE}&state=${kind}`)).toEqual({ kind });
     }
     for (const query of [
       "?machine=studio",
@@ -59,6 +64,11 @@ describe("the return from the checkout", () => {
       `?purchase=%20${PURCHASE}`,
       "?purchase=q_abc",
       "?purchase=pur_1",
+      "?purchase=bad&state=recorded",
+      "?purchase=&state=recorded",
+      "?state=recorded",
+      "?purchase=bad&state=link-expired",
+      `?purchase=${PURCHASE}x&state=not-allowed`,
     ]) {
       expect(readConnectPurchaseReturn(query), query).toBeNull();
     }
