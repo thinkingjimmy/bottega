@@ -300,7 +300,7 @@ patchedDependencies:
   # Android: a color cache hit no longer deletes and re-adds its entry, which stalled renders of
   # SVG icons on Hermes.
   "@react-native/normalize-colors@0.88.1": patches/@react-native__normalize-colors@0.88.1.patch
-  "@openartifactsai/cli@0.26.3": patches/@openartifactsai__cli@0.26.3.patch
+  "@openartifactsai/cli@0.32.1": patches/@openartifactsai__cli@0.32.1.patch
 
 # Unmet peers fail resolution, so a pin outside a dependency's peer range is
 # caught when the lockfile changes instead of scrolling past as a warning.
