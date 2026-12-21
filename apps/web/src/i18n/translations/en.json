@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Terminal commands can read or change files within the server account’s permissions.",
   "004c41aff9c97873": "Runs",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Primary project folder",
   "00599d4c3d46849e": "Find in file",
   "005ac9d13408140f": [
     "Continue with ChatGPT to use Bottega's built-in Codex, or run the official installer on ",
@@ -502,6 +503,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Groups",
   "0521142bfed308ba": [
     "Remote environment endpoint ",
     ["url"],
@@ -1603,6 +1605,7 @@
   "116978c1acb7c03c": "Code font",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Give this URL to a hosted agent, such as ChatGPT: ", ["url"]],
+  "11808094777900f8": "Reopen group",
   "1182b54562fdf722": [
     "No available editor can open ",
     ["targetPath"],
@@ -5814,6 +5817,7 @@
   "3b7f35692d960ae2": "Unsupported",
   "3b86a20ad2f01d95": "Found in the stack",
   "3b890173a6021412": "Update this environment's server to reorder active threads.",
+  "3b8c9d6756882875": "In Project folders sidebar, place cross-project thread groups inside their primary project folder.",
   "3b8cc10f6d501f5b": "Clone failed",
   "3b91d2c532294f88": "Use the project checkout",
   "3b920b9d4a91546f": "Expired",
@@ -6043,6 +6047,7 @@
   "3dade534f028d632": "Could not read runtime path",
   "3db2fe8775c0c11c": "The environment session was revoked.",
   "3db84e4b31c6c2bb": "Ready",
+  "3db8b22d75420338": "Top Groups section",
   "3dbc99316ad469fa": "The pull request is not available in this environment.",
   "3dc32bdc83646cfd": "This host could not be read.",
   "3dc5298b137a9434": [
@@ -6477,6 +6482,7 @@
   "41997756eb5309f0": "Diff options",
   "419f0d628cf40808": "Branch",
   "41a2829acf1b4b06": ["From ", ["source"]],
+  "41a56c46e2dd681d": "Unpin group",
   "41ac21fdaa637d6d": "The annotation was kept without the screenshot.",
   "41b6d988e2415a3f": "Preview limited to the first 1 MB. Save the file to read it in full.",
   "41c978af6006ea19": "More agents in the ACP Registry",
@@ -8415,6 +8421,7 @@
   "539e8eba01e1978b": "Reset text generation model to default",
   "53a7e2c8c19a08f3": "Remove",
   "53aa3165c34a2082": "Copy command",
+  "53ae11ac35051433": ["+", ["count"], " more"],
   "53ae361d4ac01e63": "Start with files expanded or collapsed when opening diffs or a pull request's Code tab.",
   "53b4624b67231aaf": "Preview is only available in the Bottega desktop app.",
   "53bacacd1fa6358a": "Sign in to Antigravity in provider settings before sending.",
@@ -8711,6 +8718,7 @@
   "56c556d2f7d7c682": "Sign in on the other computer",
   "56ca2955e2fedab7": [["device"], " disconnected this computer"],
   "56d3f4a265db57b9": "Refreshing…",
+  "56e278bd33a44b00": "Cross-project groups",
   "56e37d3423dd9ed7": [
     "Create new ref \"",
     {
@@ -11152,6 +11160,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Save",
   "6e884c1f8bd20472": "Word",
+  "6e8a03b314b28718": "Settle group",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Loading environments…",
   "6e9c8c936d00accd": "Authorization request",
@@ -12410,6 +12419,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Snooze group",
   "7a61b2730cab41ba": "View all reviews in details",
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
   "7a6c6ecad7f35995": "Controlled by this computer",
@@ -15059,6 +15069,7 @@
   "965d8ab76e022c91": "Switch to list view",
   "965f8441ae89f0ab": [["provider"], " update command copied"],
   "9664d6196205ab00": "expose backend remote pairing local machine interfaces host restart",
+  "966982d8fc5c3171": "In Project folders sidebar, show cross-project thread groups in a Groups section above project folders.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Cleanup",
   "96779bfcd5c272b8": "Opened on GitHub",
@@ -18376,6 +18387,7 @@
   "b75105bef8f564a4": "Showing the first 1,024 columns. Source and Save retain every column.",
   "b751a2090c6d9411": "Runs before each scheduled run. The agent starts only if it exits 0.",
   "b752d257b98e76e8": "Git repository",
+  "b760b67a19021b58": "beta multi column thread groups cross project folders primary project top section sidebar placement",
   "b764659e41b91f22": "Unable to read the dropped thread",
   "b7670144df114730": [
     "Install the GitCafe CLI with ",
@@ -22042,6 +22054,7 @@
   "daaf231245542f3e": "Open a page in the preview browser",
   "daafb41c2b3c066f": "In workspace file",
   "dabb89229d3981c7": "Xcode is installed, but no iOS Simulator is available. Install a runtime in Xcode Settings → Components.",
+  "dabce79473702a2b": "Wake group",
   "dabd13e188044e64": [
     [
       "count",
