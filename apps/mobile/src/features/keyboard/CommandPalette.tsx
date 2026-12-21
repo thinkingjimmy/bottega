@@ -381,6 +381,18 @@ export function CommandPalette(props: {
         searchTerms: ["schedule", "automations", "recurring"],
         run: () => openSettings(navigation, "SettingsScheduledTasks"),
       },
+      // bottega: Keep mobile Settings -> Tools hidden until product decision.
+      ...(!isHidden("mobile-tools-settings")
+        ? [
+            {
+              key: "tools",
+              kind: "action" as const,
+              title: gt`MCP servers`,
+              searchTerms: ["tools", "mcp", "sign in", "oauth"],
+              run: () => openSettings(navigation, "SettingsTools"),
+            },
+          ]
+        : []),
       {
         key: "usage",
         kind: "action",

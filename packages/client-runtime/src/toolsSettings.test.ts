@@ -26,7 +26,7 @@ import {
   isAgentMcpServerInT3,
   mcpServerNote,
   sortAgentMcpServers,
-} from "./toolsSettings.logic";
+} from "./toolsSettings.ts";
 
 function gatewayServer(
   name: string,

@@ -6,6 +6,7 @@
  */
 
 import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
+import { hasToolsSettings } from "@t3tools/client-runtime/tools-settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
@@ -129,6 +130,11 @@ export function useSettingsIndexSections(options?: {
         serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
         page("SettingsUsage", "chart.bar.xaxis", gt`Usage`),
         serverPage("SettingsThreads", "text.bubble", gt`Threads`),
+        // bottega: Keep mobile Settings -> Tools hidden until product decision.
+        ...(!isHidden("mobile-tools-settings") &&
+        selectedTargets.some((target) => hasToolsSettings(target.serverConfig.settings))
+          ? [serverPage("SettingsTools", "wrench.and.screwdriver", gt`Tools`)]
+          : []),
       ],
     },
     {

@@ -87,6 +87,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "desktop-notifications-attention-only",
   "mobile-scheduled-task-templates",
   "mobile-chat-file-open-diff",
+  "mobile-tools-settings",
 ]);
 
 export function isHidden(feature: string): boolean {
