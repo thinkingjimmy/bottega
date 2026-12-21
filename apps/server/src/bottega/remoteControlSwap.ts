@@ -1,17 +1,17 @@
 /**
- * [INPUT]: The server secret store, the managed endpoint runtime's connector facts, the relay request of CloudLink, and the remote control state check.
- * [OUTPUT]: makeRemoteControlSwapConfirmation: remembers the swap a link belongs to, confirms it with the relay once the tunnel connection is registered, and converges through the state check when the relay refuses.
+ * [INPUT]: The server secret store, the managed endpoint runtime's link-state lock and connector facts, the Connect reachability check, the relay request of CloudLink, and the remote control state check.
+ * [OUTPUT]: storeRemoteControlSwap, which keeps the swap of a link with that link, and makeRemoteControlSwapConfirmation, which confirms the stored swap with the relay once this computer answers through its tunnel and converges through the state check when the relay refuses.
  * [POS]: Bottega's host-side half of "switch to this computer": the other computer of the account turns off only after this one proved that it can be reached.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentConnectReachability } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
-import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 
 import type * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -31,6 +31,8 @@ export const CLOUD_REMOTE_CONTROL_SWAP_SECRET = "cloud-remote-control-swap";
 // asking again cannot change it.
 const SWAP_WINDOW = Duration.minutes(15);
 const CONNECTOR_POLL_INTERVAL = Duration.seconds(1);
+// The reachability check asks the public address, so a failed one waits longer.
+const REACHABILITY_RETRY_INTERVAL = Duration.seconds(3);
 const CONFIRM_RETRY_MAX_DELAY = Duration.seconds(30);
 // With the delay capped at 30 seconds, this many retries cover the relay's window.
 const CONFIRM_RETRIES = 40;
@@ -38,12 +40,37 @@ const CONFIRM_RETRIES = 40;
 const bytesToString = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 const stringToBytes = (value: string) => new TextEncoder().encode(value);
 
+type Secrets = ServerSecretStore.ServerSecretStore["Service"];
+
+/**
+ * Stores the swap that a link belongs to, or clears the one an earlier link left. The caller
+ * holds the link-state lock and has not written the link's completion marker yet, so a stored
+ * id always belongs to the stored link.
+ */
+export const storeRemoteControlSwap = (secrets: Secrets, requestId: string | undefined) =>
+  requestId === undefined
+    ? secrets.remove(CLOUD_REMOTE_CONTROL_SWAP_SECRET)
+    : secrets.set(CLOUD_REMOTE_CONTROL_SWAP_SECRET, stringToBytes(requestId));
+
+/** One link that waits for its confirmation: the swap and the credential that link installed. */
+interface PendingLink {
+  readonly requestId: string;
+  readonly credential: string;
+  readonly relayUrl: string;
+  readonly cloudUserId: string;
+}
+
 export const makeRemoteControlSwapConfirmation = Effect.fnUntraced(function* <CheckError>(deps: {
-  readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
-  readonly endpointRuntime: Pick<CloudManagedEndpointRuntime["Service"], "inspectConnector">;
+  readonly secrets: Secrets;
+  readonly endpointRuntime: Pick<
+    CloudManagedEndpointRuntime["Service"],
+    "inspectConnector" | "withLinkStateLock"
+  >;
   /** The confirmation outlives the request that linked the computer. */
   readonly scope: Scope.Scope;
   readonly environmentId: Effect.Effect<string>;
+  /** Asks this computer's public address through the tunnel, as other devices do. */
+  readonly checkReachability: Effect.Effect<EnvironmentConnectReachability>;
   /** The confirmation request, with the computer's environment credential. */
   readonly confirm: (input: {
     readonly url: string;
@@ -54,93 +81,117 @@ export const makeRemoteControlSwapConfirmation = Effect.fnUntraced(function* <Ch
   readonly checkState: Effect.Effect<unknown, CheckError>;
 }) {
   const { secrets } = deps;
-  let running: Fiber.Fiber<void> | null = null;
+  let running: { readonly link: PendingLink; readonly fiber: Fiber.Fiber<void> } | null = null;
 
   const readSecret = (name: string) =>
     secrets
       .get(name)
       .pipe(Effect.map((bytes) => (Option.isSome(bytes) ? bytesToString(bytes.value) : null)));
 
-  /** A newer link, a turn-off, or an unlink ends the wait: the stored id is the one that counts. */
-  const stillPending = Effect.fnUntraced(function* (requestId: string) {
-    return (
-      (yield* readSecret(CLOUD_REMOTE_CONTROL_SWAP_SECRET)) === requestId &&
-      (yield* isRemoteControlOn(secrets))
-    );
-  });
+  /**
+   * The stored swap with the link it belongs to, read under the link-state lock so the id and
+   * the credential are of one link. An id without a complete link with a tunnel is dropped.
+   */
+  const readPendingLink = deps.endpointRuntime.withLinkStateLock(
+    Effect.gen(function* () {
+      const requestId = yield* readSecret(CLOUD_REMOTE_CONTROL_SWAP_SECRET);
+      if (requestId === null) return null;
+      const [credential, relayUrl, cloudUserId, on] = yield* Effect.all([
+        readSecret(RELAY_ENVIRONMENT_CREDENTIAL_SECRET),
+        readSecret(RELAY_URL_SECRET),
+        readSecret(CLOUD_LINKED_USER_ID),
+        isRemoteControlOn(secrets),
+      ]);
+      if (credential === null || relayUrl === null || cloudUserId === null || !on) {
+        yield* secrets.remove(CLOUD_REMOTE_CONTROL_SWAP_SECRET);
+        return null;
+      }
+      return { requestId, credential, relayUrl, cloudUserId } satisfies PendingLink;
+    }),
+  );
 
-  const forget = Effect.fnUntraced(function* (requestId: string) {
-    if ((yield* readSecret(CLOUD_REMOTE_CONTROL_SWAP_SECRET)) === requestId) {
-      yield* secrets.remove(CLOUD_REMOTE_CONTROL_SWAP_SECRET);
-    }
-  });
+  const sameLink = (left: PendingLink, right: PendingLink | null) =>
+    right !== null && left.requestId === right.requestId && left.credential === right.credential;
 
-  /** A registered connection is the proof that other devices can reach this computer. */
-  const awaitRegistered = Effect.fnUntraced(function* (requestId: string) {
+  /** A newer link, a turn-off, or an unlink ends the wait: only the stored link counts. */
+  const isCurrent = (link: PendingLink) =>
+    readPendingLink.pipe(Effect.map((stored) => sameLink(link, stored)));
+
+  const connectorReady = deps.endpointRuntime.inspectConnector.pipe(
+    Effect.map((connector) => (connector?.readyConnections ?? 0) > 0),
+  );
+
+  /** The proof the relay asks for: this computer answers at its public address. */
+  const awaitReachable = Effect.fnUntraced(function* (link: PendingLink) {
     const deadline = (yield* Clock.currentTimeMillis) + Duration.toMillis(SWAP_WINDOW);
     while (true) {
-      if (!(yield* stillPending(requestId))) return "superseded" as const;
-      const connector = yield* deps.endpointRuntime.inspectConnector;
-      if ((connector?.readyConnections ?? 0) > 0) return "registered" as const;
-      if ((yield* Clock.currentTimeMillis) >= deadline) return "timed-out" as const;
-      yield* Effect.sleep(CONNECTOR_POLL_INTERVAL);
+      if (!(yield* isCurrent(link))) return "superseded" as const;
+      const ready = yield* connectorReady;
+      if (ready && (yield* deps.checkReachability).status === "reachable") {
+        return "reachable" as const;
+      }
+      if ((yield* Clock.currentTimeMillis) >= deadline) return "expired" as const;
+      yield* Effect.sleep(ready ? REACHABILITY_RETRY_INTERVAL : CONNECTOR_POLL_INTERVAL);
     }
   });
 
-  const confirmWithRelay = Effect.fnUntraced(function* (requestId: string) {
-    const [relayUrl, cloudUserId, credential] = yield* Effect.all([
-      readSecret(RELAY_URL_SECRET),
-      readSecret(CLOUD_LINKED_USER_ID),
-      readSecret(RELAY_ENVIRONMENT_CREDENTIAL_SECRET),
-    ]);
-    if (relayUrl === null || cloudUserId === null || credential === null) return "refused" as const;
+  const confirmWithRelay = Effect.fnUntraced(function* (link: PendingLink) {
     const environmentId = yield* deps.environmentId;
-    return yield* deps
-      .confirm({
-        url: `${relayUrl}/v1/environments/${encodeURIComponent(environmentId)}/remote-control-swap`,
-        token: credential,
-        payload: { cloudUserId, requestId },
-      })
-      .pipe(
-        // The same request id every time: a confirmation whose answer was lost succeeds again.
-        Effect.retry({
-          while: isRelayUnavailable,
-          times: CONFIRM_RETRIES,
-          schedule: Schedule.exponential("1 second").pipe(
-            Schedule.modifyDelay(({ duration }) =>
-              Effect.succeed(Duration.min(duration, CONFIRM_RETRY_MAX_DELAY)),
-            ),
-            Schedule.jittered,
-          ),
-        }),
-        Effect.as("confirmed" as const),
-        Effect.catch((error) =>
-          Effect.logWarning("Bottega Connect did not confirm the switch to this computer", {
-            rejection: error.rejection,
-          }).pipe(Effect.as("refused" as const)),
-        ),
-      );
+    for (let attempt = 0; attempt <= CONFIRM_RETRIES; attempt += 1) {
+      if (attempt > 0) {
+        yield* Effect.sleep(
+          Duration.min(Duration.seconds(2 ** Math.min(attempt - 1, 5)), CONFIRM_RETRY_MAX_DELAY),
+        );
+        // What was true before the first request may have ended during the wait. A computer
+        // that cannot be reached any more must not turn the other one off.
+        if (!(yield* isCurrent(link))) return "superseded" as const;
+        if (!(yield* connectorReady)) return "stopped" as const;
+      }
+      // The same request id every time: a confirmation whose answer was lost succeeds again.
+      const answer = yield* deps
+        .confirm({
+          url: `${link.relayUrl}/v1/environments/${encodeURIComponent(environmentId)}/remote-control-swap`,
+          token: link.credential,
+          payload: { cloudUserId: link.cloudUserId, requestId: link.requestId },
+        })
+        .pipe(Effect.result);
+      if (answer._tag === "Success") return "confirmed" as const;
+      if (!isRelayUnavailable(answer.failure)) {
+        yield* Effect.logWarning("Bottega Connect did not confirm the switch to this computer", {
+          rejection: answer.failure.rejection,
+        });
+        return "refused" as const;
+      }
+    }
+    return "refused" as const;
   });
 
-  const run = Effect.fnUntraced(function* (requestId: string) {
-    const registered = yield* awaitRegistered(requestId);
-    const outcome =
-      registered === "registered"
-        ? yield* confirmWithRelay(requestId)
-        : registered === "timed-out"
-          ? ("refused" as const)
-          : ("superseded" as const);
-    yield* forget(requestId);
+  const forget = (link: PendingLink) =>
+    deps.endpointRuntime.withLinkStateLock(
+      Effect.gen(function* () {
+        if ((yield* readSecret(CLOUD_REMOTE_CONTROL_SWAP_SECRET)) === link.requestId) {
+          yield* secrets.remove(CLOUD_REMOTE_CONTROL_SWAP_SECRET);
+        }
+      }),
+    );
+
+  const run = Effect.fnUntraced(function* (link: PendingLink) {
+    const reachable = yield* awaitReachable(link);
+    const outcome = reachable === "reachable" ? yield* confirmWithRelay(link) : reachable;
+    // A newer link owns the stored id now.
+    if (outcome === "superseded") return;
+    yield* forget(link);
     if (outcome === "confirmed") {
       yield* Effect.logInfo("Bottega Connect switched remote control to this computer");
     }
     // The relay has withdrawn this computer, or will: its answer to the state check says
-    // which, and a "remote control off" answer turns the computer off here.
-    if (outcome === "refused") yield* deps.checkState;
+    // which, and a "remote control off" answer turns the computer off here. A computer that
+    // stopped because its tunnel dropped leaves the swap to expire or to be cancelled.
+    if (outcome === "refused" || outcome === "expired") yield* deps.checkState;
   });
 
-  const start = (requestId: string) =>
-    run(requestId).pipe(
+  const start = (link: PendingLink) =>
+    run(link).pipe(
       Effect.catchCause((cause) =>
         Cause.hasInterrupts(cause)
           ? Effect.interrupt
@@ -150,35 +201,32 @@ export const makeRemoteControlSwapConfirmation = Effect.fnUntraced(function* <Ch
       ),
       Effect.forkIn(deps.scope),
       Effect.map((fiber) => {
-        running = fiber;
+        running = { link, fiber };
       }),
     );
 
-  const stop = Effect.suspend(() => {
-    const fiber = running;
+  /**
+   * Starts the confirmation of the stored swap, for the link it was stored with, and stops
+   * the one of any other link. Called after each link change and once when the server starts,
+   * so a server that restarted between the link and the confirmation finishes the swap.
+   */
+  const resume = Effect.gen(function* () {
+    const stored = yield* readPendingLink;
+    const current = running;
+    if (current !== null && sameLink(current.link, stored)) return;
     running = null;
-    return fiber === null ? Effect.void : Fiber.interrupt(fiber);
-  });
-
-  // A server that restarted between the link and the confirmation finishes the swap.
-  const stored = yield* readSecret(CLOUD_REMOTE_CONTROL_SWAP_SECRET).pipe(
-    Effect.orElseSucceed(() => null),
+    if (current !== null) yield* Fiber.interrupt(current.fiber);
+    if (stored !== null) yield* start(stored);
+  }).pipe(
+    // Without a confirmation the relay withdraws this computer when the swap expires.
+    Effect.catch((error) =>
+      Effect.logWarning("Could not start the switch of remote control to this computer", {
+        errorTag: error._tag,
+      }),
+    ),
   );
-  if (stored !== null) yield* start(stored);
 
-  return {
-    /**
-     * Called with what each applied relay configuration says: the swap it belongs to, or
-     * nothing. A configuration without a swap ends the wait for an earlier one.
-     */
-    track: Effect.fnUntraced(function* (requestId: string | undefined) {
-      yield* stop;
-      if (requestId === undefined) {
-        yield* secrets.remove(CLOUD_REMOTE_CONTROL_SWAP_SECRET);
-        return;
-      }
-      yield* secrets.set(CLOUD_REMOTE_CONTROL_SWAP_SECRET, stringToBytes(requestId));
-      yield* start(requestId);
-    }),
-  };
+  yield* resume;
+
+  return { resume };
 });

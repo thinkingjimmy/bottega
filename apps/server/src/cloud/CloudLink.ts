@@ -45,7 +45,10 @@ import {
   makeRemoteControlStateCheck,
 } from "../bottega/remoteControl.ts";
 // bottega: A link that switches remote control to this computer is confirmed with the relay.
-import { makeRemoteControlSwapConfirmation } from "../bottega/remoteControlSwap.ts";
+import {
+  makeRemoteControlSwapConfirmation,
+  storeRemoteControlSwap,
+} from "../bottega/remoteControlSwap.ts";
 import { isSecureRelayUrl, normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -867,6 +870,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       if (endpointRuntimeJson !== null) {
         yield* secrets.set(CLOUD_ENDPOINT_RUNTIME_CONFIG, stringToBytes(endpointRuntimeJson));
       }
+      // bottega: The swap this link belongs to is stored, or an earlier link's is cleared,
+      // with the link and before its completion marker.
+      yield* storeRemoteControlSwap(secrets, payload.remoteControlSwapId);
       // The linked user goes last: it marks a complete link that startup can recover. After a
       // partial write the machine stays unlinked, recovery skips it, and `--for` can ask again.
       yield* secrets.set(CLOUD_LINKED_USER_ID, stringToBytes(payload.cloudUserId));
@@ -1344,13 +1350,14 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     return status !== null;
   });
 
-  // bottega: The swap a link belongs to is confirmed once the tunnel connection is registered;
-  // a refused confirmation converges through the state check (bottega/remoteControlSwap.ts).
+  // bottega: The swap a link belongs to is confirmed once this computer answers through its
+  // tunnel; a refused confirmation converges through the state check (bottega/remoteControlSwap.ts).
   const remoteControlSwap = yield* makeRemoteControlSwapConfirmation({
     secrets,
     endpointRuntime,
     scope: serviceScope,
     environmentId: environment.getEnvironmentId,
+    checkReachability: reachability.check,
     confirm: (request) => relayClientRequest({ ...request, schema: RelayOkResponse }),
     checkState: Effect.suspend(() => syncRemoteControl()),
   });
@@ -1358,8 +1365,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
   const applyRelayConfig = Effect.fn("environment.cloud.relayConfig")(
     function* (payload: RelayEnvironmentConfigRequest) {
       const result = yield* applyCloudRelayConfig(payload, { replaceRevokedLink: true });
-      // bottega: Remembered with the link, so a restart before the confirmation keeps it.
-      yield* remoteControlSwap.track(payload.remoteControlSwapId);
+      // bottega: The confirmation of the swap this link stored starts, bound to this link.
+      yield* remoteControlSwap.resume;
       if (payload.endpointRuntime?.providerKind === "cloudflare_tunnel") {
         const address = httpServer.address;
         if (typeof address === "string" || !("port" in address)) {
@@ -1566,8 +1573,10 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
               secrets.remove(PUBLISH_AGENT_ACTIVITY_SECRET),
               secrets.remove(HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET),
               secrets.remove(CLOUD_LINK_REVOKED),
+              // bottega: A swap that waits for its confirmation ends with the link.
+              storeRemoteControlSwap(secrets, undefined),
             ],
-            { concurrency: 10 },
+            { concurrency: 11 },
           );
           yield* setCliDesiredCloudLink(false).pipe(withSecrets);
           // bottega: Unlinking ends Connect access the same way a remote control turn-off does.

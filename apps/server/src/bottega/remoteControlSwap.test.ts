@@ -1,10 +1,11 @@
 /**
- * [INPUT]: makeRemoteControlSwapConfirmation with an in-memory secret store, a connector that reports a connection, and a relay whose answers the test decides.
- * [OUTPUT]: Tests for the confirmation's retry: a lost answer is asked for again with the same request id, and a refusal is not.
- * [POS]: Proves the host-side half of "switch to this computer" keeps one request id across retries. CloudLink.lifecycle.test.ts covers the path through the link service.
+ * [INPUT]: makeRemoteControlSwapConfirmation with an in-memory secret store, a connector and a reachability check the test decides, and a relay whose answers the test decides.
+ * [OUTPUT]: Tests for what the confirmation waits for and what ends it: the public address must answer, a lost answer is asked for again with the same request id while the tunnel stays connected, and a newer link takes the confirmation over.
+ * [POS]: Proves the host-side half of "switch to this computer" never confirms for a computer that cannot be reached or for a link that is no longer the stored one. remoteControlSwap.lifecycle.testkit.ts covers the path through the link service.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentConnectReachability } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -25,6 +26,7 @@ import {
 } from "./remoteControlSwap.ts";
 
 const SWAP_ID = "rcs_0123456789abcdefghij";
+const encode = (value: string) => new TextEncoder().encode(value);
 
 /** A linked computer with its tunnel configured and a swap that waits for its confirmation. */
 const makeSecrets = () => {
@@ -35,7 +37,7 @@ const makeSecrets = () => {
       [CLOUD_LINKED_USER_ID, "user-123"],
       [RELAY_ENVIRONMENT_CREDENTIAL_SECRET, "environment-credential"],
       [CLOUD_REMOTE_CONTROL_SWAP_SECRET, SWAP_ID],
-    ].map(([name, value]) => [name!, new TextEncoder().encode(value)] as const),
+    ].map(([name, value]) => [name!, encode(value!)] as const),
   );
   const store: ServerSecretStore.ServerSecretStore["Service"] = {
     get: (name) => Effect.sync(() => Option.fromNullishOr(values.get(name))),
@@ -52,32 +54,53 @@ const unavailable = new RelayRequestError({
   rejection: "unavailable",
   description: "The relay did not respond in time.",
 });
-const rejected = new RelayRequestError({
-  rejection: "rejected",
-  description: "The remote control swap is no longer valid.",
-});
+
+const reachable: EnvironmentConnectReachability = {
+  status: "reachable",
+  checkedAt: "2026-08-25T12:00:00.000Z",
+  readyConnections: 1,
+  protocol: "quic",
+};
+const unreachable: EnvironmentConnectReachability = {
+  status: "unreachable",
+  checkedAt: "2026-08-25T12:00:00.000Z",
+  cause: "origin_unreachable",
+  reason: "The tunnel is up, but it cannot reach the Bottega server on this machine.",
+  hint: null,
+  fix: "Restart Bottega.",
+};
 
 /** Starts the confirmation of the stored swap against a relay that gives `answers` in order. */
 const confirmAgainst = Effect.fnUntraced(function* (
   answers: ReadonlyArray<RelayRequestError | "ok">,
 ) {
   const { store, values } = makeSecrets();
+  const world: { connections: number; reachability: EnvironmentConnectReachability } = {
+    connections: 1,
+    reachability: reachable,
+  };
   const asked = answers.map(() => Deferred.makeUnsafe<void>());
   const stateChecked = Deferred.makeUnsafe<void>();
   const confirmations: Array<unknown> = [];
-  yield* makeRemoteControlSwapConfirmation({
+  let reachabilityChecks = 0;
+  const swap = yield* makeRemoteControlSwapConfirmation({
     secrets: store,
     endpointRuntime: {
-      inspectConnector: Effect.succeed({
+      inspectConnector: Effect.sync(() => ({
         pid: 123,
-        readyConnections: 1,
+        readyConnections: world.connections,
         hostname: null,
         origin: null,
         protocol: "quic",
-      }),
+      })),
+      withLinkStateLock: (effect) => effect,
     },
     scope: yield* Effect.scope,
     environmentId: Effect.succeed("env_123"),
+    checkReachability: Effect.sync(() => {
+      reachabilityChecks += 1;
+      return world.reachability;
+    }),
     confirm: (request) =>
       Effect.suspend(() => {
         const attempt = confirmations.push(request);
@@ -88,7 +111,15 @@ const confirmAgainst = Effect.fnUntraced(function* (
       }),
     checkState: Deferred.succeed(stateChecked, undefined),
   });
-  return { values, asked, stateChecked, confirmations };
+  return {
+    swap,
+    world,
+    values,
+    asked,
+    stateChecked,
+    confirmations,
+    reachabilityChecks: () => reachabilityChecks,
+  };
 });
 
 const confirmation = {
@@ -99,29 +130,94 @@ const confirmation = {
 
 it.effect("a lost answer is asked for again with the same request id", () =>
   Effect.gen(function* () {
-    const swap = yield* confirmAgainst([unavailable, unavailable, "ok"]);
+    const test = yield* confirmAgainst([unavailable, unavailable, "ok"]);
 
-    // Each wait is jittered around one and then two seconds.
-    yield* Deferred.await(swap.asked[0]!);
+    yield* Deferred.await(test.asked[0]!);
+    yield* TestClock.adjust("1 second");
+    yield* Deferred.await(test.asked[1]!);
     yield* TestClock.adjust("2 seconds");
-    yield* Deferred.await(swap.asked[1]!);
-    yield* TestClock.adjust("3 seconds");
-    yield* Deferred.await(swap.asked[2]!);
+    yield* Deferred.await(test.asked[2]!);
 
-    expect(swap.confirmations).toEqual([confirmation, confirmation, confirmation]);
+    expect(test.confirmations).toEqual([confirmation, confirmation, confirmation]);
     // Confirmed: the id is forgotten, the tunnel stays, and nobody asks for the state.
-    expect(swap.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
-    expect(swap.values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
-    expect(yield* Deferred.isDone(swap.stateChecked)).toBe(false);
+    expect(test.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+    expect(test.values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+    expect(yield* Deferred.isDone(test.stateChecked)).toBe(false);
   }).pipe(Effect.scoped),
 );
 
-it.effect("a refusal is not asked again: the computer asks for its state instead", () =>
+it.effect("a tunnel that drops while the answer is lost ends the confirmation", () =>
   Effect.gen(function* () {
-    const swap = yield* confirmAgainst([rejected]);
+    const test = yield* confirmAgainst([unavailable, "ok"]);
 
-    yield* Deferred.await(swap.stateChecked);
-    expect(swap.confirmations).toEqual([confirmation]);
-    expect(swap.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+    yield* Deferred.await(test.asked[0]!);
+    // The other computer must stay on: this one cannot be reached any more.
+    test.world.connections = 0;
+    yield* TestClock.adjust("1 second");
+    test.world.connections = 1;
+    yield* TestClock.adjust("15 minutes");
+
+    expect(test.confirmations).toEqual([confirmation]);
+    expect(test.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+    expect(test.values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+    expect(yield* Deferred.isDone(test.stateChecked)).toBe(false);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("nothing is confirmed until the public address answers through the tunnel", () =>
+  Effect.gen(function* () {
+    const test = yield* confirmAgainst(["ok"]);
+    // The connector has a connection, but a request to the address does not reach the server.
+    test.world.reachability = unreachable;
+    yield* TestClock.adjust("30 seconds");
+    expect(test.reachabilityChecks()).toBeGreaterThan(1);
+    expect(test.confirmations).toEqual([]);
+    expect(test.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(true);
+
+    test.world.reachability = reachable;
+    yield* TestClock.adjust("3 seconds");
+    yield* Deferred.await(test.asked[0]!);
+    expect(test.confirmations).toEqual([confirmation]);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("a newer link takes the confirmation over, with its own credential", () =>
+  Effect.gen(function* () {
+    const test = yield* confirmAgainst([unavailable, "ok"]);
+    yield* Deferred.await(test.asked[0]!);
+
+    // Another link is installed while the first confirmation waits for its next try.
+    const newer = "rcs_abcdefghij0123456789";
+    test.values.set(RELAY_ENVIRONMENT_CREDENTIAL_SECRET, encode("newer-credential"));
+    test.values.set(CLOUD_REMOTE_CONTROL_SWAP_SECRET, encode(newer));
+    yield* test.swap.resume;
+    yield* Deferred.await(test.asked[1]!);
+    yield* TestClock.adjust("1 minute");
+
+    // The first link's id is never sent again, and the newer id goes with the newer credential.
+    expect(test.confirmations).toEqual([
+      confirmation,
+      {
+        ...confirmation,
+        token: "newer-credential",
+        payload: { cloudUserId: "user-123", requestId: newer },
+      },
+    ]);
+    expect(test.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("a swap whose link is gone is dropped without a confirmation", () =>
+  Effect.gen(function* () {
+    const test = yield* confirmAgainst([unavailable, "ok"]);
+    yield* Deferred.await(test.asked[0]!);
+
+    // Remote control goes off here while the confirmation waits for its next try.
+    test.values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+    yield* TestClock.adjust("1 minute");
+
+    expect(test.confirmations).toEqual([confirmation]);
+    expect(test.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+    expect(yield* Deferred.isDone(test.stateChecked)).toBe(false);
   }).pipe(Effect.scoped),
 );
