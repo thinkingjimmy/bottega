@@ -13,15 +13,11 @@ export function scoreSlashSkillQuery(skill: ServerProviderSkill, query: string):
         ? normalizedQuery.slice("skill:".length)
         : normalizedQuery;
   if (!skillQuery) return 0;
-  return scoreSkillReferenceQuery(skill, skillQuery, false);
+  return scoreSkillReferenceQuery(skill, skillQuery);
 }
 
-// bottega: Both suggestion menus rank names before descriptions. Only references allow fuzzy names.
-export function scoreSkillReferenceQuery(
-  skill: ServerProviderSkill,
-  query: string,
-  fuzzyNames = true,
-): number | null {
+// bottega: Both suggestion menus rank names before descriptions with fuzzy name matching.
+export function scoreSkillReferenceQuery(skill: ServerProviderSkill, query: string): number | null {
   const normalizedQuery = providerSkillSearchText(query);
   const scores = [
     scoreQueryMatch({
@@ -31,7 +27,7 @@ export function scoreSkillReferenceQuery(
       prefixBase: 2,
       boundaryBase: 4,
       includesBase: 6,
-      ...(fuzzyNames ? { fuzzyBase: 100 } : {}),
+      fuzzyBase: 100,
       boundaryMarkers: ["-", "_", "/"],
     }),
     scoreQueryMatch({
@@ -41,7 +37,7 @@ export function scoreSkillReferenceQuery(
       prefixBase: 3,
       boundaryBase: 5,
       includesBase: 7,
-      ...(fuzzyNames ? { fuzzyBase: 110 } : {}),
+      fuzzyBase: 110,
     }),
     scoreQueryMatch({
       value: providerSkillSearchText(skill.shortDescription),
