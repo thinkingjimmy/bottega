@@ -2,6 +2,8 @@ import type { ClerkProviderProps } from "@clerk/react";
 
 // Scoped to auth flows: UserProfile reuses formButtonPrimary for destructive confirmations.
 const authFlowElements = {
+  // bottega: Center desktop sign-in while keeping the top reachable in short windows.
+  modalContent: "sm:my-4 sm:self-center-safe",
   formButtonPrimary:
     "border-primary bg-primary bg-none text-primary-foreground shadow-xs shadow-primary/24 hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
 };
