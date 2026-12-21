@@ -1190,6 +1190,7 @@
   "172369da3b8a662e": "Inte länkad än",
   "172bd168010e1783": "Ingen talmodell matchar.",
   "172c38e93cdcebc6": "Stänger...",
+  "1730e3c7a7836c63": "Kontrollen av om den här datorn slår på fjärrstyrningen tog för lång tid.",
   "173bb3a942561a0e": "Ny session",
   "173f81f84a03e759": "Logga in med Bottega",
   "173fdc5b4643db9d": "Inte installerad på den här datorn.",
@@ -5265,6 +5266,7 @@
   "6121a350c9f27859": "Återanslut för att merga.",
   "612d4933262f05d8": "Öppnar tråden. Svep åt vänster för att markera som klar.",
   "613383a88d730855": "Länka flera miljöer",
+  "613390b4d97d353a": "Det gick inte att kontrollera om den här datorn slår på fjärrstyrningen.",
   "614b0a0f5533606c": "Kommentaren skulle göra meddelandet för långt för att skickas. Korta ned kommentaren eller utkastet.",
   "614cb7779d6932a5": "Inga projekt tillgängliga",
   "615176df27d7c853": [
@@ -6305,6 +6307,7 @@
   "728880184d08afe6": [["speed"], "×"],
   "7299e21472c048ce": "Inga matchande projekt",
   "729aee320c60dae6": "Dölj alla",
+  "729db21e6e46d315": "Det gick inte att kontrollera om den här datorn slår på fjärrstyrningen:",
   "72c1b10a02a4137e": "Ansluter till webbläsaren...",
   "72dea87608e4858d": ["Uppdatera till ", ["version"]],
   "72eea7fa7943b0d7": "Den här anslutningen kan inte svara på godkännanden.",
@@ -11088,6 +11091,7 @@
   "bffbde386696893e": "Kunde inte spara beskrivningen",
   "c0012a8eed24d513": ["Autentiserad som ", ["account"]],
   "c00323370f90cbca": ["Tillgänglig. ", ["hint"]],
+  "c0099ed3c14dc372": "En annan dator på det här kontot slog på fjärrstyrningen först.",
   "c00fece8b9e39d92": "Läser in tidigare aktivitet…",
   "c014d27805c34e8e": ["tilldelade ", ["person"]],
   "c04f14e1b85eb47f": [

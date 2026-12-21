@@ -31,6 +31,8 @@ import * as MobileRegistrations from "./agentActivity/MobileRegistrations.ts";
 import * as CloudMintSigner from "./auth/CloudMintSigner.ts";
 import * as DpopProofs from "./auth/DpopProofs.ts";
 import * as RelayTokens from "./auth/RelayTokens.ts";
+// bottega: only the first computer of an account turns remote control on at sign-in.
+import * as RemoteControlReservations from "./bottega/remoteControlReservations.ts";
 import * as RelayDb from "./db.ts";
 import * as CloudflareApiPause from "./environments/CloudflareApiPause.ts";
 import * as EnvironmentConnector from "./environments/EnvironmentConnector.ts";
@@ -130,6 +132,8 @@ export const layerRelayRuntime = Layer.empty.pipe(
       EnvironmentLinks.layer,
       ManagedEndpointAllocations.layer,
       ManagedTunnelLimits.layer,
+      // bottega: the linker and the client API read remote control reservations.
+      RemoteControlReservations.layer,
     ),
   ),
   Layer.provideMerge(Layer.mergeAll(LiveActivities.layer, T3ChatAccounts.layer)),
@@ -186,6 +190,10 @@ export const runRelayCronPrune = Effect.partition(
     Devices.Devices.use((devices) => devices.pruneTokenless),
     EnvironmentLinks.EnvironmentLinks.use((links) => links.pruneRevoked),
     EnvironmentCredentials.EnvironmentCredentials.use((credentials) => credentials.pruneRevoked),
+    // bottega: reservations nobody used or released.
+    RemoteControlReservations.RemoteControlReservations.use(
+      (reservations) => reservations.pruneExpired,
+    ),
   ],
   (cleanup) => Unify.unify(cleanup),
   { concurrency: "unbounded" },

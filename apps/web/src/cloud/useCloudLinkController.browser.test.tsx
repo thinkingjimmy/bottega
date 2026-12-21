@@ -25,6 +25,8 @@ const testState = vi.hoisted(() => ({
   relayProviderKind: null as RelayManagedEndpointProviderKind | null,
   getToken: vi.fn<() => Promise<string | null>>(),
   link: vi.fn(),
+  // bottega: the link a computer makes when it joins the account at sign-in.
+  signInLink: vi.fn(),
   unlink: vi.fn(),
   preferences: vi.fn(),
   refreshDiscovery: vi.fn(),
@@ -77,6 +79,8 @@ vi.mock(import("../state/use-atom-command"), async (original) => ({
 vi.mock(import("./linkEnvironmentAtoms"), async (original) => ({
   ...(await original()),
   linkEnvironment: testState.link as never,
+  // bottega: the sign-in link's command.
+  linkEnvironmentAtSignIn: testState.signInLink as never,
   unlinkEnvironment: testState.unlink as never,
   updateEnvironmentPreferences: testState.preferences as never,
 }));
@@ -131,11 +135,15 @@ async function mountController() {
   return Object.assign(screen, {
     // Object.assign would copy a getter's value once, so read the latest render through a function.
     controller: () => controller,
-    async reconcile(desired: CloudLinkDesiredState) {
+    // bottega: `options` carries the sign-in callback.
+    async reconcile(
+      desired: CloudLinkDesiredState,
+      options?: Parameters<Controller["reconcileCloudState"]>[1],
+    ) {
       let succeeded = false;
       await act(async () => {
         if (controller === null) throw new Error("Controller is not mounted.");
-        succeeded = await controller.reconcileCloudState(desired);
+        succeeded = await controller.reconcileCloudState(desired, options);
       });
       return succeeded;
     },
@@ -156,6 +164,7 @@ function setup() {
   testState.getToken.mockReset().mockResolvedValue("clerk-token");
   for (const command of [
     testState.link,
+    testState.signInLink,
     testState.unlink,
     testState.preferences,
     testState.refreshDiscovery,
@@ -230,4 +239,36 @@ describe("useCloudLinkController", () => {
     expect(screen.controller()?.operationError).toBeNull();
     expect(testState.toast).not.toHaveBeenCalled();
   });
+  // bottega: the sign-in link must not start from a link state that went stale during the
+  // token wait.
+  it.each([
+    { found: "no link", linkedMeanwhile: false, signInLinks: 1 },
+    { found: "a live link with remote control off", linkedMeanwhile: true, signInLinks: 0 },
+  ])(
+    "at sign-in, a refresh during the token wait that finds $found starts $signInLinks sign-in links",
+    async ({ linkedMeanwhile, signInLinks }) => {
+      using _setup = setup();
+      const unlinked = { ...linkedState, linked: false, managedTunnelActive: false };
+      testState.snapshot = unlinked;
+      testState.renderedSnapshot = unlinked;
+      await using screen = await mountController();
+      testState.getToken.mockImplementationOnce(async () => {
+        if (linkedMeanwhile) testState.snapshot = { ...linkedState, managedTunnelActive: false };
+        return "clerk-token";
+      });
+      const atSignIn = vi.fn();
+
+      expect(await screen.reconcile({ managedTunnel: true, publish: false }, { atSignIn })).toBe(
+        true,
+      );
+
+      // A computer that turned out to have a live link gets nothing: no reservation, no link,
+      // no preference write, and no error.
+      expect(testState.signInLink).toHaveBeenCalledTimes(signInLinks);
+      expect(testState.preferences).toHaveBeenCalledTimes(signInLinks);
+      expect(testState.link).not.toHaveBeenCalled();
+      expect(testState.unlink).not.toHaveBeenCalled();
+      expect(testState.toast).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -44,6 +44,14 @@ credential, or authorization behavior.
   before you add a span attribute or a Worker entry point.
 - [`src/persistence/schema.ts`](./src/persistence/schema.ts) defines persisted relay state. Keep
   schema and migration changes together.
+- [`src/bottega/schema.ts`](./src/bottega/schema.ts) defines Bottega's own tables and re-exports
+  the inherited schema. It is the file drizzle-kit reads (`src/db.ts`), so a Bottega table needs no
+  change to `persistence/schema.ts`. Generate its migration with
+  `drizzle-kit generate --dialect postgresql --schema ./src/bottega/schema.ts --out ./migrations/postgres --name bottega_<name>`.
+  A Bottega migration and an upstream one that touch different tables may both follow the same
+  earlier migration. A deploy refuses a migration that sorts before one the database already
+  applied: when an upstream sync brings a migration with an earlier timestamp than the newest
+  Bottega one, rename its directory to sort last.
 
 Shared request and response schemas live in
 [`packages/contracts/src/relay.ts`](../../packages/contracts/src/relay.ts). Shared client-side relay

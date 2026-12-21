@@ -1200,6 +1200,7 @@
   "172369da3b8a662e": "Ainda não vinculada",
   "172bd168010e1783": "Nenhum modelo de voz corresponde.",
   "172c38e93cdcebc6": "Dispensando...",
+  "1730e3c7a7836c63": "A verificação de se este computador ativa o controle remoto expirou.",
   "173bb3a942561a0e": "Nova sessão",
   "173f81f84a03e759": "Entrar com o Bottega",
   "173fdc5b4643db9d": "Não instalado nesta máquina.",
@@ -5304,6 +5305,7 @@
   "6121a350c9f27859": "Reconecte para mesclar.",
   "612d4933262f05d8": "Abre a thread. Deslize para a esquerda para concluir.",
   "613383a88d730855": "Vincular vários ambientes",
+  "613390b4d97d353a": "Não foi possível verificar se este computador ativa o controle remoto.",
   "614b0a0f5533606c": "Este comentário deixa a mensagem longa demais para enviar. Encurte o comentário ou o rascunho.",
   "614cb7779d6932a5": "Nenhum projeto disponível",
   "615176df27d7c853": [
@@ -6349,6 +6351,7 @@
   "728880184d08afe6": [["speed"], "×"],
   "7299e21472c048ce": "Nenhum projeto correspondente",
   "729aee320c60dae6": "Ocultar todas",
+  "729db21e6e46d315": "Não foi possível verificar se este computador ativa o controle remoto:",
   "72c1b10a02a4137e": "Conectando ao navegador...",
   "72dea87608e4858d": ["Atualizar para ", ["version"]],
   "72eea7fa7943b0d7": "Esta conexão não pode responder a aprovações.",
@@ -11161,6 +11164,7 @@
   "bffbde386696893e": "Não foi possível salvar a descrição",
   "c0012a8eed24d513": ["Autenticado como ", ["account"]],
   "c00323370f90cbca": ["Disponível. ", ["hint"]],
+  "c0099ed3c14dc372": "Outro computador desta conta ativou o controle remoto primeiro.",
   "c00fece8b9e39d92": "Carregando atividade anterior…",
   "c014d27805c34e8e": ["atribuiu a ", ["person"]],
   "c04f14e1b85eb47f": [

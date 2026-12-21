@@ -20,6 +20,8 @@ import * as SqlError from "effect/sql/SqlError";
 import * as DpopProofs from "../auth/DpopProofs.ts";
 import * as RelayTokens from "../auth/RelayTokens.ts";
 import * as RelayDb from "../db.ts";
+// bottega: a sign-in link turns remote control on only with a valid reservation.
+import * as RemoteControlReservations from "../bottega/remoteControlReservations.ts";
 import * as EnvironmentCredentials from "./EnvironmentCredentials.ts";
 import * as EnvironmentLinks from "./EnvironmentLinks.ts";
 import * as ManagedEndpointProvider from "./ManagedEndpointProvider.ts";
@@ -74,7 +76,10 @@ export type EnvironmentLinkError =
   | EnvironmentLinks.EnvironmentLinkLookupPersistenceError
   | ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed
   | EnvironmentCredentials.EnvironmentCredentialCreatePersistenceError
-  | ManagedEndpointProvider.ManagedEndpointProviderError;
+  | ManagedEndpointProvider.ManagedEndpointProviderError
+  // bottega: the refusal and the storage failure of a sign-in link's reservation.
+  | RemoteControlReservations.RemoteControlReservationInvalid
+  | RemoteControlReservations.RemoteControlReservationPersistenceError;
 
 export class EnvironmentLinker extends Context.Service<
   EnvironmentLinker,
@@ -150,6 +155,8 @@ const make = Effect.gen(function* () {
   const relayTokens = yield* RelayTokens.RelayTokens;
   const config = yield* RelayConfiguration.RelayConfiguration;
   const signature = yield* Signature.Signature;
+  // bottega: the reservation check of a sign-in link.
+  const reservations = yield* RemoteControlReservations.RemoteControlReservations;
 
   return EnvironmentLinker.of({
     link: Effect.fn("relay.environment_linker.link")(function* (input) {
@@ -308,6 +315,13 @@ const make = Effect.gen(function* () {
           stage: "validate_existing_link",
         });
       }
+      // bottega: a link that names a reservation is refused here, before anything is torn down
+      // or provisioned, when the account's place is taken; the commit checks once more.
+      const reservationClaim = yield* reservations.checkLink({
+        userId: input.userId,
+        environmentId: verified.environmentId,
+        request: input.request,
+      });
       // An unlink whose teardown failed leaves its tunnel behind, and provisioning would reuse it by
       // name. Finish the teardown before any new link, publish-only too: once that link is active
       // it could turn tunnels on and inherit the old one. Forced, because a host whose link was
@@ -371,6 +385,10 @@ const make = Effect.gen(function* () {
                 environmentPublicKey: verified.environmentPublicKey,
               }),
             ),
+            // bottega: the reservation's second check runs first in this transaction, under the
+            // account lock; a link that lost its place rolls back, and one that kept it deletes
+            // its reservation in the same commit.
+            (writeLink) => Effect.andThen(reservations.commitLink(reservationClaim), writeLink),
           ),
         )
         .pipe(
@@ -382,6 +400,15 @@ const make = Effect.gen(function* () {
                   cause,
                 })
               : cause,
+          ),
+          // bottega: a link refused at commit gives back the tunnel this attempt made, and only
+          // as its own provisioning left it.
+          Effect.tapError((error) =>
+            RemoteControlReservations.withdrawRefusedLinkTunnel(managedEndpointProvider, {
+              error,
+              provisioned,
+              linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
+            }),
           ),
         );
       return {
