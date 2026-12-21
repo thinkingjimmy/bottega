@@ -26,33 +26,44 @@ import { ListRowSeparator } from "../settings/ListRowSeparator";
 import {
   createConnectPlanReader,
   resolveTrialEnding,
-  type ConnectPlanReading,
+  type ConnectPlan,
 } from "./connectTrialNotice.logic";
 
-const connectPlanReadingAtom = Atom.make<ConnectPlanReading | null>(null).pipe(
+const NO_PLANS: ReadonlyMap<string, ConnectPlan> = new Map();
+
+/** The latest answer for each account that was read. */
+const connectPlansAtom = Atom.make(NO_PLANS).pipe(
   Atom.keepAlive,
-  Atom.withLabel("mobile:connect-plan-reading"),
+  Atom.withLabel("mobile:connect-plans"),
 );
 
 const readConnectPlan = createConnectPlanReader({
   accountId: () => appAtomRegistry.get(managedRelaySessionAtom)?.accountId ?? null,
-  readPlan: () =>
+  readPlan: (accountId) =>
     Runtime.runtime.runPromise(
       Effect.gen(function* () {
         const session = appAtomRegistry.get(managedRelaySessionAtom);
-        const clerkToken = session === null ? null : yield* session.readClerkToken();
+        // The token is the session's: a session of another account cannot answer for this one.
+        if (session?.accountId !== accountId) return null;
+        const clerkToken = yield* session.readClerkToken();
         if (!clerkToken) return null;
         const relay = yield* ManagedRelay.ManagedRelayClient;
         return yield* relay.getPlan({ clerkToken });
       }),
     ),
-  publish: (reading) => appAtomRegistry.set(connectPlanReadingAtom, reading),
+  publish: (accountId, plan) => {
+    const plans = new Map(appAtomRegistry.get(connectPlansAtom));
+    if (plan === null) plans.delete(accountId);
+    else plans.set(accountId, plan);
+    appAtomRegistry.set(connectPlansAtom, plans);
+  },
+  forgetAll: () => appAtomRegistry.set(connectPlansAtom, NO_PLANS),
 });
 
 export function MobileConnectTrialNotice() {
   const gt = useGT();
   const accountId = useAtomValue(managedRelaySessionAtom)?.accountId ?? null;
-  const reading = useAtomValue(connectPlanReadingAtom);
+  const plans = useAtomValue(connectPlansAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const now = useNowMinuteMs();
@@ -69,9 +80,8 @@ export function MobileConnectTrialNotice() {
   // account that dismissed it.
   if (!AsyncResult.isSuccess(preferences) || accountId === null) return null;
   const ending = resolveTrialEnding({
-    reading,
-    accountId,
-    dismissedAccountIds: preferences.value.dismissedConnectTrialNoticeAccounts ?? [],
+    plan: plans.get(accountId) ?? null,
+    dismissed: (preferences.value.dismissedConnectTrialNoticeAccounts ?? []).includes(accountId),
     now,
   });
   if (ending === null) return null;

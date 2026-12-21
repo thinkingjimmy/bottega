@@ -35,6 +35,8 @@ import { isMicrophoneKind, type MicrophoneEntry } from "../lib/microphonePriorit
 import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../lib/mobileTheme";
 // bottega: Persist customizable thread list swipe actions.
 import { ThreadSwipePreferences } from "../features/apps/settings/threadSwipeActions.logic";
+// bottega: Read the saved dismissals of the Connect screen's trial line.
+import { parseDismissedTrialNoticeAccounts } from "../features/apps/connect/connectTrialNotice.logic";
 import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
@@ -294,6 +296,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     usageLimitsShowUsed?: boolean;
     mathRenderingEnabled?: boolean;
     connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
+    // bottega: The Connect screen's line about the trial's end stays dismissed for its account.
     dismissedConnectTrialNoticeAccounts?: ReadonlyArray<string>;
     // bottega: First-environment setup survives a restart.
     firstEnvironmentPending?: boolean;
@@ -439,11 +442,11 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     );
   }
   // bottega: A dismissed line about the trial's end stays dismissed for its account.
-  if (Array.isArray(parsed.dismissedConnectTrialNoticeAccounts)) {
-    preferences.dismissedConnectTrialNoticeAccounts =
-      parsed.dismissedConnectTrialNoticeAccounts.filter(
-        (account): account is string => typeof account === "string",
-      );
+  const dismissedTrialNotice = parseDismissedTrialNoticeAccounts(
+    parsed.dismissedConnectTrialNoticeAccounts,
+  );
+  if (dismissedTrialNotice !== undefined) {
+    preferences.dismissedConnectTrialNoticeAccounts = dismissedTrialNotice;
   }
   // bottega: Restore the sidebar layout together with its collapsed folders.
   if (typeof parsed.boringSidebarEnabled === "boolean") {
