@@ -178,6 +178,7 @@
   "014f348c5f38b427": "Importer",
   "014fa4b777e09303": "En attente",
   "015a485547489ae6": "Pas encore de messages",
+  "01618595632ffaad": "L’ouverture de la page a expiré.",
   "016a8894ec3445da": "Dissocier les fils",
   "01717a8c21b9b8f8": [
     "Cette action va pousser les commits locaux sur « ",
@@ -511,6 +512,7 @@
   ],
   "0521b5748d7f17ca": "Demander des modifications",
   "05222a2449fdb67e": "Valeurs des cellules uniquement. Les graphiques, les images et la mise en forme ne sont pas affichés.",
+  "052301d1345b0087": "Votre forfait est terminé. Le contrôle à distance ne peut pas être activé.",
   "05274816cd0b8669": "Exécuter uniquement le backend WSL ?",
   "0529864c1b04faee": "Commandes de pliage Android",
   "05327c6d878240e2": "Ce jeton d’appairage à usage unique a déjà été envoyé. Demandez un nouveau lien d’appairage.",
@@ -1800,6 +1802,7 @@
   "1374044e6d7d4c5a": "Vous n’êtes encore connecté à aucun serveur.",
   "1376d0133ea47960": "Guides de revue",
   "1381f649a54865d2": "Nom",
+  "1387e972e0f18bf0": "Impossible de vérifier votre paiement.",
   "138b1600461284c3": "Résumé",
   "139ae8a183eb311f": "Le plus courant",
   "139d0f8f88f38576": "Échec de la connexion",
@@ -3013,6 +3016,7 @@
   ],
   "1f3c5326013a2ef9": "Heures",
   "1f404c456e5b2a0b": "Profil vierge",
+  "1f45af9042672b0d": "Impossible de lire votre forfait.",
   "1f4893a50a931882": "Chemin du dossier home fantôme",
   "1f4cbbe2dbf718ea": "Connectez un environnement pour voir ses exécutions de workflow.",
   "1f4dc1494d57db1f": "Connectez-vous à Bottega Connect avant de dissocier Bottega account.",
@@ -5440,6 +5444,7 @@
     " téléchargée. Cliquez pour redémarrer et l’installer."
   ],
   "37cf0f199f9afac1": "Arrêter la surveillance",
+  "37da369eac298190": "Impossible de vérifier votre paiement :",
   "37daa78fd06e6401": ["Mettre ", ["computer"], " en ligne"],
   "37db37a785bc7fb1": "Lire et agir",
   "37e7b53aa3d58048": "a fermé ce ticket",
@@ -6475,6 +6480,7 @@
   "40493c553e13678e": "My devices",
   "4050e5eae632fe5e": ["Il n’y avait aucun cookie à importer pour ", ["environment"], "."],
   "4051af9bdf152942": "Enregistrer l’icône",
+  "4056f66b38454358": "Impossible de lire votre forfait :",
   "4066a6fa46581d96": "Les paramètres de Claude désactivent le mode Auto.",
   "40672ba298cf084b": ["Reprise de la session de ", ["provider"]],
   "4067c2b276d30df2": "Apparence par défaut du navigateur",
@@ -7326,6 +7332,7 @@
   "480646ceb98c7163": "Fermer",
   "48127190ce8060ad": "Appuyer pour basculer, maintenir pour parler",
   "481373fbd4042755": "Seule une session qui gère les accès ici peut répondre.",
+  "4817b65d996fd517": "Trop de demandes sur les forfaits. Réessayez dans une minute.",
   "4817dcff4ca87b3a": [["elapsed"], " % utilisé à ce stade"],
   "482cd6ac9b45665d": [
     ["range"],
@@ -8717,6 +8724,7 @@
       }
     ]
   ],
+  "54c272bc72f4387d": "Impossible d’ouvrir la page.",
   "54c7a415088f5c81": "Titre du fil",
   "54c8274338c255ec": "Modifier la gestion de versions",
   "54cb3102eb65bb64": "Impossible de renouveler l’URL du webhook",
@@ -9434,6 +9442,7 @@
   "5c6a6009aedbf1d0": "Tout sélectionner",
   "5c78d121fdf9e908": "Appairez à nouveau ce client avec l’autorisation d’exécuter des commandes dans le terminal.",
   "5c79467a48def53e": "ne peut pas continuer tant que sa version du workflow n’est pas de nouveau enregistrée",
+  "5c802d0f6003a635": "Impossible d’ouvrir la page :",
   "5c88b85f93e81e9e": ["Impossible de se connecter à ", ["device"]],
   "5c8950f0d328c8dd": "Solution de repli",
   "5c8b7faca2aff2b3": "Au rythme de la fenêtre",
@@ -9843,6 +9852,7 @@
   ],
   "61538f025c25d18f": "Échec de l’arrêt du travail en arrière-plan.",
   "61568abcf1b48038": "Ouvrir sur GitHub",
+  "615823ed694efeb7": "La vérification de votre paiement a expiré.",
   "615d2fdc0a93bb24": "Réveillé",
   "6160bfe9a5c803d3": "Indisponible",
   "61628abb64ba45de": [
@@ -15005,6 +15015,7 @@
   ],
   "932382623564401f": "Collez l’URL complète de la pull request ; ce fil n’a pas de dépôt auquel rattacher le numéro.",
   "93259773fdc92700": "Workflows approuvés",
+  "932d6aea729f42bd": "Les forfaits ne sont pas encore activés.",
   "932e463812a5ab62": "Identifiant de l’agent dans le registre ACP officiel, par exemple « devin ».",
   "932e49c46f8e0f81": "Polices séparées",
   "93365ba81f028fa8": "Raccourci de capture",
@@ -16993,6 +17004,7 @@
   "a7bf434e6b31c8fd": "Durée d’animation des panneaux",
   "a7bf7ffd893e5bb7": "Saisir dans le navigateur d’aperçu",
   "a7c420e54506ca34": "Gestionnaires de tickets",
+  "a7c6f9b3c43c174a": "La lecture de votre forfait a expiré.",
   "a7c968e6e1d16e87": "Les fils du groupe seront retirés de votre section des épinglés.",
   "a7cada74ffde72c4": [
     [
@@ -17625,6 +17637,7 @@
   ],
   "ad766ee78d4207ae": [["tool"], " : version ", ["version"], ". Afficher les détails"],
   "ad797bc56094cf47": "Rétablir la vue 3D",
+  "ad7ccce707c23fb4": "Cet ordinateur ne fait pas partie de votre compte.",
   "ad7ed8b0d622f0f2": "A réorienté le tour actif",
   "ad7f012e7aa29f5f": [
     "Cette connexion ne peut pas modifier les paramètres sur ",
@@ -20075,6 +20088,7 @@
   "c517732cc9303a51": "Utilisation…",
   "c5411f9b4e5753a8": "Rechercher des projets...",
   "c545435b9a68df44": "combiner dépôts correspondants environnements barre latérale",
+  "c5484bcf6e0540f0": "Tous les ordinateurs de votre forfait sont utilisés.",
   "c54cc9c75db9dc58": "N’approuvez qu’une connexion que vous venez de lancer.",
   "c5523964c6410c74": "Utilise un lissage du texte en niveaux de gris plus fin au lieu de celui de macOS par défaut.",
   "c55f7505a683844c": [

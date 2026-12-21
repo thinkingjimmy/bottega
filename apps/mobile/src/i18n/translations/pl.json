@@ -99,6 +99,7 @@
   "0138afc38349e6f1": ["Tura ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Oczekiwanie na uprawnienia tego połączenia.",
   "015efd07ad28c06c": "Niektóre środowiska wymagają aktualizacji",
+  "01618595632ffaad": "Otwieranie strony przekroczyło limit czasu.",
   "016a8894ec3445da": "Rozgrupuj wątki",
   "016cc2b3ce29791f": "Brak powiązanych projektów",
   "01717a8c21b9b8f8": [
@@ -321,6 +322,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Zażądaj zmian",
+  "052301d1345b0087": "Twój plan się zakończył. Nie można włączyć zdalnego sterowania.",
   "05244bd9b9908c5b": [["label"], ", pozostało ", ["remaining"], "%"],
   "052f42fe57914893": "Zainstaluj w organizacji",
   "053322d31afcd8d2": "Otwieranie w przeglądarce plików...",
@@ -992,6 +994,7 @@
   "136e886dfbe5951a": "Rejestrator głosu nie jest gotowy. Spróbuj ponownie.",
   "1375fbce39327151": ["↻ +", ["percent"], "% za ", ["duration"]],
   "1381f649a54865d2": "Nazwa",
+  "1387e972e0f18bf0": "Nie udało się sprawdzić płatności.",
   "138b1600461284c3": "Podsumowanie",
   "13a25e6203718ec1": [
     [
@@ -1810,6 +1813,7 @@
     ]
   ],
   "1f3c5326013a2ef9": "Godziny",
+  "1f45af9042672b0d": "Nie udało się odczytać planu.",
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflow.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
@@ -3234,6 +3238,7 @@
   "37c2334897cd002b": ["Faza ", ["number"]],
   "37c363ef09a08a15": ["usunął etykietę ", ["label"]],
   "37cf0f199f9afac1": "Przestań obserwować",
+  "37da369eac298190": "Nie udało się sprawdzić płatności:",
   "37db37a785bc7fb1": "Czytaj i działaj",
   "37e7b53aa3d58048": "zamknął to",
   "37e80263a4e725ab": "Usuń",
@@ -3835,6 +3840,7 @@
   "403fdca2e97382a8": "Pliki niedostępne",
   "40402884ad2608fd": ["Następne uruchomienie jutro o ", ["time"]],
   "4049cded13bd35e9": "Pokazuj każdy akapit lub blok kodu, gdy zostaje dokończony.",
+  "4056f66b38454358": "Nie udało się odczytać planu:",
   "405bf172f0f71621": "Odkryj etykietę konta",
   "4066a6fa46581d96": "Ustawienia Claude wyłączają tryb automatyczny.",
   "40672ba298cf084b": ["Wznawianie sesji ", ["provider"]],
@@ -4295,6 +4301,7 @@
   "47e42d183b693f86": "Zezwól raz",
   "47f91f5f7d17acdf": ["Ponowne łączenie z ", ["environment"], "..."],
   "481373fbd4042755": "Tylko sesja zarządzająca dostępem tutaj może na to odpowiedzieć.",
+  "4817b65d996fd517": "Zbyt wiele zapytań o plany. Spróbuj ponownie za minutę.",
   "482bf515e244b65c": [["cost"], " dopłaty"],
   "48340d313b1ee61e": "Przeglądaj foldery",
   "4858b862265a5ccc": "Tytuł",
@@ -4969,6 +4976,7 @@
     " łączy się przez API bez CLI. Zapisz dane uwierzytelniające poniżej, aby go włączyć."
   ],
   "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
+  "54c272bc72f4387d": "Nie udało się otworzyć strony.",
   "54c7a415088f5c81": "Tytuł wątku",
   "54c8274338c255ec": "Zmienianie kontroli wersji",
   "54dc64ded641cab5": "Użyj zgodnych wersji aplikacji i serwera, aby się połączyć.",
@@ -5342,6 +5350,7 @@
   "5c45e4a749201072": "Poproś o podłączenie środowiska",
   "5c596848e31e0797": "Zastosuj domyślne automatyczne dokańczanie",
   "5c695697e33fc35b": [["scope"], " · Zdalne sterowanie wyłączone"],
+  "5c802d0f6003a635": "Nie udało się otworzyć strony:",
   "5c8950f0d328c8dd": "Zrobił zamiast tego",
   "5c8bb123352e3c35": "Wczytywanie pliku...",
   "5c9546c1890c92e4": "Ustawienia",
@@ -5557,6 +5566,7 @@
       }
     ]
   ],
+  "615823ed694efeb7": "Sprawdzanie płatności przekroczyło limit czasu.",
   "615a9ee126070fb6": "Zapisz bieżący widok…",
   "615c79bda1e1db07": [
     [
@@ -9041,6 +9051,7 @@
   "931fd6b251190295": "Nie wysyłaj",
   "9320f061d810f33e": "Dostępny token",
   "932382623564401f": "Wklej pełny URL pull requesta; ten wątek nie ma repozytorium, względem którego rozwiązać numer.",
+  "932d6aea729f42bd": "Plany nie są jeszcze włączone.",
   "93518930036bf744": "Wątek sforkowany",
   "9356ebdd147d1485": "Zmienić adres URL?",
   "93588122692ad0be": "Otwieranie wątku…",
@@ -10517,6 +10528,7 @@
   ],
   "a7bf7ffd893e5bb7": "Pisz w przeglądarce podglądu",
   "a7c420e54506ca34": "Trackery zgłoszeń",
+  "a7c6f9b3c43c174a": "Odczytywanie planu przekroczyło limit czasu.",
   "a7ca66ab2f3d308b": "Zezwól",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
   "a7d79ed035f9a50a": "Czcionka o stałej szerokości",
@@ -10804,6 +10816,7 @@
     ]
   ],
   "ad759f5617a56aad": "Jego wątek nie jest jeszcze dostępny",
+  "ad7ccce707c23fb4": "Tego komputera nie ma na Twoim koncie.",
   "ad7ed8b0d622f0f2": "Sterowano bieżącą wymianą",
   "ad84e1d9c7551773": [
     [
@@ -12325,6 +12338,7 @@
   "c51251c6922d0597": "Wpisz adres URL http lub https.",
   "c51b91f33e09ec5c": "domyślny obszar roboczy",
   "c5385a5c132bc69a": "Przestać udostępniać?",
+  "c5484bcf6e0540f0": "Wszystkie komputery z Twojego planu są w użyciu.",
   "c574c9ec59fa6145": "limity użycia",
   "c576ae38108ad78e": [["names"], " zareagował emoji śmiechu"],
   "c5781c7dc941bb6d": "Nie udało się utworzyć tabeli. Spróbuj ponownie.",

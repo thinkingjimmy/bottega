@@ -36,6 +36,10 @@ import * as Stream from "effect/Stream";
 import * as Tracer from "effect/Tracer";
 
 import * as AccountEmails from "../../src/accounts/AccountEmails.ts";
+// bottega: billing's Worker-instance state is reset for each story.
+import * as Billing from "../../src/bottega/billing/Billing.ts";
+// bottega: the list prices have their own rate limiter.
+import * as PlanApi from "../../src/bottega/billing/planApi.ts";
 import * as AgentActivityPublisher from "../../src/agentActivity/AgentActivityPublisher.ts";
 import * as ApnsDeliveries from "../../src/agentActivity/ApnsDeliveries.ts";
 import * as ApnsDeliveryQueue from "../../src/agentActivity/ApnsDeliveryQueue.ts";
@@ -57,6 +61,8 @@ import * as HookInboxStore from "../../src/hooks/HookInboxStore.ts";
 import * as Upstream from "../../src/hooks/upstream.ts";
 import * as RelayRuntime from "../../src/runtime.ts";
 import * as PGliteRelayDb from "../PGliteRelayDb.ts";
+// bottega: see makeFakeExternalHttp.
+import * as BillingService from "./BillingService.ts";
 import * as Crypto from "./Crypto.ts";
 
 const UNREACHABLE_HOOK_STATUSES = new Set([502, 503, 504, Upstream.TUNNEL_OFFLINE_STATUS]);
@@ -448,7 +454,8 @@ export interface FakeIdentityUser {
   readonly verifiedEmails: ReadonlyArray<string>;
 }
 
-const makeFakeIdentityProvider = () => {
+// bottega: exported for a unit test that builds one service over the same in-memory identity.
+export const makeFakeIdentityProvider = () => {
   const users = new Map<string, IdentityProvider.IdentityUserEmails>();
   const sessionTokens = new Map<string, { readonly sub?: string; readonly aud?: unknown }>();
   const oauthTokens = new Map<string, { readonly sub: string }>();
@@ -560,6 +567,8 @@ const makeFakeExternalHttp = (
   const hostHookRequests = new Map<string, Array<RecordedExternalRequest>>();
   const t3ChatUnlinks: Array<string> = [];
   const t3ChatLinks = new Map<string, RelayT3ChatLink | null>();
+  // bottega: the in-memory billing service behind this HttpClient.
+  const billing = BillingService.makeFakeBillingService();
   const hostResponders = new Map<
     string,
     (
@@ -746,6 +755,15 @@ const makeFakeExternalHttp = (
           return HttpClientResponse.fromWeb(request, jsonResponse({ ok: true }));
         }
       }
+      // bottega: the billing service is an external boundary like the others.
+      if (parsed.hostname === BillingService.TEST_BILLING_HOST) {
+        logBoundaryCall(`billing ${request.method} ${parsed.pathname}`);
+        const insideTransaction = yield* PGliteRelayDb.insideTransaction;
+        return HttpClientResponse.fromWeb(
+          request,
+          yield* billing.handle({ ...recorded, insideTransaction }),
+        );
+      }
       if (parsed.hostname === "axiom.example.test") {
         logBoundaryCall(`axiom ${request.method} ${parsed.pathname}`);
         axiomRequests.push(recorded);
@@ -775,6 +793,8 @@ const makeFakeExternalHttp = (
     hostHookRequests,
     t3ChatLinks,
     t3ChatUnlinks,
+    // bottega: see above.
+    billing,
     hostResponders,
     registerHost,
     setApnsResponder: (fn: typeof apnsResponder) => {
@@ -868,6 +888,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   options: RelayContextOptions = {},
 ) {
   EnvironmentCredentials.__resetCredentialCachesForTest();
+  // bottega: what billing keeps for the life of a Worker instance.
+  Billing.__resetBillingInstanceStateForTest();
   ApnsProviderTokens.__resetApnsProviderTokenCacheForTest();
 
   const boundaryCalls: Array<string> = [];
@@ -924,6 +946,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     allowEndpoint: (_key: string) => true,
     allowHostRequestCreate: (_key: string) => true,
     allowAgentActivityPublish: (_key: string) => true,
+    // bottega: the public list prices.
+    allowOffers: (_key: string) => true,
   };
 
   const layerAccountEmails = AccountEmails.layer({
@@ -1007,6 +1031,10 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     Layer.succeed(HookForwarder.HookRateLimiter, {
       allowHook: (key) => Effect.sync(() => rateLimits.allowHook(key)),
       allowEndpoint: (key) => Effect.sync(() => rateLimits.allowEndpoint(key)),
+    }),
+    // bottega: see rateLimits.
+    Layer.succeed(PlanApi.OffersRateLimiter, {
+      allow: (key) => Effect.sync(() => rateLimits.allowOffers(key)),
     }),
   );
 
@@ -1124,6 +1152,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     config,
     db: pglite.db,
     pg: pglite.pg,
+    // bottega: a story acts once at the moment a request stands before its next transaction.
+    beforeNextTransaction: pglite.beforeNextTransaction,
     identity,
     cloudflare: cloudflare.state,
     http,

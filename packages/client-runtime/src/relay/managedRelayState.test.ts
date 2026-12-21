@@ -71,6 +71,11 @@ function createClient(overrides?: Partial<ManagedRelay.ManagedRelayClient["Servi
     // bottega: the relay client's two requests of a remote control swap.
     prepareEnvironmentRemoteControlSwap: () => Effect.die("unused"),
     cancelEnvironmentRemoteControlSwap: () => Effect.die("unused"),
+    // bottega: the relay client's four requests of the account's plan.
+    getPlan: () => Effect.die("unused"),
+    createPlanPurchaseLink: () => Effect.die("unused"),
+    createPlanOrdersLink: () => Effect.die("unused"),
+    getPlanPurchaseStatus: () => Effect.die("unused"),
     getT3ChatLink: () => Effect.die("unused"),
     createT3ChatLinkRequest: () => Effect.die("unused"),
     unlinkT3Chat: () => Effect.die("unused"),

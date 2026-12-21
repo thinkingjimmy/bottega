@@ -32,13 +32,24 @@ const HoldsLock = Context.Reference<boolean>("t3code-relay/testkit/PGliteRelayDb
   defaultValue: () => false,
 });
 
+// bottega: lets a fake boundary record whether the relay called it from inside a transaction.
+export const insideTransaction = Effect.gen(function* () {
+  return (yield* TxDepth) > 0;
+});
+
 const execSql = (pg: PGlite, sqlText: string) =>
   Effect.tryPromise({
     try: () => pg.exec(sqlText),
     catch: toSqlError,
   }).pipe(Effect.asVoid);
 
-const makeWithTransaction = (pg: PGlite, lock: Semaphore.Semaphore) => {
+// bottega: what a story runs at the moment a request stands before its next transaction, once.
+// It is how a story lets time pass, or a notice arrive, between a read and the locked decision.
+interface TransactionHooks {
+  beforeNext: Effect.Effect<void> | null;
+}
+
+const makeWithTransaction = (pg: PGlite, lock: Semaphore.Semaphore, hooks: TransactionHooks) => {
   let savepointCounter = 0;
 
   return <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | SqlError.SqlError, R> =>
@@ -46,6 +57,10 @@ const makeWithTransaction = (pg: PGlite, lock: Semaphore.Semaphore) => {
       const depth = yield* TxDepth;
       const holdsLock = yield* HoldsLock;
       if (depth === 0 && !holdsLock) {
+        // bottega: see TransactionHooks.
+        const before = hooks.beforeNext;
+        hooks.beforeNext = null;
+        if (before !== null) yield* before;
         return yield* lock.withPermits(1)(
           Effect.uninterruptibleMask((restore) =>
             Effect.gen(function* () {
@@ -180,13 +195,19 @@ export const makePgliteRelayDb = Effect.gen(function* () {
   );
   const db = drizzle({ client: pg });
   const lock = Semaphore.makeUnsafe(1);
-  const withTransaction = makeWithTransaction(pg, lock);
+  // bottega: see TransactionHooks.
+  const hooks: TransactionHooks = { beforeNext: null };
+  const withTransaction = makeWithTransaction(pg, lock, hooks);
   const effectDb = asEffects(db, withTransaction, lock) as RelayDb.RelayDb["Service"];
   const layerDb = Layer.succeed(RelayDb.RelayDb, effectDb);
   return {
     pg,
     db,
     effectDb,
+    // bottega: see TransactionHooks.
+    beforeNextTransaction: (effect: Effect.Effect<void>) => {
+      hooks.beforeNext = effect;
+    },
     layer: Layer.merge(layerDb, RelayDb.RelayTransactions.layer.pipe(Layer.provide(layerDb))),
   };
 });

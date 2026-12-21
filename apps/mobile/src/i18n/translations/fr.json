@@ -93,6 +93,7 @@
   "0138afc38349e6f1": ["Tour ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "En attente des autorisations de cette connexion.",
   "015efd07ad28c06c": "Certains environnements doivent être mis à jour",
+  "01618595632ffaad": "L’ouverture de la page a expiré.",
   "016a8894ec3445da": "Dissocier les fils",
   "016cc2b3ce29791f": "Aucun projet lié",
   "01717a8c21b9b8f8": [
@@ -314,6 +315,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Demander des modifications",
+  "052301d1345b0087": "Votre forfait est terminé. Le contrôle à distance ne peut pas être activé.",
   "05244bd9b9908c5b": [["label"], ", ", ["remaining"], " % restant"],
   "052f42fe57914893": "Installer sur une organisation",
   "053322d31afcd8d2": "Ouverture dans la visionneuse de fichiers...",
@@ -982,6 +984,7 @@
   "136e886dfbe5951a": "L’enregistreur vocal n’est pas prêt. Réessayez.",
   "1375fbce39327151": ["↻ +", ["percent"], " % dans ", ["duration"]],
   "1381f649a54865d2": "Nom",
+  "1387e972e0f18bf0": "Impossible de vérifier votre paiement.",
   "138b1600461284c3": "Résumé",
   "13a25e6203718ec1": [
     [
@@ -1765,6 +1768,7 @@
     ]
   ],
   "1f3c5326013a2ef9": "Heures",
+  "1f45af9042672b0d": "Impossible de lire votre forfait.",
   "1f4cbbe2dbf718ea": "Connectez un environnement pour voir ses exécutions de workflow.",
   "1f4dc1494d57db1f": "Connectez-vous à Bottega Connect avant de dissocier Bottega account.",
   "1f8486f9b5a75976": "Impossible d'enregistrer l'accès à l'utilisation",
@@ -3123,6 +3127,7 @@
   "37c2334897cd002b": ["Phase ", ["number"]],
   "37c363ef09a08a15": ["a retiré le libellé ", ["label"]],
   "37cf0f199f9afac1": "Arrêter la surveillance",
+  "37da369eac298190": "Impossible de vérifier votre paiement :",
   "37db37a785bc7fb1": "Lire et agir",
   "37e7b53aa3d58048": "a fermé ce ticket",
   "37e80263a4e725ab": "Retirer",
@@ -3698,6 +3703,7 @@
   "403fdca2e97382a8": "Fichiers indisponibles",
   "40402884ad2608fd": ["Prochaine exécution demain à ", ["time"]],
   "4049cded13bd35e9": "Affiche chaque paragraphe ou bloc de code dès qu’il est complet.",
+  "4056f66b38454358": "Impossible de lire votre forfait :",
   "405bf172f0f71621": "Afficher le libellé du compte",
   "4066a6fa46581d96": "Les paramètres de Claude désactivent le mode Auto.",
   "40672ba298cf084b": ["Reprise de la session de ", ["provider"]],
@@ -4121,6 +4127,7 @@
   "47e42d183b693f86": "Autoriser une fois",
   "47f91f5f7d17acdf": ["Reconnexion à ", ["environment"], "..."],
   "481373fbd4042755": "Seule une session qui gère les accès ici peut répondre.",
+  "4817b65d996fd517": "Trop de demandes sur les forfaits. Réessayez dans une minute.",
   "482bf515e244b65c": [["cost"], " de supplément"],
   "48340d313b1ee61e": "Parcourir les dossiers",
   "4858b862265a5ccc": "Titre",
@@ -4775,6 +4782,7 @@
     " se connecte via API sans CLI. Enregistrez des identifiants ci-dessous pour l’activer."
   ],
   "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
+  "54c272bc72f4387d": "Impossible d’ouvrir la page.",
   "54c7a415088f5c81": "Titre du fil",
   "54c8274338c255ec": "Modifier la gestion de versions",
   "54dc64ded641cab5": "Utilisez des versions compatibles de l’app et du serveur pour vous connecter.",
@@ -5134,6 +5142,7 @@
   "5c45e4a749201072": "Demander l’association d’un environnement",
   "5c596848e31e0797": "Appliquer les valeurs par défaut de clôture automatique",
   "5c695697e33fc35b": [["scope"], " · Contrôle à distance désactivé"],
+  "5c802d0f6003a635": "Impossible d’ouvrir la page :",
   "5c8950f0d328c8dd": "Solution de repli",
   "5c8bb123352e3c35": "Chargement du fichier...",
   "5c9546c1890c92e4": "Paramètres",
@@ -5343,6 +5352,7 @@
       }
     ]
   ],
+  "615823ed694efeb7": "La vérification de votre paiement a expiré.",
   "615a9ee126070fb6": "Enregistrer la vue actuelle…",
   "615c79bda1e1db07": [
     [
@@ -8491,6 +8501,7 @@
   "931fd6b251190295": "Ne pas envoyer",
   "9320f061d810f33e": "Jeton possible",
   "932382623564401f": "Collez l’URL complète de la pull request ; ce fil n’a pas de dépôt auquel rattacher le numéro.",
+  "932d6aea729f42bd": "Les forfaits ne sont pas encore activés.",
   "93518930036bf744": "Fil dupliqué",
   "9356ebdd147d1485": "Renouveler l’URL ?",
   "93588122692ad0be": "Ouverture du fil…",
@@ -9874,6 +9885,7 @@
   "a7bebb258ce00a08": [["count"], " machines n’ont presque plus d’espace disque"],
   "a7bf7ffd893e5bb7": "Saisir dans le navigateur d’aperçu",
   "a7c420e54506ca34": "Gestionnaires de tickets",
+  "a7c6f9b3c43c174a": "La lecture de votre forfait a expiré.",
   "a7ca66ab2f3d308b": "Autoriser",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
   "a7d79ed035f9a50a": "Police à chasse fixe",
@@ -10124,6 +10136,7 @@
     ]
   ],
   "ad759f5617a56aad": "Son fil n’est pas encore disponible",
+  "ad7ccce707c23fb4": "Cet ordinateur ne fait pas partie de votre compte.",
   "ad7ed8b0d622f0f2": "A réorienté le tour actif",
   "ad84e1d9c7551773": [
     [
@@ -11526,6 +11539,7 @@
   "c51251c6922d0597": "Saisissez une URL http ou https.",
   "c51b91f33e09ec5c": "espace de travail par défaut",
   "c5385a5c132bc69a": "Arrêter le partage ?",
+  "c5484bcf6e0540f0": "Tous les ordinateurs de votre forfait sont utilisés.",
   "c574c9ec59fa6145": "limites d’utilisation",
   "c576ae38108ad78e": [["names"], " a réagi avec l’emoji rire"],
   "c5781c7dc941bb6d": "Impossible de créer la table. Veuillez réessayer.",

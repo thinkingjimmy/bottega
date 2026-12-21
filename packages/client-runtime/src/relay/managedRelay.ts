@@ -69,6 +69,16 @@ import {
   type RemoteControlSwapRequests,
   unavailableRemoteControlSwapRequests,
 } from "../bottega/remoteControlSwapRequests.ts";
+// bottega: and the four requests of the account's plan.
+import {
+  makePlanRequests,
+  PLAN_ACTIONS,
+  PLAN_ACTIVITIES,
+  PLAN_FAILED_TEXT,
+  PLAN_TIMED_OUT_TEXT,
+  type PlanRequests,
+  unavailablePlanRequests,
+} from "../bottega/planRequests.ts";
 import { NETWORK_BLOCKING_HINT } from "../errors/network.ts";
 import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
 import { relayRequestFailureText } from "./errorPresentation.ts";
@@ -127,6 +137,8 @@ export const ManagedRelayRequestAction = Schema.Literals([
   ...REMOTE_CONTROL_RESERVATION_ACTIONS,
   // bottega: the swap's requests.
   ...REMOTE_CONTROL_SWAP_ACTIONS,
+  // bottega: the plan's requests.
+  ...PLAN_ACTIONS,
   "get relay environment status",
   "connect relay environment",
   "register relay mobile device",
@@ -155,6 +167,8 @@ export const ManagedRelayRequestActivity = Schema.Literals([
   ...REMOTE_CONTROL_RESERVATION_ACTIVITIES,
   // bottega: the swap's requests.
   ...REMOTE_CONTROL_SWAP_ACTIVITIES,
+  // bottega: the plan's requests.
+  ...PLAN_ACTIVITIES,
   "Relay environment status request",
   "Relay environment connection",
   "Relay mobile device registration",
@@ -183,6 +197,8 @@ const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   ...REMOTE_CONTROL_RESERVATION_TIMED_OUT_TEXT,
   // bottega: the swap's requests.
   ...REMOTE_CONTROL_SWAP_TIMED_OUT_TEXT,
+  // bottega: the plan's requests.
+  ...PLAN_TIMED_OUT_TEXT,
   "Relay environment status request": msg("Relay environment status request timed out."),
   "Relay environment connection": msg("Relay environment connection timed out."),
   "Relay mobile device registration": msg("Relay mobile device registration timed out."),
@@ -266,6 +282,8 @@ const REQUEST_FAILED_TEXT: Record<
   ...REMOTE_CONTROL_RESERVATION_FAILED_TEXT,
   // bottega: the swap's requests.
   ...REMOTE_CONTROL_SWAP_FAILED_TEXT,
+  // bottega: the plan's requests.
+  ...PLAN_FAILED_TEXT,
   "get relay environment status": {
     failed: msg("Could not get relay environment status."),
     failedWithDetail: msg("Could not get relay environment status:"),
@@ -523,9 +541,10 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
     }) => Effect.Effect<RelayAgentActivitySnapshotResponse, ManagedRelayClientError>;
     readonly resetTokenCache: Effect.Effect<void>;
-    // bottega: plus the sign-in reservation's two requests and the swap's two.
+    // bottega: plus the sign-in reservation's two requests, the swap's two and the plan's four.
   } & RemoteControlReservationRequests<ManagedRelayClientError> &
-    RemoteControlSwapRequests<ManagedRelayClientError>
+    RemoteControlSwapRequests<ManagedRelayClientError> &
+    PlanRequests<ManagedRelayClientError>
 >()("@t3tools/client-runtime/relay/managedRelay/ManagedRelayClient") {}
 
 const isRelayProtectedError = Schema.is(RelayProtectedError);
@@ -664,6 +683,8 @@ function disabledManagedRelayClient(relayUrl: string): ManagedRelayClient["Servi
     ...unavailableRemoteControlReservationRequests(unavailable),
     // bottega: the swap's requests.
     ...unavailableRemoteControlSwapRequests(unavailable),
+    // bottega: the plan's requests.
+    ...unavailablePlanRequests(unavailable),
     getT3ChatLink: unavailable("clientRuntime.managedRelay.getT3ChatLink"),
     listHostRequests: unavailable("clientRuntime.managedRelay.listHostRequests"),
     approveHostRequest: unavailable("clientRuntime.managedRelay.approveHostRequest"),
@@ -1036,6 +1057,13 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
     }),
     // bottega: the swap's requests.
     ...makeRemoteControlSwapRequests<RelayHttpRequestError, ManagedRelayClientError>({
+      endpoints: client.client,
+      bearerHeaders,
+      failed: relayRequestError,
+      timeout: timeoutRelayRequest,
+    }),
+    // bottega: the plan's requests.
+    ...makePlanRequests<RelayHttpRequestError, ManagedRelayClientError>({
       endpoints: client.client,
       bearerHeaders,
       failed: relayRequestError,

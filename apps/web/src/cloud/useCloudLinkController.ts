@@ -12,6 +12,8 @@ import * as Schema from "effect/Schema";
 import { useState } from "react";
 import { useMessages, msg } from "gt-react";
 
+// bottega: see tunnelLimitFromLinkFailure.
+import { accountFullLimit } from "../bottega/connect/ConnectAccountFullDialog.logic";
 import { toastManager } from "../components/ui/toast";
 
 import { stackedThreadToast } from "../components/ui/toastHelpers";
@@ -50,9 +52,8 @@ function tunnelLimitFromLinkFailure(cause: unknown): number | null {
   if (!isCloudEnvironmentLinkError(cause)) return null;
   const relayCause = cause.cause;
   if (!isManagedRelayRequestFailedError(relayCause)) return null;
-  return relayCause.relayError?._tag === "RelayEnvironmentLinkLimitExceededError"
-    ? relayCause.relayError.maxTunnels
-    : null;
+  // bottega: a plan whose computers are all in use is a full account too.
+  return accountFullLimit(relayCause.relayError);
 }
 
 export function useCloudLinkController(environmentId: EnvironmentId | null) {

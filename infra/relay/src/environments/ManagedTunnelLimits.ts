@@ -8,6 +8,8 @@ import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 import { DEFAULT_MANAGED_TUNNEL_LIMIT, T3CHAT_PLAN_TUNNEL_LIMITS } from "@t3tools/contracts/relay";
 
+// bottega: with billing on, the account's plan decides instead of this module.
+import * as Billing from "../bottega/billing/Billing.ts";
 // bottega: the two computers of an unconfirmed swap hold one place.
 import { holdsOwnPlace } from "../bottega/remoteControlSwapPlaces.ts";
 import * as RelayDb from "../db.ts";
@@ -125,7 +127,12 @@ export class ManagedTunnelLimits extends Context.Service<
     readonly withCapacity: <A, E, R>(
       input: CapacityInput,
       reserve: Effect.Effect<A, E, R>,
-    ) => Effect.Effect<A, E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError, R>;
+    ) => Effect.Effect<
+      A,
+      // bottega: the two refusals of a plan, only with billing on.
+      E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError | Billing.PlanRefusal,
+      R
+    >;
     /** The user's manual cap, which replaces the default and any Bottega account plan cap. */
     readonly getOverride: (input: {
       readonly userId: string;
@@ -136,6 +143,8 @@ export class ManagedTunnelLimits extends Context.Service<
 const make = Effect.gen(function* () {
   const db = yield* RelayDb.RelayDb;
   const t3Chat = yield* T3ChatAccounts.T3ChatAccounts;
+  // bottega: see withCapacity.
+  const billing = yield* Billing.Billing;
 
   // Asked only at the cap, so most links never call Bottega account. Any failure keeps the lower cap.
   const t3ChatTunnelLimit = (userId: string) =>
@@ -172,7 +181,31 @@ const make = Effect.gen(function* () {
     withCapacity: Effect.fn("relay.managed_tunnel_limits.with_capacity")(function* <A, E, R>(
       input: CapacityInput,
       reserve: Effect.Effect<A, E, R>,
-    ): Effect.fn.Return<A, E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError, R> {
+    ): Effect.fn.Return<
+      A,
+      // bottega: see the service.
+      E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError | Billing.PlanRefusal,
+      R
+    > {
+      // bottega: with billing on, the account's plan decides in Bottega's module, which counts
+      // the computers that are on and asks the billing service outside any transaction. Null
+      // means billing is off: everything below runs exactly as before.
+      const byPlan = billing.withCapacity(input, reserve, {
+        lock: accountLock(input.userId),
+        exceeded: (limit) =>
+          new ManagedTunnelLimitExceeded({
+            userId: input.userId,
+            environmentId: input.environmentId,
+            ...limit,
+          }),
+        persistence: (cause) =>
+          new ManagedTunnelLimitPersistenceError({
+            operation: "transaction",
+            userId: input.userId,
+            cause,
+          }),
+      });
+      if (byPlan !== null) return yield* byPlan;
       const checkAndReserve = Effect.gen(function* () {
         // Held until commit, so the count below sees every reservation that took the lock first.
         yield* db

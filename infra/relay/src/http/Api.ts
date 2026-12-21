@@ -87,6 +87,9 @@ import * as ManagedEndpointAllocations from "../environments/ManagedEndpointAllo
 import * as EnvironmentPublishSignatures from "../environments/EnvironmentPublishSignatures.ts";
 import * as MobileRegistrations from "../agentActivity/MobileRegistrations.ts";
 import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
+// bottega: the refusals of a link by the account's plan, and the plan endpoints.
+import * as Billing from "../bottega/billing/Billing.ts";
+import * as PlanApi from "../bottega/billing/planApi.ts";
 // bottega: remote control off is a first-class answer and a client endpoint.
 import * as RemoteControl from "../bottega/remoteControl.ts";
 // bottega: the sign-in reservation of remote control and its two client endpoints.
@@ -972,6 +975,8 @@ const environmentLinkErrorCases = {
   ...RemoteControlReservations.linkErrorCases,
   // bottega: a link whose swap no longer holds; nothing was turned on or off.
   ...RemoteControlSwaps.linkErrorCases,
+  // bottega: with billing on, the account's plan has ended or all its computers are in use.
+  ...Billing.linkErrorCases,
 } as const;
 
 const hostRequestErrorCases = {
@@ -1332,6 +1337,38 @@ export const layerClientApi = HttpApiBuilder.group(
         Effect.fn("relay.api.client.cancelEnvironmentRemoteControlSwap")(function* (args) {
           const { userId } = yield* RelayClientPrincipal;
           return yield* RemoteControlSwaps.cancelForClient({ userId, ...args.params });
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "getPlan",
+        // bottega: the account's plan; "off" while billing is off.
+        Effect.fn("relay.api.client.getPlan")(function* () {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* PlanApi.planForClient(userId);
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "createPlanPurchaseLink",
+        // bottega: a signed link to the checkout of the billing service.
+        Effect.fn("relay.api.client.createPlanPurchaseLink")(function* (args) {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* PlanApi.purchaseLinkForClient(userId, args.payload);
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "createPlanOrdersLink",
+        // bottega: a signed link to the account's orders.
+        Effect.fn("relay.api.client.createPlanOrdersLink")(function* (args) {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* PlanApi.ordersLinkForClient(userId, args.payload);
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "getPlanPurchaseStatus",
+        // bottega: whether the billing service recorded one purchase.
+        Effect.fn("relay.api.client.getPlanPurchaseStatus")(function* (args) {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* PlanApi.purchaseStatusForClient({ userId, ...args.params });
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
@@ -1748,6 +1785,9 @@ export const layerServerApi = HttpApiBuilder.group(
             ManagedEndpointProvisioningFailed: () =>
               relayInternalErrorResponse("upstream_unavailable"),
             ManagedTunnelLimitExceeded: () => relayInternalErrorResponse("upstream_unavailable"),
+            // bottega: the refusals of a plan answer like the limit above.
+            PlanExpired: () => relayInternalErrorResponse("upstream_unavailable"),
+            PlanFull: () => relayInternalErrorResponse("upstream_unavailable"),
           }),
           mapRelayCommonApiErrors("not_authorized"),
         ),
@@ -1786,6 +1826,9 @@ export const layerServerApi = HttpApiBuilder.group(
             ManagedEndpointDeprovisioningFailed: () =>
               relayInternalErrorResponse("upstream_unavailable"),
             ManagedTunnelLimitExceeded: () => relayInternalErrorResponse("upstream_unavailable"),
+            // bottega: the refusals of a plan answer like the limit above.
+            PlanExpired: () => relayInternalErrorResponse("upstream_unavailable"),
+            PlanFull: () => relayInternalErrorResponse("upstream_unavailable"),
           }),
           mapRelayCommonApiErrors("not_authorized"),
         ),
@@ -1804,6 +1847,18 @@ export const layerServerApi = HttpApiBuilder.group(
             environmentId: params.environmentId,
             environmentPublicKey: principal.environmentPublicKey,
             requestId: payload.requestId,
+          });
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "getEnvironmentPlan",
+        // bottega: a computer reads its account's plan.
+        Effect.fn("relay.api.server.getEnvironmentPlan")(function* ({ params }) {
+          yield* requireOwnEnvironment(params.environmentId);
+          const principal = yield* RelayEnvironmentPrincipal;
+          return yield* PlanApi.planForEnvironment({
+            environmentId: params.environmentId,
+            environmentPublicKey: principal.environmentPublicKey,
           });
         }, mapRelayCommonApiErrors("not_authorized")),
       )

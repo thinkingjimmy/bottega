@@ -15,11 +15,13 @@ export function relayFailureReason(cause: unknown, m: M): string | null {
       if (current.relayError) {
         return current.relayError._tag === "RelayInternalError"
           ? m(msg("Bottega Connect is unavailable. Try again."))
-          : relayRequestFailureDetail(current);
+          : // bottega: in the user's language, as the lines around it.
+            relayRequestFailureDetail(current, m);
       }
       if (current.status === 504) return m(msg("Bottega Connect timed out. Try again."));
       if ((current.status ?? 0) >= 500) return m(msg("Bottega Connect is unavailable. Try again."));
-      return relayRequestFailureDetail(current);
+      // bottega: in the user's language, as the lines around it.
+      return relayRequestFailureDetail(current, m);
     }
     current = current.cause;
   }

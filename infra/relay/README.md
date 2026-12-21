@@ -42,6 +42,9 @@ credential, or authorization behavior.
 - [`src/auth`](./src/auth) contains relay token and DPoP proof handling.
 - [`src/privacy`](./src/privacy) filters what a span can carry to the trace export. Read its README
   before you add a span attribute or a Worker entry point.
+- [`src/bottega/billing`](./src/bottega/billing) asks Bottega's billing service what an account's
+  plan allows. It is off unless `RELAY_BILLING_MODE` enables it; see
+  [Billing](../../docs/operations/connect-setup.md#billing).
 - [`src/persistence/schema.ts`](./src/persistence/schema.ts) defines persisted relay state. Keep
   schema and migration changes together.
 - [`src/bottega/schema.ts`](./src/bottega/schema.ts) defines Bottega's own tables and re-exports
@@ -77,7 +80,7 @@ vp test run stories/AuthAndLinking.story.ts
 Story suites (`stories/*.story.ts`) boot the real relay runtime (`src/runtime.ts`) via
 `testkit/story/Story.ts` against migrated in-memory Postgres (`PGlite`) and real SQLite
 `HookInboxStore`, faking only external boundaries (`IdentityProvider`, Cloudflare,
-APNs/FCM/Bottega account/Axiom HTTP).
+APNs/FCM/Bottega account/billing service/Axiom HTTP).
 
 To run the opt-in live E2E suite against a real deployed personal/preview stage (Cloudflare +
 PlanetScale + Clerk, hard-guarded against `prod`):

@@ -4,6 +4,8 @@ import {
   AuthAdministrativeClientScopes,
   AuthRelayConfigureScope,
   EnvironmentId,
+  // bottega: the refusal of a full plan.
+  RelayPlanFullError,
   type EnvironmentCloudLinkStateResult,
 } from "@t3tools/contracts";
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
@@ -236,6 +238,43 @@ describe("useCloudLinkController", () => {
 
     expect(await screen.reconcile({ managedTunnel: true, publish: false })).toBe(false);
     expect(screen.controller()?.tunnelLimit).toBe(3);
+    expect(screen.controller()?.operationError).toBeNull();
+    expect(testState.toast).not.toHaveBeenCalled();
+  });
+  // bottega: with billing on the relay refuses a full account with its plan. The caller must
+  // get the same limit and the same call that opens "switch to this computer".
+  it("reports a full plan as tunnelLimit and as a full account, like the tunnel cap", async () => {
+    using _setup = setup();
+    testState.snapshot = { ...linkedState, linked: false, managedTunnelActive: false };
+    testState.link.mockResolvedValueOnce(
+      AsyncResult.failure(
+        Cause.fail(
+          new CloudEnvironmentLinkError({
+            message: "environment-links failed",
+            cause: new ManagedRelay.ManagedRelayRequestFailedError({
+              action: "link relay environment",
+              cause: null,
+              relayError: new RelayPlanFullError({
+                code: "plan_full",
+                limit: 1,
+                computersOn: [
+                  { environmentId: EnvironmentId.make("environment-2"), name: "Studio Mac" },
+                ],
+                traceId: "trace-1",
+              }),
+            }),
+          }),
+        ),
+      ),
+    );
+    await using screen = await mountController();
+    const onAccountFull = vi.fn();
+
+    expect(await screen.reconcile({ managedTunnel: true, publish: false }, { onAccountFull })).toBe(
+      false,
+    );
+    expect(screen.controller()?.tunnelLimit).toBe(1);
+    expect(onAccountFull).toHaveBeenCalledOnce();
     expect(screen.controller()?.operationError).toBeNull();
     expect(testState.toast).not.toHaveBeenCalled();
   });

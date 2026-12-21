@@ -34,6 +34,8 @@ import {
   relayManagedTunnelLimits,
   relayMobileDevices,
 } from "../persistence/schema.ts";
+// bottega: billing keeps account rows too, and the billing service is told.
+import * as Billing from "../bottega/billing/Billing.ts";
 // bottega: Bottega's own tables hold account rows too.
 import {
   relayBottegaRemoteControlReservations,
@@ -110,6 +112,8 @@ const make = Effect.gen(function* () {
   const t3Chat = yield* T3ChatAccounts.T3ChatAccounts;
   const inbox = yield* HookInbox.HookInbox;
   const emails = yield* AccountEmails.AccountEmails;
+  // bottega: see deleteAccount.
+  const billing = yield* Billing.Billing;
   // unlinkEnvironmentRecord reads these from context; capture them once for the service.
   const unlinkContext =
     yield* Effect.context<Effect.Services<ReturnType<typeof unlinkEnvironmentRecord>>>();
@@ -264,6 +268,10 @@ const make = Effect.gen(function* () {
         ),
       );
 
+    // bottega: a billing row that a write racing the deletion's record left behind goes here.
+    // The billing service is told by the cron, from the row that the record wrote.
+    yield* billing.deleteAccount({ userId }).pipe(Effect.mapError(fail("delete-rows")));
+
     if (t3Chat.available) {
       // Bottega account owns the link; only ask it to drop one that exists.
       yield* t3Chat.getLink({ userId }).pipe(
@@ -284,6 +292,9 @@ const make = Effect.gen(function* () {
       .values({ userId: input.userId, requestedAt: now, notifyEmail: input.notifyEmail ?? null })
       .onConflictDoNothing()
       .pipe(
+        // bottega: the account's billing row goes in the transaction that records the
+        // deletion, and the account is put down for the billing service to be told later.
+        billing.forgetWhenRecorded(input.userId),
         Effect.mapError(
           (cause) =>
             new AccountDeletionFailed({ userId: input.userId, stage: "record-request", cause }),

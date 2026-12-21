@@ -51,11 +51,43 @@ const sessionToken = (account: string, issue: number) =>
 const TOKEN_BEFORE_PROMPT = sessionToken("user-1", 1);
 const TOKEN_AFTER_PROMPT = sessionToken("user-1", 2);
 
+/** What the relay answers a link it refuses: for its reservation, or for the account's plan. */
+const LINK_REFUSALS = {
+  reservation: {
+    status: 409,
+    body: {
+      _tag: "RelayRemoteControlReservationInvalidError",
+      code: "remote_control_reservation_invalid",
+      traceId: "trace-1",
+    },
+  },
+  planExpired: {
+    status: 403,
+    body: {
+      _tag: "RelayPlanExpiredError",
+      code: "plan_expired",
+      expiredAt: "2026-08-20T12:00:00.000Z",
+      traceId: "trace-1",
+    },
+  },
+  planFull: {
+    status: 403,
+    body: {
+      _tag: "RelayPlanFullError",
+      code: "plan_full",
+      limit: 1,
+      computersOn: [{ environmentId: "environment-2", name: "Studio Mac" }],
+      traceId: "trace-1",
+    },
+  },
+} as const;
+
 interface Scenario {
   readonly reservation: "open" | "closed";
   /** What happens when the tunnel program is missing; without it the program is installed already. */
   readonly install?: "cancelled" | "fails" | "succeeds";
-  readonly refuseReservedLink?: boolean;
+  /** The relay refuses the link that names the reservation, for this reason. */
+  readonly refuseReservedLink?: keyof typeof LINK_REFUSALS;
   /** The token the session hands out after the install step; "fails" when the read rejects. */
   readonly tokenAfterPrompt?: string | null | "fails";
 }
@@ -124,14 +156,8 @@ function fakeBoundaries(scenario: Scenario) {
     linkBodies.push(body);
     const managed = body["managedTunnelsEnabled"] === true;
     if (managed && scenario.refuseReservedLink) {
-      return Response.json(
-        {
-          _tag: "RelayRemoteControlReservationInvalidError",
-          code: "remote_control_reservation_invalid",
-          traceId: "trace-1",
-        },
-        { status: 409 },
-      );
+      const refusal = LINK_REFUSALS[scenario.refuseReservedLink];
+      return Response.json(refusal.body, { status: refusal.status });
     }
     return Response.json({
       ok: true,
@@ -376,11 +402,17 @@ describe("sign-in link", () => {
       }),
   );
 
-  it.effect(
-    "a link the relay refuses for its reservation falls back to a link without a tunnel",
-    () =>
+  // The reservation that the relay refused is gone already. A plan refuses with the
+  // reservation still valid, so it is given back for the account's other computers.
+  it.effect.each([
+    { refusal: "reservation", releases: 0 },
+    { refusal: "planExpired", releases: 1 },
+    { refusal: "planFull", releases: 1 },
+  ] as const)(
+    "a link the relay refuses ($refusal) falls back to a link without a tunnel",
+    ({ refusal, releases }) =>
       Effect.gen(function* () {
-        const result = yield* signIn({ reservation: "open", refuseReservedLink: true });
+        const result = yield* signIn({ reservation: "open", refuseReservedLink: refusal });
 
         expect(result.remoteControl).toBe("off");
         expect(result.readings).toEqual(["on", "off"]);
@@ -388,6 +420,7 @@ describe("sign-in link", () => {
           true,
           false,
         ]);
+        expect(result.seen.filter((line) => line === RELEASE)).toHaveLength(releases);
       }),
   );
 });

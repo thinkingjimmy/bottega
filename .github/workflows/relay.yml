@@ -1,4 +1,4 @@
-# [INPUT]: The committed relay stack on main, repository secrets, the apply input, and the optional RELAY_RUNS_ON repository variable.
+# [INPUT]: The committed relay stack on main, repository secrets, the apply input, and the optional RELAY_RUNS_ON repository variable. Billing is off unless the RELAY_BILLING_MODE variable enables it.
 # [OUTPUT]: A deployment plan or a verified Bottega Relay deployment.
 # [POS]: Runs the production relay stack by hand, outside the application test workflow.
 # [PROTOCOL]: Update this header when making changes.
@@ -66,6 +66,13 @@ jobs:
           APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
           APNS_BUNDLE_ID: app.getbottega.mobile
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          # bottega: Billing stays off until the repository variable RELAY_BILLING_MODE says enabled
+          # and the address and both secrets are set.
+          RELAY_BILLING_MODE: ${{ vars.RELAY_BILLING_MODE || 'off' }}
+          BILLING_URL: ${{ vars.BILLING_URL }}
+          BILLING_API_SECRET: ${{ secrets.BILLING_API_SECRET }}
+          BILLING_LINK_SECRET: ${{ secrets.BILLING_LINK_SECRET }}
+          RELAY_BILLING_STARTS_AT: ${{ vars.RELAY_BILLING_STARTS_AT }}
           CLERK_JWT_TEMPLATE: bottega-relay
           CLERK_JWT_AUDIENCE: bottega-relay
           CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}

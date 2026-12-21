@@ -5,6 +5,9 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
+// bottega: the switch and the settings of billing.
+import type { BillingConfiguration } from "./bottega/billing/config.ts";
+
 export const ApnsEnvironment = Schema.Literals(["sandbox", "production"]);
 export type ApnsEnvironment = typeof ApnsEnvironment.Type;
 
@@ -74,6 +77,8 @@ export class RelayConfiguration extends Context.Service<
     readonly legacyManagedEndpointCleanupMode?: ManagedEndpointCleanupMode;
     readonly legacyTunnelGraceMinutes?: number;
     readonly t3Chat?: T3ChatSettings;
+    // bottega: absent means billing is off.
+    readonly billing?: BillingConfiguration;
   }
 >()("t3code-relay/Config/RelayConfiguration") {}
 

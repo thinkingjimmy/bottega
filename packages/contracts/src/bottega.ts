@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, and the Open Artifact type catalog.
- * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation and of the remote control swap.
+ * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -213,6 +213,191 @@ export class RelayRemoteControlSwapInvalidError extends Schema.TaggedError<Relay
 ) {
   override get message(): string {
     return "The remote control swap is no longer valid";
+  }
+}
+
+// ── Bottega Connect: billing (relay wire shapes) ─────────────────────────────────────────────
+// The relay asks Bottega's billing service what an account may use and passes the answer on.
+// relay.ts adds the endpoints. The relay answers "off" while billing is not turned on, and then
+// none of the errors below can occur. Prices are never written here: they come from the service.
+
+export const BillingStatus = Schema.Literals(["none", "trial", "paid", "expired"]);
+export type BillingStatus = typeof BillingStatus.Type;
+
+export const BillingPlan = Schema.Literals(["basic", "pro"]);
+export type BillingPlan = typeof BillingPlan.Type;
+
+export const BillingOffer = Schema.Literals(["basic", "pro", "upgrade-pro"]);
+export type BillingOffer = typeof BillingOffer.Type;
+
+/** One thing the account can buy now. `amountMinor` is tax-exclusive, in minor units. */
+export const BillingOfferView = Schema.Struct({
+  offer: BillingOffer,
+  name: Schema.String,
+  currency: Schema.String,
+  amountMinor: NonNegativeInt,
+});
+export type BillingOfferView = typeof BillingOfferView.Type;
+
+/** A computer of the account whose remote control is on, as the account's listing names it. */
+export const RelayPlanComputer = Schema.Struct({
+  environmentId: EnvironmentId,
+  name: TrimmedNonEmptyString,
+});
+export type RelayPlanComputer = typeof RelayPlanComputer.Type;
+
+/** What the account's plan is now. Times are ISO 8601 strings in UTC. */
+export const RelayClientPlanResponse = Schema.Union([
+  Schema.Struct({ billing: Schema.Literal("off") }),
+  Schema.Struct({
+    billing: Schema.Literal("on"),
+    status: BillingStatus,
+    plan: Schema.NullOr(BillingPlan),
+    /** Computers that may have remote control on. */
+    limit: NonNegativeInt,
+    trialEndsAt: Schema.NullOr(IsoDateTime),
+    validUntil: Schema.NullOr(IsoDateTime),
+    expiredAt: Schema.NullOr(IsoDateTime),
+    /** Goes up each time the account's entitlement changes. */
+    version: NonNegativeInt,
+    computersOn: Schema.Array(RelayPlanComputer),
+    offers: Schema.Array(BillingOfferView),
+  }),
+]);
+export type RelayClientPlanResponse = typeof RelayClientPlanResponse.Type;
+
+/** A BCP 47 tag of the client's language, for the checkout page. */
+const BillingLocale = TrimmedNonEmptyString.check(Schema.isMaxLength(35));
+
+export const RelayPlanPurchaseLinkRequest = Schema.Struct({
+  offer: BillingOffer,
+  /** The computer the purchase is started on. */
+  environmentId: Schema.optionalKey(EnvironmentId),
+  /** The computer the user chose to keep. */
+  keepEnvironmentId: Schema.optionalKey(EnvironmentId),
+  locale: BillingLocale,
+  /** The `version` the client saw when the user clicked. */
+  seenVersion: Schema.optionalKey(NonNegativeInt),
+});
+export type RelayPlanPurchaseLinkRequest = typeof RelayPlanPurchaseLinkRequest.Type;
+
+export const RelayPlanOrdersLinkRequest = Schema.Struct({ locale: BillingLocale });
+export type RelayPlanOrdersLinkRequest = typeof RelayPlanOrdersLinkRequest.Type;
+
+/** A link the browser opens. It is valid for 10 minutes. */
+export const RelayPlanLinkResponse = Schema.Struct({ url: Schema.String });
+export type RelayPlanLinkResponse = typeof RelayPlanLinkResponse.Type;
+
+export const RelayPlanPurchaseParams = Schema.Struct({
+  purchaseId: TrimmedNonEmptyString.check(Schema.isMaxLength(191)),
+});
+
+/**
+ * "pending": the checkout was opened and no order is recorded yet. "recorded": the order was
+ * handled, and `outcome` says whether it gives entitlement ("active") or waits for a check
+ * ("review"). "expired": the checkout expired unpaid. "unknown": the account has no such purchase.
+ */
+export const RelayPlanPurchaseStatusResponse = Schema.Struct({
+  state: Schema.Literals(["pending", "recorded", "expired", "unknown"]),
+  outcome: Schema.optionalKey(Schema.Literals(["active", "review"])),
+});
+export type RelayPlanPurchaseStatusResponse = typeof RelayPlanPurchaseStatusResponse.Type;
+
+/** The list prices, with no account. */
+export const RelayPublicOffersResponse = Schema.Struct({
+  billing: Schema.Literals(["off", "on"]),
+  offers: Schema.Array(BillingOfferView),
+});
+export type RelayPublicOffersResponse = typeof RelayPublicOffersResponse.Type;
+
+/**
+ * What a computer reads about its account's plan. `nextCheckAt` is when the computer asks
+ * again: with billing off it is the planned start of billing, with billing on it is the next
+ * moment the answer changes by time alone.
+ */
+export const RelayEnvironmentPlanResponse = Schema.Union([
+  Schema.Struct({ billing: Schema.Literal("off"), nextCheckAt: Schema.NullOr(IsoDateTime) }),
+  Schema.Struct({ billing: Schema.Literal("on"), remoteControl: Schema.Literal("off") }),
+  Schema.Struct({
+    billing: Schema.Literal("on"),
+    remoteControl: Schema.Literal("on"),
+    status: BillingStatus,
+    expiredAt: Schema.NullOr(IsoDateTime),
+    nextCheckAt: Schema.NullOr(IsoDateTime),
+  }),
+]);
+export type RelayEnvironmentPlanResponse = typeof RelayEnvironmentPlanResponse.Type;
+
+/** The account's plan has ended: no computer may turn remote control on. */
+export class RelayPlanExpiredError extends Schema.TaggedError<RelayPlanExpiredError>()(
+  "RelayPlanExpiredError",
+  {
+    code: Schema.Literal("plan_expired"),
+    expiredAt: Schema.NullOr(IsoDateTime),
+    traceId: TrimmedNonEmptyString,
+  },
+  { httpApiStatus: 403 },
+) {
+  override get message(): string {
+    return "The relay refused to turn remote control on";
+  }
+}
+
+/** As many computers of the account have remote control on as its plan allows. */
+export class RelayPlanFullError extends Schema.TaggedError<RelayPlanFullError>()(
+  "RelayPlanFullError",
+  {
+    code: Schema.Literal("plan_full"),
+    limit: NonNegativeInt,
+    computersOn: Schema.Array(RelayPlanComputer),
+    traceId: TrimmedNonEmptyString,
+  },
+  { httpApiStatus: 403 },
+) {
+  override get message(): string {
+    return `Every computer of the account's plan is in use (limit ${this.limit})`;
+  }
+}
+
+/** The request needs billing, and billing is not turned on at this relay. */
+export class RelayBillingOffError extends Schema.TaggedError<RelayBillingOffError>()(
+  "RelayBillingOffError",
+  {
+    code: Schema.Literal("billing_off"),
+    traceId: TrimmedNonEmptyString,
+  },
+  { httpApiStatus: 409 },
+) {
+  override get message(): string {
+    return "Billing is not turned on";
+  }
+}
+
+/** A purchase named a computer that is not one of the account's computers. */
+export class RelayPlanComputerNotFoundError extends Schema.TaggedError<RelayPlanComputerNotFoundError>()(
+  "RelayPlanComputerNotFoundError",
+  {
+    code: Schema.Literal("plan_computer_not_found"),
+    traceId: TrimmedNonEmptyString,
+  },
+  { httpApiStatus: 404 },
+) {
+  override get message(): string {
+    return "The computer is not one of this account's computers";
+  }
+}
+
+/** Too many requests for the list prices from one address. */
+export class RelayOffersRateLimitedError extends Schema.TaggedError<RelayOffersRateLimitedError>()(
+  "RelayOffersRateLimitedError",
+  {
+    code: Schema.Literal("offers_rate_limited"),
+    traceId: TrimmedNonEmptyString,
+  },
+  { httpApiStatus: 429 },
+) {
+  override get message(): string {
+    return "Too many requests for the plans";
   }
 }
 

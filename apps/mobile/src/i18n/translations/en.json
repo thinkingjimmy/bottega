@@ -93,6 +93,7 @@
   "0138afc38349e6f1": ["Turn ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Waiting for this connection's permissions.",
   "015efd07ad28c06c": "Some environments need an update",
+  "01618595632ffaad": "Opening the page timed out.",
   "016a8894ec3445da": "Ungroup threads",
   "016cc2b3ce29791f": "No projects linked",
   "01717a8c21b9b8f8": [
@@ -307,6 +308,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Request changes",
+  "052301d1345b0087": "Your plan has ended. Remote control cannot be turned on.",
   "05244bd9b9908c5b": [["label"], ", ", ["remaining"], "% left"],
   "052f42fe57914893": "Install on an organization",
   "053322d31afcd8d2": "Opening in file viewer...",
@@ -961,6 +963,7 @@
   "136e886dfbe5951a": "The voice recorder isn’t ready. Try again.",
   "1375fbce39327151": ["↻ +", ["percent"], "% in ", ["duration"]],
   "1381f649a54865d2": "Name",
+  "1387e972e0f18bf0": "Could not check your payment.",
   "138b1600461284c3": "Summary",
   "13a25e6203718ec1": [
     [
@@ -1733,6 +1736,7 @@
     ]
   ],
   "1f3c5326013a2ef9": "Hours",
+  "1f45af9042672b0d": "Could not read your plan.",
   "1f4cbbe2dbf718ea": "Connect an environment to see its workflow runs.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f8486f9b5a75976": "Could not save usage access",
@@ -3075,6 +3079,7 @@
   "37c2334897cd002b": ["Phase ", ["number"]],
   "37c363ef09a08a15": ["removed the ", ["label"], " label"],
   "37cf0f199f9afac1": "Stop watching",
+  "37da369eac298190": "Could not check your payment:",
   "37db37a785bc7fb1": "Read and act",
   "37e7b53aa3d58048": "closed this",
   "37e80263a4e725ab": "Remove",
@@ -3642,6 +3647,7 @@
   "403fdca2e97382a8": "Files unavailable",
   "40402884ad2608fd": ["Next run tomorrow at ", ["time"]],
   "4049cded13bd35e9": "Show each paragraph or code block as it completes.",
+  "4056f66b38454358": "Could not read your plan:",
   "405bf172f0f71621": "Reveal account label",
   "4066a6fa46581d96": "Claude's settings turn auto mode off.",
   "40672ba298cf084b": ["Resuming ", ["provider"], " session"],
@@ -4062,6 +4068,7 @@
   "47e42d183b693f86": "Allow once",
   "47f91f5f7d17acdf": ["Reconnecting to ", ["environment"], "..."],
   "481373fbd4042755": "Only a session that manages access here can answer this.",
+  "4817b65d996fd517": "Too many requests for the plans. Try again in a minute.",
   "482bf515e244b65c": [["cost"], " premium"],
   "48340d313b1ee61e": "Browse folders",
   "4858b862265a5ccc": "Title",
@@ -4704,6 +4711,7 @@
     " connects over API without a CLI. Save credentials below to enable it."
   ],
   "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
+  "54c272bc72f4387d": "Could not open the page.",
   "54c7a415088f5c81": "Thread title",
   "54c8274338c255ec": "Change source control",
   "54dc64ded641cab5": "Use compatible versions of the app and server to connect.",
@@ -5058,6 +5066,7 @@
   "5c45e4a749201072": "Ask to link an environment",
   "5c596848e31e0797": "Apply auto-settle defaults",
   "5c695697e33fc35b": [["scope"], " · Remote control off"],
+  "5c802d0f6003a635": "Could not open the page:",
   "5c8950f0d328c8dd": "Did instead",
   "5c8bb123352e3c35": "Loading file...",
   "5c9546c1890c92e4": "Settings",
@@ -5267,6 +5276,7 @@
       }
     ]
   ],
+  "615823ed694efeb7": "Checking your payment timed out.",
   "615a9ee126070fb6": "Save current view…",
   "615c79bda1e1db07": [
     [
@@ -8362,6 +8372,7 @@
   "931fd6b251190295": "Don't send",
   "9320f061d810f33e": "Token available",
   "932382623564401f": "Paste the full pull request URL; this thread has no repository to resolve the number against.",
+  "932d6aea729f42bd": "Plans are not turned on yet.",
   "93518930036bf744": "Thread forked",
   "9356ebdd147d1485": "Rotate URL?",
   "93588122692ad0be": "Opening thread…",
@@ -9741,6 +9752,7 @@
   "a7bebb258ce00a08": [["count"], " machines are almost out of disk space"],
   "a7bf7ffd893e5bb7": "Type in the preview browser",
   "a7c420e54506ca34": "Issue trackers",
+  "a7c6f9b3c43c174a": "Reading your plan timed out.",
   "a7ca66ab2f3d308b": "Allow",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
   "a7d79ed035f9a50a": "Monospace font",
@@ -9987,6 +9999,7 @@
     ]
   ],
   "ad759f5617a56aad": "Its thread is not available yet",
+  "ad7ccce707c23fb4": "That computer is not in your account.",
   "ad7ed8b0d622f0f2": "Steered the active turn",
   "ad84e1d9c7551773": [
     [
@@ -11350,6 +11363,7 @@
   "c51251c6922d0597": "Enter an http or https URL.",
   "c51b91f33e09ec5c": "default workspace",
   "c5385a5c132bc69a": "Stop sharing?",
+  "c5484bcf6e0540f0": "Your plan's computers are all in use.",
   "c574c9ec59fa6145": "usage limits",
   "c576ae38108ad78e": [["names"], " reacted with laugh emoji"],
   "c5781c7dc941bb6d": "Could not create the table. Please try again.",

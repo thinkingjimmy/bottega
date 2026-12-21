@@ -91,6 +91,7 @@
   "0138afc38349e6f1": ["Runde ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Warte auf die Berechtigungen dieser Verbindung.",
   "015efd07ad28c06c": "Einige Umgebungen benötigen ein Update",
+  "01618595632ffaad": "Das Öffnen der Seite hat zu lange gedauert.",
   "016a8894ec3445da": "Gruppierung aufheben",
   "016cc2b3ce29791f": "Keine Projekte verknüpft",
   "01717a8c21b9b8f8": [
@@ -310,6 +311,7 @@
     " zurückgegeben."
   ],
   "0521b5748d7f17ca": "Änderungen anfordern",
+  "052301d1345b0087": "Ihr Tarif ist abgelaufen. Die Fernsteuerung kann nicht aktiviert werden.",
   "05244bd9b9908c5b": [["label"], ", ", ["remaining"], " % übrig"],
   "052f42fe57914893": "In einer Organisation installieren",
   "053322d31afcd8d2": "Wird im Datei-Viewer geöffnet...",
@@ -977,6 +979,7 @@
   "136e886dfbe5951a": "Die Sprachaufnahme ist nicht bereit. Versuch es erneut.",
   "1375fbce39327151": ["↻ +", ["percent"], " % in ", ["duration"]],
   "1381f649a54865d2": "Name",
+  "1387e972e0f18bf0": "Ihre Zahlung konnte nicht geprüft werden.",
   "138b1600461284c3": "Zusammenfassung",
   "13a25e6203718ec1": [
     [
@@ -1766,6 +1769,7 @@
     ]
   ],
   "1f3c5326013a2ef9": "Stunden",
+  "1f45af9042672b0d": "Ihr Tarif konnte nicht gelesen werden.",
   "1f4cbbe2dbf718ea": "Verbinde eine Umgebung, um ihre Workflow-Ausführungen zu sehen.",
   "1f4dc1494d57db1f": "Melde dich bei Bottega Connect an, bevor du Bottega account trennst.",
   "1f8486f9b5a75976": "Nutzungszugriff konnte nicht gespeichert werden",
@@ -3110,6 +3114,7 @@
   "37c2334897cd002b": ["Phase ", ["number"]],
   "37c363ef09a08a15": ["hat das Label ", ["label"], " entfernt"],
   "37cf0f199f9afac1": "Beobachtung beenden",
+  "37da369eac298190": "Ihre Zahlung konnte nicht geprüft werden:",
   "37db37a785bc7fb1": "Lesen und handeln",
   "37e7b53aa3d58048": "hat dies geschlossen",
   "37e80263a4e725ab": "Entfernen",
@@ -3704,6 +3709,7 @@
   "403fdca2e97382a8": "Dateien nicht verfügbar",
   "40402884ad2608fd": ["Nächste Ausführung morgen um ", ["time"]],
   "4049cded13bd35e9": "Jeden Absatz oder Codeblock anzeigen, sobald er vollständig ist.",
+  "4056f66b38454358": "Ihr Tarif konnte nicht gelesen werden:",
   "405bf172f0f71621": "Kontobezeichnung anzeigen",
   "4066a6fa46581d96": "Die Claude-Einstellungen schalten den Auto-Modus ab.",
   "40672ba298cf084b": [["provider"], "-Sitzung wird fortgesetzt"],
@@ -4142,6 +4148,7 @@
   "47e42d183b693f86": "Einmal erlauben",
   "47f91f5f7d17acdf": ["Verbindung zu ", ["environment"], " wird wiederhergestellt..."],
   "481373fbd4042755": "Nur eine Sitzung, die hier den Zugriff verwaltet, kann darauf antworten.",
+  "4817b65d996fd517": "Zu viele Anfragen zu den Tarifen. Versuchen Sie es in einer Minute erneut.",
   "482bf515e244b65c": [["cost"], " Aufpreis"],
   "48340d313b1ee61e": "Ordner durchsuchen",
   "4858b862265a5ccc": "Titel",
@@ -4781,6 +4788,7 @@
     " verbindet sich ohne CLI über die API. Speichern Sie unten Anmeldedaten."
   ],
   "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
+  "54c272bc72f4387d": "Die Seite konnte nicht geöffnet werden.",
   "54c7a415088f5c81": "Thread-Titel",
   "54c8274338c255ec": "Versionskontrolle ändern",
   "54dc64ded641cab5": "Verwende kompatible Versionen von App und Server, um dich zu verbinden.",
@@ -5140,6 +5148,7 @@
   "5c45e4a749201072": "Verknüpfung einer Umgebung anfragen",
   "5c596848e31e0797": "Standards für automatisches Erledigen anwenden",
   "5c695697e33fc35b": [["scope"], " · Fernsteuerung deaktiviert"],
+  "5c802d0f6003a635": "Die Seite konnte nicht geöffnet werden:",
   "5c8950f0d328c8dd": "Stattdessen getan",
   "5c8bb123352e3c35": "Datei wird geladen...",
   "5c9546c1890c92e4": "Einstellungen",
@@ -5348,6 +5357,7 @@
       }
     ]
   ],
+  "615823ed694efeb7": "Das Prüfen Ihrer Zahlung hat zu lange gedauert.",
   "615a9ee126070fb6": "Aktuelle Ansicht speichern…",
   "615c79bda1e1db07": [
     [
@@ -8474,6 +8484,7 @@
   "931fd6b251190295": "Nicht senden",
   "9320f061d810f33e": "Token möglich",
   "932382623564401f": "Füge die vollständige Pull-Request-URL ein. Dieser Thread hat kein Repository, in dem die Nummer aufgelöst werden kann.",
+  "932d6aea729f42bd": "Tarife sind noch nicht aktiviert.",
   "93518930036bf744": "Thread geforkt",
   "9356ebdd147d1485": "URL rotieren?",
   "93588122692ad0be": "Thread wird geöffnet…",
@@ -9855,6 +9866,7 @@
   "a7bebb258ce00a08": [["count"], " Rechnern geht der Speicherplatz aus"],
   "a7bf7ffd893e5bb7": "Im Vorschaubrowser tippen",
   "a7c420e54506ca34": "Issue-Tracker",
+  "a7c6f9b3c43c174a": "Das Lesen Ihres Tarifs hat zu lange gedauert.",
   "a7ca66ab2f3d308b": "Erlauben",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
   "a7d79ed035f9a50a": "Monospace-Schrift",
@@ -10116,6 +10128,7 @@
     ]
   ],
   "ad759f5617a56aad": "Sein Thread ist noch nicht verfügbar",
+  "ad7ccce707c23fb4": "Dieser Computer gehört nicht zu Ihrem Konto.",
   "ad7ed8b0d622f0f2": "Hat die aktive Runde umgelenkt",
   "ad84e1d9c7551773": [
     [
@@ -11520,6 +11533,7 @@
   "c51251c6922d0597": "Gib eine http- oder https-URL ein.",
   "c51b91f33e09ec5c": "standard-arbeitsbereich",
   "c5385a5c132bc69a": "Freigabe beenden?",
+  "c5484bcf6e0540f0": "Alle Computer Ihres Tarifs sind in Verwendung.",
   "c574c9ec59fa6145": "nutzungslimits",
   "c576ae38108ad78e": [["names"], " hat mit „Lachen“ reagiert"],
   "c5781c7dc941bb6d": "Tabelle konnte nicht erstellt werden. Bitte versuche es erneut.",
