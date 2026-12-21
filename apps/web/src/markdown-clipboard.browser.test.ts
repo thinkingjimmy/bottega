@@ -1,10 +1,11 @@
+import { toHtml } from "hast-util-to-html";
 import { describe, expect, it } from "vite-plus/test";
 import {
   restorePastedMarkdownLinks,
   serializeRenderedMarkdownFragment,
 } from "@t3tools/shared/markdownClipboard";
 // bottega: Registers the web markdown bare-link measurer moved to wordsHast in da1c492a3c.
-import "./markdown/wordsHast";
+import { wordsHast } from "./markdown/wordsHast";
 
 describe("restoring pasted Markdown links", () => {
   it.each([
@@ -49,6 +50,24 @@ describe("restoring pasted Markdown links", () => {
     },
   ])("keeps $case", ({ plain, html, expected }) => {
     expect(restorePastedMarkdownLinks(plain, html)).toBe(expected);
+  });
+});
+
+describe("copying tables with raised and lowered numbers", () => {
+  it("keeps ion charges such as Ca<sup>2+</sup> and Na<sup>+</sup> raised when copied", () => {
+    const root = document.createElement("div");
+    const markdown =
+      "Ca<sup>2+</sup>, Na<sup>+</sup>, Cl<sup>-</sup> and SO<sub>4</sub><sup>2-</sup>";
+    root.innerHTML = toHtml(
+      wordsHast(markdown, {
+        math: false,
+        breaks: false,
+        escapeHtml: false,
+        insights: false,
+        extensions: {},
+      }),
+    );
+    expect(serializeRenderedMarkdownFragment(root)).toBe("Ca²⁺, Na⁺, Cl⁻ and SO₄²⁻");
   });
 });
 
