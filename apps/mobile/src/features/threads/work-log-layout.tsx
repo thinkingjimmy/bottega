@@ -70,15 +70,17 @@ export function WorkLogLabel({
   children,
   tone = "default",
   variant = "text",
+  wrap = false,
 }: {
   children: ReactNode;
   tone?: "default" | "danger" | "warning";
   variant?: "text" | "command";
+  wrap?: boolean;
 }) {
   return (
     <Text
       selectable={false}
-      numberOfLines={1}
+      numberOfLines={wrap ? 0 : 1}
       ellipsizeMode="tail"
       className={cn(
         "min-w-0 flex-1",

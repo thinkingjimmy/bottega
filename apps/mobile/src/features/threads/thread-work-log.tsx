@@ -1262,7 +1262,6 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
     ? getQuestionAnswerHistory(answer, userInputRequestQuestions(row.projectedItem.item), messages)
     : null;
   const answerPreview = history?.preview;
-  const accessiblePreview = [previewText, answerPreview].filter(Boolean).join(": ");
   // bottega: Reasoning keeps its title while the preview and full text trade places.
   const displayText =
     readTitle ??
@@ -1270,6 +1269,13 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
     workEntryRowLabel(workEntry, expanded || reasoning !== null, messages);
   const reasoningPreview =
     reasoning && !expanded && previewText !== displayText ? previewText : null;
+  const expandedRetry =
+    expanded &&
+    row.projectedItem.item.type === "error" &&
+    row.projectedItem.item.retry !== undefined;
+  const accessiblePreview = [previewText, expandedRetry ? displayText : answerPreview]
+    .filter(Boolean)
+    .join(": ");
   const commandNotice =
     row.projectedItem.item.type === "notification" && row.projectedItem.item.summary === displayText
       ? commandNotificationLabel(row.projectedItem.item)
@@ -1421,6 +1427,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               <WorkLogLabel
                 tone={isUsageLimit ? "warning" : iconIsDestructive ? "danger" : "default"}
                 variant={shownItem.type === "command_execution" ? "command" : "text"}
+                wrap={expandedRetry}
               >
                 {displayText}
                 {reasoningPreview ? (
