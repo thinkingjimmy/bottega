@@ -50,20 +50,68 @@ import { mSource, msg, part, plural } from "gt-react-native";
 import type { MessageResolver } from "../../../i18n/messages";
 import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
 import { relativeTime } from "../../../lib/time";
-import type {
-  ProjectFolderDot,
-  ThreadListGroupHeading,
-  ThreadListGroupHeadingPlacement,
-  ThreadListGroupListItem,
-  ThreadListItem,
-  ThreadListLayout,
-} from "../../threads/threadList";
 import { applyPendingThreadOrder, type PendingThreadOrder } from "../../threads/threadOrder";
 import {
   DEFAULT_THREAD_SWIPES,
   hasDefaultThreadSwipes,
   type ThreadSwipePreferences,
 } from "../settings/threadSwipeActions.logic";
+
+type MobileGroupStatusDot = "attention" | "failed" | "unread" | "working";
+
+interface MobileGroupProjectedThreadItem {
+  readonly thread: EnvironmentThreadShell;
+  readonly variant: "card" | "slim";
+  readonly snoozed: boolean;
+  readonly pinned: boolean;
+  readonly wokeAt: string | null;
+  readonly isLast: boolean;
+}
+
+interface MobileGroupHeading {
+  readonly key: string;
+  readonly group: ThreadGroup;
+  readonly section: MobileGroupSection;
+  readonly count: number;
+  readonly partial: boolean;
+  readonly collapsed: boolean;
+  readonly active: boolean;
+  readonly dot: MobileGroupStatusDot | null;
+  readonly pullRequestCount: number;
+  readonly sharedWakeAt: string | null;
+  readonly environmentIds: ReadonlyArray<EnvironmentId>;
+  readonly mobileGroup: MobileThreadGroupSummary;
+}
+
+interface MobileGroupHeadingPlacement {
+  readonly index: number;
+  readonly heading: MobileGroupHeading;
+}
+
+interface MobileGroupProjectedLayout {
+  readonly items: MobileGroupProjectedThreadItem[];
+  readonly hiddenSettledCount: number;
+  readonly listedSettledThreads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly workingCount: number;
+  readonly workingShelfHeaderIndex: number | null;
+  readonly snoozedCount: number;
+  readonly snoozedShelfHeaderIndex: number | null;
+  readonly settledCount: number;
+  readonly settledShelfHeaderIndex: number | null;
+  readonly nextSnoozeWakeAt: string | null;
+  readonly contentOnlyThreadKeys: ReadonlySet<string>;
+  readonly groupHeadings: ReadonlyArray<MobileGroupHeadingPlacement>;
+}
+
+interface MobileGroupListItem<THeading extends { readonly key: string }> {
+  readonly type: "group";
+  readonly key: string;
+  readonly heading: THeading;
+  readonly sharedWakeLabelText: string | undefined;
+  readonly mobileGroup: MobileThreadGroupRowModel;
+  readonly snoozePresetMinute: string | undefined;
+  readonly showTrailingDivider: boolean;
+}
 
 export type MobileGroupSection = "pinned" | "active" | "snoozed" | "settled";
 
@@ -114,7 +162,7 @@ export interface MobileThreadGroupSummary {
   readonly anchorThread: EnvironmentThreadShell;
   readonly primaryProjectRef: MobileGroupProjectRef;
   readonly urgentSummary: MobileGroupUrgentSummary;
-  readonly dot: ProjectFolderDot | null;
+  readonly dot: MobileGroupStatusDot | null;
   readonly pullRequestCount: number;
   readonly sharedWakeAt: string | null;
   readonly earliestWakeAt: string | null;
@@ -289,7 +337,7 @@ export function resolveMobileGroupUrgencyRank(kind: MobileGroupUrgencyKind): num
   return URGENCY_RANK[kind];
 }
 
-export function resolveMobileGroupDot(kind: MobileGroupUrgencyKind): ProjectFolderDot | null {
+export function resolveMobileGroupDot(kind: MobileGroupUrgencyKind): MobileGroupStatusDot | null {
   switch (kind) {
     case "input":
     case "action":
@@ -968,13 +1016,13 @@ export function buildMobileGroupMenuActions(
     : actions;
 }
 
-export function buildMobileGroupListItem(input: {
-  readonly heading: ThreadListGroupHeading;
+export function buildMobileGroupListItem<THeading extends { readonly key: string }>(input: {
+  readonly heading: THeading;
   readonly summary: MobileThreadGroupSummary;
   readonly snoozeLabelNow?: string | undefined;
   readonly snoozeEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
   readonly resolve: MessageResolver;
-}): ThreadListGroupListItem {
+}): MobileGroupListItem<THeading> {
   const { heading, summary, resolve } = input;
   const wakeLabelText =
     summary.wakeAt !== null && input.snoozeLabelNow !== undefined
@@ -1094,7 +1142,7 @@ export function projectMobileGroupedThreadList(input: {
   readonly sortSettled: (
     settled: ReadonlyArray<EnvironmentThreadShell>,
   ) => ReadonlyArray<EnvironmentThreadShell>;
-}): ThreadListLayout {
+}): MobileGroupProjectedLayout {
   const { now, listedThreads, queuedThreadKeys } = input;
   const selectedThreadKey = input.selectedThreadKey ?? null;
   const workingShelfEnabled = input.workingShelfEnabled === true;
@@ -1361,12 +1409,12 @@ export function projectMobileGroupedThreadList(input: {
       ? pagedSettledEntries
       : pagedSettledEntries.filter(entryMatchesSelected);
 
-  const items: ThreadListItem[] = [];
-  const groupHeadings: ThreadListGroupHeadingPlacement[] = [];
+  const items: MobileGroupProjectedThreadItem[] = [];
+  const groupHeadings: MobileGroupHeadingPlacement[] = [];
 
   const pushEntries = (
     entries: ReadonlyArray<SectionEntry>,
-    shape: Pick<ThreadListItem, "variant" | "snoozed" | "pinned">,
+    shape: Pick<MobileGroupProjectedThreadItem, "variant" | "snoozed" | "pinned">,
   ) => {
     for (const entry of entries) {
       if (entry.kind === "thread") {
