@@ -1,16 +1,19 @@
 /**
- * [INPUT]: ManagedEndpointProvider, EnvironmentLinks, and the tunnel release queue the job rides on.
- * [OUTPUT]: The remote-control-off cleanup job schema, its sender, and the cleanup the queue consumer runs.
- * [POS]: Bottega Connect remote control: the tunnel teardown a turn-off request no longer waits for.
+ * [INPUT]: ManagedEndpointProvider, the relay database with the account lock, and the tunnel release queue the job rides on.
+ * [OUTPUT]: The remote-control-off cleanup job schema, its sender, the one guarded teardown of a tunnel that a computer no longer serves, and the queue consumer's handling of the job.
+ * [POS]: Bottega Connect remote control: the tunnel teardown that a turn-off, a withdrawn swap, and a link refused at its commit all use.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type * as Cloudflare from "@alchemy.run/cloudflare";
+import { and, eq, isNull } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import * as EnvironmentLinks from "../environments/EnvironmentLinks.ts";
+import * as RelayDb from "../db.ts";
 import * as ManagedEndpointProvider from "../environments/ManagedEndpointProvider.ts";
+import { accountLock } from "../environments/ManagedTunnelLimits.ts";
+import { relayEnvironmentLinks } from "../persistence/schema.ts";
 
 // The same pause the release jobs use: a 429 pauses every Cloudflare call for up to two minutes.
 const RATE_LIMITED_RETRY_DELAY_SECONDS = 120;
@@ -43,28 +46,56 @@ export class RemoteControlCleanupQueueSender extends Context.Service<
 export const decodeCleanupJob = Schema.decodeUnknownOption(RemoteControlCleanupJob);
 
 /**
- * The teardown the repeated turn-off request ran inline before, pinned by updatedAt: a target
- * whose updatedAt moved belongs to someone else now, a link back on keeps its new tunnel, and a
- * false `deprovision` is a claim lost to a moved generation — nothing to retry. A reaper that
- * claimed and kept the tunnel leaves one the relay does not mint for; it or a repeated turn-off removes it.
+ * The one teardown of a tunnel its computer no longer serves. It deletes only the allocation
+ * the pin names, and never while the computer's committed link is on; the account lock makes
+ * that read wait for a link commit in flight. `target` is the allocation as a refused link
+ * attempt's provisioning left it, which pins the generation too.
  */
 export const processRemoteControlOffCleanup = Effect.fn("relay.bottega.remote_control_off_cleanup")(
   function* (input: {
     readonly userId: string;
     readonly environmentId: string;
     readonly allocationUpdatedAt: string;
+    readonly target?: ManagedEndpointProvider.ManagedEndpointDeprovisionTarget | undefined;
   }) {
-    const links = yield* EnvironmentLinks.EnvironmentLinks;
+    const db = yield* RelayDb.RelayDb;
     const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
+    const owner = { userId: input.userId, environmentId: input.environmentId };
 
-    const target = yield* managedEndpointProvider.prepareDeprovision(input);
+    const target = input.target ?? (yield* managedEndpointProvider.prepareDeprovision(owner));
     if (target === null) return;
     if (target.updatedAt !== input.allocationUpdatedAt) return;
-    const link = yield* links.getForUser(input);
-    if (link !== null && link.endpoint.providerKind === "cloudflare_tunnel") return;
+    const linksOn = yield* db.$client
+      .withTransaction(
+        Effect.andThen(
+          db.execute(accountLock(input.userId)),
+          db
+            .select({ environmentId: relayEnvironmentLinks.environmentId })
+            .from(relayEnvironmentLinks)
+            .where(
+              and(
+                eq(relayEnvironmentLinks.userId, input.userId),
+                eq(relayEnvironmentLinks.environmentId, input.environmentId),
+                isNull(relayEnvironmentLinks.revokedAt),
+                eq(relayEnvironmentLinks.managedTunnelsEnabled, true),
+              ),
+            )
+            .limit(1),
+        ),
+      )
+      .pipe(
+        Effect.mapError(
+          (cause) =>
+            new ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed({
+              ...owner,
+              stage: "claim-deprovision",
+              cause,
+            }),
+        ),
+      );
+    if (linksOn.length > 0) return;
     yield* managedEndpointProvider.deprovision({
-      userId: input.userId,
-      environmentId: input.environmentId,
+      ...owner,
       target,
       forceDisconnect: true,
       // The pin inside the claim's WHERE: a turn-on between the read above and the claim cannot

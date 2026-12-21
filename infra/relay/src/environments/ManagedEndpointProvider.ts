@@ -176,6 +176,8 @@ export class ManagedEndpointProvider extends Context.Service<
        * liveness check and a fresh token, skipping ingress and DNS repair.
        */
       readonly reuseReadyTunnel?: boolean;
+      // bottega: the live swap this link names; it shares the place of the computer it replaces.
+      readonly swapRequestId?: string | undefined;
     }) => Effect.Effect<ManagedEndpointProvisioningResult, ManagedEndpointProviderError>;
     readonly reconcileOrigin: (input: {
       readonly userId: string;
@@ -1336,7 +1338,12 @@ const make = Effect.gen(function* () {
         );
       const allocation = yield* tunnelLimits
         .withCapacity(
-          { userId: input.userId, environmentId: input.environmentId },
+          {
+            userId: input.userId,
+            environmentId: input.environmentId,
+            // bottega: see the input.
+            swapRequestId: input.swapRequestId,
+          },
           reserveAllocation,
         )
         .pipe(

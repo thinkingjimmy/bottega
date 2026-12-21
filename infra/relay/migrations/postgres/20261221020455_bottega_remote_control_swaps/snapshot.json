@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "b702c94e-12fd-418a-a1d7-7019a1f7e6c1",
+  "id": "f8929e2c-5341-4e67-ad31-7ec7ef2190c0",
   "prevIds": ["f6b4b37f-0e24-4274-97a1-d5691aae0d9e"],
   "footprints": [
     {
@@ -31,6 +31,26 @@
         "n|idx|public.idx_relay_bottega_remote_control_swaps_user",
         "e|idx|public.idx_relay_bottega_remote_control_swaps_user",
         "n|rel|public.idx_relay_bottega_remote_control_swaps_user"
+      ],
+      "reads": [
+        "n|tbl|public.relay_bottega_remote_control_swaps",
+        "n|sch|public",
+        "n|col|public.relay_bottega_remote_control_swaps.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "relay_bottega_remote_control_swaps",
+        "idx_relay_bottega_remote_control_swaps_unconfirmed"
+      ],
+      "writes": [
+        "s|idx|public.idx_relay_bottega_remote_control_swaps_unconfirmed",
+        "n|idx|public.idx_relay_bottega_remote_control_swaps_unconfirmed",
+        "e|idx|public.idx_relay_bottega_remote_control_swaps_unconfirmed",
+        "n|rel|public.idx_relay_bottega_remote_control_swaps_unconfirmed"
       ],
       "reads": [
         "n|tbl|public.relay_bottega_remote_control_swaps",
@@ -150,6 +170,22 @@
       "row": {
         "schema": "public",
         "table": "relay_bottega_remote_control_swaps",
+        "name": "linked_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_swaps",
         "name": "confirmed_at",
         "type": "varchar(64)",
         "typeSchema": null,
@@ -179,6 +215,30 @@
         ],
         "isUnique": false,
         "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_remote_control_swaps",
+        "name": "idx_relay_bottega_remote_control_swaps_unconfirmed",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"confirmed_at\" is null",
         "with": "",
         "method": "btree",
         "concurrently": false,

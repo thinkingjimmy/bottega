@@ -4,7 +4,8 @@
  * [POS]: Bottega-owned relay tables. db.ts names this file as the drizzle schema, so persistence/schema.ts stays as upstream wrote it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { index, pgTable, varchar } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, pgTable, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 
 // drizzle-kit reads one module: every table it does not find here is dropped by the next migration.
 export * from "../persistence/schema.ts";
@@ -24,10 +25,10 @@ export const relayBottegaRemoteControlReservations = pgTable(
   (table) => [index("idx_relay_bottega_remote_control_reservations_user").on(table.userId)],
 );
 
-// "Switch to this computer" on a full account. `environmentId` is the new computer and
-// `replacedEnvironmentId` the one it takes the place of. Unconfirmed, the two hold one place
-// and the new computer cannot be connected to; the confirmation commits both and stays until
-// `expiresAt`, so a repeated confirmation gets the same answer. The cron finishes the rest.
+// "Switch to this computer": `environmentId` takes the place of `replacedEnvironmentId`. The
+// one unconfirmed swap of an account keeps its new computer unusable. `linkedAt` is the
+// `updatedAt` of the link made for it. A confirmed swap stays until `expiresAt`, so a repeated
+// confirmation gets the same answer.
 export const relayBottegaRemoteControlSwaps = pgTable(
   "relay_bottega_remote_control_swaps",
   {
@@ -37,7 +38,13 @@ export const relayBottegaRemoteControlSwaps = pgTable(
     replacedEnvironmentId: varchar("replaced_environment_id", { length: 191 }).notNull(),
     createdAt: varchar("created_at", { length: 64 }).notNull(),
     expiresAt: varchar("expires_at", { length: 64 }).notNull(),
+    linkedAt: varchar("linked_at", { length: 64 }),
     confirmedAt: varchar("confirmed_at", { length: 64 }),
   },
-  (table) => [index("idx_relay_bottega_remote_control_swaps_user").on(table.userId)],
+  (table) => [
+    index("idx_relay_bottega_remote_control_swaps_user").on(table.userId),
+    uniqueIndex("idx_relay_bottega_remote_control_swaps_unconfirmed")
+      .on(table.userId)
+      .where(sql`${table.confirmedAt} is null`),
+  ],
 );

@@ -94,7 +94,6 @@ const layerRelayApi = Layer.mergeAll(
 export const layerRelayRuntime = Layer.empty.pipe(
   Layer.provideMerge(MobileRegistrations.layer),
   Layer.provideMerge(AgentActivityPublisher.layer),
-  Layer.provideMerge(EnvironmentConnector.layer),
   Layer.provideMerge(
     HostRequests.layer.pipe(
       Layer.provideMerge(EnvironmentLinker.layer),
@@ -111,6 +110,10 @@ export const layerRelayRuntime = Layer.empty.pipe(
       AccountDeletion.layer,
     ),
   ),
+  // bottega: the linker and the API use remote control swaps. A swap that ends tells the
+  // computer through the connector, so the connector moved below it.
+  Layer.provideMerge(RemoteControlSwaps.layer),
+  Layer.provideMerge(EnvironmentConnector.layer),
   Layer.provideMerge(ManagedEndpointProvider.layer),
   Layer.provideMerge(DpopProofs.layer),
   Layer.provideMerge(ApnsDeliveries.layer),
@@ -128,8 +131,6 @@ export const layerRelayRuntime = Layer.empty.pipe(
   Layer.provideMerge(ApnsDeliveryQueue.layer),
   Layer.provideMerge(Layer.mergeAll(AgentActivityRows.layer, Devices.layer)),
   Layer.provideMerge(EnvironmentCredentials.layer),
-  // bottega: the linker, the connector and the API read remote control swaps.
-  Layer.provideMerge(RemoteControlSwaps.layer),
   Layer.provideMerge(
     Layer.mergeAll(
       CloudflareApiPause.layer,
@@ -199,7 +200,7 @@ export const runRelayCronPrune = Effect.partition(
       (reservations) => reservations.pruneExpired,
     ),
     // bottega: swaps nobody confirmed in time, and confirmed ones that answered long enough.
-    RemoteControlSwaps.finishExpiredSwaps(),
+    RemoteControlSwaps.RemoteControlSwaps.use((swaps) => swaps.finishExpired),
   ],
   (cleanup) => Unify.unify(cleanup),
   { concurrency: "unbounded" },

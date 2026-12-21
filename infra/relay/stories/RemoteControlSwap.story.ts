@@ -1,15 +1,20 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, and in-memory Postgres.
- * [OUTPUT]: Proves "switch to this computer" on a full account: the old computer stays usable until the new one confirms, the two count as one meanwhile, and a swap that is cancelled, expires, or loses its old computer withdraws only what it made.
+ * [OUTPUT]: Proves "switch to this computer" on a full account: the old computer stays usable until the new one confirms, the two count as one meanwhile, a swap that is cancelled, expires, or loses a computer withdraws only what it made, and a link, a turn-off or a second request that arrives in the middle of a swap never leaves two computers on.
  * [POS]: Story coverage for Bottega Connect remote control swaps (infra/relay/src/bottega/remoteControlSwaps.ts).
  * [PROTOCOL]: Update this header when making changes.
  */
 import { describe, expect, it } from "@effect/vitest";
 import { and, eq } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as TestClock from "effect/testing/TestClock";
 
+import * as RemoteControlSwaps from "../src/bottega/remoteControlSwaps.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
+import * as ManagedEndpointProvider from "../src/environments/ManagedEndpointProvider.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
 import * as Story from "../testkit/story/Story.ts";
 
@@ -102,33 +107,65 @@ const expectRefused = (label: string, code: string): Story.StoryStep =>
     expect((res.body as { readonly code: string }).code).toBe(code);
   });
 
-/** The link of the new computer: a challenge, the host's proof for it, and the link request that names the swap. */
+/** One link request with a tunnel: a challenge, the host's proof for it, and the link itself. */
+const linkNow = Effect.fn(function* (
+  state: Story.StoryState,
+  user: Story.UserRef,
+  host: Story.HostRef,
+  swapId?: string,
+) {
+  const capabilities = {
+    notificationsEnabled: true,
+    liveActivitiesEnabled: true,
+    managedTunnelsEnabled: true,
+  };
+  const headers = { ...bearer(state, user), "content-type": "application/json" };
+  const challenge = yield* state.http("POST", "/v1/client/environment-link-challenges", {
+    headers,
+    body: encodeJson(capabilities),
+  });
+  const proof = yield* Crypto.signLinkProof({
+    host: state.ensureHost(host),
+    challenge: (challenge.body as { readonly challenge: string }).challenge,
+    nowSeconds: yield* state.nowSeconds,
+    label: host.label,
+  });
+  const linked = yield* state.http("POST", "/v1/client/environment-links", {
+    headers,
+    body: encodeJson({
+      ...capabilities,
+      proof,
+      ...(swapId === undefined ? {} : { remoteControlSwapId: swapId }),
+    }),
+  });
+  if (linked.status === 200) yield* state.recordLinkResponse(user, host, linked);
+  return linked;
+});
+
+/** The link of the new computer, which names the swap. */
 const linkWithSwap = (user: Story.UserRef, host: Story.HostRef, swap: SwapRef): Story.StoryStep =>
   Story.do(`${user.userId} links ${host.id} with its swap`, (state) =>
-    Effect.gen(function* () {
-      const capabilities = {
-        notificationsEnabled: true,
-        liveActivitiesEnabled: true,
-        managedTunnelsEnabled: true,
-      };
-      const headers = { ...bearer(state, user), "content-type": "application/json" };
-      const challenge = yield* state.http("POST", "/v1/client/environment-link-challenges", {
-        headers,
-        body: encodeJson(capabilities),
-      });
-      const proof = yield* Crypto.signLinkProof({
-        host: state.ensureHost(host),
-        challenge: (challenge.body as { readonly challenge: string }).challenge,
-        nowSeconds: yield* state.nowSeconds,
-        label: host.label,
-      });
-      const linked = yield* state.http("POST", "/v1/client/environment-links", {
-        headers,
-        body: encodeJson({ ...capabilities, proof, remoteControlSwapId: idOf(swap)() }),
-      });
-      if (linked.status === 200) yield* state.recordLinkResponse(user, host, linked);
-    }),
+    Effect.asVoid(linkNow(state, user, host, idOf(swap)())),
   );
+
+/**
+ * Holds the next Cloudflare call of this kind until `release`. The request that makes it has
+ * passed every check that runs before provisioning; its commit comes after the release.
+ */
+const holdNextTunnelOp = Effect.fn(function* (state: Story.StoryState, op: string) {
+  const reached = yield* Deferred.make<void>();
+  const released = yield* Deferred.make<void>();
+  let held = false;
+  state.ctx.cloudflare.onTunnelOp = (called) => {
+    if (called !== op || held) return undefined;
+    held = true;
+    return Deferred.succeed(reached, undefined).pipe(Effect.andThen(Deferred.await(released)));
+  };
+  return {
+    reached: Deferred.await(reached),
+    release: Deferred.succeed(released, undefined),
+  };
+});
 
 /** The new computer is linked with its tunnel, and its host registered the tunnel with the relay. */
 const linkNewComputer = (
@@ -147,23 +184,27 @@ const linkNewComputer = (
 ];
 
 /** The confirmation the new computer sends itself, with its environment credential. */
+const confirmNow = (
+  state: Story.StoryState,
+  host: Story.HostRef,
+  requestId: string,
+  options?: { readonly cloudUser?: Story.UserRef; readonly credentialOf?: Story.HostRef },
+) => {
+  const linked = state.getLinkedHost(host);
+  const credential = state.getLinkedHost(options?.credentialOf ?? host).environmentCredential;
+  return state.http("POST", `/v1/environments/${host.id}/remote-control-swap`, {
+    headers: { authorization: `Bearer ${credential}`, "content-type": "application/json" },
+    body: encodeJson({ cloudUserId: (options?.cloudUser ?? linked.owner).userId, requestId }),
+  });
+};
+
 const confirm = (
   host: Story.HostRef,
   requestId: () => string,
   options?: { readonly cloudUser?: Story.UserRef; readonly credentialOf?: Story.HostRef },
 ): Story.StoryStep =>
   Story.do(`${host.id} confirms its swap`, (state) =>
-    Effect.gen(function* () {
-      const linked = state.getLinkedHost(host);
-      const credential = state.getLinkedHost(options?.credentialOf ?? host).environmentCredential;
-      yield* state.http("POST", `/v1/environments/${host.id}/remote-control-swap`, {
-        headers: { authorization: `Bearer ${credential}`, "content-type": "application/json" },
-        body: encodeJson({
-          cloudUserId: (options?.cloudUser ?? linked.owner).userId,
-          requestId: requestId(),
-        }),
-      });
-    }),
+    Effect.asVoid(confirmNow(state, host, requestId(), options)),
   );
 
 const expectComputers = (
@@ -457,6 +498,24 @@ describe("Switch remote control to this computer", () => {
         ),
         expectOn("B is still on", user, hostB),
 
+        // While the relay keeps the confirmed swap, the answer stays the same whatever happens
+        // to either computer: someone turns B off, and B's repeated confirmation changes nothing.
+        Story.User.turnOffRemoteControl(user, hostB),
+        expectOk("the account turns B off", true),
+        drainQueue,
+        confirm(hostB, idOf(swap)),
+        expectOk("B's late repeat still reads the stored success", true),
+        expectMemberWithoutTunnel("B stays off", user, hostB),
+        expectMemberWithoutTunnel("A stays off", user, hostA),
+        Story.expect("the stored answer queued nothing and told nobody", (state) =>
+          Effect.sync(() => {
+            expect(cleanupJobsFor(state, hostA)).toHaveLength(0);
+            expect(cleanupJobsFor(state, hostB)).toHaveLength(0);
+            expect(seenByA).toHaveLength(1);
+          }),
+        ),
+        turnOn(user, hostB),
+
         // Later the relay forgets the confirmed swap. A confirmation that arrives then is
         // refused, and it changes nothing: B asks for its state and reads that it is on.
         Story.advance("16 minutes"),
@@ -498,26 +557,35 @@ describe("Switch remote control to this computer", () => {
       // Three tunnels exist on an account of two, and C still cannot turn on.
       ordinaryTurnOn(user, hostC),
       expectLimitRefusal("C's ordinary turn-on is refused"),
-      // Nobody else replaces A, and B is not a computer that is on yet.
+      // An account has one pending swap. Every other pair is refused, also one that shares no
+      // computer with it, and B cannot ask for another computer's place meanwhile.
       prepare(user, hostC, hostA),
       expectRefused("C cannot replace A too", "remote_control_swap_pending"),
       prepare(user, hostC, hostB),
       expectRefused("C cannot replace B", "remote_control_swap_pending"),
-      expectSwapRows("B's swap is the only one", user, 1),
-
-      // The account's other computer is not part of B's swap: C may replace it.
       prepare(user, hostC, hostA2),
-      remember("C prepares to replace A2", swapOfC),
-      linkNewComputer(user, hostC, swapOfC),
-      expectComputers("both old computers are still the ones that are on", user, {
+      expectRefused("C cannot replace A2 either", "remote_control_swap_pending"),
+      prepare(user, hostB, hostA2),
+      expectRefused("B cannot change the computer it replaces", "remote_control_swap_pending"),
+      prepare(user, hostB, hostA),
+      Story.response("the same two computers get the same swap", (res) =>
+        expect(res.body).toEqual(swap.current),
+      ),
+      expectSwapRows("B's swap is the only one", user, 1),
+      expectOn("B kept the tunnel of its link", user, hostB),
+      expectComputers("the old computers are still the ones that are on", user, {
         [hostA.id]: "cloudflare_tunnel",
         [hostA2.id]: "cloudflare_tunnel",
         [hostB.id]: "manual",
         [hostC.id]: "manual",
       }),
 
+      // With B's swap confirmed, the account's next swap may start.
       confirm(hostB, idOf(swap)),
       expectOk("B confirms", true),
+      prepare(user, hostC, hostA2),
+      remember("C prepares to replace A2", swapOfC),
+      linkNewComputer(user, hostC, swapOfC),
       confirm(hostC, idOf(swapOfC)),
       expectOk("C confirms", true),
       drainQueue,
@@ -606,17 +674,25 @@ describe("Switch remote control to this computer", () => {
       ),
       cancel(user, hostB, idOf(first)),
       expectOk("the old id cancels nothing", false),
+      // A late link with the old id is refused before it changes anything.
+      linkWithSwap(user, hostB, first),
+      expectRefused("a link that names the old swap is refused", "remote_control_swap_invalid"),
       expectSwapRows("B's new swap still holds", user, 1),
-
-      // The switch on B, turned on by hand while its swap is pending, ends the swap first:
-      // the account is full without it, so the turn-on is refused and B keeps no tunnel.
+      expectMemberWithoutTunnel("the refused link provisioned nothing", user, hostB),
       linkNewComputer(user, hostB, second),
+
+      // The switch on B, turned on by hand while its swap is pending, names no swap: it needs
+      // a place of its own, and the account has none. The swap is untouched.
       ordinaryTurnOn(user, hostB),
       expectLimitRefusal("B's ordinary turn-on is refused"),
-      expectSwapRows("the swap ended", user, 0),
+      expectSwapRows("the swap is still pending", user, 1),
+      expectOn("B keeps the tunnel of its swap", user, hostB),
+      expectNotConnectable(user, hostB, dpop, "managed_endpoint_allocation_not_ready"),
+      expectOn("A is still untouched", user, hostA),
+      cancel(user, hostB, idOf(second)),
+      expectOk("B's client cancels the second swap", true),
       drainQueue,
       expectMemberWithoutTunnel("B kept no tunnel", user, hostB),
-      expectOn("A is still untouched", user, hostA),
 
       // A swap that was cancelled before its link was made leaves nothing to withdraw.
       prepare(user, hostB, hostA),
@@ -694,6 +770,30 @@ describe("Switch remote control to this computer", () => {
       ),
       drainQueue,
       expectMemberWithoutTunnel("and B is withdrawn at once", user, hostB),
+
+      // A swap that expired with B's link still on is withdrawn before the next one is
+      // recorded, so the link of the old swap cannot confirm the new one.
+      prepare(user, hostB, hostA),
+      remember("B prepares a fourth time", swap),
+      linkNewComputer(user, hostB, swap),
+      Story.advance("15 minutes"),
+      prepare(user, hostB, hostA),
+      remember("B prepares once more", late),
+      Story.expect("the new swap has its own id", () =>
+        Effect.sync(() => expect(late.current?.requestId).not.toBe(swap.current?.requestId)),
+      ),
+      expectSwapRows("the expired swap is gone", user, 1),
+      inspect("B's link of the expired swap is off", user, hostB, (rows) => {
+        expect(rows.link.managedTunnelsEnabled).toBe(false);
+      }),
+      confirm(hostB, idOf(late)),
+      expectRefused(
+        "a confirmation without a link for the new swap is refused",
+        "remote_control_swap_invalid",
+      ),
+      drainQueue,
+      expectMemberWithoutTunnel("B is a member without a tunnel", user, hostB),
+      expectSwapRows("no swap is left", user, 0),
       expectOn("A is on at the end", user, hostA),
     );
   });
@@ -840,4 +940,309 @@ describe("Switch remote control to this computer", () => {
       expectOk("B itself confirms", true),
     );
   });
+
+  it.effect(
+    "a new computer that is turned off or gives up its tunnel before it confirms is withdrawn, and the old one stays on",
+    () => {
+      const story = Story.make({ name: "swap-new-computer-leaves", startTime: START });
+      const user = Story.User.ref("user_swap_leaves");
+      const hostA = Story.Host.ref("env-swap-leaves-a");
+      const hostB = Story.Host.ref("env-swap-leaves-b");
+      const dpop = Story.Dpop.ref("swap-leaves-client");
+      const swap: SwapRef = { current: null };
+      const seenByA: Array<StateCheckSeen> = [];
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 1),
+        turnOn(user, hostA),
+        watchStateChecks(user, hostA, seenByA),
+        join(user, hostB),
+
+        // Someone turns B off from another device between B's link and its confirmation.
+        prepare(user, hostB, hostA),
+        remember("B prepares to replace A", swap),
+        linkNewComputer(user, hostB, swap),
+        Story.User.turnOffRemoteControl(user, hostB),
+        expectOk("the account turns B off", true),
+        confirm(hostB, idOf(swap)),
+        expectRefused("B's confirmation is refused", "remote_control_swap_invalid"),
+        expectSwapRows("the swap is gone", user, 0),
+        drainQueue,
+        expectMemberWithoutTunnel("B is a member without a tunnel", user, hostB),
+        expectOn("A is untouched", user, hostA),
+        expectConnectable(user, hostA, dpop),
+
+        // B links again without a tunnel while its next swap is pending: it gives up remote
+        // control itself, so the swap ends with that link and B was never connectable.
+        prepare(user, hostB, hostA),
+        remember("B prepares again", swap),
+        linkNewComputer(user, hostB, swap),
+        expectNotConnectable(user, hostB, dpop, "managed_endpoint_allocation_not_ready"),
+        join(user, hostB),
+        expectSwapRows("the swap ended with the link", user, 0),
+        expectNotConnectable(user, hostB, dpop, "endpoint_provider_not_managed"),
+        confirm(hostB, idOf(swap)),
+        expectRefused("a confirmation after that is refused", "remote_control_swap_invalid"),
+        drainQueue,
+        expectMemberWithoutTunnel("B is a member without a tunnel again", user, hostB),
+        expectOn("A is on at the end", user, hostA),
+        expectConnectable(user, hostA, dpop),
+        Story.expect("A was never told anything", () =>
+          Effect.sync(() => expect(seenByA).toHaveLength(0)),
+        ),
+      );
+    },
+  );
+
+  it.effect("a computer that waits for its confirmation does not count as on at sign-in", () => {
+    const story = Story.make({ name: "swap-sign-in", startTime: START });
+    const user = Story.User.ref("user_swap_sign_in");
+    const hostA = Story.Host.ref("env-swap-sign-in-a");
+    const hostB = Story.Host.ref("env-swap-sign-in-b");
+    const hostC = Story.Host.ref("env-swap-sign-in-c");
+    const swap: SwapRef = { current: null };
+    const reserve = (host: Story.HostRef) =>
+      Story.do(`${host.id} asks for its place at sign-in`, (state) =>
+        Effect.asVoid(
+          state.http("POST", `/v1/client/environment-links/${host.id}/remote-control-reservation`, {
+            headers: bearer(state, user),
+          }),
+        ),
+      );
+    const expectDecision = (label: string, decision: "open" | "closed") =>
+      Story.response(label, (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as { readonly decision: string }).decision).toBe(decision);
+      });
+
+    return story(
+      Story.User.exists(user),
+      setLimit(user, 1),
+      turnOn(user, hostA),
+      join(user, hostB),
+      prepare(user, hostB, hostA),
+      remember("B prepares to replace A", swap),
+      linkNewComputer(user, hostB, swap),
+      reserve(hostC),
+      expectDecision("A is on, so the account is taken", "closed"),
+
+      // A goes off and B never confirms. Until the cron withdraws B, its link still has a
+      // tunnel, and that link is not a computer that is on.
+      Story.User.turnOffRemoteControl(user, hostA),
+      expectOk("the account turns A off", true),
+      Story.advance("15 minutes"),
+      reserve(hostC),
+      expectDecision("no computer is on, so C may turn on at sign-in", "open"),
+      Story.cron(),
+      expectSwapRows("the cron ended the swap", user, 0),
+      expectMemberWithoutTunnel("B is a member without a tunnel", user, hostB),
+    );
+  });
+
+  it.effect(
+    "an ordinary link of the old computer that is at Cloudflare during the confirmation does not turn it back on",
+    () => {
+      const story = Story.make({ name: "swap-old-relink-across-confirm", startTime: START });
+      const user = Story.User.ref("user_swap_relink");
+      const hostA = Story.Host.ref("env-swap-relink-a");
+      const hostB = Story.Host.ref("env-swap-relink-b");
+      const dpop = Story.Dpop.ref("swap-relink-client");
+      const swap: SwapRef = { current: null };
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 1),
+        turnOn(user, hostA),
+        join(user, hostB),
+        prepare(user, hostB, hostA),
+        remember("B prepares to replace A", swap),
+        linkNewComputer(user, hostB, swap),
+        Story.Host.respondWith(hostB, {}),
+        Story.advance("1 second"),
+
+        Story.do("A links again, and B confirms while that link is at Cloudflare", (state) =>
+          Effect.gen(function* () {
+            // A is on, so its link passes the early check without counting itself.
+            const atCloudflare = yield* holdNextTunnelOp(state, "tunnel.list");
+            const relink = yield* Effect.forkChild(linkNow(state, user, hostA));
+            yield* atCloudflare.reached;
+
+            yield* TestClock.adjust("1 second");
+            const confirmed = yield* confirmNow(state, hostB, idOf(swap)());
+            expect(confirmed.status).toBe(200);
+
+            // A's tunnel is ready again, and its link reaches the commit with A turned off.
+            yield* TestClock.adjust("1 second");
+            yield* atCloudflare.release;
+            const refused = yield* Fiber.join(relink);
+            expect((refused.body as any).code).toBe("environment_link_limit_exceeded");
+          }),
+        ),
+        drainQueue,
+        expectMemberWithoutTunnel("A is off and its refused link left no tunnel", user, hostA),
+        expectOn("B is the one computer that is on", user, hostB),
+        expectComputers("the account's limit holds", user, {
+          [hostA.id]: "manual",
+          [hostB.id]: "cloudflare_tunnel",
+        }),
+        expectConnectable(user, hostB, dpop),
+      );
+    },
+  );
+
+  it.effect(
+    "an ordinary link that passed the early check is admitted again at its commit, after a swap came and went",
+    () => {
+      const story = Story.make({ name: "swap-ordinary-link-commit", startTime: START });
+      const user = Story.User.ref("user_swap_commit");
+      const hostA = Story.Host.ref("env-swap-commit-a");
+      const hostB = Story.Host.ref("env-swap-commit-b");
+      const swap: SwapRef = { current: null };
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 2),
+        turnOn(user, hostA),
+        join(user, hostB),
+        Story.advance("1 second"),
+
+        Story.do(
+          "B's ordinary link is at Cloudflare while the account gets full and a swap of B is prepared and cancelled",
+          (state) =>
+            Effect.gen(function* () {
+              // The account has room for B, so its link passes the early check.
+              const atCloudflare = yield* holdNextTunnelOp(state, "tunnel.create");
+              const ordinary = yield* Effect.forkChild(linkNow(state, user, hostB));
+              yield* atCloudflare.reached;
+
+              yield* setLimit(user, 1).run(state);
+              const prepared = yield* state.http("POST", swapPath(hostB), {
+                headers: { ...bearer(state, user), "content-type": "application/json" },
+                body: encodeJson({ replacedEnvironmentId: hostA.id }),
+              });
+              expect(prepared.status).toBe(200);
+              swap.current = prepared.body as Swap;
+              const cancelled = yield* state.http(
+                "DELETE",
+                `${swapPath(hostB)}/${swap.current.requestId}`,
+                { headers: bearer(state, user) },
+              );
+              expect(cancelled.body).toEqual({ ok: true });
+
+              // B's tunnel is made. Its link names no swap, and the account has no place left.
+              yield* TestClock.adjust("1 second");
+              yield* atCloudflare.release;
+              const refused = yield* Fiber.join(ordinary);
+              expect((refused.body as any).code).toBe("environment_link_limit_exceeded");
+            }),
+        ),
+        drainQueue,
+        expectSwapRows("no swap is left", user, 0),
+        expectOn("A is on", user, hostA),
+        expectComputers("B did not turn on", user, {
+          [hostA.id]: "cloudflare_tunnel",
+          [hostB.id]: "manual",
+        }),
+        Story.expect("the refused link left no tunnel", (state) =>
+          Effect.sync(() => {
+            const live = Array.from(state.ctx.cloudflare.tunnels.values()).filter(
+              (tunnel) => tunnel.deletedAt === null,
+            );
+            expect(live.map((tunnel) => tunnel.id)).toEqual([state.getLinkedHost(hostA).tunnelId]);
+          }),
+        ),
+      );
+    },
+  );
+
+  it.effect(
+    "a second link of the new computer that ends after the confirmation leaves the confirmed computer's tunnel",
+    () => {
+      const story = Story.make({ name: "swap-duplicate-link", startTime: START });
+      const user = Story.User.ref("user_swap_duplicate");
+      const hostA = Story.Host.ref("env-swap-duplicate-a");
+      const hostB = Story.Host.ref("env-swap-duplicate-b");
+      const dpop = Story.Dpop.ref("swap-duplicate-client");
+      const swap: SwapRef = { current: null };
+      const expectOneTunnelOfB = (label: string) =>
+        Story.expect(label, (state) =>
+          Effect.sync(() => {
+            const live = Array.from(state.ctx.cloudflare.tunnels.values()).filter(
+              (tunnel) => tunnel.deletedAt === null,
+            );
+            expect(live.map((tunnel) => tunnel.id)).toEqual([state.getLinkedHost(hostB).tunnelId]);
+          }),
+        );
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 1),
+        turnOn(user, hostA),
+        join(user, hostB),
+        prepare(user, hostB, hostA),
+        remember("B prepares to replace A", swap),
+        Story.advance("1 second"),
+
+        Story.do(
+          "B's link is sent twice, and the first one is confirmed while the second is at Cloudflare",
+          (state) =>
+            Effect.gen(function* () {
+              // The duplicate read B as off and passed the early check with the swap's id.
+              const atCloudflare = yield* holdNextTunnelOp(state, "tunnel.list");
+              const duplicate = yield* Effect.forkChild(linkNow(state, user, hostB, idOf(swap)()));
+              yield* atCloudflare.reached;
+
+              const linked = yield* linkNow(state, user, hostB, idOf(swap)());
+              expect(linked.status).toBe(200);
+              yield* Story.Host.registerRecovery(hostB).run(state);
+              yield* Story.Host.respondWith(hostB, {}).run(state);
+              const confirmed = yield* confirmNow(state, hostB, idOf(swap)());
+              expect(confirmed.status).toBe(200);
+
+              // The first link reserved the allocation after the duplicate did, so the
+              // duplicate's provisioning stops at its next write and reaches no commit.
+              yield* TestClock.adjust("1 second");
+              yield* atCloudflare.release;
+              const lost = yield* Fiber.join(duplicate);
+              expect(lost.status).toBe(503);
+            }),
+        ),
+        drainQueue,
+        expectOn("B keeps the tunnel of its confirmed link", user, hostB),
+        expectConnectable(user, hostB, dpop),
+        Story.advance("1 second"),
+
+        // A duplicate that reserved after the first link provisions the same tunnel again and
+        // is refused at its commit, because the swap is confirmed. The story runner cannot hold
+        // a request between its early check and its reservation, so this attempt is staged as
+        // the reservation's story stages one: its provisioning, then its refusal.
+        Story.do(
+          "a later duplicate provisions B's tunnel again and is refused at commit",
+          (state) =>
+            state.ctx.run(
+              Effect.gen(function* () {
+                const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
+                const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
+                const owner = { userId: user.userId, environmentId: hostB.id };
+                const provisioned = yield* provider.provision({
+                  ...owner,
+                  origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+                });
+                expect(provisioned.allocation?.tunnelId).toBe(state.getLinkedHost(hostB).tunnelId);
+                yield* swaps.withdrawRefusedLinkTunnel({
+                  error: new RemoteControlSwaps.RemoteControlSwapInvalid(owner),
+                  provisioned,
+                });
+              }),
+            ),
+        ),
+        drainQueue,
+        expectOneTunnelOfB("B's tunnel is the one tunnel left, and it is live"),
+        expectOn("B is still on", user, hostB),
+        expectConnectable(user, hostB, dpop),
+        expectMemberWithoutTunnel("A is off", user, hostA),
+      );
+    },
+  );
 });

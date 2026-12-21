@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, the managed endpoint provider, and secure random ids.
- * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the cleanup of the tunnel of a link refused at commit, the prune of expired rows, and what the client endpoints answer.
+ * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, what an unconfirmed swap means for a link, and secure random ids.
+ * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the prune of expired rows, and what the client endpoints answer.
  * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,7 +9,7 @@ import {
   type RelayEnvironmentLinkRequest,
   RelayRemoteControlReservationInvalidError,
 } from "@t3tools/contracts/relay";
-import { and, eq, gt, isNull, lte, ne } from "drizzle-orm";
+import { and, eq, gt, isNull, lte, ne, not } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -19,9 +19,9 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 import * as RelayDb from "../db.ts";
-import type * as ManagedEndpointProvider from "../environments/ManagedEndpointProvider.ts";
 import { accountLock } from "../environments/ManagedTunnelLimits.ts";
 import { relayEnvironmentLinks } from "../persistence/schema.ts";
+import { awaitsSwapConfirmation } from "./remoteControlSwapPlaces.ts";
 import { relayBottegaRemoteControlReservations } from "./schema.ts";
 
 // Long enough to install the tunnel program on a slow connection; short enough that a computer
@@ -152,6 +152,8 @@ const make = Effect.gen(function* () {
           ne(relayEnvironmentLinks.environmentId, input.environmentId),
           isNull(relayEnvironmentLinks.revokedAt),
           eq(relayEnvironmentLinks.managedTunnelsEnabled, true),
+          // The new computer of an unconfirmed swap is not on yet.
+          not(awaitsSwapConfirmation),
         ),
       )
       .limit(1);
@@ -306,52 +308,3 @@ export const releaseForClient = (input: {
   RemoteControlReservations.use((reservations) => reservations.release(input)).pipe(
     Effect.map((released) => ({ ok: released })),
   );
-
-/**
- * Removes the tunnel of a link refused at commit, only as that attempt's own provisioning left
- * it: the claim pins the generation and `updatedAt` of its last write, and every later
- * reservation or provisioning write moves them, so a newer attempt of the computer keeps its
- * tunnel. `linkHasTunnel`: the computer's committed link already serves the tunnel.
- */
-export const withdrawLinkTunnel = Effect.fn(
-  "relay.bottega.remote_control_reservations.withdraw_link_tunnel",
-)(function* (
-  provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
-  input: {
-    readonly provisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
-    readonly linkHasTunnel: boolean;
-  },
-) {
-  const allocation = input.provisioned?.allocation;
-  if (allocation === undefined || input.linkHasTunnel) return;
-  // A failure is logged; the computer's next link reuses or removes what is left.
-  yield* provider
-    .deprovision({
-      userId: allocation.userId,
-      environmentId: allocation.environmentId,
-      target: allocation,
-      forceDisconnect: true,
-      expectedUpdatedAt: allocation.updatedAt,
-    })
-    .pipe(
-      Effect.catch((error) =>
-        Effect.logWarning("Could not remove the tunnel of a link refused at commit", {
-          environmentId: allocation.environmentId,
-          errorTag: error._tag,
-        }),
-      ),
-    );
-});
-
-/** The cleanup of a link refused at commit for its reservation. */
-export const withdrawRefusedLinkTunnel = (
-  provider: ManagedEndpointProvider.ManagedEndpointProvider["Service"],
-  input: {
-    readonly error: unknown;
-    readonly provisioned: ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
-    readonly linkHasTunnel: boolean;
-  },
-) =>
-  isRemoteControlReservationInvalid(input.error)
-    ? withdrawLinkTunnel(provider, input)
-    : Effect.void;

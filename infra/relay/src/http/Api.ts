@@ -1169,10 +1169,7 @@ export const layerClientApi = HttpApiBuilder.group(
         Effect.fn("relay.api.client.listEnvironments")(function* () {
           const { userId } = yield* RelayClientPrincipal;
           const environments = yield* links.listForUser({ userId });
-          // bottega: the new computer of an unconfirmed swap reads as off.
-          return {
-            environments: yield* RemoteControlSwaps.listForClient({ userId, environments }),
-          };
+          return { environments };
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(

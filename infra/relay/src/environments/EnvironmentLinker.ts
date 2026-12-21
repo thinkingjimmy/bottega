@@ -22,7 +22,7 @@ import * as RelayTokens from "../auth/RelayTokens.ts";
 import * as RelayDb from "../db.ts";
 // bottega: a sign-in link turns remote control on only with a valid reservation.
 import * as RemoteControlReservations from "../bottega/remoteControlReservations.ts";
-// bottega: a link that takes the place of another computer names a pending swap.
+// bottega: the commit of a link admits what turns a computer on; a link may name a pending swap.
 import * as RemoteControlSwaps from "../bottega/remoteControlSwaps.ts";
 import * as EnvironmentCredentials from "./EnvironmentCredentials.ts";
 import * as EnvironmentLinks from "./EnvironmentLinks.ts";
@@ -329,9 +329,9 @@ const make = Effect.gen(function* () {
         environmentId: verified.environmentId,
         request: input.request,
       });
-      // bottega: a link that names a swap is refused here when the swap no longer holds; a
-      // link that does not name this computer's own unconfirmed swap ends that swap first.
-      const swapClaim = yield* swaps.checkLink({
+      // bottega: a link that names a swap that is not this computer's live one is refused
+      // here, before anything changes; the commit admits every link that turns a computer on.
+      const admission = yield* swaps.checkLink({
         userId: input.userId,
         environmentId: verified.environmentId,
         request: input.request,
@@ -378,6 +378,8 @@ const make = Effect.gen(function* () {
             userId: input.userId,
             environmentId: verified.environmentId,
             origin: verified.origin,
+            // bottega: the early capacity check lets the two computers of a swap share a place.
+            swapRequestId: admission.swapRequestId ?? undefined,
           })
         : null;
       const endpoint = provisioned?.endpoint ?? verified.endpoint;
@@ -403,8 +405,9 @@ const make = Effect.gen(function* () {
             // account lock; a link that lost its place rolls back, and one that kept it deletes
             // its reservation in the same commit.
             (writeLink) => Effect.andThen(reservations.commitLink(reservationClaim), writeLink),
-            // bottega: the swap's second check, under the same lock; the swap stays pending.
-            (writeLink) => Effect.andThen(swaps.commitLink(swapClaim), writeLink),
+            // bottega: under the same lock, every link that turns a computer on is admitted
+            // again: its swap still holds, or the account still has a place for it.
+            (writeLink) => swaps.commitLink(admission, writeLink),
           ),
         )
         .pipe(
@@ -419,21 +422,7 @@ const make = Effect.gen(function* () {
           ),
           // bottega: a link refused at commit gives back the tunnel this attempt made, and only
           // as its own provisioning left it.
-          Effect.tapError((error) =>
-            RemoteControlReservations.withdrawRefusedLinkTunnel(managedEndpointProvider, {
-              error,
-              provisioned,
-              linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
-            }),
-          ),
-          // bottega: the same for a link refused for its swap.
-          Effect.tapError((error) =>
-            RemoteControlSwaps.withdrawRefusedLinkTunnel(managedEndpointProvider, {
-              error,
-              provisioned,
-              linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
-            }),
-          ),
+          Effect.tapError((error) => swaps.withdrawRefusedLinkTunnel({ error, provisioned })),
         );
       return {
         environmentId: verified.environmentId,
