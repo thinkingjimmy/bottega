@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The patched Open Artifacts 0.26.3 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
- * [OUTPUT]: Checks for managed-mode boundaries, thumbnail isolation, browser downloads, held-back features, and 0.17.0 upgrades.
+ * [INPUT]: The patched Open Artifacts 0.32.1 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
+ * [OUTPUT]: Checks for managed-mode boundaries, thumbnail isolation, browser downloads, drawn comment marks, workspace scoping, held-back features, and 0.17.0 upgrades.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -28,6 +28,9 @@ import { makeThumbnailCapture } from "./ThumbnailCapture.ts";
 import { makeThumbnailReader } from "./ThumbnailReader.ts";
 
 const testLayer = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
+
+const TINY_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 // The CI runners cannot start the sandbox of the installed headless shell. The capture then
 // falls back to Google Chrome, whose first start on a runner can take longer than it waits.
@@ -394,6 +397,8 @@ it.live(
 
         const hello = yield* Effect.promise(() => rawHarnessHello(daemon));
         const features = Array.isArray(hello.features) ? hello.features : [];
+        expect(features).toContain("wake.comment.marks");
+        expect(features).not.toContain("wake.request.attachments");
         expect(features).not.toContain("sample.create");
         expect(features).not.toContain("mcp.proxy");
         expect(features).not.toContain("session.start");
@@ -414,8 +419,13 @@ it.live(
         const commentsTool = toolsList.tools.find((t) => t.name === "ArtifactComments");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("share");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("adopt");
+        expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("move");
+        expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("history");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).toContain("import");
         expect(artifactTool?.inputSchema?.properties?.library_folder).toBeUndefined();
+        expect(artifactTool?.inputSchema?.properties?.from).toBeUndefined();
+        expect(artifactTool?.inputSchema?.properties?.at).toBeUndefined();
+        expect(artifactTool?.inputSchema?.properties?.all).toBeUndefined();
         expect(artifactTool?.inputSchema?.properties?.source).toBeDefined();
         expect(artifactTool?.inputSchema?.properties?.panel?.enum).toEqual(["export"]);
         expect(commentsTool?.inputSchema?.properties?.action?.enum).not.toContain("wait");
@@ -441,6 +451,18 @@ it.live(
         });
         expect(runtimeUpdate.status).toBe(403);
 
+        const runtimePolicy = yield* daemonJson(daemon, "runtime.policy", {
+          method: "POST",
+          body: { update: "manual" },
+        });
+        expect(runtimePolicy.status).toBe(403);
+
+        const runtimeRestart = yield* daemonJson(daemon, "runtime.restart", {
+          method: "POST",
+          body: {},
+        });
+        expect(runtimeRestart.status).toBe(403);
+
         const remotes = yield* daemonJson(daemon, "remotes");
         expect(remotes.status).toBe(200);
         expect(remotes.body.remotes).toEqual([]);
@@ -456,9 +478,18 @@ it.live(
           ["shares?id=art_1234567890", "GET", undefined],
           ["folders", "GET", undefined],
           ["folders.create", "POST", { name: "Blocked" }],
+          ["folders.rename", "POST", { id: "fld_1234567890", name: "Blocked" }],
+          ["folders.delete", "POST", { id: "fld_1234567890" }],
+          ["folders.move", "POST", { id: "art_1234567890", folder: "fld_1234567890" }],
           ["folders.share", "POST", { id: "fld_1234567890", site: "default" }],
           ["artifacts.assign", "POST", { id: "art_1234567890", session: "s" }],
           ["artifacts.start", "POST", { id: "art_1234567890", adapter: "bottega" }],
+          [
+            "artifacts.attach",
+            "POST",
+            { id: "art_1234567890", name: "shot.png", data: TINY_PNG_BASE64 },
+          ],
+          ["design-systems.default", "POST", { url: "open-artifact://artifact/art_1234567890" }],
           ["harnesses.models?adapter=bottega", "GET", undefined],
           ["artifacts.import", "POST", { url: "https://claude.ai/artifact/demo" }],
           ["artifacts.import", "POST", { source: "https://open-artifacts.ai/s/demo" }],
@@ -502,6 +533,15 @@ it.live(
         yield* Effect.promise(() =>
           harness.call("session.attach", { session, workspace, title: "Managed Check" }),
         );
+
+        const blockedFoldersList = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "list", scope: "folders" },
+            caller: { session, workspace },
+          }),
+        )) as { error?: { code?: string } };
+        expect(blockedFoldersList.error?.code).toBe("unsupported");
 
         for (const blockedSource of [
           "https://claude.ai/artifact/demo",
@@ -682,6 +722,44 @@ it.live(
           });
 
         const docs = yield* publishAndBoot("docs", "Managed Doc");
+        const docsUrl = `open-artifact://artifact/${docs.id}`;
+        const docsRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: docsUrl },
+            caller: { session, workspace },
+          }),
+        )) as {
+          actions?: ReadonlyArray<{
+            readonly name: string;
+            readonly schema?: { readonly properties?: Record<string, unknown> };
+          }>;
+        };
+        const snapshotAction = docsRead.actions?.find((action) => action.name === "snapshot");
+        expect(snapshotAction).toBeDefined();
+        expect(snapshotAction?.schema?.properties?.at).toBeUndefined();
+        for (const blockedOwnedArgs of [
+          { action: "move", url: docsUrl, library_folder: "fld_1" },
+          { action: "history", url: docsUrl },
+          { action: "read", url: docsUrl, at: 1 },
+        ] as const) {
+          const blockedOwnedCall = (yield* Effect.promise(() =>
+            harness.call("tools.call", {
+              name: "Artifact",
+              arguments: blockedOwnedArgs,
+              caller: { session, workspace },
+            }),
+          )) as { error?: { code?: string } };
+          expect(blockedOwnedCall.error?.code).toBe("unsupported");
+        }
+        const blockedSnapshotAt = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "call", url: docsUrl, name: "snapshot", args: { at: 1 } },
+            caller: { session, workspace },
+          }),
+        )) as { error?: { code?: string } };
+        expect(["invalid_argument", "unsupported"]).toContain(blockedSnapshotAt.error?.code);
 
         // An iPhone's preview tunnel reaches the daemon as `localhost` and carries no `127.0.0.1`
         // address; it must get a localhost editor URL and its own CORS origin even right after a
@@ -942,6 +1020,10 @@ it.live(
           });
           try {
             const page = await context.newPage();
+            const pageErrors: string[] = [];
+            page.on("pageerror", (error) => {
+              pageErrors.push(error.message);
+            });
             await page.goto(`${daemon.origin}/a/${encodeURIComponent(docs.id)}`, {
               waitUntil: "domcontentloaded",
             });
@@ -956,8 +1038,12 @@ it.live(
             await frame.locator('[data-testid="doc-foot-more"]').waitFor({ state: "visible" });
 
             await titleButton.click();
+            expect(await page.locator('[role="menuitem"]', { hasText: /^Move to/ }).count()).toBe(
+              0,
+            );
             await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
             await askTextarea.waitFor({ state: "visible" });
+            expect(await askCard.locator('button[aria-label="Add images"]').count()).toBe(0);
             await askTextarea.fill("Keep this Ask draft");
 
             await historyButton.click();
@@ -1002,6 +1088,20 @@ it.live(
             });
             const designFrame = page.frameLocator("iframe");
             await designFrame.locator('[data-focus-region="tools"]').waitFor({ state: "visible" });
+
+            // Verify one-click drawn comment mark toggle in the Shell header.
+            const markButton = page.locator("header [data-bottega-mark-button]");
+            await markButton.waitFor({ state: "visible" });
+            expect(await markButton.getAttribute("aria-label")).toBe("Mark…");
+            await markButton.click();
+            await page
+              .locator('header [data-bottega-mark-button][aria-label="Done commenting"]')
+              .waitFor({ state: "visible" });
+            await markButton.click();
+            await page
+              .locator('header [data-bottega-mark-button][aria-label="Mark…"]')
+              .waitFor({ state: "visible" });
+
             await designFrame.locator('button[aria-label="Show the properties panel"]').click();
             await designFrame.locator("[data-properties-panel]").waitFor({ state: "visible" });
             expect(
@@ -1120,9 +1220,7 @@ it.live(
             await designFrame
               .locator('[data-bottega-design-errors][aria-label="2 errors on 2 artboards"]')
               .waitFor({ state: "visible" });
-            await designFrame
-              .locator('[data-testid="dc-view"] button[data-view="prototype"]')
-              .click();
+            await designFrame.locator('[data-testid="dc-play-now"]').click();
             const fitRadio = designFrame.locator(
               '[aria-label="Artboard size"] button[role="radio"]',
               {
@@ -1137,50 +1235,48 @@ it.live(
                 .locator("[data-bottega-design-topbar]")
                 .evaluate((bar) => {
                   const doc = bar.ownerDocument;
-                  const dcView = bar.querySelector('[data-testid="dc-view"]')!;
+                  const left = bar.querySelector("[data-bottega-design-topbar-left]")!;
                   const right = bar.querySelector("[data-bottega-design-topbar-right]")!;
-                  const protoBtn = dcView.querySelector('button[data-view="prototype"]')!;
+                  const backBtn = bar.querySelector('[data-play-control="back"]')!;
                   const errorsBtn = bar.querySelector("[data-bottega-design-errors]")!;
-                  const protoRect = protoBtn.getBoundingClientRect();
+                  const backRect = backBtn.getBoundingClientRect();
                   const errorsRect = errorsBtn.getBoundingClientRect();
-                  const protoHit = doc.elementFromPoint(
-                    protoRect.left + protoRect.width / 2,
-                    protoRect.top + protoRect.height / 2,
+                  const backHit = doc.elementFromPoint(
+                    backRect.left + backRect.width / 2,
+                    backRect.top + backRect.height / 2,
                   );
                   const errorsHit = doc.elementFromPoint(
                     errorsRect.left + errorsRect.width / 2,
                     errorsRect.top + errorsRect.height / 2,
                   );
                   return {
-                    dcViewRight: dcView.getBoundingClientRect().right,
+                    leftRight: left.getBoundingClientRect().right,
                     rightLeft: right.getBoundingClientRect().left,
                     rightRight: right.getBoundingClientRect().right,
-                    protoClickable: protoHit === protoBtn || protoBtn.contains(protoHit),
+                    backClickable: backHit === backBtn || backBtn.contains(backHit),
                     errorsClickable: errorsHit === errorsBtn || errorsBtn.contains(errorsHit),
                   };
                 });
-              expect(topbarState.dcViewRight).toBeLessThanOrEqual(topbarState.rightLeft);
+              expect(topbarState.leftRight).toBeLessThanOrEqual(topbarState.rightLeft);
               expect(topbarState.rightRight).toBeLessThanOrEqual(width);
-              expect(topbarState.protoClickable).toBe(true);
+              expect(topbarState.backClickable).toBe(true);
               expect(topbarState.errorsClickable).toBe(true);
             }
             await page.setViewportSize({ width: 1024, height: 700 });
 
             // Verify Motion at desktop (1024x700) and narrow portrait (320x640):
             // Bottega monochrome accent tokens, floating Properties card & Comments mutual exclusion,
-            // unclipped playhead badge, zero Share/peer leaks, and zero portrait bottom-bar overflow.
+            // unclipped playhead, zero Share/peer leaks, and zero portrait bottom-bar overflow.
             await page.goto(`${daemon.origin}/a/${encodeURIComponent(importedMotionId)}`, {
               waitUntil: "domcontentloaded",
             });
             const motionFrame = page.frameLocator("iframe");
-            await motionFrame.locator("[data-bottega-playhead-badge]").waitFor({
+            await motionFrame.locator("[data-playhead]").waitFor({
               state: "visible",
             });
-            const desktopPlayhead = await motionFrame
-              .locator("[data-bottega-playhead-badge]")
-              .boundingBox();
+            const desktopPlayhead = await motionFrame.locator("[data-playhead]").boundingBox();
             expect(desktopPlayhead).not.toBeNull();
-            expect(desktopPlayhead!.x).toBeGreaterThanOrEqual(4);
+            expect(desktopPlayhead!.x).toBeGreaterThanOrEqual(0);
             expect(
               await page.locator('header button[aria-label="Share"]').boundingBox(),
             ).toMatchObject({ width: 0 });
@@ -1193,7 +1289,31 @@ it.live(
               .locator('[data-bottega-artifact-card="motion"]')
               .waitFor({ state: "hidden" });
             await motionFrame.locator("[data-comments-pin-mode]").waitFor({ state: "visible" });
-            await page.locator('header button[aria-label="Hide comments"]').click();
+            await motionFrame.locator("[data-comments-pin-mode]").click();
+            // Pin comment mode must activate the Comments exit button without activating Mark.
+            const motionPinExit = page.locator(
+              'header button[aria-label="Done commenting"]:not([data-bottega-mark-button])',
+            );
+            await motionPinExit.waitFor({ state: "visible" });
+            expect(await markButton.getAttribute("aria-label")).toBe("Mark…");
+            await motionPinExit.click();
+            await page
+              .locator('header button[aria-label="Show all comments"]')
+              .waitFor({ state: "visible" });
+
+            // Motion's Version history dialog and floating Ask card must stay mutually exclusive.
+            await titleButton.click();
+            await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
+            await askTextarea.waitFor({ state: "visible" });
+            await askTextarea.fill("Keep Motion Ask draft");
+            await historyButton.click();
+            await askCard.waitFor({ state: "hidden" });
+            await titleButton.click();
+            await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
+            await askTextarea.waitFor({ state: "visible" });
+            expect(await askTextarea.inputValue()).toBe("Keep Motion Ask draft");
+            await askCard.locator('button[aria-label="Hide"]').click();
+            await askCard.waitFor({ state: "hidden" });
 
             await page.setViewportSize({ width: 320, height: 640 });
             const bottomBar = motionFrame.locator("[data-bottega-motion-bottombar]");
@@ -1225,11 +1345,9 @@ it.live(
               expect(btn.left).toBeGreaterThanOrEqual(0);
               expect(btn.right).toBeLessThanOrEqual(320.5);
             }
-            const narrowPlayhead = await motionFrame
-              .locator("[data-bottega-playhead-badge]")
-              .boundingBox();
+            const narrowPlayhead = await motionFrame.locator("[data-playhead]").boundingBox();
             expect(narrowPlayhead).not.toBeNull();
-            expect(narrowPlayhead!.x).toBeGreaterThanOrEqual(4);
+            expect(narrowPlayhead!.x).toBeGreaterThanOrEqual(0);
             expect(narrowPlayhead!.x + narrowPlayhead!.width).toBeLessThanOrEqual(320);
             await motionFrame.locator("[data-video-more]").click();
             await motionFrame
@@ -1246,11 +1364,30 @@ it.live(
             await wbZoomButton.waitFor({ state: "visible" });
             await wbZoomButton.click();
             await wbFrame
-              .locator('[role="menuitem"]', { hasText: "Single-key tool shortcuts" })
+              .locator('[role="menuitem"]', { hasText: "Keyboard shortcuts" })
               .waitFor({ state: "visible" });
             expect(
               await wbFrame.locator('[role="menuitem"]', { hasText: "Follow me" }).count(),
             ).toBe(0);
+
+            // Boot the remaining multi-chunk / importmap editors to confirm zero runtime errors.
+            for (const [otherId, mountedSelector] of [
+              [slides.id, "#root > :not(.opening)"],
+              [sheets.id, ".sheets-stage"],
+              [data.id, "#root > *"],
+              [designSystem.id, "#root > *"],
+            ] as const) {
+              await page.goto(`${daemon.origin}/a/${encodeURIComponent(otherId)}`, {
+                waitUntil: "domcontentloaded",
+              });
+              await titleButton.waitFor({ state: "visible" });
+              await page.frameLocator("iframe").locator(mountedSelector).first().waitFor({
+                state: "visible",
+              });
+            }
+            expect(
+              pageErrors.filter((message) => message !== "boom A" && message !== "boom B"),
+            ).toEqual([]);
           } finally {
             await context.close();
           }
@@ -1528,6 +1665,374 @@ it.live(
           }),
         )) as { error?: { code?: string } };
         expect(parentReadNested.error).toMatchObject({ code: "not_granted" });
+
+        // `_api/artifact-info` only resolves artifacts accessible to the requesting artifact's owner.
+        const otherPublished = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/docs",
+              title: "Other Workspace Doc",
+            },
+            caller: { session: otherSession, workspace: workspaceB },
+          }),
+        )) as { url?: string; error?: unknown };
+        expect(otherPublished.error).toBeUndefined();
+        const publishedId = String(published.url).slice("open-artifact://artifact/".length);
+        yield* daemonJson(daemon, "artifacts.blank", { method: "POST", body: { id: publishedId } });
+        const publishedBoot = yield* daemonJson(
+          daemon,
+          `artifacts.boot?id=${encodeURIComponent(publishedId)}`,
+        );
+        expect(publishedBoot.status).toBe(200);
+        const publishedPage = new URL(String(publishedBoot.body.page));
+        const artifactInfo = yield* httpJson(new URL("_api/artifact-info", publishedPage), {
+          method: "POST",
+          body: { links: [published.url, otherPublished.url, nestedPublished.url] },
+        });
+        expect(artifactInfo.status).toBe(200);
+        const infoMap = artifactInfo.body.artifacts as Record<string, unknown>;
+        expect(infoMap[String(published.url)]).toMatchObject({ title: "Shared Workspace Doc" });
+        expect(infoMap[String(otherPublished.url)]).toBeUndefined();
+        expect(infoMap[String(nestedPublished.url)]).toBeUndefined();
+
+        // Folder-based design-system compare/sync must require an approved daemon lookup in managed
+        // mode so Design/Slides cannot read or sync a design system from another workspace.
+        const sameWsDs = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/design-system",
+              title: "Workspace A System",
+              open: "never",
+            },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { url: string; root: string };
+        const otherWsDs = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/design-system",
+              title: "Workspace B System",
+              open: "never",
+            },
+            caller: { session: otherSession, workspace: workspaceB },
+          }),
+        )) as { url: string; root: string };
+        yield* fs.makeDirectory(path.join(sameWsDs.root, "project"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(sameWsDs.root, "project", "tokens.css"),
+          "/* updated A */\n",
+        );
+        yield* fs.makeDirectory(path.join(otherWsDs.root, "project"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(otherWsDs.root, "project", "tokens.css"),
+          "/* secret B */\n",
+        );
+
+        const designWsA = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              title: "Workspace A Design",
+              open: "never",
+            },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { url: string; root: string };
+        const designWsAId = designWsA.url.slice("open-artifact://artifact/".length);
+        yield* daemonJson(daemon, "artifacts.blank", {
+          method: "POST",
+          body: { id: designWsAId },
+        });
+        yield* fs.makeDirectory(path.join(designWsA.root, "project", "ds", "same"), {
+          recursive: true,
+        });
+        yield* fs.makeDirectory(path.join(designWsA.root, "project", "ds", "other"), {
+          recursive: true,
+        });
+        yield* fs.writeFileString(
+          path.join(designWsA.root, "project", "ds", "same", "tokens.css"),
+          "/* old A */\n",
+        );
+        yield* fs.writeFileString(
+          path.join(designWsA.root, "project", "ds", "other", "tokens.css"),
+          "/* old B */\n",
+        );
+        yield* fs.writeFileString(
+          path.join(designWsA.root, "project", "canvas.json"),
+          JSON.stringify({
+            v: 3,
+            title: "Workspace A Design",
+            pages: [{ id: "main", name: "Main" }],
+            boards: {},
+            notes: {},
+            designSystems: [
+              { namespace: "same", title: "Same", artifact: sameWsDs.root },
+              { namespace: "other", title: "Other", artifact: otherWsDs.root },
+            ],
+          }),
+        );
+        const designWsABoot = yield* daemonJson(
+          daemon,
+          `artifacts.boot?id=${encodeURIComponent(designWsAId)}`,
+        );
+        expect(designWsABoot.status).toBe(200);
+        const designWsAPage = new URL(String(designWsABoot.body.page));
+
+        const sameStatus = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "same", action: "status" },
+        });
+        expect(sameStatus.status).toBe(200);
+        expect(sameStatus.body).toMatchObject({ state: "behind", changed: 1 });
+
+        const sameSync = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "same", action: "sync" },
+        });
+        expect(sameSync.status).toBe(200);
+        expect(sameSync.body).toMatchObject({ state: "current", changed: 0 });
+        expect(
+          yield* fs.readFileString(
+            path.join(designWsA.root, "project", "ds", "same", "tokens.css"),
+          ),
+        ).toBe("/* updated A */\n");
+
+        const otherStatus = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "other", action: "status" },
+        });
+        expect(otherStatus.status).toBe(200);
+        expect(otherStatus.body).toMatchObject({ state: "unavailable" });
+
+        const otherSync = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "other", action: "sync" },
+        });
+        expect(otherSync.status).toBe(200);
+        expect(otherSync.body).toMatchObject({ state: "unavailable" });
+        expect(
+          yield* fs.readFileString(
+            path.join(designWsA.root, "project", "ds", "other", "tokens.css"),
+          ),
+        ).toBe("/* old B */\n");
+      }),
+    ).pipe(Effect.provide(testLayer)),
+);
+
+it.live(
+  "stores drawn comment marks, serves marked assets with nosniff, and delivers mark wakes while stripping ask attachments",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const http = yield* HttpClient.HttpClient;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-marks-" });
+        const home = path.join(root, "home");
+        const workspace = path.join(root, "workspace");
+        yield* fs.makeDirectory(workspace, { recursive: true });
+
+        const feedbackKey = "marks-daemon-key";
+        const feedbackToken = "marks-feedback-token";
+        const authorizer = yield* Effect.acquireDisposable(
+          Effect.callback<NodeHttp.Server>((resume) => {
+            const server = NodeHttp.createServer((req, res) => {
+              if (req.headers.authorization !== `Bearer ${feedbackKey}`) {
+                res.writeHead(403).end();
+                return;
+              }
+              if (req.url === "/budget") {
+                res.writeHead(204).end();
+                return;
+              }
+              if (req.headers["x-bottega-artifact-feedback"] === feedbackToken) {
+                res.writeHead(204).end();
+                return;
+              }
+              res.writeHead(403).end();
+            });
+            server.listen(0, "127.0.0.1", () => resume(Effect.succeed(server)));
+          }),
+        );
+        const authAddress = authorizer.address();
+        if (!authAddress || typeof authAddress === "string") {
+          throw new Error("Missing feedback authorizer port");
+        }
+
+        const daemon = yield* withDaemon(home, {
+          OPEN_ARTIFACT_BOTTEGA_FEEDBACK_URL: `http://127.0.0.1:${authAddress.port}`,
+          OPEN_ARTIFACT_BOTTEGA_FEEDBACK_KEY: feedbackKey,
+        });
+
+        const wakes: Array<{
+          readonly text: string;
+          readonly source?: {
+            readonly requests?: ReadonlyArray<{
+              readonly n?: number;
+              readonly annotation?: Record<string, unknown>;
+              readonly picture?: string;
+              readonly attachments?: unknown;
+            }>;
+          };
+        }> = [];
+        let wakeWaiter: ((entry: (typeof wakes)[number]) => void) | undefined;
+        const nextWake = () =>
+          new Promise<(typeof wakes)[number]>((resolve) => {
+            wakeWaiter = resolve;
+          });
+
+        const harness = yield* Effect.acquireRelease(
+          Effect.promise(() =>
+            connectHarness(daemon, async (method, params) => {
+              if (method === "wake.deliver") {
+                const payload = params as (typeof wakes)[number];
+                wakes.push(payload);
+                const waiter = wakeWaiter;
+                wakeWaiter = undefined;
+                waiter?.(payload);
+                return { status: "queued" };
+              }
+              return { opened: true };
+            }),
+          ),
+          (conn) => Effect.sync(() => conn.close()),
+        );
+
+        const session = "thread-marks-check";
+        yield* Effect.promise(() =>
+          harness.call("session.attach", { session, workspace, title: "Marks Check" }),
+        );
+        const published = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              title: "Marked Design",
+              open: "never",
+            },
+            caller: { session, workspace },
+          }),
+        )) as { url: string; root: string };
+        const id = published.url.slice("open-artifact://artifact/".length);
+        yield* daemonJson(daemon, "artifacts.blank", { method: "POST", body: { id } });
+        const boot = yield* daemonJson(daemon, `artifacts.boot?id=${encodeURIComponent(id)}`);
+        expect(boot.status).toBe(200);
+        const page = new URL(String(boot.body.page));
+
+        const created = yield* httpJson(new URL("_api/comments/create", page), {
+          method: "POST",
+          body: {
+            input: {
+              anchor: "page",
+              label: "Hero card",
+              text: "Tighten this card padding",
+              annotation: {
+                version: 1,
+                space: { kind: "canvas", unit: "px", width: 400, height: 300 },
+                frame: { x: 0, y: 0, w: 400, h: 300 },
+                marks: [
+                  {
+                    kind: "rect",
+                    color: "#ff3b30",
+                    x1: 10,
+                    y1: 12,
+                    x2: 120,
+                    y2: 96,
+                    width: 2,
+                  },
+                ],
+                picture: { png: TINY_PNG_BASE64, width: 1, height: 1 },
+              },
+            },
+          },
+        });
+        expect(created.status).toBe(200);
+        const thread = created.body.thread as {
+          readonly id: string;
+          readonly n?: number;
+          readonly messages: ReadonlyArray<{
+            readonly id: string;
+            readonly annotation?: {
+              readonly picture?: {
+                readonly file?: string;
+                readonly width?: number;
+                readonly height?: number;
+              };
+            };
+          }>;
+        };
+        expect(thread.n).toBe(1);
+        const message = thread.messages[0];
+        expect(message?.annotation?.picture).toMatchObject({
+          file: "marked.png",
+          width: 1,
+          height: 1,
+        });
+
+        const assetUrl = new URL("_api/comments/asset", page);
+        assetUrl.searchParams.set("thread", thread.id);
+        assetUrl.searchParams.set("message", message!.id);
+        assetUrl.searchParams.set("file", "marked.png");
+        const assetResponse = yield* http.get(assetUrl.href);
+        expect(assetResponse.status).toBe(200);
+        expect(assetResponse.headers["content-type"]).toBe("image/png");
+        expect(assetResponse.headers["x-content-type-options"]).toBe("nosniff");
+        const assetBytes = new Uint8Array(yield* assetResponse.arrayBuffer);
+        expect(Array.from(assetBytes.subarray(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
+        const unauthSend = yield* httpJson(new URL("_api/comments/send", page), {
+          method: "POST",
+          body: { threadId: thread.id },
+        });
+        expect(unauthSend.status).toBe(403);
+
+        const markWakePromise = nextWake();
+        const authSend = yield* httpJson(new URL("_api/comments/send", page), {
+          method: "POST",
+          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          body: { threadId: thread.id },
+        });
+        expect(authSend.status).toBe(200);
+        const markWake = yield* Effect.promise(() => markWakePromise);
+        expect(markWake.text).toContain("#1");
+        expect(markWake.text).toContain("Marks (1)");
+        expect(markWake.text).toContain("Picture:");
+        const deliveredRequest = markWake.source?.requests?.[0];
+        expect(deliveredRequest?.n).toBe(1);
+        expect(deliveredRequest?.annotation).toBeDefined();
+        expect(deliveredRequest?.picture).toBeTruthy();
+        expect(deliveredRequest!.picture!.startsWith(path.join(published.root, "_comments"))).toBe(
+          true,
+        );
+        expect(yield* fs.exists(deliveredRequest!.picture!)).toBe(true);
+
+        const askWakePromise = nextWake();
+        const askResponse = yield* httpJson(`${daemon.origin}/api/open-artifact.artifacts.ask`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${daemon.token}`,
+            "x-bottega-artifact-feedback": feedbackToken,
+          },
+          body: {
+            id,
+            text: "Refine card spacing",
+            attachments: ["att_1234567890"],
+          },
+        });
+        expect(askResponse.status).toBe(200);
+        const askWake = yield* Effect.promise(() => askWakePromise);
+        expect(askWake.text).toContain("Refine card spacing");
+        expect(askWake.text).not.toContain("att_1234567890");
+        expect(askWake.source?.requests?.[0]?.attachments).toBeUndefined();
       }),
     ).pipe(Effect.provide(testLayer)),
 );
