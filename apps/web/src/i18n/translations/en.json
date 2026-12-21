@@ -179,6 +179,7 @@
   "014f348c5f38b427": "Import",
   "014fa4b777e09303": "Waiting",
   "015a485547489ae6": "No messages yet",
+  "01618595632ffaad": "Opening the page timed out.",
   "016a8894ec3445da": "Ungroup threads",
   "01717a8c21b9b8f8": [
     "This action will push local commits on \"",
@@ -1763,6 +1764,7 @@
   "1374044e6d7d4c5a": "You're not connected to a server yet.",
   "1376d0133ea47960": "Review guides",
   "1381f649a54865d2": "Name",
+  "1387e972e0f18bf0": "Could not check your payment.",
   "138b1600461284c3": "Summary",
   "139ae8a183eb311f": "Most common",
   "139d0f8f88f38576": "Sign-in failed",
@@ -2952,6 +2954,7 @@
   ],
   "1f3c5326013a2ef9": "Hours",
   "1f404c456e5b2a0b": "Blank profile",
+  "1f45af9042672b0d": "Could not read your plan.",
   "1f4893a50a931882": "Shadow home path",
   "1f4cbbe2dbf718ea": "Connect an environment to see its workflow runs.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
@@ -5344,6 +5347,7 @@
   "37c66042ce1906da": "Scan with your phone to get the app.",
   "37c66d57c4c2cc2d": ["Update ", ["version"], " downloaded. Click to restart and install."],
   "37cf0f199f9afac1": "Stop watching",
+  "37da369eac298190": "Could not check your payment:",
   "37daa78fd06e6401": ["Bring ", ["computer"], " online"],
   "37db37a785bc7fb1": "Read and act",
   "37e7b53aa3d58048": "closed this",
@@ -6357,6 +6361,7 @@
   "40493c553e13678e": "My devices",
   "4050e5eae632fe5e": ["There were no cookies to import for ", ["environment"], "."],
   "4051af9bdf152942": "Save icon",
+  "4056f66b38454358": "Could not read your plan:",
   "4066a6fa46581d96": "Claude's settings turn auto mode off.",
   "40672ba298cf084b": ["Resuming ", ["provider"], " session"],
   "4067c2b276d30df2": "Default browser appearance",
@@ -7195,6 +7200,7 @@
   "480646ceb98c7163": "Close",
   "48127190ce8060ad": "Tap to toggle, hold to talk",
   "481373fbd4042755": "Only a session that manages access here can answer this.",
+  "4817b65d996fd517": "Too many requests for the plans. Try again in a minute.",
   "4817dcff4ca87b3a": [["elapsed"], "% used by now"],
   "482cd6ac9b45665d": [
     ["range"],
@@ -8559,6 +8565,7 @@
       }
     ]
   ],
+  "54c272bc72f4387d": "Could not open the page.",
   "54c7a415088f5c81": "Thread title",
   "54c8274338c255ec": "Change source control",
   "54cb3102eb65bb64": "Could not rotate webhook URL",
@@ -9243,6 +9250,7 @@
   "5c6a6009aedbf1d0": "Select all",
   "5c78d121fdf9e908": "Pair this client again with permission to run terminal commands.",
   "5c79467a48def53e": "cannot go on until its workflow version is registered again",
+  "5c802d0f6003a635": "Could not open the page:",
   "5c88b85f93e81e9e": ["Can’t connect to ", ["device"]],
   "5c8950f0d328c8dd": "Did instead",
   "5c8b7faca2aff2b3": "On pace with the window",
@@ -9649,6 +9657,7 @@
   ],
   "61538f025c25d18f": "Failed to stop background work.",
   "61568abcf1b48038": "Open on GitHub",
+  "615823ed694efeb7": "Checking your payment timed out.",
   "615d2fdc0a93bb24": "Woke",
   "6160bfe9a5c803d3": "Unavailable",
   "61628abb64ba45de": [
@@ -14725,6 +14734,7 @@
   ],
   "932382623564401f": "Paste the full pull request URL; this thread has no repository to resolve the number against.",
   "93259773fdc92700": "Workflows approved",
+  "932d6aea729f42bd": "Plans are not turned on yet.",
   "932e463812a5ab62": "Agent identifier from the official ACP Registry, for example 'devin'.",
   "932e49c46f8e0f81": "Separate fonts",
   "93365ba81f028fa8": "Capture shortcut",
@@ -16687,6 +16697,7 @@
   "a7bf434e6b31c8fd": "Panel animation duration",
   "a7bf7ffd893e5bb7": "Type in the preview browser",
   "a7c420e54506ca34": "Issue trackers",
+  "a7c6f9b3c43c174a": "Reading your plan timed out.",
   "a7c968e6e1d16e87": "This will move the group's threads out of your pinned section.",
   "a7cada74ffde72c4": [
     [
@@ -17313,6 +17324,7 @@
   ],
   "ad766ee78d4207ae": [["tool"], ": version ", ["version"], ". Show details"],
   "ad797bc56094cf47": "Restore 3D view",
+  "ad7ccce707c23fb4": "That computer is not in your account.",
   "ad7ed8b0d622f0f2": "Steered the active turn",
   "ad7f012e7aa29f5f": ["This connection cannot change settings on ", ["environments"], "."],
   "ad822604a0059e71": "matched in the description",
@@ -19708,6 +19720,7 @@
   "c517732cc9303a51": "Using…",
   "c5411f9b4e5753a8": "Search projects...",
   "c545435b9a68df44": "combine matching repositories environments sidebar",
+  "c5484bcf6e0540f0": "Your plan's computers are all in use.",
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
   "c5523964c6410c74": "Use thinner grayscale text smoothing instead of the macOS default.",
   "c55f7505a683844c": [
@@ -21305,6 +21318,7 @@
   "d493907255bf9f03": "Work locally",
   "d496164500ab1b6d": "Path unavailable",
   "d498e8e9a32fe62b": "Could not reach the server.",
+  "d4994153b068e9a5": "Your plan has ended. Remote control is paused.",
   "d499634575de03f6": "Show diffs stacked or side by side. The toggle in the diff toolbar changes this too.",
   "d4a54e392cc7b9aa": ["Added ", ["server"]],
   "d4b2f7ee5a355f8b": "Workspace",

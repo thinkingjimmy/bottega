@@ -352,6 +352,70 @@ See the [relay module](../../infra/relay/src/bottega/remoteControlSwaps.ts), the
 [host module](../../apps/server/src/bottega/remoteControlSwap.ts) and the
 [client module](../../apps/web/src/bottega/access/remoteControlSwitch.ts).
 
+## A plan decides how many computers are on
+
+Bottega Connect can bill. The account's entitlement (trial, plan, end date) lives
+in Bottega's billing service, a separate private service. The relay asks it and
+keeps no record of orders. Billing is off unless the relay's configuration turns
+it on ([setup](../operations/connect-setup.md#billing)); with billing off, none
+of the code below asks anybody or writes a row, and the tunnel cap of three
+decides as before.
+
+With billing on, these rules hold, and each is enforced in one place.
+
+- **The plan decides in the capacity check.** `withCapacity` reads the
+  account's entitlement before it opens its transaction, so the account lock
+  and a database connection are not held while the billing service answers,
+  and decides under the lock (`admit` in the relay module). The plan's number
+  of computers replaces the default cap and the manual override. An account
+  whose trial or plan has ended is refused with `plan_expired`, a full one
+  with `plan_full` and the computers that are on. Every caller of the
+  capacity check gets the same answer: the link before it provisions, the
+  link at its commit, and a swap. A full plan is "full" for a swap, so "switch
+  to this computer" works the same way.
+- **Expired is checked before the relink shortcut.** A computer that already
+  holds a place relinks without a question when the account is full. It does
+  not when the plan has ended.
+- **The relay refuses only on a fresh answer.** The answer is kept for 60
+  seconds at most and never past the moment it changes by time alone. Before a
+  refusal the relay asks the service again without the cache, so a user who
+  paid a moment ago is not refused from an old answer. An expired answer is
+  never kept.
+- **The cache is a table, not memory.** Worker isolates share nothing, and the
+  billing service tells the relay once when an account changes
+  (`POST /v1/internal/billing/account-changed`). The notice must reach every
+  isolate, so the answer is a row. The row also holds the highest version the
+  relay has seen, from an answer or a notice: an answer that was read before a
+  change and written after its notice is dropped.
+- **An outage refuses nobody.** When the service does not answer in 5 seconds,
+  or answers something the relay cannot read, the limit for that request is
+  three computers, the highest plan's. A Worker isolate that got no answer
+  does not ask again for 10 seconds, so a service that hangs does not cost
+  every request its 5 seconds. The plan endpoints answer an error then, not
+  "off": "off" tells a client to hide plans.
+- **The trial starts with the first turn-on.** The transaction that writes an
+  account's first link with a tunnel records the time. A reservation, a link
+  without a tunnel and a link that rolls back record nothing. The link that
+  recorded it tells the service after its commit; when that fails the cron
+  tells it, with the recorded time. The service keeps the first start it is
+  told.
+- **A purchase is a signed link.** The relay never talks to the payment
+  processor. It signs a link to the billing service that names the account,
+  the offer and the computers the user chose, valid for 10 minutes, and checks
+  first that those computers are the account's.
+- **Account deletion does not wait for the service.** The relay deletes its
+  rows and tells the service. When the service cannot be told, the account id
+  waits in a retry table that the cron drains.
+
+The computers still count as upstream counts them: by tunnel allocation, not by
+link. A computer whose tunnel was released for being idle does not hold a
+place, so the names in `plan_full` (links that are on) can differ from the
+count. Pausing computers when a plan ends, and telling them, are not built yet:
+an expired account's computers stay as they are until they ask for a tunnel.
+
+See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
+[stories](../../infra/relay/stories/Billing.story.ts).
+
 ## A paid T3 Chat plan raises the tunnel cap
 
 T3 Chat uses WorkOS, not Clerk, so the two accounts are linked by consent

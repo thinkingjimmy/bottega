@@ -1,15 +1,23 @@
 /**
- * [INPUT]: Relay listings of an account's computers and the discovery's reading of each.
- * [OUTPUT]: Checks which computers the "switch to this computer" dialog offers and which one starts chosen.
+ * [INPUT]: Relay listings of an account's computers, the discovery's reading of each, and the relay's refusals of a link.
+ * [OUTPUT]: Checks which refusals mean a full account, which computers the "switch to this computer" dialog offers and which one starts chosen.
  * [POS]: Unit tests for ConnectAccountFullDialog.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { EnvironmentId } from "@t3tools/contracts";
-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+import { RelayPlanExpiredError, RelayPlanFullError } from "@t3tools/contracts";
+import {
+  RelayEnvironmentLinkLimitExceededError,
+  type RelayClientEnvironmentRecord,
+} from "@t3tools/contracts/relay";
 import { expect, it } from "vite-plus/test";
 
-import { accountFullChoices, resolveAccountFullChoice } from "./ConnectAccountFullDialog.logic";
+import {
+  accountFullChoices,
+  accountFullLimit,
+  resolveAccountFullChoice,
+} from "./ConnectAccountFullDialog.logic";
 
 const id = (value: string) => EnvironmentId.make(value);
 
@@ -74,4 +82,33 @@ it("starts with the only computer chosen, and with none when there are several",
   expect(resolveAccountFullChoice([studio!, office!], id("mini"))).toBeNull();
   expect(resolveAccountFullChoice([studio!], id("office"))).toBe("studio");
   expect(resolveAccountFullChoice([], id("office"))).toBeNull();
+});
+
+it("reads a full account from the tunnel limit and from a full plan, and from nothing else", () => {
+  const traceId = "trace-1";
+  expect(
+    accountFullLimit(
+      new RelayEnvironmentLinkLimitExceededError({
+        code: "environment_link_limit_exceeded",
+        maxTunnels: 3,
+        traceId,
+      }),
+    ),
+  ).toBe(3);
+  // With billing on the relay refuses with the plan, and the same offer must open.
+  expect(
+    accountFullLimit(
+      new RelayPlanFullError({
+        code: "plan_full",
+        limit: 1,
+        computersOn: [{ environmentId: id("studio"), name: "Studio Mac" }],
+        traceId,
+      }),
+    ),
+  ).toBe(1);
+  // A plan that has ended has no place to switch to.
+  expect(
+    accountFullLimit(new RelayPlanExpiredError({ code: "plan_expired", expiredAt: null, traceId })),
+  ).toBeNull();
+  expect(accountFullLimit(undefined)).toBeNull();
 });

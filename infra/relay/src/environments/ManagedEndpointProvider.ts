@@ -33,6 +33,8 @@ import * as CloudflareApiPause from "./CloudflareApiPause.ts";
 import * as ManagedEndpointAllocations from "./ManagedEndpointAllocations.ts";
 import * as ManagedTunnelBinding from "./ManagedTunnelBinding.ts";
 import * as ManagedTunnelLimits from "./ManagedTunnelLimits.ts";
+// bottega: see ManagedEndpointProviderError.
+import type { PlanRefusal } from "../bottega/billing/Billing.ts";
 
 export class ManagedEndpointProvisioningNotConfigured extends Schema.TaggedError<ManagedEndpointProvisioningNotConfigured>()(
   "ManagedEndpointProvisioningNotConfigured",
@@ -139,7 +141,9 @@ export type ManagedEndpointProviderError =
   | ManagedEndpointProvisioningNotConfigured
   | ManagedEndpointProvisioningFailed
   | ManagedEndpointOriginNotAllowed
-  | ManagedTunnelLimits.ManagedTunnelLimitExceeded;
+  | ManagedTunnelLimits.ManagedTunnelLimitExceeded
+  // bottega: with billing on, the account's plan refuses instead of the limit above.
+  | PlanRefusal;
 
 export interface ManagedEndpointProvisioningResult {
   readonly endpoint: RelayManagedEndpoint;

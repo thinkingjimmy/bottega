@@ -178,6 +178,7 @@
   "014f348c5f38b427": "Importar",
   "014fa4b777e09303": "Aguardando",
   "015a485547489ae6": "Nenhuma mensagem ainda",
+  "01618595632ffaad": "A abertura da página expirou.",
   "016a8894ec3445da": "Desagrupar threads",
   "01717a8c21b9b8f8": [
     "Esta ação vai fazer push dos commits locais em \"",
@@ -1781,6 +1782,7 @@
   "1374044e6d7d4c5a": "Você ainda não está conectado a um servidor.",
   "1376d0133ea47960": "Guias de revisão",
   "1381f649a54865d2": "Nome",
+  "1387e972e0f18bf0": "Não foi possível verificar seu pagamento.",
   "138b1600461284c3": "Resumo",
   "139ae8a183eb311f": "Mais comum",
   "139d0f8f88f38576": "Falha no login",
@@ -2987,6 +2989,7 @@
   ],
   "1f3c5326013a2ef9": "Horas",
   "1f404c456e5b2a0b": "Perfil em branco",
+  "1f45af9042672b0d": "Não foi possível ler seu plano.",
   "1f4893a50a931882": "Caminho do home sombra",
   "1f4cbbe2dbf718ea": "Conecte um ambiente para ver as execuções de workflow dele.",
   "1f4dc1494d57db1f": "Entre no Bottega Connect antes de desvincular o Bottega account.",
@@ -5397,6 +5400,7 @@
   "37c66042ce1906da": "Escaneie com o celular para baixar o app.",
   "37c66d57c4c2cc2d": ["Atualização ", ["version"], " baixada. Clique para reiniciar e instalar."],
   "37cf0f199f9afac1": "Parar de acompanhar",
+  "37da369eac298190": "Não foi possível verificar seu pagamento:",
   "37daa78fd06e6401": ["Colocar ", ["computer"], " online"],
   "37db37a785bc7fb1": "Ler e agir",
   "37e7b53aa3d58048": "fechou esta issue",
@@ -6426,6 +6430,7 @@
   "40493c553e13678e": "My devices",
   "4050e5eae632fe5e": ["Não havia cookies para importar para ", ["environment"], "."],
   "4051af9bdf152942": "Salvar ícone",
+  "4056f66b38454358": "Não foi possível ler seu plano:",
   "4066a6fa46581d96": "As configurações do Claude desativam o modo automático.",
   "40672ba298cf084b": ["Retomando a sessão do ", ["provider"]],
   "4067c2b276d30df2": "Aparência padrão do navegador",
@@ -7269,6 +7274,7 @@
   "480646ceb98c7163": "Fechar",
   "48127190ce8060ad": "Toque para alternar, segure para falar",
   "481373fbd4042755": "Só uma sessão que gerencia o acesso aqui pode responder a isto.",
+  "4817b65d996fd517": "Muitas solicitações sobre os planos. Tente novamente em um minuto.",
   "4817dcff4ca87b3a": [["elapsed"], "% usado até agora"],
   "482cd6ac9b45665d": [
     ["range"],
@@ -8656,6 +8662,7 @@
       }
     ]
   ],
+  "54c272bc72f4387d": "Não foi possível abrir a página.",
   "54c7a415088f5c81": "Título da thread",
   "54c8274338c255ec": "Alterar o controle de versão",
   "54cb3102eb65bb64": "Não foi possível trocar a URL do webhook",
@@ -9360,6 +9367,7 @@
   "5c6a6009aedbf1d0": "Selecionar tudo",
   "5c78d121fdf9e908": "Pareie este cliente novamente com permissão para executar comandos no terminal.",
   "5c79467a48def53e": "não pode continuar até que a versão do workflow seja registrada novamente",
+  "5c802d0f6003a635": "Não foi possível abrir a página:",
   "5c88b85f93e81e9e": ["Não é possível conectar a ", ["device"]],
   "5c8950f0d328c8dd": "Alternativa utilizada",
   "5c8b7faca2aff2b3": "No ritmo da janela",
@@ -9775,6 +9783,7 @@
   ],
   "61538f025c25d18f": "Falha ao parar o trabalho em segundo plano.",
   "61568abcf1b48038": "Abrir no GitHub",
+  "615823ed694efeb7": "A verificação do seu pagamento expirou.",
   "615d2fdc0a93bb24": "Despertou",
   "6160bfe9a5c803d3": "Indisponível",
   "61628abb64ba45de": [
@@ -14937,6 +14946,7 @@
   ],
   "932382623564401f": "Cole a URL completa do pull request; esta thread não tem repositório para resolver o número.",
   "93259773fdc92700": "Workflows aprovados",
+  "932d6aea729f42bd": "Os planos ainda não estão ativados.",
   "932e463812a5ab62": "Identificador do agente no ACP Registry oficial, por exemplo 'devin'.",
   "932e49c46f8e0f81": "Fontes separadas",
   "93365ba81f028fa8": "Atalho de captura",
@@ -16923,6 +16933,7 @@
   "a7bf434e6b31c8fd": "Duração da animação dos painéis",
   "a7bf7ffd893e5bb7": "Digitar no navegador de pré-visualização",
   "a7c420e54506ca34": "Rastreadores de issues",
+  "a7c6f9b3c43c174a": "A leitura do seu plano expirou.",
   "a7c968e6e1d16e87": "As threads do grupo sairão da seção de fixadas.",
   "a7cada74ffde72c4": [
     [
@@ -17561,6 +17572,7 @@
   ],
   "ad766ee78d4207ae": [["tool"], ": versão ", ["version"], ". Mostrar detalhes"],
   "ad797bc56094cf47": "Restaurar visualização 3D",
+  "ad7ccce707c23fb4": "Esse computador não está na sua conta.",
   "ad7ed8b0d622f0f2": "Direcionou o turno ativo",
   "ad7f012e7aa29f5f": ["Esta conexão não pode alterar as configurações em ", ["environments"], "."],
   "ad822604a0059e71": "encontrado na descrição",
@@ -19996,6 +20008,7 @@
   "c517732cc9303a51": "Usando…",
   "c5411f9b4e5753a8": "Pesquisar projetos...",
   "c545435b9a68df44": "combinar repositórios correspondentes ambientes barra lateral",
+  "c5484bcf6e0540f0": "Todos os computadores do seu plano estão em uso.",
   "c54cc9c75db9dc58": "Aprove apenas um login que você acabou de iniciar.",
   "c5523964c6410c74": "Usa uma suavização de texto em tons de cinza mais fina em vez da padrão do macOS.",
   "c55f7505a683844c": [
@@ -21610,6 +21623,7 @@
   "d493907255bf9f03": "Trabalhar localmente",
   "d496164500ab1b6d": "Caminho indisponível",
   "d498e8e9a32fe62b": "Não foi possível acessar o servidor.",
+  "d4994153b068e9a5": "Seu plano terminou. O controle remoto está pausado.",
   "d499634575de03f6": "Mostra os diffs empilhados ou lado a lado. O botão na barra de ferramentas do diff também muda isso.",
   "d4a54e392cc7b9aa": [["server"], " adicionado"],
   "d4b2f7ee5a355f8b": "Workspace",

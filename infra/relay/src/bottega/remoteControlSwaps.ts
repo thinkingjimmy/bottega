@@ -1,10 +1,11 @@
 /**
- * [INPUT]: The relay database, the account lock and the capacity check of ManagedTunnelLimits, the two halves of a turn-off in remoteControl.ts, the guarded tunnel teardown and its queue, and secure random ids.
+ * [INPUT]: The relay database, the account lock and the capacity check of ManagedTunnelLimits, the two halves of a turn-off in remoteControl.ts, the guarded tunnel teardown and its queue, Billing for the refusals of a plan and the trial's start, and secure random ids.
  * [OUTPUT]: RemoteControlSwaps: prepare, the two checks of every link (before provisioning, and in the transaction that writes it), the teardown of a link refused at its commit, confirm, cancel, the cron's finishExpired, and what the endpoints answer.
- * [POS]: Bottega Connect "switch to this computer": on a full account a computer takes the place of another one, and the old one stays usable until the new one confirmed that its tunnel is connected. Also the one place that decides, at commit, whether a link may turn a computer on.
+ * [POS]: Bottega Connect "switch to this computer": on a full account a computer takes the place of another one, and the old one stays usable until the new one confirmed that its tunnel is connected. Also the one place that decides, at commit, whether a link may turn a computer on, and so the place that records an account's first turn-on for billing.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
+  RelayPlanExpiredError,
   RelayRemoteControlSwapInvalidError,
   RelayRemoteControlSwapNotFullError,
   RelayRemoteControlSwapPendingError,
@@ -40,6 +41,7 @@ import {
   RemoteControlCleanupQueueSender,
   removeTunnelNobodyUses,
 } from "./remoteControlCleanupQueue.ts";
+import * as Billing from "./billing/Billing.ts";
 import { RemoteControlReservationInvalid } from "./remoteControlReservations.ts";
 import { awaitsSwapConfirmation } from "./remoteControlSwapPlaces.ts";
 import { relayBottegaRemoteControlSwaps } from "./schema.ts";
@@ -123,8 +125,13 @@ const isRefusedAtCommit = Schema.is(
     RemoteControlSwapInvalid,
     RemoteControlReservationInvalid,
     ManagedTunnelLimits.ManagedTunnelLimitExceeded,
+    Billing.PlanExpired,
+    Billing.PlanFull,
   ]),
 );
+
+/** The account has no place for the computer: the limit with billing off, the plan with it on. */
+type NoPlace = ManagedTunnelLimits.ManagedTunnelLimitExceeded | Billing.PlanRefusal;
 
 /** What the commit of a link without a tunnel took from the computer; the rest follows the transaction. */
 type Released = { readonly owner: Owner; readonly committed: RemoteControlOffCommit };
@@ -145,6 +152,8 @@ export interface RemoteControlLinkAdmission extends Owner {
   readonly managedTunnelsEnabled: boolean;
   readonly swapRequestId: string | null;
   readonly afterCommit: Ref.Ref<AfterCommit | null>;
+  /** Set by the commit that recorded the account's first turn-on: its time, for the billing service. */
+  readonly trialStartedAt: Ref.Ref<string | null>;
 }
 
 /**
@@ -159,7 +168,9 @@ type Provisioned = ManagedEndpointProvider.ManagedEndpointProvisioningResult | n
 type PrepareRefusal =
   | RemoteControlSwapNotFull
   | RemoteControlSwapReplacedNotOn
-  | RemoteControlSwapPending;
+  | RemoteControlSwapPending
+  // With billing on: an account whose plan has ended cannot switch.
+  | Billing.PlanExpired;
 
 export class RemoteControlSwaps extends Context.Service<
   RemoteControlSwaps,
@@ -199,7 +210,7 @@ export class RemoteControlSwaps extends Context.Service<
       boolean,
       | ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed
       | RemoteControlSwapInvalid
-      | ManagedTunnelLimits.ManagedTunnelLimitExceeded
+      | NoPlace
     >;
     /**
      * The second check, around `writeLink` in the link's transaction and under the account
@@ -215,7 +226,7 @@ export class RemoteControlSwaps extends Context.Service<
       A,
       | E
       | RemoteControlSwapInvalid
-      | ManagedTunnelLimits.ManagedTunnelLimitExceeded
+      | NoPlace
       | ManagedEndpointProvider.ManagedEndpointProvisioningFailed
       | RemoteControlSwapPersistenceError,
       R
@@ -223,7 +234,8 @@ export class RemoteControlSwaps extends Context.Service<
     /**
      * Around the link's transaction, for what follows it: a refused link gives back the
      * tunnel this attempt made, and a committed link without a tunnel finishes its swap's
-     * withdrawal or releases the tunnel its computer had.
+     * withdrawal or releases the tunnel its computer had. The link that recorded the account's
+     * first turn-on tells the billing service; when that fails, the cron tells it.
      */
     readonly settleLink: <A, E, R>(
       admission: RemoteControlLinkAdmission,
@@ -286,6 +298,7 @@ const make = Effect.gen(function* () {
   const connector = yield* EnvironmentConnector.EnvironmentConnector;
   const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
   const allocations = yield* ManagedEndpointAllocations.ManagedEndpointAllocations;
+  const billing = yield* Billing.Billing;
 
   // What the two halves of a turn-off and the tunnel teardown read from their context.
   const withTurnOffServices = <A, E>(
@@ -316,7 +329,10 @@ const make = Effect.gen(function* () {
       .withCapacity({ ...owner, ownAllocationHoldsPlace: false }, Effect.succeed(null))
       .pipe(
         Effect.catchTags({
-          ManagedTunnelLimitExceeded: (exceeded) => Effect.succeed(exceeded),
+          ManagedTunnelLimitExceeded: (exceeded): Effect.Effect<NoPlace> =>
+            Effect.succeed(exceeded),
+          PlanExpired: (expired): Effect.Effect<NoPlace> => Effect.succeed(expired),
+          PlanFull: (full): Effect.Effect<NoPlace> => Effect.succeed(full),
         }),
       );
 
@@ -431,9 +447,7 @@ const make = Effect.gen(function* () {
     const nowIso = DateTime.formatIso(yield* DateTime.now);
     const [ownLink] = yield* lockLinks(userId, [environmentId]);
     const [pending] = yield* pendingSwapOf(owner);
-    const answer = (
-      refusal: RemoteControlSwapInvalid | ManagedTunnelLimits.ManagedTunnelLimitExceeded | null,
-    ) => ({ pending, refusal });
+    const answer = (refusal: RemoteControlSwapInvalid | NoPlace | null) => ({ pending, refusal });
     if (!admission.managedTunnelsEnabled) {
       // A link without a tunnel that names a swap is that swap's withdrawal, or nothing.
       return answer(
@@ -503,6 +517,8 @@ const make = Effect.gen(function* () {
     Schema.Union([
       RemoteControlSwapInvalid,
       ManagedTunnelLimits.ManagedTunnelLimitExceeded,
+      Billing.PlanExpired,
+      Billing.PlanFull,
       ManagedEndpointProvider.ManagedEndpointProvisioningFailed,
     ]),
   );
@@ -627,9 +643,14 @@ const make = Effect.gen(function* () {
           return refuse(new RemoteControlSwapReplacedNotOn({ userId, replacedEnvironmentId }));
         }
         // One rule for "full": the commit of an ordinary link of this computer would be refused.
-        if (isOn(environmentId) || (yield* refusedForLimit({ userId, environmentId })) === null) {
+        const noPlace = isOn(environmentId)
+          ? null
+          : yield* refusedForLimit({ userId, environmentId });
+        if (noPlace === null) {
           return refuse(new RemoteControlSwapNotFull({ userId, environmentId }));
         }
+        // A plan that has ended has no place to switch.
+        if (noPlace._tag === "PlanExpired") return refuse(noPlace);
 
         const requestId = `rcs_${Base64Url.encode(yield* random.randomBytes(16))}`;
         const expiresAt = DateTime.formatIso(DateTime.add(now, { minutes: SWAP_MINUTES }));
@@ -660,6 +681,7 @@ const make = Effect.gen(function* () {
         managedTunnelsEnabled: request.managedTunnelsEnabled,
         swapRequestId: named ?? null,
         afterCommit: yield* Ref.make<AfterCommit | null>(null),
+        trialStartedAt: yield* Ref.make<string | null>(null),
       } satisfies RemoteControlLinkAdmission;
       // Most links name no swap: they read nothing here.
       if (named === undefined) return admission;
@@ -701,6 +723,11 @@ const make = Effect.gen(function* () {
       );
       const written = yield* writeLink;
       yield* rememberLink(admission).pipe(Effect.mapError(persistenceError("commit-link")));
+      // The account's first turn-on, written with the link: a link that rolls back wrote nothing.
+      yield* billing.recordFirstOpened(admission.userId).pipe(
+        Effect.flatMap((startedAt) => Ref.set(admission.trialStartedAt, startedAt)),
+        Effect.mapError(persistenceError("commit-link")),
+      );
       return written;
     }),
 
@@ -712,6 +739,10 @@ const make = Effect.gen(function* () {
       const written = yield* committed.pipe(
         Effect.tapError((error) => withdrawRefusedLinkTunnel({ error, provisioned })),
       );
+      const trialStartedAt = yield* Ref.get(admission.trialStartedAt);
+      if (trialStartedAt !== null) {
+        yield* billing.reportTrialStart({ userId: admission.userId, startedAt: trialStartedAt });
+      }
       const afterCommit = yield* Ref.get(admission.afterCommit);
       if (afterCommit?._tag === "withdrawn") yield* finishWithdrawal(afterCommit.released);
       if (afterCommit?._tag === "release") {
@@ -895,6 +926,14 @@ export const prepareForClient = (input: Owner & { readonly replacedEnvironmentId
           Effect.fail(
             new RelayRemoteControlSwapPendingError({
               code: "remote_control_swap_pending",
+              traceId,
+            }),
+          ),
+        PlanExpired: (expired) =>
+          Effect.fail(
+            new RelayPlanExpiredError({
+              code: "plan_expired",
+              expiredAt: expired.expiredAt,
               traceId,
             }),
           ),

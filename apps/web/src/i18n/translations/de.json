@@ -175,6 +175,7 @@
   "014f348c5f38b427": "Importieren",
   "014fa4b777e09303": "Wartet",
   "015a485547489ae6": "Noch keine Nachrichten",
+  "01618595632ffaad": "Das Öffnen der Seite hat zu lange gedauert.",
   "016a8894ec3445da": "Gruppierung aufheben",
   "01717a8c21b9b8f8": [
     "Diese Aktion pusht lokale Commits auf „",
@@ -1781,6 +1782,7 @@
   "1374044e6d7d4c5a": "Du bist noch mit keinem Server verbunden.",
   "1376d0133ea47960": "Review-Leitfäden",
   "1381f649a54865d2": "Name",
+  "1387e972e0f18bf0": "Ihre Zahlung konnte nicht geprüft werden.",
   "138b1600461284c3": "Zusammenfassung",
   "139ae8a183eb311f": "Am häufigsten",
   "139d0f8f88f38576": "Anmeldung fehlgeschlagen",
@@ -2989,6 +2991,7 @@
   ],
   "1f3c5326013a2ef9": "Stunden",
   "1f404c456e5b2a0b": "Leeres Profil",
+  "1f45af9042672b0d": "Ihr Tarif konnte nicht gelesen werden.",
   "1f4893a50a931882": "Schatten-Home-Pfad",
   "1f4cbbe2dbf718ea": "Verbinde eine Umgebung, um ihre Workflow-Ausführungen zu sehen.",
   "1f4dc1494d57db1f": "Melde dich bei Bottega Connect an, bevor du Bottega account trennst.",
@@ -5412,6 +5415,7 @@
     " heruntergeladen. Klicke zum Neustarten und Installieren."
   ],
   "37cf0f199f9afac1": "Beobachtung beenden",
+  "37da369eac298190": "Ihre Zahlung konnte nicht geprüft werden:",
   "37daa78fd06e6401": [["computer"], " online schalten"],
   "37db37a785bc7fb1": "Lesen und handeln",
   "37e7b53aa3d58048": "hat dies geschlossen",
@@ -6462,6 +6466,7 @@
   "40493c553e13678e": "My devices",
   "4050e5eae632fe5e": ["Für ", ["environment"], " gab es keine Cookies zum Importieren."],
   "4051af9bdf152942": "Symbol speichern",
+  "4056f66b38454358": "Ihr Tarif konnte nicht gelesen werden:",
   "4066a6fa46581d96": "Die Claude-Einstellungen schalten den Auto-Modus ab.",
   "40672ba298cf084b": [["provider"], "-Sitzung wird fortgesetzt"],
   "4067c2b276d30df2": "Standarddarstellung des Browsers",
@@ -7315,6 +7320,7 @@
   "480646ceb98c7163": "Schließen",
   "48127190ce8060ad": "Tippen zum Umschalten, halten zum Sprechen",
   "481373fbd4042755": "Nur eine Sitzung, die hier den Zugriff verwaltet, kann darauf antworten.",
+  "4817b65d996fd517": "Zu viele Anfragen zu den Tarifen. Versuchen Sie es in einer Minute erneut.",
   "4817dcff4ca87b3a": [["elapsed"], " % sollten jetzt verbraucht sein"],
   "482cd6ac9b45665d": [
     ["range"],
@@ -8699,6 +8705,7 @@
       }
     ]
   ],
+  "54c272bc72f4387d": "Die Seite konnte nicht geöffnet werden.",
   "54c7a415088f5c81": "Thread-Titel",
   "54c8274338c255ec": "Versionskontrolle ändern",
   "54cb3102eb65bb64": "Webhook-URL konnte nicht rotiert werden",
@@ -9408,6 +9415,7 @@
   "5c6a6009aedbf1d0": "Alles auswählen",
   "5c78d121fdf9e908": "Kopple diesen Client erneut mit der Berechtigung, Terminal-Befehle auszuführen.",
   "5c79467a48def53e": "kann erst weitergehen, wenn ihre Workflow-Version wieder registriert ist",
+  "5c802d0f6003a635": "Die Seite konnte nicht geöffnet werden:",
   "5c88b85f93e81e9e": ["Verbindung zu ", ["device"], " nicht möglich"],
   "5c8950f0d328c8dd": "Stattdessen getan",
   "5c8b7faca2aff2b3": "Im Tempo des Zeitfensters",
@@ -9813,6 +9821,7 @@
   ],
   "61538f025c25d18f": "Hintergrundarbeit konnte nicht gestoppt werden.",
   "61568abcf1b48038": "Auf GitHub öffnen",
+  "615823ed694efeb7": "Das Prüfen Ihrer Zahlung hat zu lange gedauert.",
   "615d2fdc0a93bb24": "Aufgeweckt",
   "6160bfe9a5c803d3": "Nicht verfügbar",
   "61628abb64ba45de": [
@@ -14961,6 +14970,7 @@
   ],
   "932382623564401f": "Füge die vollständige Pull-Request-URL ein. Dieser Thread hat kein Repository, in dem die Nummer aufgelöst werden kann.",
   "93259773fdc92700": "Workflows genehmigt",
+  "932d6aea729f42bd": "Tarife sind noch nicht aktiviert.",
   "932e463812a5ab62": "Agent-Kennung aus der offiziellen ACP Registry, zum Beispiel „devin“.",
   "932e49c46f8e0f81": "Separate Schriften",
   "93365ba81f028fa8": "Tastenkürzel für Aufnahme",
@@ -16941,6 +16951,7 @@
   "a7bf434e6b31c8fd": "Dauer der Panel-Animation",
   "a7bf7ffd893e5bb7": "Im Vorschaubrowser tippen",
   "a7c420e54506ca34": "Issue-Tracker",
+  "a7c6f9b3c43c174a": "Das Lesen Ihres Tarifs hat zu lange gedauert.",
   "a7c968e6e1d16e87": "Dadurch werden die Threads der Gruppe aus deinem Bereich „Angeheftet“ entfernt.",
   "a7cada74ffde72c4": [
     [
@@ -17578,6 +17589,7 @@
   ],
   "ad766ee78d4207ae": [["tool"], ": Version ", ["version"], ". Details anzeigen"],
   "ad797bc56094cf47": "3D-Ansicht wiederherstellen",
+  "ad7ccce707c23fb4": "Dieser Computer gehört nicht zu Ihrem Konto.",
   "ad7ed8b0d622f0f2": "Hat die aktive Runde umgelenkt",
   "ad7f012e7aa29f5f": [
     "Diese Verbindung kann keine Einstellungen auf ",
@@ -20035,6 +20047,7 @@
   "c517732cc9303a51": "Wird verwendet…",
   "c5411f9b4e5753a8": "Projekte durchsuchen...",
   "c545435b9a68df44": "gleiche repositorys zusammenfassen umgebungen seitenleiste",
+  "c5484bcf6e0540f0": "Alle Computer Ihres Tarifs sind in Verwendung.",
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
   "c5523964c6410c74": "Dünnere Graustufen-Kantenglättung statt der macOS-Standardeinstellung verwenden.",
   "c55f7505a683844c": [
@@ -21640,6 +21653,7 @@
   "d493907255bf9f03": "Lokal arbeiten",
   "d496164500ab1b6d": "Pfad nicht verfügbar",
   "d498e8e9a32fe62b": "Der Server ist nicht erreichbar.",
+  "d4994153b068e9a5": "Ihr Tarif ist abgelaufen. Die Fernsteuerung ist pausiert.",
   "d499634575de03f6": "Diffs untereinander oder nebeneinander anzeigen. Der Schalter in der Diff-Werkzeugleiste ändert das ebenfalls.",
   "d4a54e392cc7b9aa": [["server"], " hinzugefügt"],
   "d4b2f7ee5a355f8b": "Arbeitsbereich",

@@ -130,6 +130,12 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
     case "RelayRemoteControlSwapReplacedNotOnError":
     case "RelayRemoteControlSwapPendingError":
     case "RelayRemoteControlSwapInvalidError":
+    // bottega: answers about the account's plan; a connection never receives them.
+    case "RelayPlanExpiredError":
+    case "RelayPlanFullError":
+    case "RelayBillingOffError":
+    case "RelayPlanComputerNotFoundError":
+    case "RelayOffersRateLimitedError":
     case "RelayEnvironmentLinkProofInvalidError":
     case "RelayEnvironmentLinkLimitExceededError":
     case "RelayHostRequestInvalidError":

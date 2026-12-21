@@ -1,0 +1,265 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c0822a06-8a1d-4903-821f-6dfffb0ffcde",
+  "prevIds": ["4a582531-ae81-4917-861b-48d0648b9249"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "relay_bottega_billing_account_deletions"],
+      "writes": [
+        "s|tbl|public.relay_bottega_billing_account_deletions",
+        "n|tbl|public.relay_bottega_billing_account_deletions",
+        "e|tbl|public.relay_bottega_billing_account_deletions",
+        "n|rel|public.relay_bottega_billing_account_deletions",
+        "n|type|public.relay_bottega_billing_account_deletions",
+        "n|rel|public.relay_bottega_billing_account_deletions_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "relay_bottega_billing_accounts"],
+      "writes": [
+        "s|tbl|public.relay_bottega_billing_accounts",
+        "n|tbl|public.relay_bottega_billing_accounts",
+        "e|tbl|public.relay_bottega_billing_accounts",
+        "n|rel|public.relay_bottega_billing_accounts",
+        "n|type|public.relay_bottega_billing_accounts",
+        "n|rel|public.relay_bottega_billing_accounts_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "relay_bottega_billing_accounts",
+        "idx_relay_bottega_billing_accounts_trial_unreported"
+      ],
+      "writes": [
+        "s|idx|public.idx_relay_bottega_billing_accounts_trial_unreported",
+        "n|idx|public.idx_relay_bottega_billing_accounts_trial_unreported",
+        "e|idx|public.idx_relay_bottega_billing_accounts_trial_unreported",
+        "n|rel|public.idx_relay_bottega_billing_accounts_trial_unreported"
+      ],
+      "reads": [
+        "n|tbl|public.relay_bottega_billing_accounts",
+        "n|sch|public",
+        "n|col|public.relay_bottega_billing_accounts.first_opened_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "relay_bottega_billing_account_deletions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "relay_bottega_billing_accounts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_account_deletions",
+        "name": "user_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_account_deletions",
+        "name": "requested_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "user_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "entitlement",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "fetched_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "usable_until",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "first_opened_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "trial_reported_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "idx_relay_bottega_billing_accounts_trial_unreported",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "first_opened_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"first_opened_at\" is not null and \"trial_reported_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_account_deletions",
+        "name": "relay_bottega_billing_account_deletions_pkey",
+        "columns": ["user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
+        "name": "relay_bottega_billing_accounts_pkey",
+        "columns": ["user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

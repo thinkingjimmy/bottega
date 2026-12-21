@@ -1,12 +1,29 @@
 /**
- * [INPUT]: The account's relay listing, the relay discovery's reading of each computer, and this computer's id.
- * [OUTPUT]: The computers a full account offers to replace, and the one that is chosen before the user chooses.
+ * [INPUT]: The account's relay listing, the relay discovery's reading of each computer, this computer's id, and the relay's refusal of a link.
+ * [OUTPUT]: Whether a refused link means "the account is full" and with which limit, the computers a full account offers to replace, and the one that is chosen before the user chooses.
  * [POS]: Pure logic of the "switch to this computer" dialog (ConnectAccountFullDialog.tsx).
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { EnvironmentId } from "@t3tools/contracts";
-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+import type { RelayClientEnvironmentRecord, RelayProtectedError } from "@t3tools/contracts/relay";
+
+/**
+ * The account's limit when the relay refused a link because every place is taken, else null.
+ * The relay says it in two ways: the tunnel limit while it does not bill, and the plan's
+ * computers once it does. Both lead to the same offer to switch. A plan that has ended is not
+ * a full account: there is no place to switch to.
+ */
+export function accountFullLimit(refusal: RelayProtectedError | undefined): number | null {
+  switch (refusal?._tag) {
+    case "RelayEnvironmentLinkLimitExceededError":
+      return refusal.maxTunnels;
+    case "RelayPlanFullError":
+      return refusal.limit;
+    default:
+      return null;
+  }
+}
 
 export interface AccountFullChoice {
   readonly environmentId: EnvironmentId;

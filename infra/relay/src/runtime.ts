@@ -31,6 +31,9 @@ import * as MobileRegistrations from "./agentActivity/MobileRegistrations.ts";
 import * as CloudMintSigner from "./auth/CloudMintSigner.ts";
 import * as DpopProofs from "./auth/DpopProofs.ts";
 import * as RelayTokens from "./auth/RelayTokens.ts";
+// bottega: the account's plan decides the limit, and the plan endpoints.
+import * as Billing from "./bottega/billing/Billing.ts";
+import * as PlanApi from "./bottega/billing/planApi.ts";
 // bottega: only the first computer of an account turns remote control on at sign-in.
 import * as RemoteControlReservations from "./bottega/remoteControlReservations.ts";
 // bottega: on a full account, a computer takes the place of another one.
@@ -141,7 +144,14 @@ export const layerRelayRuntime = Layer.empty.pipe(
       RemoteControlReservations.layer,
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(LiveActivities.layer, T3ChatAccounts.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      LiveActivities.layer,
+      T3ChatAccounts.layer,
+      // bottega: the limit, the linker, account deletion and the API ask billing.
+      Billing.layer,
+    ),
+  ),
   Layer.provideMerge(DeliveryAttempts.layer),
   Layer.provideMerge(RelayTokens.layer.pipe(Layer.provideMerge(CloudMintSigner.layer))),
   Layer.provideMerge(RelayDb.RelayTransactions.layer),
@@ -153,6 +163,8 @@ export const layerRelayHttpApp = Layer.mergeAll(
   HookForwarder.layerApi.pipe(Layer.provide(HookForwarder.layer)),
   // bottega: Bottega omits mobile telemetry ingestion from the relay.
   AccountDeletion.layerApi,
+  // bottega: the list prices and the billing service's change notice.
+  PlanApi.layerApi,
 ).pipe(
   Layer.provideMerge(RelayHttpApi.layerClientAuth),
   Layer.provideMerge(RelayHttpApi.layerDpopClientAuth),
@@ -201,6 +213,8 @@ export const runRelayCronPrune = Effect.partition(
     ),
     // bottega: swaps nobody confirmed in time, and confirmed ones that answered long enough.
     RemoteControlSwaps.RemoteControlSwaps.use((swaps) => swaps.finishExpired),
+    // bottega: trial starts and account deletions the billing service has not accepted yet.
+    Billing.Billing.use((billing) => billing.retryPending),
   ],
   (cleanup) => Unify.unify(cleanup),
   { concurrency: "unbounded" },

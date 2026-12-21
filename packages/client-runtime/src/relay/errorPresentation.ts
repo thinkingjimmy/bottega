@@ -66,6 +66,17 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
       ];
     case "RelayRemoteControlSwapInvalidError":
       return [msg("The switch ended before this computer was ready. The other computer stays on.")];
+    // bottega: what the account's plan refuses, in the words the plan screens use.
+    case "RelayPlanExpiredError":
+      return [msg("Your plan has ended. Remote control is paused.")];
+    case "RelayPlanFullError":
+      return [msg("Your plan's computers are all in use.")];
+    case "RelayBillingOffError":
+      return [msg("Plans are not turned on yet.")];
+    case "RelayPlanComputerNotFoundError":
+      return [msg("That computer is not in your account.")];
+    case "RelayOffersRateLimitedError":
+      return [msg("Too many requests for the plans. Try again in a minute.")];
     case "RelayEnvironmentLinkProofExpiredError":
       return [msg("Relay rejected an expired environment link proof.")];
     case "RelayEnvironmentLinkProofInvalidError":

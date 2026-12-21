@@ -151,3 +151,36 @@ sign-up. An enabled empty allowlist blocks all new sign-ups.
 
 Sign-up restrictions do not revoke an existing account's access. Ban the account in Clerk when
 its active sessions and future sign-ins must be disabled.
+
+## Billing
+
+Billing is off in every deployment until it is turned on. With billing off the relay allows each
+account three computers with remote control on, as before, sends nothing to the billing service,
+and answers "off" to every question about plans.
+
+The relay reads five values at deploy time. The [relay workflow](../../.github/workflows/relay.yml)
+passes them from the repository's secrets and variables; an unset one arrives empty and counts as
+unset.
+
+| Value                     | Kind     | Meaning                                                                                                                                                                                             |
+| ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RELAY_BILLING_MODE`      | Variable | `off` (default) or `enabled`. Any other text fails the deployment.                                                                                                                                  |
+| `BILLING_URL`             | Variable | The address of the billing service, without a path. The relay calls `<BILLING_URL>/v1/...` and sends browsers to `<BILLING_URL>/buy` and `<BILLING_URL>/orders`.                                    |
+| `BILLING_API_SECRET`      | Secret   | Shared with the billing service. The relay sends it as a bearer token, and the billing service sends it to `POST /v1/internal/billing/account-changed` on the relay.                                |
+| `BILLING_LINK_SECRET`     | Secret   | Shared with the billing service. The relay signs the 10-minute links that a browser opens at the billing service with it.                                                                           |
+| `RELAY_BILLING_STARTS_AT` | Variable | Optional ISO 8601 time when billing is planned to start. While billing is off, a computer that asks for its plan is told to ask again at this time. A text that is not a time fails the deployment. |
+
+Billing is on only when `RELAY_BILLING_MODE` is `enabled` and the address and both secrets are
+set. When one of the three is missing, the mode is `off` whatever the variable says. Use two
+different secrets, and different ones for each stage.
+
+To turn billing on: deploy the billing service, set the address and the two secrets, deploy the
+relay once with the mode still `off`, then set `RELAY_BILLING_MODE` to `enabled` and deploy again.
+To turn it off, set the mode back to `off` and deploy: the limit is three computers again at once.
+The rows the relay wrote for billing stay. An account that is deleted meanwhile loses its rows, and
+the relay keeps its id (`relay_bottega_billing_account_deletions`) until billing is on again and the
+billing service was told. Do not leave billing off for good while that table has rows.
+
+When the billing service does not answer within 5 seconds, or answers something the relay cannot
+read, the relay allows three computers for that request and refuses nobody for it. See
+[billing in the architecture note](../internals/t3-connect.md#a-plan-decides-how-many-computers-are-on).

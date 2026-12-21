@@ -93,6 +93,7 @@
   "0138afc38349e6f1": ["Turno ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Aguardando as permissões desta conexão.",
   "015efd07ad28c06c": "Alguns ambientes precisam ser atualizados",
+  "01618595632ffaad": "A abertura da página expirou.",
   "016a8894ec3445da": "Desagrupar threads",
   "016cc2b3ce29791f": "Nenhum projeto vinculado",
   "01717a8c21b9b8f8": [
@@ -977,6 +978,7 @@
   "136e886dfbe5951a": "O gravador de voz não está pronto. Tente novamente.",
   "1375fbce39327151": ["↻ +", ["percent"], "% em ", ["duration"]],
   "1381f649a54865d2": "Nome",
+  "1387e972e0f18bf0": "Não foi possível verificar seu pagamento.",
   "138b1600461284c3": "Resumo",
   "13a25e6203718ec1": [
     [
@@ -1758,6 +1760,7 @@
     ]
   ],
   "1f3c5326013a2ef9": "Horas",
+  "1f45af9042672b0d": "Não foi possível ler seu plano.",
   "1f4cbbe2dbf718ea": "Conecte um ambiente para ver as execuções de workflow dele.",
   "1f4dc1494d57db1f": "Entre no Bottega Connect antes de desvincular o Bottega account.",
   "1f8486f9b5a75976": "Não foi possível salvar o acesso ao uso",
@@ -3113,6 +3116,7 @@
   "37c2334897cd002b": ["Fase ", ["number"]],
   "37c363ef09a08a15": ["removeu o rótulo ", ["label"]],
   "37cf0f199f9afac1": "Parar de acompanhar",
+  "37da369eac298190": "Não foi possível verificar seu pagamento:",
   "37db37a785bc7fb1": "Ler e agir",
   "37e7b53aa3d58048": "fechou esta issue",
   "37e80263a4e725ab": "Remover",
@@ -3684,6 +3688,7 @@
   "403fdca2e97382a8": "Arquivos indisponíveis",
   "40402884ad2608fd": ["Próxima execução amanhã às ", ["time"]],
   "4049cded13bd35e9": "Mostra cada parágrafo ou bloco de código assim que é concluído.",
+  "4056f66b38454358": "Não foi possível ler seu plano:",
   "405bf172f0f71621": "Mostrar rótulo da conta",
   "4066a6fa46581d96": "As configurações do Claude desativam o modo automático.",
   "40672ba298cf084b": ["Retomando a sessão do ", ["provider"]],
@@ -4111,6 +4116,7 @@
   "47e42d183b693f86": "Permitir uma vez",
   "47f91f5f7d17acdf": ["Reconectando a ", ["environment"], "..."],
   "481373fbd4042755": "Só uma sessão que gerencia o acesso aqui pode responder a isto.",
+  "4817b65d996fd517": "Muitas solicitações sobre os planos. Tente novamente em um minuto.",
   "482bf515e244b65c": [["cost"], " de adicional"],
   "48340d313b1ee61e": "Navegar pelas pastas",
   "4858b862265a5ccc": "Título",
@@ -4753,6 +4759,7 @@
     " conecta via API sem CLI. Salve credenciais abaixo para ativar."
   ],
   "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
+  "54c272bc72f4387d": "Não foi possível abrir a página.",
   "54c7a415088f5c81": "Título da conversa",
   "54c8274338c255ec": "Alterar o controle de versão",
   "54dc64ded641cab5": "Use versões compatíveis do app e do servidor para conectar.",
@@ -5112,6 +5119,7 @@
   "5c45e4a749201072": "Pedir para vincular um ambiente",
   "5c596848e31e0797": "Aplicar padrões de conclusão automática",
   "5c695697e33fc35b": [["scope"], " · Controle remoto desativado"],
+  "5c802d0f6003a635": "Não foi possível abrir a página:",
   "5c8950f0d328c8dd": "Alternativa utilizada",
   "5c8bb123352e3c35": "Carregando arquivo...",
   "5c9546c1890c92e4": "Configurações",
@@ -5321,6 +5329,7 @@
       }
     ]
   ],
+  "615823ed694efeb7": "A verificação do seu pagamento expirou.",
   "615a9ee126070fb6": "Salvar visualização atual…",
   "615c79bda1e1db07": [
     [
@@ -8448,6 +8457,7 @@
   "931fd6b251190295": "Não enviar",
   "9320f061d810f33e": "Token disponível",
   "932382623564401f": "Cole a URL completa do pull request; esta thread não tem repositório para resolver o número.",
+  "932d6aea729f42bd": "Os planos ainda não estão ativados.",
   "93518930036bf744": "Thread ramificada",
   "9356ebdd147d1485": "Trocar a URL?",
   "93588122692ad0be": "Abrindo thread…",
@@ -9837,6 +9847,7 @@
   "a7bebb258ce00a08": [["count"], " máquinas estão quase sem espaço em disco"],
   "a7bf7ffd893e5bb7": "Digitar no navegador de pré-visualização",
   "a7c420e54506ca34": "Rastreadores de issues",
+  "a7c6f9b3c43c174a": "A leitura do seu plano expirou.",
   "a7ca66ab2f3d308b": "Permitir",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
   "a7d79ed035f9a50a": "Fonte monoespaçada",
@@ -10099,6 +10110,7 @@
     ]
   ],
   "ad759f5617a56aad": "A thread dele ainda não está disponível",
+  "ad7ccce707c23fb4": "Esse computador não está na sua conta.",
   "ad7ed8b0d622f0f2": "Direcionou o turno ativo",
   "ad84e1d9c7551773": [
     [
@@ -11496,6 +11508,7 @@
   "c51251c6922d0597": "Digite uma URL http ou https.",
   "c51b91f33e09ec5c": "workspace padrão",
   "c5385a5c132bc69a": "Parar de compartilhar?",
+  "c5484bcf6e0540f0": "Todos os computadores do seu plano estão em uso.",
   "c574c9ec59fa6145": "limites de uso",
   "c576ae38108ad78e": [["names"], " reagiu com o emoji de risada"],
   "c5781c7dc941bb6d": "Não foi possível criar a tabela. Tente novamente.",
@@ -12324,6 +12337,7 @@
   ],
   "d476966d0432c477": ["Redefinição ", ["time"]],
   "d485924edc843cf7": "Não foi possível começar sem projeto",
+  "d4994153b068e9a5": "Seu plano terminou. O controle remoto está pausado.",
   "d499607681259951": "Reconecte para carregar as issues.",
   "d49a2e7210b8429e": "Arquivar",
   "d4abb271b3db1c3c": "Este anexo não está mais disponível. Anexe o arquivo novamente.",

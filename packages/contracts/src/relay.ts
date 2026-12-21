@@ -44,6 +44,20 @@ import {
   RelayRemoteControlSwapPrepareRequest,
   RelayRemoteControlSwapPrepareResponse,
   RelayRemoteControlSwapReplacedNotOnError,
+  // bottega: the plan of an account, its purchase links, and the refusals of a link by plan.
+  RelayBillingOffError,
+  RelayClientPlanResponse,
+  RelayEnvironmentPlanResponse,
+  RelayOffersRateLimitedError,
+  RelayPlanComputerNotFoundError,
+  RelayPlanExpiredError,
+  RelayPlanFullError,
+  RelayPlanLinkResponse,
+  RelayPlanOrdersLinkRequest,
+  RelayPlanPurchaseLinkRequest,
+  RelayPlanPurchaseParams,
+  RelayPlanPurchaseStatusResponse,
+  RelayPublicOffersResponse,
 } from "./bottega.ts";
 
 export * from "./relayHostRequests.ts";
@@ -707,6 +721,12 @@ export const RelayProtectedError = Schema.Union([
   RelayRemoteControlSwapReplacedNotOnError,
   RelayRemoteControlSwapPendingError,
   RelayRemoteControlSwapInvalidError,
+  // bottega: the answers of billing are protected answers.
+  RelayPlanExpiredError,
+  RelayPlanFullError,
+  RelayBillingOffError,
+  RelayPlanComputerNotFoundError,
+  RelayOffersRateLimitedError,
   RelayEnvironmentLinkProofExpiredError,
   RelayEnvironmentLinkProofInvalidError,
   RelayEnvironmentConnectNotAuthorizedError,
@@ -739,6 +759,9 @@ const RelayEnvironmentLinkErrors = [
   RelayRemoteControlReservationInvalidError,
   // bottega: the link's swap no longer holds; nothing was turned on or off.
   RelayRemoteControlSwapInvalidError,
+  // bottega: with billing on, the account's plan has ended or all its computers are in use.
+  RelayPlanExpiredError,
+  RelayPlanFullError,
   RelayInternalError,
 ] as const;
 
@@ -1316,6 +1339,8 @@ const RelayClientGroup = HttpApiGroup.make("client")
           RelayRemoteControlSwapNotFullError,
           RelayRemoteControlSwapReplacedNotOnError,
           RelayRemoteControlSwapPendingError,
+          // bottega: with billing on, an account whose plan has ended cannot switch.
+          RelayPlanExpiredError,
         ],
       },
     )
@@ -1340,6 +1365,30 @@ const RelayClientGroup = HttpApiGroup.make("client")
         OpenApi.Description,
         "Withdraws only what the swap made: the new environment's tunnel is removed and its link goes back to a link without a tunnel. The environment to replace is untouched. An ok false response means no pending swap has this request id: it was confirmed, it expired, or the id belongs to an earlier swap.",
       ),
+    // bottega: the account's plan, the links to buy one and to see its orders, and one purchase.
+    HttpApiEndpoint.get("getPlan", "/v1/client/plan", {
+      headers: RelayBearerRequestHeaders,
+      success: RelayClientPlanResponse,
+      error: RelayAuthAndInternalErrors,
+    }).annotate(OpenApi.Summary, "Read the account's plan"),
+    HttpApiEndpoint.post("createPlanPurchaseLink", "/v1/client/plan/purchase-link", {
+      headers: RelayBearerRequestHeaders,
+      payload: RelayPlanPurchaseLinkRequest,
+      success: RelayPlanLinkResponse,
+      error: [...RelayAuthAndInternalErrors, RelayBillingOffError, RelayPlanComputerNotFoundError],
+    }).annotate(OpenApi.Summary, "Create a link to buy a plan"),
+    HttpApiEndpoint.post("createPlanOrdersLink", "/v1/client/plan/orders-link", {
+      headers: RelayBearerRequestHeaders,
+      payload: RelayPlanOrdersLinkRequest,
+      success: RelayPlanLinkResponse,
+      error: [...RelayAuthAndInternalErrors, RelayBillingOffError],
+    }).annotate(OpenApi.Summary, "Create a link to the account's orders"),
+    HttpApiEndpoint.post("getPlanPurchaseStatus", "/v1/client/plan/purchases/:purchaseId", {
+      headers: RelayBearerRequestHeaders,
+      params: RelayPlanPurchaseParams,
+      success: RelayPlanPurchaseStatusResponse,
+      error: [...RelayAuthAndInternalErrors, RelayBillingOffError],
+    }).annotate(OpenApi.Summary, "Check whether a purchase is recorded"),
     HttpApiEndpoint.get("listHostRequests", "/v1/client/host-requests", {
       headers: RelayBearerRequestHeaders,
       success: RelayListHostRequestsResponse,
@@ -1519,6 +1568,12 @@ const RelayServerGroup = HttpApiGroup.make("server")
         OpenApi.Description,
         "Commits the swap: this environment's remote control is on, and the replaced environment's is turned off the way the account turns one off. A repeated confirmation with the same request id answers the same success. Refused when the swap is unknown or expired, or when either environment is no longer as the swap needs it; the relay then withdraws this environment's tunnel and leaves the other one as it is.",
       ),
+    // bottega: a computer reads its account's plan with its own credential.
+    HttpApiEndpoint.get("getEnvironmentPlan", "/v1/environments/:environmentId/plan", {
+      params: Schema.Struct({ environmentId: EnvironmentId }),
+      success: RelayEnvironmentPlanResponse,
+      error: RelayAuthAndInternalErrors,
+    }).annotate(OpenApi.Summary, "Read the plan of the environment's account"),
     HttpApiEndpoint.post("wakeHeldHooks", "/v1/environments/:environmentId/hooks/wake", {
       params: Schema.Struct({ environmentId: EnvironmentId }),
       success: RelayWakeHeldHooksResponse,
@@ -1590,6 +1645,18 @@ const RelayAccountWebhooksGroup = HttpApiGroup.make("accountWebhooks")
   .add(HttpApiEndpoint.post("clerk", "/v1/webhooks/clerk"))
   .annotate(OpenApi.Description, "Receive Clerk account lifecycle events.");
 
+// bottega: the list prices need no account; the billing service authenticates with its secret,
+// and the handler reads the raw request to compare it.
+const RelayBillingGroup = HttpApiGroup.make("billing")
+  .add(
+    HttpApiEndpoint.get("listOffers", "/v1/offers", {
+      success: RelayPublicOffersResponse,
+      error: [RelayOffersRateLimitedError, RelayInternalError],
+    }).annotate(OpenApi.Summary, "List the plans and their prices"),
+    HttpApiEndpoint.post("accountChanged", "/v1/internal/billing/account-changed"),
+  )
+  .annotate(OpenApi.Description, "Plans, and the billing service's change notices.");
+
 export const RelayApi = HttpApi.make("RelayApi")
   .add(
     RelayHealthGroup,
@@ -1602,6 +1669,8 @@ export const RelayApi = HttpApi.make("RelayApi")
     RelayHostEnrollmentGroup,
     RelayHooksGroup,
     RelayAccountWebhooksGroup,
+    // bottega: see the group.
+    RelayBillingGroup,
   )
   .annotate(OpenApi.Title, "Bottega Relay API")
   .annotate(OpenApi.Version, "1.0.0")

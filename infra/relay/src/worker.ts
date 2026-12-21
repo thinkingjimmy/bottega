@@ -33,6 +33,9 @@ import * as ManagedEndpointReleaseQueue from "./environments/ManagedEndpointRele
 import * as ManagedTunnelBinding from "./environments/ManagedTunnelBinding.ts";
 // bottega: the account email switch keeps the deletion notice hidden.
 import * as AccountEmailSwitch from "./bottega/accountEmailSwitch.ts";
+// bottega: the switch of billing, and the rate limit of the public list prices.
+import { billingConfiguration } from "./bottega/billing/config.ts";
+import * as PlanApi from "./bottega/billing/planApi.ts";
 import * as HookForwarder from "./hooks/HookForwarder.ts";
 import * as HookInbox from "./hooks/HookInbox.ts";
 import * as HookInboxObject from "./hooks/HookInboxObject.ts";
@@ -133,6 +136,8 @@ export const layer = Api.make(
     const t3ChatBaseUrl = yield* Config.String("T3CHAT_URL").pipe(
       Config.withDefault("https://t3.chat"),
     );
+    // bottega: off unless RELAY_BILLING_MODE is enabled and the service is fully configured.
+    const billing = yield* billingConfiguration;
 
     const cloudMintPrivateKey = yield* cloudMintKeyPair.privateKey;
     const cloudMintPublicKey = yield* cloudMintKeyPair.publicKey;
@@ -213,6 +218,14 @@ export const layer = Api.make(
         },
       },
     );
+    // bottega: the list prices need no account, so the limit is by address.
+    const offersRateLimit = yield* Cloudflare.RateLimit("BILLING_OFFERS_RATE_LIMIT", {
+      namespaceId: 1006,
+      simple: {
+        limit: PlanApi.OFFERS_RATE_LIMIT.limit,
+        period: PlanApi.OFFERS_RATE_LIMIT.periodSeconds,
+      },
+    });
     const alchemyRuntimeContext: Alchemy.BaseRuntimeContext = yield* Cloudflare.Worker;
 
     // Every stage sends from the production subdomain; only production owns it.
@@ -262,6 +275,8 @@ export const layer = Api.make(
         ...(t3ChatLinkSecret
           ? { t3Chat: { baseUrl: t3ChatBaseUrl, linkSecret: t3ChatLinkSecret } }
           : {}),
+        // bottega: see above.
+        billing,
       });
     });
 
@@ -421,12 +436,19 @@ export const layer = Api.make(
       },
     );
 
+    // bottega: fails open like the others; the answer is kept for five minutes anyway.
+    const layerOffersRateLimiter = Layer.succeed(PlanApi.OffersRateLimiter, {
+      allow: allowWith(offersRateLimit, "relay.billing.rate_limiter_failed_open"),
+    });
+
     const layerApp = RelayRuntime.layerRelayHttpApp.pipe(
       Layer.provide(
         Layer.mergeAll(
           layerHostRequestRateLimiter,
           layerAgentActivityPublishRateLimiter,
           layerHookRateLimiter,
+          // bottega: see above.
+          layerOffersRateLimiter,
         ),
       ),
       Layer.provide(layerRuntime),

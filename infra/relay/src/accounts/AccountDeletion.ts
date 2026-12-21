@@ -34,6 +34,8 @@ import {
   relayManagedTunnelLimits,
   relayMobileDevices,
 } from "../persistence/schema.ts";
+// bottega: billing keeps account rows too, and the billing service is told.
+import * as Billing from "../bottega/billing/Billing.ts";
 // bottega: Bottega's own tables hold account rows too.
 import {
   relayBottegaRemoteControlReservations,
@@ -110,6 +112,8 @@ const make = Effect.gen(function* () {
   const t3Chat = yield* T3ChatAccounts.T3ChatAccounts;
   const inbox = yield* HookInbox.HookInbox;
   const emails = yield* AccountEmails.AccountEmails;
+  // bottega: see deleteAccount.
+  const billing = yield* Billing.Billing;
   // unlinkEnvironmentRecord reads these from context; capture them once for the service.
   const unlinkContext =
     yield* Effect.context<Effect.Services<ReturnType<typeof unlinkEnvironmentRecord>>>();
@@ -263,6 +267,10 @@ const make = Effect.gen(function* () {
           isAccountDeletionFailed(cause) ? cause : fail("delete-rows")(cause),
         ),
       );
+
+    // bottega: billing's rows of the account go, and the billing service is told. A service
+    // that cannot be told does not fail the pass: the account waits in billing's retry table.
+    yield* billing.deleteAccount({ userId }).pipe(Effect.mapError(fail("delete-rows")));
 
     if (t3Chat.available) {
       // Bottega account owns the link; only ask it to drop one that exists.

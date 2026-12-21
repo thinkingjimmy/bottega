@@ -93,6 +93,7 @@
   "0138afc38349e6f1": ["Omgång ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Väntar på den här anslutningens behörigheter.",
   "015efd07ad28c06c": "Vissa miljöer behöver uppdateras",
+  "01618595632ffaad": "Det tog för lång tid att öppna sidan.",
   "016a8894ec3445da": "Dela upp gruppen",
   "016cc2b3ce29791f": "Inga projekt länkade",
   "01717a8c21b9b8f8": [
@@ -970,6 +971,7 @@
   "136e886dfbe5951a": "Röstinspelaren är inte redo. Försök igen.",
   "1375fbce39327151": ["↻ +", ["percent"], " % om ", ["duration"]],
   "1381f649a54865d2": "Namn",
+  "1387e972e0f18bf0": "Det gick inte att kontrollera din betalning.",
   "138b1600461284c3": "Sammanfattning",
   "13a25e6203718ec1": [
     [
@@ -1742,6 +1744,7 @@
     ]
   ],
   "1f3c5326013a2ef9": "Timmar",
+  "1f45af9042672b0d": "Det gick inte att läsa din plan.",
   "1f4cbbe2dbf718ea": "Anslut en miljö för att se dess arbetsflödeskörningar.",
   "1f4dc1494d57db1f": "Logga in på Bottega Connect innan du tar bort länken till Bottega account.",
   "1f8486f9b5a75976": "Kunde inte spara användningsåtkomst",
@@ -3086,6 +3089,7 @@
   "37c2334897cd002b": ["Fas ", ["number"]],
   "37c363ef09a08a15": ["tog bort etiketten ", ["label"]],
   "37cf0f199f9afac1": "Sluta bevaka",
+  "37da369eac298190": "Det gick inte att kontrollera din betalning:",
   "37db37a785bc7fb1": "Läs och agera",
   "37e7b53aa3d58048": "stängde det här",
   "37e80263a4e725ab": "Ta bort",
@@ -3658,6 +3662,7 @@
   "403fdca2e97382a8": "Filerna är inte tillgängliga",
   "40402884ad2608fd": ["Nästa körning i morgon kl. ", ["time"]],
   "4049cded13bd35e9": "Visa varje stycke eller kodblock när det är klart.",
+  "4056f66b38454358": "Det gick inte att läsa din plan:",
   "405bf172f0f71621": "Visa kontoetikett",
   "4066a6fa46581d96": "Claudes inställningar stänger av autoläget.",
   "40672ba298cf084b": ["Återupptar sessionen för ", ["provider"]],
@@ -4077,6 +4082,7 @@
   "47e42d183b693f86": "Tillåt en gång",
   "47f91f5f7d17acdf": ["Återansluter till ", ["environment"], "..."],
   "481373fbd4042755": "Bara en session som hanterar åtkomst här kan svara på det här.",
+  "4817b65d996fd517": "För många förfrågningar om planerna. Försök igen om en minut.",
   "482bf515e244b65c": [["cost"], " premium"],
   "48340d313b1ee61e": "Bläddra bland mappar",
   "4858b862265a5ccc": "Titel",
@@ -4715,6 +4721,7 @@
     " ansluter via API utan CLI. Spara autentiseringsuppgifter nedan för att aktivera."
   ],
   "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
+  "54c272bc72f4387d": "Det gick inte att öppna sidan.",
   "54c7a415088f5c81": "Trådtitel",
   "54c8274338c255ec": "Ändra versionshantering",
   "54dc64ded641cab5": "Använd kompatibla versioner av appen och servern för att ansluta.",
@@ -5073,6 +5080,7 @@
   "5c45e4a749201072": "Be om att länka en miljö",
   "5c596848e31e0797": "Tillämpa standardvärden för automatisk markering som klar",
   "5c695697e33fc35b": [["scope"], " · Fjärrstyrning av"],
+  "5c802d0f6003a635": "Det gick inte att öppna sidan:",
   "5c8950f0d328c8dd": "Gjorde i stället",
   "5c8bb123352e3c35": "Läser in filen...",
   "5c9546c1890c92e4": "Inställningar",
@@ -5282,6 +5290,7 @@
       }
     ]
   ],
+  "615823ed694efeb7": "Det tog för lång tid att kontrollera din betalning.",
   "615a9ee126070fb6": "Spara aktuell vy…",
   "615c79bda1e1db07": [
     [
@@ -8396,6 +8405,7 @@
   "931fd6b251190295": "Skicka inte",
   "9320f061d810f33e": "Token tillgänglig",
   "932382623564401f": "Klistra in hela pull request-URL:en; den här tråden har inget repo att slå upp numret i.",
+  "932d6aea729f42bd": "Planer är inte aktiverade än.",
   "93518930036bf744": "Tråden forkades",
   "9356ebdd147d1485": "Rotera URL:en?",
   "93588122692ad0be": "Öppnar tråden…",
@@ -9773,6 +9783,7 @@
   "a7bebb258ce00a08": [["count"], " datorer har nästan slut på diskutrymme"],
   "a7bf7ffd893e5bb7": "Skriv i förhandsvisningswebbläsaren",
   "a7c420e54506ca34": "Ärendehanterare",
+  "a7c6f9b3c43c174a": "Det tog för lång tid att läsa din plan.",
   "a7ca66ab2f3d308b": "Tillåt",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
   "a7d79ed035f9a50a": "Teckensnitt med fast bredd",
@@ -10023,6 +10034,7 @@
     ]
   ],
   "ad759f5617a56aad": "Dess tråd är inte tillgänglig än",
+  "ad7ccce707c23fb4": "Den datorn finns inte i ditt konto.",
   "ad7ed8b0d622f0f2": "Styrde om den aktiva omgången",
   "ad84e1d9c7551773": [
     [
@@ -11413,6 +11425,7 @@
   "c51251c6922d0597": "Ange en http- eller https-URL.",
   "c51b91f33e09ec5c": "standardarbetsyta",
   "c5385a5c132bc69a": "Sluta dela?",
+  "c5484bcf6e0540f0": "Alla datorer i din plan används.",
   "c574c9ec59fa6145": "användningsgränser",
   "c576ae38108ad78e": [["names"], " reagerade med skratt-emoji"],
   "c5781c7dc941bb6d": "Kunde inte skapa tabellen. Försök igen.",
@@ -12232,6 +12245,7 @@
   ],
   "d476966d0432c477": ["Återställning ", ["time"]],
   "d485924edc843cf7": "Kunde inte starta utan ett projekt",
+  "d4994153b068e9a5": "Din plan har upphört. Fjärrstyrningen är pausad.",
   "d499607681259951": "Anslut igen för att läsa in ärenden.",
   "d49a2e7210b8429e": "Arkivera",
   "d4abb271b3db1c3c": "Den här bilagan är inte längre tillgänglig. Bifoga filen igen.",
