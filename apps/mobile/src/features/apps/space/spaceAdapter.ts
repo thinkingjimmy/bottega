@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Mobile connection runtime, mobileApps Space/Open Artifact RPCs, and connected environment catalogs.
- * [OUTPUT]: Reactive Base/Open Artifact Space catalog atoms and typed RPC actions for CRUD, preview boot, and thread adoption/reopen.
- * [POS]: Single mobile data adapter for SpaceScreen, Home Dock pinned artifacts, and Open Artifact collaboration flows.
+ * [INPUT]: Mobile connection runtime, mobileApps Space/Open Artifact RPCs, Space Folders RPCs, and connected environment catalogs.
+ * [OUTPUT]: Reactive Base/Open Artifact/Folder Space catalog atoms and typed RPC actions for CRUD, folder organization, preview boot, and thread adoption/reopen.
+ * [POS]: Single mobile data adapter for SpaceScreen, Home Dock pinned artifacts, Space folder sheets, and Open Artifact collaboration flows.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -19,6 +19,10 @@ import {
   type EnvironmentId,
   type OpenArtifactSummary,
   type ProjectId,
+  type SpaceFolderCatalogSnapshot,
+  type SpaceFolderDeleteResult,
+  type SpaceFolderId,
+  type SpaceFolderItemRef,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -31,6 +35,12 @@ import { environmentSession, sessionHasScope } from "../../../state/session";
 import { prewarmPreviewTunnel } from "../artifacts/previewTunnelBridge";
 import { mobileApps } from "../mobileApps";
 import {
+  buildMobileSpaceFoldersIndex,
+  mapSpaceFolderSummary,
+  type HostSpaceFoldersSnapshot,
+} from "./spaceFolders.logic";
+import { mobileSpaceFoldersRpc } from "./spaceFoldersRpc";
+import {
   buildBaseSpaceItems,
   isValidBaseTableName,
   mapOpenArtifactSummary,
@@ -39,6 +49,7 @@ import {
   type HostBaseCatalogSnapshot,
 } from "./spaceScreen.logic";
 import type {
+  MobileSpaceFolder,
   SpaceAdapterActionResult,
   SpaceArtifactItem,
   SpaceCreateArtifactInput,
@@ -60,6 +71,14 @@ export interface SpaceArtifactsCatalogState {
   readonly isPending: boolean;
 }
 
+export interface SpaceFoldersCatalogState {
+  readonly folders: readonly MobileSpaceFolder[];
+  readonly foldersByKey: ReadonlyMap<string, MobileSpaceFolder>;
+  readonly folderKeyByItemKey: ReadonlyMap<string, string>;
+  readonly byEnvironment: ReadonlyMap<EnvironmentId, SpaceFolderCatalogSnapshot>;
+  readonly isPending: boolean;
+}
+
 const EMPTY_BASE_CATALOG_STATE: SpaceBaseCatalogState = {
   catalogs: [],
   byEnvironment: new Map(),
@@ -70,6 +89,14 @@ const EMPTY_ARTIFACTS_CATALOG_STATE: SpaceArtifactsCatalogState = {
   items: [],
   byEnvironment: new Map(),
   readyEnvironmentIds: new Set(),
+  isPending: false,
+};
+
+const EMPTY_FOLDERS_CATALOG_STATE: SpaceFoldersCatalogState = {
+  folders: [],
+  foldersByKey: new Map(),
+  folderKeyByItemKey: new Map(),
+  byEnvironment: new Map(),
   isPending: false,
 };
 
@@ -190,6 +217,51 @@ export const spaceArtifactsAtom = Atom.make<readonly SpaceArtifactItem[]>(
   (get) => get(spaceArtifactsCatalogAtom).items,
 ).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:artifacts"));
 
+/** Connected environment IDs readable by Space, used for personal drafts and multi-host scoping. */
+export const spaceEnvironmentIdsAtom = Atom.make<readonly EnvironmentId[]>((get) =>
+  collectSpaceEnvironmentIds(get).filter((environmentId) => canReadEnvironment(get, environmentId)),
+).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:environment-ids"));
+
+/** Reactive Space Folders and item-membership catalog subscribed across all connected environments. */
+export const spaceFoldersCatalogAtom = Atom.make((get): SpaceFoldersCatalogState => {
+  const previous = Option.getOrElse(
+    get.self<SpaceFoldersCatalogState>(),
+    () => EMPTY_FOLDERS_CATALOG_STATE,
+  );
+  const envIds = collectSpaceEnvironmentIds(get);
+  if (envIds.length === 0) return EMPTY_FOLDERS_CATALOG_STATE;
+
+  const snapshots: HostSpaceFoldersSnapshot[] = [];
+  const byEnvironment = new Map<EnvironmentId, SpaceFolderCatalogSnapshot>();
+  let isPending = false;
+
+  for (const environmentId of envIds) {
+    if (!canReadEnvironment(get, environmentId)) continue;
+    const result = get(mobileSpaceFoldersRpc.list({ environmentId, input: {} }));
+    if (result.waiting || AsyncResult.isInitial(result)) {
+      isPending = true;
+    }
+    const snapshot =
+      AsyncResult.getOrElse(result, () => null) ??
+      previous.byEnvironment.get(environmentId) ??
+      null;
+    if (snapshot) {
+      snapshots.push({ environmentId, snapshot });
+      byEnvironment.set(environmentId, snapshot);
+    }
+  }
+
+  const baseCatalogs = get(spaceBaseCatalogAtom).catalogs;
+  const index = buildMobileSpaceFoldersIndex(snapshots, baseCatalogs);
+  return {
+    folders: index.folders,
+    foldersByKey: index.foldersByKey,
+    folderKeyByItemKey: index.folderKeyByItemKey,
+    byEnvironment,
+    isPending,
+  };
+}).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:folders-catalog"));
+
 function classifyRpcFailure(error: unknown): {
   readonly reason: "unsupported" | "failed";
   readonly message?: string;
@@ -219,9 +291,140 @@ function refreshArtifactCatalog(environmentId: EnvironmentId) {
   appAtomRegistry.refresh(mobileApps.openArtifactList({ environmentId, input: {} }));
 }
 
-export async function createSpaceBaseTable(
-  input: SpaceCreateBaseTableInput,
-): Promise<SpaceAdapterActionResult<{ readonly tableName: string; readonly route: string }>> {
+function refreshSpaceFoldersCatalog(environmentId: EnvironmentId) {
+  appAtomRegistry.refresh(mobileSpaceFoldersRpc.list({ environmentId, input: {} }));
+}
+
+export async function createSpaceFolder(input: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId | null;
+  readonly name: string;
+  readonly description?: string | null;
+  readonly parentId?: SpaceFolderId | null;
+  readonly defaultDesignSystemId?: string | null;
+}): Promise<SpaceAdapterActionResult<MobileSpaceFolder>> {
+  const name = input.name.trim();
+  if (!name) return { ok: false, reason: "invalid_input" };
+  const description =
+    input.description === undefined
+      ? undefined
+      : input.description === null || input.description.trim().length === 0
+        ? null
+        : input.description.trim();
+  try {
+    const created = await runAppCommand(appAtomRegistry, mobileSpaceFoldersRpc.create, {
+      environmentId: input.environmentId,
+      input: {
+        projectId: input.projectId,
+        name,
+        ...(description !== undefined ? { description } : {}),
+        ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
+        ...(input.defaultDesignSystemId !== undefined
+          ? {
+              defaultDesignSystemId:
+                input.defaultDesignSystemId === null
+                  ? null
+                  : OpenArtifactId.make(input.defaultDesignSystemId),
+            }
+          : {}),
+      },
+    });
+    refreshSpaceFoldersCatalog(input.environmentId);
+    return { ok: true, value: mapSpaceFolderSummary(input.environmentId, created) };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
+export async function updateSpaceFolder(input: {
+  readonly environmentId: EnvironmentId;
+  readonly id: SpaceFolderId;
+  readonly name?: string;
+  readonly description?: string | null;
+  readonly parentId?: SpaceFolderId | null;
+  readonly defaultDesignSystemId?: string | null;
+}): Promise<SpaceAdapterActionResult<MobileSpaceFolder>> {
+  const name = input.name === undefined ? undefined : input.name.trim();
+  if (name !== undefined && name.length === 0) {
+    return { ok: false, reason: "invalid_input" };
+  }
+  const description =
+    input.description === undefined
+      ? undefined
+      : input.description === null || input.description.trim().length === 0
+        ? null
+        : input.description.trim();
+  try {
+    const updated = await runAppCommand(appAtomRegistry, mobileSpaceFoldersRpc.update, {
+      environmentId: input.environmentId,
+      input: {
+        id: input.id,
+        ...(name !== undefined ? { name } : {}),
+        ...(description !== undefined ? { description } : {}),
+        ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
+        ...(input.defaultDesignSystemId !== undefined
+          ? {
+              defaultDesignSystemId:
+                input.defaultDesignSystemId === null
+                  ? null
+                  : OpenArtifactId.make(input.defaultDesignSystemId),
+            }
+          : {}),
+      },
+    });
+    refreshSpaceFoldersCatalog(input.environmentId);
+    return { ok: true, value: mapSpaceFolderSummary(input.environmentId, updated) };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
+export async function deleteSpaceFolder(input: {
+  readonly environmentId: EnvironmentId;
+  readonly id: SpaceFolderId;
+}): Promise<SpaceAdapterActionResult<SpaceFolderDeleteResult>> {
+  try {
+    const deleted = await runAppCommand(appAtomRegistry, mobileSpaceFoldersRpc.delete, {
+      environmentId: input.environmentId,
+      input: { id: input.id },
+    });
+    refreshSpaceFoldersCatalog(input.environmentId);
+    return { ok: true, value: deleted };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
+export async function moveSpaceItemsToFolder(input: {
+  readonly environmentId: EnvironmentId;
+  readonly items: readonly SpaceFolderItemRef[];
+  readonly folderId: SpaceFolderId | null;
+}): Promise<SpaceAdapterActionResult<{ readonly movedCount: number }>> {
+  if (input.items.length === 0) {
+    return { ok: false, reason: "invalid_input" };
+  }
+  try {
+    const moved = await runAppCommand(appAtomRegistry, mobileSpaceFoldersRpc.moveItems, {
+      environmentId: input.environmentId,
+      input: {
+        items: [...input.items],
+        folderId: input.folderId,
+      },
+    });
+    refreshSpaceFoldersCatalog(input.environmentId);
+    return { ok: true, value: { movedCount: moved.movedCount } };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
+export async function createSpaceBaseTable(input: SpaceCreateBaseTableInput): Promise<
+  SpaceAdapterActionResult<{
+    readonly tableName: string;
+    readonly route: string;
+    readonly filedInFolder?: boolean;
+  }>
+> {
   const tableName = input.tableName.trim();
   if (!isValidBaseTableName(tableName)) {
     return { ok: false, reason: "invalid_input" };
@@ -240,8 +443,24 @@ export async function createSpaceBaseTable(
     const createdKey = spaceBaseItemKey(input.environmentId, input.projectId, created.name);
     clearOptimisticallyTrashed(createdKey);
     recordSpaceItemOpened(createdKey);
+    let filedInFolder: boolean | undefined;
+    if (input.folderId) {
+      const moved = await moveSpaceItemsToFolder({
+        environmentId: input.environmentId,
+        items: [{ kind: "base", projectId: input.projectId, tableName: created.name }],
+        folderId: input.folderId,
+      });
+      filedInFolder = moved.ok;
+    }
     refreshBaseCatalog(input.environmentId);
-    return { ok: true, value: { tableName: created.name, route: created.route } };
+    return {
+      ok: true,
+      value: {
+        tableName: created.name,
+        route: created.route,
+        ...(filedInFolder !== undefined ? { filedInFolder } : {}),
+      },
+    };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };
   }
@@ -258,9 +477,19 @@ export async function createSpaceArtifact(
         type: input.artifactType,
         ...(title ? { title } : {}),
         ...(input.projectId ? { projectId: input.projectId } : {}),
+        ...(input.folderId !== undefined ? { folderId: input.folderId } : {}),
+        ...(input.designSystemId !== undefined
+          ? {
+              designSystemId:
+                input.designSystemId === null ? null : OpenArtifactId.make(input.designSystemId),
+            }
+          : {}),
       },
     });
     refreshArtifactCatalog(input.environmentId);
+    if (input.folderId) {
+      refreshSpaceFoldersCatalog(input.environmentId);
+    }
     return {
       ok: true,
       value: mapOpenArtifactSummary(
@@ -404,6 +633,7 @@ export async function renameSpaceItem(
         },
       });
       refreshBaseCatalog(item.environmentId);
+      refreshSpaceFoldersCatalog(item.environmentId);
       return { ok: true, value: { title: renamed.name } };
     }
     const updated = await runAppCommand(appAtomRegistry, mobileApps.updateOpenArtifact, {

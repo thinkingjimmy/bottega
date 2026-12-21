@@ -70,6 +70,9 @@ import { resolveActiveBaseTableMenu } from "./baseTableMore.logic";
 import { BaseTableMoreSheet } from "./BaseTableMoreSheet";
 import { mobileApps } from "./mobileApps";
 import { SettingsAppBar } from "./settings/SettingsAppBar";
+import { SpaceMoveToFolderSheet } from "./space/SpaceMoveToFolderSheet";
+import { spaceBaseItemKey } from "./space/spaceScreen.logic";
+import type { SpaceMoveTarget } from "./space/spaceTypes";
 
 const RouteParams = Schema.Struct({
   environmentId: EnvironmentId,
@@ -134,6 +137,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     readonly value: BaseMenu | null;
   }>({ key: null, value: null });
   const [baseMoreOpen, setBaseMoreOpen] = useState(false);
+  const [moveBaseTarget, setMoveBaseTarget] = useState<SpaceMoveTarget | null>(null);
   const [openMenuSignal, setOpenMenuSignal] = useState(0);
   const [backSignal, setBackSignal] = useState(0);
   const [dockActionRequest, setDockActionRequest] = useState<{
@@ -421,6 +425,35 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           onPress: openBaseMore,
         }
       : null;
+  const openMoveActiveBaseTable =
+    isBase && activeTable && allowEdit
+      ? (afterSheetDismiss: boolean) => {
+          const target: SpaceMoveTarget = {
+            kind: "base",
+            environmentId,
+            projectId,
+            projectName: app?.projectName ?? "",
+            ...(activeTableEntry?.tableId ? { tableId: activeTableEntry.tableId } : {}),
+            tableName: activeTable,
+            title: activeTable,
+            itemKey: spaceBaseItemKey(environmentId, projectId, activeTable),
+          };
+          if (afterSheetDismiss) {
+            setTimeout(() => setMoveBaseTarget(target), 120);
+          } else {
+            setMoveBaseTarget(target);
+          }
+        }
+      : null;
+  const baseMoveAction: AppBarAction | null =
+    openMoveActiveBaseTable && !baseMoreAction
+      ? {
+          icon: "folder",
+          accessibilityLabel: gt`Move to folder…`,
+          separateBackground: false,
+          onPress: () => openMoveActiveBaseTable(false),
+        }
+      : null;
   const edit = (repair: boolean) => {
     navigation.dispatch(
       StackActions.push("Thread", {
@@ -495,6 +528,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
                 ]
               : [
                   ...(baseChatAction ? [baseChatAction] : []),
+                  ...(baseMoveAction ? [baseMoveAction] : []),
                   ...(baseBar.showsPinButton && shortcutState.action ? [shortcutState.action] : []),
                 ]
           }
@@ -570,10 +604,22 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
                 }
               : undefined
           }
+          onMoveToFolder={openMoveActiveBaseTable ? () => openMoveActiveBaseTable(true) : undefined}
           onAction={triggerBaseMenuAction}
           onClose={() => setBaseMoreOpen(false)}
         />
       ) : null}
+      <SpaceMoveToFolderSheet
+        key={
+          moveBaseTarget
+            ? moveBaseTarget.kind === "folder"
+              ? moveBaseTarget.folder.key
+              : moveBaseTarget.itemKey
+            : "base-move-closed"
+        }
+        target={moveBaseTarget}
+        onClose={() => setMoveBaseTarget(null)}
+      />
       {settingsOpen && app ? <AppSettings app={app} environmentId={environmentId} /> : null}
     </View>
   );

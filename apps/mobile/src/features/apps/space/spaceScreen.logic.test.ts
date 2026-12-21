@@ -237,10 +237,22 @@ describe("spaceScreen.logic", () => {
     expect(countActiveSpaceFilters(clearSpaceFilters(activeFilter))).toBe(0);
 
     const projectOptions = collectSpaceProjectOptions(
-      [{ environmentId: ENV_1, id: PROJ_BOTTEGA, title: "bottega" }],
+      [
+        {
+          environmentId: ENV_1,
+          id: PROJ_BOTTEGA,
+          title: "bottega",
+          workspaceRoot: "/work/bottega",
+          faviconPath: "favicon.png",
+        },
+      ],
       merged,
     );
     expect(projectOptions.map((option) => option.title)).toEqual(["bottega", "project-rocket"]);
+    expect(projectOptions[0]).toMatchObject({
+      workspaceRoot: "/work/bottega",
+      faviconPath: "favicon.png",
+    });
   });
 
   it("validates Base table names, maps OpenArtifactSummary, and resolves thread states", () => {

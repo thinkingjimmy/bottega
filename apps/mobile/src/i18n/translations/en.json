@@ -134,6 +134,7 @@
   "01f591cca48d38b4": "Upgrade the editor to the new API",
   "01f95f4096720dc9": "Update Bottega host",
   "01fbee32560fd36f": "removed a label",
+  "02027ad7d7538f29": "e.g. Website Redesign",
   "020ad88a80ac8aa5": [
     "Connected as ",
     ["account"],
@@ -278,6 +279,7 @@
   "04999b7c7a17727c": "settle",
   "04a8f57c0ec439e9": "Could not change this browser tab",
   "04c97ae61f290b83": "Side chats start after the first message.",
+  "04ca8c2df6ded859": "Recent creations",
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase and merge",
   "04f223ebc4ae6502": "Swap second device",
@@ -351,6 +353,7 @@
   ],
   "0679c5c182b11ff5": ["Beta: Agent feedback · ", ["label"]],
   "06862a1f626f2db3": "Could not send the files to the page",
+  "069368988913f8e8": ["Moved \"", ["name"], "\" to \"", ["destination"], "\""],
   "06a6837ef2355d03": "Checking saved environments on this device.",
   "06a7fffc198abffc": "Other",
   "06ac784d765d010d": "Local branch",
@@ -830,12 +833,15 @@
   "1072a927e7f1d2be": ["↻ +", ["percent"], "% Resets momentarily"],
   "1074b03709914a69": "Checking for an active link…",
   "1076a1951e6b3b7a": "Writing to this tracker needs the source-control write scope.",
+  "107ecf1f9bdfde1f": "Untitled Slides",
   "107ff5d9c23c6c12": "Pin",
   "108311e9b0020267": "Table description",
   "108fa6b54798773b": "Labels",
   "10970e64555d9978": "Issue state",
   "10a08bee0ec77b65": "Timed out renewing the environment credential.",
   "10a59a0302bf25bb": "Sketch text",
+  "10af87563204e35b": ["Removed empty folder \"", ["name"], "\"."],
+  "10b0c3e874fd8ef7": "Could not move item. Please try again.",
   "10be04f0deb38648": "Resets now",
   "10cef7320fb0d0e9": "Unarchive",
   "10da7d087cc8511f": "Close",
@@ -1000,6 +1006,7 @@
   "142d07ac24cf9c1d": "Could not load devices",
   "1436d705d1050f37": "changed the state",
   "144142ac0ee6dd52": ["Play ", ["name"]],
+  "14623af7a468ee55": "1 subfolder",
   "14667782b208ab22": "pin",
   "146f0153eea600a0": "Project name",
   "1471c1a627424816": "Timed out",
@@ -1188,6 +1195,7 @@
   "173bb3a942561a0e": "New session",
   "173f81f84a03e759": "Sign in with Bottega",
   "173fdc5b4643db9d": "Not installed on this machine.",
+  "174c61f6995c288c": "No items",
   "1760c55a7a195c2c": "clone cache",
   "1772cf06f647b1bf": "Voice recording was interrupted.",
   "17aa68259c0c3649": ["Assignee: ", ["name"], "…"],
@@ -1363,6 +1371,7 @@
   "1a91e028fcc66d25": "Try another network, or add a direct route such as a Tailscale address.",
   "1aa522c85e766100": "Read-aloud API key",
   "1aa5cbd1d8ce8285": "Merge options",
+  "1aa8bc52c11eca4c": "1 folder",
   "1ab119761e56e578": "Sets both light and dark appearances",
   "1ab7e046a358fe79": "Environment",
   "1abe7fdace9bed26": "Add filter",
@@ -1477,6 +1486,7 @@
   "1bd9dfcadea4c554": ["Running ", ["groups"]],
   "1beaf4a85c14844b": "Pairing code",
   "1c044052eb832c83": ["Sign in to ", ["product"], " to connect this environment."],
+  "1c16309d2946c414": "Create new items here, or use \"••• → Move to folder…\" on any item inside this project.",
   "1c536540feb64924": "Update queued message",
   "1c56b4b9364b22d4": [["description"], " is missing from the extension package."],
   "1c58480c6ab4f8f5": [
@@ -1505,6 +1515,7 @@
       }
     ]
   ],
+  "1c8314590c75ac20": [["count"], " creations"],
   "1c9728051a13dc73": "Online · Ready",
   "1c9e3260a1638d53": ["Next send compacts ", ["tokens"], " tokens of history first"],
   "1ca703499cf01b7f": ["Desktop (", ["device"], ")"],
@@ -1839,6 +1850,7 @@
   "206e7ded56e57bd0": "Saved to Photos",
   "207ff2f309b19aa8": "View file diff",
   "208b09bf47d09af2": "Detached HEAD: checkout a branch before pushing.",
+  "208b3603daf409d5": "Could not update folder design system",
   "208c7decf40ae86b": [
     ["branch"],
     " · ",
@@ -1901,6 +1913,7 @@
     ]
   ],
   "215302adde97fdc9": "Reach your machines from anywhere, no network setup.",
+  "2155bbe204e58369": "This folder is empty",
   "2172b2608475527b": "Starting a new thread from this artifact requires an updated Bottega host.",
   "21737fd15a710fa9": "Open file",
   "217aeae84f7e91da": ["Select up to ", ["max"], " characters to cite."],
@@ -1949,6 +1962,7 @@
   ],
   "229961ee1c32a532": "Limited permissions",
   "22aa380db6f12f31": "Save securely",
+  "22d03bac81f58e91": "This empty folder will be removed.",
   "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "All checks",
   "22f467e9b33118ac": "Read CI logs",
@@ -2004,6 +2018,7 @@
   "2376abb5040f2fe6": ["Pulled latest on ", ["branch"]],
   "2396e3cfbbb0a5e3": "Low memory",
   "23b5f4edc5d06e7a": "Requirements",
+  "23db74d53e0bc938": "Folder actions",
   "23dc270deff392c9": "Open right panel",
   "23e49546650db09c": "Turning off remote control timed out.",
   "23f502eecfad76da": "Close author filter",
@@ -2038,6 +2053,7 @@
     },
     ", so requests here use your own GitHub login and its lower rate limit."
   ],
+  "247819431e4df255": "No creations in this project yet",
   "2482e5cf1d3e2443": "MCP server instructions",
   "24894c6827082fb9": "Delete branch",
   "24acaf6376f08666": [["theme"], " theme"],
@@ -2219,6 +2235,15 @@
   "276b8f37e4b18bd0": "Resize inspector",
   "276c164b589875ce": "Environment",
   "27846e85774afe71": "Double tap to hide full details. Long press to copy.",
+  "278673a436c4ca80": [
+    "\"",
+    ["name"],
+    "\" was created in ",
+    ["project"],
+    ", but could not be moved into \"",
+    ["folder"],
+    "\"."
+  ],
   "279a88b41264b2ee": "Pull request routing preferences are unavailable on this client.",
   "279ecdfeb54591b8": "Connect directly. Turn off to hide from each other.",
   "27a4488b496300ab": [
@@ -2651,6 +2676,7 @@
     ]
   ],
   "2fe165f267edbf80": "This environment's server does not support snoozing yet. Update the server to use Snooze.",
+  "2fee5f234c9e2750": "Move to folder",
   "301b6a247f93d3b3": "Search authors",
   "30276660969a337e": "Keep editing",
   "302a342c960809a4": "This connection cannot browse host folders.",
@@ -2738,6 +2764,7 @@
   "3166aac59e03e6b1": "Commit changes",
   "3175535cfc53fc61": "Open the link again after the clone to get the prompt.",
   "3185100fcff5e9b5": "Commit is currently unavailable.",
+  "318f5d8cd973a820": [["count"], " folders"],
   "3191668c53a48a74": "Stop recording video",
   "31951cb0a84889e1": "Home",
   "319bb3c969a8d5b5": "Only an address Bottega Connect found can be paired directly.",
@@ -2832,6 +2859,7 @@
       }
     ]
   ],
+  "330682980d572d10": "Delete folder…",
   "330909a8f9f827e3": [["project"], ", working"],
   "331454758e2521c6": "Add new project",
   "331d927b0401fd43": "Theme includes are nested too deeply.",
@@ -3003,6 +3031,7 @@
   "35d3aee0a3844ea9": ["Remove ", ["environment"], " from this device"],
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "35deec95da214069": "Opening terminal…",
+  "35f71b5d05c619f6": "No Design Systems in this project or personal drafts yet. Create one in Space first.",
   "35ff303c3f0d69f5": "Relay environment connection timed out.",
   "36077fe718aa5cf5": [
     "Reopen ",
@@ -3093,6 +3122,7 @@
   "381a989d1c911bf6": ["Edit ", ["title"]],
   "381cb077d77f652c": "Cancelled",
   "382039fd6af12147": "Force stopping...",
+  "3830f38bdb60c699": "Unfiled creations",
   "38333eaa6421616f": "Clear goal",
   "38366d977451e872": ["Agent delegation is off on ", ["label"]],
   "383ec0d25615ca90": ["Use a 1Password reference like ", ["example"], "."],
@@ -3192,6 +3222,11 @@
   "394b8854a9fa8262": "Wrong docs",
   "39521aab44a1af98": "Review a pull request",
   "3961708dd5257576": "Delete view",
+  "39644f1a12cc5ead": [
+    "Optional default Design System pre-selected when creating Design or Slides inside \"",
+    ["folder"],
+    "\". Subfolders inherit this default unless overridden."
+  ],
   "3964e5faca46bdad": "A proxy app such as Clash, a VPN, a firewall, or a DNS filter on this device can block the tunnel.",
   "39727ba5f67a4a40": ["Thread on ", ["label"]],
   "3972e190f347696f": "Relay URL must be a secure absolute HTTPS origin.",
@@ -3207,6 +3242,7 @@
     ]
   ],
   "398d542a78877bd4": "Comment on quote",
+  "398fb28d4cb7980e": "the parent folder",
   "3993cda2f9c34815": "Repositories inside this project's folder are part of it as soon as they are there.",
   "39a66c878b4e7a04": "Couldn't check stack membership. Refresh before merging.",
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
@@ -3297,6 +3333,7 @@
   ],
   "3ab4d68bce171de7": "Sign out of your account on this device and sign in again to reconnect.",
   "3abbdc3094b1008f": "Review guide",
+  "3ac18437211e5d73": "Could not update folder. Please try again.",
   "3acb3ded546dd009": [
     "Version ",
     {
@@ -3396,6 +3433,7 @@
   "3bd77b55e2b9019f": "Search authors…",
   "3be01b84ae3c9f12": "Send this report to the Bottega team?",
   "3be8820e21d6191e": "View terminals",
+  "3c0b3799786c80b5": ["From \"", ["parent"], "\": ", ["name"]],
   "3c1a42111c032ddc": "It waits for you to resume it.",
   "3c2bc9e956ca3e16": [
     "Last run failed: ",
@@ -3528,8 +3566,10 @@
   "3e7a22e2a9c7ddf1": "Keep PR requests on this computer",
   "3e7ac644de5ef747": "Search files",
   "3e8600bbd366d3b6": "Copy link",
+  "3e99afd78cf920d3": "New Slides",
   "3e9a8eef15d24479": "Shows the group's threads.",
   "3ec5fb24a1d31358": "Clear",
+  "3ecec373c764f512": "Move to folder…",
   "3ed6c4abd72e6b31": ["Open side chat ", ["title"], ", needs input"],
   "3ed9c97f8d57c3ee": "Thread details",
   "3edf35ec15da6fc2": [
@@ -3752,6 +3792,7 @@
   "42fe2a15ae1a545c": "preview browser",
   "42fe44dc8844d5bd": "Update saved view",
   "43041d19ddc9da7c": ["Clone ", ["provider"], " ", ["hint"]],
+  "430b3fd1cf5662b4": ["Created folder \"", ["name"], "\" in ", ["project"]],
   "431afaa7ca10fdc8": "Could not reach that environment through Bottega Connect with this account.",
   "43203dffad763065": "Last input",
   "4324218013bcca9f": [
@@ -3837,7 +3878,6 @@
   "4456903b0fe7a3e5": "checks failing",
   "44589ceaa2c0d8f1": "Send mode",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
-  "4476fbc4a5f257d2": "Search Base tables or artifacts",
   "4484635e6409b504": "Could not register relay mobile device:",
   "4489e5aa60e36321": "Agent work failed",
   "448bc0ed8f61f0f1": [
@@ -3857,6 +3897,7 @@
   ],
   "449d7c48b8113f6a": "Today",
   "44ac2acedecb3119": "Show full script",
+  "44ca1ce995b96361": ["Default for new designs: ", ["name"]],
   "44cce1ae2a0c6181": "Arrange threads…",
   "44cf6b259a833938": "Open terminal to start a shell.",
   "44e006e05711cd76": "Option",
@@ -4603,6 +4644,7 @@
       }
     ]
   ],
+  "52f8fbef88cb6819": "Organize items into folders via \"••• → Move to folder…\".",
   "52faf41995975ee3": "Done",
   "53207498f814efe0": "Mixed · Set off",
   "53224e9bbdc3dd86": [
@@ -4837,6 +4879,7 @@
     ["environment"],
     ". Your dictation destination stays the same."
   ],
+  "57a1575cbe5059e2": "Could not move folder. Please try again.",
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Attach the file again and retry.",
   "57b997ea239b01eb": "The environment did not receive credentials for this request.",
@@ -4887,6 +4930,7 @@
   "58e23a6b8c7566f8": "Filter review files",
   "58e26374ba52ebca": [["provider"], " config folder"],
   "58eb132e69179c66": "Reconnect the environment to load the review.",
+  "58eb9bf9b32663c0": "Create subfolders, designs, decks, or Base tables directly inside this project.",
   "58f82f7100dc158f": ["You stopped after ", ["duration"]],
   "5906e2d9c2a37c35": ["'", ["name"], "' exceeds the ", ["size"], " attachment limit."],
   "5910fee0e62286fd": "This task previously ran more than once per minute. Saving requires an interval of at least 1 minute.",
@@ -4970,6 +5014,7 @@
       }
     ]
   ],
+  "5a86a03dc0c05673": ["Delete folder \"", ["name"], "\"?"],
   "5a9071da109c45cb": "That theme file is not valid JSON.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
@@ -5000,6 +5045,7 @@
   ],
   "5aecefdf7630f733": "Tap to scan",
   "5af6e43fb2e80520": "resize image attachments",
+  "5b357489bfef929c": "Untitled Design",
   "5b391681a87cebb2": "access",
   "5b447cf6a1f6c98e": "Close legal document",
   "5b477f9fe68cfe61": ["Saved for ", ["hosts"], "."],
@@ -5065,6 +5111,7 @@
   "5c29fd4f1c06394c": "Ocean",
   "5c45e4a749201072": "Ask to link an environment",
   "5c596848e31e0797": "Apply auto-settle defaults",
+  "5c6885854008746e": "Retry move",
   "5c695697e33fc35b": [["scope"], " · Remote control off"],
   "5c802d0f6003a635": "Could not open the page:",
   "5c8950f0d328c8dd": "Did instead",
@@ -5075,6 +5122,7 @@
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
   "5ca269bd41ae5dd4": "Project",
   "5ca31f8a5e4fdd78": "Code & Diffs",
+  "5cb047a78bc301ff": ["Search in \"", ["folder"], "\""],
   "5cc512fd5cc02f57": "The local file is unavailable.",
   "5ccb5d6ac62fb4c4": "Could not create relay request DPoP proof.",
   "5ccfc760cd68a2d6": "Open full screen",
@@ -5448,6 +5496,7 @@
   ],
   "64419c6b039ed4f0": "The PDF could not be loaded.",
   "645318050ff9cf71": "Thought",
+  "6454a8cbcf1e8727": "New Design",
   "6456979deb338e10": "Remove some attachments or context items from the draft, then paste again.",
   "645c4ef157beeaf7": "Could not refresh models",
   "64629676edaa5096": "renamed this",
@@ -5675,6 +5724,7 @@
     ". Update it to schedule a one-time task, or pick another schedule."
   ],
   "68cefbce5ffdea09": ["Open ", ["host"]],
+  "68e13a9526a40f66": "Edit name and description",
   "68e178d0ad5e4929": "Arrow",
   "6901db8a1b6452ad": "No creations yet",
   "69026729d113c6c1": "Choose how your sidebar organizes work",
@@ -6107,6 +6157,8 @@
     ]
   ],
   "6e5333e2ae0c75fd": "Appearance",
+  "6e5a9f37b20607ca": "Folders",
+  "6e6d187c035215fe": "Filter folders in this project…",
   "6e7978865df6e703": "Blue",
   "6e7f53f8debf9323": "URL",
   "6e8122bde65de7f1": "Search commands, projects, and threads…",
@@ -6201,6 +6253,7 @@
   "7057dfdf5b53a7fa": "My computers",
   "706a381ab54273c1": "No in-app sign-in advertised. Follow the provider's docs to finish setup.",
   "707881616f159f66": ["This theme file uses an unsupported version. Expected ", ["version"], "."],
+  "70800682b2013031": "Remove folder default",
   "70989c70aca57392": "Unsent",
   "70adb681adb3ebd4": [
     [
@@ -6275,6 +6328,7 @@
   "71feedd0bc2390b7": "Adjust startup_timeout_sec in Codex’s config.toml.",
   "72040d29ddaad9b9": "this device",
   "720e66619feea1db": ["Repositories in the new worktree: ", ["selection"]],
+  "7214176a5e29030f": "Edit folder",
   "72161971be7a78f6": "Running command",
   "721cb639ea5ceb9c": "Provider-managed agent. Its work appears in the transcript.",
   "721def379cf8e9e4": "zen",
@@ -6303,6 +6357,7 @@
   "729aee320c60dae6": "Hide all",
   "729db21e6e46d315": "Could not check whether this computer turns remote control on:",
   "72c1b10a02a4137e": "Connecting to browser...",
+  "72d4bc9cfd2c4779": "Design system (optional)",
   "72dea87608e4858d": ["Update to ", ["version"]],
   "72eea7fa7943b0d7": "This connection cannot respond to approvals.",
   "72fcf8a60ce58eb4": "Dark",
@@ -6486,6 +6541,7 @@
   "76039f6be23b0a56": "Quote",
   "7612080b5f5f187c": "Could not open attachment",
   "761dcc4ab9495a43": "Disk I/O waits",
+  "7622efc87df02f49": "Personal notes, whiteboards, and reusable Design Systems not bound to a project.",
   "7622fc5f36567f48": "Ask a side question in a new side chat",
   "7635dd64bbbe10ec": "Open automation",
   "76381aba1fa60acd": "Try copying this thread again.",
@@ -6741,6 +6797,7 @@
   "79da500ca91c35a5": ["Remove context items until there are at most ", ["max"], "."],
   "79dc52c991659484": "Choose a thread from the sidebar or start a new thread.",
   "79dc8f0e03d92a29": "Editing",
+  "79e0a3e5ec8f238b": "Items in this folder",
   "79e1c2414afe8ab5": "Sends on reconnect",
   "79e71935e7270c07": "ZIP download progress",
   "79eeb28b12199fd3": "By type",
@@ -6881,6 +6938,7 @@
   "7aed2deab99c1f43": "Steer",
   "7b073faf6d51f8a6": "In messages",
   "7b0aa21dde485b57": "Open",
+  "7b100e4906bb289c": ["\"", ["name"], "\""],
   "7b1be7423c10f2eb": "Memory files",
   "7b24d6356be51736": "Start dictation",
   "7b40332712128cb9": "worktree",
@@ -7055,6 +7113,7 @@
   "7f6dda27bd0ba283": [["message"], " Choose another model."],
   "7f6eb839da3a326f": "Can read and act on PRs",
   "7f700cec3baf64a3": [["via"], " may need an update before it can read linked threads."],
+  "7f7148bebcd9e4c8": ["Search ", ["project"]],
   "7f749da297b2a09d": "Fork this thread",
   "7f75c7b4869e90d2": "A guest link is active. A new link ends the current one.",
   "7f7d9cafe0ef59ce": "Make it a normal thread",
@@ -7082,6 +7141,7 @@
   ],
   "7f9082282b6178fe": "Warning",
   "7f9ba1635ae9dda1": "Workflow runs",
+  "7fa6f1bae80a4005": "Subfolders",
   "7fa8a4d836b4d075": "This machine has no linked machines. Link one in Settings on desktop or web.",
   "7faad0b047fe4aa9": "Scan QR code",
   "7fb67bd2033ffe8f": "Scheduled task",
@@ -7208,6 +7268,7 @@
   "820956969bef9b61": "project",
   "820ab9da43259b4a": "Open question",
   "820c3ac983ea2d1f": "API key saved",
+  "82166dea24caff62": "1 creation",
   "822380c2ff0a8309": ["Remove the ", ["company"], " key?"],
   "822b2e379e3b5146": "High",
   "8240094e24059368": "Sign it out",
@@ -7233,6 +7294,7 @@
   "82bae19370780d87": "Check again",
   "82bcca755b3375da": "The preview tunnel is off there, so its local servers only open in the streamed browser.",
   "82be4cf064746ea6": "Worktree setup failed",
+  "82bec1da9179c54d": "Could not create artifact. Please check the host connection.",
   "82c17aed007413e9": [["organization"], " limits threads to Auto."],
   "82d19e72f239570e": "No matching threads",
   "82d9625338708d43": "Open Settings",
@@ -7387,6 +7449,7 @@
   "84f1da06fe6a969e": "Open VSX returned an unreadable search response.",
   "84f4cf2931251360": "Send feedback to decline this request",
   "84f52e0e6608a31c": ["Next send keeps all ", ["tokens"], " tokens of history"],
+  "84fcf963ae9e83d0": "Delete folder",
   "850ba6fd38377f70": "Could not stop sharing",
   "851798a4c85015c2": "Checking",
   "851c8209ec0023a3": [
@@ -7454,6 +7517,7 @@
   "85e05be6a9ae3c23": "Zen",
   "85eb2ef19c9f27ee": ["You answered ", ["choice"]],
   "85f11a02707e14fa": ["Line ", ["line"]],
+  "85fa39d6dd671dbd": "Folder design system",
   "8605ab45c828a00b": ["Request review from ", ["login"]],
   "8606cf0257c46069": ["Commit, push & ", ["shortLabel"]],
   "861840a810a02123": "Hide sidebar",
@@ -7738,6 +7802,7 @@
   "8aa55921887920b0": ["Starts on ", ["triggers"]],
   "8aa71ee61d42f2ae": ["Runs out in ~", ["duration"]],
   "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment.",
+  "8ab05a9ea6f989ab": "Delete folder only",
   "8ab0b82371b72126": "Choose a page from the sidebar.",
   "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "The pairing details are invalid.",
@@ -7812,6 +7877,7 @@
       }
     ]
   ],
+  "8bd708aa9c421e5b": "Could not move item",
   "8bdac2b9db9ce1c8": [
     ["environment"],
     " has no ",
@@ -8235,6 +8301,7 @@
   "8fe4e1596927796a": "Couldn't complete the pull request action",
   "8ff401289f9af99e": ["Could not turn on agent activity publishing: ", ["detail"]],
   "8ff45796457632f4": ["Thread ", ["id"]],
+  "8ff6ca8bac63a92d": "Search creations or Base tables",
   "90005ecaf617a07c": "Originally queued, then promoted to steer the active turn",
   "9000bd18df427abf": "Approve this device in Sharing & access on your computer. It will connect automatically.",
   "900d7be28ea35e56": [["name"], " is a guest. A new link ends their access."],
@@ -8369,6 +8436,7 @@
   "92e9afbfdc86045e": "This server's host blocks the sandbox its browser runs in. Run this once on the host, then try again:",
   "92f2abd803e5398b": "Attach output",
   "9311d191093f2b50": ["Could not create the ", ["provider"], " repository"],
+  "931bcba91d019789": [["count"], " subfolders"],
   "931fd6b251190295": "Don't send",
   "9320f061d810f33e": "Token available",
   "932382623564401f": "Paste the full pull request URL; this thread has no repository to resolve the number against.",
@@ -8401,6 +8469,7 @@
   "93cd1976850fed52": ["Relay rejected the machine request (", ["reason"], ")."],
   "93d04f9d5961e823": "Send to a Bottega thread",
   "93d59b8f1587be26": "This project tracks no repositories",
+  "93d9ddb725efba2a": "Only this folder group is removed.",
   "93e4cb5e21ff0d3c": ["Move ", ["tab"], " up"],
   "93eb8ae0bf209025": "Reading crash log…",
   "93efe2d31392f93f": "Paused",
@@ -8421,6 +8490,7 @@
     " has been merged."
   ],
   "9438f05ee269d191": "Declined",
+  "943b6084bd35b168": "No unfiled creations",
   "9440e1898a1ff1b7": "The environment's Bottega Connect tunnel is still being set up.",
   "94420f8b8513354b": [
     [
@@ -8661,6 +8731,7 @@
   "97275f1e88685cc7": "Could not attach pasted text",
   "9730c3539cdb49ab": "This tracker has no labels",
   "9734646e5b74dc5a": "Pairing code refused",
+  "973caf3c77bc0a6e": "Start blank or use a style preset",
   "9740d4ee4eb5763d": "Cancelled",
   "9747eeb9a83d3292": "Home opens automatically once connected.",
   "9767cd85f2cdc1fd": "Could not prepare the attachment for sharing.",
@@ -8782,6 +8853,8 @@
       }
     ]
   ],
+  "986b37098810a1fa": "Could not create folder. Please try again.",
+  "98746f98424a760d": "Short description (optional)",
   "9875bcc6cc8ec869": "Connect your saved computers with your account",
   "98766e54ad2d4470": "No output.",
   "987796c2241442d7": "Closed",
@@ -8930,6 +9003,7 @@
   "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "Sketch",
   "9a0dec0467a9d35e": ["Could not connect to ", ["target"], "."],
+  "9a1f8d493dc44ee1": ["Inherited from \"", ["folder"], "\"; change anytime"],
   "9a26c77caf8469e4": "No active agents",
   "9a2772060dcbd67b": [
     [
@@ -9168,6 +9242,7 @@
   "9d272cd97e977ff6": [["host"], " did not respond to a connection health check."],
   "9d28d58651b90271": "Mark unread",
   "9d31e7cd446b847f": "Resolve the branch conflicts before merging.",
+  "9d34d9383e2348de": "Set folder design system",
   "9d414f1923a9d925": [
     [
       "status",
@@ -9653,6 +9728,7 @@
   ],
   "a53b6757382ae29b": [["free"], " left; remove unused worktrees."],
   "a5427907307f04ce": "Connect to the App's computer and try again.",
+  "a548e608006e7a0d": "Defaults to your last-used project. Inside a project folder, folders are created directly in place.",
   "a56ad1edaf7b6799": "It has no files.",
   "a589406d363b1dd7": "Retry loading more pull requests",
   "a5902cef63b6d610": "At the current pace, the window may not last until it resets.",
@@ -9672,6 +9748,7 @@
   "a59cc9a0c6cf4c01": "Manage stack in details",
   "a59eafca0640e3af": "Action required",
   "a5ab121035166e53": "Fill in the pending answers",
+  "a5aed25e08158177": "Folder default",
   "a5bbe09b0c89d86c": "Coalescing runs the latest payload when the window from the first delivery closes. Empty keys run normally.",
   "a5c40a364c408a84": "Some act on your threads and machines, so expect rough edges.",
   "a5c7dbc7c3a4452d": "It tries again by itself, or resume it now.",
@@ -9794,6 +9871,7 @@
     ["product"],
     "."
   ],
+  "a8417e95b2b17c10": [["items"], " and ", ["subfolders"]],
   "a842b7b1da1462f5": "Go to Settings → Connect and sign in with the same Bottega account. Every computer on your account connects here automatically.",
   "a8522353343a1b62": "Forget a linked environment",
   "a856c8aadc52ce1a": "No tasks in this project.",
@@ -9972,6 +10050,13 @@
   "ad03131bb7d27eb4": "Collapse description",
   "ad0ab5d36745a22b": [["name"], ": installed ", ["installed"], "; required ", ["required"], "."],
   "ad14937d0c6903d6": "Edit",
+  "ad22cc5160bed910": [
+    "The ",
+    ["summary"],
+    " inside will not be deleted. They will move back to ",
+    ["target"],
+    "."
+  ],
   "ad23f0f364e5ddc1": ["Failed to connect. Reconnecting... Reason: ", ["error"]],
   "ad271893f311ae30": "This archive contains more than 2,048 entries.",
   "ad2f325760285323": [
@@ -10498,6 +10583,7 @@
   "b55a208cde6310e5": [["host"], " did not answer in time"],
   "b55a46e7bc8068f6": [["environment"], " doesn't share its localhost"],
   "b574088365d63a31": ["Hide model: ", ["provider"], ", ", ["model"]],
+  "b57dc8241168f7d4": ["Delete empty folder \"", ["name"], "\"?"],
   "b586099637c674fd": [
     [
       "status",
@@ -10586,6 +10672,7 @@
   "b71c623f6b725126": "Connect to this environment to view this session’s permissions.",
   "b72837cc5bcc62ce": "Could not create relay environment link challenge:",
   "b745d481a18e6108": "Off",
+  "b746ff89419e03ef": "New folder",
   "b7508c3a0ad5f520": "language",
   "b751a2090c6d9411": "Runs before each scheduled run. The agent starts only if it exits 0.",
   "b752d257b98e76e8": "Git repository",
@@ -10639,6 +10726,7 @@
     " · ",
     ["name"]
   ],
+  "b8280dcc9dac7ca8": "Title",
   "b82fac2740308147": [
     [
       "term",
@@ -10650,6 +10738,7 @@
       }
     ]
   ],
+  "b83356407a5257ca": ["Removed \"", ["name"], "\". Contents safely moved to ", ["target"], "."],
   "b8434f1fce7a0d70": "Unresolve",
   "b85b2b5b53c9a874": "Another environment answered",
   "b85f92fbcebef3f9": "Scanning providers…",
@@ -10734,6 +10823,7 @@
   "ba3fa151a0d1cbad": "Load older comments",
   "ba513bd51a61d626": "Authenticated",
   "ba5546045af86fc2": "Font size",
+  "ba58267c793bd1c4": ["Inherit \"", ["designSystem"], "\" from \"", ["folder"], "\""],
   "ba7bbbdfc8f0f5ed": "Closed",
   "ba7d611583efec3f": ["Theme CSS must be text of ", ["max"], " characters or fewer."],
   "ba8451a3828bc177": "Draft attachment",
@@ -10836,6 +10926,7 @@
   "bc4eccf8770f17b8": "Connect to a computer to see its projects.",
   "bc5b3e98befaf0e5": ["Environment ", ["environmentId"], " is offline."],
   "bc5b6345bd95438a": "CLI missing",
+  "bc64bd3741382456": "Could not delete folder",
   "bc7359ebbe28ba03": "The provider has more reviewers than it returned. Find additional reviewers on the provider.",
   "bc80ec6e30170e5f": "On-device transcription",
   "bc8eac5a8919c85d": "Maintenance",
@@ -10904,6 +10995,7 @@
     ]
   ],
   "be370e07948a1bd6": ["Open on ", ["machine"]],
+  "be3efae2fc26de1d": "Describe what belongs in this folder…",
   "be53fcb88a74fd09": "Edit",
   "be5dcef1ec279e2a": ["Screenshot capture failed (", ["status"], "). Try again."],
   "be656bbfc4ac900d": [
@@ -11143,6 +11235,7 @@
   "c1899370994a56c8": "Provider",
   "c191069dded46bcc": "This environment is disconnected. Reconnect before saving.",
   "c19358bac32e58e8": "This connection cannot control this task. You can still edit your draft.",
+  "c1a27cb862c5a172": "Pick any Design System in this project or personal drafts",
   "c1b092ee7c07bdf9": "Feedback for the Bottega team",
   "c1b3a8d67bf48697": "Ask the agent first",
   "c1b814a739c4b5a3": "Import CSV",
@@ -11407,6 +11500,7 @@
     ["count"],
     " completed"
   ],
+  "c61d08c8c092bed7": "Choose when creating new designs",
   "c61f219027f06384": "Fix failing checks",
   "c620c3abb2560582": "Continue with Apple",
   "c62674929e46b540": "MesloLGS NF",
@@ -11470,6 +11564,7 @@
   "c7d81854deaeea8d": "No selection",
   "c7e754bdace59255": ["It may be deleted or not on ", ["environment"], "."],
   "c800cb87b7a3067d": "Android Emulator screen",
+  "c8076f93ca1dc2c6": "Only this folder",
   "c80b6b06cf97ecc4": "computers",
   "c8167d85aa7c6334": "Could not change project",
   "c81b5fc1ee2bc0e6": ["Create ", ["shortLabel"], " is currently unavailable."],
@@ -12122,6 +12217,7 @@
   "d320d477d701b9aa": "Connect to this environment through Bottega Connect before pairing directly.",
   "d3284a7eb4a66f1b": "Update this provider on the environment's machine.",
   "d34728de093178e2": "The server did not report whether this project is at the repository root, so this worktree cannot be reused safely. Update the server or choose another branch.",
+  "d350577ea4664029": [["count"], " items"],
   "d35062d3bf8aee3b": "provider updates",
   "d3525873a1d4f72a": "New tab",
   "d35e15e79ab8b8eb": "Untitled thread",
@@ -12249,6 +12345,7 @@
     ]
   ],
   "d5c3087874b4aaba": "Could not send the answer",
+  "d5c8fa1b5d3127db": "Folder name",
   "d5cc844bdcc7fde5": [
     "Install the Azure command-line tools (",
     ["cli"],
@@ -12521,6 +12618,7 @@
   "d967b0104ee266d8": "Has conflicts",
   "d97bd3895f42af39": "Relay rejected an expired environment link proof.",
   "d97bd583d69dc5a9": [["organization"], "'s policy does not allow the ", ["label"], " provider."],
+  "d98ca1f7c0d71ec5": "No folder default",
   "d990a3001f66296a": "Diff preview is not available for this file format.",
   "d9923c1b9b9b32f5": "Move",
   "d998de7c5cbaf5b8": [
@@ -12736,6 +12834,7 @@
   "dc7b9a7105f8a050": "No reviews",
   "dc7e5a6180d4c3c2": ["Could not read '", ["name"], "'."],
   "dc845cca193227bc": "pinned projects",
+  "dca6e323231b5a98": [["project"], " (Top level)"],
   "dcb66ca96253d444": "Quote selection in composer",
   "dccefaab6417df17": "Setup script output",
   "dccf14facc5fd5a5": ["Update this environment's ", ["product"], " server to use side chats."],
@@ -12744,6 +12843,7 @@
   "dcdf040dcbb09692": "Retry workspace preparation",
   "dcf0f00c5d2ac4a2": "Devices",
   "dcfb78b72269e855": ["Continued for ", ["duration"]],
+  "dd06970236b16304": "Table created at top level",
   "dd07bcf545851ad4": "Could not send feedback to OpenAI",
   "dd12e4956281f080": "Link a pull request",
   "dd198a3086d4d527": "Headsets and USB microphones not listed here",
@@ -13722,6 +13822,7 @@
   "ebb735b9586017cf": "Get a tour of the change, with code excerpts and notes on what needs a closer look.",
   "ebd4ab6ce2d5cbed": "Use thread model settings",
   "ebecc712208e02ad": [["address"], " · found automatically"],
+  "ec098d5b506d0d98": "Set as folder default",
   "ec21b232e0eacd4a": "Sign in",
   "ec24a20f52d9a3a9": "Could not register relay live activity:",
   "ec3d4812e6db0664": "This quote would make the message too long to send. Shorten the draft or select less text.",
@@ -13759,7 +13860,6 @@
   "ec8d146a2c411dc1": ["Show model: ", ["provider"], ", ", ["model"]],
   "ec97670132864248": "Can’t reach your computers",
   "ec9cf2df4d5f01da": "Context unavailable. The reference was copied without its payload. Copy it again from the original message or remove it.",
-  "eca31b6265dc8904": "All creations",
   "eca8f0f5e82dca02": "Diagnostics",
   "ecba5df38e97ffdd": "Projects",
   "ecc34acb8b61856f": "Edit a queued message",
@@ -13921,6 +14021,7 @@
     ["timeLeft"],
     " on this connection."
   ],
+  "ef96e3c4d3392a59": "1 item",
   "efa198520bc8e843": "Opens the thread. Swipe left for archive and snooze actions.",
   "efae3b7c2acd13c8": "Preview cancelled.",
   "efb476970bebe324": "Interrupted",
@@ -14180,6 +14281,7 @@
   "f51380af56a319d2": "Provider commands",
   "f51ea80f1211150b": ["Let the model choose ", ["examples"], ", or another prefix."],
   "f524249a7d244eac": "Transcribe on",
+  "f538dfadd4fc839b": "Move here",
   "f540512317e4ec1a": "Add the commits as they are. Needs the branch to contain the base.",
   "f5416717675d12c3": "Linked",
   "f547f83be0bbe900": "Created without a first commit",
@@ -14221,6 +14323,7 @@
   ],
   "f685b6f885e3b148": "Back to chat",
   "f68c98020a1dcb99": "More people exist than are listed here.",
+  "f69207ea8e9677de": ["Back to ", ["target"]],
   "f6984f01415c7949": "Open VSX returned unreadable theme details.",
   "f6a09d428343a9b9": ["View ", ["shortLabel"]],
   "f6aa056be674d440": [
@@ -14246,6 +14349,7 @@
   "f6c74e8a09b35ab9": "Changes",
   "f6cda4f7a8ff1ba6": "Hide test files",
   "f6d77d81ad95605c": "No skills found. Try @ to browse skills and references.",
+  "f6ecaf5272b62315": ["Pre-selected from \"", ["folder"], "\"; change anytime"],
   "f6ee86dff72ea9ff": "Provider",
   "f6f26af74f5e9ec3": ["Withdrawn by ", ["by"], ": ", ["reason"]],
   "f6fb36e79ffc583e": [
@@ -14467,6 +14571,7 @@
   "fa7ad42d8043440e": "Return home",
   "fa845d24c3cb96c3": "Source",
   "fa8574804caba656": ["Sleeping at ", ["step"]],
+  "fa8b82a342f63f95": "Current",
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
   "fa952de86038c853": "Full swipe · Swaps",
@@ -14688,6 +14793,7 @@
     ]
   ],
   "fdf05ae83a79abfe": "This environment is no longer saved.",
+  "fdf7427f8ae3ab9f": ["Search in ", ["project"]],
   "fe277c9640f8d0cb": [["table"], " · Filtered view"],
   "fe315230bfb476ef": "Transcription models",
   "fe37795066feca8e": "No workflow runs yet",

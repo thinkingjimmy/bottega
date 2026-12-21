@@ -169,6 +169,8 @@ vi.mock("./WorkspaceThreadSidebar", () => ({ WorkspaceThreadSidebar: () => null 
 vi.mock("../../../components/ui/Pane", () => ({ usePaneRole: () => mocks.paneRole }));
 vi.mock("../../../components/ui/WorkspaceAppBar.android", () => ({
   WorkspaceAppBarScope: ({ children }: { children: ReactNode }) => children,
+  // bottega: Stub WorkspaceAppBar when AndroidSpacePane renders its drill-down header.
+  WorkspaceAppBar: () => null,
 }));
 
 function setup(split: boolean, floating: boolean, state: WorkspaceTabsState) {
