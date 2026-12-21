@@ -9,18 +9,16 @@ import { Toolbar } from "@base-ui/react/toolbar";
 import type { ProviderInstanceId } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
 import { EllipsisIcon, StarIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
-import {
-  type ModelPickerSidebar,
-  modelPickerProviderStatus,
-} from "~/components/chat/ModelPickerSidebar";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
 import type { ProviderInstanceEntry } from "~/providerInstances";
+
+import { modelPickerProviderStatus, type ModelPickerProviderProps } from "./modelPickerProviders";
 
 type TabId = ProviderInstanceId | "favorites";
 
@@ -85,7 +83,7 @@ function ProviderTab({
   );
 }
 
-export function ModelPickerProviderStrip(props: ComponentProps<typeof ModelPickerSidebar>) {
+export function ModelPickerProviderStrip(props: ModelPickerProviderProps) {
   const {
     instanceEntries: entries,
     selectedInstanceId: selected,
