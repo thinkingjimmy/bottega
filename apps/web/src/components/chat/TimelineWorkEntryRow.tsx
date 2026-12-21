@@ -101,6 +101,7 @@ import {
   workEntryRawCommand,
   buildToolCallExpandedBody,
   sliceThoughtPreviewSource,
+  thoughtPreviewDirection,
   thoughtPreviewMarkdown,
 } from "./TimelineWorkEntryRow.logic";
 import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.logic";
@@ -475,6 +476,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const previewText =
     (expanded ? reasoningLabel : null) ??
     (questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m)));
+  const thoughtPreview =
+    reasoningLabel && !expanded && workEntry.detail?.trim()
+      ? sliceThoughtPreviewSource(workEntry.detail)
+      : null;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
   const opensFileName = expanded && item?.type === "file_change";
@@ -696,11 +701,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           {reasoningLabel ? (
             <>
               <span className="shrink-0">{reasoningLabel}</span>
-              {!expanded && workEntry.detail?.trim() ? (
-                <span className="min-w-0 truncate text-secondary-label">
+              {thoughtPreview !== null ? (
+                <span
+                  className="min-w-0 truncate text-secondary-label"
+                  dir={thoughtPreviewDirection(thoughtPreview)}
+                >
                   <ChatMarkdown
                     inline
-                    text={sliceThoughtPreviewSource(workEntry.detail)}
+                    text={thoughtPreview}
                     cwd={ctx.markdownCwd}
                     parseRawHtml={false}
                     extensions={thoughtPreviewMarkdown(reasoningLabel)}
