@@ -1,10 +1,10 @@
 /**
- * [INPUT]: Billing (the plans of all accounts at once, one account's plan asked now, and the check that a reading is still current), the relay database (links, allocations, swaps, reservations, the pending notices and the pass's cursor), ManagedEndpointProvider (release and deprovision, each pinned to an allocation), the guarded teardown of remoteControlCleanupQueue.ts, the Cloudflare tunnel client for a tunnel's connection state, and from remoteControl.ts the two halves of a turn-off and the check-state notice.
+ * [INPUT]: Billing (the plans of a batch of accounts, one account's plan asked now, and the check that a reading is still current), the relay database (links, allocations, swaps, reservations, the pending notices and the pass's cursor), ManagedEndpointProvider (release and deprovision, each pinned to an allocation), the guarded teardown of remoteControlCleanupQueue.ts, the Cloudflare tunnel client for a tunnel's connection state, and from remoteControl.ts the two halves of a turn-off and the check-state notice.
  * [OUTPUT]: runPlanPass, what the relay does by itself every five minutes when a plan ends or shrinks: it takes the tunnels of an expired account, withdraws its allocations a day later, turns off the computers a smaller plan has no place for, removes the allocations that links which are off or gone left behind, and tells the computers that wait for a plan notice.
- * [POS]: Bottega Connect billing: the scheduled work. runtime.ts adds the pass to the five-minute cron. With billing off it does nothing. It reads every plan before it changes anything, and stops when the billing service cannot be asked or Cloudflare limits its requests. Nothing is removed or turned off on an old look: each target is pinned when it is chosen, and the plan is asked once more last. No request to the billing service runs inside a transaction, and every step repeats safely.
+ * [POS]: Bottega Connect billing: the scheduled work. runtime.ts adds the pass to the five-minute cron. With billing off it does nothing. It takes the accounts batch by batch from a cursor, and stops where the billing service cannot be asked or Cloudflare limits its requests. Nothing is removed or turned off on an old look: each target is pinned when it is chosen, and the plan is asked again before each removal and each turn-off. No request to the billing service runs inside a transaction, and every step repeats safely.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { and, asc, eq, gt, inArray, isNull, lte, notExists, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
@@ -33,7 +33,7 @@ import {
   relayBottegaRemoteControlSwaps,
 } from "../schema.ts";
 import { Billing } from "./Billing.ts";
-import type { BatchEntitlement, Entitlement } from "./client.ts";
+import { type BatchEntitlement, type Entitlement, ENTITLEMENT_BATCH_SIZE } from "./client.ts";
 import * as PlanNotices from "./planNotices.ts";
 import * as PlanPassCursor from "./planPassCursor.ts";
 
@@ -48,7 +48,6 @@ const LEFTOVER_MINUTES = 10;
 const ACCOUNTS_BUDGET: Duration.Input = "150 seconds";
 const LEFTOVERS_BUDGET: Duration.Input = "45 seconds";
 const NOTICES_BUDGET: Duration.Input = "45 seconds";
-const ACCOUNTS_PER_PAGE = 500;
 const LEFTOVERS_PER_PASS = 100;
 const NOTICES_PER_PASS = 500;
 const NOTICES_AT_ONCE = 10;
@@ -114,28 +113,17 @@ const pastGrace = (expiredAt: string | null, now: DateTime.Utc) => {
 };
 
 /**
- * The computers a plan has no place for. A valid sign-in reservation holds a place, linked
- * or not, and a pending switch holds one for its pair. The other places go to the plan's
- * candidates that are on, then to a computer that came on after the look, then by the look:
- * a connected tunnel first, then the later time, then the smaller id.
+ * The computers a plan has no place for, the one that ranks last first. The places go to the
+ * plan's candidates that are on, then to a computer that came on after the look, then by
+ * the look: a connected tunnel first, then the later time, then the smaller id.
  */
 const computersToTurnOff = (input: {
   readonly on: ReadonlyArray<{ readonly environmentId: string; readonly updatedAt: string }>;
   readonly limit: number;
   readonly candidates: ReadonlyArray<string>;
   readonly look: ReadonlyMap<string, TunnelState>;
-  readonly switching: ReadonlyArray<{ readonly to: string; readonly from: string }>;
-  readonly reserved: ReadonlyArray<string>;
 }) => {
-  // The two computers of a switch are one place, named by the computer that is replaced.
-  const placeOf = (environmentId: string) =>
-    input.switching.find((pair) => pair.to === environmentId)?.from ?? environmentId;
-  const held = new Set([
-    ...input.switching.map((pair) => pair.from),
-    ...input.reserved.map(placeOf),
-  ]);
-  const free = input.on.filter((computer) => !held.has(placeOf(computer.environmentId)));
-  const rank = (computer: (typeof free)[number]) => {
+  const rank = (computer: (typeof input.on)[number]) => {
     const seen = input.look.get(computer.environmentId);
     return seen === undefined
       ? { newest: true, online: true, at: millisOf(computer.updatedAt) ?? 0 }
@@ -145,7 +133,7 @@ const computersToTurnOff = (input: {
           at: millisOf(seen.lastOnlineAt) ?? millisOf(seen.linkUpdatedAt) ?? 0,
         };
   };
-  const ranked = free
+  const ranked = input.on
     .map((computer) => ({ computer, ...rank(computer) }))
     .toSorted(
       (a, b) =>
@@ -156,14 +144,15 @@ const computersToTurnOff = (input: {
     )
     .map((entry) => entry.computer);
   const chosen = input.candidates.flatMap(
-    (id) => free.find((computer) => computer.environmentId === id) ?? [],
+    (id) => input.on.find((computer) => computer.environmentId === id) ?? [],
   );
   const stay = new Set<string>();
   for (const computer of [...chosen, ...ranked]) {
-    if (held.size + stay.size >= input.limit) break;
+    if (stay.size >= input.limit) break;
     stay.add(computer.environmentId);
   }
-  return free.filter((computer) => !stay.has(computer.environmentId));
+  // When the user changes computers while the pass works, the better ones are still on.
+  return ranked.filter((computer) => !stay.has(computer.environmentId)).toReversed();
 };
 
 const make = Effect.gen(function* () {
@@ -181,70 +170,46 @@ const make = Effect.gen(function* () {
     computersTold: 0,
   };
 
-  /**
-   * Every account that has a linked computer, in the database's order: the accounts behind
-   * the cursor first, then the others. An allocation without a link is the sweep's.
-   */
-  const accountsFrom = Effect.fnUntraced(function* (cursor: string | null) {
-    const userIds: Array<string> = [];
-    const ranges: ReadonlyArray<SQL | undefined> =
-      cursor === null ? [undefined] : [gt(link.userId, cursor), lte(link.userId, cursor)];
-    for (const range of ranges) {
-      let after: string | null = null;
-      while (true) {
-        const page: ReadonlyArray<{ readonly userId: string }> = yield* db
-          .selectDistinct({ userId: link.userId })
-          .from(link)
-          .where(
-            and(isNull(link.revokedAt), range, after === null ? undefined : gt(link.userId, after)),
-          )
-          .orderBy(asc(link.userId))
-          .limit(ACCOUNTS_PER_PAGE);
-        userIds.push(...page.map((row) => row.userId));
-        if (page.length < ACCOUNTS_PER_PAGE) break;
-        after = page.at(-1)?.userId ?? null;
-      }
-    }
-    return userIds;
-  });
+  /** The next accounts that have a linked computer, in the database's order. An allocation without a link is the sweep's. */
+  const accountsBehind = (after: string | null, upTo: string | null) =>
+    db
+      .selectDistinct({ userId: link.userId })
+      .from(link)
+      .where(
+        and(
+          isNull(link.revokedAt),
+          after === null ? undefined : gt(link.userId, after),
+          upTo === null ? undefined : lte(link.userId, upTo),
+        ),
+      )
+      .orderBy(asc(link.userId))
+      .limit(ENTITLEMENT_BATCH_SIZE)
+      .pipe(Effect.map((rows) => rows.map((row) => row.userId)));
 
-  /**
-   * The accounts whose plan asks for a change, in the order of the scan. Every plan is read
-   * before anything is changed: when one batch gets no answer, the pass changes nothing.
-   */
+  /** The accounts of one batch whose plan asks for a change. No account is changed from this answer alone. */
   const accountsToChange = Effect.fnUntraced(function* (userIds: ReadonlyArray<string>) {
     const plans = yield* billing.plansOf(userIds);
     if (plans === "unavailable") return yield* new PassStopped({ reason: "billing-unavailable" });
-    const planOf = new Map(plans.map((plan) => [plan.userId, plan]));
     const now = yield* DateTime.now;
-    const toChange: Array<BatchEntitlement> = [];
-    for (let start = 0; start < userIds.length; start += ACCOUNTS_PER_PAGE) {
-      const page = userIds.slice(start, start + ACCOUNTS_PER_PAGE);
-      const allocations = yield* db
-        .select({
-          userId: allocation.userId,
-          tunnelId: allocation.tunnelId,
-          tunnelReleasedAt: allocation.tunnelReleasedAt,
-        })
-        .from(allocation)
-        .where(inArray(allocation.userId, page));
-      const linksOn = yield* db
-        .select({ userId: link.userId, awaitsSwapConfirmation })
-        .from(link)
-        .where(and(inArray(link.userId, page), linkIsOn));
-      for (const userId of page) {
-        const plan = planOf.get(userId);
-        if (plan === undefined) continue;
-        const own = allocations.filter((row) => row.userId === userId);
-        const asksForChange =
-          plan.status === "expired"
-            ? own.some(hasLiveTunnel) || (own.length > 0 && pastGrace(plan.expiredAt, now))
-            : linksOn.filter((row) => row.userId === userId && !row.awaitsSwapConfirmation).length >
-              plan.limit;
-        if (asksForChange) toChange.push(plan);
-      }
-    }
-    return toChange;
+    const allocations = yield* db
+      .select({
+        userId: allocation.userId,
+        tunnelId: allocation.tunnelId,
+        tunnelReleasedAt: allocation.tunnelReleasedAt,
+      })
+      .from(allocation)
+      .where(inArray(allocation.userId, userIds));
+    const linksOn = yield* db
+      .select({ userId: link.userId, awaitsSwapConfirmation })
+      .from(link)
+      .where(and(inArray(link.userId, userIds), linkIsOn));
+    return plans.filter((plan) => {
+      const own = allocations.filter((row) => row.userId === plan.userId);
+      return plan.status === "expired"
+        ? own.some(hasLiveTunnel) || (own.length > 0 && pastGrace(plan.expiredAt, now))
+        : linksOn.filter((row) => row.userId === plan.userId && !row.awaitsSwapConfirmation)
+            .length > plan.limit;
+    });
   });
 
   /** The account's plan, asked now. Null: the service refused this account, which is skipped. */
@@ -256,10 +221,10 @@ const make = Effect.gen(function* () {
     return fresh._tag === "answer" ? fresh.answer : null;
   });
 
-  /** A tunnel failure of one computer does not end the pass; a Cloudflare rate limit does. */
-  const removal = <R>(
+  /** A tunnel failure of one computer does not end the pass; a Cloudflare rate limit does, wherever it shows. */
+  const removal = <E extends { readonly _tag: string }, R>(
     environmentId: string,
-    remove: Effect.Effect<boolean, ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed, R>,
+    remove: Effect.Effect<boolean, E, R>,
   ) =>
     Effect.catch(remove, (failure) =>
       ManagedEndpointProvider.isCloudflareRateLimited(failure)
@@ -267,7 +232,7 @@ const make = Effect.gen(function* () {
         : Effect.as(
             Effect.logWarning("The plan pass could not remove a tunnel", {
               environmentId,
-              stage: failure.stage,
+              failure: failure._tag,
             }),
             false,
           ),
@@ -275,11 +240,12 @@ const make = Effect.gen(function* () {
 
   /**
    * An account whose plan has ended. Its allocations are pinned as they are read, and each
-   * computer with a tunnel is told. Then the plan is asked once more, last. Within the day
-   * of grace only the tunnel goes; after it the allocation goes. The link stays on in both,
-   * and an allocation that was written since the pin is kept.
+   * computer with a tunnel is told. The plan is asked again before each removal, last.
+   * Within the day of grace only the tunnel goes; after it the allocation goes. The link
+   * stays on in both, and an allocation that was written since the pin is kept.
    */
-  const pauseAccount = Effect.fnUntraced(function* (userId: string) {
+  const pauseAccount = Effect.fnUntraced(function* (batch: BatchEntitlement) {
+    const { userId } = batch;
     const targets = yield* db
       .select(allocationRow)
       .from(allocation)
@@ -292,15 +258,15 @@ const make = Effect.gen(function* () {
         managedEndpointForHostname(target.hostname).httpBaseUrl,
       );
     }
-    const plan = yield* planNow(userId);
-    if (plan === null || plan.status !== "expired") return;
-    const withdraw = pastGrace(plan.expiredAt, yield* DateTime.now);
     for (const target of targets) {
       const { tunnelId } = target;
+      const live = tunnelId !== null && target.tunnelReleasedAt === null;
+      if (!live && !pastGrace(batch.expiredAt, yield* DateTime.now)) continue;
       const owner = { userId, environmentId: target.environmentId };
-      // A payment the relay heard of while the last tunnel went ends the work on the account.
-      if (!(yield* billing.readingIsCurrent(plan))) return;
-      if (withdraw) {
+      // A payment while the last tunnel went ends the work on the account.
+      const plan = yield* planNow(userId);
+      if (plan === null || plan.status !== "expired") return;
+      if (pastGrace(plan.expiredAt, yield* DateTime.now)) {
         const removed = yield* removal(
           target.environmentId,
           provider.deprovision({
@@ -311,7 +277,7 @@ const make = Effect.gen(function* () {
           }),
         );
         if (removed) counts.allocationsWithdrawn += 1;
-      } else if (tunnelId !== null && target.tunnelReleasedAt === null) {
+      } else if (live) {
         const released = yield* removal(
           target.environmentId,
           provider
@@ -330,7 +296,7 @@ const make = Effect.gen(function* () {
   });
 
   /** The account's computers that are on. The new computer of an unconfirmed swap is not on yet. */
-  const computersOn = (userId: string) =>
+  const linksOn = (userId: string) =>
     db
       .select({
         environmentId: link.environmentId,
@@ -339,8 +305,10 @@ const make = Effect.gen(function* () {
       })
       .from(link)
       .where(and(eq(link.userId, userId), linkIsOn))
-      .orderBy(link.environmentId)
-      .pipe(Effect.map((rows) => rows.filter((row) => !row.awaitsSwapConfirmation)));
+      .orderBy(link.environmentId);
+  const notAwaiting = Effect.map((rows: Effect.Success<ReturnType<typeof linksOn>>) =>
+    rows.filter((row) => !row.awaitsSwapConfirmation),
+  );
 
   /**
    * One look at an account with more computers on than its plan allows: the computers that
@@ -349,7 +317,7 @@ const make = Effect.gen(function* () {
    * the time of a link is no stand-in for a state Cloudflare would have given.
    */
   const lookAt = Effect.fnUntraced(function* (userId: string) {
-    const on = yield* computersOn(userId);
+    const on = yield* linksOn(userId).pipe(notAwaiting);
     const live = yield* db
       .select({
         environmentId: allocation.environmentId,
@@ -385,10 +353,10 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * One computer is turned off, under the account lock. The plan must still be current there,
-   * by the rule of a link's commit. The links are read again: a computer that came on since
-   * the look is the newest; a computer of the look that another hand turned off means the
-   * look no longer says who stays ("changed"). The link is turned off only as it is read here.
+   * One computer is turned off, under the account lock, with the links locked as they are
+   * read. "changed": a computer of the look went off by another hand. "held": a sign-in
+   * reservation or a switch is under way. "stale": the plan is no longer current, checked
+   * last, by the rule of a link's commit. The link is turned off only as it is read here.
    */
   const turnOffOne = (
     userId: string,
@@ -399,32 +367,35 @@ const make = Effect.gen(function* () {
     db.$client.withTransaction(
       Effect.gen(function* () {
         yield* db.execute(accountLock(userId));
-        if (!(yield* billing.readingIsCurrent(plan))) return "stale" as const;
-        const on = yield* computersOn(userId);
+        const on = yield* linksOn(userId).for("update").pipe(notAwaiting);
         const missing = [...look.keys()].some(
           (id) => !turnedOff.has(id) && !on.some((row) => row.environmentId === id),
         );
         if (missing) return "changed" as const;
         const switching = yield* db
-          .select({ to: swap.environmentId, from: swap.replacedEnvironmentId })
+          .select({ requestId: swap.requestId })
           .from(swap)
-          .where(and(eq(swap.userId, userId), isNull(swap.confirmedAt)));
+          .where(and(eq(swap.userId, userId), isNull(swap.confirmedAt)))
+          .limit(1);
         const reserved = yield* db
-          .select({ environmentId: reservation.environmentId })
+          .select({ requestId: reservation.requestId })
           .from(reservation)
           .where(
             and(
               eq(reservation.userId, userId),
               gt(reservation.expiresAt, DateTime.formatIso(yield* DateTime.now)),
             ),
-          );
+          )
+          .limit(1);
+        // Both end within minutes, and say then who is on: the next runs decide.
+        if (switching.length > 0 || reserved.length > 0) return "held" as const;
+        // The last read: nothing between it and the commit waits for anything.
+        if (!(yield* billing.readingIsCurrent(plan))) return "stale" as const;
         const [next] = computersToTurnOff({
           on,
           limit: plan.limit,
           candidates: plan.candidates,
           look,
-          switching,
-          reserved: reserved.map((row) => row.environmentId),
         });
         if (next === undefined) return "done" as const;
         const owner = { userId, environmentId: next.environmentId };
@@ -435,55 +406,81 @@ const make = Effect.gen(function* () {
 
   /**
    * An account with more computers on than its plan allows. What is slow comes first: the
-   * look with Cloudflare's states. Then the plan is asked once more, last. The computers are
-   * turned off one by one, each as a user turns one off from another computer: committed
-   * off, told, and its teardown queued before the next one is decided.
+   * look with Cloudflare's states. The plan is asked again before each turn-off, last and
+   * outside the transaction. Each computer is turned off as a user turns one off from
+   * another computer: committed off, told, and its teardown queued before the next one.
    */
-  const shrinkAccount = Effect.fnUntraced(function* (userId: string) {
+  const shrinkAccount = Effect.fnUntraced(function* (batch: BatchEntitlement) {
+    const { userId } = batch;
     for (let looks = 0; looks <= LOOKS_AGAIN; looks += 1) {
       const look = yield* lookAt(userId);
-      const plan = yield* planNow(userId);
-      if (plan === null || plan.status === "expired") return;
       const turnedOff = new Set<string>();
       while (true) {
+        const plan = yield* planNow(userId);
+        if (plan === null || plan.status === "expired") return;
         const step: Effect.Success<ReturnType<typeof turnOffOne>> = yield* turnOffOne(
           userId,
           plan,
           look,
           turnedOff,
         );
-        if (step === "done" || step === "stale") return;
         if (step === "changed") break;
+        if (typeof step === "string") return;
         turnedOff.add(step.owner.environmentId);
         counts.computersTurnedOff += 1;
         // The link is off. A teardown that fails here is the queue's, and then the sweep's.
-        yield* finishRemoteControlOff(step.owner, step.committed).pipe(
-          Effect.catch((failure) =>
-            Effect.logWarning("The plan pass could not clean up a computer it turned off", {
-              environmentId: step.owner.environmentId,
-              failure: failure._tag,
-            }),
-          ),
+        yield* removal(
+          step.owner.environmentId,
+          Effect.as(finishRemoteControlOff(step.owner, step.committed), true),
         );
       }
     }
   });
 
   /**
-   * The accounts' part. The cursor names the account the pass is at, so a pass that runs
-   * out of time goes on behind it the next time, and comes back to it last.
+   * One batch: its plans in one request, then its accounts. The cursor names the account
+   * the pass is at, so a run that is cut off there goes on behind it. A stop is not that
+   * account's doing: the cursor goes back, and the next run begins with the account again.
+   */
+  const actOnBatch = Effect.fnUntraced(function* (
+    userIds: ReadonlyArray<string>,
+    position: string | null,
+  ) {
+    const toChange = yield* accountsToChange(userIds);
+    for (const plan of toChange) {
+      const before = userIds[userIds.indexOf(plan.userId) - 1] ?? position;
+      yield* PlanPassCursor.write(db, plan.userId);
+      yield* (plan.status === "expired" ? pauseAccount(plan) : shrinkAccount(plan)).pipe(
+        Effect.tapError(() =>
+          Effect.ignore(
+            before === null ? PlanPassCursor.clear(db) : PlanPassCursor.write(db, before),
+          ),
+        ),
+      );
+    }
+  });
+
+  /**
+   * The accounts' part: batch by batch from the cursor to the last account, then from the
+   * first account to the cursor. The cursor moves behind each batch, so a run that runs
+   * out of time, or stops, is continued by the next run. One whole round ends the part.
    */
   const actOnAccounts = Effect.gen(function* () {
-    const toChange = yield* accountsToChange(yield* accountsFrom(yield* PlanPassCursor.read(db)));
-    yield* Effect.gen(function* () {
-      for (const plan of toChange) {
-        yield* PlanPassCursor.write(db, plan.userId);
-        yield* plan.status === "expired" ? pauseAccount(plan.userId) : shrinkAccount(plan.userId);
+    const start = yield* PlanPassCursor.read(db);
+    let position = start;
+    for (const upTo of start === null ? [null] : [null, start]) {
+      let after = upTo === null ? start : null;
+      while (true) {
+        const userIds: ReadonlyArray<string> = yield* accountsBehind(after, upTo);
+        const last = userIds.at(-1);
+        if (last === undefined) break;
+        yield* actOnBatch(userIds, position);
+        yield* PlanPassCursor.write(db, last);
+        position = last;
+        after = last;
+        if (userIds.length < ENTITLEMENT_BATCH_SIZE) break;
       }
-    }).pipe(
-      // Only a pass that ran out of time keeps its place: a stop is not one account's doing.
-      Effect.tapError(() => Effect.ignore(PlanPassCursor.clear(db))),
-    );
+    }
     yield* PlanPassCursor.clear(db);
   });
 

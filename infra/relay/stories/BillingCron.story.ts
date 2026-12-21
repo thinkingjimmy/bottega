@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves the plan pass of the relay's cron. With billing off it asks nobody, touches no tunnel and writes no row, and an account's deletion still takes its notice. It reads every plan before it changes anything: a batch that fails, one account that cannot be asked, and a Cloudflare rate limit each stop it. An expired account: its computers are told, their tunnels go (also a connected one, also the leftover of a link that is off), the hostname, the DNS record and the link stay; the allocation goes a day later; a payment, a relink or another writer between the look and the removal keeps the tunnel. More computers on than the plan allows: the plan's candidate stays, else the most recently online, else the latest link; a reservation holds a place also before its computer links, a pending switch one for its pair; the others are turned off one by one as a user turns one off; an upgrade while Cloudflare is asked turns nothing off; a candidate that goes off makes the pass look again; a preference write does not make a computer the newest, and a computer that came on after the look is. A run that is cut off: the next run goes on behind the account it stopped at, the notices rotate, and what a turn-off left behind is swept after ten minutes. A trial's start, reported by the queue or by the cron, queues plan notices, and a computer is told until it reads its plan.
+ * [OUTPUT]: Proves the plan pass of the relay's cron. With billing off it asks nobody, touches no tunnel and writes no row, and an account's deletion still takes its notice. It takes the accounts batch by batch from a cursor: two runs reach 39 batches; a batch that fails, one account that cannot be asked, and a Cloudflare rate limit (also in a teardown the pass runs itself) each stop the run, and the next run asks again. An expired account: its computers are told, their tunnels go (also a connected one, also the leftover of a link that is off), the hostname, the DNS record and the link stay; the allocation goes a day later; a payment, a relink or another writer between the look and a removal keeps the tunnel, also the next tunnel of the same account. More computers on than the plan allows: the plan's candidate stays, else the most recently online, else the latest link; the others are turned off one by one, the last in rank first, as a user turns one off; nothing is turned off while a switch or a sign-in reservation is under way; an upgrade while Cloudflare is asked or a computer is told turns nothing more off; a candidate that goes off, also by a turn-off that arrives while the pass decides, makes the pass look again; a preference write does not make a computer the newest, and a computer that came on after the look is. A run that is cut off: the next run goes on behind the account it stopped at, the notices rotate, and what a turn-off left behind is swept after ten minutes. A trial's start, reported by the queue or by the cron, queues plan notices, and a computer is told until it reads its plan.
  * [POS]: Story coverage for infra/relay/src/bottega/billing/cron.ts, planNotices.ts and planPassCursor.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -91,7 +91,7 @@ const bearer = (state: Story.StoryState, user: Story.UserRef) => ({
 });
 
 /** One link request with a tunnel, as an effect: a story also links in the middle of a pass. */
-const linkNow = Effect.fn(function* (
+const tryLinkNow = Effect.fn(function* (
   state: Story.StoryState,
   user: Story.UserRef,
   host: Story.HostRef,
@@ -123,9 +123,12 @@ const linkNow = Effect.fn(function* (
         : { remoteControlReservationId: names.reservationId }),
     }),
   });
-  expect(linked.status).toBe(200);
-  yield* state.recordLinkResponse(user, host, linked);
+  if (linked.status === 200) yield* state.recordLinkResponse(user, host, linked);
+  return linked;
 });
+
+const linkNow = (...args: Parameters<typeof tryLinkNow>) =>
+  Effect.map(tryLinkNow(...args), (linked) => expect(linked.status).toBe(200));
 
 const hostGetPlan = (host: Story.HostRef): Story.StoryStep =>
   Story.do(`${host.id} reads its plan`, (state) =>
@@ -183,6 +186,13 @@ const allocationRows = (state: Story.StoryState, user: Story.UserRef) =>
   );
 const noticeRows = (state: Story.StoryState) =>
   Effect.promise(() => state.ctx.db.select().from(notice).orderBy(asc(notice.environmentId)));
+
+/** The account the pass keeps as its place, if it keeps one. */
+const cursorRows = (state: Story.StoryState) =>
+  Effect.map(
+    Effect.promise(() => state.ctx.db.select().from(RelaySchema.relayBottegaBillingPassCursor)),
+    (rows) => rows.map((row) => row.userId),
+  );
 
 /** Which of the account's computers have remote control on, by the link the relay holds. */
 const expectOn = (
@@ -560,7 +570,7 @@ describe("Plan pass: more computers on than the plan allows", () => {
     );
   });
 
-  it.effect("the computers of a pending switch and one with a reservation are left on", () => {
+  it.effect("while a switch or a sign-in reservation is under way, nothing is turned off", () => {
     const story = billingOn("plan-pass-held");
     const switching = Story.User.ref("user_pass_switch");
     const hostA = Story.Host.ref("env-pass-switch-a");
@@ -573,7 +583,6 @@ describe("Plan pass: more computers on than the plan allows", () => {
     const hostZ = Story.Host.ref("env-pass-reserve-z");
 
     return story(
-      // A is the oldest link, so without the switch it would be turned off.
       setAccount(switching, PRO),
       Story.User.link(switching, hostA),
       Story.advance("1 minute"),
@@ -596,7 +605,7 @@ describe("Plan pass: more computers on than the plan allows", () => {
         }),
       ),
 
-      // X is the oldest link too, and signs in again: it holds a reservation.
+      // X signs in again: it holds a reservation.
       setAccount(reserving, PRO),
       Story.User.link(reserving, hostX),
       Story.do("X holds a sign-in reservation", (state) =>
@@ -617,26 +626,36 @@ describe("Plan pass: more computers on than the plan allows", () => {
       setAccount(reserving, BASIC),
       planPass(),
       // D's link has a tunnel and waits for its confirmation, as before the pass.
-      expectOn("A and D are left; A holds the one place", switching, {
+      expectOn("no computer of the switching account is turned off", switching, {
         [hostA.id]: true,
-        [hostB.id]: false,
-        [hostC.id]: false,
+        [hostB.id]: true,
+        [hostC.id]: true,
         [hostD.id]: true,
       }),
-      Story.expect("the switch is still pending", (state) =>
-        Effect.map(
-          Effect.promise(() =>
-            state.ctx.db
-              .select()
-              .from(RelaySchema.relayBottegaRemoteControlSwaps)
-              .where(eq(RelaySchema.relayBottegaRemoteControlSwaps.userId, switching.userId)),
-          ),
-          (rows) => expect(rows.map((row) => row.confirmedAt)).toEqual([null]),
-        ),
-      ),
-      expectOn("X is left and holds the one place", reserving, {
+      expectOn("nor of the reserving account", reserving, {
         [hostX.id]: true,
-        [hostY.id]: false,
+        [hostY.id]: true,
+        [hostZ.id]: true,
+      }),
+      Story.expect("and no computer was told", (state) => {
+        for (const host of [hostA, hostB, hostC, hostD, hostX, hostY, hostZ]) {
+          expect(timesTold(state, host)).toBe(0);
+        }
+      }),
+
+      // Both end within 15 minutes: the swap is withdrawn by the cron, the reservation expires.
+      Story.advance("16 minutes"),
+      Story.cron(),
+      planPass("a run after the switch and the reservation ended"),
+      expectOn("B, one of the two links written last, stays; D never confirmed", switching, {
+        [hostA.id]: false,
+        [hostB.id]: true,
+        [hostC.id]: false,
+        [hostD.id]: false,
+      }),
+      expectOn("Y stays", reserving, {
+        [hostX.id]: false,
+        [hostY.id]: true,
         [hostZ.id]: false,
       }),
     );
@@ -781,20 +800,27 @@ describe("Plan pass: computers that have not read a new time", () => {
 
 describe("Plan pass: nothing is changed on an old look", () => {
   it.effect(
-    "a second batch that fails, or one account that cannot be asked, stops the pass",
+    "a batch that gets no answer stops the run there; the next run asks for it again",
     () => {
-      const story = billingOn("plan-pass-reads-first");
-      // By their ids the two accounts are in the first batch of 100, and two others in the second.
-      const ended = Story.User.ref("user_reads_a_ended");
+      const story = billingOn("plan-pass-batch-fails");
+      // By their ids: the first batch of 100 has A's and W's accounts, the second has B's.
+      const first = Story.User.ref("user_reads_a_ended");
       const hostA = Story.Host.ref("env-reads-ended-a");
       const waiting = Story.User.ref("user_reads_a_waiting");
       const hostW = Story.Host.ref("env-reads-waiting-w");
+      const second = Story.User.ref("user_reads_c_ended");
+      const hostB = Story.Host.ref("env-reads-ended-b");
       const batches = (state: Story.StoryState) =>
-        service(state).requestsTo("/v1/entitlements/batch");
+        service(state)
+          .requestsTo("/v1/entitlements/batch")
+          .map((request) => (request.body as { readonly userIds: ReadonlyArray<string> }).userIds);
+      const asked = { batches: 0 };
 
       return story(
-        setAccount(ended, PRO),
-        Story.User.link(ended, hostA),
+        setAccount(first, PRO),
+        Story.User.link(first, hostA),
+        setAccount(second, PRO),
+        Story.User.link(second, hostB),
         // W's account starts its trial: the queue reports it, and W waits for its notice.
         Story.User.link(waiting, hostW),
         drainQueue,
@@ -814,45 +840,79 @@ describe("Plan pass: nothing is changed on an old look", () => {
             ),
           ),
         ),
-        setAccount(ended, expiredAt(START)),
+        setAccount(first, expiredAt(START)),
+        setAccount(second, expiredAt(START)),
 
-        Story.do("the billing service goes down after its first batch answer", (state) =>
+        Story.do("after its first batch answer, the billing service answers no batch", (state) =>
           service(state).betweenNextBatchAnswerAndItsArrival(
-            Effect.sync(() => service(state).setDown(true)),
+            Effect.sync(() => service(state).setPathDown("/v1/entitlements/batch", true)),
           ),
         ),
-        changesNothing("the pass changes nothing, though the first batch named the ended account"),
-        Story.expect("both batches were asked for", (state) =>
-          expect(batches(state)).toHaveLength(2),
-        ),
-        setDown(false),
-        Story.advance("1 minute"),
-
-        // Now every batch is answered, and the one account cannot be asked once more.
-        Story.do("single questions get no answer", (state) =>
-          service(state).setPathDown("/v1/entitlement", true),
-        ),
         planPass(),
-        Story.expect("A keeps its tunnel, and the pass told no waiting computer", (state) =>
+        Story.expect("the first batch's account is done; nothing behind it is changed", (state) =>
           Effect.gen(function* () {
-            expect(tunnelLives(state, hostA)).toBe(true);
+            expect(batches(state)).toHaveLength(2);
+            // A was confirmed by its own question before the second batch failed.
+            expect(tunnelLives(state, hostA)).toBe(false);
+            expect(tunnelLives(state, hostB)).toBe(true);
             expect(timesTold(state, hostW)).toBe(0);
             expect((yield* noticeRows(state)).map((row) => row.toldAt)).toEqual([null]);
+            expect(yield* cursorRows(state)).toEqual(["user_reads_b_097"]);
+            asked.batches = batches(state).length;
           }),
         ),
 
-        Story.do("single questions are answered again", (state) =>
-          service(state).setPathDown("/v1/entitlement", false),
+        Story.do("batches are answered again", (state) =>
+          service(state).setPathDown("/v1/entitlements/batch", false),
         ),
         Story.advance("1 minute"),
         planPass(),
-        Story.expect("the next run does both", (state) => {
-          expect(tunnelLives(state, hostA)).toBe(false);
+        Story.expect("the next run begins with the batch that failed", (state) => {
+          expect(batches(state)[asked.batches]?.[0]).toBe("user_reads_b_098");
+          expect(tunnelLives(state, hostB)).toBe(false);
           expect(timesTold(state, hostW)).toBe(1);
         }),
       );
     },
   );
+
+  it.effect("one account that cannot be asked stops the run, notices included", () => {
+    const story = billingOn("plan-pass-single-read-fails");
+    const ended = Story.User.ref("user_single_a_ended");
+    const hostA = Story.Host.ref("env-single-ended-a");
+    const waiting = Story.User.ref("user_single_b_waiting");
+    const hostW = Story.Host.ref("env-single-waiting-w");
+
+    return story(
+      setAccount(ended, PRO),
+      Story.User.link(ended, hostA),
+      Story.User.link(waiting, hostW),
+      drainQueue,
+      setAccount(ended, expiredAt(START)),
+      Story.do("single questions get no answer", (state) =>
+        service(state).setPathDown("/v1/entitlement", true),
+      ),
+      planPass(),
+      Story.expect("A keeps its tunnel, no waiting computer is told, no place is kept", (state) =>
+        Effect.gen(function* () {
+          expect(tunnelLives(state, hostA)).toBe(true);
+          expect(timesTold(state, hostW)).toBe(0);
+          expect((yield* noticeRows(state)).map((row) => row.toldAt)).toEqual([null]);
+          expect(yield* cursorRows(state)).toEqual([]);
+        }),
+      ),
+
+      Story.do("single questions are answered again", (state) =>
+        service(state).setPathDown("/v1/entitlement", false),
+      ),
+      Story.advance("1 minute"),
+      planPass(),
+      Story.expect("the next run does both", (state) => {
+        expect(tunnelLives(state, hostA)).toBe(false);
+        expect(timesTold(state, hostW)).toBe(1);
+      }),
+    );
+  });
 
   it.effect("a payment and a relink while the computer is told keep the tunnel", () => {
     const story = billingOn("plan-pass-paid-while-told");
@@ -981,6 +1041,83 @@ describe("Plan pass: nothing is changed on an old look", () => {
     );
   });
 
+  it.effect("a payment while one tunnel goes keeps the account's next tunnel", () => {
+    const story = billingOn("plan-pass-paid-between-tunnels");
+    const user = Story.User.ref("user_pass_paid_between");
+    const hostA = Story.Host.ref("env-pass-paid-between-a");
+    const hostB = Story.Host.ref("env-pass-paid-between-b");
+
+    return story(
+      setAccount(user, PRO),
+      Story.User.link(user, hostA),
+      Story.User.link(user, hostB),
+      setAccount(user, expiredAt(START)),
+      // The billing service has not told the relay yet.
+      duringNextCloudflare("the user pays while A's tunnel is deleted", "tunnel.delete", (state) =>
+        Effect.sync(() => service(state).setAccount(user.userId, PRO)),
+      ),
+      planPass(),
+      Story.expect("the pass asked again before B's tunnel, and kept it", (state) => {
+        expect(tunnelLives(state, hostA)).toBe(false);
+        expect(tunnelLives(state, hostB)).toBe(true);
+      }),
+    );
+  });
+
+  it.effect("an upgrade while one computer is told keeps the next computer on", () => {
+    const story = billingOn("plan-pass-upgrade-between-turn-offs");
+    const user = Story.User.ref("user_pass_upgrade_between");
+    const hostA = Story.Host.ref("env-pass-upgrade-between-a");
+    const hostB = Story.Host.ref("env-pass-upgrade-between-b");
+    const hostC = Story.Host.ref("env-pass-upgrade-between-c");
+
+    return story(
+      setAccount(user, PRO),
+      ...[hostA, hostB, hostC].map((host) => Story.User.link(user, host)),
+      setAccount(user, { ...BASIC, candidates: [hostB.id] }),
+      // C is turned off first. The billing service has not told the relay of the upgrade.
+      duringNextNotification("the user upgrades to Pro while C is told", hostC, (state) =>
+        Effect.sync(() => service(state).setAccount(user.userId, PRO)),
+      ),
+      planPass(),
+      expectOn("the pass asked again before A, and left it on", user, {
+        [hostA.id]: true,
+        [hostB.id]: true,
+        [hostC.id]: false,
+      }),
+    );
+  });
+
+  it.effect("a rate limit in a teardown the pass runs itself stops the pass too", () => {
+    const story = billingOn("plan-pass-rate-limit-inline");
+    const user = Story.User.ref("user_pass_429_inline");
+    const hostA = Story.Host.ref("env-pass-429-inline-a");
+    const hostB = Story.Host.ref("env-pass-429-inline-b");
+    const hostC = Story.Host.ref("env-pass-429-inline-c");
+
+    return story(
+      setAccount(user, PRO),
+      ...[hostA, hostB, hostC].map((host) => Story.User.link(user, host)),
+      setAccount(user, { ...BASIC, candidates: [hostB.id] }),
+      // The queue takes no job, so the pass tears the tunnel down itself.
+      Story.do("the queue refuses jobs", (state) => state.ctx.queues.failCleanupEnqueue()),
+      Story.Cloudflare.failTunnelOp("tunnel.delete", { cause: { status: 429 } }),
+      planPass(),
+      expectOn("C was turned off, and the pass did not go on to A", user, {
+        [hostA.id]: true,
+        [hostB.id]: true,
+        [hostC.id]: false,
+      }),
+      Story.Cloudflare.clearFailures(),
+      planPass(),
+      expectOn("the next run turns A off", user, {
+        [hostA.id]: false,
+        [hostB.id]: true,
+        [hostC.id]: false,
+      }),
+    );
+  });
+
   it.effect("a rate limit of Cloudflare stops the pass instead of deciding by the links", () => {
     const story = billingOn("plan-pass-rate-limit");
     const user = Story.User.ref("user_pass_429");
@@ -1013,12 +1150,11 @@ describe("Plan pass: nothing is changed on an old look", () => {
 });
 
 describe("Plan pass: the places of a plan", () => {
-  it.effect("a reservation of a computer that has not linked yet holds its place", () => {
+  it.effect("a reserved computer that finds the plan full joins without remote control", () => {
     const story = billingOn("plan-pass-reserved-unlinked");
     const user = Story.User.ref("user_pass_reserved");
     const hostA = Story.Host.ref("env-pass-reserved-a");
     const hostB = Story.Host.ref("env-pass-reserved-b");
-    const hostC = Story.Host.ref("env-pass-reserved-c");
     const reservation = { requestId: "" };
 
     return story(
@@ -1037,17 +1173,24 @@ describe("Plan pass: the places of a plan", () => {
         ),
       ),
       Story.User.link(user, hostB),
-      Story.User.link(user, hostC),
-      setAccount(user, BASIC),
-      planPass(),
-      expectOn("the one place is A's: B and C are turned off", user, {
-        [hostB.id]: false,
-        [hostC.id]: false,
-      }),
-      Story.do("A links with its reservation", (state) =>
-        linkNow(state, user, hostA, { reservationId: reservation.requestId }),
+      Story.do("the next year is Basic, and the billing service tells the relay", (state) =>
+        payNow(state, user, BASIC),
       ),
-      expectOn("A is on", user, { [hostA.id]: true, [hostB.id]: false, [hostC.id]: false }),
+      changesNothing("the pass turns nothing off"),
+      Story.do("A links with its reservation and finds the one place taken", (state) =>
+        Effect.map(
+          tryLinkNow(state, user, hostA, { reservationId: reservation.requestId }),
+          (res) => {
+            expect(res.status).toBe(403);
+            expect((res.body as { readonly code: string }).code).toBe("plan_full");
+          },
+        ),
+      ),
+      Story.User.link(user, hostA, { managedTunnelsEnabled: false, registerResponder: false }),
+      expectOn("A is a computer of the account, without remote control", user, {
+        [hostA.id]: false,
+        [hostB.id]: true,
+      }),
     );
   });
 
@@ -1082,6 +1225,59 @@ describe("Plan pass: the places of a plan", () => {
       }),
     );
   });
+
+  it.effect(
+    "a turn-off that arrives while the pass decides waits, and the pass decides again",
+    () => {
+      const story = billingOn("plan-pass-turn-off-arrives");
+      const user = Story.User.ref("user_pass_arrives");
+      const hostA = Story.Host.ref("env-pass-arrives-a");
+      const hostB = Story.Host.ref("env-pass-arrives-b");
+      const hostC = Story.Host.ref("env-pass-arrives-c");
+
+      return story(
+        setAccount(user, PRO),
+        ...[hostA, hostB, hostC].map((host) => Story.User.link(user, host)),
+        // A is connected. C never connected.
+        setTunnel(hostA, { status: "healthy", connsActiveAt: "2026-12-21T12:00:10.000000Z" }),
+        setAccount(user, { ...BASIC, candidates: [hostB.id] }),
+        // The pass holds the account lock and has read the links when the user's turn-off of
+        // B, the candidate, arrives. The turn-off takes the same lock, so it commits after the
+        // pass turned C off, and before the pass decides the next computer.
+        Story.do("the user turns B off while the pass decides", (state) =>
+          Effect.gen(function* () {
+            const turnedOff = yield* Deferred.make<void>();
+            state.ctx.whileNextTransactionHolds(
+              state
+                .http("DELETE", `/v1/client/environment-links/${hostB.id}/remote-control`, {
+                  headers: bearer(state, user),
+                })
+                .pipe(
+                  Effect.map((res) => expect(res.body).toEqual({ ok: true })),
+                  Effect.andThen(Deferred.succeed(turnedOff, undefined)),
+                ),
+            );
+            const { hostname } = state.getLinkedHost(hostC);
+            const answer = state.ctx.http.hostResponders.get(hostname);
+            if (answer === undefined) throw new Error("C has no responder");
+            state.ctx.http.hostResponders.set(hostname, (recorded, raw) =>
+              Effect.andThen(Deferred.await(turnedOff), answer(recorded, raw)),
+            );
+          }),
+        ),
+        planPass(),
+        expectOn(
+          "A, which is connected, stays: the pass turned off C first and looked again",
+          user,
+          {
+            [hostA.id]: true,
+            [hostB.id]: false,
+            [hostC.id]: false,
+          },
+        ),
+      );
+    },
+  );
 
   it.effect("a preference write on an idle computer does not make it the newest", () => {
     const story = billingOn("plan-pass-preference-write");
@@ -1150,19 +1346,20 @@ describe("Plan pass: a run that is cut off", () => {
           );
         }),
       ),
-      planPassCutOff("the pass runs out of time after it turned A off", () => blocked.current!),
-      expectOn("A is off and C is still on", user, {
-        [hostA.id]: false,
+      // Of A and C, which rank alike, C goes first: the one that ranks last.
+      planPassCutOff("the pass runs out of time after it turned C off", () => blocked.current!),
+      expectOn("C is off and A is still on", user, {
+        [hostA.id]: true,
         [hostB.id]: true,
-        [hostC.id]: true,
+        [hostC.id]: false,
       }),
-      Story.expect("A's teardown was queued before C was decided", (state) =>
-        expect(cleanupJobsFor(state)).toEqual([hostA.id]),
+      Story.expect("C's teardown was queued before A was decided", (state) =>
+        expect(cleanupJobsFor(state)).toEqual([hostC.id]),
       ),
       queueGivesUp,
 
       planPass("the next run"),
-      expectOn("turns C off", user, { [hostA.id]: false, [hostB.id]: true, [hostC.id]: false }),
+      expectOn("turns A off", user, { [hostA.id]: false, [hostB.id]: true, [hostC.id]: false }),
       queueGivesUp,
       Story.expect("both tunnels are left behind", (state) =>
         Effect.map(allocated(state), (ids) => expect(ids).toEqual([hostA.id, hostB.id, hostC.id])),
@@ -1185,6 +1382,74 @@ describe("Plan pass: a run that is cut off", () => {
     );
   });
 
+  it.effect("39 batches of accounts and time for 20: two runs reach every account", () => {
+    const story = billingOn("plan-pass-39-batches");
+    const BATCHES = 39;
+    const accountOf = (batch: number, index: number) =>
+      `user_many_${String(batch).padStart(2, "0")}_${String(index).padStart(3, "0")}`;
+    // The first account of each batch has ended, and its computer still has a tunnel.
+    const ended = Array.from({ length: BATCHES }, (_, batch) => ({
+      userId: accountOf(batch, 0),
+      environmentId: `env-many-${batch}`,
+    }));
+    const released = (state: Story.StoryState) =>
+      Effect.promise(() =>
+        state.ctx.db.select().from(allocation).where(isNotNull(allocation.tunnelReleasedAt)),
+      );
+
+    return story(
+      Story.do("3,900 accounts have a computer; in each batch of 100 one plan has ended", (state) =>
+        Effect.promise(async () => {
+          for (let batch = 0; batch < BATCHES; batch += 1) {
+            await state.ctx.db.insert(link).values(
+              Array.from({ length: 100 }, (_, index) => ({
+                userId: accountOf(batch, index),
+                environmentId: index === 0 ? `env-many-${batch}` : `env-many-${batch}-${index}`,
+                environmentPublicKey: "many",
+                endpointHttpBaseUrl: `https://many-${batch}-${index}.example.test/`,
+                endpointWsBaseUrl: `wss://many-${batch}-${index}.example.test/ws`,
+                endpointProviderKind: index === 0 ? "cloudflare_tunnel" : "manual",
+                managedTunnelsEnabled: index === 0,
+                createdAt: START,
+                updatedAt: START,
+              })),
+            );
+          }
+          await state.ctx.db.insert(allocation).values(
+            ended.map((computer, batch) => ({
+              ...computer,
+              hostname: `many-${batch}-0.example.test`,
+              tunnelId: `tun-many-${batch}`,
+              tunnelName: `tunnel-many-${batch}`,
+              readyAt: START,
+              createdAt: START,
+              updatedAt: START,
+            })),
+          );
+          for (const computer of ended) {
+            service(state).setAccount(computer.userId, expiredAt(START));
+          }
+        }),
+      ),
+      // A batch costs two answers: its plans, and one account's own question. 150 seconds
+      // are time for 20 batches.
+      Story.do("each answer of the billing service takes 3.7 seconds", (state) =>
+        service(state).setAnswerTime("3700 millis"),
+      ),
+      planPass("a run, until its time is over"),
+      Story.expect("the first 20 batches are done, and the pass keeps its place", (state) =>
+        Effect.gen(function* () {
+          expect(yield* released(state)).toHaveLength(20);
+          expect(yield* cursorRows(state)).toEqual([accountOf(19, 99)]);
+        }),
+      ),
+      planPass("the next run"),
+      Story.expect("goes on with batch 21 and reaches the last account", (state) =>
+        Effect.map(released(state), (rows) => expect(rows).toHaveLength(BATCHES)),
+      ),
+    );
+  });
+
   it.effect("the account scan goes on behind the account it stopped at", () => {
     const story = billingOn("plan-pass-scan-continues");
     const first = Story.User.ref("user_scan_1");
@@ -1192,11 +1457,6 @@ describe("Plan pass: a run that is cut off", () => {
     const second = Story.User.ref("user_scan_2");
     const hostB = Story.Host.ref("env-scan-2-b");
     const blocked: { current: Deferred.Deferred<void> | null } = { current: null };
-    const cursor = (state: Story.StoryState) =>
-      Effect.map(
-        Effect.promise(() => state.ctx.db.select().from(RelaySchema.relayBottegaBillingPassCursor)),
-        (rows) => rows.map((row) => row.userId),
-      );
     // Cloudflare never answers the delete of A's tunnel.
     const cutOffAtA = (label: string): ReadonlyArray<Story.StoryStep> => [
       Story.do("Cloudflare does not answer the delete of A's tunnel", (state) =>
@@ -1223,7 +1483,7 @@ describe("Plan pass: a run that is cut off", () => {
       Story.expect("the second account was not reached, and the pass keeps its place", (state) =>
         Effect.gen(function* () {
           expect(tunnelLives(state, hostB)).toBe(true);
-          expect(yield* cursor(state)).toEqual([first.userId]);
+          expect(yield* cursorRows(state)).toEqual([first.userId]);
         }),
       ),
 
@@ -1238,7 +1498,7 @@ describe("Plan pass: a run that is cut off", () => {
       Story.expect("reaches the end and keeps no place", (state) =>
         Effect.gen(function* () {
           expect(tunnelLives(state, hostA)).toBe(false);
-          expect(yield* cursor(state)).toEqual([]);
+          expect(yield* cursorRows(state)).toEqual([]);
         }),
       ),
     );

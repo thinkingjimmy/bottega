@@ -1,13 +1,15 @@
 /**
  * [INPUT]: The requests the relay's billing client sends through the story's fake HttpClient, and the story's clock.
- * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the relay-facing requests the relay uses as the service's contract says, records each request, and lets a story set an account's answer, take the service or one kind of request down, refuse one account, or act between an answer and its arrival; and the test address, secrets and relay configuration for billing on.
+ * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the relay-facing requests the relay uses as the service's contract says, records each request, and lets a story set an account's answer, take the service or one kind of request down, refuse one account, let every answer take time, or act between an answer and its arrival; and the test address, secrets and relay configuration for billing on.
  * [POS]: Story testkit. The one external boundary of Bottega Connect billing. Boundaries.ts routes the billing host here.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
+import * as TestClock from "effect/testing/TestClock";
 
 import type { BillingConfiguration } from "../../src/bottega/billing/config.ts";
 
@@ -74,6 +76,7 @@ export const makeFakeBillingService = () => {
   let down = false;
   const downPaths = new Set<string>();
   const afterNext = new Map<string, Effect.Effect<void>>();
+  let answerTime: Duration.Input | null = null;
 
   const bumpVersion = (userId: string) => versions.set(userId, (versions.get(userId) ?? 0) + 1);
 
@@ -176,9 +179,14 @@ export const makeFakeBillingService = () => {
       const response = answer(recorded);
       const path = new URL(recorded.url).pathname;
       const between = afterNext.get(path);
-      if (between === undefined) return Effect.succeed(response);
       afterNext.delete(path);
-      return Effect.as(between, response);
+      return Effect.as(
+        Effect.andThen(
+          answerTime === null ? Effect.void : TestClock.adjust(answerTime),
+          between ?? Effect.void,
+        ),
+        response,
+      );
     });
 
   return {
@@ -215,6 +223,10 @@ export const makeFakeBillingService = () => {
       status: { readonly state: string; readonly outcome?: string },
     ) => {
       purchases.set(`${userId}:${purchaseId}`, status);
+    },
+    /** Every answer takes this much of the story's clock, which moves on while the relay waits. */
+    setAnswerTime: (time: Duration.Input | null) => {
+      answerTime = time;
     },
     setDown: (value: boolean) => {
       down = value;
