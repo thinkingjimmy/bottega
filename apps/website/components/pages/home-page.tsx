@@ -33,27 +33,31 @@ export function HomePageView({ locale }: { locale: Locale }) {
     <>
       <PageStructuredData locale={locale} logicalPath="/" catalog={catalog} />
       <SiteHeader locale={locale} catalog={catalog} features={features} />
-      <section className="site-hero" id="top" aria-labelledby="hero-title">
-        <HeroSky />
-        <div className="hero-intro">
-          <h1 id="hero-title">
-            <span className="hero-title-line">{hero.title[0]}</span>{" "}
-            <span className="hero-title-line">{hero.title[1]}</span>
-          </h1>
-          <p>{hero.description}</p>
-          <DownloadButton copy={catalog.download} variant="hero" />
+      <main>
+        <section className="site-hero" id="top" aria-labelledby="hero-title">
+          <HeroSky />
+          <div className="hero-intro">
+            <h1 id="hero-title">
+              <span className="hero-title-line">{hero.title[0]}</span>{" "}
+              <span className="hero-title-line">{hero.title[1]}</span>
+            </h1>
+            <p>{hero.description}</p>
+            <DownloadButton copy={catalog.download} variant="hero" />
+          </div>
+          <Hero demo={demo} copy={hero} />
+        </section>
+        <div className="content">
+          <WorkflowSection demo={demo} catalog={catalog} locale={locale} />
+          <AgentsSection demo={demo} catalog={catalog} locale={locale} />
+          <TrustSection catalog={catalog} />
+          {!BOTTEGA_HIDDEN_FEATURES.has("home-apps") && (
+            <LazyAppsSection demo={demo} catalog={catalog} locale={locale} />
+          )}
+          <FaqSection catalog={catalog} />
+          <DownloadSection catalog={catalog} />
         </div>
-        <Hero demo={demo} copy={hero} />
-      </section>
+      </main>
       <div className="content">
-        <WorkflowSection demo={demo} catalog={catalog} locale={locale} />
-        <AgentsSection demo={demo} catalog={catalog} locale={locale} />
-        <TrustSection catalog={catalog} />
-        {!BOTTEGA_HIDDEN_FEATURES.has("home-apps") && (
-          <LazyAppsSection demo={demo} catalog={catalog} locale={locale} />
-        )}
-        <FaqSection catalog={catalog} />
-        <DownloadSection catalog={catalog} />
         <SiteFooter locale={locale} logicalPath="/" catalog={catalog} />
       </div>
     </>

@@ -97,6 +97,7 @@ export function ReviewUiFeatureArticle({
                   body={story.body}
                   locale={locale}
                   readMore={catalog.common.readMore}
+                  headingLevel="h2"
                   figure={
                     <FigureCard position={spec.wallPos} flow>
                       <ReviewUiWindow mode={spec.mode} theme={theme} demo={demo} locale={locale} />

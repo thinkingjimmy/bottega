@@ -1,25 +1,30 @@
 /**
- * [INPUT]: Uses node:test/assert and the Cloudflare Worker fetch handler in ./worker.ts.
- * [OUTPUT]: Verifies canonical host/trailing-slash redirects, 301 redirects from legacy /features/agents/ routes across all locales, and route-specific HTML cache-control headers.
+ * [INPUT]: Uses node:test/assert, the Cloudflare Worker fetch handler in ./worker.ts, and HTML-to-Markdown negotiation helpers in ./lib/seo/html-to-markdown.ts.
+ * [OUTPUT]: Verifies canonical redirects, legacy route redirects, HTML cache-control headers, Accept: text/markdown negotiation, Vary: Accept headers, agent-friendly 404s, and /auth/ isolation.
  * [POS]: Unit test suite for the website Cloudflare Worker edge routing and caching rules.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { htmlToMarkdown, prefersMarkdown } from "./lib/seo/html-to-markdown.ts";
 import worker from "./worker.ts";
 
 function createAssetsStub(
   responseInit = { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+  body = "ok",
 ) {
   const seen = [];
+  const seenHeaders = [];
   return {
     seen,
+    seenHeaders,
     env: {
       ASSETS: {
         async fetch(request) {
           seen.push(request.url);
-          return new Response("ok", responseInit);
+          seenHeaders.push(new Headers(request.headers));
+          return new Response(body, responseInit);
         },
       },
     },
@@ -165,4 +170,198 @@ test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ sta
   );
   assert.equal(missing.status, 404);
   assert.equal(missing.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  assert.equal(missing.headers.get("vary"), "Accept");
+});
+
+test("prefersMarkdown honors Accept quality weights and ignores standard browser headers", () => {
+  assert.equal(prefersMarkdown(null), false);
+  assert.equal(prefersMarkdown(""), false);
+  assert.equal(
+    prefersMarkdown("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
+    false,
+  );
+  assert.equal(prefersMarkdown("*/*"), false);
+  assert.equal(prefersMarkdown("text/markdown;q=0"), false);
+  assert.equal(prefersMarkdown("text/html, text/markdown;q=0.5"), false);
+  assert.equal(prefersMarkdown("text/markdown;q=0.1, text/*;q=1"), false);
+  assert.equal(prefersMarkdown("text/markdown;q=0.5, */*;q=0.8"), false);
+  assert.equal(prefersMarkdown("text/markdown, */*;q=0.8"), true);
+  assert.equal(prefersMarkdown("text/markdown"), true);
+  assert.equal(prefersMarkdown("text/markdown; charset=utf-8"), true);
+  assert.equal(prefersMarkdown("text/markdown, text/html;q=0.9"), true);
+  assert.equal(prefersMarkdown("text/markdown, text/html"), true);
+});
+
+test("Accept: text/markdown negotiates Markdown for public HTML and 404s while keeping /auth/ isolated", async () => {
+  const sampleHtml = `<!doctype html>
+    <html lang="en">
+      <head>
+        <title>Bottega — Local Workspace for AI Agents</title>
+        <meta name="description" content="Run Claude Code, Codex, OpenCode, and Kimi Code in one local workspace." />
+        <link rel="canonical" href="https://www.getbottega.app/" />
+      </head>
+      <body>
+        <header><nav><a href="/pricing/">Pricing</a></nav></header>
+        <main>
+          <header>
+            <h1>Work with AI Agents in one local workspace</h1>
+            <p>Keep code, docs, and data on your machine.</p>
+          </header>
+          <section>
+            <div aria-hidden="true"><div>Decorative mock UI</div></div>
+            <div data-markdown-ignore="true"><div>Simulated demo rows</div></div>
+            <h2>Why Bottega</h2>
+            <ul><li>Zero telemetry</li><li><a href="/pricing/">Transparent pricing</a></li></ul>
+            <table><tr><th>Plan</th><th>Price</th></tr><tr><td><a href="/pricing/">Free</a></td><td>$0</td></tr></table>
+          </section>
+        </main>
+        <footer><p>Footer chrome</p></footer>
+        <script>window.__ignored = "secret <tag>";</script>
+      </body>
+    </html>`;
+
+  // HTML request keeps HTML + Vary: Accept and preserves existing Vary tokens
+  const htmlStub = createAssetsStub(
+    {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "public, max-age=0, must-revalidate",
+        vary: "Accept-Encoding",
+        etag: '"abc"',
+      },
+    },
+    sampleHtml,
+  );
+  const htmlRes = await worker.fetch(
+    new Request("https://www.getbottega.app/", { headers: { accept: "text/html" } }),
+    htmlStub.env,
+  );
+  assert.equal(htmlRes.status, 200);
+  assert.equal(htmlRes.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(htmlRes.headers.get("vary"), "Accept-Encoding, Accept");
+  assert.equal(htmlRes.headers.get("etag"), '"abc"');
+  assert.ok((await htmlRes.text()).includes("<main>"));
+
+  // Markdown GET returns converted Markdown, Vary: Accept, no stale ETag, strips conditional headers
+  const mdStub = createAssetsStub(
+    {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "public, max-age=0, must-revalidate",
+        etag: '"abc"',
+      },
+    },
+    sampleHtml,
+  );
+  const mdRes = await worker.fetch(
+    new Request("https://www.getbottega.app/", {
+      headers: { accept: "text/markdown", "if-none-match": '"abc"' },
+    }),
+    mdStub.env,
+  );
+  assert.equal(mdRes.status, 200);
+  assert.equal(mdRes.headers.get("content-type"), "text/markdown; charset=utf-8");
+  assert.equal(mdRes.headers.get("vary"), "Accept");
+  assert.equal(mdRes.headers.get("etag"), null);
+  assert.equal(mdStub.seenHeaders[0].has("if-none-match"), false);
+  const mdBody = await mdRes.text();
+  assert.ok(mdBody.includes("# Work with AI Agents in one local workspace"));
+  assert.ok(mdBody.includes("## Why Bottega"));
+  assert.ok(mdBody.includes("[Transparent pricing](https://www.getbottega.app/pricing/)"));
+  assert.ok(mdBody.includes("| [Free](https://www.getbottega.app/pricing/) | $0 |"));
+  assert.ok(mdBody.includes("https://www.getbottega.app/llms.txt"));
+  assert.ok(!mdBody.includes("Decorative mock UI"));
+  assert.ok(!mdBody.includes("Simulated demo rows"));
+  assert.ok(!mdBody.includes("Footer chrome"));
+  assert.ok(!mdBody.includes("__ignored"));
+
+  // Markdown HEAD returns headers without body
+  const headStub = createAssetsStub(
+    { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+    sampleHtml,
+  );
+  const headRes = await worker.fetch(
+    new Request("https://www.getbottega.app/", {
+      method: "HEAD",
+      headers: { accept: "text/markdown" },
+    }),
+    headStub.env,
+  );
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers.get("content-type"), "text/markdown; charset=utf-8");
+  assert.equal(headRes.headers.get("vary"), "Accept");
+  assert.equal(await headRes.text(), "");
+
+  // Markdown 404 keeps HTTP 404 and returns helpful Markdown body with /llms.txt & /sitemap.xml
+  const notFoundStub = createAssetsStub(
+    { status: 404, headers: { "content-type": "text/html; charset=utf-8" } },
+    "<html><body><h1>404</h1></body></html>",
+  );
+  const notFoundRes = await worker.fetch(
+    new Request("https://www.getbottega.app/missing-route/", {
+      headers: { accept: "text/markdown" },
+    }),
+    notFoundStub.env,
+  );
+  assert.equal(notFoundRes.status, 404);
+  assert.equal(notFoundRes.headers.get("content-type"), "text/markdown; charset=utf-8");
+  assert.equal(notFoundRes.headers.get("vary"), "Accept");
+  const notFoundBody = await notFoundRes.text();
+  assert.ok(notFoundBody.length >= 20);
+  assert.ok(notFoundBody.includes("https://www.getbottega.app/llms.txt"));
+  assert.ok(notFoundBody.includes("https://www.getbottega.app/sitemap.xml"));
+
+  // /auth/ callbacks must never negotiate Markdown or drop private, no-store
+  const authStub = createAssetsStub(
+    {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "public, max-age=0, must-revalidate",
+      },
+    },
+    "<html><body><main><h1>Signed in</h1></main></body></html>",
+  );
+  const authRes = await worker.fetch(
+    new Request("https://www.getbottega.app/auth/desktop/?code=secret", {
+      headers: { accept: "text/markdown" },
+    }),
+    authStub.env,
+  );
+  assert.equal(authRes.status, 200);
+  assert.equal(authRes.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(authRes.headers.get("cache-control"), "private, no-store");
+  assert.equal(authRes.headers.get("vary"), null);
+
+  for (const status of [404, 304]) {
+    const authEdgeStub = createAssetsStub(
+      {
+        status,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "public, max-age=0, must-revalidate",
+        },
+      },
+      status === 304 ? null : "<html><body>Not found</body></html>",
+    );
+    const authEdgeRes = await worker.fetch(
+      new Request("https://www.getbottega.app/auth/desktop/missing/", {
+        headers: { accept: "text/markdown" },
+      }),
+      authEdgeStub.env,
+    );
+    assert.equal(authEdgeRes.status, status);
+    assert.equal(authEdgeRes.headers.get("cache-control"), "private, no-store");
+    assert.equal(authEdgeRes.headers.get("vary"), null);
+  }
+
+  // Direct converter fallback when <main> is absent
+  const fallbackMd = htmlToMarkdown(
+    "<html><head><title>Plain</title></head><body><p>Hello &amp; welcome</p></body></html>",
+    "https://www.getbottega.app/plain/",
+  );
+  assert.ok(fallbackMd.includes("# Plain"));
+  assert.ok(fallbackMd.includes("Hello & welcome"));
 });

@@ -64,7 +64,6 @@ export const es = {
       privacy: "Privacidad",
       terms: "Términos",
       thanks: "Agradecimientos",
-      docs: "Documentación",
       github: "GitHub",
       issues: "Issues",
       download: "Descargar",
@@ -545,7 +544,7 @@ export const es = {
     },
   },
   blog: {
-    metaTitle: "Blog",
+    metaTitle: "Blog de Bottega — IA local y flujos multi-agente",
     metaDescription:
       "Historias, notas de arquitectura y guías de flujo de trabajo del equipo detrás de Bottega.",
     eyebrow: "Blog",
@@ -553,20 +552,34 @@ export const es = {
     introduction:
       "Por qué construimos Bottega así: decisiones de producto, arquitectura local y flujos multi-Agente.",
     readPost: "Leer artículo",
-    backToBlog: "Volver al blog",
     leadSectionLabel: "Artículo destacado",
     morePostsLabel: "Más artículos",
     outlineLabel: "En este artículo",
+    updatedLabel: "Actualizado el {date}",
+    authorCard: {
+      eyebrow: "Escrito por",
+      role: "Creador de Bottega",
+      bio: "Construye un espacio de trabajo IA local con núcleo abierto y cero telemetría de producto.",
+      githubLabel: "GitHub",
+      xLabel: "@thinkingjimmy",
+    },
+    related: {
+      heading: "Seguir leyendo",
+      allPosts: "Todos los artículos",
+    },
     pagination: {
       label: "Paginación del blog",
       previous: "Anterior",
       next: "Siguiente",
       pageIndicator: "Página {page} de {total}",
       pageLabel: "Página {page}",
+      pageTitle: "Blog de Bottega — Página {page}",
+      pageDescription:
+        "Página {page} de {total} del blog de Bottega: historias, notas de arquitectura y guías de flujo del equipo.",
     },
   },
   changelog: {
-    metaTitle: "Novedades",
+    metaTitle: "Novedades de Bottega — Versiones e hitos",
     metaDescription:
       "Hitos de producto de Bottega: cuándo alcanzó cada función su primera forma coherente.",
     eyebrow: "Novedades",
@@ -646,7 +659,7 @@ export const es = {
   terms: {
     metaTitle: "Términos del servicio",
     metaDescription:
-      "Reglas de uso, licencias de software, facturación, política sin reembolsos, responsabilidad por incumplimiento y descargos de responsabilidad de Bottega y Bottega Connect.",
+      "Reglas de uso, licencias, facturación, política sin reembolsos y responsabilidades de Bottega y Bottega Connect.",
     eyebrow: "Términos del servicio",
     title: "Reglas claras para usar Bottega.",
     introduction:
@@ -791,17 +804,17 @@ export const es = {
     sidebarNavigation: "Documentación de funciones",
     breadcrumb: "Funciones",
     "why-all-in-one": {
-      metaTitle: "All-in-one — Espacio de trabajo IA de la spec al lanzamiento",
+      metaTitle: "All-in-one — Espacio IA de la spec al lanzamiento",
       metaDescription:
-        "Conecta los Agentes que ya pagas, cambia de modelo en el mismo hilo y reúne especificaciones, diseño UI, vistas previas, /review-ui, datos en Base y control móvil en una sola app.",
+        "Conecta tus Agentes actuales, cambia de modelo en el hilo y reúne specs, diseño UI, /review-ui, Base local y control móvil en una sola app.",
       label: "All-in-one",
       menuCopy: "Relevo multimodelo, flujo completo y control móvil",
       deck: "Conecta los Agentes a los que ya estás suscrito y reúne especificaciones, diseño UI, vistas previas en vivo, validación previa al lanzamiento y control móvil en una sola app. Tu contexto queda en un solo lugar y dejas de saltar entre herramientas.",
     },
     "remote-control": {
-      metaTitle: "Control remoto — Dirige y aprueba Agentes locales desde el móvil u otro equipo",
+      metaTitle: "Control remoto — Dirige Agentes locales desde el móvil",
       metaDescription:
-        "Inicia sesión con la misma cuenta de Bottega para conectar equipo y móvil: aprueba comandos, consulta Canvas y el simulador sincronizados, y mantén tus archivos en local.",
+        "Inicia sesión con tu cuenta de Bottega para conectar equipo y móvil: aprueba comandos, consulta Canvas sincronizado y mantén archivos en local.",
       label: "Control remoto",
       menuCopy: "Aprueba comandos y usa Canvas y Device desde el móvil",
       title:

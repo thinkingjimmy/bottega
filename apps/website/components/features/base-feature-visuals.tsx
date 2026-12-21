@@ -62,7 +62,7 @@ function Figure({
 }) {
   return (
     <figure className="bfd-figure">
-      <div className={surface} role="img" aria-label={label} inert>
+      <div className={surface} role="img" aria-label={label} inert data-markdown-ignore="true">
         {children}
       </div>
       {aside}

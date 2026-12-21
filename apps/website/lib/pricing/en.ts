@@ -8,7 +8,7 @@
 import type { PricingCatalog } from "./types";
 
 export const pricingEn: PricingCatalog = {
-  metaTitle: "Pricing",
+  metaTitle: "Bottega Pricing — Free Local App & Connect Plans",
   metaDescription:
     "Use Bottega locally for free with all Agents, Apps, Base, and editors. Pay annually for Bottega Connect only when connecting other devices to your computers.",
   hero: {

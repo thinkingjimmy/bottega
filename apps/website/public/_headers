@@ -24,6 +24,9 @@
 /blog/*.jpg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/blog/*.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /features/*.jpg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

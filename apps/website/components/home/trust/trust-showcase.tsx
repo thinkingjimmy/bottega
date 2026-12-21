@@ -190,6 +190,7 @@ export function TrustShowcase({ copy }: { copy: TrustShowcaseCopy }) {
 
       <div
         className="wf-stage trust-stage"
+        data-markdown-ignore="true"
         id={stageId}
         role="region"
         aria-label={currentMeta.title}

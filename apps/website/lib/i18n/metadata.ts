@@ -56,8 +56,13 @@ export function resolvePageMetadata({
   image,
 }: PageMetadataInput) {
   const socialImage = image ?? { ...SOCIAL_IMAGE, alt: catalog.meta.socialImageAlt };
+  const resolvedTitle = !title
+    ? catalog.meta.siteTitle
+    : /bottega/i.test(title)
+      ? title
+      : `${title} · Bottega`;
   return {
-    title: title ? `${title} · Bottega` : catalog.meta.siteTitle,
+    title: resolvedTitle,
     description: description ?? catalog.meta.siteDescription,
     canonical: absoluteUrl(localizedPath(locale, logicalPath)),
     image: { ...socialImage, url: absoluteUrl(socialImage.url) },

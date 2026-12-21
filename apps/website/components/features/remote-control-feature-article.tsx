@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses RemoteControlFeatureRecord, localized SiteCatalog and DemoData, DownloadButton, RemoteBridgePanel, WorkflowStepWindow, RelayFlowPanel, StageScaler, usePlayWhenSeen, useReducedMotion, next/image, next/link, and shared icons.
- * [OUTPUT]: Exports RemoteControlFeatureArticle rendering the /features/remote-control/ landing page with four homepage-matched visual rows and a /pricing/-style open editorial FAQ.
+ * [OUTPUT]: Exports RemoteControlFeatureArticle with four numbered rows using the All-in-one layout and a filterable FAQ.
  * [POS]: Dedicated Remote Control feature landing page inside FeaturePageView across all five website locales.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,6 +31,16 @@ const DEVICE_TITLE = "iPhone 18 Pro";
 
 type RemoteFaqGroupId = SiteCatalog["features"]["remote-control"]["faq"]["groups"][number]["id"];
 type RemoteFaqFilterId = "all" | RemoteFaqGroupId;
+
+function RemoteRowCopy({ index, row }: { index: string; row: { title: string; body: string } }) {
+  return (
+    <div className="aio-copy">
+      <p className="mono aio-index">{index}</p>
+      <h2>{row.title}</h2>
+      <p>{row.body}</p>
+    </div>
+  );
+}
 
 function SyncConduit() {
   return (
@@ -203,12 +213,10 @@ export function RemoteControlFeatureArticle({
       <div className="aio-rows">
         {/* Row 1: Reuses homepage RemoteBridgePanel directly */}
         <section className="aio-row" id="remote-bridge">
-          <div className="aio-copy rc-copy">
-            <h2>{copy.rows.bridge.title}</h2>
-            <p>{copy.rows.bridge.body}</p>
-          </div>
+          <RemoteRowCopy index="01" row={copy.rows.bridge} />
           <div
             className="wf-stage"
+            data-markdown-ignore="true"
             ref={remoteFrame}
             role="region"
             aria-label={copy.rows.bridge.title}
@@ -228,10 +236,7 @@ export function RemoteControlFeatureArticle({
 
         {/* Row 2: PC CanvasPanel (homepage WorkflowWindow) synced with Mobile-Adapted Canvas */}
         <section className="aio-row" id="remote-canvas">
-          <div className="aio-copy rc-copy">
-            <h2>{copy.rows.canvas.title}</h2>
-            <p>{copy.rows.canvas.body}</p>
-          </div>
+          <RemoteRowCopy index="02" row={copy.rows.canvas} />
           <div className="wf-stage" role="region" aria-label={copy.rows.canvas.title}>
             <StageScaler naturalHeight={SYNC_STAGE_NATURAL_HEIGHT} boxClassName="ra-canvas-box">
               <div className="rc-sync-stage" aria-hidden="true">
@@ -252,10 +257,7 @@ export function RemoteControlFeatureArticle({
 
         {/* Row 3: PC DevicePanel (homepage WorkflowWindow) synced with Mobile-Adapted Device */}
         <section className="aio-row" id="remote-device">
-          <div className="aio-copy rc-copy">
-            <h2>{copy.rows.device.title}</h2>
-            <p>{copy.rows.device.body}</p>
-          </div>
+          <RemoteRowCopy index="03" row={copy.rows.device} />
           <div className="wf-stage" role="region" aria-label={copy.rows.device.title}>
             <StageScaler naturalHeight={SYNC_STAGE_NATURAL_HEIGHT} boxClassName="ra-canvas-box">
               <div className="rc-sync-stage" aria-hidden="true">
@@ -275,10 +277,7 @@ export function RemoteControlFeatureArticle({
 
         {/* Row 4: Reuses homepage TrustShowcase RelayFlowPanel directly */}
         <section className="aio-row" id="remote-relay">
-          <div className="aio-copy rc-copy">
-            <h2>{copy.rows.relay.title}</h2>
-            <p>{copy.rows.relay.body}</p>
-          </div>
+          <RemoteRowCopy index="04" row={copy.rows.relay} />
           <div className="wf-stage trust-stage" role="region" aria-label={copy.rows.relay.title}>
             <div className="trust-panel" data-active aria-hidden="true">
               <RelayFlowPanel copy={relayCopy} />

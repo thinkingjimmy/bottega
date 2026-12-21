@@ -8,9 +8,9 @@
 import type { PricingCatalog } from "./types";
 
 export const pricingEs: PricingCatalog = {
-  metaTitle: "Precios",
+  metaTitle: "Precios de Bottega — App local gratis y Connect",
   metaDescription:
-    "Usa Bottega gratis en tu ordenador con todos los Agentes, Apps, Base y editores. Paga al año por Bottega Connect solo cuando conectes otros dispositivos a tus ordenadores.",
+    "Usa Bottega gratis en local con Agentes, Apps, Base y editores. Paga Bottega Connect al año solo para conectar otros dispositivos a tus ordenadores.",
   hero: {
     title: "Gratis en tu ordenador. Planes anuales para conectar dispositivos.",
     description:
