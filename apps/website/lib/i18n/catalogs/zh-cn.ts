@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Simplified Chinese website catalog
+ * [OUTPUT]: Exports the complete Simplified Chinese website catalog, including Design Notes
  * [POS]: Simplified Chinese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,40 @@ export const zhCN = {
     light: "浅色",
     dark: "深色",
   },
-  nav: { features: "功能", pricing: "定价", blog: "博客", changelog: "更新日志" },
+  nav: {
+    menu: "网站导航",
+    features: "功能",
+    pricing: "定价",
+    designNotes: "设计手记",
+    blog: "博客",
+    changelog: "更新日志",
+  },
+  designNotes: {
+    metaDescription:
+      "对照 Bottega 和 T3 Code 的桌面模型选择面板，看看我为什么把模型、推理强度和响应速度排成一列。",
+    introduction: "Bottega 源自 T3 Code。这里记录我做过的设计取舍。",
+    modelPicker: {
+      title: "模型选择面板",
+      rationale:
+        "在 T3 Code 里，我选完模型得往右看，调完推理强度又要折回左下角选速度。我把这几步排成一列，让视线一路往下走。",
+      motion:
+        "我还给推理滑杆加了点动效。拖动滑块，颜色跟着推理强度变。选「快速」，滑杆里亮起几道流光。切到「极速」，连光都跑得更快了。",
+      description:
+        "白线标出视线路径。在 T3 Code 里，视线从左向右，再折回左下方。在 Bottega 里，视线从上往下，依次经过服务商、模型、推理强度和速度。",
+    },
+    controls: {
+      play: "播放模型选择演示",
+      pause: "暂停模型选择演示",
+      resume: "继续播放模型选择演示",
+      replay: "重播",
+    },
+    teaser: {
+      topic: "桌面端 · 模型选择",
+      title: "为什么把三列收成一列？",
+      description: "对照两款产品的真实界面，看我怎样重新安排模型列表、推理强度和响应速度。",
+      link: "看设计手记",
+    },
+  },
   download: {
     short: "下载",
     viewRelease: "查看发布版本",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site tokens, hairline borders, and shared .feature-layout / .faq-list classes.
- * [OUTPUT]: Styles the Compare hub cards, overview table, comparison verdict split, feature matrix, numbered differences, and CTA bands.
+ * [OUTPUT]: Styles the comparison cards, design note link, overview table, verdict split, matrix, differences, and CTA bands.
  * [POS]: Presentation layer for /compare/ and /compare/[slug]/ pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -103,6 +103,94 @@
   font-weight: 500;
   line-height: 1.18;
   letter-spacing: -0.025em;
+}
+
+.compare-design-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 32px;
+  margin-top: 32px;
+  padding: 22px clamp(18px, 2.3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.compare-design-note:hover {
+  border-color: var(--line-2);
+}
+
+.compare-design-note p {
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+
+.compare-design-note .compare-design-topic {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.compare-design-topic .mono {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.compare-design-topic .mono::after {
+  width: 24px;
+  height: 1px;
+  background: var(--line-2);
+  content: "";
+}
+
+.compare-design-note h2 {
+  margin-block: 8px;
+  font-size: clamp(20px, 1.85vw, 25px);
+  line-height: 1.36;
+  letter-spacing: -0.026em;
+}
+
+.compare-design-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.compare-design-preview {
+  flex: none;
+  width: min(40%, 356px);
+  aspect-ratio: 720 / 230;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: url("/design-notes/picker-controls-light.webp") center / 100% 100% no-repeat;
+}
+
+[data-theme="dark"] .compare-design-preview {
+  background-image: url("/design-notes/picker-controls-dark.webp");
+}
+
+@media (max-width: 720px) {
+  .compare-design-note {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .compare-design-preview {
+    width: min(100%, 356px);
+  }
 }
 
 /* ── Compare detail article ──────────────────────────────────── */
