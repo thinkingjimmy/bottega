@@ -1,12 +1,12 @@
 /**
- * [INPUT]: The remote control state, its busy and denial states, the row's subject, and the on/off handlers.
- * [OUTPUT]: The Remote control switch row for this computer (no confirmation) and for another computer (with its turn-off confirmation), shared by the host card, peer cards, and the no-devices view.
+ * [INPUT]: The remote control state, its busy and denial states, the row's subject, the on/off handlers, and the guide's optional title and on-description.
+ * [OUTPUT]: The Remote control switch row for this computer (no confirmation) and for another computer (with its turn-off confirmation), shared by the host card, peer cards, and the first step of the guide.
  * [POS]: Bottega Connect remote control switch row.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { T, useGT } from "gt-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
@@ -21,10 +21,12 @@ export function ConnectRemoteControlRow({
   onTurnOn,
   onTurnOff,
   hostControllerOnly = false,
-  variant = "standalone",
+  variant = "panel",
   subject = "this-computer",
   peerName,
   pending = null,
+  title,
+  onDescription,
 }: {
   readonly state: "on" | "off";
   readonly busy: boolean;
@@ -32,14 +34,18 @@ export function ConnectRemoteControlRow({
   readonly onTurnOn?: (() => void) | undefined;
   readonly onTurnOff: () => Promise<RemoteControlTurnOffResult>;
   readonly hostControllerOnly?: boolean;
-  /** "panel" reads as one list with the delegation rows below it; "standalone" is the loose card row. */
-  readonly variant?: "panel" | "standalone";
+  /** "panel" reads as one list with the delegation rows below it; "step" is the guide's first step, which brings its own padding. */
+  readonly variant?: "panel" | "step";
   /** This computer turns off without a confirmation; another computer confirms first and cannot be turned back on from here. */
   readonly subject?: "this-computer" | "other-computer";
   /** Another computer's name, for its turn-off confirmation title. */
   readonly peerName?: string | undefined;
   /** The operation the user asked for, kept by the account so a remount cannot rename it. */
   readonly pending?: "on" | "off" | null | undefined;
+  /** Replaces the "Remote control" title; the switch keeps that name. */
+  readonly title?: ReactNode;
+  /** Replaces this computer's description while remote control is on and nothing is pending. */
+  readonly onDescription?: ReactNode;
 }) {
   const gt = useGT();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -67,7 +73,7 @@ export function ConnectRemoteControlRow({
       <T>To use it again, turn remote control on at that computer.</T>
     )
   ) : state === "on" ? (
-    <T>Your phone, tablet, and other computers can use this computer.</T>
+    (onDescription ?? <T>Your phone, tablet, and other computers can use this computer.</T>)
   ) : (
     <T>When on, your phone, tablet, and other computers can use this computer.</T>
   );
@@ -105,8 +111,8 @@ export function ConnectRemoteControlRow({
       <div
         id="remote-control"
         className={cn(
-          "flex items-center justify-between gap-4 px-4 pb-4",
-          variant === "panel" ? "pt-3" : "pt-0.5",
+          "flex items-center justify-between gap-4",
+          variant === "panel" && "px-4 pt-3 pb-4",
         )}
       >
         <div className="min-w-0 flex-1">
@@ -116,7 +122,7 @@ export function ConnectRemoteControlRow({
               variant === "panel" ? "text-xs" : "text-sm",
             )}
           >
-            <T>Remote control</T>
+            {title ?? <T>Remote control</T>}
           </p>
           <p
             className={cn(

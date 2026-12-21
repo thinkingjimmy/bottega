@@ -1443,6 +1443,7 @@
   "0f1a9d9ead44bb4a": "Konto bestätigt",
   "0f1b6a056664b5d9": "Pfad kann nicht geöffnet werden",
   "0f1b9c191a09242e": "Zehn Sekunden aufnehmen und abspielen. Der Ton bleibt auf diesem Gerät.",
+  "0f200b2115333bf7": "Öffnen",
   "0f2d3267c005ee86": "begründen",
   "0f2f621b14cb9594": "Ausgeklappt",
   "0f31682a17c49180": [["used"], " % genutzt"],
@@ -1764,6 +1765,7 @@
       }
     ]
   ],
+  "136254dfa4a62822": "Verstanden",
   "136571175c7b2f33": "Ein Fenster aus einer beliebigen App zur Aufnahme wählen.",
   "13718a03e3144142": "Jede zu mergende Ebene muss offen und bereit für Review sein.",
   "1374044e6d7d4c5a": "Du bist noch mit keinem Server verbunden.",
@@ -2319,6 +2321,7 @@
   "1877c45dea85b5ca": "Über dein Konto. Bestätige nur, wenn dort derselbe Code angezeigt wird.",
   "1878ef25fdc8e3b5": "Änderungen angefordert, vor den neuesten Commits",
   "1879b8ed43369156": "Nutzungslimit erreicht.",
+  "187b9a155e11535d": "Scannen Sie den Code mit der Kamera Ihres Telefons, um die Bottega-App zu erhalten.",
   "187e78d55e31df98": "Schreiben ins Terminal fehlgeschlagen",
   "187fc7727daac71e": "Ziel zum Klonen auswählen",
   "1889dba20d4bd661": "Wird geprüft",
@@ -3402,6 +3405,7 @@
   "23c21fc94bcafcba": "Close device tab?",
   "23c96ff466d411db": "Ein Klick auf einen Pull-Request-Link öffnet ihn in Bottega. Schalte das aus, um Pull-Request-Links wie andere Links bei deinem Git-Host zu öffnen.",
   "23cc5aaa9124554a": "Befehl",
+  "23d4a5bec11ba753": "Nach der Anmeldung wird die Verbindung von selbst hergestellt.",
   "23d9cb78e50a71b5": "Agentensitzung konnte nicht getrennt werden",
   "23deac1c3ab0c1ab": ["Verbindungsrouten konnten nicht festgelegt werden: ", ["cause"]],
   "23e49546650db09c": "Das Deaktivieren der Fernsteuerung hat zu lange gedauert.",
@@ -5623,6 +5627,7 @@
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "39aebd2218bc4d01": ["Dunkle Variante verwenden, aktuell ", ["label"]],
   "39b198b273068df8": "Wird verknüpft…",
+  "39b6ac5bac891ada": "Dieser Computer ist bereit",
   "39b83a62239554fc": "Richtung der Nutzungslimit-Balken auf Standard zurücksetzen",
   "39c1d8fd019489ba": "Leihminuten",
   "39c2d2c7b54388eb": [
@@ -6353,6 +6358,7 @@
   "3f661cf6f276edfa": "Gedrückt halten",
   "3f66bd24d7665636": "Die Erweiterung ist noch nicht bereit. Versuch es gleich noch einmal.",
   "3f671ca6449aa067": "Uhrzeitformat auf Standard zurücksetzen",
+  "3f67390e7854f90f": ["Mit ", ["email"], " anmelden"],
   "3f6cbae9912730a2": "Versuch ein Tastenkürzel wie Ctrl+Shift+2.",
   "3f6d72fd4277b411": "Zur Gruppe hinzufügen",
   "3f7a4f552eb9ee75": "Verbunden",
@@ -9306,6 +9312,10 @@
   "5b971ee9c0fee782": ["Repositorys starten von ", ["branch"], ", sofern sie ihn haben"],
   "5b9acf8a434c232e": "Sicher gespeichert und privat gehalten",
   "5baf27d764acc26d": "Nur ausführen, wenn alle Filter zutreffen. Andere Anfragen werden als gefiltert protokolliert. Trenne „ist eines von“-Werte mit Kommas; ein Wert darf kein Komma enthalten.",
+  "5bb3f49d35fba9e8": [
+    ["device"],
+    " ist verbunden. Probieren Sie es aus: Senden Sie von Ihrem Telefon eine Nachricht an einen Agenten."
+  ],
   "5bbac0e5afeec779": "Aktueller Thread",
   "5bbacca51fb6de81": ["Die SSH-Umgebung konnte nicht vorbereitet werden: ", ["message"]],
   "5bbb6ed279c8181a": "Kontoverbindungen erhalten immer volle Kontrolle. Du kannst das Gerät jederzeit entfernen.",
@@ -11928,6 +11938,7 @@
   "74e11fa4858279e7": "Arbeitsspeicher",
   "74e3163daa24f352": "Zeitleiste",
   "74e399545dcd6c39": "Nächsten Freitag",
+  "74e3e183903edf3f": ["Dieser Computer kann jetzt ", ["computer"], " verwenden."],
   "74edce5ae54a0c49": "Der Diff ist zu groß zum Anzeigen.",
   "74ef638b35b6ad6f": ["Diese Einstellungen übernimmt Bottega nicht: ", ["settings"], "."],
   "74f1d3921fdf22c1": "Fernsteuerung",
@@ -12729,6 +12740,7 @@
   "7b7075fbefa09a51": ["Route ", ["route"], " entfernen"],
   "7b8a7cd89a22d822": "Als PNG kopieren",
   "7b997d0cd8ace5ec": "Vorwärts",
+  "7baaa4a8a5de0c41": "Mit derselben E-Mail-Adresse anmelden",
   "7bab2b82defa0500": "Du kannst hier nicht kommentieren.",
   "7bad506049b1cd9a": [["name"], " bereits hinzugefügt"],
   "7baec0e91cb4ca72": "Nächsten Montag",
@@ -15867,6 +15879,7 @@
   "9dbc2a4add6ed9b7": "Video herunterladen",
   "9dbc8bb0779bb4c4": [["summary"], ". Ergebnisse pro Rechner"],
   "9dbe8b76006179c9": "Verbindung fehlgeschlagen",
+  "9dca69e95e15069d": "Die Fernsteuerung ist deaktiviert",
   "9dcb18a39ba4ef62": "Dateien in diesem Halt",
   "9dcc6e2b130570c0": "Art",
   "9dcd26f7ea2bd417": "Rechner & Projekte",
@@ -19460,6 +19473,7 @@
   "bfc01d4f6a9097b3": "Öffne in Gemini die Einstellungen und dann „Verbundene Apps“.",
   "bfc21e2e57c739c5": "Erneuten Versuch erlauben",
   "bfc39d8ddada60e9": "Puzzle",
+  "bfcd466afe454f60": "Bottega auf Ihrem Telefon öffnen",
   "bfd4ecb7c3b3287e": "Downloads öffnen",
   "bfd67f86669476ae": "Modell für Versionskontrolltexte nicht gespeichert",
   "bfdccecd97e6868e": "Geräte, die sich bei deinem Bottega-Connect-Konto anmelden, warten, bis jemand, der hier bereits verbunden ist, sie genehmigt.",
@@ -22021,6 +22035,7 @@
       }
     ]
   ],
+  "d7f6ad9eb9ef2634": "Sie können Bottega auch auf einem anderen Computer öffnen und sich beim selben Konto anmelden.",
   "d80eb0fbe8db13df": ["Quelle für ", ["label"]],
   "d810ec7c6078968a": [["name"], " löschen"],
   "d8110806b37e275e": "Thread konnte nicht erstellt werden",
@@ -22386,6 +22401,10 @@
   "dbd54874f8c4c135": "Die Routenreihenfolge muss jede gespeicherte Route genau einmal enthalten.",
   "dbdefddd97dbdbac": "Thread verschieben",
   "dbe183a9dbab32db": "Link anzeigen",
+  "dbe543ddd88f9a87": [
+    ["device"],
+    " ist verbunden. Probieren Sie es aus: Senden Sie von Ihrem Tablet eine Nachricht an einen Agenten."
+  ],
   "dbe99ef5d6f0cbc0": "Prozess",
   "dbee46a576ebeb45": [
     "Widerrufe „Bottega · …“ unter „Freigabe & Zugriff“ auf ",
@@ -22859,6 +22878,7 @@
   "e0cbb5c79ac6b295": "Worktree konnte nicht gelöscht werden",
   "e0d104c2adfd66b8": "Benutzerdefiniert",
   "e0dba26c06830eb7": "Dateien auswählen",
+  "e0de9fb769b812ce": "Die Fernsteuerung ist aktiviert.",
   "e0e454ea066773e1": "Ein unerwarteter Fehler ist aufgetreten.",
   "e0f1789c4964d62c": "Adresse oder Befehl",
   "e0f68c2e11d6a0a1": "Wird neu gestartet…",
@@ -23310,6 +23330,7 @@
     ]
   ],
   "e5cfa2ed817ba430": "Auf diese Unterhaltung antworten",
+  "e5cfda7b4f42090f": [["computer"], " öffnen"],
   "e5d2c41a59c3848f": "Ausgewählte entfernen",
   "e5d6452f7cc33d19": "Bild speichern",
   "e5d971af81227ba0": "App wird geladen…",
