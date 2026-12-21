@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The account's offer to switch remote control, the account's relay listing, and the relay discovery's reading of each computer.
+ * [INPUT]: An offer to switch remote control, the account's relay listing, and the relay discovery's reading of each computer.
  * [OUTPUT]: The "switch to this computer" dialog: on a full account the user chooses the computer that this one takes the place of.
  * [POS]: Bottega Connect remote control: what turning the switch on shows when the account's computers are all taken.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,7 +10,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { T, part, plural, useGT } from "gt-react";
 import { useId, useState } from "react";
 
-import { useSharingAccount } from "~/bottega/access/AccessAccount";
+import type { RemoteControlSwitchOffer } from "~/bottega/access/useRemoteControlTurnOn";
 import { useManagedRelayEnvironments } from "~/cloud/managedRelayState";
 import {
   AlertDialog,
@@ -93,7 +93,8 @@ function AccountFullContent({
           )} with remote control on. Switch to this computer, and the one you choose is turned off. It stays signed in.`}
         </AlertDialogDescription>
       </AlertDialogHeader>
-      <div className="px-6 pb-6">
+      {/* A long list scrolls here, so the two buttons below stay in view. */}
+      <div className="mx-6 mb-6 max-h-[min(19rem,40dvh)] overflow-y-auto overscroll-contain">
         {choices.length > 0 ? (
           <RadioGroup
             aria-label={gt`Computer to turn off`}
@@ -164,10 +165,16 @@ export function ConnectAccountFullDialogView({
   );
 }
 
-/** Rendered once beside the pages that show this computer's remote control switch. */
-export function ConnectAccountFullDialog() {
-  const account = useSharingAccount();
-  const offer = account.remoteControlSwitchOffer;
+/** Rendered once beside each control that turns this computer's remote control on. */
+export function ConnectAccountFullDialog({
+  offer,
+  onSwitch,
+  onCancel,
+}: {
+  readonly offer: RemoteControlSwitchOffer | null;
+  readonly onSwitch: (replacedEnvironmentId: EnvironmentId) => void;
+  readonly onCancel: () => void;
+}) {
   const listed = useManagedRelayEnvironments().data;
   const discovered = useAtomValue(relayEnvironmentDiscovery.stateValueAtom).environments;
   const choices =
@@ -183,10 +190,8 @@ export function ConnectAccountFullDialog() {
       open={offer !== null}
       limit={offer?.limit ?? null}
       choices={choices}
-      onSwitch={(replacedEnvironmentId) =>
-        void account.switchRemoteControlHere(replacedEnvironmentId)
-      }
-      onCancel={account.dismissRemoteControlSwitchOffer}
+      onSwitch={onSwitch}
+      onCancel={onCancel}
     />
   );
 }

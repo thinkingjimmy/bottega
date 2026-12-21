@@ -23,6 +23,10 @@ import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import { checkReachability, readLinkState } from "~/cloud/linkEnvironmentAtoms";
+// bottega: The turn-on here offers a full account the switch from another computer.
+import { useRemoteControlTurnOn } from "~/bottega/access/useRemoteControlTurnOn";
+import { ConnectAccountFullDialog } from "~/bottega/connect/ConnectAccountFullDialog";
+import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
 import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { readCachedCloudLinkState } from "~/cloud/cloudLinkState";
@@ -307,14 +311,34 @@ function useGate(environment: EnvironmentPresentation) {
     const latest = await readState({ target: { environmentId } });
     setCheck(afterFailedCheck(prior, latest._tag === "Success" ? latest.value : null));
   };
+  // bottega: The same flow as the switch in Settings: a full account chooses the computer
+  // that this one takes the place of, and any other account links as before.
+  const remoteControl = useRemoteControlTurnOn({
+    environmentId,
+    target: controller.linkState.target,
+    active: controller.managedTunnelActive,
+    tunnelLimit: controller.tunnelLimit,
+    usage: useManagedTunnelUsage(),
+    link: async () => {
+      let accountFull = false;
+      const linked = await controller.reconcileCloudState(
+        { managedTunnel: true, publish: controller.publishAgentActivity },
+        { onAccountFull: () => (accountFull = true) },
+      );
+      return linked ? "linked" : accountFull ? "account-full" : "failed";
+    },
+  });
   const turnOn = async () => {
     setConnecting(true);
-    const ok = await controller.reconcileCloudState({
-      managedTunnel: true,
-      publish: controller.publishAgentActivity,
-    });
-    if (!ok) setConnecting(false);
+    if (!(await remoteControl.turnOn())) setConnecting(false);
   };
+  const switchHere = async (replaced: EnvironmentId) => {
+    setConnecting(true);
+    if (!(await remoteControl.switchHere(replaced))) setConnecting(false);
+  };
+  // bottega: A switch that waits for its outcome reads as connecting, also after this
+  // wizard was closed and opened again.
+  const connectingNow = connecting || remoteControl.switching;
   // A cached link state can name a tunnel on a disconnected machine; checking it would fail and
   // spend the one automatic check.
   const canCheck = connected && linkState !== null && isManagedTunnelActive(linkState, undefined);
@@ -339,7 +363,7 @@ function useGate(environment: EnvironmentPresentation) {
   if (connecting && gate.kind === "open") setConnecting(false);
   // An open gate keeps polling so the URL goes away if the host turns its tunnel off.
   const polling =
-    gate.kind === "open" || gate.kind === "offline" || (connecting && gate.kind === "turn-on");
+    gate.kind === "open" || gate.kind === "offline" || (connectingNow && gate.kind === "turn-on");
   const refreshLinkState = useEffectEvent(() => controller.linkState.refresh());
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the server's link state while the tunnel starts or is in use; the server has no push for it
   useEffect(() => {
@@ -355,13 +379,16 @@ function useGate(environment: EnvironmentPresentation) {
   }, [connecting]);
   return {
     gate,
-    connecting,
+    connecting: connectingNow,
     check: runReachabilityCheck,
     // A disconnected machine cannot be checked; its list entry says when it is back.
     refreshList: () => void refreshDiscovery(),
     turnOn,
     operationError: controller.operationError,
-    tunnelLimit: controller.tunnelLimit,
+    // bottega: What the full-account dialog needs.
+    switchOffer: remoteControl.offer,
+    dismissSwitchOffer: remoteControl.dismissOffer,
+    switchHere,
   };
 }
 
@@ -369,7 +396,17 @@ type Gate = ReturnType<typeof useGate>;
 
 function GateScreen({
   environment,
-  gate: { gate, connecting, check, refreshList, turnOn, operationError, tunnelLimit },
+  gate: {
+    gate,
+    connecting,
+    check,
+    refreshList,
+    turnOn,
+    operationError,
+    switchOffer,
+    dismissSwitchOffer,
+    switchHere,
+  },
 }: {
   readonly environment: EnvironmentPresentation;
   readonly gate: Gate;
@@ -466,14 +503,12 @@ function GateScreen({
               {operationError ? (
                 <p className="text-xs text-destructive-foreground">{operationError}</p>
               ) : null}
-              {tunnelLimit !== null ? (
-                <>
-                  <p className="text-sm text-destructive-foreground">
-                    <T>Your Bottega Connect account is out of tunnels.</T>
-                  </p>
-                  <ManageAccessButton environment={environment} label={gt`Manage tunnels`} />
-                </>
-              ) : null}
+              {/* bottega: A full account switches from another computer; it is not sent to Settings. */}
+              <ConnectAccountFullDialog
+                offer={switchOffer}
+                onSwitch={(replaced) => void switchHere(replaced)}
+                onCancel={dismissSwitchOffer}
+              />
             </div>
           ) : turnOnHere.kind === "policy" ? (
             <p className="text-sm text-muted-foreground">{turnOnHere.reason}</p>

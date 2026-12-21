@@ -165,6 +165,32 @@ export function useManagedRelayEnvironments() {
   };
 }
 
+// bottega: The account's listing for a watcher that outlives the screens: a reload of the
+// listing alone, its reading, and a subscription that keeps it loaded meanwhile.
+export const accountEnvironmentsListing = {
+  refresh(): void {
+    const accountId = appAtomRegistry.get(managedRelaySessionAtom)?.accountId;
+    if (accountId) managedRelayQueryManager.refreshEnvironments(appAtomRegistry, accountId);
+  },
+  read() {
+    const accountId = appAtomRegistry.get(managedRelaySessionAtom)?.accountId;
+    return accountId
+      ? readManagedRelaySnapshotState(
+          appAtomRegistry.get(managedRelayQueryManager.environmentsAtom(accountId)),
+        )
+      : null;
+  },
+  subscribe(listener: () => void): () => void {
+    const accountId = appAtomRegistry.get(managedRelaySessionAtom)?.accountId;
+    return accountId
+      ? // Immediate, so the listing is computed although no screen reads it.
+        appAtomRegistry.subscribe(managedRelayQueryManager.environmentsAtom(accountId), listener, {
+          immediate: true,
+        })
+      : () => {};
+  },
+};
+
 export function useManagedRelayDevices() {
   const session = useAtomValue(managedRelaySessionAtom);
   const accountId = session?.accountId ?? null;

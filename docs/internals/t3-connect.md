@@ -235,31 +235,63 @@ host that reconnects mid-sweep wins.
 When the account's limit is reached, the user can switch remote control from
 another computer to this one. The other computer must stay usable until this
 one can be reached, so the relay does not turn it off when it writes the new
-link. The client, the relay and the new computer each do one part:
+link. The client prepares a swap and links with its request id, the relay keeps
+the new computer unusable, and the new computer confirms. Only the confirmation
+turns the other computer off.
 
-- The client installs the connection helper first, then asks the relay to
-  prepare the swap, then links with the swap's request id and hands the id to
-  the computer with its relay configuration. A link that fails cancels the swap.
-- The relay records the swap for 15 minutes. Until it is confirmed, the new
-  computer has a tunnel and a link like any computer that is on, but it holds
-  no place of its own (the two computers count as one against the limit), the
-  account's listing shows it as off, and a connect request for it gets
-  `managed_endpoint_allocation_not_ready`, which clients already wait on.
-- The new computer confirms with its environment credential once `cloudflared`
-  reports a registered connection. It keeps the request id with its link
-  secrets, so a restart between the link and the confirmation still confirms,
-  and it repeats the confirmation while the answer is lost.
+Other requests arrive in the middle of a swap: a relink of either computer, a
+turn-off, a second prepare, a late request with an old id. The swap holds
+because of a few rules, and each rule is enforced in one place.
 
-The confirmation is the only step that touches the other computer: under the
-account lock it marks the swap confirmed and turns the other computer off on
-the path of an ordinary turn-off. Every other end (a cancel, the 15 minutes, a
-confirmation that finds the other computer off or unlinked) withdraws only the
-new computer: its link goes back to a link without a tunnel and its tunnel is
-queued for teardown. A refused confirmation makes the computer ask for its
-state, which answers `remote_control_off`. See the
-[relay module](../../infra/relay/src/bottega/remoteControlSwaps.ts), the
+- **One pending swap per account.** Prepare answers the same id for the same
+  two computers and refuses every other pair. A partial unique index on the
+  swap table says the same. An expired swap is withdrawn before the next one
+  is recorded.
+- **A link is admitted when it commits, not only before it provisions.**
+  Provisioning runs without the account lock, so the transaction that writes a
+  link that turns a computer on takes the lock and decides again
+  (`commitLink` in the relay module). A link that names its swap needs that
+  swap live, and then the two computers hold one place. Any other link needs a
+  place of its own, unless the computer is on already. At the commit, what the
+  attempt provisioned a moment ago is not a place the computer held.
+- **A named swap must be this computer's live swap.** A request that names any
+  other id is refused before it changes anything.
+- **The link rows are locked before a swap is decided.** Confirm, cancel,
+  expiry and a link without a tunnel run under the account lock and lock the
+  link rows of both computers. An ordinary turn-off or unlink writes those
+  rows, so it waits: one that commits first makes the confirmation refuse, and
+  one that arrives later applies after it. The confirmation needs the link
+  that was made for the swap; the swap row remembers that link's `updatedAt`.
+- **A withdrawal is one transaction.** It removes the swap and turns the new
+  computer's link off together, so the computer is never usable unconfirmed.
+- **A confirmed swap answers again.** While its record is kept, a repeated
+  confirmation gets the stored success and changes nothing.
+- **One teardown, and it never deletes a tunnel in use.** A turn-off, a
+  withdrawn swap and a link refused at its commit all use
+  `processRemoteControlOffCleanup`. It deletes only the allocation that its pin
+  names, and never while the computer's committed link is on.
+- **"Not usable yet" is read with the link.** A connection, a status request,
+  a held webhook and the account's listing read the link and its unconfirmed
+  swap in one statement (`remoteControlSwapPlaces.ts`). The sign-in reservation
+  uses the same condition, so a computer that waits for its confirmation does
+  not count as on.
+
+The computer keeps the request id with its link: it is stored or cleared in
+the locked update that installs the link, before the completion marker, and an
+unlink clears it. The confirmation is bound to that link and stops when the
+stored id or credential changes. It confirms only after its own public address
+answers through the tunnel, with the reachability check that the server
+already runs, and each retry checks the link and the connector again.
+
+The client keeps a pending switch outside the Settings screen. Its deadline is
+absolute, from the moment the relay recorded the swap. A switch ends as
+switched only when the account's listing shows this computer with its tunnel,
+and it ends otherwise only on an answer of the relay: a cancel that fails is
+asked again.
+
+See the [relay module](../../infra/relay/src/bottega/remoteControlSwaps.ts), the
 [host module](../../apps/server/src/bottega/remoteControlSwap.ts) and the
-[client module](../../apps/web/src/bottega/access/switchLink.ts).
+[client module](../../apps/web/src/bottega/access/remoteControlSwitch.ts).
 
 ## A paid T3 Chat plan raises the tunnel cap
 

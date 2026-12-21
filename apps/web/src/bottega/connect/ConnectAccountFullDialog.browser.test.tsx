@@ -1,6 +1,6 @@
 /**
- * [INPUT]: ConnectRemoteControlRow and ConnectAccountFullDialogView, wired the way the account wires them.
- * [OUTPUT]: Browser test of the interaction: the switch of a full account opens the dialog, a choice and one click hand the chosen computer to the account, and Cancel hands it nothing.
+ * [INPUT]: ConnectAccountFullDialogView with a caller that opens and closes it.
+ * [OUTPUT]: Browser test of the interaction: a choice and one click hand the chosen computer to the caller, Cancel hands it nothing, each opening starts without an earlier choice, and a long list scrolls while both buttons stay in view.
  * [POS]: Component browser test for Bottega Connect's "switch to this computer" dialog.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,125 +14,97 @@ import { page } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { ConnectAccountFullDialogView } from "./ConnectAccountFullDialog";
 import type { AccountFullChoice } from "./ConnectAccountFullDialog.logic";
-import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
 
-const choice = (environmentId: string, name: string, offline = false): AccountFullChoice => ({
+const choice = (environmentId: string, name: string): AccountFullChoice => ({
   environmentId: EnvironmentId.make(environmentId),
   name,
-  offline,
+  offline: false,
 });
 
-/**
- * This computer's switch on a full account. The account answers a turn-on with an offer and
- * a switch with a busy row; this stand-in does the same and records what it is handed.
- */
-function FullAccount({
+/** The caller's part: it opens the dialog, and closes it on either answer. */
+function Caller({
   choices,
-  onTurnOn,
   onSwitch,
 }: {
   readonly choices: ReadonlyArray<AccountFullChoice>;
-  readonly onTurnOn: () => void;
   readonly onSwitch: (replacedEnvironmentId: EnvironmentId) => void;
 }) {
-  const [offered, setOffered] = useState(false);
-  const [switching, setSwitching] = useState(false);
+  const [open, setOpen] = useState(true);
   return (
     <>
-      <ConnectRemoteControlRow
-        state={switching ? "on" : "off"}
-        busy={switching}
-        pending={switching ? "switch" : null}
-        unavailableReason={null}
-        onTurnOn={() => {
-          onTurnOn();
-          setOffered(true);
-        }}
-        onTurnOff={async () => ({ ok: true })}
-      />
+      <button type="button" onClick={() => setOpen(true)}>
+        open again
+      </button>
       <ConnectAccountFullDialogView
-        open={offered}
+        open={open}
         limit={choices.length}
         choices={choices}
         onSwitch={(replacedEnvironmentId) => {
-          setOffered(false);
-          setSwitching(true);
+          setOpen(false);
           onSwitch(replacedEnvironmentId);
         }}
-        onCancel={() => setOffered(false)}
+        onCancel={() => setOpen(false)}
       />
     </>
   );
 }
 
-it("a full account's switch asks which computer to turn off, and Cancel changes nothing", async () => {
-  const onTurnOn = vi.fn();
+it("hands over the computer the user chose, nothing on Cancel, and keeps no choice between openings", async () => {
   const onSwitch = vi.fn();
   await using screen = await render(
-    <FullAccount
+    <Caller
       choices={[
         choice("studio", "Studio Mac"),
-        choice("office", "Office PC", true),
+        choice("office", "Office PC"),
         choice("mini", "Mac mini"),
       ]}
-      onTurnOn={onTurnOn}
       onSwitch={onSwitch}
     />,
   );
-  const remoteControl = screen.getByRole("switch", { name: "Remote control" });
-  const title = page.getByText("Remote control is already on for 3 computers");
   const confirm = page.getByRole("button", { name: "Switch to this computer" });
+  const dialog = page.getByRole("alertdialog");
 
-  // The switch of a full account is not disabled.
-  await remoteControl.click();
-  expect(onTurnOn).toHaveBeenCalledOnce();
-  await expect.element(title).toBeVisible();
-  await expect
-    .element(page.getByText(/Your account can have 3 computers with remote control on\./))
-    .toBeVisible();
-  // The computer the relay cannot reach says so, and it can still be chosen.
-  await expect
-    .element(page.getByRole("radiogroup", { name: "Computer to turn off" }).getByText("Offline"))
-    .toBeVisible();
   // With several computers on, none is chosen for the user.
   await expect.element(confirm).toBeDisabled();
-
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect.element(title).not.toBeInTheDocument();
-  expect(onSwitch).not.toHaveBeenCalled();
-  await expect.element(remoteControl).not.toBeChecked();
-  await expect.element(remoteControl).toBeEnabled();
-
-  // A choice made before Cancel is not kept: each opening starts without one.
-  await remoteControl.click();
   await page.getByRole("radio", { name: "Mac mini" }).click();
+  await expect.element(confirm).toBeEnabled();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await remoteControl.click();
-  await expect.element(confirm).toBeDisabled();
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(onSwitch).not.toHaveBeenCalled();
 
+  await screen.getByRole("button", { name: "open again" }).click();
+  await expect.element(confirm).toBeDisabled();
   await page.getByRole("radio", { name: "Office PC" }).click();
   await confirm.click();
   expect(onSwitch).toHaveBeenCalledExactlyOnceWith("office");
-  // The dialog closes, and the row is busy with the switch.
-  await expect.element(title).not.toBeInTheDocument();
-  await expect.element(screen.getByText("Switching to this computer…")).toBeVisible();
-  await expect.element(remoteControl).toBeChecked();
-  await expect.element(remoteControl).toBeDisabled();
+  await expect.element(dialog).not.toBeInTheDocument();
 });
 
-it("with one computer on, it is chosen already and one click switches", async () => {
+it("a long list scrolls inside the dialog, and both buttons stay in view", async () => {
+  await page.viewport(1280, 600);
   const onSwitch = vi.fn();
-  await using screen = await render(
-    <FullAccount
-      choices={[choice("studio", "Studio Mac")]}
-      onTurnOn={vi.fn()}
-      onSwitch={onSwitch}
-    />,
+  const choices = Array.from({ length: 12 }, (_, index) =>
+    choice(`computer-${index + 1}`, `Computer ${index + 1}`),
   );
+  await using _screen = await render(<Caller choices={choices} onSwitch={onSwitch} />);
+  const confirm = page.getByRole("button", { name: "Switch to this computer" });
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  const list = page.getByRole("radiogroup").element().parentElement!;
+  const inView = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= window.innerHeight;
+  };
 
-  await screen.getByRole("switch", { name: "Remote control" }).click();
-  await expect.element(page.getByText("Remote control is already on for 1 computer")).toBeVisible();
-  await expect.element(page.getByRole("radio", { name: "Studio Mac" })).toBeChecked();
-  await page.getByRole("button", { name: "Switch to this computer" }).click();
-  expect(onSwitch).toHaveBeenCalledExactlyOnceWith("studio");
+  expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+  expect(inView(confirm.element())).toBe(true);
+  expect(inView(cancel.element())).toBe(true);
+
+  // The last computer is below the fold of the list. Choosing it scrolls the list, not the dialog.
+  const last = page.getByRole("radio", { name: "Computer 12" });
+  expect(inView(last.element())).toBe(false);
+  await last.click();
+  expect(list.scrollTop).toBeGreaterThan(0);
+  expect(inView(confirm.element())).toBe(true);
+  await confirm.click();
+  expect(onSwitch).toHaveBeenCalledExactlyOnceWith("computer-12");
 });

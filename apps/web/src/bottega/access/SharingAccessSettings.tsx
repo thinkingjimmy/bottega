@@ -52,11 +52,25 @@ export function SharingAccessSettings() {
     return (
       <SharingAccountProvider environmentId={localId}>
         <ConnectSettingsPage />
-        <ConnectAccountFullDialog />
+        <AccountFullDialog />
       </SharingAccountProvider>
     );
   }
   return <LegacySharingAccessSettings localId={localId} />;
+}
+
+/** The account's offer to switch remote control to this computer, for both pages. */
+function AccountFullDialog() {
+  const account = useSharingAccount();
+  return (
+    <ConnectAccountFullDialog
+      offer={account.remoteControlSwitchOffer}
+      onSwitch={(replacedEnvironmentId) =>
+        void account.switchRemoteControlHere(replacedEnvironmentId)
+      }
+      onCancel={account.dismissRemoteControlSwitchOffer}
+    />
+  );
 }
 
 function LegacySharingAccessSettings({ localId }: { readonly localId: EnvironmentId | null }) {
@@ -79,7 +93,7 @@ function LegacySharingAccessSettings({ localId }: { readonly localId: Environmen
         localId={localId}
         remote={remote}
       />
-      <ConnectAccountFullDialog />
+      <AccountFullDialog />
     </SharingAccountProvider>
   );
 }

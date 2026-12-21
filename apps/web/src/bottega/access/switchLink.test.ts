@@ -1,11 +1,11 @@
 /**
  * [INPUT]: The real relay client and link steps, a fake relay and host behind fetch, and the host's relay-client RPC.
- * [OUTPUT]: Checks what a switch of remote control sends, and in which order: the connection helper before anything reaches the relay, the swap's id in the link and in the host's configuration, and the cancel when the link fails.
+ * [OUTPUT]: Checks what a switch of remote control sends, and in which order: the connection helper before anything reaches the relay, the swap's id to the caller before the link and then in the link and in the host's configuration; and what a withdrawal sends and answers.
  * [POS]: Unit coverage for switchLink.ts, at the HTTP boundary of the relay and the host.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { type DesktopBridge, EnvironmentId, WS_METHODS } from "@t3tools/contracts";
-import { RelayWebClientId } from "@t3tools/contracts/relay";
+import { type RelayRemoteControlSwapId, RelayWebClientId } from "@t3tools/contracts/relay";
 import {
   AVAILABLE_CONNECTION_STATE,
   EnvironmentRegistry,
@@ -30,7 +30,7 @@ import {
   subscribeRelayClientInstallDialog,
 } from "../../cloud/relayClientInstallDialog";
 import { __resetDesktopPrimaryAuthForTests } from "../../environments/primary/desktopAuth";
-import { switchRemoteControlHere } from "./switchLink";
+import { switchRemoteControlHere, withdrawRemoteControlSwitch } from "./switchLink";
 
 const RELAY = "https://relay.example.test";
 const HOST = "http://127.0.0.1:3000";
@@ -48,6 +48,10 @@ interface Scenario {
     | "RelayRemoteControlSwapReplacedNotOnError";
   readonly relayRefusesLink?: boolean;
   readonly hostRefusesConfig?: boolean;
+  /** The relay's answer to the cancel request. */
+  readonly cancel?: "not-pending" | "unavailable";
+  /** The session cannot give a token. */
+  readonly signedOut?: boolean;
 }
 
 const AVAILABLE = {
@@ -69,8 +73,11 @@ const HOST_CONFIG = "host POST /api/connect/relay-config";
  * that reached the relay, the host, or the host's relay-client RPC; `bodies` has what each
  * JSON request carried.
  */
+const scenarioSeen: { current: Array<string> | null } = { current: null };
+
 function fakeBoundaries(scenario: Scenario) {
   const seen: Array<string> = [];
+  scenarioSeen.current = seen;
   const bodies = new Map<string, Record<string, unknown>>();
   subscribeRelayClientInstallDialog(() => {
     if (readRelayClientInstallDialogState().status !== "confirming") return;
@@ -107,7 +114,11 @@ function fakeBoundaries(scenario: Scenario) {
       }
       return Response.json({ requestId: REQUEST_ID, expiresAt: "2026-08-25T12:15:00.000Z" });
     }
-    if (request.method === "DELETE") return Response.json({ ok: true });
+    if (request.method === "DELETE") {
+      return scenario.cancel === "unavailable"
+        ? new Response("unavailable", { status: 503 })
+        : Response.json({ ok: scenario.cancel !== "not-pending" });
+    }
     if (url.pathname === "/v1/client/environment-link-challenges") {
       return Response.json({ challenge: "challenge-1", expiresAt: "2026-08-25T12:05:00.000Z" });
     }
@@ -193,7 +204,11 @@ function fakeBoundaries(scenario: Scenario) {
   return { seen, bodies, fetchMock, layerRegistry };
 }
 
-const switchHere = Effect.fn(function* (scenario: Scenario) {
+/** Runs one request of the switch against the fake relay and host. */
+const against = <A, E, R>(
+  scenario: Scenario,
+  request: (freshClerkToken: () => Promise<string | null>) => Effect.Effect<A, E, R>,
+) => {
   const boundaries = fakeBoundaries(scenario);
   vi.stubGlobal("fetch", boundaries.fetchMock);
   vi.stubGlobal("window", {
@@ -203,14 +218,11 @@ const switchHere = Effect.fn(function* (scenario: Scenario) {
     } as unknown as DesktopBridge,
   });
   const layerHttp = layerRemoteHttpClient(globalThis.fetch);
-  const outcome = yield* switchRemoteControlHere({
-    target: { environmentId: ENVIRONMENT_ID },
-    replacedEnvironmentId: REPLACED_ID,
-    freshClerkToken: async () => {
-      boundaries.seen.push("session token");
-      return TOKEN;
-    },
-  }).pipe(
+  const freshClerkToken = async () => {
+    boundaries.seen.push("session token");
+    return scenario.signedOut ? null : TOKEN;
+  };
+  return request(freshClerkToken).pipe(
     Effect.result,
     Effect.provide(
       Layer.mergeAll(
@@ -230,14 +242,36 @@ const switchHere = Effect.fn(function* (scenario: Scenario) {
         ),
       ),
     ),
+    Effect.map((outcome) => ({
+      outcome,
+      seen: boundaries.seen,
+      bodies: boundaries.bodies,
+      relay: boundaries.seen.filter((line) => line.startsWith("relay ")),
+    })),
   );
-  return {
-    outcome,
-    seen: boundaries.seen,
-    bodies: boundaries.bodies,
-    relay: boundaries.seen.filter((line) => line.startsWith("relay ")),
-  };
-});
+};
+
+const PREPARED = `caller hears ${REQUEST_ID}`;
+
+const switchHere = (scenario: Scenario) =>
+  against(scenario, (freshClerkToken) =>
+    switchRemoteControlHere({
+      target: { environmentId: ENVIRONMENT_ID },
+      replacedEnvironmentId: REPLACED_ID,
+      freshClerkToken,
+      // Recorded among the requests, so its place in their order shows.
+      onPrepared: (requestId) => void scenarioSeen.current?.push(`caller hears ${requestId}`),
+    }),
+  );
+
+const withdraw = (scenario: Scenario) =>
+  against(scenario, (freshClerkToken) =>
+    withdrawRemoteControlSwitch({
+      environmentId: ENVIRONMENT_ID,
+      requestId: REQUEST_ID as RelayRemoteControlSwapId,
+      freshClerkToken,
+    }),
+  );
 
 beforeEach(() => {
   vi.stubEnv("VITE_T3CODE_RELAY_URL", RELAY);
@@ -260,13 +294,15 @@ describe("switch remote control to this computer", () => {
 
       expect(result.outcome).toMatchObject({
         _tag: "Success",
-        success: { outcome: "switching", requestId: REQUEST_ID },
+        success: { outcome: "linked" },
       });
-      // Local first, then a token read after the install, then the relay.
+      // Local first, then a token read after the install, then the relay. The caller hears
+      // the swap's id before the link is sent, so it can withdraw the swap whatever follows.
       expect(result.seen).toEqual([
         INSTALL_CHECK,
         "session token",
         PREPARE,
+        PREPARED,
         "relay POST /v1/client/environment-link-challenges",
         "host POST /api/connect/link-proof",
         LINK,
@@ -332,13 +368,52 @@ describe("switch remote control to this computer", () => {
   it.effect.each([
     { name: "the relay refuses the link", scenario: { relayRefusesLink: true } },
     { name: "the computer refuses its configuration", scenario: { hostRefusesConfig: true } },
-  ] as const)("a link that fails cancels the swap by its id: $name", ({ scenario }) =>
+  ] as const)(
+    "a link that fails leaves the swap to the caller, which heard its id: $name",
+    ({ scenario }) =>
+      Effect.gen(function* () {
+        const result = yield* switchHere(scenario);
+
+        expect(result.outcome._tag).toBe("Failure");
+        expect(result.seen).toContain(PREPARED);
+        // The withdrawal is the caller's, with a token of its own and until the relay answers.
+        expect(result.relay).not.toContain(CANCEL);
+      }),
+  );
+});
+
+describe("withdraw a switch of remote control", () => {
+  it.effect.each([
+    { name: "the relay withdraws the swap", scenario: {}, answer: "withdrawn" },
+    {
+      name: "the swap was confirmed or had ended",
+      scenario: { cancel: "not-pending" },
+      answer: "not-pending",
+    },
+  ] as const)("reads a token, cancels by the swap's id, and says: $name", ({ scenario, answer }) =>
     Effect.gen(function* () {
-      const result = yield* switchHere(scenario);
+      const result = yield* withdraw(scenario);
+
+      expect(result.outcome).toMatchObject({ _tag: "Success", success: answer });
+      expect(result.seen).toEqual(["session token", CANCEL]);
+    }),
+  );
+
+  it.effect("fails when the relay gives no answer, so the caller keeps the swap", () =>
+    Effect.gen(function* () {
+      const result = yield* withdraw({ cancel: "unavailable" });
 
       expect(result.outcome._tag).toBe("Failure");
-      expect(result.relay.at(-1)).toBe(CANCEL);
-      expect(result.relay.filter((line) => line === CANCEL)).toHaveLength(1);
+      expect(result.relay).toContain(CANCEL);
+    }),
+  );
+
+  it.effect("fails without a request when the session has no token", () =>
+    Effect.gen(function* () {
+      const result = yield* withdraw({ signedOut: true });
+
+      expect(result.outcome._tag).toBe("Failure");
+      expect(result.relay).toEqual([]);
     }),
   );
 });

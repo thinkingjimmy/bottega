@@ -18,9 +18,7 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type EnvironmentId, AuthRelayWriteScope } from "@t3tools/contracts";
-import type { RelayRemoteControlSwapId } from "@t3tools/contracts/relay";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
@@ -39,8 +37,6 @@ import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import { useT3ConnectAccountPage } from "~/components/clerk/T3ConnectAccountPages";
 import { useT3ConnectAuthPrompt } from "~/components/clerk/useT3ConnectAuthPrompt";
 import {
-  cancelRemoteControlSwitchCommand,
-  switchRemoteControl as switchRemoteControlAtom,
   syncRemoteControl as syncRemoteControlAtom,
   turnOffRemoteControl as turnOffRemoteControlAtom,
 } from "~/cloud/linkEnvironmentAtoms";
@@ -55,20 +51,16 @@ import { resolveRelayClerkTokenOptions } from "~/cloud/publicConfig";
 import { useCloudLinkController } from "~/cloud/useCloudLinkController";
 import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
 import { Button } from "~/components/ui/button";
-import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
 import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
-import {
-  isSharingAccountFull,
-  remoteControlSwitchProgress,
-  sharingAccountReadsFull,
-} from "./AccessAccount.logic";
+import { isSharingAccountFull } from "./AccessAccount.logic";
 import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
+import { type RemoteControlSwitchOffer, useRemoteControlTurnOn } from "./useRemoteControlTurnOn";
 
 export type SocialProvider = "oauth_google" | "oauth_apple";
 export type EmailSignInFlow = "sign-in" | "sign-up";
@@ -92,11 +84,6 @@ function readClerkErrorMessage(error: unknown, fallback: string): string {
 
 // A browser sign-in can outlive Settings. Only the latest attempt for a host owns its saved link request.
 const pendingSignIns = new Map<EnvironmentId | null, symbol>();
-
-// A switch waits for the computer's own confirmation, which follows its tunnel connection by
-// a moment. The account's listing is asked this often, and after the deadline the switch is withdrawn.
-const SWITCH_WATCH_INTERVAL_MS = 3_000;
-const SWITCH_DEADLINE_MS = 120_000;
 
 /** The remote control operation the user asked for; "switch" turns on here and off on another computer. */
 export type RemoteControlOperation = "on" | "off" | "switch";
@@ -149,12 +136,9 @@ interface SharingAccount {
   readonly turnOnRemoteControl: () => Promise<void>;
   /**
    * Set when the user asked to turn remote control on here and the account is full: the user
-   * chooses the computer that this one takes the place of. `limit` is null when unknown.
+   * chooses the computer that this one takes the place of.
    */
-  readonly remoteControlSwitchOffer: {
-    readonly environmentId: EnvironmentId;
-    readonly limit: number | null;
-  } | null;
+  readonly remoteControlSwitchOffer: RemoteControlSwitchOffer | null;
   readonly dismissRemoteControlSwitchOffer: () => void;
   /** Turns remote control on here and off on the chosen computer, once this one can be reached. */
   readonly switchRemoteControlHere: (replacedEnvironmentId: EnvironmentId) => Promise<void>;
@@ -259,16 +243,8 @@ function ConfiguredSharingAccount({
   const [remoteControlPending, setRemoteControlPending] = useState<RemoteControlOperation | null>(
     null,
   );
-  const [switchOffered, setSwitchOffered] = useState(false);
-  // The swap this client started, kept to withdraw it when the deadline passes.
-  const switchRequestId = useRef<RelayRemoteControlSwapId | null>(null);
   // The refusal stays recorded until the next attempt; a freed slot lets the user try again.
-  // A switch makes no such attempt, so the refusal ends when it puts this computer in the
-  // account's place: a computer that is on, or on its way, is not out of computers.
-  const outOfComputers =
-    isSharingAccountFull(cloud.tunnelLimit, usage) &&
-    !cloud.managedTunnelActive &&
-    remoteControlPending !== "switch";
+  const accountFull = isSharingAccountFull(cloud.tunnelLimit, usage);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [oauthBusy, setOAuthBusy] = useState(false);
   const [oauthReturn, setOAuthReturn] = useState(() => {
@@ -303,8 +279,7 @@ function ConfiguredSharingAccount({
     if (isElectron && oauthBusy) return subscribeDocumentReturn(() => setOAuthBusy(false));
   }, [oauthBusy]);
 
-  // The ordinary turn-on. A link that the relay refuses because the account is full is not a
-  // failure: the user is offered to switch remote control to this computer instead.
+  // The ordinary turn-on, as the shared flow below asks for it.
   const linkWithRemoteControlOn = async () => {
     setMutating(true);
     setRemoteControlPending("on");
@@ -322,17 +297,37 @@ function ConfiguredSharingAccount({
     );
     setMutating(false);
     if (!linked) setRemoteControlPending(null);
-    if (accountFull) setSwitchOffered(true);
+    return linked ? "linked" : accountFull ? "account-full" : "failed";
   };
-  const turnOnRemoteControl = async () => {
-    if (cloud.managedTunnelActive) return;
-    // The link would be refused: the user is asked first, and nothing is sent until then.
-    if (sharingAccountReadsFull(cloud.tunnelLimit, usage)) {
-      setSwitchOffered(true);
-      return;
-    }
-    await linkWithRemoteControlOn();
-  };
+  const remoteControl = useRemoteControlTurnOn({
+    environmentId,
+    target: cloud.linkState.target,
+    active: cloud.managedTunnelActive,
+    tunnelLimit: cloud.tunnelLimit,
+    usage,
+    link: linkWithRemoteControlOn,
+  });
+  // A switch runs outside this screen. When it ends, the account's listing says how: a
+  // computer that is listed with its tunnel reads "on" here until this screen's own readings
+  // show it, as after an ordinary turn-on.
+  const { switching } = remoteControl;
+  const [wasSwitching, setWasSwitching] = useState(switching);
+  if (wasSwitching !== switching) {
+    setWasSwitching(switching);
+    const switched =
+      !switching &&
+      (accountEnvironments.data?.some(
+        (environment) =>
+          environment.environmentId === environmentId &&
+          environment.endpoint.providerKind === "cloudflare_tunnel",
+      ) ??
+        false);
+    setRemoteControlPending(switched ? "switch" : null);
+  }
+  // The card says "limit reached" only where nothing better can be offered. Where this client
+  // can turn this computer on, a full account is offered the switch instead.
+  const canOfferSwitch = turnOn.kind === "here" && cloud.linkState.target !== null;
+  const outOfComputers = accountFull && !cloud.managedTunnelActive && !switching && !canOfferSwitch;
   // The pending reading ends only when the mutation has finished AND the confirmation holds:
   // while either is open the row stays busy, so the switch cannot be reversed against a state
   // that has not caught up. The turn-on is confirmed when this computer's link state reads
@@ -351,9 +346,8 @@ function ConfiguredSharingAccount({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A wall-clock deadline: after 20 s the listing's silence outweighs the requested operation.
   useEffect(() => {
     // The deadline is for the confirmation, so it starts when the mutation has finished: an
-    // install prompt the user leaves open must not flip the switch back. A switch has its own
-    // deadline below, because its confirmation comes from the computer.
-    if (remoteControlPending === null || remoteControlPending === "switch" || mutating) return;
+    // install prompt the user leaves open must not flip the switch back.
+    if (remoteControlPending === null || mutating) return;
     const timeout = setTimeout(() => setRemoteControlPending(null), 20_000);
     return () => clearTimeout(timeout);
   }, [remoteControlPending, mutating]);
@@ -532,7 +526,7 @@ function ConfiguredSharingAccount({
       isSignedIn &&
       turnOn.kind === "here" &&
       (!cloud.linked || cloud.linkRevoked) &&
-      !outOfComputers
+      !accountFull
     ) {
       await joinAccount();
     }
@@ -662,133 +656,10 @@ function ConfiguredSharingAccount({
   const turnOffRemoteControlFor: SharingAccount["turnOffRemoteControlFor"] = (targetId) =>
     turnOffRemoteControlInternal(targetId, false);
 
-  const switchRelay = useAtomCommand(switchRemoteControlAtom, { reportFailure: false });
-  const cancelSwitchRelay = useAtomCommand(cancelRemoteControlSwitchCommand, {
-    reportFailure: false,
-  });
-
-  /** The one way a switch ends without this computer on: the reading returns, with one toast. */
-  const endSwitchWithoutSuccess = (reason: string | null) => {
-    switchRequestId.current = null;
-    setRemoteControlPending(null);
-    cloud.linkState.refresh();
-    void refreshRelayEnvironments();
-    refreshManagedTunnelUsage();
-    if (reason !== null) {
-      toastManager.add({
-        type: "error",
-        title: gt`Could not switch to this computer`,
-        description: reason,
-      });
-    }
-  };
-
-  const switchRemoteControlHere: SharingAccount["switchRemoteControlHere"] = async (
-    replacedEnvironmentId,
-  ) => {
-    const target = cloud.linkState.target;
-    setSwitchOffered(false);
-    if (!target || cloud.managedTunnelActive) return;
-    setMutationError(null);
-    setMutating(true);
-    setRemoteControlPending("switch");
-    const result = await switchRelay({
-      target,
-      replacedEnvironmentId,
-      freshClerkToken: () => getToken(resolveRelayClerkTokenOptions()),
-    });
-    if (result._tag === "Failure") {
-      setMutating(false);
-      const cause = isAtomCommandInterrupted(result) ? null : squashAtomCommandFailure(result);
-      endSwitchWithoutSuccess(
-        cause === null
-          ? null
-          : (relayFailureReason(cause, m) ??
-              thrownErrorMessage(cause, m) ??
-              gt`The other computer stays on. Try again.`),
-      );
-      return;
-    }
-    if (result.value.outcome === "install-cancelled") {
-      // Whoever cancelled the install knows why nothing happened.
-      setMutating(false);
-      endSwitchWithoutSuccess(null);
-      return;
-    }
-    if (result.value.outcome === "not-full") {
-      // A place was freed meanwhile, so nothing has to be replaced.
-      await linkWithRemoteControlOn();
-      return;
-    }
-    switchRequestId.current = result.value.requestId;
-    setMutating(false);
-    cloud.linkState.refresh();
-    void refreshRelayEnvironments();
-    refreshManagedTunnelUsage();
-  };
-
-  // While the switch waits, each look asks again. The link state read here is from after the
-  // link: it was refreshed when the link was made and at each look since. The look reads the
-  // account's listing, which a refresh does not blank; the device list is re-read once, at the end.
-  const watchSwitch = useEffectEvent(() => {
-    if (switchRequestId.current === null || cloud.linkState.isPending) return;
-    const progress = remoteControlSwitchProgress({
-      linkState: cloud.linkState.data,
-      listedTunnelActive:
-        accountEnvironments.data?.some(
-          (environment) =>
-            environment.environmentId === environmentId &&
-            environment.endpoint.providerKind === "cloudflare_tunnel",
-        ) ?? false,
-    });
-    if (progress === "failed") {
-      endSwitchWithoutSuccess(
-        gt`This computer could not be reached, so the other computer stays on.`,
-      );
-      return;
-    }
-    if (progress === "switched") {
-      // The pending reading ends when the device list shows this computer as on.
-      switchRequestId.current = null;
-      void refreshRelayEnvironments();
-      return;
-    }
-    cloud.linkState.refresh();
-    refreshManagedTunnelUsage();
-  });
-  // The computer did not confirm in time. The swap is withdrawn, so that the outcome is one
-  // the user can read: the other computer stays on, and this one is off.
-  const giveUpSwitch = useEffectEvent(async () => {
-    const requestId = switchRequestId.current;
-    const target = cloud.linkState.target;
-    const clerkToken = await relayClerkToken();
-    const cancelled =
-      requestId === null || target === null || clerkToken === null
-        ? null
-        : await cancelSwitchRelay({ clerkToken, environmentId: target.environmentId, requestId });
-    const withdrawn = cancelled !== null && cancelled._tag === "Success" && cancelled.value;
-    // The computer drops its tunnel now instead of when the relay's notice reaches it.
-    if (withdrawn && target !== null) await syncRemote({ target });
-    // Not withdrawn: the swap was confirmed after all, or it ended already. The readings say which.
-    endSwitchWithoutSuccess(
-      withdrawn ? gt`This computer was not ready in time, so the other computer stays on.` : null,
-    );
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Timers: the relay's listing is asked again while the computer's confirmation is awaited, and a wall-clock deadline ends the wait.
-  useEffect(() => {
-    if (remoteControlPending !== "switch" || mutating) return;
-    const interval = setInterval(() => watchSwitch(), SWITCH_WATCH_INTERVAL_MS);
-    const deadline = setTimeout(() => void giveUpSwitch(), SWITCH_DEADLINE_MS);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(deadline);
-    };
-  }, [remoteControlPending, mutating]);
-
   // The one reading of "is this computer's remote control on": the requested operation wins
   // over a link state that has not caught up yet, in both directions.
   const remoteControlOn =
-    remoteControlPending === "on" || remoteControlPending === "switch"
+    switching || remoteControlPending === "on" || remoteControlPending === "switch"
       ? true
       : remoteControlPending === "off"
         ? false
@@ -873,15 +744,13 @@ function ConfiguredSharingAccount({
         holdWebhooks: cloud.holdWebhooksWhileOffline,
         canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
         remoteControlOn,
-        remoteControlPending,
-        remoteControlBusy: mutating || remoteControlPending !== null,
-        turnOnRemoteControl,
-        remoteControlSwitchOffer:
-          switchOffered && environmentId !== null && !cloud.managedTunnelActive
-            ? { environmentId, limit: cloud.tunnelLimit ?? usage.limit }
-            : null,
-        dismissRemoteControlSwitchOffer: () => setSwitchOffered(false),
-        switchRemoteControlHere,
+        remoteControlPending: switching ? "switch" : remoteControlPending,
+        remoteControlBusy: mutating || remoteControlPending !== null || switching,
+        turnOnRemoteControl: async () => void (await remoteControl.turnOn()),
+        remoteControlSwitchOffer: remoteControl.offer,
+        dismissRemoteControlSwitchOffer: remoteControl.dismissOffer,
+        switchRemoteControlHere: async (replacedEnvironmentId) =>
+          void (await remoteControl.switchHere(replacedEnvironmentId)),
         turnOffRemoteControl,
         turnOffRemoteControlFor,
         manage: profile.open || (!isSignedIn && isLoaded) ? manage : null,
