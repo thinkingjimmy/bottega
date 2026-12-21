@@ -1,3 +1,4 @@
+import { scriptNumber } from "@t3tools/shared/scriptNumber";
 import { pipe } from "effect/Function";
 import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@t3tools/shared/imageDimensions";
 import {
@@ -510,20 +511,11 @@ function withoutOdsDrawings(node: XmlNode): XmlNode | undefined {
   }
   return children ? { ...node, children } : node;
 }
-// Not markdownClipboard's scriptNumber: its import chain decodes entities through `document`, which workers lack.
-function odsScriptNumber(script: "sup" | "sub", value: string): string | undefined {
-  if (!/^[+−-]?\d+$/u.test(value)) return undefined;
-  const glyphs = script === "sup" ? "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻" : "₀₁₂₃₄₅₆₇₈₉₊₋";
-  return value
-    .replace("+", glyphs[10]!)
-    .replace(/[−-]/u, glyphs[11]!)
-    .replace(/\d/gu, (digit) => glyphs[+digit]!);
-}
 // Calc saves a raised or lowered run, such as the 2 of m², as a span with a text style.
 function withOdsScriptNumbers(node: XmlNode, styles: Map<string, XmlNode>): XmlNode {
   if (node.name === "text:span") {
     const script = odfStyleMarks(styles, "text", node.attrs["text:style-name"]).script;
-    const value = script && odsScriptNumber(script, text(node));
+    const value = script && scriptNumber(script, text(node));
     if (value) return { name: "#text", attrs: {}, children: [], text: value };
   }
   const children = node.children.map((child) => withOdsScriptNumbers(child, styles));
