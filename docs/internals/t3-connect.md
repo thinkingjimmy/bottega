@@ -572,8 +572,14 @@ looks, and something changes before it acts.
   off goes too.
 - **A day later the allocation goes.** 24 hours after the plan ended, the pass
   withdraws the account's allocations with their DNS records, and the links
-  stay on. A payment within the day brings each tunnel back at the address
-  that the devices know.
+  stay on.
+- **A paused computer comes back by its own recovery.** Until the account
+  pays, the recovery of a computer the pass paused answers `plan_expired`
+  with `retryAt`, and the listing marks the computer `remoteControlPaused`:
+  the mark reads the link and the plan, not the allocation. After a payment
+  the recovery makes a new tunnel at the address that the devices know,
+  because the hostname is derived from the computer. Within the day it uses
+  the DNS record that was kept, and later it makes a new record.
 - **A smaller plan turns the other computers off, one by one.** When an
   account that is not expired has more computers on than its plan allows,
   each of the others is turned off as a user turns one off from another

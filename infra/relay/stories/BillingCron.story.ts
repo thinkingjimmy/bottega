@@ -1,11 +1,13 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves the plan pass of the relay's cron. With billing off it asks nobody, touches no tunnel and writes no row, and an account's deletion still takes its notice. It takes the accounts batch by batch from a cursor: two runs reach 39 batches; a batch that fails, one account that cannot be asked, and a Cloudflare rate limit (also in a teardown the pass runs itself) each stop the run, and the next run asks again. An expired account: its computers are told, their tunnels go (also a connected one, also the leftover of a link that is off), the hostname, the DNS record and the link stay; the allocation goes a day later; a payment, a relink or another writer between the look and a removal keeps the tunnel, also the next tunnel of the same account. More computers on than the plan allows: the plan's candidate stays, else the most recently online, else the latest link; the others are turned off one by one, the last in rank first, as a user turns one off; nothing is turned off while a switch or a sign-in reservation is under way; an upgrade while Cloudflare is asked or a computer is told turns nothing more off; a candidate that goes off, also by a turn-off that arrives while the pass decides, makes the pass look again; a preference write does not make a computer the newest, and a computer that came on after the look is. A run that is cut off: the next run begins with the account it stopped at, the notices rotate, and what a turn-off left behind is swept after ten minutes. A trial's start, reported by the queue or by the cron, queues plan notices, and a computer is told until it reads its plan.
+ * [OUTPUT]: Proves the plan pass of the relay's cron. With billing off it asks nobody, touches no tunnel and writes no row, and an account's deletion still takes its notice. It takes the accounts batch by batch from a cursor: two runs reach 39 batches; a batch that fails, one account that cannot be asked, and a Cloudflare rate limit (also in a teardown the pass runs itself) each stop the run, and the next run asks again. An expired account: its computers are told, their tunnels go (also a connected one, also the leftover of a link that is off), the hostname, the DNS record and the link stay; the allocation goes a day later, and the listing says paused all along; after a payment the computer's recovery makes a new tunnel on the same hostname, with the DNS record that was kept or a new one, and before it the recovery is refused with the time to ask again; a payment, a relink or another writer between the look and a removal keeps the tunnel, also the next tunnel of the same account. More computers on than the plan allows: the plan's candidate stays, else the most recently online, else the latest link; the others are turned off one by one, the last in rank first, as a user turns one off; nothing is turned off while a switch or a sign-in reservation is under way; an upgrade while Cloudflare is asked or a computer is told turns nothing more off; a candidate that goes off, also by a turn-off that arrives while the pass decides, makes the pass look again; a preference write does not make a computer the newest, and a computer that came on after the look is. A run that is cut off: the next run begins with the account it stopped at, the notices rotate, and what a turn-off left behind is swept after ten minutes. A trial's start, reported by the queue or by the cron, queues plan notices, and a computer is told until it reads its plan.
  * [POS]: Story coverage for infra/relay/src/bottega/billing/cron.ts, planNotices.ts and planPassCursor.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { describe, expect, it } from "@effect/vitest";
 import { asc, eq, isNotNull } from "drizzle-orm";
+import * as Clock from "effect/Clock";
+import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -14,6 +16,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as BillingCron from "../src/bottega/billing/cron.ts";
 import * as ManagedEndpointAllocations from "../src/environments/ManagedEndpointAllocations.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
+import { managedEndpointForHostname } from "../src/deploymentConfig.ts";
 import * as BillingService from "../testkit/story/BillingService.ts";
 import type * as Boundaries from "../testkit/story/Boundaries.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
@@ -119,6 +122,26 @@ const expectOn = (
       ).toEqual(expected),
     ),
   );
+
+/**
+ * What the account's listing says of a computer: its link is on, and the ended plan paused it.
+ * Paused is what keeps a client from offering the computer as one to connect to.
+ */
+const expectListedPaused = (
+  label: string,
+  user: Story.UserRef,
+  host: Story.HostRef,
+): ReadonlyArray<Story.StoryStep> => [
+  Story.User.listEnvironments(user),
+  Story.response(label, (res) => {
+    expect(res.status).toBe(200);
+    const listed = (res.body as { readonly environments: ReadonlyArray<any> }).environments.find(
+      (environment) => environment.environmentId === host.id,
+    );
+    expect(listed.endpoint.providerKind).toBe("cloudflare_tunnel");
+    expect(listed.remoteControlPaused).toBe(true);
+  }),
+];
 
 const cleanupJobsFor = (state: Story.StoryState) =>
   state.ctx.queues.tunnelReleaseJobs
@@ -323,6 +346,8 @@ describe("Plan pass: an expired account", () => {
       Story.User.link(user, hostA),
       setAccount(user, endedAt(START)),
       planPass(),
+      Story.expect("the tunnel is gone", (state) => expect(tunnelLives(state, hostA)).toBe(false)),
+      ...expectListedPaused("the listing says the computer is on and paused", user, hostA),
       Story.advance("23 hours"),
       changesNothing("23 hours after the plan ended the allocation is kept"),
       Story.expect("with its DNS record", (state) =>
@@ -341,6 +366,7 @@ describe("Plan pass: an expired account", () => {
         }),
       ),
       expectOn("and the link is still on", user, { [hostA.id]: true }),
+      ...expectListedPaused("without an allocation the listing still says paused", user, hostA),
       changesNothing("a second pass changes nothing"),
     );
   });
@@ -373,6 +399,135 @@ describe("Plan pass: an expired account", () => {
         expect(tunnelLives(state, hostB)).toBe(false);
       }),
       expectOn("A is still on and B is still off", user, { [hostA.id]: true, [hostB.id]: false }),
+    );
+  });
+
+  it.effect("a computer the pass paused gets its tunnel back when the plan is paid", () => {
+    const story = billingOn("plan-pass-then-recovery");
+    // One account pays within the day, the other after its allocation was withdrawn.
+    const soon = Story.User.ref("user_pass_recover_soon");
+    const late = Story.User.ref("user_pass_recover_late");
+    const hostA = Story.Host.ref("env-pass-recover-a");
+    const hostB = Story.Host.ref("env-pass-recover-b");
+    const before = new Map<string, { readonly tunnelId: string; readonly dnsRecordId: string }>();
+    const remember = (host: Story.HostRef) =>
+      Story.do(`remember the tunnel and the DNS record of ${host.id}`, (state) => {
+        const [record] = dnsRecordsOf(state, host);
+        before.set(host.id, {
+          tunnelId: state.getLinkedHost(host).tunnelId!,
+          dnsRecordId: record!.id,
+        });
+      });
+    /** The plan refuses the recovery and says when to ask again: five minutes in the first week. */
+    const expectExpired = (label: string): Story.StoryStep =>
+      Story.response(label, (res) =>
+        Effect.map(Clock.currentTimeMillis, (now) => {
+          expect(res.status).toBe(403);
+          expect(res.body).toMatchObject({
+            _tag: "RelayPlanExpiredError",
+            code: "plan_expired",
+            expiredAt: START,
+            retryAt: DateTime.formatIso(DateTime.makeUnsafe(now + 5 * 60 * 1_000)),
+          });
+        }),
+      );
+    /** The recovery made a new tunnel under the computer's hostname, and Cloudflare has it. */
+    const expectRecovered = (
+      label: string,
+      user: Story.UserRef,
+      host: Story.HostRef,
+      dnsRecord: "the same" | "a new one",
+    ): ReadonlyArray<Story.StoryStep> => [
+      Story.response(label, (res, state) =>
+        Effect.gen(function* () {
+          expect(res.status).toBe(200);
+          const { hostname } = state.getLinkedHost(host);
+          const answer = res.body as {
+            readonly endpoint: unknown;
+            readonly endpointRuntime: { readonly tunnelId: string };
+          };
+          expect(answer.endpoint).toEqual(managedEndpointForHostname(hostname));
+          expect(answer.endpointRuntime.tunnelId).not.toBe(before.get(host.id)!.tunnelId);
+          expect(tunnelLives(state, host)).toBe(true);
+          const records = dnsRecordsOf(state, host);
+          expect(records).toHaveLength(1);
+          expect(records[0]!.id === before.get(host.id)!.dnsRecordId).toBe(
+            dnsRecord === "the same",
+          );
+          const rows = yield* allocationRows(state, user);
+          expect(rows).toMatchObject([
+            {
+              environmentId: host.id,
+              hostname,
+              tunnelId: answer.endpointRuntime.tunnelId,
+              dnsRecordId: records[0]!.id,
+              tunnelReleasedAt: null,
+            },
+          ]);
+        }),
+      ),
+      Story.User.listEnvironments(user),
+      Story.response("and the listing no longer says paused", (res) =>
+        expect((res.body as any).environments[0].remoteControlPaused).toBe(false),
+      ),
+    ];
+
+    return story(
+      setAccount(soon, PRO),
+      setAccount(late, PRO),
+      Story.User.link(soon, hostA),
+      Story.User.link(late, hostB),
+      remember(hostA),
+      remember(hostB),
+      setAccount(soon, endedAt(START)),
+      setAccount(late, endedAt(START)),
+      planPass(),
+      Story.expect("both tunnels are gone", (state) => {
+        expect(tunnelLives(state, hostA)).toBe(false);
+        expect(tunnelLives(state, hostB)).toBe(false);
+      }),
+
+      // Within the day: the allocation is kept, with its hostname and its DNS record.
+      Story.Host.recoverTunnel(hostA),
+      expectExpired("before a payment A's recovery is refused, with the time to ask again"),
+      Story.Host.registerRecovery(hostA),
+      expectExpired("and so is the recovery that provisions nothing"),
+      Story.expect("the refusals made no tunnel", (state) =>
+        expect(tunnelLives(state, hostA)).toBe(false),
+      ),
+      Story.do("the user pays", (state) => payNow(state, soon, PRO)),
+      Story.Host.recoverTunnel(hostA),
+      ...expectRecovered(
+        "after the payment A has a new tunnel on its DNS record",
+        soon,
+        hostA,
+        "the same",
+      ),
+
+      // A day later: the pass withdrew the allocation of the account that did not pay.
+      Story.advance("25 hours"),
+      planPass("the plan pass runs 25 hours after the plan ended"),
+      Story.expect("B has no allocation and no DNS record, and A keeps its tunnel", (state) =>
+        Effect.gen(function* () {
+          expect(yield* allocationRows(state, late)).toHaveLength(0);
+          expect(dnsRecordsOf(state, hostB)).toHaveLength(0);
+          expect(tunnelLives(state, hostA)).toBe(true);
+        }),
+      ),
+      Story.Host.recoverTunnel(hostB),
+      expectExpired("before a payment B's recovery is refused, with the time to ask again"),
+      Story.expect("the refusal reserved nothing", (state) =>
+        Effect.map(allocationRows(state, late), (rows) => expect(rows).toHaveLength(0)),
+      ),
+      Story.do("the user pays", (state) => payNow(state, late, PRO)),
+      Story.Host.recoverTunnel(hostB),
+      ...expectRecovered(
+        "after the payment B has a new tunnel and a new DNS record, on the same hostname",
+        late,
+        hostB,
+        "a new one",
+      ),
+      changesNothing("a pass after both payments changes nothing"),
     );
   });
 });
