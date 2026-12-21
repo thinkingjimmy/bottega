@@ -30,6 +30,8 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+// bottega: Remote control is one switch; `connect status` reports it.
+import { remoteControlSetting } from "../bottega/remoteControl.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -160,6 +162,8 @@ interface CloudCliStatus {
   readonly publishAgentActivity: boolean;
   readonly relayClient: RelayClient.RelayClientStatus;
   readonly linkMode: CliState.CliDesiredLinkMode;
+  // bottega: Whether other devices of the account can use this computer.
+  readonly remoteControl: "on" | "off";
   /** `null` when no server answered the live check, or none ran because no tunnel is wanted. */
   readonly reachability: EnvironmentConnectReachability | null;
 }
@@ -222,6 +226,8 @@ function formatCloudStatus(
 
   return [
     "Bottega Connect",
+    // bottega: The one switch the user turns, in the words the apps use.
+    `  Remote control: ${status.remoteControl}`,
     `  Exposure: ${publishOnly ? "publish-only" : status.desired ? "enabled" : "disabled"}`,
     `  Authorization: ${status.authenticated ? "stored credential" : "missing"}`,
     `  Environment link: ${provisioned}`,
@@ -590,6 +596,8 @@ const linkEnvironmentForConnect = Effect.fn("cloud.cli.link_environment")(functi
   readonly publishOnly?: boolean;
   /** For `t3 up`, where the user already chose T3 Connect: install it quietly, without asking. */
   readonly installRelayClient?: boolean;
+  // bottega: Checks the relay client and the sign-in, and stores nothing.
+  readonly prepareOnly?: boolean;
 }) {
   const publishOnly = options.publishOnly ?? false;
   if (!publishOnly) {
@@ -614,6 +622,9 @@ const linkEnvironmentForConnect = Effect.fn("cloud.cli.link_environment")(functi
   }
 
   const identity = yield* authorizeCli(options);
+  // bottega: `connect remote on` links through the running server, which stores the wish
+  // itself and only when the relay links.
+  if (options.prepareOnly === true) return { identity } as const;
   yield* CliState.setCliDesiredCloudLink(true, publishOnly ? "publish_only" : "managed");
   if (yield* CliState.dropRevokedCloudLink) {
     yield* Console.log("Replacing the link Bottega Connect revoked.");
@@ -821,6 +832,13 @@ const connectStatusCommand = Command.make("status", {
           ),
           relayClient: executable,
           linkMode,
+          // bottega: The same rule `bottega status` uses for "on".
+          remoteControl: remoteControlSetting({
+            cliDesired,
+            cliMode: linkMode,
+            managedTunnel: Option.isSome(managedTunnel),
+            revoked: Option.isSome(revoked),
+          }),
           reachability,
         };
         const commands = {

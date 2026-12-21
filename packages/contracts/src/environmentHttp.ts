@@ -31,12 +31,14 @@ import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 // bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal, sign-out, and peer-link revocation contracts.
+// The remote control turn-on endpoint carries its result.
 import {
   AuthRevokePeerLinkSessionsInput,
   AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
   AuthSignOutConnectDeviceResult,
   ConnectPeerRefusalReason,
+  EnvironmentRemoteControlTurnOnResult,
   WebsitePreviewInput,
   WebsitePreviewResult,
 } from "./bottega.ts";
@@ -1286,6 +1288,15 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
       headers: OptionalBearerHeaders,
       success: EnvironmentCloudLinkStateResult,
       error: EnvironmentHttpCloudErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    // bottega: The command line turns this computer's remote control on through its running
+    // host, which links with a tunnel now. Linking needs the scope the link endpoints need.
+    HttpApiEndpoint.post("turnOnRemoteControl", "/api/connect/remote-control/turn-on", {
+      headers: OptionalBearerHeaders,
+      success: EnvironmentRemoteControlTurnOnResult,
+      error: [...EnvironmentHttpCloudErrors, EnvironmentCloudEndpointUnavailableError],
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(

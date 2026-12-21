@@ -34,6 +34,8 @@ import {
   relayManagedTunnelLimits,
   relayMobileDevices,
 } from "../persistence/schema.ts";
+// bottega: Bottega's own tables hold account rows too.
+import { relayBottegaRemoteControlReservations } from "../bottega/schema.ts";
 import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 
 export class AccountDeletionFailed extends Schema.TaggedError<AccountDeletionFailed>()(
@@ -243,6 +245,10 @@ const make = Effect.gen(function* () {
           yield* db
             .delete(relayManagedTunnelLimits)
             .where(eq(relayManagedTunnelLimits.userId, userId));
+          // bottega: a reservation names the account and one of its computers.
+          yield* db
+            .delete(relayBottegaRemoteControlReservations)
+            .where(eq(relayBottegaRemoteControlReservations.userId, userId));
         }),
       )
       .pipe(

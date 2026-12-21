@@ -1191,6 +1191,7 @@
   "172369da3b8a662e": "Aún sin vincular",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
   "172c38e93cdcebc6": "Descartando...",
+  "1730e3c7a7836c63": "Se agotó el tiempo de espera al comprobar si este equipo activa el control remoto.",
   "173bb3a942561a0e": "Sesión nueva",
   "173f81f84a03e759": "Iniciar sesión con Bottega",
   "173fdc5b4643db9d": "No está instalado en esta máquina.",
@@ -5298,6 +5299,7 @@
   "6121a350c9f27859": "Vuelve a conectarte para fusionar.",
   "612d4933262f05d8": "Abre el hilo. Desliza a la izquierda para resolverlo.",
   "613383a88d730855": "Vincular varios entornos",
+  "613390b4d97d353a": "No se pudo comprobar si este equipo activa el control remoto.",
   "614b0a0f5533606c": "Este comentario haría que el mensaje sea demasiado largo para enviarlo. Acorta el comentario o el borrador.",
   "614cb7779d6932a5": "No hay proyectos disponibles",
   "615176df27d7c853": [
@@ -6349,6 +6351,7 @@
   "728880184d08afe6": [["speed"], "×"],
   "7299e21472c048ce": "No hay proyectos coincidentes",
   "729aee320c60dae6": "Ocultar todo",
+  "729db21e6e46d315": "No se pudo comprobar si este equipo activa el control remoto:",
   "72c1b10a02a4137e": "Conectando con el navegador...",
   "72dea87608e4858d": ["Actualizar a ", ["version"]],
   "72eea7fa7943b0d7": "Esta conexión no puede responder a aprobaciones.",
@@ -11177,6 +11180,7 @@
   "bffbde386696893e": "No se pudo guardar la descripción",
   "c0012a8eed24d513": ["Autenticado como ", ["account"]],
   "c00323370f90cbca": ["Disponible. ", ["hint"]],
+  "c0099ed3c14dc372": "Otro equipo de esta cuenta activó primero el control remoto.",
   "c00fece8b9e39d92": "Cargando actividad anterior…",
   "c014d27805c34e8e": ["asignó a ", ["person"]],
   "c04f14e1b85eb47f": [

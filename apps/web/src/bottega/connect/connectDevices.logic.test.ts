@@ -34,6 +34,7 @@ import {
   resolveOutgoingUnavailableReason,
   resolveSidebarConnectCardMode,
   resolveSidebarConnectedDeviceCount,
+  retainAccountComputersListed,
   showsRemoteControlOff,
   type ConnectDeviceItem,
 } from "./connectDevices.logic";
@@ -111,7 +112,8 @@ describe("resolveConnectStage", () => {
         signedIn: false,
         hostLinked: false,
         peerCount: 0,
-        hostRemoteControlOff: false,
+        thisComputerReadsOff: false,
+        accountComputersListed: true,
       }),
     ).toBe("signed-out");
     expect(
@@ -119,7 +121,8 @@ describe("resolveConnectStage", () => {
         signedIn: true,
         hostLinked: true,
         peerCount: 0,
-        hostRemoteControlOff: false,
+        thisComputerReadsOff: false,
+        accountComputersListed: true,
       }),
     ).toBe("no-devices");
     expect(
@@ -127,21 +130,58 @@ describe("resolveConnectStage", () => {
         signedIn: true,
         hostLinked: true,
         peerCount: 1,
-        hostRemoteControlOff: false,
+        thisComputerReadsOff: false,
+        accountComputersListed: true,
       }),
     ).toBe("connected");
   });
 
-  // bottega: an off member reaches the devices stage so its host card and switch stay reachable.
-  it("sends a linked host with remote control off to the devices stage even with zero peers", () => {
-    expect(
-      resolveConnectStage({
+  // bottega: the guide tells a computer that reads off to turn remote control on, which is wrong
+  // for a second computer; the two are told apart only once the account's computers are listed.
+  it.each([
+    { name: "linked and off", hostLinked: true },
+    { name: "not linked yet, or its link state still loading", hostLinked: false },
+  ])(
+    "shows a computer that reads off ($name) the guide only once the account's computers are listed",
+    ({ hostLinked }) => {
+      const readsOffWithZeroPeers = {
         signedIn: true,
-        hostLinked: true,
+        hostLinked,
         peerCount: 0,
-        hostRemoteControlOff: true,
-      }),
-    ).toBe("connected");
+        thisComputerReadsOff: true,
+      };
+      expect(resolveConnectStage({ ...readsOffWithZeroPeers, accountComputersListed: false })).toBe(
+        "connected",
+      );
+      expect(resolveConnectStage({ ...readsOffWithZeroPeers, accountComputersListed: true })).toBe(
+        "no-devices",
+      );
+      expect(
+        resolveConnectStage({
+          ...readsOffWithZeroPeers,
+          peerCount: 1,
+          accountComputersListed: true,
+        }),
+      ).toBe("connected");
+    },
+  );
+
+  it("keeps the loaded account list as the answer while a refresh has cleared it", () => {
+    const loaded = { accountId: "acct_1", listed: true };
+    const notLoaded = { accountId: "acct_1", listed: false };
+    const refreshing = { listed: false, refreshing: true };
+    expect(
+      retainAccountComputersListed(notLoaded, "acct_1", { listed: true, refreshing: false }),
+    ).toBe(true);
+    // Every refresh starts by clearing the list; the page must not fall back to "not listed".
+    expect(retainAccountComputersListed(loaded, "acct_1", refreshing)).toBe(true);
+    expect(retainAccountComputersListed(notLoaded, "acct_1", refreshing)).toBe(false);
+    // The list of the last account says nothing about the next account's computers.
+    expect(retainAccountComputersListed(loaded, "acct_2", refreshing)).toBe(false);
+    // A refresh that ended without a list (offline, an error) is not an answer.
+    expect(
+      retainAccountComputersListed(loaded, "acct_1", { listed: false, refreshing: false }),
+    ).toBe(false);
   });
 });
 

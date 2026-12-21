@@ -152,6 +152,12 @@ export const layer = HttpApiBuilder.group(
             Effect.andThen(toHttpError(cloudLink.syncRemoteControl())),
           ),
         )
+        // bottega: `bottega connect remote on`; linking needs the scope the link endpoints need.
+        .handle("turnOnRemoteControl", () =>
+          requireEnvironmentScope(AuthRelayConfigureScope).pipe(
+            Effect.andThen(toHttpErrorOrUnavailable(cloudLink.turnOnRemoteControl())),
+          ),
+        )
         .handle("unlink", () =>
           requireEnvironmentScope(AuthRelayWriteScope).pipe(
             Effect.andThen(toHttpError(cloudLink.unlink())),

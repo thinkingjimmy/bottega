@@ -1202,6 +1202,7 @@
   "172369da3b8a662e": "Noch nicht verknüpft",
   "172bd168010e1783": "Kein Sprachmodell passt.",
   "172c38e93cdcebc6": "Wird geschlossen...",
+  "1730e3c7a7836c63": "Die Prüfung, ob dieser Computer die Fernsteuerung aktiviert, hat zu lange gedauert.",
   "173bb3a942561a0e": "Neue Sitzung",
   "173f81f84a03e759": "Mit Bottega anmelden",
   "173fdc5b4643db9d": "Auf diesem Rechner nicht installiert.",
@@ -5329,6 +5330,7 @@
   "6121a350c9f27859": "Verbinde dich erneut, um zu mergen.",
   "612d4933262f05d8": "Öffnet den Thread. Nach links wischen zum Erledigen.",
   "613383a88d730855": "Mehrere Umgebungen verknüpfen",
+  "613390b4d97d353a": "Es konnte nicht geprüft werden, ob dieser Computer die Fernsteuerung aktiviert.",
   "614b0a0f5533606c": "Durch diesen Kommentar würde die Nachricht zu lang zum Senden. Kürze den Kommentar oder den Entwurf.",
   "614cb7779d6932a5": "Keine Projekte verfügbar",
   "615176df27d7c853": [
@@ -6380,6 +6382,7 @@
   "728880184d08afe6": [["speed"], "×"],
   "7299e21472c048ce": "Keine passenden Projekte",
   "729aee320c60dae6": "Alle ausblenden",
+  "729db21e6e46d315": "Es konnte nicht geprüft werden, ob dieser Computer die Fernsteuerung aktiviert:",
   "72c1b10a02a4137e": "Verbindung zum Browser wird hergestellt...",
   "72dea87608e4858d": ["Auf ", ["version"], " aktualisieren"],
   "72eea7fa7943b0d7": "Diese Verbindung kann nicht auf Genehmigungsanfragen antworten.",
@@ -11186,6 +11189,7 @@
   "bffbde386696893e": "Die Beschreibung konnte nicht gespeichert werden",
   "c0012a8eed24d513": ["Authentifiziert als ", ["account"]],
   "c00323370f90cbca": ["Verfügbar. ", ["hint"]],
+  "c0099ed3c14dc372": "Ein anderer Computer in diesem Konto hat die Fernsteuerung zuerst aktiviert.",
   "c00fece8b9e39d92": "Frühere Aktivität wird geladen…",
   "c014d27805c34e8e": ["hat ", ["person"], " zugewiesen"],
   "c04f14e1b85eb47f": [

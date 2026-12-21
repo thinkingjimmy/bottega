@@ -260,6 +260,15 @@ describe("link proof over a non-loopback transport", () => {
         requiredScope: "relay:write",
         requiredPermission: "relay:configure",
       });
+      // bottega: Turning remote control on links, so a relay writer may not ask for it either.
+      const turnOn = yield* post("/api/connect/remote-control/turn-on", undefined, {
+        authorization: `Bearer ${token}`,
+      });
+      expect(turnOn.status).toBe(403);
+      expect(yield* responseJson(turnOn)).toMatchObject({
+        code: "insufficient_scope",
+        requiredPermission: "relay:configure",
+      });
     }),
   );
 

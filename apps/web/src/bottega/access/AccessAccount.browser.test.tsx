@@ -12,7 +12,7 @@ import { expect, it, vi } from "vite-plus/test";
 
 import { useLayoutEffect } from "react";
 
-import { act, render } from "../../../test/render";
+import { act, fakeTimers, render } from "../../../test/render";
 import { SharingAccountProvider, SharingSignIn, useSharingAccount } from "./AccessAccount";
 
 const account = vi.hoisted(() => ({
@@ -25,6 +25,8 @@ const account = vi.hoisted(() => ({
   linkPending: false,
   linked: true,
   linkRevoked: false,
+  userId: null as string | null,
+  cloudUserId: "account-1" as string | null,
   events: [] as Array<string>,
   getToken: vi.fn<() => Promise<string | null>>(),
   clerkSignOut: vi.fn<() => Promise<void>>(),
@@ -39,7 +41,7 @@ const account = vi.hoisted(() => ({
 vi.mock("@clerk/react", () => ({
   useAuth: () => ({ getToken: account.getToken, isLoaded: true, isSignedIn: account.signedIn }),
   useClerk: () => ({ openSignIn: account.openSignIn, signOut: account.clerkSignOut }),
-  useUser: () => ({ user: null }),
+  useUser: () => ({ user: account.userId === null ? null : { id: account.userId } }),
 }));
 vi.mock("@clerk/react/legacy", () => ({
   useSignIn: () => ({
@@ -67,7 +69,7 @@ vi.mock("~/cloud/useCloudLinkController", () => ({
     linkRevoked: account.linkRevoked,
     operationError: null,
     linkState: {
-      data: { linked: true, cloudUserId: "account-1" },
+      data: { linked: true, cloudUserId: account.cloudUserId },
       error: null,
       isPending: account.linkPending,
       refresh: account.refreshLink,
@@ -96,6 +98,8 @@ vi.mock("~/state/session", () => ({ useEnvironmentScope: () => true }));
 
 function setup() {
   account.signedIn = false;
+  // The computer that signs in here is not a member of any account yet.
+  account.linked = false;
   account.openSignIn.mockReset();
   account.connect.mockReset().mockResolvedValue(true);
   const abandoned = Promise.withResolvers<void>();
@@ -183,6 +187,8 @@ function resetRemoteControlAccount() {
   account.linkPending = false;
   account.linked = true;
   account.linkRevoked = false;
+  account.userId = null;
+  account.cloudUserId = "account-1";
   account.getToken.mockReset().mockResolvedValue("clerk-token");
   account.clerkSignOut.mockReset().mockResolvedValue(undefined);
   account.connect.mockReset().mockResolvedValue(true);
@@ -534,6 +540,45 @@ it("retryLink does not link again for an off member", async () => {
   account.signedIn = false;
 });
 
+it.each([
+  ["the account that signs in", "account-1", false],
+  ["another account", "account-2", false],
+  ["another account, with remote control on", "account-2", true],
+])(
+  "a computer that belongs to %s sends nothing at sign-in and keeps its state",
+  async (_owner, signedInUser, remoteControlOn) => {
+    resetRemoteControlAccount();
+    // The computer has a live link to account-1.
+    account.userId = signedInUser;
+    account.managedTunnelActive = remoteControlOn;
+    account.signedIn = false;
+    const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+    await using stack = new AsyncDisposableStack();
+    stack.defer(() => {
+      account.signedIn = false;
+      account.userId = null;
+    });
+    const screen = stack.use(await render(remoteControlGuide(capture)));
+    const view = viewOf(capture);
+
+    await act(() => view().activate(true));
+    account.signedIn = true;
+    await act(() => screen.rerender(remoteControlGuide(capture)));
+
+    // Nothing is reserved and nothing linked: a member keeps the state its user left, and a
+    // computer of another account is not moved to the one that signed in. The sign-in itself
+    // is complete, without an error and without a switch that waits.
+    expect(account.connect).not.toHaveBeenCalled();
+    expect(account.turnOff).not.toHaveBeenCalled();
+    expect(view().signedIn).toBe(true);
+    expect(view().userId).toBe(signedInUser);
+    expect(view().remoteControlOn).toBe(remoteControlOn);
+    expect(view().remoteControlPending).toBeNull();
+    expect(view().busy).toBe(false);
+    expect(view().error).toBeNull();
+  },
+);
+
 it("retryLink links a signed-in computer that is not a member yet", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
@@ -544,6 +589,107 @@ it("retryLink links a signed-in computer that is not a member yet", async () => 
 
   await view().retryLink();
 
-  expect(account.connect).toHaveBeenCalledWith({ managedTunnel: true, publish: true });
+  // The retry finishes the sign-in, so the relay decides about remote control as it does there.
+  expect(account.connect).toHaveBeenCalledWith(
+    { managedTunnel: true, publish: true },
+    { awaitRelayListing: false, atSignIn: expect.any(Function) },
+  );
   account.signedIn = false;
+});
+
+type SignInOptions = { readonly atSignIn?: (remoteControl: "on" | "off") => void };
+
+/** Signs in with the intent to join the account, with the link still running. */
+async function signInWithLinkRunning() {
+  resetRemoteControlAccount();
+  account.signedIn = false;
+  // The computer joins: it has no link yet.
+  account.linked = false;
+  const link = Promise.withResolvers<boolean>();
+  let atSignIn: NonNullable<SignInOptions["atSignIn"]> = () => {};
+  account.connect.mockImplementation(((_desired: unknown, options?: SignInOptions) => {
+    atSignIn = options?.atSignIn ?? atSignIn;
+    return link.promise;
+  }) as never);
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using stack = new AsyncDisposableStack();
+  stack.defer(() => {
+    account.signedIn = false;
+  });
+  const screen = stack.use(await render(remoteControlGuide(capture)));
+  const view = viewOf(capture);
+  await act(() => view().activate(true));
+  account.signedIn = true;
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  expect(account.connect).toHaveBeenCalledOnce();
+  const mounted = stack.move();
+  return {
+    view,
+    link,
+    report: (remoteControl: "on" | "off") => act(() => atSignIn(remoteControl)),
+    [Symbol.asyncDispose]: () => mounted.disposeAsync(),
+  };
+}
+
+it("a computer that joins at sign-in with remote control off reads off and not busy once the link is written", async () => {
+  await using signIn = await signInWithLinkRunning();
+
+  // The relay's answer is not known yet: the switch waits, and does not claim "on".
+  expect(signIn.view().remoteControlOn).toBe(false);
+  expect(signIn.view().remoteControlBusy).toBe(true);
+
+  await signIn.report("off");
+  await act(async () => {
+    signIn.link.resolve(true);
+    await signIn.link.promise;
+  });
+
+  expect(signIn.view().remoteControlOn).toBe(false);
+  expect(signIn.view().remoteControlPending).toBeNull();
+  expect(signIn.view().remoteControlBusy).toBe(false);
+  expect(signIn.view().busy).toBe(false);
+});
+
+it("the first computer reads on from the reservation, and off again when the install is cancelled", async () => {
+  await using signIn = await signInWithLinkRunning();
+
+  // The turn-on is reserved: the switch reads on while the tunnel program installs.
+  await signIn.report("on");
+  expect(signIn.view().remoteControlOn).toBe(true);
+  expect(signIn.view().remoteControlBusy).toBe(true);
+
+  // The user cancels the install: the computer joins without it, and the reading follows.
+  await signIn.report("off");
+  await act(async () => {
+    signIn.link.resolve(true);
+    await signIn.link.promise;
+  });
+
+  expect(signIn.view().remoteControlOn).toBe(false);
+  expect(signIn.view().remoteControlBusy).toBe(false);
+});
+
+it("the switch stays on while the install prompt is open longer than the confirmation deadline", async () => {
+  await using signIn = await signInWithLinkRunning();
+  using _timers = fakeTimers();
+
+  // The turn-on is reserved and the install prompt opens. The user leaves it open for 25 s.
+  await signIn.report("on");
+  await act(() => void vi.advanceTimersByTime(25_000));
+  expect(signIn.view().remoteControlOn).toBe(true);
+  expect(signIn.view().remoteControlPending).toBe("on");
+
+  // The install finishes and the link is written. The listing has not caught up yet.
+  await act(async () => {
+    signIn.link.resolve(true);
+    await signIn.link.promise;
+  });
+  expect(signIn.view().remoteControlOn).toBe(true);
+
+  // The deadline counts from the finished link: a listing that never arrives frees the switch
+  // 20 s after it, not before.
+  await act(() => void vi.advanceTimersByTime(19_000));
+  expect(signIn.view().remoteControlPending).toBe("on");
+  await act(() => void vi.advanceTimersByTime(2_000));
+  expect(signIn.view().remoteControlPending).toBeNull();
 });

@@ -89,6 +89,8 @@ import * as MobileRegistrations from "../agentActivity/MobileRegistrations.ts";
 import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 // bottega: remote control off is a first-class answer and a client endpoint.
 import * as RemoteControl from "../bottega/remoteControl.ts";
+// bottega: the sign-in reservation of remote control and its two client endpoints.
+import * as RemoteControlReservations from "../bottega/remoteControlReservations.ts";
 import { isRelayHookPath, redactRelayHookUrl } from "../hooks/HookForwarder.ts";
 import * as RelayDb from "../db.ts";
 
@@ -964,6 +966,8 @@ const environmentLinkErrorCases = {
       reason: "replay_persistence_failed",
       traceId,
     }),
+  // bottega: a sign-in link whose reservation no longer holds; the client links without a tunnel.
+  ...RemoteControlReservations.linkErrorCases,
 } as const;
 
 const hostRequestErrorCases = {
@@ -1282,6 +1286,28 @@ export const layerClientApi = HttpApiBuilder.group(
             }),
           );
           return { ok: turnedOff.ok };
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "reserveEnvironmentRemoteControl",
+        // bottega: at sign-in, only the first computer of an account turns remote control on.
+        Effect.fn("relay.api.client.reserveEnvironmentRemoteControl")(function* (args) {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* RemoteControlReservations.reserveForClient({
+            userId,
+            environmentId: args.params.environmentId,
+          }).pipe(Effect.catch(() => relayInternalErrorResponse("persistence_failed")));
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "releaseEnvironmentRemoteControlReservation",
+        // bottega: the computer gives its reservation back when it does not turn on.
+        Effect.fn("relay.api.client.releaseEnvironmentRemoteControlReservation")(function* (args) {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* RemoteControlReservations.releaseForClient({
+            userId,
+            ...args.params,
+          }).pipe(Effect.catch(() => relayInternalErrorResponse("persistence_failed")));
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(

@@ -27,6 +27,8 @@ import { isCloudEnvironmentLinkError, type CloudLinkTarget } from "./linkEnviron
 import { refreshManagedTunnelUsage } from "./managedRelayState";
 import {
   linkEnvironment as linkEnvironmentAtom,
+  // bottega: the link a computer makes when it joins the account at sign-in.
+  linkEnvironmentAtSignIn as linkEnvironmentAtSignInAtom,
   unlinkEnvironment as unlinkEnvironmentAtom,
   updateEnvironmentPreferences as updateEnvironmentPreferencesAtom,
 } from "./linkEnvironmentAtoms";
@@ -62,6 +64,10 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     reportFailure: false,
   });
   const linkEnvironment = useAtomCommand(linkEnvironmentAtom, {
+    reportFailure: false,
+  });
+  // bottega: the sign-in link asks the relay first whether this computer turns remote control on.
+  const linkEnvironmentAtSignIn = useAtomCommand(linkEnvironmentAtSignInAtom, {
     reportFailure: false,
   });
   const unlinkEnvironment = useAtomCommand(unlinkEnvironmentAtom, {
@@ -120,7 +126,12 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
   const reconcileCloudState = async (
     desired: CloudLinkDesiredState,
     // bottega: a turn-on answers when the link is written; the listing catches up on its own.
-    options?: { readonly awaitRelayListing?: boolean },
+    // With `atSignIn` the relay decides whether the link turns remote control on, and the
+    // callback hears the reading as soon as it is known.
+    options?: {
+      readonly awaitRelayListing?: boolean;
+      readonly atSignIn?: (remoteControl: "on" | "off") => void;
+    },
   ): Promise<boolean> => {
     setOperationError(null);
     setTunnelLimit(null);
@@ -191,6 +202,12 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     } else {
       const currentLinkState = readLinkState();
       if (currentLinkState === null) return false;
+      // bottega: a sign-in joins only a computer without a live link. This state is read after
+      // the token wait, so a link that a refresh found meanwhile (an off member, say) is seen
+      // here: nothing is reserved, linked, or written for it.
+      if (options?.atSignIn && currentLinkState.linked && currentLinkState.linkRevoked !== true) {
+        return true;
+      }
       if (tokenResult._tag === "Failure") {
         reportUpdateFailure(squashAtomCommandFailure(tokenResult));
         return false;
@@ -213,11 +230,19 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
           );
           return false;
         }
-        const linkResult = await linkEnvironment({
-          target,
-          clerkToken,
-          mode: desired.managedTunnel ? "managed" : "publish_only",
-        });
+        // bottega: a sign-in link turns remote control on only when the relay reserved it.
+        const linkResult = options?.atSignIn
+          ? await linkEnvironmentAtSignIn({
+              target,
+              clerkToken,
+              freshClerkToken: () => getToken(resolveRelayClerkTokenOptions()),
+              onRemoteControl: options.atSignIn,
+            })
+          : await linkEnvironment({
+              target,
+              clerkToken,
+              mode: desired.managedTunnel ? "managed" : "publish_only",
+            });
         // Any link attempt can change the account's tunnel count.
         refreshManagedTunnelUsage();
         if (linkResult._tag === "Failure") {

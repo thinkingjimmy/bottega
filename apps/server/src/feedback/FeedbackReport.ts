@@ -204,6 +204,10 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 connect login",
   "t3 connect logout",
   "t3 connect publish",
+  // bottega: The command-line switch for one computer's remote control.
+  "t3 connect remote",
+  "t3 connect remote on",
+  "t3 connect remote off",
   "t3 connect request",
   "t3 connect request status",
   "t3 connect request cancel",
