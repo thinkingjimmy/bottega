@@ -855,6 +855,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       yield* endpointRuntime.applyConfig(null);
       yield* secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN);
       yield* secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+      // bottega: The swap this link belongs to is stored, or an earlier link's is cleared,
+      // before the new tunnel's config: a tunnel is never stored with another link's swap.
+      yield* storeRemoteControlSwap(secrets, payload.remoteControlSwapId);
 
       yield* secrets.set(RELAY_URL_SECRET, stringToBytes(payload.relayUrl));
       yield* secrets.set(
@@ -870,9 +873,6 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       if (endpointRuntimeJson !== null) {
         yield* secrets.set(CLOUD_ENDPOINT_RUNTIME_CONFIG, stringToBytes(endpointRuntimeJson));
       }
-      // bottega: The swap this link belongs to is stored, or an earlier link's is cleared,
-      // with the link and before its completion marker.
-      yield* storeRemoteControlSwap(secrets, payload.remoteControlSwapId);
       // The linked user goes last: it marks a complete link that startup can recover. After a
       // partial write the machine stays unlinked, recovery skips it, and `--for` can ask again.
       yield* secrets.set(CLOUD_LINKED_USER_ID, stringToBytes(payload.cloudUserId));

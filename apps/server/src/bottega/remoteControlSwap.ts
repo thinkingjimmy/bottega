@@ -44,8 +44,8 @@ type Secrets = ServerSecretStore.ServerSecretStore["Service"];
 
 /**
  * Stores the swap that a link belongs to, or clears the one an earlier link left. The caller
- * holds the link-state lock and has not written the link's completion marker yet, so a stored
- * id always belongs to the stored link.
+ * holds the link-state lock and writes the link's tunnel config after this. A server that
+ * stops in between keeps an id without a tunnel, which confirms nothing.
  */
 export const storeRemoteControlSwap = (secrets: Secrets, requestId: string | undefined) =>
   requestId === undefined
@@ -143,9 +143,11 @@ export const makeRemoteControlSwapConfirmation = Effect.fnUntraced(function* <Ch
           Duration.min(Duration.seconds(2 ** Math.min(attempt - 1, 5)), CONFIRM_RETRY_MAX_DELAY),
         );
         // What was true before the first request may have ended during the wait. A computer
-        // that cannot be reached any more must not turn the other one off.
+        // that cannot be reached any more must not turn the other one off: the public address
+        // is asked again before every request.
         if (!(yield* isCurrent(link))) return "superseded" as const;
         if (!(yield* connectorReady)) return "stopped" as const;
+        if ((yield* deps.checkReachability).status !== "reachable") return "stopped" as const;
       }
       // The same request id every time: a confirmation whose answer was lost succeeds again.
       const answer = yield* deps
@@ -166,10 +168,15 @@ export const makeRemoteControlSwapConfirmation = Effect.fnUntraced(function* <Ch
     return "refused" as const;
   });
 
+  /** Clears the stored id only for the link this worker started for: a newer link may reuse the id. */
   const forget = (link: PendingLink) =>
     deps.endpointRuntime.withLinkStateLock(
       Effect.gen(function* () {
-        if ((yield* readSecret(CLOUD_REMOTE_CONTROL_SWAP_SECRET)) === link.requestId) {
+        const [requestId, credential] = yield* Effect.all([
+          readSecret(CLOUD_REMOTE_CONTROL_SWAP_SECRET),
+          readSecret(RELAY_ENVIRONMENT_CREDENTIAL_SECRET),
+        ]);
+        if (requestId === link.requestId && credential === link.credential) {
           yield* secrets.remove(CLOUD_REMOTE_CONTROL_SWAP_SECRET);
         }
       }),
@@ -178,9 +185,9 @@ export const makeRemoteControlSwapConfirmation = Effect.fnUntraced(function* <Ch
   const run = Effect.fnUntraced(function* (link: PendingLink) {
     const reachable = yield* awaitReachable(link);
     const outcome = reachable === "reachable" ? yield* confirmWithRelay(link) : reachable;
-    // A newer link owns the stored id now.
-    if (outcome === "superseded") return;
     yield* forget(link);
+    // A newer link owns the stored id now, and its own worker finishes it.
+    if (outcome === "superseded") return;
     if (outcome === "confirmed") {
       yield* Effect.logInfo("Bottega Connect switched remote control to this computer");
     }

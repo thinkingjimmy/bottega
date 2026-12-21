@@ -1,6 +1,6 @@
 /**
  * [INPUT]: makeRemoteControlSwapConfirmation with an in-memory secret store, a connector and a reachability check the test decides, and a relay whose answers the test decides.
- * [OUTPUT]: Tests for what the confirmation waits for and what ends it: the public address must answer, a lost answer is asked for again with the same request id while the tunnel stays connected, and a newer link takes the confirmation over.
+ * [OUTPUT]: Tests for what the confirmation waits for and what ends it: the public address must answer before every request, a lost answer is asked for again with the same request id while the tunnel stays connected, and a newer link takes the confirmation over and keeps its id.
  * [POS]: Proves the host-side half of "switch to this computer" never confirms for a computer that cannot be reached or for a link that is no longer the stored one. remoteControlSwap.lifecycle.testkit.ts covers the path through the link service.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,6 +27,8 @@ import {
 
 const SWAP_ID = "rcs_0123456789abcdefghij";
 const encode = (value: string) => new TextEncoder().encode(value);
+const text = (bytes: Uint8Array | undefined) =>
+  bytes === undefined ? undefined : new TextDecoder().decode(bytes);
 
 /** A linked computer with its tunnel configured and a swap that waits for its confirmation. */
 const makeSecrets = () => {
@@ -50,6 +52,10 @@ const makeSecrets = () => {
   return { store, values };
 };
 
+const rejected = new RelayRequestError({
+  rejection: "rejected",
+  description: "The remote control swap is no longer valid.",
+});
 const unavailable = new RelayRequestError({
   rejection: "unavailable",
   description: "The relay did not respond in time.",
@@ -73,6 +79,7 @@ const unreachable: EnvironmentConnectReachability = {
 /** Starts the confirmation of the stored swap against a relay that gives `answers` in order. */
 const confirmAgainst = Effect.fnUntraced(function* (
   answers: ReadonlyArray<RelayRequestError | "ok">,
+  options?: { readonly relayAnswersAfter?: Deferred.Deferred<void> },
 ) {
   const { store, values } = makeSecrets();
   const world: { connections: number; reachability: EnvironmentConnectReachability } = {
@@ -106,6 +113,9 @@ const confirmAgainst = Effect.fnUntraced(function* (
         const attempt = confirmations.push(request);
         const answer = answers[attempt - 1] ?? "ok";
         return Deferred.succeed(asked[attempt - 1]!, undefined).pipe(
+          Effect.andThen(
+            options?.relayAnswersAfter ? Deferred.await(options.relayAnswersAfter) : Effect.void,
+          ),
           Effect.andThen(answer === "ok" ? Effect.void : Effect.fail(answer)),
         );
       }),
@@ -164,6 +174,25 @@ it.effect("a tunnel that drops while the answer is lost ends the confirmation", 
   }).pipe(Effect.scoped),
 );
 
+it.effect(
+  "a public address that stops answering while the answer is lost ends the confirmation",
+  () =>
+    Effect.gen(function* () {
+      const test = yield* confirmAgainst([unavailable, "ok"]);
+
+      yield* Deferred.await(test.asked[0]!);
+      // The connector still reports its connection, but requests no longer reach the server.
+      test.world.reachability = unreachable;
+      yield* TestClock.adjust("1 second");
+      test.world.reachability = reachable;
+      yield* TestClock.adjust("15 minutes");
+
+      expect(test.confirmations).toEqual([confirmation]);
+      expect(test.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
+      expect(yield* Deferred.isDone(test.stateChecked)).toBe(false);
+    }).pipe(Effect.scoped),
+);
+
 it.effect("nothing is confirmed until the public address answers through the tunnel", () =>
   Effect.gen(function* () {
     const test = yield* confirmAgainst(["ok"]);
@@ -220,4 +249,27 @@ it.effect("a swap whose link is gone is dropped without a confirmation", () =>
     expect(test.values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
     expect(yield* Deferred.isDone(test.stateChecked)).toBe(false);
   }).pipe(Effect.scoped),
+);
+
+it.effect(
+  "the confirmation of an earlier link does not clear the id that a newer link reuses",
+  () =>
+    Effect.gen(function* () {
+      const relayAnswers = yield* Deferred.make<void>();
+      const test = yield* confirmAgainst([rejected, "ok"], { relayAnswersAfter: relayAnswers });
+      yield* Deferred.await(test.asked[0]!);
+
+      // The computer is linked again for the same swap while the first request is in flight.
+      // That link stored the same id with its own credential.
+      test.values.set(RELAY_ENVIRONMENT_CREDENTIAL_SECRET, encode("newer-credential"));
+      // The relay refuses the first request: its credential is the earlier link's.
+      yield* Deferred.succeed(relayAnswers, undefined);
+      yield* Deferred.await(test.stateChecked);
+      expect(text(test.values.get(CLOUD_REMOTE_CONTROL_SWAP_SECRET))).toBe(SWAP_ID);
+
+      // The newer link's own confirmation finds its id and confirms with its credential.
+      yield* test.swap.resume;
+      yield* Deferred.await(test.asked[1]!);
+      expect(test.confirmations[1]).toEqual({ ...confirmation, token: "newer-credential" });
+    }).pipe(Effect.scoped),
 );

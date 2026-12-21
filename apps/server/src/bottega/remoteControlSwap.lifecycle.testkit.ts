@@ -201,14 +201,15 @@ export function describeRemoteControlSwapLifecycle<HarnessError>(
       const { store, values } = makeMemorySecretStore();
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
       let connector: ManagedEndpointRuntime.ConnectorFacts | null = null;
-      // What a server that stops right after the completion marker finds when it starts again.
-      const swapAtCompletion: Array<string | undefined> = [];
+      // What a server finds when it stops right after a link's tunnel config was written: an
+      // earlier link's completion marker is still there, so the tunnel would start.
+      const swapWithTunnel: Array<string | undefined> = [];
       const watched: Secrets = {
         ...store,
         set: (name, value) =>
           Effect.suspend(() => {
-            if (name === CLOUD_LINKED_USER_ID) {
-              swapAtCompletion.push(text(values.get(CLOUD_REMOTE_CONTROL_SWAP_SECRET)));
+            if (name === CLOUD_ENDPOINT_RUNTIME_CONFIG) {
+              swapWithTunnel.push(text(values.get(CLOUD_REMOTE_CONTROL_SWAP_SECRET)));
             }
             return store.set(name, value);
           }),
@@ -223,7 +224,8 @@ export function describeRemoteControlSwapLifecycle<HarnessError>(
           environmentCredential: "newer-credential",
           remoteControlSwapId: undefined,
         });
-        expect(swapAtCompletion).toEqual([SWAP_ID, undefined]);
+        // Each tunnel config is written with its own link's swap, never with the one before.
+        expect(swapWithTunnel).toEqual([SWAP_ID, undefined]);
         expect(values.has(CLOUD_REMOTE_CONTROL_SWAP_SECRET)).toBe(false);
 
         // A third link belongs to a swap again, and the computer is unlinked before it confirms.
