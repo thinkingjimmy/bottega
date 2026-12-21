@@ -24,7 +24,7 @@ export const read = (db: Db) =>
     .limit(1)
     .pipe(Effect.map((rows) => rows[0]?.userId ?? null));
 
-/** Behind a finished batch, and at the account the pass works on: the next pass begins behind it. */
+/** The last account the pass is done with: the next pass begins behind it. */
 export const write = (db: Db, userId: string) =>
   db
     .insert(cursor)

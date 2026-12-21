@@ -108,10 +108,10 @@ export const relayBottegaBillingPendingNotices = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.environmentId] })],
 );
 
-// Where the cron's plan pass goes on: the last account of the batch it finished, or the
-// account it was at when it ran out of time. The next pass begins behind that account. One
-// row at most; a pass that finished its round removes it, and so does the deletion of the
-// account it names.
+// Where the cron's plan pass goes on: the last account it is done with. The next pass begins
+// behind that account, so with the account that a run was at when it ran out of time or
+// stopped. One row at most; a pass that finished its round removes it, and so does the
+// deletion of the account it names.
 export const relayBottegaBillingPassCursor = pgTable("relay_bottega_billing_pass_cursor", {
   scan: varchar("scan", { length: 32 }).primaryKey(),
   userId: varchar("user_id", { length: 191 }).notNull(),

@@ -76,7 +76,7 @@ export const makeFakeBillingService = () => {
   let down = false;
   const downPaths = new Set<string>();
   const afterNext = new Map<string, Effect.Effect<void>>();
-  let answerTime: Duration.Input | null = null;
+  const answerTimes = new Map<string, Duration.Input>();
 
   const bumpVersion = (userId: string) => versions.set(userId, (versions.get(userId) ?? 0) + 1);
 
@@ -182,7 +182,10 @@ export const makeFakeBillingService = () => {
       afterNext.delete(path);
       return Effect.as(
         Effect.andThen(
-          answerTime === null ? Effect.void : TestClock.adjust(answerTime),
+          Effect.suspend(() => {
+            const time = answerTimes.get(path) ?? answerTimes.get("*");
+            return time === undefined ? Effect.void : TestClock.adjust(time);
+          }),
           between ?? Effect.void,
         ),
         response,
@@ -224,9 +227,13 @@ export const makeFakeBillingService = () => {
     ) => {
       purchases.set(`${userId}:${purchaseId}`, status);
     },
-    /** Every answer takes this much of the story's clock, which moves on while the relay waits. */
-    setAnswerTime: (time: Duration.Input | null) => {
-      answerTime = time;
+    /**
+     * Every answer, or every answer of one kind of request, takes this much of the story's
+     * clock, which moves on while the relay waits. Null takes the time away again.
+     */
+    setAnswerTime: (time: Duration.Input | null, path = "*") => {
+      if (time === null) answerTimes.delete(path);
+      else answerTimes.set(path, time);
     },
     setDown: (value: boolean) => {
       down = value;

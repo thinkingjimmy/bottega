@@ -22,9 +22,9 @@ import {
   relayManagedEndpointAllocations,
 } from "../../persistence/schema.ts";
 import {
-  commitRemoteControlOff,
   finishRemoteControlOff,
   tellComputerToCheckState,
+  turnLinkOffUnderLock,
 } from "../remoteControl.ts";
 import { removeTunnelNobodyUses } from "../remoteControlCleanupQueue.ts";
 import { awaitsSwapConfirmation } from "../remoteControlSwapPlaces.ts";
@@ -162,6 +162,15 @@ const make = Effect.gen(function* () {
   const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
   const tunnels = yield* ManagedEndpointProvider.ManagedEndpointTunnelClient;
 
+  // A stop is final for the run. It is recorded before it is raised, so nothing that happens
+  // to the part that stopped, such as its time running out, lets a later part run.
+  let stopped: PassStopped["reason"] | null = null;
+  const stop = (reason: PassStopped["reason"]) =>
+    Effect.suspend(() => {
+      stopped = reason;
+      return Effect.fail(new PassStopped({ reason }));
+    });
+
   const counts = {
     tunnelsReleased: 0,
     allocationsWithdrawn: 0,
@@ -189,7 +198,7 @@ const make = Effect.gen(function* () {
   /** The accounts of one batch whose plan asks for a change. No account is changed from this answer alone. */
   const accountsToChange = Effect.fnUntraced(function* (userIds: ReadonlyArray<string>) {
     const plans = yield* billing.plansOf(userIds);
-    if (plans === "unavailable") return yield* new PassStopped({ reason: "billing-unavailable" });
+    if (plans === "unavailable") return yield* stop("billing-unavailable");
     const now = yield* DateTime.now;
     const allocations = yield* db
       .select({
@@ -216,7 +225,7 @@ const make = Effect.gen(function* () {
   const planNow = Effect.fnUntraced(function* (userId: string) {
     const fresh = yield* billing.freshPlan(userId);
     if (fresh._tag === "unavailable") {
-      return yield* new PassStopped({ reason: "billing-unavailable" });
+      return yield* stop("billing-unavailable");
     }
     return fresh._tag === "answer" ? fresh.answer : null;
   });
@@ -228,7 +237,7 @@ const make = Effect.gen(function* () {
   ) =>
     Effect.catch(remove, (failure) =>
       ManagedEndpointProvider.isCloudflareRateLimited(failure)
-        ? Effect.fail(new PassStopped({ reason: "cloudflare-rate-limited" }))
+        ? stop("cloudflare-rate-limited")
         : Effect.as(
             Effect.logWarning("The plan pass could not remove a tunnel", {
               environmentId,
@@ -339,7 +348,7 @@ const make = Effect.gen(function* () {
               .pipe(
                 Effect.catch((failure) =>
                   ManagedEndpointProvider.isCloudflareRateLimited(failure)
-                    ? Effect.fail(new PassStopped({ reason: "cloudflare-rate-limited" }))
+                    ? stop("cloudflare-rate-limited")
                     : Effect.succeed(null),
                 ),
               );
@@ -399,7 +408,8 @@ const make = Effect.gen(function* () {
         });
         if (next === undefined) return "done" as const;
         const owner = { userId, environmentId: next.environmentId };
-        const committed = yield* commitRemoteControlOff(owner, next.updatedAt);
+        // The lock is held: the write follows the check with nothing in between.
+        const committed = yield* turnLinkOffUnderLock(owner, next.updatedAt);
         return committed === null ? ("changed" as const) : { owner, committed };
       }),
     );
@@ -438,9 +448,9 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * One batch: its plans in one request, then its accounts. The cursor names the account
-   * the pass is at, so a run that is cut off there goes on behind it. A stop is not that
-   * account's doing: the cursor goes back, and the next run begins with the account again.
+   * One batch: its plans in one request, then its accounts. While the pass works on an
+   * account, the cursor stays before it: a run that is cut off or stops there begins with
+   * that account again, not with the round.
    */
   const actOnBatch = Effect.fnUntraced(function* (
     userIds: ReadonlyArray<string>,
@@ -449,14 +459,8 @@ const make = Effect.gen(function* () {
     const toChange = yield* accountsToChange(userIds);
     for (const plan of toChange) {
       const before = userIds[userIds.indexOf(plan.userId) - 1] ?? position;
-      yield* PlanPassCursor.write(db, plan.userId);
-      yield* (plan.status === "expired" ? pauseAccount(plan) : shrinkAccount(plan)).pipe(
-        Effect.tapError(() =>
-          Effect.ignore(
-            before === null ? PlanPassCursor.clear(db) : PlanPassCursor.write(db, before),
-          ),
-        ),
-      );
+      yield* before === null ? PlanPassCursor.clear(db) : PlanPassCursor.write(db, before);
+      yield* plan.status === "expired" ? pauseAccount(plan) : shrinkAccount(plan);
     }
   });
 
@@ -550,12 +554,19 @@ const make = Effect.gen(function* () {
     );
   });
 
-  const part = <E, R>(name: string, work: Effect.Effect<void, E, R>, budget: Duration.Input) =>
-    Effect.flatMap(Effect.timeoutOption(work, budget), (ended) =>
-      Option.isSome(ended)
-        ? Effect.void
-        : Effect.logWarning("The plan pass ran out of time; the next run goes on", { part: name }),
-    );
+  const part = Effect.fnUntraced(function* <E, R>(
+    name: string,
+    work: Effect.Effect<void, E, R>,
+    budget: Duration.Input,
+  ) {
+    const ended = yield* Effect.timeoutOption(work, budget);
+    if (stopped !== null) return yield* new PassStopped({ reason: stopped });
+    if (Option.isNone(ended)) {
+      yield* Effect.logWarning("The plan pass ran out of time; the next run goes on", {
+        part: name,
+      });
+    }
+  });
 
   return Effect.gen(function* () {
     yield* part("accounts", actOnAccounts, ACCOUNTS_BUDGET);
@@ -563,9 +574,9 @@ const make = Effect.gen(function* () {
     yield* part("notices", tellWaitingComputers, NOTICES_BUDGET);
   }).pipe(
     Effect.catchTags({
-      PassStopped: (stopped) =>
+      PassStopped: (ended) =>
         Effect.logWarning("The plan pass stopped; nothing more is changed in this run", {
-          reason: stopped.reason,
+          reason: ended.reason,
         }),
     }),
     Effect.ensuring(

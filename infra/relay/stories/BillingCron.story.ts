@@ -876,29 +876,48 @@ describe("Plan pass: nothing is changed on an old look", () => {
     },
   );
 
-  it.effect("one account that cannot be asked stops the run, notices included", () => {
+  it.effect("one account that cannot be asked stops the run: no sweep and no notice follow", () => {
     const story = billingOn("plan-pass-single-read-fails");
     const ended = Story.User.ref("user_single_a_ended");
     const hostA = Story.Host.ref("env-single-ended-a");
     const waiting = Story.User.ref("user_single_b_waiting");
     const hostW = Story.Host.ref("env-single-waiting-w");
+    const other = Story.User.ref("user_single_c_leftover");
+    const hostL = Story.Host.ref("env-single-leftover-l");
+    const leftovers = (state: Story.StoryState) =>
+      Effect.map(allocationRows(state, other), (rows) => rows.map((row) => row.environmentId));
 
     return story(
       setAccount(ended, PRO),
       Story.User.link(ended, hostA),
       Story.User.link(waiting, hostW),
       drainQueue,
+      // L was turned off and the queue gave up on its teardown: ten minutes later the sweep
+      // would remove what L left.
+      setAccount(other, PRO),
+      Story.User.link(other, hostL),
+      Story.User.turnOffRemoteControl(other, hostL),
+      Story.ok({ ok: true }),
+      Story.do("the queue gives up on L's teardown", (state) => {
+        state.ctx.queues.tunnelReleaseJobs.length = 0;
+      }),
+      Story.advance("10 minutes"),
       setAccount(ended, expiredAt(START)),
       Story.do("single questions get no answer", (state) =>
         service(state).setPathDown("/v1/entitlement", true),
       ),
       planPass(),
-      Story.expect("A keeps its tunnel, no waiting computer is told, no place is kept", (state) =>
+      Story.expect("A keeps its tunnel, and the pass keeps no place", (state) =>
         Effect.gen(function* () {
           expect(tunnelLives(state, hostA)).toBe(true);
+          expect(yield* cursorRows(state)).toEqual([]);
+        }),
+      ),
+      Story.expect("nothing was swept and no waiting computer was told", (state) =>
+        Effect.gen(function* () {
+          expect(yield* leftovers(state)).toEqual([hostL.id]);
           expect(timesTold(state, hostW)).toBe(0);
           expect((yield* noticeRows(state)).map((row) => row.toldAt)).toEqual([null]);
-          expect(yield* cursorRows(state)).toEqual([]);
         }),
       ),
 
@@ -907,10 +926,13 @@ describe("Plan pass: nothing is changed on an old look", () => {
       ),
       Story.advance("1 minute"),
       planPass(),
-      Story.expect("the next run does both", (state) => {
-        expect(tunnelLives(state, hostA)).toBe(false);
-        expect(timesTold(state, hostW)).toBe(1);
-      }),
+      Story.expect("the next run does all three", (state) =>
+        Effect.gen(function* () {
+          expect(tunnelLives(state, hostA)).toBe(false);
+          expect(yield* leftovers(state)).toEqual([]);
+          expect(timesTold(state, hostW)).toBe(1);
+        }),
+      ),
     );
   });
 
@@ -1094,8 +1116,13 @@ describe("Plan pass: nothing is changed on an old look", () => {
     const hostA = Story.Host.ref("env-pass-429-inline-a");
     const hostB = Story.Host.ref("env-pass-429-inline-b");
     const hostC = Story.Host.ref("env-pass-429-inline-c");
+    const waiting = Story.User.ref("user_pass_429_waiting");
+    const hostW = Story.Host.ref("env-pass-429-waiting-w");
 
     return story(
+      // W's account starts its trial: the queue reports it, and W waits for its notice.
+      Story.User.link(waiting, hostW),
+      drainQueue,
       setAccount(user, PRO),
       ...[hostA, hostB, hostC].map((host) => Story.User.link(user, host)),
       setAccount(user, { ...BASIC, candidates: [hostB.id] }),
@@ -1108,6 +1135,9 @@ describe("Plan pass: nothing is changed on an old look", () => {
         [hostB.id]: true,
         [hostC.id]: false,
       }),
+      Story.expect("nor to the waiting computer", (state) =>
+        expect(timesTold(state, hostW)).toBe(0),
+      ),
       Story.Cloudflare.clearFailures(),
       planPass(),
       expectOn("the next run turns A off", user, {
@@ -1115,6 +1145,9 @@ describe("Plan pass: nothing is changed on an old look", () => {
         [hostB.id]: true,
         [hostC.id]: false,
       }),
+      Story.expect("and tells the waiting computer", (state) =>
+        expect(timesTold(state, hostW)).toBe(1),
+      ),
     );
   });
 
@@ -1450,54 +1483,117 @@ describe("Plan pass: a run that is cut off", () => {
     );
   });
 
-  it.effect("the account scan goes on behind the account it stopped at", () => {
-    const story = billingOn("plan-pass-scan-continues");
-    const first = Story.User.ref("user_scan_1");
-    const hostA = Story.Host.ref("env-scan-1-a");
-    const second = Story.User.ref("user_scan_2");
-    const hostB = Story.Host.ref("env-scan-2-b");
-    const blocked: { current: Deferred.Deferred<void> | null } = { current: null };
-    // Cloudflare never answers the delete of A's tunnel.
-    const cutOffAtA = (label: string): ReadonlyArray<Story.StoryStep> => [
-      Story.do("Cloudflare does not answer the delete of A's tunnel", (state) =>
+  it.effect("a run that ends at one account begins with that account the next time", () => {
+    const story = billingOn("plan-pass-begins-at-account");
+    const BATCHES = 39;
+    const accountOf = (batch: number, index: number) =>
+      `user_last_${String(batch).padStart(2, "0")}_${String(index).padStart(3, "0")}`;
+    // Only the last account of the round has ended. Its computer still has a tunnel.
+    const last = { userId: accountOf(BATCHES - 1, 99), environmentId: "env-last" };
+    const batches = (state: Story.StoryState) =>
+      service(state)
+        .requestsTo("/v1/entitlements/batch")
+        .map((request) => (request.body as { readonly userIds: ReadonlyArray<string> }).userIds);
+    const questions = (state: Story.StoryState) =>
+      service(state)
+        .requestsTo("/v1/entitlement")
+        .filter((request) => (request.body as { readonly userId: string }).userId === last.userId);
+    const released = (state: Story.StoryState) =>
+      Effect.map(
+        Effect.promise(() =>
+          state.ctx.db.select().from(allocation).where(eq(allocation.userId, last.userId)),
+        ),
+        (rows) => rows.map((row) => row.tunnelReleasedAt !== null),
+      );
+    const asked = { batches: 0, questions: 0 };
+    const remember = Story.do("count what was asked so far", (state) => {
+      asked.batches = batches(state).length;
+      asked.questions = questions(state).length;
+    });
+    /** A run that stops at the last account: it asks for that account alone, and once. */
+    const runThatAsksOnlyForTheLastAccount = (label: string): ReadonlyArray<Story.StoryStep> => [
+      Story.advance("5 minutes"),
+      remember,
+      planPass(label),
+      Story.expect("it asked for the last account only, and the tunnel is still there", (state) =>
         Effect.gen(function* () {
-          const deferred = yield* Deferred.make<void>();
-          blocked.current = deferred;
-          const stuck = state.getLinkedHost(hostA).tunnelId;
-          state.ctx.cloudflare.onTunnelOp = (op, target) =>
-            op === "tunnel.delete" && target === stuck ? waitsForever(deferred) : undefined;
+          expect(batches(state).slice(asked.batches)).toEqual([[last.userId]]);
+          expect(questions(state)).toHaveLength(asked.questions + 1);
+          expect(yield* released(state)).toEqual([false]);
+          expect(yield* cursorRows(state)).toEqual([accountOf(BATCHES - 1, 98)]);
         }),
       ),
-      planPassCutOff(label, () => blocked.current!),
     ];
 
     return story(
-      setAccount(first, PRO),
-      Story.User.link(first, hostA),
-      setAccount(second, PRO),
-      Story.User.link(second, hostB),
-      setAccount(first, expiredAt(START)),
-      setAccount(second, expiredAt(START)),
-
-      cutOffAtA("the pass runs out of time at the first account"),
-      Story.expect("the second account was not reached, and the pass keeps its place", (state) =>
-        Effect.gen(function* () {
-          expect(tunnelLives(state, hostB)).toBe(true);
-          expect(yield* cursorRows(state)).toEqual([first.userId]);
+      Story.do("3,900 accounts have a computer; the plan of the last one has ended", (state) =>
+        Effect.promise(async () => {
+          for (let batch = 0; batch < BATCHES; batch += 1) {
+            await state.ctx.db.insert(link).values(
+              Array.from({ length: 100 }, (_, index) => {
+                const isLast = batch === BATCHES - 1 && index === 99;
+                return {
+                  userId: accountOf(batch, index),
+                  environmentId: isLast ? last.environmentId : `env-last-${batch}-${index}`,
+                  environmentPublicKey: "last",
+                  endpointHttpBaseUrl: `https://last-${batch}-${index}.example.test/`,
+                  endpointWsBaseUrl: `wss://last-${batch}-${index}.example.test/ws`,
+                  endpointProviderKind: isLast ? "cloudflare_tunnel" : "manual",
+                  managedTunnelsEnabled: isLast,
+                  createdAt: START,
+                  updatedAt: START,
+                };
+              }),
+            );
+          }
+          await state.ctx.db.insert(allocation).values({
+            ...last,
+            hostname: "last.example.test",
+            tunnelId: "tun-last",
+            tunnelName: "tunnel-last",
+            readyAt: START,
+            createdAt: START,
+            updatedAt: START,
+          });
+          service(state).setAccount(last.userId, expiredAt(START));
         }),
       ),
 
-      cutOffAtA("the next run begins behind the first account, and is cut off at it again"),
-      Story.expect("the second account had its turn", (state) => {
-        expect(tunnelLives(state, hostB)).toBe(false);
-        expect(tunnelLives(state, hostA)).toBe(true);
-      }),
-
-      Story.Cloudflare.clearFailures(),
-      planPass("a run that Cloudflare answers"),
-      Story.expect("reaches the end and keeps no place", (state) =>
+      // 39 batch answers take 148 seconds of the 150 the accounts have.
+      Story.do("each answer of the billing service takes 3.8 seconds", (state) =>
+        service(state).setAnswerTime("3800 millis"),
+      ),
+      planPass("a run whose time is over while it asks about the last account"),
+      Story.expect("the pass stays before that account", (state) =>
         Effect.gen(function* () {
-          expect(tunnelLives(state, hostA)).toBe(false);
+          expect(batches(state)).toHaveLength(BATCHES);
+          expect(yield* released(state)).toEqual([false]);
+          expect(yield* cursorRows(state)).toEqual([accountOf(BATCHES - 1, 98)]);
+        }),
+      ),
+
+      // Batches are answered at once now. The question about one account gets no answer
+      // within the 5 seconds a request has.
+      Story.do("a question about one account takes 6 seconds", (state) => {
+        service(state).setAnswerTime(null);
+        service(state).setAnswerTime("6 seconds", "/v1/entitlement");
+      }),
+      runThatAsksOnlyForTheLastAccount("a second run"),
+      runThatAsksOnlyForTheLastAccount("a third run"),
+
+      Story.do("questions are answered in time again", (state) =>
+        service(state).setAnswerTime(null, "/v1/entitlement"),
+      ),
+      Story.advance("5 minutes"),
+      remember,
+      planPass("a fourth run"),
+      Story.expect("begins with the last account again, and then goes on with the round", (state) =>
+        Effect.gen(function* () {
+          expect(yield* released(state)).toEqual([true]);
+          const asks = batches(state).slice(asked.batches);
+          expect(asks[0]).toEqual([last.userId]);
+          expect(asks[1]?.[0]).toBe(accountOf(0, 0));
+          expect(asks).toHaveLength(1 + BATCHES);
           expect(yield* cursorRows(state)).toEqual([]);
         }),
       ),

@@ -461,18 +461,19 @@ looks, and something changes before it acts.
 - **Batch by batch, from a cursor.** The pass takes the accounts that have a
   linked computer 100 at a time, in the order of their ids. It reads the
   plans of one batch in one request, acts on the accounts of that batch whose
-  plan asks for a change, and moves its cursor behind the batch. One round
-  ends at the cursor it began at, and then the cursor is removed. A run that
-  runs out of time keeps the cursor, so the next run goes on, and every
-  account is reached. While the pass works on one account, the cursor names
-  that account: a run that is cut off there goes on behind it.
-- **A read that fails stops the run.** When a batch, or a question about one
-  account, gets no answer from the billing service, the run stops there:
-  nothing more is changed, also no sweep and no notices. What was done for
-  earlier accounts stands, because each was confirmed by its own question.
-  The cursor stays before the batch or the account, and the next run asks
-  again. A question the service refuses for one account skips that account.
-  A Cloudflare rate limit stops the run in the same way, wherever it shows.
+  plan asks for a change, and moves its cursor behind the batch. While it
+  works on one account, the cursor stays before that account. So a run that
+  runs out of time, or stops, is continued by the next run with the account
+  it was at, never with the round, and every account is reached. One round
+  ends at the cursor it began at, and then the cursor is removed.
+- **A read that fails stops the run, and a stop is final.** When a batch, or a
+  question about one account, gets no answer from the billing service, the
+  run stops there: nothing more is changed, also no sweep and no notices.
+  What was done for earlier accounts stands, because each was confirmed by
+  its own question. A question the service refuses for one account skips that
+  account. A Cloudflare rate limit stops the run in the same way, wherever
+  it shows. The stop is recorded before it is raised, and nothing is written
+  after it, so a part whose time runs out cannot hide it.
 - **No account is changed from the batch answer alone.** Before each removal
   and before each turn-off the pass asks the service about that account
   alone, without the cache and outside any transaction, and decides from
@@ -519,7 +520,9 @@ looks, and something changes before it acts.
 - **One look decides, under the account lock.** The link rows are locked as
   they are read, and the turn-off commit of every caller takes the account
   lock (`commitRemoteControlOff`), so a user's turn-off waits for the
-  decision or comes before it. A computer that was on in the look keeps the
+  decision or comes before it. The commit takes its time under the lock: a
+  provisioning that waited for the lock wrote its allocation earlier, so the
+  link reads as withdrawn after it and the place is free at once. A computer that was on in the look keeps the
   state Cloudflare gave, whatever was written to its link since: a
   preference write does not make a computer the newest. A computer that was
   not on in the look and is on now is the user's newest action and stays
@@ -527,7 +530,7 @@ looks, and something changes before it acts.
   longer says who stays: the pass leaves the transaction and looks at the
   account again, twice at most. The last read before the decision checks
   that the plan is still current (`readingIsCurrent`, the rule a link's
-  commit uses).
+  commit uses), and the write follows it in the same transaction.
 - **Leftovers are swept.** An allocation whose link is off, revoked or was
   never made, and that nothing wrote for 10 minutes, is removed in every
   account, ended or not, through `removeTunnelNobodyUses`, which refuses
