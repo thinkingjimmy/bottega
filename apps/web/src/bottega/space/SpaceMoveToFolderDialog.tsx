@@ -103,10 +103,6 @@ export function SpaceMoveToFolderDialog({
       : (projectRecord?.title ?? target.projectName ?? projectId);
 
   const catalogReady = catalogStatus === "ready";
-  const currentParentId: SpaceFolderId | null =
-    target.kind === "folder"
-      ? target.folder.parentId
-      : (getFolderForItem(folderIndex, target)?.id ?? null);
 
   const [pickedDestId, setPickedDestId] = useState<SpaceFolderId | null | undefined>(undefined);
   const [filterQuery, setFilterQuery] = useState("");
@@ -118,9 +114,6 @@ export function SpaceMoveToFolderDialog({
   const [creatingFolderBusy, setCreatingFolderBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const selectedDestId =
-    pickedDestId !== undefined ? pickedDestId : catalogReady ? currentParentId : undefined;
 
   const mergedIndex: SpaceFolderIndex =
     createdInlineFolders.length === 0
@@ -142,6 +135,21 @@ export function SpaceMoveToFolderDialog({
           };
         })();
 
+  const liveTargetFolder =
+    target.kind === "folder" ? getFolderById(mergedIndex, environmentId, target.folder.id) : null;
+  const targetFolderMissing = target.kind === "folder" && catalogReady && liveTargetFolder === null;
+  const currentParentId: SpaceFolderId | null =
+    target.kind === "folder"
+      ? (liveTargetFolder?.parentId ?? null)
+      : (getFolderForItem(mergedIndex, target)?.id ?? null);
+
+  const selectedDestId =
+    pickedDestId !== undefined ? pickedDestId : catalogReady ? currentParentId : undefined;
+  const selectedDestExists =
+    selectedDestId === null ||
+    (selectedDestId !== undefined &&
+      getFolderById(mergedIndex, environmentId, selectedDestId) !== null);
+
   const flatTree = buildFlatProjectFolderTree(mergedIndex, environmentId, projectId);
   const normalizedQuery = filterQuery.trim().toLowerCase();
   const visibleTree = normalizedQuery
@@ -151,7 +159,9 @@ export function SpaceMoveToFolderDialog({
   const isUnchangedDestination = catalogReady && selectedDestId === currentParentId;
   const isMoveDisabled =
     !catalogReady ||
+    targetFolderMissing ||
     selectedDestId === undefined ||
+    !selectedDestExists ||
     isUnchangedDestination ||
     submitting ||
     creatingFolderBusy ||
@@ -296,6 +306,10 @@ export function SpaceMoveToFolderDialog({
                   <T>Loading folders…</T>
                 </div>
               )
+            ) : targetFolderMissing ? (
+              <p role="alert" className="px-3 py-6 text-center text-xs text-destructive-foreground">
+                <T>This folder is no longer available.</T>
+              </p>
             ) : (
               <>
                 <button
@@ -429,7 +443,7 @@ export function SpaceMoveToFolderDialog({
             variant="ghost"
             size="sm"
             className="sm:mr-auto"
-            disabled={!catalogReady || submitting || creatingFolderBusy}
+            disabled={!catalogReady || targetFolderMissing || submitting || creatingFolderBusy}
             onClick={() => setCreatingInline((prev) => !prev)}
           >
             <PlusIcon className="size-3.5" />

@@ -41,7 +41,6 @@ import {
   consumePendingSpaceDesignOptions,
   savePendingSpaceDesignOptions,
 } from "./spaceDesignDefaults";
-import { clearSpaceReturnLocation, saveSpaceReturnLocation } from "./spaceReturnLocation";
 import {
   clearCachedOpenArtifactSeeds,
   rememberOpenArtifactSeed,
@@ -67,6 +66,7 @@ const mocks = vi.hoisted(() => ({
   canOperatePreview: true,
   canMutateArtifact: true,
   autoReadyPreview: true,
+  directoryFailed: false,
   onSpaceStreamState: null as ((state: SpaceStreamLifecycleState) => void) | null,
   changeAtom: null as Atom.Writable<
     AsyncResult.AsyncResult<OpenArtifactChanged, never>,
@@ -222,26 +222,33 @@ vi.mock("../directory/AppDirectory", () => ({
       {
         environmentId: EnvironmentId.make("env-1"),
         pending: false,
-        failed: false,
+        failed: mocks.directoryFailed,
         publishedApps: [],
-        baseProjects: [
-          {
-            app: {
-              projectId: ProjectId.make("proj-1"),
-              projectName: "Bottega",
-              appId: BOTTEGA_BASE_APP_ID,
-              name: "Base",
-              description: "",
-              icon: "database",
-              pinned: false,
-              builtIn: true,
-            },
-            tables: [
-              { name: "roadmap", tableId: "tbl_roadmap01", description: "", pinned: false },
-              { name: "milestones", tableId: "tbl_milestones02", description: "", pinned: false },
+        baseProjects: mocks.directoryFailed
+          ? []
+          : [
+              {
+                app: {
+                  projectId: ProjectId.make("proj-1"),
+                  projectName: "Bottega",
+                  appId: BOTTEGA_BASE_APP_ID,
+                  name: "Base",
+                  description: "",
+                  icon: "database",
+                  pinned: false,
+                  builtIn: true,
+                },
+                tables: [
+                  { name: "roadmap", tableId: "tbl_roadmap01", description: "", pinned: false },
+                  {
+                    name: "milestones",
+                    tableId: "tbl_milestones02",
+                    description: "",
+                    pinned: false,
+                  },
+                ],
+              },
             ],
-          },
-        ],
       },
     ],
   }),
@@ -384,9 +391,9 @@ function resetMocks() {
   mocks.canOperatePreview = true;
   mocks.canMutateArtifact = true;
   mocks.autoReadyPreview = true;
+  mocks.directoryFailed = false;
   mocks.onSpaceStreamState = null;
   clearCachedOpenArtifactSeeds();
-  clearSpaceReturnLocation();
   mocks.shells = {
     [activeThreadId]: {
       id: activeThreadId,
@@ -922,6 +929,15 @@ it("tracks embedded Base tab route changes and exposes Move to folder with stabl
   await expect
     .element(page.getByRole("tab", { name: "milestones" }))
     .toHaveAttribute("aria-selected", "true");
+
+  // Re-opening roadmap after switching the first Base tab to milestones opens a distinct roadmap tab rather than focusing milestones.
+  await userEvent.click(page.getByRole("button", { name: "Open roadmap" }));
+  await expect
+    .element(page.getByRole("tab", { name: "roadmap" }))
+    .toHaveAttribute("aria-selected", "true");
+  await expect.element(page.getByRole("tab", { name: "milestones" })).toBeVisible();
+  await userEvent.click(page.getByRole("tab", { name: "milestones" }));
+
   await userEvent.click(page.getByRole("button", { name: "More options for milestones" }));
   await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
   const baseMoveDialog = page.getByRole("dialog");
@@ -940,6 +956,15 @@ it("tracks embedded Base tab route changes and exposes Move to folder with stabl
       },
     );
   });
+
+  // When the directory catalog failed and tableId cannot be resolved, Move propagates the failure and disables Move here.
+  mocks.directoryFailed = true;
+  await userEvent.click(page.getByRole("button", { name: "More options for milestones" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const failedMoveDialog = page.getByRole("dialog");
+  await expect.element(failedMoveDialog.getByRole("alert")).toBeVisible();
+  await expect.element(failedMoveDialog.getByRole("button", { name: "Move here" })).toBeDisabled();
+  await userEvent.click(failedMoveDialog.getByRole("button", { name: "Cancel" }));
 });
 
 it("ignores stale space_back from a shared subscription on reopen and restores fallback header when Shell fails or leaves", async () => {
@@ -1071,12 +1096,6 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
   const designSystemId = OpenArtifactId.make("art_dsbrand00001");
   useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
   savePendingSpaceDesignOptions(envId, primaryArtifactId, { designSystemId });
-  saveSpaceReturnLocation({
-    kind: "folder",
-    environmentId: envId,
-    projectId: projId,
-    folderId: SpaceFolderId.make("sfld_topbar001"),
-  });
   using _cleanup = {
     [Symbol.dispose]() {
       useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
@@ -1113,7 +1132,15 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
     <RegistryContext.Provider value={registry}>
       <ToastProvider>
         <SidebarProvider>
-          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+          <SpaceArtifactPage
+            artifactId={primaryArtifactId}
+            environmentId={envId}
+            fromSpace
+            spaceReturnSearch={{
+              projectId: projId,
+              folderId: SpaceFolderId.make("sfld_topbar001"),
+            }}
+          />
         </SidebarProvider>
       </ToastProvider>
     </RegistryContext.Provider>,

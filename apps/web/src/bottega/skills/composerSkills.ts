@@ -90,12 +90,22 @@ export function extractDesignOptionsFromRecords(
   return match?.designOptions ?? null;
 }
 
-function stripArtifactIdFromDesignOptions(
+function stripScopedIdsFromDesignOptions(
   options: BottegaDesignOptions | null | undefined,
+  preserve: {
+    readonly artifactId: boolean;
+    readonly designSystemId: boolean;
+  },
 ): BottegaDesignOptions | null {
   if (!options) return null;
-  const { artifactId: _artifactId, ...rest } = options;
-  return serializeBottegaDesignOptions(rest) ?? null;
+  const { artifactId, designSystemId, ...rest } = options;
+  return (
+    serializeBottegaDesignOptions({
+      ...rest,
+      ...(preserve.artifactId && artifactId !== undefined ? { artifactId } : {}),
+      ...(preserve.designSystemId && designSystemId !== undefined ? { designSystemId } : {}),
+    }) ?? null
+  );
 }
 
 function resolveRestoredDesignOptions(input: {
@@ -104,6 +114,7 @@ function resolveRestoredDesignOptions(input: {
   readonly currentPrompt: string;
   readonly currentOptions: BottegaDesignOptions | null | undefined;
   readonly preserveArtifactId: boolean;
+  readonly preserveDesignSystemId: boolean;
 }): {
   readonly shouldUpdate: boolean;
   readonly nextOptions: BottegaDesignOptions | null;
@@ -115,9 +126,10 @@ function resolveRestoredDesignOptions(input: {
   if (destinationHasLiveChip && input.currentOptions) {
     return { shouldUpdate: false, nextOptions: null };
   }
-  const nextOptions = input.preserveArtifactId
-    ? (serializeBottegaDesignOptions(input.incomingOptions) ?? null)
-    : stripArtifactIdFromDesignOptions(input.incomingOptions);
+  const nextOptions = stripScopedIdsFromDesignOptions(input.incomingOptions, {
+    artifactId: input.preserveArtifactId,
+    designSystemId: input.preserveDesignSystemId,
+  });
   if (destinationHasLiveChip && nextOptions === null) {
     return { shouldUpdate: false, nextOptions: null };
   }
@@ -134,11 +146,13 @@ export function applyRestoredDesignOptions<TTarget extends string | ScopedThread
   readonly sourceThreadId?: ThreadId | undefined;
   readonly setDesignOptions: (target: TTarget, options: BottegaDesignOptions | null) => void;
 }): void {
-  const preserveArtifactId =
+  const preserveDesignSystemId =
     typeof input.target !== "string" &&
     input.sourceEnvironmentId !== undefined &&
     input.sourceEnvironmentId !== null &&
-    input.sourceEnvironmentId === input.target.environmentId &&
+    input.sourceEnvironmentId === input.target.environmentId;
+  const preserveArtifactId =
+    preserveDesignSystemId &&
     input.sourceThreadId !== undefined &&
     input.sourceThreadId === input.target.threadId;
   const result = resolveRestoredDesignOptions({
@@ -147,6 +161,7 @@ export function applyRestoredDesignOptions<TTarget extends string | ScopedThread
     currentPrompt: input.currentPrompt,
     currentOptions: input.currentOptions,
     preserveArtifactId,
+    preserveDesignSystemId,
   });
   if (result.shouldUpdate) {
     input.setDesignOptions(input.target, result.nextOptions);
@@ -174,7 +189,10 @@ export function designSkillStashRecords(
   prompt: string,
   designOptions: BottegaDesignOptions | null | undefined,
 ): BottegaSkillContextRecord[] {
-  const stripped = stripArtifactIdFromDesignOptions(designOptions);
+  const stripped = stripScopedIdsFromDesignOptions(designOptions, {
+    artifactId: false,
+    designSystemId: false,
+  });
   if (!stripped || !hasDesignSkillChipInPrompt(prompt)) return [];
   return composerSkillRecords(prompt, undefined, [], stripped);
 }

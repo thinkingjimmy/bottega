@@ -214,7 +214,13 @@ function BaseTableMoveDialogHost({
     directoryTables?.find((entry) => baseTableNameKey(entry.name) === targetNameKey);
   const tableId = matchedTable?.tableId?.trim() || undefined;
   const folderStatus = environmentStatusById.get(environmentId) ?? "pending";
-  const catalogStatus = !tableId && directoryGroup?.pending ? "pending" : folderStatus;
+  const catalogStatus = !tableId
+    ? directoryGroup?.failed
+      ? "failed"
+      : directoryGroup?.pending || !directoryGroup
+        ? "pending"
+        : folderStatus
+    : folderStatus;
   return (
     <SpaceMoveToFolderDialog
       target={{

@@ -91,7 +91,7 @@ import { bottegaComposerSkillLabels } from "@t3tools/shared/composerContextRefer
 import { RenameItemDialog } from "./RenameItemDialog";
 import { SpaceMoveToFolderDialog } from "./SpaceMoveToFolderDialog";
 import { useSpaceFolderCatalog } from "./spaceFolderRpc";
-import { readSpaceReturnSearch, type SpaceRouteSearch } from "./spaceReturnLocation";
+import { spaceSearchToReturnParams, type SpaceRouteSearch } from "./spaceReturnLocation";
 import {
   getCachedOpenArtifactSeed,
   rememberOpenArtifactSummary,
@@ -211,10 +211,6 @@ function discardPendingFeedback(current: PendingArtifactFeedback | null): void {
 
 function artifactTabKey(artifactId: typeof OpenArtifactId.Type): string {
   return `artifact:${artifactId}`;
-}
-
-function baseTabKey(projectId: ProjectId, route: string): string {
-  return `base:${projectId}:${route}`;
 }
 
 function SpaceArtifactMoreMenu({
@@ -359,7 +355,13 @@ function SpaceBaseTabMoveDialogHost({
       ?.title ??
     projectId;
   const folderStatus = environmentStatusById.get(environmentId) ?? "pending";
-  const catalogStatus = !tableId && directoryGroup?.pending ? "pending" : folderStatus;
+  const catalogStatus = !tableId
+    ? directoryGroup?.failed
+      ? "failed"
+      : directoryGroup?.pending || !directoryGroup
+        ? "pending"
+        : folderStatus
+    : folderStatus;
   return (
     <SpaceMoveToFolderDialog
       target={{
@@ -445,10 +447,12 @@ export function SpaceArtifactPage({
   artifactId,
   environmentId: requestedEnvironmentId,
   fromSpace = false,
+  spaceReturnSearch,
 }: {
   artifactId: typeof OpenArtifactId.Type;
   environmentId?: EnvironmentId | undefined;
   fromSpace?: boolean;
+  spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const environmentId = requestedEnvironmentId ?? primaryEnvironmentId;
@@ -459,6 +463,7 @@ export function SpaceArtifactPage({
       environmentId={environmentId}
       primaryEnvironmentId={primaryEnvironmentId}
       fromSpace={fromSpace}
+      spaceReturnSearch={spaceReturnSearch}
     />
   );
 }
@@ -620,11 +625,13 @@ function SpaceArtifactWorkbench({
   environmentId,
   primaryEnvironmentId,
   fromSpace,
+  spaceReturnSearch: requestedSpaceReturnSearch,
 }: {
   artifactId: typeof OpenArtifactId.Type;
   environmentId: EnvironmentId | null;
   primaryEnvironmentId: EnvironmentId | null;
   fromSpace: boolean;
+  spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
   const gt = useGT();
   const translate = useMessages();
@@ -649,7 +656,8 @@ function SpaceArtifactWorkbench({
   const [renameOpen, setRenameOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [baseMoveOpen, setBaseMoveOpen] = useState(false);
-  const spaceReturnSearch = fromSpace ? readSpaceReturnSearch(primaryEnvironmentId) : {};
+  const spaceReturnSearch = fromSpace ? (requestedSpaceReturnSearch ?? {}) : {};
+  const nextBaseTabSeqRef = useRef(1);
   const [toolbarMetrics, setToolbarMetrics] = useState<SpaceToolbarMetrics>(
     DEFAULT_SPACE_TOOLBAR_METRICS,
   );
@@ -1028,7 +1036,9 @@ function SpaceArtifactWorkbench({
           params: { artifactId: nextArtifactTab.artifactId },
           search: {
             ...(environmentId ? { environmentId } : {}),
-            ...(fromSpace ? { from: "space" as const } : {}),
+            ...(fromSpace
+              ? { from: "space" as const, ...spaceSearchToReturnParams(spaceReturnSearch) }
+              : {}),
           },
           replace: true,
         });
@@ -1496,20 +1506,25 @@ function SpaceArtifactWorkbench({
       selectTab(nextId);
     },
     openBase(input) {
-      const nextId = baseTabKey(input.projectId, input.route);
-      setTabs((current) => {
-        if (current.some((tab) => tab.id === nextId)) return current;
-        return [
-          ...current,
-          {
-            id: nextId,
-            kind: "base",
-            projectId: input.projectId,
-            route: input.route,
-            title: input.title,
-          },
-        ];
-      });
+      const existing = tabs.find(
+        (tab): tab is SpaceBaseTab =>
+          tab.kind === "base" && tab.projectId === input.projectId && tab.route === input.route,
+      );
+      if (existing) {
+        selectTab(existing.id);
+        return;
+      }
+      const nextId = `base:${nextBaseTabSeqRef.current++}`;
+      setTabs((current) => [
+        ...current,
+        {
+          id: nextId,
+          kind: "base",
+          projectId: input.projectId,
+          route: input.route,
+          title: input.title,
+        },
+      ]);
       selectTab(nextId);
     },
   };

@@ -350,6 +350,16 @@ export function getCompatibleDesignSystems(
     });
 }
 
+export function hasFolderChainDefaultDesignSystem(
+  index: SpaceFolderIndex,
+  environmentId: EnvironmentId,
+  folderId: SpaceFolderId | null | undefined,
+): boolean {
+  if (!folderId) return false;
+  const chain = getFolderAncestorChain(index, environmentId, folderId);
+  return chain.some((folder) => folder.defaultDesignSystemId !== null);
+}
+
 export function resolveFolderDefaultDesignSystem(
   index: SpaceFolderIndex,
   items: ReadonlyArray<SpaceItem>,

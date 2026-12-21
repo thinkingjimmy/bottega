@@ -29,9 +29,7 @@ import type { SpaceItem } from "./spaceFeed.logic";
 import type { SpaceFolderEnvironmentStatus } from "./spaceFolderRpc";
 import { buildSpaceFolderIndex, type SpaceFolderIndex } from "./spaceFolders.logic";
 import {
-  clearSpaceReturnLocation,
   parseSpaceRouteLocation,
-  readSpaceReturnSearch,
   spaceLocationToSearch,
   type SpaceRouteSearch,
 } from "./spaceReturnLocation";
@@ -124,7 +122,7 @@ vi.mock("./useSpaceCatalog", () => ({
   useSpaceCatalog: () => ({
     items: use(CatalogItems) ?? mocks.items,
     multiEnvironment: false,
-    pending: false,
+    pending: use(CatalogPending),
     failed: false,
     connected: true,
   }),
@@ -233,6 +231,7 @@ const sampleItems: SpaceItem[] = [
 
 const RemoteConnection = createContext("connected");
 const CatalogItems = createContext<SpaceItem[] | null>(null);
+const CatalogPending = createContext(false);
 const FolderIndexOverride = createContext<SpaceFolderIndex | null>(null);
 const FolderStatusOverride = createContext<ReadonlyMap<
   EnvironmentId,
@@ -242,6 +241,7 @@ const FolderStatusOverride = createContext<ReadonlyMap<
 function SpaceHarness({
   offline = false,
   items,
+  catalogPending = false,
   folderIndex,
   folderStatusByEnv,
   initialSearch = {},
@@ -249,6 +249,7 @@ function SpaceHarness({
 }: {
   offline?: boolean;
   items?: SpaceItem[];
+  catalogPending?: boolean;
   folderIndex?: SpaceFolderIndex;
   folderStatusByEnv?: ReadonlyMap<EnvironmentId, SpaceFolderEnvironmentStatus>;
   initialSearch?: SpaceRouteSearch;
@@ -261,18 +262,20 @@ function SpaceHarness({
       <SidebarProvider defaultOpen>
         <RemoteConnection value={offline ? "disconnected" : "connected"}>
           <CatalogItems value={items ?? null}>
-            <FolderIndexOverride value={folderIndex ?? null}>
-              <FolderStatusOverride value={folderStatusByEnv ?? null}>
-                <SpacePage
-                  location={location}
-                  onLocationChange={(next) => {
-                    const nextSearch = spaceLocationToSearch(next, envId);
-                    setSearch(nextSearch);
-                    onSearchChange?.(nextSearch);
-                  }}
-                />
-              </FolderStatusOverride>
-            </FolderIndexOverride>
+            <CatalogPending value={catalogPending}>
+              <FolderIndexOverride value={folderIndex ?? null}>
+                <FolderStatusOverride value={folderStatusByEnv ?? null}>
+                  <SpacePage
+                    location={location}
+                    onLocationChange={(next) => {
+                      const nextSearch = spaceLocationToSearch(next, envId);
+                      setSearch(nextSearch);
+                      onSearchChange?.(nextSearch);
+                    }}
+                  />
+                </FolderStatusOverride>
+              </FolderIndexOverride>
+            </CatalogPending>
           </CatalogItems>
         </RemoteConnection>
       </SidebarProvider>
@@ -282,7 +285,6 @@ function SpaceHarness({
 
 function setup() {
   window.localStorage.removeItem("bottega.space.lastProjectKey");
-  clearSpaceReturnLocation();
   mocks.items = sampleItems;
   mocks.folderSnapshots = [];
   mocks.httpBaseUrl = null;
@@ -1226,7 +1228,17 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
     designSystemId: dsBrand,
     artifactId: createdDesignId,
   });
-  expect(readSpaceReturnSearch(envId)).toEqual({ projectId: projId, folderId: fQ3 });
+  expect(mocks.navigate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: "/apps/space/artifact/$artifactId",
+      params: { artifactId: createdDesignId },
+      search: {
+        from: "space",
+        spaceProjectId: projId,
+        spaceFolderId: fQ3,
+      },
+    }),
+  );
 
   // Create Slides inside Q3 Launch Event with explicit DS selection -> sends explicit designSystemId AND seeds pending options.
   const createdSlidesId = OpenArtifactId.make("art_slidesds0001");
@@ -1509,26 +1521,42 @@ it("updates untouched Design System selection live when folder defaults arrive a
   };
 
   await page.viewport(1280, 900);
-  // Open New Design inside Website Redesign before the DS catalog item arrives -> shows None initially,
-  // then updates live to Marketing Brand DS without turning into an explicit opt-out.
+  // Open New Slides inside Website Redesign while catalogPending is true -> Create waits until the folder default DS loads,
+  // then updates live and seeds pendingDesignOptions so the first Ask Agent message keeps it.
+  const createdSlidesId = OpenArtifactId.make("art_slideswait01");
+  mocks.runAppCommand.mockResolvedValueOnce({ id: createdSlidesId });
   await using screen = await render(
     <SpaceHarness
       items={[]}
+      catalogPending
       folderIndex={baseFolderSnapshot}
       folderStatusByEnv={new Map([[envId, "ready"]])}
       initialSearch={{ projectId: projId, folderId: fWeb }}
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
-  await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Slides", exact: true }));
   const dialog = page.getByRole("dialog");
-  await expect
-    .element(dialog.getByRole("radio", { name: /^None/ }))
-    .toHaveAttribute("aria-checked", "true");
+  await expect.element(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
 
+  // If folder resolution fails while the dialog stays open, the dialog must remain locked and keep Create disabled
+  // rather than falling back to the project root.
   await screen.rerender(
     <SpaceHarness
       items={[dsItem]}
+      catalogPending={false}
+      folderIndex={buildSpaceFolderIndex([])}
+      folderStatusByEnv={new Map([[envId, "failed"]])}
+      initialSearch={{ projectId: projId, folderId: fWeb }}
+    />,
+  );
+  await expect.element(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
+
+  // Once both folder and DS catalog are ready, Marketing Brand DS is selected live and Slides seeds pendingDesignOptions.
+  await screen.rerender(
+    <SpaceHarness
+      items={[dsItem]}
+      catalogPending={false}
       folderIndex={baseFolderSnapshot}
       folderStatusByEnv={new Map([[envId, "ready"]])}
       initialSearch={{ projectId: projId, folderId: fWeb }}
@@ -1545,13 +1573,43 @@ it("updates untouched Design System selection live when folder defaults arrive a
       {
         environmentId: envId,
         input: {
-          type: "design",
-          title: "Untitled design",
+          type: "slides",
+          title: "Untitled presentation",
           projectId: projId,
           folderId: fWeb,
-          designOptions: {},
         },
       },
     );
   });
+  expect(consumePendingSpaceDesignOptions(envId, createdSlidesId)).toEqual({
+    designSystemId: dsBrand,
+    artifactId: createdSlidesId,
+  });
+
+  // In Move dialog, deleting a picked destination folder remotely disables Move here.
+  await screen.rerender(
+    <SpaceHarness
+      items={[dsItem]}
+      folderIndex={baseFolderSnapshot}
+      folderStatusByEnv={new Map([[envId, "ready"]])}
+      initialSearch={{}}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Space" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "More options for Marketing Brand DS" }),
+  );
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const moveDialog = page.getByRole("dialog");
+  await userEvent.click(moveDialog.getByRole("option", { name: /Website Redesign/ }));
+  await expect.element(moveDialog.getByRole("button", { name: "Move here" })).toBeEnabled();
+  await screen.rerender(
+    <SpaceHarness
+      items={[dsItem]}
+      folderIndex={buildSpaceFolderIndex([])}
+      folderStatusByEnv={new Map([[envId, "ready"]])}
+      initialSearch={{}}
+    />,
+  );
+  await expect.element(moveDialog.getByRole("button", { name: "Move here" })).toBeDisabled();
 });

@@ -81,7 +81,7 @@ import {
   type ScopedSpaceFolder,
   type SpaceLocation,
 } from "./spaceFolders.logic";
-import { saveSpaceReturnLocation, type SpaceRouteLocation } from "./spaceReturnLocation";
+import { spaceLocationToReturnParams, type SpaceRouteLocation } from "./spaceReturnLocation";
 import { SPACE_TYPE_META, SpaceTypeIcon } from "./spaceTypes";
 import { recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
 
@@ -513,7 +513,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function handleOpenItem(item: SpaceOpenTarget) {
-    saveSpaceReturnLocation(isUnresolvedFolder ? { kind: "home" } : location);
+    const returnParams = spaceLocationToReturnParams(
+      isUnresolvedFolder ? { kind: "home" } : location,
+      primaryEnvironmentId,
+    );
     if (item.kind === "base") {
       recordBaseTableOpened(item.environmentId, item.projectId, item.tableName);
       void navigate({
@@ -525,6 +528,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
             : { environmentId: item.environmentId }),
           route: item.route,
           from: "space",
+          ...returnParams,
         },
       });
       return;
@@ -543,6 +547,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
           ? {}
           : { environmentId: item.environmentId }),
         from: "space",
+        ...returnParams,
       },
     });
   }
@@ -916,6 +921,8 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
         <SpaceCreateMenu
           projectKey={filters.projectKey}
           disabled={isUnresolvedFolder}
+          catalogPending={pending}
+          folderEnvironmentStatusById={environmentStatusById}
           createContext={createContext}
           folderIndex={folderIndex}
           items={items}

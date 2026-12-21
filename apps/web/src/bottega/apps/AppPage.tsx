@@ -43,7 +43,7 @@ import {
   type BaseTableAttentionState,
 } from "../base/baseChatStore.logic";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame";
-import { readSpaceReturnSearch } from "../space/spaceReturnLocation";
+import type { SpaceRouteSearch } from "../space/spaceReturnLocation";
 import { AppFrame } from "./AppFrame";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppSurface } from "./appBridge";
@@ -149,6 +149,7 @@ function AppPageHeader({
   onBaseMore,
   forceShow = false,
   fromSpace = false,
+  spaceReturnSearch,
 }: {
   app: AppDetail;
   environmentId: EnvironmentId;
@@ -162,9 +163,9 @@ function AppPageHeader({
   onBaseMore?: (() => void) | undefined;
   forceShow?: boolean;
   fromSpace?: boolean | undefined;
+  spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
   const gt = useGT();
-  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const isBase = app.appId === BOTTEGA_BASE_APP_ID;
   const isPinnedBaseTable = Boolean(isBase && route && baseTableFromRoute(route) && sidebar.added);
   const errorHistory = useEnvironmentQuery(
@@ -179,7 +180,7 @@ function AppPageHeader({
     isPinnedBaseTable &&
     !forceShow &&
     (errorHistory.data?.errors.length ?? 0) === 0;
-  const spaceBackSearch = fromSpace ? readSpaceReturnSearch(primaryEnvironmentId) : {};
+  const spaceBackSearch = fromSpace ? (spaceReturnSearch ?? {}) : {};
   const backLink = isBase
     ? ({ to: "/apps/space", search: spaceBackSearch } as const)
     : ({
@@ -287,6 +288,7 @@ type LoadedAppViewProps = {
   routeKey?: string | undefined;
   onRoute?: ((route: string) => void) | undefined;
   fromSpace?: boolean | undefined;
+  spaceReturnSearch?: SpaceRouteSearch | undefined;
 };
 
 function LoadedAppView({
@@ -300,6 +302,7 @@ function LoadedAppView({
   routeKey,
   onRoute,
   fromSpace,
+  spaceReturnSearch,
   sidebar,
   headerInsets,
   onOpenInNewWindow,
@@ -478,6 +481,7 @@ function LoadedAppView({
           onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
           forceShow={frameFailed}
           fromSpace={fromSpace}
+          spaceReturnSearch={spaceReturnSearch}
         />
       ) : null}
       {surface === "window" ? (
@@ -617,6 +621,7 @@ export function AppView({
   routeKey,
   onRoute,
   fromSpace,
+  spaceReturnSearch,
   cardEmbedded = false,
 }: {
   app: AppRef;
@@ -627,9 +632,9 @@ export function AppView({
   routeKey?: string | undefined;
   onRoute?: ((route: string) => void) | undefined;
   fromSpace?: boolean | undefined;
+  spaceReturnSearch?: SpaceRouteSearch | undefined;
   cardEmbedded?: boolean;
 }) {
-  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const { target, detail } = useAppDetail(app, environmentId);
   if (detail.error || !detail.data || !environmentId) {
     const showSpacePendingHeader =
@@ -640,7 +645,7 @@ export function AppView({
           <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
             <Link
               to="/apps/space"
-              search={readSpaceReturnSearch(primaryEnvironmentId)}
+              search={spaceReturnSearch ?? {}}
               className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="size-4" />
@@ -676,6 +681,7 @@ export function AppView({
     routeKey,
     onRoute,
     fromSpace,
+    spaceReturnSearch,
   };
   if (surface === "page") return <LoadedPageView {...viewProps} />;
   if (surface === "panel" && cardEmbedded && detail.data.appId === BOTTEGA_BASE_APP_ID) {
@@ -730,11 +736,13 @@ export function AppPage({
   environmentId,
   route,
   fromSpace = false,
+  spaceReturnSearch,
 }: {
   app: AppRef;
   environmentId?: EnvironmentId | undefined;
   route?: string | undefined;
   fromSpace?: boolean;
+  spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
   const primary = useAtomValue(primaryEnvironmentIdAtom);
   const navigate = useNavigate({ from: "/apps/$projectId/$appId" });
@@ -747,6 +755,7 @@ export function AppPage({
         surface="page"
         route={route}
         fromSpace={fromSpace}
+        spaceReturnSearch={spaceReturnSearch}
         onRoute={(next) => {
           if (next === (route ?? "")) return;
           void navigate({

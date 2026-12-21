@@ -67,10 +67,12 @@ import { DesignStyleSwatch } from "../skills/DesignStyleSwatch";
 import { useProjectDesignFile } from "../skills/useProjectDesignFile";
 import { savePendingSpaceDesignOptions } from "./spaceDesignDefaults";
 import { spaceProjectFilterKey, type SpaceItem, type SpaceOpenTarget } from "./spaceFeed.logic";
-import { moveSpaceFolderItems } from "./spaceFolderRpc";
+import { moveSpaceFolderItems, type SpaceFolderEnvironmentStatus } from "./spaceFolderRpc";
 import {
   EMPTY_SPACE_FOLDER_INDEX,
   getCompatibleDesignSystems,
+  getFolderById,
+  hasFolderChainDefaultDesignSystem,
   resolveCreateItemDesignPayload,
   resolveFolderDefaultDesignSystem,
   type ScopedSpaceFolder,
@@ -94,6 +96,10 @@ export interface SpaceCreateLocationContext {
 interface SpaceCreateProps {
   readonly projectKey: string;
   readonly disabled?: boolean | undefined;
+  readonly catalogPending?: boolean | undefined;
+  readonly folderEnvironmentStatusById?:
+    | ReadonlyMap<EnvironmentId, SpaceFolderEnvironmentStatus>
+    | undefined;
   readonly createContext?: SpaceCreateLocationContext | null | undefined;
   readonly folderIndex?: SpaceFolderIndex | undefined;
   readonly items?: ReadonlyArray<SpaceItem> | undefined;
@@ -105,6 +111,8 @@ interface SpaceCreateProps {
 export function SpaceCreateMenu({
   projectKey,
   disabled = false,
+  catalogPending = false,
+  folderEnvironmentStatusById,
   createContext = null,
   folderIndex = EMPTY_SPACE_FOLDER_INDEX,
   items = [],
@@ -173,6 +181,8 @@ export function SpaceCreateMenu({
         <CreateSpaceItemDialog
           type={type}
           projectKey={projectKey}
+          catalogPending={catalogPending}
+          folderEnvironmentStatusById={folderEnvironmentStatusById}
           createContext={createContext}
           folderIndex={folderIndex}
           items={items}
@@ -227,6 +237,8 @@ function useDestinations(type: SpaceCreationTypeId) {
 function CreateSpaceItemDialog({
   type,
   projectKey,
+  catalogPending,
+  folderEnvironmentStatusById,
   createContext,
   folderIndex,
   items,
@@ -237,6 +249,10 @@ function CreateSpaceItemDialog({
 }: {
   readonly type: SpaceCreationTypeId;
   readonly projectKey: string;
+  readonly catalogPending: boolean;
+  readonly folderEnvironmentStatusById?:
+    | ReadonlyMap<EnvironmentId, SpaceFolderEnvironmentStatus>
+    | undefined;
   readonly createContext: SpaceCreateLocationContext | null;
   readonly folderIndex: SpaceFolderIndex;
   readonly items: ReadonlyArray<SpaceItem>;
@@ -253,10 +269,11 @@ function CreateSpaceItemDialog({
   const isDesign = type === "design";
   const supportsDesignSystem = type === "design" || type === "slides";
 
-  // Lock destination in place when creating inside a Project or Subfolder, except Base tables
-  // opened from Personal drafts (which require choosing a real project).
-  const lockedContext =
-    createContext && (!isBase || createContext.projectId !== null) ? createContext : null;
+  // Capture the originating locked project/folder context when the dialog opens so transient
+  // catalog failures or removals cannot silently downgrade an open dialog to the project root.
+  const [lockedContext] = useState<SpaceCreateLocationContext | null>(() =>
+    createContext && (!isBase || createContext.projectId !== null) ? createContext : null,
+  );
   const lockedKey = lockedContext
     ? lockedContext.projectId === null
       ? `personal:${lockedContext.environmentId}`
@@ -271,13 +288,28 @@ function CreateSpaceItemDialog({
   });
   const selected = destinations.find((option) => option.value === selectedKey);
 
+  const lockedEnvFolderStatus =
+    lockedContext && folderEnvironmentStatusById
+      ? (folderEnvironmentStatusById.get(lockedContext.environmentId) ?? "pending")
+      : "ready";
+  const liveLockedFolder =
+    lockedContext?.folder && lockedEnvFolderStatus === "ready"
+      ? getFolderById(folderIndex, lockedContext.environmentId, lockedContext.folder.id)
+      : null;
   const targetFolder =
     lockedContext?.folder &&
+    liveLockedFolder &&
     selected &&
-    lockedContext.folder.environmentId === selected.environmentId &&
-    lockedContext.folder.projectId === selected.projectId
-      ? lockedContext.folder
+    liveLockedFolder.environmentId === selected.environmentId &&
+    liveLockedFolder.projectId === selected.projectId
+      ? liveLockedFolder
       : null;
+  const lockedTargetAvailable =
+    lockedContext === null
+      ? true
+      : lockedContext.folder === null
+        ? selected !== undefined
+        : targetFolder !== null;
 
   const resolvedFolderDs =
     supportsDesignSystem && targetFolder && selected
@@ -317,6 +349,14 @@ function CreateSpaceItemDialog({
         ? null
         : (resolvedFolderDs?.artifact.artifactId ?? null);
 
+  const awaitingFolderDefaultDs =
+    supportsDesignSystem &&
+    targetFolder !== null &&
+    effectiveSelection.kind === "auto" &&
+    catalogPending &&
+    resolvedFolderDs === null &&
+    hasFolderChainDefaultDesignSystem(folderIndex, targetFolder.environmentId, targetFolder.id);
+
   const { hasProjectDesignFile } = useProjectDesignFile({
     environmentId: selected?.environmentId,
     projectId: selected?.projectId,
@@ -327,16 +367,22 @@ function CreateSpaceItemDialog({
     ? ""
     : artifactCardTitle({ openArtifactType: type, message: "" }, translate);
   const title = name.trim() || defaultName;
-  const canCreate = selected !== undefined && title.length > 0 && !submitting;
+  const canCreate =
+    selected !== undefined &&
+    lockedTargetAvailable &&
+    !awaitingFolderDefaultDs &&
+    title.length > 0 &&
+    !submitting;
 
   const locationSubtitle = lockedContext
     ? lockedContext.folder
-      ? `${lockedContext.projectLabel} / ${lockedContext.folder.name}`
+      ? `${lockedContext.projectLabel} / ${liveLockedFolder?.name ?? lockedContext.folder.name}`
       : gt`${{ project: lockedContext.projectLabel }} (Top level)`
     : null;
 
-  const designSystemCaption =
-    resolvedFolderDs !== null && displayedDesignSystemId === resolvedFolderDs.artifact.artifactId
+  const designSystemCaption = awaitingFolderDefaultDs
+    ? gt`Loading folder design system…`
+    : resolvedFolderDs !== null && displayedDesignSystemId === resolvedFolderDs.artifact.artifactId
       ? resolvedFolderDs.source === "folder"
         ? gt`Pre-selected from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
         : gt`Inherited from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
@@ -771,6 +817,15 @@ function CreateSpaceItemDialog({
                   </Select>
                 </div>
               </>
+            ) : null}
+            {!lockedTargetAvailable ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                {lockedContext?.folder ? (
+                  <T>This folder is currently unavailable.</T>
+                ) : (
+                  <T>This host is currently unavailable.</T>
+                )}
+              </p>
             ) : null}
             {error ? (
               <p role="alert" className="text-xs text-destructive-foreground">
