@@ -6,10 +6,8 @@ import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import type { Nodes } from "hast";
 import { useRef, type MouseEvent as ReactMouseEvent } from "react";
 
-import {
-  githubHeadingSlug,
-  normalizeMarkdownFragmentId,
-} from "~/components/chat/markdownFragments";
+import { githubHeadingSlug } from "@t3tools/shared/markdownStreamBlocks";
+import { normalizeMarkdownFragmentId } from "~/components/chat/markdownFragments";
 import { hastPlainTextDeep } from "~/components/chat/markdownHast.logic";
 import { Spinner } from "~/components/ui/spinner";
 import { useClientSettings } from "~/hooks/useSettings";
