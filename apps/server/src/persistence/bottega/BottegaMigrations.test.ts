@@ -21,6 +21,7 @@ import { BUILD_MIGRATION_HEAD, databaseMigrationHead } from "../databaseMigratio
 import { hasPendingMigrations, migrationManifest, runMigrations } from "../Migrations.ts";
 import AppAiCalls from "./001_AppAiCalls.ts";
 import ProjectMove from "./006_ProjectMove.ts";
+import BasePendingWritebacks from "./007_BasePendingWritebacks.ts";
 import { BOTTEGA_LEDGER, bottegaMigrationManifest } from "./BottegaMigrations.ts";
 
 // The last upstream migration that existed when Bottega recorded its own one as 103.
@@ -93,6 +94,7 @@ describe("Bottega migrations", () => {
       assert.isTrue(yield* tableExists("bottega_project_move_moved_out"));
       assert.isTrue(yield* tableExists("bottega_project_move_incoming"));
       assert.isTrue(yield* tableExists("bottega_project_move_origin"));
+      assert.isTrue(yield* tableExists("bottega_base_pending_writebacks"));
       assert.isFalse(yield* hasPendingMigrations());
 
       // Verify project-scoped Space folders tables and CHECK constraint on item_kind.
@@ -242,12 +244,172 @@ describe("Bottega migrations", () => {
         "Failure",
       );
 
-      // Re-running migration 005 is idempotent and preserves existing rows.
+      // Re-running migration 006 is idempotent and preserves existing rows.
       yield* ProjectMove;
       const origins = yield* sql<{ readonly project_id: string }>`
         SELECT project_id FROM bottega_project_move_origin
       `;
       assert.deepStrictEqual(origins, [{ project_id: "proj-b-1" }]);
+    }).pipe(memory),
+  );
+
+  it.effect("007_BasePendingWritebacks upgrades from 006 and enforces partial unique indexes", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      // Simulate an existing host database that is already up to date through 006_ProjectMove.
+      yield* runMigrations();
+      yield* sql`DROP TABLE bottega_base_pending_writebacks`;
+      yield* sql`DELETE FROM ${sql(BOTTEGA_LEDGER)} WHERE migration_id >= 7`;
+      yield* sql`
+        INSERT INTO bottega_project_move_origin
+          (project_id, move_id, source_environment_id, source_label, source_project_id, moved_at)
+        VALUES
+          ('proj-keep', 'pmv-keep', 'env-a', 'MacBook', 'proj-src', '2026-12-21T00:01:00.000Z')
+      `;
+      assert.isTrue(yield* hasPendingMigrations());
+
+      // Running migrations sequentially upgrades 006 -> 007 while preserving 006 rows.
+      yield* runMigrations();
+      assert.isFalse(yield* hasPendingMigrations());
+      assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
+      assert.deepStrictEqual(
+        yield* sql<{ readonly project_id: string }>`
+          SELECT project_id FROM bottega_project_move_origin
+        `,
+        [{ project_id: "proj-keep" }],
+      );
+
+      const indexRows = yield* sql<{ readonly name: string }>`
+        SELECT name FROM sqlite_master
+        WHERE type = 'index'
+          AND tbl_name = 'bottega_base_pending_writebacks'
+          AND name IN ('idx_base_pending_item', 'idx_base_pending_req', 'idx_base_pending_unbound')
+        ORDER BY name
+      `;
+      assert.deepStrictEqual(indexRows, [
+        { name: "idx_base_pending_item" },
+        { name: "idx_base_pending_req" },
+        { name: "idx_base_pending_unbound" },
+      ]);
+
+      // Insert one unbound armed job (without request_id or source_item_id).
+      yield* sql`
+        INSERT INTO bottega_base_pending_writebacks (
+          id, thread_id, run_id, project_id, table_name, table_id,
+          row_key_json, record_revision, column_name, position,
+          operation_id, request_hash, state, created_at, updated_at
+        ) VALUES (
+          'bpw-1', 'thread-1', 'run-1', 'proj-1', 'shots', 'tbl-shots',
+          '[{"column":"id","storage":"integer","value":2}]', '0:1', 'frame', 'append',
+          'op-1', 'hash-1', 'armed', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z'
+        )
+      `;
+      const [row1] = yield* sql<{ readonly retry_count: number }>`
+        SELECT retry_count FROM bottega_base_pending_writebacks WHERE id = 'bpw-1'
+      `;
+      assert.deepStrictEqual(row1, { retry_count: 0 });
+
+      // Duplicate operation_id fails.
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+            INSERT INTO bottega_base_pending_writebacks (
+              id, thread_id, run_id, project_id, table_name, table_id,
+              row_key_json, record_revision, column_name, position,
+              operation_id, request_hash, request_id, state, created_at, updated_at
+            ) VALUES (
+              'bpw-dup-op', 'thread-1', 'run-1', 'proj-1', 'shots', 'tbl-shots',
+              '[{"column":"id","storage":"integer","value":3}]', '0:1', 'frame', 'append',
+              'op-1', 'hash-2', 'req-1', 'armed', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z'
+            )
+          `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Second unbound armed row without request_id or source_item_id in the same run fails (idx_base_pending_unbound).
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+            INSERT INTO bottega_base_pending_writebacks (
+              id, thread_id, run_id, project_id, table_name, table_id,
+              row_key_json, record_revision, column_name, position,
+              operation_id, request_hash, state, created_at, updated_at
+            ) VALUES (
+              'bpw-2', 'thread-1', 'run-1', 'proj-1', 'shots', 'tbl-shots',
+              '[{"column":"id","storage":"integer","value":3}]', '0:1', 'frame', 'append',
+              'op-2', 'hash-2', 'armed', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z'
+            )
+          `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Once bpw-1 binds to source_item_id, a second unbound armed row in the same run is allowed.
+      yield* sql`
+        UPDATE bottega_base_pending_writebacks
+        SET state = 'bound', source_item_id = 'item-a', updated_at = '2026-12-21T00:00:01.000Z'
+        WHERE id = 'bpw-1'
+      `;
+      yield* sql`
+        INSERT INTO bottega_base_pending_writebacks (
+          id, thread_id, run_id, project_id, table_name, table_id,
+          row_key_json, record_revision, column_name, position,
+          operation_id, request_hash, state, created_at, updated_at
+        ) VALUES (
+          'bpw-2', 'thread-1', 'run-1', 'proj-1', 'shots', 'tbl-shots',
+          '[{"column":"id","storage":"integer","value":3}]', '0:1', 'frame', 'append',
+          'op-2', 'hash-2', 'armed', '2026-12-21T00:00:02.000Z', '2026-12-21T00:00:02.000Z'
+        )
+      `;
+
+      // Duplicate (thread_id, run_id, source_item_id) fails (idx_base_pending_item).
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+            UPDATE bottega_base_pending_writebacks
+            SET state = 'bound', source_item_id = 'item-a'
+            WHERE id = 'bpw-2'
+          `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Multiple armed jobs with distinct request_id are allowed, while duplicate request_id fails (idx_base_pending_req).
+      yield* sql`
+        INSERT INTO bottega_base_pending_writebacks (
+          id, thread_id, run_id, project_id, table_name, table_id,
+          row_key_json, record_revision, column_name, position,
+          operation_id, request_hash, request_id, state, created_at, updated_at
+        ) VALUES (
+          'bpw-req-1', 'thread-1', 'run-1', 'proj-1', 'shots', 'tbl-shots',
+          '[{"column":"id","storage":"integer","value":4}]', '0:1', 'frame', 'append',
+          'op-req-1', 'hash-req-1', 'req-1', 'armed', '2026-12-21T00:00:03.000Z', '2026-12-21T00:00:03.000Z'
+        )
+      `;
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+            INSERT INTO bottega_base_pending_writebacks (
+              id, thread_id, run_id, project_id, table_name, table_id,
+              row_key_json, record_revision, column_name, position,
+              operation_id, request_hash, request_id, state, created_at, updated_at
+            ) VALUES (
+              'bpw-req-dup', 'thread-1', 'run-1', 'proj-1', 'shots', 'tbl-shots',
+              '[{"column":"id","storage":"integer","value":5}]', '0:1', 'frame', 'append',
+              'op-req-dup', 'hash-req-dup', 'req-1', 'armed', '2026-12-21T00:00:03.000Z', '2026-12-21T00:00:03.000Z'
+            )
+          `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Re-running migration 007 is idempotent and preserves existing rows.
+      yield* BasePendingWritebacks;
+      const countRows = yield* sql<{ readonly count: number }>`
+        SELECT COUNT(*) AS count FROM bottega_base_pending_writebacks
+      `;
+      assert.deepStrictEqual(countRows, [{ count: 3 }]);
     }).pipe(memory),
   );
 

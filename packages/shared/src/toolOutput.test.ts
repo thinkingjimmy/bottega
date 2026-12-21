@@ -81,6 +81,29 @@ describe("compactDynamicToolOutput", () => {
         },
       });
     }
+    // bottega: Preserve pending-writeback lifecycle states while withholding record navigation.
+    for (const status of [
+      "armed",
+      "bound",
+      "executing",
+      "completed",
+      "cancelled",
+      "failed",
+      "expired",
+    ] as const) {
+      expect(
+        compactDynamicToolOutput(
+          {
+            structuredContent: {
+              status,
+              jobId: "bpw-1",
+              operationId: "op-1",
+            },
+          },
+          "mcp__bottega_direct__bottega_base_update_attachments",
+        ),
+      ).toEqual({ status });
+    }
   });
 
   it("keeps explicit envelope failure while dropping error text and arbitrary output", () => {

@@ -773,6 +773,76 @@ export const ProjectDbUpdateAttachmentsResult = Schema.Struct({
 });
 export type ProjectDbUpdateAttachmentsResult = typeof ProjectDbUpdateAttachmentsResult.Type;
 
+export const ProjectDbVerifyAttachmentTargetOptions = Schema.Struct({
+  table: NonBlankString,
+  tableId: TrimmedNonEmptyString,
+  key: BaseRecordRef.fields.key,
+  recordRevision: TrimmedNonEmptyString,
+  column: NonBlankString,
+});
+export type ProjectDbVerifyAttachmentTargetOptions =
+  typeof ProjectDbVerifyAttachmentTargetOptions.Type;
+
+export const ProjectDbVerifyAttachmentTargetInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbVerifyAttachmentTargetOptions.fields,
+});
+export type ProjectDbVerifyAttachmentTargetInput = typeof ProjectDbVerifyAttachmentTargetInput.Type;
+
+export const ProjectDbVerifyAttachmentTargetResult = Schema.Union([
+  Schema.Struct({
+    ok: Schema.Literal(true),
+    record: BaseRecordRef,
+    column: NonBlankString,
+  }),
+  Schema.Struct({
+    ok: Schema.Literal(false),
+    code: Schema.Literals([
+      "invalid_request",
+      "row_not_found",
+      "row_identity_uncertain",
+      "field_type_changed",
+    ]),
+    message: Schema.String,
+  }),
+]);
+export type ProjectDbVerifyAttachmentTargetResult =
+  typeof ProjectDbVerifyAttachmentTargetResult.Type;
+
+export const BasePendingWritebackState = Schema.Literals([
+  "armed",
+  "bound",
+  "executing",
+  "completed",
+  "cancelled",
+  "failed",
+  "expired",
+]);
+export type BasePendingWritebackState = typeof BasePendingWritebackState.Type;
+
+export const BaseUpdateAttachmentsOnGeneratedImage = Schema.Struct({
+  name: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(255))),
+  requestId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
+});
+export type BaseUpdateAttachmentsOnGeneratedImage =
+  typeof BaseUpdateAttachmentsOnGeneratedImage.Type;
+
+export const BaseUpdateAttachmentsToolOptions = Schema.Struct({
+  ...ProjectDbUpdateAttachmentsOptions.fields,
+  onGeneratedImage: Schema.optionalKey(BaseUpdateAttachmentsOnGeneratedImage),
+});
+export type BaseUpdateAttachmentsToolOptions = typeof BaseUpdateAttachmentsToolOptions.Type;
+
+export const BasePendingWritebackResult = Schema.Struct({
+  status: BasePendingWritebackState,
+  jobId: TrimmedNonEmptyString,
+  operationId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
+  requestId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
+  lastError: Schema.optionalKey(Schema.String),
+  replayed: Schema.optionalKey(Schema.Boolean),
+});
+export type BasePendingWritebackResult = typeof BasePendingWritebackResult.Type;
+
 export const ProjectDbTableInfo = Schema.Struct({
   name: TrimmedNonEmptyString,
   description: TrimmedNonEmptyString,

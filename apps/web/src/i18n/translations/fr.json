@@ -2796,6 +2796,7 @@
   "1d1268c1a332a292": "Dissocier de ce fil",
   "1d14864a4e15c953": "Impossible de terminer l’enregistrement vocal.",
   "1d152e8d87ec59ff": "Plus de réponses",
+  "1d17959ce5a2fd2a": "Enregistré dans la table",
   "1d1ad81fc523bcc6": "Vert / rouge (deutéranopie)",
   "1d1b027d77578c17": "note vocale enregistrement audio direct microphone transcrire",
   "1d1fb81999dc9b6b": "Afficher les commentaires les plus récents en premier",
@@ -3658,6 +3659,7 @@
   ],
   "25fc0dcc07dbacdc": "Choisissez comment utiliser les simulateurs. Vous pourrez modifier les autorisations à tout moment dans les réglages.",
   "2609a5de095121e5": "Masquer l’avis de modèle de secours",
+  "260b2d018086d4f0": "Écriture de l’image terminée",
   "260d3f90ee2189e8": "Code",
   "2610f6db57c5e312": ["Fichiers de ", ["projectName"]],
   "261365d87de40a75": [
@@ -12126,6 +12128,7 @@
   "756a1dc784ba21da": "Trouvez des thèmes open source sur Open VSX.",
   "756cd5b9680a8ab3": "L’objectif a atteint une limite d’utilisation",
   "756d835d9b447145": "Agents personnalisés",
+  "757e812a52ce13dd": "Échec de l’écriture de l’image",
   "75824e151ce4baeb": "Police du prompt",
   "758efd84eae21704": [
     [
@@ -12853,6 +12856,7 @@
   "7b4c5b2f6a7cacd3": "Le fil a changé. Sélectionnez un message pour revenir en arrière à nouveau.",
   "7b4d16e6e203579d": "Enregistrer dans l’espace de travail",
   "7b5d16b083976c01": "Feuille suivante",
+  "7b6d73abb5191de2": "Génération de l’image pour la table",
   "7b6ffc73a255f2e7": "Paramètres des tickets",
   "7b703205a4518826": "Ce fil ne permet pas de changer de fournisseur une fois commencé.",
   "7b7048dd26546035": [
@@ -16071,6 +16075,7 @@
   "9dd53d8800e2c835": "Build Intel sur Apple Silicon",
   "9ddc7e4c5276d7e3": "Impossible de changer de branche dans cet espace pour le moment.",
   "9dde74668b73ad29": "Répondre",
+  "9de2fe8b2a818ac1": "Image générée",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Modèles Cursor",
   "9df234c85ea4dd13": "Exécutions",
@@ -18784,6 +18789,7 @@
   "b6851236d8df8ed7": ["Vérifier à nouveau ", ["provider"]],
   "b689fecbf96f33a1": "La recherche dans la page n’est pas disponible pour cette page",
   "b68af0dcf56ec1c2": [["count"], " en échec"],
+  "b69219430257ae7e": "En attente de l’image générée",
   "b69b7d542a6b90d3": "Réessayer de charger le diff",
   "b6a1413775d8b651": "Sa CLI ne peut pas démarrer. Il manque un fichier nécessaire.",
   "b6a29fff7c7c0808": "Personne",
@@ -19358,6 +19364,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Écriture de l’image expirée",
   "bc3eb65b3b8e1dd9": "Lignée",
   "bc426d9d8f686f71": "Aucun tour terminé pour l’instant.",
   "bc42e2ddc6737108": "Cet appareil a été déconnecté sur cet ordinateur. Reconnectez-le dans Réglages > Connexion sur cet ordinateur.",
@@ -23110,6 +23117,7 @@
   "e075244ca816ebf6": "Enregistrer l’action",
   "e07af20313f28479": "Cette app",
   "e0817800dcff657b": "Chargement des environnements associés…",
+  "e0857d251127a9c5": "Écriture de l’image annulée",
   "e08b80d1dd34d864": "Échec du chargement des refs.",
   "e08ea3a9c9773d51": [
     "Bottega ne peut pas installer automatiquement le client relais sur ",
@@ -25249,6 +25257,7 @@
   "f53cbd95b3fd5650": "Le modèle a été téléchargé, mais cet environnement n’a pas pu le sélectionner. Réessayez.",
   "f5506b73a24c8877": "Vous",
   "f551cf1d56d50a62": "Ajouter une action",
+  "f55f6a29569a772d": "Enregistrement de l’image générée dans la table",
   "f561f86922c14eac": "Saisissez ce code sur l’autre ordinateur",
   "f5655e9e3559a718": "En cours",
   "f56657b4fb3399f3": "La compaction automatique va bientôt se déclencher. Compactez maintenant ou démarrez un nouveau fil.",

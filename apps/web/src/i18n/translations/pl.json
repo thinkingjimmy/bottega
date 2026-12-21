@@ -2916,6 +2916,7 @@
   "1d1268c1a332a292": "Odlinkuj od tego wątku",
   "1d14864a4e15c953": "Nie udało się zakończyć nagrywania głosowego.",
   "1d152e8d87ec59ff": "Więcej odpowiedzi",
+  "1d17959ce5a2fd2a": "Zapisano w tabeli",
   "1d1ad81fc523bcc6": "Zielony / czerwony (deuteranopia)",
   "1d1b027d77578c17": "notatka głosowa nagranie dźwięk audio bezpośrednio mikrofon transkrypcja",
   "1d1fb81999dc9b6b": "Pokazuj najpierw najnowsze komentarze",
@@ -3833,6 +3834,7 @@
   ],
   "25fc0dcc07dbacdc": "Wybierz, jak chcesz korzystać z symulatorów. Uprawnienia możesz zmienić w dowolnym momencie w Ustawieniach.",
   "2609a5de095121e5": "Zamknij informację o modelu zapasowym",
+  "260b2d018086d4f0": "Zakończono zapis obrazu",
   "260d3f90ee2189e8": "Kod",
   "2610f6db57c5e312": ["Pliki ", ["projectName"]],
   "261365d87de40a75": [
@@ -12773,6 +12775,7 @@
   "756a1dc784ba21da": "Znajdź motywy open source z Open VSX.",
   "756cd5b9680a8ab3": "Cel osiągnął limit użycia",
   "756d835d9b447145": "Custom agents",
+  "757e812a52ce13dd": "Nie udało się zapisać obrazu",
   "75824e151ce4baeb": "Czcionka promptu",
   "758efd84eae21704": [
     [
@@ -13549,6 +13552,7 @@
   "7b4c5b2f6a7cacd3": "Wątek się zmienił. Wybierz wiadomość, aby cofnąć ponownie.",
   "7b4d16e6e203579d": "Zapisz w obszarze roboczym",
   "7b5d16b083976c01": "Następny arkusz",
+  "7b6d73abb5191de2": "Generowanie obrazu dla tabeli",
   "7b6ffc73a255f2e7": "Issue settings",
   "7b703205a4518826": "Ten wątek nie obsługuje zmiany dostawców po uruchomieniu.",
   "7b7048dd26546035": [
@@ -16918,6 +16922,7 @@
   "9dd53d8800e2c835": "Wersja Intel na Apple Silicon",
   "9ddc7e4c5276d7e3": "Teraz nie można zmienić gałęzi w tym obszarze roboczym.",
   "9dde74668b73ad29": "Odpowiedz",
+  "9de2fe8b2a818ac1": "Wygenerowano obraz",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Modele Cursor",
   "9df234c85ea4dd13": "Uruchomienia",
@@ -19846,6 +19851,7 @@
   "b6851236d8df8ed7": ["Check ", ["provider"], " again"],
   "b689fecbf96f33a1": "Opcja Znajdź na stronie nie jest dostępna dla tej strony",
   "b68af0dcf56ec1c2": [["count"], " nieudanych"],
+  "b69219430257ae7e": "Oczekiwanie na wygenerowany obraz",
   "b69b7d542a6b90d3": "Ponów wczytywanie różnic",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "Brak",
@@ -20456,6 +20462,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Zapis obrazu wygasł",
   "bc3eb65b3b8e1dd9": "Pochodzenie",
   "bc426d9d8f686f71": "Brak ukończonych tur.",
   "bc42e2ddc6737108": "To urządzenie zostało rozłączone na tamtym komputerze. Połącz je ponownie w Ustawienia > Połącz na tamtym komputerze.",
@@ -24530,6 +24537,7 @@
   "e075244ca816ebf6": "Zapisz działanie",
   "e07af20313f28479": "Ta aplikacja",
   "e0817800dcff657b": "Wczytywanie powiązanych środowisk…",
+  "e0857d251127a9c5": "Anulowano zapis obrazu",
   "e08b80d1dd34d864": "Nie udało się wczytać refów.",
   "e08ea3a9c9773d51": [
     "Bottega nie może automatycznie zainstalować klienta relay na ",
@@ -26731,6 +26739,7 @@
   "f53cbd95b3fd5650": "Model pobrano, ale to środowisko nie mogło go wybrać. Spróbuj ponownie.",
   "f5506b73a24c8877": "Ty",
   "f551cf1d56d50a62": "Dodaj działanie",
+  "f55f6a29569a772d": "Zapisywanie wygenerowanego obrazu w tabeli",
   "f561f86922c14eac": "Wpisz ten kod na drugim komputerze",
   "f5655e9e3559a718": "W toku",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",

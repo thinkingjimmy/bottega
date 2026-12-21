@@ -1544,6 +1544,7 @@
   "1cddd78588e82fc5": "Discussions",
   "1ce4bd0145cb2a26": "Ouvrir le contexte",
   "1d14864a4e15c953": "Impossible de terminer l’enregistrement vocal.",
+  "1d17959ce5a2fd2a": "Enregistré dans la table",
   "1d1e6fb25d47cdb5": "Chargement du statut de la branche…",
   "1d27750e85c2b8dc": "Compte",
   "1d3665e2e7b7fb97": "Renommer la table",
@@ -2160,6 +2161,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], " : non accordé"],
+  "260b2d018086d4f0": "Écriture de l’image terminée",
   "26118f792d73b87a": "Ce fil est clos. Rouvrez-le pour envoyer des commentaires.",
   "261386581f512a13": "Fournisseur vocal",
   "2616f2c36598d990": [
@@ -5292,6 +5294,7 @@
   "600bed28ef7a4e9a": "Ces fils et tous les fils archivés sont supprimés de Bottega. Les sessions du fournisseur sont conservées.",
   "60170ec8d73e9796": "Vitesse de lecture",
   "602d54948e55dfc7": "Redimensionne les images jointes à 2000px maximum sur le côté le plus long. Désactivez pour conserver les dimensions d’origine jusqu’à 10 Mo ; certains fournisseurs refusent les images trop grandes dans les longs fils.",
+  "6047e80896d6a651": "Ouvrir dans Base",
   "60558c23fb38674e": [
     ["environment"],
     " n’a pas de clé d’API ",
@@ -6545,6 +6548,7 @@
   "756cd5b9680a8ab3": "L’objectif a atteint une limite d’utilisation",
   "756d835d9b447145": "Agents personnalisés",
   "7575ab5ac39016f6": "authentification",
+  "757e812a52ce13dd": "Échec de l’écriture de l’image",
   "758c8f730c4e347f": "Les fils archivés ne peuvent pas recevoir de messages. Désarchivez le fil pour envoyer ceci.",
   "758efd84eae21704": [
     [
@@ -7003,6 +7007,7 @@
     ["environments"],
     "."
   ],
+  "7b6d73abb5191de2": "Génération de l’image pour la table",
   "7b7048dd26546035": [
     [
       "count",
@@ -9335,6 +9340,7 @@
   "9dcd26f7ea2bd417": "Machines et projets",
   "9dd213c5175c8eca": "Tout sélectionner",
   "9de0dde24bbc51d1": ["Le serveur a renvoyé HTTP ", ["statusCode"], "."],
+  "9de2fe8b2a818ac1": "Image générée",
   "9de4e24c9273b496": "Cette connexion peut lire les exécutions, mais pas y répondre.",
   "9de99270831274a7": "Modèles Cursor",
   "9df6e76c54408bf3": "Reprendre la file d’attente",
@@ -10731,6 +10737,7 @@
   "b68080a68e1a8229": "Retour aux fournisseurs",
   "b6817d920f8ce6e6": "La conversation s’est ouverte, mais votre commentaire n’a pas pu être transmis. Veuillez le renvoyer.",
   "b68af0dcf56ec1c2": [["count"], " en échec"],
+  "b69219430257ae7e": "En attente de l’image générée",
   "b6b3beb705eea636": "Pointez la caméra vers le code QR d’association affiché sur votre ordinateur.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Compte",
@@ -10915,6 +10922,7 @@
       }
     ]
   ],
+  "ba92b76ec2c60d12": ["Ouvrir ", ["title"], " dans Base"],
   "bab82f0afb2e27af": "Autorisez l'accès à l'utilisation pour afficher les limites de cet agent.",
   "bac7725617e0f96f": "Modifier le commentaire de revue",
   "bad8d825cfbc6c4c": "Auto",
@@ -10998,6 +11006,7 @@
   ],
   "bc34dd4771eb7472": "Impossible de modifier les assignés",
   "bc35c6ff2b81f3f4": "Tri",
+  "bc3c6d18eb50ddd2": "Écriture de l’image expirée",
   "bc42e2ddc6737108": "Cet appareil a été déconnecté sur cet ordinateur. Reconnectez-le dans Réglages > Connexion sur cet ordinateur.",
   "bc44114a4f75e6af": "Reconnecter votre ordinateur",
   "bc4eccf8770f17b8": "Connectez un ordinateur pour voir ses projets.",
@@ -13293,6 +13302,7 @@
   "e074b845dd506894": "Vérifiez la connexion Internet de cet appareil.",
   "e07f393a93b63f8a": "Accès au terminal indisponible",
   "e081de9587c0d7b0": "Le contenu partagé n’a pas pu être enregistré.",
+  "e0857d251127a9c5": "Écriture de l’image annulée",
   "e08a6f51e72ab50f": "Coût",
   "e08b80d1dd34d864": "Échec du chargement des refs.",
   "e091394cd447e258": "Les méthodes de fusion ont changé. Actualisez avant de fusionner.",
@@ -14424,6 +14434,7 @@
   "f540512317e4ec1a": "Ajoute les commits tels quels. La branche doit contenir la base.",
   "f5416717675d12c3": "Associé",
   "f547f83be0bbe900": "Créé sans premier commit",
+  "f55f6a29569a772d": "Enregistrement de l’image générée dans la table",
   "f5655e9e3559a718": "En cours",
   "f56657b4fb3399f3": "La compaction automatique va bientôt se déclencher. Compactez maintenant ou démarrez un nouveau fil.",
   "f574e91662aef3a8": "Refuser",

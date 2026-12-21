@@ -20,8 +20,10 @@ description: Record and organize structured project data in Base. Use when the u
 ## Attach media or files to a record
 
 1. Make sure the target column has `kind = 'attachment'` in `_base_fields`.
-2. Call `bottega_base_attach_file` with a local project file `path` (up to 50 MB) and an optional display `name`. It sniffs the real media type and returns `{ id, name, type, size }`. Do not pass URLs or paths outside the project.
-3. Call `bottega_base_update_attachments` with `table`, `tableId`, typed `key`, `recordRevision`, `column`, `add` and/or `remove`, optional `position` (`"append"` or `"prepend"`), and a unique `operationId` per logical change. Reusing the same `operationId` with the same payload replays safely without duplicating files.
+2. Call `bottega_base_attach_file` with either a local project file `path` or a `threadAttachmentId` from an image generated in the current conversation (up to 50 MB), plus an optional display `name`. It sniffs the real media type and returns `{ id, name, type, size }`. Do not pass URLs, paths outside the project, or another conversation's `threadAttachmentId`.
+3. Call `bottega_base_update_attachments` with `table`, `tableId`, typed `key`, `recordRevision`, `column`, optional `position` (`"append"` or `"prepend"`), and a unique `operationId` per logical change:
+   - Immediate write: pass `add` and/or `remove`. Reusing the same `operationId` with the same payload replays safely without duplicating files.
+   - Async generated-image writeback: when the user wants a newly generated image saved to a specific record, pass `onGeneratedImage: { name?, requestId? }` (without `add`/`remove`) before starting that single image generation. Arm one image at a time unless the generator supports a matching `requestId`. For candidate previews or multi-image batches without `requestId`, do not arm—let the images generate into the conversation first, then call `bottega_base_attach_file({ threadAttachmentId })` and `bottega_base_update_attachments({ add })` for the chosen image.
 
 ## Save a view
 

@@ -181,6 +181,8 @@ import * as UiReviewAssets from "./bottega/uiReview/UiReviewAssets.ts";
 import * as UiReviewService from "./bottega/uiReview/UiReviewService.ts";
 // bottega: Space folders and default Design System shared by WS, OpenArtifact, and MCP.
 import * as SpaceFolderService from "./bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Generated image thread copies and recoverable pending Base attachment writebacks.
+import * as ThreadGeneratedMedia from "./bottega/threadGeneratedMedia.ts";
 import * as NativeAppIconResolver from "./assets/NativeAppIconResolver.ts";
 import * as AntigravityInstallation from "./provider/AntigravityInstallation.ts";
 import * as ProviderInstallation from "./provider/providerInstallation.ts";
@@ -949,6 +951,10 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
       ResetCreditCoordinator.layer,
       ProviderLatestVersions.layer,
       McpProviderSessions.layer,
+      // bottega: Share thread generated media registry and pending writebacks across CodexAdapter and MCP.
+      ThreadGeneratedMedia.layer.pipe(
+        Layer.provide(Layer.merge(SqlitePersistence.layerConfig, ProjectStore.layer)),
+      ),
     ),
   ),
   Layer.provideMerge(
@@ -1076,6 +1082,10 @@ const layerMakeRoutes = Layer.mergeAll(
   // Runs moves that waited for a turn to end, and settles any a restart cut short.
   Layer.effectDiscard(
     ThreadHandoff.ThreadHandoff.pipe(Effect.flatMap((handoff) => handoff.start_())),
+  ),
+  // bottega: Attach ProjectDb/EventSink to ThreadGeneratedMedia and recover pending Base writebacks in the background.
+  ThreadGeneratedMedia.layerStartup.pipe(
+    Layer.provide(Layer.merge(RuntimeLayer.layerEventSink, IdAllocator.layer)),
   ),
   // Shares the WebSocket's ProviderMaintenanceRunner, so its updates queue behind manual ones.
   ProviderAutoUpdate.layer,

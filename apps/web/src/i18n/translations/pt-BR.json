@@ -2771,6 +2771,7 @@
   "1d1268c1a332a292": "Desvincular desta thread",
   "1d14864a4e15c953": "Não foi possível concluir a gravação de voz.",
   "1d152e8d87ec59ff": "Mais respostas",
+  "1d17959ce5a2fd2a": "Salvo na tabela",
   "1d1ad81fc523bcc6": "Verde / vermelho (deuteranopia)",
   "1d1b027d77578c17": "nota de voz gravação áudio direto microfone transcrever",
   "1d1fb81999dc9b6b": "Mostrar os comentários mais recentes primeiro",
@@ -3640,6 +3641,7 @@
   ],
   "25fc0dcc07dbacdc": "Escolha como deseja usar os simuladores. Você pode alterar as permissões quando quiser nas Configurações.",
   "2609a5de095121e5": "Dispensar aviso de modelo alternativo",
+  "260b2d018086d4f0": "Gravação da imagem concluída",
   "260d3f90ee2189e8": "Código",
   "2610f6db57c5e312": ["Arquivos de ", ["projectName"]],
   "261365d87de40a75": [
@@ -12055,6 +12057,7 @@
   "756a1dc784ba21da": "Encontre temas de código aberto no Open VSX.",
   "756cd5b9680a8ab3": "O objetivo atingiu um limite de uso",
   "756d835d9b447145": "Agentes personalizados",
+  "757e812a52ce13dd": "Falha na gravação da imagem",
   "75824e151ce4baeb": "Fonte do prompt",
   "758efd84eae21704": [
     [
@@ -12778,6 +12781,7 @@
   "7b4c5b2f6a7cacd3": "A thread mudou. Selecione uma mensagem para voltar novamente.",
   "7b4d16e6e203579d": "Salvar no workspace",
   "7b5d16b083976c01": "Próxima planilha",
+  "7b6d73abb5191de2": "Gerando imagem para a tabela",
   "7b6ffc73a255f2e7": "Configurações de issues",
   "7b703205a4518826": "Esta thread não permite trocar de provedor depois de iniciada.",
   "7b7048dd26546035": [
@@ -15995,6 +15999,7 @@
   "9dd53d8800e2c835": "Build Intel no Apple Silicon",
   "9ddc7e4c5276d7e3": "Não é possível trocar de branch neste espaço de trabalho agora.",
   "9dde74668b73ad29": "Responder",
+  "9de2fe8b2a818ac1": "Imagem gerada",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Modelos do Cursor",
   "9df234c85ea4dd13": "Execuções",
@@ -18696,6 +18701,7 @@
   "b6851236d8df8ed7": ["Verificar ", ["provider"], " novamente"],
   "b689fecbf96f33a1": "Localizar na página não está disponível nesta página",
   "b68af0dcf56ec1c2": [["count"], " com falha"],
+  "b69219430257ae7e": "Aguardando imagem gerada",
   "b69b7d542a6b90d3": "Tentar carregar o diff novamente",
   "b6a1413775d8b651": "A CLI não consegue iniciar. Falta um arquivo necessário.",
   "b6a29fff7c7c0808": "Ninguém",
@@ -19270,6 +19276,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Gravação da imagem expirada",
   "bc3eb65b3b8e1dd9": "Linhagem",
   "bc426d9d8f686f71": "Nenhum turno concluído ainda.",
   "bc42e2ddc6737108": "Este dispositivo foi desconectado naquele computador. Reconecte-o lá em Configurações > Conectar.",
@@ -23017,6 +23024,7 @@
   "e075244ca816ebf6": "Salvar ação",
   "e07af20313f28479": "Este app",
   "e0817800dcff657b": "Carregando ambientes vinculados…",
+  "e0857d251127a9c5": "Gravação da imagem cancelada",
   "e08b80d1dd34d864": "Falha ao carregar as refs.",
   "e08ea3a9c9773d51": [
     "O Bottega não consegue instalar o cliente do relay automaticamente em ",
@@ -25140,6 +25148,7 @@
   "f53cbd95b3fd5650": "O modelo foi baixado, mas este ambiente não conseguiu selecioná-lo. Tente novamente.",
   "f5506b73a24c8877": "Você",
   "f551cf1d56d50a62": "Adicionar ação",
+  "f55f6a29569a772d": "Salvando imagem gerada na tabela",
   "f561f86922c14eac": "Digite este código no outro computador",
   "f5655e9e3559a718": "Trabalhando",
   "f56657b4fb3399f3": "A compactação automática será acionada em breve. Compacte agora ou inicie uma nova conversa.",

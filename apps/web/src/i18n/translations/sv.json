@@ -2758,6 +2758,7 @@
   "1d1268c1a332a292": "Ta bort länken från den här tråden",
   "1d14864a4e15c953": "Kunde inte slutföra röstinspelningen.",
   "1d152e8d87ec59ff": "Fler svar",
+  "1d17959ce5a2fd2a": "Sparat i tabellen",
   "1d1ad81fc523bcc6": "Grön/röd (deuteranopi)",
   "1d1b027d77578c17": "röstanteckning inspelning ljud direkt mikrofon transkribera",
   "1d1fb81999dc9b6b": "Visa nyaste kommentarerna först",
@@ -3616,6 +3617,7 @@
   ],
   "25fc0dcc07dbacdc": "Välj hur du vill använda simulatorer. Du kan ändra behörigheter när som helst i Inställningar.",
   "2609a5de095121e5": "Stäng meddelandet om reservmodell",
+  "260b2d018086d4f0": "Bildskrivning slutförd",
   "260d3f90ee2189e8": "Kod",
   "2610f6db57c5e312": ["Filer i ", ["projectName"]],
   "261365d87de40a75": [
@@ -11974,6 +11976,7 @@
   "756a1dc784ba21da": "Hitta teman med öppen källkod från Open VSX.",
   "756cd5b9680a8ab3": "Målet nådde en användningsgräns",
   "756d835d9b447145": "Anpassade agenter",
+  "757e812a52ce13dd": "Bildskrivning misslyckades",
   "75824e151ce4baeb": "Promptens teckensnitt",
   "758efd84eae21704": [
     [
@@ -12695,6 +12698,7 @@
   "7b4c5b2f6a7cacd3": "Tråden har ändrats. Välj ett meddelande för att spola tillbaka igen.",
   "7b4d16e6e203579d": "Spara i arbetsytan",
   "7b5d16b083976c01": "Nästa blad",
+  "7b6d73abb5191de2": "Genererar bild för tabellen",
   "7b6ffc73a255f2e7": "Ärendeinställningar",
   "7b703205a4518826": "Den här tråden stöder inte byte av leverantör efter att den har startat.",
   "7b7048dd26546035": [
@@ -15881,6 +15885,7 @@
   "9dd53d8800e2c835": "Intel-version på Apple Silicon",
   "9ddc7e4c5276d7e3": "Det går inte att byta gren i arbetsytan just nu.",
   "9dde74668b73ad29": "Svara",
+  "9de2fe8b2a818ac1": "Bild skapad",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Cursor-modeller",
   "9df234c85ea4dd13": "Körningar",
@@ -18553,6 +18558,7 @@
   "b6851236d8df8ed7": ["Kontrollera ", ["provider"], " igen"],
   "b689fecbf96f33a1": "Sök på sidan är inte tillgängligt för den här sidan",
   "b68af0dcf56ec1c2": [["count"], " misslyckades"],
+  "b69219430257ae7e": "Väntar på genererad bild",
   "b69b7d542a6b90d3": "Försök läsa in diffen igen",
   "b6a1413775d8b651": "Dess CLI kan inte starta. En fil som behövs saknas.",
   "b6a29fff7c7c0808": "Ingen",
@@ -19129,6 +19135,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Bildskrivning har gått ut",
   "bc3eb65b3b8e1dd9": "Härkomst",
   "bc426d9d8f686f71": "Inga slutförda omgångar än.",
   "bc42e2ddc6737108": "Den här enheten kopplades från på den datorn. Återanslut den där under Inställningar > Anslut.",
@@ -22859,6 +22866,7 @@
   "e075244ca816ebf6": "Spara åtgärd",
   "e07af20313f28479": "Den här appen",
   "e0817800dcff657b": "Läser in länkade miljöer…",
+  "e0857d251127a9c5": "Bildskrivning avbruten",
   "e08b80d1dd34d864": "Det gick inte att läsa in refs.",
   "e08ea3a9c9773d51": [
     "Bottega kan inte installera reläklienten automatiskt på ",
@@ -24960,6 +24968,7 @@
   "f53cbd95b3fd5650": "Modellen laddades ned, men den här miljön kunde inte välja den. Försök igen.",
   "f5506b73a24c8877": "Du",
   "f551cf1d56d50a62": "Lägg till åtgärd",
+  "f55f6a29569a772d": "Sparar genererad bild i tabellen",
   "f561f86922c14eac": "Ange den här koden på den andra datorn",
   "f5655e9e3559a718": "Arbetar",
   "f56657b4fb3399f3": "Automatisk komprimering sker snart. Komprimera nu eller starta en ny tråd.",

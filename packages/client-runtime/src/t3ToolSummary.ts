@@ -1,6 +1,8 @@
 import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 import type { T3McpToolSummaryAction } from "@t3tools/shared/t3McpToolPresentation";
+// bottega: Delegate Base attachment writeback outcome labels to a Bottega helper.
+import { baseUpdateAttachmentsOutcomeLabel } from "./bottega/baseToolOutcomeLabel.ts";
 
 export interface T3ToolSummaryCall {
   readonly input: unknown;
@@ -75,7 +77,12 @@ export function t3ToolOutcomeLabel(
   action: T3McpToolSummaryAction,
   call: T3ToolSummaryCall,
   resolve: M = mSource,
+  toolName?: string | null,
 ): string | undefined {
+  // bottega: Show distinct pending, settled, and committed labels for Base attachment writebacks.
+  if (action === "base-data") {
+    return baseUpdateAttachmentsOutcomeLabel(toolName, readResult(call.output).data, resolve);
+  }
   if (
     action !== "create-pr" &&
     action !== "merge-pr" &&

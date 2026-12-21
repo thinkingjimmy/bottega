@@ -1575,6 +1575,7 @@
   "1cddd78588e82fc5": "Czaty",
   "1ce4bd0145cb2a26": "Otwórz kontekst",
   "1d14864a4e15c953": "Nie udało się zakończyć nagrywania głosu.",
+  "1d17959ce5a2fd2a": "Zapisano w tabeli",
   "1d1e6fb25d47cdb5": "Ładowanie statusu gałęzi…",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Zmień nazwę tabeli",
@@ -2223,6 +2224,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], ": Nieprzyznane"],
+  "260b2d018086d4f0": "Zakończono zapis obrazu",
   "26118f792d73b87a": "Ten wątek jest dokończony. Cofnij ten status, aby wysłać uwagi.",
   "261386581f512a13": "Dostawca mowy",
   "2616f2c36598d990": [
@@ -5502,6 +5504,7 @@
   "600bed28ef7a4e9a": "Te wątki i wszystkie zarchiwizowane wątki zostają usunięte z Bottega. Sesje dostawców są zachowane.",
   "60170ec8d73e9796": "Szybkość odtwarzania",
   "602d54948e55dfc7": "Skaluj załączone obrazy do maksymalnie 2000px na dłuższym boku. Wyłącz, aby zachować oryginalne wymiary do 10 MB; niektórzy dostawcy odrzucają zbyt duże obrazy w długich wątkach.",
+  "6047e80896d6a651": "Otwórz w Base",
   "60558c23fb38674e": [
     ["environment"],
     " nie ma klucza API ",
@@ -6880,6 +6883,7 @@
   "756cd5b9680a8ab3": "Cel osiągnął limit użycia",
   "756d835d9b447145": "Custom agents",
   "7575ab5ac39016f6": "uwierzytelnianie",
+  "757e812a52ce13dd": "Nie udało się zapisać obrazu",
   "758c8f730c4e347f": "Zarchiwizowane wątki nie mogą otrzymywać wiadomości. Przywróć wątek z archiwum, aby to wysłać.",
   "758efd84eae21704": [
     [
@@ -7382,6 +7386,7 @@
     ["environments"],
     "."
   ],
+  "7b6d73abb5191de2": "Generowanie obrazu dla tabeli",
   "7b7048dd26546035": [
     [
       "count",
@@ -9949,6 +9954,7 @@
   "9dcd26f7ea2bd417": "Komputery i projekty",
   "9dd213c5175c8eca": "Wybierz wszystkie",
   "9de0dde24bbc51d1": ["Serwer zwrócił HTTP ", ["statusCode"], "."],
+  "9de2fe8b2a818ac1": "Wygenerowano obraz",
   "9de4e24c9273b496": "To połączenie może odczytywać uruchomienia, ale nie może na nie odpowiadać.",
   "9de99270831274a7": "Modele Cursor",
   "9df6e76c54408bf3": "Wznów kolejkę",
@@ -11453,6 +11459,7 @@
   "b68080a68e1a8229": "Wróć do dostawców",
   "b6817d920f8ce6e6": "Rozmowa została otwarta, ale nie udało się dostarczyć Twojego komentarza. Wyślij go ponownie.",
   "b68af0dcf56ec1c2": [["count"], " nieudane"],
+  "b69219430257ae7e": "Oczekiwanie na wygenerowany obraz",
   "b6b3beb705eea636": "Point your camera at the pairing QR code on your computer.",
   "b6bcd5a674924f68": "Pull requesty",
   "b6ce3d3b43671157": "Konto",
@@ -11643,6 +11650,7 @@
       }
     ]
   ],
+  "ba92b76ec2c60d12": ["Otwórz ", ["title"], " w Base"],
   "bab82f0afb2e27af": "Zezwól na dostęp do użycia, aby zobaczyć limity tego agenta.",
   "bac7725617e0f96f": "Edytuj komentarz przeglądu",
   "bad8d825cfbc6c4c": "Auto",
@@ -11728,6 +11736,7 @@
   ],
   "bc34dd4771eb7472": "Nie udało się zmienić przydzielonych",
   "bc35c6ff2b81f3f4": "Sortuj",
+  "bc3c6d18eb50ddd2": "Zapis obrazu wygasł",
   "bc42e2ddc6737108": "To urządzenie zostało rozłączone na tamtym komputerze. Połącz je ponownie w Ustawienia > Połącz na tamtym komputerze.",
   "bc44114a4f75e6af": "Połącz ponownie komputer",
   "bc4eccf8770f17b8": "Connect to a computer to see its projects.",
@@ -14303,6 +14312,7 @@
   "e074b845dd506894": "Sprawdź połączenie internetowe tego urządzenia.",
   "e07f393a93b63f8a": "Dostęp do terminala niedostępny",
   "e081de9587c0d7b0": "Nie udało się zapisać udostępnionej treści.",
+  "e0857d251127a9c5": "Anulowano zapis obrazu",
   "e08a6f51e72ab50f": "Koszt",
   "e08b80d1dd34d864": "Nie udało się wczytać refów.",
   "e091394cd447e258": "Metody scalania uległy zmianie. Odśwież przed scaleniem.",
@@ -15453,6 +15463,7 @@
   "f540512317e4ec1a": "Dodaj commity takimi, jakie są. Wymaga, aby gałąź zawierała bazę.",
   "f5416717675d12c3": "Połączono",
   "f547f83be0bbe900": "Utworzono bez pierwszego commita",
+  "f55f6a29569a772d": "Zapisywanie wygenerowanego obrazu w tabeli",
   "f5655e9e3559a718": "Pracuje",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
   "f574e91662aef3a8": "Odrzuć",

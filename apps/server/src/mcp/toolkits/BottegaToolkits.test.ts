@@ -14,7 +14,10 @@ import {
   BOTTEGA_SPACE_FOLDERS_TOOLS as spaceFoldersTools,
   BOTTEGA_UI_REVIEW_TOOLS as uiReview,
   EnvironmentId,
+  ProviderInstanceId,
+  RunId,
   ThreadId,
+  type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -22,11 +25,13 @@ import { McpSchema, McpServer } from "effect/ai";
 import { AppRegistry } from "../../apps/AppRegistry.ts";
 import { AppCheck } from "../../apps/check/AppCheck.ts";
 import { SpaceFolderService } from "../../bottega/spaceFolders/SpaceFolderService.ts";
+import { ThreadGeneratedMedia } from "../../bottega/threadGeneratedMedia.ts";
 import { UiReviewService } from "../../bottega/uiReview/UiReviewService.ts";
 import { OpenArtifact } from "../../openArtifact/Adapter.ts";
 import { ThreadManagementService } from "../../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../../project/ProjectService.ts";
 import { ProjectDb } from "../../projectDb/ProjectDb.ts";
+import { ProviderInstanceRegistry } from "../../provider/ProviderInstanceRegistry.ts";
 import { layerInProcessMcpServer, toolkitRegistration } from "../McpHttpServer.ts";
 import { McpInvocationContext } from "../McpInvocationContext.ts";
 import { liveThreadShell } from "../McpToolAccess.testkit.ts";
@@ -44,6 +49,23 @@ import { UiReviewToolkit } from "./uiReview/tools.ts";
 const thread = liveThreadShell(ThreadId.make("bottega-tool-caller"));
 const plan = liveThreadShell(ThreadId.make("bottega-tool-plan"), { interactionMode: "plan" });
 const missing = liveThreadShell(ThreadId.make("bottega-tool-missing"));
+const claudeInstanceId = ProviderInstanceId.make("claudeAgent");
+const claudeThread: OrchestrationV2ThreadShell = {
+  ...liveThreadShell(ThreadId.make("bottega-tool-claude")),
+  providerInstanceId: claudeInstanceId,
+  modelSelection: { instanceId: claudeInstanceId, model: "claude-sonnet-4-5" },
+};
+const backgroundSubagentThread: OrchestrationV2ThreadShell = {
+  ...liveThreadShell(ThreadId.make("bottega-tool-bg-subagent"), { activeRunId: null }),
+  latestRunId: RunId.make("run:previous"),
+  pendingBackgroundTasks: [
+    {
+      kind: "subagent",
+      taskId: "bg-sub-1",
+      providerInstanceId: thread.providerInstanceId,
+    },
+  ],
+};
 const client = McpSchema.McpServerClient.of({
   clientId: 1,
   protocolVersion: "2025-06-18",
@@ -70,7 +92,19 @@ const layer = Layer.mergeAll(
     Layer.mergeAll(
       Layer.mock(ThreadManagementService)({
         getThreadShell: (id) =>
-          Effect.succeed([thread, plan].find((caller) => caller.id === id) ?? null),
+          Effect.succeed(
+            [thread, plan, claudeThread, backgroundSubagentThread].find(
+              (caller) => caller.id === id,
+            ) ?? null,
+          ),
+      }),
+      Layer.mock(ProviderInstanceRegistry)({
+        getInstance: (instanceId) =>
+          Effect.succeed(
+            instanceId === claudeInstanceId
+              ? ({ driverKind: "claudeAgent" } as never)
+              : ({ driverKind: "codex" } as never),
+          ),
       }),
       Layer.mock(ProjectService)({
         getById: (projectId) =>
@@ -141,6 +175,25 @@ const layer = Layer.mergeAll(
         errors: () => Effect.succeed({ errors: [], recentCalls: [] }),
         migrationWarnings: (_projectId, changes) =>
           Effect.succeed(changes.map(({ table }) => `App uses ${table}`)),
+      }),
+      Layer.mock(ThreadGeneratedMedia)({
+        resolveRegisteredGeneratedImageId: () => Effect.undefined,
+        attachThreadAttachmentToProject: (input) =>
+          Effect.succeed({
+            id: `${"b".repeat(64)}.png`,
+            name: input.name ?? "generated.png",
+            type: "image/png",
+            size: 256,
+          }),
+        armPendingWriteback: (input) =>
+          Effect.succeed({
+            status: "armed" as const,
+            jobId: "job-armed-1",
+            operationId: input.operationId,
+            ...(input.onGeneratedImage.requestId === undefined
+              ? {}
+              : { requestId: input.onGeneratedImage.requestId }),
+          }),
       }),
       Layer.mock(AppCheck)({
         check: () => Effect.succeed({ ok: true, findings: [], shots: [] }),
@@ -253,6 +306,24 @@ const cases = [
     caller: plan,
   },
   {
+    name: base.attachFile,
+    valid: {
+      threadAttachmentId: "bottega-tool-caller-00000000-0000-4000-8000-000000000001",
+      name: "镜头02.png",
+    },
+    result: {
+      id: `${"b".repeat(64)}.png`,
+      name: "镜头02.png",
+      type: "image/png",
+      size: 256,
+    },
+    invalid: {
+      path: "renders/frame.png",
+      threadAttachmentId: "bottega-tool-caller-00000000-0000-4000-8000-000000000001",
+    },
+    caller: thread,
+  },
+  {
     name: base.updateAttachments,
     valid: {
       table: "shots",
@@ -288,6 +359,42 @@ const cases = [
       column: "media",
       operationId: "",
     },
+  },
+  {
+    name: base.updateAttachments,
+    valid: {
+      table: "shots",
+      tableId: "tbl-shots",
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: "0:1",
+      column: "media",
+      position: "prepend",
+      operationId: "op-shot-2-armed",
+      onGeneratedImage: { name: "镜头02.png" },
+    },
+    result: {
+      status: "armed",
+      jobId: "job-armed-1",
+      operationId: "op-shot-2-armed",
+    },
+    invalid: {
+      table: "shots",
+      tableId: "tbl-shots",
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: "0:1",
+      column: "media",
+      add: [
+        {
+          id: `${"a".repeat(64)}.png`,
+          name: "镜头01.png",
+          type: "image/png",
+          size: 128,
+        },
+      ],
+      onGeneratedImage: { name: "镜头02.png" },
+      operationId: "op-shot-2-both",
+    },
+    caller: thread,
   },
   {
     name: base.createTable,
@@ -423,4 +530,57 @@ it.effect.each(cases)("$name validates input and returns a result for the callin
       expect(yield* call(test.invalid).pipe(Effect.flip)).toMatchObject({ _tag: "InvalidParams" });
     }
   }).pipe(Effect.provide(layer)),
+);
+
+it.effect(
+  "bottega_base_update_attachments rejects onGeneratedImage without an active run, on unsupported providers, or with unsupported requestId on Codex",
+  () =>
+    Effect.gen(function* () {
+      const server = yield* McpServer.McpServer;
+      const callAs = (caller: typeof thread, args: Record<string, unknown>) =>
+        server.callTool({ name: base.updateAttachments, arguments: args }).pipe(
+          Effect.provideService(McpSchema.McpServerClient, client),
+          Effect.provideService(McpInvocationContext, {
+            environmentId: EnvironmentId.make("bottega-tool-test"),
+            requestNamespace: "bottega-tool-test",
+            thread: {
+              threadId: caller.id,
+              providerSessionId: "bottega-tool-test",
+              providerInstanceId: caller.providerInstanceId,
+            },
+            client: undefined,
+            issuedAt: 0,
+            capabilities: new Set<never>(),
+          }),
+        );
+
+      const baseArgs = {
+        table: "shots",
+        tableId: "tbl-shots",
+        key: [{ column: "id", storage: "integer", value: 2 }],
+        recordRevision: "0:1",
+        column: "media",
+        operationId: "op-guard-1",
+        onGeneratedImage: { name: "shot2.png" },
+      };
+
+      // Background subagent with activeRunId: null must NOT fall back to latestRunId.
+      const bgRejected = yield* callAs(backgroundSubagentThread, baseArgs);
+      expect(bgRejected.isError).toBe(true);
+
+      // Non-Codex provider (no generation/expiration hooks) must be rejected with explicit-attach fallback.
+      const claudeRejected = yield* callAs(claudeThread, {
+        ...baseArgs,
+        operationId: "op-guard-2",
+      });
+      expect(claudeRejected.isError).toBe(true);
+
+      // Codex built-in image generation does not supply requestId -> reject requestId arming.
+      const reqIdRejected = yield* callAs(thread, {
+        ...baseArgs,
+        operationId: "op-guard-3",
+        onGeneratedImage: { name: "shot2.png", requestId: "req-unsupported" },
+      });
+      expect(reqIdRejected.isError).toBe(true);
+    }).pipe(Effect.provide(layer)),
 );

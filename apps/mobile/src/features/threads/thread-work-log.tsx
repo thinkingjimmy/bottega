@@ -20,6 +20,8 @@ import { ArtifactPreviewLink } from "./artifact-feedback/ArtifactFeedback";
 import { McpSignInNotice } from "./mcp-sign-in/McpSignInNotice";
 // bottega: Share notice summaries and full-width details across clients.
 import { ThreadNotice } from "./notices/ThreadNotice";
+// bottega: Provide direct Base record navigation on Base tool rows, matching web BaseToolAction.
+import { BaseToolWorkLogLink } from "../apps/BaseToolLink";
 import { isWorkLogNotice, presentWorkLogNotice } from "@t3tools/client-runtime/work-log/notice";
 import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command-output";
 import {
@@ -1311,7 +1313,15 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               threadId={item.threadId}
               runId={item.runId}
             />
-          ) : null
+          ) : (
+            // bottega: Direct record navigation on committed Base tool rows.
+            <BaseToolWorkLogLink
+              item={item}
+              environmentId={props.environmentId}
+              threadId={item.threadId}
+              iconColor={props.iconSubtleColor}
+            />
+          )
         }
         accessibilityRole={
           notifiedSubagentThreadId !== undefined ? "link" : canExpand ? "button" : undefined
