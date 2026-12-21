@@ -19,6 +19,7 @@ export const browserApiCorsExposedHeaders = [
   "etag",
   "content-disposition",
   "content-range",
+  "content-encoding",
 ] as const;
 
 export const DESKTOP_RENDERER_ORIGINS = ["bottega://app", "bottega-dev://app"] as const;
