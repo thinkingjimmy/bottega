@@ -387,11 +387,13 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* () {
         listed.length === known.size &&
         listed.every((environment) => {
           const existing = known.get(environment.environmentId);
-          // bottega: A turn-off keeps the id but flips the provider kind, and a status failure
-          // preserves the old one — so the kind must match for the shortcut to hold.
+          // bottega: A turn-off keeps the id but flips the provider kind, and a plan that ends
+          // or returns flips the paused mark; a status failure preserves the old record — so
+          // both must match for the shortcut to hold.
           return (
             existing !== undefined &&
-            existing.environment.endpoint.providerKind === environment.endpoint.providerKind
+            existing.environment.endpoint.providerKind === environment.endpoint.providerKind &&
+            existing.environment.remoteControlPaused === environment.remoteControlPaused
           );
         })
       ) {

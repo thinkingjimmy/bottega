@@ -1,11 +1,12 @@
 /**
  * [INPUT]: Saved environment catalog/presentations and relay-discovered environment availability.
- * [OUTPUT]: Shared online/connecting/reconnecting/offline classification, row/filter status helpers, and a stable availability atom.
+ * [OUTPUT]: Shared online/connecting/reconnecting/offline classification with the two remote control readings (off: the user's choice; paused: the account's plan has ended), row/filter status helpers, the rule for trying a refused connection again, and a stable availability atom.
  * [POS]: Shared Bottega availability rule consumed by mobile and web thread lists and Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { EnvironmentId } from "@t3tools/contracts";
+import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 
@@ -26,14 +27,15 @@ export type EnvironmentListAvailability =
   | "connecting"
   | "reconnecting"
   | "offline"
-  | "remoteControlOff";
+  | "remoteControlOff"
+  | "remoteControlPaused";
 export type EnvironmentListIssue = Exclude<EnvironmentListAvailability, "online">;
 
-/** Offline-like for every behavioural decision; only the visible label tells the two apart. */
+/** Offline-like for every behavioural decision; only the visible label tells the three apart. */
 export function isOfflineLikeAvailability(
   value: string | undefined,
-): value is "offline" | "remoteControlOff" {
-  return value === "offline" || value === "remoteControlOff";
+): value is "offline" | "remoteControlOff" | "remoteControlPaused" {
+  return value === "offline" || value === "remoteControlOff" || value === "remoteControlPaused";
 }
 
 function sameAvailabilityMap(
@@ -59,12 +61,15 @@ export function resolveEnvironmentListAvailability(input: {
   readonly discoveryAvailability?: RelayEnvironmentAvailability | undefined;
   readonly relayOnly?: boolean | undefined;
   readonly remoteControlOff?: boolean | undefined;
+  readonly remoteControlPaused?: boolean | undefined;
 }): EnvironmentListAvailability {
   const { connection, discoveryAvailability, relayOnly, remoteControlOff } = input;
   if (connection?.phase === "connected") return "online";
   // A computer reached over another working route is online above; when it is not, remote
   // control off reads before the offline/connecting branches so it never mislabels.
   if (remoteControlOff === true) return "remoteControlOff";
+  // Off is the user's own choice and wins: a computer that is off is not waiting for a plan.
+  if (input.remoteControlPaused === true) return "remoteControlPaused";
   if (connection?.awaitingApproval === true) return "connecting";
   if (connection == null) {
     if (discoveryAvailability === "offline") return "offline";
@@ -145,6 +150,36 @@ export function isRemoteControlOffEnvironment(input: {
   return input.connectionFailureCause === "tunnel_not_enabled";
 }
 
+/**
+ * True when a relay-only computer's remote control is paused (the account's plan has ended):
+ * the relay listing says so, or the relay refused the live connection for that reason.
+ */
+export function isRemoteControlPausedEnvironment(input: {
+  readonly relayOnly: boolean;
+  readonly listedPaused: boolean | undefined;
+  readonly connectionFailureCause: string | undefined;
+}): boolean {
+  if (!input.relayOnly) return false;
+  // The refusal keeps the reading after the listing stops saying it: the computer needs
+  // minutes to come back, and `remoteControlRefusalLifted` tries the connection again then.
+  return input.listedPaused === true || input.connectionFailureCause === "remote_control_paused";
+}
+
+/**
+ * True when the relay refused a connection because remote control was off or paused, and its
+ * listing no longer says so. Such a connection is blocked, not in backoff, so nothing tries
+ * it again by itself.
+ */
+export function remoteControlRefusalLifted(
+  connectionFailureCause: string | undefined,
+  listed: Pick<RelayClientEnvironmentRecord, "endpoint" | "remoteControlPaused">,
+): boolean {
+  if (connectionFailureCause === "tunnel_not_enabled") {
+    return listed.endpoint.providerKind === "cloudflare_tunnel";
+  }
+  return connectionFailureCause === "remote_control_paused" && listed.remoteControlPaused !== true;
+}
+
 export function createEnvironmentAvailabilityByIdAtom(input: {
   readonly catalogValueAtom: Atom.Atom<EnvironmentCatalogState>;
   readonly presentationAtom: (
@@ -167,6 +202,11 @@ export function createEnvironmentAvailabilityByIdAtom(input: {
         remoteControlOff: isRemoteControlOffEnvironment({
           relayOnly,
           listedProviderKind: discovered?.environment.endpoint?.providerKind,
+          connectionFailureCause: presentation?.connection.failureCause,
+        }),
+        remoteControlPaused: isRemoteControlPausedEnvironment({
+          relayOnly,
+          listedPaused: discovered?.environment.remoteControlPaused,
           connectionFailureCause: presentation?.connection.failureCause,
         }),
       });

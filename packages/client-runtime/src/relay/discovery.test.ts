@@ -549,6 +549,42 @@ describe("RelayEnvironmentDiscovery", () => {
     }),
   );
 
+  // bottega: A plan that ends keeps the id and the kind, and marks the computer paused.
+  it.effect("replaces the listing when a foreground check reads a changed paused mark", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const computer = environments[0]!;
+      yield* Ref.set(harness.listedEnvironments, [computer]);
+      yield* Effect.gen(function* () {
+        const discovery = yield* RelayEnvironmentDiscovery.RelayEnvironmentDiscovery;
+        const requests = yield* Ref.get(harness.statusRequests);
+        yield* Deferred.succeed(requests.get(computer.environmentId)!, status(computer, "online"));
+        yield* Effect.yieldNow;
+        yield* harness.wake("credentials-changed");
+        yield* SubscriptionRef.changes(discovery.state).pipe(
+          Stream.filter((state) => state.listed && !state.refreshing),
+          Stream.runHead,
+        );
+
+        // The paused computer's status check gets no answer, so only a new listing can carry
+        // the mark.
+        yield* harness.holdStatuses;
+        yield* Ref.set(harness.listedEnvironments, [{ ...computer, remoteControlPaused: true }]);
+        yield* harness.wake("application-active");
+        const replaced = yield* SubscriptionRef.changes(discovery.state).pipe(
+          Stream.filter(
+            (state) =>
+              state.environments.get(computer.environmentId)?.environment.remoteControlPaused ===
+              true,
+          ),
+          Stream.runHead,
+          Effect.map(Option.getOrThrow),
+        );
+        expect(replaced.listed).toBe(true);
+      }).pipe(Effect.provide(harness.layer), Effect.scoped);
+    }),
+  );
+
   it.effect("keeps listed rows when the foreground check cannot list the account", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness();

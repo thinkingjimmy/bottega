@@ -101,6 +101,8 @@ export const ConnectionFailureCause = Schema.Literals([
   // bottega: Distinguish host-enforced Connect sign-outs and disconnects from generic auth failures.
   "device_signed_out",
   "device_disconnected",
+  // bottega: The relay gives no credential to connect while the account's plan has ended.
+  "remote_control_paused",
 ]);
 export type ConnectionFailureCause = typeof ConnectionFailureCause.Type;
 

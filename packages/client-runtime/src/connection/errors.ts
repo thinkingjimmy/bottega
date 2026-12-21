@@ -128,6 +128,7 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
         ...translatableDetail(msg("Remote control is paused.")),
         traceId,
         hop: "relay",
+        failureCause: "remote_control_paused",
       });
     // bottega: remote control off is a refusal the user acts on at the computer, like the other permission cases.
     case "RelayRemoteControlOffError":

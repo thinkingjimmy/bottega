@@ -20,6 +20,8 @@ import * as PlatformConnectionSource from "../platform/source.ts";
 import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
+// bottega: The listing says when a connection refused for remote control can be tried again.
+import { remoteControlRefusalLifted } from "../bottega/environmentAvailability.ts";
 
 const watchDiscoveredCompatibility = Effect.fn("connection.watchDiscoveredCompatibility")(
   function* () {
@@ -113,12 +115,13 @@ export const wakeBackedOffDiscoveredEnvironments = Effect.fn(
               EnvironmentNotRegisteredError: () => Effect.undefined,
             }),
           );
-          // bottega: A connection refused because remote control was off never enters backoff,
-          // so the wake above misses it; retry it once the listing offers the tunnel again.
-          const blockedOnRemoteControlOff =
-            connectionState?.lastFailure?.failureCause === "tunnel_not_enabled" &&
-            entry.environment.endpoint.providerKind === "cloudflare_tunnel";
-          if (connectionState?.phase === "backoff" || blockedOnRemoteControlOff) {
+          // bottega: A connection refused because remote control was off or paused never enters
+          // backoff, so the wake above misses it; retry it once the listing no longer says so.
+          const refusalLifted = remoteControlRefusalLifted(
+            connectionState?.lastFailure?.failureCause,
+            entry.environment,
+          );
+          if (connectionState?.phase === "backoff" || refusalLifted) {
             yield* registry.retryNow(environmentId);
           }
         }
