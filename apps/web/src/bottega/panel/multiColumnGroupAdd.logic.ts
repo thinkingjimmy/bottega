@@ -95,7 +95,7 @@ function isoTimeMs(value: string): number {
 }
 
 function isLiveMember(member: EnvironmentThreadShell): boolean {
-  return member.archivedAt === null && member.deletedAt === null;
+  return member.archivedAt == null && member.deletedAt == null;
 }
 
 /**

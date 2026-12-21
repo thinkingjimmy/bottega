@@ -14,69 +14,24 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import {
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-  type ThreadGroup,
-} from "@t3tools/contracts";
-import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { EnvironmentId, ProjectId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
-import type { ThreadGroupDestination } from "~/components/Sidebar.logic";
-import type { SnoozePreset } from "~/components/Sidebar.snooze";
 import { getLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorage";
 import type { RightPanelSurface, ThreadSurface } from "~/rightPanelStore";
 
+import type {
+  MultiColumnGroupCheckoutTarget,
+  MultiColumnGroupChipBucket,
+  MultiColumnGroupContext,
+} from "./multiColumnGroupTypes";
 import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
 
-export type MultiColumnGroupChipBucket = "attention" | "working" | "other";
-
-export interface MultiColumnGroupCheckoutTarget {
-  readonly key: string;
-  readonly threadRef: ScopedThreadRef;
-  readonly label: string;
-  readonly sublabel?: string | undefined;
-  readonly filesAvailable: boolean;
-  readonly diffAvailable: boolean;
-  readonly terminalAvailable: boolean;
-}
-
-/**
- * Shared Group Context contract matching Track 2's MultiColumnGroupContext so
- * MultiColumnTopShelf and MultiColumnAddMenu can consume workspace.groupContext directly.
- */
-export interface MultiColumnGroupWorkspaceContext {
-  readonly group: ThreadGroup;
-  readonly members: readonly EnvironmentThreadShell[];
-  /** Scoped thread keys currently visible on the multi-column canvas (including main chat if visible). */
-  readonly visibleThreadKeys: ReadonlySet<string>;
-  readonly activeThreadRef: ScopedThreadRef;
-  readonly canEdit: boolean;
-  readonly canPin: boolean;
-  readonly canSettle: boolean;
-  readonly isPinned: boolean;
-  readonly isSettled: boolean;
-  readonly isSnoozed: boolean;
-  readonly timestampFormat: TimestampFormat;
-  readonly snoozeNow: string;
-  readonly checkoutTargets: readonly MultiColumnGroupCheckoutTarget[];
-  readonly newThreadDestinations: () => readonly ThreadGroupDestination[];
-  readonly onNewThread: (projectRef: ScopedProjectRef) => void;
-  readonly onPinGroup: () => void;
-  readonly onSettleGroup: () => void;
-  readonly onSnoozeGroup: (choice: Pick<SnoozePreset, "snoozedUntil">) => void;
-  readonly onWakeGroup: () => void;
-  readonly onEditGroup: (action: "rename" | "dissolve") => void;
-  readonly onOpenGroupThread: (thread: EnvironmentThreadShell) => void;
-  readonly onSettleGroupThread: (thread: EnvironmentThreadShell) => void;
-  readonly onReopenGroupThread: (thread: EnvironmentThreadShell) => void;
-  readonly onAddFilesForThread: (ref: ScopedThreadRef) => void;
-  readonly onAddDiffForThread: (ref: ScopedThreadRef) => void;
-  readonly onAddTerminalForThread: (ref: ScopedThreadRef) => void;
-}
+export type {
+  MultiColumnGroupCheckoutTarget,
+  MultiColumnGroupChipBucket,
+  MultiColumnGroupContext as MultiColumnGroupWorkspaceContext,
+};
 
 const GROUP_THREAD_COLUMN_PREFIX = "group-thread:";
 /** Maximum total visible columns (including expanded Sidebar = 1) for Agent live auto-open. */

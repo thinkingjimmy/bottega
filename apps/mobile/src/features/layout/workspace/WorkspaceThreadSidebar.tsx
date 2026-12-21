@@ -9,7 +9,7 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, type ThreadGroup } from "@t3tools/contracts";
 import { useNavigation, useNavigationState } from "@react-navigation/native";
 import { use } from "react";
 import { Platform, useWindowDimensions } from "react-native";
@@ -88,6 +88,18 @@ export function WorkspaceThreadSidebar() {
               environmentId: String(project.environmentId),
               projectId: String(project.id),
               title: project.title,
+            },
+          })
+        }
+        // bottega: Forward single-row group "New thread in group" drafts with their target group.
+        onNewThreadInGroup={(project: EnvironmentProject, group: ThreadGroup) =>
+          selectThreadRoute({
+            draft: {
+              requestId: uuidv4(),
+              environmentId: String(project.environmentId),
+              projectId: String(project.id),
+              title: project.title,
+              group,
             },
           })
         }

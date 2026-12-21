@@ -151,7 +151,7 @@ export function deriveMultiColumnGroupChipBuckets(
     [];
 
   input.members.forEach((member, order) => {
-    if (member.archivedAt !== null || member.deletedAt !== null) return;
+    if (member.archivedAt != null || member.deletedAt != null) return;
     const threadKey = scopedThreadKey(scopeThreadRef(member.environmentId, member.id));
     if (seenKeys.has(threadKey)) return;
     seenKeys.add(threadKey);
@@ -232,7 +232,12 @@ export function filterNonGroupMinimizedCards(
 
   return minimizedCards.filter((card) => {
     if (card.surface.kind === "thread") {
-      const key = scopedThreadKey(scopeThreadRef(threadRef.environmentId, card.surface.threadId));
+      const key = scopedThreadKey(
+        scopeThreadRef(
+          card.surface.environmentId ?? threadRef.environmentId,
+          card.surface.threadId,
+        ),
+      );
       return !memberKeys.has(key);
     }
     if (card.surface.kind === "linked-thread") {

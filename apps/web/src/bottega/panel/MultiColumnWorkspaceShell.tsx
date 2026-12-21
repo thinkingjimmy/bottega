@@ -182,6 +182,7 @@ export type MultiColumnAddActionProps = Omit<
   | "getShortcutContext"
   | "onRestoreCard"
   | "onFocusCard"
+  | "groupContext"
   | "enforceQuotas"
   | "compactTrigger"
 >;
@@ -1576,6 +1577,7 @@ export function MultiColumnHeaderAddTrigger(props: {
         previewSessions={props.previewSessions}
         keybindings={props.keybindings}
         getShortcutContext={props.getShortcutContext}
+        groupContext={props.workspace.groupContext ?? undefined}
         onRestoreCard={(card) =>
           restoreMultiColumnCard(threadRef, deck, card, true, props.workspace.clearMaximize)
         }
@@ -1588,6 +1590,7 @@ export function MultiColumnHeaderAddTrigger(props: {
 function MultiColumnWorkspaceShelfSlot(props: {
   readonly threadRef: ScopedThreadRef;
   readonly mainThreadTitle: string;
+  readonly groupContext?: MultiColumnGroupWorkspaceContext | undefined;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly deck: MultiColumnDeck;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
@@ -1630,6 +1633,7 @@ function MultiColumnWorkspaceShelfSlot(props: {
       threadRef={props.threadRef}
       deck={props.deck}
       mainThreadTitle={props.mainThreadTitle}
+      groupContext={props.groupContext}
       previewSessions={props.previewSessions}
       desktopByTabId={props.desktopByTabId}
       terminalLabelsById={props.terminalLabelsById}
@@ -1700,6 +1704,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
         previewSessions: props.previewSessions,
         keybindings: props.keybindings,
         getShortcutContext: props.getShortcutContext,
+        groupContext: props.workspace.groupContext ?? undefined,
         enforceQuotas: false,
         onRestoreCard: (card) => restoreMultiColumnCard(props.threadRef, props.deck, card, false),
         onFocusCard: (card) => focusMultiColumnCard(props.threadRef, card),
@@ -2030,6 +2035,7 @@ export function MultiColumnWorkspaceShell({
           <MultiColumnWorkspaceShelfSlot
             threadRef={threadRef}
             mainThreadTitle={mainThreadTitle}
+            groupContext={workspace.groupContext ?? undefined}
             surfaces={workspace.surfaces}
             deck={workspace.deck}
             previewSessions={previewSessions}

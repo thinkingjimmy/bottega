@@ -121,11 +121,21 @@ function makeThreadShell(input: TestThreadInput): EnvironmentThreadShell {
     createdAt,
     updatedAt,
     archivedAt: null,
+    deletedAt: null,
     settledOverride: input.settledOverride ?? null,
     settledAt: input.settledOverride === "settled" ? updatedAt : null,
     pinnedAt: null,
     snoozedAt: null,
     snoozedUntil: null,
+    lastVisitedAt: null,
+    runtime: null,
+    latestRun: null,
+    pullRequests: [],
+    pendingApprovalCount: 0,
+    pendingUserInputCount: 0,
+    queuedTurnCount: 0,
+    runningSubagentCount: 0,
+    goal: null,
     lineage: {
       rootThreadId: id,
       parentThreadId: null,
@@ -931,6 +941,75 @@ describe("MultiColumnGroupWorkspace", () => {
     } finally {
       unregisterSettle();
       for (const reg of registries) reg.dispose();
+    }
+  });
+
+  it("integrates TopShelf group pill, status-bucket chips popover, and group-aware + Add menu with the workspace engine", async () => {
+    await page.viewport(1440, 900);
+    resetStores();
+
+    const tA = makeThreadShell({ id: "int-a", title: "Lead Task", group: GROUP_ONE });
+    const tB = makeThreadShell({ id: "int-b", title: "Frontend Task", group: GROUP_ONE });
+    const tC = makeThreadShell({ id: "int-c", title: "Backend Task", group: GROUP_ONE });
+    const registry = createGroupTestRegistry([tA, tB, tC]);
+
+    try {
+      await using screen = await render(
+        <MountedGroupWorkspace registry={registry} threadId={tA.id} mainThreadTitle={tA.title} />,
+      );
+
+      // TopShelf renders in group mode with group header pill + aggregate "other" chip for off-canvas peers B & C.
+      await vi.waitFor(() => {
+        expect(
+          document
+            .querySelector("[data-multi-column-top-shelf]")
+            ?.getAttribute("data-multi-column-top-shelf-mode"),
+        ).toBe("group");
+        expect(
+          document.querySelector("[data-multi-column-group-shelf-left]")?.textContent,
+        ).toContain(GROUP_ONE.name);
+        expect(
+          document
+            .querySelector('[data-multi-column-group-chip="other"]')
+            ?.getAttribute("data-multi-column-group-chip-mode"),
+        ).toBe("aggregate");
+      });
+
+      // Open the aggregate chip popover and click Frontend Task -> opens thread:int-b on canvas, leaving only C in the single chip.
+      await userEvent.click(
+        document.querySelector<HTMLButtonElement>('[data-multi-column-group-chip="other"]')!,
+      );
+      const peerRow = page.getByRole("button", { name: "Frontend Task", exact: true });
+      await expect.element(peerRow).toBeVisible();
+      await userEvent.click(peerRow);
+
+      await vi.waitFor(() => {
+        expect(document.querySelector('[data-multi-column-card="thread:int-b"]')).not.toBeNull();
+        expect(
+          document
+            .querySelector('[data-multi-column-group-chip="other"]')
+            ?.getAttribute("data-multi-column-group-chip-mode"),
+        ).toBe("single");
+      });
+
+      // Click the single chip for Backend Task -> opens thread:int-c directly in one click.
+      await userEvent.click(
+        document.querySelector<HTMLButtonElement>('[data-multi-column-group-chip="other"]')!,
+      );
+      await vi.waitFor(() => {
+        expect(document.querySelector('[data-multi-column-card="thread:int-c"]')).not.toBeNull();
+        expect(document.querySelector('[data-multi-column-group-chip="other"]')).toBeNull();
+      });
+
+      // Open + Add menu -> shows explicit "Side chat" and keeps group threads out of + Add.
+      await userEvent.click(
+        document.querySelector<HTMLButtonElement>("[data-multi-column-add-button]")!,
+      );
+      await expect.element(page.getByRole("menuitem", { name: "Side chat" })).toBeVisible();
+      expect(document.body.textContent).not.toContain("Group threads");
+      void screen;
+    } finally {
+      registry.dispose();
     }
   });
 });
