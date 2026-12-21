@@ -5,7 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, OpenArtifactTypeId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  OpenArtifactTypeId,
+  ProjectIconOverride,
+  ProjectId,
+  SpaceFolderId,
+  ThreadId,
+} from "@t3tools/contracts";
 
 export type SpaceCreationKind = "base" | OpenArtifactTypeId;
 export type SpaceArtifactThreadState = "active" | "settled" | "archived" | "none";
@@ -48,7 +55,66 @@ export interface SpaceProjectOption {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
   readonly title: string;
+  readonly workspaceRoot?: string | null;
+  readonly faviconPath?: string | null;
+  readonly projectIcon?: ProjectIconOverride | null;
 }
+
+export interface MobileSpaceFolder {
+  readonly key: string;
+  readonly environmentId: EnvironmentId;
+  readonly id: SpaceFolderId;
+  readonly projectId: ProjectId | null;
+  readonly projectKey: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly parentId: SpaceFolderId | null;
+  readonly defaultDesignSystemId: string | null;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+export type SpaceLocation =
+  | { readonly kind: "home" }
+  | {
+      readonly kind: "project";
+      readonly projectKey: string;
+      readonly environmentId?: EnvironmentId;
+      readonly projectId: ProjectId | null;
+    }
+  | {
+      readonly kind: "folder";
+      readonly environmentId: EnvironmentId;
+      readonly projectId: ProjectId | null;
+      readonly projectKey: string;
+      readonly folderId: SpaceFolderId;
+    };
+
+export type SpaceMoveTarget =
+  | {
+      readonly kind: "artifact";
+      readonly environmentId: EnvironmentId;
+      readonly projectId: ProjectId | null;
+      readonly projectName: string;
+      readonly artifactId: string;
+      readonly title: string;
+      readonly itemKey: string;
+    }
+  | {
+      readonly kind: "base";
+      readonly environmentId: EnvironmentId;
+      readonly projectId: ProjectId;
+      readonly projectName: string;
+      readonly tableId?: string;
+      readonly tableName: string;
+      readonly title: string;
+      readonly itemKey: string;
+    }
+  | {
+      readonly kind: "folder";
+      readonly folder: MobileSpaceFolder;
+      readonly projectName: string;
+    };
 
 interface SpaceItemBase {
   readonly key: string;
@@ -68,6 +134,7 @@ export interface SpaceBaseItem extends SpaceItemBase {
   readonly kind: "base";
   readonly creationKind: "base";
   readonly projectId: ProjectId;
+  readonly tableId?: string;
   readonly tableName: string;
   readonly rowCount?: number;
 }
@@ -108,6 +175,7 @@ export interface SpaceCreateBaseTableInput {
   readonly tableName: string;
   readonly description?: string;
   readonly pin?: boolean;
+  readonly folderId?: SpaceFolderId | null;
 }
 
 export interface SpaceCreateArtifactInput {
@@ -115,6 +183,8 @@ export interface SpaceCreateArtifactInput {
   readonly projectId?: ProjectId;
   readonly artifactType: OpenArtifactTypeId;
   readonly title?: string;
+  readonly folderId?: SpaceFolderId | null;
+  readonly designSystemId?: string | null;
 }
 
 export interface SpaceOpenedArtifact {

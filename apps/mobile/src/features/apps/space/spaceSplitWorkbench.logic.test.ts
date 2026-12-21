@@ -15,10 +15,12 @@ import {
   spaceArtifactItemKey,
   spaceBaseItemKey,
 } from "./spaceScreen.logic";
+import { moveTargetFromSpaceItem, toSpaceFolderItemRef } from "./spaceFolders.logic";
 import {
   resolveNextSpaceSelectionAfterTrash,
   resolveSelectedSpaceSplitItem,
   resolveSpaceBaseRouteSync,
+  resolveSpaceSplitHeaderItem,
   revealCreatedSpaceItemFilters,
   settleSpaceSplitPreviewOpen,
 } from "./spaceSplitWorkbench.logic";
@@ -155,6 +157,29 @@ describe("spaceSplitWorkbench.logic", () => {
       selectSidebarKey: null,
       tableName: "archive",
     });
+
+    // Switching from a table with a durable tableId to an uncatalogued table clears
+    // the fallback tableId so Move targets the routed table by name instead of moving the old table.
+    const roadmapWithId: SpaceBaseItem = { ...roadmap, tableId: "tbl_roadmap_01" };
+    const fallbackHeader = resolveSpaceSplitHeaderItem({
+      item: roadmapWithId,
+      routedBaseTable: "uncatalogued_budget",
+      allItemsByKey: new Map<string, SpaceItem>([[roadmapWithId.key, roadmapWithId]]),
+    });
+    expect(fallbackHeader.kind).toBe("base");
+    if (fallbackHeader.kind === "base") {
+      expect(fallbackHeader.tableName).toBe("uncatalogued_budget");
+      expect(fallbackHeader.tableId).toBeUndefined();
+      expect(moveTargetFromSpaceItem(fallbackHeader)).toMatchObject({
+        kind: "base",
+        tableName: "uncatalogued_budget",
+      });
+      expect(toSpaceFolderItemRef(fallbackHeader)).toEqual({
+        kind: "base",
+        projectId: roadmap.projectId,
+        tableName: "uncatalogued_budget",
+      });
+    }
 
     expect(
       resolveSpaceBaseRouteSync({

@@ -6,12 +6,17 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import type { MenuAction } from "@react-native-menu/menu";
 import type { EnvironmentId, OpenArtifactChanged, ThreadId } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import { useGT } from "gt-react-native";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { mobileApps } from "../mobileApps";
-import { closeSpaceArtifactPreviewTab } from "../space/spaceAdapter";
+import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
+import { closeSpaceArtifactPreviewTab, spaceArtifactsAtom } from "../space/spaceAdapter";
+import { moveTargetFromSpaceItem } from "../space/spaceFolders.logic";
+import type { SpaceMoveTarget } from "../space/spaceTypes";
 import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import { useArtifactCollaboration } from "./useArtifactCollaboration";
 
@@ -31,10 +36,22 @@ export function useStreamedSpaceArtifact(props: {
   readonly onClose: () => void;
 }): {
   readonly askAgentButton: ReactNode;
+  readonly extraActions: ReadonlyArray<MenuAction>;
+  readonly onExtraAction: (id: string) => boolean;
   readonly overlay: ReactNode;
   readonly handleClose: () => void;
 } {
+  const gt = useGT();
+  const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
+  const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
   const artifactId = props.spaceArtifact?.artifact.artifactId ?? null;
+  const liveArtifact = props.spaceArtifact
+    ? (spaceArtifacts.find(
+        (entry) =>
+          entry.environmentId === props.environmentId &&
+          entry.artifactId === props.spaceArtifact?.artifact.artifactId,
+      ) ?? props.spaceArtifact.artifact)
+    : null;
   const isViewingArtifactTab =
     artifactId !== null &&
     (props.artifactTabId === null || props.activeTabId === props.artifactTabId);
@@ -107,9 +124,39 @@ export function useStreamedSpaceArtifact(props: {
     props.onClose();
   };
 
+  const extraActions: ReadonlyArray<MenuAction> =
+    isViewingArtifactTab && liveArtifact
+      ? [{ id: "space:move-to-folder", title: gt`Move to folder…`, image: "folder" }]
+      : [];
+
+  const onExtraAction = (id: string): boolean => {
+    if (id === "space:move-to-folder" && liveArtifact) {
+      setMoveTarget(moveTargetFromSpaceItem(liveArtifact));
+      return true;
+    }
+    return false;
+  };
+
   return {
     askAgentButton: isViewingArtifactTab ? collaboration.askAgentButton : null,
-    overlay: isViewingArtifactTab ? collaboration.overlay : null,
+    extraActions,
+    onExtraAction,
+    overlay: isViewingArtifactTab ? (
+      <>
+        {collaboration.overlay}
+        <SpaceMoveToFolderSheet
+          key={
+            moveTarget
+              ? moveTarget.kind === "folder"
+                ? moveTarget.folder.key
+                : moveTarget.itemKey
+              : "streamed-move-closed"
+          }
+          target={moveTarget}
+          onClose={() => setMoveTarget(null)}
+        />
+      </>
+    ) : null,
     handleClose,
   };
 }

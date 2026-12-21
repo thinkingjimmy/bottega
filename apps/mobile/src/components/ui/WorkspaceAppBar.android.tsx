@@ -19,6 +19,8 @@ import { AppText } from "./AppText";
 import { NativeAppBar } from "./NativeAppBar.android";
 import { useControlTheme } from "./useControlTheme";
 import { useToolbarLayout } from "./useToolbarLayout";
+// bottega: Render drill-down back + overflow bar for nested workspace tabs such as Space folders.
+import { AndroidWorkspaceDrilldownBar } from "../../features/apps/workspace/androidWorkspaceDrilldownBar.android";
 
 const SEARCH_ICON = require("../../../assets/icons/search.xml");
 const FILTER_ICON = require("../../../assets/icons/filter.xml");
@@ -43,6 +45,15 @@ export interface WorkspaceAppBarProps {
     readonly customized: boolean;
     readonly actions: MenuAction[];
     readonly onSelect: (id: string) => void;
+  };
+  // bottega: Allow drill-down workspace tabs (Space folders) to render back + overflow actions inside the shared bar.
+  readonly drilldown?: {
+    readonly onBack: () => void;
+    readonly menu?: {
+      readonly accessibilityLabel: string;
+      readonly actions: MenuAction[];
+      readonly onSelect: (id: string) => void;
+    };
   };
 }
 
@@ -179,7 +190,19 @@ function WorkspaceAppBarView(
       className={screenSurface ? "bg-screen" : "bg-header"}
       style={{ paddingTop, paddingBottom }}
     >
-      {searching ? (
+      {props.drilldown ? (
+        <View
+          className="flex-row items-center gap-1"
+          style={{ height, paddingStart: ACTION_END_INSET, paddingEnd: ACTION_END_INSET }}
+        >
+          <AndroidWorkspaceDrilldownBar
+            title={props.title}
+            onBack={props.drilldown.onBack}
+            surface={props.surface ?? "header"}
+            menu={props.drilldown.menu}
+          />
+        </View>
+      ) : searching ? (
         <View
           className="flex-row items-center gap-1"
           style={{

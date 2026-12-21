@@ -135,6 +135,33 @@ export function resolveSpaceBaseRouteSync(input: {
 }
 
 /**
+ * Resolves the active SpaceItem shown in the split workbench header when a Base WebView
+ * navigates to another table. Uses the catalogued item when present; otherwise constructs a
+ * fallback item with `tableId` cleared so Move never inherits the previous table's ID.
+ */
+export function resolveSpaceSplitHeaderItem(input: {
+  readonly item: SpaceItem;
+  readonly routedBaseTable: string | undefined;
+  readonly allItemsByKey: ReadonlyMap<string, SpaceItem>;
+}): SpaceItem {
+  const { item, routedBaseTable, allItemsByKey } = input;
+  if (item.kind !== "base" || !routedBaseTable || routedBaseTable === item.tableName) {
+    return item;
+  }
+  const routedKey = spaceBaseItemKey(item.environmentId, item.projectId, routedBaseTable);
+  const match = allItemsByKey.get(routedKey);
+  if (match?.kind === "base") return match;
+  const { tableId: _staleTableId, ...baseWithoutId } = item;
+  return {
+    ...baseWithoutId,
+    key: routedKey,
+    tableName: routedBaseTable,
+    title: routedBaseTable,
+    pinned: false,
+  };
+}
+
+/**
  * Completes a guarded async preview open (full-screen or streamed browser).
  * Runs `onStaleCleanup` if the workbench lost focus, switched selection, or unmounted
  * while the RPC was in flight; otherwise runs `onCommit`.
