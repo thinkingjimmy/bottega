@@ -1027,7 +1027,6 @@
   "0a923bdf389555ac": "Die Zugangsdaten der Umgebung gewähren nicht den erforderlichen Zugriff.",
   "0a9329ecdd07ae0d": "Wird gespeichert...",
   "0a998064c6134148": "Aufgenommenes Fenster aufblitzen lassen",
-  "0aa37dcd9bafb7d8": "Nutzungsaufschlüsselung nach Zeit",
   "0aa4351f9b03a0f4": [
     "Wähle für jedes Projekt ein oder mehrere ",
     ["scope"],
@@ -1718,6 +1717,16 @@
   "129b6aa6fe8ea964": "Dieses TIFF hat zu viele oder abgeschnittene Metadaten.",
   "129d1cbe6990b980": ["Terminal vertikal teilen (max. ", ["max"], " pro Gruppe)"],
   "12af31d8b5db6957": "Repository nicht geklont",
+  "12b086639866aeae": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Modell mit geringer Nutzung ausblenden"],
+        "other": [["count"], " Modelle mit geringer Nutzung ausblenden"]
+      }
+    ]
+  ],
   "12ba7656499a5d7b": [["name"], " umbenennen"],
   "12c17fc60b42a941": ["Verbinde ", ["environment"], " und versuche es erneut."],
   "12c1de79bb31a6e0": "speicher bereinigung jetzt ausführen ergebnisse bericht entfernt behalten fehlgeschlagen",
@@ -4173,6 +4182,7 @@
   "2bcccc63d8bf9734": "Threads nach Neustarts fortsetzen auf Standard zurücksetzen",
   "2bd26446508bc312": "Diese Rechneranfrage existiert nicht mehr.",
   "2bd76b7883d0e8e0": "Prüfungen beheben",
+  "2be7ecd37810b395": "Anbieterverteilung und Top-Modelle",
   "2be83c704095d235": "This computer",
   "2bee8f4618e777e8": "Zurück zum Archiv",
   "2bf4d5fc40e2f0fa": "Der Neustart-Befehl konnte nicht in die Zwischenablage kopiert werden.",
@@ -4811,6 +4821,7 @@
   ],
   "32441d85d8403ba4": "Befehl kopieren",
   "3245c3d5a462059a": [["name"], " bearbeiten"],
+  "324b8c3a8857a21a": "Details zum ausgewählten Modell",
   "324e032b346e5dd0": "Die DPoP-URL ist ungültig.",
   "3251afd79525a3fd": "Signatur verlangen",
   "32527e6b91db6825": "Agenten in Bottega laden diesen Server nicht mehr. Die ursprüngliche Konfiguration bleibt erhalten. Unter „In deinen Agenten gefunden“ kannst du ihn wieder aktivieren.",
@@ -10338,6 +10349,7 @@
   "66d57dda38bd60f6": "Auf diesem Rechner nicht eingerichtet.",
   "66d5f3a51f985a64": "als Zugriffsstufe",
   "66d7c8b47243bc61": ["Zur zitierten Antwort: ", ["label"]],
+  "66db5d1d32b7e363": "Modelle sortieren",
   "66e4b3e778f6dc5b": ["Nach ", ["machine"], " verschieben"],
   "66e62841a76eeb10": "Gespeicherte Modelleinstellungen konnten nicht geladen werden. Versuche es erneut.",
   "66f919cd9fe92841": "Dieser Tracker kann gerade nicht gelesen werden.",
@@ -13348,7 +13360,6 @@
   "82489df317cb56f7": "Breit",
   "824b47498a6fd7e9": "keine Design-Datei",
   "8253bf01dd74b3f5": "Gehe zu Datei",
-  "8257030da7a4ad4e": "Modell",
   "826346d0d6895dd7": "Rechner hinzufügen",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": [["hook"], " wird ausgeführt..."],
@@ -13614,6 +13625,7 @@
   "855880dd1df18bb9": "Dein Wörterbuch",
   "85597037a07d509b": ["Verbindung konnte nicht registriert werden: ", ["cause"]],
   "855b8ea5de8616f2": "Checkout-Pfad",
+  "8560cc7c6ba2e924": "Detailliertes Diagramm öffnen",
   "8568ddd1a91a3dc7": [
     ["target"],
     " kann nicht zurückverknüpfen: Deine Sitzung auf ",
@@ -13733,6 +13745,16 @@
   "86d681e02962bb29": "Prompt",
   "86dc00963b0c0848": "PR-Link kopiert",
   "86dc9a1220ae0f5a": "Bestätigung beim Schließen von Terminals auf Standard zurücksetzen",
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Stunde"],
+        "other": [["count"], " Stunden"]
+      }
+    ]
+  ],
   "86df38f50d2697fb": ["CPU Ø ", ["percent"], " %"],
   "86e2b95d33827ca8": "Spracheinstellungen",
   "86ec9e3898be8799": "Projektstandards und Überschreibungen",
@@ -14467,6 +14489,7 @@
   "8df605370a81a1fa": "Anfragen überspringen, die älter sind als",
   "8df7cab528d61531": "verbraucht",
   "8dfc8635a4ea9bc3": "Weitere Refs werden geladen...",
+  "8dffb77c340dff83": "Details zum ausgewählten Zeitraum",
   "8e06c110d8bdbf7b": [["model"], " verwenden"],
   "8e13d7c081a05ceb": "Gruppe bearbeiten",
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
@@ -14601,6 +14624,7 @@
   ],
   "8fbfc09ab7f1109c": "Stack wird geladen…",
   "8fc2e7e1744aa5e2": "Weitergeleitete Ports",
+  "8fc58bcdaeaaf3c0": "Modelle nach Anbieter filtern",
   "8fc5a1c0677700ca": "Diese Sitzung erlaubt den Vorgang nicht.",
   "8fcbb4ede44956b3": ["Abgelegten Prompt wiederherstellen: ", ["snippet"]],
   "8fce5b783b71ed3f": [
@@ -18451,6 +18475,16 @@
   "b534d4cd528ede39": "Modelleinstellungen und benutzerdefinierte Modelle werden in der ausgewählten Umgebung gespeichert und mit verbundenen Geräten geteilt.",
   "b539d9ac22f1d10e": "Einrichtungsstatus erneut abrufen",
   "b542cf2e60ab1a0a": "Übrig",
+  "b54adfc181f0e44b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " weiteres Modell mit geringer Nutzung anzeigen"],
+        "other": [["count"], " weitere Modelle mit geringer Nutzung anzeigen"]
+      }
+    ]
+  ],
   "b54d5742ca89d371": "Aktualisieren",
   "b54f5b24c2e54e66": [["names"], " hat mit „Augen“ reagiert"],
   "b554ce38015db36b": "Die Umgebung hat die Authentifizierungsanfrage abgelehnt.",
@@ -19696,6 +19730,7 @@
   "c269e209043238c5": "Mehr anzeigen",
   "c26bcadea290b1d5": ["Alle schützen (", ["count"], ")"],
   "c26ced97664400c3": "Das Sitzungstoken für Bottega Connect ist nicht verfügbar.",
+  "c2700e56ee62d3ae": "Pro 1 Mio. Tokens",
   "c270eeb3cbd337d6": [["computer"], " dem Konto beitreten lassen"],
   "c27287920a7628e6": ["Verbunden · ", ["ms"], " ms"],
   "c27476b4d51a3721": "Die Genehmigung neuer Geräte ist aus, daher kann sich ein widerrufenes Gerät, das bei deinem Bottega-Connect-Konto angemeldet ist, von selbst wieder verbinden.",
@@ -19966,6 +20001,7 @@
       }
     ]
   ],
+  "c5696ea20a091bb2": ["Spitze ", ["value"], " · ", ["period"]],
   "c56b618d212bf018": "Neu starten und zurückgewinnen",
   "c56f3a08b145b57d": "Der Geräte-Hub ist bereit.",
   "c576ae38108ad78e": [["names"], " hat mit „Lachen“ reagiert"],
@@ -20947,6 +20983,7 @@
   ],
   "ceb988ed045d885d": "Pfad zur Claude-Binärdatei dieser Instanz.",
   "cebc83d08a9ca1ac": "Die Ausgabe ist nicht mehr verfügbar.",
+  "cec2f9982f6e7872": "Nach Anbieter",
   "cec688ac57007db4": [["site"], " öffnen"],
   "ced6b5dc74e91b82": "Das Relay hat den Status einer anderen Umgebung zurückgegeben.",
   "cedbce06121a1d2f": [
@@ -21212,6 +21249,7 @@
   "d0c48c036ea14b08": [["name"], " · Deaktiviert"],
   "d0caab10e0d663f5": ["Modell ", ["label"]],
   "d0cb6c38a4897276": "Diese Datei ist zu groß für die vollständige Anzeige. Die Zahlen umfassen alle Änderungen.",
+  "d0ce484f794ecea0": ["Alle ", ["count"]],
   "d0de6edac3c5ea25": "Dateien auswählen",
   "d0e044944aaf0bfb": "Dieses Modell ist in einer ausgewählten Umgebung nicht verfügbar. Wähle diese Umgebung, um ihr Modell separat festzulegen.",
   "d0e96f3fe761fab8": "Eigener API-Endpunkt",
@@ -21954,6 +21992,7 @@
   "d794ec1b0592d85a": "Dieses Gerät",
   "d795226536612d09": "Auto-Merge bestätigen?",
   "d797fbfe831c7e34": "Alle Umgebungen öffnen",
+  "d79f862b9292c974": "Nach Tokens",
   "d79fec3060cebf1f": "Abspielen",
   "d7a188a723ac7d5a": [
     [
@@ -22023,6 +22062,7 @@
     ["path"],
     ", das noch nicht in deinem PATH ist. Füge den Ordner zu deinem PATH hinzu, um `bottega` auszuführen."
   ],
+  "d816bc7b833146bd": "Cache-Treffer",
   "d818fe0e2e529c56": "API-Schätzung",
   "d81da4142ef4835a": [
     "Hol dir einen über „Bottega in einer anderen App verwenden (MCP)“, Einstellungen → Freigabe & Zugriff oder",
@@ -24575,6 +24615,7 @@
   "f1b20923096a555b": "Neu erstellen",
   "f1b3d0634ec035cb": "Bezeichnung (optional)",
   "f1b60a28c714227b": "Dieser Browser kann den Android-Stream nicht decodieren (WebCodecs nicht verfügbar).",
+  "f1b73fc30e3ad854": "Nach Kosten",
   "f1b86aebe2e914c8": "Die Vorschau dieser Datei hat zu lange gedauert. Schließe sie und versuche es erneut.",
   "f1c45cccbcfd7a51": "Kosten pro Stunde",
   "f1c5283ef348ebb4": "thread zeitlimit aktivität seitenleiste",
@@ -24870,6 +24911,7 @@
   "f4abbd30baa9742f": "OpenRouter hat diesen Code nicht akzeptiert. Melde dich erneut an.",
   "f4ae9e9654a0e0dc": "Textgröße",
   "f4b1dbf0f214c2f8": "Nachricht kopiert",
+  "f4b48e0340de7571": "Top-Modelle",
   "f4baf8deafbb227d": "Übersprungen",
   "f4bdaf05eef27e2a": "Laufzeit wird entfernt",
   "f4c0c48b4025fd85": [
@@ -25582,7 +25624,6 @@
     " erledigt"
   ],
   "fc3b6bf340ccc47b": "Arbeitsbereichspfad",
-  "fc41173bcd7495a4": "Anteil",
   "fc43f1d937a1f57d": "Verbindung wird wiederhergestellt. Die Liste unten ist möglicherweise veraltet.",
   "fc4d22d805be5987": "Konto",
   "fc504215ae399b8d": "Status des Vorschaubrowsers abrufen",

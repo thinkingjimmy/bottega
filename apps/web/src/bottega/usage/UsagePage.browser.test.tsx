@@ -195,3 +195,172 @@ it("renders counted usage before asking for access to another agent", async () =
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
 });
+
+it("inspects models inline, folds low-usage tail models, and shows Set price only when unpriced tokens exist", async () => {
+  vi.mocked(readUsagePagePreferences).mockReturnValue({ metric: "cost", windowDays: 30 });
+  const dayA = UsageDay.make("2026-12-19");
+  const dayB = UsageDay.make("2026-12-20");
+  const makeBucket = (
+    model: string,
+    provider: "codex" | "antigravity",
+    costUsd: number,
+    totalInput: number,
+    day = dayB,
+    unpricedRecords = 0,
+    unpricedTokens = 0,
+  ) => ({
+    day,
+    provider,
+    model,
+    totals: {
+      uncachedInputTokens: Math.round(totalInput * 0.2),
+      cachedInputTokens: Math.round(totalInput * 0.7),
+      cacheCreationTokens: 0,
+      outputTokens: Math.round(totalInput * 0.1),
+      reasoningTokens: 0,
+    },
+    costUsd,
+    cacheSavingsUsd: costUsd * 0.1,
+    costSource: unpricedRecords > 0 ? ("unpriced" as const) : ("modelPriced" as const),
+    records: 10,
+    unpricedRecords,
+    unpricedTokens,
+    sessions: 1,
+  });
+
+  const summary: UsageSummary = {
+    contractVersion: USAGE_CONTRACT_VERSION,
+    readAt: "2026-12-20T10:00:00Z",
+    sinceDay: dayA,
+    untilDay: dayB,
+    timeZone: "UTC",
+    buckets: [
+      makeBucket("gpt-6-astra", "codex", 1000, 1_000_000, dayB),
+      makeBucket("gpt-6-astra", "codex", 600, 600_000, dayA),
+      makeBucket("gpt-6.1-sol", "codex", 500, 4_000_000, dayB),
+      makeBucket("gemini-4-neon", "antigravity", 300, 2_000_000, dayB),
+      makeBucket("gpt-6.2-astra", "codex", 200, 500_000, dayB),
+      makeBucket("gpt-6.2-sol", "codex", 150, 800_000, dayB),
+      makeBucket("custom-local", "codex", 0, 200_000, dayB, 10, 200_000),
+      makeBucket("tail-model-1", "codex", 1, 10_000, dayA),
+      makeBucket("tail-model-2", "antigravity", 0.5, 5_000, dayB),
+    ],
+    sources: [
+      {
+        fingerprint: {
+          hostId: "desk",
+          provider: "codex",
+          resolvedHomePath: "/usage/codex",
+          volumeId: "1:1",
+        },
+        status: "ok",
+        scannedFiles: 1,
+        skippedFiles: 0,
+        malformedRecords: 0,
+        distinctSessions: 3,
+        message: null,
+      },
+      {
+        fingerprint: {
+          hostId: "desk",
+          provider: "antigravity",
+          resolvedHomePath: "/usage/antigravity",
+          volumeId: "1:1",
+        },
+        status: "ok",
+        scannedFiles: 1,
+        skippedFiles: 0,
+        malformedRecords: 0,
+        distinctSessions: 2,
+        message: null,
+      },
+    ],
+    pricing: { status: "fresh", source: "test", fetchedAt: null, knownModels: 6 },
+    scanDurationMs: 0,
+  };
+  const setUsageBuckets = (buckets: UsageSummary["buckets"]) => {
+    const environments: EnvironmentUsageStatus[] = [
+      {
+        environmentId: EnvironmentId.make("desk"),
+        label: "Desk",
+        isPending: false,
+        isConnected: true,
+        canReadDiagnostics: true,
+        hasAllowedAccess: true,
+        error: null,
+        summary: { ...summary, buckets },
+        accessRequests: [],
+      },
+    ];
+    const merged = mergeAnsweredUsage(environments);
+    vi.mocked(useUsage).mockImplementation((window) => ({
+      environments,
+      selectedEnvironments: environments,
+      merged,
+      shown: { window, merged, environments },
+      isPending: false,
+      isPartial: false,
+      refresh: vi.fn(),
+    }));
+  };
+  const page = () => (
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <UsagePage />
+    </RegistryContext.Provider>
+  );
+
+  setUsageBuckets(summary.buckets);
+  await using screen = await render(page());
+
+  // First ranked model is selected by default in the live inspector, without a Set price button.
+  await expect
+    .element(screen.getByRole("heading", { name: "gpt-6-astra", level: 3 }))
+    .toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Set price" })).not.toBeInTheDocument();
+
+  // Tail models (<0.5%) start folded behind a single summary button and expand on click.
+  await expect.element(screen.getByText("tail-model-1")).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: /Show 2 more low-usage models/ }).click();
+  await expect.element(screen.getByText("tail-model-1")).toBeVisible();
+  await screen.getByRole("button", { name: /Hide 2 low-usage models/ }).click();
+  await expect.element(screen.getByText("tail-model-1")).not.toBeInTheDocument();
+
+  // Selecting an unpriced model updates the inspector and reveals Set price conditionally.
+  await screen.getByRole("button", { name: /custom-local/ }).click();
+  await expect
+    .element(screen.getByRole("heading", { name: "custom-local", level: 3 }))
+    .toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Set price" })).toBeVisible();
+
+  // Switching to Day mode and jumping to a folded tail model reveals its row and selects it.
+  await screen.getByRole("button", { name: "Day", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "Top models", level: 4 })).toBeVisible();
+  await screen.getByRole("button", { name: /Dec 19/ }).click();
+  await screen.getByRole("button", { name: /tail-model-1/ }).click();
+  await expect
+    .element(screen.getByRole("heading", { name: "tail-model-1", level: 3 }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: /tail-model-1/, pressed: true }))
+    .toBeVisible();
+
+  // Collapsing the tail while a tail row is selected falls back to the top visible primary row.
+  await screen.getByRole("button", { name: /Hide 2 low-usage models/ }).click();
+  await expect.element(screen.getByText("tail-model-1")).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("heading", { name: "gpt-6-astra", level: 3 }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: /gpt-6-astra/, pressed: true }))
+    .toBeVisible();
+
+  // An expanded model chart closes if the model disappears and stays closed if it later returns.
+  await screen.getByRole("button", { name: "Open detailed chart" }).click();
+  await expect.element(screen.getByRole("dialog", { name: "gpt-6-astra" })).toBeVisible();
+  setUsageBuckets(summary.buckets.filter((bucket) => bucket.model !== "gpt-6-astra"));
+  await screen.rerender(page());
+  await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+  setUsageBuckets(summary.buckets);
+  await screen.rerender(page());
+  await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+});

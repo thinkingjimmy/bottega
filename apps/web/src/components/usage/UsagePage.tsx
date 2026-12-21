@@ -8,7 +8,6 @@ import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
 import {
   USAGE_CONTRACT_VERSION,
   type EnvironmentId,
@@ -17,14 +16,7 @@ import {
 } from "@t3tools/contracts";
 import { CircleAlertIcon, ChevronDownIcon, InfoIcon } from "lucide-react";
 import { T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
-import {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
@@ -35,19 +27,12 @@ import {
   usageLoadingState,
 } from "@t3tools/client-runtime/state/usage-progress";
 
-import {
-  isCompatibleUsageContractVersion,
-  isModelCostUnknown,
-  type DailyTotals,
-  type HourlyTotals,
-  type MergedUsage,
-} from "@t3tools/shared/usageMerge";
+import { isCompatibleUsageContractVersion, type MergedUsage } from "@t3tools/shared/usageMerge";
 
 import { cn } from "../../lib/utils";
 import { USAGE_REPORT_ID } from "~/bottega/usage/settings";
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { resolveHour12 } from "../../timestampFormat";
-import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentPresentations } from "../../state/presentation";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/server";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
@@ -76,8 +61,9 @@ import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SettingsPageContainer, SettingsSearchTarget } from "../settings/settingsLayout";
 import type { UsageAccessPrompt } from "./UsageAccessDialog";
-// bottega: Bottega's skeleton, first-run access card and new-agent rows.
+// bottega: Bottega's skeleton, first-run access card, breakdown workbench, and new-agent rows.
 import { UsageAccessFirstRun } from "~/bottega/usage/UsageAccessFirstRun";
+import { UsageBreakdownWorkbench } from "~/bottega/usage/UsageBreakdownWorkbench";
 import { usageAccessAsk } from "~/bottega/usage/usageAccessState";
 import {
   USAGE_CHART_LAYOUT,
@@ -90,16 +76,9 @@ import { UsageSkeleton } from "~/bottega/usage/UsageSkeleton";
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides, type UsagePriceEditor } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
-import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
+import { SpeedPremium } from "./UsageModelDialog";
 import { UsageShareBar } from "./UsageShareBar";
-import {
-  breakdownHourLabel,
-  costTypeSegments,
-  modelShare,
-  sortModelsByTokens,
-  speedCostSegments,
-  tokenTypeSegments,
-} from "./usageBreakdown";
+import { costTypeSegments, speedCostSegments, tokenTypeSegments } from "./usageBreakdown";
 import {
   METRIC_OPTIONS,
   WINDOW_OPTIONS,
@@ -144,53 +123,6 @@ function usageLoading(
     everyProvider: state.everyProvider,
     providers,
   };
-}
-
-/** Keep dialog selection outside UsagePage so opening/closing rerenders only its host. */
-const selectedUsageModelKeyAtom = Atom.make<string | null>(null).pipe(
-  Atom.keepAlive,
-  Atom.withLabel("usage:selected-model-key"),
-);
-
-function selectUsageModel(key: string | null): void {
-  appAtomRegistry.set(selectedUsageModelKeyAtom, key);
-}
-
-function UsageModelDialogHost({
-  models,
-  onSetPrice,
-  ...dialogProps
-}: Omit<Parameters<typeof UsageModelDialog>[0], "model" | "onSetPrice" | "onClose"> & {
-  readonly models: MergedUsage["models"];
-  readonly onSetPrice: (model: string) => void;
-}) {
-  const selectedKey = useAtomValue(selectedUsageModelKeyAtom);
-  const priceModel = useRef<string | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the editor after the model dialog releases focus
-  useLayoutEffect(() => {
-    if (selectedKey !== null || priceModel.current === null) return;
-    const model = priceModel.current;
-    priceModel.current = null;
-    onSetPrice(model);
-  }, [selectedKey, onSetPrice]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the shared selected-model atom on unmount
-  useEffect(() => () => selectUsageModel(null), []);
-  const model =
-    selectedKey === null
-      ? undefined
-      : models.find((candidate) => `${candidate.provider}:${candidate.model}` === selectedKey);
-  if (model === undefined) return null;
-  return (
-    <UsageModelDialog
-      {...dialogProps}
-      model={model}
-      onSetPrice={() => {
-        priceModel.current = model.model;
-        selectUsageModel(null);
-      }}
-      onClose={() => selectUsageModel(null)}
-    />
-  );
 }
 
 export function UsagePage() {
@@ -585,6 +517,8 @@ export function UsagePage() {
         ) : (
           <UsageOverview
             merged={merged}
+            // bottega: Pass answered environments directly to the inline breakdown workbench.
+            environments={shown.environments}
             shownWindow={shownWindow}
             windowLabel={windowLabel}
             hour12={hour12}
@@ -596,35 +530,22 @@ export function UsagePage() {
             hiddenProviders={hiddenProviders}
             refreshingUsage={refreshingUsage}
             showChatGptSharing={showChatGptSharing}
-            onSelectModel={selectUsageModel}
+            // bottega: Open the inline price editor directly from the breakdown workbench.
+            onSetPrice={(model) => priceEditor.current?.editModel(model, selectedEnvironmentIds)}
             // bottega: Agents added after access was first allowed are asked for under the counted ones.
             pendingAgents={pendingAgents}
           />
         )}
         <UsagePriceOverrides ref={priceEditor} usage={environments} />
       </div>
-      {showingLimits ? null : (
-        <UsageModelDialogHost
-          models={merged.models}
-          environments={shown?.environments ?? selectedEnvironments}
-          metric={metric === "tokens" ? "tokens" : "cost"}
-          chartWindow={{
-            days,
-            hours,
-            resolution: shownHourly ? "hour" : "day",
-            timeZone: shownWindow.timeZone,
-            referenceTime: shownWindow.untilTime,
-            hour12,
-          }}
-          onSetPrice={(model) => priceEditor.current?.editModel(model, selectedEnvironmentIds)}
-        />
-      )}
     </SettingsPageContainer>
   );
 }
 
 function UsageOverview({
   merged,
+  // bottega: Answered environments and price-editor trigger for the inline breakdown workbench.
+  environments,
   shownWindow,
   windowLabel,
   hour12,
@@ -636,10 +557,12 @@ function UsageOverview({
   hiddenProviders,
   refreshingUsage,
   showChatGptSharing,
-  onSelectModel,
+  onSetPrice,
   pendingAgents,
 }: {
   readonly merged: MergedUsage;
+  // bottega: Answered environments for the inline breakdown workbench.
+  readonly environments: readonly EnvironmentUsageStatus[];
   readonly shownWindow: UsageSummaryInput;
   readonly windowLabel: string;
   readonly hour12: boolean;
@@ -651,14 +574,14 @@ function UsageOverview({
   readonly hiddenProviders: ReadonlySet<UsageProviderKind>;
   readonly refreshingUsage: boolean;
   readonly showChatGptSharing: boolean;
-  readonly onSelectModel: (key: string) => void;
+  // bottega: Opens the inline price editor from the breakdown workbench.
+  readonly onSetPrice: (model: string) => void;
   // bottega: Rows for agents not counted yet, after the counted providers.
   readonly pendingAgents: ReactNode;
 }) {
   const gt = useGT();
   const locale = useLocale();
   const m = useMessages();
-  const [breakdown, setBreakdown] = useState<"model" | "time">("model");
   const shownHourly = shownWindow.resolution === "hour";
   const loading = usageLoading(showingKept, selectedEnvironments, refreshingUsage, hiddenProviders);
   // Copy the primitive; JSX reads of loading.partial would merge all derivations into one compiler cache
@@ -685,17 +608,6 @@ function UsageOverview({
         ) ?? [],
     ),
     m,
-  );
-  const breakdownPeriods: readonly (DailyTotals | HourlyTotals)[] = (
-    shownHourly ? merged.hourly : merged.daily
-  ).toReversed();
-  const breakdownModels =
-    breakdown === "model" && metric === "tokens"
-      ? sortModelsByTokens(merged.models)
-      : merged.models;
-  const breakdownPeak = breakdownModels.reduce(
-    (peak, model) => Math.max(peak, metric === "tokens" ? model.totalTokens : model.costUsd),
-    0,
   );
   const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
 
@@ -897,206 +809,25 @@ function UsageOverview({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-medium text-foreground">
-            <T>Breakdown</T>
-          </h2>
-          <ToggleGroup
-            aria-label={gt`Usage breakdown`}
-            variant="segmented"
-            value={[breakdown]}
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value === "model" || value === "time") setBreakdown(value);
-            }}
-          >
-            {(
-              [
-                { value: "model", label: gt`Model` },
-                { value: "time", label: shownHourly ? gt`Hour` : gt`Day` },
-              ] as const
-            ).map((option) => (
-              <Toggle key={option.value} value={option.value}>
-                {option.label}
-              </Toggle>
-            ))}
-          </ToggleGroup>
-        </div>
-
-        {breakdown === "model" ? (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-right text-xs text-muted-foreground">
-                <th className="py-2 pr-3 pl-2 text-left font-normal">#</th>
-                <th className="w-full py-2 text-left font-normal">
-                  <T>Model</T>
-                </th>
-                <th className="py-2 pl-6 font-normal">
-                  <T>Cost</T>
-                </th>
-                <th className="hidden py-2 pl-6 font-normal sm:table-cell">
-                  <T context="column heading, percentage share">Share</T>
-                </th>
-                <th className="py-2 pr-2 pl-6 font-normal">
-                  <T>Tokens</T>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {breakdownModels.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center text-muted-foreground">
-                    <T>No activity in this window.</T>
-                  </td>
-                </tr>
-              ) : (
-                breakdownModels.map((model, index) => {
-                  const key = `${model.provider}:${model.model}`;
-                  const value = metric === "tokens" ? model.totalTokens : model.costUsd;
-                  const hasBar = value > 0 && breakdownPeak > 0;
-                  const share = modelShare(model, metric === "tokens" ? "tokens" : "cost");
-                  const rowFigures = figureClass(loadingProviders.has(model.provider));
-                  return (
-                    <tr
-                      key={key}
-                      className="relative border-b border-border/50 text-right whitespace-nowrap text-muted-foreground tabular-nums transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
-                    >
-                      <td className="py-2.5 pr-3 pl-2 text-left text-xs">{index + 1}</td>
-                      <td className="py-2.5 text-left whitespace-normal">
-                        <button
-                          type="button"
-                          onClick={() => onSelectModel(key)}
-                          className={cn(
-                            "flex items-center gap-2 text-left text-foreground outline-none after:absolute after:inset-0",
-                            !hasBar && "py-1",
-                          )}
-                        >
-                          <ProviderMark provider={model.provider} className="size-3.5" />
-                          {model.model}
-                        </button>
-                        {hasBar ? (
-                          <div aria-hidden className={cn("mt-1.5 h-0.5 max-w-48", rowFigures)}>
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `max(0.5rem, ${(value / breakdownPeak) * 100}%)`,
-                                backgroundColor: PROVIDER_PRESENTATION[model.provider].color,
-                              }}
-                            />
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className={cn("py-2.5 pl-6 text-foreground", rowFigures)}>
-                        {isModelCostUnknown(model) ? (
-                          <span className="text-muted-foreground">
-                            <T>Unpriced</T>
-                          </span>
-                        ) : (
-                          formatUsd(model.costUsd, locale)
-                        )}
-                      </td>
-                      <td className={cn("hidden py-2.5 pl-6 sm:table-cell", rowFigures)}>
-                        {share === null ? "" : formatPercent(share, undefined, locale)}
-                      </td>
-                      <td className={cn("py-2.5 pr-2 pl-6", rowFigures)}>
-                        {formatTokens(model.totalTokens, locale)}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        ) : (
-          <div
-            className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            role="region"
-            aria-label={gt`Usage breakdown by time`}
-            tabIndex={0}
-          >
-            <table className="w-full text-sm whitespace-nowrap">
-              <colgroup>
-                <col className="w-2/5" />
-              </colgroup>
-              <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-2 pl-2 font-normal">{shownHourly ? gt`Hour` : gt`Day`}</th>
-                  {activeProviders.map((provider) => (
-                    <th key={provider} className="py-2 pl-4 text-right font-normal">
-                      {PROVIDER_PRESENTATION[provider].label}
-                    </th>
-                  ))}
-                  <th className="py-2 pl-4 text-right font-normal">
-                    <T>Total</T>
-                  </th>
-                  <th className="py-2 pr-2 pl-4 text-right font-normal">
-                    <T>Tokens</T>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {breakdownPeriods.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={activeProviders.length + 3}
-                      className="py-6 text-center text-muted-foreground"
-                    >
-                      <T>No activity in this window.</T>
-                    </td>
-                  </tr>
-                ) : (
-                  breakdownPeriods.map((period) => (
-                    <tr
-                      key={"hourStart" in period ? period.hourStart : period.day}
-                      className="border-b border-border/50 transition-colors hover:bg-muted/50"
-                    >
-                      <td className="py-2 pl-2 text-foreground">
-                        {"hourStart" in period
-                          ? breakdownHourLabel(
-                              period.hourStart,
-                              hours,
-                              shownWindow.timeZone,
-                              hour12,
-                              locale,
-                            )
-                          : formatDayShort(period.day, locale)}
-                      </td>
-                      {activeProviders.map((provider) => (
-                        <td
-                          key={provider}
-                          className={cn(
-                            "py-2 pl-4 text-right text-muted-foreground tabular-nums",
-                            figureClass(loadingProviders.has(provider)),
-                          )}
-                        >
-                          {formatUsd(period.byProvider.get(provider)?.costUsd ?? 0, locale)}
-                        </td>
-                      ))}
-                      <td
-                        className={cn(
-                          "py-2 pl-4 text-right text-foreground tabular-nums",
-                          figureClass(loadingPartial),
-                        )}
-                      >
-                        {formatUsd(period.costUsd, locale)}
-                      </td>
-                      <td
-                        className={cn(
-                          "py-2 pr-2 pl-4 text-right text-muted-foreground tabular-nums",
-                          figureClass(loadingPartial),
-                        )}
-                      >
-                        {formatTokens(period.totalTokens, locale)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      {/* bottega: Replace the sparse breakdown table and modal dialog with a split inspector workbench. */}
+      <UsageBreakdownWorkbench
+        merged={merged}
+        environments={environments}
+        activeProviders={activeProviders}
+        hiddenProviders={hiddenProviders}
+        loadingProviders={loadingProviders}
+        loadingPartial={loadingPartial}
+        metric={metric}
+        chartWindow={{
+          days,
+          hours,
+          resolution: shownHourly ? "hour" : "day",
+          timeZone: shownWindow.timeZone,
+          referenceTime: shownWindow.untilTime,
+          hour12,
+        }}
+        onSetPrice={onSetPrice}
+      />
     </div>
   );
 }

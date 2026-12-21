@@ -1023,7 +1023,6 @@
   "0a923bdf389555ac": "Miljöns autentiseringsuppgift ger inte den åtkomst som krävs.",
   "0a9329ecdd07ae0d": "Sparar...",
   "0a998064c6134148": "Blinka med det fångade fönstret",
-  "0aa37dcd9bafb7d8": "Användningsfördelning över tid",
   "0aa4351f9b03a0f4": [
     "Välj en eller flera ",
     ["scope"],
@@ -1708,6 +1707,16 @@
   "129b6aa6fe8ea964": "Den här TIFF-filen har för mycket eller avkortad metadata.",
   "129d1cbe6990b980": ["Dela terminalen vertikalt (högst ", ["max"], " per grupp)"],
   "12af31d8b5db6957": "Repot klonades inte",
+  "12b086639866aeae": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Dölj ", ["count"], " låganvänd modell"],
+        "other": ["Dölj ", ["count"], " låganvända modeller"]
+      }
+    ]
+  ],
   "12ba7656499a5d7b": ["Byt namn på ", ["name"]],
   "12c17fc60b42a941": ["Anslut ", ["environment"], " och försök igen."],
   "12c1de79bb31a6e0": "lagring rensning kör nu resultat rapport borttagna behållna misslyckade storage cleanup",
@@ -4152,6 +4161,7 @@
   "2bcccc63d8bf9734": "Återställ fortsätt trådar efter omstarter till standard",
   "2bd26446508bc312": "Den här datorbegäran finns inte längre.",
   "2bd76b7883d0e8e0": "Åtgärda fel",
+  "2be7ecd37810b395": "Leverantörsfördelning och främsta modeller",
   "2be83c704095d235": "This computer",
   "2bee8f4618e777e8": "Tillbaka till arkivet",
   "2bf4d5fc40e2f0fa": "Kunde inte kopiera omstartskommandot till urklipp.",
@@ -4788,6 +4798,7 @@
   ],
   "32441d85d8403ba4": "Kopiera kommando",
   "3245c3d5a462059a": ["Redigera ", ["name"]],
+  "324b8c3a8857a21a": "Detaljer för vald modell",
   "324e032b346e5dd0": "DPoP-URL:en är ogiltig.",
   "3251afd79525a3fd": "Kräv signatur",
   "32527e6b91db6825": "Agenter i Bottega slutar läsa in den här servern. Den ursprungliga konfigurationen finns kvar. Du kan aktivera servern igen under Hittade i dina agenter.",
@@ -10245,6 +10256,7 @@
   "66d57dda38bd60f6": "Inte konfigurerad på den här datorn.",
   "66d5f3a51f985a64": "som behörighet",
   "66d7c8b47243bc61": ["Gå till citerat svar: ", ["label"]],
+  "66db5d1d32b7e363": "Sortera modeller",
   "66e4b3e778f6dc5b": ["Flytta till ", ["machine"]],
   "66e62841a76eeb10": "Kunde inte läsa in sparade modellinställningar. Försök igen.",
   "66f919cd9fe92841": "Den här ärendehanteraren kan inte läsas just nu.",
@@ -13230,7 +13242,6 @@
   "82489df317cb56f7": "Bred",
   "824b47498a6fd7e9": "inte en temafil",
   "8253bf01dd74b3f5": "Gå till fil",
-  "8257030da7a4ad4e": "Modell",
   "826346d0d6895dd7": "Lägg till dator",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": ["Kör ", ["hook"], "..."],
@@ -13501,6 +13512,7 @@
   "855880dd1df18bb9": "Din ordlista",
   "85597037a07d509b": ["Kunde inte registrera anslutningen: ", ["cause"]],
   "855b8ea5de8616f2": "Sökväg till utcheckning",
+  "8560cc7c6ba2e924": "Öppna detaljerat diagram",
   "8568ddd1a91a3dc7": [
     ["target"],
     " kan inte länka tillbaka: din session på ",
@@ -13618,6 +13630,16 @@
   "86d681e02962bb29": "Prompt",
   "86dc00963b0c0848": "PR-länken kopierades",
   "86dc9a1220ae0f5a": "Återställ bekräftelse när terminaler stängs till standard",
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " timme"],
+        "other": [["count"], " timmar"]
+      }
+    ]
+  ],
   "86df38f50d2697fb": ["CPU snitt ", ["percent"], " %"],
   "86e2b95d33827ca8": "Röstinställningar",
   "86ec9e3898be8799": "Projektstandarder och åsidosättningar",
@@ -14346,6 +14368,7 @@
   "8df605370a81a1fa": "Hoppa över begäranden äldre än",
   "8df7cab528d61531": "använt",
   "8dfc8635a4ea9bc3": "Läser in fler refs...",
+  "8dffb77c340dff83": "Detaljer för vald period",
   "8e06c110d8bdbf7b": ["Använd ", ["model"]],
   "8e13d7c081a05ceb": "Redigera grupp",
   "8e204ff0a93b163a": "Hålls utanför chatten, i en privat fil som den här agentens kommandon kan läsa i 24 timmar",
@@ -14476,6 +14499,7 @@
   ],
   "8fbfc09ab7f1109c": "Läser in stacken…",
   "8fc2e7e1744aa5e2": "Vidarebefordrade portar",
+  "8fc58bcdaeaaf3c0": "Filtrera modeller efter leverantör",
   "8fc5a1c0677700ca": "Den här sessionen tillåter inte åtgärden.",
   "8fcbb4ede44956b3": ["Återställ undanlagd prompt: ", ["snippet"]],
   "8fce5b783b71ed3f": [
@@ -18274,6 +18298,16 @@
   "b534d4cd528ede39": "Modellinställningar och anpassade modeller sparas i den valda miljön och delas mellan anslutna enheter.",
   "b539d9ac22f1d10e": "Försök hämta konfigurationsstatus igen",
   "b542cf2e60ab1a0a": "Kvar",
+  "b54adfc181f0e44b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Visa ", ["count"], " låganvänd modell till"],
+        "other": ["Visa ", ["count"], " låganvända modeller till"]
+      }
+    ]
+  ],
   "b54d5742ca89d371": "Uppdatera",
   "b54f5b24c2e54e66": [["names"], " reagerade med ögon-emoji"],
   "b554ce38015db36b": "Miljön avvisade autentiseringsbegäran.",
@@ -19508,6 +19542,7 @@
   "c269e209043238c5": "Visa mer",
   "c26bcadea290b1d5": ["Skydda alla (", ["count"], ")"],
   "c26ced97664400c3": "Sessionstoken för Bottega Connect är inte tillgänglig.",
+  "c2700e56ee62d3ae": "Per 1M tokens",
   "c270eeb3cbd337d6": ["Låt ", ["computer"], " ansluta till kontot"],
   "c27287920a7628e6": ["Ansluten · ", ["ms"], " ms"],
   "c27476b4d51a3721": "Godkännande för nya enheter är avstängt, så en återkallad enhet som är inloggad på ditt Bottega Connect-konto kan ansluta igen på egen hand.",
@@ -19777,6 +19812,7 @@
     " #",
     ["number"]
   ],
+  "c5696ea20a091bb2": ["Topp ", ["value"], " · ", ["period"]],
   "c56b618d212bf018": "Starta om och återta",
   "c56f3a08b145b57d": "Enhetshubben är redo.",
   "c576ae38108ad78e": [["names"], " reagerade med skratt-emoji"],
@@ -20759,6 +20795,7 @@
   "ceb45e2895196b36": ["Exponerad på alla gränssnitt. Parkopplingslänkar använder ", ["host"], "."],
   "ceb988ed045d885d": "Sökväg till Claude-binären som den här instansen använder.",
   "cebc83d08a9ca1ac": "Utdata är inte längre tillgängliga.",
+  "cec2f9982f6e7872": "Per leverantör",
   "cec688ac57007db4": ["Öppna ", ["site"]],
   "ced6b5dc74e91b82": "Reläet returnerade status för en annan miljö.",
   "cedbce06121a1d2f": [
@@ -21027,6 +21064,7 @@
   "d0c48c036ea14b08": [["name"], " · Inaktiverad"],
   "d0caab10e0d663f5": ["Modell ", ["label"]],
   "d0cb6c38a4897276": "Den här filen är för stor för att visas i sin helhet. Antalen inkluderar alla ändringar.",
+  "d0ce484f794ecea0": ["Alla ", ["count"]],
   "d0de6edac3c5ea25": "Välj filer",
   "d0e044944aaf0bfb": "Modellen är inte tillgänglig i en vald miljö. Välj den miljön för att välja dess modell separat.",
   "d0e96f3fe761fab8": "Anpassad API-slutpunkt",
@@ -21768,6 +21806,7 @@
   "d794ec1b0592d85a": "Den här enheten",
   "d795226536612d09": "Bekräfta automatisk merge?",
   "d797fbfe831c7e34": "Öppna alla miljöer",
+  "d79f862b9292c974": "Efter tokens",
   "d79fec3060cebf1f": "Spela",
   "d7a188a723ac7d5a": [
     [
@@ -21837,6 +21876,7 @@
     ["path"],
     ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `bottega`."
   ],
+  "d816bc7b833146bd": "Cacheträff",
   "d818fe0e2e529c56": "API-uppskattning",
   "d81da4142ef4835a": [
     "Hämta en från Använd Bottega i en annan app (MCP), Inställningar → Delning och åtkomst eller",
@@ -24370,6 +24410,7 @@
   "f1b20923096a555b": "Skapa ny kod",
   "f1b3d0634ec035cb": "Etikett (valfritt)",
   "f1b60a28c714227b": "Den här webbläsaren kan inte avkoda Android-strömmen (WebCodecs är inte tillgängligt).",
+  "f1b73fc30e3ad854": "Efter kostnad",
   "f1b86aebe2e914c8": "Det tog för lång tid att förhandsvisa filen. Stäng den och försök igen.",
   "f1c45cccbcfd7a51": "Kostnad per timme",
   "f1c5283ef348ebb4": "tråd tidsgräns aktivitet sidofält",
@@ -24665,6 +24706,7 @@
   "f4abbd30baa9742f": "OpenRouter godtog inte den här koden. Logga in igen.",
   "f4ae9e9654a0e0dc": "Textstorlek",
   "f4b1dbf0f214c2f8": "Meddelandet kopierades",
+  "f4b48e0340de7571": "Främsta modeller",
   "f4baf8deafbb227d": "Överhoppad",
   "f4bdaf05eef27e2a": "Tar bort körmiljön",
   "f4c0c48b4025fd85": [
@@ -25364,7 +25406,6 @@
     ]
   ],
   "fc3b6bf340ccc47b": "Arbetsytans sökväg",
-  "fc41173bcd7495a4": "Andel",
   "fc43f1d937a1f57d": "Återansluter. Listan nedan kan vara inaktuell.",
   "fc4d22d805be5987": "Konto",
   "fc504215ae399b8d": "Hämta förhandsvisningswebbläsarens status",

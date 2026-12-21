@@ -1028,7 +1028,6 @@
   "0a923bdf389555ac": "The environment credential does not grant the required access.",
   "0a9329ecdd07ae0d": "Saving...",
   "0a998064c6134148": "Flash captured window",
-  "0aa37dcd9bafb7d8": "Usage breakdown by time",
   "0aa4351f9b03a0f4": [
     "Pick one or more ",
     ["tracker"],
@@ -1700,6 +1699,16 @@
   "129b6aa6fe8ea964": "This TIFF has too much or truncated metadata.",
   "129d1cbe6990b980": ["Split Terminal Vertically (max ", ["max"], " per group)"],
   "12af31d8b5db6957": "Repository not cloned",
+  "12b086639866aeae": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Hide ", ["count"], " low-usage model"],
+        "other": ["Hide ", ["count"], " low-usage models"]
+      }
+    ]
+  ],
   "12ba7656499a5d7b": ["Rename ", ["name"]],
   "12c17fc60b42a941": ["Connect ", ["environment"], " and try again."],
   "12c1de79bb31a6e0": "storage cleanup run now results report removed kept failed",
@@ -4116,6 +4125,7 @@
   "2bcccc63d8bf9734": "Reset continue threads after restarts to default",
   "2bd26446508bc312": "This machine request no longer exists.",
   "2bd76b7883d0e8e0": "Fix checks",
+  "2be7ecd37810b395": "Provider mix and top models",
   "2be83c704095d235": "This computer",
   "2bee8f4618e777e8": "Back to archive",
   "2bf4d5fc40e2f0fa": "Failed to copy relaunch command to the clipboard.",
@@ -4749,6 +4759,7 @@
   ],
   "32441d85d8403ba4": "Copy command",
   "3245c3d5a462059a": ["Edit ", ["name"]],
+  "324b8c3a8857a21a": "Selected model details",
   "324e032b346e5dd0": "DPoP URL is invalid.",
   "3251afd79525a3fd": "Require signature",
   "32527e6b91db6825": "Agents in Bottega will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
@@ -10179,6 +10190,7 @@
   "66d57dda38bd60f6": "Not set up on this machine.",
   "66d5f3a51f985a64": "access",
   "66d7c8b47243bc61": ["Go to quoted response: ", ["label"]],
+  "66db5d1d32b7e363": "Sort models",
   "66e4b3e778f6dc5b": ["Move to ", ["machine"]],
   "66e62841a76eeb10": "Could not load saved model preferences. Try again.",
   "66f919cd9fe92841": "This tracker cannot be read right now.",
@@ -13137,7 +13149,6 @@
   "82489df317cb56f7": "Wide",
   "824b47498a6fd7e9": "not a theme file",
   "8253bf01dd74b3f5": "Go to file",
-  "8257030da7a4ad4e": "Model",
   "826346d0d6895dd7": "Add machine",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": ["Running ", ["hook"], "..."],
@@ -13401,6 +13412,7 @@
   "855880dd1df18bb9": "Your dictionary",
   "85597037a07d509b": ["Could not register connection: ", ["cause"]],
   "855b8ea5de8616f2": "Checkout path",
+  "8560cc7c6ba2e924": "Open detailed chart",
   "8568ddd1a91a3dc7": [
     ["target"],
     " cannot link back: your session on ",
@@ -13518,6 +13530,16 @@
   "86d681e02962bb29": "Prompt",
   "86dc00963b0c0848": "PR link copied",
   "86dc9a1220ae0f5a": "Reset terminal close confirmation to default",
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hour"],
+        "other": [["count"], " hours"]
+      }
+    ]
+  ],
   "86df38f50d2697fb": ["CPU avg ", ["percent"], "%"],
   "86e2b95d33827ca8": "Voice settings",
   "86ec9e3898be8799": "Project defaults and overrides",
@@ -14246,6 +14268,7 @@
   "8df605370a81a1fa": "Skip requests older than",
   "8df7cab528d61531": "used",
   "8dfc8635a4ea9bc3": "Loading more refs...",
+  "8dffb77c340dff83": "Selected period details",
   "8e06c110d8bdbf7b": ["Use ", ["model"]],
   "8e13d7c081a05ceb": "Edit group",
   "8e204ff0a93b163a": "Kept out of chat, in a private file this agent's commands can read for 24 hours",
@@ -14373,6 +14396,7 @@
   "8fbd7d4dc64e6ae8": ["The open-source license manifest contains a duplicate entry: ", ["key"]],
   "8fbfc09ab7f1109c": "Loading stack…",
   "8fc2e7e1744aa5e2": "Forwarded ports",
+  "8fc58bcdaeaaf3c0": "Filter models by provider",
   "8fc5a1c0677700ca": "This session does not allow that operation.",
   "8fcbb4ede44956b3": ["Restore stashed prompt: ", ["snippet"]],
   "8fce5b783b71ed3f": [
@@ -18160,6 +18184,16 @@
   "b534d4cd528ede39": "Model preferences and custom models are saved on the selected environment and shared across connected devices.",
   "b539d9ac22f1d10e": "Retry setup status",
   "b542cf2e60ab1a0a": "Left",
+  "b54adfc181f0e44b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["count"], " more low-usage model"],
+        "other": ["Show ", ["count"], " more low-usage models"]
+      }
+    ]
+  ],
   "b54d5742ca89d371": "Update",
   "b54f5b24c2e54e66": [["names"], " reacted with eyes emoji"],
   "b554ce38015db36b": "The environment rejected the authentication request.",
@@ -19374,6 +19408,7 @@
   "c269e209043238c5": "Show more",
   "c26bcadea290b1d5": ["Secure all (", ["count"], ")"],
   "c26ced97664400c3": "The Bottega Connect session token is unavailable.",
+  "c2700e56ee62d3ae": "Per 1M tokens",
   "c270eeb3cbd337d6": ["Let ", ["computer"], " join the account"],
   "c27287920a7628e6": ["Connected · ", ["ms"], " ms"],
   "c27476b4d51a3721": "Approval for new devices is off, so a revoked device signed in to your Bottega Connect account can connect again on its own.",
@@ -19643,6 +19678,7 @@
     ["number"],
     " files"
   ],
+  "c5696ea20a091bb2": ["Peak ", ["value"], " · ", ["period"]],
   "c56b618d212bf018": "Restart and reclaim",
   "c56f3a08b145b57d": "Device hub is ready.",
   "c576ae38108ad78e": [["names"], " reacted with laugh emoji"],
@@ -20621,6 +20657,7 @@
   "ceb45e2895196b36": ["Exposed on all interfaces. Pairing links use ", ["host"], "."],
   "ceb988ed045d885d": "Path to the Claude binary used by this instance.",
   "cebc83d08a9ca1ac": "Output is no longer available.",
+  "cec2f9982f6e7872": "By provider",
   "cec688ac57007db4": ["Open ", ["site"]],
   "ced6b5dc74e91b82": "Relay returned status for a different environment.",
   "cedbce06121a1d2f": [
@@ -20885,6 +20922,7 @@
   "d0c48c036ea14b08": [["name"], " · Disabled"],
   "d0caab10e0d663f5": ["Model ", ["label"]],
   "d0cb6c38a4897276": "This file is too large to show in full. Counts include all changes.",
+  "d0ce484f794ecea0": ["All ", ["count"]],
   "d0de6edac3c5ea25": "Choose files",
   "d0e044944aaf0bfb": "This model is unavailable on a selected environment. Select that environment to choose its model separately.",
   "d0e96f3fe761fab8": "Custom API endpoint",
@@ -21621,6 +21659,7 @@
   "d794ec1b0592d85a": "This device",
   "d795226536612d09": "Confirm auto-merge?",
   "d797fbfe831c7e34": "Open all environments",
+  "d79f862b9292c974": "By tokens",
   "d79fec3060cebf1f": "Play",
   "d7a188a723ac7d5a": [
     [
@@ -21690,6 +21729,7 @@
     ["path"],
     ", which is not on your PATH yet. Add its folder to your PATH to run `bottega`."
   ],
+  "d816bc7b833146bd": "Cache hit",
   "d818fe0e2e529c56": "API estimate",
   "d81da4142ef4835a": [
     "Get one from Use Bottega in another app (MCP), Settings → Sharing & access, or",
@@ -24217,6 +24257,7 @@
   "f1b20923096a555b": "Regenerate",
   "f1b3d0634ec035cb": "Label (optional)",
   "f1b60a28c714227b": "This browser cannot decode the Android stream (WebCodecs unavailable).",
+  "f1b73fc30e3ad854": "By cost",
   "f1b86aebe2e914c8": "This file took too long to preview. Close it and try again.",
   "f1c45cccbcfd7a51": "Hourly cost",
   "f1c5283ef348ebb4": "thread timeout activity sidebar",
@@ -24505,6 +24546,7 @@
   "f4abbd30baa9742f": "OpenRouter didn’t accept this code. Sign in again.",
   "f4ae9e9654a0e0dc": "Text size",
   "f4b1dbf0f214c2f8": "Message copied",
+  "f4b48e0340de7571": "Top models",
   "f4baf8deafbb227d": "Skipped",
   "f4bdaf05eef27e2a": "Removing runtime",
   "f4c0c48b4025fd85": [
@@ -25193,7 +25235,6 @@
     ]
   ],
   "fc3b6bf340ccc47b": "Workspace path",
-  "fc41173bcd7495a4": "Share",
   "fc43f1d937a1f57d": "Reconnecting. The list below may be out of date.",
   "fc4d22d805be5987": "Account",
   "fc504215ae399b8d": "Get preview browser status",
