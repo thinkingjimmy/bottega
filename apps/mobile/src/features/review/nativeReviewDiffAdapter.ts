@@ -1,3 +1,4 @@
+import { wordDiffCannotStayWithinCoverage } from "@t3tools/client-runtime/word-diff-coverage";
 import { cutLineNoteStart } from "@t3tools/shared/diffCutLines";
 import { diffChangeMarker, findDiffExcerptInRows } from "@t3tools/shared/diffExcerpt";
 import { isFileReviewSectionId } from "@t3tools/shared/reviewCommentFormat";
@@ -418,6 +419,15 @@ function addNativeWordDiffRanges(
     if (!deletedRow?.content || !addedRow?.content) continue;
 
     comparisonCount += 1;
+    if (
+      wordDiffCannotStayWithinCoverage(
+        deletedRow.content,
+        addedRow.content,
+        NATIVE_REVIEW_MAX_WORD_DIFF_COVERAGE,
+      )
+    ) {
+      continue;
+    }
     const ranges = computeWordAltDiffRanges({
       deletionLine: deletedRow.content,
       additionLine: addedRow.content,
