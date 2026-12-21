@@ -38,6 +38,7 @@ import {
   XIcon,
 } from "lucide-react";
 import {
+  use,
   useEffect,
   useEffectEvent,
   useState,
@@ -57,6 +58,7 @@ import {
 import { CardTitleActionTarget, PreviewMenuTarget } from "~/bottega/panel/PreviewControlMenu";
 import { usePreviewAvailable, useRendersServerTabNatively } from "~/browser/previewRuntime";
 import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
+import { HiddenThreadContext } from "~/components/chat/backgroundThread";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -232,6 +234,7 @@ function MultiColumnCardFrame(props: {
     resolve: messages,
   });
 
+  const parentHiddenThread = use(HiddenThreadContext);
   const effectivelyHidden = props.hidden || props.hiddenByMaximize;
   const isGroupThreadCard = props.groupMode && props.card.category === "group-thread";
   const isGroupThreadSettled = threadShell?.settledOverride === "settled";
@@ -806,12 +809,14 @@ function MultiColumnCardFrame(props: {
           >
             <MultiColumnBaseCardContext.Provider value={mergedBaseInsets}>
               <MultiColumnArtifactCardContext.Provider value={artifactCardContextValue}>
-                {props.renderSurface({
-                  card: props.card,
-                  active: props.active && !effectivelyHidden,
-                  hidden: effectivelyHidden,
-                  layoutVersion: props.layoutVersion,
-                })}
+                <HiddenThreadContext value={parentHiddenThread || effectivelyHidden}>
+                  {props.renderSurface({
+                    card: props.card,
+                    active: props.active && !effectivelyHidden,
+                    hidden: effectivelyHidden,
+                    layoutVersion: props.layoutVersion,
+                  })}
+                </HiddenThreadContext>
               </MultiColumnArtifactCardContext.Provider>
             </MultiColumnBaseCardContext.Provider>
           </CardTitleActionTarget.Provider>

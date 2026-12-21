@@ -28,6 +28,7 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
@@ -105,8 +106,9 @@ import { settleAndAdvance } from "~/settleAndAdvance";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentThreadGroupsEnabled,
+  useDelegatedUnderParent,
   useQuietThreadShell,
-  useThreadShells,
+  useVisibleThreadShells,
 } from "~/state/entities";
 import { environmentSummaries } from "~/state/presentation";
 import { environmentProjects } from "~/state/projects";
@@ -116,6 +118,7 @@ import { readEnvironmentScope, useEnvironmentsWithScope } from "~/state/session"
 import { environmentThreadShells } from "~/state/threads";
 import { threadTriagePermitted } from "~/state/use-orchestration-command";
 
+import { resolveMultiColumnGroupActionTargets } from "~/bottega/sidebar/multiColumnSidebarGroups.logic";
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import { MultiColumnCardDeck } from "./MultiColumnCardDeck";
 import { useMultiColumnContainerSelection } from "./multiColumnContainerSelection";
@@ -210,6 +213,8 @@ export interface MultiColumnWorkspaceState {
   /** Currently rendered column IDs (1 item when a card is maximized, otherwise `orderedColumnIds`). */
   readonly renderedColumnIds: readonly string[];
   readonly mainChatVisible: boolean;
+  /** True when the main conversation column is hidden (group-hidden or obscured by another maximized card). */
+  readonly mainChatHidden: boolean;
   readonly maximizedColumnId: string | null;
   readonly mainThreadSettled: boolean;
   readonly groupThreadRefByCardId: ReadonlyMap<string, ScopedThreadRef>;
@@ -762,11 +767,12 @@ export function useMultiColumnWorkspace(input: {
   const groupMode = rawActiveGroup !== null && input.threadRef !== null;
   const groupId = rawActiveGroup?.id ?? null;
 
-  const allThreadShells = useThreadShells(groupMode);
+  const visibleThreadShells = useVisibleThreadShells(groupMode);
+  const delegatedUnderParent = useDelegatedUnderParent();
   const groupMembers =
     groupMode && groupId !== null
-      ? allThreadShells.filter(
-          (thread) => thread.archivedAt === null && thread.group?.id === groupId,
+      ? filterVisibleThreadListThreads(visibleThreadShells, { delegatedUnderParent }).filter(
+          (thread) => thread.group?.id === groupId,
         )
       : EMPTY_SIDE_CHATS;
   const activeGroup =
@@ -786,7 +792,11 @@ export function useMultiColumnWorkspace(input: {
   );
 
   const surfaces = selected
-    ? input.rightPanelState.surfaces.filter((surface) => isVisiblePanel(surface.kind))
+    ? input.rightPanelState.surfaces.filter(
+        (surface) =>
+          isVisiblePanel(surface.kind) &&
+          (groupMode || !(surface.kind === "thread" && surface.groupPeer === true)),
+      )
     : EMPTY_SURFACES;
   const deck = useMultiColumnDeck({
     enabled: selected,
@@ -900,6 +910,18 @@ export function useMultiColumnWorkspace(input: {
   useLayoutEffect(() => {
     const prev = lastGroupSyncRef.current;
     if (!cardsActive || environmentId === null || threadId === null || threadKey === null) {
+      if (!input.embedded && environmentId !== null && threadId !== null) {
+        const stalePeerIds = input.rightPanelState.surfaces
+          .filter((surface) => surface.kind === "thread" && surface.groupPeer === true)
+          .map((surface) => surface.id);
+        if (stalePeerIds.length > 0) {
+          useRightPanelStore
+            .getState()
+            .syncGroupWorkspaceSurfaces(scopeThreadRef(environmentId, threadId), {
+              removeSurfaceIds: stalePeerIds,
+            });
+        }
+      }
       lastGroupSyncRef.current = {
         threadKey,
         groupId: null,
@@ -1379,6 +1401,17 @@ export function useMultiColumnWorkspace(input: {
           member.settledOverride !== "settled" && effectiveSnoozed(member, { now: snoozeNow }),
       );
     const isPinned = !isSettled && groupMembers.some((member) => member.pinnedAt != null);
+    const groupSection = isSettled
+      ? ("settled" as const)
+      : isPinned
+        ? ("pinned" as const)
+        : isSnoozed
+          ? ("snoozed" as const)
+          : ("active" as const);
+    const groupActionTargets = resolveMultiColumnGroupActionTargets(
+      { section: groupSection, members: groupMembers },
+      snoozeNow,
+    );
 
     const checkoutTargets = buildMultiColumnGroupCheckoutTargets({
       members: groupMembers,
@@ -1438,16 +1471,15 @@ export function useMultiColumnWorkspace(input: {
       onPinGroup: () => {
         if (!canPin) return;
         if (isPinned) {
-          const pinnedMembers = groupMembers.filter((member) => member.pinnedAt != null);
           const confirmation = requestThreadGroupUnpinConfirmation(activeGroup.name);
-          for (const member of pinnedMembers) {
+          for (const member of groupActionTargets.unpin) {
             void confirmAndUnpinThread(
               scopeThreadRef(member.environmentId, member.id),
               confirmation,
             );
           }
         } else {
-          for (const member of [...groupMembers].toReversed()) {
+          for (const member of [...groupActionTargets.pin].toReversed()) {
             void pinThread(scopeThreadRef(member.environmentId, member.id));
           }
         }
@@ -1455,12 +1487,11 @@ export function useMultiColumnWorkspace(input: {
       onSettleGroup: () => {
         if (!canSettle) return;
         if (isSettled) {
-          for (const member of groupMembers) {
+          for (const member of groupActionTargets.reopen) {
             reopenCardThread(scopeThreadRef(member.environmentId, member.id));
           }
         } else {
-          const unsettled = groupMembers.filter((member) => member.settledOverride !== "settled");
-          for (const member of unsettled) {
+          for (const member of groupActionTargets.settle) {
             const ref = scopeThreadRef(member.environmentId, member.id);
             if (ref.environmentId === hostRef.environmentId && ref.threadId === hostRef.threadId) {
               if (!settleAndAdvance(ref)) void settleThread(ref);
@@ -1472,17 +1503,13 @@ export function useMultiColumnWorkspace(input: {
       },
       onSnoozeGroup: (choice: Pick<SnoozePreset, "snoozedUntil">) => {
         if (!canSettle) return;
-        const targets = groupMembers.filter((member) => member.settledOverride !== "settled");
-        for (const member of targets) {
+        for (const member of groupActionTargets.snooze) {
           void snoozeThread(scopeThreadRef(member.environmentId, member.id), choice.snoozedUntil);
         }
       },
       onWakeGroup: () => {
         if (!canSettle) return;
-        const targets = groupMembers.filter((member) =>
-          effectiveSnoozed(member, { now: snoozeNow }),
-        );
-        for (const member of targets) {
+        for (const member of groupActionTargets.wake) {
           void unsnoozeThread(scopeThreadRef(member.environmentId, member.id));
         }
       },
@@ -1541,6 +1568,11 @@ export function useMultiColumnWorkspace(input: {
     orderedColumnIds: resolvedColumns.orderedColumnIds,
     renderedColumnIds: resolvedColumns.renderedColumnIds,
     mainChatVisible: resolvedColumns.mainChatVisible,
+    mainChatHidden:
+      cardsActive &&
+      (!resolvedColumns.mainChatVisible ||
+        (resolvedColumns.effectiveMaximizedColumnId !== null &&
+          resolvedColumns.effectiveMaximizedColumnId !== MULTI_COLUMN_CHAT_COLUMN_ID)),
     maximizedColumnId: resolvedColumns.effectiveMaximizedColumnId,
     mainThreadSettled: activeThreadShell?.settledOverride === "settled",
     groupThreadRefByCardId,
@@ -2017,7 +2049,9 @@ export function MultiColumnWorkspaceShell({
 
   const stageContent = (
     <>
-      {children}
+      <MultiColumnChatColumnContext value={chatColumnContextValue}>
+        {children}
+      </MultiColumnChatColumnContext>
 
       {threadRef ? (
         <MultiColumnWorkspaceDeckSlot
@@ -2051,83 +2085,81 @@ export function MultiColumnWorkspaceShell({
   );
 
   return (
-    <MultiColumnChatColumnContext value={chatColumnContextValue}>
-      <div
-        ref={attachShellRef}
-        data-multi-column-canvas={workspace.cardsActive ? "true" : undefined}
-        data-multi-column-group={workspace.groupMode ? (workspace.groupId ?? "true") : undefined}
-        data-multi-column-chat-hidden={mainChatEffectivelyHidden ? "true" : undefined}
-        data-multi-column-maximized={workspace.maximizedColumnId ?? undefined}
-        data-multi-column-workspace={
-          workspace.cardsActive ? (workspace.shelfActive ? "active" : "idle") : "sheet"
-        }
-        className={container.className}
-        style={container.style}
+    <div
+      ref={attachShellRef}
+      data-multi-column-canvas={workspace.cardsActive ? "true" : undefined}
+      data-multi-column-group={workspace.groupMode ? (workspace.groupId ?? "true") : undefined}
+      data-multi-column-chat-hidden={mainChatEffectivelyHidden ? "true" : undefined}
+      data-multi-column-maximized={workspace.maximizedColumnId ?? undefined}
+      data-multi-column-workspace={
+        workspace.cardsActive ? (workspace.shelfActive ? "active" : "idle") : "sheet"
+      }
+      className={container.className}
+      style={container.style}
+    >
+      {workspace.cardsActive && threadRef ? (
+        <MultiColumnWorkspaceShelfSlot
+          threadRef={threadRef}
+          mainThreadTitle={mainThreadTitle}
+          groupContext={workspace.groupContext ?? undefined}
+          surfaces={workspace.surfaces}
+          deck={workspace.deck}
+          previewSessions={previewSessions}
+          desktopByTabId={desktopByTabId}
+          terminalLabelsById={terminalLabelsById}
+          onClearMaximize={workspace.clearMaximize}
+          onCloseSurface={onCloseSurface}
+          onCloseSelectedSurfaces={onCloseSelectedSurfaces}
+          className="col-span-full row-start-1 -mr-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:-ml-1 [[data-sidebar-drag-state=collapsed]_&]:-ml-1"
+        />
+      ) : null}
+
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        modifiers={DRAG_MODIFIERS}
+        onDragEnd={handleUnifiedDragEnd}
       >
-        {workspace.cardsActive && threadRef ? (
-          <MultiColumnWorkspaceShelfSlot
-            threadRef={threadRef}
-            mainThreadTitle={mainThreadTitle}
-            groupContext={workspace.groupContext ?? undefined}
-            surfaces={workspace.surfaces}
-            deck={workspace.deck}
-            previewSessions={previewSessions}
-            desktopByTabId={desktopByTabId}
-            terminalLabelsById={terminalLabelsById}
-            onClearMaximize={workspace.clearMaximize}
-            onCloseSurface={onCloseSurface}
-            onCloseSelectedSurfaces={onCloseSelectedSurfaces}
-            className="col-span-full row-start-1 -mr-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:-ml-1 [[data-sidebar-drag-state=collapsed]_&]:-ml-1"
-          />
-        ) : null}
+        <SortableContext items={sortableItems} strategy={horizontalListSortingStrategy}>
+          {stageContent}
+        </SortableContext>
+      </DndContext>
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          modifiers={DRAG_MODIFIERS}
-          onDragEnd={handleUnifiedDragEnd}
-        >
-          <SortableContext items={sortableItems} strategy={horizontalListSortingStrategy}>
-            {stageContent}
-          </SortableContext>
-        </DndContext>
+      {workspace.shelfActive &&
+      (threadKey !== null || workspace.groupId !== null) &&
+      !isMaximized &&
+      renderedColumnIds.length > 1
+        ? renderedColumnIds
+            .slice(0, -1)
+            .map((leftId, gapIndex) => (
+              <MultiColumnResizeHandle
+                key={`resize-${leftId}-${renderedColumnIds[gapIndex + 1]}`}
+                gapIndex={gapIndex}
+                columnIds={renderedColumnIds}
+                fractions={fractions}
+                onCommitWeights={commitColumnWeights}
+                onResetWeights={resetColumnWeights}
+              />
+            ))
+        : null}
 
-        {workspace.shelfActive &&
-        (threadKey !== null || workspace.groupId !== null) &&
-        !isMaximized &&
-        renderedColumnIds.length > 1
-          ? renderedColumnIds
-              .slice(0, -1)
-              .map((leftId, gapIndex) => (
-                <MultiColumnResizeHandle
-                  key={`resize-${leftId}-${renderedColumnIds[gapIndex + 1]}`}
-                  gapIndex={gapIndex}
-                  columnIds={renderedColumnIds}
-                  fractions={fractions}
-                  onCommitWeights={commitColumnWeights}
-                  onResetWeights={resetColumnWeights}
-                />
-              ))
-          : null}
+      {workspace.cardsActive ? (
+        <span
+          ref={ghostHostRef}
+          aria-hidden="true"
+          data-multi-column-ghost-layer=""
+          className="pointer-events-none absolute inset-0 -z-1 overflow-hidden"
+        />
+      ) : null}
 
-        {workspace.cardsActive ? (
-          <span
-            ref={ghostHostRef}
-            aria-hidden="true"
-            data-multi-column-ghost-layer=""
-            className="pointer-events-none absolute inset-0 -z-1 overflow-hidden"
-          />
-        ) : null}
-
-        {workspace.compactSheet && rightPanelOpen ? (
-          <div
-            data-multi-column-sheet-backdrop=""
-            aria-hidden
-            onClick={onCloseSheet}
-            className="fixed inset-0 z-[45] bg-background/60 backdrop-blur-xs"
-          />
-        ) : null}
-      </div>
-    </MultiColumnChatColumnContext>
+      {workspace.compactSheet && rightPanelOpen ? (
+        <div
+          data-multi-column-sheet-backdrop=""
+          aria-hidden
+          onClick={onCloseSheet}
+          className="fixed inset-0 z-[45] bg-background/60 backdrop-blur-xs"
+        />
+      ) : null}
+    </div>
   );
 }

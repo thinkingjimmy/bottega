@@ -11,6 +11,7 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId, ThreadGroup } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { mSource, msg } from "gt-react-native";
@@ -128,7 +129,7 @@ export function resolveMobileGroupRowCapabilities(input: {
   };
 }
 
-/** Prefers live thread shells when the group is still present there; otherwise falls back to row members. */
+/** Prefers live visible thread shells when the group is still present there; otherwise falls back to row members. */
 export function resolveLiveMobileGroupTargets(input: {
   readonly liveThreads?: ReadonlyArray<EnvironmentThreadShell> | null | undefined;
   readonly fallbackMembers: ReadonlyArray<EnvironmentThreadShell>;
@@ -136,11 +137,10 @@ export function resolveLiveMobileGroupTargets(input: {
   readonly action: MobileGroupActionKind;
   readonly now: string;
 }): EnvironmentThreadShell[] {
+  const visibleLive = input.liveThreads ? filterVisibleThreadListThreads(input.liveThreads) : null;
   const pool =
-    input.liveThreads?.some(
-      (thread) => thread.archivedAt === null && thread.group?.id === input.groupId,
-    ) === true
-      ? input.liveThreads
+    visibleLive?.some((thread) => thread.group?.id === input.groupId) === true
+      ? visibleLive
       : input.fallbackMembers;
   return resolveMobileGroupActionTargets(pool, input.groupId, input.action, { now: input.now });
 }

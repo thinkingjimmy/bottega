@@ -190,7 +190,8 @@ export interface RightPanelTabsProps {
   previewRuntimeTabId?: ((tabId: string) => string) | undefined;
   terminalLabelsById: ReadonlyMap<string, string>;
   onActivate: (surface: RightPanelSurface) => void;
-  onKeepFile?: (relativePath: string) => void;
+  // bottega: Forward optional checkout owner when keeping a preview file scoped to a group checkout.
+  onKeepFile?: (relativePath: string, targetThreadRef?: ScopedThreadRef) => void;
   onRenameDevice?: (surfaceId: string, title: string) => void;
   onCloseSurface: (surface: RightPanelSurface) => void;
   onCloseSelectedSurfaces: (surfaces: readonly RightPanelSurface[]) => void;
@@ -1114,7 +1115,8 @@ function SortableTabList(props: {
 }
 
 interface RightPanelTabHandlers {
-  onKeepFile: (relativePath: string) => void;
+  // bottega: Forward optional checkout owner when keeping a preview file scoped to a group checkout.
+  onKeepFile: (relativePath: string, targetThreadRef?: ScopedThreadRef) => void;
   onActivate: (surface: RightPanelSurface, extendSelection: boolean) => void;
   onClose: (surface: RightPanelSurface) => void;
   onAuxClick: (event: ReactMouseEvent, surface: RightPanelSurface) => void;
@@ -1279,7 +1281,12 @@ function RightPanelTab(
               type="button"
               onDoubleClick={(event) => {
                 if (!event.shiftKey && isPreviewFileSurface(surface)) {
-                  onKeepFile(surface.relativePath);
+                  // bottega: Pass targetThreadRef only when present so single-thread callers keep exact 1-arg behavior.
+                  if (surface.targetThreadRef) {
+                    onKeepFile(surface.relativePath, surface.targetThreadRef);
+                  } else {
+                    onKeepFile(surface.relativePath);
+                  }
                 }
                 if (!event.shiftKey && surface.kind === "device" && props.canRename) {
                   onStartRename(surface.id);
@@ -1666,7 +1673,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         break;
       case "keep-open":
         if (isPreviewFileSurface(surface)) {
-          props.onKeepFile?.(surface.relativePath);
+          // bottega: Pass targetThreadRef only when present so single-thread callers keep exact 1-arg behavior.
+          if (surface.targetThreadRef) {
+            props.onKeepFile?.(surface.relativePath, surface.targetThreadRef);
+          } else {
+            props.onKeepFile?.(surface.relativePath);
+          }
         }
         break;
       case "rename":
@@ -1730,9 +1742,16 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     },
   );
   const onCloseTab = useStableCallback(props.onCloseSurface);
-  const onKeepFileTab = useStableCallback((relativePath: string) => {
-    props.onKeepFile?.(relativePath);
-  });
+  // bottega: Forward optional checkout owner when keeping a preview file scoped to a group checkout.
+  const onKeepFileTab = useStableCallback(
+    (relativePath: string, targetThreadRef?: ScopedThreadRef) => {
+      if (targetThreadRef) {
+        props.onKeepFile?.(relativePath, targetThreadRef);
+      } else {
+        props.onKeepFile?.(relativePath);
+      }
+    },
+  );
   const onTabAuxClick = useStableCallback(handleTabAuxClick);
   const onTabContextMenu = useStableCallback(
     (event: ReactMouseEvent, surface: RightPanelSurface) => {

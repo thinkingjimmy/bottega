@@ -15,6 +15,7 @@ import {
   threadGroupPullRequestCount,
   threadGroups,
 } from "@t3tools/client-runtime/state/thread-groups";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import {
   isThreadWorking,
   sortInboxThreadsByReturn,
@@ -683,8 +684,8 @@ export function resolveMobileGroupActionTargets(
   action: MobileGroupActionKind,
   options: { readonly now: string; readonly queuedThreadKeys?: ReadonlySet<string> | undefined },
 ): EnvironmentThreadShell[] {
-  const members = allThreads.filter(
-    (thread) => thread.archivedAt === null && thread.group?.id === groupId,
+  const members = filterVisibleThreadListThreads(allThreads).filter(
+    (thread) => thread.group?.id === groupId,
   );
   if (members.length === 0) return [];
   const { activeMembers, snoozedMembers, settledMembers } = partitionGroupMembers(members, options);
@@ -1098,19 +1099,36 @@ export function projectMobileGroupedThreadList(input: {
   const selectedThreadKey = input.selectedThreadKey ?? null;
   const workingShelfEnabled = input.workingShelfEnabled === true;
 
-  let nextSnoozeWakeAt: string | null = null;
+  const visibleAllThreads = filterVisibleThreadListThreads(input.allThreads);
+  const groupIcons = threadGroupIcons(visibleAllThreads);
+  // Scope filters decide WHICH groups appear; section, counts, permissions, and actions always
+  // derive from the complete visible membership of each matching group.
+  const matchingGroupIds = new Set<string>();
   for (const thread of listedThreads) {
-    if (!effectiveSnoozed(thread, { now }) || thread.snoozedUntil == null) continue;
+    if (thread.group) matchingGroupIds.add(thread.group.id);
+  }
+  const groupedById = threadGroups(
+    visibleAllThreads.filter(
+      (thread) => thread.group != null && matchingGroupIds.has(thread.group.id),
+    ),
+  );
+
+  let nextSnoozeWakeAt: string | null = null;
+  const trackSnoozeWake = (thread: EnvironmentThreadShell) => {
+    if (!effectiveSnoozed(thread, { now }) || thread.snoozedUntil == null) return;
     if (
       nextSnoozeWakeAt === null ||
       parseTimestampMs(thread.snoozedUntil) < parseTimestampMs(nextSnoozeWakeAt)
     ) {
       nextSnoozeWakeAt = thread.snoozedUntil;
     }
+  };
+  for (const thread of listedThreads) {
+    if (!thread.group) trackSnoozeWake(thread);
   }
-
-  const groupIcons = threadGroupIcons(input.allThreads);
-  const groupedById = threadGroups(listedThreads);
+  for (const members of groupedById.values()) {
+    for (const member of members) trackSnoozeWake(member);
+  }
 
   const ungroupedPinned: EnvironmentThreadShell[] = [];
   const ungroupedActive: EnvironmentThreadShell[] = [];

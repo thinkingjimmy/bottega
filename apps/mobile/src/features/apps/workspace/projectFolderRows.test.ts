@@ -514,7 +514,6 @@ describe("buildProjectFolderRows", () => {
       snoozedShelfExpanded: true,
       settledShelfExpanded: true,
       toggledGroupKeys: new Set(["snoozed:grp-1", "settled:grp-1"]),
-      singleRowGroups: false,
     });
     const items = buildThreadListListItems({
       items: layout.items,
@@ -535,18 +534,11 @@ describe("buildProjectFolderRows", () => {
       selectedPendingKey: null,
     });
 
+    // Single-row non-splitting group stays pinned as one row above folders and does not split into Snoozed/Settled.
     expect(rows.map((row) => row.key)).toEqual([
       "group:pinned:grp-1",
-      `thread:${ENV_A}:t-active-sibling`,
-      `thread:${ENV_A}:t-pinned`,
       "project-folder:repo:app",
       `thread:${ENV_A}:t-active`,
-      "snoozed-shelf",
-      "group:snoozed:grp-1",
-      `thread:${ENV_A}:t-snoozed`,
-      "settled-shelf",
-      "group:settled:grp-1",
-      `thread:${ENV_A}:t-settled`,
     ]);
   });
 

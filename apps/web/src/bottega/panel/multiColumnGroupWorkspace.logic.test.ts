@@ -131,7 +131,7 @@ describe("multiColumnGroupWorkspace.logic", () => {
       [groupThreadColumnKey(refA)]: 1.4,
       diff: 0.6,
     });
-    expect(result.layout.toolSurfaces).toEqual([diffSurface]);
+    expect(result.layout.toolSurfaces).toEqual([{ ...diffSurface, targetThreadRef: refA }]);
   });
 
   it("preserves stable group layout across member switches, returning from Sidebar, and background errors without reordering", () => {
@@ -211,7 +211,7 @@ describe("multiColumnGroupWorkspace.logic", () => {
       activeThreadRef: refB,
       members: erroredMembers,
       liveToolCardIds: ["diff"],
-      liveToolSurfaces: [{ id: "diff", kind: "diff" }],
+      liveToolSurfaces: [{ id: "diff", kind: "diff", targetThreadRef: refA }],
       sidebarExpanded: true,
       isLiveSameGroup: true,
       isLiveEntryFromUngrouped: false,
@@ -513,10 +513,69 @@ describe("multiColumnGroupWorkspace.logic", () => {
       { id: "thread:side-1", kind: "thread", threadId: refSide.threadId },
       { id: "thread:sub-1", kind: "thread", threadId: refSub.threadId },
       { id: "diff", kind: "diff" },
-      { id: "files", kind: "files", targetThreadRef: refB },
+      { id: `files:${scopedThreadKey(refB)}`, kind: "files", targetThreadRef: refB },
+      {
+        id: "terminal:term-host",
+        kind: "terminal",
+        resourceId: "term-host",
+        terminalIds: ["term-host"],
+        activeTerminalId: "term-host",
+      },
     ];
     expect(isPortableGroupToolSurface(surfaces[4]!)).toBe(true);
+    expect(isPortableGroupToolSurface(surfaces[5]!)).toBe(true);
     expect(isPortableGroupToolSurface(surfaces[0]!)).toBe(false);
+
+    // Persisting host-owned Files, Diff, and Terminal into group layout stamps refA as owner across route switch to project B.
+    const memberA = makeMember("t-a", { projectId: PROJECT_A });
+    const memberB = makeMember("t-b", { projectId: PROJECT_B });
+    const stamped = reconcileMultiColumnGroupLayout({
+      existingLayout: null,
+      activeThreadRef: refA,
+      members: [memberA, memberB],
+      liveToolCardIds: ["diff", "container:files", "container:terminal"],
+      liveToolSurfaces: [
+        { id: "diff", kind: "diff" },
+        { id: "files", kind: "files" },
+        {
+          id: "terminal:term-host",
+          kind: "terminal",
+          resourceId: "term-host",
+          terminalIds: ["term-host"],
+          activeTerminalId: "term-host",
+        },
+      ],
+      liveMinimizedToolSurfaceIds: ["files"],
+      sidebarExpanded: true,
+      isLiveSameGroup: false,
+      isLiveEntryFromUngrouped: false,
+      mirrorLiveTools: true,
+    });
+    expect(stamped.layout.toolSurfaces).toEqual([
+      { id: "diff", kind: "diff", targetThreadRef: refA },
+      { id: `files:${scopedThreadKey(refA)}`, kind: "files", targetThreadRef: refA },
+      {
+        id: "terminal:term-host",
+        kind: "terminal",
+        resourceId: "term-host",
+        terminalIds: ["term-host"],
+        activeTerminalId: "term-host",
+        targetThreadRef: refA,
+      },
+    ]);
+    expect(stamped.layout.minimizedToolSurfaceIds).toEqual([`files:${scopedThreadKey(refA)}`]);
+    // Switching active route to refB preserves refA as the owning checkout on all three cards.
+    const afterSwitchToB = reconcileMultiColumnGroupLayout({
+      existingLayout: stamped.layout,
+      activeThreadRef: refB,
+      members: [memberA, memberB],
+      liveToolCardIds: [],
+      sidebarExpanded: true,
+      isLiveSameGroup: false,
+      isLiveEntryFromUngrouped: false,
+      mirrorLiveTools: false,
+    });
+    expect(afterSwitchToB.layout.toolSurfaces).toEqual(stamped.layout.toolSurfaces);
 
     const removed = planGroupDissolutionSurfaceIds({
       surfaces,

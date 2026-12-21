@@ -457,7 +457,8 @@ describe("threadGroupCapsule.logic", () => {
       isAllSettled: false,
       isGroupPinned: true,
       isGroupSnoozed: false,
-      canPin: true,
+      canPin: false,
+      canUnpin: true,
       canSnoozeGroup: true,
       canWakeGroup: false,
       canSettleGroup: true,
@@ -465,6 +466,62 @@ describe("threadGroupCapsule.logic", () => {
       canSettleCurrent: true,
       canReopenCurrent: false,
     });
+
+    // Mixed active + snoozed + settled group pins ONLY active members, never reopening settled or waking snoozed.
+    const mixedActive = makeGroupShell({ id: "t-mix-a", title: "Mixed Active" });
+    const mixedSnoozed = makeGroupShell({
+      id: "t-mix-sn",
+      title: "Mixed Snoozed",
+      snoozedUntil: "2026-12-21T14:00:00.000Z",
+      snoozedAt: "2026-12-21T09:00:00.000Z",
+    });
+    const mixedSettled = makeGroupShell({
+      id: "t-mix-done",
+      title: "Mixed Settled",
+      settledOverride: "settled",
+    });
+    const mixedState = resolveMobileGroupHeaderState({
+      currentThread: mixedActive,
+      members: [mixedActive, mixedSnoozed, mixedSettled],
+      now: NOW,
+    })!;
+    expect(mixedState.canPin).toBe(true);
+    expect(mixedState.pinnableMembers.map((m) => m.id)).toEqual(["t-mix-a"]);
+
+    // Mixed-permission group disables whole-group actions when ANY intended target lacks capability.
+    const readonlyRemote = makeGroupShell({
+      id: "t-ro",
+      title: "Read-only remote",
+      environmentId: ENV_REMOTE,
+      projectId: PROJECT_B,
+    });
+    const mixedPermState = resolveMobileGroupHeaderState({
+      currentThread: mixedActive,
+      members: [mixedActive, readonlyRemote],
+      now: NOW,
+      canPinMember: (member) => member.environmentId === ENV_LOCAL,
+      canSnoozeMember: (member) => member.environmentId === ENV_LOCAL,
+      canSettleMember: (member) => member.environmentId === ENV_LOCAL,
+    })!;
+    expect(mixedPermState).toMatchObject({
+      canPin: false,
+      canSnoozeGroup: false,
+      canSettleGroup: false,
+      canSettleCurrent: true,
+    });
+
+    // Partially snoozable group (one active member awaiting approval) disables Snooze group.
+    const approvalMember = makeGroupShell({
+      id: "t-approval",
+      title: "Awaiting approval",
+      hasPendingApprovals: true,
+    });
+    const partialSnoozeState = resolveMobileGroupHeaderState({
+      currentThread: mixedActive,
+      members: [mixedActive, approvalMember],
+      now: NOW,
+    })!;
+    expect(partialSnoozeState.canSnoozeGroup).toBe(false);
 
     // All unsettled members snoozed -> group is Snoozed, offers Wake group and hides Pin/Snooze.
     const snoozedA = makeGroupShell({

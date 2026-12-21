@@ -16,6 +16,7 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { lazy, Suspense } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
@@ -110,10 +111,11 @@ type RightPanelSurfaceContentProps = {
   readonly onOpenInMainView?:
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
     | undefined;
-  // bottega: Multi-column card props forwarded to preview, side-chat, and app surfaces.
+  // bottega: Multi-column card props forwarded to preview, side-chat, app, and group linked-items surfaces.
   readonly cardEmbedded?: boolean;
   readonly layoutVersion?: string | number | undefined;
   readonly actionBusActive?: boolean;
+  readonly groupMembers?: ReadonlyArray<EnvironmentThreadShell> | undefined;
 };
 
 // bottega: App tabs own a document for the lifetime of their open tab.
@@ -311,7 +313,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
     case "pull-requests":
       return (
         <Suspense fallback={null}>
-          <ThreadPullRequestsPanel threadRef={threadRef} />
+          {/* bottega: Forward group members so Linked items aggregates PRs across the Multi-column group. */}
+          <ThreadPullRequestsPanel threadRef={threadRef} groupMembers={props.groupMembers} />
         </Suspense>
       );
     case "subagents":

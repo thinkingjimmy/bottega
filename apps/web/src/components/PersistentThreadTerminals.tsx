@@ -5,7 +5,7 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useMessages } from "gt-react";
@@ -27,6 +27,8 @@ import { useKnownTerminalSessions, useTerminalDrawerSessions } from "../state/te
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadTerminalActions } from "./terminal/useThreadTerminalActions";
 import { resolveTerminalWorktreePath } from "./ChatView.logic";
+// bottega: Separate panel ownership from terminal execution ownership for cross-checkout group terminals.
+import { useTargetedPanelTerminalActions } from "~/bottega/panel/multiColumnTargetSurface";
 
 const loadThreadTerminalDrawer = () => import("./ThreadTerminalDrawer");
 
@@ -334,6 +336,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
         .summary ?? null;
     terminalLabelsById.set(terminalId, resolveTerminalSessionLabel(terminalId, summary, messages));
     if (!project) continue;
+    // bottega: Resolve cwd and worktree from the execution thread's launch context when targeted.
     const terminalWorktreePath = resolveTerminalWorktreePath({
       launchContext: effectiveLaunchContext,
       summary,
@@ -355,6 +358,21 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
     });
   }
 
+  // bottega: Separate panel ownership (threadRef) from terminal execution ownership (effectiveThreadRef).
+  const panelTerminalCallbacks = useTargetedPanelTerminalActions({
+    panelThreadRef: threadRef,
+    surface,
+    cwd,
+    worktreePath,
+    fallback: {
+      onSplitTerminal,
+      onSplitTerminalVertical,
+      onNewTerminal,
+      onActiveTerminalChange,
+      onCloseTerminal,
+    },
+  });
+
   if (!project || !cwd) return null;
 
   return (
@@ -362,6 +380,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
       <ThreadTerminalDrawer
         mode="panel"
         visible={visible}
+        // bottega: Bind drawer execution and split/new/close actions to the terminal's execution thread.
         threadRef={effectiveThreadRef}
         threadId={effectiveThreadRef.threadId}
         cwd={cwd}
@@ -380,15 +399,16 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
           },
         ]}
         activeTerminalGroupId={surface.id}
-        onSplitTerminal={onSplitTerminal}
-        onSplitTerminalVertical={onSplitTerminalVertical}
-        onNewTerminal={onNewTerminal}
+        // bottega: Route panel terminal mutations through panel-vs-execution separated callbacks.
+        onSplitTerminal={panelTerminalCallbacks.onSplitTerminal}
+        onSplitTerminalVertical={panelTerminalCallbacks.onSplitTerminalVertical}
+        onNewTerminal={panelTerminalCallbacks.onNewTerminal}
         splitShortcutLabel={splitShortcutLabel}
         splitVerticalShortcutLabel={splitVerticalShortcutLabel}
         newShortcutLabel={newShortcutLabel}
         closeShortcutLabel={closeShortcutLabel}
-        onActiveTerminalChange={onActiveTerminalChange}
-        onCloseTerminal={onCloseTerminal}
+        onActiveTerminalChange={panelTerminalCallbacks.onActiveTerminalChange}
+        onCloseTerminal={panelTerminalCallbacks.onCloseTerminal}
         onHeightChange={() => undefined}
         onAddTerminalContext={onAddTerminalContext}
         terminalLabelsById={terminalLabelsById}
@@ -399,12 +419,52 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   );
 });
 
+// bottega: Reconcile panel terminals owned by another checkout thread in a Multi-column group.
+function TargetedPanelTerminalReconciler({
+  panelThreadRef,
+  executionThreadRef,
+}: {
+  panelThreadRef: ScopedThreadRef;
+  executionThreadRef: ScopedThreadRef;
+}) {
+  const metadata = useTerminalDrawerSessions(
+    executionThreadRef.environmentId,
+    executionThreadRef.threadId,
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the execution thread's server terminal list into the host right panel store
+  useEffect(() => {
+    if (!metadata) return;
+    useRightPanelStore.getState().reconcileTerminalSurfaces(
+      panelThreadRef,
+      metadata.sessions.map((session) => session.target.terminalId),
+      metadata.snapshotId,
+      executionThreadRef,
+    );
+  }, [executionThreadRef, metadata, panelThreadRef]);
+
+  return null;
+}
+
 /**
  * Panel terminals behind another tab have no viewport to see their session end,
  * so this drops the ones the server stops listing, as the drawer's reconcile does.
  */
 export function RightPanelTerminalReconciler({ threadRef }: { threadRef: ScopedThreadRef }) {
   const metadata = useTerminalDrawerSessions(threadRef.environmentId, threadRef.threadId);
+  // bottega: Track distinct foreign terminal execution owners hosted in this panel so their sessions reconcile too.
+  const panelSurfaces = useRightPanelStore(
+    (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
+  );
+  const hostKey = scopedThreadKey(threadRef);
+  const foreignTargets = new Map<string, ScopedThreadRef>();
+  for (const surface of panelSurfaces) {
+    if (surface.kind !== "terminal" || surface.targetThreadRef === undefined) continue;
+    const key = scopedThreadKey(surface.targetThreadRef);
+    if (key !== hostKey && !foreignTargets.has(key)) {
+      foreignTargets.set(key, surface.targetThreadRef);
+    }
+  }
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the server's terminal list into the right panel store, which drops panel terminals it no longer lists
   useEffect(() => {
@@ -416,5 +476,16 @@ export function RightPanelTerminalReconciler({ threadRef }: { threadRef: ScopedT
     );
   }, [metadata, threadRef]);
 
-  return null;
+  // bottega: Mount targeted reconcilers for foreign checkout terminals hosted in this panel.
+  return foreignTargets.size === 0 ? null : (
+    <>
+      {[...foreignTargets.entries()].map(([key, executionThreadRef]) => (
+        <TargetedPanelTerminalReconciler
+          key={key}
+          panelThreadRef={threadRef}
+          executionThreadRef={executionThreadRef}
+        />
+      ))}
+    </>
+  );
 }

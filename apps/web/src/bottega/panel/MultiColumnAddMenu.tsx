@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { visibleThreadPullRequests } from "@t3tools/client-runtime/thread-pull-requests";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { deriveThreadArtifacts } from "@t3tools/client-runtime/bottega/thread-panel-resources";
 import {
@@ -33,7 +35,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { AppPanelMenu, type AppPanelTarget } from "~/bottega/apps/appNavigation";
 import { openArtifactList } from "~/bottega/apps/appRpc";
 import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
-import { useOpenArtifact } from "~/bottega/artifacts/openArtifactPreview";
+import { useOpenArtifact, useOpenGroupArtifact } from "~/bottega/artifacts/openArtifactPreview";
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 import { rememberOpenArtifactSummary } from "~/bottega/space/spaceArtifactSummaryCache.logic";
 import { useBrowserDefaults } from "~/browser/browserDefaults";
@@ -69,6 +71,7 @@ import {
   type MultiColumnSingletonStatus,
 } from "./multiColumnDeck.logic";
 import {
+  aggregateGroupLinkedItems,
   collectGroupEnvironmentIds,
   deriveMultiColumnGroupArtifacts,
   deriveMultiColumnGroupPullRequests,
@@ -262,6 +265,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     AuthPreviewOperateScope,
   );
   const openArtifact = useOpenArtifact(props.threadRef);
+  const openGroupArtifact = useOpenGroupArtifact(props.threadRef);
 
   const groupEnvironmentIds = props.groupContext
     ? collectGroupEnvironmentIds(props.groupContext.members, props.threadRef.environmentId)
@@ -316,6 +320,13 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
   const groupPullRequests = props.groupContext
     ? deriveMultiColumnGroupPullRequests(props.groupContext.members)
     : null;
+  const groupLinkedItems = props.groupContext
+    ? aggregateGroupLinkedItems(props.threadRef, props.groupContext.members)
+    : null;
+  const hasGroupLinkedItems =
+    groupLinkedItems !== null &&
+    (visibleThreadPullRequests(groupLinkedItems.rawPullRequests).length > 0 ||
+      groupLinkedItems.issues.length > 0);
 
   const filesAction = resolveMultiColumnGroupCheckoutAction({
     tool: "files",
@@ -383,9 +394,23 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     return null;
   };
 
+  const canOpenArtifactInGroupCard = (artifact: MultiColumnGroupArtifactEntry) =>
+    artifact.itemId !== undefined ||
+    (artifact.environmentId === props.threadRef.environmentId && artifact.sourceThreadId !== null);
+
   const openAggregatedArtifact = (artifact: MultiColumnGroupArtifactEntry) => {
     if (artifact.itemId !== undefined) {
       void openArtifact(artifact.itemId);
+      return;
+    }
+    if (
+      artifact.environmentId === props.threadRef.environmentId &&
+      artifact.sourceThreadId !== null
+    ) {
+      void openGroupArtifact(
+        scopeThreadRef(artifact.environmentId, artifact.sourceThreadId),
+        artifact.artifactId,
+      );
       return;
     }
     if (artifact.summary) {
@@ -500,7 +525,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
                   existingCard !== null && props.deck.openCards.includes(existingCard);
                 const isMinimized =
                   existingCard !== null && props.deck.allMinimizedCards.includes(existingCard);
-                const opensAsCard = artifact.itemId !== undefined || existingCard !== null;
+                const opensAsCard = canOpenArtifactInGroupCard(artifact) || existingCard !== null;
                 const blockedByLimit =
                   opensAsCard && !isAlreadyOpen && !addState.artifact.canAddNew;
                 const showSourceSubtitle =
@@ -796,9 +821,18 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
           </MenuItem>
         ) : null}
 
-        {isVisiblePanelLauncherAction("pull-requests") && props.pullRequestsAvailable ? (
+        {isVisiblePanelLauncherAction("pull-requests") &&
+        (props.pullRequestsAvailable || hasGroupLinkedItems) ? (
           <MenuItem
-            onClick={() => openOrActivateSingleton(addState.pullRequests, props.onAddPullRequests)}
+            onClick={() =>
+              openOrActivateSingleton(addState.pullRequests, () => {
+                if (props.pullRequestsAvailable) {
+                  props.onAddPullRequests();
+                } else {
+                  useRightPanelStore.getState().open(props.threadRef, "pull-requests");
+                }
+              })
+            }
           >
             <PullRequestGlyph.link />
             <span>

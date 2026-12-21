@@ -98,7 +98,10 @@ export function focusActivePanelTerminal(threadRef: ScopedThreadRef): void {
     threadRef,
   );
   const surface = isOpen ? surfaces.find((candidate) => candidate.id === activeSurfaceId) : null;
-  if (surface?.kind === "terminal") focusTerminal(threadRef, surface.activeTerminalId);
+  // bottega: Focus the terminal's true execution owner when a group terminal card targets another checkout.
+  if (surface?.kind === "terminal") {
+    focusTerminal(surface.targetThreadRef ?? threadRef, surface.activeTerminalId);
+  }
 }
 
 /**

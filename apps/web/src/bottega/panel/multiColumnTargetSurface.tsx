@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Active host thread ref, optional cross-checkout targetThreadRef on diff/files/terminal surfaces, and project/thread entity stores.
- * [OUTPUT]: Cross-checkout action callbacks (onAddFilesForThread, onAddDiffForThread, onAddTerminalForThread) and targeted file-surface resolver for Multi-column thread groups.
- * [POS]: Isolates cross-worktree panel targeting from inherited ChatView.tsx and RightPanelSurfaceContent.tsx.
+ * [INPUT]: Active host thread ref, optional cross-checkout targetThreadRef on diff/files/terminal surfaces, peer thread refs, and project/thread entity stores.
+ * [OUTPUT]: Cross-checkout action callbacks (onAddFilesForThread, onAddDiffForThread, onAddTerminalForThread), group-peer parent-panel bindings, checkout-separated panel terminal actions, and targeted file-surface resolver for Multi-column thread groups.
+ * [POS]: Isolates cross-worktree panel targeting and peer checkout binding from inherited ChatView.tsx, SideThreadPane.tsx, PersistentThreadTerminals.tsx, and RightPanelSurfaceContent.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -14,12 +14,14 @@ import {
   type ProjectId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { nextTerminalId } from "@t3tools/shared/terminalLabels";
 
 import type { DraftId } from "~/composerDraftStore";
-import { useDiffPanelStore } from "~/diffPanelStore";
-import { focusTerminal } from "~/lib/terminalFocus";
+import { useDiffPanelStore, type ToolCallDiffTarget } from "~/diffPanelStore";
+import type { SideChatParentPanel } from "~/lib/sideChatPane";
+import { focusActivePanelTerminal, focusTerminal } from "~/lib/terminalFocus";
 import { randomUUID } from "~/lib/utils";
 import {
   selectThreadRightPanelState,
@@ -35,12 +37,49 @@ import {
   useQuietThreadShell,
   useThreadWorkspace,
 } from "~/state/entities";
-import { readEnvironmentScope } from "~/state/session";
+import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { terminalEnvironment } from "~/state/terminal";
 import { knownTerminalSessionsAtom } from "~/state/terminalSessions";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { closingTerminalIds } from "~/components/terminal/closingTerminals";
+import { useThreadTerminalActions } from "~/components/terminal/useThreadTerminalActions";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "~/terminalUiStateStore";
+import { MAX_TERMINALS_PER_GROUP } from "~/types";
+
+function allocateScopedPanelTerminalId(
+  panelThreadRef: ScopedThreadRef,
+  executionThreadRef: ScopedThreadRef,
+): string {
+  const knownSessions = appAtomRegistry.get(
+    knownTerminalSessionsAtom(executionThreadRef.environmentId, executionThreadRef.threadId),
+  );
+  const drawerIds = selectThreadTerminalUiState(
+    useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
+    executionThreadRef,
+  ).terminalIds;
+  const panelIds = selectThreadRightPanelState(
+    useRightPanelStore.getState().byThreadKey,
+    panelThreadRef,
+  ).surfaces.flatMap((surface) => (surface.kind === "terminal" ? surface.terminalIds : []));
+  const targetPanelIds =
+    scopedThreadKey(panelThreadRef) === scopedThreadKey(executionThreadRef)
+      ? []
+      : selectThreadRightPanelState(
+          useRightPanelStore.getState().byThreadKey,
+          executionThreadRef,
+        ).surfaces.flatMap((surface) => (surface.kind === "terminal" ? surface.terminalIds : []));
+  const existingIds = new Set<string>([
+    ...(knownSessions ?? []).map((session) => session.target.terminalId),
+    ...drawerIds,
+    ...panelIds,
+    ...targetPanelIds,
+    ...closingTerminalIds(executionThreadRef),
+  ]);
+  const canReuse =
+    knownSessions !== null &&
+    readEnvironmentScope(executionThreadRef.environmentId, AuthTerminalReadScope);
+  return nextTerminalId([...existingIds], canReuse ? undefined : randomUUID());
+}
 
 /**
  * Provides cross-checkout Files / Diff / Terminal open callbacks for a group's host workspace.
@@ -82,32 +121,7 @@ export function useMultiColumnGroupTargetActions(input: {
       project: { cwd: project.workspaceRoot },
       worktreePath,
     });
-    const knownSessions = appAtomRegistry.get(
-      knownTerminalSessionsAtom(targetRef.environmentId, targetRef.threadId),
-    );
-    const drawerIds = selectThreadTerminalUiState(
-      useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
-      targetRef,
-    ).terminalIds;
-    const hostPanelIds = selectThreadRightPanelState(
-      useRightPanelStore.getState().byThreadKey,
-      hostThreadRef,
-    ).surfaces.flatMap((surface) => (surface.kind === "terminal" ? surface.terminalIds : []));
-    const targetPanelIds = selectThreadRightPanelState(
-      useRightPanelStore.getState().byThreadKey,
-      targetRef,
-    ).surfaces.flatMap((surface) => (surface.kind === "terminal" ? surface.terminalIds : []));
-    const existingIds = new Set<string>([
-      ...(knownSessions ?? []).map((session) => session.target.terminalId),
-      ...drawerIds,
-      ...hostPanelIds,
-      ...targetPanelIds,
-      ...closingTerminalIds(targetRef),
-    ]);
-    const canReuse =
-      knownSessions !== null &&
-      readEnvironmentScope(targetRef.environmentId, AuthTerminalReadScope);
-    const terminalId = nextTerminalId([...existingIds], canReuse ? undefined : randomUUID());
+    const terminalId = allocateScopedPanelTerminalId(hostThreadRef, targetRef);
 
     useRightPanelStore.getState().openTerminal(hostThreadRef, terminalId, targetRef);
     void openTerminalCommand({
@@ -130,6 +144,184 @@ export function useMultiColumnGroupTargetActions(input: {
     onAddFilesForThread,
     onAddDiffForThread,
     onAddTerminalForThread,
+  };
+}
+
+/**
+ * Imperatively launches a right-panel terminal on `executionThreadRef` while placing it into
+ * `panelThreadRef`'s rightPanelStore (used by keyboard shortcuts on a focused foreign terminal card).
+ */
+export function useLaunchTargetedPanelTerminal() {
+  const openTerminalCommand = useAtomCommand(terminalEnvironment.open, "terminal open");
+  return (
+    panelThreadRef: ScopedThreadRef,
+    executionThreadRef: ScopedThreadRef,
+    place: (terminalId: string) => void,
+  ) => {
+    if (!readEnvironmentScope(executionThreadRef.environmentId, AuthTerminalOperateScope)) return;
+    const targetShell = readThreadShell(executionThreadRef);
+    if (!targetShell) return;
+    const project = readProject(
+      scopeProjectRef(executionThreadRef.environmentId, targetShell.projectId),
+    );
+    if (!project) return;
+    const worktreePath = targetShell.worktreePath ?? null;
+    const cwd = projectScriptCwd({
+      project: { cwd: project.workspaceRoot },
+      worktreePath,
+    });
+    const terminalId = allocateScopedPanelTerminalId(panelThreadRef, executionThreadRef);
+    place(terminalId);
+    void openTerminalCommand({
+      environmentId: executionThreadRef.environmentId,
+      input: {
+        threadId: executionThreadRef.threadId,
+        terminalId,
+        cwd,
+        ...(worktreePath !== null ? { worktreePath } : {}),
+        env: projectScriptRuntimeEnv({
+          project: { cwd: project.workspaceRoot },
+          worktreePath,
+        }),
+      },
+    });
+    focusTerminal(executionThreadRef, terminalId);
+  };
+}
+
+/**
+ * Binds an embedded group-peer ChatView's tool-diff and shell-command actions to the peer thread's
+ * own environment, project, and checkout (instead of inheriting the host thread's handlers).
+ * Disables unsupported operations when the peer has no workspace or lacks terminal write access.
+ */
+export function useGroupPeerParentPanel(input: {
+  readonly parentRef: ScopedThreadRef;
+  readonly threadRef: ScopedThreadRef;
+  readonly isGroupPeer: boolean;
+  readonly fallbackParentPanel: SideChatParentPanel;
+}): SideChatParentPanel {
+  const { parentRef, threadRef, isGroupPeer, fallbackParentPanel } = input;
+  const peerRef = isGroupPeer ? threadRef : null;
+  const peerWorkspace = useThreadWorkspace(peerRef);
+  const peerProjectRef =
+    peerRef !== null && peerWorkspace !== null
+      ? scopeProjectRef(peerRef.environmentId, peerWorkspace.projectId)
+      : null;
+  const peerProject = useProject(peerProjectRef);
+  const canOperatePeerTerminal = useEnvironmentScope(
+    peerRef?.environmentId ?? null,
+    AuthTerminalOperateScope,
+  );
+  const peerTerminalActions = useThreadTerminalActions(peerRef);
+
+  if (!isGroupPeer) return fallbackParentPanel;
+
+  const hasPeerWorkspace = peerProject !== null;
+  const canOpenPeerDiff = !isHidden("diff") && hasPeerWorkspace && !peerProject.isScratch;
+  const canRunPeerShell = canOperatePeerTerminal && hasPeerWorkspace;
+
+  const openToolDiff = canOpenPeerDiff
+    ? (target: ToolCallDiffTarget) => {
+        useDiffPanelStore.getState().selectToolCall(threadRef, target);
+        useRightPanelStore.getState().open(parentRef, "diff", threadRef);
+      }
+    : undefined;
+
+  const runShellCommand = canRunPeerShell
+    ? (command: string) => {
+        const terminalId = allocateScopedPanelTerminalId(parentRef, threadRef);
+        const launched = peerTerminalActions.launchTerminal({
+          terminalId,
+          place: (id) => useRightPanelStore.getState().openTerminal(parentRef, id, threadRef),
+        });
+        if (!launched) return;
+        focusTerminal(threadRef, launched.terminalId);
+        void launched.result.then((result) => {
+          if (result._tag === "Success") {
+            void peerTerminalActions.writeToTerminal(launched.terminalId, `${command}\r`);
+          }
+        });
+      }
+    : undefined;
+
+  return {
+    hostRef: parentRef,
+    checkoutBoundToThread: true,
+    ...(openToolDiff ? { openToolDiff } : {}),
+    ...(runShellCommand ? { runShellCommand } : {}),
+  };
+}
+
+/**
+ * Separates panel store ownership (`panelThreadRef`) from terminal execution ownership
+ * (`surface.targetThreadRef ?? panelThreadRef`) for a panel terminal card's split/new/activate/close lifecycle.
+ */
+export function useTargetedPanelTerminalActions(input: {
+  readonly panelThreadRef: ScopedThreadRef;
+  readonly surface: Extract<RightPanelSurface, { kind: "terminal" }>;
+  readonly cwd: string | null;
+  readonly worktreePath: string | null;
+  readonly fallback: {
+    readonly onSplitTerminal: () => void;
+    readonly onSplitTerminalVertical: () => void;
+    readonly onNewTerminal: () => void;
+    readonly onActiveTerminalChange: (terminalId: string) => void;
+    readonly onCloseTerminal: (terminalId: string, threadRef?: ScopedThreadRef) => void;
+  };
+}) {
+  const { panelThreadRef, surface, cwd, worktreePath, fallback } = input;
+  const isForeignTarget =
+    surface.targetThreadRef !== undefined &&
+    scopedThreadKey(surface.targetThreadRef) !== scopedThreadKey(panelThreadRef);
+  const executionThreadRef = surface.targetThreadRef ?? panelThreadRef;
+  const targetTerminalActions = useThreadTerminalActions(
+    isForeignTarget ? executionThreadRef : null,
+  );
+  const storeCloseTerminal = useTerminalUiStateStore((state) => state.closeTerminal);
+
+  if (!isForeignTarget) return fallback;
+
+  const launchSplit = (direction: "horizontal" | "vertical") => {
+    if (!cwd || surface.terminalIds.length >= MAX_TERMINALS_PER_GROUP) return;
+    const terminalId = allocateScopedPanelTerminalId(panelThreadRef, executionThreadRef);
+    const launched = targetTerminalActions.launchTerminal({
+      terminalId,
+      location: { cwd, worktreePath },
+      place: (id) =>
+        useRightPanelStore.getState().splitTerminal(panelThreadRef, surface.id, id, direction),
+    });
+    if (!launched) return;
+    focusTerminal(executionThreadRef, launched.terminalId);
+    void launched.result;
+  };
+
+  return {
+    onSplitTerminal: () => launchSplit("horizontal"),
+    onSplitTerminalVertical: () => launchSplit("vertical"),
+    onNewTerminal: () => {
+      if (!cwd) return;
+      const terminalId = allocateScopedPanelTerminalId(panelThreadRef, executionThreadRef);
+      const launched = targetTerminalActions.launchTerminal({
+        terminalId,
+        location: { cwd, worktreePath },
+        place: (id) =>
+          useRightPanelStore.getState().openTerminal(panelThreadRef, id, executionThreadRef),
+      });
+      if (!launched) return;
+      focusTerminal(executionThreadRef, launched.terminalId);
+      void launched.result;
+    },
+    onActiveTerminalChange: (terminalId: string) => {
+      useRightPanelStore.getState().activateTerminal(panelThreadRef, surface.id, terminalId);
+      focusTerminal(executionThreadRef, terminalId);
+    },
+    onCloseTerminal: (terminalId: string) => {
+      if (!readEnvironmentScope(executionThreadRef.environmentId, AuthTerminalOperateScope)) return;
+      targetTerminalActions.closeTerminalSession(terminalId, executionThreadRef);
+      storeCloseTerminal(executionThreadRef, terminalId);
+      useRightPanelStore.getState().closeTerminal(panelThreadRef, surface.id, terminalId);
+      focusActivePanelTerminal(panelThreadRef);
+    },
   };
 }
 
@@ -162,13 +354,16 @@ export function useTargetedFileSurfaceProps(input: {
   readonly workspaceMutationId: string | null;
   readonly files: DefaultFileSurfaceProps;
 } {
-  const rawTarget =
+  const surfaceTarget =
     input.surface !== null &&
     (input.surface.kind === "files" || input.surface.kind === "file") &&
-    input.surface.targetThreadRef !== undefined &&
-    scopedThreadKey(input.surface.targetThreadRef) !== scopedThreadKey(input.hostThreadRef)
+    input.surface.targetThreadRef !== undefined
       ? input.surface.targetThreadRef
       : null;
+  const isForeignTarget =
+    surfaceTarget !== null &&
+    scopedThreadKey(surfaceTarget) !== scopedThreadKey(input.hostThreadRef);
+  const rawTarget = isForeignTarget ? surfaceTarget : null;
 
   const targetWorkspace = useThreadWorkspace(rawTarget);
   const targetShell = useQuietThreadShell(rawTarget);
@@ -178,13 +373,30 @@ export function useTargetedFileSurfaceProps(input: {
       : null;
   const targetProject = useProject(targetProjectRef);
 
-  if (rawTarget === null) {
+  if (surfaceTarget === null) {
     return {
       environmentId: input.defaultEnvironmentId,
       targetThreadRef: input.hostThreadRef,
       composerDraftTarget: input.defaultComposerDraftTarget,
       workspaceMutationId: input.defaultWorkspaceMutationId,
       files: input.defaultFiles,
+    };
+  }
+
+  if (rawTarget === null) {
+    return {
+      environmentId: input.defaultEnvironmentId,
+      targetThreadRef: surfaceTarget,
+      composerDraftTarget: input.defaultComposerDraftTarget,
+      workspaceMutationId: input.defaultWorkspaceMutationId,
+      files: {
+        ...input.defaultFiles,
+        onOpenFile: (relativePath, tabMode) => {
+          useRightPanelStore
+            .getState()
+            .openFile(input.hostThreadRef, relativePath, undefined, tabMode, surfaceTarget);
+        },
+      },
     };
   }
 

@@ -20,6 +20,8 @@ import type {
   ProjectId,
   ScopedThreadRef,
   ThreadId,
+  ThreadIssueLink,
+  ThreadPullRequestLink,
   TurnItemId,
 } from "@t3tools/contracts";
 
@@ -386,4 +388,76 @@ export function resolveMultiColumnGroupCheckoutAction(input: {
     available: false,
     target: null,
   };
+}
+
+export interface AggregatedGroupLinkedItems {
+  readonly rawPullRequests: readonly ThreadPullRequestLink[];
+  readonly issues: readonly ThreadIssueLink[];
+  readonly ownerByPullRequestKey: ReadonlyMap<
+    string,
+    {
+      readonly threadRef: ScopedThreadRef;
+      readonly projectId: ProjectId;
+      readonly thread: EnvironmentThreadShell;
+    }
+  >;
+}
+
+/**
+ * Aggregates linked pull requests and issues across live group members sharing the host
+ * environment so the Linked items panel reflects the whole group while preserving each link's
+ * owning thread ref for watch/unlink/reference lookups.
+ */
+export function aggregateGroupLinkedItems(
+  hostThreadRef: ScopedThreadRef,
+  groupMembers: readonly EnvironmentThreadShell[],
+): AggregatedGroupLinkedItems {
+  const rawPullRequests: ThreadPullRequestLink[] = [];
+  const seenPrKeys = new Set<string>();
+  const ownerByPullRequestKey = new Map<
+    string,
+    {
+      readonly threadRef: ScopedThreadRef;
+      readonly projectId: ProjectId;
+      readonly thread: EnvironmentThreadShell;
+    }
+  >();
+  const issues: ThreadIssueLink[] = [];
+  const seenIssueKeys = new Set<string>();
+
+  const hostKey = scopedThreadKey(hostThreadRef);
+  const orderedMembers = [...groupMembers]
+    .filter(
+      (member) => isLiveMember(member) && member.environmentId === hostThreadRef.environmentId,
+    )
+    .toSorted((left, right) => {
+      const leftIsHost =
+        scopedThreadKey(scopeThreadRef(left.environmentId, left.id)) === hostKey ? 0 : 1;
+      const rightIsHost =
+        scopedThreadKey(scopeThreadRef(right.environmentId, right.id)) === hostKey ? 0 : 1;
+      return leftIsHost - rightIsHost;
+    });
+
+  for (const member of orderedMembers) {
+    const memberRef = scopeThreadRef(member.environmentId, member.id);
+    for (const link of member.pullRequests ?? []) {
+      const key = `${link.host}/${link.repository}#${link.number}`;
+      if (seenPrKeys.has(key)) continue;
+      seenPrKeys.add(key);
+      rawPullRequests.push(link);
+      ownerByPullRequestKey.set(key, {
+        threadRef: memberRef,
+        projectId: member.projectId,
+        thread: member,
+      });
+    }
+    for (const issue of member.issues ?? []) {
+      const key = `${issue.tracker}:${issue.host}:${issue.scope}:${issue.key}`;
+      if (seenIssueKeys.has(key)) continue;
+      seenIssueKeys.add(key);
+      issues.push(issue);
+    }
+  }
+
+  return { rawPullRequests, issues, ownerByPullRequestKey };
 }

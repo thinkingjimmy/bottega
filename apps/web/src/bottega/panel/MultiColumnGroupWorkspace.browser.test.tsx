@@ -168,6 +168,8 @@ function createGroupTestRegistry(threads: readonly EnvironmentThreadShell[]) {
       seed(environmentCatalog.catalogValueAtom, { isReady: true, entries: new Map() }),
       seed(serverEnvironment.threadGroupsEnabledAtom(ENV_ID), true),
       seed(environmentThreadShells.threadShellsAtom, threads),
+      seed(environmentThreadShells.visibleThreadShellsAtom, threads),
+      seed(environmentThreadShells.delegatedUnderParentAtom, new Set<string>()),
       ...threads.flatMap((thread) => {
         const ref = scopeThreadRef(thread.environmentId, thread.id);
         return [
@@ -273,16 +275,29 @@ function GroupWorkspaceHarness({
         onReorderSurfaces={(orderedIds) =>
           useRightPanelStore.getState().reorderSurfaces(threadRef, orderedIds)
         }
-        renderCardSurface={({ surface }) => (
-          <div data-rendered-surface={surface.id} className="flex flex-col gap-2 p-3 text-sm">
-            <span>Surface: {surface.id}</span>
-            <input
-              data-testid={`card-input-${surface.id}`}
-              aria-label={`Draft for ${surface.id}`}
-              className="border px-2 py-1"
-            />
-          </div>
-        )}
+        renderCardSurface={({ surface }) => {
+          const inner = (
+            <div data-rendered-surface={surface.id} className="flex flex-col gap-2 p-3 text-sm">
+              <span>Surface: {surface.id}</span>
+              <input
+                data-testid={`card-input-${surface.id}`}
+                aria-label={`Draft for ${surface.id}`}
+                className="border px-2 py-1"
+              />
+            </div>
+          );
+          // Mirror real embedded ChatView rendering MultiColumnMainChatColumn inside peer thread cards.
+          return surface.kind === "thread" ? (
+            <MultiColumnMainChatColumn
+              data-embedded-chat-column={surface.id}
+              className="flex flex-1 flex-col"
+            >
+              {inner}
+            </MultiColumnMainChatColumn>
+          ) : (
+            inner
+          );
+        }}
       >
         <WorkspaceTitlebarControls
           showMaximizeControl={false}
@@ -537,6 +552,11 @@ describe("MultiColumnGroupWorkspace", () => {
           document.querySelector<HTMLButtonElement>('[data-multi-column-hide-card="thread:peer-b"]')
             ?.disabled,
         ).toBe(true);
+        // Embedded peer chat column must NOT inherit main chat's hidden visibility from MultiColumnChatColumnContext.
+        const embeddedPeer = document.querySelector<HTMLElement>(
+          '[data-embedded-chat-column="thread:peer-b"]',
+        )!;
+        expect(getComputedStyle(embeddedPeer).display).not.toBe("none");
       });
 
       // Reopen main chat -> DOM was kept alive and draft text survived untouched.
@@ -671,6 +691,11 @@ describe("MultiColumnGroupWorkspace", () => {
         expect(
           document.querySelector('[data-multi-column-maximized-hidden="chat"]'),
         ).not.toBeNull();
+        // Maximizing peer B hides main chat A without hiding peer B's own embedded chat column.
+        const embeddedPeer = document.querySelector<HTMLElement>(
+          '[data-embedded-chat-column="thread:max-b"]',
+        )!;
+        expect(getComputedStyle(embeddedPeer).display).not.toBe("none");
       });
 
       useRightPanelStore.getState().open(scopeThreadRef(ENV_ID, tA.id), "diff");

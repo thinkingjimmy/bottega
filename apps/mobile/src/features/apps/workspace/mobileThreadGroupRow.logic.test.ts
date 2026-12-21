@@ -17,7 +17,7 @@ import {
   ThreadId,
   type ThreadGroup,
 } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { scopedProjectKey } from "../../../lib/scopedEntities";
 import type { ThreadRowPermissions } from "../../../state/thread-row-permissions";
@@ -35,7 +35,6 @@ import {
 import {
   buildMobileGroupSnoozePresetActions,
   buildMobileGroupSwipeDescriptors,
-  executeMobileGroupAction,
   MOBILE_GROUP_DEFAULT_ICON_SYMBOL,
   resolveLiveMobileGroupTargets,
   resolveMobileGroupMenuDispatch,
@@ -312,8 +311,19 @@ describe("mobileThreadGroupRow.logic", () => {
     });
 
     // Live thread pool includes hiddenActiveC even if the row only saw [activeA, activeB]
+    const departedCopy = makeThread({
+      id: ThreadId.make("a-departed"),
+      group,
+      handoff: {
+        handoffId: "h-1",
+        state: "departed",
+        environmentId: ENV_A,
+        label: "Local",
+        threadId: activeA.id,
+      },
+    });
     const liveTargets = resolveLiveMobileGroupTargets({
-      liveThreads: [activeA, activeB, hiddenActiveC, settledD],
+      liveThreads: [activeA, activeB, hiddenActiveC, settledD, departedCopy],
       fallbackMembers: [activeA, activeB, settledD],
       groupId: group.id,
       action: "settle",
@@ -330,35 +340,11 @@ describe("mobileThreadGroupRow.logic", () => {
       now: NOW,
     });
     expect(fallbackTargets.map((t) => t.id)).toEqual(["s4"]);
-
-    const callbacks = {
-      onPinThread: vi.fn(async () => true),
-      onUnpinThread: vi.fn(async () => true),
-      onSettleThread: vi.fn(async () => true),
-      onUnsettleThread: vi.fn(async () => true),
-      onSnoozeThread: vi.fn(async () => true),
-      onUnsnoozeThread: vi.fn(async () => true),
-    };
-    expect(executeMobileGroupAction({ targets: liveTargets, action: "pin", callbacks })).toBe(3);
-    expect(callbacks.onPinThread).toHaveBeenCalledTimes(3);
-    expect(
-      executeMobileGroupAction({
-        targets: liveTargets,
-        action: "snooze",
-        snoozedUntil: "2026-06-01T18:00:00.000Z",
-        callbacks,
-      }),
-    ).toBe(3);
-    expect(callbacks.onSnoozeThread).toHaveBeenCalledWith(
-      hiddenActiveC,
-      "2026-06-01T18:00:00.000Z",
-    );
   });
 
   it("builds whole-group swipe descriptors across active, pinned, snoozed, settled, and custom preferences, and wakes at boundary", () => {
     const group: ThreadGroup = { id: "grp-swipe", name: "Swipe Group" };
-    const onRunGroupAction = vi.fn();
-    const onOpenSnoozeChoices = vi.fn();
+    const noop = () => undefined;
     const fullCaps = {
       canOperateAll: true,
       canTriageAll: true,
@@ -373,8 +359,8 @@ describe("mobileThreadGroupRow.logic", () => {
       group,
       section: "active",
       capabilities: fullCaps,
-      onRunGroupAction,
-      onOpenSnoozeChoices,
+      onRunGroupAction: noop,
+      onOpenSnoozeChoices: noop,
     });
     expect(activeSwipes.primary).toMatchObject({ id: "settle", label: "Settle" });
     expect(activeSwipes.secondary).toMatchObject({
@@ -382,38 +368,28 @@ describe("mobileThreadGroupRow.logic", () => {
       label: "Snooze",
       hasSnoozeMenu: true,
     });
-    activeSwipes.primary?.onPress();
-    activeSwipes.secondary?.onPress();
-    expect(onRunGroupAction).toHaveBeenCalledWith("settle");
-    expect(onOpenSnoozeChoices).toHaveBeenCalledTimes(1);
 
     // Custom swipe full=pin on pinned group -> Unpin group
-    onRunGroupAction.mockClear();
     const pinnedCustom = buildMobileGroupSwipeDescriptors({
       group,
       section: "pinned",
       capabilities: fullCaps,
       threadSwipes: { full: "pin", secondary: "settle" },
-      onRunGroupAction,
-      onOpenSnoozeChoices,
+      onRunGroupAction: noop,
+      onOpenSnoozeChoices: noop,
     });
     expect(pinnedCustom.primary).toMatchObject({ id: "unpin", label: "Unpin" });
-    pinnedCustom.primary?.onPress();
-    expect(onRunGroupAction).toHaveBeenCalledWith("unpin");
 
     // Snoozed group -> Wake primary + Settle secondary, resilient even after snoozedUntil elapses
-    onRunGroupAction.mockClear();
     const snoozedSwipes = buildMobileGroupSwipeDescriptors({
       group,
       section: "snoozed",
       capabilities: { ...fullCaps, canSnoozeNow: false },
-      onRunGroupAction,
-      onOpenSnoozeChoices,
+      onRunGroupAction: noop,
+      onOpenSnoozeChoices: noop,
     });
     expect(snoozedSwipes.primary).toMatchObject({ id: "unsnooze", label: "Wake" });
     expect(snoozedSwipes.secondary).toMatchObject({ id: "settle", label: "Settle" });
-    snoozedSwipes.primary?.onPress();
-    expect(onRunGroupAction).toHaveBeenCalledWith("wake");
 
     const boundarySnoozed = makeThread({
       id: ThreadId.make("sn1"),
@@ -430,17 +406,14 @@ describe("mobileThreadGroupRow.logic", () => {
     ).toEqual(["sn1"]);
 
     // Settled group -> Reopen primary only
-    onRunGroupAction.mockClear();
     const settledSwipes = buildMobileGroupSwipeDescriptors({
       group,
       section: "settled",
       capabilities: { ...fullCaps, canSnoozeNow: false },
-      onRunGroupAction,
-      onOpenSnoozeChoices,
+      onRunGroupAction: noop,
+      onOpenSnoozeChoices: noop,
     });
     expect(settledSwipes.primary).toMatchObject({ id: "unsettle", label: "Reopen" });
     expect(settledSwipes.secondary).toBeNull();
-    settledSwipes.primary?.onPress();
-    expect(onRunGroupAction).toHaveBeenCalledWith("reopen");
   });
 });

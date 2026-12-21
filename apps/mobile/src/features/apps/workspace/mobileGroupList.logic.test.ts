@@ -746,4 +746,48 @@ describe("whole-group targets, destinations, swipe buttons, and menu actions", (
     });
     expect(triageMenu.map((item) => item.id)).toEqual([MOBILE_GROUP_MENU_IDS.reopen]);
   });
+
+  it("keeps complete visible membership when a project filter matches only one member of a cross-project group", () => {
+    const group: ThreadGroup = { id: "grp-cross-filter", name: "Cross Filter" };
+    const activeProjA = makeThread({
+      id: ThreadId.make("t-proj-a"),
+      environmentId: ENV_A,
+      projectId: PROJ_A,
+      group,
+      title: "Active API",
+    });
+    const settledProjB = makeThread({
+      id: ThreadId.make("t-proj-b"),
+      environmentId: ENV_A,
+      projectId: PROJ_B,
+      group,
+      title: "Settled Web",
+      settledOverride: "settled",
+    });
+    const unrelatedProjA = makeThread({
+      id: ThreadId.make("t-other"),
+      environmentId: ENV_A,
+      projectId: PROJ_A,
+      group: { id: "grp-other", name: "Other" },
+      title: "Unmatched group",
+    });
+
+    const layout = buildThreadListItems({
+      threads: [activeProjA, settledProjB, unrelatedProjA],
+      environmentId: null,
+      projectRefs: [{ environmentId: ENV_A, projectId: PROJ_B }],
+      searchQuery: "",
+      now: NOW,
+      settledShelfExpanded: true,
+    });
+
+    expect(layout.settledCount).toBe(0);
+    expect(layout.groupHeadings).toHaveLength(1);
+    expect(layout.groupHeadings?.[0]?.heading.group.id).toBe(group.id);
+    expect(layout.groupHeadings?.[0]?.heading.section).toBe("active");
+    expect(layout.groupHeadings?.[0]?.heading.mobileGroup?.members.map((m) => m.id)).toEqual([
+      "t-proj-a",
+      "t-proj-b",
+    ]);
+  });
 });

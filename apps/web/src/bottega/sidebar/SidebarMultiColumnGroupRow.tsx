@@ -765,9 +765,7 @@ export function SidebarMultiColumnGroupItem(props: {
       ? (bindings.pinnedThreadsByGroup.get(mcGroup.group.id) ?? actionTargets.unpin)
       : actionTargets.pin;
   const settleTargets = mcGroup.section === "settled" ? mcGroup.members : actionTargets.settle;
-  const allGroupMembers = bindings.threads.filter(
-    (t) => t.group?.id === mcGroup.group.id && t.archivedAt === null,
-  );
+  const allGroupMembers = mcGroup.members;
   return (
     <SidebarMultiColumnGroupRow
       group={mcGroup}

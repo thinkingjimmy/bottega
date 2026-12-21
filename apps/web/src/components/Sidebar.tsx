@@ -55,7 +55,6 @@ import {
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   deriveThreadListShelves,
-  filterVisibleThreadListThreads,
   partitionThreadList,
   resolveOlderSettledScopes,
   searchThreadList,
@@ -96,12 +95,11 @@ import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/th
 // bottega: The narrow disclosure arrow aligns its visible edge with other sidebar row icons.
 import { SidebarDisclosureIcon } from "~/bottega/sidebar/SidebarRowIcons";
 // bottega: Single-row non-splitting sidebar groups when desktop Multi-column layout is active.
-import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
-import { projectMultiColumnSidebar } from "~/bottega/sidebar/multiColumnSidebarGroups.logic";
 import {
-  SidebarMultiColumnGroupItem,
   SidebarMultiColumnProjectFolders,
-} from "~/bottega/sidebar/SidebarMultiColumnGroupRow";
+  SidebarMultiColumnSectionGroups,
+  useSidebarMultiColumnGroups,
+} from "~/bottega/sidebar/useSidebarMultiColumnGroups";
 import {
   memo,
   useEffect,
@@ -427,8 +425,6 @@ function SidebarSortableContext({
 const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
 // bottega: Define EMPTY_THREADS locally for thread-group pinning in Sidebar.
 const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
-// bottega: Stable empty visit map so non-multi-column sidebars skip local visit subscriptions.
-const EMPTY_LAST_VISITED_BY_ID: Readonly<Record<string, string>> = {};
 
 // bottega: Reveal actions use the same icon-to-label gap as the navigation rows.
 const REVEAL_ROW_CLASS_NAME =
@@ -1095,18 +1091,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const sidebarThreadGroupTint = useClientSettings((settings) => settings.sidebarThreadGroupTint);
   // bottega: Keep thread group background tint hidden for a calm sidebar while icon and color stay open.
   const groupTintEnabled = !isHidden("thread-group-background-tint") && sidebarThreadGroupTint;
-  // bottega: Read Multi-column workspace layout and cross-project group placement settings.
-  const desktopWorkspaceLayout = useClientSettings((settings) => settings.desktopWorkspaceLayout);
-  const topTabBarEnabled = useClientSettings((settings) => settings.topTabBarEnabled);
-  const crossProjectGroupPlacement = useClientSettings(
-    (settings) => settings.multiColumnCrossProjectGroupPlacement,
-  );
-  const compactSheet = useRightPanelSheetLayout();
-  const localLastVisitedAtById = useUiStateStore((store) =>
-    desktopWorkspaceLayout === "multi-column"
-      ? store.threadLastVisitedAtById
-      : EMPTY_LAST_VISITED_BY_ID,
-  );
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
@@ -1429,6 +1413,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
 
+  // bottega: Share project-folder inputs with Multi-column sidebar group projection.
   const boringFolderGroups = boringSidebarEnabled
     ? scopedProjectGroups.length === 0
       ? // An archived project keeps a folder for its active threads, below the rest.
@@ -1459,6 +1444,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleSnoozedShelf,
     workingShelfExpanded,
     toggleWorkingShelf,
+    // bottega: Expose folder state and base lookup map for Multi-column single-row group projection.
     projectExpandedById,
     showAllFolderKeys,
     projectFolders,
@@ -1490,74 +1476,40 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: keepEmptyFolder,
   });
 
-  // bottega: Project single-row non-splitting groups when desktop Multi-column and Thread groups are both active.
-  const multiColumnGroups = projectMultiColumnSidebar({
-    desktopWorkspaceLayout,
-    topTabBarEnabled,
+  // bottega: Isolate Multi-column single-row sidebar group projection and shelf selection in a Bottega hook.
+  const multiColumnSidebar = useSidebarMultiColumnGroups({
     isMobile,
-    compactSheet,
-    threadGroupsHidden: isHidden("thread-groups"),
-    isThreadGroupsEnabled: (environmentId) =>
-      serverConfigs.get(environmentId)?.settings?.threadGroupsEnabled === true,
-    allVisibleThreads:
-      desktopWorkspaceLayout === "multi-column" && scopedProjectKeys !== null
-        ? filterVisibleThreadListThreads(listedThreads, { delegatedUnderParent })
-        : visibleThreads,
-    scopedVisibleThreads: visibleThreads,
+    serverConfigs,
+    listedThreads,
+    delegatedUnderParent,
+    scopedProjectKeys,
+    visibleThreads,
     pinnedThreads,
     activeThreads,
     workingThreads,
     visibleWorkingThreads,
     snoozedThreads,
+    visibleSnoozedThreads,
     settledThreads,
-    now: snoozeNow,
-    localLastVisitedAtById,
+    renderedSettledThreads,
+    settledCount,
+    hiddenSettledCount,
+    baseThreadByKey,
+    snoozeNow,
     routeRowThreadKey,
-    parkedRouteThreadKey: routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey,
+    departingThreadKey,
     snoozedShelfExpanded,
     settledShelfExpanded,
-    settledLimit: settledVisibleCount,
+    settledVisibleCount,
     isListedSettled: olderSettledShelf.isListed,
     unloadedSettledCount: olderSettledShelf.unloadedCount(visibleThreads),
-    folderGroups: boringFolderGroups,
-    keepEmptyFolders: keepEmptyFolder,
-    isFolderCollapsed: (group) =>
-      !resolveProjectExpanded(projectExpandedById, sidebarFolderExpansionKeys(group)),
-    isFolderShowAll: (group) => showAllFolderKeys.has(group.projectKey),
-    crossProjectGroupPlacement,
+    boringFolderGroups,
+    keepEmptyFolder,
+    projectExpandedById,
+    showAllFolderKeys,
+    projectFolders,
   });
-  const threadByKey = !multiColumnGroups.active
-    ? baseThreadByKey
-    : new Map([
-        ...baseThreadByKey,
-        ...[...multiColumnGroups.groupById.values()].map(
-          (group) => [group.anchorThreadKey, group.anchorThread] as const,
-        ),
-      ]);
-  const effectivePinnedThreads = multiColumnGroups.active
-    ? multiColumnGroups.ungroupedPinnedThreads
-    : pinnedThreads;
-  const effectiveActiveThreads = multiColumnGroups.active
-    ? multiColumnGroups.ungroupedActiveThreads
-    : activeThreads;
-  const effectiveWorkingThreads = multiColumnGroups.active
-    ? multiColumnGroups.ungroupedWorkingThreads
-    : workingThreads;
-  const effectiveSnoozedCount = multiColumnGroups.active
-    ? multiColumnGroups.snoozedCount
-    : snoozedThreads.length;
-  const effectiveVisibleSnoozedThreads = multiColumnGroups.active
-    ? multiColumnGroups.visibleUngroupedSnoozedThreads
-    : visibleSnoozedThreads;
-  const effectiveSettledCount = multiColumnGroups.active
-    ? multiColumnGroups.settledCount
-    : settledCount;
-  const effectiveHiddenSettledCount = multiColumnGroups.active
-    ? multiColumnGroups.hiddenSettledCount
-    : hiddenSettledCount;
-  const effectiveRenderedSettledThreads = multiColumnGroups.active
-    ? multiColumnGroups.visibleUngroupedSettledThreads
-    : renderedSettledThreads;
+  const threadByKey = multiColumnSidebar.threadByKey;
 
   const setThreadGroups = useSetThreadGroups();
   const {
@@ -1568,7 +1520,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     orderedThreadKeys: outlineOrderedThreadKeys,
   } = useSidebarOutlines({
     // bottega: Disable upstream tree group outlines when single-row Multi-column groups are active.
-    sections: multiColumnGroups.active
+    sections: multiColumnSidebar.active
       ? []
       : [
           ["pinned", pinnedThreads],
@@ -1582,8 +1534,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledThreads,
     loadedThreads: threads,
   });
-  const orderedThreadKeys = multiColumnGroups.active
-    ? multiColumnGroups.orderedRowThreadKeys
+  // bottega: Use single-row group order for keyboard navigation when Multi-column groups are active.
+  const orderedThreadKeys = multiColumnSidebar.active
+    ? multiColumnSidebar.orderedRowThreadKeys
     : outlineOrderedThreadKeys;
   // Unpin group also covers pinned members the outline hides (other projects, snoozed, settled),
   // since any of them would bring the group back to Pinned.
@@ -2425,10 +2378,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
   };
   // bottega: Count Multi-column project folders and top-section cross-project groups in empty-state gating.
-  const hasProjectFolders = multiColumnGroups.active
-    ? (multiColumnGroups.projectFolders?.length ?? 0) > 0 ||
-      multiColumnGroups.topSectionGroups.length > 0
-    : projectFolders !== null && projectFolders.length > 0;
+  const hasProjectFolders = multiColumnSidebar.hasProjectFolders;
   // Subscribe to draft content only when an otherwise empty sidebar could toggle its empty state.
   const canShowEmptyState =
     !isSearchingThreads &&
@@ -2493,23 +2443,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     ) {
       return [];
     }
+    // bottega: Use Multi-column effective ungrouped thread shelves when single-row groups are active.
     const items: SidebarListItem[] = [{ kind: "marker", marker: "pinned-header" }];
-    const pinnedRows = rowsOf(effectivePinnedThreads, "pinned");
+    const pinnedRows = rowsOf(multiColumnSidebar.pinnedThreads, "pinned");
     items.push(...pinnedRows);
     items.push({ kind: "marker", marker: "pinned-divider" });
-    const activeRows = rowsOf(effectiveActiveThreads, "active");
+    const activeRows = rowsOf(multiColumnSidebar.activeThreads, "active");
     items.push({ kind: "marker", marker: "active-placeholder" });
     items.push(...activeRows);
-    if (effectiveWorkingThreads.length > 0) {
+    if (multiColumnSidebar.workingThreads.length > 0) {
       items.push({ kind: "marker", marker: "working-header" });
       items.push(...rowsOf(visibleWorkingThreads, "working"));
     }
-    if (effectiveSnoozedCount > 0) {
+    if (multiColumnSidebar.snoozedCount > 0) {
       items.push({ kind: "marker", marker: "snoozed-header" });
-      items.push(...rowsOf(effectiveVisibleSnoozedThreads, "snoozed"));
+      items.push(...rowsOf(multiColumnSidebar.visibleSnoozedThreads, "snoozed"));
     }
     items.push({ kind: "marker", marker: "settled-header" });
-    const settledRows = rowsOf(effectiveRenderedSettledThreads, "settled");
+    const settledRows = rowsOf(multiColumnSidebar.renderedSettledThreads, "settled");
     items.push({ kind: "marker", marker: "settled-placeholder" });
     items.push(...settledRows);
     return items;
@@ -2551,23 +2502,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const listMotionLayoutKey = [
     sidebarListItemsKey,
     // bottega: Track single-row Multi-column group order and folder placement changes in list motion.
-    multiColumnGroups.active
-      ? [
-          multiColumnGroups.orderedRowThreadKeys.join(","),
-          multiColumnGroups.topSectionGroups.map((g) => g.id).join(","),
-          multiColumnGroups.projectFolders
-            ?.map(
-              (folder) =>
-                `${folder.group.projectKey}:${folder.canShowLess}:${folder.entries.map((entry) => (entry.kind === "group" ? entry.group.id : threadShellKey(entry.thread))).join(",")}`,
-            )
-            .join("\n") ?? "",
-        ].join("|")
-      : (projectFolders
-          ?.map(
-            (folder) =>
-              `${folder.group.projectKey}:${folder.canShowLess}:${folder.threads.map(threadShellKey).join(",")}`,
-          )
-          .join("\n") ?? ""),
+    multiColumnSidebar.folderMotionKey,
     routeDraftIdForRows ?? "",
   ].join("\0");
   const listMotionAnimate = dragState === null && (sidebarListItems.length > 0 || !showEmptyState);
@@ -4327,16 +4262,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                           continue;
                         }
+                        // bottega: Render top "Groups" section and Project folders containing single-row groups.
                         if (
-                          multiColumnGroups.active &&
-                          multiColumnGroups.projectFolders !== null &&
+                          multiColumnSidebar.active &&
+                          multiColumnSidebar.projection.projectFolders !== null &&
                           item.marker === "active-placeholder"
                         ) {
-                          // bottega: Render top "Groups" section and Project folders containing single-row groups.
                           items.push(
                             <SidebarMultiColumnProjectFolders
                               key="mc-project-folders"
-                              projection={multiColumnGroups}
+                              projection={multiColumnSidebar.projection}
                               bindings={multiColumnGroupBindings}
                               folderRowsMultiline={folderRowsMultiline}
                               revealRowClassName={REVEAL_ROW_CLASS_NAME}
@@ -4412,16 +4347,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               />,
                             );
                             // bottega: Render single-row pinned groups directly under Pinned in Multi-column mode.
-                            if (multiColumnGroups.active) {
-                              for (const pinnedGroup of multiColumnGroups.pinnedGroups) {
-                                items.push(
-                                  <SidebarMultiColumnGroupItem
-                                    key={pinnedGroup.id}
-                                    group={pinnedGroup}
-                                    bindings={multiColumnGroupBindings}
-                                  />,
-                                );
-                              }
+                            if (multiColumnSidebar.active) {
+                              items.push(
+                                <SidebarMultiColumnSectionGroups
+                                  key="mc-pinned-groups"
+                                  projection={multiColumnSidebar.projection}
+                                  section="pinned"
+                                  bindings={multiColumnGroupBindings}
+                                />,
+                              );
                             }
                             break;
                           case "pinned-divider":
@@ -4453,16 +4387,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               />,
                             );
                             // bottega: Render single-row active groups directly under Active in Multi-column mode.
-                            if (multiColumnGroups.active) {
-                              for (const activeGroup of multiColumnGroups.activeGroups) {
-                                items.push(
-                                  <SidebarMultiColumnGroupItem
-                                    key={activeGroup.id}
-                                    group={activeGroup}
-                                    bindings={multiColumnGroupBindings}
-                                  />,
-                                );
-                              }
+                            if (multiColumnSidebar.active) {
+                              items.push(
+                                <SidebarMultiColumnSectionGroups
+                                  key="mc-active-groups"
+                                  projection={multiColumnSidebar.projection}
+                                  section="active"
+                                  bindings={multiColumnGroupBindings}
+                                />,
+                              );
                             }
                             break;
                           case "working-header":
@@ -4472,7 +4405,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 marker="working-header"
                                 className="mt-auto"
                                 label={gt({ context: "sidebar section" })`Working`}
-                                count={effectiveWorkingThreads.length}
+                                // bottega: Reflect Multi-column ungrouped Working count.
+                                count={multiColumnSidebar.workingThreads.length}
                                 toggle={{
                                   expanded: workingShelfExpanded,
                                   onToggle: toggleWorkingShelf,
@@ -4485,9 +4419,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               <SidebarSectionHeader
                                 key="snoozed-shelf-header"
                                 marker="snoozed-header"
-                                className={cn(effectiveWorkingThreads.length === 0 && "mt-auto")}
+                                // bottega: Reflect Multi-column ungrouped Working count and Snoozed group count.
+                                className={cn(
+                                  multiColumnSidebar.workingThreads.length === 0 && "mt-auto",
+                                )}
                                 label={gt({ context: "sidebar section" })`Snoozed`}
-                                count={effectiveSnoozedCount}
+                                count={multiColumnSidebar.snoozedCount}
                                 toggle={{
                                   expanded: snoozedShelfExpanded,
                                   onToggle: toggleSnoozedShelf,
@@ -4495,17 +4432,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               />,
                             );
                             // bottega: Render single-row snoozed groups inside the Snoozed shelf in Multi-column mode.
-                            if (multiColumnGroups.active) {
-                              for (const snoozedGroup of multiColumnGroups.visibleSnoozedGroups) {
-                                items.push(
-                                  <SidebarMultiColumnGroupItem
-                                    key={snoozedGroup.id}
-                                    group={snoozedGroup}
-                                    bindings={multiColumnGroupBindings}
-                                    navigationParent="shelf:snoozed"
-                                  />,
-                                );
-                              }
+                            if (multiColumnSidebar.active) {
+                              items.push(
+                                <SidebarMultiColumnSectionGroups
+                                  key="mc-snoozed-groups"
+                                  projection={multiColumnSidebar.projection}
+                                  section="snoozed"
+                                  bindings={multiColumnGroupBindings}
+                                />,
+                              );
                             }
                             break;
                           case "settled-header":
@@ -4513,12 +4448,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               <SidebarSectionHeader
                                 key="settled-shelf-header"
                                 marker="settled-header"
+                                // bottega: Reflect Multi-column effective shelf counts.
                                 className={cn(
-                                  effectiveWorkingThreads.length + effectiveSnoozedCount === 0 &&
-                                    "mt-auto",
+                                  multiColumnSidebar.workingThreads.length +
+                                    multiColumnSidebar.snoozedCount ===
+                                    0 && "mt-auto",
                                 )}
                                 label={gt({ context: "sidebar section" })`Settled`}
-                                count={effectiveSettledCount}
+                                count={multiColumnSidebar.settledCount}
                                 dragging={from !== null}
                                 isDropTarget={dragTargetSection === "settled"}
                                 toggle={{
@@ -4534,17 +4471,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 key="settled-placeholder"
                                 marker="settled-placeholder"
                                 label={gt({ context: "sidebar section" })`Settled`}
+                                // bottega: Count single-row settled groups alongside standalone settled threads.
                                 showHint={
                                   from !== null &&
-                                  ((multiColumnGroups.active
-                                    ? multiColumnGroups.visibleSettledGroups.length +
-                                      multiColumnGroups.visibleUngroupedSettledThreads.length
-                                    : renderedSettledThreads.length) === 0 ||
+                                  (multiColumnSidebar.renderedSettledRowCount === 0 ||
                                     (from === "settled" &&
-                                      (multiColumnGroups.active
-                                        ? multiColumnGroups.visibleSettledGroups.length +
-                                          multiColumnGroups.visibleUngroupedSettledThreads.length
-                                        : renderedSettledThreads.length) === 1 &&
+                                      multiColumnSidebar.renderedSettledRowCount === 1 &&
                                       dragTargetSection !== null &&
                                       dragTargetSection !== "settled"))
                                 }
@@ -4552,24 +4484,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               />,
                             );
                             // bottega: Render single-row fully-settled groups inside the Settled shelf in Multi-column mode.
-                            if (multiColumnGroups.active) {
-                              for (const settledGroup of multiColumnGroups.visibleSettledGroups) {
-                                items.push(
-                                  <SidebarMultiColumnGroupItem
-                                    key={settledGroup.id}
-                                    group={settledGroup}
-                                    bindings={multiColumnGroupBindings}
-                                    navigationParent="shelf:settled"
-                                  />,
-                                );
-                              }
+                            if (multiColumnSidebar.active) {
+                              items.push(
+                                <SidebarMultiColumnSectionGroups
+                                  key="mc-settled-groups"
+                                  projection={multiColumnSidebar.projection}
+                                  section="settled"
+                                  bindings={multiColumnGroupBindings}
+                                />,
+                              );
                             }
                             break;
                         }
                       }
                       return items;
                     })()}
-                    {settledShelfExpanded && effectiveHiddenSettledCount > 0 ? (
+                    {/* bottega: Use Multi-column hidden settled count when single-row groups are active. */}
+                    {settledShelfExpanded && multiColumnSidebar.hiddenSettledCount > 0 ? (
                       <li className="list-none">
                         <button
                           type="button"
@@ -4590,7 +4521,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             ? gt`Loading`
                             : olderSettledShelf.failed
                               ? gt`Could not load older threads. Retry`
-                              : gt`${plural({ count: Math.min(effectiveHiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }, { one: part`Show ${{ count: Math.min(effectiveHiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`, other: part`Show ${{ count: Math.min(effectiveHiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more` })}`}
+                              : gt`${plural({ count: Math.min(multiColumnSidebar.hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }, { one: part`Show ${{ count: Math.min(multiColumnSidebar.hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`, other: part`Show ${{ count: Math.min(multiColumnSidebar.hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more` })}`}
                         </button>
                       </li>
                     ) : null}

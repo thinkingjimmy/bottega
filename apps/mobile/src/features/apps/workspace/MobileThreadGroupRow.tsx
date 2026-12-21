@@ -11,6 +11,7 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId, ThreadGroup } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -103,7 +104,12 @@ function urgencyStatusTextClassName(kind: MobileGroupUrgencyKind, fallback: stri
 
 function readLiveThreadShells(): ReadonlyArray<EnvironmentThreadShell> | null {
   try {
-    return appAtomRegistry.get(environmentThreadShells.threadShellsAtom);
+    return filterVisibleThreadListThreads(
+      appAtomRegistry.get(environmentThreadShells.visibleThreadShellsAtom),
+      {
+        delegatedUnderParent: appAtomRegistry.get(environmentThreadShells.delegatedUnderParentAtom),
+      },
+    );
   } catch {
     return null;
   }

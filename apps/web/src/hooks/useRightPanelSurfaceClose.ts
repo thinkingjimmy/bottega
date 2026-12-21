@@ -219,11 +219,14 @@ export function useRightPanelSurfaceClose(input: {
         : candidates;
     if (toClose.length === 0) return;
     closeAfterAgentBrowserConfirmation(toClose, () => {
-      const labels = readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
-        ? toClose.flatMap((surface) =>
-            surface.kind === "terminal" ? surface.terminalIds.map(labelFor) : [],
-          )
-        : [];
+      // bottega: Prompt for each terminal surface whose owning execution environment allows terminal operation.
+      const labels = toClose.flatMap((surface) => {
+        if (surface.kind !== "terminal") return [];
+        const terminalEnvId = (surface.targetThreadRef ?? threadRef).environmentId;
+        return readEnvironmentScope(terminalEnvId, AuthTerminalOperateScope)
+          ? surface.terminalIds.map(labelFor)
+          : [];
+      });
       const [first, ...rest] = labels;
       if (first === undefined) {
         closeWithDeviceConfirmation(toClose, (devicesToStop) =>
@@ -255,7 +258,11 @@ export function useRightPanelSurfaceClose(input: {
     }
     if (
       surface.kind !== "terminal" ||
-      !readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
+      // bottega: Check write scope on the terminal's execution owner when closing a group terminal card.
+      !readEnvironmentScope(
+        (surface.targetThreadRef ?? threadRef).environmentId,
+        AuthTerminalOperateScope,
+      )
     ) {
       finishClose([surface]);
       return;

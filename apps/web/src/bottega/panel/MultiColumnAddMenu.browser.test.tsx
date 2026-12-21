@@ -26,12 +26,15 @@ import {
   type ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { openArtifactList } from "~/bottega/apps/appRpc";
+import { deriveArtifactCardItemId } from "~/bottega/artifacts/openArtifactPreview";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
+import { previewEnvironment } from "~/state/preview";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { environmentSession } from "~/state/session";
 import { environmentThreadDetails } from "~/state/threads";
@@ -396,17 +399,63 @@ describe("MultiColumnAddMenu group mode", () => {
     await userEvent.click(page.getByRole("menuitem", { name: /Landing mock/ }));
     expect(onRestoreCard).toHaveBeenCalledWith(minimizedArtifactCard);
 
-    // Clicking sibling-thread Open Artifact navigates via router to its Space artifact route.
+    // Clicking sibling-thread Open Artifact opens it through the group card preview flow without navigating away.
+    const openedPreviews: Array<unknown> = [];
+    const openRunSpy = vi.spyOn(previewEnvironment.open, "run").mockImplementation(
+      (_registry, input) =>
+        Effect.promise(async () => {
+          openedPreviews.push(input);
+          return {
+            threadId: mainThreadRef.threadId,
+            tabId: "art-tab-sibling",
+            runtime: "server" as const,
+            artifactThreadId: memberB.id,
+            artifactItemId: await deriveArtifactCardItemId(memberB.id, "art_sheets123456"),
+            navStatus: {
+              _tag: "Success" as const,
+              url: "http://127.0.0.1:41234/a/art_sheets123456",
+              title: "Q4 Model",
+            },
+            canGoBack: false,
+            canGoForward: false,
+            updatedAt: "2026-12-20T04:00:00.000Z",
+          };
+        }) as never,
+    );
     await userEvent.click(addButton);
     await userEvent.hover(page.getByRole("menuitem", { name: /Artifacts/ }));
     await expect.element(page.getByRole("menuitem", { name: /Q4 Model/ })).toBeVisible();
     await userEvent.click(page.getByRole("menuitem", { name: /Q4 Model/ }));
-    expect(navigateSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: "/apps/space/artifact/$artifactId",
-        params: { artifactId: "art_sheets123456" },
-      }),
-    );
+    await vi.waitFor(() => {
+      expect(openedPreviews).toHaveLength(1);
+    });
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(openedPreviews[0]).toMatchObject({
+      environmentId: ENV_LOCAL,
+      input: {
+        threadId: mainThreadRef.threadId,
+        artifactThreadId: memberB.id,
+        artifactItemId: await deriveArtifactCardItemId(memberB.id, "art_sheets123456"),
+      },
+    });
+    expect(
+      selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        mainThreadRef,
+      ).surfaces.some((surface) => surface.id === "browser:art-tab-sibling"),
+    ).toBe(true);
+    openRunSpy.mockRestore();
+
+    // Linked items is available from aggregated group PRs even when the route thread alone has pullRequestsAvailable=false.
+    await userEvent.click(addButton);
+    await expect.element(page.getByRole("menuitem", { name: /Linked items/ })).toBeVisible();
+    await userEvent.click(page.getByRole("menuitem", { name: /Linked items/ }));
+    expect(
+      selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        mainThreadRef,
+      ).surfaces.some((surface) => surface.id === "pull-requests"),
+    ).toBe(true);
 
     // Pull requests submenu aggregates PRs across all group members and opens chosen PR in rightPanelStore.
     await userEvent.click(addButton);

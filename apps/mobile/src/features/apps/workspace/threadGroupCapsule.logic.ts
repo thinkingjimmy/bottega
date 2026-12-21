@@ -111,13 +111,16 @@ export interface MobileGroupHeaderState {
   readonly unsettledMembers: ReadonlyArray<EnvironmentThreadShell>;
   readonly settledMembers: ReadonlyArray<EnvironmentThreadShell>;
   readonly pinnedMembers: ReadonlyArray<EnvironmentThreadShell>;
+  readonly pinnableMembers: ReadonlyArray<EnvironmentThreadShell>;
   readonly snoozedMembers: ReadonlyArray<EnvironmentThreadShell>;
+  readonly wakeableMembers: ReadonlyArray<EnvironmentThreadShell>;
   readonly snoozableMembers: ReadonlyArray<EnvironmentThreadShell>;
   readonly isAllSettled: boolean;
   readonly isGroupPinned: boolean;
   readonly isGroupSnoozed: boolean;
   readonly isCurrentSettled: boolean;
   readonly canPin: boolean;
+  readonly canUnpin: boolean;
   readonly canSnoozeGroup: boolean;
   readonly canWakeGroup: boolean;
   readonly canSettleGroup: boolean;
@@ -467,9 +470,16 @@ export function resolveMobileGroupHeaderState(input: {
   readonly currentThread: EnvironmentThreadShell;
   readonly members: ReadonlyArray<EnvironmentThreadShell>;
   readonly now: string;
+  readonly canPinMember?: ((member: EnvironmentThreadShell) => boolean) | undefined;
+  readonly canSnoozeMember?: ((member: EnvironmentThreadShell) => boolean) | undefined;
+  readonly canSettleMember?: ((member: EnvironmentThreadShell) => boolean) | undefined;
 }): MobileGroupHeaderState | null {
   const rawGroup = input.currentThread.group;
   if (!rawGroup || input.currentThread.archivedAt !== null) return null;
+
+  const canPinMember = input.canPinMember ?? (() => true);
+  const canSnoozeMember = input.canSnoozeMember ?? (() => true);
+  const canSettleMember = input.canSettleMember ?? (() => true);
 
   const currentKey = scopedThreadKey(input.currentThread.environmentId, input.currentThread.id);
   const byKey = new Map<string, EnvironmentThreadShell>();
@@ -485,17 +495,24 @@ export function resolveMobileGroupHeaderState(input: {
 
   const unsettledMembers = allMembers.filter((member) => member.settledOverride !== "settled");
   const settledMembers = allMembers.filter((member) => member.settledOverride === "settled");
-  const pinnedMembers = unsettledMembers.filter((member) => member.pinnedAt != null);
+  const pinnedMembers = allMembers.filter((member) => member.pinnedAt != null);
   const snoozedMembers = unsettledMembers.filter((member) =>
     effectiveSnoozed(member, { now: input.now }),
   );
-  const snoozableMembers = unsettledMembers.filter(
-    (member) =>
-      !effectiveSnoozed(member, { now: input.now }) && canSnooze(member, { now: input.now }),
+  // Active (non-settled, non-snoozed) members are the sole targets for Pin and Snooze so mixed groups never reopen settled or wake snoozed threads.
+  const activeMembers = unsettledMembers.filter(
+    (member) => !effectiveSnoozed(member, { now: input.now }),
   );
+  const pinnableMembers = activeMembers;
+  const allActiveCanSnooze =
+    activeMembers.length > 0 &&
+    activeMembers.every(
+      (member) => canSnooze(member, { now: input.now }) && canSnoozeMember(member),
+    );
+  const snoozableMembers = allActiveCanSnooze ? activeMembers : [];
 
   const isAllSettled = unsettledMembers.length === 0 && settledMembers.length > 0;
-  const isGroupPinned = pinnedMembers.length > 0;
+  const isGroupPinned = !isAllSettled && pinnedMembers.length > 0;
   const isGroupSnoozed =
     unsettledMembers.length > 0 && snoozedMembers.length === unsettledMembers.length;
   const isCurrentSettled = input.currentThread.settledOverride === "settled";
@@ -507,19 +524,33 @@ export function resolveMobileGroupHeaderState(input: {
     unsettledMembers,
     settledMembers,
     pinnedMembers,
+    pinnableMembers,
     snoozedMembers,
+    wakeableMembers,
     snoozableMembers,
     isAllSettled,
     isGroupPinned,
     isGroupSnoozed,
     isCurrentSettled,
-    canPin: !isAllSettled && !isGroupSnoozed,
-    canSnoozeGroup: !isAllSettled && !isGroupSnoozed && snoozableMembers.length > 0,
-    canWakeGroup: isGroupSnoozed && wakeableMembers.length > 0,
-    canSettleGroup: !isAllSettled && unsettledMembers.length > 0,
-    canReopenGroup: isAllSettled && settledMembers.length > 0,
-    canSettleCurrent: !isCurrentSettled,
-    canReopenCurrent: isCurrentSettled,
+    canPin:
+      !isGroupPinned &&
+      !isAllSettled &&
+      !isGroupSnoozed &&
+      pinnableMembers.length > 0 &&
+      pinnableMembers.every(canPinMember),
+    canUnpin: isGroupPinned && pinnedMembers.length > 0 && pinnedMembers.every(canPinMember),
+    canSnoozeGroup: !isAllSettled && !isGroupSnoozed && allActiveCanSnooze,
+    canWakeGroup:
+      isGroupSnoozed &&
+      wakeableMembers.length > 0 &&
+      wakeableMembers.length === snoozedMembers.length &&
+      wakeableMembers.every(canSnoozeMember),
+    canSettleGroup:
+      !isAllSettled && unsettledMembers.length > 0 && unsettledMembers.every(canSettleMember),
+    canReopenGroup:
+      isAllSettled && settledMembers.length > 0 && settledMembers.every(canSettleMember),
+    canSettleCurrent: !isCurrentSettled && canSettleMember(input.currentThread),
+    canReopenCurrent: isCurrentSettled && canSettleMember(input.currentThread),
   };
 }
 

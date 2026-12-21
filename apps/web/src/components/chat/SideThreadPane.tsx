@@ -32,6 +32,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 // bottega: Portal Multi-column side-chat header actions beside the card title.
 import { SideChatCardTitleAction } from "~/bottega/panel/PreviewControlMenu";
+// bottega: Bind embedded group-peer ChatView tool-diff and shell-command actions to the peer thread's own checkout.
+import { useGroupPeerParentPanel } from "~/bottega/panel/multiColumnTargetSurface";
 import { useClosedViewStore } from "../../closedViewStore";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { ComposerHandleContext } from "../../composerHandleContext";
@@ -174,6 +176,7 @@ export default function SideThreadPane(props: {
       });
     };
   }, [parentRef, poppedOut, targetEnvironmentId, threadId]);
+  // bottega: Support cross-environment group peers via targetEnvironmentId and peer-bound checkout callbacks.
   const shell = useQuietThreadShell(threadRef);
   const bootstrapComplete = isThreadRouteSnapshotAuthoritative(
     useEnvironmentShellStatus(targetEnvironmentId),
@@ -210,6 +213,13 @@ export default function SideThreadPane(props: {
   // bottega: Peer threads in a Multi-column thread group own their card header and skip SubagentPaneHeader.
   const isGroupPeer =
     surface.groupPeer === true || (threadMeta !== null && sideThreadKindOf(threadMeta) === null);
+  // bottega: Bind group-peer diff and shell operations to the peer's own environment, project, and checkout.
+  const effectiveParentPanel = useGroupPeerParentPanel({
+    parentRef,
+    threadRef,
+    isGroupPeer,
+    fallbackParentPanel: props.parentPanel,
+  });
   // A tab opens for side chats and subagents only, so an unloaded one is still one of them.
   const kind = sideThreadKindOf(threadMeta) ?? "subagent";
   const isSideChat = !isGroupPeer && kind === "side-chat";
@@ -503,11 +513,12 @@ export default function SideThreadPane(props: {
       ) : (
         <BackgroundThreadContext value>
           <ComposerHandleContext value={null}>
+            {/* bottega: Mount peer ChatView against targetEnvironmentId with peer-bound checkout actions. */}
             <ChatView
               environmentId={targetEnvironmentId}
               threadId={threadId}
               routeKind="server"
-              embedded={props.parentPanel}
+              embedded={effectiveParentPanel}
             />
           </ComposerHandleContext>
         </BackgroundThreadContext>

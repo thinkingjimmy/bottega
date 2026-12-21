@@ -344,6 +344,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           auxiliaryPaneWidth: panes.auxiliaryPaneWidth,
         }),
       }}
+      // bottega: Show active thread group subtitle and title metadata when the header is in group mode.
       subtitle={android ? undefined : groupHeader.active ? groupHeader.subtitle : props.subtitle}
       subtitleAccent={props.subtitleAccent}
       titleContent={

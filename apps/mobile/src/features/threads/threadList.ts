@@ -1132,8 +1132,6 @@ export function buildThreadListItems(input: {
   readonly unloadedSettledCount?: number;
   /** Groups toggled away from how their section starts (see threadGroupCollapseKey). */
   readonly toggledGroupKeys?: ReadonlySet<string>;
-  // bottega: Defaults to true so mobile renders every thread group as one non-splitting workspace row.
-  readonly singleRowGroups?: boolean;
 }): ThreadListLayout {
   const now = input.now;
   const pending =
@@ -1206,11 +1204,7 @@ export function buildThreadListItems(input: {
     ),
   );
   // bottega: Project grouped threads into single non-splitting mobile rows whenever thread.group is present.
-  if (
-    searchResult === null &&
-    input.singleRowGroups !== false &&
-    listedThreads.some((thread) => thread.group != null)
-  ) {
+  if (searchResult === null && listedThreads.some((thread) => thread.group != null)) {
     return projectMobileGroupedThreadList({
       allThreads: input.threads,
       listedThreads,

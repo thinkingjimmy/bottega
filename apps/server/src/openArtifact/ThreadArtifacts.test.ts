@@ -65,6 +65,7 @@ function setup() {
   let cardOwner = owner;
   let cardPresent = true;
   let cardType: OpenArtifactTypeId | undefined;
+  let groupsByThreadId = new Map<ThreadId, { readonly id: string; readonly name: string }>();
   const services = Layer.mergeAll(
     Layer.mock(ThreadManagement.ThreadManagementService)({
       getThreadShell: (threadId) =>
@@ -78,6 +79,7 @@ function setup() {
           settledOverride: threadId === owner ? settledOverride : null,
           deletedAt,
           lineage: { sideChat: false, parentThreadId: null },
+          ...(groupsByThreadId.has(threadId) ? { group: groupsByThreadId.get(threadId) } : {}),
         } as OrchestrationV2ThreadShell),
       hasAcceptedMessageDispatch: ({ threadId, commandId }) =>
         Effect.succeed(
@@ -168,6 +170,13 @@ function setup() {
       activeRunId = active;
       latestRunId = latest;
     },
+    setGroup: (
+      threadId: ThreadId,
+      group: { readonly id: string; readonly name: string } | null,
+    ) => {
+      if (group === null) groupsByThreadId.delete(threadId);
+      else groupsByThreadId.set(threadId, group);
+    },
   };
 }
 
@@ -248,6 +257,18 @@ it.effect("rechecks a saved type and reopens a card from before type metadata", 
       return Effect.succeed("design");
     });
     expect(fixture.opened[0]?.url).toBe(`${origin}/a/${id}`);
+
+    // Unrelated thread cannot open owner's card, while a same-group peer thread can.
+    const peerInput = { threadId: caller, artifactThreadId: owner, artifactItemId: fixture.cardId };
+    const rejectedForeign = yield* host
+      .resolveCard(origin, peerInput, () => Effect.succeed("design"))
+      .pipe(Effect.flip);
+    expect(rejectedForeign).toBeInstanceOf(OpenArtifactUnavailableError);
+    fixture.setGroup(owner, { id: "grp-1", name: "Shared" });
+    fixture.setGroup(caller, { id: "grp-1", name: "Shared" });
+    expect(yield* host.resolveCard(origin, peerInput, () => Effect.succeed("design"))).toEqual({
+      url: `${origin}/a/${id}`,
+    });
   }).pipe(Effect.provide(fixture.services));
 });
 

@@ -26,6 +26,7 @@ import type {
   MultiColumnGroupContext,
 } from "./multiColumnGroupTypes";
 import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
+import { checkoutFilesSurfaceId, checkoutFileSurfaceId } from "./multiColumnStore.logic";
 
 export type {
   MultiColumnGroupCheckoutTarget,
@@ -176,9 +177,8 @@ export function isPortableGroupToolSurface(surface: RightPanelSurface): boolean 
     case "pull-requests":
     case "issue":
     case "device":
-      return true;
     case "terminal":
-      return surface.targetThreadRef !== undefined;
+      return true;
     case "preview":
     case "subagents":
     case "thread":
@@ -186,6 +186,66 @@ export function isPortableGroupToolSurface(surface: RightPanelSurface): boolean 
     case "workflow-run":
       return false;
   }
+}
+
+/**
+ * Stamps the explicit owning `targetThreadRef` onto every checkout-bound portable surface so
+ * switching the route thread inside a group never silently retargets or drops a host-owned card.
+ */
+function stampGroupCheckoutOwner(
+  surface: RightPanelSurface,
+  activeThreadRef: ScopedThreadRef,
+): RightPanelSurface {
+  switch (surface.kind) {
+    case "diff":
+      return surface.targetThreadRef ? surface : { ...surface, targetThreadRef: activeThreadRef };
+    case "files": {
+      const owner = surface.targetThreadRef ?? activeThreadRef;
+      return {
+        ...surface,
+        id: checkoutFilesSurfaceId(owner),
+        targetThreadRef: owner,
+      };
+    }
+    case "file": {
+      if (surface.attachment !== undefined) return surface;
+      const owner = surface.targetThreadRef ?? activeThreadRef;
+      return {
+        ...surface,
+        id: checkoutFileSurfaceId(surface.relativePath, owner),
+        targetThreadRef: owner,
+      };
+    }
+    case "terminal":
+      return surface.targetThreadRef ? surface : { ...surface, targetThreadRef: activeThreadRef };
+    default:
+      return surface;
+  }
+}
+
+function capturePortableToolSurfaces(
+  surfaces: readonly RightPanelSurface[],
+  minimizedIds: readonly string[],
+  activeThreadRef: ScopedThreadRef,
+): {
+  readonly toolSurfaces: readonly RightPanelSurface[];
+  readonly minimizedToolSurfaceIds: readonly string[];
+} {
+  const stamped: RightPanelSurface[] = [];
+  const idMap = new Map<string, string>();
+  const seen = new Set<string>();
+  for (const surface of surfaces) {
+    if (!isPortableGroupToolSurface(surface)) continue;
+    const next = stampGroupCheckoutOwner(surface, activeThreadRef);
+    idMap.set(surface.id, next.id);
+    if (seen.has(next.id)) continue;
+    seen.add(next.id);
+    stamped.push(next);
+  }
+  const minimizedToolSurfaceIds = [
+    ...new Set(minimizedIds.map((id) => idMap.get(id) ?? id).filter((id) => seen.has(id))),
+  ];
+  return { toolSurfaces: stamped, minimizedToolSurfaceIds };
 }
 
 function sanitizeOptionalTargetThreadRef(raw: unknown): ScopedThreadRef | undefined {
@@ -225,16 +285,19 @@ function sanitizePortableToolSurfaces(raw: unknown): readonly RightPanelSurface[
         }
         break;
       case "files":
-        if (id === "files") {
-          seen.add(id);
-          result.push({
-            id: "files",
-            kind: "files",
-            ...(typeof candidate.folderTrail === "string"
-              ? { folderTrail: candidate.folderTrail }
-              : {}),
-            ...targetField,
-          });
+        if (id === "files" || id.startsWith("files:")) {
+          const normalizedId = checkoutFilesSurfaceId(targetThreadRef);
+          if (!seen.has(normalizedId)) {
+            seen.add(normalizedId);
+            result.push({
+              id: normalizedId,
+              kind: "files",
+              ...(typeof candidate.folderTrail === "string"
+                ? { folderTrail: candidate.folderTrail }
+                : {}),
+              ...targetField,
+            });
+          }
         }
         break;
       case "file":
@@ -243,27 +306,30 @@ function sanitizePortableToolSurfaces(raw: unknown): readonly RightPanelSurface[
           typeof candidate.relativePath === "string" &&
           candidate.attachment === undefined
         ) {
-          seen.add(id);
-          result.push({
-            id: id as `file:${string}`,
-            kind: "file",
-            relativePath: candidate.relativePath,
-            revealLine:
-              typeof candidate.revealLine === "number" && Number.isFinite(candidate.revealLine)
-                ? Math.max(1, Math.trunc(candidate.revealLine))
-                : null,
-            revealRequestId:
-              typeof candidate.revealRequestId === "number" &&
-              Number.isSafeInteger(candidate.revealRequestId) &&
-              candidate.revealRequestId >= 0
-                ? candidate.revealRequestId
-                : 0,
-            ...(candidate.tabMode === "preview" ? { tabMode: "preview" as const } : {}),
-            ...(typeof candidate.folderTrail === "string"
-              ? { folderTrail: candidate.folderTrail }
-              : {}),
-            ...targetField,
-          });
+          const normalizedId = checkoutFileSurfaceId(candidate.relativePath, targetThreadRef);
+          if (!seen.has(normalizedId)) {
+            seen.add(normalizedId);
+            result.push({
+              id: normalizedId,
+              kind: "file",
+              relativePath: candidate.relativePath,
+              revealLine:
+                typeof candidate.revealLine === "number" && Number.isFinite(candidate.revealLine)
+                  ? Math.max(1, Math.trunc(candidate.revealLine))
+                  : null,
+              revealRequestId:
+                typeof candidate.revealRequestId === "number" &&
+                Number.isSafeInteger(candidate.revealRequestId) &&
+                candidate.revealRequestId >= 0
+                  ? candidate.revealRequestId
+                  : 0,
+              ...(candidate.tabMode === "preview" ? { tabMode: "preview" as const } : {}),
+              ...(typeof candidate.folderTrail === "string"
+                ? { folderTrail: candidate.folderTrail }
+                : {}),
+              ...targetField,
+            });
+          }
         }
         break;
       case "app":
@@ -656,15 +722,16 @@ export function createInitialMultiColumnGroupLayout(input: {
     }
   }
 
-  const portableToolSurfaces = (input.toolSurfaces ?? []).filter(isPortableGroupToolSurface);
-  const portableIds = new Set<string>(portableToolSurfaces.map((surface) => surface.id));
+  const capturedTools = capturePortableToolSurfaces(
+    input.toolSurfaces ?? [],
+    input.minimizedToolSurfaceIds ?? [],
+    input.activeThreadRef,
+  );
 
   return {
     visibleColumnKeys: [...new Set(visibleColumnKeys)],
-    toolSurfaces: portableToolSurfaces,
-    minimizedToolSurfaceIds: [
-      ...new Set((input.minimizedToolSurfaceIds ?? []).filter((id) => portableIds.has(id))),
-    ],
+    toolSurfaces: capturedTools.toolSurfaces,
+    minimizedToolSurfaceIds: capturedTools.minimizedToolSurfaceIds,
     weightsByColumnKey,
     knownMemberKeys: [...knownMemberKeys],
     activeMemberKeys: [...activeMemberKeys],
@@ -913,15 +980,19 @@ export function reconcileMultiColumnGroupLayout(
     ]),
   ];
 
-  const nextToolSurfaces =
+  const mirroredTools =
     mirrorLiveTools && input.liveToolSurfaces !== undefined
-      ? input.liveToolSurfaces.filter(isPortableGroupToolSurface)
-      : seeded.toolSurfaces;
+      ? capturePortableToolSurfaces(
+          input.liveToolSurfaces,
+          input.liveMinimizedToolSurfaceIds ?? [],
+          activeThreadRef,
+        )
+      : null;
+  const nextToolSurfaces = mirroredTools ? mirroredTools.toolSurfaces : seeded.toolSurfaces;
   const nextToolIds = new Set<string>(nextToolSurfaces.map((surface) => surface.id));
-  const nextMinimizedToolIds =
-    mirrorLiveTools && input.liveMinimizedToolSurfaceIds !== undefined
-      ? [...new Set(input.liveMinimizedToolSurfaceIds.filter((id) => nextToolIds.has(id)))]
-      : seeded.minimizedToolSurfaceIds;
+  const nextMinimizedToolIds = mirroredTools
+    ? mirroredTools.minimizedToolSurfaceIds
+    : seeded.minimizedToolSurfaceIds.filter((id) => nextToolIds.has(id));
 
   const nextLayout: MultiColumnGroupLayoutRecord = {
     visibleColumnKeys: [...new Set(nextVisible)],

@@ -9,7 +9,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { threadLimitRecoveryOwnsSnooze } from "@t3tools/client-runtime/state/thread-execution";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
@@ -133,16 +133,19 @@ const SUBTITLE_CLASS_BY_STATUS: Record<MobileWorkspaceCapsuleStatus, string> = {
 };
 
 /**
- * Quiet atom family listing every non-archived shell sharing `groupId` across connected
+ * Quiet atom family listing every visible non-archived shell sharing `groupId` across connected
  * environments while shielding consumers from per-token streaming updates.
  */
 export const quietGroupMemberShellsAtomFamily = Atom.family((groupId: string) => {
   let previous: ReadonlyArray<EnvironmentThreadShell> = EMPTY_GROUP_SHELLS;
   return Atom.make((get) => {
-    const shells = get(environmentThreadShells.threadShellsAtom);
+    const visibleShells = filterVisibleThreadListThreads(
+      get(environmentThreadShells.visibleThreadShellsAtom),
+      { delegatedUnderParent: get(environmentThreadShells.delegatedUnderParentAtom) },
+    );
     const next: EnvironmentThreadShell[] = [];
-    for (const shell of shells) {
-      if (shell.archivedAt !== null || shell.group?.id !== groupId) continue;
+    for (const shell of visibleShells) {
+      if (shell.group?.id !== groupId) continue;
       const quiet = get(
         environmentThreadShells.quietThreadShellAtom({
           environmentId: shell.environmentId,
@@ -1222,6 +1225,7 @@ export function useThreadGroupHeaderControl(input: {
   const goBack = useWorkspaceBackNavigation();
   const openInInspector = use(ThreadInspectorNavigationContext);
   const triage = useThreadListActions();
+  const serverConfigs = useServerConfigs();
 
   const environmentId = input.thread?.environmentId;
   const threadGroupsEnabled = useAtomValue(
@@ -1258,10 +1262,22 @@ export function useThreadGroupHeaderControl(input: {
   }
 
   const currentThread = input.thread;
+  const canPinMember = (member: EnvironmentThreadShell) =>
+    canTriageGroupMember(member) &&
+    serverConfigs.get(member.environmentId)?.environment.capabilities.threadPinning === true;
+  const canSnoozeMember = (member: EnvironmentThreadShell) =>
+    canTriageGroupMember(member) &&
+    serverConfigs.get(member.environmentId)?.environment.capabilities.threadSnooze === true;
+  const canSettleMember = (member: EnvironmentThreadShell) =>
+    canTriageGroupMember(member) &&
+    serverConfigs.get(member.environmentId)?.environment.capabilities.threadSettlement === true;
   const headerState = resolveMobileGroupHeaderState({
     currentThread,
     members: memberShells,
     now,
+    canPinMember,
+    canSnoozeMember,
+    canSettleMember,
   });
   const projection = deriveMobileGroupMembers({
     currentThread,
@@ -1287,8 +1303,6 @@ export function useThreadGroupHeaderControl(input: {
     environmentLabel: resolveEnvironmentLabel,
   });
   const canEdit = canEditGroupMembers(projection.allMembers.map((member) => member.shell));
-  const canTriageAny = projection.allMembers.some((member) => canTriageGroupMember(member.shell));
-  const canTriageCurrent = canTriageGroupMember(currentThread);
 
   const switchToGroupMember = (shell: EnvironmentThreadShell) => {
     Keyboard.dismiss();
@@ -1344,125 +1358,119 @@ export function useThreadGroupHeaderControl(input: {
     });
   }
 
-  if (canTriageAny && serverConfig) {
-    if (headerState.isGroupPinned) {
-      titleMenu.push({
-        id: "group:unpin",
-        title: gt`Unpin group`,
-        icon: "pin.slash",
-        onPress: () =>
-          void Promise.all(headerState.pinnedMembers.map((member) => triage.unpinThread(member))),
-      });
-    } else if (headerState.canPin) {
-      titleMenu.push({
-        id: "group:pin",
-        title: gt`Pin group`,
-        icon: "pin",
-        onPress: () =>
-          void Promise.all(headerState.unsettledMembers.map((member) => triage.pinThread(member))),
-      });
-    }
+  if (headerState.canUnpin) {
+    titleMenu.push({
+      id: "group:unpin",
+      title: gt`Unpin group`,
+      icon: "pin.slash",
+      onPress: () =>
+        void Promise.all(headerState.pinnedMembers.map((member) => triage.unpinThread(member))),
+    });
+  } else if (headerState.canPin) {
+    titleMenu.push({
+      id: "group:pin",
+      title: gt`Pin group`,
+      icon: "pin",
+      onPress: () =>
+        void Promise.all(headerState.pinnableMembers.map((member) => triage.pinThread(member))),
+    });
+  }
 
-    // Snooze stays strictly group-level: no single-thread Snooze item is offered here.
-    if (headerState.canWakeGroup) {
-      titleMenu.push({
-        id: "group:wake",
-        title: gt`Wake group`,
-        icon: "clock",
-        onPress: () =>
-          void Promise.all(
-            headerState.snoozedMembers
-              .filter((member) => !threadLimitRecoveryOwnsSnooze(member))
-              .map((member) => triage.unsnoozeThread(member)),
-          ),
-      });
-    } else if (headerState.canSnoozeGroup) {
-      const date = new Date(now);
-      const choices = threadTitleSnoozes(date, serverConfig.settings.snoozePresets, m);
-      titleMenu.push({
-        id: `group:snooze:${headerState.group.id}:${date.toDateString()}`,
-        title: gt`Snooze group until`,
-        icon: "clock",
-        items: [
-          ...choices.map(({ pick, ...item }) => ({
-            ...item,
-            onPress: () => {
-              const until = pick();
-              if (until) snoozeGroupUntil(until);
-              else {
-                Dialog.alert(
-                  gt`Could not snooze group`,
-                  gt`That snooze time has passed. Choose another time.`,
-                );
-              }
-            },
-          })),
-          {
-            id: "group:snooze:custom",
-            title: gt({ context: "custom snooze time" })`Custom…`,
-            onPress: () => setCustomSnoozeGroupId(headerState.group.id),
+  // Snooze stays strictly group-level: no single-thread Snooze item is offered here.
+  if (headerState.canWakeGroup) {
+    titleMenu.push({
+      id: "group:wake",
+      title: gt`Wake group`,
+      icon: "clock",
+      onPress: () =>
+        void Promise.all(
+          headerState.wakeableMembers.map((member) => triage.unsnoozeThread(member)),
+        ),
+    });
+  } else if (headerState.canSnoozeGroup && serverConfig) {
+    const date = new Date(now);
+    const choices = threadTitleSnoozes(date, serverConfig.settings.snoozePresets, m);
+    titleMenu.push({
+      id: `group:snooze:${headerState.group.id}:${date.toDateString()}`,
+      title: gt`Snooze group until`,
+      icon: "clock",
+      items: [
+        ...choices.map(({ pick, ...item }) => ({
+          ...item,
+          onPress: () => {
+            const until = pick();
+            if (until) snoozeGroupUntil(until);
+            else {
+              Dialog.alert(
+                gt`Could not snooze group`,
+                gt`That snooze time has passed. Choose another time.`,
+              );
+            }
           },
-        ],
-      });
-    }
-
-    if (canTriageCurrent && headerState.canSettleCurrent) {
-      titleMenu.push({
-        id: "group:settle-current",
-        title: gt`Settle this thread`,
-        icon: "checkmark",
-        onPress: () => {
-          void (async () => {
-            const outcome = resolveSettleCurrentGroupMemberOutcome({
-              currentThreadKey,
-              activeMembers: projection.activeMembers,
-            });
-            const settled = await triage.settleThread(currentThread);
-            if (!settled) return;
-            if (outcome.kind === "switch") {
-              switchToGroupMember(outcome.target.shell);
-            } else {
-              goBack();
-            }
-          })();
+        })),
+        {
+          id: "group:snooze:custom",
+          title: gt({ context: "custom snooze time" })`Custom…`,
+          onPress: () => setCustomSnoozeGroupId(headerState.group.id),
         },
-      });
-    } else if (canTriageCurrent && headerState.canReopenCurrent) {
-      titleMenu.push({
-        id: "group:reopen-current",
-        title: gt`Reopen this thread`,
-        icon: "arrow.uturn.backward",
-        onPress: () => void triage.unsettleThread(currentThread),
-      });
-    }
+      ],
+    });
+  }
 
-    if (headerState.canSettleGroup) {
-      titleMenu.push({
-        id: "group:settle-group",
-        title: gt`Settle group`,
-        icon: "checkmark.circle",
-        onPress: () => {
-          void (async () => {
-            const results = await Promise.all(
-              headerState.unsettledMembers.map((member) => triage.settleThread(member)),
-            );
-            if (results.every(Boolean)) {
-              goBack();
-            }
-          })();
-        },
-      });
-    } else if (headerState.canReopenGroup) {
-      titleMenu.push({
-        id: "group:reopen-group",
-        title: gt`Reopen group`,
-        icon: "arrow.uturn.backward",
-        onPress: () =>
-          void Promise.all(
-            headerState.settledMembers.map((member) => triage.unsettleThread(member)),
-          ),
-      });
-    }
+  if (headerState.canSettleCurrent) {
+    titleMenu.push({
+      id: "group:settle-current",
+      title: gt`Settle this thread`,
+      icon: "checkmark",
+      onPress: () => {
+        void (async () => {
+          const outcome = resolveSettleCurrentGroupMemberOutcome({
+            currentThreadKey,
+            activeMembers: projection.activeMembers,
+          });
+          const settled = await triage.settleThread(currentThread);
+          if (!settled) return;
+          if (outcome.kind === "switch") {
+            switchToGroupMember(outcome.target.shell);
+          } else {
+            goBack();
+          }
+        })();
+      },
+    });
+  } else if (headerState.canReopenCurrent) {
+    titleMenu.push({
+      id: "group:reopen-current",
+      title: gt`Reopen this thread`,
+      icon: "arrow.uturn.backward",
+      onPress: () => void triage.unsettleThread(currentThread),
+    });
+  }
+
+  if (headerState.canSettleGroup) {
+    titleMenu.push({
+      id: "group:settle-group",
+      title: gt`Settle group`,
+      icon: "checkmark.circle",
+      onPress: () => {
+        void (async () => {
+          const results = await Promise.all(
+            headerState.unsettledMembers.map((member) => triage.settleThread(member)),
+          );
+          if (results.every(Boolean)) {
+            goBack();
+          }
+        })();
+      },
+    });
+  } else if (headerState.canReopenGroup) {
+    titleMenu.push({
+      id: "group:reopen-group",
+      title: gt`Reopen group`,
+      icon: "arrow.uturn.backward",
+      onPress: () =>
+        void Promise.all(headerState.settledMembers.map((member) => triage.unsettleThread(member))),
+    });
   }
 
   if (canEdit) {

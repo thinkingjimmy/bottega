@@ -1,6 +1,6 @@
 /**
  * [INPUT]: ThreadRightPanelState snapshots, thread keys, surface IDs, checkout targets, and per-thread effective Multi-column quota host registrations.
- * [OUTPUT]: Pure minimize, restore, reorder, persistence sanitization, cross-checkout targeting, silent group workspace surface sync, sticky container fallback, and effective-layout Multi-column quota helpers for rightPanelStore.
+ * [OUTPUT]: Pure minimize, restore, reorder, persistence sanitization, checkout-scoped file/files IDs, cross-checkout targeting, silent group workspace surface sync, sticky container fallback, and effective-layout Multi-column quota helpers for rightPanelStore.
  * [POS]: Bottega leaf store helper module isolating Multi-column and group workspace state transitions from inherited rightPanelStore.ts without pulling settings or preview stores into the store graph.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -533,17 +533,37 @@ export function applyMultiColumnQuotaTrim(
 }
 
 /**
- * Returns `targetThreadRef` only when it explicitly points to a different thread than `hostRef`,
- * keeping standard single-thread surfaces free of redundant fields.
+ * Builds the right-panel surface ID for a workspace file, scoping by checkout `targetThreadRef`
+ * whenever present so identically named files from two group checkouts never collide.
  */
-export function resolveScopedTargetThreadRef(
+export function checkoutFileSurfaceId(
+  relativePath: string,
+  targetThreadRef?: ScopedThreadRef,
+): `file:${string}` {
+  return targetThreadRef === undefined
+    ? `file:${relativePath}`
+    : `file:${scopedThreadKey(targetThreadRef)}:${relativePath}`;
+}
+
+/**
+ * Builds the right-panel surface ID for a workspace folder explorer root, scoping by checkout
+ * `targetThreadRef` whenever present so root navigation stays within its own checkout.
+ */
+export function checkoutFilesSurfaceId(
+  targetThreadRef?: ScopedThreadRef,
+): "files" | `files:${string}` {
+  return targetThreadRef === undefined ? "files" : `files:${scopedThreadKey(targetThreadRef)}`;
+}
+
+/**
+ * Returns whether two optional checkout targets resolve to the same owning thread checkout.
+ */
+export function sameCheckoutTarget(
+  left: ScopedThreadRef | undefined,
+  right: ScopedThreadRef | undefined,
   hostRef: ScopedThreadRef,
-  targetThreadRef: ScopedThreadRef | undefined,
-): ScopedThreadRef | undefined {
-  if (!targetThreadRef) return undefined;
-  return scopedThreadKey(hostRef) === scopedThreadKey(targetThreadRef)
-    ? undefined
-    : targetThreadRef;
+): boolean {
+  return scopedThreadKey(left ?? hostRef) === scopedThreadKey(right ?? hostRef);
 }
 
 export function sanitizePersistedTargetThreadRef(raw: unknown): {
