@@ -79,7 +79,12 @@ export function relayRetryAfterMillis(error: unknown): number | undefined {
 function recoveryHint(error: RelayProtectedError): string {
   switch (error._tag) {
     case "RelayEnvironmentLinkLimitExceededError":
+    // bottega: a plan with all its computers in use is the same refusal with billing on.
+    case "RelayPlanFullError":
       return "Unlink an unused environment in Bottega Connect, then restart Bottega on this machine.";
+    // bottega: nothing on this machine changes an ended plan, so the advice is not to retry.
+    case "RelayPlanExpiredError":
+      return "The plan of this Bottega account has ended. Remote control cannot be turned on until it is renewed.";
     case "RelayAuthInvalidError":
       return "Run `bottega connect login` to check this machine's authorization. If the stored credential was revoked, sign out with `bottega connect logout`, then run `bottega connect` again. Restart Bottega after signing in.";
     case "RelayEnvironmentLinkProofInvalidError":
@@ -126,10 +131,13 @@ export const filterRelayResponse = Effect.fn("cloud.filter_relay_response")(func
     return yield* new RelayRequestError({
       rejection: "forbidden",
       description,
-      // bottega: The decoded limit error travels with the rejection.
+      // bottega: The decoded limit error travels with the rejection, also when the limit is
+      // the plan's.
       ...(Option.isSome(decoded) && decoded.value._tag === "RelayEnvironmentLinkLimitExceededError"
         ? { tunnelLimit: decoded.value.maxTunnels }
-        : {}),
+        : Option.isSome(decoded) && decoded.value._tag === "RelayPlanFullError"
+          ? { tunnelLimit: decoded.value.limit }
+          : {}),
     });
   }
   if (

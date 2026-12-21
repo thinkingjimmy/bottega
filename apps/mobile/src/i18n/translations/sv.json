@@ -311,6 +311,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Begär ändringar",
+  "052301d1345b0087": "Din plan har upphört. Fjärrstyrningen kan inte slås på.",
   "05244bd9b9908c5b": [["label"], ", ", ["remaining"], " % kvar"],
   "052f42fe57914893": "Installera i en organisation",
   "053322d31afcd8d2": "Öppnar i filvisaren...",
@@ -12245,7 +12246,6 @@
   ],
   "d476966d0432c477": ["Återställning ", ["time"]],
   "d485924edc843cf7": "Kunde inte starta utan ett projekt",
-  "d4994153b068e9a5": "Din plan har upphört. Fjärrstyrningen är pausad.",
   "d499607681259951": "Anslut igen för att läsa in ärenden.",
   "d49a2e7210b8429e": "Arkivera",
   "d4abb271b3db1c3c": "Den här bilagan är inte längre tillgänglig. Bifoga filen igen.",

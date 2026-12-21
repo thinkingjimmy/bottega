@@ -311,6 +311,7 @@
     " zurückgegeben."
   ],
   "0521b5748d7f17ca": "Änderungen anfordern",
+  "052301d1345b0087": "Ihr Tarif ist abgelaufen. Die Fernsteuerung kann nicht aktiviert werden.",
   "05244bd9b9908c5b": [["label"], ", ", ["remaining"], " % übrig"],
   "052f42fe57914893": "In einer Organisation installieren",
   "053322d31afcd8d2": "Wird im Datei-Viewer geöffnet...",
@@ -12368,7 +12369,6 @@
   ],
   "d476966d0432c477": ["Zurücksetzung ", ["time"]],
   "d485924edc843cf7": "Konnte nicht ohne Projekt starten",
-  "d4994153b068e9a5": "Ihr Tarif ist abgelaufen. Die Fernsteuerung ist pausiert.",
   "d499607681259951": "Verbinde dich erneut, um Issues zu laden.",
   "d49a2e7210b8429e": "Archivieren",
   "d4abb271b3db1c3c": "Dieser Anhang ist nicht mehr verfügbar. Hänge die Datei erneut an.",

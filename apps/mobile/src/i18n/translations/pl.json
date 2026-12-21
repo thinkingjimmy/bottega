@@ -322,6 +322,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Zażądaj zmian",
+  "052301d1345b0087": "Twój plan się zakończył. Nie można włączyć zdalnego sterowania.",
   "05244bd9b9908c5b": [["label"], ", pozostało ", ["remaining"], "%"],
   "052f42fe57914893": "Zainstaluj w organizacji",
   "053322d31afcd8d2": "Otwieranie w przeglądarce plików...",
@@ -13229,7 +13230,6 @@
   ],
   "d476966d0432c477": ["Reset ", ["time"]],
   "d485924edc843cf7": "Nie udało się uruchomić bez projektu",
-  "d4994153b068e9a5": "Twój plan się zakończył. Zdalne sterowanie jest wstrzymane.",
   "d499607681259951": "Połącz ponownie, aby wczytać zgłoszenia.",
   "d49a2e7210b8429e": "Zarchiwizuj",
   "d4abb271b3db1c3c": "Ten załącznik nie jest już dostępny. Załącz plik ponownie.",

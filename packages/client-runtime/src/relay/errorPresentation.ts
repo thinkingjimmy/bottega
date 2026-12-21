@@ -68,7 +68,7 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
       return [msg("The switch ended before this computer was ready. The other computer stays on.")];
     // bottega: what the account's plan refuses, in the words the plan screens use.
     case "RelayPlanExpiredError":
-      return [msg("Your plan has ended. Remote control is paused.")];
+      return [msg("Your plan has ended. Remote control cannot be turned on.")];
     case "RelayPlanFullError":
       return [msg("Your plan's computers are all in use.")];
     case "RelayBillingOffError":

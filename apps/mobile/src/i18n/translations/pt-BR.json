@@ -314,6 +314,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Solicitar alterações",
+  "052301d1345b0087": "Seu plano terminou. Não é possível ativar o controle remoto.",
   "05244bd9b9908c5b": [["label"], ", ", ["remaining"], "% restante"],
   "052f42fe57914893": "Instalar em uma organização",
   "053322d31afcd8d2": "Abrindo no visualizador de arquivos...",
@@ -12337,7 +12338,6 @@
   ],
   "d476966d0432c477": ["Redefinição ", ["time"]],
   "d485924edc843cf7": "Não foi possível começar sem projeto",
-  "d4994153b068e9a5": "Seu plano terminou. O controle remoto está pausado.",
   "d499607681259951": "Reconecte para carregar as issues.",
   "d49a2e7210b8429e": "Arquivar",
   "d4abb271b3db1c3c": "Este anexo não está mais disponível. Anexe o arquivo novamente.",

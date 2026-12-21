@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The relay client, the environment link steps of cloud/linkEnvironment, and the session's token source.
- * [OUTPUT]: linkEnvironmentAtSignIn: joins the account and turns remote control on only when the relay reserved it for this computer, and the toast when the tunnel program install fails.
+ * [OUTPUT]: linkEnvironmentAtSignIn: joins the account and turns remote control on only when the relay reserved it for this computer and the account's plan has a place for it, and the toast when the tunnel program install fails.
  * [POS]: Bottega Connect sign-in: the first computer of an account turns remote control on; every other computer joins with it off and is asked nothing.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -38,6 +38,15 @@ export const relayFailure = (cause: ManagedRelay.ManagedRelayClientError) => {
 const reservationRefused = (error: CloudEnvironmentLinkError) =>
   isRelayRequestFailed(error.cause) &&
   error.cause.relayError?._tag === "RelayRemoteControlReservationInvalidError";
+
+/**
+ * The relay refused the link for the account's plan: it has ended, or its computers are all
+ * in use. The reservation still holds then, unlike in the case above.
+ */
+const planRefused = (error: CloudEnvironmentLinkError) => {
+  const refusal = isRelayRequestFailed(error.cause) ? error.cause.relayError?._tag : undefined;
+  return refusal === "RelayPlanExpiredError" || refusal === "RelayPlanFullError";
+};
 
 /** The account a session token belongs to, when the token says. */
 const tokenAccount = (clerkToken: string) =>
@@ -156,6 +165,8 @@ export const linkEnvironmentAtSignIn = Effect.fn("bottega.access.linkEnvironment
       // as a serial command per computer, so no newer attempt of it can be in flight.
       if (reservationRefused(linked.failure)) return yield* joinWithRemoteControlOff;
       yield* release;
+      // The plan gives this computer no place. It still joins the account, with remote control off.
+      if (planRefused(linked.failure)) return yield* joinWithRemoteControlOff;
       return yield* linked.failure;
     });
     return yield* turnOn.pipe(Effect.onInterrupt(() => release));

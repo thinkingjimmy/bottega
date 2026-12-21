@@ -122,3 +122,36 @@ it.effect("reads a 409 remote_control_off body as a permanent remote_control_off
     expect(shouldRetryRelayRequest(failure)).toBe(false);
   }),
 );
+
+// bottega: with billing on the relay refuses a link with the account's plan.
+it.effect(
+  "reads a full plan as the tunnel limit and an ended plan as a refusal that is not retried",
+  () =>
+    Effect.gen(function* () {
+      const full = yield* filterRelayResponse(
+        response(403, {
+          _tag: "RelayPlanFullError",
+          code: "plan_full",
+          limit: 1,
+          computersOn: [{ environmentId: "env-studio", name: "Studio Mac" }],
+          traceId: "trace-full",
+        }),
+      ).pipe(Effect.mapError(relayRequestError), Effect.flip);
+      const expired = yield* filterRelayResponse(
+        response(403, {
+          _tag: "RelayPlanExpiredError",
+          code: "plan_expired",
+          expiredAt: "2026-12-28T12:00:00.000Z",
+          traceId: "trace-expired",
+        }),
+      ).pipe(Effect.mapError(relayRequestError), Effect.flip);
+
+      // The command line reads the limit from here to answer "tunnel_limit".
+      expect(full).toMatchObject({ rejection: "forbidden", tunnelLimit: 1 });
+      expect(expired).toMatchObject({ rejection: "forbidden" });
+      expect(expired.tunnelLimit).toBeUndefined();
+      expect(expired.message).toContain("until it is renewed");
+      expect(expired.message).not.toContain("Retry when the relay is available");
+      expect(shouldRetryRelayRequest(expired)).toBe(false);
+    }),
+);

@@ -308,6 +308,7 @@
     "."
   ],
   "0521b5748d7f17ca": "Request changes",
+  "052301d1345b0087": "Your plan has ended. Remote control cannot be turned on.",
   "05244bd9b9908c5b": [["label"], ", ", ["remaining"], "% left"],
   "052f42fe57914893": "Install on an organization",
   "053322d31afcd8d2": "Opening in file viewer...",
@@ -12187,7 +12188,6 @@
   ],
   "d476966d0432c477": ["Reset ", ["time"]],
   "d485924edc843cf7": "Could not start without a project",
-  "d4994153b068e9a5": "Your plan has ended. Remote control is paused.",
   "d499607681259951": "Reconnect to load issues.",
   "d49a2e7210b8429e": "Archive",
   "d4abb271b3db1c3c": "This attachment is no longer available. Attach the file again.",
