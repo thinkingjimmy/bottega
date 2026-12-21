@@ -120,7 +120,10 @@ export const linkEnvironmentAtSignIn = Effect.fn("bottega.access.linkEnvironment
       yield* report("on");
       // Only the computer that holds the reservation is asked to install the tunnel program.
       const installed = yield* ensureRelayClientAvailable(environmentId).pipe(Effect.result);
-      clerkToken = yield* tokenAfterInstall;
+      // Without a token of this account nothing below can run. The reservation is given back
+      // first, with the token from before the prompt: it may still work, and it is never the
+      // token of another account.
+      clerkToken = yield* tokenAfterInstall.pipe(Effect.tapError(() => release));
       if (installed._tag === "Failure") {
         yield* release;
         // The computer joins with remote control off either way; a user who cancelled knows,

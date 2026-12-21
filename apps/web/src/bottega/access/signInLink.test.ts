@@ -56,8 +56,8 @@ interface Scenario {
   /** What happens when the tunnel program is missing; without it the program is installed already. */
   readonly install?: "cancelled" | "fails" | "succeeds";
   readonly refuseReservedLink?: boolean;
-  /** The token the session hands out after the install step. */
-  readonly tokenAfterPrompt?: string | null;
+  /** The token the session hands out after the install step; "fails" when the read rejects. */
+  readonly tokenAfterPrompt?: string | null | "fails";
 }
 
 const AVAILABLE = {
@@ -75,6 +75,7 @@ const AVAILABLE = {
 function fakeBoundaries(scenario: Scenario) {
   const seen: Array<string> = [];
   const rejected: Array<string> = [];
+  const releaseTokens: Array<string | null> = [];
   const linkBodies: Array<Record<string, unknown>> = [];
   let prompts = 0;
   subscribeRelayClientInstallDialog(() => {
@@ -95,6 +96,7 @@ function fakeBoundaries(scenario: Scenario) {
         ? Response.json("proof-1")
         : Response.json({ ok: true, endpointRuntimeStatus: null });
     }
+    if (request.method === "DELETE") releaseTokens.push(request.headers.get("authorization"));
     if (prompts > 0 && request.headers.get("authorization") === `Bearer ${TOKEN_BEFORE_PROMPT}`) {
       rejected.push(line);
       return Response.json(
@@ -207,7 +209,15 @@ function fakeBoundaries(scenario: Scenario) {
     }),
   );
 
-  return { seen, rejected, linkBodies, prompts: () => prompts, fetchMock, layerRegistry };
+  return {
+    seen,
+    rejected,
+    releaseTokens,
+    linkBodies,
+    prompts: () => prompts,
+    fetchMock,
+    layerRegistry,
+  };
 }
 
 const signIn = Effect.fn(function* (scenario: Scenario) {
@@ -224,8 +234,12 @@ const signIn = Effect.fn(function* (scenario: Scenario) {
   const outcome = yield* linkEnvironmentAtSignIn({
     target: { environmentId: ENVIRONMENT_ID },
     clerkToken: TOKEN_BEFORE_PROMPT,
-    freshClerkToken: async () =>
-      scenario.tokenAfterPrompt === undefined ? TOKEN_AFTER_PROMPT : scenario.tokenAfterPrompt,
+    freshClerkToken: async () => {
+      if (scenario.tokenAfterPrompt === "fails") throw new Error("session ended");
+      return scenario.tokenAfterPrompt === undefined
+        ? TOKEN_AFTER_PROMPT
+        : scenario.tokenAfterPrompt;
+    },
     onRemoteControl: (reading) => readings.push(reading),
   }).pipe(
     Effect.result,
@@ -254,6 +268,7 @@ const signIn = Effect.fn(function* (scenario: Scenario) {
     installPrompts: boundaries.prompts(),
     seen: boundaries.seen,
     rejected: boundaries.rejected,
+    releaseTokens: boundaries.releaseTokens,
     linkBodies: boundaries.linkBodies,
   };
 });
@@ -342,17 +357,23 @@ describe("sign-in link", () => {
       }),
   );
 
-  it.effect("a session that changed its account during the install prompt links nothing", () =>
-    Effect.gen(function* () {
-      const result = yield* signIn({
-        reservation: "open",
-        install: "succeeds",
-        tokenAfterPrompt: sessionToken("user-2", 1),
-      });
+  it.effect.each([
+    { name: "cannot be read", tokenAfterPrompt: "fails" },
+    { name: "is missing", tokenAfterPrompt: null },
+    { name: "belongs to another account", tokenAfterPrompt: sessionToken("user-2", 1) },
+  ] as const)(
+    "a token after the install step that $name links nothing and gives the reservation back",
+    ({ tokenAfterPrompt }) =>
+      Effect.gen(function* () {
+        const result = yield* signIn({ reservation: "open", tokenAfterPrompt });
 
-      expect(result.remoteControl).toBe("failed");
-      expect(result.linkBodies).toEqual([]);
-    }),
+        expect(result.remoteControl).toBe("failed");
+        expect(result.linkBodies).toEqual([]);
+        // One release, with the token that got the reservation: the account's other computers
+        // do not wait for the expiry, and another account's token is never sent for it.
+        expect(result.seen.filter((line) => line === RELEASE)).toHaveLength(1);
+        expect(result.releaseTokens).toEqual([`Bearer ${TOKEN_BEFORE_PROMPT}`]);
+      }),
   );
 
   it.effect(

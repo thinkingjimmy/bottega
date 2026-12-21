@@ -4,10 +4,10 @@
  * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { RelayRemoteControlReservationInvalidError } from "@t3tools/contracts";
 import {
   RelayEnvironmentLinkFailedError,
   type RelayEnvironmentLinkRequest,
-  RelayRemoteControlReservationInvalidError,
 } from "@t3tools/contracts/relay";
 import { and, eq, gt, isNull, lte, ne, not } from "drizzle-orm";
 import * as Context from "effect/Context";
