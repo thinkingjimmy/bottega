@@ -1,18 +1,18 @@
 /**
- * [INPUT]: Filtered workspace scans, external VACUUM INTO database snapshots, cleaned `.git/` staging directories, `tar` Header/Parser primitives, and Bottega project move contracts.
+ * [INPUT]: Filtered workspace scans, external VACUUM INTO database snapshots, cleaned `.git/` staging directories, `AppVersions.readCurrent`, `BaseTableIndex`, `node:sqlite`, `tar` Header/Parser primitives, and Bottega project move contracts.
  * [OUTPUT]: Streaming tar packer (`packProjectArchive`), sequential chunk stream adapter (`createChunkedArchiveStream`), and independent streaming security-hardened unpacker (`unpackProjectArchive`).
- * [POS]: Archive creation and target-side streaming extraction for Bottega project move. Never reuses `HandoffScratch.unpack`, never reads live `data.db`/WAL sidecars, and keeps target disk peak at 2.0x.
+ * [POS]: Archive creation and target-side streaming extraction/verification for Bottega project move. Never reuses `HandoffScratch.unpack`, never reads live `data.db`/WAL sidecars, verifies SQLite integrity + published Apps + manifest invariants, requires fresh staging directories, and keeps target disk peak at 2.0x.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// oxlint-disable effecttsgo/node-builtin-import -- Streaming tar packing and chunked extraction require direct Node fs/stream/crypto primitives.
+// oxlint-disable effecttsgo/node-builtin-import -- Streaming tar packing, chunked extraction, and read-only SQLite integrity checks require direct Node fs/stream/crypto/sqlite primitives.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import * as NodeSqlite from "node:sqlite";
 import * as NodeStream from "node:stream";
 import {
-  AppManifest,
   PROJECT_MOVE_MAX_BYTES,
   PROJECT_MOVE_MAX_ENTRIES,
   ProjectMoveError,
@@ -27,25 +27,33 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Tar from "tar";
+import * as AppVersions from "../../apps/AppVersions.ts";
+import { baseIndexMaxBytes, decodeBaseIndex } from "../../projectDb/tableIndex/BaseTableIndex.ts";
 import {
   findCaseInsensitivePathCollisions,
+  isSharedAgentConfigPath,
   scanProjectWorkspace,
   validateProjectMoveRelativePath,
   type ScanProjectWorkspaceResult,
 } from "./filter.ts";
-import { findDangerousGitConfigEntries, stripCheckpointPackedRefs } from "./gitClean.ts";
+import {
+  findDangerousGitConfigEntries,
+  isForbiddenGitCheckpointPath,
+  stripCheckpointPackedRefs,
+} from "./gitClean.ts";
+import { preflightProjectDbReadOnly } from "./preflightDb.ts";
 
 const decodeManifest = Schema.decodeUnknownSync(ProjectMoveManifest);
-const decodeAppManifest = Schema.decodeUnknownOption(AppManifest);
 const isProjectMoveError = Schema.is(ProjectMoveError);
 const EPOCH_DATE = DateTime.toDate(DateTime.makeUnsafe(0));
 
 const STREAM_CHUNK_BYTES = 64 * 1024;
 const TAR_BLOCK_BYTES = 512;
 const TAR_EOF_BYTES = 1_024;
-const MAX_APP_META_BYTES = 64 * 1024;
+const MAX_APP_POINTER_BYTES = 64;
 const MAX_GIT_INSPECT_FILE_BYTES = 2 * 1024 * 1024;
 const APP_ID_PATTERN = /^[a-z][a-z0-9-]{1,39}$/;
+const APP_CURRENT_PATH_PATTERN = /^\.bottega\/app-versions\/([^/]+)\/current$/;
 
 const READ_ONLY_NOFOLLOW_FLAGS =
   NodeFS.constants.O_RDONLY |
@@ -94,7 +102,10 @@ export interface PackProjectArchiveOptions {
   readonly git: PackProjectArchiveGitInput;
   readonly openArtifacts: readonly SanitizedOpenArtifactRecord[];
   readonly settingsWhitelist: ProjectMoveSettingsWhitelist;
-  readonly deferredConfirmation: ProjectMoveManifest["deferredConfirmation"];
+  readonly deferredConfirmation: Omit<
+    ProjectMoveManifest["deferredConfirmation"],
+    "sharedAgentConfigPaths"
+  >;
   /** Optional pre-computed workspace scan from `scanProjectWorkspace`. */
   readonly scan?: ScanProjectWorkspaceResult;
   readonly maxBytes?: number;
@@ -134,6 +145,40 @@ function compareCodeUnits(left: string, right: string): number {
 
 function isGitPath(rel: string): boolean {
   return rel === ".git" || rel.startsWith(".git/");
+}
+
+function errorCodeOf(cause: unknown): string | undefined {
+  if (typeof cause === "object" && cause !== null && "code" in cause) {
+    const code = (cause as { readonly code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return undefined;
+}
+
+async function sha256FileNoFollow(filePath: string): Promise<string> {
+  let handle: NodeFSP.FileHandle | undefined;
+  try {
+    handle = await NodeFSP.open(filePath, READ_ONLY_NOFOLLOW_FLAGS);
+    const stat = await handle.stat();
+    if (!stat.isFile()) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `Expected regular file at ${filePath}.`,
+      });
+    }
+    const hash = NodeCrypto.createHash("sha256");
+    const buf = Buffer.allocUnsafe(STREAM_CHUNK_BYTES);
+    let pos = 0;
+    while (true) {
+      const { bytesRead } = await handle.read(buf, 0, buf.byteLength, pos);
+      if (bytesRead === 0) break;
+      pos += bytesRead;
+      hash.update(buf.subarray(0, bytesRead));
+    }
+    return hash.digest("hex");
+  } finally {
+    await handle?.close().catch(() => undefined);
+  }
 }
 
 function formatPaxRecord(key: string, value: string): string {
@@ -304,15 +349,20 @@ async function collectStagedGitEntries(stagedGitDir: string): Promise<{
           message: `Staged .git still contains forbidden hooks path: ${rel}`,
         });
       }
+      if (isForbiddenGitCheckpointPath(rel)) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `Staged .git still contains forbidden checkpoint artifact: ${rel}`,
+        });
+      }
       if (
-        lower === ".git/refs/t3/orchestration-v2/checkpoints" ||
-        lower.startsWith(".git/refs/t3/orchestration-v2/checkpoints/") ||
-        lower === ".git/logs/refs/t3/orchestration-v2/checkpoints" ||
-        lower.startsWith(".git/logs/refs/t3/orchestration-v2/checkpoints/")
+        lower === ".git/config.worktree" ||
+        lower === ".git/worktrees" ||
+        lower.startsWith(".git/worktrees/")
       ) {
         throw new ProjectMoveError({
           code: "invalid_archive",
-          message: `Staged .git still contains forbidden checkpoint ref: ${rel}`,
+          message: `Staged .git still contains forbidden worktree metadata: ${rel}`,
         });
       }
 
@@ -454,11 +504,23 @@ export async function packProjectArchive(
   }
 
   await NodeFSP.mkdir(NodePath.dirname(options.outputTarPath), { recursive: true, mode: 0o700 });
-  let outHandle: NodeFSP.FileHandle | undefined = await NodeFSP.open(
-    options.outputTarPath,
-    "w",
-    0o600,
-  );
+  let createdOutputTar = false;
+  let outHandle: NodeFSP.FileHandle | undefined;
+  try {
+    outHandle = await NodeFSP.open(options.outputTarPath, CREATE_EXCLUSIVE_WRITE_FLAGS, 0o600);
+    createdOutputTar = true;
+  } catch (cause) {
+    if (errorCodeOf(cause) === "EEXIST") {
+      throw new ProjectMoveError({
+        code: "invalid_request",
+        message: "Output archive path already exists; provide a fresh staging path.",
+      });
+    }
+    throw new ProjectMoveError({
+      code: "internal_error",
+      message: `Failed to create output archive: ${cause instanceof Error ? cause.message : String(cause)}`,
+    });
+  }
 
   let totalArchiveBytes = 0;
   const manifestFiles: Array<{
@@ -471,8 +533,7 @@ export async function packProjectArchive(
     string,
     { readonly sha256: string; readonly sizeBytes: number }
   >();
-  const appPointerContent = new Map<string, string>();
-  const appManifestContent = new Map<string, string>();
+  const appPointerContent = new Map<string, string | null>();
 
   const writeChecked = async (buf: Uint8Array) => {
     totalArchiveBytes += buf.byteLength;
@@ -514,8 +575,7 @@ export async function packProjectArchive(
 
     for (const rel of sortedFiles) {
       const absPath = fileSources.get(rel)!;
-      const appCurrentMatch = /^\.bottega\/app-versions\/([^/]+)\/current$/.exec(rel);
-      const appManifestMatch = /^\.bottega\/app-versions\/([^/]+)\/([^/]+)\/app\.json$/.exec(rel);
+      const appCurrentMatch = APP_CURRENT_PATH_PATTERN.exec(rel);
 
       let handle: NodeFSP.FileHandle | undefined;
       try {
@@ -552,9 +612,7 @@ export async function packProjectArchive(
         await writeChecked(headerBuf);
 
         const hash = NodeCrypto.createHash("sha256");
-        const captureSmallMeta =
-          (appCurrentMatch !== null || appManifestMatch !== null) &&
-          sizeBytes <= MAX_APP_META_BYTES;
+        const capturePointer = appCurrentMatch !== null && sizeBytes <= MAX_APP_POINTER_BYTES;
         const capturedChunks: Buffer[] = [];
         let readTotal = 0;
 
@@ -570,7 +628,7 @@ export async function packProjectArchive(
           }
           const slice = readBuffer.subarray(0, bytesRead);
           hash.update(slice);
-          if (captureSmallMeta) {
+          if (capturePointer) {
             capturedChunks.push(Buffer.from(slice));
           }
           await writeChecked(slice);
@@ -596,13 +654,11 @@ export async function packProjectArchive(
         });
         packedMetaByPath.set(rel, { sha256, sizeBytes });
 
-        if (captureSmallMeta) {
-          const text = Buffer.concat(capturedChunks).toString("utf8");
-          if (appCurrentMatch) {
-            appPointerContent.set(appCurrentMatch[1]!, text.trim());
-          } else if (appManifestMatch) {
-            appManifestContent.set(`${appManifestMatch[1]!}/${appManifestMatch[2]!}`, text);
-          }
+        if (appCurrentMatch !== null) {
+          appPointerContent.set(
+            appCurrentMatch[1]!,
+            capturePointer ? Buffer.concat(capturedChunks).toString("utf8").trim() : null,
+          );
         }
       } finally {
         await handle?.close().catch(() => undefined);
@@ -621,7 +677,8 @@ export async function packProjectArchive(
     await outHandle.close();
     outHandle = undefined;
 
-    // Derive publishedApps summary directly from the exact packed files and their SHA-256 digests.
+    // Validate every published App using AppVersions.readCurrent so broken publications fail loudly
+    // instead of silently disappearing from `publishedApps`.
     const publishedApps: Array<{
       readonly appId: string;
       readonly currentLabel: string;
@@ -630,39 +687,70 @@ export async function packProjectArchive(
       readonly entrySha256: string;
     }> = [];
 
-    for (const [appId, currentLabel] of [...appPointerContent.entries()].sort(([a], [b]) =>
+    for (const [appId, packedCurrentLabel] of [...appPointerContent.entries()].sort(([a], [b]) =>
       compareCodeUnits(a, b),
     )) {
-      if (!APP_ID_PATTERN.test(appId) || appId.startsWith("bottega.")) continue;
-      if (
-        currentLabel.length === 0 ||
-        currentLabel.includes("/") ||
-        currentLabel.includes("\\") ||
-        currentLabel === "." ||
-        currentLabel === ".."
-      ) {
-        continue;
+      if (!APP_ID_PATTERN.test(appId) || appId.startsWith("bottega.") || !packedCurrentLabel) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `Published App "${appId}" has an invalid ID or current version pointer.`,
+        });
       }
-      const manifestRel = `.bottega/app-versions/${appId}/${currentLabel}/app.json`;
-      const manifestFileMeta = packedMetaByPath.get(manifestRel);
-      const manifestText = appManifestContent.get(`${appId}/${currentLabel}`);
-      if (!manifestFileMeta || manifestText === undefined) continue;
 
-      let parsedJson: unknown;
+      let current: Awaited<ReturnType<typeof AppVersions.readCurrent>>;
       try {
-        parsedJson = JSON.parse(manifestText);
-      } catch {
-        continue;
+        current = await AppVersions.readCurrent(options.workspaceRoot, appId);
+      } catch (cause) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `Published App "${appId}" failed validation: ${cause instanceof Error ? cause.message : String(cause)}`,
+        });
       }
-      const decodedApp = decodeAppManifest(parsedJson);
-      if (decodedApp._tag === "None") continue;
-      if (decodedApp.value.id !== appId) continue;
+      if (current === undefined) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `Published App "${appId}" references a missing current version directory.`,
+        });
+      }
 
-      const entryPath = validateProjectMoveRelativePath(decodedApp.value.entry);
-      if (entryPath === null) continue;
+      const currentLabel = NodePath.basename(current.directory);
+      if (currentLabel !== packedCurrentLabel) {
+        throw new ProjectMoveError({
+          code: "workspace_modified",
+          message: `Published App "${appId}" changed while packing (${packedCurrentLabel} -> ${currentLabel}).`,
+        });
+      }
+
+      const entryPath = validateProjectMoveRelativePath(current.manifest.entry);
+      if (entryPath === null) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `Published App "${appId}" has an unsafe entry path: ${current.manifest.entry}`,
+        });
+      }
+
+      const versionRel = `.bottega/app-versions/${appId}/${currentLabel}/version.json`;
+      const manifestRel = `.bottega/app-versions/${appId}/${currentLabel}/app.json`;
       const entryRel = `.bottega/app-versions/${appId}/${currentLabel}/${entryPath}`;
+      const manifestFileMeta = packedMetaByPath.get(manifestRel);
       const entryFileMeta = packedMetaByPath.get(entryRel);
-      if (!entryFileMeta) continue;
+      if (!packedMetaByPath.has(versionRel) || !manifestFileMeta || !entryFileMeta) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `Published App "${appId}" is missing packed bundle files for version ${currentLabel}.`,
+        });
+      }
+
+      const [diskManifestSha, diskEntrySha] = await Promise.all([
+        sha256FileNoFollow(NodePath.join(current.directory, "app.json")),
+        sha256FileNoFollow(NodePath.join(current.directory, ...entryPath.split("/"))),
+      ]);
+      if (diskManifestSha !== manifestFileMeta.sha256 || diskEntrySha !== entryFileMeta.sha256) {
+        throw new ProjectMoveError({
+          code: "workspace_modified",
+          message: `Published App "${appId}" bundle changed while packing.`,
+        });
+      }
 
       publishedApps.push({
         appId,
@@ -682,6 +770,10 @@ export async function packProjectArchive(
         message: "Expected .bottega/data.db snapshot to be included in packed files.",
       });
     }
+
+    // Derive sharedAgentConfigPaths directly from the exact packed files so no packed config can
+    // bypass deferred confirmation on the target host.
+    const packedSharedAgentConfigPaths = sortedFiles.filter((rel) => isSharedAgentConfigPath(rel));
 
     const manifest = decodeManifest({
       version: 1,
@@ -709,7 +801,11 @@ export async function packProjectArchive(
       publishedApps,
       openArtifacts: options.openArtifacts,
       settingsWhitelist: options.settingsWhitelist,
-      deferredConfirmation: options.deferredConfirmation,
+      deferredConfirmation: {
+        disabledScripts: options.deferredConfirmation.disabledScripts,
+        hadAutoPull: options.deferredConfirmation.hadAutoPull,
+        sharedAgentConfigPaths: packedSharedAgentConfigPaths,
+      },
       files: manifestFiles,
       totalArchiveBytes,
     });
@@ -724,7 +820,9 @@ export async function packProjectArchive(
       await outHandle.close().catch(() => undefined);
       outHandle = undefined;
     }
-    await NodeFSP.rm(options.outputTarPath, { force: true }).catch(() => undefined);
+    if (createdOutputTar) {
+      await NodeFSP.rm(options.outputTarPath, { force: true }).catch(() => undefined);
+    }
     if (isProjectMoveError(cause)) {
       throw cause;
     }
@@ -857,19 +955,197 @@ function validateUnpackEntryPath(
   if (lower === ".git/hooks" || lower.startsWith(".git/hooks/")) {
     return { ok: false, reason: "forbidden_git_hooks" };
   }
-  if (
-    lower === ".git/refs/t3/orchestration-v2/checkpoints" ||
-    lower.startsWith(".git/refs/t3/orchestration-v2/checkpoints/") ||
-    lower === ".git/logs/refs/t3/orchestration-v2/checkpoints" ||
-    lower.startsWith(".git/logs/refs/t3/orchestration-v2/checkpoints/")
-  ) {
+  if (isForbiddenGitCheckpointPath(normalized)) {
     return { ok: false, reason: "forbidden_git_checkpoints" };
+  }
+  if (
+    lower === ".git/config.worktree" ||
+    lower === ".git/worktrees" ||
+    lower.startsWith(".git/worktrees/")
+  ) {
+    return { ok: false, reason: "forbidden_git_worktree_metadata" };
   }
   if (FORBIDDEN_SQLITE_SIDECARS.has(lower)) {
     return { ok: false, reason: `forbidden_sqlite_sidecar:${normalized}` };
   }
 
   return { ok: true, rel: normalized, isRoot: false };
+}
+
+async function verifyUnpackedDatabase(
+  resolvedTargetDir: string,
+  manifest: ProjectMoveManifest,
+  unpackedFiles: ReadonlyMap<
+    string,
+    { readonly sizeBytes: number; readonly sha256: string; readonly mode: number }
+  >,
+): Promise<void> {
+  if (!manifest.database.hasDatabase) {
+    const preflight = await preflightProjectDbReadOnly(resolvedTargetDir);
+    if (preflight.status !== "blank_never_used_base") {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `invalid_database_state:${preflight.status}`,
+      });
+    }
+    return;
+  }
+
+  const dbPath = NodePath.join(resolvedTargetDir, ".bottega", "data.db");
+  let db: NodeSqlite.DatabaseSync | undefined;
+  try {
+    db = new NodeSqlite.DatabaseSync(dbPath, { readOnly: true });
+    const integrityRows = db.prepare("PRAGMA integrity_check;").all() as Array<{
+      readonly integrity_check?: unknown;
+    }>;
+    if (integrityRows.length !== 1 || integrityRows[0]?.integrity_check !== "ok") {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: "database_integrity_check_failed",
+      });
+    }
+
+    const metaTable = db
+      .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name = '_bottega_tables';")
+      .get();
+    if (!metaTable) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: "database_missing_base_metadata:_bottega_tables",
+      });
+    }
+    db.prepare("SELECT name, description FROM _bottega_tables;").all();
+  } catch (cause) {
+    if (isProjectMoveError(cause)) throw cause;
+    throw new ProjectMoveError({
+      code: "invalid_archive",
+      message: `invalid_database_snapshot:${cause instanceof Error ? cause.message : String(cause)}`,
+    });
+  } finally {
+    db?.close();
+  }
+
+  if (unpackedFiles.has(".bottega/base-index.json")) {
+    const indexPath = NodePath.join(resolvedTargetDir, ".bottega", "base-index.json");
+    let handle: NodeFSP.FileHandle | undefined;
+    try {
+      handle = await NodeFSP.open(indexPath, READ_ONLY_NOFOLLOW_FLAGS);
+      const st = await handle.stat();
+      if (!st.isFile() || st.size > baseIndexMaxBytes) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: "invalid_base_index_size",
+        });
+      }
+      decodeBaseIndex(await handle.readFile("utf8"));
+    } catch (cause) {
+      if (isProjectMoveError(cause)) throw cause;
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `invalid_base_index:${cause instanceof Error ? cause.message : String(cause)}`,
+      });
+    } finally {
+      await handle?.close().catch(() => undefined);
+    }
+  }
+}
+
+async function verifyUnpackedPublishedApps(
+  resolvedTargetDir: string,
+  manifest: ProjectMoveManifest,
+  unpackedFiles: ReadonlyMap<
+    string,
+    { readonly sizeBytes: number; readonly sha256: string; readonly mode: number }
+  >,
+): Promise<void> {
+  const unpackedAppIds = new Set<string>();
+  for (const rel of unpackedFiles.keys()) {
+    const match = APP_CURRENT_PATH_PATTERN.exec(rel);
+    if (match?.[1]) {
+      unpackedAppIds.add(match[1]);
+    }
+  }
+
+  const manifestAppIds = new Set<string>();
+  for (const expectedApp of manifest.publishedApps) {
+    if (manifestAppIds.has(expectedApp.appId)) {
+      throw new ProjectMoveError({
+        code: "invalid_manifest",
+        message: `duplicate_published_app:${expectedApp.appId}`,
+      });
+    }
+    manifestAppIds.add(expectedApp.appId);
+
+    if (!unpackedAppIds.has(expectedApp.appId)) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `missing_published_app:${expectedApp.appId}`,
+      });
+    }
+
+    let current: Awaited<ReturnType<typeof AppVersions.readCurrent>>;
+    try {
+      current = await AppVersions.readCurrent(resolvedTargetDir, expectedApp.appId);
+    } catch (cause) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `invalid_published_app:${expectedApp.appId}:${cause instanceof Error ? cause.message : String(cause)}`,
+      });
+    }
+    if (current === undefined) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `invalid_published_app:${expectedApp.appId}:missing_current`,
+      });
+    }
+
+    const actualLabel = NodePath.basename(current.directory);
+    if (actualLabel !== expectedApp.currentLabel) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `published_app_label_mismatch:${expectedApp.appId}`,
+      });
+    }
+    if (current.manifest.entry !== expectedApp.entry) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `published_app_entry_mismatch:${expectedApp.appId}`,
+      });
+    }
+
+    const versionRel = `.bottega/app-versions/${expectedApp.appId}/${expectedApp.currentLabel}/version.json`;
+    const manifestRel = `.bottega/app-versions/${expectedApp.appId}/${expectedApp.currentLabel}/app.json`;
+    const entryRel = `.bottega/app-versions/${expectedApp.appId}/${expectedApp.currentLabel}/${expectedApp.entry}`;
+    if (!unpackedFiles.has(versionRel)) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `published_app_missing_version_record:${expectedApp.appId}`,
+      });
+    }
+    const manifestMeta = unpackedFiles.get(manifestRel);
+    if (!manifestMeta || manifestMeta.sha256 !== expectedApp.manifestSha256) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `published_app_manifest_hash_mismatch:${expectedApp.appId}`,
+      });
+    }
+    const entryMeta = unpackedFiles.get(entryRel);
+    if (!entryMeta || entryMeta.sha256 !== expectedApp.entrySha256) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `published_app_entry_hash_mismatch:${expectedApp.appId}`,
+      });
+    }
+  }
+
+  for (const appId of unpackedAppIds) {
+    if (!manifestAppIds.has(appId)) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `unlisted_published_app:${appId}`,
+      });
+    }
+  }
 }
 
 /**
@@ -900,6 +1176,12 @@ export async function unpackProjectArchive(
       message: `Manifest exceeds maximum entry count (${manifest.files.length} > ${maxEntries}).`,
     });
   }
+  if (manifest.totalArchiveBytes > maxBytes) {
+    throw new ProjectMoveError({
+      code: "too_large",
+      message: `Manifest totalArchiveBytes exceeds maximum size (${manifest.totalArchiveBytes} > ${maxBytes}).`,
+    });
+  }
 
   const manifestFilesByPath = new Map<string, ProjectMoveManifest["files"][number]>();
   for (const file of manifest.files) {
@@ -909,7 +1191,19 @@ export async function unpackProjectArchive(
         message: `Manifest contains duplicate file path: ${file.path}`,
       });
     }
+    if (!manifest.git.included && isGitPath(file.path)) {
+      throw new ProjectMoveError({
+        code: "invalid_manifest",
+        message: `Manifest lists .git path while git.included is false: ${file.path}`,
+      });
+    }
     manifestFilesByPath.set(file.path, file);
+  }
+  if (manifest.git.included && !manifestFilesByPath.has(".git/HEAD")) {
+    throw new ProjectMoveError({
+      code: "invalid_manifest",
+      message: "Manifest sets git.included=true but omits .git/HEAD.",
+    });
   }
 
   const manifestCaseCollisions = findCaseInsensitivePathCollisions(
@@ -923,8 +1217,20 @@ export async function unpackProjectArchive(
   }
 
   const resolvedTargetDir = NodePath.resolve(options.targetDir);
-  await removeTreeSafely(resolvedTargetDir);
-  await NodeFSP.mkdir(resolvedTargetDir, { recursive: true, mode: 0o700 });
+  let createdTargetDir = false;
+  await NodeFSP.mkdir(NodePath.dirname(resolvedTargetDir), { recursive: true, mode: 0o700 });
+  try {
+    await NodeFSP.mkdir(resolvedTargetDir, { mode: 0o700 });
+    createdTargetDir = true;
+  } catch (cause) {
+    if (errorCodeOf(cause) === "EEXIST") {
+      throw new ProjectMoveError({
+        code: "invalid_request",
+        message: "Unpack target directory already exists; provide a fresh staging directory.",
+      });
+    }
+    throw cause;
+  }
 
   const inputStream =
     options.source.kind === "chunks"
@@ -939,9 +1245,13 @@ export async function unpackProjectArchive(
 
   const seenExact = new Set<string>();
   const seenLower = new Map<string, string>();
-  const unpackedFiles = new Map<string, { readonly sizeBytes: number; readonly sha256: string }>();
+  const unpackedFiles = new Map<
+    string,
+    { readonly sizeBytes: number; readonly sha256: string; readonly mode: number }
+  >();
 
   let abortedError: ProjectMoveError | null = null;
+  let parserAborted = false;
   let totalStreamBytes = 0;
   let totalDeclaredBytes = 0;
   let totalExtractedBytes = 0;
@@ -965,12 +1275,10 @@ export async function unpackProjectArchive(
       wakeWaiters.push(resolve);
     });
 
-  const failExtraction = (
-    code: "too_large" | "invalid_archive",
-    message: string,
-  ): ProjectMoveError => {
+  const abortWithError = (err: ProjectMoveError): ProjectMoveError => {
     if (abortedError === null) {
-      abortedError = new ProjectMoveError({ code, message });
+      abortedError = err;
+      parserAborted = true;
       try {
         parser.abort(abortedError);
       } catch {
@@ -981,6 +1289,11 @@ export async function unpackProjectArchive(
     }
     return abortedError;
   };
+
+  const failExtraction = (
+    code: "too_large" | "invalid_archive",
+    message: string,
+  ): ProjectMoveError => abortWithError(new ProjectMoveError({ code, message }));
 
   parser.on("eof", () => {
     sawEof = true;
@@ -1008,6 +1321,7 @@ export async function unpackProjectArchive(
   });
 
   parser.on("abort", () => {
+    parserAborted = true;
     notifyWake();
   });
 
@@ -1054,6 +1368,12 @@ export async function unpackProjectArchive(
 
     const rel = pathCheck.rel;
     const lower = rel.toLowerCase();
+
+    if (!manifest.git.included && isGitPath(rel)) {
+      failExtraction("invalid_archive", `unexpected_git_entry:${rel}`);
+      entry.resume();
+      return;
+    }
 
     if (seenExact.has(rel)) {
       failExtraction("invalid_archive", `duplicate_path:${rel}`);
@@ -1147,6 +1467,11 @@ export async function unpackProjectArchive(
           handle = await NodeFSP.open(absTarget, CREATE_EXCLUSIVE_WRITE_FLAGS, fileMode);
           releaseOpenSlot();
 
+          if (abortedError !== null || parserAborted) {
+            entry.resume();
+            return;
+          }
+
           await new Promise<void>((resolve, reject) => {
             let chunkQueue = Promise.resolve();
             let settled = false;
@@ -1224,13 +1549,13 @@ export async function unpackProjectArchive(
             };
 
             const onAbort = () => {
-              finish(
+              const err =
                 abortedError ??
-                  new ProjectMoveError({
-                    code: "invalid_archive",
-                    message: "Archive extraction aborted.",
-                  }),
-              );
+                new ProjectMoveError({
+                  code: "invalid_archive",
+                  message: "Archive extraction aborted.",
+                });
+              void chunkQueue.finally(() => finish(err));
             };
 
             const cleanup = () => {
@@ -1244,6 +1569,10 @@ export async function unpackProjectArchive(
             entry.once("end", onEnd);
             entry.once("error", onError);
             parser.once("abort", onAbort);
+            if (abortedError !== null || parserAborted) {
+              onAbort();
+              return;
+            }
             entry.resume();
             signalIfHungry();
           });
@@ -1276,6 +1605,7 @@ export async function unpackProjectArchive(
         unpackedFiles.set(rel, {
           sizeBytes: actualFileBytes,
           sha256: hash.digest("hex"),
+          mode: cleanMode,
         });
       } catch (cause) {
         if (isProjectMoveError(cause)) {
@@ -1406,7 +1736,7 @@ export async function unpackProjectArchive(
       throw failExtraction("invalid_archive", "missing_tar_eof_blocks");
     }
 
-    // Post-unpack 1-to-1 verification against ProjectMoveManifest.files.
+    // Post-unpack 1-to-1 verification against ProjectMoveManifest.files (size, SHA-256, mode).
     for (const expected of manifest.files) {
       const actual = unpackedFiles.get(expected.path);
       if (!actual) {
@@ -1427,6 +1757,12 @@ export async function unpackProjectArchive(
           message: `hash_mismatch:${expected.path}`,
         });
       }
+      if (actual.mode !== expected.mode) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `mode_mismatch:${expected.path}:0${actual.mode.toString(8)}!=0${expected.mode.toString(8)}`,
+        });
+      }
     }
 
     for (const actualPath of unpackedFiles.keys()) {
@@ -1436,6 +1772,50 @@ export async function unpackProjectArchive(
           message: `unexpected_file:${actualPath}`,
         });
       }
+    }
+
+    if (totalStreamBytes !== manifest.totalArchiveBytes) {
+      throw new ProjectMoveError({
+        code: "invalid_archive",
+        message: `archive_size_mismatch:${totalStreamBytes}!=${manifest.totalArchiveBytes}`,
+      });
+    }
+
+    // Verify Git inclusion state matches extracted tree.
+    if (manifest.git.included) {
+      if (!unpackedFiles.has(".git/HEAD")) {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: "missing_git_head",
+        });
+      }
+      for (const requiredGitDir of ["objects", "refs"] as const) {
+        const st = await NodeFSP.lstat(
+          NodePath.join(resolvedTargetDir, ".git", requiredGitDir),
+        ).catch(() => null);
+        if (!st || !st.isDirectory()) {
+          throw new ProjectMoveError({
+            code: "invalid_archive",
+            message: `missing_git_dir:.git/${requiredGitDir}`,
+          });
+        }
+      }
+    }
+
+    // Verify manifest.deferredConfirmation.sharedAgentConfigPaths matches exact unpacked configs.
+    const expectedSharedConfigs = [...unpackedFiles.keys()]
+      .filter((rel) => isSharedAgentConfigPath(rel))
+      .sort(compareCodeUnits);
+    const declaredSharedSet = new Set(manifest.deferredConfirmation.sharedAgentConfigPaths);
+    if (
+      declaredSharedSet.size !== manifest.deferredConfirmation.sharedAgentConfigPaths.length ||
+      declaredSharedSet.size !== expectedSharedConfigs.length ||
+      expectedSharedConfigs.some((rel) => !declaredSharedSet.has(rel))
+    ) {
+      throw new ProjectMoveError({
+        code: "invalid_manifest",
+        message: "shared_agent_config_mismatch",
+      });
     }
 
     // Verify destination filesystem tree survived with zero symlinks, extra files, or OS name folding.
@@ -1481,6 +1861,9 @@ export async function unpackProjectArchive(
       });
     }
 
+    await verifyUnpackedDatabase(resolvedTargetDir, manifest, unpackedFiles);
+    await verifyUnpackedPublishedApps(resolvedTargetDir, manifest, unpackedFiles);
+
     return {
       targetDir: resolvedTargetDir,
       fileCount: unpackedFiles.size,
@@ -1490,18 +1873,20 @@ export async function unpackProjectArchive(
       totalStreamBytes,
     };
   } catch (cause) {
-    inputStream.destroy();
+    const finalError =
+      abortedError ??
+      (isProjectMoveError(cause)
+        ? cause
+        : new ProjectMoveError({
+            code: "invalid_archive",
+            message: `Failed to unpack project archive: ${cause instanceof Error ? cause.message : String(cause)}`,
+          }));
+    // Abort parser BEFORE awaiting entryChain so any in-flight entry listener unwinds immediately.
+    abortWithError(finalError);
     await entryChain.catch(() => undefined);
-    await removeTreeSafely(resolvedTargetDir);
-    if (abortedError !== null) {
-      throw abortedError;
+    if (createdTargetDir) {
+      await removeTreeSafely(resolvedTargetDir);
     }
-    if (isProjectMoveError(cause)) {
-      throw cause;
-    }
-    throw new ProjectMoveError({
-      code: "invalid_archive",
-      message: `Failed to unpack project archive: ${cause instanceof Error ? cause.message : String(cause)}`,
-    });
+    throw finalError;
   }
 }

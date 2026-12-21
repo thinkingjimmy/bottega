@@ -1,7 +1,7 @@
 /**
  * [INPUT]: A project workspace root, local Git availability probe, and Bottega project move contracts.
- * [OUTPUT]: Git preflight (`preflightProjectGit`), non-destructive `.git/` staging and cleaning (`stageCleanGitDirectory`), and shared `.git/config` / `packed-refs` sanitization helpers.
- * [POS]: Handles local `.git/` validation, hook/config/checkpoint scrubbing, unreachable object pruning, and Git-less target Option A for Bottega project move.
+ * [OUTPUT]: Git preflight (`preflightProjectGit`), non-destructive `.git/` staging and cleaning (`stageCleanGitDirectory`), and shared `.git/config` / `packed-refs` / checkpoint-path sanitization helpers.
+ * [POS]: Handles local `.git/` validation (bare/worktree/submodule/alternates/local-remote/fsck), hook/config/reflog/index/checkpoint scrubbing, unreachable object pruning, and Git-less target Option A for Bottega project move.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -18,7 +18,39 @@ import { probeGitAvailable } from "./gitAvailability.ts";
 const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
 const isProjectMoveError = Schema.is(ProjectMoveError);
 
-const GIT_CHECKPOINT_REF_PREFIX = "refs/t3/orchestration-v2/checkpoints/";
+const GIT_CHECKPOINT_REF_PREFIXES: readonly string[] = [
+  "refs/t3/orchestration-v2/checkpoints/",
+  "refs/t3/checkpoints/",
+];
+
+const FORBIDDEN_GIT_CHECKPOINT_PATHS: readonly string[] = [
+  ".git/refs/t3/orchestration-v2/checkpoints",
+  ".git/logs/refs/t3/orchestration-v2/checkpoints",
+  ".git/refs/t3/checkpoints",
+  ".git/logs/refs/t3/checkpoints",
+  ".git/t3-checkpoint-indexes",
+];
+
+const STAGING_EXCLUDED_TOP_DIRS: ReadonlySet<string> = new Set([
+  "hooks",
+  "worktrees",
+  "logs",
+  "rr-cache",
+  "t3-checkpoint-indexes",
+  "fsmonitor--daemon",
+]);
+
+const STAGING_EXCLUDED_TOP_FILES: ReadonlySet<string> = new Set([
+  "index",
+  "config.worktree",
+  "FETCH_HEAD",
+  "ORIG_HEAD",
+  "COMMIT_EDITMSG",
+  "MERGE_MSG",
+  "SQUASH_MSG",
+  "TAG_EDITMSG",
+  "AUTO_MERGE",
+]);
 
 const DEFAULT_GIT_TIMEOUT_MS = 30_000;
 
@@ -48,14 +80,62 @@ const INCOMPLETE_GIT_OPERATION_MARKERS: readonly {
 const DANGEROUS_CORE_KEYS: ReadonlySet<string> = new Set([
   "hookspath",
   "fsmonitor",
+  "fsmonitorhookversion",
   "sshcommand",
   "askpass",
   "pager",
   "editor",
+  "worktree",
+  "excludesfile",
+  "attributesfile",
+  "gitproxy",
+  "alternaterefscommand",
+  "sharedrepository",
+  "splitindex",
+  "untrackedcache",
+  "fscache",
 ]);
 
 const DANGEROUS_FILTER_KEYS: ReadonlySet<string> = new Set(["clean", "smudge", "process"]);
 const DANGEROUS_DIFF_KEYS: ReadonlySet<string> = new Set(["textconv", "command", "external"]);
+const DANGEROUS_TOOL_KEYS: ReadonlySet<string> = new Set(["cmd", "path"]);
+const DANGEROUS_HTTP_KEYS: ReadonlySet<string> = new Set([
+  "sslcainfo",
+  "sslcapath",
+  "sslcert",
+  "sslkey",
+  "cookiefile",
+  "proxy",
+  "extraheader",
+]);
+const DANGEROUS_REMOTE_KEYS: ReadonlySet<string> = new Set(["uploadpack", "receivepack", "proxy"]);
+const DANGEROUS_URL_KEYS: ReadonlySet<string> = new Set(["insteadof", "pushinsteadof"]);
+const DANGEROUS_WHOLE_SECTIONS: ReadonlySet<string> = new Set([
+  "includeif",
+  "credential",
+  "alias",
+  "gpg",
+  "ssh",
+  "sendemail",
+]);
+
+/**
+ * Returns true when `refName` belongs to Bottega's current or legacy Git checkpoint ref namespace.
+ */
+function isCheckpointRefName(refName: string): boolean {
+  return GIT_CHECKPOINT_REF_PREFIXES.some((prefix) => refName.startsWith(prefix));
+}
+
+/**
+ * Returns true when a workspace-relative path points into Bottega's current or legacy Git
+ * checkpoint refs, checkpoint reflogs, or `.git/t3-checkpoint-indexes/` capture store.
+ */
+export function isForbiddenGitCheckpointPath(rel: string): boolean {
+  const lower = rel.toLowerCase();
+  return FORBIDDEN_GIT_CHECKPOINT_PATHS.some(
+    (prefix) => lower === prefix || lower.startsWith(`${prefix}/`),
+  );
+}
 
 export interface PreflightProjectGitOptions {
   /** Skip Git preflight blockers when stripping `.git/` for a Git-less target (Option A). */
@@ -233,13 +313,18 @@ function extractConfigKey(fragment: string): string | null {
   return match?.[1]?.toLowerCase() ?? null;
 }
 
+function formatSectionTarget(section: string, subsection: string | undefined): string {
+  const displaySection = section === "includeif" ? "includeIf" : section;
+  return subsection ? `${displaySection}.${subsection}` : displaySection;
+}
+
 function isDangerousGitConfigEntry(
   section: string,
   subsection: string | undefined,
   key: string | null,
 ): string | null {
-  if (section === "includeif") {
-    const target = subsection ? `includeIf.${subsection}` : "includeIf";
+  if (DANGEROUS_WHOLE_SECTIONS.has(section)) {
+    const target = formatSectionTarget(section, subsection);
     return key ? `${target}.${key}` : target;
   }
   if (!key) return null;
@@ -249,24 +334,48 @@ function isDangerousGitConfigEntry(
   if (section === "core" && DANGEROUS_CORE_KEYS.has(key)) {
     return `core.${key}`;
   }
-  if (section === "credential" && key === "helper") {
-    return subsection ? `credential.${subsection}.helper` : "credential.helper";
+  if (section === "extensions" && key === "worktreeconfig") {
+    return "extensions.worktreeConfig";
   }
   if (section === "filter" && DANGEROUS_FILTER_KEYS.has(key)) {
-    return subsection ? `filter.${subsection}.${key}` : `filter.${key}`;
+    return `${formatSectionTarget(section, subsection)}.${key}`;
   }
   if (section === "diff" && DANGEROUS_DIFF_KEYS.has(key)) {
-    return subsection ? `diff.${subsection}.${key}` : `diff.${key}`;
+    return `${formatSectionTarget(section, subsection)}.${key}`;
   }
   if (section === "merge" && key === "driver") {
-    return subsection ? `merge.${subsection}.driver` : "merge.driver";
+    return `${formatSectionTarget(section, subsection)}.driver`;
+  }
+  if (
+    (section === "difftool" || section === "mergetool" || section === "browser") &&
+    DANGEROUS_TOOL_KEYS.has(key)
+  ) {
+    return `${formatSectionTarget(section, subsection)}.${key}`;
+  }
+  if ((section === "sequence" || section === "gui") && key === "editor") {
+    return `${section}.editor`;
+  }
+  if (section === "commit" && key === "template") {
+    return "commit.template";
+  }
+  if (section === "user" && key === "signingkey") {
+    return "user.signingkey";
+  }
+  if ((section === "http" || section === "https") && DANGEROUS_HTTP_KEYS.has(key)) {
+    return `${formatSectionTarget(section, subsection)}.${key}`;
+  }
+  if (section === "remote" && DANGEROUS_REMOTE_KEYS.has(key)) {
+    return `${formatSectionTarget(section, subsection)}.${key}`;
+  }
+  if (section === "url" && DANGEROUS_URL_KEYS.has(key)) {
+    return `${formatSectionTarget(section, subsection)}.${key}`;
   }
   return null;
 }
 
 /**
- * Strips dangerous local execution, credential, and include directives from `.git/config`.
- * Handles subsections, inline `[section] key = value` lines, and `\` line continuations.
+ * Strips dangerous local execution, credential, worktree, host-specific, and include directives
+ * from `.git/config`. Handles subsections, inline `[section] key = value`, and `\` continuations.
  * @public
  */
 export function sanitizeGitConfig(raw: string): {
@@ -282,6 +391,26 @@ export function sanitizeGitConfig(raw: string): {
   let currentSubsection: string | undefined;
   let skippingContinuation = false;
 
+  let pendingHeader: string | null = null;
+  let sectionLines: string[] = [];
+  let sectionRemovedAny = false;
+  let sectionKeptKey = false;
+
+  const flushSection = () => {
+    if (pendingHeader !== null) {
+      if (!sectionRemovedAny || sectionKeptKey) {
+        output.push(pendingHeader, ...sectionLines);
+      }
+      pendingHeader = null;
+      sectionLines = [];
+      sectionRemovedAny = false;
+      sectionKeptKey = false;
+    } else if (sectionLines.length > 0) {
+      output.push(...sectionLines);
+      sectionLines = [];
+    }
+  };
+
   for (const line of lines) {
     if (skippingContinuation) {
       skippingContinuation = continuesOnNextLine(line);
@@ -290,11 +419,12 @@ export function sanitizeGitConfig(raw: string): {
 
     const header = parseSectionHeader(line);
     if (header !== null) {
+      flushSection();
       currentSection = header.section;
       currentSubsection = header.subsection;
 
       const inlineKey = extractConfigKey(header.remainder);
-      if (currentSection === "includeif") {
+      if (DANGEROUS_WHOLE_SECTIONS.has(currentSection)) {
         const label = isDangerousGitConfigEntry(currentSection, currentSubsection, inlineKey);
         if (label) removedKeys.push(label);
         skippingContinuation = continuesOnNextLine(header.remainder);
@@ -305,17 +435,21 @@ export function sanitizeGitConfig(raw: string): {
         const dangerous = isDangerousGitConfigEntry(currentSection, currentSubsection, inlineKey);
         if (dangerous !== null) {
           removedKeys.push(dangerous);
-          output.push(header.headerText);
+          pendingHeader = header.headerText;
+          sectionRemovedAny = true;
           skippingContinuation = continuesOnNextLine(header.remainder);
           continue;
         }
+        pendingHeader = line;
+        sectionKeptKey = true;
+        continue;
       }
 
-      output.push(line);
+      pendingHeader = line;
       continue;
     }
 
-    if (currentSection === "includeif") {
+    if (DANGEROUS_WHOLE_SECTIONS.has(currentSection)) {
       const key = extractConfigKey(line);
       if (key !== null) {
         const label = isDangerousGitConfigEntry(currentSection, currentSubsection, key);
@@ -330,13 +464,17 @@ export function sanitizeGitConfig(raw: string): {
       const dangerous = isDangerousGitConfigEntry(currentSection, currentSubsection, key);
       if (dangerous !== null) {
         removedKeys.push(dangerous);
+        sectionRemovedAny = true;
         skippingContinuation = continuesOnNextLine(line);
         continue;
       }
+      sectionKeptKey = true;
     }
 
-    output.push(line);
+    sectionLines.push(line);
   }
+
+  flushSection();
 
   return {
     sanitized: output.join(newline),
@@ -345,15 +483,113 @@ export function sanitizeGitConfig(raw: string): {
 }
 
 /**
- * Returns any dangerous `.git/config` directives found in `raw` (empty when clean).
+ * Returns any dangerous or host-specific `.git/config` directives found in `raw` (empty when clean).
  * Shared by `archive.ts` unpacker validation to reject tampered `.git/config` payloads.
  */
 export function findDangerousGitConfigEntries(raw: string): readonly string[] {
   return sanitizeGitConfig(raw).removedKeys;
 }
 
+interface ParsedGitConfigEntry {
+  readonly section: string;
+  readonly subsection: string | undefined;
+  readonly key: string;
+  readonly value: string | null;
+}
+
+function unquoteGitConfigValue(rawValue: string): string {
+  const trimmed = rawValue.trim();
+  let result = "";
+  let inQuotes = false;
+  let escaped = false;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i]!;
+    if (escaped) {
+      if (ch === "n") result += "\n";
+      else if (ch === "t") result += "\t";
+      else if (ch === "b") result += "\b";
+      else result += ch;
+      escaped = false;
+    } else if (ch === "\\") {
+      escaped = true;
+    } else if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes && (ch === "#" || ch === ";")) {
+      break;
+    } else {
+      result += ch;
+    }
+  }
+  return result.trim();
+}
+
+function parseGitConfigEntries(raw: string): {
+  readonly sections: readonly {
+    readonly section: string;
+    readonly subsection: string | undefined;
+  }[];
+  readonly entries: readonly ParsedGitConfigEntry[];
+} {
+  const lines = raw.split(/\r?\n/);
+  const sections: Array<{ readonly section: string; readonly subsection: string | undefined }> = [];
+  const entries: ParsedGitConfigEntry[] = [];
+
+  let currentSection = "";
+  let currentSubsection: string | undefined;
+
+  const parseFragment = (fragment: string) => {
+    const cleaned = stripUnquotedComment(fragment).trim();
+    if (cleaned.length === 0 || currentSection.length === 0) return;
+    const match = /^([A-Za-z][A-Za-z0-9-]*)(?:\s*=\s*([\s\S]*))?$/.exec(cleaned);
+    if (!match) return;
+    const key = match[1]!.toLowerCase();
+    const value = match[2] === undefined ? null : unquoteGitConfigValue(match[2]);
+    entries.push({ section: currentSection, subsection: currentSubsection, key, value });
+  };
+
+  for (let i = 0; i < lines.length; i += 1) {
+    let line = lines[i]!;
+    const header = parseSectionHeader(line);
+    if (header !== null) {
+      currentSection = header.section;
+      currentSubsection = header.subsection;
+      sections.push({ section: currentSection, subsection: currentSubsection });
+      line = header.remainder;
+    }
+
+    let combined = stripUnquotedComment(line);
+    while (continuesOnNextLine(combined) && i + 1 < lines.length) {
+      const stripped = combined.replace(/[ \t]+$/g, "");
+      combined = stripped.slice(0, -1) + stripUnquotedComment(lines[i + 1]!);
+      i += 1;
+    }
+    parseFragment(combined);
+  }
+
+  return { sections, entries };
+}
+
+function isGitBooleanTrue(value: string | null): boolean {
+  if (value === null) return true;
+  if (/^(?:true|yes|on)$/i.test(value)) return true;
+  const intMatch = /^\s*[+-]?(?:0x([\da-f]+)|([1-9]\d*|0[0-7]*))[kmg]?$/i.exec(value);
+  return intMatch !== null && /[1-9a-f]/i.test(intMatch[1] ?? intMatch[2]!);
+}
+
+function isLocalGitRemoteUrl(rawUrl: string): boolean {
+  const url = rawUrl.trim();
+  if (url.length === 0) return true;
+  if (/^file:/i.test(url)) return true;
+  if (/^[A-Za-z]:[\\/]/.test(url)) return true;
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(url)) return false;
+  if (url.startsWith("/") || url.startsWith(".") || url.startsWith("~")) return true;
+  if (/^(?:[^/:\\\s@]+@)?[^/:\\\s@]{2,}:.+$/.test(url)) return false;
+  return true;
+}
+
 /**
- * Removes `refs/t3/orchestration-v2/checkpoints/*` lines (and peeled `^` tag lines) from `.git/packed-refs`.
+ * Removes Bottega checkpoint refs (`refs/t3/orchestration-v2/checkpoints/*` and legacy
+ * `refs/t3/checkpoints/*`, plus peeled `^` tag lines) from `.git/packed-refs` or `.git/info/refs`.
  */
 export function stripCheckpointPackedRefs(raw: string): {
   readonly sanitized: string;
@@ -376,7 +612,7 @@ export function stripCheckpointPackedRefs(raw: string): {
     if (trimmed.length > 0 && !trimmed.startsWith("#")) {
       const parts = trimmed.split(/\s+/);
       const refName = parts[1];
-      if (refName !== undefined && refName.startsWith(GIT_CHECKPOINT_REF_PREFIX)) {
+      if (refName !== undefined && isCheckpointRefName(refName)) {
         strippedRefs.push(refName);
         skipNextPeeled = true;
         continue;
@@ -433,9 +669,56 @@ function parsePorcelainWorktreePaths(stdout: string): readonly string[] {
   return paths;
 }
 
+async function detectBareWorkspaceRoot(workspaceRoot: string): Promise<boolean> {
+  const [headOutcome, objectsOutcome, refsOutcome] = await Promise.all([
+    lstatIfPresent(NodePath.join(workspaceRoot, "HEAD")),
+    lstatIfPresent(NodePath.join(workspaceRoot, "objects")),
+    lstatIfPresent(NodePath.join(workspaceRoot, "refs")),
+  ]);
+  if (
+    headOutcome.kind !== "ok" ||
+    !headOutcome.stat.isFile() ||
+    objectsOutcome.kind !== "ok" ||
+    !objectsOutcome.stat.isDirectory()
+  ) {
+    return false;
+  }
+  let headRaw: string;
+  try {
+    headRaw = await NodeFSP.readFile(NodePath.join(workspaceRoot, "HEAD"), "utf8");
+  } catch {
+    return false;
+  }
+  if (!isValidHeadContent(headRaw)) {
+    return false;
+  }
+  if (refsOutcome.kind === "ok" && refsOutcome.stat.isDirectory()) {
+    return true;
+  }
+  const configOutcome = await lstatIfPresent(NodePath.join(workspaceRoot, "config"));
+  if (configOutcome.kind === "ok" && configOutcome.stat.isFile()) {
+    try {
+      const parsed = parseGitConfigEntries(
+        await NodeFSP.readFile(NodePath.join(workspaceRoot, "config"), "utf8"),
+      );
+      let bare = false;
+      for (const entry of parsed.entries) {
+        if (entry.section === "core" && entry.key === "bare") {
+          bare = isGitBooleanTrue(entry.value);
+        }
+      }
+      return bare;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 /**
- * Inspects `<workspaceRoot>/.git` read-only and returns blockers for external worktrees,
- * incomplete Git operations (merge/rebase/cherry-pick/revert/bisect), or corrupt repositories.
+ * Inspects `<workspaceRoot>/.git` (or bare workspace layouts) read-only and returns blockers for
+ * bare repositories, external worktrees, submodules, local-path remotes, external object
+ * alternates, incomplete Git operations, or corrupt repositories.
  * @public
  */
 export async function preflightProjectGit(
@@ -445,6 +728,18 @@ export async function preflightProjectGit(
   const gitPath = NodePath.join(workspaceRoot, ".git");
   const gitOutcome = await lstatIfPresent(gitPath);
   if (gitOutcome.kind === "missing") {
+    if (await detectBareWorkspaceRoot(workspaceRoot)) {
+      return {
+        hasGit: true,
+        blockers: [
+          {
+            code: "git_corrupt_repository",
+            message: "Bare Git repositories are not supported for project move.",
+            paths: ["HEAD", "objects", "refs"],
+          },
+        ],
+      };
+    }
     return { hasGit: false, blockers: [] };
   }
   if (options?.stripGit === true) {
@@ -493,6 +788,9 @@ export async function preflightProjectGit(
 
   const blockers: ProjectMoveBlocker[] = [];
   const corruptPaths: string[] = [];
+  const submodulePaths = new Set<string>();
+  const localRemoteNames = new Set<string>();
+  let isBareConfig = false;
 
   // Structural integrity checks that work even when the Git CLI is absent on the source host.
   const headPath = NodePath.join(gitPath, "HEAD");
@@ -515,6 +813,98 @@ export async function preflightProjectGit(
     if (dirOutcome.kind !== "ok" || !dirOutcome.stat.isDirectory()) {
       corruptPaths.push(`.git/${requiredDir}`);
     }
+  }
+
+  // Inspect `.git/config` for bare mode, submodules, and local-path remotes (works without Git CLI).
+  const configPath = NodePath.join(gitPath, "config");
+  const configOutcome = await lstatIfPresent(configPath);
+  if (configOutcome.kind === "error") {
+    corruptPaths.push(".git/config");
+  } else if (configOutcome.kind === "ok") {
+    if (!configOutcome.stat.isFile()) {
+      corruptPaths.push(".git/config");
+    } else {
+      try {
+        const parsedConfig = parseGitConfigEntries(await NodeFSP.readFile(configPath, "utf8"));
+        for (const section of parsedConfig.sections) {
+          if (section.section === "submodule") {
+            submodulePaths.add(
+              section.subsection ? `.git/config:${section.subsection}` : ".git/config",
+            );
+          }
+        }
+        for (const entry of parsedConfig.entries) {
+          if (entry.section === "core" && entry.key === "bare") {
+            isBareConfig = isGitBooleanTrue(entry.value);
+          } else if (
+            entry.section === "remote" &&
+            (entry.key === "url" || entry.key === "pushurl") &&
+            entry.value !== null &&
+            isLocalGitRemoteUrl(entry.value)
+          ) {
+            localRemoteNames.add(entry.subsection ?? "remote");
+          }
+        }
+      } catch {
+        corruptPaths.push(".git/config");
+      }
+    }
+  }
+
+  // Check for external object alternates (`git clone --shared` / `--reference`).
+  for (const altName of ["alternates", "http-alternates"] as const) {
+    const altRel = `.git/objects/info/${altName}`;
+    const altPath = NodePath.join(gitPath, "objects", "info", altName);
+    const altOutcome = await lstatIfPresent(altPath);
+    if (altOutcome.kind === "error") {
+      corruptPaths.push(altRel);
+    } else if (altOutcome.kind === "ok") {
+      if (!altOutcome.stat.isFile()) {
+        corruptPaths.push(altRel);
+      } else {
+        try {
+          const altLines = (await NodeFSP.readFile(altPath, "utf8"))
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0 && !line.startsWith("#"));
+          if (altLines.length > 0) {
+            blockers.push({
+              code: "git_corrupt_repository",
+              message:
+                "Git repository depends on external object alternates that cannot be moved across machines.",
+              paths: [altRel],
+              count: altLines.length,
+            });
+          }
+        } catch {
+          corruptPaths.push(altRel);
+        }
+      }
+    }
+  }
+
+  // Submodule indicators on disk (works without Git CLI).
+  const gitmodulesOutcome = await lstatIfPresent(NodePath.join(workspaceRoot, ".gitmodules"));
+  if (gitmodulesOutcome.kind === "ok" || gitmodulesOutcome.kind === "error") {
+    submodulePaths.add(".gitmodules");
+  }
+  const modulesDir = NodePath.join(gitPath, "modules");
+  const modulesOutcome = await lstatIfPresent(modulesDir);
+  if (modulesOutcome.kind === "ok") {
+    if (!modulesOutcome.stat.isDirectory()) {
+      submodulePaths.add(".git/modules");
+    } else {
+      try {
+        const modEntries = (await NodeFSP.readdir(modulesDir)).toSorted();
+        for (const modName of modEntries) {
+          submodulePaths.add(`.git/modules/${modName}`);
+        }
+      } catch {
+        corruptPaths.push(".git/modules");
+      }
+    }
+  } else if (modulesOutcome.kind === "error") {
+    corruptPaths.push(".git/modules");
   }
 
   // Incomplete Git operations (merge / rebase / cherry-pick / revert / bisect).
@@ -568,26 +958,107 @@ export async function preflightProjectGit(
     }
   }
 
-  // When Git CLI is available and basic layout looks sane, run porcelain worktree & fsck checks.
+  // When Git CLI is available and basic layout looks sane, run bare, worktree, submodule, remote, and fsck checks.
   const gitCliOptions = {
     ...(options?.env !== undefined ? { env: options.env } : {}),
     ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
   };
   if (corruptPaths.length === 0 && (await probeGitAvailable(gitCliOptions))) {
     try {
-      const worktreeRes = await runGitCommand(
-        ["--git-dir", gitPath, "--work-tree", workspaceRoot, "worktree", "list", "--porcelain"],
+      const bareRes = await runGitCommand(
+        ["--git-dir", gitPath, "rev-parse", "--is-bare-repository"],
         gitCliOptions,
       );
-      const porcelainPaths = parsePorcelainWorktreePaths(worktreeRes.stdout);
-      if (porcelainPaths.length > 1) {
-        externalWorktrees.clear();
-        for (const extraPath of porcelainPaths.slice(1)) {
-          externalWorktrees.add(extraPath);
-        }
+      if (bareRes.stdout.trim() === "true") {
+        isBareConfig = true;
       }
     } catch {
       corruptPaths.push(".git");
+    }
+
+    if (corruptPaths.length === 0 && !isBareConfig) {
+      try {
+        const worktreeRes = await runGitCommand(
+          ["--git-dir", gitPath, "--work-tree", workspaceRoot, "worktree", "list", "--porcelain"],
+          gitCliOptions,
+        );
+        const porcelainPaths = parsePorcelainWorktreePaths(worktreeRes.stdout);
+        if (porcelainPaths.length > 1) {
+          externalWorktrees.clear();
+          for (const extraPath of porcelainPaths.slice(1)) {
+            externalWorktrees.add(extraPath);
+          }
+        }
+      } catch {
+        corruptPaths.push(".git");
+      }
+    }
+
+    if (corruptPaths.length === 0 && !isBareConfig) {
+      try {
+        const stageRes = await runGitCommand(
+          ["--git-dir", gitPath, "--work-tree", workspaceRoot, "ls-files", "--stage"],
+          gitCliOptions,
+        );
+        for (const line of stageRes.stdout.split(/\r?\n/)) {
+          const match = /^160000 [0-9a-f]{40,64} [0-3]\t(.+)$/.exec(line);
+          if (match?.[1]) {
+            submodulePaths.add(match[1]);
+          }
+        }
+      } catch {
+        // Non-fatal if index is absent on unborn repo; fsck validates below.
+      }
+
+      try {
+        await runGitCommand(
+          ["--git-dir", gitPath, "rev-parse", "--verify", "--quiet", "HEAD"],
+          gitCliOptions,
+        );
+        const treeRes = await runGitCommand(
+          ["--git-dir", gitPath, "ls-tree", "-r", "HEAD"],
+          gitCliOptions,
+        );
+        for (const line of treeRes.stdout.split(/\r?\n/)) {
+          const match = /^160000 commit [0-9a-f]{40,64}\t(.+)$/.exec(line);
+          if (match?.[1]) {
+            submodulePaths.add(match[1]);
+          }
+        }
+      } catch {
+        // Unborn HEAD has no commits yet.
+      }
+    }
+
+    if (corruptPaths.length === 0 && configOutcome.kind === "ok" && configOutcome.stat.isFile()) {
+      try {
+        const remoteRes = await runGitCommand(
+          [
+            "--git-dir",
+            gitPath,
+            "config",
+            "--file",
+            configPath,
+            "--null",
+            "--get-regexp",
+            "^remote\\..*\\.(?:push)?url$",
+          ],
+          gitCliOptions,
+        );
+        for (const record of remoteRes.stdout.split("\0")) {
+          if (record.length === 0) continue;
+          const nl = record.indexOf("\n");
+          if (nl === -1) continue;
+          const fullKey = record.slice(0, nl);
+          const urlValue = record.slice(nl + 1);
+          if (isLocalGitRemoteUrl(urlValue)) {
+            const nameMatch = /^remote\.(.+)\.(?:push)?url$/i.exec(fullKey);
+            localRemoteNames.add(nameMatch?.[1] ?? fullKey);
+          }
+        }
+      } catch {
+        // Exit code 1 simply means no remote URLs are configured.
+      }
     }
 
     if (corruptPaths.length === 0) {
@@ -603,6 +1074,14 @@ export async function preflightProjectGit(
     }
   }
 
+  if (isBareConfig) {
+    blockers.push({
+      code: "git_corrupt_repository",
+      message: "Bare Git repositories are not supported for project move.",
+      paths: [".git/config"],
+    });
+  }
+
   if (externalWorktrees.size > 0) {
     const paths = [...externalWorktrees].toSorted();
     blockers.push({
@@ -610,6 +1089,26 @@ export async function preflightProjectGit(
       message: "Remove or merge external Git worktrees before moving this project.",
       paths,
       count: paths.length,
+    });
+  }
+
+  if (submodulePaths.size > 0) {
+    const paths = [...submodulePaths].toSorted();
+    blockers.push({
+      code: "git_worktrees_present",
+      message: "Remove or decouple Git submodules before moving this project.",
+      paths,
+      count: paths.length,
+    });
+  }
+
+  if (localRemoteNames.size > 0) {
+    const names = [...localRemoteNames].toSorted();
+    blockers.push({
+      code: "git_corrupt_repository",
+      message: `Git remote(s) point to local filesystem paths that will not exist on the target computer (${names.join(", ")}).`,
+      paths: [".git/config"],
+      count: names.length,
     });
   }
 
@@ -695,9 +1194,21 @@ export async function stageCleanGitDirectory(
     });
   }
 
-  await ensureWritableBeforeRemove(options.stagingGitDir);
-  await NodeFSP.rm(options.stagingGitDir, { recursive: true, force: true });
-  await NodeFSP.mkdir(options.stagingGitDir, { recursive: true, mode: 0o700 });
+  const resolvedStagingGitDir = NodePath.resolve(options.stagingGitDir);
+  let createdStagingDir = false;
+  await NodeFSP.mkdir(NodePath.dirname(resolvedStagingGitDir), { recursive: true, mode: 0o700 });
+  try {
+    await NodeFSP.mkdir(resolvedStagingGitDir, { mode: 0o700 });
+    createdStagingDir = true;
+  } catch (cause) {
+    if (errorCodeOf(cause) === "EEXIST") {
+      throw new ProjectMoveError({
+        code: "invalid_request",
+        message: "Git staging directory already exists; provide a fresh staging directory.",
+      });
+    }
+    throw cause;
+  }
 
   const strippedRefNames = new Set<string>();
   const removedConfigKeys: string[] = [];
@@ -718,7 +1229,7 @@ export async function stageCleanGitDirectory(
 
   async function copyClean(relDir: string): Promise<void> {
     const srcDir = relDir ? NodePath.join(sourceGitDir, relDir) : sourceGitDir;
-    const dstDir = relDir ? NodePath.join(options.stagingGitDir, relDir) : options.stagingGitDir;
+    const dstDir = relDir ? NodePath.join(resolvedStagingGitDir, relDir) : resolvedStagingGitDir;
     const entries = await NodeFSP.readdir(srcDir);
 
     for (const name of entries) {
@@ -731,18 +1242,28 @@ export async function stageCleanGitDirectory(
         continue;
       }
 
-      if (rel === "hooks") {
+      if (relDir === "" && st.isDirectory() && STAGING_EXCLUDED_TOP_DIRS.has(name)) {
+        continue;
+      }
+      if (
+        relDir === "" &&
+        st.isFile() &&
+        (STAGING_EXCLUDED_TOP_FILES.has(name) || name.startsWith("sharedindex."))
+      ) {
+        continue;
+      }
+      if (st.isFile() && name.endsWith(".lock")) {
         continue;
       }
 
-      if (rel === "refs/t3/orchestration-v2/checkpoints") {
+      if (rel === "refs/t3/orchestration-v2/checkpoints" || rel === "refs/t3/checkpoints") {
         if (st.isDirectory()) {
           await countLooseCheckpointRefs(rel);
         }
         continue;
       }
 
-      if (rel === "logs/refs/t3/orchestration-v2/checkpoints") {
+      if (isForbiddenGitCheckpointPath(`.git/${rel}`)) {
         continue;
       }
 
@@ -754,7 +1275,7 @@ export async function stageCleanGitDirectory(
 
       await NodeFSP.mkdir(NodePath.dirname(dstPath), { recursive: true, mode: 0o700 });
 
-      if (rel === "config" || rel === "config.worktree") {
+      if (rel === "config") {
         const raw = await NodeFSP.readFile(srcPath, "utf8");
         const cleaned = sanitizeGitConfig(raw);
         removedConfigKeys.push(...cleaned.removedKeys);
@@ -789,13 +1310,9 @@ export async function stageCleanGitDirectory(
   try {
     await copyClean("");
 
-    // Clean up empty checkpoint parent directories left in refs/ and logs/refs/.
-    await removeEmptyDirIfPresent(NodePath.join(options.stagingGitDir, "refs/t3/orchestration-v2"));
-    await removeEmptyDirIfPresent(NodePath.join(options.stagingGitDir, "refs/t3"));
-    await removeEmptyDirIfPresent(
-      NodePath.join(options.stagingGitDir, "logs/refs/t3/orchestration-v2"),
-    );
-    await removeEmptyDirIfPresent(NodePath.join(options.stagingGitDir, "logs/refs/t3"));
+    // Clean up empty checkpoint parent directories left in refs/.
+    await removeEmptyDirIfPresent(NodePath.join(resolvedStagingGitDir, "refs/t3/orchestration-v2"));
+    await removeEmptyDirIfPresent(NodePath.join(resolvedStagingGitDir, "refs/t3"));
 
     const gitCliOptions = {
       ...(options.env !== undefined ? { env: options.env } : {}),
@@ -805,29 +1322,78 @@ export async function stageCleanGitDirectory(
     let gcRan = false;
     if (await probeGitAvailable(gitCliOptions)) {
       await runGitCommand(
-        ["--git-dir", options.stagingGitDir, "-c", "gc.autoDetach=false", "gc", "--prune=now"],
+        [
+          "--git-dir",
+          resolvedStagingGitDir,
+          "-c",
+          "gc.autoDetach=false",
+          "-c",
+          "core.logAllRefUpdates=false",
+          "gc",
+          "--prune=now",
+        ],
         gitCliOptions,
       );
       gcRan = true;
-      await NodeFSP.rm(NodePath.join(options.stagingGitDir, "hooks"), {
-        recursive: true,
-        force: true,
-      });
+
+      // Rebuild a clean HEAD-matching index for repositories with commits (never touches workspaceRoot).
+      let hasHeadCommit = false;
+      try {
+        await runGitCommand(
+          ["--git-dir", resolvedStagingGitDir, "rev-parse", "--verify", "--quiet", "HEAD"],
+          gitCliOptions,
+        );
+        hasHeadCommit = true;
+      } catch {
+        hasHeadCommit = false;
+      }
+
+      if (hasHeadCommit) {
+        await runGitCommand(
+          [
+            "--git-dir",
+            resolvedStagingGitDir,
+            "--work-tree",
+            options.workspaceRoot,
+            "-c",
+            "core.logAllRefUpdates=false",
+            "reset",
+            "--mixed",
+            "--quiet",
+            "HEAD",
+          ],
+          gitCliOptions,
+        );
+      }
+
+      await Promise.all([
+        NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "hooks"), {
+          recursive: true,
+          force: true,
+        }),
+        NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "logs"), {
+          recursive: true,
+          force: true,
+        }),
+        NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "ORIG_HEAD"), { force: true }),
+      ]);
     }
 
     return {
       included: true,
       strippedForGitlessTarget: false,
       strippedCheckpointRefs: strippedRefNames.size,
-      stagedGitDir: options.stagingGitDir,
+      stagedGitDir: resolvedStagingGitDir,
       removedConfigKeys,
       gcRan,
     };
   } catch (cause) {
-    await ensureWritableBeforeRemove(options.stagingGitDir).catch(() => undefined);
-    await NodeFSP.rm(options.stagingGitDir, { recursive: true, force: true }).catch(
-      () => undefined,
-    );
+    if (createdStagingDir) {
+      await ensureWritableBeforeRemove(resolvedStagingGitDir).catch(() => undefined);
+      await NodeFSP.rm(resolvedStagingGitDir, { recursive: true, force: true }).catch(
+        () => undefined,
+      );
+    }
     if (isProjectMoveError(cause)) {
       throw cause;
     }

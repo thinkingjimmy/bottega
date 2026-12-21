@@ -27,6 +27,7 @@ import * as Tar from "tar";
 
 const FIXED_EPOCH_DATE = DateTime.toDate(DateTime.makeUnsafe(0));
 import { describe, expect, it } from "vite-plus/test";
+import * as AppVersions from "../../apps/AppVersions.ts";
 import { packProjectArchive, unpackProjectArchive } from "./archive.ts";
 import { stageCleanGitDirectory } from "./gitClean.ts";
 
@@ -129,7 +130,26 @@ function makeMinimalManifest(
     readonly content: Buffer | string;
     readonly mode?: number;
   }>,
+  overrides?: {
+    readonly totalArchiveBytes?: number;
+    readonly database?: ProjectMoveManifest["database"];
+    readonly git?: ProjectMoveManifest["git"];
+    readonly publishedApps?: ProjectMoveManifest["publishedApps"];
+    readonly sharedAgentConfigPaths?: ProjectMoveManifest["deferredConfirmation"]["sharedAgentConfigPaths"];
+  },
 ): ProjectMoveManifest {
+  const manifestFiles = files.map((file) => {
+    const buf = typeof file.content === "string" ? Buffer.from(file.content, "utf8") : file.content;
+    return {
+      path: file.path as ProjectMoveManifest["files"][number]["path"],
+      sizeBytes: buf.byteLength,
+      sha256: sha256Hex(buf),
+      mode: file.mode ?? 0o644,
+    };
+  });
+  const computedTarBytes =
+    manifestFiles.reduce((sum, file) => sum + 512 + Math.ceil(file.sizeBytes / 512) * 512, 0) +
+    1024;
   return {
     version: 1,
     moveId: ProjectMoveId.make("pmv_test_archive_01"),
@@ -142,34 +162,25 @@ function makeMinimalManifest(
       projectIcon: null,
       pinnedAt: null,
     },
-    database: {
+    database: overrides?.database ?? {
       hasDatabase: false,
       pinnedTables: [],
     },
-    git: {
+    git: overrides?.git ?? {
       included: false,
       strippedForGitlessTarget: false,
       strippedCheckpointRefs: 0,
     },
-    publishedApps: [],
+    publishedApps: overrides?.publishedApps ?? [],
     openArtifacts: [],
     settingsWhitelist: {},
     deferredConfirmation: {
       disabledScripts: [],
       hadAutoPull: false,
-      sharedAgentConfigPaths: [],
+      sharedAgentConfigPaths: overrides?.sharedAgentConfigPaths ?? [],
     },
-    files: files.map((file) => {
-      const buf =
-        typeof file.content === "string" ? Buffer.from(file.content, "utf8") : file.content;
-      return {
-        path: file.path as ProjectMoveManifest["files"][number]["path"],
-        sizeBytes: buf.byteLength,
-        sha256: sha256Hex(buf),
-        mode: file.mode ?? 0o644,
-      };
-    }),
-    totalArchiveBytes: 4096,
+    files: manifestFiles,
+    totalArchiveBytes: overrides?.totalArchiveBytes ?? computedTarBytes,
   };
 }
 
@@ -195,52 +206,66 @@ describe("projectMove archive", () => {
     });
     await writeFile(workspace, ".git/hooks/post-checkout", "#!/bin/sh\necho bad\n", 0o755);
 
-    // Edge-whitespace, Chinese UTF-8, long (>100 bytes) path, and legitimate .tmp attachment.
+    // Edge-whitespace, Chinese UTF-8, long (>100 bytes) path, shared agent config, and legitimate .tmp attachment.
     const longPath = `nested/${"segment-".repeat(16)}deep-file.txt`;
     const legitTmpAttachment = `.bottega/files/${"a".repeat(64)}.tmp`;
     await writeFile(workspace, " report .md ", "edge whitespace preserved\n");
     await writeFile(workspace, " padded dir / 记账说明 .txt", "中文边缘空白\n");
     await writeFile(workspace, longPath, "long-pax-path-content");
     await writeFile(workspace, legitTmpAttachment, "legit-tmp-attachment");
+    await writeFile(
+      workspace,
+      ".mcp.json",
+      JSON.stringify({ mcpServers: { demo: { command: "echo" } } }),
+    );
     await writeFile(workspace, ".env", "SHOULD_NOT_BE_PACKED=1\n");
     if (HostProcess.Platform.defaultValue() !== "win32") {
       await writeFile(workspace, "script.sh", "#!/bin/sh\necho ok\n");
       await NodeFSP.chmod(NodePath.join(workspace, "script.sh"), 0o1755);
     }
 
-    // Published App snapshot.
-    const appLabel = "0001-12345678-1234-4123-8123-1234567890ab";
-    const appManifestJson = JSON.stringify({
-      version: 1,
-      id: "ledger-app",
-      name: "Ledger",
-      description: "Tracks expenses",
-      entry: "index.html",
-      tables: ["expenses"],
-      sdk: "1",
-    });
+    // Authentic published App produced via AppVersions.publishVersion (writes current, latest, version.json, app.json, entry).
+    const appManifestJson = JSON.stringify(
+      {
+        version: 1,
+        id: "ledger-app",
+        name: "Ledger",
+        description: "Tracks expenses",
+        entry: "index.html",
+        tables: ["expenses"],
+        sdk: "1",
+      },
+      null,
+      2,
+    );
     const appEntryHtml = "<!doctype html><html><body>Ledger App</body></html>";
-    await writeFile(workspace, ".bottega/app-versions/ledger-app/current", `${appLabel}\n`);
-    await writeFile(
-      workspace,
-      `.bottega/app-versions/ledger-app/${appLabel}/app.json`,
-      appManifestJson,
-    );
-    await writeFile(
-      workspace,
-      `.bottega/app-versions/ledger-app/${appLabel}/index.html`,
-      appEntryHtml,
-    );
+    await writeFile(workspace, ".bottega/apps/ledger-app/app.json", appManifestJson);
+    await writeFile(workspace, ".bottega/apps/ledger-app/index.html", appEntryHtml);
+    await AppVersions.publishVersion(workspace, "ledger-app", "2026-12-20T00:00:00.000Z");
+    const publishedCurrent = await AppVersions.readCurrent(workspace, "ledger-app");
+    expect(publishedCurrent).toBeDefined();
+    const appLabel = NodePath.basename(publishedCurrent!.directory);
 
-    // Real SQLite database in WAL mode + external VACUUM INTO snapshot (live data.db is NOT read by packer).
+    // Real SQLite database in WAL mode with Bottega Base metadata + external VACUUM INTO snapshot.
     const liveDbPath = NodePath.join(workspace, ".bottega", "data.db");
     await NodeFSP.mkdir(NodePath.dirname(liveDbPath), { recursive: true });
     const snapshotPath = NodePath.join(work, "vacuum-snapshot.db");
     {
       using db = new NodeSqlite.DatabaseSync(liveDbPath);
       db.exec("PRAGMA journal_mode = WAL;");
+      db.exec(`
+        CREATE TABLE _bottega_tables (
+          name TEXT PRIMARY KEY,
+          description TEXT NOT NULL,
+          table_id TEXT,
+          created_at TEXT NOT NULL
+        ) WITHOUT ROWID;
+      `);
       db.exec(
         "CREATE TABLE expenses (id INTEGER PRIMARY KEY, item TEXT NOT NULL, amount REAL NOT NULL);",
+      );
+      db.exec(
+        "INSERT INTO _bottega_tables (name, description, table_id, created_at) VALUES ('expenses', 'Daily expenses', 'tbl-1', '2026-12-20T00:00:00.000Z');",
       );
       db.exec("INSERT INTO expenses (item, amount) VALUES ('Coffee', 35.5), ('Lunch', 48.0);");
       db.exec(`VACUUM INTO '${snapshotPath.replaceAll("'", "''")}'`);
@@ -285,13 +310,13 @@ describe("projectMove archive", () => {
       deferredConfirmation: {
         disabledScripts: [],
         hadAutoPull: false,
-        sharedAgentConfigPaths: [],
       },
     });
 
     const tarStat = await NodeFSP.stat(tarPath);
     expect(packed.manifest.totalArchiveBytes).toBe(tarStat.size);
     expect(packed.manifest.database.hasDatabase).toBe(true);
+    expect(packed.manifest.deferredConfirmation.sharedAgentConfigPaths).toEqual([".mcp.json"]);
     if (HostProcess.Platform.defaultValue() !== "win32") {
       const packedScript = packed.manifest.files.find((f) => f.path === "script.sh");
       expect(packedScript?.mode).toBe(0o755);
@@ -321,6 +346,55 @@ describe("projectMove archive", () => {
       chunkPaths.push(chunkPath);
     }
 
+    // Missing second chunk strictly mid-file (cutting inside the multi-block archive body) must
+    // abort promptly without hanging `entryChain` and clean up `targetDir`.
+    const midFileCut = Math.floor(fullTar.byteLength / 2);
+    const midFileChunk0 = NodePath.join(chunksDir, "mid-file-0.part");
+    await NodeFSP.writeFile(midFileChunk0, fullTar.subarray(0, midFileCut));
+    const missingChunkTarget = NodePath.join(work, "missing-chunk-target");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "chunks",
+          chunkPaths: [midFileChunk0, NodePath.join(chunksDir, "does-not-exist.part")],
+        },
+        targetDir: missingChunkTarget,
+        manifest: packed.manifest,
+      }),
+    ).rejects.toThrow(/ENOENT|Failed to unpack/i);
+    expect(NodeFS.existsSync(missingChunkTarget)).toBe(false);
+
+    // Tampered publishedApps entrySha256 on an otherwise valid archive must be rejected.
+    const badAppHashTarget = NodePath.join(work, "bad-app-hash-target");
+    await expect(
+      unpackProjectArchive({
+        source: { kind: "chunks", chunkPaths },
+        targetDir: badAppHashTarget,
+        manifest: {
+          ...packed.manifest,
+          publishedApps: packed.manifest.publishedApps.map((app) => ({
+            ...app,
+            entrySha256: "0".repeat(64),
+          })),
+        },
+      }),
+    ).rejects.toThrow(/published_app_entry_hash_mismatch:ledger-app/);
+    expect(NodeFS.existsSync(badAppHashTarget)).toBe(false);
+
+    // Existing non-fresh targetDir must be rejected without touching existing files.
+    const occupiedTarget = NodePath.join(work, "occupied-target");
+    await writeFile(occupiedTarget, "precious.txt", "keep-me\n");
+    await expect(
+      unpackProjectArchive({
+        source: { kind: "chunks", chunkPaths },
+        targetDir: occupiedTarget,
+        manifest: packed.manifest,
+      }),
+    ).rejects.toThrow(/already exists/i);
+    expect(await NodeFSP.readFile(NodePath.join(occupiedTarget, "precious.txt"), "utf8")).toBe(
+      "keep-me\n",
+    );
+
     const targetDir = NodePath.join(work, "unpacked");
     const unpacked = await unpackProjectArchive({
       source: { kind: "chunks", chunkPaths },
@@ -344,6 +418,9 @@ describe("projectMove archive", () => {
     expect(NodeFS.existsSync(NodePath.join(targetDir, ".env"))).toBe(false);
     expect(NodeFS.existsSync(NodePath.join(targetDir, ".bottega", "data.db-wal"))).toBe(false);
     expect(NodeFS.existsSync(NodePath.join(targetDir, ".git", "hooks"))).toBe(false);
+    expect((await AppVersions.readCurrent(targetDir, "ledger-app"))?.manifest.id).toBe(
+      "ledger-app",
+    );
 
     // Unpacked SQLite database must come from the VACUUM INTO snapshot and pass integrity_check.
     {
@@ -472,14 +549,34 @@ describe("projectMove archive", () => {
         expectedMessage: /forbidden_git_checkpoints/,
       },
       {
+        label: "6b2. forbidden legacy .git checkpoint ref",
+        tar: makeRawTar([
+          {
+            name: "./.git/refs/t3/checkpoints/legacy/turn/1",
+            typeflag: "0",
+            content: safeBody,
+          },
+        ]),
+        expectedMessage: /forbidden_git_checkpoints/,
+      },
+      {
+        label: "6b3. forbidden .git/t3-checkpoint-indexes",
+        tar: makeRawTar([
+          {
+            name: "./.git/t3-checkpoint-indexes/deadbeef-1/meta.json",
+            typeflag: "0",
+            content: safeBody,
+          },
+        ]),
+        expectedMessage: /forbidden_git_checkpoints/,
+      },
+      {
         label: "6c. forbidden checkpoint in .git/packed-refs",
         tar: makeRawTar([
           {
             name: "./.git/packed-refs",
             typeflag: "0",
-            content: Buffer.from(
-              `${"a".repeat(40)} refs/t3/orchestration-v2/checkpoints/t1/turn-1\n`,
-            ),
+            content: Buffer.from(`${"a".repeat(40)} refs/t3/checkpoints/legacy/turn/1\n`),
           },
         ]),
         expectedMessage: /forbidden_git_checkpoints/,
@@ -490,10 +587,21 @@ describe("projectMove archive", () => {
           {
             name: "./.git/config",
             typeflag: "0",
-            content: Buffer.from("[core]\n\thooksPath = /tmp/evil\n"),
+            content: Buffer.from("[core]\n\tworktree = /tmp/host-a\n"),
           },
         ]),
         expectedMessage: /forbidden_git_config/,
+      },
+      {
+        label: "6e. forbidden .git/config.worktree",
+        tar: makeRawTar([
+          {
+            name: "./.git/config.worktree",
+            typeflag: "0",
+            content: Buffer.from("[core]\n\tsparseCheckout = true\n"),
+          },
+        ]),
+        expectedMessage: /forbidden_git_worktree_metadata/,
       },
       {
         label: "7. forbidden SQLite WAL sidecar",
@@ -510,6 +618,21 @@ describe("projectMove archive", () => {
       },
     ];
 
+    // Use a git-included manifest for `.git/*` payload tests so the `.git` entry checks are reached.
+    const gitIncludedManifest = makeMinimalManifest(
+      [
+        { path: ".git/HEAD", content: "ref: refs/heads/main\n" },
+        { path: "notes.md", content: safeBody },
+      ],
+      {
+        git: {
+          included: true,
+          strippedForGitlessTarget: false,
+          strippedCheckpointRefs: 0,
+        },
+      },
+    );
+
     for (let i = 0; i < cases.length; i += 1) {
       const testCase = cases[i]!;
       const targetDir = NodePath.join(work, `case-${i}`);
@@ -517,7 +640,7 @@ describe("projectMove archive", () => {
         unpackProjectArchive({
           source: { kind: "stream", stream: NodeStream.Readable.from([testCase.tar]) },
           targetDir,
-          manifest: safeManifest,
+          manifest: testCase.label.startsWith("6") ? gitIncludedManifest : safeManifest,
         }),
         testCase.label,
       ).rejects.toThrow(testCase.expectedMessage);
@@ -619,7 +742,6 @@ describe("projectMove archive", () => {
         deferredConfirmation: {
           disabledScripts: [],
           hadAutoPull: false,
-          sharedAgentConfigPaths: [],
         },
         maxBytes: 8 * 1024,
       }),
@@ -705,5 +827,172 @@ describe("projectMove archive", () => {
       }),
     ).rejects.toThrow(/hash_mismatch:a\.txt/);
     expect(NodeFS.existsSync(hashTarget)).toBe(false);
+
+    // 10e. Declared totalArchiveBytes mismatch (2048-byte tar declaring 1024).
+    const badTotalTarget = NodePath.join(work, "bad-total-bytes");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([{ name: "./notes.md", typeflag: "0", content: safeBody }]),
+          ]),
+        },
+        targetDir: badTotalTarget,
+        manifest: makeMinimalManifest([{ path: "notes.md", content: safeBody }], {
+          totalArchiveBytes: 1024,
+        }),
+      }),
+    ).rejects.toThrow(/archive_size_mismatch:2048!=1024/);
+    expect(NodeFS.existsSync(badTotalTarget)).toBe(false);
+
+    // 10f. File mode mismatch and unexpected .git entry when manifest.git.included is false.
+    const modeTarget = NodePath.join(work, "mode-mismatch");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([{ name: "./notes.md", typeflag: "0", content: safeBody, mode: 0o755 }]),
+          ]),
+        },
+        targetDir: modeTarget,
+        manifest: makeMinimalManifest([{ path: "notes.md", content: safeBody, mode: 0o644 }]),
+      }),
+    ).rejects.toThrow(/mode_mismatch:notes\.md/);
+    expect(NodeFS.existsSync(modeTarget)).toBe(false);
+
+    const unexpectedGitTarget = NodePath.join(work, "unexpected-git");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([
+              {
+                name: "./.git/HEAD",
+                typeflag: "0",
+                content: Buffer.from("ref: refs/heads/main\n"),
+              },
+            ]),
+          ]),
+        },
+        targetDir: unexpectedGitTarget,
+        manifest: safeManifest,
+      }),
+    ).rejects.toThrow(/unexpected_git_entry:\.git\/HEAD/);
+    expect(NodeFS.existsSync(unexpectedGitTarget)).toBe(false);
+
+    // 10g. Packed shared agent config (.mcp.json) omitted from deferredConfirmation.sharedAgentConfigPaths.
+    const mcpBody = Buffer.from('{"mcpServers":{}}\n');
+    const omittedSharedTarget = NodePath.join(work, "omitted-shared-config");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([{ name: "./.mcp.json", typeflag: "0", content: mcpBody }]),
+          ]),
+        },
+        targetDir: omittedSharedTarget,
+        manifest: makeMinimalManifest([{ path: ".mcp.json", content: mcpBody }], {
+          sharedAgentConfigPaths: [],
+        }),
+      }),
+    ).rejects.toThrow(/shared_agent_config_mismatch/);
+    expect(NodeFS.existsSync(omittedSharedTarget)).toBe(false);
+
+    // 10h. Corrupt SQLite snapshot whose SHA-256 MATCHES the manifest must be rejected by PRAGMA integrity_check.
+    const corruptDbBytes = Buffer.from("NOT A VALID SQLITE DATABASE FILE AT ALL");
+    const corruptDbTarget = NodePath.join(work, "corrupt-db");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([{ name: "./.bottega/data.db", typeflag: "0", content: corruptDbBytes }]),
+          ]),
+        },
+        targetDir: corruptDbTarget,
+        manifest: makeMinimalManifest([{ path: ".bottega/data.db", content: corruptDbBytes }], {
+          database: {
+            hasDatabase: true,
+            sha256: sha256Hex(corruptDbBytes),
+            sizeBytes: corruptDbBytes.byteLength,
+            pinnedTables: [],
+          },
+        }),
+      }),
+    ).rejects.toThrow(/invalid_database_snapshot|database_integrity_check_failed/);
+    expect(NodeFS.existsSync(corruptDbTarget)).toBe(false);
+
+    // 10i. Broken published App is rejected on pack (not silently dropped) and missing/tampered published App is rejected on unpack.
+    const brokenAppSrc = await makeTempDir(stack, "bottega-pm-broken-app-");
+    const badLabel = "0001-12345678-1234-4123-8123-1234567890ab";
+    await writeFile(brokenAppSrc, ".bottega/app-versions/broken-app/current", `${badLabel}\n`);
+    await writeFile(
+      brokenAppSrc,
+      `.bottega/app-versions/broken-app/${badLabel}/app.json`,
+      JSON.stringify({
+        version: 1,
+        id: "broken-app",
+        name: "Broken",
+        description: "Missing version.json",
+        entry: "index.html",
+        tables: [],
+        sdk: "1",
+      }),
+    );
+    await writeFile(
+      brokenAppSrc,
+      `.bottega/app-versions/broken-app/${badLabel}/index.html`,
+      "<html></html>",
+    );
+    await expect(
+      packProjectArchive({
+        workspaceRoot: brokenAppSrc,
+        outputTarPath: NodePath.join(work, "broken-app.tar"),
+        moveId: ProjectMoveId.make("pmv_broken_app_01"),
+        sourceEnvironmentId: EnvironmentId.make("env-a"),
+        sourceLabel: "MacBook",
+        sourceProjectId: ProjectId.make("proj-a"),
+        project: { title: "Broken", hasCustomTitle: false, projectIcon: null, pinnedAt: null },
+        database: { hasDatabase: false, pinnedTables: [] },
+        git: {
+          included: false,
+          strippedForGitlessTarget: false,
+          strippedCheckpointRefs: 0,
+          stagedGitDir: null,
+        },
+        openArtifacts: [],
+        settingsWhitelist: {},
+        deferredConfirmation: { disabledScripts: [], hadAutoPull: false },
+      }),
+    ).rejects.toThrow(/Published App "broken-app" failed validation/);
+
+    const missingAppTarget = NodePath.join(work, "missing-published-app");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([{ name: "./notes.md", typeflag: "0", content: safeBody }]),
+          ]),
+        },
+        targetDir: missingAppTarget,
+        manifest: makeMinimalManifest([{ path: "notes.md", content: safeBody }], {
+          publishedApps: [
+            {
+              appId: "ghost-app",
+              currentLabel: badLabel,
+              entry: "index.html",
+              manifestSha256: sha256Hex("{}"),
+              entrySha256: sha256Hex("<html></html>"),
+            },
+          ],
+        }),
+      }),
+    ).rejects.toThrow(/missing_published_app:ghost-app/);
+    expect(NodeFS.existsSync(missingAppTarget)).toBe(false);
   });
 });

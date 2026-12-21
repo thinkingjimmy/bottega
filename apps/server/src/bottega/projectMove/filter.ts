@@ -1,6 +1,6 @@
 /**
- * [INPUT]: A project workspace root path, optional scan options, and Bottega project move contract types.
- * [OUTPUT]: Read-only lstat workspace scanner (`scanProjectWorkspace`), case-collision detector (`findCaseInsensitivePathCollisions`), path validator (`validateProjectMoveRelativePath`), and pre-commit external modification fingerprint (`computeProjectWorkspaceFingerprint`).
+ * [INPUT]: A project workspace root path, optional scan options, Bottega project move contract types, and shared Git checkpoint path predicates.
+ * [OUTPUT]: Read-only lstat workspace scanner (`scanProjectWorkspace`), case-collision detector (`findCaseInsensitivePathCollisions`), path validator (`validateProjectMoveRelativePath`), shared-agent-config predicate (`isSharedAgentConfigPath`), and pre-commit external modification fingerprint (`computeProjectWorkspaceFingerprint`).
  * [POS]: Pre-pack scanning, filtering, and modification detection for Bottega project move. Never follows symlinks or opens SQLite.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,6 +16,7 @@ import {
   type ProjectMoveSkippedReason,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import { isForbiddenGitCheckpointPath } from "./gitClean.ts";
 
 const isProjectMoveRelativePath = Schema.is(ProjectMoveRelativePath);
 
@@ -56,10 +57,15 @@ const BOTTEGA_APP_RESTORE_TEMP_PATTERN = /^\.bottega\/app-versions\/[^/]+\/\.res
 const BOTTEGA_BACKUP_TEMP_PATTERN =
   /^\.bottega\/backups\/\.backup-[0-9a-f-]{36}\.tmp(?:-(?:journal|wal|shm))?$/;
 
-const GIT_CHECKPOINT_REFS_PREFIX = ".git/refs/t3/orchestration-v2/checkpoints";
-const GIT_CHECKPOINT_LOGS_PREFIX = ".git/logs/refs/t3/orchestration-v2/checkpoints";
-
 const DEFAULT_LARGEST_ENTRIES_LIMIT = 10;
+
+/**
+ * Returns true when a normalized workspace-relative path is a repository-shared agent config file
+ * that must be declared in `manifest.deferredConfirmation.sharedAgentConfigPaths`.
+ */
+export function isSharedAgentConfigPath(rel: string): boolean {
+  return SHARED_AGENT_CONFIG_PATHS.has(rel);
+}
 
 export interface ProjectMoveScannedFile {
   readonly path: ProjectMoveRelativePath;
@@ -104,6 +110,10 @@ function compareCodeUnits(left: string, right: string): number {
 
 function isInsideBottegaApps(rel: string): boolean {
   return rel === ".bottega/apps" || rel.startsWith(".bottega/apps/");
+}
+
+function isInsideBottegaAppWorkingDir(rel: string): boolean {
+  return /^\.bottega\/apps\/[^/]+\/.+/.test(rel);
 }
 
 function stripBottegaAppPrefix(rel: string): string {
@@ -208,12 +218,7 @@ function classifySkippedEntry(
     if (rel === ".git/hooks" || rel.startsWith(".git/hooks/")) {
       return "git_hooks";
     }
-    if (
-      rel === GIT_CHECKPOINT_REFS_PREFIX ||
-      rel.startsWith(`${GIT_CHECKPOINT_REFS_PREFIX}/`) ||
-      rel === GIT_CHECKPOINT_LOGS_PREFIX ||
-      rel.startsWith(`${GIT_CHECKPOINT_LOGS_PREFIX}/`)
-    ) {
+    if (isForbiddenGitCheckpointPath(rel)) {
       return "git_checkpoint";
     }
     return null;
@@ -224,7 +229,11 @@ function classifySkippedEntry(
     return "runtime_temp";
   }
 
-  if (isDir && CACHE_DIRECTORY_NAMES.has(base) && (!inBottega || isInsideBottegaApps(rel))) {
+  if (
+    isDir &&
+    CACHE_DIRECTORY_NAMES.has(base) &&
+    (!inBottega || isInsideBottegaAppWorkingDir(rel))
+  ) {
     return "cache_directory";
   }
 

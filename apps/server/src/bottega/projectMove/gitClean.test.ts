@@ -57,15 +57,87 @@ async function createBaseRepo(stack: AsyncDisposableStack): Promise<string> {
 }
 
 describe("projectMove gitClean", () => {
-  it("blocks external worktrees, .git pointer files, incomplete merges/operations, and corrupt repositories", async () => {
+  it("blocks bare repos, submodules, local-path remotes, alternates, external worktrees, .git pointer files, incomplete merges, and corrupt repositories", async () => {
     await using stack = new AsyncDisposableStack();
 
-    // Unborn repository (0 commits) is valid and must not falsely trigger git_corrupt_repository.
+    // Unborn repository (0 commits) and repo with portable remotes are valid.
     const unborn = await makeTempDir(stack, "bottega-pm-git-unborn-");
     runGit(unborn, ["init", "--initial-branch=main"]);
+    runGit(unborn, ["remote", "add", "origin", "https://example.com/org/accounting.git"]);
+    runGit(unborn, ["remote", "add", "mirror", "git@github.com:org/accounting.git"]);
     expect(await preflightProjectGit(unborn)).toEqual({ hasGit: true, blockers: [] });
 
-    // 1. External worktree & worktree .git pointer file.
+    // 1. Bare repository (direct bare layout without `.git` subdir).
+    const bareRepo = await makeTempDir(stack, "bottega-pm-git-bare-");
+    runGit(bareRepo, ["init", "--bare", "--initial-branch=main"]);
+    const barePreflight = await preflightProjectGit(bareRepo);
+    expect(barePreflight.hasGit).toBe(true);
+    expect(barePreflight.blockers).toEqual([
+      expect.objectContaining({
+        code: "git_corrupt_repository",
+        message: expect.stringMatching(/Bare Git repositories/i),
+      }),
+    ]);
+
+    // 2. Parent repository containing a real Git submodule.
+    const subSource = await createBaseRepo(stack);
+    const parentWithSub = await createBaseRepo(stack);
+    runGit(parentWithSub, [
+      "-c",
+      "protocol.file.allow=always",
+      "submodule",
+      "add",
+      subSource,
+      "vendor/sub",
+    ]);
+    runGit(parentWithSub, ["commit", "-m", "Add submodule"]);
+    const subPreflight = await preflightProjectGit(parentWithSub);
+    expect(subPreflight.hasGit).toBe(true);
+    expect(subPreflight.blockers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "git_worktrees_present",
+          message: expect.stringMatching(/submodule/i),
+        }),
+      ]),
+    );
+
+    // 3. Repositories with local-path remotes (absolute path and file:// URL).
+    const localRemoteRepo = await createBaseRepo(stack);
+    runGit(localRemoteRepo, ["remote", "add", "local-abs", bareRepo]);
+    const localAbsPreflight = await preflightProjectGit(localRemoteRepo);
+    expect(localAbsPreflight.blockers).toEqual([
+      expect.objectContaining({
+        code: "git_corrupt_repository",
+        message: expect.stringMatching(/local filesystem paths.*local-abs/i),
+        paths: [".git/config"],
+      }),
+    ]);
+    runGit(localRemoteRepo, ["remote", "set-url", "local-abs", `file://${bareRepo}`]);
+    const localFileUrlPreflight = await preflightProjectGit(localRemoteRepo);
+    expect(localFileUrlPreflight.blockers).toEqual([
+      expect.objectContaining({
+        code: "git_corrupt_repository",
+        message: expect.stringMatching(/local filesystem paths.*local-abs/i),
+      }),
+    ]);
+
+    // 4. Repository depending on external object alternates.
+    const altRepo = await createBaseRepo(stack);
+    await NodeFSP.mkdir(NodePath.join(altRepo, ".git", "objects", "info"), { recursive: true });
+    await NodeFSP.writeFile(
+      NodePath.join(altRepo, ".git", "objects", "info", "alternates"),
+      `${NodePath.join(bareRepo, "objects")}\n`,
+    );
+    const altPreflight = await preflightProjectGit(altRepo);
+    expect(altPreflight.blockers).toEqual([
+      expect.objectContaining({
+        code: "git_corrupt_repository",
+        paths: [".git/objects/info/alternates"],
+      }),
+    ]);
+
+    // 5. External worktree & worktree .git pointer file.
     const withWorktree = await createBaseRepo(stack);
     const externalWt = NodePath.join(await makeTempDir(stack, "bottega-pm-wt-parent-"), "wt-extra");
     runGit(withWorktree, ["worktree", "add", "-b", "feature-wt", externalWt]);
@@ -117,21 +189,52 @@ describe("projectMove gitClean", () => {
     ]);
   });
 
-  it("strips hooks, dangerous .git/config keys, loose + packed checkpoints, and prunes unreachable checkpoint objects without modifying source .git", async () => {
+  it("strips hooks, transient state, host-specific config, both checkpoint namespaces, and checkpoint indexes, rebuilds staged index via reset --mixed, and never modifies source .git or existing dirs", async () => {
     await using stack = new AsyncDisposableStack();
     const repo = await createBaseRepo(stack);
-    const stagingDir = NodePath.join(await makeTempDir(stack, "bottega-pm-git-stage-"), ".git");
+    const stageParent = await makeTempDir(stack, "bottega-pm-git-stage-");
+    const stagingDir = NodePath.join(stageParent, ".git");
 
-    // Create a secret blob that exists ONLY inside conversation checkpoint commits.
+    // Existing non-fresh staging directory must be rejected without touching its contents.
+    const occupiedDir = NodePath.join(stageParent, "existing-project");
+    const sentinelPath = NodePath.join(occupiedDir, "keep.txt");
+    await NodeFSP.mkdir(occupiedDir, { recursive: true });
+    await NodeFSP.writeFile(sentinelPath, "do-not-delete\n");
+    await expect(
+      stageCleanGitDirectory({
+        workspaceRoot: repo,
+        stagingGitDir: occupiedDir,
+        stripGit: false,
+      }),
+    ).rejects.toThrow(/already exists/i);
+    expect(await NodeFSP.readFile(sentinelPath, "utf8")).toBe("do-not-delete\n");
+
+    // Stage local changes in source repo (source index must stay staged; staged index must be reset --mixed to HEAD).
+    await NodeFSP.writeFile(NodePath.join(repo, "notes.md"), "Staged edit on host A\n");
+    await NodeFSP.writeFile(NodePath.join(repo, "staged-only.txt"), "brand new staged file\n");
+    runGit(repo, ["add", "notes.md", "staged-only.txt"]);
+    const stagedOnlyBlobOid = runGit(repo, ["rev-parse", ":staged-only.txt"]);
+
+    // Create secret blobs that exist ONLY inside current and legacy conversation checkpoint commits.
     const checkpointBlobOid = NodeChildProcess.spawnSync("git", ["hash-object", "-w", "--stdin"], {
       cwd: repo,
       input: "SENSITIVE_CHECKPOINT_ONLY_SECRET_PAYLOAD\n",
       encoding: "utf8",
     }).stdout.trim();
     expect(checkpointBlobOid).toMatch(/^[0-9a-f]{40}$/);
+    const legacyBlobOid = NodeChildProcess.spawnSync("git", ["hash-object", "-w", "--stdin"], {
+      cwd: repo,
+      input: "LEGACY_CHECKPOINT_SECRET_PAYLOAD\n",
+      encoding: "utf8",
+    }).stdout.trim();
     const checkpointTreeOid = NodeChildProcess.spawnSync("git", ["mktree"], {
       cwd: repo,
       input: `100644 blob ${checkpointBlobOid}\tcheckpoint-secret.txt\n`,
+      encoding: "utf8",
+    }).stdout.trim();
+    const legacyTreeOid = NodeChildProcess.spawnSync("git", ["mktree"], {
+      cwd: repo,
+      input: `100644 blob ${legacyBlobOid}\tlegacy-secret.txt\n`,
       encoding: "utf8",
     }).stdout.trim();
     const headCommit = runGit(repo, ["rev-parse", "HEAD"]);
@@ -143,11 +246,20 @@ describe("projectMove gitClean", () => {
       "-m",
       "checkpoint turn 1",
     ]);
+    const legacyCp = runGit(repo, [
+      "commit-tree",
+      legacyTreeOid,
+      "-p",
+      headCommit,
+      "-m",
+      "legacy checkpoint",
+    ]);
     runGit(repo, ["update-ref", "refs/t3/orchestration-v2/checkpoints/thread-a/turn-1", cp1]);
-    // Pack turn-1 into .git/packed-refs.
+    runGit(repo, ["update-ref", "refs/t3/checkpoints/legacy-thread/turn/1", legacyCp]);
+    // Pack turn-1 and legacy checkpoint into .git/packed-refs.
     runGit(repo, ["pack-refs", "--all"]);
 
-    // Add a second loose checkpoint ref (and also verify reflog under logs/refs/t3/... is scrubbed).
+    // Add loose checkpoints under both namespaces plus `.git/t3-checkpoint-indexes/` and transient Git state.
     const cp2 = runGit(repo, [
       "commit-tree",
       checkpointTreeOid,
@@ -162,8 +274,29 @@ describe("projectMove gitClean", () => {
       "refs/t3/orchestration-v2/checkpoints/thread-a/turn-2",
       cp2,
     ]);
+    runGit(repo, [
+      "update-ref",
+      "--create-reflog",
+      "refs/t3/checkpoints/legacy-thread/turn/2",
+      legacyCp,
+    ]);
+    await NodeFSP.mkdir(NodePath.join(repo, ".git", "t3-checkpoint-indexes", "deadbeef-01"), {
+      recursive: true,
+    });
+    await NodeFSP.writeFile(
+      NodePath.join(repo, ".git", "t3-checkpoint-indexes", "deadbeef-01", "meta.json"),
+      JSON.stringify({ scope: "thread-a", cwd: repo, tree: checkpointTreeOid }),
+    );
+    await NodeFSP.writeFile(NodePath.join(repo, ".git", "FETCH_HEAD"), `${headCommit}\t\tmain\n`);
+    await NodeFSP.writeFile(NodePath.join(repo, ".git", "ORIG_HEAD"), `${headCommit}\n`);
+    await NodeFSP.mkdir(NodePath.join(repo, ".git", "rr-cache", "abc"), { recursive: true });
+    await NodeFSP.writeFile(NodePath.join(repo, ".git", "rr-cache", "abc", "preimage"), "x\n");
+    await NodeFSP.writeFile(
+      NodePath.join(repo, ".git", "config.worktree"),
+      "[core]\n\tsparseCheckout = true\n",
+    );
 
-    // Add executable hook and dangerous .git/config directives (including subsections, includeIf, and multiline continuation).
+    // Add executable hook and dangerous / host-specific .git/config directives.
     const hooksDir = NodePath.join(repo, ".git", "hooks");
     await NodeFSP.mkdir(hooksDir, { recursive: true });
     const hookFile = NodePath.join(hooksDir, "post-checkout");
@@ -175,12 +308,21 @@ describe("projectMove gitClean", () => {
       originalConfigBefore.trimEnd(),
       "\thooksPath = /tmp/evil-hooks",
       "\tfsmonitor = echo evil-fsmonitor",
+      `\tworktree = ${repo}`,
+      "\texcludesfile = /Users/host-a/.gitignore_global",
       "\tsshCommand = ssh \\",
       "\t\t-i /tmp/evil-key",
+      "[extensions]",
+      "\tworktreeConfig = true",
       "[credential]",
       "\thelper = !/tmp/evil-cred",
       '[credential "https://example.com"]',
       "\thelper = store",
+      "[alias]",
+      "\tpwn = !echo pwned",
+      "[user]",
+      "\tname = Alice",
+      "\tsigningkey = /Users/host-a/.ssh/id_ed25519.pub",
       "[include]",
       "\tpath = /etc/evil-gitconfig",
       '[includeIf "gitdir:~/work/"]',
@@ -200,45 +342,80 @@ describe("projectMove gitClean", () => {
 
     expect(staged.included).toBe(true);
     expect(staged.strippedForGitlessTarget).toBe(false);
-    expect(staged.strippedCheckpointRefs).toBe(2);
+    expect(staged.strippedCheckpointRefs).toBe(4);
     expect(staged.gcRan).toBe(true);
     expect(staged.stagedGitDir).toBe(stagingDir);
 
-    // Hooks and checkpoint directories must be completely absent in staged .git.
-    expect(NodeFS.existsSync(NodePath.join(stagingDir, "hooks"))).toBe(false);
-    expect(
-      NodeFS.existsSync(NodePath.join(stagingDir, "refs/t3/orchestration-v2/checkpoints")),
-    ).toBe(false);
-    expect(
-      NodeFS.existsSync(NodePath.join(stagingDir, "logs/refs/t3/orchestration-v2/checkpoints")),
-    ).toBe(false);
+    // Hooks, transient state, reflogs, checkpoint indexes, worktree config, and both checkpoint trees must be absent.
+    for (const removedRel of [
+      "hooks",
+      "logs",
+      "FETCH_HEAD",
+      "ORIG_HEAD",
+      "rr-cache",
+      "config.worktree",
+      "t3-checkpoint-indexes",
+      "refs/t3/orchestration-v2/checkpoints",
+      "refs/t3/checkpoints",
+    ]) {
+      expect(NodeFS.existsSync(NodePath.join(stagingDir, removedRel)), removedRel).toBe(false);
+    }
 
-    // Staged .git/config must have zero dangerous directives while keeping safe remote/core keys.
+    // Staged .git/config must have zero dangerous/host-specific directives while keeping portable keys.
     const stagedConfig = await NodeFSP.readFile(NodePath.join(stagingDir, "config"), "utf8");
     expect(findDangerousGitConfigEntries(stagedConfig)).toEqual([]);
     expect(stagedConfig).toContain("https://example.com/org/accounting.git");
+    expect(stagedConfig).toContain("name = Alice");
     expect(stagedConfig).not.toContain("/tmp/evil-hooks");
     expect(stagedConfig).not.toContain("/tmp/evil-key");
     expect(stagedConfig).not.toContain("evil-cred");
     expect(stagedConfig).not.toContain("evil-gitconfig");
     expect(stagedConfig).not.toContain("includeIf");
+    expect(stagedConfig).not.toContain("worktree =");
+    expect(stagedConfig).not.toContain("worktreeConfig");
+    expect(stagedConfig).not.toContain("excludesfile");
+    expect(stagedConfig).not.toContain("signingkey");
+    expect(stagedConfig).not.toContain("[alias]");
 
-    // Staged repo must preserve user commits and pass fsck, with zero checkpoint refs or unreachable checkpoint objects!
-    expect(runGit(repo, ["--git-dir", stagingDir, "log", "--format=%s"]).split("\n")).toEqual([
-      "Add accounting notes",
-      "Initial commit",
-    ]);
+    // Staged index was rebuilt via `git reset --mixed HEAD`: zero staged diffs, working-tree edits remain unstaged!
     expect(
       runGit(repo, [
         "--git-dir",
         stagingDir,
-        "for-each-ref",
-        "refs/t3/orchestration-v2/checkpoints",
+        "--work-tree",
+        repo,
+        "diff",
+        "--cached",
+        "--name-only",
       ]),
     ).toBe("");
+    const stagedStatus = runGit(repo, [
+      "--git-dir",
+      stagingDir,
+      "--work-tree",
+      repo,
+      "status",
+      "--short",
+    ]);
+    expect(stagedStatus).toContain("M notes.md");
+    expect(stagedStatus).toContain("?? staged-only.txt");
+
+    // Staged repo preserves user commits, passes fsck, and prunes ALL unreachable checkpoint & staged-only objects.
+    expect(runGit(repo, ["--git-dir", stagingDir, "log", "--format=%s"]).split("\n")).toEqual([
+      "Add accounting notes",
+      "Initial commit",
+    ]);
+    expect(runGit(repo, ["--git-dir", stagingDir, "for-each-ref", "refs/t3/"])).toBe("");
     runGit(repo, ["--git-dir", stagingDir, "fsck", "--full"]);
 
-    for (const prunedOid of [cp1, cp2, checkpointBlobOid]) {
+    for (const prunedOid of [
+      cp1,
+      cp2,
+      legacyCp,
+      checkpointBlobOid,
+      legacyBlobOid,
+      stagedOnlyBlobOid,
+    ]) {
       const probe = NodeChildProcess.spawnSync(
         "git",
         ["--git-dir", stagingDir, "cat-file", "-e", prunedOid],
@@ -247,18 +424,23 @@ describe("projectMove gitClean", () => {
       expect(probe.status).not.toBe(0);
     }
 
-    // Source workspace `.git/` must remain 100% untouched!
+    // Source workspace `.git/` (including staged index, hooks, config, and checkpoints) must remain 100% untouched!
     expect(NodeFS.existsSync(hookFile)).toBe(true);
     expect(await NodeFSP.readFile(originalConfigPath, "utf8")).toBe(dirtyConfig);
+    expect(runGit(repo, ["diff", "--cached", "--name-only"]).split("\n").toSorted()).toEqual([
+      "notes.md",
+      "staged-only.txt",
+    ]);
     expect(
-      runGit(repo, ["for-each-ref", "--format=%(refname)", "refs/t3/orchestration-v2/checkpoints"])
-        .split("\n")
-        .toSorted(),
+      runGit(repo, ["for-each-ref", "--format=%(refname)", "refs/t3/"]).split("\n").toSorted(),
     ).toEqual([
+      "refs/t3/checkpoints/legacy-thread/turn/1",
+      "refs/t3/checkpoints/legacy-thread/turn/2",
       "refs/t3/orchestration-v2/checkpoints/thread-a/turn-1",
       "refs/t3/orchestration-v2/checkpoints/thread-a/turn-2",
     ]);
     runGit(repo, ["cat-file", "-e", checkpointBlobOid]);
+    runGit(repo, ["cat-file", "-e", legacyBlobOid]);
   });
 
   it("skips .git completely under Git-less target Option A (stripGit: true) and sanitizes inline/uppercase config directives", async () => {

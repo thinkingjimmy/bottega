@@ -309,6 +309,70 @@ describe("projectMove openArtifactReg", () => {
       title: "Doc 3",
     });
 
+    // Replay idempotency (`dir_moved` crash recovery): replaying the exact same registration
+    // batch for finalDir must reuse existing (including remapped) IDs with zero duplicate files.
+    const filesBeforeReplay = (await NodeFSP.readdir(NodePath.join(homeB, "artifacts"))).toSorted();
+    const replayed = await registerMovedOpenArtifacts({
+      openArtifactHome: homeB,
+      finalDir,
+      records: [
+        makeRecord(artActiveCollisionId, "docs", ".bottega/artifacts/doc-1", "Doc 1"),
+        makeRecord(artTrashCollisionId, "whiteboard", ".bottega/artifacts/doc-2", "Board 2"),
+        makeRecord(artCleanId, "docs", ".bottega/artifacts/doc-3", "Doc 3"),
+      ],
+    });
+    expect(replayed.registeredIds).toEqual(result.registeredIds);
+    expect([...replayed.idRemap.entries()]).toEqual([...result.idRemap.entries()]);
+    expect((await NodeFSP.readdir(NodePath.join(homeB, "artifacts"))).toSorted()).toEqual(
+      filesBeforeReplay,
+    );
+
+    // Concurrent imports claiming the same source ID must atomically publish distinct IDs with zero overwrite.
+    const concurrentId = "art_700000001abcdef0123456";
+    const concurrentFinalA = NodePath.join(base, "projects", "concurrent-a");
+    const concurrentFinalB = NodePath.join(base, "projects", "concurrent-b");
+    await writeJson(
+      NodePath.join(concurrentFinalA, ".bottega", "artifacts", "doc-c", ".artifact.json"),
+      { type: "docs", id: concurrentId, release: "0.32.1" },
+    );
+    await writeJson(
+      NodePath.join(concurrentFinalB, ".bottega", "artifacts", "doc-c", ".artifact.json"),
+      { type: "docs", id: concurrentId, release: "0.32.1" },
+    );
+    const fallbackQueue = [
+      concurrentId,
+      "art_700000002abcdef0123456",
+      "art_700000003abcdef0123456",
+    ];
+    let fallbackIdx = 0;
+    const collidingGenerateId = () => fallbackQueue[fallbackIdx++] ?? generateOpenArtifactId();
+    const [raceA, raceB] = await Promise.all([
+      registerMovedOpenArtifacts({
+        openArtifactHome: homeB,
+        finalDir: concurrentFinalA,
+        generateId: collidingGenerateId,
+        records: [makeRecord(concurrentId, "docs", ".bottega/artifacts/doc-c", "Race A")],
+      }),
+      registerMovedOpenArtifacts({
+        openArtifactHome: homeB,
+        finalDir: concurrentFinalB,
+        generateId: collidingGenerateId,
+        records: [makeRecord(concurrentId, "docs", ".bottega/artifacts/doc-c", "Race B")],
+      }),
+    ]);
+    const raceIdA = raceA.registeredIds[0]!;
+    const raceIdB = raceB.registeredIds[0]!;
+    expect(raceIdA).not.toBe(raceIdB);
+    expect([raceIdA, raceIdB]).toContain(concurrentId);
+    const savedA = JSON.parse(
+      await NodeFSP.readFile(NodePath.join(homeB, "artifacts", `${raceIdA}.json`), "utf8"),
+    );
+    const savedB = JSON.parse(
+      await NodeFSP.readFile(NodePath.join(homeB, "artifacts", `${raceIdB}.json`), "utf8"),
+    );
+    expect(savedA.title).toBe("Race A");
+    expect(savedB.title).toBe("Race B");
+
     // Mid-batch failure rollback: record #1 collides & updates .artifact.json, record #2 has missing folder!
     const rollbackDir = NodePath.join(finalDir, ".bottega", "artifacts", "rollback-doc");
     const originalMarker = {

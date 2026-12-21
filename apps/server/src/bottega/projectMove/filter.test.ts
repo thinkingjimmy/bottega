@@ -36,7 +36,7 @@ describe("projectMove filter", () => {
     await using stack = new AsyncDisposableStack();
     const root = await makeWorkspace(stack);
 
-    // Included regular files and shared agent configs.
+    // Included regular files, shared agent configs, and Apps whose ID matches a cache dir name.
     await writeFile(root, "notes.md", "accounting notes\n");
     await writeFile(
       root,
@@ -45,8 +45,10 @@ describe("projectMove filter", () => {
     );
     await writeFile(root, ".claude/settings.json", JSON.stringify({ permissions: {} }));
     await writeFile(root, ".bottega/apps/ledger/index.html", "<html>ledger</html>");
+    await writeFile(root, ".bottega/apps/target/index.html", "<html>target-app</html>");
+    await writeFile(root, ".bottega/apps/venv/app.json", '{"id":"venv"}');
 
-    // Skipped cache directories (root and inside .bottega/apps/).
+    // Skipped cache directories (root and below each App ID working directory).
     for (const cacheDir of [
       "node_modules",
       ".venv",
@@ -65,6 +67,7 @@ describe("projectMove filter", () => {
       ".bottega/apps/ledger/node_modules/pkg/index.js",
       "module.exports = 1;\n",
     );
+    await writeFile(root, ".bottega/apps/target/target/debug.bin", Buffer.alloc(128, 0x42));
 
     // Skipped sensitive env & local agent config files (root and inside .bottega/apps/).
     await writeFile(root, ".env", "SECRET=top-secret\n");
@@ -82,9 +85,16 @@ describe("projectMove filter", () => {
     );
 
     // Branch folder named "target" inside .git/refs/heads/ must NOT be misclassified as Rust cache.
+    // Both checkpoint namespaces and .git/t3-checkpoint-indexes/ must be excluded.
     await writeFile(root, ".git/HEAD", "ref: refs/heads/main\n");
     await writeFile(root, ".git/refs/heads/target/feature", `${"a".repeat(40)}\n`);
     await writeFile(root, ".git/hooks/post-checkout", "#!/bin/sh\necho hi\n");
+    await writeFile(root, ".git/refs/t3/checkpoints/legacy/turn/1", `${"b".repeat(40)}\n`);
+    await writeFile(
+      root,
+      ".git/t3-checkpoint-indexes/deadbeef-1/meta.json",
+      JSON.stringify({ scope: "t1", cwd: root }),
+    );
 
     const scan = await scanProjectWorkspace(root);
     const includedPaths = scan.files.map((f) => f.path);
@@ -93,15 +103,20 @@ describe("projectMove filter", () => {
     expect(includedPaths).toContain(".mcp.json");
     expect(includedPaths).toContain(".claude/settings.json");
     expect(includedPaths).toContain(".bottega/apps/ledger/index.html");
+    expect(includedPaths).toContain(".bottega/apps/target/index.html");
+    expect(includedPaths).toContain(".bottega/apps/venv/app.json");
     expect(includedPaths).toContain(".git/refs/heads/target/feature");
 
     expect(includedPaths.some((p) => p.includes("node_modules"))).toBe(false);
+    expect(includedPaths).not.toContain(".bottega/apps/target/target/debug.bin");
     expect(includedPaths.some((p) => p.endsWith(".env") || p.includes(".env."))).toBe(false);
     expect(includedPaths).not.toContain(".claude/settings.local.json");
     expect(includedPaths).not.toContain(".codex/config.local.toml");
     expect(includedPaths).not.toContain(".cursor/mcp.json");
     expect(includedPaths).not.toContain(".opencode/agent.local.json");
     expect(includedPaths).not.toContain(".git/hooks/post-checkout");
+    expect(includedPaths).not.toContain(".git/refs/t3/checkpoints/legacy/turn/1");
+    expect(includedPaths).not.toContain(".git/t3-checkpoint-indexes/deadbeef-1/meta.json");
 
     expect(scan.sharedAgentConfigPaths).toEqual([".claude/settings.json", ".mcp.json"]);
 
@@ -109,6 +124,10 @@ describe("projectMove filter", () => {
     expect(skippedByPath.get("node_modules")).toMatchObject({ reason: "cache_directory" });
     expect(skippedByPath.get("node_modules")?.insideApp).toBeUndefined();
     expect(skippedByPath.get(".bottega/apps/ledger/node_modules")).toMatchObject({
+      reason: "cache_directory",
+      insideApp: true,
+    });
+    expect(skippedByPath.get(".bottega/apps/target/target")).toMatchObject({
       reason: "cache_directory",
       insideApp: true,
     });
