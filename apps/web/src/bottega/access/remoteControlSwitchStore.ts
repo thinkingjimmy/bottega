@@ -36,7 +36,7 @@ export const pendingRemoteControlSwitchAtom = Atom.make<PendingRemoteControlSwit
   null,
 ).pipe(Atom.keepAlive, Atom.withLabel("bottega:remote-control-switch"));
 
-const quiet = { reportFailure: false } as const;
+const quietly = { reportFailure: false } as const;
 
 /** The account session's current token, read from the session and not from a screen. */
 const freshClerkToken = async () => {
@@ -44,23 +44,37 @@ const freshClerkToken = async () => {
   return session === null ? null : await Effect.runPromise(session.readClerkToken());
 };
 
-/** Every reading that a switch changes is read again; the user hears why a switch did not happen. */
-const reportEnd = async (pending: PendingRemoteControlSwitch, end: RemoteControlSwitchEnd) => {
+/** Every reading that a switch changes is read again; the user hears once why a switch did not happen. */
+const reportEnd = async (
+  pending: PendingRemoteControlSwitch,
+  end: RemoteControlSwitchEnd,
+  { quiet }: { readonly quiet: boolean },
+) => {
   const { target } = pending;
   // The computer drops its tunnel now instead of when the relay's notice reaches it.
-  if (end.kind === "withdrawn")
-    await runAtomCommand(appAtomRegistry, syncRemoteControl, { target }, quiet);
+  if (end.kind === "withdrawn") {
+    await runAtomCommand(appAtomRegistry, syncRemoteControl, { target }, quietly);
+  }
   refreshCloudLinkState(target);
   refreshManagedTunnelUsage();
+  // Started and not waited for: the row reads the account's listing.
   void runAtomCommand(
     appAtomRegistry,
     relayEnvironmentDiscovery.refreshAfterMutation,
     undefined,
-    quiet,
+    quietly,
   );
-  if (end.kind === "switched") return;
+  if (quiet || end.kind === "switched") return;
 
   const m = await getMessages();
+  if (end.kind === "unconfirmed") {
+    toastManager.add({
+      type: "error",
+      title: m(msg("Could not confirm the switch to this computer")),
+      description: m(msg("Bottega Connect did not answer. This screen updates when it does.")),
+    });
+    return;
+  }
   const becauseOf = (cause: unknown) =>
     relayFailureReason(cause, m) ??
     thrownErrorMessage(cause, m) ??
@@ -86,14 +100,13 @@ const reportEnd = async (pending: PendingRemoteControlSwitch, end: RemoteControl
 
 const remoteControlSwitch = createRemoteControlSwitch({
   now: () => Date.now(),
-  read: () => appAtomRegistry.get(pendingRemoteControlSwitchAtom),
-  write: (pending) => appAtomRegistry.set(pendingRemoteControlSwitchAtom, pending),
+  show: (pending) => appAtomRegistry.set(pendingRemoteControlSwitchAtom, pending),
   link: async (input) => {
     const result = await runAtomCommand(
       appAtomRegistry,
       switchRemoteControl,
       { ...input, freshClerkToken },
-      quiet,
+      quietly,
     );
     if (result._tag === "Success") return { outcome: result.value.outcome };
     return {
@@ -106,7 +119,7 @@ const remoteControlSwitch = createRemoteControlSwitch({
       appAtomRegistry,
       withdrawRemoteControlSwitch,
       { ...input, freshClerkToken },
-      quiet,
+      quietly,
     );
     return result._tag === "Success" ? result.value : "unanswered";
   },
@@ -122,7 +135,7 @@ const remoteControlSwitch = createRemoteControlSwitch({
     );
   },
   subscribeListing: (listener) => accountEnvironmentsListing.subscribe(listener),
-  ended: (pending, end) => void reportEnd(pending, end),
+  ended: (pending, end, options) => void reportEnd(pending, end, options),
 });
 
 export const startRemoteControlSwitch = remoteControlSwitch.start;

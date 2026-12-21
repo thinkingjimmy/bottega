@@ -864,20 +864,26 @@ it("a switch reads on and busy until the account lists this computer with its tu
   expect(account.events).toEqual(["refresh-listing", "refresh-listing"]);
   expect(view().remoteControlPending).toBe("switch");
 
-  // The listing shows this computer with its tunnel: the switch is over. The readings of this
-  // screen are read again, and the row stays on until they agree.
+  // The listing shows this computer with its tunnel: the row is done at once, on and not
+  // busy. The device list is asked again and not waited for: it still reads this computer off.
   accountListsThisComputer();
   account.events.length = 0;
   await act(() => vi.advanceTimersByTimeAsync(3_000));
   expect(account.events).toEqual(["refresh-link", "refresh-usage", "refresh-discovery"]);
   expect(appAtomRegistry.get(pendingRemoteControlSwitchAtom)).toBeNull();
+  expect(account.managedTunnelActive).toBe(false);
+  expect(view().remoteControlPending).toBeNull();
   expect(view().remoteControlOn).toBe(true);
-  account.managedTunnelActive = true;
-  account.listedTunnelActive = true;
+  expect(view().remoteControlBusy).toBe(false);
+  // Nothing else waits either: twenty seconds later the row reads the same.
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
   await act(() => screen.rerender(remoteControlGuide(capture)));
   expect(view().remoteControlPending).toBeNull();
   expect(view().remoteControlOn).toBe(true);
   expect(view().remoteControlBusy).toBe(false);
+  // A computer that is on is not offered a switch.
+  await act(() => view().turnOnRemoteControl());
+  expect(view().remoteControlSwitchOffer).toBeNull();
   expect(account.withdrawSwitch).not.toHaveBeenCalled();
   account.signedIn = false;
 });
@@ -956,6 +962,46 @@ it("a withdrawal that the relay does not answer keeps the row busy until it does
   await act(() => screen.rerender(remoteControlGuide(capture)));
   expect(view().remoteControlPending).toBeNull();
   expect(view().remoteControlBusy).toBe(false);
+  account.signedIn = false;
+});
+
+it("a switch whose outcome nothing establishes frees the row after a minute and says so once", async () => {
+  fullAccount();
+  relayLinksTheSwitch();
+  // Bottega Connect cannot be reached: the cancel gets no answer.
+  account.withdrawSwitch.mockResolvedValue({
+    _tag: "Failure",
+    cause: Cause.fail(new Error("offline")),
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  using _timers = fakeTimers();
+  using toastAdd = vi.spyOn(toastManager, "add");
+  const view = viewOf(capture);
+
+  await act(() => view().switchRemoteControlHere(EnvironmentId.make("office")));
+  await act(() => vi.advanceTimersByTimeAsync(177_000));
+  expect(view().remoteControlBusy).toBe(true);
+  expect(toastAdd).not.toHaveBeenCalled();
+
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  await vi.waitFor(() => expect(toastAdd).toHaveBeenCalledOnce());
+  expect(toastAdd).toHaveBeenCalledWith({
+    type: "error",
+    title: "Could not confirm the switch to this computer",
+    description: "Bottega Connect did not answer. This screen updates when it does.",
+  });
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  // The row reads what the listing last said, and the user can act again.
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlBusy).toBe(false);
+  expect(view().remoteControlOn).toBe(false);
+
+  // Bottega Connect answers later: the swap is withdrawn, quietly.
+  account.withdrawSwitch.mockResolvedValue({ _tag: "Success", value: "withdrawn" });
+  await act(() => vi.advanceTimersByTimeAsync(15_000));
+  await vi.waitFor(() => expect(account.sync).toHaveBeenCalledOnce());
+  expect(toastAdd).toHaveBeenCalledOnce();
   account.signedIn = false;
 });
 

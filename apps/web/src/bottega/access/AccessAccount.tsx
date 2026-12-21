@@ -49,6 +49,7 @@ import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { relayFailureReason } from "~/cloud/relayFailureReason";
 import { resolveRelayClerkTokenOptions } from "~/cloud/publicConfig";
 import { useCloudLinkController } from "~/cloud/useCloudLinkController";
+import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
 import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
 import { Button } from "~/components/ui/button";
 import { isElectron } from "~/env";
@@ -240,9 +241,7 @@ function ConfiguredSharingAccount({
     }
   });
   const [mutating, setMutating] = useState(false);
-  const [remoteControlPending, setRemoteControlPending] = useState<RemoteControlOperation | null>(
-    null,
-  );
+  const [remoteControlPending, setRemoteControlPending] = useState<"on" | "off" | null>(null);
   // The refusal stays recorded until the next attempt; a freed slot lets the user try again.
   const accountFull = isSharingAccountFull(cloud.tunnelLimit, usage);
   const [mutationError, setMutationError] = useState<string | null>(null);
@@ -299,41 +298,38 @@ function ConfiguredSharingAccount({
     if (!linked) setRemoteControlPending(null);
     return linked ? "linked" : accountFull ? "account-full" : "failed";
   };
-  const remoteControl = useRemoteControlTurnOn({
-    environmentId,
-    target: cloud.linkState.target,
-    active: cloud.managedTunnelActive,
-    tunnelLimit: cloud.tunnelLimit,
-    usage,
-    link: linkWithRemoteControlOn,
-  });
-  // A switch runs outside this screen. When it ends, the account's listing says how: a
-  // computer that is listed with its tunnel reads "on" here until this screen's own readings
-  // show it, as after an ordinary turn-on.
-  const { switching } = remoteControl;
-  const [wasSwitching, setWasSwitching] = useState(switching);
-  if (wasSwitching !== switching) {
-    setWasSwitching(switching);
-    const switched =
-      !switching &&
+  // A switch runs outside this screen and ends on the account's listing. That listing is
+  // the relay's word on this computer, as the device list is, and it is read first after a
+  // switch: with the computer's own tunnel it says "on" without waiting for the device list.
+  const tunnelOn =
+    cloud.managedTunnelActive ||
+    (cloud.linkState.data !== null &&
+      isManagedTunnelActive(cloud.linkState.data, undefined) &&
       (accountEnvironments.data?.some(
         (environment) =>
           environment.environmentId === environmentId &&
           environment.endpoint.providerKind === "cloudflare_tunnel",
       ) ??
-        false);
-    setRemoteControlPending(switched ? "switch" : null);
-  }
+        false));
+  const remoteControl = useRemoteControlTurnOn({
+    environmentId,
+    target: cloud.linkState.target,
+    active: tunnelOn,
+    tunnelLimit: cloud.tunnelLimit,
+    usage,
+    link: linkWithRemoteControlOn,
+  });
+  const { switching } = remoteControl;
   // The card says "limit reached" only where nothing better can be offered. Where this client
   // can turn this computer on, a full account is offered the switch instead.
   const canOfferSwitch = turnOn.kind === "here" && cloud.linkState.target !== null;
-  const outOfComputers = accountFull && !cloud.managedTunnelActive && !switching && !canOfferSwitch;
+  const outOfComputers = accountFull && !tunnelOn && !switching && !canOfferSwitch;
   // The pending reading ends only when the mutation has finished AND the confirmation holds:
   // while either is open the row stays busy, so the switch cannot be reversed against a state
   // that has not caught up. The turn-on is confirmed when this computer's link state reads
   // active AND the relay listing itself contains the tunnel — a missing listing confirms nothing.
   const confirmed =
-    remoteControlPending === "on" || remoteControlPending === "switch"
+    remoteControlPending === "on"
       ? cloud.managedTunnelActive && cloud.listedTunnelActive
       : remoteControlPending === "off"
         ? cloud.linkState.data !== null && !cloud.managedTunnelActive
@@ -659,11 +655,11 @@ function ConfiguredSharingAccount({
   // The one reading of "is this computer's remote control on": the requested operation wins
   // over a link state that has not caught up yet, in both directions.
   const remoteControlOn =
-    switching || remoteControlPending === "on" || remoteControlPending === "switch"
+    switching || remoteControlPending === "on"
       ? true
       : remoteControlPending === "off"
         ? false
-        : cloud.managedTunnelActive;
+        : tunnelOn;
 
   const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {
     setMutating(true);

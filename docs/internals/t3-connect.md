@@ -253,23 +253,30 @@ because of a few rules, and each rule is enforced in one place.
   (`commitLink` in the relay module). A link that names its swap needs that
   swap live, and then the two computers hold one place. Any other link needs a
   place of its own, unless the computer is on already. At the commit, what the
-  attempt provisioned a moment ago is not a place the computer held.
+  attempt provisioned a moment ago is not a place the computer held, and the
+  allocation must still be exactly as that provisioning left it.
 - **A named swap must be this computer's live swap.** A request that names any
-  other id is refused before it changes anything.
-- **The link rows are locked before a swap is decided.** Confirm, cancel,
-  expiry and a link without a tunnel run under the account lock and lock the
-  link rows of both computers. An ordinary turn-off or unlink writes those
-  rows, so it waits: one that commits first makes the confirmation refuse, and
-  one that arrives later applies after it. The confirmation needs the link
-  that was made for the swap; the swap row remembers that link's `updatedAt`.
+  other id is refused before it changes anything, and again at its commit.
+- **The link rows are locked before a swap is decided.** Confirm, cancel and
+  expiry run under the account lock and lock the link rows of both computers.
+  An ordinary turn-off or unlink writes those rows, so it waits: one that
+  commits first makes the confirmation refuse, and one that arrives later
+  applies after it. The confirmation needs the link that was made for the
+  swap; the swap row remembers that link's `updatedAt`. It also checks the
+  account's capacity again, because the replaced computer's link can read "on"
+  a moment after its tunnel went and another computer took the place.
 - **A withdrawal is one transaction.** It removes the swap and turns the new
   computer's link off together, so the computer is never usable unconfirmed.
+  A link without a tunnel of that computer is such a withdrawal: its own
+  transaction does both, and the tunnel is released after it.
 - **A confirmed swap answers again.** While its record is kept, a repeated
   confirmation gets the stored success and changes nothing.
 - **One teardown, and it never deletes a tunnel in use.** A turn-off, a
-  withdrawn swap and a link refused at its commit all use
-  `processRemoteControlOffCleanup`. It deletes only the allocation that its pin
-  names, and never while the computer's committed link is on.
+  withdrawn swap, a link refused at its commit and the leftover of a computer
+  without a link all use `removeTunnelNobodyUses`. It takes the deprovision
+  claim under the account lock, together with the read of the link, and never
+  while the computer's committed link is on. With the allocation check at the
+  commit, a teardown and a link commit cannot cross.
 - **"Not usable yet" is read with the link.** A connection, a status request,
   a held webhook and the account's listing read the link and its unconfirmed
   swap in one statement (`remoteControlSwapPlaces.ts`). The sign-in reservation
@@ -277,17 +284,20 @@ because of a few rules, and each rule is enforced in one place.
   not count as on.
 
 The computer keeps the request id with its link: it is stored or cleared in
-the locked update that installs the link, before the completion marker, and an
+the locked update that installs the link, before the tunnel's config, and an
 unlink clears it. The confirmation is bound to that link and stops when the
-stored id or credential changes. It confirms only after its own public address
-answers through the tunnel, with the reachability check that the server
-already runs, and each retry checks the link and the connector again.
+stored id or credential changes. Before every confirmation request its own
+public address must answer through the tunnel, with the reachability check
+that the server already runs.
 
 The client keeps a pending switch outside the Settings screen. Its deadline is
-absolute, from the moment the relay recorded the swap. A switch ends as
-switched only when the account's listing shows this computer with its tunnel,
-and it ends otherwise only on an answer of the relay: a cancel that fails is
-asked again.
+absolute, from the moment the relay recorded the swap, also while the link
+request runs. A switch ends as switched when the account's listing shows this
+computer with its tunnel, whatever else was heard, and the row is done then.
+It ends otherwise only on an answer of the relay: a cancel that fails is asked
+again. When nothing establishes the outcome within a minute after the
+deadline, the row is freed with one notice, and the switch is watched on in
+the background.
 
 See the [relay module](../../infra/relay/src/bottega/remoteControlSwaps.ts), the
 [host module](../../apps/server/src/bottega/remoteControlSwap.ts) and the
