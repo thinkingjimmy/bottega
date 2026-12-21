@@ -22,6 +22,9 @@ export class RelayRequestError extends Schema.TaggedError<RelayRequestError>()(
     description: Schema.String,
     /** How long the relay asked callers to wait (`Retry-After`) before retrying. */
     retryAfterMillis: Schema.optionalKey(Schema.Number),
+    // bottega: The account's limit, when the relay refused a link for being at it; the
+    // command line names that refusal instead of guessing it from the status code.
+    tunnelLimit: Schema.optionalKey(Schema.Number),
   },
 ) {
   override get message(): string {
@@ -120,7 +123,14 @@ export const filterRelayResponse = Effect.fn("cloud.filter_relay_response")(func
     return yield* new RelayRequestError({ rejection: "unauthorized", description });
   }
   if (response.status === 403) {
-    return yield* new RelayRequestError({ rejection: "forbidden", description });
+    return yield* new RelayRequestError({
+      rejection: "forbidden",
+      description,
+      // bottega: The decoded limit error travels with the rejection.
+      ...(Option.isSome(decoded) && decoded.value._tag === "RelayEnvironmentLinkLimitExceededError"
+        ? { tunnelLimit: decoded.value.maxTunnels }
+        : {}),
+    });
   }
   if (
     response.status >= 400 &&

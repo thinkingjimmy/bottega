@@ -2,6 +2,8 @@ import {
   type EnvironmentCloudLinkStateResult,
   type EnvironmentCloudPreferencesRequest,
   type EnvironmentCloudRelayConfigResult,
+  // bottega: What `bottega connect remote on` gets back.
+  type EnvironmentRemoteControlTurnOnResult,
 } from "@t3tools/contracts";
 import {
   RelayCloudEnvironmentHealthProofPayload,
@@ -42,7 +44,9 @@ import { isConnectPeerDisconnected } from "@t3tools/shared/bottega/connect";
 import {
   isRemoteControlOn,
   makeConfirmRemoteControlOff,
+  makeLinkUnlessTurnedOff,
   makeRemoteControlStateCheck,
+  makeTurnOnRemoteControl,
 } from "../bottega/remoteControl.ts";
 // bottega: A link that switches remote control to this computer is confirmed with the relay.
 import {
@@ -272,6 +276,8 @@ const INTERNAL_OPERATION_MESSAGES = {
   "revoke-connect-access": "Could not revoke Bottega Connect access.",
   // bottega: The foreground convergence the client asks for after a remote control change elsewhere.
   "sync-remote-control": "Could not sync remote control state.",
+  // bottega: The link `bottega connect remote on` asks a running server to make.
+  "turn-on-remote-control": "Could not turn remote control on.",
 } as const;
 
 export class CloudLinkInternalError extends Schema.TaggedError<CloudLinkInternalError>()(
@@ -465,6 +471,20 @@ export class CloudLink extends Context.Service<
       EnvironmentCloudLinkStateResult,
       | CloudLinkInternalError
       | CloudLinkOriginInvalidError
+      | RelayRequestError
+      | ManagedLimits.ManagedPolicyRefusedError
+    >;
+    // bottega: Links with a tunnel now, for `bottega connect remote on`; the relay's tunnel
+    // limit is an answer.
+    readonly turnOnRemoteControl: () => Effect.Effect<
+      EnvironmentRemoteControlTurnOnResult,
+      | CloudLinkAccountMismatchError
+      | CloudLinkAuthorizationMissingError
+      | CloudLinkEndpointUnavailableError
+      | CloudLinkInternalError
+      | CloudLinkOriginInvalidError
+      | CloudLinkRelayConfigInvalidError
+      | CloudLinkTunnelSupersededError
       | RelayRequestError
       | ManagedLimits.ManagedPolicyRefusedError
     >;
@@ -963,7 +983,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     );
 
   const reconcileDesiredCloudLinkWith = Effect.fn("environment.cloud.reconcileDesiredLinkWith")(
-    function* (localOrigin: string) {
+    // bottega: `bottega connect remote on` asks for a tunnel whatever the stored wish says.
+    function* (localOrigin: string, requestedMode?: CliDesiredLinkMode) {
       const parsedOrigin = yield* Effect.try({
         try: () => parseManagedEndpointLocalOrigin(localOrigin),
         catch: () => new CloudLinkOriginInvalidError({ origin: "local" }),
@@ -976,7 +997,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
           }),
         ),
       );
-      const mode = yield* readCliDesiredLinkMode.pipe(withSecrets);
+      const mode = requestedMode ?? (yield* readCliDesiredLinkMode.pipe(withSecrets));
       const managedTunnelsEnabled = mode !== "publish_only";
       const relayUrl = yield* requireRelayUrl;
       const challenge = yield* relayClientRequest({
@@ -1067,7 +1088,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         if (!(yield* readCliDesiredCloudLink.pipe(withSecrets))) {
           return null;
         }
-        return yield* reconcileDesiredCloudLinkWith(localOrigin);
+        // bottega: A member reads the relay first, so a computer the account turned off while
+        // it was stopped stays off (logic in bottega/remoteControl.ts).
+        return yield* linkUnlessTurnedOff(reconcileDesiredCloudLinkWith(localOrigin));
       }),
     );
   });
@@ -1143,6 +1166,17 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     secrets,
     endpointRuntime,
     revokeConnectAccess: revokeConnectAccessCatching,
+  });
+  // bottega: The start-up link reads the account's listing first (logic in
+  // bottega/remoteControl.ts).
+  const linkUnlessTurnedOff = makeLinkUnlessTurnedOff({
+    secrets,
+    endpointRuntime,
+    revokeConnectAccess: revokeConnectAccessCatching,
+    accountToken: cliTokenManager.getExisting,
+    relayUrl: requireRelayUrl,
+    environmentId: environment.getEnvironmentId,
+    httpClient,
   });
 
   const registerManagedTunnelRecovery = Effect.fn(
@@ -1550,6 +1584,23 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       Effect.catchIf(ServerSecretStore.isSecretStoreError, internalError("sync-remote-control")),
     );
     return yield* linkState();
+  });
+
+  // bottega: `bottega connect remote on` makes the start-up link with a tunnel now (logic in
+  // bottega/remoteControl.ts).
+  const turnOnRemoteControl = makeTurnOnRemoteControl({
+    secrets,
+    endpointRuntime,
+    localOrigin: Effect.suspend(() => {
+      const address = httpServer.address;
+      return typeof address === "string" || !("port" in address)
+        ? Effect.fail(new CloudLinkInternalError({ operation: "resolve-server-origin" }))
+        : Effect.succeed(`http://${loopbackUrlHostForAddress(address)}:${address.port}`);
+    }),
+    link: (localOrigin) => reconcileDesiredCloudLinkWith(localOrigin, "managed"),
+    register: (localOrigin) => remoteControlStateCheck(registerManagedTunnelRecovery(localOrigin)),
+    notOn: Effect.fail(new CloudLinkTunnelSupersededError({})),
+    internalError: internalError("turn-on-remote-control"),
   });
 
   const unlink = Effect.fn("environment.cloud.unlink")(
@@ -1989,6 +2040,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       applyRelayConfig: refused,
       linkState,
       syncRemoteControl: refused,
+      turnOnRemoteControl: refused,
       unlink,
       updatePreferences: refused,
       updateLiveActivityPreference: refused,
@@ -2008,6 +2060,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     applyRelayConfig,
     linkState,
     syncRemoteControl,
+    turnOnRemoteControl,
     unlink,
     updatePreferences,
     updateLiveActivityPreference,

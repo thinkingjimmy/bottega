@@ -171,6 +171,47 @@ an idle resource, retaining the hostname reservation for the next startup.
 It also retains the allocation record so the environment remains "offline"
 rather than becoming "not authorized".
 
+<!-- bottega: A start asks the relay before it links with a tunnel; only `connect remote on` turns an off computer on. -->
+
+That shutdown leaves a CLI host with its "managed" wish, its account and its
+credential, and no tunnel config. A host whose remote control the account turned
+off while it was stopped holds exactly the same state, so the host cannot tell
+the two apart, and no stored note can: any record of "the user asked for the
+tunnel" is older or newer than a turn-off the host never saw, and the host
+cannot order them. The relay holds the decision. Before a start links with a
+tunnel, it reads the account's listing with the CLI sign-in the link itself
+uses. A computer the relay lists without a tunnel stays off, whatever stored
+the wish: nothing is provisioned and the wish becomes publish-only. The listing
+decides, not the stored link, because `connect link` drops a link that carries
+a revoked mark; such a computer gets its link back without a tunnel. So
+`bottega connect` and `connect link` on a stopped computer that was turned off
+elsewhere do not turn it on; the start logs that `bottega connect remote on`
+does. The host's own credential cannot ask this question: the recovery
+registration needs the tunnel id that the shutdown dropped, and the recovery
+request provisions a tunnel when the link is on.
+
+`bottega connect remote on` is the one command that turns an off computer on.
+It needs a running server, which makes the start-up link with a tunnel at once
+and stores the "managed" wish only when the relay links. A refusal, such as the
+account's tunnel limit, leaves the wish as it was, so no later start provisions
+by itself. A link the relay made stays, with its wish, when the tunnel then
+fails to start on the host: remote control is on for the account, and the
+command says that a restart finishes it. `bottega connect remote off` asks the
+relay's listing too, because a wish changed while the computer was stopped says
+nothing about the link the relay still holds. It changes the stored state only
+on evidence that the relay holds the computer as off, and reports success only
+when the running server no longer holds a tunnel. A running server owns its
+stored wish and rewrites it under its own lock, so the command writes nothing
+after the server answers; a write made later could overwrite a turn-on that
+completed in between. With no server, the command writes the off state under
+the lock that keeps a server from starting, and only for the link it turned off
+([host logic](../../apps/server/src/bottega/remoteControl.ts)).
+
+Two gaps remain. A host without a CLI sign-in, such as one added with
+`bottega connect --for`, cannot read the listing and links as before. A host
+that was removed from the account while it was stopped is not in the listing,
+which is not the answer "off", so it links again.
+
 Two cases must retain the tunnel across shutdown. A link installed through a
 client has no startup provisioning path and depends on its stored connector
 token. An update handoff immediately starts a replacement server, and replacing

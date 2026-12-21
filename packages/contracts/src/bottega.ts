@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, and the Open Artifact type catalog.
- * [OUTPUT]: Host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, and context, and the relay wire shapes of the remote control reservation and of the remote control swap.
+ * [OUTPUT]: Host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation and of the remote control swap.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -41,6 +41,18 @@ export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
 export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;
+
+/**
+ * What `bottega connect remote on` gets from the host. The account's tunnel limit, and a link
+ * the relay made whose tunnel did not start on the host, are answers the command line names,
+ * so they are results and not errors.
+ */
+export const EnvironmentRemoteControlTurnOnResult = Schema.Union([
+  Schema.Struct({ status: Schema.Literal("on") }),
+  Schema.Struct({ status: Schema.Literal("tunnel_limit"), limit: Schema.Number }),
+  Schema.Struct({ status: Schema.Literal("connector_not_started") }),
+]);
+export type EnvironmentRemoteControlTurnOnResult = typeof EnvironmentRemoteControlTurnOnResult.Type;
 
 export const AuthSignOutConnectDeviceInput = Schema.Struct({
   key: Schema.optionalKey(TrimmedNonEmptyString),
