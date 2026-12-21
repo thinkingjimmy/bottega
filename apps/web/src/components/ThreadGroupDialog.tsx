@@ -122,7 +122,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   const all = filterVisibleThreadListThreads(shells, {
     delegatedUnderParent: useDelegatedUnderParent(),
   });
-  const groups = useAtomValue(environmentThreadShells.listedThreadGroupsAtom);
+  const listedGroups = useAtomValue(environmentThreadShells.listedThreadGroupsAtom);
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");
   // The heading may miss the icon when a filter hides the member that holds it.
   const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(
@@ -133,6 +133,9 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
       : undefined,
   );
   const [busy, setBusy] = useState(false);
+  // A new group is in the list before the reply, but the dialog that makes it must not offer it.
+  const [groups, setOfferedGroups] = useState(listedGroups);
+  if (!busy && groups !== listedGroups) setOfferedGroups(listedGroups);
   const setGroups = useSetThreadGroups();
   const removing = request.kind === "dissolve";
   // Match only offered groups so typing a name cannot silently reopen a settled group.
