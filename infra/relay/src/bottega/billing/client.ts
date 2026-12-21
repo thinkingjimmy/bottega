@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The billing service's address and API secret, an HttpClient, and the wire shapes shared with the clients in @t3tools/contracts.
- * [OUTPUT]: makeBillingClient: the four relay-facing requests of the billing service the relay uses, each with a 5 second limit and one failure type that says whether the service is unavailable or refused this request; the Entitlement shape the relay caches; and signLinkToken for the links a browser opens.
+ * [OUTPUT]: makeBillingClient: the five relay-facing requests of the billing service the relay uses, each with a 5 second limit and one failure type that says whether the service is unavailable or refused this request; the Entitlement shape the relay caches; and signLinkToken for the links a browser opens.
  * [POS]: Bottega Connect billing: the only code that talks to the billing service. The wire contract is the service's `contract.ts`; change both together.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -45,15 +45,32 @@ export const Entitlement = Schema.Struct({
   expiredAt: Schema.NullOr(WireTime),
   nextChangeAt: Schema.NullOr(WireTime),
   version: NonNegativeInt,
+  /** The computers to keep when more are on than `limit`, in order. */
+  candidates: Schema.Array(Schema.String),
   offers: Schema.Array(BillingOfferView),
 });
 export type Entitlement = typeof Entitlement.Type;
+
+const EntitlementBatch = Schema.Struct({
+  accounts: Schema.Array(
+    Schema.Struct({
+      userId: Schema.String,
+      status: BillingStatus,
+      limit: NonNegativeInt,
+      expiredAt: Schema.NullOr(WireTime),
+      nextChangeAt: Schema.NullOr(WireTime),
+      version: NonNegativeInt,
+    }),
+  ),
+});
+export type EntitlementBatchAccount = (typeof EntitlementBatch.Type)["accounts"][number];
 
 const Offers = Schema.Struct({ offers: Schema.Array(BillingOfferView) });
 const Ok = Schema.Struct({ ok: Schema.Literal(true) });
 
 const BillingOperation = Schema.Literals([
   "entitlement",
+  "entitlements-batch",
   "offers",
   "purchase-status",
   "delete-account",
@@ -198,6 +215,11 @@ export const makeBillingClient = (
               cause: "the answer names another account",
             }),
         ),
+      ),
+    /** At most 100 accounts. */
+    entitlementsBatch: (input: { readonly userIds: ReadonlyArray<string> }) =>
+      post("entitlements-batch", "/v1/entitlements/batch", input, EntitlementBatch).pipe(
+        Effect.map((answer) => answer.accounts),
       ),
     offers: send("offers", HttpClientRequest.get(billingUrl(settings, "/v1/offers")), Offers).pipe(
       Effect.map((answer) => answer.offers),

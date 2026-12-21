@@ -44,6 +44,8 @@ export interface FakeBillingAccount {
   readonly validUntil?: string | null;
   readonly expiredAt?: string | null;
   readonly nextChangeAt?: string | null;
+  /** The computers to keep when more are on than `limit`, in order. */
+  readonly candidates?: ReadonlyArray<string>;
 }
 
 export interface RecordedBillingRequest {
@@ -71,7 +73,7 @@ export const makeFakeBillingService = () => {
   const refused = new Set<string>();
   let down = false;
   const downPaths = new Set<string>();
-  let afterNextEntitlement: Effect.Effect<void> | null = null;
+  const afterNext = new Map<string, Effect.Effect<void>>();
 
   const bumpVersion = (userId: string) => versions.set(userId, (versions.get(userId) ?? 0) + 1);
 
@@ -87,8 +89,7 @@ export const makeFakeBillingService = () => {
       expiredAt: account.expiredAt ?? null,
       nextChangeAt: account.nextChangeAt ?? null,
       version: versions.get(userId) ?? 0,
-      // The contract has it; the relay does not read it yet.
-      candidates: [],
+      candidates: account.candidates ?? [],
       offers: account.status === "paid" && account.plan === "pro" ? [] : FAKE_OFFERS,
     };
   };
@@ -138,6 +139,14 @@ export const makeFakeBillingService = () => {
       }
       return json(answerFor(userId));
     }
+    if (recorded.method === "POST" && path === "/v1/entitlements/batch") {
+      return json({
+        accounts: (body.userIds as ReadonlyArray<string>).map((userId) => {
+          const { status, limit, expiredAt, nextChangeAt, version } = answerFor(userId);
+          return { userId, status, limit, expiredAt, nextChangeAt, version };
+        }),
+      });
+    }
     if (recorded.method === "GET" && path === "/v1/offers") {
       return json({ offers: FAKE_OFFERS });
     }
@@ -154,18 +163,17 @@ export const makeFakeBillingService = () => {
   };
 
   /**
-   * The answer is made first. What a story put in `afterNextEntitlement` runs then, before the
-   * relay receives the answer: this is how a story lets the account change while a question
-   * is on its way.
+   * The answer is made first. What a story put in `afterNext` for the request's path runs
+   * then, before the relay receives the answer: this is how a story lets the account change
+   * while a question is on its way.
    */
   const handle = (recorded: Parameters<typeof answer>[0]): Effect.Effect<Response> =>
     Effect.suspend(() => {
       const response = answer(recorded);
-      const between = afterNextEntitlement;
-      if (between === null || new URL(recorded.url).pathname !== "/v1/entitlement") {
-        return Effect.succeed(response);
-      }
-      afterNextEntitlement = null;
+      const path = new URL(recorded.url).pathname;
+      const between = afterNext.get(path);
+      if (between === undefined) return Effect.succeed(response);
+      afterNext.delete(path);
       return Effect.as(between, response);
     });
 
@@ -191,7 +199,11 @@ export const makeFakeBillingService = () => {
     },
     /** Runs once, after the service made its next entitlement answer and before the relay has it. */
     betweenNextAnswerAndItsArrival: (effect: Effect.Effect<void>) => {
-      afterNextEntitlement = effect;
+      afterNext.set("/v1/entitlement", effect);
+    },
+    /** The same for the next batch answer: after the cron read the plans, before it acts. */
+    betweenNextBatchAnswerAndItsArrival: (effect: Effect.Effect<void>) => {
+      afterNext.set("/v1/entitlements/batch", effect);
     },
     setPurchase: (
       userId: string,
