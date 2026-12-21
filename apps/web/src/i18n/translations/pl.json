@@ -597,6 +597,7 @@
   "05c2fd21900a554a": "Odwiąż zgłoszenie",
   "05cca2c86b13b183": "Zawęż powyższy wybór do jednego checkoutu, aby edytować jego listę. Dodanie akcji tutaj dodaje ją do każdego wybranego checkoutu.",
   "05d5d32d5a866e9e": "Tailscale HTTPS",
+  "05d70d9afda11c38": "Wyłącz zdalne sterowanie na innym komputerze, aby zrobić miejsce dla tego.",
   "05d9e1b5134052c8": "Przewiń na koniec",
   "05d9f72f0ecd2ea7": ["Przeglądaj ", ["folder"]],
   "05df841368f3c7ec": "Niektóre środowiska nie mogły raportować użycia",
@@ -10444,7 +10445,6 @@
   "628f5a2b4d213790": ["Przegląd (", ["count"], ")"],
   "6299380f954608f7": "Nie udało się dotrzeć do tego środowiska. Spróbuj ponownie.",
   "629d11d746318d75": "Już aktualne",
-  "62a346a72422734a": "Remove an environment you no longer use to free a tunnel.",
   "62a378947588af40": "Nie",
   "62a79f2a27bb1017": ["Odpowiadanie na ", ["titles"]],
   "62a91a077eb715c2": [
@@ -20911,6 +20911,7 @@
   "c143b2b0cd1ef507": ["Otwórz ", ["site"], " i zaloguj się"],
   "c147bd28217fd690": "Serwer",
   "c14ef1651db95d7f": "Otwórz wątek",
+  "c14f009d8408ca8c": "Switch to Tailscale or get more tunnels by linking your Bottega subscription (sorry!)",
   "c151908c6e8ac786": "Zainstalować aktualizację i ponownie uruchomić Bottega?\n\nWszelkie uruchomione zadania zostaną przerwane. Upewnij się, że jesteś gotowy, zanim kontynuujesz.",
   "c153f5c952ec25fd": [
     [
@@ -24906,7 +24907,6 @@
   "e5dbb629c642caa1": [["downloaded"], " / ", ["total"], " MB"],
   "e5dd1bc7e06d05c5": "Nie udało się wysłać audio z mikrofonu.",
   "e5de18ea241cee1e": "Działa: wyłączone",
-  "e5df09f3c1211333": "Wyłącz zdalne sterowanie na innym komputerze albo połącz swoje Bottega account, aby mieć więcej komputerów.",
   "e5dfaa50846e9451": ["Wiadomość do ", ["title"]],
   "e5e19dc51cb59522": "Co agent ma robić przy każdym uruchomieniu?",
   "e5e8ba5c8b18773d": ["Resets in ", ["duration"]],
@@ -26383,6 +26383,7 @@
   "f2e105ed82b1ed6f": "Wczytywanie pominiętych elementów…",
   "f2e60853b738f9df": "Wyświetl listę symulatorów i emulatorów",
   "f2f23e07cf6ed0fc": "Przełącz konto",
+  "f2f55cbe1377dabf": "Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)",
   "f2fa64d0e10aef83": "Godzina",
   "f2fb5b61a63f3149": "Zaakceptowano",
   "f2fbe8032d723fec": "+ Add device",
@@ -26451,7 +26452,6 @@
     ]
   ],
   "f376b78c2218f894": "Otwórz konfigurację dostawcy, aby się zalogować.",
-  "f377f4244cf8c8d7": "Wyłącz zdalne sterowanie na innym komputerze albo ulepsz swoje Bottega account, aby mieć więcej komputerów.",
   "f37e463f2a53cc01": "Twoje zainstalowane motywy zmieniły się podczas pobierania tego pakietu. Spróbuj ponownie.",
   "f3867dc4375508d8": "Czaty boczne",
   "f3884f4e29e50718": "Zaloguj się przez GitHub",
