@@ -148,15 +148,37 @@ it("counts credits once per account and keeps individual meters in the used view
     resetCredits: { availableCount: 2 },
   });
   await using screen = await renderLimits([
+    provider("claudeAgent", {
+      windows: [
+        { id: "seven_day", kind: "weekly", label: "Weekly", usedPercent: 40 },
+        { id: "seven_day_fable", kind: "weekly", label: "Fable", usedPercent: 20 },
+      ],
+      resetCredits: { availableCount: 1 },
+    }),
     { ...codex, displayName: "Team" },
     { ...personal, displayName: "Personal", instanceId: ProviderInstanceId.make("personal") },
   ]);
   const table = screen.getByRole("table");
   await expect.element(table.getByRole("img", { name: "3 reset credits banked" })).toBeVisible();
+  expect(table.getByRole("img", { name: "1 reset credit banked" }).all()).toHaveLength(1);
   await expect.element(screen.getByText("Monthly credit limit")).toBeVisible();
   await table.getByRole("button", { name: /Team: 7% used/ }).click();
   await expect.element(page.getByRole("button", { name: "Use reset" })).toBeVisible();
   await userEvent.keyboard("{Escape}");
   await table.getByRole("button", { name: /Personal: 72% used/ }).click();
   await expect.element(page.getByRole("dialog").getByText("Personal")).toBeVisible();
+});
+
+it("keeps every account reachable when a period has more meters than fit across the column", async () => {
+  const accounts = Array.from({ length: 54 }, (_, index) => ({
+    ...codex,
+    displayName: `Desk ${index + 1}`,
+    instanceId: ProviderInstanceId.make(`desk-${index + 1}`),
+  }));
+  await using screen = await renderLimits(accounts);
+  screen.container.style.width = "640px";
+  const last = screen.getByRole("button", { name: /Desk 54:/ });
+  expect(last.element().getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+  await last.click();
+  await expect.element(page.getByRole("dialog").getByText("Desk 54")).toBeVisible();
 });

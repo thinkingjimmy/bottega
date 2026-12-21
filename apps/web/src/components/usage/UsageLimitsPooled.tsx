@@ -27,9 +27,12 @@ import {
   useState,
 } from "react";
 
-// bottega: Share account controls between the comparison table and other limit windows.
-import { UsageLimitMeter, UsageLimitsTable } from "~/bottega/usage/UsageLimitsTable";
-import { groupUsageLimits } from "~/bottega/usage/usageLimitsTable.logic";
+// bottega: Reuse the account controls for the desktop limits comparison.
+import {
+  UsageLimitsView,
+  useLimitBarLayout,
+  useCompactLimitMeter,
+} from "~/bottega/usage/UsageLimitsTable";
 import { ensureLocalApi } from "../../localApi";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
@@ -317,8 +320,19 @@ function ActiveSegmentPopover({
  * The confirm is a sibling of the popover, not a child: dialogs stack under
  * popovers, and the popover closes as the confirm opens.
  */
-// bottega: Both bar layouts forward the same account and display props.
-function PoolSegment({ account, ...props }: Omit<Parameters<typeof SegmentTriggers>[0], "redeem">) {
+function PoolSegment({
+  account,
+  ...props
+}: {
+  readonly account: LimitAccount;
+  readonly window: LimitPoolMember["window"];
+  readonly reset: LimitPoolWindow["resets"][number] | undefined;
+  readonly refillPercent: number;
+  readonly color: string;
+  readonly now: number;
+  readonly index: number;
+  readonly showAccountName: boolean;
+}) {
   return account.redeem ? (
     <RedeemableSegment account={account} redeemAt={account.redeem} {...props} />
   ) : (
@@ -365,15 +379,12 @@ function SegmentTriggers({
   now,
   index,
   showAccountName,
-  // bottega: The comparison table puts the summary above each bar.
-  compact,
 }: SegmentPayload & {
   readonly refillPercent: number;
   readonly color: string;
   readonly now: number;
   readonly index: number;
   readonly showAccountName: boolean;
-  readonly compact: boolean;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const popover = use(SegmentPopoverContext) ?? undefined;
@@ -409,31 +420,17 @@ function SegmentTriggers({
   ]
     .filter(Boolean)
     .join(", ");
-  // bottega: Keep the same hover, keyboard and credit actions for compact meters.
-  if (compact) {
-    return (
-      <PopoverTrigger
-        handle={popover}
-        payload={payload}
-        openOnHover
-        render={
-          <button
-            ref={segmentRef}
-            type="button"
-            style={{ gridColumn: index, gridRow: 1 }}
-            aria-label={segmentLabel}
-            className="relative h-4.5 min-w-0 cursor-pointer rounded-sm outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          />
-        }
-      >
-        <UsageLimitMeter
-          color={account.driver === "codex" && !account.accentColor ? undefined : color}
-          percent={displayed}
-          paceMark={paceMark}
-        />
-      </PopoverTrigger>
-    );
-  }
+  // bottega: Let the table render a compact trigger with the same account actions.
+  const meter = useCompactLimitMeter({
+    handle: popover,
+    payload,
+    segmentLabel,
+    segmentRef,
+    color,
+    displayed,
+    paceMark,
+  });
+  if (meter) return meter;
   const showRefillHatch = remaining < 100 && Boolean(reset) && refillPercent > 0;
   const hatchWidth = Math.min(100 - remaining, refillPercent);
   // A bare 45° gradient repeats every 5√2px, so some stripes rasterize thinner; a whole-pixel tile doesn't.
@@ -612,24 +609,18 @@ function PoolBar({
   pool,
   color,
   now,
-  // bottega: Keep the original size for windows outside the comparison table.
-  compact = false,
 }: {
   readonly pool: LimitPoolWindow;
   readonly color: string;
   readonly now: number;
-  readonly compact?: boolean;
 }) {
+  // bottega: Keep every account accessible when the comparison column is narrow.
+  const { columns, gridTemplateColumns } = useLimitBarLayout(pool);
   const restores = new Map(pool.resets.map((reset) => [reset.member.account.key, reset]));
-  // bottega: A missing account contributes no capacity to a compact meter.
-  const columns = compact ? pool.members : pool.columns;
   const gt = useGT();
   return (
     <div className="@container/pool min-w-0">
-      <div
-        className="grid gap-x-1 gap-y-1"
-        style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
-      >
+      <div className="grid gap-x-1 gap-y-1" style={{ gridTemplateColumns }}>
         {columns.map((member, position) =>
           member.window ? (
             <PoolSegment
@@ -642,7 +633,6 @@ function PoolBar({
               now={now}
               index={position + 1}
               showAccountName={columns.length > 1}
-              compact={compact}
             />
           ) : pool.kind === "monthly" && member.account.limits.zeroSpendCap ? (
             <div
@@ -838,8 +828,6 @@ export function UsageLimitsPooled({
   const [segmentPopover] = useState(() => PopoverCreateHandle<SegmentPayload>());
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
-  // bottega: Keep nonstandard periods in their provider-specific sections.
-  const { rows, otherPools } = groupUsageLimits(pools);
   const quotaSources = collectHttpQuotaSources(presentations);
   const notices = collectLimitNotices(presentations, m);
   const externalLinks = collectExternalUsageLinks(presentations, m);
@@ -857,32 +845,16 @@ export function UsageLimitsPooled({
         </p>
       ) : null}
       <SegmentPopoverContext value={segmentPopover}>
-        {/* bottega: Compare like periods without losing the provider's external usage links. */}
-        <UsageLimitsTable
-          rows={rows}
+        {/* bottega: Compare matching periods and retain the original sections for other limits. */}
+        <UsageLimitsView
+          pools={pools}
+          links={externalLinks}
           now={now}
           showUsed={showUsed}
-          renderBar={(pool, driver) => (
-            <PoolBar pool={pool} color={barColor(driver)} now={now} compact />
-          )}
-          renderLinks={(driver) =>
-            externalLinks
-              .filter((link) => link.driver === driver)
-              .map((link) => <ExternalUsageInfo key={link.url} link={link} />)
-          }
+          Section={PoolSection}
+          Info={ExternalUsageInfo}
+          renderBar={(pool, driver) => <PoolBar pool={pool} color={barColor(driver)} now={now} />}
         />
-        {otherPools.map((pool) => (
-          <PoolSection
-            key={pool.driver}
-            pool={pool}
-            now={now}
-            links={
-              rows.some((row) => row.driver === pool.driver)
-                ? []
-                : externalLinks.filter((link) => link.driver === pool.driver)
-            }
-          />
-        ))}
       </SegmentPopoverContext>
       <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
         {({ payload }) =>

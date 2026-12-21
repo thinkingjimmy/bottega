@@ -17,6 +17,7 @@ export interface LimitRow {
   readonly key: string;
   readonly driver: LimitPool["driver"];
   readonly model: string;
+  readonly providerSummary: LimitPool | null;
   readonly session?: LimitPoolWindow;
   readonly weekly?: LimitPoolWindow;
 }
@@ -33,10 +34,16 @@ function windowFamily(driver: LimitPool["driver"], window: LimitPoolWindow) {
 function limitPeriod(window: LimitPoolWindow): LimitPeriod | null {
   if (window.kind === "weekly") return "weekly";
   if (window.kind !== "session") return null;
-  // A session can be shorter or longer than the five hours named in the header.
-  return window.members.every(({ window }) => (window.windowDurationMins ?? 300) === 300)
-    ? "session"
-    : null;
+  // A weekly block clears the session pace clock. Its reported duration still identifies the period.
+  for (const member of window.members) {
+    const duration =
+      member.window.windowDurationMins ??
+      member.account.limits.windows.find(
+        (candidate) => candidate.kind === "session" && candidate.id === member.window.id,
+      )?.windowDurationMins;
+    if (duration !== undefined && duration !== 300) return null;
+  }
+  return "session";
 }
 
 export function groupUsageLimits(pools: readonly LimitPool[]) {
@@ -44,6 +51,7 @@ export function groupUsageLimits(pools: readonly LimitPool[]) {
   const otherPools: LimitPool[] = [];
   for (const pool of pools) {
     const other: LimitPoolWindow[] = [];
+    let providerSummary: LimitPool | null = pool;
     for (const window of pool.windows) {
       const period = limitPeriod(window);
       if (!period) {
@@ -52,13 +60,19 @@ export function groupUsageLimits(pools: readonly LimitPool[]) {
       }
       const family = windowFamily(pool.driver, window);
       const key = `${pool.driver}:${family.key}`;
-      const row = rows.get(key);
-      if (row?.[period]) {
+      const row = rows.get(key) ?? {
+        key,
+        driver: pool.driver,
+        model: family.model,
+        providerSummary,
+      };
+      if (row[period]) {
         // Unknown providers can report two identically named windows. Keep both visible.
         other.push(window);
         continue;
       }
-      rows.set(key, { key, driver: pool.driver, model: family.model, ...row, [period]: window });
+      rows.set(key, { ...row, [period]: window });
+      providerSummary = null;
     }
     if (other.length) otherPools.push({ ...pool, windows: other });
   }

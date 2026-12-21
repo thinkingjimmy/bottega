@@ -46,6 +46,10 @@ it("pairs the base limits without absorbing a model-specific allowance or a mont
         { id: "spend", kind: "monthly", label: "Spend", usedPercent: 42 },
       ]),
       account("muse", [{ ...session, windowDurationMins: 120 }, weekly]),
+      account("codex", [
+        { ...session, id: "primary", windowDurationMins: 120 },
+        { ...weekly, id: "secondary", usedPercent: 100 },
+      ]),
     ],
     now,
   );
@@ -54,12 +58,14 @@ it("pairs the base limits without absorbing a model-specific allowance or a mont
     ["", "five_hour", "seven_day"],
     ["Fable", undefined, "seven_day_fable"],
     ["", undefined, "seven_day"],
+    ["", undefined, "weekly"],
   ]);
   expect(
     otherPools.map((pool) => [pool.driver, ...pool.windows.map((window) => window.id)]),
   ).toEqual([
     ["claudeAgent", "spend"],
     ["muse", "five_hour"],
+    ["codex", "session"],
   ]);
 });
 

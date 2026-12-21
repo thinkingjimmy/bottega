@@ -1,11 +1,20 @@
 /**
- * [INPUT]: Paired provider limits, the display preference, and account popover triggers.
+ * [INPUT]: Subscription pools, the display preference, and account popover triggers.
  * [OUTPUT]: A sortable desktop comparison of five-hour and weekly limits.
  * [POS]: Compact subscription view in the Usage settings Limits tab.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { type LimitPoolWindow, usageLimitDisplayPercent } from "@t3tools/shared/usageLimits";
-import { formatDuration, formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
+import {
+  type LimitAccount,
+  type LimitPool,
+  type LimitPoolWindow,
+  usageLimitDisplayPercent,
+} from "@t3tools/shared/usageLimits";
+import {
+  type collectExternalUsageLinks,
+  formatDuration,
+  formatResetsIn,
+} from "@t3tools/shared/usageLimitsCopy";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {
   ArrowUpIcon,
@@ -15,60 +24,108 @@ import {
   TicketIcon,
   TimerIcon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  createContext,
+  type ReactNode,
+  use,
+  useState,
+} from "react";
 
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { nextPoolReset } from "~/components/chat/ThreadDetailsUsage.logic";
 import { providerClients } from "~/components/settings/providerDriverMeta";
+import { PopoverTrigger } from "~/components/ui/popover";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import type { usePaceMark } from "~/components/usage/UsageLimits";
-import { type LimitPeriod, type LimitRow, sortUsageLimits } from "./usageLimitsTable.logic";
+import {
+  groupUsageLimits,
+  type LimitPeriod,
+  type LimitRow,
+  sortUsageLimits,
+} from "./usageLimitsTable.logic";
 
-export function UsageLimitMeter({
-  percent,
+const InLimitTable = createContext(false);
+
+export function useLimitBarLayout(pool: LimitPoolWindow) {
+  const compact = use(InLimitTable);
+  return {
+    columns: compact ? pool.members : pool.columns,
+    gridTemplateColumns: compact
+      ? "repeat(auto-fit, minmax(2rem, 1fr))"
+      : `repeat(${pool.columns.length}, minmax(0, 1fr))`,
+  };
+}
+
+export function useCompactLimitMeter({
+  handle,
+  payload,
+  segmentLabel,
+  segmentRef,
   color,
+  displayed,
   paceMark,
-}: {
-  readonly percent: number;
-  readonly color: string | undefined;
+}: Pick<ComponentProps<typeof PopoverTrigger>, "handle"> & {
+  readonly payload: { readonly account: LimitAccount };
+  readonly segmentLabel: string;
+  readonly segmentRef: ReturnType<typeof usePaceMark>[0];
+  readonly color: string;
+  readonly displayed: number;
   readonly paceMark: ReturnType<typeof usePaceMark>[1];
 }) {
+  if (!use(InLimitTable)) return null;
+  const { account } = payload;
+  const neutral = account.driver === "codex" && !account.accentColor;
   return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-1/2 h-2 -translate-y-1/2"
+    <PopoverTrigger
+      handle={handle}
+      payload={payload}
+      openOnHover
+      render={
+        <button
+          ref={segmentRef}
+          type="button"
+          aria-label={segmentLabel}
+          className="relative h-5 min-w-0 cursor-pointer rounded-sm outline-none after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        />
+      }
     >
       <span
-        className="absolute inset-0 overflow-hidden rounded-sm bg-foreground/7 dark:bg-foreground/15"
-        style={paceMark?.gap}
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-1/2 h-2 -translate-y-1/2"
       >
         <span
-          className="block h-full rounded-sm bg-foreground/60 [--limit-tint:12%] dark:bg-foreground/85 dark:[--limit-tint:26%]"
-          style={{
-            width: `${percent}%`,
-            backgroundColor: color
-              ? `color-mix(in srgb, ${color}, white var(--limit-tint))`
-              : undefined,
-          }}
-        />
+          className="absolute inset-0 overflow-hidden rounded-sm bg-foreground/7 dark:bg-foreground/15"
+          style={paceMark?.gap}
+        >
+          <span
+            className="block h-full rounded-sm bg-foreground/60 [--limit-tint:12%] dark:bg-foreground/85 dark:[--limit-tint:26%]"
+            style={{
+              width: `${displayed}%`,
+              backgroundColor: neutral
+                ? undefined
+                : `color-mix(in srgb, ${color}, white var(--limit-tint))`,
+            }}
+          />
+        </span>
+        {paceMark ? (
+          <span
+            className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground"
+            style={paceMark.tick}
+          />
+        ) : null}
       </span>
-      {paceMark ? (
-        <span
-          className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground"
-          style={paceMark.tick}
-        />
-      ) : null}
-    </span>
+    </PopoverTrigger>
   );
 }
 
-function ResetCredits({ row }: { readonly row: LimitRow }) {
+function ResetCredits({ pool }: { readonly pool: LimitPool }) {
   const gt = useGT();
-  const accounts = new Set(
-    [...(row.session?.members ?? []), ...(row.weekly?.members ?? [])].map(({ account }) => account),
+  const count = pool.accounts.reduce(
+    (total, account) => total + (account.limits.resetCredits?.availableCount ?? 0),
+    0,
   );
-  let count = 0;
-  for (const account of accounts) count += account.limits.resetCredits?.availableCount ?? 0;
   if (!count) return null;
   const label = gt`${plural(
     { count },
@@ -109,7 +166,7 @@ function ProviderCell({ row, links }: { readonly row: LimitRow; readonly links: 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2.5 text-sm font-medium">
             <span className="wrap-anywhere">{label}</span>
-            <ResetCredits row={row} />
+            {row.providerSummary ? <ResetCredits pool={row.providerSummary} /> : null}
             {links}
           </div>
           {row.model ? (
@@ -150,25 +207,45 @@ function ResetTime({ limit, now }: { readonly limit: LimitPoolWindow; readonly n
 
 const periods = ["session", "weekly"] as const;
 
-export function UsageLimitsTable({
-  rows,
+type ExternalUsageLink = ReturnType<typeof collectExternalUsageLinks>[number];
+
+export function UsageLimitsView({
+  pools,
+  links,
   now,
   showUsed,
   renderBar,
-  renderLinks,
+  Section,
+  Info,
 }: {
-  readonly rows: readonly LimitRow[];
+  readonly pools: readonly LimitPool[];
+  readonly links: readonly ExternalUsageLink[];
   readonly now: number;
   readonly showUsed: boolean;
   readonly renderBar: (limit: LimitPoolWindow, driver: LimitRow["driver"]) => ReactNode;
-  readonly renderLinks: (driver: LimitRow["driver"]) => ReactNode;
+  readonly Section: ComponentType<{
+    pool: LimitPool;
+    now: number;
+    links: readonly ExternalUsageLink[];
+  }>;
+  readonly Info: ComponentType<{ link: ExternalUsageLink }>;
 }) {
+  const { rows, otherPools } = groupUsageLimits(pools);
+  const linksFor = (driver: LimitRow["driver"]) => links.filter((link) => link.driver === driver);
   const [sort, setSort] = useState<LimitPeriod | null>(null);
   const gt = useGT();
-  if (!rows.length) return null;
+  const sections = otherPools.map((pool) => (
+    <Section
+      key={pool.driver}
+      pool={pool}
+      now={now}
+      links={rows.some((row) => row.driver === pool.driver) ? [] : linksFor(pool.driver)}
+    />
+  ));
+  if (!rows.length) return sections;
   const sorted = sortUsageLimits(rows, sort, showUsed);
   const hasPace = rows.some((row) => row.session?.pace != null || row.weekly?.pace != null);
-  return (
+  const table = (
     <div className="@container/limits min-w-0 space-y-3">
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full min-w-160 table-fixed border-collapse text-xs">
@@ -209,8 +286,8 @@ export function UsageLimitsTable({
                 <ProviderCell
                   row={row}
                   links={
-                    rows.find((item) => item.driver === row.driver) === row &&
-                    renderLinks(row.driver)
+                    row.providerSummary &&
+                    linksFor(row.driver).map((link) => <Info key={link.url} link={link} />)
                   }
                 />
                 {periods.map((period) => {
@@ -259,5 +336,11 @@ export function UsageLimitsTable({
         </div>
       ) : null}
     </div>
+  );
+  return (
+    <>
+      <InLimitTable value={true}>{table}</InLimitTable>
+      {sections}
+    </>
   );
 }
