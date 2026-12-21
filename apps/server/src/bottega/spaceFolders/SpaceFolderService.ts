@@ -266,7 +266,7 @@ export const make = Effect.fn("SpaceFolderService.make")(function* (
   });
 
   const list: SpaceFolderService["Service"]["list"] = Effect.fn("SpaceFolderService.list")(() =>
-    store.getSnapshot(),
+    structureGate.withPermit(store.getSnapshot()),
   );
 
   const getFolder: SpaceFolderService["Service"]["getFolder"] = Effect.fn(
@@ -462,98 +462,102 @@ export const make = Effect.fn("SpaceFolderService.make")(function* (
       }
     }
 
-    const storageItems: Array<SpaceFolderStorageItem> = [];
-    const baseCatalogCache = new Map<ProjectId, ReadonlyArray<SpaceBaseTableInfo>>();
-    const loadBaseCatalog = (projectId: ProjectId) =>
-      Effect.suspend(() => {
-        const cached = baseCatalogCache.get(projectId);
-        if (cached !== undefined) return Effect.succeed(cached);
-        return listProjectBaseTables(projectId).pipe(
-          Effect.tap((tables) => Effect.sync(() => void baseCatalogCache.set(projectId, tables))),
-        );
-      });
-
-    if (input.folderId !== null) {
-      const targetFolder = yield* store.getFolder(input.folderId);
-      if (targetFolder === null) {
-        return yield* new SpaceFolderError({
-          code: "not_found",
-          message: "Target folder not found.",
-        });
-      }
-      const checkedArtifacts = new Set<typeof OpenArtifactId.Type>();
-      for (const item of input.items) {
-        if (item.kind === "base") {
-          if (targetFolder.projectId === null || item.projectId !== targetFolder.projectId) {
-            return yield* new SpaceFolderError({
-              code: "invalid_request",
-              message: "Base tables can only be moved into folders belonging to the same project.",
-            });
-          }
-          const catalog = yield* loadBaseCatalog(item.projectId);
-          const matched = matchBaseTable(catalog, item);
-          if (matched === null) {
-            const label = item.tableId?.trim() || item.tableName?.trim() || "";
-            return yield* new SpaceFolderError({
-              code: "not_found",
-              message: `Base table "${label}" not found.`,
-            });
-          }
-          storageItems.push({
-            kind: "base",
-            key: formatBaseSpaceFolderItemKey(item.projectId, matched.tableId),
-          });
-          continue;
-        }
-        if (!checkedArtifacts.has(item.artifactId)) {
-          checkedArtifacts.add(item.artifactId);
-          const info = yield* inspectArtifact(item.artifactId);
-          if (info === null) {
-            return yield* new SpaceFolderError({
-              code: "not_found",
-              message: "Artifact not found.",
-            });
-          }
-          const artifactMatchesFolder =
-            targetFolder.projectId === null
-              ? info.projectId === null && info.isPersonalSpaceDraft
-              : info.projectId === targetFolder.projectId;
-          if (!artifactMatchesFolder) {
-            return yield* new SpaceFolderError({
-              code: "invalid_request",
-              message: "Artifacts can only be moved into folders belonging to the same project.",
-            });
-          }
-        }
-        storageItems.push({ kind: "artifact", key: item.artifactId });
-      }
-    } else {
-      for (const item of input.items) {
-        if (item.kind === "base") {
-          const explicitTableId = item.tableId?.trim();
-          if (explicitTableId) {
-            storageItems.push({
-              kind: "base",
-              key: formatBaseSpaceFolderItemKey(item.projectId, explicitTableId),
-            });
-            continue;
-          }
-          const catalog = yield* loadBaseCatalog(item.projectId);
-          const matched = matchBaseTable(catalog, item);
-          if (matched !== null) {
-            storageItems.push({
-              kind: "base",
-              key: formatBaseSpaceFolderItemKey(item.projectId, matched.tableId),
-            });
-          }
-        } else {
-          storageItems.push({ kind: "artifact", key: item.artifactId });
-        }
-      }
-    }
-
     const result = yield* structureGate.withPermit(
       Effect.gen(function* () {
+        const storageItems: Array<SpaceFolderStorageItem> = [];
+        const baseCatalogCache = new Map<ProjectId, ReadonlyArray<SpaceBaseTableInfo>>();
+        const loadBaseCatalog = (projectId: ProjectId) =>
+          Effect.suspend(() => {
+            const cached = baseCatalogCache.get(projectId);
+            if (cached !== undefined) return Effect.succeed(cached);
+            return listProjectBaseTables(projectId).pipe(
+              Effect.tap((tables) =>
+                Effect.sync(() => void baseCatalogCache.set(projectId, tables)),
+              ),
+            );
+          });
+
+        if (input.folderId !== null) {
+          const targetFolder = yield* store.getFolder(input.folderId);
+          if (targetFolder === null) {
+            return yield* new SpaceFolderError({
+              code: "not_found",
+              message: "Target folder not found.",
+            });
+          }
+          const checkedArtifacts = new Set<typeof OpenArtifactId.Type>();
+          for (const item of input.items) {
+            if (item.kind === "base") {
+              if (targetFolder.projectId === null || item.projectId !== targetFolder.projectId) {
+                return yield* new SpaceFolderError({
+                  code: "invalid_request",
+                  message:
+                    "Base tables can only be moved into folders belonging to the same project.",
+                });
+              }
+              const catalog = yield* loadBaseCatalog(item.projectId);
+              const matched = matchBaseTable(catalog, item);
+              if (matched === null) {
+                const label = item.tableId?.trim() || item.tableName?.trim() || "";
+                return yield* new SpaceFolderError({
+                  code: "not_found",
+                  message: `Base table "${label}" not found.`,
+                });
+              }
+              storageItems.push({
+                kind: "base",
+                key: formatBaseSpaceFolderItemKey(item.projectId, matched.tableId),
+              });
+              continue;
+            }
+            if (!checkedArtifacts.has(item.artifactId)) {
+              checkedArtifacts.add(item.artifactId);
+              const info = yield* inspectArtifact(item.artifactId);
+              if (info === null) {
+                return yield* new SpaceFolderError({
+                  code: "not_found",
+                  message: "Artifact not found.",
+                });
+              }
+              const artifactMatchesFolder =
+                targetFolder.projectId === null
+                  ? info.projectId === null && info.isPersonalSpaceDraft
+                  : info.projectId === targetFolder.projectId;
+              if (!artifactMatchesFolder) {
+                return yield* new SpaceFolderError({
+                  code: "invalid_request",
+                  message:
+                    "Artifacts can only be moved into folders belonging to the same project.",
+                });
+              }
+            }
+            storageItems.push({ kind: "artifact", key: item.artifactId });
+          }
+        } else {
+          for (const item of input.items) {
+            if (item.kind === "base") {
+              const explicitTableId = item.tableId?.trim();
+              if (explicitTableId) {
+                storageItems.push({
+                  kind: "base",
+                  key: formatBaseSpaceFolderItemKey(item.projectId, explicitTableId),
+                });
+                continue;
+              }
+              const catalog = yield* loadBaseCatalog(item.projectId);
+              const matched = matchBaseTable(catalog, item);
+              if (matched !== null) {
+                storageItems.push({
+                  kind: "base",
+                  key: formatBaseSpaceFolderItemKey(item.projectId, matched.tableId),
+                });
+              }
+            } else {
+              storageItems.push({ kind: "artifact", key: item.artifactId });
+            }
+          }
+        }
+
         const movedAt = yield* nowIso();
         const outcome = yield* store.moveItemsAtomic(storageItems, input.folderId, movedAt);
         if (outcome.status === "folder_not_found") {

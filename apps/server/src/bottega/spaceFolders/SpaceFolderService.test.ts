@@ -23,6 +23,7 @@ import {
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -996,4 +997,84 @@ describe("SpaceFolderService", () => {
       expect(requiredScopeForRpcMethod(writeMethod)).toBe(AuthOrchestrationOperateScope);
     }
   });
+
+  it.effect(
+    "serializes multi-item artifact move validation with concurrent project transfer reconciliation",
+    () => {
+      const projA = ProjectId.make("proj-race-a");
+      const projB = ProjectId.make("proj-race-b");
+      const art1 = OpenArtifactId.make("art_raceitem0001");
+      const art2 = OpenArtifactId.make("art_raceitem0002");
+      const catalog = new Map<string, SpaceDesignSystemInfo>([
+        [art1, makeArtifactInfo(art1, "Transferring Doc", { type: "docs", projectId: projA })],
+        [art2, makeArtifactInfo(art2, "Staying Doc", { type: "docs", projectId: projA })],
+      ]);
+
+      return Effect.gen(function* () {
+        const service = yield* SpaceFolderService;
+        const folderA = yield* service.createFolder({ projectId: projA, name: "Project A Docs" });
+
+        const art1Validated = yield* Deferred.make<void>();
+        const releaseArt2Lookup = yield* Deferred.make<void>();
+
+        yield* service.registerDesignSystemLookup((id) =>
+          Effect.gen(function* () {
+            if (id === art2) {
+              yield* Deferred.succeed(art1Validated, undefined);
+              yield* Deferred.await(releaseArt2Lookup);
+            }
+            return catalog.get(id) ?? null;
+          }),
+        );
+
+        const moveFiber = yield* Effect.forkChild(
+          service.moveItems({
+            folderId: folderA.id,
+            items: [
+              { kind: "artifact", artifactId: art1 },
+              { kind: "artifact", artifactId: art2 },
+            ],
+          }),
+        );
+
+        // Wait until art1 has been validated as projA and moveItems is mid-batch before writing.
+        yield* Deferred.await(art1Validated);
+
+        // Simulate the owning thread transferring art1 to projB and firing reconciliation.
+        catalog.set(
+          art1,
+          makeArtifactInfo(art1, "Transferring Doc", { type: "docs", projectId: projB }),
+        );
+        const reconcileFiber = yield* Effect.forkChild(
+          Effect.gen(function* () {
+            const snapshot = yield* service.list();
+            if (!snapshot.memberships.some((m) => m.kind === "artifact" && m.itemKey === art1)) {
+              return false;
+            }
+            return yield* service.reconcileArtifactProject({
+              artifactId: art1,
+              projectId: projB,
+            });
+          }),
+        );
+
+        // Give the forked reconciliation fiber a scheduling turn before unblocking art2 validation.
+        yield* Effect.yieldNow;
+        yield* Deferred.succeed(releaseArt2Lookup, undefined);
+
+        const [moveResult, reconciled] = yield* Effect.all([
+          Fiber.join(moveFiber),
+          Fiber.join(reconcileFiber),
+        ]);
+        expect(moveResult.movedCount).toBe(2);
+        expect(reconciled).toBe(true);
+
+        const finalSnapshot = yield* service.list();
+        expect(finalSnapshot.memberships.find((m) => m.itemKey === art1)).toBeUndefined();
+        expect(finalSnapshot.memberships.find((m) => m.itemKey === art2)?.folderId).toBe(
+          folderA.id,
+        );
+      }).pipe(Effect.provide(makeTestLayer(catalog)));
+    },
+  );
 });

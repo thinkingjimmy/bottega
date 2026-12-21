@@ -1,7 +1,7 @@
 /**
- * [INPUT]: The raw design-options SKILL.md body, skill directory, optional designOptions, and verified workspace root.
- * [OUTPUT]: On-demand rendered design-options skill instructions bounded to 16 KiB with mode guidance, existing artifact target, and single-read style preset or fenced ./DESIGN.md.
- * [POS]: Resolves {{designModeSection}} and {{designStyleSection}} for ComposerSkills without enlarging standing prompts.
+ * [INPUT]: The raw design-options or Slides SKILL.md body, skill directory, optional designOptions, and verified workspace root.
+ * [OUTPUT]: On-demand rendered design-options skill instructions bounded to 16 KiB and Slides design-options prefixes (existing artifact target + selected Design System).
+ * [POS]: Resolves {{designModeSection}}, {{designStyleSection}}, and Slides Design System prefixes for ComposerSkills without enlarging standing prompts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -202,4 +202,23 @@ export async function renderDesignSkillBody(input: {
 
   // Use split/join instead of String.prototype.replaceAll so `$` patterns in ./DESIGN.md are literal.
   return withMode.split(STYLE_PLACEHOLDER).join(finalStyleSection);
+}
+
+export function renderSlidesDesignOptionsBody(
+  body: string,
+  designOptions: BottegaDesignOptions | undefined,
+): string {
+  if (designOptions === undefined) return body;
+  const prefixes: string[] = [];
+  if (designOptions.artifactId) {
+    prefixes.push(
+      `You are updating the existing Slides artifact \`open-artifact://artifact/${designOptions.artifactId}\`. Populate or revise this existing artifact directly using its URL instead of calling \`publish\` to create a new Slides artifact.`,
+    );
+  }
+  if (designOptions.designSystemId && designOptions.style !== "none") {
+    prefixes.push(
+      `Selected Design System: \`open-artifact://artifact/${designOptions.designSystemId}\`. Read this Design System artifact first with \`bottega_open_artifact\` / \`bottega_open_artifact_data\` and apply its visual tokens and typography consistently across the presentation.`,
+    );
+  }
+  return prefixes.length > 0 ? `${prefixes.join("\n\n")}\n\n${body}` : body;
 }
