@@ -31,7 +31,7 @@ import {
 } from "@t3tools/shared/model";
 
 export { resolveProjectDefaultProviderModelSelection } from "@t3tools/shared/model";
-export { resolveSelectableProviderInstanceEntry };
+export { resolveSelectableProviderInstanceEntry, sortProviderInstanceEntries };
 
 export { normalizeProviderAccentColor, resolveProviderInstanceInitials, shouldShowInstanceBadge };
 
@@ -163,7 +163,6 @@ function applyProviderInstanceBranding(
   };
 }
 
-/** Picker order: each driver's default instance first, then its custom instances. */
 export function providerInstanceEntriesFor(
   providers: ReadonlyArray<ServerProvider>,
   settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
