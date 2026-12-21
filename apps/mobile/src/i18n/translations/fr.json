@@ -290,6 +290,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase and merge",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Chargement des dossiers…",
   "0500510ef920a780": "Ajustez indépendamment la taille de police pour Code et diffs et le terminal.",
   "050c92d7ab3abe95": ["Démarrage de ", ["provider"]],
   "0510d67033913b3f": "Impossible de parcourir ce ZIP",
@@ -4881,6 +4882,7 @@
   "55da8e860c27f213": [["tokens"], " avant compactage automatique"],
   "55e1dbf06069a49a": "Ordre des onglets",
   "55ea72d3bd6f2b84": ["Forcer l’arrêt tue les processus de ", ["name"], " et met fin à son tour."],
+  "55fda42ddcec535a": "Impossible de charger les dossiers.",
   "5609160185fd6322": [
     "question posée",
     " ",

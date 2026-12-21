@@ -6,18 +6,24 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { SPACE_FOLDER_NAME_MAX_LENGTH, type SpaceFolderId } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  SPACE_FOLDER_NAME_MAX_LENGTH,
+  type SpaceFolderId,
+} from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 
 import { ProjectFavicon } from "../../../components/ProjectFavicon";
+import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
 import { Sheet } from "../../../components/ui/Sheet";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useProjects } from "../../../state/entities";
+import { useEnvironmentScope } from "../../../state/session";
 import { SpacePersonalDraftsIcon } from "./SpaceArtwork";
 import {
   createSpaceFolder,
@@ -28,11 +34,13 @@ import {
 import {
   buildMoveFolderTree,
   isValidSpaceFolderName,
+  mergeInlineCreatedFolders,
   moveTargetCurrentParentId,
+  resolveMoveSheetCatalogStatus,
   spaceFolderKey,
   toSpaceFolderItemRef,
 } from "./spaceFolders.logic";
-import type { SpaceMoveTarget } from "./spaceTypes";
+import type { MobileSpaceFolder, SpaceMoveTarget } from "./spaceTypes";
 
 export function SpaceMoveToFolderSheet(props: {
   readonly target: SpaceMoveTarget | null;
@@ -44,11 +52,20 @@ export function SpaceMoveToFolderSheet(props: {
   const isDark = colorScheme === "dark";
   const projects = useProjects();
   const foldersCatalog = useAtomValue(spaceFoldersCatalogAtom);
+  const targetEnvironmentId = props.target
+    ? props.target.kind === "folder"
+      ? props.target.folder.environmentId
+      : props.target.environmentId
+    : null;
+  const canOperate = useEnvironmentScope(targetEnvironmentId, AuthOrchestrationOperateScope);
 
   const [pickedDest, setPickedDest] = useState<SpaceFolderId | null | undefined>(undefined);
   const [filterQuery, setFilterQuery] = useState("");
   const [creatingInline, setCreatingInline] = useState(false);
   const [inlineFolderName, setInlineFolderName] = useState("");
+  const [createdInlineFolders, setCreatedInlineFolders] = useState<readonly MobileSpaceFolder[]>(
+    [],
+  );
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,8 +78,22 @@ export function SpaceMoveToFolderSheet(props: {
   const projectId = target.kind === "folder" ? target.folder.projectId : target.projectId;
   const movingFolderId = target.kind === "folder" ? target.folder.id : null;
   const targetTitle = target.kind === "folder" ? target.folder.name : target.title;
-  const catalogLoading =
-    foldersCatalog.isPending && !foldersCatalog.byEnvironment.has(environmentId);
+  const catalogStatus = resolveMoveSheetCatalogStatus({
+    environmentId,
+    byEnvironment: foldersCatalog.byEnvironment,
+    pendingEnvironmentIds: foldersCatalog.pendingEnvironmentIds,
+    failedEnvironmentIds: foldersCatalog.failedEnvironmentIds,
+  });
+  const catalogLoading = catalogStatus === "loading";
+  const catalogFailed = catalogStatus === "failed";
+  const catalogUnavailable = catalogLoading || catalogFailed;
+  const actionsDisabled = catalogUnavailable || !canOperate;
+
+  const mergedCatalog = mergeInlineCreatedFolders({
+    folders: foldersCatalog.folders,
+    foldersByKey: foldersCatalog.foldersByKey,
+    createdInlineFolders,
+  });
 
   const matchedProject =
     projectId !== null
@@ -78,7 +109,7 @@ export function SpaceMoveToFolderSheet(props: {
 
   const currentParentId = moveTargetCurrentParentId(
     target,
-    foldersCatalog.foldersByKey,
+    mergedCatalog.foldersByKey,
     foldersCatalog.folderKeyByItemKey,
   );
   const selectedDest = pickedDest === undefined ? currentParentId : pickedDest;
@@ -86,8 +117,8 @@ export function SpaceMoveToFolderSheet(props: {
   const treeEntries = buildMoveFolderTree({
     environmentId,
     projectId,
-    folders: foldersCatalog.folders,
-    foldersByKey: foldersCatalog.foldersByKey,
+    folders: mergedCatalog.folders,
+    foldersByKey: mergedCatalog.foldersByKey,
     currentParentId,
     movingFolderId,
     filterQuery,
@@ -97,13 +128,13 @@ export function SpaceMoveToFolderSheet(props: {
   const inlineNameValid = isValidSpaceFolderName(inlineFolderName);
 
   const handleCreateInlineFolder = async () => {
-    if (!inlineNameValid || creatingFolder || submitting) return;
+    if (!inlineNameValid || actionsDisabled || creatingFolder || submitting) return;
     setCreatingFolder(true);
     setError(null);
     const parentForNewFolder =
       selectedDest !== null &&
       selectedDest !== movingFolderId &&
-      foldersCatalog.foldersByKey.has(spaceFolderKey(environmentId, selectedDest))
+      mergedCatalog.foldersByKey.has(spaceFolderKey(environmentId, selectedDest))
         ? selectedDest
         : null;
     const result = await createSpaceFolder({
@@ -117,13 +148,15 @@ export function SpaceMoveToFolderSheet(props: {
       setError(result.message ?? gt`Could not create folder. Please try again.`);
       return;
     }
+    setCreatedInlineFolders((previous) => [...previous, result.value]);
     setPickedDest(result.value.id);
+    setFilterQuery("");
     setInlineFolderName("");
     setCreatingInline(false);
   };
 
   const handleConfirmMove = async () => {
-    if (catalogLoading || submitting || creatingFolder) return;
+    if (actionsDisabled || submitting || creatingFolder) return;
     if (selectedDest === currentParentId) {
       props.onClose();
       return;
@@ -158,7 +191,7 @@ export function SpaceMoveToFolderSheet(props: {
     const destinationLabel =
       selectedDest === null
         ? topLevelLabel
-        : (foldersCatalog.foldersByKey.get(spaceFolderKey(environmentId, selectedDest))?.name ??
+        : (mergedCatalog.foldersByKey.get(spaceFolderKey(environmentId, selectedDest))?.name ??
           topLevelLabel);
     props.onMoved?.(destinationLabel);
     props.onClose();
@@ -190,7 +223,7 @@ export function SpaceMoveToFolderSheet(props: {
           placeholder={gt`Filter folders in this project…`}
           placeholderTextColor={colors["--color-foreground-muted"]}
           returnKeyType="search"
-          editable={!submitting}
+          editable={!submitting && !catalogUnavailable}
           style={{
             minHeight: 42,
             borderRadius: 11,
@@ -200,132 +233,154 @@ export function SpaceMoveToFolderSheet(props: {
             color: colors["--color-foreground"],
             paddingHorizontal: 12,
             fontSize: 14,
+            opacity: catalogUnavailable ? 0.5 : 1,
           }}
         />
 
         {/* Scoped destination tree */}
-        <View className="gap-0.5">
-          {/* Project top-level row */}
-          <Pressable
-            testID="space-move-dest-root"
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selectedDest === null }}
-            onPress={() => setPickedDest(null)}
-            style={{
-              minHeight: 46,
-              borderRadius: 10,
-              paddingHorizontal: 10,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-              backgroundColor: selectedDest === null ? selectedRowBg : "transparent",
-            }}
-            className="active:opacity-75"
+        {catalogFailed ? (
+          <View
+            testID="space-move-catalog-error"
+            className="items-center justify-center rounded-xl border border-border bg-subtle px-4 py-7"
           >
-            <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-              {projectId !== null ? (
-                <ProjectFavicon
-                  environmentId={environmentId}
-                  projectTitle={projectLabel}
-                  workspaceRoot={matchedProject?.workspaceRoot}
-                  faviconPath={matchedProject?.faviconPath}
-                  projectIcon={matchedProject?.projectIcon}
-                  size={20}
-                />
-              ) : (
-                <SpacePersonalDraftsIcon size={20} />
-              )}
-              <AppText
-                numberOfLines={1}
-                className={
-                  selectedDest === null
-                    ? "shrink text-sm font-t3-semibold text-foreground"
-                    : "shrink text-sm font-t3-normal text-foreground"
-                }
-              >
-                {topLevelLabel}
-              </AppText>
-              {currentParentId === null ? (
-                <AppText className="text-[11px] text-foreground-muted">({gt`Current`})</AppText>
-              ) : null}
-            </View>
-            {selectedDest === null ? (
-              <SymbolView
-                name="checkmark"
-                size={14}
-                tintColorClassName="accent-foreground"
-                type="monochrome"
-              />
-            ) : null}
-          </Pressable>
-
-          {/* Indented folder rows */}
-          {treeEntries.map((entry) => {
-            const selected = !entry.disabled && selectedDest === entry.folder.id;
-            return (
-              <Pressable
-                key={entry.folder.key}
-                testID={`space-move-dest-${entry.folder.id}`}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected, disabled: entry.disabled }}
-                disabled={entry.disabled}
-                onPress={() => setPickedDest(entry.folder.id)}
-                style={{
-                  minHeight: 46,
-                  borderRadius: 10,
-                  paddingRight: 10,
-                  paddingLeft: 12 + (entry.depth + 1) * 18,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                  opacity: entry.disabled ? 0.45 : 1,
-                  backgroundColor: selected ? selectedRowBg : "transparent",
-                }}
-                className="active:opacity-75"
-              >
-                <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                  <SymbolView
-                    name="folder"
-                    size={16}
-                    tintColorClassName="accent-foreground-muted"
-                    type="monochrome"
+            <AppText className="text-center text-xs text-danger-foreground">
+              {gt`Could not load folders.`}
+            </AppText>
+          </View>
+        ) : catalogLoading ? (
+          <View
+            testID="space-move-catalog-loading"
+            className="flex-row items-center justify-center gap-2 rounded-xl border border-border bg-subtle px-4 py-7"
+          >
+            <AppActivityIndicator />
+            <AppText className="text-xs text-foreground-muted">{gt`Loading folders…`}</AppText>
+          </View>
+        ) : (
+          <View className="gap-0.5">
+            {/* Project top-level row */}
+            <Pressable
+              testID="space-move-dest-root"
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selectedDest === null }}
+              onPress={() => setPickedDest(null)}
+              style={{
+                minHeight: 46,
+                borderRadius: 10,
+                paddingHorizontal: 10,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+                backgroundColor: selectedDest === null ? selectedRowBg : "transparent",
+              }}
+              className="active:opacity-75"
+            >
+              <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+                {projectId !== null ? (
+                  <ProjectFavicon
+                    environmentId={environmentId}
+                    projectTitle={projectLabel}
+                    workspaceRoot={matchedProject?.workspaceRoot}
+                    faviconPath={matchedProject?.faviconPath}
+                    projectIcon={matchedProject?.projectIcon}
+                    size={20}
                   />
-                  <AppText
-                    numberOfLines={1}
-                    className={
-                      selected
-                        ? "shrink text-sm font-t3-semibold text-foreground"
-                        : "shrink text-sm font-t3-normal text-foreground"
-                    }
-                  >
-                    {entry.folder.name}
-                  </AppText>
-                  {entry.isCurrent ? (
-                    <AppText className="text-[11px] text-foreground-muted">({gt`Current`})</AppText>
-                  ) : null}
-                  {entry.disabled ? (
-                    <AppText className="text-[11px] text-foreground-muted">
-                      ({gt`Unavailable`})
-                    </AppText>
-                  ) : null}
-                </View>
-                {selected ? (
-                  <SymbolView
-                    name="checkmark"
-                    size={14}
-                    tintColorClassName="accent-foreground"
-                    type="monochrome"
-                  />
+                ) : (
+                  <SpacePersonalDraftsIcon size={20} />
+                )}
+                <AppText
+                  numberOfLines={1}
+                  className={
+                    selectedDest === null
+                      ? "shrink text-sm font-t3-semibold text-foreground"
+                      : "shrink text-sm font-t3-normal text-foreground"
+                  }
+                >
+                  {topLevelLabel}
+                </AppText>
+                {currentParentId === null ? (
+                  <AppText className="text-[11px] text-foreground-muted">({gt`Current`})</AppText>
                 ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
+              </View>
+              {selectedDest === null ? (
+                <SymbolView
+                  name="checkmark"
+                  size={14}
+                  tintColorClassName="accent-foreground"
+                  type="monochrome"
+                />
+              ) : null}
+            </Pressable>
+
+            {/* Indented folder rows */}
+            {treeEntries.map((entry) => {
+              const selected = !entry.disabled && selectedDest === entry.folder.id;
+              return (
+                <Pressable
+                  key={entry.folder.key}
+                  testID={`space-move-dest-${entry.folder.id}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected, disabled: entry.disabled }}
+                  disabled={entry.disabled}
+                  onPress={() => setPickedDest(entry.folder.id)}
+                  style={{
+                    minHeight: 46,
+                    borderRadius: 10,
+                    paddingRight: 10,
+                    paddingLeft: 12 + (entry.depth + 1) * 18,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    opacity: entry.disabled ? 0.45 : 1,
+                    backgroundColor: selected ? selectedRowBg : "transparent",
+                  }}
+                  className="active:opacity-75"
+                >
+                  <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                    <SymbolView
+                      name="folder"
+                      size={16}
+                      tintColorClassName="accent-foreground-muted"
+                      type="monochrome"
+                    />
+                    <AppText
+                      numberOfLines={1}
+                      className={
+                        selected
+                          ? "shrink text-sm font-t3-semibold text-foreground"
+                          : "shrink text-sm font-t3-normal text-foreground"
+                      }
+                    >
+                      {entry.folder.name}
+                    </AppText>
+                    {entry.isCurrent ? (
+                      <AppText className="text-[11px] text-foreground-muted">
+                        ({gt`Current`})
+                      </AppText>
+                    ) : null}
+                    {entry.disabled ? (
+                      <AppText className="text-[11px] text-foreground-muted">
+                        ({gt`Unavailable`})
+                      </AppText>
+                    ) : null}
+                  </View>
+                  {selected ? (
+                    <SymbolView
+                      name="checkmark"
+                      size={14}
+                      tintColorClassName="accent-foreground"
+                      type="monochrome"
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
 
         {/* Inline new folder input */}
-        {creatingInline ? (
+        {creatingInline && !actionsDisabled ? (
           <View className="flex-row items-center gap-2">
             <TextInput
               testID="space-move-inline-folder-input"
@@ -373,11 +428,12 @@ export function SpaceMoveToFolderSheet(props: {
           <Pressable
             testID="space-move-toggle-new-folder"
             accessibilityRole="button"
-            disabled={submitting || creatingFolder}
+            disabled={actionsDisabled || submitting || creatingFolder}
             onPress={() => {
               setError(null);
               setCreatingInline((current) => !current);
             }}
+            style={actionsDisabled ? { opacity: 0.45 } : undefined}
             className="min-h-[40px] flex-row items-center gap-1.5 rounded-lg px-2 active:opacity-70"
           >
             <SymbolView
@@ -402,7 +458,7 @@ export function SpaceMoveToFolderSheet(props: {
               <Button
                 label={gt`Move here`}
                 loading={submitting || catalogLoading}
-                disabled={catalogLoading || submitting || creatingFolder}
+                disabled={actionsDisabled || submitting || creatingFolder}
                 onPress={() => {
                   void handleConfirmMove();
                 }}

@@ -6236,6 +6236,7 @@
   "3ec2048efef51b7b": "Unit",
   "3ec25100b0f3be83": "Recent Threads",
   "3ec8b826fe5d5456": "Expanded image preview",
+  "3ecec373c764f512": "Move to folder…",
   "3ed7fdcf0e3fb353": [["host"], " starts Android emulators in the cloud with Expo Simulators."],
   "3ed9c97f8d57c3ee": "Thread details",
   "3edf35ec15da6fc2": [
@@ -21367,6 +21368,7 @@
   "d3df966d083d470a": ["Address ", ["address"]],
   "d3e7281c3d7f33f1": "Auto-merge",
   "d3f2820b22c3cd5c": [["label"], " in days"],
+  "d3f2f621f217b963": "Follow selected design system",
   "d3f32dede5097df3": "Links could not be loaded",
   "d3f471b112c784d1": "Filter questions",
   "d3fcfd3978110b84": "Reset project grouping to default",
@@ -24848,6 +24850,7 @@
   "f5e9ef7cbfee24ea": "Upside down",
   "f5fb0b0689675a1d": "Backend paired",
   "f5fc4bc69775b43d": "The connected environment did not report any projects.",
+  "f5ff69682d9ccb95": "Follow selected design system",
   "f6000f71c73b475d": "Always",
   "f604a0ac7b8d5637": "Path to a model file or folder already on this environment",
   "f605747d4ffbc063": "Each selected environment's server leases devices from your Simlock gateway with its own agent token, and releases them when they close.",

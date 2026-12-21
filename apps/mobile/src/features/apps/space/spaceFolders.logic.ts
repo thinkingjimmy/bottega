@@ -232,17 +232,23 @@ export function getDescendantFolderKeys(
 export function countFolderContents(input: {
   readonly folder: MobileSpaceFolder;
   readonly folders: readonly MobileSpaceFolder[];
+  readonly items: readonly SpaceItem[];
   readonly folderKeyByItemKey: ReadonlyMap<string, string>;
 }): {
   readonly directItemCount: number;
   readonly directSubfolderCount: number;
   readonly recursiveItemCount: number;
 } {
-  const { folder, folders, folderKeyByItemKey } = input;
+  const { folder, folders, items, folderKeyByItemKey } = input;
   const descendants = getDescendantFolderKeys(folder.key, folders);
   let directItemCount = 0;
   let recursiveItemCount = 0;
-  for (const itemFolderKey of folderKeyByItemKey.values()) {
+  for (const item of items) {
+    if (item.environmentId !== folder.environmentId) continue;
+    const itemProjectId = item.projectId ?? null;
+    if (itemProjectId !== folder.projectId) continue;
+    const itemFolderKey = folderKeyByItemKey.get(item.key);
+    if (!itemFolderKey) continue;
     if (itemFolderKey === folder.key) directItemCount += 1;
     if (descendants.has(itemFolderKey)) recursiveItemCount += 1;
   }
@@ -620,14 +626,51 @@ export function buildMoveFolderTree(input: {
   return flat.filter((entry) => entry.folder.name.toLowerCase().includes(query));
 }
 
+export type MoveSheetCatalogStatus = "loading" | "failed" | "ready";
+
+export function resolveMoveSheetCatalogStatus(input: {
+  readonly environmentId: EnvironmentId;
+  readonly byEnvironment: ReadonlyMap<EnvironmentId, SpaceFolderCatalogSnapshot>;
+  readonly pendingEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly failedEnvironmentIds: ReadonlySet<EnvironmentId>;
+}): MoveSheetCatalogStatus {
+  if (input.byEnvironment.has(input.environmentId)) return "ready";
+  if (input.failedEnvironmentIds.has(input.environmentId)) return "failed";
+  if (input.pendingEnvironmentIds.has(input.environmentId)) return "loading";
+  return "failed";
+}
+
+export function mergeInlineCreatedFolders(input: {
+  readonly folders: readonly MobileSpaceFolder[];
+  readonly foldersByKey: ReadonlyMap<string, MobileSpaceFolder>;
+  readonly createdInlineFolders: readonly MobileSpaceFolder[];
+}): {
+  readonly folders: readonly MobileSpaceFolder[];
+  readonly foldersByKey: ReadonlyMap<string, MobileSpaceFolder>;
+} {
+  if (input.createdInlineFolders.length === 0) {
+    return { folders: input.folders, foldersByKey: input.foldersByKey };
+  }
+  const foldersByKey = new Map(input.foldersByKey);
+  const folders = [...input.folders];
+  for (const created of input.createdInlineFolders) {
+    if (!foldersByKey.has(created.key)) {
+      foldersByKey.set(created.key, created);
+      folders.push(created);
+    }
+  }
+  return { folders, foldersByKey };
+}
+
 export function buildFolderDeletePlan(input: {
   readonly folder: MobileSpaceFolder;
   readonly folders: readonly MobileSpaceFolder[];
+  readonly items: readonly SpaceItem[];
   readonly foldersByKey: ReadonlyMap<string, MobileSpaceFolder>;
   readonly folderKeyByItemKey: ReadonlyMap<string, string>;
 }): SpaceFolderDeletePlan {
-  const { folder, folders, foldersByKey, folderKeyByItemKey } = input;
-  const counts = countFolderContents({ folder, folders, folderKeyByItemKey });
+  const { folder, folders, items, foldersByKey, folderKeyByItemKey } = input;
+  const counts = countFolderContents({ folder, folders, items, folderKeyByItemKey });
   const targetParentFolder = folder.parentId
     ? (foldersByKey.get(spaceFolderKey(folder.environmentId, folder.parentId)) ?? null)
     : null;
@@ -696,22 +739,26 @@ export function resolveHomeCreationProjectKey(input: {
   readonly filterProjectKey: string;
   readonly projects: readonly SpaceProjectOption[];
   readonly operableEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly allowPersonal?: boolean;
 }): string {
   const { lastUsedProjectKey, filterProjectKey, projects, operableEnvironmentIds } = input;
+  const allowPersonal = input.allowPersonal ?? operableEnvironmentIds.size > 0;
+  const isOperableProject = (key: string): boolean => {
+    const matched = projects.find((project) => project.key === key);
+    return matched !== undefined && operableEnvironmentIds.has(matched.environmentId);
+  };
   if (
     lastUsedProjectKey &&
-    (lastUsedProjectKey === PERSONAL_PROJECT_KEY ||
-      projects.some((project) => project.key === lastUsedProjectKey))
+    ((lastUsedProjectKey === PERSONAL_PROJECT_KEY && allowPersonal) ||
+      isOperableProject(lastUsedProjectKey))
   ) {
     return lastUsedProjectKey;
   }
-  if (
-    filterProjectKey !== ALL_PROJECTS_KEY &&
-    projects.some((project) => project.key === filterProjectKey)
-  ) {
+  if (filterProjectKey !== ALL_PROJECTS_KEY && isOperableProject(filterProjectKey)) {
     return filterProjectKey;
   }
   const operable = projects.find((project) => operableEnvironmentIds.has(project.environmentId));
   if (operable) return operable.key;
+  if (allowPersonal) return PERSONAL_PROJECT_KEY;
   return projects[0]?.key ?? PERSONAL_PROJECT_KEY;
 }

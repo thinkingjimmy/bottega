@@ -8,8 +8,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { ThreadId, type EnvironmentId } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
+import { OpenArtifactId, ThreadId, type EnvironmentId } from "@t3tools/contracts";
+import { bottegaComposerSkillLabels } from "@t3tools/shared/composerContextReferences";
+import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import * as Dialog from "../../../components/ui/Dialog";
@@ -19,6 +20,10 @@ import {
   reopenSpaceArtifactOwnerThread,
   spaceArtifactsAtom,
 } from "../space/spaceAdapter";
+import {
+  consumePendingSpaceDesignOptions,
+  seedSpaceArtifactDesignDraft,
+} from "../space/spaceDesignDefaults";
 import type { SpaceArtifactThreadState } from "../space/spaceTypes";
 import { ArtifactAskAgentSheet, BrowserBarAskAgentButton } from "./ArtifactAskAgentSheet";
 import {
@@ -53,6 +58,7 @@ export function useArtifactCollaboration(props: {
   readonly onServerCommentSent: (threadId: ThreadId) => void;
 } {
   const gt = useGT();
+  const resolveMessage = useMessages();
   const navigation = useNavigation();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetOverride, setSheetOverride] = useState<{
@@ -144,6 +150,9 @@ export function useArtifactCollaboration(props: {
     }
     const serverRequestId = pendingServerRequestIdRef.current ?? undefined;
     pendingServerRequestIdRef.current = null;
+    const hasPendingComment = Boolean(
+      explicitReplayId || pendingReplayIdRef.current || serverRequestId,
+    );
     setBusyAction("adopt");
     const result = await adoptSpaceArtifactToNewThread(
       artifact,
@@ -157,6 +166,37 @@ export function useArtifactCollaboration(props: {
     setSheetOpen(false);
     setSheetOverride(null);
     if (result.ok) {
+      if (artifact.artifactType === "design" || artifact.artifactType === "slides") {
+        if (!hasPendingComment) {
+          const localPending = consumePendingSpaceDesignOptions(
+            artifact.environmentId,
+            artifact.artifactId,
+          );
+          const effectivePending = result.value.pendingDesignOptions ?? localPending;
+          if (effectivePending) {
+            const skillId =
+              artifact.artifactType === "slides"
+                ? ("open-artifact-create-slides" as const)
+                : ("design-options" as const);
+            seedSpaceArtifactDesignDraft({
+              environmentId: artifact.environmentId,
+              threadId: result.value.threadId,
+              artifactType: artifact.artifactType,
+              designOptions: {
+                ...effectivePending,
+                artifactId: OpenArtifactId.make(artifact.artifactId),
+              },
+              chipLabel: resolveMessage(bottegaComposerSkillLabels[skillId]),
+            });
+          }
+        } else if (
+          result.value.pendingFeedbackDelivered === true ||
+          explicitReplayId !== undefined ||
+          pendingReplayIdRef.current !== null
+        ) {
+          consumePendingSpaceDesignOptions(artifact.environmentId, artifact.artifactId);
+        }
+      }
       consumeReplay("replay", explicitReplayId);
       if (result.value.pendingFeedbackDelivered === false) {
         Dialog.alert(
@@ -290,6 +330,12 @@ export function useArtifactCollaboration(props: {
 
   const onServerCommentSent = (threadId: ThreadId) => {
     if (!showAskAgent) return;
+    if (
+      liveArtifact &&
+      (liveArtifact.artifactType === "design" || liveArtifact.artifactType === "slides")
+    ) {
+      consumePendingSpaceDesignOptions(liveArtifact.environmentId, liveArtifact.artifactId);
+    }
     navigateToThread(threadId);
   };
 

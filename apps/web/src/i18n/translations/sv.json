@@ -6266,6 +6266,7 @@
   "3ec2048efef51b7b": "Enhet",
   "3ec25100b0f3be83": "Senaste trådar",
   "3ec8b826fe5d5456": "Expanderad bildförhandsvisning",
+  "3ecec373c764f512": "Flytta till mapp…",
   "3ed7fdcf0e3fb353": [["host"], " startar Android-emulatorer i molnet med Expo Simulators."],
   "3ed9c97f8d57c3ee": "Tråddetaljer",
   "3edf35ec15da6fc2": [
@@ -21514,6 +21515,7 @@
   "d3df966d083d470a": ["Adress ", ["address"]],
   "d3e7281c3d7f33f1": "Automatisk merge",
   "d3f2820b22c3cd5c": [["label"], " i dagar"],
+  "d3f2f621f217b963": "Följ valt designsystem",
   "d3f32dede5097df3": "Länkarna kunde inte läsas in",
   "d3f471b112c784d1": "Filtrera frågor",
   "d3fcfd3978110b84": "Återställ projektgruppering till standard",
@@ -25010,6 +25012,7 @@
   "f5e9ef7cbfee24ea": "Upp och ned",
   "f5fb0b0689675a1d": "Backenden parkopplades",
   "f5fc4bc69775b43d": "Den anslutna miljön rapporterade inga projekt.",
+  "f5ff69682d9ccb95": "Följ valt designsystem",
   "f6000f71c73b475d": "Alltid",
   "f604a0ac7b8d5637": "Sökväg till en modellfil eller mapp som redan finns i den här miljön",
   "f605747d4ffbc063": "Varje vald miljös server hyr enheter från din Simlock-gateway med sin egen agenttoken och släpper dem när de stängs.",

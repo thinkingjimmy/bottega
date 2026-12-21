@@ -33,15 +33,19 @@ import {
   isValidSpaceFolderDescription,
   isValidSpaceFolderName,
   listChildFoldersForLocation,
+  mapSpaceFolderSummary,
+  mergeInlineCreatedFolders,
   moveTargetCurrentParentId,
   moveTargetFromSpaceItem,
   resolveEffectiveSpaceLocation,
   resolveFolderDefaultDesignSystem,
   resolveHomeCreationProjectKey,
+  resolveMoveSheetCatalogStatus,
   spaceFolderKey,
   toSpaceFolderItemRef,
 } from "./spaceFolders.logic";
 import {
+  ALL_PROJECTS_KEY,
   DEFAULT_SPACE_FILTER_STATE,
   PERSONAL_PROJECT_KEY,
   spaceArtifactItemKey,
@@ -636,6 +640,7 @@ describe("spaceFolders.logic", () => {
     const counts = countFolderContents({
       folder: webFolder,
       folders: INDEX.folders,
+      items: ITEMS,
       folderKeyByItemKey: INDEX.folderKeyByItemKey,
     });
     expect(counts).toEqual({
@@ -647,6 +652,7 @@ describe("spaceFolders.logic", () => {
     const topPlan = buildFolderDeletePlan({
       folder: webFolder,
       folders: INDEX.folders,
+      items: ITEMS,
       foldersByKey: INDEX.foldersByKey,
       folderKeyByItemKey: INDEX.folderKeyByItemKey,
     });
@@ -660,6 +666,7 @@ describe("spaceFolders.logic", () => {
     const nestedPlan = buildFolderDeletePlan({
       folder: q3Folder,
       folders: INDEX.folders,
+      items: ITEMS,
       foldersByKey: INDEX.foldersByKey,
       folderKeyByItemKey: INDEX.folderKeyByItemKey,
     });
@@ -669,10 +676,54 @@ describe("spaceFolders.logic", () => {
     const emptyPlan = buildFolderDeletePlan({
       folder: emptyFolder,
       folders: INDEX.folders,
+      items: ITEMS,
       foldersByKey: INDEX.foldersByKey,
       folderKeyByItemKey: INDEX.folderKeyByItemKey,
     });
     expect(emptyPlan.isEmpty).toBe(true);
+
+    // Trashed/missing items preserved in folderKeyByItemKey for Undo must not inflate folder counts or delete plans.
+    const itemsWithoutQ3Contents = ITEMS.filter(
+      (item) =>
+        !(item.kind === "artifact" && item.artifactId === "art_keynote003") &&
+        !(item.kind === "base" && item.tableName === "Launch: Checklist"),
+    );
+    expect(
+      countFolderContents({
+        folder: webFolder,
+        folders: INDEX.folders,
+        items: itemsWithoutQ3Contents,
+        folderKeyByItemKey: INDEX.folderKeyByItemKey,
+      }),
+    ).toEqual({
+      directItemCount: 2,
+      directSubfolderCount: 1,
+      recursiveItemCount: 2,
+    });
+    const q3AfterTrashPlan = buildFolderDeletePlan({
+      folder: q3Folder,
+      folders: INDEX.folders,
+      items: itemsWithoutQ3Contents,
+      foldersByKey: INDEX.foldersByKey,
+      folderKeyByItemKey: INDEX.folderKeyByItemKey,
+    });
+    expect(q3AfterTrashPlan.directItemCount).toBe(0);
+    expect(q3AfterTrashPlan.directSubfolderCount).toBe(1);
+    expect(q3AfterTrashPlan.isEmpty).toBe(false);
+
+    const personalFolder = INDEX.foldersByKey.get(spaceFolderKey(ENV_1, FLD_PERSONAL))!;
+    const itemsWithoutPersonalWb = ITEMS.filter(
+      (item) => !(item.kind === "artifact" && item.artifactId === "art_wb00000001"),
+    );
+    const personalAfterTrashPlan = buildFolderDeletePlan({
+      folder: personalFolder,
+      folders: INDEX.folders,
+      items: itemsWithoutPersonalWb,
+      foldersByKey: INDEX.foldersByKey,
+      folderKeyByItemKey: INDEX.folderKeyByItemKey,
+    });
+    expect(personalAfterTrashPlan.directItemCount).toBe(0);
+    expect(personalAfterTrashPlan.isEmpty).toBe(true);
 
     // Back navigation from deeply nested subfolder -> parent -> project -> home.
     const decksLoc = {
@@ -755,6 +806,37 @@ describe("spaceFolders.logic", () => {
       }),
     ).toBe(spaceProjectKey(ENV_1, PROJ_OPS));
 
+    // Read-only last-used or filtered project is skipped in favor of a writable project.
+    const remoteProjectId = ProjectId.make("proj-remote");
+    const remoteProjectKey = spaceProjectKey(ENV_2, remoteProjectId);
+    const multiHostProjects: readonly SpaceProjectOption[] = [
+      ...PROJECTS,
+      {
+        key: remoteProjectKey,
+        environmentId: ENV_2,
+        projectId: remoteProjectId,
+        title: "remote-studio",
+      },
+    ];
+    expect(
+      resolveHomeCreationProjectKey({
+        lastUsedProjectKey: remoteProjectKey,
+        filterProjectKey: remoteProjectKey,
+        projects: multiHostProjects,
+        operableEnvironmentIds: new Set([ENV_1]),
+      }),
+    ).toBe(spaceProjectKey(ENV_1, PROJ_WEB));
+
+    expect(
+      resolveHomeCreationProjectKey({
+        lastUsedProjectKey: PERSONAL_PROJECT_KEY,
+        filterProjectKey: ALL_PROJECTS_KEY,
+        projects: PROJECTS,
+        operableEnvironmentIds: new Set([ENV_1]),
+        allowPersonal: false,
+      }),
+    ).toBe(spaceProjectKey(ENV_1, PROJ_WEB));
+
     const baseItem = ITEMS.find((item) => item.kind === "base")!;
     const artItem = ITEMS.find(
       (item) => item.kind === "artifact" && item.artifactId === "art_hero000001",
@@ -775,5 +857,79 @@ describe("spaceFolders.logic", () => {
         INDEX.folderKeyByItemKey,
       ),
     ).toBe(FLD_WEB_Q3);
+  });
+
+  it("merges optimistically created inline folders and distinguishes failed vs cached Move sheet catalogs", () => {
+    const inlineId = SpaceFolderId.make("sfld_inline01");
+    const inlineFolder = mapSpaceFolderSummary(
+      ENV_1,
+      makeFolderSummary({
+        id: inlineId,
+        projectId: PROJ_WEB,
+        parentId: FLD_WEB,
+        name: "Brand Assets",
+      }),
+    );
+
+    // Before server refresh completes, merged catalog exposes the newly created folder for tree rendering and toast labels.
+    const merged = mergeInlineCreatedFolders({
+      folders: INDEX.folders,
+      foldersByKey: INDEX.foldersByKey,
+      createdInlineFolders: [inlineFolder],
+    });
+    expect(merged.foldersByKey.get(spaceFolderKey(ENV_1, inlineId))?.name).toBe("Brand Assets");
+    const treeWithInline = buildMoveFolderTree({
+      environmentId: ENV_1,
+      projectId: PROJ_WEB,
+      folders: merged.folders,
+      foldersByKey: merged.foldersByKey,
+      currentParentId: null,
+    });
+    expect(treeWithInline.some((entry) => entry.folder.id === inlineId && entry.depth === 1)).toBe(
+      true,
+    );
+
+    // Once the server snapshot catches up with the same folder key, merging does not duplicate it.
+    const deduped = mergeInlineCreatedFolders({
+      folders: merged.folders,
+      foldersByKey: merged.foldersByKey,
+      createdInlineFolders: [inlineFolder],
+    });
+    expect(deduped.folders.filter((folder) => folder.id === inlineId)).toHaveLength(1);
+
+    // Failed environment without a cached snapshot reports "failed" even while another host is loading,
+    // an environment with no snapshot and no status also reports "failed", and cached snapshots stay "ready".
+    expect(
+      resolveMoveSheetCatalogStatus({
+        environmentId: ENV_1,
+        byEnvironment: new Map(),
+        pendingEnvironmentIds: new Set([ENV_2]),
+        failedEnvironmentIds: new Set([ENV_1]),
+      }),
+    ).toBe("failed");
+    expect(
+      resolveMoveSheetCatalogStatus({
+        environmentId: ENV_2,
+        byEnvironment: new Map(),
+        pendingEnvironmentIds: new Set([ENV_2]),
+        failedEnvironmentIds: new Set([ENV_1]),
+      }),
+    ).toBe("loading");
+    expect(
+      resolveMoveSheetCatalogStatus({
+        environmentId: EnvironmentId.make("env-unknown"),
+        byEnvironment: new Map(),
+        pendingEnvironmentIds: new Set([ENV_2]),
+        failedEnvironmentIds: new Set([ENV_1]),
+      }),
+    ).toBe("failed");
+    expect(
+      resolveMoveSheetCatalogStatus({
+        environmentId: ENV_1,
+        byEnvironment: new Map([[ENV_1, { folders: [], memberships: [] }]]),
+        pendingEnvironmentIds: new Set(),
+        failedEnvironmentIds: new Set([ENV_1]),
+      }),
+    ).toBe("ready");
   });
 });

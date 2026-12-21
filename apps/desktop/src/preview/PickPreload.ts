@@ -2048,6 +2048,7 @@ ipcRenderer.on(CANCEL_PICK_CHANNEL, () => activeSession?.teardown(false));
 const SPACE_TOOLBAR_EVENT_KINDS = new Set([
   "space_back",
   "space_toggle_pin",
+  "space_move_to_folder",
   "space_rename",
   "space_delete",
   "space_toolbar_drag_region",

@@ -283,6 +283,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase and merge",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Loading folders…",
   "0500510ef920a780": "Adjust font sizes independently for Code & Diffs and the terminal.",
   "050c92d7ab3abe95": ["Starting ", ["provider"]],
   "0510d67033913b3f": "Couldn't browse this ZIP",
@@ -4810,6 +4811,7 @@
   "55da8e860c27f213": [["tokens"], " until auto-compact"],
   "55e1dbf06069a49a": "Tab order",
   "55ea72d3bd6f2b84": ["Force stop kills ", ["name"], "'s processes and ends its turn."],
+  "55fda42ddcec535a": "Could not load folders.",
   "5609160185fd6322": [
     "asked",
     " ",

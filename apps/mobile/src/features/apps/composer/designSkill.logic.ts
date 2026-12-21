@@ -1,12 +1,13 @@
 /**
- * [INPUT]: ComposerContextRecord values, draft keys, project ./DESIGN.md status, and Design option updates.
- * [OUTPUT]: Pure helpers that identify Design skill records, format compact chip labels, patch draft record lists, reset project-relative styles on retarget, detect Design option edits, and scope pasted artifact targets to their source conversation.
+ * [INPUT]: ComposerContextRecord values, draft keys, project ./DESIGN.md status, and Design/Slides option updates.
+ * [OUTPUT]: Pure helpers that identify Design and Slides skill records, format compact chip labels, normalize skill options, patch draft record lists, reset project/environment-scoped options on retarget, detect option edits, and scope pasted artifact and Design System targets.
  * [POS]: Logic layer shared between Mobile composer skills, drafts, clipboard import, queued edit recovery, chip presentation, and unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import type {
+  BottegaComposerSkillId,
   BottegaDesignOptions,
   BottegaSkillContextRecord,
   ComposerContextRecord,
@@ -27,6 +28,37 @@ export function isDesignOptionsSkillRecord(
     "skillId" in record &&
     record.skillId === "design-options"
   );
+}
+
+export function isDesignOptionsCarrierRecord(
+  record: ComposerContextRecord | undefined,
+): record is BottegaSkillContextRecord & {
+  readonly skillId: "design-options" | "open-artifact-create-slides";
+} {
+  return (
+    record !== undefined &&
+    record.kind === "bottega-skill" &&
+    "skillId" in record &&
+    (record.skillId === "design-options" || record.skillId === "open-artifact-create-slides")
+  );
+}
+
+export function normalizeDesignOptionsForSkill(
+  skillId: BottegaComposerSkillId,
+  options: BottegaDesignOptions | null | undefined,
+): BottegaDesignOptions | undefined {
+  const serialized = serializeBottegaDesignOptions(options);
+  if (!serialized) return undefined;
+  if (skillId === "design-options") return serialized;
+  if (skillId === "open-artifact-create-slides") {
+    return serializeBottegaDesignOptions({
+      ...(serialized.artifactId !== undefined ? { artifactId: serialized.artifactId } : {}),
+      ...(serialized.designSystemId !== undefined
+        ? { designSystemId: serialized.designSystemId }
+        : {}),
+    });
+  }
+  return undefined;
 }
 
 export function formatMobileDesignSkillChipLabel(
@@ -57,23 +89,38 @@ export function updateDesignOptionsRecords(
 
 export function resetProjectRelativeDesignStyleInContext(
   context: OrchestrationMessageContext | undefined,
+  options?: { readonly stripEnvironmentScopedIds?: boolean },
 ): OrchestrationMessageContext | undefined {
   if (!context) return undefined;
+  const stripEnvIds = options?.stripEnvironmentScopedIds === true;
   return {
     ...context,
     records: context.records.map((record) => {
-      if (
-        !isDesignOptionsSkillRecord(record) ||
-        !record.designOptions?.style ||
-        (record.designOptions.style !== "project" && record.designOptions.style !== "none")
-      ) {
+      if (!isDesignOptionsCarrierRecord(record) || !record.designOptions) {
         return record;
       }
-      const { designOptions, ...base } = record;
-      const { style: _droppedStyle, ...remaining } = designOptions;
-      return remaining.mode !== undefined || remaining.artifactId !== undefined
-        ? { ...base, designOptions: remaining }
-        : base;
+      const current = record.designOptions;
+      const dropProjectStyle =
+        record.skillId === "design-options" &&
+        (current.style === "project" || current.style === "none");
+      const dropEnvIds =
+        stripEnvIds && (current.artifactId !== undefined || current.designSystemId !== undefined);
+      if (!dropProjectStyle && !dropEnvIds) {
+        return record;
+      }
+      const { designOptions: _previous, ...base } = record;
+      const nextRaw: BottegaDesignOptions = {
+        ...(current.mode !== undefined ? { mode: current.mode } : {}),
+        ...(!dropProjectStyle && current.style !== undefined ? { style: current.style } : {}),
+        ...(!stripEnvIds && current.artifactId !== undefined
+          ? { artifactId: current.artifactId }
+          : {}),
+        ...(!stripEnvIds && current.designSystemId !== undefined
+          ? { designSystemId: current.designSystemId }
+          : {}),
+      };
+      const normalized = normalizeDesignOptionsForSkill(record.skillId, nextRaw);
+      return normalized ? { ...base, designOptions: normalized } : base;
     }),
   };
 }
@@ -82,9 +129,14 @@ export function designOptionsRecordsChanged(
   originalRecords: ReadonlyArray<ComposerContextRecord> | undefined,
   editedRecords: ReadonlyArray<ComposerContextRecord> | undefined,
 ): boolean {
-  const original = originalRecords?.find(isDesignOptionsSkillRecord)?.designOptions ?? null;
-  const edited = editedRecords?.find(isDesignOptionsSkillRecord)?.designOptions ?? null;
-  return !Equal.equals(original, edited);
+  for (const skillId of ["design-options", "open-artifact-create-slides"] as const) {
+    const matchSkill = (record: ComposerContextRecord): record is BottegaSkillContextRecord =>
+      record.kind === "bottega-skill" && "skillId" in record && record.skillId === skillId;
+    const original = originalRecords?.find(matchSkill)?.designOptions ?? null;
+    const edited = editedRecords?.find(matchSkill)?.designOptions ?? null;
+    if (!Equal.equals(original, edited)) return true;
+  }
+  return false;
 }
 
 const QUEUED_EDIT_DRAFT_MARKER = "~queued-edit~";
@@ -110,18 +162,23 @@ export function sanitizeImportedDesignSkillRecord(
     readonly destinationThreadId?: ThreadId | undefined;
   },
 ): ComposerContextRecord {
-  if (!isDesignOptionsSkillRecord(record) || !record.designOptions?.artifactId) {
+  if (!isDesignOptionsCarrierRecord(record) || !record.designOptions) {
     return record;
   }
-  const sameConversation =
+  const sameEnvironment =
     scope.destinationEnvironmentId !== undefined &&
+    scope.sourceEnvironmentId === scope.destinationEnvironmentId;
+  const sameConversation =
+    sameEnvironment &&
     scope.destinationThreadId !== undefined &&
-    scope.sourceEnvironmentId === scope.destinationEnvironmentId &&
     scope.sourceThreadId !== undefined &&
     scope.sourceThreadId === scope.destinationThreadId;
-  if (sameConversation) return record;
   const { designOptions, ...base } = record;
-  const { artifactId: _droppedArtifactId, ...remaining } = designOptions;
-  const serialized = serializeBottegaDesignOptions(remaining);
-  return serialized ? { ...base, designOptions: serialized } : base;
+  const { artifactId, designSystemId, ...rest } = designOptions;
+  const normalized = normalizeDesignOptionsForSkill(record.skillId, {
+    ...rest,
+    ...(sameConversation && artifactId !== undefined ? { artifactId } : {}),
+    ...(sameEnvironment && designSystemId !== undefined ? { designSystemId } : {}),
+  });
+  return normalized ? { ...base, designOptions: normalized } : base;
 }

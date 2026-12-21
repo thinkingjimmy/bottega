@@ -295,6 +295,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase i scal",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Wczytywanie folderów…",
   "0500510ef920a780": "Dostosuj rozmiary czcionki osobno dla sekcji Kod i diffy oraz terminala.",
   "050c92d7ab3abe95": ["Uruchamianie ", ["provider"]],
   "0510d67033913b3f": "Nie udało się przeglądać tego ZIP-a",
@@ -5077,6 +5078,7 @@
   "55da8e860c27f213": [["tokens"], " until auto-compact"],
   "55e1dbf06069a49a": "Kolejność kart",
   "55ea72d3bd6f2b84": ["Wymuszone zatrzymanie kończy procesy ", ["name"], " i jego turę."],
+  "55fda42ddcec535a": "Nie udało się wczytać folderów.",
   "5609160185fd6322": [
     "zapytano",
     " ",

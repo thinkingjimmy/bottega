@@ -1641,6 +1641,7 @@ export const SpaceArtifactToolbarLabelsSchema = Schema.Struct({
   more: Schema.String.check(Schema.isMaxLength(300)),
   addToSidebar: Schema.String.check(Schema.isMaxLength(80)),
   removeFromSidebar: Schema.String.check(Schema.isMaxLength(80)),
+  moveToFolder: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
   rename: Schema.String.check(Schema.isMaxLength(80)),
   delete: Schema.String.check(Schema.isMaxLength(80)),
 });
@@ -1667,6 +1668,7 @@ export type SpaceArtifactToolbarConfig = typeof SpaceArtifactToolbarConfigSchema
 export const SpaceArtifactToolbarActionSchema = Schema.Literals([
   "space_back",
   "space_toggle_pin",
+  "space_move_to_folder",
   "space_rename",
   "space_delete",
 ]);
@@ -1706,6 +1708,7 @@ export const OpenArtifactResolveChatResult = Schema.Struct({
   threadId: ThreadId,
   projectId: ProjectId,
   pendingFeedbackDelivered: Schema.optionalKey(Schema.Boolean),
+  pendingDesignOptions: Schema.optionalKey(BottegaDesignOptions),
 });
 export type OpenArtifactResolveChatResult = typeof OpenArtifactResolveChatResult.Type;
 
@@ -1720,6 +1723,7 @@ export const OpenArtifactChanged = Schema.Struct({
     "settled_send_blocked",
     "space_back",
     "space_toggle_pin",
+    "space_move_to_folder",
     "space_rename",
     "space_delete",
     "space_toolbar_ready",

@@ -15,12 +15,14 @@ import {
   type AppSummary,
   type SpaceFolderSummary,
 } from "@t3tools/contracts";
+import { AsyncResult } from "effect/reactivity";
 import { expect, it } from "vite-plus/test";
 import { DEFAULT_SPACE_FILTERS, spaceProjectFilterKey, type SpaceItem } from "./spaceFeed.logic";
 import {
   buildFlatProjectFolderTree,
   buildSpaceFolderIndex,
   buildSpaceProjectRoots,
+  classifySpaceFolderQueryResult,
   countFolderDirectContents,
   countFolderItemsRecursive,
   filterSpaceItemsForLocation,
@@ -657,7 +659,8 @@ it("builds createOpenArtifact design/slides payloads for untouched defaults, exp
     pendingDesignOptions: { designSystemId: dsPersonal },
   });
 
-  // Design explicitly opting out of a folder default sends designSystemId: null and style: "none".
+  // Design explicitly opting out of a folder default in a real project sends designSystemId: null
+  // without forcing style: "none", so the project's ./DESIGN.md preset remains usable.
   expect(
     resolveCreateItemDesignPayload({
       type: "design",
@@ -668,12 +671,55 @@ it("builds createOpenArtifact design/slides payloads for untouched defaults, exp
       resolvedFolderDefaultDesignSystemId: dsBrand,
     }),
   ).toEqual({
+    designOptions: {},
+    designSystemId: null,
+    pendingDesignOptions: {},
+  });
+
+  // Design in a Personal folder with no default DS (or opting out to None) forces style: "none"
+  // so adopting the draft into a project with ./DESIGN.md still matches the displayed Freeform style.
+  expect(
+    resolveCreateItemDesignPayload({
+      type: "design",
+      projectId: null,
+      folderId: fPersonal,
+      designOptions: undefined,
+      selection: { kind: "auto" },
+      resolvedFolderDefaultDesignSystemId: null,
+    }),
+  ).toEqual({
+    designOptions: { style: "none" },
+    pendingDesignOptions: { style: "none" },
+  });
+  expect(
+    resolveCreateItemDesignPayload({
+      type: "design",
+      projectId: null,
+      folderId: fPersonal,
+      designOptions: undefined,
+      selection: { kind: "none" },
+      resolvedFolderDefaultDesignSystemId: dsPersonal,
+    }),
+  ).toEqual({
     designOptions: { style: "none" },
     designSystemId: null,
     pendingDesignOptions: { style: "none" },
   });
 
-  // Design combining a built-in preset with an explicit Design System preserves both.
+  // Design combining an explicit Project preset (./DESIGN.md) or built-in preset with a Design System preserves both.
+  expect(
+    resolveCreateItemDesignPayload({
+      type: "design",
+      projectId: projWeb,
+      folderId: fWeb,
+      designOptions: { style: "project" },
+      selection: { kind: "auto" },
+      resolvedFolderDefaultDesignSystemId: dsBrand,
+    }),
+  ).toEqual({
+    designOptions: { style: "project" },
+    pendingDesignOptions: { style: "project", designSystemId: dsBrand },
+  });
   expect(
     resolveCreateItemDesignPayload({
       type: "design",
@@ -687,5 +733,30 @@ it("builds createOpenArtifact design/slides payloads for untouched defaults, exp
     designOptions: { mode: "ui-journey", style: "apple" },
     designSystemId: dsBrand,
     pendingDesignOptions: { mode: "ui-journey", style: "apple", designSystemId: dsBrand },
+  });
+});
+
+it("marks cached successful folder queries as waiting during refresh until settled", () => {
+  expect(classifySpaceFolderQueryResult(AsyncResult.initial(true))).toEqual({
+    status: "pending",
+    waiting: true,
+  });
+  expect(
+    classifySpaceFolderQueryResult(
+      AsyncResult.waiting(AsyncResult.success({ folders: [], memberships: [] })),
+    ),
+  ).toEqual({
+    status: "ready",
+    waiting: true,
+  });
+  expect(
+    classifySpaceFolderQueryResult(AsyncResult.success({ folders: [], memberships: [] })),
+  ).toEqual({
+    status: "ready",
+    waiting: false,
+  });
+  expect(classifySpaceFolderQueryResult(AsyncResult.fail("offline"))).toEqual({
+    status: "failed",
+    waiting: false,
   });
 });
