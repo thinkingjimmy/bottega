@@ -1557,6 +1557,7 @@
   "1076a32182269155": "Behält Bearbeitungen und nicht versionierte Dateien. Löscht ignorierte Dateien, einschließlich .env.",
   "1077226a93f293de": "Füge ein Projekt hinzu, um deinen ersten Thread zu starten.",
   "107939c6a1f8b95e": "Diese Antwort erfordert eine Auswahl. Prüfe die eingefügten Schlüssel nach dem Antworten in deinem Entwurf.",
+  "107959ffe13dd1ac": [["plan"], " · gültig bis ", ["date"]],
   "107f6f2346d8a602": [
     [
       "term",
@@ -1657,6 +1658,7 @@
       }
     ]
   ],
+  "11c528ba46074f06": "Basic enthält die Fernsteuerung für 1 Computer. Die Fernsteuerung der anderen Computer wird jetzt ausgeschaltet. Sie bleiben angemeldet.",
   "11c917963ef91177": "Hover der Bedienelemente der Werkzeugleiste",
   "11cb5b481534e6bf": [
     [
@@ -3169,6 +3171,7 @@
   "2154e532c4f5d9e7": "Einordnung wird gestartet…",
   "215ec8bfe5df602c": "Die Skill-Anweisungen werden noch in diese Nachricht eingefügt.",
   "2166aed82f233ddc": [["agent"], " konnte nicht eingeschaltet werden."],
+  "2168a241a5a14c22": "Testphase",
   "216ab7514aea1d61": "Ohne Agenten starten",
   "21737fd15a710fa9": "Datei öffnen",
   "21755d6e9eaa5f1c": "Spracheingabe starten",
@@ -3368,6 +3371,7 @@
   "23461ee9ffbb6b52": "Die Frage konnte nicht geschlossen werden.",
   "234faf7d865dd9e7": "Thread-Nachrichten konnten nicht durchsucht werden",
   "23556f5bd5185c9e": "Bildschirmfoto des Geräts erstellen",
+  "23558b5afb1f9729": "Tarife ansehen",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -3827,7 +3831,9 @@
     ["provider"],
     " ist nicht angemeldet. Öffne die Issue-Einstellungen für Hilfe bei der Einrichtung."
   ],
+  "27bb51bf3fe5c9d5": "Weiter zur Zahlung",
   "27bc969b35a90c51": ["Verbinde einen zweiten ", ["tracker"], "-Workspace oder -Nutzer."],
+  "27bc994efedb4a17": "Kaufen",
   "27bfc2c26d0daab6": "Eingereihte Ausführung neu anordnen",
   "27c00df7787badd3": "Android-Tablet",
   "27c0cd860622936f": "Pull-Request-Freigabe",
@@ -3926,6 +3932,7 @@
   "28b88ea0d7fa181a": "Probleme bei der Anmeldung?",
   "28b9ab2fb372233a": ["Zurückgestellt, noch ", ["remaining"]],
   "28bd74dbcf420b82": "festplatte speicher automatisch löschen gelöscht archivierte threads alt inaktiv gemergt erledigt unverändert worktrees aufbewahrung tage projekt erben aus benutzerdefiniert",
+  "28c084359377809a": "Dieser Kauf ist für Ihr Konto derzeit nicht möglich.",
   "28c9236751e4e88b": "Footer usage display",
   "28cb9f31f17a303f": "Diese geplante Aufgabe existiert nicht mehr.",
   "28d123ab4d64cf98": [
@@ -7446,6 +7453,7 @@
   "495adccdce09ec07": "Das Gerät konnte nicht widerrufen werden",
   "495fcf43280549d1": [["provider"], " braucht eine Antwort"],
   "4963c6955bddfb92": "Thread wird geladen…",
+  "49640952fa073ca0": "Dieser Zahlungslink ist abgelaufen.",
   "496930dfc50ced50": "Keine passenden Dateien.",
   "496bff2884345755": [
     [
@@ -7612,6 +7620,7 @@
   "4aafe1baf113088a": "Stack mergen",
   "4ab1ca1cbcc0fcf8": "Dunkle Palette hinzufügen",
   "4ab3f217246fe953": "Lachen",
+  "4ab867cb6ab558b3": "Die Tarife sind gerade nicht verfügbar. Versuchen Sie es gleich noch einmal.",
   "4aba6b8ab9dc0484": "Hell",
   "4ac409f8bf70ce6e": "Sonstige",
   "4ac4425e9c5460e8": "Dieses Element konnte nicht geladen werden.",
@@ -7885,10 +7894,12 @@
   "4d6e99a8f2d89906": "Anbietereinstellungen öffnen",
   "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
+  "4d836caee93982be": "Computer auswählen, der an bleibt",
   "4d88bf4222a02fd6": "Dieses Bild aus der Nachricht entfernen?\nEs wird in deinem Text referenziert; beim Entfernen werden auch alle Referenzen entfernt.",
   "4d8e39af5dac3ee2": "Alle Sprachen",
   "4d8fc9313e363b2d": "Öffne einen Thread in einem eigenen Fenster, über sein Titel- oder Rechtsklickmenü.",
   "4d9fd9a664938601": "Seit gestern eröffnete Issues labeln und zusammenfassen.",
+  "4da3ea9952ecfbdf": "Die Fernsteuerung ist pausiert. Nach dem Kauf eines Tarifs läuft sie von selbst weiter.",
   "4da923a8a4e1a3ee": "Jetzt mergen",
   "4da9ab93c5161448": "Aufnahme pausieren",
   "4dab407e4b5bb516": "Wähle einen Ordner auf dem anderen Rechner.",
@@ -8802,6 +8813,7 @@
   "5601350626e8cfe9": "Lässt sich nicht laden",
   "56068979b610921c": "Die Web-App selbst kann nicht gesteuert werden. Melde dich an und wähle dann einen Computer deines Kontos aus.",
   "5608ecc50b01947d": "Abgelegte Rechner können nicht in eine Antwort",
+  "5609121dea696a63": "Basic enthält die Fernsteuerung für 1 Computer. Der gewählte Computer bleibt an, wenn das neue Jahr beginnt. Bis dahin ändert sich nichts.",
   "5609160185fd6322": [
     "gefragt",
     " ",
@@ -8975,6 +8987,7 @@
   "57b997ea239b01eb": "Die Umgebung hat keine Zugangsdaten für diese Anfrage erhalten.",
   "57b9b005b24f55c5": "Nur Text",
   "57be98ad2ec729a1": ["Mit ", ["account"], " angemeldete Geräte können sich verbinden"],
+  "57c45be3a1dd815f": "Zurück",
   "57c5c4fe882f1167": "Entferne die Anhänge, bevor du automatisches Routing wählst, und hänge sie dann auf dem ausgewählten Rechner an.",
   "57c78e9c8d07f649": [
     ["policy"],
@@ -9252,6 +9265,7 @@
   "5a9071da109c45cb": "Diese Design-Datei ist kein gültiges JSON.",
   "5a91caa9e89d9378": "Definitionen",
   "5aaf480417b0d0a1": "Prozesse",
+  "5ab1f686fa08b0b2": "Ein Tarif legt fest, bei wie vielen Computern die Fernsteuerung an sein kann. Die Smartphones, Tablets und Computer, mit denen Sie sie nutzen, sind kostenlos.",
   "5ab46cb99970414f": "Erfasste Terminal-Ausgabe",
   "5ab61492f25b40ff": [
     [
@@ -9662,6 +9676,11 @@
   "5fb57d41f6b19fc6": "Aktion konnte nicht gelöscht werden",
   "5fbcb53641bf6fa4": "Aktualisiere die ausgewählten Rechner, um die Worktree-Bereinigung für Projekte zu konfigurieren.",
   "5fc39e81d8249875": "Umgebungen",
+  "5fcd8f7ffa921c9f": [
+    "Die Fernsteuerung für ",
+    ["computer"],
+    " konnte nicht ausgeschaltet werden. Es wurde nichts gekauft. Versuchen Sie es gleich noch einmal."
+  ],
   "5fd15fd6466572b7": "Aus der Seitenleiste entfernen",
   "5fd9f76e33025ce5": [
     [
@@ -9914,6 +9933,7 @@
   "625344d95c2375c8": "Hinweise zu Drittanbietern",
   "625f06888e8a8c4b": "Move back to active",
   "625f25278bc683ba": "Gewählte Umgebung (nicht verfügbar)",
+  "625f3175733c1bbe": "Die Zahlungsseite ist gerade nicht verfügbar.",
   "6268469827bc3657": "Plan bereit",
   "626bb49b99ec3ab9": "Kreis",
   "62727d1d4a13781b": "Diese Umgebung unterstützt diese Einstellung nicht. Aktualisiere Bottega dort.",
@@ -9956,6 +9976,7 @@
       }
     ]
   ],
+  "62da70c52f6014b0": "Das neue Jahr beginnt, wenn das laufende endet.",
   "62ded9fcbceb5b7b": [["name"], " (Gast)"],
   "62e1962509984dfc": "Lass deine anderen Geräte sich über das Netzwerk mit Bottega verbinden. Kopple Geräte, um ihnen Zugriff zu geben. Bottega wird neu gestartet.",
   "62e73a0258ffec13": "Sprachen durchsuchen",
@@ -9986,6 +10007,7 @@
   "632c589328065f7f": "Neuer Thread im aktuellen Projekt: Shift+Klick",
   "63429e1e5ec5b2ff": "Erste Remote-Anmeldung? Aktiviere die Gerätecode-Anmeldung in den ChatGPT-Sicherheitseinstellungen.",
   "63465c1f505a3c48": "Messung alle ...",
+  "634ffc09ac2a0dad": "Pausiert. Nach dem Kauf eines Tarifs läuft sie von selbst weiter.",
   "6354a335c8a432c8": "An",
   "635dac88b4f0e978": ["Download von ", ["name"], " abbrechen"],
   "635f510f4af6bde9": ["Thread-Details umschalten (", ["shortcut"], ")"],
@@ -10107,6 +10129,7 @@
   "6402ef271989506f": "Rotieren",
   "6406dacecc1569d7": "Klon-Protokoll",
   "640914bc91985c4c": "Repository",
+  "640941d291da75ab": [["product"], " · ", ["plan"], " · gültig bis ", ["date"]],
   "641b628eee739c41": "Genehmigung erforderlich",
   "641d6a11f72881e1": "Geändert",
   "6420d1b544e25bc0": "Befehle und Änderungen ohne Nachfrage erlauben.",
@@ -10336,6 +10359,7 @@
   "664e063ad59d3538": "Spracheinstellungen",
   "6654edf7c3238f59": "Zuletzt ausgewählt",
   "6655640e377adfe6": "Diese Vorschau überschreitet das Größenlimit. Die angezeigten Änderungen sind unvollständig. Die Summen enthalten alle Änderungen.",
+  "6658ecd6a3315a11": "Einmalige Zahlung. Keine automatische Verlängerung. Keine Erstattung nach dem Kauf. Preise ohne Steuern.",
   "665d27df5960e6b2": "Warte auf deinen Computer…",
   "66641d0669ac2b37": "Bild nicht verfügbar. Die Datei wurde möglicherweise verschoben oder gelöscht.",
   "66647e8c8123a51f": "Richtlinie anzeigen",
@@ -10477,6 +10501,7 @@
   ],
   "67bcb46dcd0f5ae5": "Aufnahmezugriff in der Einrichtung prüfen",
   "67c16462cae72b42": "Nächste Folie",
+  "67c7f626b38dd715": "Tarif wählen",
   "67d2cc90aa147dae": "Enter the 6-digit code from your email.",
   "67d8d81163c601bc": [
     [
@@ -10722,6 +10747,7 @@
     ["back"]
   ],
   "69ec1271f1d3fabd": "Aufnahme abspielen",
+  "69f61b6e00496589": "Um ein Jahr verlängern",
   "69f7891b457c0e93": [
     [
       "term",
@@ -10787,6 +10813,7 @@
     " gesendet und über dessen API-Schlüssel abgerechnet. Der Schlüssel wird mit dem Diktat geteilt."
   ],
   "6a2ffa44596f88ca": "Privat",
+  "6a302b3c87f50075": "Gilt ab der Zahlung. Das Gültig-bis-Datum bleibt gleich.",
   "6a328224de0502b9": "Standard",
   "6a34c0d17c259cc9": "Kein Projekt",
   "6a36b258f0b65614": "Lass Bottega während der Installation geöffnet. Die Anmeldung startet direkt danach.",
@@ -12103,6 +12130,7 @@
   "7634aedf589a2967": "Farben",
   "7635dd64bbbe10ec": "Automatisierung öffnen",
   "763ad513af5fa9d2": "Nur Ton",
+  "763c4a8a9ab2e3b7": "3 Computer mit Fernsteuerung",
   "764069b629eec551": "Design-Datei",
   "764106502158fbd4": "Verbindungsrichtung",
   "764176096fdf8d5b": [
@@ -12391,6 +12419,7 @@
   "78f1a93496fc08c7": "Diese Einstellung gilt umgebungsweit und kann nicht von einem Projekt überschrieben werden.",
   "78f24f0bffc911e5": [["organization"], " beschränkt Threads auf „Beaufsichtigt“."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fbf6bf7ed33faa": "Computer, der an bleibt",
   "78fceaa32d1160c9": "Ignorieren",
   "78fd6b4fbfd33603": "Subagenten",
   "79088ee5bdc1853e": "Der Befehl konnte nicht genehmigt werden",
@@ -13079,6 +13108,7 @@
   "7e59fcb08a09e02e": ["Verknüpfte Umgebungen ist auf ", ["via"], " deaktiviert"],
   "7e71390acde408dc": "Führe `bottega connect link` auf dem Host aus und starte Bottega dort neu.",
   "7e735a3b67b2254b": "Kein Modell passt zu deiner Sprache. Wähle ein Modell oder ändere die Sprache in den Spracheingabe-Einstellungen.",
+  "7e7a44ee98954efc": "Fernsteuerung Tarif Plan kaufen verlängern Upgrade Preis Bottega Connect",
   "7e82ef7092c343b4": "(Gast)",
   "7e8476e7306acabe": "Darf dieses Projekt seine Worktree-Befehle ausführen?",
   "7e8a1d4610743a59": "Standard-Arbeitsbereich auf Standard zurücksetzen",
@@ -13403,6 +13433,7 @@
   "82489df317cb56f7": "Breit",
   "824b47498a6fd7e9": "keine Design-Datei",
   "8253bf01dd74b3f5": "Gehe zu Datei",
+  "825e7df45d1c28f7": [["plan"], " kaufen"],
   "826346d0d6895dd7": "Rechner hinzufügen",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": [["hook"], " wird ausgeführt..."],
@@ -13580,11 +13611,13 @@
   "844e7289a3f27db4": "Datei konnte nicht gespeichert werden",
   "845177f66a2eebea": "Automatisch",
   "84523e4bc89b6c95": "Film",
+  "845d42770ec9d3f5": "pro Jahr",
   "8460977d313fdaef": "Datei im bevorzugten Editor öffnen",
   "84612fadbee54841": "Verknüpft",
   "8467b1a9fce3539f": [["host"], " ist nicht mit deinem Bottega-Connect-Konto verknüpft"],
   "8467ff4782eb3d00": "Seitenleiste",
   "846874e7de0f0e5e": "Diesen Computer vom aktuellen Konto trennen?",
+  "846fabfcb81509f0": "Ihr Tarif",
   "847d799e8022d258": "Der Anbieter ist installiert, aber der Server konnte ihn nicht vollständig verifizieren.",
   "847d9f569fae7112": "Anfrage für Admin kopieren",
   "847dfcd39ed0f9a5": "Verbinde eine Umgebung, um ihre Versionskontroll-Tools und Hosting-Integrationen zu untersuchen.",
@@ -14285,12 +14318,14 @@
   "8b16abf8ce40a955": "Repository wird geklont",
   "8b1eae2b2d097c84": "Zeitpunkt zum Entladen des Modells konnte nicht geändert werden",
   "8b21f11b7c0996f8": "Neustart-Befehl kopiert",
+  "8b2a4d7ac7fc058b": "Ihre Zahlung wird bestätigt. Das dauert meist ein paar Minuten.",
   "8b38d2abf86e2c02": ["Verknüpfen und nach ", ["machine"], " verschieben"],
   "8b3cdd5bc557db66": "Wird abgemeldet",
   "8b479a8cc85ec5d8": "Threads durchsuchen",
   "8b47a54db7cec7b7": ["Nutzungszugriff für ", ["provider"]],
   "8b47fb7d2c864432": "Deine Verbindung prüfen",
   "8b4eec0d51aba17c": "Änderungen durch Maintainer erlauben",
+  "8b53887e5a09ec6e": ["Upgrade auf Pro · ", ["price"]],
   "8b56e0605e19e3dc": "Geplante Ausführung",
   "8b66f7a0e87bdd36": "Breite anpassen",
   "8b6b2e00da0850df": "Issue-Link konnte nicht in die Zwischenablage kopiert werden.",
@@ -14470,6 +14505,7 @@
     ]
   ],
   "8d4a851d370639e4": "Blau & Orange",
+  "8d4ad465f5060837": "Öffnen Sie die Tarife erneut, um einen neuen zu erhalten.",
   "8d4e9fe160369a13": "Studio-Mac",
   "8d52a0a93893dd39": "Vorschau eingeschränkt: Dieses Word-Dokument hat zu viel Abschnitts-Markup.",
   "8d565e4ae2a09706": "Verknüpfen und verschieben",
@@ -14589,6 +14625,7 @@
   "8ef4d5c2e49aae58": ["Tastenkürzel für ", ["command"]],
   "8efc1a41d8bcc24f": "Leerzeichenänderungen anzeigen",
   "8efcc803cb1c777c": "Bildvorschau",
+  "8efe34f953e798a2": "Diese Seite zeigt Ihren aktuellen Tarif.",
   "8f08cbfce09b2162": ["Nachricht von ", ["guestName"], " senden"],
   "8f12754030c723ca": "Arbeitet",
   "8f15be5e1d187898": "Weitere Dateien werden geladen...",
@@ -15478,6 +15515,17 @@
   ],
   "9857884318f5d36c": ["Führt ", ["run"], " aus"],
   "985e9f1dac7c604e": "Projekte durchsuchen",
+  "9863b230597619a1": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Ihre Testphase endet in ", ["days"], " Tag."],
+        "other": ["Ihre Testphase endet in ", ["days"], " Tagen."]
+      }
+    ],
+    " Danach ist die Fernsteuerung pausiert, bis Sie einen Tarif kaufen."
+  ],
   "9864e63ca4ff358a": "Eingabefeld schließen",
   "9865ef96a2e58157": [
     [
@@ -16276,6 +16324,7 @@
   "a111e8475a8d7c76": "Lokale Simulatoren",
   "a11352ac52199199": "Aus",
   "a11ac76703e592b9": ["Übergeordneten Agenten auf ", ["label"], " öffnen"],
+  "a11bb9e6e1ce8d54": "7 Tage kostenlos testen, keine Karte nötig.",
   "a11d1a8b55c4f3d4": "Pull-Request-Video",
   "a11d2816a2b3106c": "Anmeldeterminal wird geladen…",
   "a126620439bdc9f2": "Anweisungen auf alle anwenden",
@@ -17316,6 +17365,11 @@
   "aa777039f667dfd0": "Tarif",
   "aa7a3de97e94ec43": [["organization"], " beschränkt Threads auf „Vollzugriff“."],
   "aa7d39bce794d76c": "Element auswählen · Esc zum Abbrechen",
+  "aa84f4d9af0b7839": [
+    "7 Tage kostenlos testen, keine Karte nötig. Danach ab ",
+    ["price"],
+    "/Jahr."
+  ],
   "aa896fe79afbd359": "Eine Notebook-Zelle hat zu viele Ausgaben für die Vorschau.",
   "aa89f6777d9766de": "Sprich in beliebiger Sprache und erhalte englischen Text.",
   "aa9d6b9fc5e5238a": "Verknüpfte Issues",
@@ -17836,8 +17890,14 @@
   ],
   "af62cbfbc072050b": "Nichts für die Vorschau.",
   "af62f47adc48f93d": "Öffentlich",
+  "af64877bbac0511a": "Tarif für das neue Jahr",
   "af663e8520bb5888": "Hintergrundaktivität",
   "af6bc7ae73374c91": "Arbeitsverlauf wird geladen",
+  "af7704baac17ed04": [
+    "Ihre Zahlung ist noch nicht bestätigt. Kaufen Sie nicht noch einmal; schreiben Sie an ",
+    ["email"],
+    "."
+  ],
   "af78759c2937cec5": "In diesem Thread gibt es noch keine Subagenten.",
   "af7899e312a4e8a6": "Kommentar hinzufügen…",
   "af795bee65c3f591": ["Verknüpfung zu ", ["target"], " erneuern"],
@@ -17870,6 +17930,7 @@
   "af9108e599eef9ba": "Dateibaum ausblenden",
   "af92da74997fa83e": "Bottega Relay-Hilfsprogramm",
   "af9995aeed81e353": "Leitfaden wird geschrieben...",
+  "af9a87486ae616c0": "Bestellungen",
   "afa0931235ed3081": "Keine MCP-Server gefunden",
   "afa988b92bfd930b": "Ihre Workflows erscheinen wieder, sobald sie sich neu verbindet. Wähle eine andere Umgebung, um deren Läufe zu sehen.",
   "afacf4f25b6a2a2a": [["error"], " Die zuletzt geladenen Pull Requests werden angezeigt."],
@@ -18604,6 +18665,7 @@
   "b62419981ad56c12": "Tabelle kopieren",
   "b628586cd575faab": [["terminal"], " schließen"],
   "b62fb1454a000d47": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Unter Omarchy verwende deine eigene Bindings-Datei, nicht die Standarddatei.",
+  "b632881170215ebf": "Verlängern",
   "b6475c221b0fa725": "Akzentfarbe ändern",
   "b6486e37687526b9": [
     "Deine anderen Geräte können derzeit nicht geladen werden, daher kann sich dieser Computer nicht mit ",
@@ -19145,6 +19207,19 @@
   ],
   "bbf9419b8e6f5802": "Start",
   "bbfee7d6375fc94b": [["position"], " von ", ["count"]],
+  "bc0272c516d059c3": [
+    "Testphase · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["noch ", ["days"], " Tag"],
+        "other": ["noch ", ["days"], " Tage"]
+      }
+    ],
+    " · bis ",
+    ["date"]
+  ],
   "bc03e11dd5872fd5": "Bild aus dem Arbeitsbereich kann nicht geladen werden.",
   "bc0a73653efcfccd": "Mit Agenten",
   "bc0c8d53701032db": "Quellcode",
@@ -19271,6 +19346,20 @@
   "bd193e3c7d88a4b3": "Eingabefeld: Aufwand",
   "bd1b6f4f7469be97": "Only control other computers",
   "bd22b36110d6dd8f": ["Neues Terminal (", ["shortcut"], ")"],
+  "bd28177d3acde8d6": [
+    ["product"],
+    " · ",
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["läuft in ", ["days"], " Tag ab"],
+        "other": ["läuft in ", ["days"], " Tagen ab"]
+      }
+    ]
+  ],
   "bd30448ddad3cb96": ["Bottega Connect konnte den Tunnel von ", ["host"], " nicht erreichen"],
   "bd326ad12e0d5695": [
     [
@@ -19578,6 +19667,7 @@
     "“ löschen?"
   ],
   "c00323370f90cbca": ["Verfügbar. ", ["hint"]],
+  "c00406caedfb5f5a": "Testphase · endet heute",
   "c00775d498d71156": "Vorschauzugriff ist für diesen Client nicht verfügbar.",
   "c0099ed3c14dc372": "Ein anderer Computer in diesem Konto hat die Fernsteuerung zuerst aktiviert.",
   "c0141018210d6de2": "Der Client-Zugriff konnte nicht widerrufen werden.",
@@ -19728,6 +19818,7 @@
   "c16daa997ef15f38": "Mergen",
   "c16e3ddaf8fa5cdd": "Computer trennen",
   "c1700d02d01e7577": "ACP Registry durchsuchen",
+  "c17360f917b37c6d": "Bestellungen und Belege",
   "c173c8bbc749f2b9": ["Skript ausführen: ", ["name"]],
   "c186a804cc67f057": "Genehmigung öffnen",
   "c1870c996d00a8f9": ["Route zu ", ["environment"], " hinzufügen"],
@@ -20339,6 +20430,7 @@
   "c85769280573010d": [["name"], " starten"],
   "c8587e0c341ca0d0": "Zurücksetzen",
   "c85c92977dbafe5b": "Der aktuelle Titel passt bereits zu diesem Thread.",
+  "c85d51bec86aa754": "1 Computer mit Fernsteuerung",
   "c85f75cc8c5e96c6": "Wenn du einen Agenten bittest, ein Problem mit Bottega zu melden, zeigt er dir zuerst den Bericht. Danach sendest du ihn als GitHub-Issue ab. Ohne dich wird nichts gesendet.",
   "c85fc464592e4a64": ["Nicht gespeichert · ", ["error"]],
   "c869b4b20ebcd982": "Die Anmeldung konnte nicht fortgesetzt werden.",
@@ -21073,6 +21165,7 @@
     },
     " abrufen."
   ],
+  "cedd5b4cd64bf86b": [["product"], " · ", ["plan"], " · läuft heute ab"],
   "cee760b7b971a842": [
     [
       "status",
@@ -21654,6 +21747,7 @@
   "d476966d0432c477": ["Wurde ", ["time"], " zurückgesetzt"],
   "d485924edc843cf7": "Konnte nicht ohne Projekt starten",
   "d4891938718928e2": "Kalender",
+  "d4892c37a0ae69ab": "Schließen",
   "d489f6ab9a0ef0cd": "Ressourcenverlauf",
   "d4928279c839faef": "Für dieses Projekt überschrieben. Herkunft dieses Werts anzeigen",
   "d493907255bf9f03": "Lokal arbeiten",
@@ -22934,6 +23028,7 @@
   "e04265ce26a13b75": "UI prüfen",
   "e0481a08ad44c426": ["Der lokale Verbindungskatalog konnte nicht geöffnet werden: ", ["cause"]],
   "e051bdc6c63a0b4b": "Keine Umgebungen verbunden.",
+  "e05664230869657f": "Ihre Testphase endet heute. Danach ist die Fernsteuerung pausiert, bis Sie einen Tarif kaufen.",
   "e059497cb4d3306a": ["Thread auf ", ["machine"]],
   "e05b29979ff43021": ["Design ", ["label"], " verwenden"],
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
@@ -24829,6 +24924,7 @@
   "f2e0c3c599b75efd": "Vorschau wird neu verbunden…",
   "f2e105ed82b1ed6f": "Übersprungene Einträge werden geladen…",
   "f2e60853b738f9df": "Simulatoren und Emulatoren auflisten",
+  "f2e773e29fe70b4b": ["Ihre Testphase von ", ["product"], " ist beendet"],
   "f2f23e07cf6ed0fc": "Konto wechseln",
   "f2f55cbe1377dabf": "Wechsle zu Tailscale oder hol dir mehr Tunnel mit einem Upgrade deines Bottega-Chat-Abos (sorry!)",
   "f2fa64d0e10aef83": "Uhrzeit",
@@ -25498,6 +25594,7 @@
   "fa0f26ad5ff3153c": "Öffnen",
   "fa14a558fc13996b": "Review-Zusammenfassung",
   "fa1583b41113bf2e": "Dateizugriff wird geprüft...",
+  "fa15980c38c00c06": "Verwalten",
   "fa19d6dfe885a810": "Komfortabel",
   "fa1c2d60bf41ddc8": "Verbinde diese Umgebung erneut, bevor du speicherst.",
   "fa218ed09d743bea": "Deine Cloud-Anmeldung hat sich geändert. Melde dich erneut an, um die Umgebung zu autorisieren.",
@@ -25540,6 +25637,7 @@
   "fa70d2a49fb3a393": "Auflösen",
   "fa7305d81d40046f": "Aktualisieren",
   "fa7abddc6635a0c7": "Vorschau",
+  "fa7b21fc8599b526": "Ihr Tarif ist abgelaufen",
   "fa7d4ad3c25e571f": "Wähle, was die Thread-Details-Karte zeigt. Auf der Karte öffnet ein Rechtsklick diese Liste, und du kannst ein Element ziehen, um es zu verschieben.",
   "fa7de5b27d4622aa": "In neuem Tab öffnen",
   "fa82bf44ddb6ac2b": ["Checks: ", ["summary"]],

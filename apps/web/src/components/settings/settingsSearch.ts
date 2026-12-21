@@ -1738,7 +1738,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Bottega account"),
     to: "/settings/access",
     targetId: "connect-account",
-    searchTerms: [msg("Account"), msg("Sign in"), msg("connect devices phone computer sign out")],
+    searchTerms: [
+      msg("Account"),
+      msg("Sign in"),
+      msg("connect devices phone computer sign out"),
+      // bottega: the plan of Bottega Connect is on the account card.
+      msg("remote control plan buy renew upgrade price Bottega Connect"),
+    ],
     cloudOnly: true,
   },
   {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SharingAccount context and host linking capability.
- * [OUTPUT]: Finalized Option B3 signed-out Connect stage with Apple, Google, and inline email OTP.
+ * [OUTPUT]: Finalized Option B3 signed-out Connect stage with Apple, Google, and inline email OTP, and the trial line under them while the relay bills.
  * [POS]: Stage 1 of the desktop and web Connect settings page; renders zero settings.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,6 +13,7 @@ import { type EmailSignInFlow, useSharingAccount } from "~/bottega/access/Access
 import { resolveCloudPublicConfig } from "~/cloud/publicConfig";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import { Button } from "~/components/ui/button";
+import { ConnectSignInPlanLine } from "./ConnectSignInPlanLine";
 import { ConnectSkyWash } from "./ConnectSkyWash";
 
 function AppleIcon() {
@@ -301,6 +302,8 @@ export function ConnectSignedOutView({ linkHost }: { readonly linkHost: boolean 
                   {errorMessage}
                 </p>
               ) : null}
+
+              <ConnectSignInPlanLine />
 
               <p className="mt-2 text-xs text-muted-foreground">
                 <T>New to Bottega? An account is created automatically.</T>

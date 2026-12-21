@@ -453,6 +453,31 @@ tunnel limit.
 See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
 [stories](../../infra/relay/stories/Billing.story.ts).
 
+The desktop and web client read the plan from one source, so the Connect page
+and the settings sidebar say the same
+([plan state](../../packages/client-runtime/src/bottega/connectPlanWatch.ts)).
+Three rules span the client, the relay and the website:
+
+- **"Off" shows nothing.** While the relay answers `billing: "off"`, the
+  client has no plan line, button, notice, dialog or price, and it asks the
+  relay for the plan only. A request without an answer is not "off": the
+  client keeps what it shows. The sign-in page cannot ask about an account,
+  so it names the trial only where the relay's last answer on that client
+  said that it bills.
+- **A waiting payment follows its purchase, not the account.** The account
+  is "paid" before and after a renewal, and a payment in another window also
+  changes the plan's version. So "confirming your payment" is kept by
+  purchase id on the client and ends when the relay answers that this
+  purchase is recorded.
+- **The checkout returns through one link.** The website's "purchase done"
+  page opens `<app scheme>://connect/purchase?purchase=<id>&state=<state>`.
+  The desktop app turns it into the Connect page's address with the same two
+  values, and the web client reads them from that address directly
+  ([contract](../../packages/shared/src/bottega/connectPurchaseReturn.ts)).
+  `state=recorded` reads the plan again; `link-expired`, `not-allowed` and
+  `unavailable` mean that no checkout was opened; anything else with a
+  purchase id is a paid purchase to ask about.
+
 ## A paid T3 Chat plan raises the tunnel cap
 
 T3 Chat uses WorkOS, not Clerk, so the two accounts are linked by consent

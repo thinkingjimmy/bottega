@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Linked account state, client sign-in status, host status, relay discovery status, and sign-in/sign-out/retry handlers.
- * [OUTPUT]: Shared Account Card for Stages 2 & 3 with integrated calm monochrome recovery strips for sign-out split-brain, Clerk load/availability failures, account mismatches, inactive/unlinked hosts, and discovery errors.
+ * [INPUT]: Linked account state, client sign-in status, host status, relay discovery status, sign-in/sign-out/retry handlers, and the account's plan while the relay bills.
+ * [OUTPUT]: Shared Account Card for Stages 2 & 3 with integrated calm monochrome recovery strips for sign-out split-brain, Clerk load/availability failures, account mismatches, inactive/unlinked hosts, and discovery errors. Its second line and one button say the plan (trial, paid, ended, a payment being confirmed).
  * [POS]: Top card of signed-in Connect views; zero amber/orange warning boxes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,6 +23,7 @@ import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
 import { useRelayEnvironmentDiscovery } from "~/state/environments";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { resolveConnectAccountCardNotice } from "./connectDevices.logic";
 
 export function ConnectAccountCard({
@@ -311,9 +312,12 @@ export function ConnectAccountCard({
               <span className="font-medium">{noticeHeadline}</span>
             </p>
           ) : (
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{statusLine}</p>
+            // The plan of the signed-in account, or the status line while the relay does not bill.
+            <ConnectAccountPlanLine fallback={statusLine} />
           )}
         </div>
+
+        <ConnectAccountPlanButton />
 
         {linked.canSignOut ? (
           <Button
