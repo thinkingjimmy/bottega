@@ -1,6 +1,6 @@
 /**
  * [INPUT]: drizzle-orm's Postgres table builders and the inherited relay schema.
- * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (remote control reservations and swaps, what the relay keeps for billing, and the computers that wait for a plan notice).
+ * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (remote control reservations and swaps, what the relay keeps for billing, the computers that wait for a plan notice, and where the plan pass goes on).
  * [POS]: Bottega-owned relay tables. db.ts names this file as the drizzle schema, so persistence/schema.ts stays as upstream wrote it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -95,13 +95,23 @@ export const relayBottegaBillingAccountDeletions = pgTable(
 
 // A computer that is on and has not read its plan since `since`: it holds no time, or an old
 // one, at which to ask again. Written only while billing is on. The plan endpoint removes the
-// row when the computer reads; until then the cron tells the computer through its tunnel.
+// row when the computer reads; until then the cron tells the computer through its tunnel,
+// the one it told longest ago first (`toldAt`).
 export const relayBottegaBillingPendingNotices = pgTable(
   "relay_bottega_billing_pending_notices",
   {
     userId: varchar("user_id", { length: 191 }).notNull(),
     environmentId: varchar("environment_id", { length: 191 }).notNull(),
     since: varchar("since", { length: 64 }).notNull(),
+    toldAt: varchar("told_at", { length: 64 }),
   },
   (table) => [primaryKey({ columns: [table.userId, table.environmentId] })],
 );
+
+// Where the cron's plan pass goes on: the account it had started on when it last ran out of
+// time. The next pass begins behind that account. One row at most; a pass that reaches the
+// end removes it, and so does the deletion of the account it names.
+export const relayBottegaBillingPassCursor = pgTable("relay_bottega_billing_pass_cursor", {
+  scan: varchar("scan", { length: 32 }).primaryKey(),
+  userId: varchar("user_id", { length: 191 }).notNull(),
+});

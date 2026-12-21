@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The billing service's address and API secret, an HttpClient, and the wire shapes shared with the clients in @t3tools/contracts.
- * [OUTPUT]: makeBillingClient: the five relay-facing requests of the billing service the relay uses, each with a 5 second limit and one failure type that says whether the service is unavailable or refused this request; the Entitlement shape the relay caches; and signLinkToken for the links a browser opens.
+ * [OUTPUT]: makeBillingClient: the five relay-facing requests of the billing service the relay uses, each with a 5 second limit and one failure type that says whether the service is unavailable or refused this request; the Entitlement shape the relay caches; the shorter shape of the batch read with its limit of accounts; and signLinkToken for the links a browser opens.
  * [POS]: Bottega Connect billing: the only code that talks to the billing service. The wire contract is the service's `contract.ts`; change both together.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -51,26 +51,27 @@ export const Entitlement = Schema.Struct({
 });
 export type Entitlement = typeof Entitlement.Type;
 
-const EntitlementBatch = Schema.Struct({
-  accounts: Schema.Array(
-    Schema.Struct({
-      userId: Schema.String,
-      status: BillingStatus,
-      limit: NonNegativeInt,
-      expiredAt: Schema.NullOr(WireTime),
-      nextChangeAt: Schema.NullOr(WireTime),
-      version: NonNegativeInt,
-    }),
-  ),
-});
-export type EntitlementBatchAccount = (typeof EntitlementBatch.Type)["accounts"][number];
+/** `POST /v1/entitlements/batch` takes this many accounts at most. */
+export const ENTITLEMENT_BATCH_SIZE = 100;
 
+/** One account of `POST /v1/entitlements/batch`: the part of an Entitlement the cron decides with. */
+export const BatchEntitlement = Schema.Struct({
+  userId: Schema.String,
+  status: BillingStatus,
+  limit: NonNegativeInt,
+  expiredAt: Schema.NullOr(WireTime),
+  nextChangeAt: Schema.NullOr(WireTime),
+  version: NonNegativeInt,
+});
+export type BatchEntitlement = typeof BatchEntitlement.Type;
+
+const EntitlementBatch = Schema.Struct({ accounts: Schema.Array(BatchEntitlement) });
 const Offers = Schema.Struct({ offers: Schema.Array(BillingOfferView) });
 const Ok = Schema.Struct({ ok: Schema.Literal(true) });
 
 const BillingOperation = Schema.Literals([
   "entitlement",
-  "entitlements-batch",
+  "entitlement-batch",
   "offers",
   "purchase-status",
   "delete-account",
@@ -216,10 +217,11 @@ export const makeBillingClient = (
             }),
         ),
       ),
-    /** At most 100 accounts. */
-    entitlementsBatch: (input: { readonly userIds: ReadonlyArray<string> }) =>
-      post("entitlements-batch", "/v1/entitlements/batch", input, EntitlementBatch).pipe(
-        Effect.map((answer) => answer.accounts),
+    /** What several accounts may use now, `ENTITLEMENT_BATCH_SIZE` accounts at most. */
+    entitlements: (userIds: ReadonlyArray<string>) =>
+      post("entitlement-batch", "/v1/entitlements/batch", { userIds }, EntitlementBatch).pipe(
+        // As for one account: an answer about an account that was not asked for is not used.
+        Effect.map((answer) => answer.accounts.filter((entry) => userIds.includes(entry.userId))),
       ),
     offers: send("offers", HttpClientRequest.get(billingUrl(settings, "/v1/offers")), Offers).pipe(
       Effect.map((answer) => answer.offers),

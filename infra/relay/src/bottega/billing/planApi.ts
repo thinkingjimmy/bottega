@@ -31,7 +31,7 @@ import * as RelayDb from "../../db.ts";
 import { relayEnvironmentLinks } from "../../persistence/schema.ts";
 import { awaitsSwapConfirmation } from "../remoteControlSwapPlaces.ts";
 import { Billing } from "./Billing.ts";
-import { clearsPlanNotice } from "./planNotices.ts";
+import * as PlanNotices from "./planNotices.ts";
 
 /** One address may ask for the list prices this often. */
 export const OFFERS_RATE_LIMIT = { limit: 30, periodSeconds: 60 } as const;
@@ -154,7 +154,7 @@ export const planForEnvironment = Effect.fnUntraced(function* (computer: {
     .readPlan({ userId: on.userId, environmentId: computer.environmentId })
     .pipe(
       // The computer has read its plan: the cron stops telling it to.
-      clearsPlanNotice({ userId: on.userId, environmentId: computer.environmentId }),
+      PlanNotices.clearedByReading({ userId: on.userId, environmentId: computer.environmentId }),
     );
   // No answer changes nothing for the computer: it keeps its state and asks again.
   if (lookup._tag !== "answer") return yield* internalError("upstream_unavailable");

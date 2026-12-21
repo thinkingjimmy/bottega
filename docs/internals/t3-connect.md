@@ -455,56 +455,84 @@ See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
 
 A computer that runs an old version, or changed code, does not stop by itself
 when its account's plan ends. So the relay's five-minute cron has a plan pass.
-It runs only with billing on, and it has its own time budget.
+It runs only with billing on. Most of its rules are about one risk: the pass
+looks, and something changes before it acts.
 
-- **Read all plans, then ask again before a change.** The pass reads the plans
-  of every account that has a link or an allocation, 100 accounts in one
-  request. For an account whose answer asks for a change, it reads the plan
-  once more, alone and without the cache, and decides from that answer. An
-  account that paid in between is left alone.
-- **An expired account loses its tunnels, not its links.** The pass tells each
-  computer through its tunnel to check its state, then disconnects and deletes
-  the tunnel. The hostname and the DNS record stay. The link stays on, because
-  "on" is the user's choice: a computer that is paused comes back by itself
-  after a payment, and one the user turned off does not. The tunnels are
-  found by allocation, so the tunnel that a link that is off or revoked left
-  behind goes too.
+- **Look first, act second.** The pass reads the plans of every account that
+  has a linked computer, 100 accounts in one request, before it changes
+  anything. When a batch gets no answer, or a later question about one
+  account gets none, the pass stops at once and does nothing more in that
+  run, also no notices. A question the service refuses for one account skips
+  that account. A Cloudflare rate limit stops the pass in the same way.
+- **The plan is asked once more, last.** What is slow comes before that
+  question: telling a computer, and asking Cloudflare for connection states.
+  Then the pass asks the service about the account alone, without the cache,
+  and decides from that answer. When the answer no longer agrees with the
+  batch read (the account paid, or its plan ended), the account waits for the
+  next run. Before each further removal the pass checks that the relay has
+  not heard of a newer version since (`readingIsCurrent`, the rule a link's
+  commit uses).
+- **Every target is pinned when it is chosen.** An allocation is pinned by its
+  generation and `updatedAt`, a link by its `updatedAt`. `release` and
+  `deprovision` take the pin, and a claim that finds it moved removes
+  nothing: a relink or a provisioning since then keeps its tunnel, and the
+  next run chooses again.
+- **An expired account loses its tunnels, not its links.** Each computer is
+  told through its tunnel to check its state. Then the tunnel is
+  disconnected and deleted. The hostname and the DNS record stay. The link
+  stays on, because "on" is the user's choice: a computer that is paused
+  comes back by itself after a payment, and one the user turned off does
+  not. The tunnels are found by allocation, so the tunnel of a link that is
+  off goes too.
 - **A day later the allocation goes.** 24 hours after the plan ended, the pass
-  withdraws the account's allocations with their DNS records. A payment
-  within the day brings each tunnel back at the address that the devices
-  know. The claim holds only for the allocation as the pass read it, so a
-  provisioning that started since keeps its tunnel.
-- **A smaller plan turns the other computers off.** When an account that is
-  not expired has more computers on than its plan allows, the rest are turned
-  off as a user turns one off from another computer: the link is committed
-  off, the computer is told, and the teardown is queued. An expired account
-  is never in this step: its limit is 0, and every computer's choice is kept.
-- **Which computers stay.** First the plan's candidates that are on, in the
-  plan's order: the computer the user chose when buying, then, for a plan
-  bought after the last one ended, the computer it was bought on. Then the
-  most recently online: a tunnel that is
-  connected before one that is not, then the later time, then the smaller
-  environment id. Cloudflare is asked for these times only for such an
-  account. Without an answer the link's `updatedAt` is the time. The two
-  computers of a pending switch and a computer with a valid sign-in
-  reservation are left on and hold their place.
-- **The decision is made again under the account lock.** Cloudflare is asked
-  before the lock. Under it the pass reads the links again and decides with
-  them; a link that was written after Cloudflare was asked is the user's
-  newest action and counts as online since that write. Each link is turned
-  off only when its `updatedAt` is still the one read under the lock. The
-  plan must still be current there, as for a link: not older than a version
-  the relay heard of, and not past its next change.
+  withdraws the account's allocations with their DNS records, and the links
+  stay on. A payment within the day brings each tunnel back at the address
+  that the devices know.
+- **A smaller plan turns the other computers off, one by one.** When an
+  account that is not expired has more computers on than its plan allows,
+  each of the others is turned off as a user turns one off from another
+  computer: the link is committed off, the computer is told, and the
+  teardown is queued, before the next one is decided. An expired account is
+  never in this step: its limit is 0, and every computer's choice is kept.
+- **Which computers stay.** A valid sign-in reservation holds a place,
+  whether its computer has linked or not, and a pending switch holds one
+  place for its two computers. The other places go to the plan's candidates
+  that are on, in the plan's order: the computer the user chose when buying,
+  then, for a plan bought after the last one ended, the computer it was
+  bought on. Then to the most recently online: a tunnel that is connected
+  before one that is not, then the later time, then the smaller environment
+  id. Cloudflare is always asked for these states. For a computer it cannot
+  answer for, the link's `updatedAt` at the look is the time.
+- **One look decides, under the account lock.** The plan must still be current
+  there. A computer that was on in the look keeps the state Cloudflare gave,
+  whatever was written to its link since: a preference write does not make a
+  computer the newest. A computer that was not on in the look and is on now
+  is the user's newest action and stays first. When a computer of the look
+  went off by another hand, the look no longer says who stays: the pass
+  leaves the transaction and looks at the account again, twice at most. Each
+  link is turned off only when its `updatedAt` is the one read under the
+  lock.
+- **Leftovers are swept.** An allocation whose link is off, revoked or was
+  never made, and that nothing wrote for 10 minutes, is removed in every
+  account, ended or not, through `removeTunnelNobodyUses`, which refuses
+  while the committed link is on. A link that is being made writes its
+  allocation within seconds, and the queue's retries of a teardown have ended
+  after 10 minutes. This finishes a turn-off whose teardown the queue gave up
+  or a run that was cut off never queued.
 - **A computer is told until it reads.** A computer asks for its plan only at
-  the time the relay gave it. When that time is missing or old, the relay
-  keeps a row for the computer, and each pass tells the computer through its
-  tunnel. The plan endpoint removes the row when the computer reads. The
-  first producer is a trial whose start the cron reported late.
-- **When the billing service cannot be asked, nothing changes.** A failed
-  batch read ends the pass. A failed reading of one account skips that
-  account. No computer is paused, released or turned off on a guess. A
-  Cloudflare rate limit ends the pass too, and the next run continues: every
-  step finds its own work again and repeats safely.
+  the time the relay gave it. When the service accepts a trial's start, from
+  the queue or from the cron, the computers that are on were answered before
+  the trial existed, so each gets a row. Each pass tells the waiting
+  computers that have a tunnel, and the plan endpoint removes the row when
+  the computer reads.
+- **Scans rotate.** The notices go to the computer that was told longest ago
+  first, 500 in a run. The accounts' part has a time budget; a run that is cut
+  off keeps the account it was at, and the next run begins behind it. The
+  sweep takes its allocations in random order. So one computer or account
+  that never finishes does not keep the others waiting.
+
+The provider's own `release` and `deprovision` call Cloudflare inside the
+transaction that locks the allocation row. The pass uses them as they are.
 
 See the [pass](../../infra/relay/src/bottega/billing/cron.ts) and its
 [stories](../../infra/relay/stories/BillingCron.story.ts).
