@@ -723,6 +723,21 @@ it.live(
 
         const docs = yield* publishAndBoot("docs", "Managed Doc");
         const docsUrl = `open-artifact://artifact/${docs.id}`;
+        const docsRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: docsUrl },
+            caller: { session, workspace },
+          }),
+        )) as {
+          actions?: ReadonlyArray<{
+            readonly name: string;
+            readonly schema?: { readonly properties?: Record<string, unknown> };
+          }>;
+        };
+        const snapshotAction = docsRead.actions?.find((action) => action.name === "snapshot");
+        expect(snapshotAction).toBeDefined();
+        expect(snapshotAction?.schema?.properties?.at).toBeUndefined();
         for (const blockedOwnedArgs of [
           { action: "move", url: docsUrl, library_folder: "fld_1" },
           { action: "history", url: docsUrl },
@@ -737,6 +752,14 @@ it.live(
           )) as { error?: { code?: string } };
           expect(blockedOwnedCall.error?.code).toBe("unsupported");
         }
+        const blockedSnapshotAt = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "call", url: docsUrl, name: "snapshot", args: { at: 1 } },
+            caller: { session, workspace },
+          }),
+        )) as { error?: { code?: string } };
+        expect(["invalid_argument", "unsupported"]).toContain(blockedSnapshotAt.error?.code);
 
         // An iPhone's preview tunnel reaches the daemon as `localhost` and carries no `127.0.0.1`
         // address; it must get a localhost editor URL and its own CORS origin even right after a
@@ -1266,7 +1289,31 @@ it.live(
               .locator('[data-bottega-artifact-card="motion"]')
               .waitFor({ state: "hidden" });
             await motionFrame.locator("[data-comments-pin-mode]").waitFor({ state: "visible" });
-            await page.locator('header button[aria-label="Hide comments"]').click();
+            await motionFrame.locator("[data-comments-pin-mode]").click();
+            // Pin comment mode must activate the Comments exit button without activating Mark.
+            const motionPinExit = page.locator(
+              'header button[aria-label="Done commenting"]:not([data-bottega-mark-button])',
+            );
+            await motionPinExit.waitFor({ state: "visible" });
+            expect(await markButton.getAttribute("aria-label")).toBe("Mark…");
+            await motionPinExit.click();
+            await page
+              .locator('header button[aria-label="Show all comments"]')
+              .waitFor({ state: "visible" });
+
+            // Motion's Version history dialog and floating Ask card must stay mutually exclusive.
+            await titleButton.click();
+            await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
+            await askTextarea.waitFor({ state: "visible" });
+            await askTextarea.fill("Keep Motion Ask draft");
+            await historyButton.click();
+            await askCard.waitFor({ state: "hidden" });
+            await titleButton.click();
+            await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
+            await askTextarea.waitFor({ state: "visible" });
+            expect(await askTextarea.inputValue()).toBe("Keep Motion Ask draft");
+            await askCard.locator('button[aria-label="Hide"]').click();
+            await askCard.waitFor({ state: "hidden" });
 
             await page.setViewportSize({ width: 320, height: 640 });
             const bottomBar = motionFrame.locator("[data-bottega-motion-bottombar]");
@@ -1649,6 +1696,133 @@ it.live(
         expect(infoMap[String(published.url)]).toMatchObject({ title: "Shared Workspace Doc" });
         expect(infoMap[String(otherPublished.url)]).toBeUndefined();
         expect(infoMap[String(nestedPublished.url)]).toBeUndefined();
+
+        // Folder-based design-system compare/sync must require an approved daemon lookup in managed
+        // mode so Design/Slides cannot read or sync a design system from another workspace.
+        const sameWsDs = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/design-system",
+              title: "Workspace A System",
+              open: "never",
+            },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { url: string; root: string };
+        const otherWsDs = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/design-system",
+              title: "Workspace B System",
+              open: "never",
+            },
+            caller: { session: otherSession, workspace: workspaceB },
+          }),
+        )) as { url: string; root: string };
+        yield* fs.makeDirectory(path.join(sameWsDs.root, "project"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(sameWsDs.root, "project", "tokens.css"),
+          "/* updated A */\n",
+        );
+        yield* fs.makeDirectory(path.join(otherWsDs.root, "project"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(otherWsDs.root, "project", "tokens.css"),
+          "/* secret B */\n",
+        );
+
+        const designWsA = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              title: "Workspace A Design",
+              open: "never",
+            },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { url: string; root: string };
+        const designWsAId = designWsA.url.slice("open-artifact://artifact/".length);
+        yield* daemonJson(daemon, "artifacts.blank", {
+          method: "POST",
+          body: { id: designWsAId },
+        });
+        yield* fs.makeDirectory(path.join(designWsA.root, "project", "ds", "same"), {
+          recursive: true,
+        });
+        yield* fs.makeDirectory(path.join(designWsA.root, "project", "ds", "other"), {
+          recursive: true,
+        });
+        yield* fs.writeFileString(
+          path.join(designWsA.root, "project", "ds", "same", "tokens.css"),
+          "/* old A */\n",
+        );
+        yield* fs.writeFileString(
+          path.join(designWsA.root, "project", "ds", "other", "tokens.css"),
+          "/* old B */\n",
+        );
+        yield* fs.writeFileString(
+          path.join(designWsA.root, "project", "canvas.json"),
+          JSON.stringify({
+            v: 3,
+            title: "Workspace A Design",
+            pages: [{ id: "main", name: "Main" }],
+            boards: {},
+            notes: {},
+            designSystems: [
+              { namespace: "same", title: "Same", artifact: sameWsDs.root },
+              { namespace: "other", title: "Other", artifact: otherWsDs.root },
+            ],
+          }),
+        );
+        const designWsABoot = yield* daemonJson(
+          daemon,
+          `artifacts.boot?id=${encodeURIComponent(designWsAId)}`,
+        );
+        expect(designWsABoot.status).toBe(200);
+        const designWsAPage = new URL(String(designWsABoot.body.page));
+
+        const sameStatus = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "same", action: "status" },
+        });
+        expect(sameStatus.status).toBe(200);
+        expect(sameStatus.body).toMatchObject({ state: "behind", changed: 1 });
+
+        const sameSync = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "same", action: "sync" },
+        });
+        expect(sameSync.status).toBe(200);
+        expect(sameSync.body).toMatchObject({ state: "current", changed: 0 });
+        expect(
+          yield* fs.readFileString(
+            path.join(designWsA.root, "project", "ds", "same", "tokens.css"),
+          ),
+        ).toBe("/* updated A */\n");
+
+        const otherStatus = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "other", action: "status" },
+        });
+        expect(otherStatus.status).toBe(200);
+        expect(otherStatus.body).toMatchObject({ state: "unavailable" });
+
+        const otherSync = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "other", action: "sync" },
+        });
+        expect(otherSync.status).toBe(200);
+        expect(otherSync.body).toMatchObject({ state: "unavailable" });
+        expect(
+          yield* fs.readFileString(
+            path.join(designWsA.root, "project", "ds", "other", "tokens.css"),
+          ),
+        ).toBe("/* old B */\n");
       }),
     ).pipe(Effect.provide(testLayer)),
 );

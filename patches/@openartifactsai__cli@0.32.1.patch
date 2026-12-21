@@ -1200,10 +1200,10 @@ index 0000000..d7f94a8
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000..a9282a2
+index 0000000..22c86bd
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,1765 @@
+@@ -0,0 +1,1798 @@
 +/**
 + * [INPUT]: Open Artifacts 0.32.1 Shell, Home, and editor documents and their pinned entry and chunk assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, drawn comment marks, unified managed toolbars and floating panels, Motion theme and portrait alignment, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
@@ -1247,7 +1247,7 @@ index 0000000..a9282a2
 +  ],
 +};
 +
-+const shareLabels = ["Share", "分享"];
++const shareLabels = ["Share", "分享", "Compartilhar"];
 +
 +function hideShellSharing(controlSelector, labels) {
 +  function update(node) {
@@ -1791,13 +1791,6 @@ index 0000000..a9282a2
 +}
 +
 +const shellMarkup = () => `<style data-bottega-personal>
-+button:has(> .lucide-share-2)[aria-label="Share"],
-+button:has(> .lucide-share-2)[aria-label="分享"] {
-+  visibility: hidden;
-+  width: 0;
-+  min-width: 0;
-+  padding: 0;
-+}
 +${style.shell.join(",\n")} { display: none !important }
 +[role="menuitem"][hidden] { display: none !important }
 +[data-bottega-artifact-title] {
@@ -1811,8 +1804,14 @@ index 0000000..a9282a2
 +}
 +[data-bottega-current-artifact] { background: var(--open-artifacts-surface-2); }
 +[data-bottega-toolbar] button:enabled { cursor: pointer; }
-+/* Keep the hidden export popover anchor out of the toolbar button row. */
-+[data-bottega-toolbar] button:has(> .lucide-share-2) { position: absolute; }
++/* Keep the hidden export popover anchor out of the toolbar button row across all locales. */
++[data-bottega-toolbar] button:has(> .lucide-share-2) {
++  position: absolute;
++  visibility: hidden;
++  width: 0;
++  min-width: 0;
++  padding: 0;
++}
 +${artifactCardStyles}
 +${sharedSurfaceStyles}
 +</style>`;
@@ -1868,6 +1867,14 @@ index 0000000..a9282a2
 +      'title:`${t} · ${e.typeTitle}`,"data-bottega-artifact-title":"","aria-label":b("artifactOptions")',
 +    ],
 +    [
++      'c.jsx(st,{onSelect:()=>B.openShare("share"),children:b("share")}),',
++      '',
++    ],
++    [
++      'c.jsx(st,{icon:c.jsx(gU,{className:"size-3.5"}),onSelect:()=>B.openShare("share"),children:b("share")}),',
++      '',
++    ],
++    [
 +      'p?c.jsx(st,{icon:c.jsx(wO,{className:"size-3.5"}),disabled:!Mc(g),onSelect:()=>B.openShare("export"),children:b("export")}):null,',
 +      'p?c.jsx(st,{icon:c.jsx(wO,{className:"size-3.5"}),disabled:!Mc(g),onSelect:()=>B.openShare("export"),children:b("export")}):null,!e.typeServer&&S2(Su(e),O.getState().share.view?.cloud?.settings??e.cloud?.settings)?c.jsx(st,{icon:c.jsx(ox,{className:"size-3.5"}),onSelect:()=>{const state=O.getState();bottegaSetAskOpen(!(state.askOpen&&!state.report.historyOpen))},children:b("ask",{agent:A})}):null,',
 +    ],
@@ -1901,18 +1908,6 @@ index 0000000..a9282a2
 +      'draws:vpe.filter(i=>i!=="actions"||!t)',
 +      'draws:vpe.filter(i=>i!=="actions"||bottegaDrawsActions(!t))',
 +    ],
-+    [
-+      'function $C(e){const t=G0e[e.id];return t?b(t):e.label??aM(e.id)}',
-+      'function $C(e){if(e.id==="toolbar_position")return e.label==="Move toolbar to top"?b("moveToolbarTop"):b("moveToolbarBottom");const t=G0e[e.id];return t?b(t):e.label??aM(e.id)}',
-+    ],
-+    [
-+      'versionHistory:"Version history",',
-+      'versionHistory:"Version history",moveToolbarTop:"Move toolbar to top",moveToolbarBottom:"Move toolbar to bottom",',
-+    ],
-+    [
-+      'versionHistory:"版本历史",',
-+      'versionHistory:"版本历史",moveToolbarTop:"将工具栏移到顶部",moveToolbarBottom:"将工具栏移到底部",',
-+    ],
 +    ['refresh:"Refresh",', 'refresh:"Refresh",refreshCurrentArtifact:"Refresh current artifact",'],
 +    ['refresh:"刷新",', 'refresh:"刷新",refreshCurrentArtifact:"刷新当前制品",'],
 +    ['onSelect:KM,children:b("refresh")', 'onSelect:bottegaRefreshCurrentArtifact,children:b("refresh")'],
@@ -1929,8 +1924,9 @@ index 0000000..a9282a2
 +  if (!V2({ comments })) return null;
 +  const open = !!comments.open;
 +  const canMark = comments.annotate === true && !readOnly && !comments.viewOnly && !comments.blocked;
-+  const markOn = !!comments.on && canMark;
-+  const pinOn = !canMark && !!comments.on && type !== "design" && type !== "slides" && type !== "whiteboard" && type !== "docs";
++  const isPinType = type !== "design" && type !== "slides" && type !== "whiteboard" && type !== "docs";
++  const markOn = !!comments.on && canMark && (typeof comments.marking === "boolean" ? comments.marking : true);
++  const pinOn = !!comments.on && isPinType && !markOn;
 +  const active = open || pinOn;
 +  return c.jsxs(c.Fragment, { children: [
 +    canMark ? c.jsx(tn, {
@@ -2540,7 +2536,15 @@ index 0000000..a9282a2
 +        ...editorTimeoutReplacements,
 +        [
 +          'children:[h.jsx(Tn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:x,children:r("Add comment")}),',
-+          `children:[h.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[h.jsx(Tn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:x,children:r("Add comment")}),h.jsx(Tn,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{yL(!0),A.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++          `children:[h.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[h.jsx(Tn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:x,children:r("Add comment")}),h.jsx(Tn,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{A.annotate?.setTool("pick"),yL(!0),A.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++        ],
++        [
++          '...Dn.annotate?{annotate:!0}:{}',
++          '...Dn.annotate?{annotate:!0,marking:!!(e&&Dn.annotate.store.getState().tool!=="pick")}:{}',
++        ],
++        [
++          '(n.on!==o.on||n.threads!==o.threads||n.listOpen!==o.listOpen||n.available!==o.available)&&IX()})),',
++          '(n.on!==o.on||n.threads!==o.threads||n.listOpen!==o.listOpen||n.available!==o.available)&&IX()})),Dn.annotate&&e.push(Dn.annotate.store.subscribe((n,o)=>{(n.tool!=="pick")!==(o.tool!=="pick")&&IX()})),',
 +        ],
 +        ['o.cmd==="history"&&A.toggle()', 'o.cmd==="history"&&A.toggle(o.open)'],
 +        [
@@ -2690,7 +2694,15 @@ index 0000000..a9282a2
 +    ...editorTimeoutReplacements,
 +    [
 +      'children:[m.jsx(Ca,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:E,children:s("Add comment")}),',
-+      `children:[m.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[m.jsx(Ca,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:E,children:s("Add comment")}),m.jsx(Ca,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{Tke(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++      `children:[m.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[m.jsx(Ca,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:E,children:s("Add comment")}),m.jsx(Ca,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{e.annotate?.setTool("pick"),Tke(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++    ],
++    [
++      '...Jo.annotate?{annotate:!0}:{}',
++      '...Jo.annotate?{annotate:!0,marking:!!(d&&Jo.annotate.store.getState().tool!=="pick")}:{}',
++    ],
++    [
++      '(u.on!==d.on||u.threads!==d.threads||u.listOpen!==d.listOpen||u.available!==d.available)&&i()}),',
++      '(u.on!==d.on||u.threads!==d.threads||u.listOpen!==d.listOpen||u.available!==d.available)&&i()}),Jo.annotate?.store.subscribe((u,d)=>{(u.tool!=="pick")!==(d.tool!=="pick")&&i()}),',
 +    ],
 +    [
 +      'return{text:s.slice(0,t5e),...u!==""&&{title:u},...a.length<=n5e&&a!=="{}"&&{context:i},...r!==""&&{userText:r.slice(0,t5e)},...d!==null&&{selectionSnapshot:d}}',
@@ -2727,12 +2739,16 @@ index 0000000..a9282a2
 +          'className:"flex w-84 min-h-0 min-w-0 shrink-0 flex-col border-l border-line bg-surface","aria-label":U("Version history")',
 +          '"data-bottega-artifact-card":"design-system",className:"flex flex-col bg-surface shadow-popup","aria-label":U("Version history")',
 +        ],
++        ['...e.annotate?{annotate:!0}:{}', '...e.annotate?{annotate:!0,marking:!!(l.on&&e.annotate.store.getState().tool!=="pick")}:{}'],
 +        ['...c.available?{history:!0}:{}', '...c.available?{history:!0,historyOpen:c.open}:{}'],
-+        ['f.available!==p.available&&l()', '(f.available!==p.available||f.open!==p.open)&&l()'],
++        [
++          'const c=e.store.subscribe(l),u=t.store.subscribe((f,p)=>{f.available!==p.available&&l()});return()=>{c(),u()}',
++          'const c=e.store.subscribe(l),bottegaAnn=e.annotate?.store.subscribe((f,p)=>{(f.tool!=="pick")!==(p.tool!=="pick")&&l()}),u=t.store.subscribe((f,p)=>{(f.available!==p.available||f.open!==p.open)&&l()});return()=>{c(),bottegaAnn?.(),u()}',
++        ],
 +        ['case"history":return a(),!0', 'case"history":return a(l.open),!0'],
 +        [
 +          'children:[h.jsx(mn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:N,children:l("Add comment")}),',
-+          `children:[h.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[h.jsx(mn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:N,children:l("Add comment")}),h.jsx(mn,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{e.store.getState().setOn(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++          `children:[h.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[h.jsx(mn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:N,children:l("Add comment")}),h.jsx(mn,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{e.annotate?.setTool("pick"),e.store.getState().setOn(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
 +        ],
 +        [
 +          'if(!t)return null;if(SQ(t))return He.add({title:U(vQ)}),null;const n=Pe.getState().focus',
@@ -2760,7 +2776,15 @@ index 0000000..a9282a2
 +    ...commentCardReplacements,
 +    [
 +      'children:[l.jsx(Pn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:R,children:r("Add comment")}),',
-+      `children:[l.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[l.jsx(Pn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:R,children:r("Add comment")}),l.jsx(Pn,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{DN(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++      `children:[l.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[l.jsx(Pn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:R,children:r("Add comment")}),l.jsx(Pn,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{e.annotate?.setTool("pick"),DN(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++    ],
++    [
++      'function K7(){const e=!Zl.getState().open;e&&Je(),Zl.setState({open:e})}',
++      'function K7(next){const e=typeof next==="boolean"?next:!Zl.getState().open;e&&Je(),Zl.setState({open:e})}',
++    ],
++    [
++      'toggle:K7,setCanRestore:r=>Zl.setState({canRestore:r})}),s=n?null:ro({id:"history",group:io.undo,order:1,render:()=>M.createElement(ke,{onSelect:K7,children:b("Version history")})});return()=>{a(),s?.(),Zl.setState(Fre)}',
++      'toggle:K7,setCanRestore:r=>Zl.setState({canRestore:r})}),bottegaHistoryUnsub=Zl.subscribe((r,i)=>{r.open!==i.open&&lhe({historyOpen:r.open})}),s=n?null:ro({id:"history",group:io.undo,order:1,render:()=>M.createElement(ke,{onSelect:()=>K7(),children:b("Version history")})});return()=>{bottegaHistoryUnsub(),a(),s?.(),Zl.setState(Fre),lhe({historyOpen:!1})}',
 +    ],
 +    [
 +      'hover:bg-chrome-accent hover:text-white focus-visible:ring-2 focus-visible:ring-chrome-accent',
@@ -2833,6 +2857,14 @@ index 0000000..a9282a2
 +      change: "keep Motion properties panel and comments drawer mutually exclusive",
 +      replacements: [
 +        [
++          '...se.annotate?{annotate:!0}:{}',
++          '...se.annotate?{annotate:!0,marking:!!(t&&se.annotate.store.getState().tool!=="pick")}:{}',
++        ],
++        [
++          '(o.on!==r.on||o.threads!==r.threads||o.listOpen!==r.listOpen||o.available!==r.available)&&vc()})),',
++          '(o.on!==r.on||o.threads!==r.threads||o.listOpen!==r.listOpen||o.available!==r.available)&&vc()})),se.annotate&&n.push(se.annotate.store.subscribe((o,r)=>{(o.tool!=="pick")!==(r.tool!=="pick")&&vc()})),',
++        ],
++        [
 +          'openPanel:(t,n=!1)=>e(o=>({panel:t,lastPanel:t??o.lastPanel,keyOpened:n&&t!==null&&o.panel===null?o.keyOpened+1:o.keyOpened})),',
 +          'openPanel:(t,n=!1)=>{t!==null&&$.getState().listOpen&&$.getState().setListOpen(!1);e(o=>({panel:t,lastPanel:t??o.lastPanel,keyOpened:n&&t!==null&&o.panel===null?o.keyOpened+1:o.keyOpened}))},',
 +        ],
@@ -2849,6 +2881,7 @@ index 0000000..a9282a2
 +      change: "extend tunnel timeouts and hold back people mentions in Motion",
 +      replacements: [
 +        ...editorTimeoutReplacements,
++        ['r.cmd==="history"&&e.toggle()', 'r.cmd==="history"&&e.toggle(r.open)'],
 +        [
 +          'mentionPeople(){const{known:I,threads:H}=h.getState(),$=[...I,...e.people?.()??[]],_=[];for(const p of H)for(const b of p.messages){b.author.kind==="person"&&b.author.name&&$.push({key:b.author.name,name:b.author.name});for(const A of b.to??[])A!==jn&&_.push({key:A,name:A})}return[...$,..._]}',
 +          'mentionPeople(){return[]}',
@@ -5201,7 +5234,7 @@ index 3ef00c3..e23aeff 100755
          ...port !== void 0 ? { port: Number(port) } : {},
          ...process.env.OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY === "1" ? { workspaceFoldersOnly: true } : {}
 diff --git a/vendor/type-server/cli.mjs b/vendor/type-server/cli.mjs
-index fc71086..b7c91b0 100755
+index fc71086..873caa9 100755
 --- a/vendor/type-server/cli.mjs
 +++ b/vendor/type-server/cli.mjs
 @@ -1,4 +1,10 @@
@@ -5419,7 +5452,15 @@ index fc71086..b7c91b0 100755
          const method = req.method ?? "GET";
          const w = words2(req);
          if (method !== "GET" && method !== "HEAD" && method !== "POST") {
-@@ -73008,18 +73065,28 @@ function createTypeServer(options) {
+@@ -72913,6 +72970,7 @@ function createTypeServer(options) {
+           return { label: found.root, url: found.url, files: folderFiles(join25(found.root, "project")) };
+         }
+       }
++      if (bottegaManaged()) return null;
+       return recordArtifactId(record5.artifact) ? null : byFolder(record5);
+     };
+   };
+@@ -73008,18 +73066,28 @@ function createTypeServer(options) {
          void refreshIndexTitle(artifact);
        },
        sendThread: async (thread, how) => {
@@ -5453,7 +5494,7 @@ index fc71086..b7c91b0 100755
          if (result.status === "delivered") return "drafted" in result && result.drafted ? "drafted" : "delivered";
          return result.status === "failed" ? "failed" : "queued";
        },
-@@ -73036,15 +73103,21 @@ function createTypeServer(options) {
+@@ -73036,15 +73104,21 @@ function createTypeServer(options) {
      return host;
    };
    const sheetViewer = (who2) => ({ id: who2.id, name: who2.name, canEdit: canEdit(who2.role), isOwner: who2.role === "owner" });
@@ -5478,7 +5519,7 @@ index fc71086..b7c91b0 100755
        return result.status === "delivered" || result.status === "queued";
      },
      log: (line2) => log(`${artifact.id}: ${line2}`)
-@@ -73310,6 +73383,8 @@ function createTypeServer(options) {
+@@ -73310,6 +73384,8 @@ function createTypeServer(options) {
      try {
        await stat7(files?.resolve(marker2) ?? marker2);
      } catch (error) {
@@ -5487,7 +5528,7 @@ index fc71086..b7c91b0 100755
        if (forRename) {
          if (error.code !== "ENOENT") throw error;
          const entries = await readdir10(files.resolve(dir)).catch((e) => {
-@@ -73324,6 +73399,11 @@ function createTypeServer(options) {
+@@ -73324,6 +73400,11 @@ function createTypeServer(options) {
          await writeAtomic(files?.resolve(target, false) ?? target, content);
        }
      }
@@ -5499,7 +5540,7 @@ index fc71086..b7c91b0 100755
      if (forRename && type === "sheets" && !readMeta(dir, files)) throw new HttpError(409, "conflict", "The workbook index is damaged.");
      const title = !forRename && request.title?.trim() || await indexTitle(root, type, files) || meta.title || basename7(root);
      let artifact = byId.get(id);
-@@ -73333,7 +73413,7 @@ function createTypeServer(options) {
+@@ -73333,7 +73414,7 @@ function createTypeServer(options) {
      }
      if (!artifact) {
        artifact = new OpenArtifacts(id, randomBytes15(16).toString("hex"), type, root, title, workspace);
@@ -5508,7 +5549,7 @@ index fc71086..b7c91b0 100755
        else if (TYPES[type].store === "doc") artifact.doc = makeDocHost(artifact);
        else artifact.history = makeHistoryHost(artifact);
        if (TYPES[type].store === "db" || TYPES[type].comments) artifact.db = makeDbHost(artifact);
-@@ -73592,7 +73672,9 @@ function createTypeServer(options) {
+@@ -73592,7 +73673,9 @@ function createTypeServer(options) {
          return sendJson(res, 200, sheet.read(await readJson(req, 64 * 1024 * 1024), person));
        case SHEET_API.send: {
          const request = await readJson(req, 64 * 1024 * 1024);
@@ -5519,7 +5560,7 @@ index fc71086..b7c91b0 100755
          if (answer.kind === "saved") {
            void reportTouch(daemon, artifact.id, who2.role === "owner" ? "owner" : who2.name, ["sheet/edits.jsonl"]);
            artifact.title = sheet.title;
-@@ -73601,7 +73683,8 @@ function createTypeServer(options) {
+@@ -73601,7 +73684,8 @@ function createTypeServer(options) {
        }
        case SHEET_API.widget:
          return sendJson(res, 200, sheet.widget(await readJson(req, 64 * 1024 * 1024), person));
@@ -5529,7 +5570,7 @@ index fc71086..b7c91b0 100755
          const bytes = await readBody2(req, MAX_UPLOAD);
          try {
            return sendJson(res, 200, await sheet.importFile(url.searchParams.get("name") ?? "", bytes));
-@@ -73694,6 +73777,7 @@ function createTypeServer(options) {
+@@ -73694,6 +73778,7 @@ function createTypeServer(options) {
        if (route === API.artifactInfo) throw unsupported("Looking up linked artifacts");
        if (SAMPLE_ROUTES.has(route)) throw unsupported("Asking a model");
      }
@@ -5537,7 +5578,7 @@ index fc71086..b7c91b0 100755
      if ((route === API.mcpTools || route === API.mcpCall) && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can use connectors.");
      if (SAMPLE_ROUTES.has(route) && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can ask a model.");
      if (route === API.artifactInfo && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can look up linked artifacts.");
-@@ -73708,6 +73792,23 @@ function createTypeServer(options) {
+@@ -73708,6 +73793,23 @@ function createTypeServer(options) {
      }
      const author = who2.role === "owner" ? "owner" : `guest:${who2.name}`;
      switch (route) {
@@ -5561,7 +5602,7 @@ index fc71086..b7c91b0 100755
        case API.systemCopy: {
          const index = SYSTEM_RECORD_INDEX[artifact.type];
          if (!index) throw new HttpError(404, "not_found", "Only designs and decks install design systems.");
-@@ -73759,7 +73860,7 @@ function createTypeServer(options) {
+@@ -73759,7 +73861,7 @@ function createTypeServer(options) {
              ...artifact.sheet ? { sheet: true } : {},
              ...artifact.doc ? { doc: true } : {},
              // The editor's `sample` (`_api/sample`): the owner's, where a daemon serves models.
@@ -5570,7 +5611,7 @@ index fc71086..b7c91b0 100755
            }
          };
          return sendJson(res, 200, body);
-@@ -73841,14 +73942,14 @@ data: ${JSON.stringify(payload)}
+@@ -73841,14 +73943,14 @@ data: ${JSON.stringify(payload)}
        }
        case API.dataShares: {
          if (artifact.type !== "data") throw new HttpError(404, "not_found", "Only a Data dashboard shares connectors.");
@@ -5587,7 +5628,7 @@ index fc71086..b7c91b0 100755
          if (who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can share connector access.");
          const body = await readJson(req, MAX_MCP_ARGS);
          if (typeof body.connector !== "string" || !Array.isArray(body.calls)) throw new HttpError(400, "invalid", "connector and calls are required.");
-@@ -73869,7 +73970,7 @@ data: ${JSON.stringify(payload)}
+@@ -73869,7 +73971,7 @@ data: ${JSON.stringify(payload)}
        case API.dataShared: {
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
          if (artifact.type !== "data") throw new HttpError(404, "not_found", "Only a Data dashboard shares connectors.");
@@ -5596,7 +5637,7 @@ index fc71086..b7c91b0 100755
          const body = await readJson(req, MAX_MCP_ARGS);
          if (!Array.isArray(body.calls)) throw new HttpError(400, "invalid", "calls is required.");
          const answers2 = await connectorShares().run(artifact.id, body.calls, {
-@@ -73894,14 +73995,17 @@ data: ${JSON.stringify(payload)}
+@@ -73894,14 +73996,17 @@ data: ${JSON.stringify(payload)}
        }
        case API.agentSend: {
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
@@ -5617,7 +5658,7 @@ index fc71086..b7c91b0 100755
          log(`${artifact.id}: request "${request.title}" \u2192 ${result.status}`);
          if (result.status !== "failed") {
            if (daemon) forgetPresence(daemon, artifact.id);
-@@ -73916,7 +74020,7 @@ data: ${JSON.stringify(payload)}
+@@ -73916,7 +74021,7 @@ data: ${JSON.stringify(payload)}
          const holder = artifact.clients.get(body.client)?.viewer.id ?? peerViewers.get(`${artifact.id}\0${body.client}`);
          if (holder && holder !== who2.id) throw new HttpError(403, "not_granted", "That client is someone else.");
          if (isAnonymousViewer(who2)) return sendJson(res, 200, { ok: true });
@@ -5626,7 +5667,7 @@ index fc71086..b7c91b0 100755
          if (artifact.clients.has(body.client)) artifact.usedAt.set(body.client, Date.now());
          const peer = { ...artifact.peers.get(body.client) ?? { id: body.client, kind: "person", state: {} }, name: who2.name };
          const state = { ...peer.state };
-@@ -73936,13 +74040,16 @@ data: ${JSON.stringify(payload)}
+@@ -73936,13 +74041,16 @@ data: ${JSON.stringify(payload)}
              if (typeof reporter?.context === "function") void reporter.context(artifact.id, at2).catch(() => void 0);
            }
          }
@@ -5650,7 +5691,7 @@ index fc71086..b7c91b0 100755
          return sendJson(res, 200, { ok: true });
        }
        case API.peers: {
-@@ -73950,6 +74057,7 @@ data: ${JSON.stringify(payload)}
+@@ -73950,6 +74058,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.participants: {
@@ -5658,7 +5699,7 @@ index fc71086..b7c91b0 100755
          const owner = ownerOf(artifact.id);
          const shared = hosting ? await hosting.participants?.(artifact.id) ?? [] : sharing.members(artifact.id);
          const body = {
-@@ -73958,6 +74066,7 @@ data: ${JSON.stringify(payload)}
+@@ -73958,6 +74067,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.downloads: {
@@ -5666,7 +5707,7 @@ index fc71086..b7c91b0 100755
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
          const dir = options.downloadsDir ?? join25(homedir2(), "Downloads");
          const savedTo = await saveDownload(req, dir, downloadName(url.searchParams.get("name")), options.maxDownloadBytes);
-@@ -73993,7 +74102,8 @@ data: ${JSON.stringify(payload)}
+@@ -73993,7 +74103,8 @@ data: ${JSON.stringify(payload)}
            throw new HttpError(400, "invalid", "client, topic (1-64 word characters) and data are required.");
          }
          if (Buffer.byteLength(JSON.stringify(body.data)) > ROOM_MESSAGE_MAX_BYTES) throw new HttpError(400, "invalid", `A room message is at most ${ROOM_MESSAGE_MAX_BYTES} bytes.`);
@@ -5676,7 +5717,17 @@ index fc71086..b7c91b0 100755
          return sendJson(res, 200, { ok: true });
        }
        case SHEET_API.read:
-@@ -74587,14 +74697,20 @@ data: ${JSON.stringify(payload)}
+@@ -74141,6 +74252,9 @@ data: ${JSON.stringify(payload)}
+     };
+     const width2 = size3(args.width, 320, 3840, 1440);
+     const height2 = size3(args.height, 240, 2160, 900);
++    if (bottegaManaged() && args.at !== void 0) {
++      throw new HttpError(400, "unsupported", "Artifact history tool access is not available in this version of Bottega.");
++    }
+     const at2 = args.at === void 0 ? void 0 : keptVersion(root, type, args.at);
+     const chrome = findChrome();
+     if (!chrome) {
+@@ -74587,14 +74701,20 @@ data: ${JSON.stringify(payload)}
      }
      if (url.pathname.startsWith("/_open-artifacts/shell/assets/")) {
        const file2 = segments.slice(3).join("/");
@@ -5699,7 +5750,7 @@ index fc71086..b7c91b0 100755
      }
      if (segments[0] === "__open-artifacts") return handleOpenArtifacts(segments.slice(1).join("/"), req, res);
      if (segments[0] === "s" && segments.length === 2) {
-@@ -74643,6 +74759,14 @@ data: ${JSON.stringify(payload)}
+@@ -74643,6 +74763,14 @@ data: ${JSON.stringify(payload)}
        who2 = holder;
      }
      hold(artifact, res);
@@ -5714,7 +5765,7 @@ index fc71086..b7c91b0 100755
      const pageAncestors = hosting && snapshot2 ? "'none'" : frameAncestors;
      const fileAncestors = hosting && snapshot2 ? "'self'" : frameAncestors;
      if (rest.length === 0) {
-@@ -74738,7 +74862,7 @@ data: ${JSON.stringify(payload)}
+@@ -74738,7 +74866,7 @@ data: ${JSON.stringify(payload)}
          // Downloads folder is out of reach. A guest's page never saves here, and a host has no folder.
          ...who2.role === "owner" && !hosting && { computer: shellComputer(process.platform, process.env) }
        };
@@ -5723,7 +5774,7 @@ index fc71086..b7c91b0 100755
        return send(res, 200, who2.role === "owner" ? html : withShim(html), mimeOf("index.html"), {
          "cache-control": "private, no-store",
          vary: "Cookie",
-@@ -74758,7 +74882,7 @@ data: ${JSON.stringify(payload)}
+@@ -74758,7 +74886,7 @@ data: ${JSON.stringify(payload)}
            `The ${artifact.type} editor is missing from this Open Artifacts installation. Rebuild or reinstall Open Artifacts.`
          );
        }
@@ -5732,3 +5783,20 @@ index fc71086..b7c91b0 100755
        const pageHeaders = { "content-security-policy": `${pageAncestors ? `frame-ancestors ${pageAncestors}; ` : ""}object-src 'none'` };
        if (who2.role !== "owner") return send(res, 200, withShim(page2), mimeOf(file), { ...pageHeaders, "cache-control": "private, no-store", vary: "Cookie" });
        return send(res, 200, page2, mimeOf(file), pageHeaders);
+@@ -75025,14 +75153,14 @@ var init_server = __esm({
+       },
+       {
+         name: "snapshot",
+-        title: "A PNG of the page as it draws now (or as a version left it), to look at your own work; returns its path as image",
++        title: bottegaManaged() ? "A PNG of the page as it draws now, to look at your own work; returns its path as image" : "A PNG of the page as it draws now (or as a version left it), to look at your own work; returns its path as image",
+         effect: "read",
+         schema: {
+           type: "object",
+           properties: {
+             width: { type: "integer", description: "Viewport width in pixels, 320 to 3840 (default 1440)." },
+             height: { type: "integer", description: "Viewport height in pixels, 240 to 2160 (default 900)." },
+-            at: { type: "integer", description: 'A version number, as Artifact {action: "history"} lists them: the page as that version left it.' }
++            ...bottegaManaged() ? {} : { at: { type: "integer", description: 'A version number, as Artifact {action: "history"} lists them: the page as that version left it.' } }
+           },
+           additionalProperties: false
+         }
