@@ -308,9 +308,10 @@ export function ThreadDetailsPrRow({
         className={cn(
           "min-w-0 flex-1 text-left",
           part === "summaryTitle"
-            ? "line-clamp-2 whitespace-normal leading-4.5"
+            ? "line-clamp-2 wrap-anywhere whitespace-normal leading-4.5"
             : cn("truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
         )}
+        dir={part === "summaryTitle" ? textDirection(text) : undefined}
       >
         {text}
       </span>
