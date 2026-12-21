@@ -12,6 +12,7 @@ import {
   makeQueuedRunsAtom,
   queuedRunEditBlockedReason,
 } from "@t3tools/client-runtime/queued-run-edit";
+import { composerModelMentionsToPlainText } from "@t3tools/client-runtime/composer-model-mentions";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
@@ -58,6 +59,7 @@ import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
+import { useModelMentions } from "../../state/model-mentions";
 import { assetImageSource } from "../../lib/assetImageSource";
 import { appAtomRegistry } from "../../state/atom-registry";
 import {
@@ -184,6 +186,10 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
   const [previewFile, setPreviewFile] = useState<FilePreviewSource | null>(null);
   const busyRef = useRef(false);
   const queuedRuns = workflow?.queuedRuns ?? [];
+  const mentionedModels = useModelMentions(
+    target.environmentId,
+    queuedRuns.map(({ text }) => text).join("\n"),
+  );
   const canOperate = useEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope);
   const movesFor = (index: number) => (canOperate ? queuedRunMoves(queuedRuns, index, m) : []);
 
@@ -349,8 +355,10 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
           text: withoutVoiceReferences(text, context, attachments),
         });
         const title =
-          (feedback ? presentation?.text : controls.displayText) ||
-          (attachments.length > 0 ? gt`Attachments` : gt`Queued message`);
+          composerModelMentionsToPlainText(
+            (feedback ? presentation?.text : controls.displayText) ?? "",
+            (source) => mentionedModels.find((model) => model.source === source)?.label,
+          ) || (attachments.length > 0 ? gt`Attachments` : gt`Queued message`);
         const rowLabel = feedback ? `${title}\n${feedback.title}` : title;
         const actionsLabel = gt`Actions for queued message ${{ number: index + 1 }}`;
         return (
