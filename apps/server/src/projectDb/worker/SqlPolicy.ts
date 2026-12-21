@@ -33,6 +33,21 @@ export function makeSqlPolicy({
   cancellation,
 }: SqlPolicyParts) {
   const isReserved = (name: string) => nameKey(name).startsWith("_bottega_");
+  const unreadableReserved: ReadonlySet<string> = new Set([
+    "_bottega_attachment_ops",
+    "_bottega_row_revisions",
+    "_bottega_guard_watch",
+  ]);
+  const isRevisionTriggerAccess = (
+    first: string | null,
+    schema: string | null,
+    origin: string | null,
+  ) =>
+    first !== null &&
+    origin !== null &&
+    origin.startsWith("_bottega_rev_") &&
+    ((nameKey(first) === "_bottega_row_revisions" && schema === "main") ||
+      (nameKey(first) === "_bottega_guard_watch" && schema === "temp"));
   const isInternal = (name: string) => nameKey(name).startsWith("sqlite_");
   const quoteIdentifier = (name: string) => '"' + name.replaceAll('"', '""') + '"';
 
@@ -209,6 +224,7 @@ export function makeSqlPolicy({
   ): { value: A; tables: Set<string>; changesTableLayout: boolean; alteredTable?: string } {
     const tables = new Set<string>();
     const created = new Set<string>();
+    const droppedTables = new Set<string>();
     let denied: Error | undefined;
     let topLevelWrite: DirectWrite | undefined;
     let changesTableLayout = false;
@@ -231,7 +247,16 @@ export function makeSqlPolicy({
         return second === "load_extension" ? notAllowed() : sqlite.SQLITE_OK;
       }
       if (action === sqlite.SQLITE_READ) {
-        observeRead?.(first, origin);
+        if (
+          first !== null &&
+          unreadableReserved.has(nameKey(first)) &&
+          !isRevisionTriggerAccess(first, schema, origin)
+        ) {
+          return deny("reserved_table", "Bottega manages that table.");
+        }
+        if (!isRevisionTriggerAccess(first, schema, origin)) {
+          observeRead?.(first, origin);
+        }
         return sqlite.SQLITE_OK;
       }
       if (action === sqlite.SQLITE_SELECT || action === sqlite.SQLITE_RECURSIVE) {
@@ -240,6 +265,9 @@ export function makeSqlPolicy({
 
       if (writes.has(action) && first !== null) {
         if (mode === "query") return notAllowed();
+        if (isRevisionTriggerAccess(first, schema, origin)) {
+          return sqlite.SQLITE_OK;
+        }
         if (isReserved(first)) return deny("reserved_table", "Bottega manages that table.");
         if (mode === "exec" && isInternal(first)) return notAllowed();
         if (mode === "createTable" && !isInternal(first) && !created.has(nameKey(first))) {
@@ -265,6 +293,17 @@ export function makeSqlPolicy({
           first === "quick_check" &&
           second === alteredTable &&
           schema === "main"
+        ) {
+          return sqlite.SQLITE_OK;
+        }
+        if (
+          mode === "migrate" &&
+          action === sqlite.SQLITE_DROP_TEMP_TRIGGER &&
+          schema === "temp" &&
+          first !== null &&
+          first.startsWith("_bottega_rev_") &&
+          second !== null &&
+          droppedTables.has(nameKey(second))
         ) {
           return sqlite.SQLITE_OK;
         }
@@ -300,6 +339,7 @@ export function makeSqlPolicy({
             );
           }
           if (createsTable && !isInternal(table)) created.add(key);
+          if (action === sqlite.SQLITE_DROP_TABLE) droppedTables.add(key);
           if (action === sqlite.SQLITE_ALTER_TABLE) alteredTable = table;
           changesTableLayout ||=
             createsTable ||

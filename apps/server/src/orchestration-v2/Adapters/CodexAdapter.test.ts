@@ -1861,6 +1861,9 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
           "bottega_base_exec",
           "bottega_base_create_table",
           "bottega_base_migrate",
+          // bottega: Expose the attachment ingestion and atomic writeback Base tools on the direct MCP server.
+          "bottega_base_attach_file",
+          "bottega_base_update_attachments",
         ],
       });
       assert.deepEqual(config["mcp_servers.bottega-direct"], {
@@ -1878,6 +1881,9 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
           "bottega_base_exec",
           "bottega_base_create_table",
           "bottega_base_migrate",
+          // bottega: Expose the attachment ingestion and atomic writeback Base tools on the direct MCP server.
+          "bottega_base_attach_file",
+          "bottega_base_update_attachments",
         ],
         omit_tools_from: ["code_mode", "deferred"],
       });

@@ -20,6 +20,7 @@ import {
   ProjectDbExecInput,
   ProjectDbMigrateOptions,
   ProjectDbQueryOptions,
+  ProjectDbUpdateRowOptions,
   type AppCheckResult,
   type AppCheckStep,
   type AppManifest,
@@ -30,6 +31,7 @@ import * as Mime from "effect/http/Mime";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
+import { mediaMimeByFilename, sniffMediaType } from "../../bottega/mediaSniff.ts";
 import { withAppCheckPage } from "../../htmlRender/headlessChrome.ts";
 import { defaultTimeLimits, type ConnectionWorker } from "../../projectDb/ConnectionWorker.ts";
 import { appPolicy, injectRuntime, runtimeTags } from "../AppAssets.ts";
@@ -54,6 +56,7 @@ const write = Schema.decodeUnknownSync(
   }),
 );
 const migration = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
+const updateRow = Schema.decodeUnknownSync(ProjectDbUpdateRowOptions);
 const report = Schema.decodeUnknownSync(AppErrorReport);
 const downloadAttachment = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
 const aiInput = Schema.decodeUnknownSync(
@@ -72,7 +75,8 @@ const response = (body: Uint8Array | string, type: string, headers?: Record<stri
 const mime = (path: string) =>
   /\.m?js$/i.test(path)
     ? "text/javascript"
-    : Option.getOrElse(Mime.getType(path), () => "application/octet-stream");
+    : (mediaMimeByFilename(path) ??
+      Option.getOrElse(Mime.getType(path), () => "application/octet-stream"));
 
 function checkHost(entry: string, rpcPath: string, context: object, session: string) {
   return (
@@ -118,12 +122,18 @@ const hostScript = String.raw`function (entry, rpcPath, context, session) {
             subscriptions.set(request.params.subscriptionId, request.params.tables);
           } else if (request.method === "db.unsubscribe") {
             subscriptions.delete(request.params.subscriptionId);
-          } else if (request.method === "db.exec" || request.method === "db.migrate") {
+          } else if (
+            request.method === "db.exec" ||
+            request.method === "db.updateRow" ||
+            request.method === "db.migrate"
+          ) {
             const tables = result.changedTables ?? [];
             const schemaChanged = request.method === "db.migrate";
-            for (const [subscriptionId, watched] of subscriptions) {
-              if (schemaChanged || watched.length === 0 || watched.some((table) => tables.includes(table))) {
-                port.postMessage({ bottega: 1, type: "event", event: "db.changed", payload: { subscriptionId, tables, schemaChanged } });
+            if (schemaChanged || tables.length > 0) {
+              for (const [subscriptionId, watched] of subscriptions) {
+                if (schemaChanged || watched.length === 0 || watched.some((table) => tables.includes(table))) {
+                  port.postMessage({ bottega: 1, type: "event", event: "db.changed", payload: { subscriptionId, tables, schemaChanged } });
+                }
               }
             }
           } else if (request.method === "agent.run") {
@@ -241,6 +251,14 @@ async function makeFixture(input: {
         );
         return { result, changedTables: tables };
       }
+      case "db.updateRow": {
+        const { tables, ...result } = await connection.call(
+          "updateRow",
+          updateRow(params),
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: tables };
+      }
       case "db.tables":
         return { result: await connection.call("tables", null, defaultTimeLimits.tables) };
       case "db.migrate": {
@@ -272,11 +290,13 @@ async function makeFixture(input: {
         if (params.bytes.length + uploadedBytes > APP_FILE_LIMIT)
           throw appError("The check attachment limit is 25 MB.", "too_large");
         const bytes = Buffer.from(params.bytes);
-        const extension = /\.([a-z0-9]{1,12})$/i.exec(params.name)?.[1]?.toLowerCase() ?? "bin";
-        const id = NodeCrypto.createHash("sha256").update(bytes).digest("hex") + "." + extension;
+        const { type, storageExt } = sniffMediaType(bytes.subarray(0, 32), {
+          sourcePath: params.name,
+        });
+        const id = `${NodeCrypto.createHash("sha256").update(bytes).digest("hex")}.${storageExt}`;
         if (!uploaded.has(id)) uploadedBytes += bytes.length;
         uploaded.set(id, bytes);
-        return { result: { id, url: filesPrefix + id } };
+        return { result: { id, url: filesPrefix + id, type, size: bytes.length } };
       }
       case "ai.call": {
         const { name, input } = aiInput(params);

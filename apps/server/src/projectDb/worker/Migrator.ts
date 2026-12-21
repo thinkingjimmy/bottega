@@ -33,6 +33,8 @@ interface MigrationConnection {
   readonly reader: NodeSqlite.DatabaseSync;
   readonly assertPresent: () => void;
   readonly run: <A>(operation: () => A) => Promise<A>;
+  readonly ensureRevisionTriggersSynced: () => void;
+  readonly resetRevisionTriggerSync: () => void;
 }
 
 export type MigrationInput = Omit<ProjectDbMigrateInput, "projectId"> & {
@@ -362,11 +364,44 @@ export function makeMigrator({
     return { after: current, origins, affected };
   }
 
+  function tablePkSignature(db: NodeSqlite.DatabaseSync, tableName: string): string {
+    const meta = db
+      .prepare("SELECT wr, strict FROM pragma_table_list WHERE schema = 'main' AND name = ?")
+      .get(tableName) as { wr?: number; strict?: number } | undefined;
+    const pkCols = db
+      .prepare("SELECT name, type, pk FROM pragma_table_xinfo(?, 'main') WHERE pk > 0")
+      .all(tableName)
+      .sort((a, b) => Number(a.pk) - Number(b.pk))
+      .map((col) => [String(col.name), String(col.type).toUpperCase()]);
+    return JSON.stringify([meta?.wr ?? 0, meta?.strict ?? 0, pkCols]);
+  }
+
+  function snapshotTableIdentities(
+    db: NodeSqlite.DatabaseSync,
+    tables: ReadonlyArray<CatalogEntry>,
+  ) {
+    const byId = new Map<string, { name: string; rootpage: number; pkSignature: string }>();
+    const lookup = db.prepare("SELECT table_id FROM _bottega_tables WHERE name = ?");
+    for (const { name, rootpage } of tables) {
+      if (isReserved(name) || isInternal(name)) continue;
+      const row = lookup.get(name) as { table_id?: string | null } | undefined;
+      if (typeof row?.table_id === "string" && row.table_id) {
+        byId.set(row.table_id, {
+          name,
+          rootpage,
+          pkSignature: tablePkSignature(db, name),
+        });
+      }
+    }
+    return byId;
+  }
+
   function reconcileTables(
     db: NodeSqlite.DatabaseSync,
     migration: StagedMigration,
     before: ReadonlyArray<CatalogEntry>,
     { after, origins, affected }: ReturnType<typeof applySql>,
+    beforeIdentities: ReturnType<typeof snapshotTableIdentities>,
   ): string[] {
     const added = after.filter(({ name }) => origins.get(name) !== name);
     const removed = before.filter(({ name }) => origins.get(name) !== name);
@@ -392,11 +427,20 @@ export function makeMigrator({
     const describe = db.prepare("SELECT * FROM _bottega_tables WHERE name = ?");
     const remove = db.prepare("DELETE FROM _bottega_tables WHERE name = ?");
     const renameCandidates = new Map<string, NonNullable<ReturnType<typeof describe.get>>>();
+    const renameCandidatesByKey = new Map<
+      string,
+      { name: string; row: NonNullable<ReturnType<typeof describe.get>> }
+    >();
+    const survivingOrigins = new Set(origins.values());
+    const rebuiltTableIds = new Set<string>();
     const previousNames = new Set(before.map(({ name }) => nameKey(name)));
     const createdTables: string[] = [];
     for (const table of removed) {
       const metadata = describe.get(table.name);
-      if (metadata !== undefined) renameCandidates.set(table.name, metadata);
+      if (metadata !== undefined) {
+        renameCandidates.set(table.name, metadata);
+        renameCandidatesByKey.set(nameKey(table.name), { name: table.name, row: metadata });
+      }
       affected.add(table.name);
       remove.run(table.name);
     }
@@ -424,12 +468,20 @@ export function makeMigrator({
       if (description === undefined) {
         throw fail("invalid_request", `Give a purpose for the new table "${table.name}".`);
       }
+      const droppedSameName = renameCandidatesByKey.get(key);
+      const isInPlaceRebuild =
+        droppedSameName !== undefined &&
+        !survivingOrigins.has(droppedSameName.name) &&
+        typeof droppedSameName.row.table_id === "string" &&
+        droppedSameName.row.table_id.length > 0;
+      const tableId = isInPlaceRebuild ? String(droppedSameName.row.table_id) : crypto.randomUUID();
+      if (isInPlaceRebuild) rebuiltTableIds.add(tableId);
       const { source, threadId } = migration.metadata;
       save.run(
         table.name,
         description.description,
         description.groupLabel ?? null,
-        crypto.randomUUID(),
+        tableId,
         threadId ?? null,
         source.startsWith("app:") ? source.slice(4) : null,
         new Date().toISOString(),
@@ -438,6 +490,33 @@ export function makeMigrator({
         createdTables.push(table.name);
       }
     }
+
+    const ensureIdentity = db.prepare(
+      "INSERT OR IGNORE INTO _bottega_table_identity (table_id, table_epoch) VALUES (?, 0)",
+    );
+    const bumpEpoch = db.prepare(`
+      INSERT INTO _bottega_table_identity (table_id, table_epoch)
+      VALUES (?, 1)
+      ON CONFLICT (table_id) DO UPDATE SET table_epoch = table_epoch + 1
+    `);
+    const lookupId = db.prepare("SELECT table_id FROM _bottega_tables WHERE name = ?");
+    for (const table of after) {
+      if (isReserved(table.name) || isInternal(table.name)) continue;
+      const row = lookupId.get(table.name) as { table_id?: string | null } | undefined;
+      if (typeof row?.table_id !== "string" || !row.table_id) continue;
+      const tableId = row.table_id;
+      ensureIdentity.run(tableId);
+      const prior = beforeIdentities.get(tableId);
+      if (
+        rebuiltTableIds.has(tableId) ||
+        (prior !== undefined &&
+          (prior.rootpage !== table.rootpage ||
+            prior.pkSignature !== tablePkSignature(db, table.name)))
+      ) {
+        bumpEpoch.run(tableId);
+      }
+    }
+
     return createdTables;
   }
 
@@ -545,6 +624,7 @@ export function makeMigrator({
 
       const before = schemaTables(writer);
       const beforeColumns = schemaColumns(writer, before);
+      const beforeIdentities = snapshotTableIdentities(writer, before);
       const result = applySql(writer, migration, before);
       const destructive = destructiveChanges(writer, beforeColumns, result);
       const currentNames = new Map([...result.origins].map(([to, from]) => [from, to]));
@@ -569,7 +649,7 @@ export function makeMigrator({
           .prepare("INSERT INTO _bottega_table_moves (migration_id, moves) VALUES (?, ?)")
           .run(migration.id, JSON.stringify(tableMoves));
       }
-      const createdTables = reconcileTables(writer, migration, before, result);
+      const createdTables = reconcileTables(writer, migration, before, result, beforeIdentities);
       await connection.run(() => {
         verifyFile(true);
         return cancellation.commit(writer, !migration.existingFile);
@@ -699,12 +779,16 @@ export function makeMigrator({
       try {
         await connection.run(() => writer.exec("BEGIN IMMEDIATE"));
         try {
+          connection.ensureRevisionTriggersSynced();
           const { id, pending } = await nextMigration(connection);
           if (pending === undefined) return await next(id);
           const committed = await apply(connection, pending);
           onRecovered?.(committed);
         } finally {
-          if (writer.isTransaction) writer.exec("ROLLBACK");
+          if (writer.isTransaction) {
+            writer.exec("ROLLBACK");
+            connection.resetRevisionTriggerSync();
+          }
         }
       } catch (cause) {
         if (codeOf(cause) !== undefined) throw cause;
@@ -774,7 +858,9 @@ export function makeMigrator({
     const id = (appliedMigrations(writer).at(-1)?.id ?? 0) + 1;
     writer.exec("BEGIN IMMEDIATE");
     try {
+      connection.ensureRevisionTriggersSynced();
       const before = schemaTables(writer);
+      const beforeIdentities = snapshotTableIdentities(writer, before);
       const result = applySql(
         writer,
         { id, name, sql, content: sql, metadata, existingFile: false },
@@ -785,6 +871,7 @@ export function makeMigrator({
         { id, name, sql, content: sql, metadata, existingFile: false },
         before,
         result,
+        beforeIdentities,
       );
       writer
         .prepare(
@@ -794,7 +881,10 @@ export function makeMigrator({
       await cancellation.commit(writer, true);
       return { id, tables: [...result.affected], source: metadata.source };
     } catch (cause) {
-      if (writer.isTransaction) writer.exec("ROLLBACK");
+      if (writer.isTransaction) {
+        writer.exec("ROLLBACK");
+        connection.resetRevisionTriggerSync();
+      }
       throw migrationFailed(cause);
     }
   }

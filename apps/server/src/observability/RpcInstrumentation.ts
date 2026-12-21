@@ -233,6 +233,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.promptStashTake]: "promptStash",
   [WS_METHODS.promptStashSubscribe]: "promptStash",
   [WS_METHODS.projectDbExec]: "projectDb",
+  [WS_METHODS.projectDbUpdateRow]: "projectDb",
   [WS_METHODS.projectDbMigrate]: "projectDb",
   [WS_METHODS.projectDbTables]: "projectDb",
   [WS_METHODS.projectDbCreateBlankTable]: "projectDb",

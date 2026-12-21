@@ -62,7 +62,7 @@ interface ResultEnvelope {
 }
 
 interface CompactToolOutput {
-  record?: typeof BaseRecordRef.Type;
+  record?: BaseRecordRef;
   isError?: true;
   threadId?: string;
   messageId?: string;
@@ -158,7 +158,9 @@ const isBaseRecord = Schema.is(BaseRecordRef);
 function compactBaseRecord(value: unknown, toolName: string | null | undefined) {
   const tool = resolveT3McpToolId(toolName);
   if (
-    (tool !== BOTTEGA_BASE_TOOLS.query && tool !== BOTTEGA_BASE_TOOLS.exec) ||
+    (tool !== BOTTEGA_BASE_TOOLS.query &&
+      tool !== BOTTEGA_BASE_TOOLS.exec &&
+      tool !== BOTTEGA_BASE_TOOLS.updateAttachments) ||
     !isBaseRecord(value)
   )
     return;

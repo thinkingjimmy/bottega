@@ -9,9 +9,20 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
+import {
+  ProjectDbUpdateAttachmentsInput,
+  ProjectDbUpdateAttachmentsResult,
+  ProjectDbUpdateRowInput,
+} from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { expect, it } from "vite-plus/test";
+import { putAttachment } from "../apps/AppFiles.ts";
 import { fixture, projectId } from "./ProjectDb.process-fixture.ts";
 import { readBaseIndex } from "./tableIndex/BaseTableIndex.ts";
+
+const decodeUpdateAttachmentsResult = Schema.decodeSync(ProjectDbUpdateAttachmentsResult);
+const decodeUpdateRowInput = Schema.decodeSync(ProjectDbUpdateRowInput);
+const decodeUpdateAttachmentsInput = Schema.decodeSync(ProjectDbUpdateAttachmentsInput);
 
 it("keeps the catalog, migration number, and pre-migration data after a failed rename", async () => {
   await using db = await fixture();
@@ -234,4 +245,1757 @@ it("refuses to trash a Base table when live foreign keys, views, or triggers dep
   await db.run((service) => service.trashTable({ projectId, name: "members" }));
   const trashedParent = await db.run((service) => service.trashTable({ projectId, name: "teams" }));
   expect(trashedParent.name).toBe("teams");
+});
+
+const baseMetadataMigration = `
+  CREATE TABLE IF NOT EXISTS _base_fields (
+    table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
+    options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (table_name, column_name)
+  ) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS _base_views (
+    id TEXT PRIMARY KEY, table_name TEXT NOT NULL, name TEXT NOT NULL,
+    kind TEXT NOT NULL, config TEXT NOT NULL, position INTEGER NOT NULL
+  );
+`;
+
+const baseMetadataTables = [
+  { name: "_base_fields", description: "How Base displays each column." },
+  { name: "_base_views", description: "Saved Base views for each table." },
+];
+
+const attachmentItem = (hexChar: string, name: string) => ({
+  id: `${hexChar.repeat(64)}.png`,
+  name,
+  type: "image/png",
+  size: 128,
+});
+
+const pngSample = (marker: number) =>
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, marker]);
+
+async function storeTestAttachment(root: string, name: string, marker: number) {
+  const stored = await putAttachment(root, {
+    projectId,
+    name,
+    bytes: pngSample(marker).toString("base64"),
+  });
+  return { id: stored.id, name, type: stored.type, size: stored.size };
+}
+
+it("tracks row-level identity via TEMP triggers without polluting main.sqlite_schema", async () => {
+  await using db = await fixture();
+  await db.run((service) =>
+    service.migrate({
+      projectId,
+      name: "identity_tables",
+      sql: `
+        CREATE TABLE replace_tbl (
+          id INTEGER PRIMARY KEY ON CONFLICT REPLACE,
+          title TEXT
+        );
+        CREATE TABLE auto_tbl (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT
+        );
+        CREATE TABLE comp_tbl (
+          k1 BLOB NOT NULL,
+          k2 TEXT NOT NULL,
+          val TEXT,
+          PRIMARY KEY (k1, k2)
+        ) WITHOUT ROWID;
+        CREATE TABLE src_tbl (
+          id INTEGER PRIMARY KEY,
+          mode TEXT,
+          target_id INTEGER
+        );
+        CREATE TABLE other_tbl (
+          id INTEGER PRIMARY KEY,
+          title TEXT
+        );
+        CREATE TRIGGER mirror_only_nested AFTER INSERT ON src_tbl
+        WHEN NEW.mode = 'nested' BEGIN
+          INSERT OR REPLACE INTO replace_tbl (id, title) VALUES (NEW.target_id, 'from-trigger');
+        END;
+        CREATE TRIGGER mirror_only_other AFTER INSERT ON src_tbl
+        WHEN NEW.mode = 'other' BEGIN
+          INSERT INTO other_tbl (title) VALUES ('untouched-other');
+        END;
+      `,
+      tables: [
+        { name: "replace_tbl", description: "Table-level ON CONFLICT REPLACE" },
+        { name: "auto_tbl", description: "Autoincrement table" },
+        { name: "comp_tbl", description: "Composite BLOB/TEXT PK" },
+        { name: "src_tbl", description: "Trigger source table" },
+        { name: "other_tbl", description: "Mutually exclusive trigger target" },
+      ],
+      source: "agent",
+    }),
+  );
+
+  // Zero pollution in main.sqlite_schema: no _bottega_rev_* trigger is persisted on disk.
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename, { readOnly: true });
+    const persisted = sqlite
+      .prepare(
+        "SELECT name FROM main.sqlite_schema WHERE type = 'trigger' AND name LIKE '_bottega_rev_%'",
+      )
+      .all();
+    expect(persisted).toEqual([]);
+  }
+
+  // tables() returns tableId for user tables.
+  const tables = await db.tables();
+  const replaceTable = tables.find((t) => t.name === "replace_tbl");
+  const autoTable = tables.find((t) => t.name === "auto_tbl");
+  expect(replaceTable?.tableId).toBeTruthy();
+  expect(autoTable?.tableId).toBeTruthy();
+
+  // SqlPolicy denies direct reads of _bottega_row_revisions and _bottega_attachment_ops,
+  // while keeping _bottega_migrations readable.
+  await expect(db.query("SELECT * FROM _bottega_row_revisions")).rejects.toMatchObject({
+    code: "reserved_table",
+  });
+  await expect(db.query("SELECT * FROM _bottega_attachment_ops")).rejects.toMatchObject({
+    code: "reserved_table",
+  });
+  expect((await db.query("SELECT id FROM _bottega_migrations")).rows.length).toBeGreaterThan(0);
+
+  const readRevisions = async (table: string, sql: string) => {
+    const res = await db.run((service) =>
+      service.query({ projectId, sql, withRecordIdentity: table }),
+    );
+    return res.recordIdentity;
+  };
+
+  // Initial insert -> revision 0:1; ordinary non-PK UPDATE does not bump revision.
+  await db.exec("INSERT INTO replace_tbl (id, title) VALUES (1, 'v1'), (2, 'v2')");
+  const initial = await readRevisions(
+    "replace_tbl",
+    "SELECT id, title FROM replace_tbl ORDER BY id",
+  );
+  expect(initial).toEqual({
+    tableId: replaceTable!.tableId,
+    tableEpoch: 0,
+    rowRevisions: ["0:1", "0:1"],
+  });
+
+  await db.exec("UPDATE replace_tbl SET title = 'v2-edit' WHERE id = 2");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl ORDER BY id"))
+      ?.rowRevisions,
+  ).toEqual(["0:1", "0:1"]);
+
+  // Table-level ON CONFLICT REPLACE increments only the replaced key.
+  await db.exec("INSERT INTO replace_tbl (id, title) VALUES (2, 'replaced-by-table-clause')");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl ORDER BY id"))
+      ?.rowRevisions,
+  ).toEqual(["0:1", "0:2"]);
+
+  // updateRow uses UPDATE OR ABORT: moving PK onto an occupied key on an ON CONFLICT REPLACE table
+  // must fail rather than silently deleting the occupant.
+  await expect(
+    db.run((service) =>
+      service.updateRow({
+        projectId,
+        table: "replace_tbl",
+        tableId: replaceTable!.tableId!,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: "0:1",
+        columns: [
+          {
+            column: "id",
+            expected: { storage: "integer", value: 1 },
+            next: { storage: "integer", value: 2 },
+          },
+        ],
+        source: "app",
+      }),
+    ),
+  ).rejects.toThrow(/UNIQUE|PRIMARY KEY/i);
+  expect((await db.query("SELECT id, title FROM replace_tbl ORDER BY id")).rows).toEqual([
+    { id: 1, title: "v1" },
+    { id: 2, title: "replaced-by-table-clause" },
+  ]);
+
+  // Explicit INSERT OR REPLACE with conflict vs without conflict.
+  await db.exec("INSERT OR REPLACE INTO replace_tbl (id, title) VALUES (2, 'explicit-replace')");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl ORDER BY id"))
+      ?.rowRevisions,
+  ).toEqual(["0:1", "0:3"]);
+  await db.exec("INSERT OR REPLACE INTO replace_tbl (id, title) VALUES (3, 'brand-new')");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl ORDER BY id"))
+      ?.rowRevisions,
+  ).toEqual(["0:1", "0:3", "0:1"]);
+
+  // PK update via rowid alias (move 2 -> 9, then 9 -> 2) bumps both destination keys.
+  await db.exec("UPDATE replace_tbl SET rowid = 9 WHERE id = 2");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl ORDER BY id"))
+      ?.rowRevisions,
+  ).toEqual(["0:1", "0:1", "0:1"]);
+  await db.exec("UPDATE replace_tbl SET rowid = 2 WHERE id = 9");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl ORDER BY id"))
+      ?.rowRevisions,
+  ).toEqual(["0:1", "0:4", "0:1"]);
+
+  // Mutually exclusive trigger (does not touch replace_tbl) leaves revision unchanged;
+  // nested trigger writing to replace_tbl increments the target key.
+  await db.exec("INSERT INTO src_tbl (id, mode, target_id) VALUES (1, 'other', 2)");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl WHERE id = 2"))
+      ?.rowRevisions,
+  ).toEqual(["0:4"]);
+  await db.exec("INSERT INTO src_tbl (id, mode, target_id) VALUES (2, 'nested', 2)");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl WHERE id = 2"))
+      ?.rowRevisions,
+  ).toEqual(["0:5"]);
+
+  // Failed transaction rollback leaves revision unchanged.
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename);
+    sqlite.exec(`
+      CREATE TRIGGER fail_bad_title AFTER INSERT ON replace_tbl
+      WHEN NEW.title = 'boom' BEGIN
+        SELECT RAISE(FAIL, 'rejected insert');
+      END;
+    `);
+  }
+  await expect(
+    db.exec("INSERT OR REPLACE INTO replace_tbl (id, title) VALUES (2, 'boom')"),
+  ).rejects.toThrow("rejected insert");
+  expect(
+    (await readRevisions("replace_tbl", "SELECT id, title FROM replace_tbl WHERE id = 2"))
+      ?.rowRevisions,
+  ).toEqual(["0:5"]);
+
+  // AUTOINCREMENT delete + explicit re-insert of id=2 increments revision.
+  await db.exec("INSERT INTO auto_tbl (id, title) VALUES (2, 'orig')");
+  expect(
+    (await readRevisions("auto_tbl", "SELECT id FROM auto_tbl WHERE id = 2"))?.rowRevisions,
+  ).toEqual(["0:1"]);
+  await db.exec("DELETE FROM auto_tbl WHERE id = 2");
+  await db.exec("INSERT INTO auto_tbl (id, title) VALUES (2, 'reused')");
+  expect(
+    (await readRevisions("auto_tbl", "SELECT id FROM auto_tbl WHERE id = 2"))?.rowRevisions,
+  ).toEqual(["0:2"]);
+
+  // Composite BLOB/TEXT PK: x'616263' vs 'YWJj' stay isolated and track revisions independently.
+  await db.exec(
+    "INSERT INTO comp_tbl (k1, k2, val) VALUES (CAST(X'616263' AS BLOB), 'a', 'blob-row'), ('YWJj', 'a', 'text-row')",
+  );
+  const compBefore = await readRevisions(
+    "comp_tbl",
+    "SELECT k1, k2, val FROM comp_tbl ORDER BY val",
+  );
+  expect(compBefore?.rowRevisions).toEqual(["0:1", "0:1"]);
+  await db.exec(
+    "INSERT OR REPLACE INTO comp_tbl (k1, k2, val) VALUES (CAST(X'616263' AS BLOB), 'a', 'blob-row')",
+  );
+  const compAfter = await readRevisions(
+    "comp_tbl",
+    "SELECT k1, k2, val FROM comp_tbl ORDER BY val",
+  );
+  expect(compAfter?.rowRevisions).toEqual(["0:2", "0:1"]);
+
+  // Rename and trash/restore preserve tableId and revision history, and keep tracking future writes.
+  await db.migrate("rename_auto", "ALTER TABLE auto_tbl RENAME TO auto_renamed");
+  const renamedInfo = await readRevisions(
+    "auto_renamed",
+    "SELECT id FROM auto_renamed WHERE id = 2",
+  );
+  expect(renamedInfo).toEqual({
+    tableId: autoTable!.tableId,
+    tableEpoch: 0,
+    rowRevisions: ["0:2"],
+  });
+  const trashed = await db.run((service) =>
+    service.trashTable({ projectId, name: "auto_renamed" }),
+  );
+  await db.run((service) => service.restoreTable({ projectId, trashId: trashed.trashId }));
+  await db.exec("DELETE FROM auto_renamed WHERE id = 2");
+  await db.exec("INSERT INTO auto_renamed (id, title) VALUES (2, 'post-restore')");
+  expect(await readRevisions("auto_renamed", "SELECT id FROM auto_renamed WHERE id = 2")).toEqual({
+    tableId: autoTable!.tableId,
+    tableEpoch: 0,
+    rowRevisions: ["0:3"],
+  });
+
+  // Table rebuild preserves tableId and increments table_epoch; PK rename also increments table_epoch.
+  await db.migrate(
+    "rebuild_auto",
+    `CREATE TABLE auto_tmp (id INTEGER PRIMARY KEY, title TEXT, extra TEXT);
+     INSERT INTO auto_tmp (id, title) SELECT id, title FROM auto_renamed;
+     DROP TABLE auto_renamed;
+     ALTER TABLE auto_tmp RENAME TO auto_renamed;`,
+    [{ name: "auto_renamed", description: "Rebuilt auto table" }],
+  );
+  const rebuiltInfo = await readRevisions(
+    "auto_renamed",
+    "SELECT id FROM auto_renamed WHERE id = 2",
+  );
+  expect(rebuiltInfo?.tableId).toBe(autoTable!.tableId);
+  expect(rebuiltInfo?.tableEpoch).toBe(1);
+
+  await db.migrate("rename_pk_col", "ALTER TABLE auto_renamed RENAME COLUMN id TO item_id");
+  const pkRenamedInfo = await readRevisions(
+    "auto_renamed",
+    "SELECT item_id FROM auto_renamed WHERE item_id = 2",
+  );
+  expect(pkRenamedInfo?.tableId).toBe(autoTable!.tableId);
+  expect(pkRenamedInfo?.tableEpoch).toBe(2);
+});
+
+it("protects single-row edits with server-constructed ProjectDb.updateRow", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "setup_storyboard",
+    `${baseMetadataMigration}
+     CREATE TABLE shots (
+       id INTEGER PRIMARY KEY,
+       title TEXT COLLATE NOCASE,
+       note TEXT,
+       media TEXT
+     );
+     CREATE TABLE audit (event TEXT);`,
+    [
+      ...baseMetadataTables,
+      { name: "shots", description: "Storyboard shots" },
+      { name: "audit", description: "Audit log" },
+    ],
+  );
+  await db.exec(
+    "INSERT INTO _base_fields (table_name, column_name, kind, position) VALUES ('shots', 'media', 'attachment', 3), ('shots', 'note', 'text', 2)",
+  );
+  await db.exec("INSERT INTO shots (id, title, note, media) VALUES (2, 'draft', NULL, ?)", [
+    JSON.stringify([attachmentItem("a", "shot-a.png")]),
+  ]);
+
+  const tableId = (await db.tables()).find((t) => t.name === "shots")!.tableId!;
+  const fetchRow = async (id = 2) => {
+    const res = await db.run((service) =>
+      service.query({
+        projectId,
+        sql: "SELECT id, title, note, media FROM shots WHERE id = ?",
+        params: [id],
+        withRecord: true,
+        withRecordIdentity: "shots",
+        withTableVersion: "shots",
+      }),
+    );
+    return res;
+  };
+
+  const snap0 = await fetchRow(2);
+  expect(snap0.record?.tableId).toBe(tableId);
+  expect(snap0.record?.recordRevision).toBe("0:1");
+  const rev0 = snap0.recordIdentity!.rowRevisions[0]!;
+  const versionBeforeUpdate = snap0.tableVersion!;
+
+  // 1. NULL vs empty string expected mismatch -> conflict; matching NULL -> updated.
+  const nullMismatch = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "note",
+          expected: { storage: "text", value: "" },
+          next: { storage: "text", value: "filled" },
+          kind: "non_attachment",
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(nullMismatch).toEqual({ status: "conflict" });
+
+  // 2. Editing another column (note) succeeds concurrently without clobbering title,
+  //    and then editing title with original expected value still succeeds!
+  const noteUpdated = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "note",
+          expected: { storage: "null", value: null },
+          next: { storage: "text", value: "" },
+          kind: "non_attachment",
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(noteUpdated.status).toBe("updated");
+  expect(noteUpdated.committed?.cells.note).toEqual({ storage: "text", value: "" });
+  expect(noteUpdated.record?.tableId).toBe(tableId);
+
+  // Stale guarded DELETE using tableVersion from before updateRow is blocked by recordWrites.
+  const staleDelete = await db.run((service) =>
+    service.exec({
+      projectId,
+      sql: "DELETE FROM shots WHERE id = 2",
+      source: "app",
+      expectedChanges: 1,
+      guard: { kind: "delete", table: "shots", version: versionBeforeUpdate },
+    }),
+  );
+  expect(staleDelete.rejected).toBe("table_changed");
+
+  // Empty string expected matches "" (and NULL expected does not).
+  const emptyMismatch = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "note",
+          expected: { storage: "null", value: null },
+          next: { storage: "text", value: "nope" },
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  expect(emptyMismatch).toEqual({ status: "conflict" });
+
+  // Concurrent edit of title succeeds even though note changed!
+  const titleUpdated = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "draft" },
+          next: { storage: "text", value: "DRAFT" },
+          kind: "non_attachment",
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  expect(titleUpdated.status).toBe("updated");
+
+  // 3. COLLATE NOCASE case-only difference ('draft' vs 'DRAFT') must still report conflict!
+  const caseConflict = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "draft" },
+          next: { storage: "text", value: "overwritten" },
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  expect(caseConflict).toEqual({ status: "conflict" });
+
+  // 4. Forward (attachment -> text) and reverse (text -> attachment) field type changes.
+  const reverseFieldChange = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "media",
+          expected: {
+            storage: "text",
+            value: JSON.stringify([attachmentItem("a", "shot-a.png")]),
+          },
+          next: { storage: "text", value: "plain text" },
+          kind: "non_attachment",
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(reverseFieldChange).toEqual({ status: "field_type_changed" });
+
+  const forwardFieldChange = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "note",
+          expected: { storage: "text", value: "" },
+          next: { storage: "text", value: "[]" },
+          kind: "attachment",
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(forwardFieldChange).toEqual({ status: "field_type_changed" });
+
+  // Omitting kind defaults to non_attachment and still blocks overwriting an attachment field.
+  const omittedKindAttachment = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "media",
+          expected: {
+            storage: "text",
+            value: JSON.stringify([attachmentItem("a", "shot-a.png")]),
+          },
+          next: { storage: "text", value: "plain text" },
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  expect(omittedKindAttachment).toEqual({ status: "field_type_changed" });
+
+  // 5. AFTER UPDATE triggers tampering with attachments, deleting, replacing same-key rows,
+  //    or mutating _base_fields.kind roll back completely.
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename);
+    sqlite.exec(`
+      CREATE TRIGGER revert_media AFTER UPDATE ON shots
+      WHEN NEW.title = 'trigger-revert' BEGIN
+        INSERT INTO audit VALUES ('reverted');
+        UPDATE shots SET media = '[]' WHERE id = NEW.id;
+      END;
+      CREATE TRIGGER delete_on_update AFTER UPDATE ON shots
+      WHEN NEW.title = 'trigger-delete' BEGIN
+        INSERT INTO audit VALUES ('deleted');
+        DELETE FROM shots WHERE id = NEW.id;
+      END;
+      CREATE TRIGGER replace_same_key AFTER UPDATE ON shots
+      WHEN NEW.title = 'trigger-replace' BEGIN
+        INSERT INTO audit VALUES ('replaced');
+        DELETE FROM shots WHERE id = NEW.id;
+        INSERT INTO shots (id, title, note, media) VALUES (NEW.id, NEW.title, NEW.note, NEW.media);
+      END;
+      CREATE TRIGGER replace_moved_key AFTER UPDATE ON shots
+      WHEN OLD.id = 2 AND NEW.id = 10 BEGIN
+        INSERT INTO audit VALUES ('replaced-move');
+        DELETE FROM shots WHERE id = NEW.id;
+        INSERT INTO shots (id, title, note, media) VALUES (NEW.id, NEW.title, NEW.note, NEW.media);
+      END;
+      CREATE TRIGGER replace_before_pk_move BEFORE UPDATE ON shots
+      WHEN OLD.id = 2 AND NEW.id = 11 BEGIN
+        INSERT INTO audit VALUES ('replaced-before-move');
+        DELETE FROM shots WHERE id = OLD.id;
+        INSERT INTO shots (id, title, note, media) VALUES (OLD.id, OLD.title, OLD.note, OLD.media);
+      END;
+      CREATE TRIGGER retype_field_on_update AFTER UPDATE ON shots
+      WHEN NEW.title = 'trigger-retype' BEGIN
+        INSERT INTO audit VALUES ('retyped');
+        UPDATE _base_fields SET kind = 'text' WHERE table_name = 'shots' AND column_name = 'media';
+      END;
+    `);
+  }
+  const origMedia = JSON.stringify([attachmentItem("a", "shot-a.png")]);
+  const nextMedia = JSON.stringify([
+    attachmentItem("a", "shot-a.png"),
+    attachmentItem("b", "shot-b.png"),
+  ]);
+  const tamperResult = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "DRAFT" },
+          next: { storage: "text", value: "trigger-revert" },
+          kind: "non_attachment",
+        },
+        {
+          column: "media",
+          expected: { storage: "text", value: origMedia },
+          next: { storage: "text", value: nextMedia },
+          kind: "attachment",
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(tamperResult).toEqual({ status: "trigger_conflict" });
+  expect((await db.query("SELECT title, media FROM shots WHERE id = 2")).rows).toEqual([
+    { title: "DRAFT", media: origMedia },
+  ]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  const deleteTriggerResult = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "DRAFT" },
+          next: { storage: "text", value: "trigger-delete" },
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(deleteTriggerResult).toEqual({ status: "trigger_conflict" });
+  expect((await db.query("SELECT title FROM shots WHERE id = 2")).rows).toEqual([
+    { title: "DRAFT" },
+  ]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  const replaceTriggerResult = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "DRAFT" },
+          next: { storage: "text", value: "trigger-replace" },
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(replaceTriggerResult).toEqual({ status: "trigger_conflict" });
+  expect((await fetchRow(2)).recordIdentity?.rowRevisions).toEqual([rev0]);
+  expect((await db.query("SELECT title FROM shots WHERE id = 2")).rows).toEqual([
+    { title: "DRAFT" },
+  ]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  const replaceMovedKeyResult = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "id",
+          expected: { storage: "integer", value: 2 },
+          next: { storage: "integer", value: 10 },
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(replaceMovedKeyResult).toEqual({ status: "trigger_conflict" });
+  expect((await fetchRow(2)).recordIdentity?.rowRevisions).toEqual([rev0]);
+  expect((await db.query("SELECT id FROM shots ORDER BY id")).rows).toEqual([{ id: 2 }]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  const replaceBeforeMoveResult = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "id",
+          expected: { storage: "integer", value: 2 },
+          next: { storage: "integer", value: 11 },
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(replaceBeforeMoveResult).toEqual({ status: "trigger_conflict" });
+  expect((await fetchRow(2)).recordIdentity?.rowRevisions).toEqual([rev0]);
+  expect((await db.query("SELECT id FROM shots ORDER BY id")).rows).toEqual([{ id: 2 }]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  const retypeTriggerResult = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "DRAFT" },
+          next: { storage: "text", value: "trigger-retype" },
+        },
+        {
+          column: "media",
+          expected: { storage: "text", value: origMedia },
+          next: { storage: "text", value: nextMedia },
+          kind: "attachment",
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(retypeTriggerResult).toEqual({ status: "trigger_conflict" });
+  expect(
+    (
+      await db.query(
+        "SELECT kind FROM _base_fields WHERE table_name = 'shots' AND column_name = 'media'",
+      )
+    ).rows,
+  ).toEqual([{ kind: "attachment" }]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  // 6. Primary key update 2 -> 9 returns updated committed key and recordRevision.
+  const pkMoved = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "id",
+          expected: { storage: "integer", value: 2 },
+          next: { storage: "integer", value: 9 },
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(pkMoved.status).toBe("updated");
+  expect(pkMoved.committed?.key).toEqual([{ column: "id", storage: "integer", value: 9 }]);
+  expect(pkMoved.committed?.recordRevision).toBe("0:1");
+  expect(pkMoved.record?.key).toEqual([{ column: "id", storage: "integer", value: 9 }]);
+
+  // 7. Missing row -> row_not_found; PK reuse -> row_identity_changed.
+  const missingRow = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "DRAFT" },
+          next: { storage: "text", value: "new" },
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  expect(missingRow).toEqual({ status: "row_not_found" });
+
+  await db.exec("INSERT INTO shots (id, title, note, media) VALUES (2, 'DRAFT', '', ?)", [
+    origMedia,
+  ]);
+  const reusedPk = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev0,
+      columns: [
+        {
+          column: "title",
+          expected: { storage: "text", value: "DRAFT" },
+          next: { storage: "text", value: "should-not-write" },
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  expect(reusedPk).toEqual({ status: "row_identity_changed" });
+  expect((await db.query("SELECT title FROM shots WHERE id = 2")).rows).toEqual([
+    { title: "DRAFT" },
+  ]);
+
+  // 8. NUMERIC PRIMARY KEY updated to a string with Unicode whitespace ("42\u3000") stays TEXT under
+  //    SQLite affinity rules and commits cleanly without a false trigger_conflict.
+  await db.migrate(
+    "numeric_pk_table",
+    "CREATE TABLE num_keys (k NUMERIC PRIMARY KEY, label TEXT);",
+    [{ name: "num_keys", description: "Numeric primary key affinity table" }],
+  );
+  await db.exec("INSERT INTO num_keys (k, label) VALUES (1, 'one')");
+  const numSnap = await db.run((service) =>
+    service.query({
+      projectId,
+      sql: "SELECT k, label FROM num_keys WHERE k = 1",
+      withRecordIdentity: "num_keys",
+    }),
+  );
+  const numUpdated = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "num_keys",
+      tableId: numSnap.recordIdentity!.tableId,
+      key: [{ column: "k", storage: "integer", value: 1 }],
+      recordRevision: numSnap.recordIdentity!.rowRevisions[0]!,
+      columns: [
+        {
+          column: "k",
+          expected: { storage: "integer", value: 1 },
+          next: { storage: "text", value: "42\u3000" },
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(numUpdated.status).toBe("updated");
+  expect(numUpdated.committed?.key).toEqual([{ column: "k", storage: "text", value: "42\u3000" }]);
+  expect(numUpdated.committed?.recordRevision).toBe("0:1");
+
+  // 9. TEXT PRIMARY KEY with a BEFORE UPDATE trigger that deletes the original row and inserts
+  //    a different key reusing the same rowid must roll back with trigger_conflict.
+  await db.migrate(
+    "text_pk_hijack_table",
+    "CREATE TABLE text_keys (id TEXT PRIMARY KEY, val TEXT);",
+    [{ name: "text_keys", description: "Text primary key trigger hijack table" }],
+  );
+  await db.exec("INSERT INTO text_keys (id, val) VALUES ('a', 'orig')");
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename);
+    sqlite.exec(`
+      CREATE TRIGGER hijack_text_pk BEFORE UPDATE ON text_keys
+      WHEN OLD.id = 'a' AND NEW.id = 'b' BEGIN
+        INSERT INTO audit VALUES ('text-pk-hijack');
+        DELETE FROM text_keys WHERE id = 'a';
+        INSERT INTO text_keys (id, val) VALUES ('x', 'replacement');
+      END;
+    `);
+  }
+  const textSnap = await db.run((service) =>
+    service.query({
+      projectId,
+      sql: "SELECT id, val FROM text_keys WHERE id = 'a'",
+      withRecordIdentity: "text_keys",
+    }),
+  );
+  const textHijackRes = await db.run((service) =>
+    service.updateRow({
+      projectId,
+      table: "text_keys",
+      tableId: textSnap.recordIdentity!.tableId,
+      key: [{ column: "id", storage: "text", value: "a" }],
+      recordRevision: textSnap.recordIdentity!.rowRevisions[0]!,
+      columns: [
+        {
+          column: "id",
+          expected: { storage: "text", value: "a" },
+          next: { storage: "text", value: "b" },
+        },
+      ],
+      source: "app",
+    }),
+  );
+  expect(textHijackRes).toEqual({ status: "trigger_conflict" });
+  expect((await db.query("SELECT id, val FROM text_keys ORDER BY id")).rows).toEqual([
+    { id: "a", val: "orig" },
+  ]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+});
+
+it("applies atomic attachment deltas with idempotent tombstones, strict parsing, and trigger rollback", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "setup_attachments",
+    `${baseMetadataMigration}
+     CREATE TABLE scenes (
+       id INTEGER PRIMARY KEY,
+       title TEXT,
+       media TEXT
+     );
+     CREATE TABLE audit (event TEXT);`,
+    [
+      ...baseMetadataTables,
+      { name: "scenes", description: "Scenes with rich media" },
+      { name: "audit", description: "Audit log" },
+    ],
+  );
+  await db.exec(
+    "INSERT INTO _base_fields (table_name, column_name, kind, position) VALUES ('scenes', 'media', 'attachment', 2), ('scenes', 'title', 'text', 1)",
+  );
+  const itemA = await storeTestAttachment(db.root, "a.png", 1);
+  const itemB = await storeTestAttachment(db.root, "b.png", 2);
+  const itemC = await storeTestAttachment(db.root, "c.png", 3);
+  await db.exec(
+    "INSERT INTO scenes (id, title, media) VALUES (1, 'Scene 1', ?), (2, 'Scene 2', ?)",
+    [JSON.stringify([itemA]), JSON.stringify([itemA])],
+  );
+
+  const tableId = (await db.tables()).find((t) => t.name === "scenes")!.tableId!;
+  const readScene = async (id: number) =>
+    db.run((service) =>
+      service.query({
+        projectId,
+        sql: "SELECT id, title, media FROM scenes WHERE id = ?",
+        params: [id],
+        withRecordIdentity: "scenes",
+        withTableVersion: "scenes",
+      }),
+    );
+
+  const s1 = await readScene(1);
+  const s2 = await readScene(2);
+  const rev1 = s1.recordIdentity!.rowRevisions[0]!;
+  const rev2 = s2.recordIdentity!.rowRevisions[0]!;
+  const versionBefore = s1.tableVersion!;
+
+  // Bidirectional merge commutativity: [A] + append B + prepend C == [A] + prepend C + append B == [C, A, B].
+  const op1 = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      add: [itemB],
+      position: "append",
+      operationId: "op-append-b-1",
+      source: "agent",
+    }),
+  );
+  expect(op1.status).toBe("updated");
+  expect(op1.attachments).toEqual([itemA, itemB]);
+  expect(op1.record).toEqual({
+    table: "scenes",
+    tableId,
+    recordRevision: rev1,
+    key: [{ column: "id", storage: "integer", value: 1 }],
+  });
+
+  // Successful updateAttachments calls recordWrites and blocks stale guarded DELETE.
+  const staleDelete = await db.run((service) =>
+    service.exec({
+      projectId,
+      sql: "DELETE FROM scenes WHERE id = 1",
+      source: "app",
+      expectedChanges: 1,
+      guard: { kind: "delete", table: "scenes", version: versionBefore },
+    }),
+  );
+  expect(staleDelete.rejected).toBe("table_changed");
+
+  const op2 = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      add: [itemC],
+      position: "prepend",
+      operationId: "op-prepend-c-1",
+      source: "agent",
+    }),
+  );
+  expect(op2.attachments).toEqual([itemC, itemA, itemB]);
+
+  // Reverse order on row 2 produces identical [C, A, B].
+  await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev2,
+      column: "media",
+      add: [itemC],
+      position: "prepend",
+      operationId: "op-prepend-c-2",
+      source: "agent",
+    }),
+  );
+  const op2b = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev2,
+      column: "media",
+      add: [itemB],
+      position: "append",
+      operationId: "op-append-b-2",
+      source: "agent",
+    }),
+  );
+  expect(op2b.attachments).toEqual([itemC, itemA, itemB]);
+
+  // Remove itemB, then replay op-append-b-1 -> replayed without resurrecting itemB or bumping tableVersion!
+  await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      remove: [itemB.id],
+      operationId: "op-remove-b-1",
+      source: "agent",
+    }),
+  );
+  const versionAfterRemove = (await readScene(1)).tableVersion!;
+  const replayed = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      add: [itemB],
+      position: "append",
+      operationId: "op-append-b-1",
+      source: "agent",
+    }),
+  );
+  expect(replayed.status).toBe("replayed");
+  expect(replayed.attachmentsAtApply).toEqual([itemA, itemB]);
+  expect((await readScene(1)).tableVersion).toBe(versionAfterRemove);
+  expect(JSON.parse(String((await readScene(1)).rows[0]!.media))).toEqual([itemC, itemA]);
+
+  // Same operationId with different payload -> conflict.
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "media",
+        add: [itemC],
+        position: "append",
+        operationId: "op-append-b-1",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "conflict" });
+
+  // Compact tombstones older than 7 days: replay immediately hides expired snapshots before any
+  // compaction runs, and subsequent writes compact result_json to NULL without resurrecting items.
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename);
+    sqlite
+      .prepare(
+        "UPDATE _bottega_attachment_ops SET applied_at = '2020-01-01T00:00:00.000Z' WHERE operation_id = 'op-append-b-1'",
+      )
+      .run();
+  }
+  const replayedBeforeCompact = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      add: [itemB],
+      position: "append",
+      operationId: "op-append-b-1",
+      source: "agent",
+    }),
+  );
+  expect(replayedBeforeCompact.status).toBe("replayed");
+  expect(replayedBeforeCompact.attachmentsAtApply).toBeUndefined();
+
+  await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev2,
+      column: "media",
+      remove: [itemA.id],
+      operationId: "op-trigger-compact",
+      source: "agent",
+    }),
+  );
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename, { readOnly: true });
+    const row = sqlite
+      .prepare(
+        "SELECT result_json FROM _bottega_attachment_ops WHERE operation_id = 'op-append-b-1'",
+      )
+      .get() as { result_json: string | null };
+    expect(row.result_json).toBeNull();
+  }
+  const replayedCompacted = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      add: [itemB],
+      position: "append",
+      operationId: "op-append-b-1",
+      source: "agent",
+    }),
+  );
+  expect(replayedCompacted.status).toBe("replayed");
+  expect(replayedCompacted.attachmentsAtApply).toBeUndefined();
+  expect(JSON.parse(String((await readScene(1)).rows[0]!.media))).toEqual([itemC, itemA]);
+
+  // Missing project file is rejected; real project file with spoofed type/size uses server-verified metadata;
+  // legacy cell item with empty MIME type ("") normalizes and encodes cleanly on updated and replayed results.
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "media",
+        add: [attachmentItem("f", "missing.png")],
+        operationId: "op-missing-file",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+
+  const legacyItem = { id: itemA.id, name: "legacy.bin", type: "", size: 12 };
+  await db.exec("INSERT INTO scenes (id, title, media) VALUES (4, 'Legacy', ?)", [
+    JSON.stringify([legacyItem]),
+  ]);
+  const rev4 = (await readScene(4)).recordIdentity!.rowRevisions[0]!;
+  const spoofedAdd = { id: itemB.id, name: "spoofed.png", type: "text/plain", size: 99_999 };
+  const legacyMerged = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 4 }],
+      recordRevision: rev4,
+      column: "media",
+      add: [spoofedAdd],
+      operationId: "op-legacy-and-verified",
+      source: "agent",
+    }),
+  );
+  const decodedUpdated = decodeUpdateAttachmentsResult(legacyMerged);
+  expect(decodedUpdated.attachments).toEqual([
+    { id: itemA.id, name: "legacy.bin", type: "application/octet-stream", size: 12 },
+    { id: itemB.id, name: "spoofed.png", type: itemB.type, size: itemB.size },
+  ]);
+
+  // Deleting the stored file afterwards still permits replaying the committed operationId.
+  await NodeFSP.rm(NodePath.join(db.root, ".bottega", "files", itemB.id));
+  const legacyReplayed = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 4 }],
+      recordRevision: rev4,
+      column: "media",
+      add: [spoofedAdd],
+      operationId: "op-legacy-and-verified",
+      source: "agent",
+    }),
+  );
+  const decodedReplayed = decodeUpdateAttachmentsResult(legacyReplayed);
+  expect(decodedReplayed.status).toBe("replayed");
+  expect(decodedReplayed.attachmentsAtApply).toEqual(decodedUpdated.attachments);
+  await storeTestAttachment(db.root, "b.png", 2);
+
+  // Non-attachment field -> field_type_changed.
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "title",
+        add: [itemB],
+        operationId: "op-wrong-col",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "field_type_changed" });
+
+  // Malformed attachment cell rejects without silently swallowing valid items.
+  const malformedJson = JSON.stringify([itemA, { broken: true }]);
+  await db.exec("INSERT INTO scenes (id, title, media) VALUES (3, 'Broken', ?)", [malformedJson]);
+  const rev3 = (await readScene(3)).recordIdentity!.rowRevisions[0]!;
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 3 }],
+        recordRevision: rev3,
+        column: "media",
+        add: [itemB],
+        operationId: "op-malformed",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  expect((await readScene(3)).rows[0]!.media).toBe(malformedJson);
+
+  // Trigger tampering, same-key replacement with identical JSON, or field retyping rolls back completely!
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename);
+    sqlite.exec(`
+      CREATE TRIGGER tamper_scene_media AFTER UPDATE ON scenes
+      WHEN NEW.id = 2 BEGIN
+        INSERT INTO audit VALUES ('tampered');
+        UPDATE scenes SET media = '[]' WHERE id = 2;
+      END;
+      CREATE TRIGGER replace_scene_same_key AFTER UPDATE ON scenes
+      WHEN NEW.id = 4 AND OLD.media <> NEW.media AND NEW.title = 'ReplaceMe' BEGIN
+        INSERT INTO audit VALUES ('replaced-scene');
+        DELETE FROM scenes WHERE id = 4;
+        INSERT INTO scenes (id, title, media) VALUES (NEW.id, NEW.title, NEW.media);
+      END;
+      CREATE TRIGGER retype_scene_field AFTER UPDATE ON scenes
+      WHEN NEW.id = 4 AND OLD.media <> NEW.media AND NEW.title = 'RetypeMe' BEGIN
+        INSERT INTO audit VALUES ('retyped-scene');
+        UPDATE _base_fields SET kind = 'text' WHERE table_name = 'scenes' AND column_name = 'media';
+      END;
+    `);
+  }
+  const beforeTamperMedia = (await readScene(2)).rows[0]!.media;
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 2 }],
+        recordRevision: rev2,
+        column: "media",
+        add: [itemA],
+        operationId: "op-trigger-tamper",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "conflict" });
+  expect((await readScene(2)).rows[0]!.media).toBe(beforeTamperMedia);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  await db.exec("UPDATE scenes SET title = 'ReplaceMe' WHERE id = 4");
+  const beforeReplaceSceneMedia = (await readScene(4)).rows[0]!.media;
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 4 }],
+        recordRevision: rev4,
+        column: "media",
+        add: [itemC],
+        operationId: "op-trigger-replace-same-key",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "conflict" });
+  expect((await readScene(4)).rows[0]!.media).toBe(beforeReplaceSceneMedia);
+  expect((await readScene(4)).recordIdentity?.rowRevisions).toEqual([rev4]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  await db.exec("UPDATE scenes SET title = 'RetypeMe' WHERE id = 4");
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 4 }],
+        recordRevision: rev4,
+        column: "media",
+        add: [itemC],
+        operationId: "op-trigger-retype-field",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "conflict" });
+  expect(
+    (
+      await db.query(
+        "SELECT kind FROM _base_fields WHERE table_name = 'scenes' AND column_name = 'media'",
+      )
+    ).rows,
+  ).toEqual([{ kind: "attachment" }]);
+  expect((await db.query("SELECT * FROM audit")).rows).toEqual([]);
+
+  // UNIQUE ON CONFLICT REPLACE on an attachment column must abort rather than delete another row.
+  await db.migrate(
+    "unique_replace_media",
+    `CREATE TABLE unique_media (
+       id INTEGER PRIMARY KEY,
+       media TEXT UNIQUE ON CONFLICT REPLACE
+     );`,
+    [
+      {
+        name: "unique_media",
+        description: "Unique attachment column with REPLACE conflict clause",
+      },
+    ],
+  );
+  await db.exec(
+    "INSERT INTO _base_fields (table_name, column_name, kind, position) VALUES ('unique_media', 'media', 'attachment', 1)",
+  );
+  await db.exec("INSERT INTO unique_media (id, media) VALUES (1, ?), (2, ?)", [
+    JSON.stringify([itemA]),
+    JSON.stringify([]),
+  ]);
+  const uniqueTableId = (await db.tables()).find((t) => t.name === "unique_media")!.tableId!;
+  const uniqueRow2Rev = (
+    await db.run((service) =>
+      service.query({
+        projectId,
+        sql: "SELECT id FROM unique_media WHERE id = 2",
+        withRecordIdentity: "unique_media",
+      }),
+    )
+  ).recordIdentity!.rowRevisions[0]!;
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "unique_media",
+        tableId: uniqueTableId,
+        key: [{ column: "id", storage: "integer", value: 2 }],
+        recordRevision: uniqueRow2Rev,
+        column: "media",
+        add: [itemA],
+        operationId: "op-unique-abort",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toThrow(/UNIQUE/i);
+  expect((await db.query("SELECT id FROM unique_media ORDER BY id")).rows).toEqual([
+    { id: 1 },
+    { id: 2 },
+  ]);
+
+  // Row deleted -> row_not_found; PK reused -> row_identity_uncertain.
+  await db.exec("DELETE FROM scenes WHERE id = 1");
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "media",
+        add: [itemB],
+        operationId: "op-deleted-row",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "row_not_found" });
+
+  await db.exec("INSERT INTO scenes (id, title, media) VALUES (1, 'Reused', '[]')");
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "media",
+        add: [itemB],
+        operationId: "op-reused-pk",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "row_identity_uncertain" });
+
+  // After the attachment column changes type (or table metadata changes), an already-applied
+  // operationId still replays for matching payloads and reports conflict for mismatched payloads.
+  await db.exec(
+    "UPDATE _base_fields SET kind = 'text' WHERE table_name = 'scenes' AND column_name = 'media'",
+  );
+  const replayedAfterTypeChange = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      add: [itemC],
+      position: "prepend",
+      operationId: "op-prepend-c-1",
+      source: "agent",
+    }),
+  );
+  expect(replayedAfterTypeChange.status).toBe("replayed");
+  expect(replayedAfterTypeChange.attachmentsAtApply).toEqual([itemC, itemA, itemB]);
+
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "media",
+        add: [itemB],
+        position: "prepend",
+        operationId: "op-prepend-c-1",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "conflict" });
+
+  // A brand-new operationId still fails with field_type_changed.
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({
+        projectId,
+        table: "scenes",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "media",
+        add: [itemB],
+        operationId: "op-new-after-type-change",
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "field_type_changed" });
+
+  // Even after the table is renamed, retrying the original committed operationId still replays.
+  await db.migrate("rename_scenes", "ALTER TABLE scenes RENAME TO archived_scenes");
+  const replayedAfterRename = await db.run((service) =>
+    service.updateAttachments({
+      projectId,
+      table: "scenes",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "media",
+      add: [itemC],
+      position: "prepend",
+      operationId: "op-prepend-c-1",
+      source: "agent",
+    }),
+  );
+  expect(replayedAfterRename.status).toBe("replayed");
+  expect(replayedAfterRename.attachmentsAtApply).toEqual([itemC, itemA, itemB]);
+
+  // Expired snapshots are also compacted during database open maintenance without a new write.
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename);
+    sqlite
+      .prepare(
+        "UPDATE _bottega_attachment_ops SET applied_at = '2020-01-01T00:00:00.000Z' WHERE operation_id = 'op-trigger-compact'",
+      )
+      .run();
+  }
+  await db.restart();
+  await db.tables();
+  {
+    using sqlite = new NodeSqlite.DatabaseSync(db.filename, { readOnly: true });
+    const row = sqlite
+      .prepare(
+        "SELECT result_json FROM _bottega_attachment_ops WHERE operation_id = 'op-trigger-compact'",
+      )
+      .get() as { result_json: string | null };
+    expect(row.result_json).toBeNull();
+  }
+});
+
+it("skips recordIdentity on compound queries and self-joins while preserving CTE/window queries", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "compound_identity_tables",
+    `CREATE TABLE alpha (id INTEGER PRIMARY KEY, label TEXT);
+     CREATE TABLE beta (id INTEGER PRIMARY KEY, label TEXT);
+     CREATE TABLE comp_join (k1 TEXT NOT NULL, k2 TEXT NOT NULL, label TEXT, PRIMARY KEY (k1, k2)) WITHOUT ROWID;
+     CREATE VIEW comp_join_view AS SELECT a.k1, b.k2, a.label FROM comp_join a JOIN comp_join b ON a.k1 = 'a' AND b.k2 = '2';`,
+    [
+      { name: "alpha", description: "Primary table" },
+      { name: "beta", description: "Secondary table" },
+      { name: "comp_join", description: "Composite PK table for self-join test" },
+    ],
+  );
+  await db.exec("INSERT INTO alpha (id, label) VALUES (1, 'union')");
+  await db.exec("INSERT INTO beta (id, label) VALUES (2, 'other')");
+  await db.exec(
+    "INSERT INTO comp_join (k1, k2, label) VALUES ('a', '1', 'first'), ('b', '2', 'second'), ('a', '2', 'third')",
+  );
+
+  for (const sql of [
+    "SELECT id, label FROM alpha UNION ALL SELECT id, label FROM beta",
+    "SELECT id, label FROM alpha UNION SELECT id, label FROM beta",
+    "SELECT id, label FROM alpha INTERSECT SELECT id, label FROM alpha",
+    "SELECT id, label FROM alpha EXCEPT SELECT id, label FROM beta",
+  ]) {
+    const res = await db.run((service) =>
+      service.query({ projectId, sql, withRecordIdentity: "alpha" }),
+    );
+    expect(res.recordIdentity, sql).toBeUndefined();
+  }
+
+  for (const sql of [
+    "SELECT a.k1, b.k2, a.label FROM comp_join a JOIN comp_join b ON a.k1 = 'a' AND b.k2 = '2'",
+    "SELECT a.k1, b.k2, a.label FROM comp_join a, comp_join b WHERE a.k1 = 'a' AND b.k2 = '2'",
+    "SELECT a.k1, b.k2, a.label FROM (comp_join a, comp_join b) WHERE a.k1 = 'a' AND b.k2 = '2'",
+    "SELECT window.k1, b.k2, window.label FROM comp_join AS window, comp_join b WHERE window.k1 = 'a' AND b.k2 = '2'",
+    "SELECT window.k1, b.k2, window.label FROM comp_join window, comp_join b WHERE window.k1 = 'a' AND b.k2 = '2'",
+    "SELECT a.k1, (SELECT b.k2 FROM comp_join b WHERE b.k2 = '2' LIMIT 1) AS k2, a.label FROM comp_join a WHERE a.k1 = 'a'",
+    "SELECT k1, k2, label FROM comp_join_view",
+  ]) {
+    const res = await db.run((service) =>
+      service.query({ projectId, sql, withRecordIdentity: "comp_join" }),
+    );
+    expect(res.recordIdentity, sql).toBeUndefined();
+  }
+
+  // Named WINDOW clause on a single table still preserves recordIdentity.
+  const namedWindowQuery = await db.run((service) =>
+    service.query({
+      projectId,
+      sql: "SELECT id, label, count(*) OVER w AS total FROM alpha WINDOW w AS (ORDER BY id)",
+      withRecordIdentity: "alpha",
+    }),
+  );
+  expect(namedWindowQuery.recordIdentity?.rowRevisions).toEqual(["0:1"]);
+
+  // String literals containing compound keywords and CTE + window queries still receive recordIdentity.
+  const literalQuery = await db.run((service) =>
+    service.query({
+      projectId,
+      sql: "SELECT id, label FROM alpha WHERE label = 'union'",
+      withRecordIdentity: "alpha",
+    }),
+  );
+  expect(literalQuery.recordIdentity?.rowRevisions).toEqual(["0:1"]);
+
+  const cteWindowQuery = await db.run((service) =>
+    service.query({
+      projectId,
+      sql: "WITH members AS (SELECT id, label FROM alpha) SELECT id, label, count(*) OVER () AS total FROM members",
+      withRecordIdentity: "alpha",
+    }),
+  );
+  expect(cteWindowQuery.recordIdentity?.rowRevisions).toEqual(["0:1"]);
+});
+
+it("syncs TEMP revision triggers under the write lock for migrations and writes from a second connection", async () => {
+  await using db = await fixture();
+  await db.create();
+  const peer = db.openPeer();
+  try {
+    // Open second connection BEFORE first connection creates the target table.
+    expect(await peer.run((s) => s.tables({ projectId }))).toHaveLength(1);
+
+    await db.migrate(
+      "shared_items_table",
+      `${baseMetadataMigration}
+       CREATE TABLE shared_items (id INTEGER PRIMARY KEY, media TEXT);`,
+      [...baseMetadataTables, { name: "shared_items", description: "Shared media items" }],
+    );
+    await db.exec(
+      "INSERT INTO _base_fields (table_name, column_name, kind, position) VALUES ('shared_items', 'media', 'attachment', 1)",
+    );
+    const fileA = await storeTestAttachment(db.root, "shared.png", 9);
+    await db.exec("INSERT INTO shared_items (id, media) VALUES (1, '[]')");
+    const initial = await db.run((service) =>
+      service.query({
+        projectId,
+        sql: "SELECT id FROM shared_items WHERE id = 1",
+        withRecordIdentity: "shared_items",
+      }),
+    );
+    const tableId = initial.recordIdentity!.tableId;
+    expect(initial.recordIdentity!.rowRevisions).toEqual(["0:1"]);
+
+    // Second connection runs a migration replacing row 1 while its cached schema_version was stale.
+    await peer.run((s) =>
+      s.migrate({
+        projectId,
+        name: "replace_shared_row",
+        sql: "INSERT OR REPLACE INTO shared_items (id, media) VALUES (1, '[]')",
+        source: "agent",
+      }),
+    );
+
+    const afterMig = await db.run((service) =>
+      service.query({
+        projectId,
+        sql: "SELECT id FROM shared_items WHERE id = 1",
+        withRecordIdentity: "shared_items",
+      }),
+    );
+    expect(afterMig.recordIdentity!.rowRevisions).toEqual(["0:2"]);
+
+    // Stale attachment write holding 0:1 must fail with row_identity_uncertain.
+    await expect(
+      db.run((service) =>
+        service.updateAttachments({
+          projectId,
+          table: "shared_items",
+          tableId,
+          key: [{ column: "id", storage: "integer", value: 1 }],
+          recordRevision: "0:1",
+          column: "media",
+          add: [fileA],
+          operationId: "op-stale-after-conn2-migrate",
+          source: "agent",
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "row_identity_uncertain" });
+  } finally {
+    await peer.close();
+  }
+});
+
+it("preserves whitespace in SQLite table and column identifiers across write contracts", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "spaced_identifiers",
+    `${baseMetadataMigration}
+     CREATE TABLE spaced_cols (
+       id INTEGER PRIMARY KEY,
+       "title" TEXT,
+       " title " TEXT,
+       " media " TEXT
+     );`,
+    [...baseMetadataTables, { name: "spaced_cols", description: "Whitespace identifiers" }],
+  );
+  await db.exec(
+    `INSERT INTO _base_fields (table_name, column_name, kind, position)
+     VALUES ('spaced_cols', ' media ', 'attachment', 3)`,
+  );
+  await db.exec(
+    `INSERT INTO spaced_cols (id, "title", " title ", " media ") VALUES (1, 'trimmed', 'spaced', '[]')`,
+  );
+  const fileA = await storeTestAttachment(db.root, "spaced.png", 7);
+  const snap = await db.run((service) =>
+    service.query({
+      projectId,
+      sql: 'SELECT id, "title", " title ", " media " FROM spaced_cols WHERE id = 1',
+      withRecordIdentity: "spaced_cols",
+    }),
+  );
+  const tableId = snap.recordIdentity!.tableId;
+  const rev = snap.recordIdentity!.rowRevisions[0]!;
+
+  // Both write contracts preserve edge whitespace on table and column identifiers.
+  expect(
+    decodeUpdateRowInput({
+      projectId,
+      table: " spaced table ",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev,
+      columns: [
+        {
+          column: " title ",
+          expected: { storage: "text", value: "spaced" },
+          next: { storage: "text", value: "updated-spaced" },
+        },
+      ],
+      source: "agent",
+    }),
+  ).toMatchObject({ table: " spaced table ", columns: [{ column: " title " }] });
+  expect(
+    decodeUpdateAttachmentsInput({
+      projectId,
+      table: " spaced table ",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev,
+      column: " media ",
+      add: [fileA],
+      operationId: "op-spaced-schema-check",
+      source: "agent",
+    }),
+  ).toMatchObject({ table: " spaced table ", column: " media " });
+
+  const decodedRowInput = decodeUpdateRowInput({
+    projectId,
+    table: "spaced_cols",
+    tableId,
+    key: [{ column: "id", storage: "integer", value: 1 }],
+    recordRevision: rev,
+    columns: [
+      {
+        column: " title ",
+        expected: { storage: "text", value: "spaced" },
+        next: { storage: "text", value: "updated-spaced" },
+      },
+    ],
+    source: "agent",
+  });
+  const rowRes = await db.run((service) => service.updateRow(decodedRowInput));
+  expect(rowRes.status).toBe("updated");
+  expect((await db.query('SELECT "title", " title " FROM spaced_cols WHERE id = 1')).rows).toEqual([
+    { title: "trimmed", " title ": "updated-spaced" },
+  ]);
+
+  const decodedAttachInput = decodeUpdateAttachmentsInput({
+    projectId,
+    table: "spaced_cols",
+    tableId,
+    key: [{ column: "id", storage: "integer", value: 1 }],
+    recordRevision: rev,
+    column: " media ",
+    add: [fileA],
+    operationId: "op-spaced-col",
+    source: "agent",
+  });
+  const attachRes = await db.run((service) => service.updateAttachments(decodedAttachInput));
+  expect(attachRes.status).toBe("updated");
+  expect(attachRes.attachments).toEqual([fileA]);
 });

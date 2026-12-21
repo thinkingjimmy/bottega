@@ -60,6 +60,29 @@ describe("compactDynamicToolOutput", () => {
     expect(homeWidgetIdFromToolItem({ toolName, output: wire })).toBe("home-widget:1");
   });
 
+  // bottega: Keep verified Base record references from updateAttachments and exec rowUpdate after compaction.
+  it("preserves bounded Base record references for updateAttachments and exec rowUpdate", () => {
+    const record = {
+      table: "shots",
+      tableId: "tbl-shots",
+      recordRevision: "0:1",
+      key: [{ column: "id", storage: "integer", value: 2 }],
+    };
+    for (const toolName of [
+      "mcp__bottega_direct__bottega_base_update_attachments",
+      "mcp__bottega_direct__bottega_base_exec",
+    ]) {
+      expect(
+        compactDynamicToolOutput({ structuredContent: { status: "updated", record } }, toolName),
+      ).toEqual({
+        record: {
+          table: "shots",
+          key: [{ column: "id", storage: "integer", value: 2 }],
+        },
+      });
+    }
+  });
+
   it("keeps explicit envelope failure while dropping error text and arbitrary output", () => {
     for (const failure of [
       { isError: true },

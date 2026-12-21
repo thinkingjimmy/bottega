@@ -4499,6 +4499,7 @@ const layerWsRpc = (
           // bottega: Dispatch project database requests without coupling them to a client.
           [WS_METHODS.projectDbQuery]: projectDb.query,
           [WS_METHODS.projectDbExec]: projectDb.exec,
+          [WS_METHODS.projectDbUpdateRow]: projectDb.updateRow,
           [WS_METHODS.projectDbMigrate]: projectDb.migrate,
           [WS_METHODS.projectDbTables]: projectDb.tables,
           [WS_METHODS.projectDbSubscribe]: projectDb.subscribe,

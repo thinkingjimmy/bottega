@@ -76,6 +76,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.threadsMoveWorkspace]: AuthOrchestrationOperateScope,
   // bottega: Database mutation affordances need the destination environment's grant.
   [WS_METHODS.projectDbExec]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbUpdateRow]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbMigrate]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbCreateBlankTable]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbRenameTable]: AuthOrchestrationOperateScope,

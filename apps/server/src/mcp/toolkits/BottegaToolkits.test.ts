@@ -94,11 +94,45 @@ const layer = Layer.mergeAll(
         tables: () => Effect.succeed([]),
         query: ({ projectId }) => Effect.succeed({ rows: [{ projectId }], hasMore: false }),
         exec: () => Effect.succeed({ changes: 1, lastInsertRowid: 12 }),
+        updateRow: (input) =>
+          Effect.succeed({
+            status: "updated" as const,
+            record: {
+              table: input.table,
+              tableId: input.tableId,
+              recordRevision: input.recordRevision,
+              key: input.key,
+            },
+            committed: {
+              key: input.key,
+              recordRevision: input.recordRevision,
+              cells: { note: { storage: "text" as const, value: "updated" } },
+            },
+          }),
+        updateAttachments: (input) =>
+          Effect.succeed({
+            status: "updated" as const,
+            appliedAt: "2026-12-21T00:00:00.000Z",
+            attachments: input.add ?? [],
+            record: {
+              table: input.table,
+              tableId: input.tableId,
+              recordRevision: input.recordRevision,
+              key: input.key,
+            },
+          }),
         createTable: () => Effect.succeed({ id: 4 }),
         migrate: () => Effect.succeed({ id: 5, destructive: [{ table: "expenses" }] }),
       }),
       Layer.mock(AppRegistry)({
         create: (projectId, input) => Effect.succeed({ path: `/${projectId}/${input.id}` }),
+        attachProjectFile: (input) =>
+          Effect.succeed({
+            id: `${"a".repeat(64)}.png`,
+            name: input.name ?? "frame.png",
+            type: "image/png",
+            size: 128,
+          }),
         errors: () => Effect.succeed({ errors: [], recentCalls: [] }),
         migrationWarnings: (_projectId, changes) =>
           Effect.succeed(changes.map(({ table }) => `App uses ${table}`)),
@@ -131,6 +165,100 @@ const cases = [
     result: { changes: 1, lastInsertRowid: 12 },
     invalid: { sql: "INSERT INTO expenses (amount) VALUES (35)" },
     caller: plan,
+  },
+  {
+    name: base.exec,
+    valid: {
+      rowUpdate: {
+        table: "expenses",
+        tableId: "tbl-expenses",
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: "0:1",
+        columns: [
+          {
+            column: "note",
+            expected: { storage: "text", value: "draft" },
+            next: { storage: "text", value: "updated" },
+            kind: "non_attachment",
+          },
+        ],
+      },
+    },
+    result: {
+      status: "updated",
+      record: {
+        table: "expenses",
+        tableId: "tbl-expenses",
+        recordRevision: "0:1",
+        key: [{ column: "id", storage: "integer", value: 1 }],
+      },
+    },
+    invalid: {
+      sql: "UPDATE expenses SET note = 'x'",
+      rowUpdate: {
+        table: "expenses",
+        tableId: "tbl-expenses",
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: "0:1",
+        columns: [
+          {
+            column: "note",
+            expected: { storage: "text", value: "draft" },
+            next: { storage: "text", value: "updated" },
+          },
+        ],
+      },
+    },
+    caller: thread,
+  },
+  {
+    name: base.attachFile,
+    valid: { path: "renders/frame.png", name: "镜头01.png" },
+    result: {
+      id: `${"a".repeat(64)}.png`,
+      name: "镜头01.png",
+      type: "image/png",
+      size: 128,
+    },
+    invalid: { path: "renders/frame.png" },
+    caller: plan,
+  },
+  {
+    name: base.updateAttachments,
+    valid: {
+      table: "shots",
+      tableId: "tbl-shots",
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: "0:1",
+      column: "media",
+      add: [
+        {
+          id: `${"a".repeat(64)}.png`,
+          name: "镜头01.png",
+          type: "image/png",
+          size: 128,
+        },
+      ],
+      position: "append",
+      operationId: "op-shot-2-img-1",
+    },
+    result: {
+      status: "updated",
+      record: {
+        table: "shots",
+        tableId: "tbl-shots",
+        recordRevision: "0:1",
+        key: [{ column: "id", storage: "integer", value: 2 }],
+      },
+    },
+    invalid: {
+      table: "shots",
+      tableId: "tbl-shots",
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: "0:1",
+      column: "media",
+      operationId: "",
+    },
   },
   {
     name: base.createTable,

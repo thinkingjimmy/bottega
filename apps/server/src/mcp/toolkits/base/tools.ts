@@ -6,6 +6,8 @@
  */
 
 import {
+  AppRuntimeError,
+  BaseAttachmentItem,
   BOTTEGA_BASE_TOOLS,
   OrchestratorMcpFailure,
   ProjectDbError,
@@ -17,6 +19,11 @@ import {
   ProjectDbTableInfo,
   ProjectDbTablesResult,
   ProjectDbMigrateResult,
+  ProjectDbUpdateAttachmentsOptions,
+  ProjectDbUpdateAttachmentsResult,
+  ProjectDbUpdateRowOptions,
+  ProjectDbUpdateRowResult,
+  TrimmedNonEmptyString,
 } from "@t3tools/contracts";
 import { McpProtocol, McpSchema, Tool, Toolkit } from "effect/ai";
 import * as Context from "effect/Context";
@@ -110,6 +117,7 @@ export const BaseToolkit = Toolkit.make(
       sql: ProjectDbQueryOptions.fields.sql,
       params: ProjectDbQueryOptions.fields.params,
       limit: ProjectDbQueryOptions.fields.limit,
+      withRecordIdentity: ProjectDbQueryOptions.fields.withRecordIdentity,
     }),
     success: ProjectDbQueryResult,
   })
@@ -118,12 +126,36 @@ export const BaseToolkit = Toolkit.make(
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
   Tool.make(BOTTEGA_BASE_TOOLS.exec, {
     ...shared,
-    description: "Run one INSERT, UPDATE or DELETE on the project database.",
+    description:
+      "Run one INSERT, UPDATE or DELETE, or pass rowUpdate for guarded single-row edits.",
     parameters: Schema.Struct({
-      sql: ProjectDbExecInput.fields.sql,
+      sql: Schema.optionalKey(ProjectDbExecInput.fields.sql),
       params: ProjectDbExecInput.fields.params,
+      rowUpdate: Schema.optionalKey(ProjectDbUpdateRowOptions),
     }),
-    success: ProjectDbExecResult,
+    success: Schema.Union([ProjectDbExecResult, ProjectDbUpdateRowResult]),
+  })
+    .annotate(Tool.Meta, toolMeta)
+    .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
+  Tool.make(BOTTEGA_BASE_TOOLS.attachFile, {
+    ...shared,
+    failure: Schema.Union([OrchestratorMcpFailure, ProjectDbError, AppRuntimeError]),
+    dependencies: [...shared.dependencies, AppRegistry],
+    description: "Store a project file (up to 50 MB) as a Base attachment and return its metadata.",
+    parameters: Schema.Struct({
+      path: TrimmedNonEmptyString,
+      name: Schema.optionalKey(TrimmedNonEmptyString),
+    }),
+    success: BaseAttachmentItem,
+  })
+    .annotate(Tool.Meta, toolMeta)
+    .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
+  Tool.make(BOTTEGA_BASE_TOOLS.updateAttachments, {
+    ...shared,
+    description:
+      "Atomically add or remove attachments on a Base record using its tableId and recordRevision.",
+    parameters: ProjectDbUpdateAttachmentsOptions,
+    success: ProjectDbUpdateAttachmentsResult,
   })
     .annotate(Tool.Meta, toolMeta)
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),

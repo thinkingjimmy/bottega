@@ -45,6 +45,7 @@ import {
   ProjectDbExecOptions,
   ProjectDbMigrateOptions,
   ProjectDbQueryOptions,
+  ProjectDbUpdateRowOptions,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { AsyncResult, type Atom, type AtomRegistry } from "effect/reactivity";
@@ -82,6 +83,7 @@ type AppChannel = {
 
 const queryParams = Schema.decodeUnknownSync(ProjectDbQueryOptions);
 const execParams = Schema.decodeUnknownSync(ProjectDbExecOptions);
+const updateRowParams = Schema.decodeUnknownSync(ProjectDbUpdateRowOptions);
 const migrationParams = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
 const subscribeParams = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -250,6 +252,12 @@ export function createAppBridge(input: AppBridgeOptions) {
         return call(bridgeRpc.query, { ...queryParams(params), projectId });
       case "db.exec":
         return call(bridgeRpc.exec, { ...execParams(params), projectId, source: "app" });
+      case "db.updateRow":
+        return call(bridgeRpc.updateRow, {
+          ...updateRowParams(params),
+          projectId,
+          source: "app",
+        });
       case "db.migrate":
         return call(bridgeRpc.migrate, {
           ...migrationParams(params),

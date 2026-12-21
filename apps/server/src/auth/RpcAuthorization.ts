@@ -216,6 +216,7 @@ export const RPC_REQUIRED_SCOPES = {
   // bottega: Read-only sessions may inspect and subscribe, while writes require operate.
   [WS_METHODS.projectDbQuery]: AuthOrchestrationReadScope,
   [WS_METHODS.projectDbExec]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbUpdateRow]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbMigrate]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbTables]: AuthOrchestrationReadScope,
   [WS_METHODS.projectDbCreateBlankTable]: AuthOrchestrationOperateScope,

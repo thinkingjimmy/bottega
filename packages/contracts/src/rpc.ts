@@ -119,6 +119,8 @@ import {
   ProjectDbError,
   ProjectDbExecInput,
   ProjectDbExecResult,
+  ProjectDbUpdateRowInput,
+  ProjectDbUpdateRowResult,
   ProjectDbMigrateInput,
   ProjectDbMigrateResult,
   ProjectDbQueryInput,
@@ -593,6 +595,7 @@ export const WS_METHODS = {
   // bottega: The project database is available through the same authenticated transport.
   projectDbQuery: "projectDb.query",
   projectDbExec: "projectDb.exec",
+  projectDbUpdateRow: "projectDb.updateRow",
   projectDbMigrate: "projectDb.migrate",
   projectDbTables: "projectDb.tables",
   projectDbCreateBlankTable: "projectDb.createBlankTable",
@@ -2094,6 +2097,12 @@ const WsProjectDbExecRpc = Rpc.make(WS_METHODS.projectDbExec, {
   success: ProjectDbExecResult,
   error: projectDbRpcError,
 });
+// bottega: Expose server-constructed guarded single-row updates over the project DB RPC transport.
+const WsProjectDbUpdateRowRpc = Rpc.make(WS_METHODS.projectDbUpdateRow, {
+  payload: ProjectDbUpdateRowInput,
+  success: ProjectDbUpdateRowResult,
+  error: projectDbRpcError,
+});
 const WsProjectDbMigrateRpc = Rpc.make(WS_METHODS.projectDbMigrate, {
   payload: ProjectDbMigrateInput,
   success: ProjectDbMigrateResult,
@@ -3312,6 +3321,7 @@ export const WsRpcGroup = RpcGroup.make(
   // bottega: Register the project database methods and change stream.
   WsProjectDbQueryRpc,
   WsProjectDbExecRpc,
+  WsProjectDbUpdateRowRpc,
   WsProjectDbMigrateRpc,
   WsProjectDbTablesRpc,
   WsProjectDbCreateBlankTableRpc,

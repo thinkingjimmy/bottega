@@ -231,6 +231,7 @@ CREATE TABLE _bottega_tables (
   name              TEXT PRIMARY KEY,   -- table name in this database
   description       TEXT NOT NULL,      -- one sentence: what the table is for
   group_label       TEXT,               -- e.g. '记账'
+  table_id          TEXT,               -- stable UUID across renames, trash/restore, and in-place rebuilds
   created_by_thread TEXT,               -- thread id, or NULL
   created_by_app    TEXT,               -- app id, or NULL
   created_at        TEXT NOT NULL       -- UTC ISO 8601
@@ -243,7 +244,34 @@ CREATE TABLE _bottega_migrations (
   source     TEXT NOT NULL,             -- 'agent' | 'app:<appId>' | 'user'
   applied_at TEXT NOT NULL
 );
+
+CREATE TABLE _bottega_table_identity (
+  table_id    TEXT PRIMARY KEY,         -- matches _bottega_tables.table_id
+  table_epoch INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+
+CREATE TABLE _bottega_row_revisions (
+  table_id TEXT NOT NULL,
+  key_json TEXT NOT NULL,               -- canonical typed PK JSON array via json_array(typeof, value/hex)
+  revision INTEGER NOT NULL,
+  PRIMARY KEY (table_id, key_json)
+) WITHOUT ROWID;
+
+CREATE TABLE _bottega_attachment_ops (
+  operation_id TEXT PRIMARY KEY,
+  table_id     TEXT NOT NULL,
+  column_name  TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  result_json  TEXT,                    -- cleared to NULL after 7 days; tombstone row is kept permanently
+  applied_at   TEXT NOT NULL
+) WITHOUT ROWID;
+
+CREATE INDEX idx_bottega_attachment_ops_compact
+  ON _bottega_attachment_ops (applied_at)
+  WHERE result_json IS NOT NULL;
 ```
+
+服务端在打开写连接以及每次 `schema_version` 变化后，仅为每张有主键的普通用户表在 `temp.sqlite_schema` 维护一对临时触发器（`_bottega_rev_<safeTableId>_ins` 与 `_bottega_rev_<safeTableId>_upd`，零污染 `main.sqlite_schema`），在行插入或主键变更时递增 `_bottega_row_revisions.revision`。授权回调仅放行这些临时触发器读写 `_bottega_row_revisions`（且不计入变更通知表名），并拒绝外部直接读取 `_bottega_row_revisions` 与 `_bottega_attachment_ops`；`_bottega_migrations` 与 `_bottega_tables` 保持只读可查。
 
 以 `_base_` 开头的表属于 Base。`_base_fields` 或 `_base_views` 不存在时，任何来源（Base、agent、用户）的迁移都可以创建它，迁移名不限。新表必须与第 10.1 节的定义一致，服务端比较这些内容：表名（区分大小写）、每一列的名称、声明类型、非空、默认值和主键位置，`WITHOUT ROWID` 与 `STRICT`，约束产生的索引，以及外键。`CHECK` 和 `COLLATE` 不在比较范围内。有任何不同时迁移失败。服务端还拒绝创建其他 `_base_` 表、把表改名为 `_base_` 开头，以及对这两张表做 `ALTER`、`DROP`、建索引和建触发器。这些情况的错误码是 `migration_failed`，信息是 `Base manages that table.`。见第 10 节。
 
@@ -276,7 +304,7 @@ CREATE TABLE _bottega_migrations (
 2. 通过独立的只读连接和 SQLite 备份接口，把已提交的数据复制到备份目录的临时文件。复制完成后，原子改名为 `backups/data-<时间戳>.db`。下次备份会清理上次中断留下的临时文件。
 3. 把迁移内容写入 `migrations/NNNN_<slug>.sql`。
 4. 在一个事务里执行迁移内容，并插入 `_bottega_migrations` 的一行。
-5. 更新 `_bottega_tables`。服务端按语句追踪表的创建、删除和重命名。新建或同名重建的表使用新用途。重命名时，用途随原表移动。
+5. 更新 `_bottega_tables`。服务端按语句追踪表的创建、删除和重命名。新建或同名重建的表使用新用途。重命名时，用途和 `table_id` 随原表移动；同名原地重建或主键结构变化时保留 `table_id` 并递增 `_bottega_table_identity.table_epoch`，使旧 `recordRevision` 失效。
 6. 在同一事务里更新 Base 的字段、视图引用和 `_bottega_table_moves` 中的表改名及删除记录，再提交事务。被删除的列在受影响的视图中显示提示。
 7. 更新 Base 表索引并将备份修剪为最新 10 份，并广播 `schemaChanged` 为真的变更通知。
 
@@ -326,8 +354,18 @@ interface Bottega {
     query<Row = Record<string, unknown>>(
       sql: string,
       params?: SqlValue[],
-      page?: { limit?: number; offset?: number; withTableVersion?: string },
-    ): Promise<{ rows: Row[]; hasMore: boolean; tableVersion?: string }>;
+      page?: {
+        limit?: number;
+        offset?: number;
+        withTableVersion?: string;
+        withRecordIdentity?: string;
+      },
+    ): Promise<{
+      rows: Row[];
+      hasMore: boolean;
+      tableVersion?: string;
+      recordIdentity?: { tableId: string; tableEpoch: number; rowRevisions: string[] };
+    }>;
 
     exec(
       sql: string,
@@ -339,12 +377,48 @@ interface Bottega {
       rejected?: "table_changed" | "missing_primary_key";
     }>;
 
+    updateRow(input: {
+      table: string;
+      tableId: string;
+      key: Array<{
+        column: string;
+        storage: "integer" | "real" | "text" | "blob";
+        value: SqlValue;
+      }>;
+      recordRevision: string;
+      columns: Array<{
+        column: string;
+        expected: { storage: "null" | "integer" | "real" | "text" | "blob"; value: SqlValue };
+        next: { storage?: "null" | "integer" | "real" | "text" | "blob"; value: SqlValue };
+        kind?: "attachment" | "non_attachment";
+      }>;
+    }): Promise<{
+      status:
+        | "updated"
+        | "conflict"
+        | "row_not_found"
+        | "row_identity_changed"
+        | "field_type_changed"
+        | "trigger_conflict";
+      record?: BaseRecordRef;
+      committed?: {
+        key: BaseRecordRef["key"];
+        recordRevision: string;
+        cells: Record<
+          string,
+          { storage: "null" | "integer" | "real" | "text" | "blob"; value: SqlValue }
+        >;
+      };
+    }>;
+
     migrate(input: { name: string; sql: string; tables?: TableInfo[] }): Promise<{ id: number }>;
 
     // Base only. Lists Apps affected by a proposed rename or deletion.
     migrationWarnings(input: { table: string; column?: string }): Promise<string[]>;
     tables(): Promise<
-      Array<TableInfo & { columns: ColumnInfo[]; rowCount: number; strict?: boolean }>
+      Array<
+        TableInfo & { tableId?: string; columns: ColumnInfo[]; rowCount: number; strict?: boolean }
+      >
     >;
 
     subscribe(
@@ -385,7 +459,10 @@ interface Bottega {
   };
 
   files: {
-    put(file: Blob, name: string): Promise<{ id: string; url: string }>;
+    put(
+      file: Blob,
+      name: string,
+    ): Promise<{ id: string; url: string; type?: string; size?: number }>;
     url(id: string): string;
     readonly accessExpiresAt?: number;
   };
@@ -441,7 +518,11 @@ type ErrorCode =
   | "invalid_request" // 参数不合法
   | "sql_not_allowed" // 语句类型不符合 4.3
   | "multiple_statements" // 一次调用里有多于一条语句
-  | "reserved_table" // 写入保留的表
+  | "reserved_table" // 写入保留的表，或读取受保护的内部表
+  | "conflict" // 并发冲突、幂等指纹不符或触发器改动目标记录
+  | "row_not_found" // 目标行不存在
+  | "row_identity_uncertain" // 记录身份已变化，无法安全写回
+  | "field_type_changed" // 字段在 _base_fields 中的类型已改变
   | "db_error" // SQLite 返回的错误。message 是 SQLite 的原始信息
   | "migration_failed"
   | "migration_modified"
@@ -474,21 +555,22 @@ type BridgeMessage =
 
 ### 6.2 方法
 
-| 方法                    | 方向       | 参数                                                | 结果                                                 |
-| ----------------------- | ---------- | --------------------------------------------------- | ---------------------------------------------------- |
-| `init`                  | App → 宿主 | `{ sdk: "1", assetMount? }`                         | `Bottega["context"]`、签名地址与过期时间 `expiresAt` |
-| `db.query`              | App → 宿主 | `{ sql, params, limit, offset, withTableVersion? }` | `{ rows, hasMore, tableVersion? }`                   |
-| `db.exec`               | App → 宿主 | `{ sql, params, guard? }`                           | `{ changes, lastInsertRowid, rejected? }`            |
-| `db.migrate`            | App → 宿主 | `{ name, sql, tables }`                             | `{ id }`                                             |
-| `db.tables`             | App → 宿主 | `{}`                                                | 表的数组                                             |
-| `db.subscribe`          | App → 宿主 | `{ subscriptionId, tables }`                        | `{}`                                                 |
-| `db.unsubscribe`        | App → 宿主 | `{ subscriptionId }`                                | `{}`                                                 |
-| `ai.call`               | App → 宿主 | `{ name, input }`                                   | `{ result }`                                         |
-| `agent.run`             | App → 宿主 | `{ prompt, title }`                                 | `{ threadId }`                                       |
-| `app.error`             | App → 宿主 | `AppErrorReport`（第 6.5 节）                       | `{}`                                                 |
-| `files.put`             | App → 宿主 | `{ name, bytes }`                                   | `{ id, url }`                                        |
-| `ui.resize`             | App → 宿主 | `{ height }`                                        | `{}`                                                 |
-| `ui.downloadAttachment` | App → 宿主 | `{ id, name?, mimeType? }`                          | `{ status }`（只读放行，不受 125 秒 RPC 超时限制）   |
+| 方法                    | 方向       | 参数                                                                     | 结果                                                 |
+| ----------------------- | ---------- | ------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `init`                  | App → 宿主 | `{ sdk: "1", assetMount? }`                                              | `Bottega["context"]`、签名地址与过期时间 `expiresAt` |
+| `db.query`              | App → 宿主 | `{ sql, params, limit, offset, withTableVersion?, withRecordIdentity? }` | `{ rows, hasMore, tableVersion?, recordIdentity? }`  |
+| `db.exec`               | App → 宿主 | `{ sql, params, guard? }`                                                | `{ changes, lastInsertRowid, rejected? }`            |
+| `db.updateRow`          | App → 宿主 | `{ table, tableId, key, recordRevision, columns }`                       | `{ status, record?, committed? }`                    |
+| `db.migrate`            | App → 宿主 | `{ name, sql, tables }`                                                  | `{ id }`                                             |
+| `db.tables`             | App → 宿主 | `{}`                                                                     | 表的数组（含 `tableId`）                             |
+| `db.subscribe`          | App → 宿主 | `{ subscriptionId, tables }`                                             | `{}`                                                 |
+| `db.unsubscribe`        | App → 宿主 | `{ subscriptionId }`                                                     | `{}`                                                 |
+| `ai.call`               | App → 宿主 | `{ name, input }`                                                        | `{ result }`                                         |
+| `agent.run`             | App → 宿主 | `{ prompt, title }`                                                      | `{ threadId }`                                       |
+| `app.error`             | App → 宿主 | `AppErrorReport`（第 6.5 节）                                            | `{}`                                                 |
+| `files.put`             | App → 宿主 | `{ name, bytes }`                                                        | `{ id, url, type?, size? }`                          |
+| `ui.resize`             | App → 宿主 | `{ height }`                                                             | `{}`                                                 |
+| `ui.downloadAttachment` | App → 宿主 | `{ id, name?, mimeType? }`                                               | `{ status }`（只读放行，不受 125 秒 RPC 超时限制）   |
 
 | 事件          | 方向       | 负载                                        |
 | ------------- | ---------- | ------------------------------------------- |
@@ -626,7 +708,7 @@ Base 的 MapLibre 使用 Vite 打包的经典 worker。MapLibre 先读取 `blob:
 
 注入：静态文件路由在返回 `entry` 指向的 HTML 时，在 `<head>` 的最前面插入三行：设计令牌的样式表、SDK 脚本、UI 库的自动加载脚本。
 
-附件由 `GET` / `HEAD /api/app-files/<projectId>/<id>` 提供（支持单段 RFC 9110 `Range` 返回 `206` / `416`，`HEAD` 忽略 `Range` 返回完整头和空体；媒体类型按共享双向 MIME 表解析，覆盖 `.flac` 等格式；带 `?download=1&name=...` 时清洗文件名并按 UTF-8 截断至 ≤ 255 字节，返回 `application/octet-stream`、RFC 5987 `Content-Disposition` 与 `Access-Control-Expose-Headers: content-disposition`）。SDK 用 `/api/app-files/<projectId>/~<签名凭证>/<id>` 生成显示地址，并通过 `sdk.files.accessExpiresAt` 暴露真实过期时间。`files.put` 在 RPC 中以 Base64 传输文件内容。版本、未知路径和文件类型的校验在服务端执行。
+附件由 `GET` / `HEAD /api/app-files/<projectId>/<id>` 提供（支持单段 RFC 9110 `Range` 返回 `206` / `416`，`HEAD` 忽略 `Range` 返回完整头和空体；媒体类型按共享双向 MIME 表解析，覆盖 `.flac` 等格式；带 `?download=1&name=...` 时清洗文件名并按 UTF-8 截断至 ≤ 255 字节，返回 `application/octet-stream`、RFC 5987 `Content-Disposition` 与 `Access-Control-Expose-Headers: content-disposition`）。SDK 用 `/api/app-files/<projectId>/~<签名凭证>/<id>` 生成显示地址，并通过 `sdk.files.accessExpiresAt` 暴露真实过期时间。手动上传 `files.put`（上限 25 MiB，RPC 以 Base64 传输）与 Agent 项目文件入库（上限 50 MiB，单遍流式写临时文件并原子硬链接去重，展示名不影响落盘后缀）共用 `mediaSniff.ts` 前 32 字节魔数优先嗅探，并返回服务端核实后的 `type` 与 `size`。版本、未知路径和文件类型的校验在服务端执行。
 
 App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样式和 UI 模块时，使用 App 入口的签名路径作为运行时请求的授权前缀。宿主续期时会延续当前文档已有的运行时前缀，使之后加载的 UI 组件仍有权限。续期只作用于同一项目、App、版本和嵌入来源。只有内置 Base 的沙箱允许从页面下载 CSV。
 
@@ -662,30 +744,31 @@ App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样
 
 新增的方法加在 `<repo>/packages/contracts/src/rpc.ts` 的 `WS_METHODS`，处理函数加在 `<repo>/apps/server/src/ws.ts`。类型定义放在新文件 `<repo>/packages/contracts/src/bottega.ts`。
 
-| 方法名                | 输入                                                   | 输出                           | 说明                                                          |
-| --------------------- | ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------- |
-| `projectDb.query`     | `{ projectId, sql, params, limit, offset }`            | `{ rows, hasMore }`            |                                                               |
-| `projectDb.exec`      | `{ projectId, sql, params, source }`                   | `{ changes, lastInsertRowid }` |                                                               |
-| `projectDb.migrate`   | `{ projectId, name, sql, tables?, source }`            | `{ id }`                       | `source` 可为 `agent`、`app:<appId>` 或 `user`                |
-| `projectDb.tables`    | `{ projectId }`                                        | 表的数组                       |                                                               |
-| `projectDb.subscribe` | `{ projectId, tables }`                                | `ProjectDbChanged` 的流        | 流式 RPC                                                      |
-| `apps.list`           | `{ projectId?, baseCatalog? }`                         | `AppSummary[]`                 | 不给 `projectId` 时返回所有项目的 App 和全局 App              |
-| `apps.get`            | `{ projectId, appId, embedOrigin? }`                   | `AppDetail`                    | 包含清单和已签名的入口地址、附件地址前缀                      |
-| `apps.pin`            | `{ projectId, appId, pinned, route? }`                 | `{}`                           | 固定到 sidebar                                                |
-| `apps.remove`         | `{ projectId, appId }`                                 | `{}`                           | 删除工作文件夹和全部版本。不删除数据                          |
-| `apps.publish`        | `{ projectId, appId }`                                 | `{ version }`                  | 第 3.1 节的发布步骤。不运行检查                               |
-| `apps.versions`       | `{ projectId, appId }`                                 | `AppVersion[]`                 | 从新到旧                                                      |
-| `apps.restore`        | `{ projectId, appId, snapshotId }`                     | `{}`                           | 第 3.1 节的恢复步骤                                           |
-| `apps.aiCall`         | `{ projectId, appId, name, input }`                    | `{ result }`                   | 第 11.1 节                                                    |
-| `apps.agentRun`       | `{ projectId, appId, prompt, title }`                  | `{ threadId }`                 | 第 11.2 节                                                    |
-| `apps.getSettings`    | `{ projectId, appId }`                                 | `AppSettings`                  | 第 11.3 节                                                    |
-| `apps.setSettings`    | `{ projectId, appId, settings }`                       | `{}`                           | 第 11.3 节                                                    |
-| `apps.aiLog`          | `{ projectId, appId }`                                 | 最近 50 次 AI 调用的记录       | 第 11.1 节                                                    |
-| `apps.reportError`    | `{ projectId, appId, version?, report, recentCalls? }` | `{}`                           | 第 6.5 节。`recentCalls` 最多 20 条。带版本时忽略旧页面的记录 |
-| `apps.errors`         | `{ projectId, appId }`                                 | `{ errors, recentCalls }`      | 第 6.5 节                                                     |
-| `apps.clearErrors`    | `{ projectId, appId }`                                 | `{}`                           | "忽略"按钮                                                    |
-| `apps.subscribe`      | `{}`                                                   | App 列表变更的流               | sidebar 用                                                    |
-| `files.put`           | `{ projectId, name, bytes }`                           | `{ id, url }`                  |                                                               |
+| 方法名                | 输入                                                                  | 输出                                 | 说明                                                                    |
+| --------------------- | --------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| `projectDb.query`     | `{ projectId, sql, params, limit, offset, withRecordIdentity? }`      | `{ rows, hasMore, recordIdentity? }` |                                                                         |
+| `projectDb.exec`      | `{ projectId, sql, params, source }`                                  | `{ changes, lastInsertRowid }`       |                                                                         |
+| `projectDb.updateRow` | `{ projectId, table, tableId, key, recordRevision, columns, source }` | `{ status, record?, committed? }`    | 服务端构造参数化条件 `UPDATE`，同事务核验记录身份、字段改型与触发器结果 |
+| `projectDb.migrate`   | `{ projectId, name, sql, tables?, source }`                           | `{ id }`                             | `source` 可为 `agent`、`app:<appId>` 或 `user`                          |
+| `projectDb.tables`    | `{ projectId }`                                                       | 表的数组（含 `tableId`）             |                                                                         |
+| `projectDb.subscribe` | `{ projectId, tables }`                                               | `ProjectDbChanged` 的流              | 流式 RPC                                                                |
+| `apps.list`           | `{ projectId?, baseCatalog? }`                                        | `AppSummary[]`                       | 不给 `projectId` 时返回所有项目的 App 和全局 App                        |
+| `apps.get`            | `{ projectId, appId, embedOrigin? }`                                  | `AppDetail`                          | 包含清单和已签名的入口地址、附件地址前缀                                |
+| `apps.pin`            | `{ projectId, appId, pinned, route? }`                                | `{}`                                 | 固定到 sidebar                                                          |
+| `apps.remove`         | `{ projectId, appId }`                                                | `{}`                                 | 删除工作文件夹和全部版本。不删除数据                                    |
+| `apps.publish`        | `{ projectId, appId }`                                                | `{ version }`                        | 第 3.1 节的发布步骤。不运行检查                                         |
+| `apps.versions`       | `{ projectId, appId }`                                                | `AppVersion[]`                       | 从新到旧                                                                |
+| `apps.restore`        | `{ projectId, appId, snapshotId }`                                    | `{}`                                 | 第 3.1 节的恢复步骤                                                     |
+| `apps.aiCall`         | `{ projectId, appId, name, input }`                                   | `{ result }`                         | 第 11.1 节                                                              |
+| `apps.agentRun`       | `{ projectId, appId, prompt, title }`                                 | `{ threadId }`                       | 第 11.2 节                                                              |
+| `apps.getSettings`    | `{ projectId, appId }`                                                | `AppSettings`                        | 第 11.3 节                                                              |
+| `apps.setSettings`    | `{ projectId, appId, settings }`                                      | `{}`                                 | 第 11.3 节                                                              |
+| `apps.aiLog`          | `{ projectId, appId }`                                                | 最近 50 次 AI 调用的记录             | 第 11.1 节                                                              |
+| `apps.reportError`    | `{ projectId, appId, version?, report, recentCalls? }`                | `{}`                                 | 第 6.5 节。`recentCalls` 最多 20 条。带版本时忽略旧页面的记录           |
+| `apps.errors`         | `{ projectId, appId }`                                                | `{ errors, recentCalls }`            | 第 6.5 节                                                               |
+| `apps.clearErrors`    | `{ projectId, appId }`                                                | `{}`                                 | "忽略"按钮                                                              |
+| `apps.subscribe`      | `{}`                                                                  | App 列表变更的流                     | sidebar 用                                                              |
+| `files.put`           | `{ projectId, name, bytes }`                                          | `{ id, url, type?, size? }`          | 服务端魔数优先嗅探媒体类型并核实字节数                                  |
 
 ```ts
 type AppSummary = {
@@ -762,13 +845,15 @@ type AppDetail = AppSummary & {
 
 ### 9.1 `base` 工具集
 
-| 工具                        | 输入                                      | 输出                                                                                   | 描述（写入工具定义）                                                           |
-| --------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `bottega_base_list_tables`  | 无                                        | `{ tables: [{ name, description, groupLabel, columns: [{ name, type }], rowCount }] }` | List the tables of the project database. Call before creating a table.         |
-| `bottega_base_query`        | `{ sql, params?, limit? }`                | `{ rows, hasMore }`                                                                    | Run one read-only SQL statement on the project database.                       |
-| `bottega_base_exec`         | `{ sql, params? }`                        | `{ changes, lastInsertRowid }`                                                         | Run one INSERT, UPDATE or DELETE on the project database.                      |
-| `bottega_base_create_table` | `{ name, description, groupLabel?, sql }` | `{ migrationId }`                                                                      | Create a table. Fails if the name exists. `sql` is the CREATE TABLE statement. |
-| `bottega_base_migrate`      | `{ name, sql, tables? }`                  | `{ migrationId, warnings: string[] }`                                                  | Change the schema of the project database. A backup is taken first.            |
+| 工具                              | 输入                                                                                     | 输出                                                                                             | 描述（写入工具定义）                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `bottega_base_list_tables`        | 无                                                                                       | `{ tables: [{ name, tableId?, description, groupLabel, columns: [{ name, type }], rowCount }] }` | List the project database tables and their purposes before creating a table.                |
+| `bottega_base_query`              | `{ sql, params?, limit?, withRecordIdentity? }`                                          | `{ rows, hasMore, record?, recordIdentity? }`                                                    | Run one read-only SQL statement on the project database.                                    |
+| `bottega_base_exec`               | `{ sql, params? }` 或 `{ rowUpdate: { table, tableId, key, recordRevision, columns } }`  | `{ changes, lastInsertRowid, record? }` 或 `{ status, record?, committed? }`                     | Run one INSERT, UPDATE or DELETE, or pass rowUpdate for guarded single-row edits.           |
+| `bottega_base_attach_file`        | `{ path, name? }`                                                                        | `{ id, name, type, size }`                                                                       | Store a project file (up to 50 MB) as a Base attachment and return its metadata.            |
+| `bottega_base_update_attachments` | `{ table, tableId, key, recordRevision, column, add?, remove?, position?, operationId }` | `{ status, appliedAt?, attachments?, attachmentsAtApply?, record? }`                             | Atomically add or remove attachments on a Base record using its tableId and recordRevision. |
+| `bottega_base_create_table`       | `{ name, description, groupLabel?, sql }`                                                | `{ migrationId }`                                                                                | Create a new table using one CREATE TABLE statement and a purpose description.              |
+| `bottega_base_migrate`            | `{ name, sql, tables? }`                                                                 | `{ migrationId, warnings: string[] }`                                                            | Change the project database schema with an automatic backup.                                |
 
 `bottega_base_query` 的 `limit` 默认 100，最大 500。
 

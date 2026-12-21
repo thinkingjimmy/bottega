@@ -27,6 +27,10 @@ import {
   type ProjectDbTablesResult,
   type ProjectDbTrashTableInput,
   type ProjectDbTrashTableResult,
+  type ProjectDbUpdateAttachmentsInput,
+  type ProjectDbUpdateAttachmentsResult,
+  type ProjectDbUpdateRowInput,
+  type ProjectDbUpdateRowResult,
   type ProjectId,
   type RunId,
   type ThreadId,
@@ -39,6 +43,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import { inspectAttachment } from "../apps/AppFiles.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { ProjectCloneTracker } from "../project/ProjectCloneTracker.ts";
 import * as Changes from "./Changes.ts";
@@ -88,6 +93,12 @@ export class ProjectDb extends Context.Service<
     readonly exec: (
       input: ProjectDbExecInput,
     ) => Effect.Effect<ProjectDbExecResult, ProjectDbError>;
+    readonly updateRow: (
+      input: ProjectDbUpdateRowInput,
+    ) => Effect.Effect<ProjectDbUpdateRowResult, ProjectDbError>;
+    readonly updateAttachments: (
+      input: ProjectDbUpdateAttachmentsInput,
+    ) => Effect.Effect<ProjectDbUpdateAttachmentsResult, ProjectDbError>;
     readonly createTable: (
       input: CreateTableInput,
     ) => Effect.Effect<ProjectDbMigrateResult, ProjectDbError>;
@@ -297,6 +308,26 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     );
   });
 
+  const notifyTableWrite = Effect.fn("ProjectDb.notifyTableWrite")(function* (
+    projectId: ProjectId,
+    root: string,
+    tables: ReadonlyArray<string>,
+    source: ProjectDbExecInput["source"],
+  ) {
+    if (tables.length > 0) {
+      yield* Effect.tryPromise({
+        try: () => touchBaseIndexTables(root, tables),
+        catch: dbError,
+      }).pipe(Effect.ignoreCause({ log: true }));
+    }
+    yield* changes.publish({
+      projectId,
+      tables,
+      schemaChanged: false,
+      source,
+    });
+  });
+
   const exec = Effect.fn("ProjectDb.exec")(function* (input: ProjectDbExecInput) {
     yield* checkSize(input.sql, input.params);
     return yield* withProject(input.projectId, (connection, root) =>
@@ -307,18 +338,60 @@ export const make = Effect.fn("ProjectDb.make")(function* (
           catch: dbError,
         });
         if (result.rejected) return result;
-        if (tables.length > 0) {
-          yield* Effect.tryPromise({
-            try: () => touchBaseIndexTables(root, tables),
-            catch: dbError,
-          }).pipe(Effect.ignoreCause({ log: true }));
-        }
-        yield* changes.publish({
-          projectId,
-          tables,
-          schemaChanged: false,
-          source,
+        yield* notifyTableWrite(projectId, root, tables, source);
+        return result;
+      }),
+    );
+  });
+
+  const updateRow = Effect.fn("ProjectDb.updateRow")(function* (input: ProjectDbUpdateRowInput) {
+    yield* checkSize(
+      input.table,
+      input.columns.flatMap((column) => [column.column, column.expected.value, column.next.value]),
+    );
+    return yield* withProject(input.projectId, (connection, root) =>
+      Effect.gen(function* () {
+        const { projectId, source, ...write } = input;
+        const { tables, ...result } = yield* Effect.tryPromise({
+          try: () => connection.call("updateRow", write, limits.exec),
+          catch: dbError,
         });
+        if (result.status !== "updated" || tables.length === 0) return result;
+        yield* notifyTableWrite(projectId, root, tables, source);
+        return result;
+      }),
+    );
+  });
+
+  const updateAttachments = Effect.fn("ProjectDb.updateAttachments")(function* (
+    input: ProjectDbUpdateAttachmentsInput,
+  ) {
+    yield* checkSize(input.table, [
+      input.column,
+      input.operationId,
+      ...(input.add ?? []).flatMap((item) => [item.id, item.name, item.type]),
+      ...(input.remove ?? []),
+    ]);
+    return yield* withProject(input.projectId, (connection, root) =>
+      Effect.gen(function* () {
+        const { projectId, source, ...write } = input;
+        const verifiedFiles: Record<string, { readonly type: string; readonly size: number }> = {};
+        for (const item of write.add ?? []) {
+          if (Object.hasOwn(verifiedFiles, item.id)) continue;
+          const inspected = yield* Effect.tryPromise({
+            try: () => inspectAttachment(root, item.id),
+            catch: dbError,
+          });
+          if (inspected !== undefined) {
+            verifiedFiles[item.id] = inspected;
+          }
+        }
+        const { tables, ...result } = yield* Effect.tryPromise({
+          try: () => connection.call("updateAttachments", { ...write, verifiedFiles }, limits.exec),
+          catch: dbError,
+        });
+        if (result.status !== "updated" || tables.length === 0) return result;
+        yield* notifyTableWrite(projectId, root, tables, source);
         return result;
       }),
     );
@@ -396,6 +469,8 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       ),
     ),
     exec,
+    updateRow,
+    updateAttachments,
     createTable: Effect.fn("ProjectDb.createTable")(
       ({ projectId, threadId, runId, sql, ...table }: CreateTableInput) =>
         withProject(projectId, (connection, root) =>
