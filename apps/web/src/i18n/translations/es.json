@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Los comandos de terminal pueden leer o modificar archivos según los permisos de la cuenta del servidor.",
   "004c41aff9c97873": "Ejecuciones",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Carpeta del proyecto principal",
   "00599d4c3d46849e": "Buscar en el archivo",
   "005ac9d13408140f": [
     "Continúa con ChatGPT para usar el Codex integrado de Bottega, o ejecuta el instalador oficial en ",
@@ -497,6 +498,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Grupos",
   "0521142bfed308ba": [
     "El endpoint del entorno remoto ",
     ["url"],
@@ -1626,6 +1628,7 @@
   "116978c1acb7c03c": "Fuente del código",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Dale esta URL a un agente alojado, como ChatGPT: ", ["url"]],
+  "11808094777900f8": "Reabrir grupo",
   "1182b54562fdf722": [
     "Ningún editor disponible puede abrir ",
     ["targetPath"],
@@ -5881,6 +5884,7 @@
   "3b7f35692d960ae2": "No compatible",
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "3b890173a6021412": "Actualiza el servidor de este entorno para reordenar los hilos activos.",
+  "3b8c9d6756882875": "En la barra lateral de carpetas de proyecto, colocar los grupos de hilos entre proyectos en la carpeta de su proyecto principal.",
   "3b8cc10f6d501f5b": "Falló la clonación",
   "3b91d2c532294f88": "Usar el checkout del proyecto",
   "3b920b9d4a91546f": "Caducado",
@@ -6114,6 +6118,7 @@
   "3dade534f028d632": "No se pudo leer la ruta del runtime",
   "3db2fe8775c0c11c": "La sesión del entorno fue revocada.",
   "3db84e4b31c6c2bb": "Listo",
+  "3db8b22d75420338": "Sección superior de Grupos",
   "3dbc99316ad469fa": "La pull request no está disponible en este entorno.",
   "3dc32bdc83646cfd": "No se pudo leer este host.",
   "3dc5298b137a9434": [
@@ -6561,6 +6566,7 @@
   "41997756eb5309f0": "Opciones del diff",
   "419f0d628cf40808": "Rama",
   "41a2829acf1b4b06": ["Desde ", ["source"]],
+  "41a56c46e2dd681d": "Desfijar grupo",
   "41ac21fdaa637d6d": "La anotación se conservó sin la captura de pantalla.",
   "41b6d988e2415a3f": "Vista previa limitada al primer MB. Guarda el archivo para leerlo completo.",
   "41c978af6006ea19": "Más agentes en el ACP Registry",
@@ -8519,6 +8525,7 @@
   "539e8eba01e1978b": "Restablecer el modelo de generación de texto al valor predeterminado",
   "53a7e2c8c19a08f3": "Quitar",
   "53aa3165c34a2082": "Copiar comando",
+  "53ae11ac35051433": ["+", ["count"], " más"],
   "53ae361d4ac01e63": "Empieza con los archivos expandidos o contraídos al abrir diffs o la pestaña Código de una pull request.",
   "53b4624b67231aaf": "La vista previa solo está disponible en la app de escritorio de Bottega.",
   "53bacacd1fa6358a": "Inicia sesión en Antigravity en los ajustes del proveedor antes de enviar.",
@@ -8825,6 +8832,7 @@
   "56c556d2f7d7c682": "Inicia sesión en el otro ordenador",
   "56ca2955e2fedab7": [["device"], " desconectó este ordenador"],
   "56d3f4a265db57b9": "Actualizando…",
+  "56e278bd33a44b00": "Grupos entre proyectos",
   "56e37d3423dd9ed7": [
     "Crear la ref \"",
     {
@@ -11312,6 +11320,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Guardar",
   "6e884c1f8bd20472": "Palabra",
+  "6e8a03b314b28718": "Resolver grupo",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Cargando entornos…",
   "6e9c8c936d00accd": "Solicitud de autorización",
@@ -12590,6 +12599,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Posponer grupo",
   "7a61b2730cab41ba": "Ver todas las revisiones en detalles",
   "7a679c7892b828b7": "No se pudo copiar el informe de error al portapapeles.",
   "7a6c6ecad7f35995": "Controlados desde este ordenador",
@@ -15273,6 +15283,7 @@
   "965d8ab76e022c91": "Cambiar a vista de lista",
   "965f8441ae89f0ab": ["Comando de actualización de ", ["provider"], " copiado"],
   "9664d6196205ab00": "exponer backend remoto emparejamiento máquina local interfaces host reiniciar",
+  "966982d8fc5c3171": "En la barra lateral de carpetas de proyecto, mostrar los grupos de hilos entre proyectos en una sección de Grupos sobre las carpetas de proyecto.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Limpieza",
   "96779bfcd5c272b8": "Abierto en GitHub",
@@ -18635,6 +18646,7 @@
   "b75105bef8f564a4": "Se muestran las primeras 1024 columnas. El código fuente y Guardar conservan todas las columnas.",
   "b751a2090c6d9411": "Se ejecuta antes de cada ejecución programada. El agente solo empieza si termina con 0.",
   "b752d257b98e76e8": "Repositorio Git",
+  "b760b67a19021b58": "beta multicolumna grupos hilos entre proyectos carpetas proyecto principal sección superior barra lateral ubicación",
   "b764659e41b91f22": "No se puede leer el hilo soltado",
   "b7670144df114730": [
     "Instala la CLI de GitCafe con ",
@@ -22335,6 +22347,7 @@
   "daaf231245542f3e": "Abrir una página en el navegador de vista previa",
   "daafb41c2b3c066f": "En el archivo del espacio de trabajo",
   "dabb89229d3981c7": "Xcode está instalado, pero no hay ningún simulador de iOS disponible. Instala un runtime en Ajustes de Xcode → Components.",
+  "dabce79473702a2b": "Reactivar grupo",
   "dabd13e188044e64": [
     [
       "count",

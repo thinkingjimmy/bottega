@@ -69,6 +69,7 @@
   "004c34bbb5234882": "Polecenia terminala mogą odczytywać lub zmieniać pliki w ramach uprawnień konta serwera.",
   "004c41aff9c97873": "Uruchomienia",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Główny folder projektu",
   "00599d4c3d46849e": "Znajdź w pliku",
   "005ac9d13408140f": [
     "Kontynuuj z ChatGPT, aby używać wbudowanego Codexa Bottegi, albo uruchom oficjalny instalator na ",
@@ -535,6 +536,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Grupy",
   "0521142bfed308ba": [
     "Zdalny punkt końcowy środowiska ",
     ["url"],
@@ -1725,6 +1727,7 @@
   "116978c1acb7c03c": "Czcionka kodu",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Przekaż ten URL hostowanemu agentowi, np. ChatGPT: ", ["url"]],
+  "11808094777900f8": "Otwórz grupę ponownie",
   "1182b54562fdf722": [
     "Żaden dostępny edytor nie może otworzyć ",
     ["targetPath"],
@@ -6184,6 +6187,7 @@
   "3b7f35692d960ae2": "Nieobsługiwany",
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "3b890173a6021412": "Zaktualizuj serwer tego środowiska, aby zmieniać kolejność aktywnych wątków.",
+  "3b8c9d6756882875": "W panelu bocznym folderów projektów umieszczaj grupy wątków między projektami w ich głównym folderze projektu.",
   "3b8cc10f6d501f5b": "Klonowanie nie powiodło się",
   "3b91d2c532294f88": "Użyj checkoutu projektu",
   "3b920b9d4a91546f": "Wygasło",
@@ -6432,6 +6436,7 @@
   "3dade534f028d632": "Nie udało się odczytać ścieżki środowiska uruchomieniowego",
   "3db2fe8775c0c11c": "Sesja środowiska została odwołana.",
   "3db84e4b31c6c2bb": "Gotowe",
+  "3db8b22d75420338": "Górna sekcja Grupy",
   "3dbc99316ad469fa": "Pull request nie jest dostępny w tym środowisku.",
   "3dc32bdc83646cfd": "Nie udało się odczytać tego hosta.",
   "3dc5298b137a9434": [
@@ -6902,6 +6907,7 @@
   "41997756eb5309f0": "Opcje różnic",
   "419f0d628cf40808": "Gałąź",
   "41a2829acf1b4b06": ["Z ", ["source"]],
+  "41a56c46e2dd681d": "Odepnij grupę",
   "41ac21fdaa637d6d": "Adnotacja została zachowana bez zrzutu ekranu.",
   "41b6d988e2415a3f": "Podgląd ograniczony do pierwszego 1 MB. Zapisz plik, aby przeczytać go w całości.",
   "41c978af6006ea19": "Więcej agentów w rejestrze ACP",
@@ -9006,6 +9012,7 @@
   "539e8eba01e1978b": "Zresetuj model generowania tekstu do domyślnego",
   "53a7e2c8c19a08f3": "Usuń",
   "53aa3165c34a2082": "Skopiuj polecenie",
+  "53ae11ac35051433": ["+", ["count"], " więcej"],
   "53ae361d4ac01e63": "Rozpocznij z rozwiniętymi lub zwiniętymi plikami przy otwieraniu diffów lub karty Code pull requesta.",
   "53b4624b67231aaf": "Podgląd jest dostępny tylko w aplikacji komputerowej Bottega.",
   "53bacacd1fa6358a": "Zaloguj się do Antigravity w ustawieniach dostawcy przed wysłaniem.",
@@ -9334,6 +9341,7 @@
   "56c556d2f7d7c682": "Sign in on the other computer",
   "56ca2955e2fedab7": [["device"], " rozłączył ten komputer"],
   "56d3f4a265db57b9": "Odświeżanie…",
+  "56e278bd33a44b00": "Grupy między projektami",
   "56e37d3423dd9ed7": [
     "Utwórz nową referencję \"",
     {
@@ -11991,6 +11999,7 @@
   "6e7f53f8debf9323": "Adres URL",
   "6e7fa052106bdfa7": "Zapisz",
   "6e884c1f8bd20472": "Słowo",
+  "6e8a03b314b28718": "Dokończ grupę",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Wczytywanie środowisk…",
   "6e9c8c936d00accd": "Prośba o autoryzację",
@@ -13332,6 +13341,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Uśpij grupę",
   "7a61b2730cab41ba": "Zobacz wszystkie uwagi w szczegółach",
   "7a679c7892b828b7": "Nie udało się skopiować raportu o błędach do schowka.",
   "7a6c6ecad7f35995": "Sterowane przez ten komputer",
@@ -16178,6 +16188,7 @@
   "965d8ab76e022c91": "Przełącz na widok listy",
   "965f8441ae89f0ab": ["Skopiowano polecenie aktualizacji ", ["provider"]],
   "9664d6196205ab00": "eksponuj backend zdalne parowanie lokalna maszyna interfejsy host restart",
+  "966982d8fc5c3171": "W panelu bocznym folderów projektów wyświetlaj grupy wątków między projektami w sekcji Grupy nad folderami projektów.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Czyszczenie",
   "96779bfcd5c272b8": "Opened on GitHub",
@@ -19782,6 +19793,7 @@
   "b75105bef8f564a4": "Wyświetlanie pierwszych 1024 kolumn. Opcje Źródło i Zapisz zachowują każdą kolumnę.",
   "b751a2090c6d9411": "Uruchamia się przed każdym zaplanowanym uruchomieniem. Agent startuje tylko, gdy skrypt zakończy się kodem 0.",
   "b752d257b98e76e8": "Repozytorium gita",
+  "b760b67a19021b58": "beta wielokolumnowy grupy wątków między projektami foldery główny projekt górna sekcja panel boczny położenie",
   "b764659e41b91f22": "Nie udało się odczytać upuszczonego wątku",
   "b7670144df114730": [
     "Zainstaluj CLI GitCafe poleceniem ",
@@ -23806,6 +23818,7 @@
   "daaf231245542f3e": "Otwórz stronę w przeglądarce podglądu",
   "daafb41c2b3c066f": "W pliku workspace",
   "dabb89229d3981c7": "Xcode jest zainstalowany, ale brak dostępnego symulatora iOS. Zainstaluj środowisko uruchomieniowe w Xcode Settings → Components.",
+  "dabce79473702a2b": "Obudź grupę",
   "dabd13e188044e64": [
     [
       "count",

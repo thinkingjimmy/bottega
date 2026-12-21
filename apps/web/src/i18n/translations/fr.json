@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Les commandes du terminal peuvent lire ou modifier des fichiers selon les autorisations du compte serveur.",
   "004c41aff9c97873": "Exécutions",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Dossier du projet principal",
   "00599d4c3d46849e": "Rechercher dans le fichier",
   "005ac9d13408140f": [
     "Continuez avec ChatGPT pour utiliser le Codex intégré de Bottega, ou lancez l’installateur officiel sur ",
@@ -502,6 +503,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Groupes",
   "0521142bfed308ba": [
     "Le point de terminaison distant de l’environnement ",
     ["url"],
@@ -1640,6 +1642,7 @@
   "116978c1acb7c03c": "Police du code",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Donnez cette URL à un agent hébergé, comme ChatGPT : ", ["url"]],
+  "11808094777900f8": "Rouvrir le groupe",
   "1182b54562fdf722": [
     "Aucun éditeur disponible ne peut ouvrir ",
     ["targetPath"],
@@ -5915,6 +5918,7 @@
   "3b7f35692d960ae2": "Non pris en charge",
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "3b890173a6021412": "Mettez à jour le serveur de cet environnement pour réordonner les fils actifs.",
+  "3b8c9d6756882875": "Dans la barre latérale Dossiers de projet, placer les groupes de fils multi-projets dans le dossier de leur projet principal.",
   "3b8cc10f6d501f5b": "Échec du clonage",
   "3b91d2c532294f88": "Utiliser le checkout du projet",
   "3b920b9d4a91546f": "Expirée",
@@ -6151,6 +6155,7 @@
   "3dade534f028d632": "Impossible de lire le chemin du runtime",
   "3db2fe8775c0c11c": "La session de l’environnement a été révoquée.",
   "3db84e4b31c6c2bb": "Prêt",
+  "3db8b22d75420338": "Section Groupes en haut",
   "3dbc99316ad469fa": "La pull request n’est pas disponible dans cet environnement.",
   "3dc32bdc83646cfd": "Impossible de lire cet hôte.",
   "3dc5298b137a9434": [
@@ -6595,6 +6600,7 @@
   "41997756eb5309f0": "Options du diff",
   "419f0d628cf40808": "Branche",
   "41a2829acf1b4b06": ["Depuis ", ["source"]],
+  "41a56c46e2dd681d": "Désépingler le groupe",
   "41ac21fdaa637d6d": "L’annotation a été conservée sans la capture d’écran.",
   "41b6d988e2415a3f": "Aperçu limité au premier Mo. Enregistrez le fichier pour le lire en entier.",
   "41c978af6006ea19": "Plus d’agents dans l’ACP Registry",
@@ -8572,6 +8578,7 @@
   "539e8eba01e1978b": "Réinitialiser le modèle de génération de texte à la valeur par défaut",
   "53a7e2c8c19a08f3": "Supprimer",
   "53aa3165c34a2082": "Copier la commande",
+  "53ae11ac35051433": ["+", ["count"], " de plus"],
   "53ae361d4ac01e63": "Ouvre les fichiers développés ou réduits à l’ouverture des diffs ou de l’onglet Code d’une pull request.",
   "53b4624b67231aaf": "L’aperçu n’est disponible que dans l’app desktop Bottega.",
   "53bacacd1fa6358a": "Connectez-vous à Antigravity dans les paramètres des fournisseurs avant d’envoyer.",
@@ -8878,6 +8885,7 @@
   "56c556d2f7d7c682": "Connectez-vous sur l’autre ordinateur",
   "56ca2955e2fedab7": [["device"], " a déconnecté cet ordinateur"],
   "56d3f4a265db57b9": "Actualisation…",
+  "56e278bd33a44b00": "Groupes multi-projets",
   "56e37d3423dd9ed7": [
     "Créer la ref « ",
     {
@@ -11369,6 +11377,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Enregistrer",
   "6e884c1f8bd20472": "Mot",
+  "6e8a03b314b28718": "Clore le groupe",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Chargement des environnements…",
   "6e9c8c936d00accd": "Demande d’autorisation",
@@ -12652,6 +12661,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Reporter le groupe",
   "7a61b2730cab41ba": "Voir toutes les revues dans les détails",
   "7a679c7892b828b7": "Impossible de copier le rapport d’erreur dans le presse-papiers.",
   "7a6c6ecad7f35995": "Contrôlés par cet ordinateur",
@@ -15343,6 +15353,7 @@
   "965d8ab76e022c91": "Passer en vue liste",
   "965f8441ae89f0ab": ["Commande de mise à jour de ", ["provider"], " copiée"],
   "9664d6196205ab00": "exposer backend distant appairage machine locale interfaces hôte redémarrer",
+  "966982d8fc5c3171": "Dans la barre latérale Dossiers de projet, afficher les groupes de fils multi-projets dans une section Groupes au-dessus des dossiers de projet.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Nettoyage",
   "96779bfcd5c272b8": "Ouvert sur GitHub",
@@ -18718,6 +18729,7 @@
   "b75105bef8f564a4": "Affichage des 1 024 premières colonnes. Source et Enregistrer conservent toutes les colonnes.",
   "b751a2090c6d9411": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
   "b752d257b98e76e8": "Dépôt Git",
+  "b760b67a19021b58": "bêta multi colonnes groupes fils multi projets dossiers projet principal section haut barre latérale placement",
   "b764659e41b91f22": "Impossible de lire le fil déposé",
   "b7670144df114730": [
     "Installez la CLI GitCafe avec ",
@@ -22440,6 +22452,7 @@
   "daaf231245542f3e": "Ouvrir une page dans le navigateur d’aperçu",
   "daafb41c2b3c066f": "Dans le fichier d’espace de travail",
   "dabb89229d3981c7": "Xcode est installé, mais aucun simulateur iOS n’est disponible. Installez un runtime dans Réglages de Xcode → Components.",
+  "dabce79473702a2b": "Réveiller le groupe",
   "dabd13e188044e64": [
     [
       "count",

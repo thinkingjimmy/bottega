@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Terminalkommandon kan läsa eller ändra filer inom serverkontots behörigheter.",
   "004c41aff9c97873": "Körningar",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Primär projektmapp",
   "00599d4c3d46849e": "Sök i filen",
   "005ac9d13408140f": [
     "Fortsätt med ChatGPT för att använda Bottegas inbyggda Codex, eller kör det officiella installationsprogrammet på ",
@@ -493,6 +494,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Grupper",
   "0521142bfed308ba": [
     "Fjärrmiljöns slutpunkt ",
     ["url"],
@@ -1612,6 +1614,7 @@
   "116978c1acb7c03c": "Kodens teckensnitt",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Ge denna URL till en molnbaserad agent, till exempel ChatGPT: ", ["url"]],
+  "11808094777900f8": "Öppna gruppen igen",
   "1182b54562fdf722": [
     "Ingen tillgänglig redigerare kan öppna ",
     ["targetPath"],
@@ -5849,6 +5852,7 @@
   "3b7f35692d960ae2": "Stöds inte",
   "3b86a20ad2f01d95": "Hittad i stacken",
   "3b890173a6021412": "Uppdatera den här miljöns server för att ändra ordning på aktiva trådar.",
+  "3b8c9d6756882875": "I sidofältet för projektmappar, placera projektövergripande trådgrupper i deras primära projektmapp.",
   "3b8cc10f6d501f5b": "Kloningen misslyckades",
   "3b91d2c532294f88": "Använd projektets utcheckning",
   "3b920b9d4a91546f": "Har gått ut",
@@ -6082,6 +6086,7 @@
   "3dade534f028d632": "Kunde inte läsa sökvägen till körmiljön",
   "3db2fe8775c0c11c": "Miljösessionen har återkallats.",
   "3db84e4b31c6c2bb": "Redo",
+  "3db8b22d75420338": "Övre sektionen Grupper",
   "3dbc99316ad469fa": "Pull requesten är inte tillgänglig i den här miljön.",
   "3dc32bdc83646cfd": "Den här värden kunde inte läsas.",
   "3dc5298b137a9434": [
@@ -6518,6 +6523,7 @@
   "41997756eb5309f0": "Diff-alternativ",
   "419f0d628cf40808": "Gren",
   "41a2829acf1b4b06": ["Från ", ["source"]],
+  "41a56c46e2dd681d": "Lossa grupp",
   "41ac21fdaa637d6d": "Anteckningen behölls utan skärmbilden.",
   "41b6d988e2415a3f": "Förhandsvisningen är begränsad till den första 1 MB. Spara filen för att läsa hela.",
   "41c978af6006ea19": "Fler agenter i ACP Registry",
@@ -8465,6 +8471,7 @@
   "539e8eba01e1978b": "Återställ modell för textgenerering till standard",
   "53a7e2c8c19a08f3": "Ta bort",
   "53aa3165c34a2082": "Kopiera kommando",
+  "53ae11ac35051433": ["+", ["count"], " till"],
   "53ae361d4ac01e63": "Börja med filer utfällda eller ihopfällda när du öppnar diffar eller fliken Kod i en pull request.",
   "53b4624b67231aaf": "Förhandsvisning finns bara i skrivbordsappen Bottega.",
   "53bacacd1fa6358a": "Logga in på Antigravity i leverantörsinställningarna innan du skickar.",
@@ -8766,6 +8773,7 @@
   "56c556d2f7d7c682": "Logga in på den andra datorn",
   "56ca2955e2fedab7": [["device"], " kopplade från den här datorn"],
   "56d3f4a265db57b9": "Uppdaterar…",
+  "56e278bd33a44b00": "Projektövergripande grupper",
   "56e37d3423dd9ed7": [
     "Skapa ny ref ”",
     {
@@ -11235,6 +11243,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Spara",
   "6e884c1f8bd20472": "Ord",
+  "6e8a03b314b28718": "Markera grupp som klar",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Läser in miljöer…",
   "6e9c8c936d00accd": "Auktoriseringsbegäran",
@@ -12502,6 +12511,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Snooza grupp",
   "7a61b2730cab41ba": "Visa alla granskningar i detaljer",
   "7a679c7892b828b7": "Kunde inte kopiera felrapporten till urklipp.",
   "7a6c6ecad7f35995": "Styrs av den här datorn",
@@ -15169,6 +15179,7 @@
   "965d8ab76e022c91": "Byt till listvy",
   "965f8441ae89f0ab": ["Uppdateringskommandot för ", ["provider"], " kopierades"],
   "9664d6196205ab00": "exponera backend fjärr parkoppling lokal dator gränssnitt värd starta om",
+  "966982d8fc5c3171": "I sidofältet för projektmappar, visa projektövergripande trådgrupper i en sektion Grupper ovanför projektmapparna.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Rensning",
   "96779bfcd5c272b8": "Öppnat på GitHub",
@@ -18497,6 +18508,7 @@
   "b75105bef8f564a4": "Visar de första 1 024 kolumnerna. Källa och Spara behåller alla kolumner.",
   "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "b752d257b98e76e8": "Git-repo",
+  "b760b67a19021b58": "beta flera kolumner trådgrupper projektövergripande projektmappar primär övre sektion sidofält placering",
   "b764659e41b91f22": "Det gick inte att läsa den släppta tråden",
   "b7670144df114730": [
     "Installera GitCafe CLI med ",
@@ -22198,6 +22210,7 @@
   "daaf231245542f3e": "Öppna en sida i förhandsvisningswebbläsaren",
   "daafb41c2b3c066f": "I arbetsytefilen",
   "dabb89229d3981c7": "Xcode är installerat, men ingen iOS-simulator är tillgänglig. Installera en körmiljö i Xcode-inställningarna → Components.",
+  "dabce79473702a2b": "Väck grupp",
   "dabd13e188044e64": [
     [
       "count",

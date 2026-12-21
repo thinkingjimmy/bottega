@@ -62,6 +62,7 @@
   "004c34bbb5234882": "Terminalbefehle können Dateien im Rahmen der Berechtigungen des Serverkontos lesen oder ändern.",
   "004c41aff9c97873": "Ausführungen",
   "0050c3afefe21aa2": ["Enter the 6-digit code sent to ", ["email"]],
+  "0057b488c4e82cad": "Primärer Projektordner",
   "00599d4c3d46849e": "In Datei suchen",
   "005ac9d13408140f": [
     "Fahre mit ChatGPT fort, um Bottegas integriertes Codex zu nutzen, oder führe den offiziellen Installer auf ",
@@ -498,6 +499,7 @@
       }
     ]
   ],
+  "051c299faaea96d1": "Gruppen",
   "0521142bfed308ba": [
     "Der Endpunkt der Remote-Umgebung ",
     ["url"],
@@ -1622,6 +1624,7 @@
   "116978c1acb7c03c": "Code-Schrift",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Gib diese URL einem gehosteten Agenten, z. B. ChatGPT: ", ["url"]],
+  "11808094777900f8": "Gruppe wieder öffnen",
   "1182b54562fdf722": [
     "Kein verfügbarer Editor kann ",
     ["targetPath"],
@@ -5889,6 +5892,7 @@
   "3b7f35692d960ae2": "Nicht unterstützt",
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "3b890173a6021412": "Aktualisiere den Server dieser Umgebung, um aktive Threads umzusortieren.",
+  "3b8c9d6756882875": "In der Projektordner-Seitenleiste projektübergreifende Thread-Gruppen in ihrem primären Projektordner platzieren.",
   "3b8cc10f6d501f5b": "Klonen fehlgeschlagen",
   "3b91d2c532294f88": "Projekt-Checkout verwenden",
   "3b920b9d4a91546f": "Abgelaufen",
@@ -6124,6 +6128,7 @@
   "3dade534f028d632": "Laufzeitpfad konnte nicht gelesen werden",
   "3db2fe8775c0c11c": "Die Umgebungssitzung wurde widerrufen.",
   "3db84e4b31c6c2bb": "Bereit",
+  "3db8b22d75420338": "Oberer Bereich „Gruppen“",
   "3dbc99316ad469fa": "Der Pull Request ist in dieser Umgebung nicht verfügbar.",
   "3dc32bdc83646cfd": "Dieser Host konnte nicht gelesen werden.",
   "3dc5298b137a9434": [
@@ -6591,6 +6596,7 @@
   "41997756eb5309f0": "Diff-Optionen",
   "419f0d628cf40808": "Branch",
   "41a2829acf1b4b06": ["Von ", ["source"]],
+  "41a56c46e2dd681d": "Gruppe lösen",
   "41ac21fdaa637d6d": "Die Anmerkung wurde ohne Screenshot behalten.",
   "41b6d988e2415a3f": "Vorschau auf das erste 1 MB begrenzt. Speichere die Datei, um sie vollständig zu lesen.",
   "41c978af6006ea19": "Weitere Agenten in der ACP Registry",
@@ -8558,6 +8564,7 @@
   "539e8eba01e1978b": "Modell für Textgenerierung auf Standard zurücksetzen",
   "53a7e2c8c19a08f3": "Entfernen",
   "53aa3165c34a2082": "Befehl kopieren",
+  "53ae11ac35051433": ["+", ["count"], " weitere"],
   "53ae361d4ac01e63": "Dateien beim Öffnen von Diffs oder dem Code-Tab eines Pull Requests aus- oder eingeklappt anzeigen.",
   "53b4624b67231aaf": "Die Vorschau ist nur in der Bottega-Desktop-App verfügbar.",
   "53bacacd1fa6358a": "Melde dich in den Anbietereinstellungen bei Antigravity an, bevor du sendest.",
@@ -8856,6 +8863,7 @@
   "56c556d2f7d7c682": "Auf dem anderen Computer anmelden",
   "56ca2955e2fedab7": [["device"], " hat diesen Computer getrennt"],
   "56d3f4a265db57b9": "Wird aktualisiert…",
+  "56e278bd33a44b00": "Projektübergreifende Gruppen",
   "56e37d3423dd9ed7": [
     "Neue Ref „",
     {
@@ -11348,6 +11356,7 @@
   "6e7f53f8debf9323": "URL",
   "6e7fa052106bdfa7": "Speichern",
   "6e884c1f8bd20472": "Wort",
+  "6e8a03b314b28718": "Gruppe erledigen",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "6e9c36110fff2893": "Umgebungen werden geladen…",
   "6e9c8c936d00accd": "Autorisierungsanfrage",
@@ -12624,6 +12633,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Gruppe zurückstellen",
   "7a61b2730cab41ba": "Alle Reviews in den Details ansehen",
   "7a679c7892b828b7": "Der Fehlerbericht konnte nicht in die Zwischenablage kopiert werden.",
   "7a6c6ecad7f35995": "Von diesem Computer gesteuert",
@@ -15301,6 +15311,7 @@
   "965d8ab76e022c91": "Zur Listenansicht wechseln",
   "965f8441ae89f0ab": ["Update-Befehl für ", ["provider"], " kopiert"],
   "9664d6196205ab00": "backend freigeben remote kopplung lokaler rechner schnittstellen host neustart",
+  "966982d8fc5c3171": "In der Projektordner-Seitenleiste projektübergreifende Thread-Gruppen im Bereich „Gruppen“ über den Projektordnern anzeigen.",
   "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Bereinigung",
   "96779bfcd5c272b8": "Auf GitHub geöffnet",
@@ -18672,6 +18683,7 @@
   "b75105bef8f564a4": "Die ersten 1.024 Spalten werden angezeigt. Quelltext und Speichern behalten alle Spalten.",
   "b751a2090c6d9411": "Läuft vor jedem geplanten Lauf. Der Agent startet nur, wenn es mit 0 endet.",
   "b752d257b98e76e8": "Git-Repository",
+  "b760b67a19021b58": "beta mehrspaltig thread gruppen projektübergreifend projektordner primär oben bereich seitenleiste platzierung",
   "b764659e41b91f22": "Der abgelegte Thread kann nicht gelesen werden",
   "b7670144df114730": [
     "Installiere die GitCafe CLI mit ",
@@ -22387,6 +22399,7 @@
   "daaf231245542f3e": "Seite im Vorschaubrowser öffnen",
   "daafb41c2b3c066f": "In Arbeitsbereichsdatei",
   "dabb89229d3981c7": "Xcode ist installiert, aber kein iOS-Simulator ist verfügbar. Installiere eine Runtime unter Xcode-Einstellungen → Components.",
+  "dabce79473702a2b": "Gruppe aufwecken",
   "dabd13e188044e64": [
     [
       "count",
