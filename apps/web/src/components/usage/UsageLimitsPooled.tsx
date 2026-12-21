@@ -19,7 +19,6 @@ import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/prov
 import { AlertTriangleIcon, ExternalLinkIcon, InfoIcon, TicketIcon } from "lucide-react";
 import {
   createContext,
-  Fragment,
   type ReactNode,
   type RefObject,
   use,
@@ -28,6 +27,12 @@ import {
   useState,
 } from "react";
 
+// bottega: Reuse the account controls for the desktop limits comparison.
+import {
+  UsageLimitsView,
+  useLimitBarLayout,
+  useCompactLimitMeter,
+} from "~/bottega/usage/UsageLimitsTable";
 import { ensureLocalApi } from "../../localApi";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
@@ -415,6 +420,17 @@ function SegmentTriggers({
   ]
     .filter(Boolean)
     .join(", ");
+  // bottega: Let the table render a compact trigger with the same account actions.
+  const meter = useCompactLimitMeter({
+    handle: popover,
+    payload,
+    segmentLabel,
+    segmentRef,
+    color,
+    displayed,
+    paceMark,
+  });
+  if (meter) return meter;
   const showRefillHatch = remaining < 100 && Boolean(reset) && refillPercent > 0;
   const hatchWidth = Math.min(100 - remaining, refillPercent);
   // A bare 45° gradient repeats every 5√2px, so some stripes rasterize thinner; a whole-pixel tile doesn't.
@@ -598,15 +614,14 @@ function PoolBar({
   readonly color: string;
   readonly now: number;
 }) {
+  // bottega: Keep every account accessible when the comparison column is narrow.
+  const { columns, gridTemplateColumns } = useLimitBarLayout(pool);
   const restores = new Map(pool.resets.map((reset) => [reset.member.account.key, reset]));
   const gt = useGT();
   return (
     <div className="@container/pool min-w-0">
-      <div
-        className="grid gap-x-1 gap-y-1"
-        style={{ gridTemplateColumns: `repeat(${pool.columns.length}, minmax(0, 1fr))` }}
-      >
-        {pool.columns.map((member, position) =>
+      <div className="grid gap-x-1 gap-y-1" style={{ gridTemplateColumns }}>
+        {columns.map((member, position) =>
           member.window ? (
             <PoolSegment
               key={member.account.key}
@@ -617,7 +632,7 @@ function PoolBar({
               color={normalizeProviderAccentColor(member.account.accentColor) ?? color}
               now={now}
               index={position + 1}
-              showAccountName={pool.columns.length > 1}
+              showAccountName={columns.length > 1}
             />
           ) : pool.kind === "monthly" && member.account.limits.zeroSpendCap ? (
             <div
@@ -830,15 +845,16 @@ export function UsageLimitsPooled({
         </p>
       ) : null}
       <SegmentPopoverContext value={segmentPopover}>
-        {pools.map((pool) => (
-          <Fragment key={pool.driver}>
-            <PoolSection
-              pool={pool}
-              now={now}
-              links={externalLinks.filter((link) => link.driver === pool.driver)}
-            />
-          </Fragment>
-        ))}
+        {/* bottega: Compare matching periods and retain the original sections for other limits. */}
+        <UsageLimitsView
+          pools={pools}
+          links={externalLinks}
+          now={now}
+          showUsed={showUsed}
+          Section={PoolSection}
+          Info={ExternalUsageInfo}
+          renderBar={(pool, driver) => <PoolBar pool={pool} color={barColor(driver)} now={now} />}
+        />
       </SegmentPopoverContext>
       <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
         {({ payload }) =>
