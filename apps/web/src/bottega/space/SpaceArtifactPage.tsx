@@ -34,6 +34,7 @@ import { T, useGT, useMessages } from "gt-react";
 import {
   ChevronLeftIcon,
   EllipsisIcon,
+  FolderInputIcon,
   LoaderCircleIcon,
   PencilIcon,
   PinIcon,
@@ -85,6 +86,8 @@ import {
 import { artifactPreviewRuntime } from "../artifacts/openArtifactPreview";
 import { bottegaComposerSkillLabels } from "@t3tools/shared/composerContextReferences";
 import { RenameItemDialog } from "./RenameItemDialog";
+import { SpaceMoveToFolderDialog } from "./SpaceMoveToFolderDialog";
+import { useSpaceFolderCatalog } from "./spaceFolderRpc";
 import {
   getCachedOpenArtifactSeed,
   rememberOpenArtifactSummary,
@@ -213,11 +216,13 @@ function baseTabKey(projectId: ProjectId, route: string): string {
 function SpaceArtifactMoreMenu({
   artifact,
   onTogglePin,
+  onMoveToFolder,
   onRename,
   onDelete,
 }: {
   readonly artifact: OpenArtifactSummary;
   readonly onTogglePin: () => void;
+  readonly onMoveToFolder: () => void;
   readonly onRename: () => void;
   readonly onDelete: () => void;
 }) {
@@ -237,10 +242,14 @@ function SpaceArtifactMoreMenu({
         >
           <EllipsisIcon className="size-4" />
         </MenuTrigger>
-        <MenuPopup align="end">
+        <MenuPopup surface="solid" align="end">
           <MenuItem onClick={onTogglePin}>
             {artifact.pinned ? <PinOffIcon /> : <PinIcon />}
             {artifact.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
+          </MenuItem>
+          <MenuItem onClick={onMoveToFolder}>
+            <FolderInputIcon />
+            <T>Move to folder…</T>
           </MenuItem>
           <MenuItem onClick={onRename}>
             <PencilIcon />
@@ -256,6 +265,32 @@ function SpaceArtifactMoreMenu({
   );
 }
 
+function SpaceArtifactMoveDialogHost({
+  environmentId,
+  artifact,
+  onClose,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly artifact: OpenArtifactSummary;
+  readonly onClose: () => void;
+}) {
+  const { index } = useSpaceFolderCatalog();
+  return (
+    <SpaceMoveToFolderDialog
+      target={{
+        kind: "artifact",
+        environmentId,
+        projectId: artifact.projectId,
+        projectName: artifact.projectName,
+        artifactId: artifact.id,
+        title: artifact.title,
+      }}
+      folderIndex={index}
+      onClose={onClose}
+    />
+  );
+}
+
 function SpaceArtifactSingleHeader({
   fromSpace,
   showBackDivider,
@@ -264,6 +299,7 @@ function SpaceArtifactSingleHeader({
   activeArtifact,
   canMutateArtifact,
   onTogglePin,
+  onMoveToFolder,
   onRename,
   onDelete,
 }: {
@@ -274,6 +310,7 @@ function SpaceArtifactSingleHeader({
   readonly activeArtifact: OpenArtifactSummary | null;
   readonly canMutateArtifact: boolean;
   readonly onTogglePin: () => void;
+  readonly onMoveToFolder: () => void;
   readonly onRename: () => void;
   readonly onDelete: () => void;
 }) {
@@ -305,6 +342,7 @@ function SpaceArtifactSingleHeader({
         <SpaceArtifactMoreMenu
           artifact={activeArtifact}
           onTogglePin={onTogglePin}
+          onMoveToFolder={onMoveToFolder}
           onRename={onRename}
           onDelete={onDelete}
         />
@@ -519,6 +557,7 @@ function SpaceArtifactWorkbench({
   const [pendingFeedback, setPendingFeedback] = useState<PendingArtifactFeedback | null>(null);
   const [resolvingChat, setResolvingChat] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [toolbarMetrics, setToolbarMetrics] = useState<SpaceToolbarMetrics>(
     DEFAULT_SPACE_TOOLBAR_METRICS,
   );
@@ -1485,6 +1524,7 @@ function SpaceArtifactWorkbench({
                 <SpaceArtifactMoreMenu
                   artifact={activeArtifact}
                   onTogglePin={() => void handleTogglePin()}
+                  onMoveToFolder={() => setMoveOpen(true)}
                   onRename={() => setRenameOpen(true)}
                   onDelete={() => void handleDelete()}
                 />
@@ -1499,6 +1539,7 @@ function SpaceArtifactWorkbench({
               activeArtifact={activeArtifact}
               canMutateArtifact={canMutateArtifact}
               onTogglePin={() => void handleTogglePin()}
+              onMoveToFolder={() => setMoveOpen(true)}
               onRename={() => setRenameOpen(true)}
               onDelete={() => void handleDelete()}
             />
@@ -1525,6 +1566,7 @@ function SpaceArtifactWorkbench({
                 activeArtifact={activeArtifact}
                 canMutateArtifact={canMutateArtifact}
                 onTogglePin={() => void handleTogglePin()}
+                onMoveToFolder={() => setMoveOpen(true)}
                 onRename={() => setRenameOpen(true)}
                 onDelete={() => void handleDelete()}
               />
@@ -1634,6 +1676,14 @@ function SpaceArtifactWorkbench({
           initialTitle={activeArtifact.title}
           onOpenChange={setRenameOpen}
           onConfirm={handleRename}
+        />
+      ) : null}
+
+      {moveOpen && activeArtifact && environmentId ? (
+        <SpaceArtifactMoveDialogHost
+          environmentId={environmentId}
+          artifact={activeArtifact}
+          onClose={() => setMoveOpen(false)}
         />
       ) : null}
     </SidebarInset>

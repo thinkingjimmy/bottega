@@ -221,9 +221,11 @@
   "01c7b6eec41e7775": "Push notification",
   "01d648b9b0fedad7": "Fortsatte",
   "01e73558dca53712": "Åtkomst",
+  "01edb24b95a2189b": "Filtrera mappar i detta projekt",
   "01f3e3a0e3c90502": "Åtgärda",
   "01f591cca48d38b4": "Uppgradera redigeraren till nya API:et",
   "01fbee32560fd36f": "tog bort en etikett",
+  "02027ad7d7538f29": "t.ex. Webbplatsomdesign",
   "0206e373981d3a41": "Övrigt",
   "020ad88a80ac8aa5": [
     "Ansluten som ",
@@ -506,6 +508,7 @@
   "052301d1345b0087": "Din plan har upphört. Fjärrstyrningen kan inte slås på.",
   "05274816cd0b8669": "Köra bara WSL-backenden?",
   "0529864c1b04faee": "Vikkontroller för Android",
+  "052cfecdebf6081d": "Ny mapp",
   "05327c6d878240e2": "Den här engångstoken för parkoppling har redan skickats. Begär en ny parkopplingslänk.",
   "053874d81eaeaa89": "Användningsgränser",
   "05464c1206795a4e": "Valets etikett",
@@ -597,12 +600,14 @@
   "0652b727552bc684": "Glasopacitet",
   "065d4e8c98bf7fd1": "Installera om hjälpen",
   "066001599b487d19": ["Kopiera meddelandet och öppna ", ["app"]],
+  "0674144adf13a38d": "Nytt mappnamn",
   "06789aa1367c6de6": "Starta Bottega där och återanslut sedan för att länka utan parkopplingskod.",
   "067beea7d8f6e2c9": "Visa alla miljöer",
   "06842f3593d875e8": "telemetri analys data spårning juridiskt",
   "06862a1f626f2db3": "Kunde inte skicka filerna till sidan",
   "0688cd6cf519534d": "Stäng konversation",
   "068936885f990c0e": "Granskningen avfärdades",
+  "069368988913f8e8": ["Flyttade ”", ["name"], "” till ”", ["destination"], "”"],
   "0694e0e11af3b700": "Spara kortkommando",
   "06982c843603cbbf": "Visa elementramar ovanpå",
   "06a6837ef2355d03": "Kontrollerar sparade miljöer på den här enheten.",
@@ -741,6 +746,7 @@
   "0832a03c4dc5eac4": "Skapade tråd",
   "0835c108d19201de": "Kör på",
   "083607c9731cf2e5": "dev nightly latest kanal grafik pill etikett dölj ingen",
+  "0836c37a3fcfc87d": ["Förvalt från ”", ["folder"], "”"],
   "08374c527f7053a1": "Använd samma bredd för högerpanelen i varje tråd. När avstängt behåller varje tråd sin egen bredd. Gäller inte för layouten Flera kolumner.",
   "083d5ea0ddfdc86c": "Kunde inte läsa den här filen.",
   "08434be2072a0dad": "Inga favoriter än",
@@ -1579,6 +1585,7 @@
   "10da7d087cc8511f": "Stäng",
   "10daa080e8af2b4c": "Det gick inte att godkänna layoutkommandot för worktrees.",
   "10e1737acf9e6057": "Det gick inte att synkronisera fjärrstyrningens tillstånd.",
+  "10ef14f13785260e": "Kort beskrivning (valfritt)",
   "10f133661b6c6ca9": "Kopiera länk: Högerpanel eller tråd",
   "10f20fe7ed18a8e2": "Avbryt svar",
   "1101a5eddb2993e3": "dator symbol sidofält mac mini studio laptop skrivbord server moln vm",
@@ -1689,6 +1696,7 @@
   "123cfce37039602e": "Utcheckningen är inte tillgänglig",
   "123d5a1dc0423a93": ["Krockar med ", ["commands"], "."],
   "123faf45f49f815e": "Med GNOME-tillägget för Bottega kan du fånga andra fönster och ta in dem i ditt utkast. Logga ut en gång efter installationen.",
+  "1253a515529d0b26": "Flytta till mapp…",
   "12596736725a989c": "Produktprototyp",
   "125988c7cb4700a3": "Kontrollerar åtkomst…",
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
@@ -1707,6 +1715,7 @@
   "127b94469f9a3fc1": ["Kunde inte kontrollera Bottega Connect: ", ["detail"]],
   "127d03b4d22e1c7e": ["Senaste försöket misslyckades: ", ["reason"]],
   "1282bdb6f825543b": "Det går inte att öppna länkar i den här webbläsaren.",
+  "1289cb2e7b52ad65": "Designsystem (valfritt)",
   "128f0ff976464016": "är inte lika med",
   "129078f5268de503": "Reläet är online",
   "129b6aa6fe8ea964": "Den här TIFF-filen har för mycket eller avkortad metadata.",
@@ -1999,6 +2008,7 @@
   ],
   "1549a5d96bbb3b25": "Godkänn",
   "15520eac1aad5774": [["organization"], " hanterar uppdateringar av Bottega."],
+  "15533d590f1aa338": "Mappstandard",
   "1559aff73eae2b24": "Sparade webbläsarinställningar kunde inte läsas in.",
   "1559fec0d1a30de3": "Subagenter och sidochattar",
   "1565dfce5dec4b82": "Skapa parkopplingslänk",
@@ -2241,6 +2251,7 @@
   "173fdc5b4643db9d": "Inte installerad på den här datorn.",
   "1740c3938dd7faa9": "Hur många överhoppade körningar varje arbetsflöde behåller i sin historik. Äldre överhoppade körningar tas bort; körningar som gjorde något behålls alltid.",
   "17465962a6b31078": "Inga matchande arkiverade trådar",
+  "174c61f6995c288c": "Inga objekt",
   "1751980789931c79": "Visa extraherad text",
   "1751d18a38fa7550": "Kunde inte ansluta till den här enheten",
   "1764defd1d3b1deb": "Enhet",
@@ -2321,6 +2332,7 @@
   "187b9a155e11535d": "Skanna koden med telefonens kamera för att skaffa Bottega-appen.",
   "187e78d55e31df98": "Det gick inte att skriva till terminalen",
   "187fc7727daac71e": "Välj var du vill klona",
+  "18876f5848576ba7": ["Mappåtgärder för ", ["name"]],
   "1889dba20d4bd661": "Kontrollerar",
   "18909094c08d1469": "Uppdatering av leverantör misslyckades. Försök igen eller kontrollera leverantörsinställningarna.",
   "1894118c5ac15892": "Variabelnamn",
@@ -2940,6 +2952,7 @@
   ],
   "1ef799371d37970d": "Spelar in förhandsvisning",
   "1ef8347df949159c": "Avbryter inloggning",
+  "1efb36c61329d47f": "Välj valfritt designsystem i detta projekt eller personliga utkast",
   "1f04bb13e0cc55da": "Verktyg",
   "1f05d83c5885d069": "Välj fil",
   "1f0b4e11d0f21fc5": "Det gick inte att fästa projektet",
@@ -3163,6 +3176,7 @@
   "2189dabefce2613a": "Rösttranskriberingen misslyckades. Kontrollera målet i Inställningar → Röst.",
   "21909c9df33e218b": "Åtgärder",
   "219bc3612d646a01": "Ta bort rutt",
+  "21a1ef17255e8793": "Skapa nya objekt här eller använd ”••• → Flytta till mapp…” på valfritt objekt i projektet.",
   "21a479a4e2ae9e93": ["Länken skapades ", ["time"]],
   "21a97e9614826b88": "Logga ut från Bottega Connect och logga in igen.",
   "21a990c639be7186": "Vi fixar åtkomsten för skärmfångst",
@@ -4483,6 +4497,7 @@
     }
   ],
   "2eeff7454753db0f": "Skickade feedback om artefakten",
+  "2ef309209f529588": "Ingen mappstandard",
   "2efc3a752cd1f1d3": [
     [
       "count",
@@ -4723,6 +4738,7 @@
   "3131370acd047db2": "Skriv en URL ovan eller kör ett utvecklingsskript. Lokala servrar som den här tråden startar visas här automatiskt.",
   "31325a7e80a9c84f": "Det här dokumentet har inga sidor eller för många sidor för att förhandsvisas.",
   "31339673e5f0d894": "Visa fler",
+  "313bb1736e32b1e5": "Undermappar",
   "313c62a577f61b1f": "Den här TIFF-filen har för mycket bilddata.",
   "3142a6397a47397d": "Välj en dator",
   "314c87d544d027f4": ["Filen kunde inte hämtas (HTTP ", ["status"], ")."],
@@ -5230,6 +5246,7 @@
   "35d8256c1b3e02ba": "Lägg till",
   "35dbd4fa0d95b57e": "Andra poster i det här grupperade projektet påverkas inte.",
   "35e215c75ee4d42c": "Uppföljningar",
+  "35e2ee7b4ab1c337": "Personliga anteckningar, whiteboards och återanvändbara designsystem utan projektkoppling.",
   "35e3215e8ad8e268": ["Ärende ", ["key"], ": ", ["title"]],
   "35ec87449559ba42": "Konfiguration",
   "35ed9ff75aeec07f": "Auto använder miljöns GPU om den har en.",
@@ -5296,6 +5313,7 @@
   "36a71e4aa21e0b7a": "Longitud",
   "36a859115a6595f4": "Redigera i inmatningsfältet",
   "36b3d118e5f8c156": "Till exempel iPad i vardagsrummet",
+  "36b5b57c2ddb3857": "Mappnamn",
   "36b67972144524cb": "Länka en i Inställningar",
   "36b8560ca1dc69c1": "Försök pusha igen",
   "36c667ef3056f8c7": "Okänt fel när filen öppnades.",
@@ -5483,6 +5501,16 @@
   "38b344bfa7d50343": "Alias",
   "38ba1e4df20cf7d1": "Använder den anpassade sökvägen till binärfilen nedan. Installationen behåller den sökvägen.",
   "38ba7f6a28ec3fab": "Det här är inte en giltig Office Open XML-fil.",
+  "38bcf2ce970ac9ed": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " undermapp"],
+        "other": [["count"], " undermappar"]
+      }
+    ]
+  ],
   "38bddb27443e301f": "Begränsad förhandsvisning: det här Word-dokumentet har arkivsökvägar som inte stöds.",
   "38c1697744ef934b": "Ange manuellt",
   "38cbf60286c00f12": "Uppdaterade den här appen",
@@ -5680,6 +5708,7 @@
       }
     ]
   ],
+  "3a16e63273d7d383": "Projekt",
   "3a213909e52af774": "Var 6:e timme",
   "3a22d6e521b377c5": "Startas manuellt",
   "3a274eb447a7dc3c": "Ogiltig TIFF-remsa.",
@@ -5914,6 +5943,7 @@
   ],
   "3c0251c48f1b09b1": "Öppna guiden",
   "3c09847599f21f92": "Ändra under Delning och åtkomst",
+  "3c0b3799786c80b5": ["Från ”", ["parent"], "”: ", ["name"]],
   "3c0c3387a3fc0968": [
     [
       "term",
@@ -6020,6 +6050,7 @@
     ]
   ],
   "3ce396f51862e31f": "Leverantören är installerad men inaktiverad för nya sessioner i Bottega.",
+  "3ced81ff3a90313a": "Redigera namn och beskrivning",
   "3cef7762c22f5fb1": "Stäng tills leverantörsstatusen ändras",
   "3cf5edff32d8b019": "Stäng användningsgränser",
   "3cf7575d1c442aa4": "Ansluter / Uppdatering krävs",
@@ -6403,6 +6434,7 @@
   "40493c553e13678e": "My devices",
   "4050e5eae632fe5e": ["Det fanns inga cookies att importera för ", ["environment"], "."],
   "4051af9bdf152942": "Spara ikon",
+  "4051b99c803e882a": "Ta bara bort mappen",
   "4056f66b38454358": "Det gick inte att läsa din plan:",
   "4066a6fa46581d96": "Claudes inställningar stänger av autoläget.",
   "40672ba298cf084b": ["Återupptar sessionen för ", ["provider"]],
@@ -6454,6 +6486,7 @@
   "40c823d072934fae": "Förhandsvisning",
   "40c8e225eed10ca7": "Uppdatera en schemalagd uppgift",
   "40cc96cd32ae8d1d": "Anthropic Console",
+  "40ceae96fd82d33f": "Börja tomt eller använd stilförval",
   "40d1fbb1d4441fae": "adressfält duckduckgo google bing brave kagi ecosia anpassad url sökmotor",
   "40dd065b753f5977": "Kör en övervakare",
   "40e1974e273b1144": ["Färdighet ", ["label"]],
@@ -6517,7 +6550,6 @@
       "v": "v"
     }
   ],
-  "417755d287405870": "Alla skapelser",
   "417e75621733422e": [["count"], " besvarade"],
   "4187799b9263e070": "Kunde inte kopiera diagnostiken",
   "4190a1885203b103": "Rita på en whiteboard",
@@ -6610,6 +6642,7 @@
   "4232ec1946495fe2": "Läser in trådar",
   "423906ca882e2e7a": "Kunde inte uppdatera nätverksåtkomsten",
   "42477c06fd4c7f42": "Testa mikrofonen",
+  "425c9652750d97d1": ["Skapade ”", ["name"], "”, men kunde inte placera objektet i mappen."],
   "425cff0e1ea97726": "Det gick inte att spara Codex-konfigurationen.",
   "426354e32729bb5a": "Rensa",
   "4264efa632a3e411": "Det gick inte att ändra enhetens åtkomst",
@@ -6663,6 +6696,7 @@
   "42ff19246a0c0d5e": "Let other AI apps use Bottega",
   "43002d6d6a79237b": "lägg till parkoppla backend värd kod ssh-konfiguration agent tunnel sparad bottega connect",
   "43095f2635761bf7": "Av.",
+  "430b3fd1cf5662b4": ["Skapade mappen ”", ["name"], "” i ", ["project"]],
   "431308d218db86fe": "Öppna igen",
   "4313846f0ecda368": "tal röst översätt engelska identifiera automatiskt",
   "431afaa7ca10fdc8": "Kunde inte nå den miljön via Bottega Connect med det här kontot.",
@@ -6746,6 +6780,7 @@
   "43d344f85cc9b2ba": "Högerpanelen är inte tillgänglig",
   "43e07764cca0b409": "När appen öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt Bottega Connect-konto.",
   "43e6f1a0c1cf8eb9": "Laga CI",
+  "43e7fe3385bb56c4": "Endast denna mapp",
   "43f352fb68f0096a": "När-uttryck",
   "43f8b64a91308514": "Git-URL",
   "43fc80c0b3632a64": "Fånga fönstret",
@@ -6768,6 +6803,7 @@
   "444175ad551f9122": [["platform"], " tillgänglig"],
   "444207c5e39fb191": "Anpassade modellpriser",
   "4442f98ad4fdb884": "Lägg till filer för din första commit.",
+  "44449a27872d3e40": ["Kunde inte flytta ”", ["name"], "”."],
   "44493efcb69fb407": ["Uppdateringen ", ["version"], " är tillgänglig"],
   "444f2cba10f29317": [["machine"], " uppdaterad"],
   "445228987d55156c": "Den tiden finns inte i din tidszon.",
@@ -6854,6 +6890,7 @@
   "44b60fcd0e8fdf12": "Den här anslutningen saknar behörighet att ändra inställningar i den valda miljön.",
   "44b65fb5f641b6fd": ["Kunde inte be ", ["logins"], " om en granskning"],
   "44bbb4a5e6fbd4bb": "Försök läsa in mappen igen",
+  "44ca1ce995b96361": ["Standard för nya designer: ", ["name"]],
   "44d2da5f43eb82da": "Tillbaka till listan över körningar",
   "44d341907571bd4f": "Det gick inte att byta namn på tråden",
   "44d5235a44eca3e1": "Terminalens rullningshistorik",
@@ -7911,6 +7948,7 @@
   "4eb7f15cce666cb4": "Grenen togs bort",
   "4ec0de91eee41e29": ["Använder den här datorns agent-device-token (", ["signedInAs"], ")."],
   "4ec45d8f95fdcfe2": "Kunde inte kopiera planen",
+  "4ecaa5df9bc7da8a": "Osorterade skapelser",
   "4ece402ab42212cd": [["seconds"], " s"],
   "4ed27bf946e504db": "Konfigurera",
   "4ed36b1c42bbf339": "Kunde inte uppdatera servern",
@@ -8215,6 +8253,7 @@
     ]
   ],
   "511a085c49cbfd46": "Återställ appen och utkastet till en publicerad version.",
+  "511b791064ea575c": "Inga designsystem i detta projekt ännu",
   "512373bedfc9726f": "Lägger till konto…",
   "512f8a349811f09b": "Lägg till tema",
   "51324bcc72e741d1": "Programuppdateringar",
@@ -8892,6 +8931,7 @@
     ["policy"],
     " Nightly-versioner är inte tillgängliga; byt till Stable för att fortsätta få uppdateringar."
   ],
+  "57c9fb344dbf440b": "Kunde inte uppdatera mappens designsystem.",
   "57d7c4de71458cf4": "Det här dokumentet är för djupt nästlat för att förhandsvisas.",
   "57d944e8e35278d2": "Värddiagnostik",
   "57dcb2b1dff91eae": "Device tool sections",
@@ -9154,6 +9194,7 @@
       }
     ]
   ],
+  "5a86a03dc0c05673": ["Ta bort mappen ”", ["name"], "”?"],
   "5a8b7ed8982653e0": "Stäng",
   "5a8ca4ebed2d794c": ["Agenter där kan då också arbeta på ", ["source"], "."],
   "5a8eb023f363e0d8": "Anslut en miljö för att hantera schemalagda uppgifter.",
@@ -9332,6 +9373,7 @@
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
   "5ca5c561a62a5daf": "Hittar ignorerade filer…",
   "5cad5a7879c8d38c": "Inga etiketter hittades",
+  "5cb047a78bc301ff": ["Sök i ”", ["folder"], "”"],
   "5cb52026e1ff75f1": "SSH-värd eller alias",
   "5cbab5f9826a2a0b": "Länka en med en kod…",
   "5cc061b32f25fe0a": "Ej tilldelat",
@@ -9486,6 +9528,7 @@
   ],
   "5e9530b8ecf540f0": "Öppna loggmappen",
   "5e9af86ca862bfd6": "Laddar ned reläklienten",
+  "5e9c320534220ffa": "Valfritt designsystem för mapp",
   "5e9c9a38a3605adb": "Kontrollerar vilka språk modellen stöder…",
   "5ea2a355e2372b17": "Väntar på att telefonen ansluter. Det går vidare av sig självt.",
   "5ea5491e88429078": "En agent undersöker ett problem i Bottega och hjälper till att skapa ett ärende",
@@ -9546,6 +9589,7 @@
   "5f76b92791b4a117": ["Nästa sändning behåller alla ", ["tokens"], " token."],
   "5f81bd52fafe64f3": "Webbläsarlagringen är inte tillgänglig, så ändringen behölls inte.",
   "5f85547820d636ab": "Logga in med dess CLI i en terminal och kontrollera sedan igen.",
+  "5f872c4ca52cab6c": "Har mappdesignsystem",
   "5f9284ed52ff7256": [
     "Det kan vara ett ärende och inte en ",
     [
@@ -9903,6 +9947,7 @@
     ["environment"],
     " kan använda den här API-nyckeln."
   ],
+  "636cdd79f3bfd1f1": "Målmapp",
   "636d82a780b3cda2": "Simulatorer och emulatorer installerade på varje miljös egen dator.",
   "636ff2633ab8e813": "Använd det medföljande gränssnittet",
   "637537952d2b1f0a": [
@@ -11237,6 +11282,7 @@
     "? Tryck på"
   ],
   "6e63446be265174c": "Öppna ärenden",
+  "6e6d187c035215fe": "Filtrera mappar i detta projekt…",
   "6e6eb3a3de0fd5fb": "Den här Macen har Apple Silicon, men Bottega kör fortfarande Intel-versionen under Rosetta. Ladda ned den tillgängliga uppdateringen för att byta till den inbyggda Apple Silicon-versionen.",
   "6e72b298ef439944": "Använd aktiv inloggning",
   "6e7978865df6e703": "Blå",
@@ -11407,6 +11453,7 @@
     "."
   ],
   "707b6166d96ab097": "Släpp på en maskin för att länka",
+  "707ce658f19b6a51": "Inga skapelser i detta projekt ännu",
   "70821a606b7a7b4f": "Stoppa hela arbetsflödet",
   "708c65c108a697e9": "Merge begärd",
   "7091b38857ecfc7b": "För mörkt läge",
@@ -12282,6 +12329,7 @@
   "7923ca876208ea61": "Meddelande",
   "7925ae502ce5cf55": "värde",
   "792ac45bbfe850bd": "Den här anslutningen kan inte visa eller ändra nätverksexponeringen.",
+  "79338cf37f87b194": "Flytta hit",
   "7933b7e2039e7160": "Variabler",
   "7934a79b6cf5cf3e": "Tillbaka till listan",
   "7944b864d461f82d": "Väntar på behörighet för kortkommandot",
@@ -12626,9 +12674,11 @@
   "7af7238975f15a8f": "Läser in kod...",
   "7b024c59f1bf942c": "Could not send a verification code.",
   "7b05d792ad825483": "Den här mappen är tom.",
+  "7b100e4906bb289c": ["”", ["name"], "”"],
   "7b10d40dd15938e5": "Din telefon kan nå den här datorn. Logga in i appen med samma konto.",
   "7b11edc242a29002": "Granskar",
   "7b189b6efd157f6b": "Automatisk merge (rebase och merge)",
+  "7b1b19361080bbfe": "Ärv från överordnad",
   "7b1be7423c10f2eb": "Minnesfiler",
   "7b213dcda9543689": "Ogiltig LZW-ordlista i TIFF.",
   "7b3d7ebcc289c3e4": "Öppna aktiviteten på värden",
@@ -12655,6 +12705,7 @@
   "7b7075fbefa09a51": ["Ta bort rutten ", ["route"]],
   "7b8a7cd89a22d822": "Kopiera som PNG",
   "7b997d0cd8ace5ec": "Framåt",
+  "7ba8be47d3481008": ["Sök i hela ", ["project"]],
   "7baaa4a8a5de0c41": "Logga in med samma e-postadress",
   "7bab2b82defa0500": "Du kan inte kommentera här.",
   "7bad506049b1cd9a": [["name"], " är redan tillagd"],
@@ -13373,6 +13424,7 @@
   "8301f8ff80b05204": "Kunde inte öppna inloggningssidan. Kopiera länken och öppna den i din webbläsare.",
   "830c623f2e58d249": "känd endast via en länk",
   "830cff6cd71685a3": "Endast manuellt",
+  "830d7726c1b28abb": "Senaste skapelser",
   "8315d9aff8b15b04": "Inget tal kändes igen. Försök igen.",
   "8321ff20c739dafb": "Den här filen kan inte visas här",
   "8322e484448eb9c1": "Ersätt befintlig",
@@ -13407,6 +13459,7 @@
   "83690272e2be1308": "Senaste meddelande",
   "837993cecee361ca": "Konversation",
   "8379d108a0f6c0ab": "Kunde inte kopiera inloggningskoden till urklipp.",
+  "838c2cdec870ff02": "Anslut till en värd för att skapa en mapp.",
   "8393d630bdc22274": [
     [
       "count",
@@ -13648,6 +13701,7 @@
   "867dca6444e71536": ["Autentiseringsuppgifter för ", ["label"]],
   "86824fe020491814": "Den här simulatorn körs just nu. Om du bekräftar stoppas den och eventuella aktiva förhandsvisningssessioner kopplas från innan den tas bort.",
   "86878e5891ca4e79": [["progress"], " % nedladdat"],
+  "86882dfe98bd99eb": "Redigera mapp",
   "868c5460ca1ae356": "Kunde inte kopiera tråd-ID",
   "8692642720160391": ["Återställ leverantörsinställningar för ", ["provider"], " till standard"],
   "8693499e957364d1": "Skaffa fler tunnlar",
@@ -13670,6 +13724,7 @@
   "86baff2955934c9e": "Inga nettoändringar i den här markeringen.",
   "86bfd4007360f1b2": "Agenterna misslyckas när disken är full. Ta bort worktrees du inte längre behöver.",
   "86c2717cb88828fa": "Kan fortfarande inte kontrollera åtkomsten. Se Avancerat för hjälp.",
+  "86cdd6f1a05a78f3": "Objekt i denna mapp",
   "86d681e02962bb29": "Prompt",
   "86dc00963b0c0848": "PR-länken kopierades",
   "86dc9a1220ae0f5a": "Återställ bekräftelse när terminaler stängs till standard",
@@ -14769,6 +14824,7 @@
   "921adb918d97c345": ["Följande återställs: ", ["settings"], "."],
   "921d084f1108785b": "Dator",
   "921e608e5fef7ef6": "Fel",
+  "9221e6aef00205fd": "Endast själva mappgruppen tas bort.",
   "9223c987b1aa4fd1": [["section"], "-filer"],
   "922783a6b2755f58": "Installationen misslyckades.",
   "922ad738dc8c3f75": "Fånga ett fönster och bifoga det till ditt aktuella utkast.",
@@ -15230,6 +15286,7 @@
   ],
   "97040363f1f62ee7": "Visa detaljer",
   "97041f24cb34b781": "Kunde inte använda återställningskrediten.",
+  "97049f2ae858e2ea": "Inga matchande mappar.",
   "97159b8f9c3349a4": "användning kvot hastighetsbegränsning återställning återhämta fortsätt",
   "971b21465081ce11": "Skickar när det är klart",
   "97338960aeefa5d8": "Rensning av worktrees",
@@ -15517,6 +15574,7 @@
       }
     ]
   ],
+  "9a2ed3f22a859002": "Ta bort mapp…",
   "9a2efe20414f4b20": "Terminalutdata, oberoende av kodblock och diffar.",
   "9a31dcf7a4717ebd": ["Kunde inte lägga till ”", ["name"], "”"],
   "9a31e29d56f5ffe8": "Logga in",
@@ -15760,6 +15818,16 @@
   "9d797b98df95cd23": "Rulla flikar åt höger",
   "9d81377ebcc1ad8c": ["Värde för ", ["name"]],
   "9d82ebf35bfb4043": "Inget har hänt här än.",
+  "9d83a31eea8780ee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " mapp"],
+        "other": [["count"], " mappar"]
+      }
+    ]
+  ],
   "9d8419ae066f8832": "Ändra ordning",
   "9d853fd8bf0cc584": "Högerpanel: växla",
   "9d870d19f23c6721": "Bara inbyggda teman visar grafik, så det här temat visar versionsetiketten.",
@@ -15787,6 +15855,7 @@
     " svarade. Det fungerar."
   ],
   "9d9ffe259f365f53": "Begränsad förhandsvisning: det här Word-dokumentet har för mycket extra markering.",
+  "9da0b636c4316b2a": ["Ärvt från ”", ["folder"], "”"],
   "9da717fbc5b08a6d": "Av säkerhetsskäl kan agentinloggningar inte godkännas inuti en annan webbplats.",
   "9db16884c1c9d324": "Tillbaka",
   "9db33b41d0c1c895": "Rubrik",
@@ -16772,7 +16841,18 @@
   "a75a0689bcb3fae9": "Varje körning startar en ny session i den här tråden, utan kontext från tidigare körningar.",
   "a75d7b59cdac8aa8": "Inga modeller har rapporterats för den här leverantören än.",
   "a761de2189d5db0b": "Öppnar artefakt…",
+  "a766be2ee49e6d25": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skapelse"],
+        "other": [["count"], " skapelser"]
+      }
+    ]
+  ],
   "a766c46982759c44": "Ändra kortkommando",
+  "a767203050d88afd": "Ta bort mappstandard",
   "a76918a50ac00025": "Funktion saknas",
   "a76a071c564dd82b": "Sammanslagen",
   "a76a8d447e4dcbe0": "Add side-by-side device",
@@ -16875,6 +16955,7 @@
   "a828c1aab4c856c6": "Frasen du säger för att rätta ett misstag, till exempel ”stryk det”.",
   "a836a4f621b15434": "Apple Speech (inte tillgängligt)",
   "a8407ad2baaf4575": "Länka",
+  "a8417e95b2b17c10": [["items"], " och ", ["subfolders"]],
   "a844a27ea5562bea": "Sammanslagning kör den senaste nyttolasten en gång när fönstret från den första leveransen stängs. Tomma nycklar körs som vanligt.",
   "a84968b2e0b44ae9": "Accent",
   "a8522353343a1b62": "Glöm en länkad miljö",
@@ -16892,6 +16973,7 @@
     ]
   ],
   "a8719ef28bc70f35": "När",
+  "a87212dee280b4c9": "Inget",
   "a873f2aae7b6ff56": ["Bottega behöver ", ["target"], ". Vissa funktioner kan misslyckas."],
   "a8746aab35f3d034": "Spann",
   "a875ca0320fde4a2": "ChatGPT-konto",
@@ -17117,6 +17199,7 @@
   ],
   "aa043d5d3cbc027c": "Använd föreslagen prompt",
   "aa0675d23935cd93": "Pull requests är inte tillgängliga för det här projektet.",
+  "aa08e6b76f01024b": "Projektrot synkad med sidofältet. Organisera skapelser i mappar via valfri objektmeny.",
   "aa1023c0da042671": "Systemfärdighet",
   "aa136a6a72e0aa8b": ["Nya försök med leverantören stoppades (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Ser bra ut",
@@ -17379,6 +17462,13 @@
   "ad1f1aefc728e522": "Olika åtgärder i olika utcheckningar",
   "ad21c43bec138cbf": ["Det gick inte att flytta tråden till ", ["machine"]],
   "ad224a8bf35504dc": "Skickar din inspelning direkt till den här modellen",
+  "ad22cc5160bed910": [
+    "Innehållet (",
+    ["summary"],
+    ") tas inte bort. Det flyttas tillbaka till ",
+    ["target"],
+    "."
+  ],
   "ad23f0f364e5ddc1": ["Det gick inte att ansluta. Återansluter... Orsak: ", ["error"]],
   "ad271893f311ae30": "Det här arkivet innehåller fler än 2 048 poster.",
   "ad2f325760285323": [
@@ -17527,6 +17617,7 @@
   "ae7447aa55b1f564": "Ett literalt argument per rad, i startordning.",
   "ae7501d6e36b6604": "Version som inte stöds",
   "ae7c801438d57a3c": ["”", ["name"], "” kunde inte läsas som en bild."],
+  "ae7df1ead80bac15": "Denna mapp är tom",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -17584,6 +17675,7 @@
     ]
   ],
   "aed763efb0a6d555": "Ny tråd",
+  "aedc7725230133ac": "Kunde inte skapa denna mapp.",
   "aeddc34d9d320a6c": "Låt den här datorn ansluta",
   "aee0d3fc14ca731a": "Ange en parkopplingstoken för att fortsätta.",
   "aee22143bb614c5a": [
@@ -18000,6 +18092,7 @@
     " på den här datorn. Klicka för att stoppa."
   ],
   "b24f8e64a93784b8": "On your phone: scan the code to open Bottega, then sign in.",
+  "b250982a612431d2": ["Kunde inte ta bort mappen ”", ["name"], "”."],
   "b25366e1da67a99e": "Utkast",
   "b254d5efffcdb073": "Tryck för att starta, tryck för att stoppa",
   "b25636e34aa41729": "Ange",
@@ -18365,6 +18458,7 @@
   "b5633eb4c50d3848": [["computer"], " är redo att skicka agentuppdateringar till din mobil."],
   "b56e53355a6f79d5": "Ta bort oanvända worktrees när aktiva eller arkiverade trådar tas bort. Worktrees med lokala ändringar behålls.",
   "b57c98da94af259e": "Lossa tråd",
+  "b57dc8241168f7d4": ["Ta bort tom mapp ”", ["name"], "”?"],
   "b581e95321046024": "Bekräfta godkännande?",
   "b584f8e39d1179c7": "Anpassat alternativ",
   "b585750ca136f35d": "Inte länkat",
@@ -18592,6 +18686,13 @@
   "b827f227bca31cd9": "Ej åtkomlig",
   "b829a31946e29c7d": "Fjärr",
   "b82ec43baf55cf6d": "Nätverk",
+  "b83356407a5257ca": [
+    "Tog bort ”",
+    ["name"],
+    "”. Innehållet flyttades säkert till ",
+    ["target"],
+    "."
+  ],
   "b834492b2dc4da77": "Granskningen avfärdades",
   "b8366d1d16d38d54": [
     "Whoosh ",
@@ -19211,6 +19312,7 @@
     ]
   ],
   "be370e07948a1bd6": ["Öppna på ", ["machine"]],
+  "be3efae2fc26de1d": "Beskriv vad som hör hemma i denna mapp…",
   "be40f211fbbc30c2": "SSH-verifieringsfrågan misslyckades.",
   "be47f6895a3c32ec": ["Alternativ ", ["position"], " behöver en etikett."],
   "be484be365626b36": "New York",
@@ -19653,6 +19755,7 @@
   "c317fa79a76d4963": "Källkod",
   "c318521a16601632": "Den här miljön går inte att nå just nu. Försök igen när den har anslutit igen.",
   "c3190af064a382a4": "Stoppad av användaren",
+  "c32a7994cdee32de": "Flytta till mapp",
   "c34451bfdacbb0a5": "Anslut till en miljö för att importera cookies",
   "c346cb0e2efc48cc": ["Tomma platshållare: ", ["fields"]],
   "c34c669aeba05764": "Appen kunde inte nå värden.",
@@ -20563,6 +20666,7 @@
   "cba84391fe8c5d31": "inmatningsbegäranden",
   "cbb0ab0547a749c5": "Endast läsning",
   "cbb2708b99542877": "Skriptåtgärder",
+  "cbb2828e292dcf3b": "Ta bort mapp",
   "cbbd08753f9cc234": ["Stäng terminal (", ["shortcut"], ")"],
   "cbbe7293960a5d6f": ["Använder ditt installerade Codex · v", ["version"], "."],
   "cbc1fa5aa9c79e1a": "Åtgärda i den här tråden",
@@ -20575,6 +20679,7 @@
   "cbe80eca0e698d0a": "Starta om och aktivera",
   "cbe87b0ff0470f8e": "Länka flera…",
   "cbe8fe54536d2f1a": "Standard",
+  "cbed6044d8606d3d": "Kan inte flytta en mapp in i sig själv",
   "cbf46839bd191a3b": "Efter 1 timme",
   "cbf6a6bbc17e75e1": "Visa ett popup-meddelande när en annan tråd blir klar, misslyckas eller behöver indata eller godkännande medan appen har fokus.",
   "cbf7bfa25528c7cd": "Om du återställer filerna ångras också dina ändringar i den här trådens arbetsträd.",
@@ -20862,6 +20967,7 @@
   "ce7915c247eab2ba": "Bottega Connect är på, men andra enheter kan inte nå den här miljön.",
   "ce81a3fa832af18f": "Skriv anpassade instruktioner för alla",
   "ce84e0c74d921247": "Använder ditt installerade Codex.",
+  "ce8b45b3db5731cb": "Ställ in mappens designsystem",
   "ce96b983f10b7034": "Bekräftelse när terminaler stängs",
   "ce96fc01807cae19": "Online",
   "cea6169a06d7fac8": "Sökväg till fx-binären. Alla fx-instanser på den här datorn delar dess fx-inloggning.",
@@ -21605,6 +21711,7 @@
   ],
   "d5d3f2346f187a20": "Hantera uppläsningsnyckel",
   "d5dfb268e502f3b3": "Temafärger måste vara objekt.",
+  "d5e1ed8b0d578b28": "Skapa undermappar, designer, presentationer eller Base-tabeller direkt i detta projekt.",
   "d5e3da8fe4351191": "Kunde inte kopiera mappsökvägen till urklipp.",
   "d5e49858274cf431": ["Söker efter ", ["label"]],
   "d5e5bfb6d22434ec": "Enhetsvärden sparades inte överallt",
@@ -22208,6 +22315,7 @@
   "da7dbb06eb0521bc": "Uppdaterad",
   "da8a86d407f89058": "Fäll ut alla mappar",
   "da8bd88d16c6e986": "Mediebibliotek",
+  "da8c078054efccac": "Denna tomma mapp kommer att tas bort.",
   "da91978aff2ae51a": "Startar om efter servrarna",
   "daaf231245542f3e": "Öppna en sida i förhandsvisningswebbläsaren",
   "daafb41c2b3c066f": "I arbetsytefilen",
@@ -22324,6 +22432,7 @@
   "dbffeb94bb6f66bb": "Kopiera annat",
   "dc06ede61ff5d1cc": "Återställ enhetens standardvärden",
   "dc07aa37cbf0c321": "Projektgruppering",
+  "dc07cb068965209c": "Brödsmulor",
   "dc0bf5383edd3960": "Ingen etikett matchar det.",
   "dc0e44a1bcde38ca": ["Sökte efter filer ", ["glob"]],
   "dc1543f009a27f50": "Ägaren godkänner varje meddelande",
@@ -22414,6 +22523,7 @@
   "dc87902396b8ade4": "Bokstäver, siffror, '-' eller '_'.",
   "dc9a0b68d101e904": "Redan länkad. Om du länkar igen förnyas den med den åtkomst du väljer.",
   "dca14d90e7fef651": ["Kunde inte läsa in tråden: ", ["cause"]],
+  "dca6e323231b5a98": [["project"], " (Översta nivån)"],
   "dcb66ca96253d444": "Citera markering i inmatningsfältet",
   "dcbb63960222cddf": "röst tal vad silero pauser brus",
   "dcbdafb379d5f54d": "Kör arbetsflöden i flera steg från filer i mappen workflows i serverns Bottega-hemkatalog. Öppna dem från kommandopaletten. När det är av körs inget i mappen; körningar väntar tills det slås på igen.",
@@ -22921,6 +23031,7 @@
   "e250dd3ecc9f364a": ["Öppna överordnad tråd: ", ["title"]],
   "e25a7a45eabb4287": "Egen färg",
   "e267badb2ef98be0": "När den är på kan din telefon, surfplatta och andra datorer använda den här datorn.",
+  "e2690b3790262c38": "Ställ in som mappstandard",
   "e26efca047ed0020": "Förhandsvisning av teckensnitt",
   "e274c08be3f8a92b": "Det gick inte att läsa in ljudet.",
   "e27927a14d0cbb8a": "Lägg till en titel, prompt, ett projekt och en modell.",
@@ -23470,6 +23581,7 @@
   "e860119a20aefc33": "Anpassade modellpriser",
   "e86e515f1ecc08b7": "Den här miljösessionen har återkallats. Parkoppla den här enheten igen för att återställa åtkomsten.",
   "e87047c865c6386e": "Tillåter avgränsade bakgrundskontroller så länge någon prenumererande klient är ansluten.",
+  "e87d3e62e2ebc5f2": ["Tog bort mappen ”", ["name"], "”."],
   "e885cc2ac1bb69a0": "Anslutna enheter",
   "e89238c602c3f5af": ["Starta om och uppdatera ", ["name"], " på ", ["machine"]],
   "e892aae5c8e4bd94": "Nya enheter väntar på din bekräftelse här innan de ansluter.",
@@ -23769,6 +23881,7 @@
       "v": "v"
     }
   ],
+  "ea977bf0d981eedb": "Inga designsystem i detta projekt ännu",
   "ea9f59d3a7aa3392": [["device"], ". Godkänn bara om den visar koden ", ["code"], "."],
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
   "eaa3e59bdbab5a0c": "Må",
@@ -24377,6 +24490,7 @@
   "efebda9f5ae6d428": [["title"], " på ", ["environment"]],
   "eff1b91c43c2b398": "Väntar på installationsprogrammet",
   "eff1bc5c16169972": "Projektskript",
+  "effc48605d948380": "Kunde inte uppdatera denna mapp.",
   "effc8d20d853fff8": [
     "Den här miljön har ingen API-nyckel för ",
     ["company"],
@@ -24503,6 +24617,7 @@
   "f1c45cccbcfd7a51": "Kostnad per timme",
   "f1c5283ef348ebb4": "tråd tidsgräns aktivitet sidofält",
   "f1d1686e9329c118": "Relativa sökvägar kräver ett aktivt projekt i den här miljön.",
+  "f1d68d3d270b1458": "Alla skapelser i detta projekt är sorterade i mappar.",
   "f1d6eafab620f7a8": "nytt 1password valv op cli konto",
   "f1d8ae054911781a": [
     [
@@ -25452,6 +25567,7 @@
   "fbe4817d2282af64": ["Öppna i ", ["app"]],
   "fbeeba2228528131": "Gräns för 5 timmar",
   "fbeef3b406bf39c9": "Media är inte tillgängligt",
+  "fbef88b9aac20aa4": "Mappar",
   "fbf55f7b88a7ed01": "Återställ matematikrendering till standard",
   "fc03a0237e29235f": "Parkoppla med den här miljön",
   "fc05a3512bf05489": "Kontrollerar…",
@@ -25559,6 +25675,7 @@
   "fd18f75aef440ee9": "Förhandsvisningen är begränsad till 2 000 sidor. Spara PDF:en för att läsa hela.",
   "fd1c1ed477c6fb3c": "Hur Bottega når den",
   "fd1d2853467e6195": "Kopiera version",
+  "fd20cbeba4cbe4f3": "Använder senast använda projekt som standard. Inuti ett projekt skapas mappar direkt på plats.",
   "fd2df00c9bfff819": "Styr den här datorn",
   "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Hitta en maskin på kartan",

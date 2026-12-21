@@ -7,7 +7,14 @@
 
 import "~/index.css";
 
-import { BOTTEGA_BASE_APP_ID, EnvironmentId, OpenArtifactId, ProjectId } from "@t3tools/contracts";
+import {
+  BOTTEGA_BASE_APP_ID,
+  EnvironmentId,
+  OpenArtifactId,
+  ProjectId,
+  SpaceFolderId,
+  type SpaceFolderCatalogSnapshot,
+} from "@t3tools/contracts";
 import { createContext, use } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -18,11 +25,16 @@ import { consumePendingSpaceDesignOptions } from "./spaceDesignDefaults";
 import { clearSpaceThumbnailCache } from "./spaceThumbnailCache.logic";
 import { SpacePage } from "./SpacePage";
 import type { SpaceItem } from "./spaceFeed.logic";
+import { buildSpaceFolderIndex, type SpaceFolderIndex } from "./spaceFolders.logic";
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   runAppCommand: vi.fn(),
   items: [] as SpaceItem[],
+  folderSnapshots: [] as Array<{
+    environmentId: EnvironmentId;
+    snapshot: SpaceFolderCatalogSnapshot;
+  }>,
   httpBaseUrl: null as string | null,
 }));
 
@@ -56,12 +68,18 @@ vi.mock("../../state/entities", async () => {
         environmentId: "env-1",
         id: "proj-1",
         title: "Bottega",
+        workspaceRoot: "/work/bottega",
+        faviconPath: null,
+        projectIcon: { kind: "monogram", text: "BO", color: "indigo" },
         isScratch: false,
       },
       {
         environmentId: "env-2",
         id: "proj-2",
         title: "Studio",
+        workspaceRoot: "/work/studio",
+        faviconPath: null,
+        projectIcon: { kind: "monogram", text: "ST", color: "emerald" },
         isScratch: false,
       },
     ],
@@ -103,6 +121,27 @@ vi.mock("./useSpaceCatalog", () => ({
   }),
   recordBaseTableOpened: vi.fn(),
 }));
+
+vi.mock("./spaceFolderRpc", async () => {
+  const { Atom } = await import("effect/reactivity");
+  const cmd = (id: string) => ({ id, permissionAtom: () => Atom.make(true) });
+  return {
+    createSpaceFolder: cmd("createSpaceFolder"),
+    updateSpaceFolder: cmd("updateSpaceFolder"),
+    deleteSpaceFolder: cmd("deleteSpaceFolder"),
+    moveSpaceFolderItems: cmd("moveSpaceFolderItems"),
+    useSpaceFolderCatalog: () => {
+      const override = use(FolderIndexOverride);
+      return {
+        index: override ?? buildSpaceFolderIndex(mocks.folderSnapshots),
+        readableEnvironmentIds: [EnvironmentId.make("env-1"), EnvironmentId.make("env-2")],
+        writableEnvironmentIds: new Set([EnvironmentId.make("env-1"), EnvironmentId.make("env-2")]),
+        pending: false,
+        failed: false,
+      };
+    },
+  };
+});
 
 vi.mock("../apps/appRpc", async () => {
   const { AsyncResult, Atom } = await import("effect/reactivity");
@@ -176,14 +215,25 @@ const sampleItems: SpaceItem[] = [
 
 const RemoteConnection = createContext("connected");
 const CatalogItems = createContext<SpaceItem[] | null>(null);
+const FolderIndexOverride = createContext<SpaceFolderIndex | null>(null);
 
-function SpaceHarness({ offline = false, items }: { offline?: boolean; items?: SpaceItem[] }) {
+function SpaceHarness({
+  offline = false,
+  items,
+  folderIndex,
+}: {
+  offline?: boolean;
+  items?: SpaceItem[];
+  folderIndex?: SpaceFolderIndex;
+}) {
   return (
     <ToastProvider>
       <SidebarProvider defaultOpen>
         <RemoteConnection value={offline ? "disconnected" : "connected"}>
           <CatalogItems value={items ?? null}>
-            <SpacePage />
+            <FolderIndexOverride value={folderIndex ?? null}>
+              <SpacePage />
+            </FolderIndexOverride>
           </CatalogItems>
         </RemoteConnection>
       </SidebarProvider>
@@ -192,19 +242,57 @@ function SpaceHarness({ offline = false, items }: { offline?: boolean; items?: S
 }
 
 function setup() {
+  window.localStorage.removeItem("bottega.space.lastProjectKey");
   mocks.items = sampleItems;
+  mocks.folderSnapshots = [];
   mocks.httpBaseUrl = null;
   mocks.navigate.mockReset();
   mocks.runAppCommand.mockReset();
-  mocks.runAppCommand.mockImplementation(async (_registry, command) => {
+  mocks.runAppCommand.mockImplementation(async (_registry, command, args) => {
     if (command.id === "createBlankTable") {
-      return { name: "release_checklist", route: "table/release_checklist" };
+      const name = args?.input?.name ?? "release_checklist";
+      return { name, route: `table/${name}` };
     }
     if (command.id === "createOpenArtifact") {
       return { id: "art-new" };
     }
     if (command.id === "trashTable") {
       return { trashId: "trash-42", name: "expenses", wasPinned: true };
+    }
+    if (command.id === "createSpaceFolder") {
+      return {
+        id: SpaceFolderId.make("sfld_created001"),
+        projectId: args?.input?.projectId ?? null,
+        name: args?.input?.name ?? "New Folder",
+        description: args?.input?.description ?? null,
+        parentId: args?.input?.parentId ?? null,
+        defaultDesignSystemId: args?.input?.defaultDesignSystemId ?? null,
+        createdAt: "2026-12-21T10:00:00.000Z",
+        updatedAt: "2026-12-21T10:00:00.000Z",
+      };
+    }
+    if (command.id === "updateSpaceFolder") {
+      return {
+        id: args?.input?.id ?? SpaceFolderId.make("sfld_updated001"),
+        projectId: projId,
+        name: args?.input?.name ?? "Updated Folder",
+        description: args?.input?.description ?? null,
+        parentId: args?.input?.parentId ?? null,
+        defaultDesignSystemId: args?.input?.defaultDesignSystemId ?? null,
+        createdAt: "2026-12-21T10:00:00.000Z",
+        updatedAt: "2026-12-21T10:00:00.000Z",
+      };
+    }
+    if (command.id === "deleteSpaceFolder") {
+      return {
+        deletedId: args?.input?.id ?? SpaceFolderId.make("sfld_deleted001"),
+        targetParentId: null,
+        movedFolderCount: 1,
+        movedItemCount: 2,
+      };
+    }
+    if (command.id === "moveSpaceFolderItems") {
+      return { folderId: args?.input?.folderId ?? null, movedCount: 1 };
     }
     return {};
   });
@@ -219,11 +307,14 @@ it("opens New by keyboard and cancels without saving, then creates a personal dr
   const newButton = screen.getByRole("button", { name: "New", exact: true });
   await expect.element(newButton).toBeVisible();
   await userEvent.click(newButton);
+  await expect.element(page.getByRole("menuitem", { name: "New folder" })).toBeVisible();
   await expect.element(page.getByRole("menuitem", { name: "Motion" })).toBeVisible();
-  expect(page.getByRole("menuitem").elements()).toHaveLength(9);
+  expect(page.getByRole("menuitem").elements()).toHaveLength(10);
   await userEvent.keyboard("{Escape}");
   await expect.element(newButton).toHaveFocus();
   await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(page.getByRole("menuitem", { name: "New folder" })).toHaveFocus();
   await userEvent.keyboard("{ArrowDown}");
   await expect.element(page.getByRole("menuitem", { name: "Docs" })).toHaveFocus();
   await userEvent.keyboard("{Enter}");
@@ -255,7 +346,8 @@ it("creates a Base table, filters creations, and restores a deleted table via Un
   const newButton = screen.getByRole("button", { name: "New", exact: true });
   const project = page.getByRole("combobox", { name: "Project" });
 
-  await expect.element(screen.getByText("2 items")).toBeVisible();
+  const creationsSection = screen.getByRole("region", { name: "Recent creations" });
+  await expect.element(creationsSection.getByText("2 items")).toBeVisible();
   await expect.element(screen.getByText("expenses")).toBeVisible();
   await expect.element(screen.getByText("Q4 Launch Deck").first()).toBeVisible();
 
@@ -294,7 +386,7 @@ it("creates a Base table, filters creations, and restores a deleted table via Un
   await expect.element(page.getByRole("menuitem", { name: /Clear filters/ })).toBeVisible();
   await userEvent.keyboard("{Escape}");
 
-  await expect.element(screen.getByText("1 item")).toBeVisible();
+  await expect.element(creationsSection.getByText("1 item")).toBeVisible();
   await expect.element(screen.getByText("expenses")).toBeVisible();
   await expect.element(screen.getByText("Q4 Launch Deck")).not.toBeInTheDocument();
 
@@ -307,11 +399,11 @@ it("creates a Base table, filters creations, and restores a deleted table via Un
   const slidesTypeItem = page.getByRole("menuitemradio", { name: "Slides" });
   await expect.element(slidesTypeItem).toBeVisible();
   await userEvent.click(slidesTypeItem);
-  await expect.element(screen.getByText("1 item")).toBeVisible();
+  await expect.element(creationsSection.getByText("1 item")).toBeVisible();
   await expect.element(screen.getByText("expenses")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Sort and filter" }));
   await userEvent.click(page.getByRole("menuitem", { name: /Clear filters/ }));
-  await expect.element(screen.getByText("2 items")).toBeVisible();
+  await expect.element(creationsSection.getByText("2 items")).toBeVisible();
 
   // Deleting a Base table moves it to trash and shows an Undo toast that restores it.
   await userEvent.click(screen.getByRole("button", { name: "More options for expenses" }));
@@ -446,7 +538,8 @@ it("supports keyboard project search, keeps search clearable if projects drop be
   await expect.element(gammaItem).toBeVisible();
   await userEvent.keyboard("{ArrowDown}{Enter}");
 
-  await expect.element(screen.getByText("1 item")).toBeVisible();
+  const creationsRegion = screen.getByRole("region", { name: "Recent creations" });
+  await expect.element(creationsRegion.getByText("1 item")).toBeVisible();
   await expect.element(screen.getByText("Gamma Brief").first()).toBeVisible();
   await expect.element(screen.getByText("Alpha Brief")).not.toBeInTheDocument();
 
@@ -467,7 +560,7 @@ it("supports keyboard project search, keeps search clearable if projects drop be
   await expect.element(unavailableOption).toHaveAttribute("aria-checked", "true");
 
   await userEvent.click(page.getByRole("menuitemradio", { name: "All projects" }));
-  await expect.element(screen.getByText("5 items")).toBeVisible();
+  await expect.element(creationsRegion.getByText("5 items")).toBeVisible();
   await expect.element(screen.getByText("Alpha Brief").first()).toBeVisible();
 
   // Growing from 5 to 6 projects while the non-searchable submenu is open keeps the submenu open and focused.
@@ -653,4 +746,500 @@ it("renders loaded artifact thumbnails, reuses cached thumbnails on remount with
   expect(returnedImg?.classList.contains("invisible")).toBe(false);
   expect(document.querySelector(".animate-pulse")).toBeNull();
   await expect.element(returnVisit.getByText("Design preview")).toBeVisible();
+});
+
+it("shows all projects with sidebar icons, drills into folders, edits, and confirms non-destructive folder delete with Option A AlertDialog", async () => {
+  setup();
+  const fWeb = SpaceFolderId.make("sfld_web00001");
+  const fQ3 = SpaceFolderId.make("sfld_q3000002");
+  const fEmpty = SpaceFolderId.make("sfld_empty003");
+  const dsBrand = OpenArtifactId.make("art_dsbrand00001");
+  const artHero = OpenArtifactId.make("art_hero00000005");
+  const artPricing = OpenArtifactId.make("art_pricing00007");
+
+  const folderItems: SpaceItem[] = [
+    {
+      id: `artifact:env-1:${dsBrand}`,
+      kind: "artifact",
+      environmentId: envId,
+      environmentLabel: "Local",
+      artifactId: dsBrand,
+      type: "design-system",
+      title: "Marketing Brand DS",
+      projectId: projId,
+      projectName: "Bottega",
+      projectKey: "env-1:proj-1",
+      pinned: true,
+      threadId: null,
+      thumbnailUrl: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-20T12:00:00.000Z",
+      openedAt: "2026-12-21T11:50:00.000Z",
+    },
+    {
+      id: `artifact:env-1:${artHero}`,
+      kind: "artifact",
+      environmentId: envId,
+      environmentLabel: "Local",
+      artifactId: artHero,
+      type: "design",
+      title: "Homepage Hero",
+      projectId: projId,
+      projectName: "Bottega",
+      projectKey: "env-1:proj-1",
+      pinned: false,
+      threadId: null,
+      thumbnailUrl: null,
+      createdAt: "2026-12-02T10:00:00.000Z",
+      updatedAt: "2026-12-20T11:00:00.000Z",
+      openedAt: "2026-12-21T11:00:00.000Z",
+    },
+    {
+      id: `artifact:env-1:${artPricing}`,
+      kind: "artifact",
+      environmentId: envId,
+      environmentLabel: "Local",
+      artifactId: artPricing,
+      type: "design",
+      title: "Pricing Page Concept",
+      projectId: projId,
+      projectName: "Bottega",
+      projectKey: "env-1:proj-1",
+      pinned: false,
+      threadId: null,
+      thumbnailUrl: null,
+      createdAt: "2026-12-03T10:00:00.000Z",
+      updatedAt: "2026-12-20T10:00:00.000Z",
+      openedAt: "2026-12-21T10:30:00.000Z",
+    },
+  ];
+
+  const folderIndex = buildSpaceFolderIndex([
+    {
+      environmentId: envId,
+      snapshot: {
+        folders: [
+          {
+            id: fWeb,
+            projectId: projId,
+            name: "Website Redesign",
+            description: "Landing pages and brand visuals",
+            parentId: null,
+            defaultDesignSystemId: dsBrand,
+            createdAt: "2026-12-01T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+          {
+            id: fQ3,
+            projectId: projId,
+            name: "Q3 Launch Event",
+            description: "Keynote slides and schedule",
+            parentId: fWeb,
+            defaultDesignSystemId: null,
+            createdAt: "2026-12-02T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+          {
+            id: fEmpty,
+            projectId: projId,
+            name: "Archive Ideas",
+            description: null,
+            parentId: null,
+            defaultDesignSystemId: null,
+            createdAt: "2026-12-03T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+        memberships: [
+          {
+            kind: "artifact",
+            itemKey: dsBrand,
+            folderId: fWeb,
+            movedAt: "2026-12-10T10:00:00.000Z",
+          },
+          {
+            kind: "artifact",
+            itemKey: artHero,
+            folderId: fWeb,
+            movedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+      },
+    },
+  ]);
+
+  await page.viewport(1280, 900);
+  await using screen = await render(<SpaceHarness items={folderItems} folderIndex={folderIndex} />);
+
+  // Home Space displays ALL real Projects + Personal drafts directly without collapsing, and renders ProjectFavicon monograms.
+  await expect.element(screen.getByRole("heading", { name: "Projects", level: 2 })).toBeVisible();
+  const bottegaCard = document.querySelector<HTMLButtonElement>(
+    '[data-space-project-card="proj-1"]',
+  );
+  const studioCard = document.querySelector<HTMLButtonElement>(
+    '[data-space-project-card="proj-2"]',
+  );
+  expect(bottegaCard).not.toBeNull();
+  expect(studioCard).not.toBeNull();
+  expect(bottegaCard?.textContent).toContain("2 folders · 3 items");
+  expect(bottegaCard?.querySelector('[data-slot="project-monogram"]')).not.toBeNull();
+  expect(document.querySelector('[data-space-project-card="personal"]')).not.toBeNull();
+  // Filed items show "Bottega / Website Redesign" in metadata.
+  await expect.element(screen.getByText(/Bottega \/ Website Redesign/).first()).toBeVisible();
+
+  // Creating a new folder from Space Home includes the Project selector.
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "New folder" }));
+  const newFolderDialog = page.getByRole("dialog");
+  await expect.element(newFolderDialog.getByRole("heading", { name: "New folder" })).toBeVisible();
+  await expect.element(newFolderDialog.getByRole("combobox", { name: "Project" })).toBeVisible();
+  await userEvent.type(newFolderDialog.getByLabelText("Folder name"), "Mobile UI");
+  await userEvent.click(newFolderDialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createSpaceFolder" }),
+      expect.objectContaining({
+        environmentId: envId,
+        input: expect.objectContaining({ projectId: projId, name: "Mobile UI" }),
+      }),
+    );
+  });
+
+  // Drill into Bottega project root: clean breadcrumb, no folder-delete menu on project root, unfiled items only.
+  await userEvent.click(bottegaCard!);
+  await expect.element(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
+  await expect.element(screen.getByRole("heading", { name: "Bottega", level: 1 })).toBeVisible();
+  expect(document.querySelector("[data-space-project-hero] button")).toBeNull();
+  await expect.element(screen.getByText("Pricing Page Concept")).toBeVisible();
+  await expect.element(screen.getByText("Homepage Hero")).not.toBeInTheDocument();
+
+  // Delete empty folder uses compact empty-folder copy.
+  await userEvent.click(screen.getByRole("button", { name: "Folder actions for Archive Ideas" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Delete folder…" }));
+  const emptyAlert = page.getByRole("alertdialog");
+  await expect
+    .element(emptyAlert.getByRole("heading", { name: 'Delete empty folder "Archive Ideas"?' }))
+    .toBeVisible();
+  await expect.element(emptyAlert.getByText("This empty folder will be removed.")).toBeVisible();
+  await userEvent.click(emptyAlert.getByRole("button", { name: "Cancel" }));
+
+  // Drill into Website Redesign subfolder.
+  await userEvent.click(screen.getByRole("button", { name: /^Website Redesign/ }));
+  await expect
+    .element(screen.getByRole("heading", { name: "Website Redesign", level: 1 }))
+    .toBeVisible();
+  await expect.element(screen.getByText("Landing pages and brand visuals")).toBeVisible();
+  await expect
+    .element(screen.getByText("Default for new designs: Marketing Brand DS"))
+    .toBeVisible();
+  await expect.element(screen.getByText("Folder default")).toBeVisible();
+
+  // Edit folder name and description from subfolder header menu.
+  await userEvent.click(
+    screen.getByRole("button", { name: "Folder actions for Website Redesign" }),
+  );
+  await userEvent.click(page.getByRole("menuitem", { name: "Edit name and description" }));
+  const editDialog = page.getByRole("dialog");
+  await expect.element(editDialog.getByRole("heading", { name: "Edit folder" })).toBeVisible();
+  await userEvent.clear(editDialog.getByLabelText("Folder name"));
+  await userEvent.type(editDialog.getByLabelText("Folder name"), "Brand Site");
+  await userEvent.click(editDialog.getByRole("button", { name: "Save" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "updateSpaceFolder" }),
+      expect.objectContaining({
+        environmentId: envId,
+        input: expect.objectContaining({ id: fWeb, name: "Brand Site" }),
+      }),
+    );
+  });
+
+  // Non-empty folder deletion shows LOCKED Option A minimal native AlertDialog and navigates back up on confirm.
+  await userEvent.click(
+    screen.getByRole("button", { name: "Folder actions for Website Redesign" }),
+  );
+  await userEvent.click(page.getByRole("menuitem", { name: "Delete folder…" }));
+  const alertDialog = page.getByRole("alertdialog");
+  await expect
+    .element(alertDialog.getByRole("heading", { name: 'Delete folder "Website Redesign"?' }))
+    .toBeVisible();
+  await expect
+    .element(
+      alertDialog.getByText(
+        "The 2 creations and 1 subfolder inside will not be deleted. They will move back to Bottega (Top level).",
+      ),
+    )
+    .toBeVisible();
+  await expect.element(alertDialog.getByText("Only this folder group is removed.")).toBeVisible();
+  await userEvent.click(alertDialog.getByRole("button", { name: "Delete folder only" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "deleteSpaceFolder" }),
+      { environmentId: envId, input: { id: fWeb } },
+    );
+  });
+  await expect.element(screen.getByRole("heading", { name: "Bottega", level: 1 })).toBeVisible();
+});
+
+it("supports Move to folder with cycle prevention and inline folder creation, folder DS defaults, subfolder item creation, and search scope toggle", async () => {
+  setup();
+  const fWeb = SpaceFolderId.make("sfld_web00001");
+  const fQ3 = SpaceFolderId.make("sfld_q3000002");
+  const dsBrand = OpenArtifactId.make("art_dsbrand00001");
+  const dsMobile = OpenArtifactId.make("art_dsmobile0002");
+  const artPricing = OpenArtifactId.make("art_pricing00007");
+  const createdDesignId = OpenArtifactId.make("art_folderds0001");
+
+  const folderItems: SpaceItem[] = [
+    {
+      id: `artifact:env-1:${dsBrand}`,
+      kind: "artifact",
+      environmentId: envId,
+      environmentLabel: "Local",
+      artifactId: dsBrand,
+      type: "design-system",
+      title: "Marketing Brand DS",
+      projectId: projId,
+      projectName: "Bottega",
+      projectKey: "env-1:proj-1",
+      pinned: false,
+      threadId: null,
+      thumbnailUrl: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-20T12:00:00.000Z",
+      openedAt: "2026-12-21T11:50:00.000Z",
+    },
+    {
+      id: `artifact:env-1:${dsMobile}`,
+      kind: "artifact",
+      environmentId: envId,
+      environmentLabel: "Local",
+      artifactId: dsMobile,
+      type: "design-system",
+      title: "Mobile Native DS",
+      projectId: projId,
+      projectName: "Bottega",
+      projectKey: "env-1:proj-1",
+      pinned: false,
+      threadId: null,
+      thumbnailUrl: null,
+      createdAt: "2026-12-02T10:00:00.000Z",
+      updatedAt: "2026-12-20T11:00:00.000Z",
+      openedAt: "2026-12-21T11:00:00.000Z",
+    },
+    {
+      id: `artifact:env-1:${artPricing}`,
+      kind: "artifact",
+      environmentId: envId,
+      environmentLabel: "Local",
+      artifactId: artPricing,
+      type: "design",
+      title: "Pricing Page Concept",
+      projectId: projId,
+      projectName: "Bottega",
+      projectKey: "env-1:proj-1",
+      pinned: false,
+      threadId: null,
+      thumbnailUrl: null,
+      createdAt: "2026-12-03T10:00:00.000Z",
+      updatedAt: "2026-12-20T10:00:00.000Z",
+      openedAt: "2026-12-21T10:30:00.000Z",
+    },
+  ];
+
+  const folderIndex = buildSpaceFolderIndex([
+    {
+      environmentId: envId,
+      snapshot: {
+        folders: [
+          {
+            id: fWeb,
+            projectId: projId,
+            name: "Website Redesign",
+            description: null,
+            parentId: null,
+            defaultDesignSystemId: dsBrand,
+            createdAt: "2026-12-01T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+          {
+            id: fQ3,
+            projectId: projId,
+            name: "Q3 Launch Event",
+            description: null,
+            parentId: fWeb,
+            defaultDesignSystemId: null,
+            createdAt: "2026-12-02T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+        memberships: [
+          {
+            kind: "artifact",
+            itemKey: dsMobile,
+            folderId: fQ3,
+            movedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+      },
+    },
+  ]);
+
+  await page.viewport(1280, 900);
+  await using screen = await render(<SpaceHarness items={folderItems} folderIndex={folderIndex} />);
+
+  // Move item from Home Space card menu, creating a new folder inline and moving into it.
+  await userEvent.click(
+    screen.getByRole("button", { name: "More options for Pricing Page Concept" }),
+  );
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const moveDialog = page.getByRole("dialog");
+  await expect.element(moveDialog.getByRole("heading", { name: "Move to folder" })).toBeVisible();
+  await expect
+    .element(moveDialog.getByRole("option", { name: /Bottega \(Top level\)/ }))
+    .toBeVisible();
+  await userEvent.click(moveDialog.getByRole("button", { name: "New folder" }));
+  await userEvent.type(moveDialog.getByLabelText("New folder name"), "Campaigns");
+  await userEvent.click(moveDialog.getByRole("button", { name: "Create" }));
+  await expect.element(moveDialog.getByRole("option", { name: /Campaigns/ })).toBeVisible();
+  await userEvent.click(moveDialog.getByRole("button", { name: "Move here" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "moveSpaceFolderItems" }),
+      {
+        environmentId: envId,
+        input: {
+          items: [{ kind: "artifact", artifactId: artPricing }],
+          folderId: SpaceFolderId.make("sfld_created001"),
+        },
+      },
+    );
+  });
+
+  // Drill into Bottega -> check cycle-prevention rows when moving Website Redesign.
+  await userEvent.click(
+    document.querySelector<HTMLButtonElement>('[data-space-project-card="proj-1"]')!,
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Folder actions for Website Redesign" }),
+  );
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const folderMoveDialog = page.getByRole("dialog");
+  await expect
+    .element(folderMoveDialog.getByRole("option", { name: /Website Redesign/ }))
+    .toBeDisabled();
+  await expect
+    .element(folderMoveDialog.getByRole("option", { name: /Q3 Launch Event/ }))
+    .toBeDisabled();
+  await userEvent.click(folderMoveDialog.getByRole("button", { name: "Cancel" }));
+
+  // Drill into Website Redesign -> Q3 Launch Event (inherits Marketing Brand DS).
+  await userEvent.click(screen.getByRole("button", { name: /^Website Redesign/ }));
+  await userEvent.click(screen.getByRole("button", { name: /^Q3 Launch Event/ }));
+  await expect
+    .element(screen.getByText('From "Website Redesign": Marketing Brand DS'))
+    .toBeVisible();
+
+  // Set Mobile Native DS as folder default from the Design System card's ••• menu.
+  await userEvent.click(screen.getByRole("button", { name: "More options for Mobile Native DS" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Set as folder default" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "updateSpaceFolder" }),
+      {
+        environmentId: envId,
+        input: { id: fQ3, defaultDesignSystemId: dsMobile },
+      },
+    );
+  });
+
+  // Create Design inside Q3 Launch Event: pre-selects inherited Marketing Brand DS and persists designSystemId.
+  mocks.runAppCommand.mockResolvedValueOnce({ id: createdDesignId });
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
+  const designDialog = page.getByRole("dialog");
+  await expect.element(designDialog.getByText("Bottega / Q3 Launch Event")).toBeVisible();
+  await expect.element(designDialog.getByText('Inherited from "Website Redesign"')).toBeVisible();
+  await expect
+    .element(designDialog.getByRole("radio", { name: /Marketing Brand DS/ }))
+    .toHaveAttribute("aria-checked", "true");
+  await userEvent.click(designDialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createOpenArtifact" }),
+      expect.objectContaining({
+        environmentId: envId,
+        input: expect.objectContaining({
+          type: "design",
+          projectId: projId,
+          folderId: fQ3,
+          designSystemId: dsBrand,
+        }),
+      }),
+    );
+  });
+  expect(consumePendingSpaceDesignOptions(envId, createdDesignId)).toEqual({
+    designSystemId: dsBrand,
+    artifactId: createdDesignId,
+  });
+
+  // Create Slides inside Q3 Launch Event, explicitly opting out to None -> sends designSystemId: null.
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Slides", exact: true }));
+  const slidesDialog = page.getByRole("dialog");
+  await expect
+    .element(slidesDialog.getByRole("radio", { name: /Marketing Brand DS/ }))
+    .toHaveAttribute("aria-checked", "true");
+  await userEvent.click(slidesDialog.getByRole("radio", { name: /^None/ }));
+  await userEvent.click(slidesDialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createOpenArtifact" }),
+      expect.objectContaining({
+        environmentId: envId,
+        input: expect.objectContaining({
+          type: "slides",
+          projectId: projId,
+          folderId: fQ3,
+          designSystemId: null,
+        }),
+      }),
+    );
+  });
+
+  // Create Base table inside Q3 Launch Event -> places table into folder via moveSpaceFolderItems.
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Base", exact: true }));
+  const baseDialog = page.getByRole("dialog");
+  await userEvent.type(baseDialog.getByLabelText("Table name"), "launch_tasks");
+  await userEvent.click(baseDialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "moveSpaceFolderItems" }),
+      {
+        environmentId: envId,
+        input: {
+          items: [{ kind: "base", projectId: projId, tableName: "launch_tasks" }],
+          folderId: fQ3,
+        },
+      },
+    );
+  });
+
+  // Subfolder search scope toggle switches between current folder and entire project.
+  const searchInput = screen.getByRole("searchbox");
+  await userEvent.type(searchInput, "Pricing");
+  await expect.element(screen.getByText("No creations match your current filters.")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Search all of Bottega" }));
+  await expect.element(screen.getByText("Pricing Page Concept")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Only this folder" }));
+  await expect.element(screen.getByText("No creations match your current filters.")).toBeVisible();
 });

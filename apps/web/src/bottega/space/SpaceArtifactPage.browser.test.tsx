@@ -14,6 +14,7 @@ import {
   OpenArtifactId,
   PreviewTabId,
   ProjectId,
+  SpaceFolderId,
   ThreadId,
   TurnItemId,
   type OpenArtifactChanged,
@@ -43,6 +44,7 @@ import {
   rememberOpenArtifactSeed,
 } from "./spaceArtifactSummaryCache.logic";
 import type { SpaceStreamLifecycleState } from "./spaceStreamReadiness.logic";
+import { buildSpaceFolderIndex } from "./spaceFolders.logic";
 import { SpaceArtifactPage } from "./SpaceArtifactPage";
 
 const envId = EnvironmentId.make("env-1");
@@ -235,6 +237,44 @@ vi.mock("../../components/ChatView", () => ({
   },
 }));
 
+vi.mock("./spaceFolderRpc", async () => {
+  const { Atom: EffectAtom } = await import("effect/reactivity");
+  const cmd = (id: string) => ({ id, permissionAtom: () => EffectAtom.make(true) });
+  const targetFolderId = SpaceFolderId.make("sfld_topbar001");
+  return {
+    createSpaceFolder: cmd("createSpaceFolder"),
+    updateSpaceFolder: cmd("updateSpaceFolder"),
+    deleteSpaceFolder: cmd("deleteSpaceFolder"),
+    moveSpaceFolderItems: cmd("moveSpaceFolderItems"),
+    useSpaceFolderCatalog: () => ({
+      index: buildSpaceFolderIndex([
+        {
+          environmentId: EnvironmentId.make("env-1"),
+          snapshot: {
+            folders: [
+              {
+                id: targetFolderId,
+                projectId: ProjectId.make("proj-1"),
+                name: "Launch Deck Folder",
+                description: null,
+                parentId: null,
+                defaultDesignSystemId: null,
+                createdAt: "2026-12-01T10:00:00.000Z",
+                updatedAt: "2026-12-10T10:00:00.000Z",
+              },
+            ],
+            memberships: [],
+          },
+        },
+      ]),
+      readableEnvironmentIds: [EnvironmentId.make("env-1")],
+      writableEnvironmentIds: new Set([EnvironmentId.make("env-1")]),
+      pending: false,
+      failed: false,
+    }),
+  };
+});
+
 vi.mock("../apps/appRpc", async () => {
   const { Atom: EffectAtom } = await import("effect/reactivity");
   const EffectAsyncResult = await import("effect/reactivity/AsyncResult");
@@ -368,6 +408,9 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
           preview: makePreview("tab-primary"),
         };
       }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
+      }
       return undefined;
     },
   );
@@ -446,6 +489,27 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
       },
     }),
   );
+
+  // Opening More in the multi-tab artifact topbar exposes Move to folder… and dispatches moveSpaceFolderItems.
+  await userEvent.click(page.getByRole("button", { name: "More options for Secondary Deck" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const moveDialog = page.getByRole("dialog");
+  await expect.element(moveDialog.getByRole("heading", { name: "Move to folder" })).toBeVisible();
+  await userEvent.click(moveDialog.getByRole("option", { name: /Launch Deck Folder/ }));
+  await userEvent.click(moveDialog.getByRole("button", { name: "Move here" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      registry,
+      expect.objectContaining({ id: "moveSpaceFolderItems" }),
+      {
+        environmentId: envId,
+        input: {
+          items: [{ kind: "artifact", artifactId: secondaryArtifactId }],
+          folderId: SpaceFolderId.make("sfld_topbar001"),
+        },
+      },
+    );
+  });
 
   // Clicking a Base table card opens a Base tab in the middle area without disturbing the right Chat.
   await userEvent.click(page.getByRole("button", { name: "Open roadmap" }));
@@ -546,6 +610,9 @@ it("renders exactly one Popover without console errors when pinned, omits < Spac
           threadId: nextThreadId,
           projectId: projId,
         };
+      }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
       }
       return undefined;
     },
@@ -680,6 +747,9 @@ it("routes merged Shell toolbar Back, Pin, Rename, and Delete actions from deskt
       }
       if (command.id === "deleteOpenArtifact") {
         return { deleted: primaryArtifactId };
+      }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
       }
       return undefined;
     },
@@ -1166,6 +1236,9 @@ it("shows the Space header and loading cover on Frame 0 until a remote Electron 
           promise,
         });
         return await promise;
+      }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
       }
       return undefined;
     },

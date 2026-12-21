@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Space type metadata, active project filter, writable hosts, projects and creation commands.
- * [OUTPUT]: A New menu and a single confirmation form for blank Base tables and Open Artifacts.
+ * [INPUT]: Space type metadata, active project or folder context, writable hosts, projects, Design Systems, and creation commands.
+ * [OUTPUT]: A New menu (including New folder) and a creation form for blank Base tables and Open Artifacts with folder placement and Design System selection.
  * [POS]: Creation entry point in the Space page header.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,9 @@ import {
   AuthOrchestrationOperateScope,
   type BottegaDesignOptions,
   type BottegaDesignStyle,
+  type EnvironmentId,
+  type OpenArtifactId,
+  type ProjectId,
 } from "@t3tools/contracts";
 import {
   BOTTEGA_DESIGN_PRESET_LIST,
@@ -29,7 +32,7 @@ import {
   formatBottegaDesignModeLabel,
 } from "@t3tools/shared/bottega/designOptionsCopy";
 import { T, useGT, useMessages } from "gt-react";
-import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
 import { Fragment, useContext, useRef, useState, type RefObject } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -54,6 +57,7 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { Spinner } from "~/components/ui/spinner";
+import { toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
@@ -63,7 +67,16 @@ import { createBlankTable, createOpenArtifact, runAppCommand } from "../apps/app
 import { DesignStyleSwatch } from "../skills/DesignStyleSwatch";
 import { useProjectDesignFile } from "../skills/useProjectDesignFile";
 import { savePendingSpaceDesignOptions } from "./spaceDesignDefaults";
-import { spaceProjectFilterKey, type SpaceOpenTarget } from "./spaceFeed.logic";
+import { spaceProjectFilterKey, type SpaceItem, type SpaceOpenTarget } from "./spaceFeed.logic";
+import { moveSpaceFolderItems } from "./spaceFolderRpc";
+import {
+  EMPTY_SPACE_FOLDER_INDEX,
+  getCompatibleDesignSystems,
+  resolveCreateItemDesignPayload,
+  resolveFolderDefaultDesignSystem,
+  type ScopedSpaceFolder,
+  type SpaceFolderIndex,
+} from "./spaceFolders.logic";
 import {
   SPACE_CREATION_GROUPS,
   SPACE_TYPE_META,
@@ -71,12 +84,32 @@ import {
   type SpaceCreationTypeId,
 } from "./spaceTypes";
 
-interface SpaceCreateProps {
-  projectKey: string;
-  onCreated: (item: SpaceOpenTarget) => void;
+export interface SpaceCreateLocationContext {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId | null;
+  readonly projectLabel: string;
+  readonly folder: ScopedSpaceFolder | null;
 }
 
-export function SpaceCreateMenu({ projectKey, onCreated }: SpaceCreateProps) {
+interface SpaceCreateProps {
+  readonly projectKey: string;
+  readonly createContext?: SpaceCreateLocationContext | null | undefined;
+  readonly folderIndex?: SpaceFolderIndex | undefined;
+  readonly items?: ReadonlyArray<SpaceItem> | undefined;
+  readonly onNewFolder?: (() => void) | undefined;
+  readonly onRememberProjectKey?: ((projectKey: string) => void) | undefined;
+  readonly onCreated: (item: SpaceOpenTarget) => void;
+}
+
+export function SpaceCreateMenu({
+  projectKey,
+  createContext = null,
+  folderIndex = EMPTY_SPACE_FOLDER_INDEX,
+  items = [],
+  onNewFolder,
+  onRememberProjectKey,
+  onCreated,
+}: SpaceCreateProps) {
   const translate = useMessages();
   const [type, setType] = useState<SpaceCreationTypeId | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -101,6 +134,17 @@ export function SpaceCreateMenu({ projectKey, onCreated }: SpaceCreateProps) {
           />
         </MenuTrigger>
         <MenuPopup surface="solid" align="end" sideOffset={6} className="min-w-44">
+          {onNewFolder ? (
+            <>
+              <MenuItem className="min-h-10 sm:min-h-8" onClick={onNewFolder}>
+                <span className="grid size-5.5 shrink-0 place-items-center rounded-md bg-muted text-foreground">
+                  <FolderPlusIcon className="size-3.5" strokeWidth={1.75} />
+                </span>
+                <T>New folder</T>
+              </MenuItem>
+              <MenuSeparator />
+            </>
+          ) : null}
           {SPACE_CREATION_GROUPS.map((group, index) => (
             <Fragment key={group[0]}>
               {index > 0 ? <MenuSeparator /> : null}
@@ -125,8 +169,12 @@ export function SpaceCreateMenu({ projectKey, onCreated }: SpaceCreateProps) {
         <CreateSpaceItemDialog
           type={type}
           projectKey={projectKey}
+          createContext={createContext}
+          folderIndex={folderIndex}
+          items={items}
           trigger={trigger}
           onClose={() => setType(null)}
+          onRememberProjectKey={onRememberProjectKey}
           onCreated={(item) => {
             setType(null);
             onCreated(item);
@@ -154,16 +202,18 @@ function useDestinations(type: SpaceCreationTypeId) {
       .map((project) => ({
         value: spaceProjectFilterKey(environmentId, project.id),
         label: withHost(project.title),
+        shortLabel: project.title,
         environmentId,
-        projectId: project.id,
+        projectId: project.id as ProjectId | null,
       }));
     if (type === "base") return options;
     return [
       {
         value: `personal:${environmentId}`,
         label: withHost(gt`Personal drafts`),
+        shortLabel: gt`Personal drafts`,
         environmentId,
-        projectId: null,
+        projectId: null as ProjectId | null,
       },
       ...options,
     ];
@@ -173,32 +223,89 @@ function useDestinations(type: SpaceCreationTypeId) {
 function CreateSpaceItemDialog({
   type,
   projectKey,
+  createContext,
+  folderIndex,
+  items,
   trigger,
   onClose,
+  onRememberProjectKey,
   onCreated,
-}: SpaceCreateProps & {
-  type: SpaceCreationTypeId;
-  trigger: RefObject<HTMLButtonElement | null>;
-  onClose: () => void;
+}: {
+  readonly type: SpaceCreationTypeId;
+  readonly projectKey: string;
+  readonly createContext: SpaceCreateLocationContext | null;
+  readonly folderIndex: SpaceFolderIndex;
+  readonly items: ReadonlyArray<SpaceItem>;
+  readonly trigger: RefObject<HTMLButtonElement | null>;
+  readonly onClose: () => void;
+  readonly onRememberProjectKey?: ((projectKey: string) => void) | undefined;
+  readonly onCreated: (item: SpaceOpenTarget) => void;
 }) {
   const gt = useGT();
   const translate = useMessages();
   const registry = useContext(RegistryContext);
   const destinations = useDestinations(type);
-  const [selectedKey, setSelectedKey] = useState<string | null>(
-    projectKey === "all" || projectKey === "personal"
+  const isBase = type === "base";
+  const isDesign = type === "design";
+  const supportsDesignSystem = type === "design" || type === "slides";
+
+  // Lock destination in place when creating inside a Project or Subfolder, except Base tables
+  // opened from Personal drafts (which require choosing a real project).
+  const lockedContext =
+    createContext && (!isBase || createContext.projectId !== null) ? createContext : null;
+  const lockedKey = lockedContext
+    ? lockedContext.projectId === null
+      ? `personal:${lockedContext.environmentId}`
+      : spaceProjectFilterKey(lockedContext.environmentId, lockedContext.projectId)
+    : null;
+
+  const [selectedKey, setSelectedKey] = useState<string | null>(() => {
+    if (lockedKey !== null) return lockedKey;
+    return projectKey === "all" || projectKey === "personal"
       ? (destinations[0]?.value ?? null)
-      : projectKey,
-  );
+      : projectKey;
+  });
   const selected = destinations.find((option) => option.value === selectedKey);
+
+  const targetFolder =
+    lockedContext?.folder &&
+    selected &&
+    lockedContext.folder.environmentId === selected.environmentId &&
+    lockedContext.folder.projectId === selected.projectId
+      ? lockedContext.folder
+      : null;
+
+  const resolvedFolderDs =
+    supportsDesignSystem && targetFolder && selected
+      ? resolveFolderDefaultDesignSystem(
+          folderIndex,
+          items,
+          selected.environmentId,
+          targetFolder.id,
+        )
+      : null;
+
+  const compatibleDesignSystems =
+    supportsDesignSystem && selected
+      ? getCompatibleDesignSystems(items, selected.environmentId, selected.projectId)
+      : [];
+
   const nameInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [pinToSidebar, setPinToSidebar] = useState(false);
   const [designOptions, setDesignOptions] = useState<BottegaDesignOptions | undefined>(undefined);
+  const [selectedDesignSystemId, setSelectedDesignSystemId] = useState<
+    typeof OpenArtifactId.Type | null
+  >(() => resolvedFolderDs?.artifact.artifactId ?? null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isBase = type === "base";
-  const isDesign = type === "design";
+
+  const effectiveSelectedDesignSystemId =
+    selectedDesignSystemId !== null &&
+    compatibleDesignSystems.some((ds) => ds.artifactId === selectedDesignSystemId)
+      ? selectedDesignSystemId
+      : null;
+
   const { hasProjectDesignFile } = useProjectDesignFile({
     environmentId: selected?.environmentId,
     projectId: selected?.projectId,
@@ -211,39 +318,67 @@ function CreateSpaceItemDialog({
   const title = name.trim() || defaultName;
   const canCreate = selected !== undefined && title.length > 0 && !submitting;
 
+  const locationSubtitle = lockedContext
+    ? lockedContext.folder
+      ? `${lockedContext.projectLabel} / ${lockedContext.folder.name}`
+      : gt`${{ project: lockedContext.projectLabel }} (Top level)`
+    : null;
+
+  const designSystemCaption =
+    resolvedFolderDs !== null &&
+    effectiveSelectedDesignSystemId === resolvedFolderDs.artifact.artifactId
+      ? resolvedFolderDs.source === "folder"
+        ? gt`Pre-selected from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
+        : gt`Inherited from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
+      : compatibleDesignSystems.length > 0
+        ? gt`Pick any design system in this project or personal drafts`
+        : gt`No design systems in this project yet`;
+  const highlightDesignSystemCaption =
+    resolvedFolderDs !== null &&
+    effectiveSelectedDesignSystemId === resolvedFolderDs.artifact.artifactId;
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!canCreate) return;
     const { environmentId, projectId } = selected;
+    const rememberedKey =
+      projectId === null
+        ? `personal:${environmentId}`
+        : spaceProjectFilterKey(environmentId, projectId);
     setSubmitting(true);
     setError(null);
     try {
       if (type !== "base") {
-        const designOptionsForCreate = isDesign
-          ? (serializeBottegaDesignOptions({
-              ...designOptions,
-              ...(designOptions?.style === undefined && projectId === null
-                ? { style: "none" }
-                : {}),
-            }) ?? {})
-          : undefined;
+        const designPayload = resolveCreateItemDesignPayload({
+          type,
+          projectId,
+          folderId: targetFolder?.id ?? null,
+          designOptions,
+          selectedDesignSystemId: effectiveSelectedDesignSystemId,
+          resolvedFolderDefaultDesignSystemId: resolvedFolderDs?.artifact.artifactId ?? null,
+        });
         const artifact = await runAppCommand(registry, createOpenArtifact, {
           environmentId,
           input: {
             type,
             title,
             ...(projectId === null ? {} : { projectId }),
-            ...(designOptionsForCreate !== undefined
-              ? { designOptions: designOptionsForCreate }
+            ...(targetFolder ? { folderId: targetFolder.id } : {}),
+            ...(designPayload.designOptions !== undefined
+              ? { designOptions: designPayload.designOptions }
+              : {}),
+            ...(designPayload.designSystemId !== undefined
+              ? { designSystemId: designPayload.designSystemId }
               : {}),
           },
         });
-        if (isDesign && designOptionsForCreate !== undefined) {
+        if (isDesign && designPayload.pendingDesignOptions !== undefined) {
           savePendingSpaceDesignOptions(environmentId, artifact.id, {
-            ...designOptionsForCreate,
+            ...designPayload.pendingDesignOptions,
             artifactId: artifact.id,
           });
         }
+        onRememberProjectKey?.(rememberedKey);
         onCreated({
           kind: "artifact",
           environmentId,
@@ -257,6 +392,23 @@ function CreateSpaceItemDialog({
           environmentId,
           input: { projectId, name: title, pinToSidebar },
         });
+        if (targetFolder) {
+          try {
+            await runAppCommand(registry, moveSpaceFolderItems, {
+              environmentId,
+              input: {
+                items: [{ kind: "base", projectId, tableName: table.name }],
+                folderId: targetFolder.id,
+              },
+            });
+          } catch {
+            toastManager.add({
+              type: "warning",
+              title: gt`Created "${{ name: table.name }}", but could not place it in the folder.`,
+            });
+          }
+        }
+        onRememberProjectKey?.(rememberedKey);
         onCreated({
           kind: "base",
           environmentId,
@@ -301,13 +453,18 @@ function CreateSpaceItemDialog({
               >
                 <SpaceTypeIcon type={type} className="size-4.5" strokeWidth={1.7} />
               </span>
-              <DialogTitle>
-                {isBase ? (
-                  <T>New Base table</T>
-                ) : (
-                  gt`New ${{ type: translate(SPACE_TYPE_META[type].label) }}`
-                )}
-              </DialogTitle>
+              <div className="min-w-0 flex-1">
+                <DialogTitle>
+                  {isBase ? (
+                    <T>New Base table</T>
+                  ) : (
+                    gt`New ${{ type: translate(SPACE_TYPE_META[type].label) }}`
+                  )}
+                </DialogTitle>
+                {locationSubtitle ? (
+                  <p className="truncate text-xs text-muted-foreground">{locationSubtitle}</p>
+                ) : null}
+              </div>
             </div>
           </DialogHeader>
           <DialogPanel>
@@ -323,48 +480,143 @@ function CreateSpaceItemDialog({
                 disabled={submitting}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="space-create-project">
-                <T>Project</T>
-              </Label>
-              <Select
-                items={destinations}
-                value={selected?.value ?? null}
-                onValueChange={(key, details) => {
-                  // Base UI tries to restore the initial project when the chosen host disconnects.
-                  if (!selected && details.reason === "none") {
-                    details.cancel();
-                    return;
-                  }
-                  setSelectedKey(key);
-                  setDesignOptions((current) => {
-                    if (current?.style !== "project" && current?.style !== "none") return current;
-                    const { style: _style, ...rest } = current;
-                    return serializeBottegaDesignOptions(rest);
-                  });
-                }}
-                disabled={destinations.length === 0 || submitting}
-              >
-                <SelectTrigger id="space-create-project">
-                  <SelectValue
-                    placeholder={
-                      destinations.length
-                        ? gt`Select a project`
-                        : isBase
-                          ? gt`No projects available`
-                          : gt`Connect to a host to create an artifact.`
+
+            {!lockedContext ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="space-create-project">
+                  <T>Project</T>
+                </Label>
+                <Select
+                  items={destinations}
+                  value={selected?.value ?? null}
+                  onValueChange={(key, details) => {
+                    // Base UI tries to restore the initial project when the chosen host disconnects.
+                    if (!selected && details.reason === "none") {
+                      details.cancel();
+                      return;
                     }
-                  />
-                </SelectTrigger>
-                <SelectPopup alignItemWithTrigger={false}>
-                  {destinations.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      <span className="block truncate">{option.label}</span>
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
+                    setSelectedKey(key);
+                    const nextDestination = destinations.find((option) => option.value === key);
+                    if (nextDestination && supportsDesignSystem) {
+                      const nextCompatible = getCompatibleDesignSystems(
+                        items,
+                        nextDestination.environmentId,
+                        nextDestination.projectId,
+                      );
+                      setSelectedDesignSystemId((currentId) =>
+                        currentId && nextCompatible.some((ds) => ds.artifactId === currentId)
+                          ? currentId
+                          : null,
+                      );
+                    }
+                    setDesignOptions((current) => {
+                      if (current?.style !== "project" && current?.style !== "none") return current;
+                      const { style: _style, ...rest } = current;
+                      return serializeBottegaDesignOptions(rest);
+                    });
+                  }}
+                  disabled={destinations.length === 0 || submitting}
+                >
+                  <SelectTrigger id="space-create-project">
+                    <SelectValue
+                      placeholder={
+                        destinations.length
+                          ? gt`Select a project`
+                          : isBase
+                            ? gt`No projects available`
+                            : gt`Connect to a host to create an artifact.`
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectPopup alignItemWithTrigger={false}>
+                    {destinations.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        <span className="block truncate">{option.label}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+            ) : null}
+
+            {supportsDesignSystem ? (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <Label id="space-create-design-system-label">
+                    <T>Design system (optional)</T>
+                  </Label>
+                  <span
+                    className={cn(
+                      "text-2xs font-medium",
+                      highlightDesignSystemCaption
+                        ? "text-warning-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {designSystemCaption}
+                  </span>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="space-create-design-system-label"
+                  className="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto pr-0.5"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveSelectedDesignSystemId === null}
+                    disabled={submitting}
+                    data-space-design-system="none"
+                    onClick={() => setSelectedDesignSystemId(null)}
+                    className={cn(
+                      "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                      effectiveSelectedDesignSystemId === null
+                        ? "border-foreground bg-muted/80"
+                        : "border-border bg-muted/25 hover:bg-muted/50",
+                    )}
+                  >
+                    <span className="truncate text-xs font-medium text-foreground">
+                      <T>None</T>
+                    </span>
+                    <span className="truncate text-2xs text-muted-foreground">
+                      <T>Start blank or use a style preset</T>
+                    </span>
+                  </button>
+                  {compatibleDesignSystems.map((ds) => {
+                    const checked = effectiveSelectedDesignSystemId === ds.artifactId;
+                    const sourceLabel =
+                      ds.projectId === null
+                        ? gt`Personal drafts`
+                        : (ds.projectName ?? selected?.shortLabel ?? "");
+                    return (
+                      <button
+                        key={ds.artifactId}
+                        type="button"
+                        role="radio"
+                        aria-checked={checked}
+                        disabled={submitting}
+                        data-space-design-system={ds.artifactId}
+                        onClick={() => setSelectedDesignSystemId(ds.artifactId)}
+                        className={cn(
+                          "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                          checked
+                            ? "border-foreground bg-muted/80"
+                            : "border-border bg-muted/25 hover:bg-muted/50",
+                        )}
+                      >
+                        <span className="truncate text-xs font-medium text-foreground">
+                          {ds.title}
+                        </span>
+                        <span className="truncate text-2xs text-muted-foreground">
+                          {sourceLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
             {isDesign ? (
               <>
                 <div className="space-y-1.5">

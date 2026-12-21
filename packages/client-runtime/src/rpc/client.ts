@@ -93,10 +93,11 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.terminalObserve
   // bottega: Resume the stash feed on a replacement environment connection.
   | typeof WS_METHODS.promptStashSubscribe
-  // bottega: Both feeds stay open while an App or Space is mounted.
+  // bottega: Space and App feeds stay open while mounted.
   | typeof WS_METHODS.appsSubscribe
   | typeof WS_METHODS.projectDbSubscribe
-  | typeof WS_METHODS.openArtifactsSubscribe;
+  | typeof WS_METHODS.openArtifactsSubscribe
+  | typeof WS_METHODS.spaceFoldersSubscribe;
 
 export type EnvironmentStreamCommandRpcTag =
   | typeof WS_METHODS.chatGptHandoffSubscribe

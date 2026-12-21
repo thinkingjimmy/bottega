@@ -26,6 +26,7 @@ import {
   AppWindow,
   Ellipsis,
   ExternalLink,
+  FolderInputIcon,
   HistoryIcon,
   PanelRight,
   PencilIcon,
@@ -59,6 +60,8 @@ import { appDetail, appList, pinApp, runAppCommand } from "./appRpc";
 import { appWindowPath } from "./routes/appWindowPath";
 import { AppOptions, type AppOption } from "./authoring/AppOptions";
 import { useEditApp } from "./authoring/useEditApp";
+import { SpaceMoveToFolderDialog } from "../space/SpaceMoveToFolderDialog";
+import { useSpaceFolderCatalog } from "../space/spaceFolderRpc";
 
 export type AppPanelTarget = { threadRef: ScopedThreadRef; projectId: ProjectId };
 
@@ -181,6 +184,34 @@ export function AppSidebarMenuItem({
   );
 }
 
+function BaseTableMoveDialogHost({
+  app,
+  environmentId,
+  tableName,
+  onClose,
+}: {
+  readonly app: AppSummary;
+  readonly environmentId: EnvironmentId;
+  readonly tableName: string;
+  readonly onClose: () => void;
+}) {
+  const { index } = useSpaceFolderCatalog();
+  return (
+    <SpaceMoveToFolderDialog
+      target={{
+        kind: "base",
+        environmentId,
+        projectId: app.projectId,
+        projectName: app.projectName,
+        tableName,
+        title: tableName,
+      }}
+      folderIndex={index}
+      onClose={onClose}
+    />
+  );
+}
+
 export function AppMenu({
   app,
   environmentId,
@@ -205,6 +236,10 @@ export function AppMenu({
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const edit = useEditApp(app, environmentId);
   const [option, setOption] = useState<AppOption | null>(null);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const baseTable =
+    app.appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined;
+  const canMoveBaseTable = Boolean(baseTable && sidebar.available);
 
   async function openBeside() {
     const latest = readThreadShells()
@@ -254,6 +289,12 @@ export function AppMenu({
           </>
         ) : null}
         {sidebar.visible ? <AppSidebarMenuItem {...sidebar} /> : null}
+        {canMoveBaseTable ? (
+          <MenuItem onClick={() => setMoveOpen(true)}>
+            <FolderInputIcon />
+            <T>Move to folder…</T>
+          </MenuItem>
+        ) : null}
         {beside ? (
           <MenuItem
             onClick={() =>
@@ -294,6 +335,14 @@ export function AppMenu({
         option={option}
         close={() => setOption(null)}
       />
+      {moveOpen && baseTable ? (
+        <BaseTableMoveDialogHost
+          app={app}
+          environmentId={environmentId}
+          tableName={baseTable}
+          onClose={() => setMoveOpen(false)}
+        />
+      ) : null}
     </>
   );
 }

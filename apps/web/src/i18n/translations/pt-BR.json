@@ -221,9 +221,11 @@
   "01c7b6eec41e7775": "Push notification",
   "01d648b9b0fedad7": "Continuou",
   "01e73558dca53712": "Acesso",
+  "01edb24b95a2189b": "Filtrar pastas neste projeto",
   "01f3e3a0e3c90502": "Corrigir",
   "01f591cca48d38b4": "Atualizar o editor para a nova API",
   "01fbee32560fd36f": "removeu um rótulo",
+  "02027ad7d7538f29": "ex.: Redesenho do site",
   "0206e373981d3a41": "Outros",
   "020ad88a80ac8aa5": [
     "Conectado como ",
@@ -509,6 +511,7 @@
   "052301d1345b0087": "Seu plano terminou. Não é possível ativar o controle remoto.",
   "05274816cd0b8669": "Executar só o backend do WSL?",
   "0529864c1b04faee": "Controles de dobra do Android",
+  "052cfecdebf6081d": "Nova pasta",
   "05327c6d878240e2": "Este token de pareamento de uso único já foi enviado. Solicite um novo link de pareamento.",
   "053874d81eaeaa89": "Limites de uso",
   "05464c1206795a4e": "Rótulo da opção",
@@ -600,12 +603,14 @@
   "0652b727552bc684": "Opacidade do vidro",
   "065d4e8c98bf7fd1": "Reinstalar assistente",
   "066001599b487d19": ["Copiar mensagem e abrir ", ["app"]],
+  "0674144adf13a38d": "Nome da nova pasta",
   "06789aa1367c6de6": "Inicie o Bottega lá e reconecte para vincular sem um código de pareamento.",
   "067beea7d8f6e2c9": "Mostrar todos os ambientes",
   "06842f3593d875e8": "telemetria analytics dados rastreamento legal",
   "06862a1f626f2db3": "Não foi possível enviar os arquivos para a página",
   "0688cd6cf519534d": "Fechar conversa",
   "068936885f990c0e": "Revisão dispensada",
+  "069368988913f8e8": ["\"", ["name"], "\" movido para \"", ["destination"], "\""],
   "0694e0e11af3b700": "Salvar atalho",
   "06982c843603cbbf": "Sobrepor os quadros dos elementos",
   "06a6837ef2355d03": "Verificando os ambientes salvos neste dispositivo.",
@@ -744,6 +749,7 @@
   "0832a03c4dc5eac4": "Thread criada",
   "0835c108d19201de": "Executar em",
   "083607c9731cf2e5": "dev nightly latest canal arte pílula rótulo ocultar nenhum",
+  "0836c37a3fcfc87d": ["Pré-selecionado de \"", ["folder"], "\""],
   "08374c527f7053a1": "Usa uma única largura do painel direito em todas as threads. Quando desativado, cada thread mantém sua própria largura. Não se aplica ao layout Multicolunas.",
   "083d5ea0ddfdc86c": "Não foi possível ler este arquivo.",
   "08434be2072a0dad": "Nenhum favorito ainda",
@@ -1589,6 +1595,7 @@
   "10da7d087cc8511f": "Fechar",
   "10daa080e8af2b4c": "Não foi possível aprovar o comando de layout de worktree.",
   "10e1737acf9e6057": "Não foi possível sincronizar o estado do controle remoto.",
+  "10ef14f13785260e": "Descrição curta (opcional)",
   "10f133661b6c6ca9": "Copiar link: Painel direito ou conversa",
   "10f20fe7ed18a8e2": "Cancelar resposta",
   "1101a5eddb2993e3": "máquina glifo barra lateral mac mini studio notebook desktop servidor nuvem vm",
@@ -1699,6 +1706,7 @@
   "123cfce37039602e": "Checkout indisponível",
   "123d5a1dc0423a93": ["Conflita com ", ["commands"], "."],
   "123faf45f49f815e": "A extensão Bottega para GNOME permite capturar outras janelas e trazê-las para o seu rascunho. Saia da sessão uma vez após instalar.",
+  "1253a515529d0b26": "Mover para pasta…",
   "12596736725a989c": "Protótipo de produto",
   "125988c7cb4700a3": "Verificando o acesso…",
   "1264a8595d7f54c0": "O relógio deste dispositivo está errado",
@@ -1717,6 +1725,7 @@
   "127b94469f9a3fc1": ["Não foi possível verificar o Bottega Connect: ", ["detail"]],
   "127d03b4d22e1c7e": ["A última tentativa falhou: ", ["reason"]],
   "1282bdb6f825543b": "Não é possível abrir links neste navegador.",
+  "1289cb2e7b52ad65": "Sistema de design (opcional)",
   "128f0ff976464016": "é diferente de",
   "129078f5268de503": "Relay online",
   "129b6aa6fe8ea964": "Este TIFF tem metadados demais ou truncados.",
@@ -2009,6 +2018,7 @@
   ],
   "1549a5d96bbb3b25": "Aprovar",
   "15520eac1aad5774": [["organization"], " gerencia as atualizações do Bottega."],
+  "15533d590f1aa338": "Padrão da pasta",
   "1559aff73eae2b24": "Não foi possível carregar as configurações salvas do navegador.",
   "1559fec0d1a30de3": "Subagentes e chats paralelos",
   "1565dfce5dec4b82": "Criar link de pareamento",
@@ -2253,6 +2263,7 @@
   "173fdc5b4643db9d": "Não instalado nesta máquina.",
   "1740c3938dd7faa9": "Quantas execuções ignoradas cada workflow mantém no histórico. Execuções ignoradas mais antigas são excluídas; execuções que fizeram algo são sempre mantidas.",
   "17465962a6b31078": "Nenhuma thread arquivada correspondente",
+  "174c61f6995c288c": "Sem itens",
   "1751980789931c79": "Mostrar texto extraído",
   "1751d18a38fa7550": "Não foi possível conectar a este dispositivo",
   "1764defd1d3b1deb": "Dispositivo",
@@ -2333,6 +2344,7 @@
   "187b9a155e11535d": "Escaneie o código com a câmera do telefone para baixar o app Bottega.",
   "187e78d55e31df98": "Falha ao gravar no terminal",
   "187fc7727daac71e": "Selecione onde clonar",
+  "18876f5848576ba7": ["Ações da pasta ", ["name"]],
   "1889dba20d4bd661": "Verificando",
   "18909094c08d1469": "Falha ao atualizar o provedor. Tente novamente ou verifique as configurações de provedores.",
   "1894118c5ac15892": "Nome da variável",
@@ -2953,6 +2965,7 @@
   ],
   "1ef799371d37970d": "Pré-visualização da gravação",
   "1ef8347df949159c": "Cancelando login",
+  "1efb36c61329d47f": "Escolha qualquer sistema de design deste projeto ou de rascunhos pessoais",
   "1f04bb13e0cc55da": "Ferramenta",
   "1f05d83c5885d069": "Escolher arquivo",
   "1f0b4e11d0f21fc5": "Falha ao fixar o projeto",
@@ -3178,6 +3191,7 @@
   "2189dabefce2613a": "Falha na transcrição de voz. Verifique o destino em Configurações → Voz.",
   "21909c9df33e218b": "Ações",
   "219bc3612d646a01": "Remover rota",
+  "21a1ef17255e8793": "Crie novos itens aqui ou use “••• → Mover para pasta…” em qualquer item deste projeto.",
   "21a479a4e2ae9e93": ["Link criado às ", ["time"]],
   "21a97e9614826b88": "Saia do Bottega Connect e entre novamente.",
   "21a990c639be7186": "Vamos corrigir o acesso à captura",
@@ -4496,6 +4510,7 @@
     }
   ],
   "2eeff7454753db0f": "Feedback sobre o artefato enviado",
+  "2ef309209f529588": "Sem padrão de pasta",
   "2efc3a752cd1f1d3": [
     [
       "count",
@@ -4738,6 +4753,7 @@
   "3131370acd047db2": "Digite uma URL acima ou execute um script de desenvolvimento. Os servidores locais iniciados por esta thread aparecem aqui automaticamente.",
   "31325a7e80a9c84f": "Este documento não tem páginas ou tem páginas demais para pré-visualizar.",
   "31339673e5f0d894": "Mostrar mais",
+  "313bb1736e32b1e5": "Subpastas",
   "313c62a577f61b1f": "Este TIFF tem dados de imagem demais.",
   "3142a6397a47397d": "Escolha uma máquina",
   "314c87d544d027f4": ["Não foi possível buscar o arquivo (HTTP ", ["status"], ")."],
@@ -5251,6 +5267,7 @@
   "35d8256c1b3e02ba": "Adicionar",
   "35dbd4fa0d95b57e": "As outras entradas deste projeto agrupado não são afetadas.",
   "35e215c75ee4d42c": "Mensagens de acompanhamento",
+  "35e2ee7b4ab1c337": "Anotações pessoais, quadros brancos e sistemas de design reutilizáveis sem vínculo com projeto.",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
   "35ec87449559ba42": "Configuração",
   "35ed9ff75aeec07f": "Automático usa a GPU do ambiente quando houver uma.",
@@ -5316,6 +5333,7 @@
   "36a71e4aa21e0b7a": "Longitude",
   "36a859115a6595f4": "Editar no editor de mensagens",
   "36b3d118e5f8c156": "Por exemplo, iPad da sala",
+  "36b5b57c2ddb3857": "Nome da pasta",
   "36b67972144524cb": "Vincule uma em Configurações",
   "36b8560ca1dc69c1": "Tentar enviar novamente",
   "36c667ef3056f8c7": "Erro desconhecido ao abrir o arquivo.",
@@ -5503,6 +5521,16 @@
   "38b344bfa7d50343": "Alias",
   "38ba1e4df20cf7d1": "Usa o caminho de binário personalizado abaixo. A instalação mantém esse caminho.",
   "38ba7f6a28ec3fab": "Este não é um arquivo Office Open XML válido.",
+  "38bcf2ce970ac9ed": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subpasta"],
+        "other": [["count"], " subpastas"]
+      }
+    ]
+  ],
   "38bddb27443e301f": "Pré-visualização limitada: este documento do Word tem caminhos de arquivo compactado não suportados.",
   "38c1697744ef934b": "Informar manualmente",
   "38cbf60286c00f12": "Este app foi atualizado",
@@ -5709,6 +5737,7 @@
       }
     ]
   ],
+  "3a16e63273d7d383": "Projetos",
   "3a213909e52af774": "A cada 6 horas",
   "3a22d6e521b377c5": "Iniciado manualmente",
   "3a274eb447a7dc3c": "Faixa TIFF inválida.",
@@ -5940,6 +5969,7 @@
   ],
   "3c0251c48f1b09b1": "Abrir guia",
   "3c09847599f21f92": "Alterar em Compartilhamento e acesso",
+  "3c0b3799786c80b5": ["De \"", ["parent"], "\": ", ["name"]],
   "3c0c3387a3fc0968": [
     [
       "term",
@@ -6045,6 +6075,7 @@
     ]
   ],
   "3ce396f51862e31f": "Este provedor está instalado, mas desativado para novas sessões no Bottega.",
+  "3ced81ff3a90313a": "Editar nome e descrição",
   "3cef7762c22f5fb1": "Dispensar até o status do provedor mudar",
   "3cf5edff32d8b019": "Dispensar limites de uso",
   "3cf7575d1c442aa4": "Conectando / Atualização necessária",
@@ -6433,6 +6464,7 @@
   "40493c553e13678e": "My devices",
   "4050e5eae632fe5e": ["Não havia cookies para importar para ", ["environment"], "."],
   "4051af9bdf152942": "Salvar ícone",
+  "4051b99c803e882a": "Excluir apenas a pasta",
   "4056f66b38454358": "Não foi possível ler seu plano:",
   "4066a6fa46581d96": "As configurações do Claude desativam o modo automático.",
   "40672ba298cf084b": ["Retomando a sessão do ", ["provider"]],
@@ -6484,6 +6516,7 @@
   "40c823d072934fae": "Pré-visualizar",
   "40c8e225eed10ca7": "Atualizar uma tarefa agendada",
   "40cc96cd32ae8d1d": "Anthropic Console",
+  "40ceae96fd82d33f": "Começar em branco ou usar predefinição de estilo",
   "40d1fbb1d4441fae": "barra de endereços duckduckgo google bing brave kagi ecosia url personalizada",
   "40dd065b753f5977": "Executando um monitor",
   "40e1974e273b1144": ["Skill ", ["label"]],
@@ -6547,7 +6580,6 @@
       "v": "v"
     }
   ],
-  "417755d287405870": "Todas as criações",
   "417e75621733422e": [["count"], " respondidas"],
   "4187799b9263e070": "Não foi possível copiar o diagnóstico",
   "4190a1885203b103": "Desenhar em um quadro branco",
@@ -6640,6 +6672,7 @@
   "4232ec1946495fe2": "Carregando threads",
   "423906ca882e2e7a": "Não foi possível atualizar o acesso à rede",
   "42477c06fd4c7f42": "Testar microfone",
+  "425c9652750d97d1": ["\"", ["name"], "\" foi criado, mas não foi possível colocá-lo na pasta."],
   "425cff0e1ea97726": "Não foi possível salvar a configuração do Codex.",
   "426354e32729bb5a": "Limpar",
   "4264efa632a3e411": "Não foi possível atualizar o acesso do dispositivo",
@@ -6691,6 +6724,7 @@
   "42ff19246a0c0d5e": "Let other AI apps use Bottega",
   "43002d6d6a79237b": "adicionar parear backend host código ssh config agente túnel salvo bottega connect",
   "43095f2635761bf7": "Desativado.",
+  "430b3fd1cf5662b4": ["Pasta \"", ["name"], "\" criada em ", ["project"]],
   "431308d218db86fe": "Reabrir",
   "4313846f0ecda368": "fala voz traduzir inglês detectar automaticamente",
   "431afaa7ca10fdc8": "Não foi possível acessar esse ambiente pelo Bottega Connect com esta conta.",
@@ -6773,6 +6807,7 @@
   "43d344f85cc9b2ba": "O painel direito não está disponível",
   "43e07764cca0b409": "Quando o app abrir a página de login, escolha o que ele pode fazer e aprove com sua conta do Bottega Connect.",
   "43e6f1a0c1cf8eb9": "Corrigir CI",
+  "43e7fe3385bb56c4": "Apenas esta pasta",
   "43f352fb68f0096a": "Expressão when",
   "43f8b64a91308514": "URL do Git",
   "43fc80c0b3632a64": "Capturar a janela",
@@ -6795,6 +6830,7 @@
   "444175ad551f9122": [["platform"], " disponível"],
   "444207c5e39fb191": "Preços personalizados de modelos",
   "4442f98ad4fdb884": "Adicione arquivos para fazer seu primeiro commit.",
+  "44449a27872d3e40": ["Não foi possível mover \"", ["name"], "\"."],
   "44493efcb69fb407": ["Atualização ", ["version"], " disponível"],
   "444f2cba10f29317": [["machine"], " atualizado"],
   "445228987d55156c": "Esse horário não existe no seu fuso horário.",
@@ -6881,6 +6917,7 @@
   "44b60fcd0e8fdf12": "Esta conexão não tem permissão para alterar configurações no ambiente selecionado.",
   "44b65fb5f641b6fd": ["Não foi possível pedir revisão a ", ["logins"]],
   "44bbb4a5e6fbd4bb": "Tentar carregar a pasta novamente",
+  "44ca1ce995b96361": ["Padrão para novos designs: ", ["name"]],
   "44d2da5f43eb82da": "Voltar à lista de execuções",
   "44d341907571bd4f": "Falha ao renomear a thread",
   "44d5235a44eca3e1": "Histórico de rolagem do terminal",
@@ -7946,6 +7983,7 @@
   "4eb7f15cce666cb4": "Branch excluído",
   "4ec0de91eee41e29": ["Usando o token agent-device desta máquina (", ["signedInAs"], ")."],
   "4ec45d8f95fdcfe2": "Não foi possível copiar o plano",
+  "4ecaa5df9bc7da8a": "Criações não organizadas",
   "4ece402ab42212cd": [["seconds"], "s"],
   "4ed27bf946e504db": "Configurar",
   "4ed36b1c42bbf339": "Não foi possível atualizar o servidor",
@@ -8250,6 +8288,7 @@
     ]
   ],
   "511a085c49cbfd46": "Restaure o app e seu rascunho para uma versão publicada.",
+  "511b791064ea575c": "Ainda não há sistemas de design neste projeto",
   "512373bedfc9726f": "Adicionando a conta…",
   "512f8a349811f09b": "Adicionar tema",
   "51324bcc72e741d1": "Atualizações de software",
@@ -8940,6 +8979,7 @@
     ["policy"],
     " As builds Nightly não estão disponíveis; mude para Estável para continuar recebendo atualizações."
   ],
+  "57c9fb344dbf440b": "Não foi possível atualizar o sistema de design da pasta.",
   "57d7c4de71458cf4": "Este documento tem aninhamento profundo demais para pré-visualizar.",
   "57d944e8e35278d2": "Diagnóstico do host",
   "57dcb2b1dff91eae": "Device tool sections",
@@ -9202,6 +9242,7 @@
       }
     ]
   ],
+  "5a86a03dc0c05673": ["Excluir a pasta \"", ["name"], "\"?"],
   "5a8b7ed8982653e0": "Dispensar",
   "5a8ca4ebed2d794c": ["Os agentes de lá poderão trabalhar também em ", ["source"], "."],
   "5a8eb023f363e0d8": "Conecte um ambiente para gerenciar tarefas agendadas.",
@@ -9379,6 +9420,7 @@
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
   "5ca5c561a62a5daf": "Procurando arquivos ignorados…",
   "5cad5a7879c8d38c": "Nenhum rótulo encontrado",
+  "5cb047a78bc301ff": ["Pesquisar em \"", ["folder"], "\""],
   "5cb52026e1ff75f1": "Host ou alias SSH",
   "5cbab5f9826a2a0b": "Vincular uma com um código…",
   "5cc061b32f25fe0a": "Não atribuído",
@@ -9542,6 +9584,7 @@
   ],
   "5e9530b8ecf540f0": "Abrir pasta de logs",
   "5e9af86ca862bfd6": "Baixando o cliente do relay",
+  "5e9c320534220ffa": "Sistema de design da pasta (opcional)",
   "5e9c9a38a3605adb": "Verificando quais idiomas o modelo suporta…",
   "5ea2a355e2372b17": "Aguardando o celular se conectar. Isso avança sozinho.",
   "5ea5491e88429078": "Um agente investiga um problema do Bottega e ajuda a abrir uma issue",
@@ -9602,6 +9645,7 @@
   "5f76b92791b4a117": ["O próximo envio mantém todos os ", ["tokens"], " tokens."],
   "5f81bd52fafe64f3": "O armazenamento do navegador não está disponível, então a alteração não foi mantida.",
   "5f85547820d636ab": "Entre pela CLI em um terminal e depois verifique novamente.",
+  "5f872c4ca52cab6c": "Possui sistema de design da pasta",
   "5f9284ed52ff7256": [
     "Pode ser uma issue em vez de ",
     [
@@ -9963,6 +10007,7 @@
     ["environment"],
     " pode usar esta chave de API."
   ],
+  "636cdd79f3bfd1f1": "Pasta de destino",
   "636d82a780b3cda2": "Simuladores e emuladores instalados na máquina de cada ambiente.",
   "636ff2633ab8e813": "Usar o frontend incluído",
   "637537952d2b1f0a": [
@@ -11311,6 +11356,7 @@
     "? Pressione"
   ],
   "6e63446be265174c": "Abrir issues",
+  "6e6d187c035215fe": "Filtrar pastas neste projeto…",
   "6e6eb3a3de0fd5fb": "Este Mac tem Apple Silicon, mas o Bottega ainda está rodando a versão Intel pelo Rosetta. Baixe a atualização disponível para mudar para a versão nativa para Apple Silicon.",
   "6e72b298ef439944": "Usar login ativo",
   "6e7978865df6e703": "Azul",
@@ -11485,6 +11531,7 @@
     "."
   ],
   "707b6166d96ab097": "Solte sobre uma máquina para vincular",
+  "707ce658f19b6a51": "Ainda não há criações neste projeto",
   "70821a606b7a7b4f": "Parar todo o workflow",
   "708c65c108a697e9": "Merge solicitado",
   "7091b38857ecfc7b": "Para o modo escuro",
@@ -12365,6 +12412,7 @@
   "7923ca876208ea61": "Aviso",
   "7925ae502ce5cf55": "valor",
   "792ac45bbfe850bd": "Esta conexão não pode ver nem alterar a exposição na rede.",
+  "79338cf37f87b194": "Mover para cá",
   "7933b7e2039e7160": "Variáveis",
   "7934a79b6cf5cf3e": "Voltar para a lista",
   "7944b864d461f82d": "Aguardando permissão do atalho",
@@ -12709,9 +12757,11 @@
   "7af7238975f15a8f": "Carregando código...",
   "7b024c59f1bf942c": "Could not send a verification code.",
   "7b05d792ad825483": "Esta pasta está vazia.",
+  "7b100e4906bb289c": ["\"", ["name"], "\""],
   "7b10d40dd15938e5": "Seu celular consegue acessar este computador. Entre no app com a mesma conta.",
   "7b11edc242a29002": "Revisando",
   "7b189b6efd157f6b": "Merge automático (rebase e merge)",
+  "7b1b19361080bbfe": "Herdar da pasta superior",
   "7b1be7423c10f2eb": "Arquivos de memória",
   "7b213dcda9543689": "Dicionário LZW do TIFF inválido.",
   "7b3d7ebcc289c3e4": "Abrir a atividade no host",
@@ -12738,6 +12788,7 @@
   "7b7075fbefa09a51": ["Remover a rota ", ["route"]],
   "7b8a7cd89a22d822": "Copiar como PNG",
   "7b997d0cd8ace5ec": "Avançar",
+  "7ba8be47d3481008": ["Pesquisar em todo ", ["project"]],
   "7baaa4a8a5de0c41": "Entre com o mesmo e-mail",
   "7bab2b82defa0500": "Você não pode comentar aqui.",
   "7bad506049b1cd9a": [["name"], " já foi adicionado"],
@@ -13457,6 +13508,7 @@
   "8301f8ff80b05204": "Não foi possível abrir a página de login. Copie o link e abra-o no navegador.",
   "830c623f2e58d249": "conhecida apenas por um vínculo",
   "830cff6cd71685a3": "Só manualmente",
+  "830d7726c1b28abb": "Criações recentes",
   "8315d9aff8b15b04": "Nenhuma fala reconhecida. Tente novamente.",
   "8321ff20c739dafb": "Este arquivo não pode ser mostrado aqui",
   "8322e484448eb9c1": "Substituir a existente",
@@ -13491,6 +13543,7 @@
   "83690272e2be1308": "Última mensagem do usuário",
   "837993cecee361ca": "Conversa",
   "8379d108a0f6c0ab": "Falha ao copiar o código de login para a área de transferência.",
+  "838c2cdec870ff02": "Conecte-se a um host para criar uma pasta.",
   "8393d630bdc22274": [
     [
       "count",
@@ -13738,6 +13791,7 @@
   "867dca6444e71536": ["Credenciais do ", ["label"]],
   "86824fe020491814": "Este simulador está em execução. Confirmar irá pará-lo e desconectar qualquer sessão de visualização ativa antes de excluí-lo.",
   "86878e5891ca4e79": [["progress"], "% baixado"],
+  "86882dfe98bd99eb": "Editar pasta",
   "868c5460ca1ae356": "Não foi possível copiar o ID da thread",
   "8692642720160391": ["Redefinir as configurações do provedor ", ["provider"], " para o padrão"],
   "8693499e957364d1": "Obter mais túneis",
@@ -13760,6 +13814,7 @@
   "86baff2955934c9e": "Nenhuma alteração líquida nesta seleção.",
   "86bfd4007360f1b2": "Os agentes falham quando o disco enche. Remova os worktrees de que você não precisa mais.",
   "86c2717cb88828fa": "Ainda não foi possível verificar o acesso. Veja Avançado para obter ajuda.",
+  "86cdd6f1a05a78f3": "Itens nesta pasta",
   "86d681e02962bb29": "Prompt",
   "86dc00963b0c0848": "Link do PR copiado",
   "86dc9a1220ae0f5a": "Redefinir a confirmação ao fechar terminais para o padrão",
@@ -14875,6 +14930,7 @@
   "921adb918d97c345": ["Isto vai redefinir: ", ["settings"], "."],
   "921d084f1108785b": "Máquina",
   "921e608e5fef7ef6": "Erro",
+  "9221e6aef00205fd": "Apenas este grupo de pasta é removido.",
   "9223c987b1aa4fd1": ["Arquivos de ", ["section"]],
   "922783a6b2755f58": "A instalação falhou.",
   "922ad738dc8c3f75": "Capture uma janela e anexe-a ao seu rascunho atual.",
@@ -15336,6 +15392,7 @@
   ],
   "97040363f1f62ee7": "Mostrar detalhes",
   "97041f24cb34b781": "Não foi possível usar o crédito de redefinição.",
+  "97049f2ae858e2ea": "Nenhuma pasta correspondente.",
   "97159b8f9c3349a4": "uso cota limite de taxa redefinir recuperar continuar",
   "971b21465081ce11": "Enviando quando estiver pronto",
   "97338960aeefa5d8": "Limpeza de worktrees",
@@ -15631,6 +15688,7 @@
       }
     ]
   ],
+  "9a2ed3f22a859002": "Excluir pasta…",
   "9a2efe20414f4b20": "Saída do terminal, independente dos blocos de código e diffs.",
   "9a31dcf7a4717ebd": ["Não foi possível adicionar \"", ["name"], "\""],
   "9a31e29d56f5ffe8": "Login",
@@ -15874,6 +15932,16 @@
   "9d797b98df95cd23": "Rolar abas para a direita",
   "9d81377ebcc1ad8c": ["Valor de ", ["name"]],
   "9d82ebf35bfb4043": "Nada aconteceu aqui ainda.",
+  "9d83a31eea8780ee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pasta"],
+        "other": [["count"], " pastas"]
+      }
+    ]
+  ],
   "9d8419ae066f8832": "Reordenar",
   "9d853fd8bf0cc584": "Painel direito: alternar",
   "9d870d19f23c6721": "Só os temas integrados mostram arte, então este tema mostra a pílula de versão.",
@@ -15901,6 +15969,7 @@
     " respondeu. Funciona."
   ],
   "9d9ffe259f365f53": "Pré-visualização limitada: este documento do Word tem marcação auxiliar demais.",
+  "9da0b636c4316b2a": ["Herdado de \"", ["folder"], "\""],
   "9da717fbc5b08a6d": "Para sua segurança, logins de agentes não podem ser aprovados dentro de outro site.",
   "9db16884c1c9d324": "Voltar",
   "9db33b41d0c1c895": "Cabeçalho",
@@ -16895,7 +16964,18 @@
   "a75a0689bcb3fae9": "Cada execução inicia uma sessão nova nesta thread, sem o contexto das execuções anteriores.",
   "a75d7b59cdac8aa8": "Nenhum modelo informado por este provedor ainda.",
   "a761de2189d5db0b": "Abrindo artefato…",
+  "a766be2ee49e6d25": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " criação"],
+        "other": [["count"], " criações"]
+      }
+    ]
+  ],
   "a766c46982759c44": "Alterar atalho",
+  "a767203050d88afd": "Remover padrão da pasta",
   "a76918a50ac00025": "Funcionalidade ausente",
   "a76a071c564dd82b": "Mesclado",
   "a76a8d447e4dcbe0": "Add side-by-side device",
@@ -17001,6 +17081,7 @@
   "a828c1aab4c856c6": "A frase que você diz para corrigir um erro, como “apaga isso”.",
   "a836a4f621b15434": "Apple Speech (indisponível)",
   "a8407ad2baaf4575": "Vincular",
+  "a8417e95b2b17c10": [["items"], " e ", ["subfolders"]],
   "a844a27ea5562bea": "O agrupamento executa o payload mais recente uma vez quando a janela iniciada pela primeira entrega fecha. Chaves vazias executam normalmente.",
   "a84968b2e0b44ae9": "Destaque",
   "a8522353343a1b62": "Esquecer um ambiente vinculado",
@@ -17018,6 +17099,7 @@
     ]
   ],
   "a8719ef28bc70f35": "Quando",
+  "a87212dee280b4c9": "Nenhum",
   "a873f2aae7b6ff56": ["O Bottega precisa de ", ["target"], ". Alguns recursos podem falhar."],
   "a8746aab35f3d034": "Spans",
   "a875ca0320fde4a2": "Conta do ChatGPT",
@@ -17265,6 +17347,7 @@
   ],
   "aa043d5d3cbc027c": "Usar prompt sugerido",
   "aa0675d23935cd93": "Pull requests não estão disponíveis para este projeto.",
+  "aa08e6b76f01024b": "Raiz do projeto sincronizada com a barra lateral. Organize criações em pastas pelo menu de qualquer item.",
   "aa1023c0da042671": "Skill do sistema",
   "aa136a6a72e0aa8b": ["Novas tentativas no provedor interrompidas (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Tudo certo",
@@ -17536,6 +17619,13 @@
   "ad1f1aefc728e522": "Ações diferentes entre checkouts",
   "ad21c43bec138cbf": ["Não foi possível mover a thread para ", ["machine"]],
   "ad224a8bf35504dc": "Envia sua gravação diretamente para este modelo",
+  "ad22cc5160bed910": [
+    "Os ",
+    ["summary"],
+    " dentro dela não serão excluídos. Eles voltarão para ",
+    ["target"],
+    "."
+  ],
   "ad23f0f364e5ddc1": ["Falha ao conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este arquivo compactado contém mais de 2.048 entradas.",
   "ad2f325760285323": [
@@ -17679,6 +17769,7 @@
   "ae7447aa55b1f564": "Um argumento literal por linha, na ordem de execução.",
   "ae7501d6e36b6604": "Versão sem suporte",
   "ae7c801438d57a3c": ["Não foi possível ler '", ["name"], "' como imagem."],
+  "ae7df1ead80bac15": "Esta pasta está vazia",
   "ae80ac26ce50c78c": [
     [
       "started",
@@ -17724,6 +17815,7 @@
     ]
   ],
   "aed763efb0a6d555": "Nova thread",
+  "aedc7725230133ac": "Não foi possível criar esta pasta.",
   "aeddc34d9d320a6c": "Adicionar este computador",
   "aee0d3fc14ca731a": "Informe um token de pareamento para continuar.",
   "aee22143bb614c5a": [
@@ -18140,6 +18232,7 @@
     " nesta máquina. Clique para parar."
   ],
   "b24f8e64a93784b8": "On your phone: scan the code to open Bottega, then sign in.",
+  "b250982a612431d2": ["Não foi possível excluir a pasta \"", ["name"], "\"."],
   "b25366e1da67a99e": "Rascunho",
   "b254d5efffcdb073": "Toque para iniciar, toque para parar",
   "b25636e34aa41729": "Definir",
@@ -18508,6 +18601,7 @@
   ],
   "b56e53355a6f79d5": "Remove worktrees sem uso quando threads ativas ou arquivadas são excluídas. Worktrees com alterações locais são mantidos.",
   "b57c98da94af259e": "Desafixar thread",
+  "b57dc8241168f7d4": ["Excluir a pasta vazia \"", ["name"], "\"?"],
   "b581e95321046024": "Confirmar a aprovação?",
   "b584f8e39d1179c7": "Opção personalizada",
   "b585750ca136f35d": "Não vinculado",
@@ -18733,6 +18827,13 @@
   "b827f227bca31cd9": "Inacessível",
   "b829a31946e29c7d": "Remoto",
   "b82ec43baf55cf6d": "Rede",
+  "b83356407a5257ca": [
+    "\"",
+    ["name"],
+    "\" removida. O conteúdo foi movido com segurança para ",
+    ["target"],
+    "."
+  ],
   "b834492b2dc4da77": "Revisão dispensada",
   "b8366d1d16d38d54": [
     "Whoosh ",
@@ -19353,6 +19454,7 @@
     ]
   ],
   "be370e07948a1bd6": ["Abrir em ", ["machine"]],
+  "be3efae2fc26de1d": "Descreva o que pertence a esta pasta…",
   "be40f211fbbc30c2": "Falha no pedido de verificação SSH.",
   "be47f6895a3c32ec": ["A opção ", ["position"], " precisa de um rótulo."],
   "be484be365626b36": "Nova York",
@@ -19801,6 +19903,7 @@
   "c317fa79a76d4963": "Código-fonte",
   "c318521a16601632": "Não é possível acessar este ambiente agora. Tente novamente quando ele se reconectar.",
   "c3190af064a382a4": "Parado pelo usuário",
+  "c32a7994cdee32de": "Mover para pasta",
   "c34451bfdacbb0a5": "Conecte-se a um ambiente para importar cookies",
   "c346cb0e2efc48cc": ["Placeholders vazios: ", ["fields"]],
   "c34c669aeba05764": "O aplicativo não conseguiu se conectar ao host.",
@@ -20713,6 +20816,7 @@
   "cba84391fe8c5d31": "pedidos de resposta",
   "cbb0ab0547a749c5": "Somente leitura",
   "cbb2708b99542877": "Ações de script",
+  "cbb2828e292dcf3b": "Excluir pasta",
   "cbbd08753f9cc234": ["Fechar terminal (", ["shortcut"], ")"],
   "cbbe7293960a5d6f": ["Usando o Codex instalado · v", ["version"], "."],
   "cbc1fa5aa9c79e1a": "Corrigir nesta thread",
@@ -20725,6 +20829,7 @@
   "cbe80eca0e698d0a": "Reiniciar e ativar",
   "cbe87b0ff0470f8e": "Vincular várias…",
   "cbe8fe54536d2f1a": "Padrão",
+  "cbed6044d8606d3d": "Não é possível mover uma pasta para dentro dela mesma",
   "cbf46839bd191a3b": "Após 1 hora",
   "cbf6a6bbc17e75e1": "Mostra um aviso quando outra thread termina, falha ou precisa de uma resposta ou aprovação enquanto o app está em foco.",
   "cbf7bfa25528c7cd": "Reverter os arquivos também desfaz as suas alterações na árvore de trabalho desta conversa.",
@@ -21012,6 +21117,7 @@
   "ce7915c247eab2ba": "O Bottega Connect está ativado, mas outros dispositivos não conseguem acessar este ambiente.",
   "ce81a3fa832af18f": "Escrever instruções personalizadas para todos",
   "ce84e0c74d921247": "Usando o Codex instalado.",
+  "ce8b45b3db5731cb": "Definir sistema de design da pasta",
   "ce96b983f10b7034": "Confirmação ao fechar terminais",
   "ce96fc01807cae19": "On-line",
   "cea6169a06d7fac8": "Caminho do binário fx. Todas as instâncias do fx nesta máquina compartilham o login do fx.",
@@ -21763,6 +21869,7 @@
   ],
   "d5d3f2346f187a20": "Gerenciar chave de leitura em voz alta",
   "d5dfb268e502f3b3": "As cores do tema precisam ser objetos.",
+  "d5e1ed8b0d578b28": "Crie subpastas, designs, apresentações ou tabelas do Base diretamente neste projeto.",
   "d5e3da8fe4351191": "Falha ao copiar o caminho da pasta para a área de transferência.",
   "d5e49858274cf431": ["Pesquisando ", ["label"]],
   "d5e5bfb6d22434ec": "Host de dispositivos não salvo em todos os ambientes",
@@ -22365,6 +22472,7 @@
   "da7dbb06eb0521bc": "Atualizado",
   "da8a86d407f89058": "Expandir todas as pastas",
   "da8bd88d16c6e986": "Biblioteca de mídia",
+  "da8c078054efccac": "Esta pasta vazia será removida.",
   "da91978aff2ae51a": "Reinicia após os servidores",
   "daaf231245542f3e": "Abrir uma página no navegador de pré-visualização",
   "daafb41c2b3c066f": "No arquivo de workspace",
@@ -22481,6 +22589,7 @@
   "dbffeb94bb6f66bb": "Copiar outros",
   "dc06ede61ff5d1cc": "Restaurar padrões do dispositivo",
   "dc07aa37cbf0c321": "Agrupamento de projetos",
+  "dc07cb068965209c": "Navegação estrutural",
   "dc0bf5383edd3960": "Nenhum rótulo corresponde.",
   "dc0e44a1bcde38ca": ["Pesquisou arquivos ", ["glob"]],
   "dc1543f009a27f50": "O proprietário aprova cada mensagem",
@@ -22571,6 +22680,7 @@
   "dc87902396b8ade4": "Letras, dígitos, '-' ou '_'.",
   "dc9a0b68d101e904": "Já vinculado. Vincular novamente renova o vínculo com o acesso escolhido.",
   "dca14d90e7fef651": ["Não foi possível carregar a thread: ", ["cause"]],
+  "dca6e323231b5a98": [["project"], " (Nível superior)"],
   "dcb66ca96253d444": "Citar seleção no editor de mensagens",
   "dcbb63960222cddf": "voz fala vad silero pausas ruído",
   "dcbdafb379d5f54d": "Execute workflows de várias etapas a partir de arquivos na pasta workflows da pasta Bottega deste servidor. Abra-os pela paleta de comandos. Enquanto estiver desativado, nada dessa pasta é executado; as execuções aguardam até que seja ativado novamente.",
@@ -23079,6 +23189,7 @@
   "e250dd3ecc9f364a": ["Abrir a thread principal: ", ["title"]],
   "e25a7a45eabb4287": "Cor personalizada",
   "e267badb2ef98be0": "Quando ativado, seu telefone, tablet e outros computadores podem usar este computador.",
+  "e2690b3790262c38": "Definir como padrão da pasta",
   "e26efca047ed0020": "Pré-visualização da fonte",
   "e274c08be3f8a92b": "Não foi possível carregar o áudio.",
   "e27927a14d0cbb8a": "Adicione um título, um prompt, um projeto e um modelo.",
@@ -23635,6 +23746,7 @@
   "e860119a20aefc33": "Preços personalizados de modelos",
   "e86e515f1ecc08b7": "Esta sessão do ambiente foi revogada. Pareie este dispositivo novamente para restaurar o acesso.",
   "e87047c865c6386e": "Permite verificações em segundo plano com escopo enquanto algum cliente inscrito estiver conectado.",
+  "e87d3e62e2ebc5f2": ["Pasta \"", ["name"], "\" excluída."],
   "e885cc2ac1bb69a0": "Dispositivos conectados",
   "e89238c602c3f5af": ["Reiniciar e atualizar ", ["name"], " em ", ["machine"]],
   "e892aae5c8e4bd94": "Novos dispositivos aguardam sua confirmação aqui antes de se conectar.",
@@ -23934,6 +24046,7 @@
       "v": "v"
     }
   ],
+  "ea977bf0d981eedb": "Ainda não há sistemas de design neste projeto",
   "ea9f59d3a7aa3392": [["device"], ". Aprove apenas se ele mostrar o código ", ["code"], "."],
   "eaa192350a5a77de": "Checkout rápido de worktree",
   "eaa3e59bdbab5a0c": "Se",
@@ -24547,6 +24660,7 @@
   "efebda9f5ae6d428": [["title"], " em ", ["environment"]],
   "eff1b91c43c2b398": "Aguardando o instalador",
   "eff1bc5c16169972": "Scripts do projeto",
+  "effc48605d948380": "Não foi possível atualizar esta pasta.",
   "effc8d20d853fff8": [
     "Este ambiente não tem uma chave de API da ",
     ["company"],
@@ -24679,6 +24793,7 @@
   "f1c45cccbcfd7a51": "Custo por hora",
   "f1c5283ef348ebb4": "thread tempo limite atividade barra lateral",
   "f1d1686e9329c118": "Caminhos relativos exigem um projeto ativo neste ambiente.",
+  "f1d68d3d270b1458": "Todas as criações deste projeto estão organizadas em pastas.",
   "f1d6eafab620f7a8": "novo 1password cofre op cli conta",
   "f1d8ae054911781a": [
     [
@@ -25640,6 +25755,7 @@
   "fbe4817d2282af64": ["Abrir no ", ["app"]],
   "fbeeba2228528131": "Limite de 5 horas",
   "fbeef3b406bf39c9": "Mídia indisponível",
+  "fbef88b9aac20aa4": "Pastas",
   "fbf55f7b88a7ed01": "Redefinir a renderização de matemática para o padrão",
   "fc03a0237e29235f": "Parear com este ambiente",
   "fc05a3512bf05489": "Verificando…",
@@ -25749,6 +25865,7 @@
   "fd18f75aef440ee9": "Pré-visualização limitada a 2.000 páginas. Salve este PDF para lê-lo por inteiro.",
   "fd1c1ed477c6fb3c": "Como o Bottega o acessa",
   "fd1d2853467e6195": "Copiar versão",
+  "fd20cbeba4cbe4f3": "Usa o último projeto utilizado por padrão. Dentro de um projeto, as pastas são criadas diretamente no local.",
   "fd2df00c9bfff819": "Controlam este computador",
   "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Encontrar uma máquina no mapa",
