@@ -414,6 +414,20 @@ function buildSingletonStatus(
   return { state: "none", card: null };
 }
 
+function buildSurfaceKindSingletonStatus(
+  deck: MultiColumnDeck,
+  category: MultiColumnCardCategory,
+  surfaceKind: RightPanelSurface["kind"],
+): MultiColumnSingletonStatus {
+  const matches = (card: MultiColumnCard) =>
+    card.category === category && card.surfaces.some((surface) => surface.kind === surfaceKind);
+  const open = deck.openCards.find(matches);
+  if (open) return { state: "visible", card: open };
+  const minimized = deck.allMinimizedCards.find(matches);
+  if (minimized) return { state: "minimized", card: minimized };
+  return { state: "none", card: null };
+}
+
 export function resolveAddMenuState(
   deck: MultiColumnDeck,
   options?: { readonly enforceQuotas?: boolean | undefined },
@@ -429,7 +443,7 @@ export function resolveAddMenuState(
     diff: buildSingletonStatus(deck, "diff"),
     terminal: buildSingletonStatus(deck, "terminal"),
     subagents: buildSingletonStatus(deck, "subagents"),
-    pullRequests: buildSingletonStatus(deck, "pull-requests"),
+    pullRequests: buildSurfaceKindSingletonStatus(deck, "pull-requests", "pull-requests"),
   };
 }
 

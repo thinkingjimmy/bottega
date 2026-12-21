@@ -46,16 +46,8 @@ export async function openArtifactPreview(
   return result;
 }
 
-export async function deriveArtifactCardItemId(
-  sourceThreadId: string,
-  artifactId: string,
-): Promise<TurnItemId> {
-  const bytes = new TextEncoder().encode(JSON.stringify([sourceThreadId, artifactId]));
-  const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
-  const hex = Array.from(new Uint8Array(hashBuffer), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  return TurnItemId.make(`artifact-${hex}`);
+export function groupArtifactCardItemId(artifactId: string): TurnItemId {
+  return TurnItemId.make(`group-artifact-${artifactId}`);
 }
 
 export function useOpenArtifact(source: ScopedThreadRef | null) {
@@ -78,7 +70,7 @@ export function useOpenGroupArtifact(host: ScopedThreadRef | null) {
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   return async (source: ScopedThreadRef, artifactId: string) => {
     if (host === null || source.environmentId !== host.environmentId) return;
-    const itemId = await deriveArtifactCardItemId(source.threadId, artifactId);
+    const itemId = groupArtifactCardItemId(artifactId);
     const result = await openPreview({
       environmentId: source.environmentId,
       input: {

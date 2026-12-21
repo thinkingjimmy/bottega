@@ -384,6 +384,9 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
             projectName={files.projectName ?? ""}
             projectId={files.projectId}
             threadRef={targetedFile.targetThreadRef}
+            // bottega: Pass host panelThreadRef and checkout surfaceTargetThreadRef so editing keeps scoped group previews.
+            panelThreadRef={threadRef}
+            surfaceTargetThreadRef={surface.targetThreadRef}
             composerDraftTarget={targetedFile.composerDraftTarget}
             keybindings={props.keybindings}
             availableEditors={files.availableEditors}

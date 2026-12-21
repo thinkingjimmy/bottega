@@ -702,7 +702,6 @@ export interface SidebarMultiColumnGroupRowBindings {
   readonly jumpLabelByKey: ReadonlyMap<string, string>;
   readonly groupTintEnabled: boolean;
   readonly threads: readonly EnvironmentThreadShell[];
-  readonly pinnedThreadsByGroup: ReadonlyMap<string, readonly EnvironmentThreadShell[]>;
   readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
@@ -760,10 +759,7 @@ export function SidebarMultiColumnGroupItem(props: {
 }) {
   const { group: mcGroup, bindings } = props;
   const actionTargets = resolveMultiColumnGroupActionTargets(mcGroup, bindings.snoozeNow);
-  const pinTargets =
-    mcGroup.section === "pinned"
-      ? (bindings.pinnedThreadsByGroup.get(mcGroup.group.id) ?? actionTargets.unpin)
-      : actionTargets.pin;
+  const pinTargets = mcGroup.section === "pinned" ? actionTargets.unpin : actionTargets.pin;
   const settleTargets = mcGroup.section === "settled" ? mcGroup.members : actionTargets.settle;
   const allGroupMembers = mcGroup.members;
   return (

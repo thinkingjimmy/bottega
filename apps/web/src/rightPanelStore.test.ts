@@ -4,7 +4,11 @@ import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { toggleMultiColumnPreview } from "./bottega/panel/multiColumnActions.logic";
-import { registerMultiColumnQuotaHost } from "./bottega/panel/multiColumnStore.logic";
+import {
+  filterInactiveGroupPeerPanelState,
+  registerMultiColumnQuotaHost,
+} from "./bottega/panel/multiColumnStore.logic";
+import { collectOwnedPanelTerminalIds } from "./bottega/panel/multiColumnTargetSurface";
 import { readThreadPreviewState } from "./previewStateStore";
 
 import { useClosedViewStore } from "./closedViewStore";
@@ -1252,6 +1256,7 @@ describe("rightPanelStore", () => {
     });
 
     // Host thread terminal reconciliation skips refB's terminal, while execution-scoped reconciliation tracks refB.
+    expect([...collectOwnedPanelTerminalIds(state().surfaces, refA)]).toEqual([]);
     const snapA = Symbol("snap-a");
     store.reconcileTerminalSurfaces(refA, [], snapA);
     expect(state().surfaces.some((surface) => surface.id === "terminal:term-b1")).toBe(true);
@@ -1267,6 +1272,19 @@ describe("rightPanelStore", () => {
       id: "diff",
       kind: "diff",
       targetThreadRef: refA,
+    });
+
+    // Opening peer B's diff then host A's diff without an explicit target clears B's checkout target.
+    store.open(refA, "diff", refB);
+    expect(state().surfaces.find((surface) => surface.id === "diff")).toEqual({
+      id: "diff",
+      kind: "diff",
+      targetThreadRef: refB,
+    });
+    store.open(refA, "diff");
+    expect(state().surfaces.find((surface) => surface.id === "diff")).toEqual({
+      id: "diff",
+      kind: "diff",
     });
 
     // syncGroupWorkspaceSurfaces adds/removes groupPeer surfaces (including cross-environment) without closing revision bump.
@@ -1314,6 +1332,9 @@ describe("rightPanelStore", () => {
       "thread:env-remote:peer-remote",
     );
     expect(state().activeSurfaceId).toBe("thread:peer-local");
+    expect(
+      filterInactiveGroupPeerPanelState(state(), false)?.surfaces.map((surface) => surface.id),
+    ).not.toContain("thread:peer-local");
     expect(useRightPanelStore.getState().closeRevisionByThreadKey["env-1:thread-A"] ?? 0).toBe(
       closeRevBefore,
     );

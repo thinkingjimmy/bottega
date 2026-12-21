@@ -25,6 +25,11 @@ import {
 } from "~/bottega/panel/MultiColumnWorkspaceShell";
 // bottega: Cross-checkout target actions (Files / Diff / Terminal) for Multi-column thread groups.
 import { useMultiColumnGroupTargetActions } from "~/bottega/panel/multiColumnTargetSurface";
+// bottega: Keep inactive Multi-column groupPeer surfaces out of the ordinary right panel.
+import {
+  filterInactiveGroupPeerPanelState,
+  filterInactiveGroupPeerSurfaces,
+} from "~/bottega/panel/multiColumnStore.logic";
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
@@ -1492,38 +1497,16 @@ export default function ChatView(props: ChatViewProps) {
     (!multiColumn.selected && rightPanelPresent && !shouldUsePlanSidebarSheet);
   // What the panel draws, which outlives `rightPanelState` while the panel animates closed.
   // bottega: Never leak Multi-column groupPeer surfaces into the ordinary right panel when group cards are inactive.
-  const rawRenderedRightPanelState =
+  const renderedRightPanelState = filterInactiveGroupPeerPanelState(
     rightPanelPresence.value !== null && poppedOut
       ? withoutConversationSurfaces(rightPanelPresence.value)
-      : rightPanelPresence.value;
-  const renderedRightPanelState =
-    rawRenderedRightPanelState !== null && !multiColumn.cardsActive
-      ? (() => {
-          const filtered = rawRenderedRightPanelState.surfaces.filter(
-            (surface) => !(surface.kind === "thread" && surface.groupPeer === true),
-          );
-          if (filtered.length === rawRenderedRightPanelState.surfaces.length) {
-            return rawRenderedRightPanelState;
-          }
-          const activeStillExists = filtered.some(
-            (surface) => surface.id === rawRenderedRightPanelState.activeSurfaceId,
-          );
-          return {
-            ...rawRenderedRightPanelState,
-            isOpen: filtered.length > 0 && rawRenderedRightPanelState.isOpen,
-            surfaces: filtered,
-            activeSurfaceId: activeStillExists
-              ? rawRenderedRightPanelState.activeSurfaceId
-              : (filtered.at(-1)?.id ?? null),
-          };
-        })()
-      : rawRenderedRightPanelState;
+      : rightPanelPresence.value,
+    multiColumn.cardsActive,
+  );
   const renderedRightPanelSurfaces =
     renderedRightPanelState?.surfaces ??
     (retainAppTabs
-      ? rightPanelState.surfaces.filter(
-          (surface) => !(surface.kind === "thread" && surface.groupPeer === true),
-        )
+      ? filterInactiveGroupPeerSurfaces(rightPanelState.surfaces, multiColumn.cardsActive)
       : []);
   const renderedRightPanelSurface =
     renderedRightPanelSurfaces.find(

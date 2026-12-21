@@ -215,6 +215,26 @@ describe("multiColumnDeck.logic", () => {
       limit: 2,
       canAddNew: false,
     });
+
+    // An open PR detail card inside container:pull-requests must not mark Linked items as already open.
+    const prDetailOnlyDeck = deriveMultiColumnDeck({
+      surfaces: [
+        {
+          id: "pull-request:env-1:proj-1:github.com:acme/bottega#42",
+          kind: "pull-request",
+          projectId: "proj-1" as never,
+          repository: "acme/bottega",
+          number: 42,
+        },
+      ],
+      minimizedSurfaceIds: [],
+      activeSurfaceId: "pull-request:env-1:proj-1:github.com:acme/bottega#42",
+      previewSessions: {},
+    });
+    expect(resolveAddMenuState(prDetailOnlyDeck).pullRequests).toEqual({
+      state: "none",
+      card: null,
+    });
   });
 
   it("reorders visible cards accurately even when container children are interleaved", () => {

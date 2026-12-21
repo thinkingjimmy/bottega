@@ -173,8 +173,10 @@ function LinkRowImpl({
     ? { getBoundingClientRect: () => new DOMRect(menuPosition.x, menuPosition.y, 0, 0) }
     : undefined;
   const { link, depth, stack } = line;
+  // bottega: Query PR summaries, stats, and quick actions against the owning member's environment.
+  const linkEnvironmentId = ownerThreadRef?.environmentId ?? threadRef.environmentId;
   const snapshot = link.snapshot;
-  const summary = useSharedPullRequestSummary(threadRef.environmentId, reference, {
+  const summary = useSharedPullRequestSummary(linkEnvironmentId, reference, {
     restoreDetail: true,
   });
   const status = summary ?? snapshot;
@@ -191,7 +193,7 @@ function LinkRowImpl({
       ? {
           ...reference,
           host: link.host,
-          environmentId: threadRef.environmentId,
+          environmentId: linkEnvironmentId,
           state: status.state,
           isDraft,
           ...(link.stack === null ? {} : { stack: link.stack }),
@@ -329,7 +331,7 @@ function LinkRowImpl({
               />
             ) : (
               <PullRequestChangeBreakdownStat
-                environmentId={threadRef.environmentId}
+                environmentId={linkEnvironmentId}
                 reference={reference}
                 additions={additions}
                 deletions={deletions}
@@ -451,7 +453,8 @@ function LinkRowImpl({
               <LinkIcon className="size-3.5" />
               <T>Copy link</T>
             </MenuItem>
-            <MenuItem onClick={(event) => openPrLink(event, link.url, threadRef)}>
+            {/* bottega: Context-menu Open uses the PR's owning member context, matching normal row clicks. */}
+            <MenuItem onClick={(event) => openPrLink(event, link.url, ownerThreadRef ?? threadRef)}>
               <ArrowUpRightIcon className="size-3.5" />
               <T context="verb, open a link">Open</T>
             </MenuItem>
@@ -509,15 +512,15 @@ export function ThreadPullRequestsPanel({
   return <EnabledThreadPullRequestsPanel threadRef={threadRef} groupMembers={groupMembers} />;
 }
 
+// bottega: Key per-entry environmentId in linked PR count/status atoms so cross-environment group PRs resolve on their own hosts.
 const linkedOpenCountAtom = Atom.family((key: string) => {
-  const [environmentId, entries] = JSON.parse(key) as [
-    EnvironmentId,
-    ReadonlyArray<readonly [PullRequestRef | null, PullRequestSummary["state"]]>,
-  ];
+  const entries = JSON.parse(key) as ReadonlyArray<
+    readonly [EnvironmentId, PullRequestRef | null, PullRequestSummary["state"]]
+  >;
   return Atom.make(
     (get) =>
       entries.filter(
-        ([reference, fallback]) =>
+        ([environmentId, reference, fallback]) =>
           (get(sharedPullRequestSummaryAtom(environmentId, reference, true))?.state ?? fallback) ===
           "open",
       ).length,
@@ -525,14 +528,11 @@ const linkedOpenCountAtom = Atom.family((key: string) => {
 });
 
 const linkedLiveStatusesAtom = Atom.family((key: string) => {
-  const [environmentId, references] = JSON.parse(key) as [
-    EnvironmentId,
-    ReadonlyArray<PullRequestRef>,
-  ];
+  const references = JSON.parse(key) as ReadonlyArray<readonly [EnvironmentId, PullRequestRef]>;
   return Atom.make((get) =>
     JSON.stringify(
       Object.fromEntries(
-        references.flatMap((reference) => {
+        references.flatMap(([environmentId, reference]) => {
           const live = get(sharedPullRequestSummaryAtom(environmentId, reference, true));
           return live === null
             ? []
@@ -591,18 +591,21 @@ function EnabledThreadPullRequestsPanel({
   const openLinkDialog = () => openLinkPullRequestDialog(threadRef);
   const unlink = useAtomCommand(threadEnvironment.unlinkPullRequest, { reportFailure: true });
   const watch = useAtomCommand(threadEnvironment.watchPullRequest, { reportFailure: true });
-  const capabilities = useServerConfigs().get(threadRef.environmentId)?.environment.capabilities;
+  const serverConfigs = useServerConfigs();
+  const capabilities = serverConfigs.get(threadRef.environmentId)?.environment.capabilities;
   const references = new Map(
     links.map((link) => {
-      // bottega: Resolve each group-aggregated PR against its owning member's project.
+      // bottega: Resolve each group-aggregated PR against its owning member's environment and project.
       const owner = aggregatedGroup?.ownerByPullRequestKey.get(linkKey(link));
+      const ownerEnvId = owner?.threadRef.environmentId ?? threadRef.environmentId;
+      const ownerCaps = serverConfigs.get(ownerEnvId)?.environment.capabilities;
       return [
         link,
-        capabilities === undefined
+        ownerCaps === undefined
           ? null
           : linkedThreadPullRequestReference(
               projects,
-              threadRef.environmentId,
+              ownerEnvId,
               owner?.projectId ?? thread?.projectId ?? null,
               link,
             ),
@@ -611,12 +614,18 @@ function EnabledThreadPullRequestsPanel({
   );
   const liveStatusesJson = useAtomValue(
     linkedLiveStatusesAtom(
-      JSON.stringify([
-        threadRef.environmentId,
+      JSON.stringify(
         sort === "blocked" || sort === "ready"
-          ? links.flatMap((link) => references.get(link) ?? [])
+          ? links.flatMap((link) => {
+              const ref = references.get(link);
+              if (!ref) return [];
+              const ownerEnvId =
+                aggregatedGroup?.ownerByPullRequestKey.get(linkKey(link))?.threadRef
+                  .environmentId ?? threadRef.environmentId;
+              return [[ownerEnvId, ref] as const];
+            })
           : [],
-      ]),
+      ),
     ),
   );
   const liveStatuses = JSON.parse(liveStatusesJson) as Record<
@@ -631,10 +640,18 @@ function EnabledThreadPullRequestsPanel({
   });
   const openCount = useAtomValue(
     linkedOpenCountAtom(
-      JSON.stringify([
-        threadRef.environmentId,
-        links.map((link) => [references.get(link) ?? null, link.snapshot?.state ?? "open"]),
-      ]),
+      JSON.stringify(
+        links.map((link) => {
+          const ownerEnvId =
+            aggregatedGroup?.ownerByPullRequestKey.get(linkKey(link))?.threadRef.environmentId ??
+            threadRef.environmentId;
+          return [
+            ownerEnvId,
+            references.get(link) ?? null,
+            link.snapshot?.state ?? "open",
+          ] as const;
+        }),
+      ),
     ),
   );
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -647,7 +664,7 @@ function EnabledThreadPullRequestsPanel({
     ),
   );
   const intendLink = (link: ThreadPullRequestLink | null) => {
-    // bottega: Prefetch sibling PRs using their owning member's project.
+    // bottega: Prefetch sibling PRs using their owning member's environment and project.
     const owner =
       link === null ? undefined : aggregatedGroup?.ownerByPullRequestKey.get(linkKey(link));
     const target =
@@ -655,7 +672,7 @@ function EnabledThreadPullRequestsPanel({
         ? null
         : pullRequestLinkPanelTarget({
             url: link.url,
-            environmentId: threadRef.environmentId,
+            environmentId: owner?.threadRef.environmentId ?? threadRef.environmentId,
             projectId: owner?.projectId ?? thread?.projectId,
             primaryEnvironmentId,
             lendHostProject: true,
@@ -769,6 +786,8 @@ function EnabledThreadPullRequestsPanel({
                   <ThreadDetailsIssueRows
                     links={issues}
                     threadRef={threadRef}
+                    // bottega: Route cross-environment group issues to their owning environment while opening in the host panel.
+                    ownerEnvironmentByIssueKey={aggregatedGroup?.ownerEnvironmentByIssueKey}
                     compact={false}
                     mountScope="linked-items"
                   />
@@ -807,8 +826,14 @@ function EnabledThreadPullRequestsPanel({
             ) : null
           }
           renderItem={({ item: line }) => {
-            // bottega: Check watch eligibility and project context against the PR's owning member while keeping panel opens in threadRef.
+            // bottega: Check watch capability, eligibility, and project context against the PR's owning member while keeping panel opens in threadRef.
             const owner = aggregatedGroup?.ownerByPullRequestKey.get(linkKey(line.link));
+            const ownerEnvId = owner?.threadRef.environmentId ?? threadRef.environmentId;
+            const ownerSupportsWatch =
+              owner !== undefined
+                ? serverConfigs.get(ownerEnvId)?.environment.capabilities.threadPullRequestWatch ===
+                  true
+                : supportsWatch;
             return (
               <LinkRow
                 line={line}
@@ -817,7 +842,7 @@ function EnabledThreadPullRequestsPanel({
                 reference={references.get(line.link) ?? null}
                 speedMode={speedMode}
                 onUnlink={handleUnlink}
-                onSetWatching={supportsWatch ? handleSetWatching : null}
+                onSetWatching={ownerSupportsWatch ? handleSetWatching : null}
                 onIntent={intendLink}
                 canStartWatch={owner ? canStartThreadPullRequestWatch(owner.thread) : canStartWatch}
                 showRepository={showRepository}

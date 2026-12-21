@@ -1226,20 +1226,20 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               const existing = current.surfaces.find((surface) => surface.kind === "preview");
               return upsertSurface(current, existing ?? browserSurface(null));
             }
-            // bottega: Persist explicit checkout targetThreadRef for group Diff / Files cards even when it matches hostRef.
-            if (targetThreadRef !== undefined && (kind === "diff" || kind === "files")) {
+            // bottega: Always update diff targetThreadRef (clearing stale peer targets when omitted) and scope targeted Files cards.
+            if (kind === "diff") {
               const surface: RightPanelSurface =
-                kind === "diff"
-                  ? {
-                      id: "diff",
-                      kind: "diff",
-                      targetThreadRef,
-                    }
-                  : {
-                      id: checkoutFilesSurfaceId(targetThreadRef),
-                      kind: "files",
-                      targetThreadRef,
-                    };
+                targetThreadRef !== undefined
+                  ? { id: "diff", kind: "diff", targetThreadRef }
+                  : { id: "diff", kind: "diff" };
+              return upsertTargetedSingletonSurface(current, surface);
+            }
+            if (targetThreadRef !== undefined && kind === "files") {
+              const surface: RightPanelSurface = {
+                id: checkoutFilesSurfaceId(targetThreadRef),
+                kind: "files",
+                targetThreadRef,
+              };
               return upsertTargetedSingletonSurface(current, surface);
             }
             return upsertSurface(current, singletonSurface(kind));

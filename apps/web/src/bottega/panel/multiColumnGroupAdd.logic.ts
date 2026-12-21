@@ -13,16 +13,17 @@ import {
   threadPullRequestKeyOf,
   visibleThreadPullRequests,
 } from "@t3tools/client-runtime/thread-pull-requests";
-import type {
-  EnvironmentId,
-  OpenArtifactSummary,
-  OpenArtifactTypeId,
-  ProjectId,
-  ScopedThreadRef,
-  ThreadId,
-  ThreadIssueLink,
-  ThreadPullRequestLink,
-  TurnItemId,
+import {
+  threadIssueKeyOf,
+  type EnvironmentId,
+  type OpenArtifactSummary,
+  type OpenArtifactTypeId,
+  type ProjectId,
+  type ScopedThreadRef,
+  type ThreadId,
+  type ThreadIssueLink,
+  type ThreadPullRequestLink,
+  type TurnItemId,
 } from "@t3tools/contracts";
 
 import type { MultiColumnGroupCheckoutTarget } from "./multiColumnGroupTypes";
@@ -401,12 +402,13 @@ export interface AggregatedGroupLinkedItems {
       readonly thread: EnvironmentThreadShell;
     }
   >;
+  readonly ownerEnvironmentByIssueKey: ReadonlyMap<string, EnvironmentId>;
 }
 
 /**
- * Aggregates linked pull requests and issues across live group members sharing the host
- * environment so the Linked items panel reflects the whole group while preserving each link's
- * owning thread ref for watch/unlink/reference lookups.
+ * Aggregates linked pull requests and issues across all live group members (including remote
+ * environments) so the Linked items panel reflects the whole group while preserving each link's
+ * owning thread ref and ensuring visible PR links always win over `stack-dismissed` entries.
  */
 export function aggregateGroupLinkedItems(
   hostThreadRef: ScopedThreadRef,
@@ -424,12 +426,11 @@ export function aggregateGroupLinkedItems(
   >();
   const issues: ThreadIssueLink[] = [];
   const seenIssueKeys = new Set<string>();
+  const ownerEnvironmentByIssueKey = new Map<string, EnvironmentId>();
 
   const hostKey = scopedThreadKey(hostThreadRef);
   const orderedMembers = [...groupMembers]
-    .filter(
-      (member) => isLiveMember(member) && member.environmentId === hostThreadRef.environmentId,
-    )
+    .filter((member) => isLiveMember(member))
     .toSorted((left, right) => {
       const leftIsHost =
         scopedThreadKey(scopeThreadRef(left.environmentId, left.id)) === hostKey ? 0 : 1;
@@ -438,9 +439,27 @@ export function aggregateGroupLinkedItems(
       return leftIsHost - rightIsHost;
     });
 
+  // Collect visible PR links first so a host's `stack-dismissed` entry cannot suppress
+  // another member's visible link to the same PR.
+  for (const member of orderedMembers) {
+    const memberRef = scopeThreadRef(member.environmentId, member.id);
+    for (const link of visibleThreadPullRequests(member.pullRequests)) {
+      const key = `${link.host}/${link.repository}#${link.number}`;
+      if (seenPrKeys.has(key)) continue;
+      seenPrKeys.add(key);
+      rawPullRequests.push(link);
+      ownerByPullRequestKey.set(key, {
+        threadRef: memberRef,
+        projectId: member.projectId,
+        thread: member,
+      });
+    }
+  }
+
   for (const member of orderedMembers) {
     const memberRef = scopeThreadRef(member.environmentId, member.id);
     for (const link of member.pullRequests ?? []) {
+      if (link.source !== "stack-dismissed") continue;
       const key = `${link.host}/${link.repository}#${link.number}`;
       if (seenPrKeys.has(key)) continue;
       seenPrKeys.add(key);
@@ -452,12 +471,13 @@ export function aggregateGroupLinkedItems(
       });
     }
     for (const issue of member.issues ?? []) {
-      const key = `${issue.tracker}:${issue.host}:${issue.scope}:${issue.key}`;
+      const key = threadIssueKeyOf(issue);
       if (seenIssueKeys.has(key)) continue;
       seenIssueKeys.add(key);
       issues.push(issue);
+      ownerEnvironmentByIssueKey.set(key, member.environmentId);
     }
   }
 
-  return { rawPullRequests, issues, ownerByPullRequestKey };
+  return { rawPullRequests, issues, ownerByPullRequestKey, ownerEnvironmentByIssueKey };
 }

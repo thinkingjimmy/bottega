@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useEffect } from "react";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   AuthTerminalOperateScope,
@@ -39,7 +40,7 @@ import {
 } from "~/state/entities";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { terminalEnvironment } from "~/state/terminal";
-import { knownTerminalSessionsAtom } from "~/state/terminalSessions";
+import { knownTerminalSessionsAtom, useTerminalDrawerSessions } from "~/state/terminalSessions";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { closingTerminalIds } from "~/components/terminal/closingTerminals";
 import { useThreadTerminalActions } from "~/components/terminal/useThreadTerminalActions";
@@ -418,4 +419,89 @@ export function useTargetedFileSurfaceProps(input: {
       },
     },
   };
+}
+
+/**
+ * Returns panel terminal IDs whose execution owner is `hostThreadRef`, so foreign checkout
+ * terminals hosted in the same panel never hide a host drawer session that happens to share an ID.
+ */
+export function collectOwnedPanelTerminalIds(
+  panelSurfaces: ReadonlyArray<RightPanelSurface>,
+  hostThreadRef: ScopedThreadRef,
+): ReadonlySet<string> {
+  const hostKey = scopedThreadKey(hostThreadRef);
+  const ownedIds = new Set<string>();
+  for (const surface of panelSurfaces) {
+    if (surface.kind !== "terminal") continue;
+    if (
+      surface.targetThreadRef !== undefined &&
+      scopedThreadKey(surface.targetThreadRef) !== hostKey
+    ) {
+      continue;
+    }
+    for (const terminalId of surface.terminalIds) {
+      ownedIds.add(terminalId);
+    }
+  }
+  return ownedIds;
+}
+
+function TargetedPanelTerminalReconciler({
+  panelThreadRef,
+  executionThreadRef,
+}: {
+  readonly panelThreadRef: ScopedThreadRef;
+  readonly executionThreadRef: ScopedThreadRef;
+}) {
+  const metadata = useTerminalDrawerSessions(
+    executionThreadRef.environmentId,
+    executionThreadRef.threadId,
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the execution thread's server terminal list into the host right panel store
+  useEffect(() => {
+    if (!metadata) return;
+    useRightPanelStore.getState().reconcileTerminalSurfaces(
+      panelThreadRef,
+      metadata.sessions.map((session) => session.target.terminalId),
+      metadata.snapshotId,
+      executionThreadRef,
+    );
+  }, [executionThreadRef, metadata, panelThreadRef]);
+
+  return null;
+}
+
+/**
+ * Reconciles panel terminals owned by foreign checkout threads hosted inside `panelThreadRef`.
+ */
+export function ForeignPanelTerminalReconcilers({
+  panelThreadRef,
+}: {
+  readonly panelThreadRef: ScopedThreadRef;
+}) {
+  const panelSurfaces = useRightPanelStore(
+    (state) => selectThreadRightPanelState(state.byThreadKey, panelThreadRef).surfaces,
+  );
+  const hostKey = scopedThreadKey(panelThreadRef);
+  const foreignTargets = new Map<string, ScopedThreadRef>();
+  for (const surface of panelSurfaces) {
+    if (surface.kind !== "terminal" || surface.targetThreadRef === undefined) continue;
+    const key = scopedThreadKey(surface.targetThreadRef);
+    if (key !== hostKey && !foreignTargets.has(key)) {
+      foreignTargets.set(key, surface.targetThreadRef);
+    }
+  }
+  if (foreignTargets.size === 0) return null;
+  return (
+    <>
+      {[...foreignTargets.entries()].map(([key, executionThreadRef]) => (
+        <TargetedPanelTerminalReconciler
+          key={key}
+          panelThreadRef={panelThreadRef}
+          executionThreadRef={executionThreadRef}
+        />
+      ))}
+    </>
+  );
 }

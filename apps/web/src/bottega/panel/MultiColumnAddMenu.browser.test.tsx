@@ -32,7 +32,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { openArtifactList } from "~/bottega/apps/appRpc";
-import { deriveArtifactCardItemId } from "~/bottega/artifacts/openArtifactPreview";
+import { groupArtifactCardItemId } from "~/bottega/artifacts/openArtifactPreview";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
 import { previewEnvironment } from "~/state/preview";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
@@ -410,7 +410,7 @@ describe("MultiColumnAddMenu group mode", () => {
             tabId: "art-tab-sibling",
             runtime: "server" as const,
             artifactThreadId: memberB.id,
-            artifactItemId: await deriveArtifactCardItemId(memberB.id, "art_sheets123456"),
+            artifactItemId: groupArtifactCardItemId("art_sheets123456"),
             navStatus: {
               _tag: "Success" as const,
               url: "http://127.0.0.1:41234/a/art_sheets123456",
@@ -435,7 +435,7 @@ describe("MultiColumnAddMenu group mode", () => {
       input: {
         threadId: mainThreadRef.threadId,
         artifactThreadId: memberB.id,
-        artifactItemId: await deriveArtifactCardItemId(memberB.id, "art_sheets123456"),
+        artifactItemId: groupArtifactCardItemId("art_sheets123456"),
       },
     });
     expect(

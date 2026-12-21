@@ -4122,7 +4122,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         jumpLabelByKey,
                         groupTintEnabled,
                         threads,
-                        pinnedThreadsByGroup,
                         serverConfigs,
                         connectedEnvironmentIds,
                         projectByKey,

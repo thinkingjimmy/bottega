@@ -384,6 +384,24 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
         host?.group?.id === source.group.id;
       if (!isSideChat && !isSameGroupPeer) return yield* new OpenArtifactUnavailableError();
     }
+    const GROUP_ARTIFACT_ITEM_PREFIX = "group-artifact-";
+    if (input.artifactItemId.startsWith(GROUP_ARTIFACT_ITEM_PREFIX)) {
+      const artifactId = input.artifactItemId.slice(GROUP_ARTIFACT_ITEM_PREFIX.length);
+      const address = artifactAddress(origin, artifactId);
+      if (!address) return yield* new OpenArtifactUnavailableError();
+      const { item } = yield* threads.getTurnItem({
+        threadId: sourceThreadId,
+        itemId: artifactCardId(sourceThreadId, artifactId),
+      });
+      const expectedType =
+        item?.type === "system_notice" &&
+        item.threadId === sourceThreadId &&
+        item.openArtifactId === artifactId
+          ? item.openArtifactType
+          : undefined;
+      yield* verify(sourceThreadId, artifactId, expectedType);
+      return address;
+    }
     const { item } = yield* threads.getTurnItem({
       threadId: sourceThreadId,
       itemId: input.artifactItemId,

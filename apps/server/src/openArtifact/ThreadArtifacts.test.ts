@@ -269,6 +269,27 @@ it.effect("rechecks a saved type and reopens a card from before type metadata", 
     expect(yield* host.resolveCard(origin, peerInput, () => Effect.succeed("design"))).toEqual({
       url: `${origin}/a/${id}`,
     });
+
+    // Space-adopted sibling artifacts without a timeline notice resolve via group-artifact-<id>
+    // for same-group peers (and remain rejected for unrelated callers).
+    const adoptedId = "art_adopted123456";
+    const adoptedPeerInput = {
+      threadId: caller,
+      artifactThreadId: owner,
+      artifactItemId: TurnItemId.make(`group-artifact-${adoptedId}`),
+    };
+    expect(
+      yield* host.resolveCard(origin, adoptedPeerInput, (threadId, artifactId, expectedType) => {
+        expect([threadId, artifactId, expectedType]).toEqual([owner, adoptedId, undefined]);
+        return Effect.succeed("design");
+      }),
+    ).toEqual({ url: `${origin}/a/${adoptedId}` });
+
+    fixture.setGroup(caller, null);
+    const rejectedAdopted = yield* host
+      .resolveCard(origin, adoptedPeerInput, () => Effect.succeed("design"))
+      .pipe(Effect.flip);
+    expect(rejectedAdopted).toBeInstanceOf(OpenArtifactUnavailableError);
   }).pipe(Effect.provide(fixture.services));
 });
 

@@ -5,7 +5,7 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useMessages } from "gt-react";
@@ -27,8 +27,12 @@ import { useKnownTerminalSessions, useTerminalDrawerSessions } from "../state/te
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadTerminalActions } from "./terminal/useThreadTerminalActions";
 import { resolveTerminalWorktreePath } from "./ChatView.logic";
-// bottega: Separate panel ownership from terminal execution ownership for cross-checkout group terminals.
-import { useTargetedPanelTerminalActions } from "~/bottega/panel/multiColumnTargetSurface";
+// bottega: Separate panel ownership from terminal execution ownership and reconcile foreign checkout terminals in Multi-column group workspaces.
+import {
+  collectOwnedPanelTerminalIds,
+  ForeignPanelTerminalReconcilers,
+  useTargetedPanelTerminalActions,
+} from "~/bottega/panel/multiColumnTargetSurface";
 
 const loadThreadTerminalDrawer = () => import("./ThreadTerminalDrawer");
 
@@ -98,9 +102,8 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   const panelSurfaces = useRightPanelStore(
     (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
   );
-  const panelTerminalIds = new Set(
-    panelSurfaces.flatMap((surface) => (surface.kind === "terminal" ? surface.terminalIds : [])),
-  );
+  // bottega: Exclude only host-owned panel terminals from the host drawer so foreign checkout terminals cannot shadow host sessions.
+  const panelTerminalIds = collectOwnedPanelTerminalIds(panelSurfaces, threadRef);
   const drawerTerminalSessions =
     knownTerminalSessions?.filter((session) => !panelTerminalIds.has(session.target.terminalId)) ??
     [];
@@ -419,52 +422,12 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   );
 });
 
-// bottega: Reconcile panel terminals owned by another checkout thread in a Multi-column group.
-function TargetedPanelTerminalReconciler({
-  panelThreadRef,
-  executionThreadRef,
-}: {
-  panelThreadRef: ScopedThreadRef;
-  executionThreadRef: ScopedThreadRef;
-}) {
-  const metadata = useTerminalDrawerSessions(
-    executionThreadRef.environmentId,
-    executionThreadRef.threadId,
-  );
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the execution thread's server terminal list into the host right panel store
-  useEffect(() => {
-    if (!metadata) return;
-    useRightPanelStore.getState().reconcileTerminalSurfaces(
-      panelThreadRef,
-      metadata.sessions.map((session) => session.target.terminalId),
-      metadata.snapshotId,
-      executionThreadRef,
-    );
-  }, [executionThreadRef, metadata, panelThreadRef]);
-
-  return null;
-}
-
 /**
  * Panel terminals behind another tab have no viewport to see their session end,
  * so this drops the ones the server stops listing, as the drawer's reconcile does.
  */
 export function RightPanelTerminalReconciler({ threadRef }: { threadRef: ScopedThreadRef }) {
   const metadata = useTerminalDrawerSessions(threadRef.environmentId, threadRef.threadId);
-  // bottega: Track distinct foreign terminal execution owners hosted in this panel so their sessions reconcile too.
-  const panelSurfaces = useRightPanelStore(
-    (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
-  );
-  const hostKey = scopedThreadKey(threadRef);
-  const foreignTargets = new Map<string, ScopedThreadRef>();
-  for (const surface of panelSurfaces) {
-    if (surface.kind !== "terminal" || surface.targetThreadRef === undefined) continue;
-    const key = scopedThreadKey(surface.targetThreadRef);
-    if (key !== hostKey && !foreignTargets.has(key)) {
-      foreignTargets.set(key, surface.targetThreadRef);
-    }
-  }
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the server's terminal list into the right panel store, which drops panel terminals it no longer lists
   useEffect(() => {
@@ -476,16 +439,6 @@ export function RightPanelTerminalReconciler({ threadRef }: { threadRef: ScopedT
     );
   }, [metadata, threadRef]);
 
-  // bottega: Mount targeted reconcilers for foreign checkout terminals hosted in this panel.
-  return foreignTargets.size === 0 ? null : (
-    <>
-      {[...foreignTargets.entries()].map(([key, executionThreadRef]) => (
-        <TargetedPanelTerminalReconciler
-          key={key}
-          panelThreadRef={threadRef}
-          executionThreadRef={executionThreadRef}
-        />
-      ))}
-    </>
-  );
+  // bottega: Reconcile panel terminals owned by foreign checkout threads in Multi-column groups.
+  return <ForeignPanelTerminalReconcilers panelThreadRef={threadRef} />;
 }

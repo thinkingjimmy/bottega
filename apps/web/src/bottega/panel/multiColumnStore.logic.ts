@@ -33,6 +33,37 @@ const activeMultiColumnHostsByThreadKey = new Map<string, MultiColumnQuotaHost>(
  * only while the card layout is actually active (never on narrow-screen sheets, pop-outs,
  * or non-multi-column layouts).
  */
+function isGroupPeerThreadSurface(surface: RightPanelSurface): boolean {
+  return surface.kind === "thread" && surface.groupPeer === true;
+}
+
+/**
+ * Strips persisted Multi-column `groupPeer` thread surfaces from a rendered right-panel snapshot
+ * whenever Multi-column cards are inactive, keeping ordinary right-panel tabs untouched.
+ */
+export function filterInactiveGroupPeerPanelState(
+  state: ThreadRightPanelState | null,
+  cardsActive: boolean,
+): ThreadRightPanelState | null {
+  if (state === null || cardsActive) return state;
+  const filtered = state.surfaces.filter((surface) => !isGroupPeerThreadSurface(surface));
+  if (filtered.length === state.surfaces.length) return state;
+  const activeStillExists = filtered.some((surface) => surface.id === state.activeSurfaceId);
+  return {
+    ...state,
+    isOpen: filtered.length > 0 && state.isOpen,
+    surfaces: filtered,
+    activeSurfaceId: activeStillExists ? state.activeSurfaceId : (filtered.at(-1)?.id ?? null),
+  };
+}
+
+export function filterInactiveGroupPeerSurfaces(
+  surfaces: ReadonlyArray<RightPanelSurface>,
+  cardsActive: boolean,
+): ReadonlyArray<RightPanelSurface> {
+  return cardsActive ? surfaces : surfaces.filter((surface) => !isGroupPeerThreadSurface(surface));
+}
+
 export function registerMultiColumnQuotaHost(
   threadKey: string,
   host: MultiColumnQuotaHost,

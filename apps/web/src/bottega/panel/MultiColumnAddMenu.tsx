@@ -35,7 +35,11 @@ import { type ReactNode, useRef, useState } from "react";
 import { AppPanelMenu, type AppPanelTarget } from "~/bottega/apps/appNavigation";
 import { openArtifactList } from "~/bottega/apps/appRpc";
 import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
-import { useOpenArtifact, useOpenGroupArtifact } from "~/bottega/artifacts/openArtifactPreview";
+import {
+  groupArtifactCardItemId,
+  useOpenArtifact,
+  useOpenGroupArtifact,
+} from "~/bottega/artifacts/openArtifactPreview";
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 import { rememberOpenArtifactSummary } from "~/bottega/space/spaceArtifactSummaryCache.logic";
 import { useBrowserDefaults } from "~/browser/browserDefaults";
@@ -385,6 +389,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
       if (
         (artifact.itemId !== undefined && sessionItemId === artifact.itemId) ||
         artifactIdByItemId.get(sessionItemId) === artifact.artifactId ||
+        sessionItemId === groupArtifactCardItemId(artifact.artifactId) ||
         sessionItemId === `space-artifact-${artifact.artifactId}` ||
         extractPreviewUrlArtifactId(snapshot) === artifact.artifactId
       ) {
@@ -824,15 +829,23 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
         {isVisiblePanelLauncherAction("pull-requests") &&
         (props.pullRequestsAvailable || hasGroupLinkedItems) ? (
           <MenuItem
-            onClick={() =>
-              openOrActivateSingleton(addState.pullRequests, () => {
-                if (props.pullRequestsAvailable) {
-                  props.onAddPullRequests();
-                } else {
-                  useRightPanelStore.getState().open(props.threadRef, "pull-requests");
-                }
-              })
-            }
+            onClick={() => {
+              if (addState.pullRequests.state === "minimized" && addState.pullRequests.card) {
+                props.onRestoreCard(addState.pullRequests.card);
+                useRightPanelStore.getState().activateSurface(props.threadRef, "pull-requests");
+              } else if (
+                addState.pullRequests.state === "visible" &&
+                addState.pullRequests.card &&
+                addState.pullRequests.card.surface.kind === "pull-requests"
+              ) {
+                props.onFocusCard(addState.pullRequests.card);
+              } else if (props.pullRequestsAvailable) {
+                props.onAddPullRequests();
+              } else {
+                useRightPanelStore.getState().open(props.threadRef, "pull-requests");
+              }
+              setOpen(false);
+            }}
           >
             <PullRequestGlyph.link />
             <span>

@@ -10,6 +10,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   EnvironmentId,
+  IssueTrackerKind,
   OpenArtifactId,
   ProjectId,
   ProviderInstanceId,
@@ -21,6 +22,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  aggregateGroupLinkedItems,
   collectGroupEnvironmentIds,
   deriveMultiColumnGroupArtifacts,
   deriveMultiColumnGroupPullRequests,
@@ -392,5 +394,62 @@ describe("multiColumnGroupAdd.logic", () => {
         fallbackAvailable: true,
       }),
     ).toEqual({ mode: "direct", available: false, target: null });
+  });
+
+  it("aggregates linked PRs and issues across environments and lets visible PR links win over stack-dismissed", () => {
+    const dismissedOnHost = makePrLink(42, { source: "stack-dismissed" });
+    const visibleOnSibling = makePrLink(42, { source: "manual" });
+    const remotePr = makePrLink(77, { source: "created" });
+
+    const host = makeThread("t-host", {
+      environmentId: ENV_LOCAL,
+      projectId: PROJECT_A,
+      pullRequests: [dismissedOnHost],
+    });
+    const siblingSameEnv = makeThread("t-sib", {
+      environmentId: ENV_LOCAL,
+      projectId: PROJECT_A,
+      pullRequests: [visibleOnSibling],
+    });
+    const remoteMember = makeThread("t-remote", {
+      environmentId: ENV_REMOTE,
+      projectId: PROJECT_B,
+      pullRequests: [remotePr],
+      issues: [
+        {
+          tracker: IssueTrackerKind.make("github"),
+          host: "github.com",
+          scope: "acme/bottega",
+          key: "99",
+          projectId: PROJECT_B,
+          displayKey: "#99",
+          url: "https://github.com/acme/bottega/issues/99",
+          title: "Remote issue",
+          linkedAt: "2026-12-20T04:00:00.000Z",
+          source: "manual",
+        },
+      ],
+    });
+
+    const aggregated = aggregateGroupLinkedItems(scopeThreadRef(ENV_LOCAL, host.id), [
+      host,
+      siblingSameEnv,
+      remoteMember,
+    ]);
+
+    expect(
+      aggregated.rawPullRequests.map((link) => ({ number: link.number, source: link.source })),
+    ).toEqual([
+      { number: 42, source: "manual" },
+      { number: 77, source: "created" },
+    ]);
+    expect(aggregated.ownerByPullRequestKey.get("github.com/acme/bottega#42")?.threadRef).toEqual(
+      scopeThreadRef(ENV_LOCAL, siblingSameEnv.id),
+    );
+    expect(aggregated.ownerByPullRequestKey.get("github.com/acme/bottega#77")?.threadRef).toEqual(
+      scopeThreadRef(ENV_REMOTE, remoteMember.id),
+    );
+    expect(aggregated.issues).toHaveLength(1);
+    expect([...aggregated.ownerEnvironmentByIssueKey.values()]).toEqual([ENV_REMOTE]);
   });
 });

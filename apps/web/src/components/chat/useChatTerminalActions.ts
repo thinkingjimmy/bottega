@@ -1,3 +1,4 @@
+// bottega: Compare terminal panel host and execution thread refs for group terminal shortcuts.
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";

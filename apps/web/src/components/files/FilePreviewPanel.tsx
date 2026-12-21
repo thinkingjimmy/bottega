@@ -191,6 +191,9 @@ interface FilePreviewPanelProps {
   attachment?: ChatFileAttachment;
   onAttachFile?: AttachPreviewFile | undefined;
   threadRef: ScopedThreadRef;
+  // bottega: Separate panel host and checkout target when keeping checkout-scoped group file previews.
+  panelThreadRef?: ScopedThreadRef | undefined;
+  surfaceTargetThreadRef?: ScopedThreadRef | undefined;
   composerDraftTarget: ScopedThreadRef | DraftId;
   keybindings: ResolvedKeybindingsConfig;
   availableEditors: ReadonlyArray<EditorId>;
@@ -1496,6 +1499,8 @@ function FilePreviewPanelContent({
   attachment,
   onAttachFile,
   threadRef,
+  panelThreadRef,
+  surfaceTargetThreadRef,
   composerDraftTarget,
   keybindings,
   availableEditors,
@@ -1510,7 +1515,15 @@ function FilePreviewPanelContent({
   workspaceMutationId,
 }: FilePreviewPanelProps) {
   const handlePendingChange = useStableCallback((path: string, pending: boolean) => {
-    if (pending) useRightPanelStore.getState().keepFile(threadRef, path);
+    // bottega: Keep preview files in the host panel using the surface's checkout targetThreadRef.
+    if (pending) {
+      const hostRef = panelThreadRef ?? threadRef;
+      if (surfaceTargetThreadRef) {
+        useRightPanelStore.getState().keepFile(hostRef, path, surfaceTargetThreadRef);
+      } else {
+        useRightPanelStore.getState().keepFile(hostRef, path);
+      }
+    }
     onPendingChange(path, pending);
   });
   const relativePath =
