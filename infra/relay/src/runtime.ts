@@ -34,6 +34,8 @@ import * as RelayTokens from "./auth/RelayTokens.ts";
 // bottega: the account's plan decides the limit, and the plan endpoints.
 import * as Billing from "./bottega/billing/Billing.ts";
 import * as PlanApi from "./bottega/billing/planApi.ts";
+// bottega: the computers a purchase was started on are kept for half an hour.
+import * as PurchaseStarts from "./bottega/billing/purchaseStarts.ts";
 // bottega: only the first computer of an account turns remote control on at sign-in.
 import * as RemoteControlReservations from "./bottega/remoteControlReservations.ts";
 // bottega: on a full account, a computer takes the place of another one.
@@ -215,6 +217,8 @@ export const runRelayCronPrune = Effect.partition(
     RemoteControlSwaps.RemoteControlSwaps.use((swaps) => swaps.finishExpired),
     // bottega: trial starts and account deletions the billing service has not accepted yet.
     Billing.Billing.use((billing) => billing.retryPending),
+    // bottega: purchase starts whose half hour is over.
+    PurchaseStarts.pruneExpired,
   ],
   (cleanup) => Unify.unify(cleanup),
   { concurrency: "unbounded" },

@@ -22,15 +22,15 @@ import type { Entitlement } from "./client.ts";
 const START_SPREAD_MILLIS = 10 * 60 * 1_000;
 // A Worker instance remembers this long that an account's plan has ended, for pushes only: a
 // computer of an older version publishes each step, and each would ask the billing service.
-// The cost is that pushes start again up to this long after a payment.
+// The memory is of one version of the plan: it is dropped when the relay hears of a newer one.
 const PUSH_PAUSE_MEMO_MILLIS = 60_000;
 const PUSH_PAUSE_MEMO_ACCOUNTS = 2_000;
 
 // Worker-instance state, as the billing module's: the relay builds its services again for a request.
-const pushPausedUntil = new Map<string, number>();
+const pushPaused = new Map<string, { readonly untilMillis: number; readonly version: number }>();
 
 export function __resetPushGateForTest(): void {
-  pushPausedUntil.clear();
+  pushPaused.clear();
 }
 
 type Account = { readonly userId: string; readonly environmentId?: string | undefined };
@@ -82,10 +82,10 @@ export const connectGate = Effect.gen(function* () {
 });
 
 /**
- * For the publisher and for both deliveries: false while the account's plan has ended, so
- * its phones get nothing, also not from a job that was queued before or a replay. An end
- * that was confirmed is remembered for a minute; a plan the relay cannot read stops nothing.
- * The job that ends a Live Activity always passes: it takes a stale card off the phone.
+ * For the publisher and both deliveries: false while the account's plan has ended, also for
+ * a job that was queued before or a replay. A confirmed end is remembered for a minute and
+ * not past a change notice. A plan the relay cannot read stops nothing, and the job that
+ * ends a Live Activity always passes: it takes a stale card off the phone.
  */
 export const pushGate = Effect.gen(function* () {
   const billing = yield* Billing;
@@ -93,11 +93,22 @@ export const pushGate = Effect.gen(function* () {
   return Effect.fnUntraced(function* (userId: string, kind?: RelayDeliveryKind) {
     if (kind === "live_activity_end") return true;
     const now = yield* Clock.currentTimeMillis;
-    if ((pushPausedUntil.get(userId) ?? 0) > now) return false;
-    pushPausedUntil.delete(userId);
-    if ((yield* endedPlan(billing, { userId })) === null) return true;
-    if (pushPausedUntil.size >= PUSH_PAUSE_MEMO_ACCOUNTS) pushPausedUntil.clear();
-    pushPausedUntil.set(userId, now + PUSH_PAUSE_MEMO_MILLIS);
+    const remembered = pushPaused.get(userId);
+    if (remembered !== undefined) {
+      // A payment's notice raises the version the billing row heard of. A row that cannot
+      // be read keeps nothing remembered: the plan is asked for again.
+      const stillTheNewest =
+        remembered.untilMillis > now &&
+        (yield* billing
+          .readingIsCurrent({ userId, version: remembered.version, nextChangeAt: null })
+          .pipe(Effect.catchTags({ BillingPersistenceError: () => Effect.succeed(false) })));
+      if (stillTheNewest) return false;
+      pushPaused.delete(userId);
+    }
+    const ended = yield* endedPlan(billing, { userId });
+    if (ended === null) return true;
+    if (pushPaused.size >= PUSH_PAUSE_MEMO_ACCOUNTS) pushPaused.clear();
+    pushPaused.set(userId, { untilMillis: now + PUSH_PAUSE_MEMO_MILLIS, version: ended.version });
     return false;
   });
 });

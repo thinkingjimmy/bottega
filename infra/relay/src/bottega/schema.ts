@@ -95,8 +95,8 @@ export const relayBottegaBillingAccountDeletions = pgTable(
 
 // A computer a purchase was started on, and when, written only while billing is on. For half
 // an hour that computer is told to ask for its tunnel again within seconds, so a payment
-// shows on it soon. A newer purchase on the same computer replaces the row, and a purchase
-// link removes the account's rows that are older than that.
+// shows on it soon. A newer purchase on the same computer replaces the row, and the cron
+// removes a row that is older than that.
 export const relayBottegaBillingPurchaseStarts = pgTable(
   "relay_bottega_billing_purchase_starts",
   {

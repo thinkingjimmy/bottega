@@ -465,8 +465,10 @@ With billing on, these rules hold, and each is enforced in one place.
   phone.
   For this check alone a Worker instance remembers a confirmed end for 60
   seconds: a computer of an older version publishes each step, and each
-  would ask the billing service. Pushes start again within that minute
-  after a payment.
+  would ask the billing service. The memory is of one version of the plan.
+  Each check reads the version the billing row heard of, and a newer one
+  there, from a payment's notice, drops the memory: the next push asks the
+  service and goes out.
 - **The listing marks, it does not refuse.** Each computer that is on reads
   `remoteControlPaused` from one reading of the plan. An ended plan is never
   cached, so each listing of an ended account with a computer on asks the
@@ -492,9 +494,8 @@ With billing on, these rules hold, and each is enforced in one place.
 - **A purchase makes its computer ask fast.** A purchase link that names the
   computer it was started on records that computer and the time. For 30
   minutes a refusal to that computer says 10 seconds; each computer has its
-  own half hour. A purchase link removes the account's starts that ran out,
-  and all go with the account's deletion, in the same statements as its
-  billing row.
+  own half hour. The cron's prune removes a start that is older, and all go
+  with the account's deletion, in the same statements as its billing row.
 - **A computer is told when to read its plan again, by one rule.** The link's
   answer, both answers of the recovery and the computer's plan carry
   `planNextCheckAt`, also for a computer whose remote control is off: the
@@ -503,6 +504,21 @@ With billing on, these rules hold, and each is enforced in one place.
   from the computer's id, so the computers do not all ask at once and one
   computer reads the same time in every answer. An account's first link
   carries none: its trial starts after the response.
+
+Known limits of these requests, each covered elsewhere:
+
+- A plan that ends in the seconds while the computer makes a credential is
+  not caught by that request: the computer's own pause and the cron, within
+  five minutes, end what the credential opened.
+- A plan that ends in the seconds after a recovery's second check, while its
+  record is written, is not caught by that request either: the same two
+  cover it.
+- A swap that expires while the registration waits for the account lock
+  still counts for that registration, which answers `ready`; the next
+  recovery answers `plan_full`.
+- A tunnel whose release failed after a refused recovery stays until the
+  cron's sweep of an ended account's tunnels removes it; no computer was
+  given its token.
 
 Pausing computers when a plan ends, and telling them, are not built yet: an
 expired account's computers stay as they are until they ask for a tunnel.

@@ -588,15 +588,14 @@ describe("Billing on: an ended plan and a computer that asks for its tunnel", ()
       Story.advance("20 minutes"),
       ...expectWait(hostB, "B waits the usual hour after its own half hour", HOUR),
 
-      // A purchase that names no computer starts no fast asking. A purchase link removes the
-      // starts that no longer count, so the table keeps no old rows.
+      // A purchase that names no computer starts no fast asking.
       ...buyOn(null),
       ...expectWait(hostA, "a purchase without a computer changes nothing", HOUR),
-      Story.expect("the two starts that ran out are still kept", (state) =>
-        Effect.map(purchaseStarts(state), (rows) => expect(rows).toEqual([hostA.id, hostB.id])),
-      ),
+
+      // The cron removes a start once its half hour is over, whatever the account does next.
       ...buyOn(hostB),
-      Story.expect("the next purchase link leaves only its own start", (state) =>
+      Story.cron(),
+      Story.expect("the two starts that ran out are gone, and the new one stays", (state) =>
         Effect.map(purchaseStarts(state), (rows) => expect(rows).toEqual([hostB.id])),
       ),
 
@@ -797,11 +796,11 @@ describe("Billing on: an ended plan and the account's computers", () => {
         expect(entitlementQuestions(state)).toBe(asked.current + 2),
       ),
 
-      // The user pays. The end is remembered for a minute, for pushes only.
+      // The user pays, and the relay does not hear of it. The end is remembered for a
+      // minute, for pushes only.
       setAccount(user, PRO),
-      accountChanged(user),
       Story.advance("58 seconds"),
-      publish("thread-just-paid"),
+      publish("thread-unheard"),
       Story.response("59 seconds after the end was read the phones still get nothing", (res) =>
         expect(deliveries(res)).toEqual([]),
       ),
@@ -811,6 +810,22 @@ describe("Billing on: an ended plan and the account's computers", () => {
         expect(deliveries(res).length).toBeGreaterThan(0),
       ),
       ...deliver("and its activity reaches both phones", { apns: true, fcm: true }),
+
+      // The plan ends again and the end is remembered. This time the payment's notice
+      // arrives: the relay heard of a newer plan than the one it remembers.
+      endedFor(user, DAY),
+      accountChanged(user),
+      Story.advance("1 second"),
+      publish("thread-ended-again"),
+      Story.ok({ deliveries: [] }),
+      setAccount(user, PRO),
+      accountChanged(user),
+      Story.advance("1 second"),
+      publish("thread-just-paid"),
+      Story.response("after the payment's notice the next push goes out at once", (res) =>
+        expect(deliveries(res).length).toBeGreaterThan(0),
+      ),
+      ...deliver("and reaches both phones", { apns: true, fcm: true }),
 
       // Rule 19: a plan the relay cannot read stops no push.
       endedFor(user, DAY),
