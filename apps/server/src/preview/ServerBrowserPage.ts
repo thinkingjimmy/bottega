@@ -1543,9 +1543,12 @@ export const evaluate = async (
     signal?.removeEventListener("abort", onAbort);
   });
   if (result.exceptionDetails) {
+    const { exception, text } = result.exceptionDetails;
+    // A thrown string, boolean or null has a value but no description.
+    const thrown = exception && "value" in exception ? `${text} ${exception.value}` : text;
     throw new ServerBrowserOperationError({
       tag: "PreviewAutomationExecutionError",
-      message: result.exceptionDetails.exception?.description ?? result.exceptionDetails.text,
+      message: exception?.description ?? thrown,
     });
   }
   const value =
