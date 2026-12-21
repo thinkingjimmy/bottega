@@ -515,12 +515,13 @@ export function resolveSignOutHostSettingsPatch(
 /**
  * Terms that must not appear in user-visible Connect UI copy (PRD §8.6).
  * Technical terms in explanatory parentheses are stripped before checking.
+ * "Bottega Connect" is not one of them: it is the name of what the user buys, the name on
+ * the receipt, so the plan line of the account card says it.
  */
 const PRD_FORBIDDEN_CONNECT_TERMS = [
   "environment",
   "server",
   "host",
-  "bottega connect",
   "relay",
   "配对",
   "wi-fi",

@@ -12,28 +12,33 @@ const CONNECT_PURCHASE_STATE_PARAM = "state";
 /** The Connect page of Settings: the buyer lands there. */
 const CONNECT_PURCHASE_RETURN_PATH = "/settings/access";
 
-// The relay accepts purchase ids up to this length.
-const PURCHASE_ID_MAX_LENGTH = 191;
+// The billing service names a purchase "q_" and 24 characters of lower-case base32. The link
+// comes from outside the app, so anything else is not a purchase.
+const PURCHASE_ID = /^q_[a-z2-7]{24}$/u;
 const APP_SCHEME = new RegExp(`^${BOTTEGA_URL_SCHEME}(?:-[a-z]+)?:$`, "u");
 const FAILED_STATES = ["link-expired", "not-allowed", "unavailable"] as const;
 
 export type ConnectPurchaseReturn =
-  /** The purchase is paid and may not be recorded yet: the client asks until it is. */
+  /** The purchase is paid and may not be recorded yet: the client asks the relay about it. */
   | { readonly kind: "confirming"; readonly purchaseId: string }
   /** The purchase is recorded already: the client reads the plan again. */
   | { readonly kind: "recorded" }
   /** No checkout was opened: the link was too old, not for this account's state, or the service did not answer. */
   | { readonly kind: (typeof FAILED_STATES)[number] };
 
-/** What the buyer came back with, from a query string. Null when the query is not a return. */
+/**
+ * What the buyer came back with, from a query string. Null when the query is not a return:
+ * a state the service does not send, or a purchase id that is not one of its ids.
+ */
 export function readConnectPurchaseReturn(search: string): ConnectPurchaseReturn | null {
   const params = new URLSearchParams(search);
-  const state = params.get(CONNECT_PURCHASE_STATE_PARAM)?.trim() ?? "";
+  const state = params.get(CONNECT_PURCHASE_STATE_PARAM);
   if (state === "recorded") return { kind: "recorded" };
   const failed = FAILED_STATES.find((candidate) => candidate === state);
   if (failed !== undefined) return { kind: failed };
-  const purchaseId = params.get(CONNECT_PURCHASE_ID_PARAM)?.trim() ?? "";
-  return purchaseId.length > 0 && purchaseId.length <= PURCHASE_ID_MAX_LENGTH
+  // After a payment the service sends the purchase alone.
+  const purchaseId = params.get(CONNECT_PURCHASE_ID_PARAM) ?? "";
+  return (state === null || state === "") && PURCHASE_ID.test(purchaseId)
     ? { kind: "confirming", purchaseId }
     : null;
 }
@@ -49,8 +54,8 @@ export function connectPurchaseAppPath(value: string): string | null {
   if (readConnectPurchaseReturn(url.search) === null) return null;
   const query = new URLSearchParams();
   for (const name of [CONNECT_PURCHASE_ID_PARAM, CONNECT_PURCHASE_STATE_PARAM]) {
-    const param = url.searchParams.get(name)?.trim();
-    if (param) query.set(name, param);
+    const param = url.searchParams.get(name);
+    if (param !== null) query.set(name, param);
   }
   return `${CONNECT_PURCHASE_RETURN_PATH}?${query}`;
 }
