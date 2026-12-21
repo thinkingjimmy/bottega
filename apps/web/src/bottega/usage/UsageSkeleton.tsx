@@ -28,33 +28,14 @@ const AREA_PATH = (() => {
   const points = AREA_HEIGHTS.map((height, index) => `${index * step},${260 - height * 240}`);
   return `M0,260 L${points.join(" L")} L960,260 Z`;
 })();
-// Name and share-bar placeholders of falling length, like a ranked list.
+// Name placeholders of varying length for the split workbench rail.
 const MODEL_ROWS = [
-  {
-    rank: 1,
-    name: <Skeleton className="h-3.5 w-32" />,
-    bar: <Skeleton shape="pill" className="mt-1.5 h-0.5 w-48" />,
-  },
-  {
-    rank: 2,
-    name: <Skeleton className="h-3.5 w-40" />,
-    bar: <Skeleton shape="pill" className="mt-1.5 h-0.5 w-36" />,
-  },
-  {
-    rank: 3,
-    name: <Skeleton className="h-3.5 w-24" />,
-    bar: <Skeleton shape="pill" className="mt-1.5 h-0.5 w-28" />,
-  },
-  {
-    rank: 4,
-    name: <Skeleton className="h-3.5 w-36" />,
-    bar: <Skeleton shape="pill" className="mt-1.5 h-0.5 w-20" />,
-  },
-  {
-    rank: 5,
-    name: <Skeleton className="h-3.5 w-28" />,
-    bar: <Skeleton shape="pill" className="mt-1.5 h-0.5 w-12" />,
-  },
+  { rank: 1, name: <Skeleton className="h-3.5 w-32" /> },
+  { rank: 2, name: <Skeleton className="h-3.5 w-40" /> },
+  { rank: 3, name: <Skeleton className="h-3.5 w-24" /> },
+  { rank: 4, name: <Skeleton className="h-3.5 w-36" /> },
+  { rank: 5, name: <Skeleton className="h-3.5 w-28" /> },
+  { rank: 6, name: <Skeleton className="h-3.5 w-32" /> },
 ];
 
 function useChartTitle(metric: UsageSkeletonMetric, hourly: boolean) {
@@ -198,48 +179,57 @@ export function UsageSkeleton({
           </h2>
           <Skeleton shape="card" className="h-7 w-28" />
         </div>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-right text-xs text-muted-foreground">
-              <th className="py-2 pr-3 pl-2 text-left font-normal">#</th>
-              <th className="w-full py-2 text-left font-normal">
-                <T>Model</T>
-              </th>
-              <th className="py-2 pl-6 font-normal">
-                <T>Cost</T>
-              </th>
-              <th className="hidden py-2 pl-6 font-normal sm:table-cell">
-                <T context="column heading, percentage share">Share</T>
-              </th>
-              <th className="py-2 pr-2 pl-6 font-normal">
-                <T>Tokens</T>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+        <div className="grid min-w-0 grid-cols-1 overflow-hidden rounded-xl border border-border/60 bg-card/40 @3xl/usage:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col divide-y divide-border/50 border-b border-border/60 @3xl/usage:border-e @3xl/usage:border-b-0">
+            <div className="flex items-center justify-between gap-2 bg-muted/30 px-3 py-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-20" />
+            </div>
             {MODEL_ROWS.map((row) => (
-              <tr key={row.rank} className="border-b border-border/50 text-muted-foreground">
-                <td className="py-2.5 pr-3 pl-2 text-left text-xs">{row.rank}</td>
-                <td className="py-2.5">
-                  <div className="flex items-center gap-2">
-                    <Skeleton shape="pill" className="size-3.5 shrink-0" />
-                    {row.name}
-                  </div>
-                  {row.bar}
-                </td>
-                <td className="py-2.5 pl-6">
-                  <Skeleton className="ms-auto h-3.5 w-14" />
-                </td>
-                <td className="hidden py-2.5 pl-6 sm:table-cell">
-                  <Skeleton className="ms-auto h-3.5 w-9" />
-                </td>
-                <td className="py-2.5 pr-2 pl-6">
-                  <Skeleton className="ms-auto h-3.5 w-12" />
-                </td>
-              </tr>
+              <div key={row.rank} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-4 text-xs text-muted-foreground tabular-nums">{row.rank}</span>
+                  <Skeleton shape="pill" className="size-3.5 shrink-0" />
+                  {row.name}
+                </div>
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-3.5 w-16" />
+                  <Skeleton className="hidden h-3.5 w-9 @md/usage:block" />
+                  <Skeleton className="hidden h-3.5 w-12 @sm/usage:block" />
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 bg-muted/15 p-4 sm:p-5">
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-3 w-44" />
+            </div>
+            <div className="grid grid-cols-2 border-y border-border/60">
+              <div className="flex flex-col gap-1.5 border-e border-b border-border/60 py-2.5 pe-3">
+                <Skeleton className="h-3 w-10" />
+                <Skeleton className="h-5 w-24" />
+              </div>
+              <div className="flex flex-col gap-1.5 border-b border-border/60 py-2.5 ps-3.5">
+                <Skeleton className="h-3 w-12" />
+                <Skeleton className="h-5 w-20" />
+              </div>
+              <div className="flex flex-col gap-1.5 border-e border-border/60 py-2.5 pe-3">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+              <div className="flex flex-col gap-1.5 py-2.5 ps-3.5">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-4 w-14" />
+              </div>
+            </div>
+            <Skeleton className="h-16 w-full" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton shape="pill" className="h-2 w-full" />
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   );

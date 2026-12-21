@@ -1022,7 +1022,6 @@
   "0a923bdf389555ac": "A credencial do ambiente não concede o acesso necessário.",
   "0a9329ecdd07ae0d": "Salvando...",
   "0a998064c6134148": "Piscar a janela capturada",
-  "0aa37dcd9bafb7d8": "Detalhamento do uso por tempo",
   "0aa4351f9b03a0f4": [
     "Escolha um ou mais ",
     ["scope"],
@@ -1719,6 +1718,16 @@
   "129b6aa6fe8ea964": "Este TIFF tem metadados demais ou truncados.",
   "129d1cbe6990b980": ["Dividir terminal verticalmente (máx. ", ["max"], " por grupo)"],
   "12af31d8b5db6957": "Repositório não clonado",
+  "12b086639866aeae": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ocultar ", ["count"], " modelo de baixo uso"],
+        "other": ["Ocultar ", ["count"], " modelos de baixo uso"]
+      }
+    ]
+  ],
   "12ba7656499a5d7b": ["Renomear ", ["name"]],
   "12c17fc60b42a941": ["Conecte ", ["environment"], " e tente novamente."],
   "12c1de79bb31a6e0": "armazenamento limpeza executar agora resultados relatório removidos mantidos com falha",
@@ -4178,6 +4187,7 @@
   "2bcccc63d8bf9734": "Redefinir a continuação de threads após reinicializações para o padrão",
   "2bd26446508bc312": "Esta solicitação de máquina não existe mais.",
   "2bd76b7883d0e8e0": "Corrigir falhas",
+  "2be7ecd37810b395": "Distribuição por provedor e principais modelos",
   "2be83c704095d235": "This computer",
   "2bee8f4618e777e8": "Voltar ao arquivo compactado",
   "2bf4d5fc40e2f0fa": "Falha ao copiar o comando de reinicialização para a área de transferência.",
@@ -4810,6 +4820,7 @@
   ],
   "32441d85d8403ba4": "Copiar comando",
   "3245c3d5a462059a": ["Editar ", ["name"]],
+  "324b8c3a8857a21a": "Detalhes do modelo selecionado",
   "324e032b346e5dd0": "A URL DPoP é inválida.",
   "3251afd79525a3fd": "Exigir assinatura",
   "32527e6b91db6825": "Os agentes no Bottega deixarão de carregar este servidor. A configuração original será mantida. Você pode reativá-lo em “Encontrados nos seus agentes”.",
@@ -10325,6 +10336,7 @@
   "66d57dda38bd60f6": "Não configurado nesta máquina.",
   "66d5f3a51f985a64": "como nível de acesso",
   "66d7c8b47243bc61": ["Ir para a resposta citada: ", ["label"]],
+  "66db5d1d32b7e363": "Ordenar modelos",
   "66e4b3e778f6dc5b": ["Mover para ", ["machine"]],
   "66e62841a76eeb10": "Não foi possível carregar as preferências de modelo salvas. Tente novamente.",
   "66f919cd9fe92841": "Não é possível ler este rastreador agora.",
@@ -13334,7 +13346,6 @@
   "82489df317cb56f7": "Larga",
   "824b47498a6fd7e9": "não é um arquivo de tema",
   "8253bf01dd74b3f5": "Ir para arquivo",
-  "8257030da7a4ad4e": "Modelo",
   "826346d0d6895dd7": "Adicionar máquina",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": ["Executando ", ["hook"], "..."],
@@ -13611,6 +13622,7 @@
   "855880dd1df18bb9": "Seu dicionário",
   "85597037a07d509b": ["Não foi possível registrar a conexão: ", ["cause"]],
   "855b8ea5de8616f2": "Caminho do checkout",
+  "8560cc7c6ba2e924": "Abrir gráfico detalhado",
   "8568ddd1a91a3dc7": [
     ["target"],
     " não pode vincular de volta: sua sessão em ",
@@ -13728,6 +13740,16 @@
   "86d681e02962bb29": "Prompt",
   "86dc00963b0c0848": "Link do PR copiado",
   "86dc9a1220ae0f5a": "Redefinir a confirmação ao fechar terminais para o padrão",
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hora"],
+        "other": [["count"], " horas"]
+      }
+    ]
+  ],
   "86df38f50d2697fb": ["CPU média ", ["percent"], "%"],
   "86e2b95d33827ca8": "Configurações de voz",
   "86ec9e3898be8799": "Padrões e substituições do projeto",
@@ -14469,6 +14491,7 @@
   "8df605370a81a1fa": "Ignorar requisições com mais de",
   "8df7cab528d61531": "usado",
   "8dfc8635a4ea9bc3": "Carregando mais refs...",
+  "8dffb77c340dff83": "Detalhes do período selecionado",
   "8e06c110d8bdbf7b": ["Usar ", ["model"]],
   "8e13d7c081a05ceb": "Editar grupo",
   "8e204ff0a93b163a": "Fora do chat, em um arquivo privado que os comandos deste agente podem ler por 24 horas",
@@ -14603,6 +14626,7 @@
   ],
   "8fbfc09ab7f1109c": "Carregando a pilha…",
   "8fc2e7e1744aa5e2": "Portas encaminhadas",
+  "8fc58bcdaeaaf3c0": "Filtrar modelos por provedor",
   "8fc5a1c0677700ca": "Esta sessão não permite essa operação.",
   "8fcbb4ede44956b3": ["Restaurar prompt guardado: ", ["snippet"]],
   "8fce5b783b71ed3f": [
@@ -18436,6 +18460,16 @@
   "b534d4cd528ede39": "As preferências de modelo e os modelos personalizados são salvos no ambiente selecionado e compartilhados entre os dispositivos conectados.",
   "b539d9ac22f1d10e": "Verificar status da configuração novamente",
   "b542cf2e60ab1a0a": "Restante",
+  "b54adfc181f0e44b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar mais ", ["count"], " modelo de baixo uso"],
+        "other": ["Mostrar mais ", ["count"], " modelos de baixo uso"]
+      }
+    ]
+  ],
   "b54d5742ca89d371": "Atualizar",
   "b54f5b24c2e54e66": [["names"], " reagiu com o emoji de olhos"],
   "b554ce38015db36b": "O ambiente rejeitou a solicitação de autenticação.",
@@ -19680,6 +19714,7 @@
   "c269e209043238c5": "Mostrar mais",
   "c26bcadea290b1d5": ["Proteger todas (", ["count"], ")"],
   "c26ced97664400c3": "O token de sessão do Bottega Connect não está disponível.",
+  "c2700e56ee62d3ae": "Por 1M tokens",
   "c270eeb3cbd337d6": ["Adicionar ", ["computer"], " à conta"],
   "c27287920a7628e6": ["Conectado · ", ["ms"], " ms"],
   "c27476b4d51a3721": "A aprovação de novos dispositivos está desativada, então um dispositivo revogado conectado à sua conta Bottega Connect pode se conectar novamente sozinho.",
@@ -19955,6 +19990,7 @@
     " #",
     ["number"]
   ],
+  "c5696ea20a091bb2": ["Pico ", ["value"], " · ", ["period"]],
   "c56b618d212bf018": "Reiniciar e recuperar",
   "c56f3a08b145b57d": "O device hub está pronto.",
   "c576ae38108ad78e": [["names"], " reagiu com o emoji de risada"],
@@ -20937,6 +20973,7 @@
   ],
   "ceb988ed045d885d": "Caminho do binário do Claude usado por esta instância.",
   "cebc83d08a9ca1ac": "A saída não está mais disponível.",
+  "cec2f9982f6e7872": "Por provedor",
   "cec688ac57007db4": ["Abrir ", ["site"]],
   "ced6b5dc74e91b82": "O relay retornou o status de outro ambiente.",
   "cedbce06121a1d2f": [
@@ -21205,6 +21242,7 @@
   "d0c48c036ea14b08": [["name"], " · Desativado"],
   "d0caab10e0d663f5": ["Modelo ", ["label"]],
   "d0cb6c38a4897276": "Este arquivo é grande demais para ser mostrado por inteiro. As contagens incluem todas as alterações.",
+  "d0ce484f794ecea0": ["Todos ", ["count"]],
   "d0de6edac3c5ea25": "Escolher arquivos",
   "d0e044944aaf0bfb": "Este modelo não está disponível em um ambiente selecionado. Selecione esse ambiente para escolher o modelo dele separadamente.",
   "d0e96f3fe761fab8": "Endpoint de API personalizado",
@@ -21950,6 +21988,7 @@
   "d794ec1b0592d85a": "Este dispositivo",
   "d795226536612d09": "Confirmar o merge automático?",
   "d797fbfe831c7e34": "Abrir todos os ambientes",
+  "d79f862b9292c974": "Por tokens",
   "d79fec3060cebf1f": "Executar",
   "d7a188a723ac7d5a": [
     [
@@ -22020,6 +22059,7 @@
     ["path"],
     ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `bottega`."
   ],
+  "d816bc7b833146bd": "Acerto de cache",
   "d818fe0e2e529c56": "Estimativa da API",
   "d81da4142ef4835a": [
     "Obtenha um em Usar o Bottega em outro app (MCP), Configurações → Compartilhamento ou com",
@@ -24578,6 +24618,7 @@
   "f1b20923096a555b": "Gerar novo código",
   "f1b3d0634ec035cb": "Rótulo (opcional)",
   "f1b60a28c714227b": "Este navegador não consegue decodificar o stream do Android (WebCodecs indisponível).",
+  "f1b73fc30e3ad854": "Por custo",
   "f1b86aebe2e914c8": "A pré-visualização deste arquivo demorou demais. Feche-o e tente novamente.",
   "f1c45cccbcfd7a51": "Custo por hora",
   "f1c5283ef348ebb4": "thread tempo limite atividade barra lateral",
@@ -24873,6 +24914,7 @@
   "f4abbd30baa9742f": "O OpenRouter não aceitou este código. Entre novamente.",
   "f4ae9e9654a0e0dc": "Tamanho do texto",
   "f4b1dbf0f214c2f8": "Mensagem copiada",
+  "f4b48e0340de7571": "Principais modelos",
   "f4baf8deafbb227d": "Ignorado",
   "f4bdaf05eef27e2a": "Removendo runtime",
   "f4c0c48b4025fd85": [
@@ -25587,7 +25629,6 @@
     ]
   ],
   "fc3b6bf340ccc47b": "Caminho do workspace",
-  "fc41173bcd7495a4": "Participação",
   "fc43f1d937a1f57d": "Reconectando. A lista abaixo pode estar desatualizada.",
   "fc4d22d805be5987": "Conta",
   "fc504215ae399b8d": "Obter o status do navegador de pré-visualização",

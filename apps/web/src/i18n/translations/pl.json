@@ -1077,7 +1077,6 @@
   "0a923bdf389555ac": "Poświadczenie środowiska nie przyznaje wymaganego dostępu.",
   "0a9329ecdd07ae0d": "Zapisywanie...",
   "0a998064c6134148": "Rozbłysk przechwytywanego okna",
-  "0aa37dcd9bafb7d8": "Podział użycia w czasie",
   "0aa4351f9b03a0f4": [
     "Wybierz jeden lub więcej ",
     ["scope"],
@@ -1824,6 +1823,18 @@
   "129b6aa6fe8ea964": "Ten plik TIFF ma zbyt dużo metadanych lub są one obcięte.",
   "129d1cbe6990b980": ["Podziel terminal w pionie (maks. ", ["max"], " na grupę)"],
   "12af31d8b5db6957": "Repozytorium nie zostało sklonowane",
+  "12b086639866aeae": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Ukryj ", ["count"], " rzadko używane modele"],
+        "many": ["Ukryj ", ["count"], " rzadko używanych modeli"],
+        "one": ["Ukryj ", ["count"], " rzadko używany model"],
+        "other": ["Ukryj ", ["count"], " rzadko używanych modeli"]
+      }
+    ]
+  ],
   "12ba7656499a5d7b": ["Zmień nazwę ", ["name"]],
   "12c17fc60b42a941": ["Połącz ", ["environment"], " i spróbuj ponownie."],
   "12c1de79bb31a6e0": "czyszczenie dysku uruchom teraz wyniki raport usunięte zachowane nieudane",
@@ -4395,6 +4406,7 @@
   "2bcccc63d8bf9734": "Zresetuj kontynuowanie wątków po restartach do domyślnego",
   "2bd26446508bc312": "To żądanie komputera już nie istnieje.",
   "2bd76b7883d0e8e0": "Napraw kontrole",
+  "2be7ecd37810b395": "Udział dostawców i główne modele",
   "2be83c704095d235": "This computer",
   "2bee8f4618e777e8": "Powrót do archiwum",
   "2bf4d5fc40e2f0fa": "Nie udało się skopiować polecenia ponownego uruchomienia do schowka.",
@@ -5054,6 +5066,7 @@
   ],
   "32441d85d8403ba4": "Skopiuj polecenie",
   "3245c3d5a462059a": ["Edytuj ", ["name"]],
+  "324b8c3a8857a21a": "Szczegóły wybranego modelu",
   "324e032b346e5dd0": "Adres URL DPoP jest nieprawidłowy.",
   "3251afd79525a3fd": "Wymagaj podpisu",
   "32527e6b91db6825": "Agenci w Bottega przestaną wczytywać ten serwer. Oryginalna konfiguracja pozostanie bez zmian. Możesz go ponownie włączyć w sekcji „Znalezione u Twoich agentów”.",
@@ -10924,6 +10937,7 @@
   "66d57dda38bd60f6": "Nie skonfigurowano na tym komputerze.",
   "66d5f3a51f985a64": "jako poziom dostępu",
   "66d7c8b47243bc61": ["Przejdź do cytowanej odpowiedzi: ", ["label"]],
+  "66db5d1d32b7e363": "Sortuj modele",
   "66e4b3e778f6dc5b": ["Przenieś na ", ["machine"]],
   "66e62841a76eeb10": "Nie udało się wczytać zapisanych preferencji modelu. Spróbuj ponownie.",
   "66f919cd9fe92841": "Tego trackera nie można teraz odczytać.",
@@ -14136,7 +14150,6 @@
   "82489df317cb56f7": "Szerokie",
   "824b47498a6fd7e9": "to nie plik motywu",
   "8253bf01dd74b3f5": "Przejdź do pliku",
-  "8257030da7a4ad4e": "Model",
   "826346d0d6895dd7": "Dodaj komputer",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": ["Wykonywanie ", ["hook"], "..."],
@@ -14421,6 +14434,7 @@
   "855880dd1df18bb9": "Twój słownik",
   "85597037a07d509b": ["Nie udało się zarejestrować połączenia: ", ["cause"]],
   "855b8ea5de8616f2": "Ścieżka checkoutu",
+  "8560cc7c6ba2e924": "Otwórz szczegółowy wykres",
   "8568ddd1a91a3dc7": [
     ["target"],
     " nie może utworzyć połączenia zwrotnego: Twoja sesja na ",
@@ -14546,6 +14560,18 @@
   "86d681e02962bb29": "Prompt",
   "86dc00963b0c0848": "Skopiowano link do pull requesta",
   "86dc9a1220ae0f5a": "Zresetuj potwierdzenie zamknięcia terminala do domyślnego",
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " godziny"],
+        "many": [["count"], " godzin"],
+        "one": [["count"], " godzina"],
+        "other": [["count"], " godzin"]
+      }
+    ]
+  ],
   "86df38f50d2697fb": ["Średnia CPU ", ["percent"], "%"],
   "86e2b95d33827ca8": "Ustawienia głosu",
   "86ec9e3898be8799": "Wartości domyślne projektu i nadpisania",
@@ -15317,6 +15343,7 @@
   "8df605370a81a1fa": "Pomiń żądania starsze niż",
   "8df7cab528d61531": "wykorzystano",
   "8dfc8635a4ea9bc3": "Wczytywanie kolejnych referencji...",
+  "8dffb77c340dff83": "Szczegóły wybranego okresu",
   "8e06c110d8bdbf7b": ["Użyj ", ["model"]],
   "8e13d7c081a05ceb": "Edytuj grupę",
   "8e204ff0a93b163a": "Przechowywane poza czatem, w prywatnym pliku, który polecenia tego agenta mogą odczytać przez 24 godziny",
@@ -15450,6 +15477,7 @@
   "8fbd7d4dc64e6ae8": ["Manifest licencji open-source zawiera duplikat wpisu: ", ["key"]],
   "8fbfc09ab7f1109c": "Wczytywanie stacku…",
   "8fc2e7e1744aa5e2": "Przekierowane porty",
+  "8fc58bcdaeaaf3c0": "Filtruj modele według dostawcy",
   "8fc5a1c0677700ca": "This session does not allow that operation.",
   "8fcbb4ede44956b3": ["Przywróć odłożony prompt: ", ["snippet"]],
   "8fce5b783b71ed3f": [
@@ -19575,6 +19603,18 @@
   "b534d4cd528ede39": "Preferencje modeli i modele niestandardowe są zapisywane na wybranym środowisku i współdzielone między połączonymi urządzeniami.",
   "b539d9ac22f1d10e": "Ponów sprawdzanie statusu konfiguracji",
   "b542cf2e60ab1a0a": "Zostało",
+  "b54adfc181f0e44b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Pokaż jeszcze ", ["count"], " rzadko używane modele"],
+        "many": ["Pokaż jeszcze ", ["count"], " rzadko używanych modeli"],
+        "one": ["Pokaż jeszcze ", ["count"], " rzadko używany model"],
+        "other": ["Pokaż jeszcze ", ["count"], " rzadko używanych modeli"]
+      }
+    ]
+  ],
   "b54d5742ca89d371": "Aktualizuj",
   "b54f5b24c2e54e66": [["names"], " zareagowali emoji oczu"],
   "b554ce38015db36b": "Środowisko odrzuciło żądanie uwierzytelnienia.",
@@ -20920,6 +20960,7 @@
   "c269e209043238c5": "Pokaż więcej",
   "c26bcadea290b1d5": ["Zabezpiecz wszystkie (", ["count"], ")"],
   "c26ced97664400c3": "Token sesji Bottega Connect jest niedostępny.",
+  "c2700e56ee62d3ae": "Za 1M tokenów",
   "c270eeb3cbd337d6": ["Dodaj ", ["computer"], " do konta"],
   "c27287920a7628e6": ["Połączono · ", ["ms"], " ms"],
   "c27476b4d51a3721": "Zatwierdzanie nowych urządzeń jest wyłączone, więc odwołane urządzenie zalogowane do Twojego konta Bottega Connect może połączyć się ponownie samodzielnie.",
@@ -21235,6 +21276,7 @@
     " #",
     ["number"]
   ],
+  "c5696ea20a091bb2": ["Szczyt ", ["value"], " · ", ["period"]],
   "c56b618d212bf018": "Uruchom ponownie i odzyskaj",
   "c56f3a08b145b57d": "Centrum urządzeń jest gotowe.",
   "c576ae38108ad78e": [["names"], " zareagowali emoji śmiechu"],
@@ -22285,6 +22327,7 @@
   ],
   "ceb988ed045d885d": "Ścieżka do pliku binarnego Claude używanego przez tę instancję.",
   "cebc83d08a9ca1ac": "Wyjście nie jest już dostępne.",
+  "cec2f9982f6e7872": "Wg dostawcy",
   "cec688ac57007db4": ["Otwórz ", ["site"]],
   "ced6b5dc74e91b82": "Relay zwróciło status innego środowiska.",
   "cedbce06121a1d2f": [
@@ -22623,6 +22666,7 @@
   "d0c48c036ea14b08": [["name"], " · Wyłączony"],
   "d0caab10e0d663f5": ["Model ", ["label"]],
   "d0cb6c38a4897276": "Ten plik jest zbyt duży, aby wyświetlić go w całości. Liczniki obejmują wszystkie zmiany.",
+  "d0ce484f794ecea0": ["Wszystkie ", ["count"]],
   "d0de6edac3c5ea25": "Wybierz pliki",
   "d0e044944aaf0bfb": "Ten model jest niedostępny w jednym z wybranych środowisk. Wybierz to środowisko, aby osobno wybrać jego model.",
   "d0e96f3fe761fab8": "Niestandardowy punkt końcowy API",
@@ -23382,6 +23426,7 @@
   "d794ec1b0592d85a": "To urządzenie",
   "d795226536612d09": "Potwierdzić automatyczne scalanie?",
   "d797fbfe831c7e34": "Otwórz wszystkie środowiska",
+  "d79f862b9292c974": "Wg tokenów",
   "d79fec3060cebf1f": "Uruchom",
   "d7a188a723ac7d5a": [
     [
@@ -23456,6 +23501,7 @@
     ["path"],
     ", which is not on your PATH yet. Add its folder to your PATH to run `bottega`."
   ],
+  "d816bc7b833146bd": "Trafienia cache",
   "d818fe0e2e529c56": "Szacunkowe API",
   "d81da4142ef4835a": [
     "Get one from Use Bottega in another app (MCP), Settings → Sharing & access, or",
@@ -26142,6 +26188,7 @@
   "f1b20923096a555b": "Regenerate",
   "f1b3d0634ec035cb": "Etykieta (opcjonalnie)",
   "f1b60a28c714227b": "Ta przeglądarka nie może dekodować strumienia Android (WebCodecs niedostępne).",
+  "f1b73fc30e3ad854": "Wg kosztu",
   "f1b86aebe2e914c8": "Podgląd tego pliku trwał zbyt długo. Zamknij go i spróbuj ponownie.",
   "f1c45cccbcfd7a51": "Koszt godzinowy",
   "f1c5283ef348ebb4": "wątek limit czasu aktywność panel boczny",
@@ -26452,6 +26499,7 @@
   "f4abbd30baa9742f": "OpenRouter nie zaakceptował tego kodu. Zaloguj się ponownie.",
   "f4ae9e9654a0e0dc": "Rozmiar tekstu",
   "f4b1dbf0f214c2f8": "Skopiowano wiadomość",
+  "f4b48e0340de7571": "Najważniejsze modele",
   "f4baf8deafbb227d": "Pominięte",
   "f4bdaf05eef27e2a": "Usuwanie środowiska uruchomieniowego",
   "f4c0c48b4025fd85": [
@@ -27186,7 +27234,6 @@
     ]
   ],
   "fc3b6bf340ccc47b": "Ścieżka obszaru roboczego",
-  "fc41173bcd7495a4": "Udział",
   "fc43f1d937a1f57d": "Ponowne łączenie. Lista poniżej może być nieaktualna.",
   "fc4d22d805be5987": "Konto",
   "fc504215ae399b8d": "Pobierz stan przeglądarki podglądu",
