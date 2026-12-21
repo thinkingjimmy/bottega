@@ -1127,7 +1127,7 @@ describe("MessagesTimeline messages", () => {
     const rail = screen.container.querySelector('[data-testid="timeline-minimap"]')!;
     const days = rail.querySelectorAll<HTMLButtonElement>("[data-minimap-day]");
     expect(days).toHaveLength(2);
-    const strips = rail.querySelectorAll("[data-minimap-strip]");
+    const strips = screen.container.querySelectorAll("[data-minimap-strip]");
     expect(strips).toHaveLength(3);
     // bottega: The current turn lights up once the virtual list has measured the viewport.
     await vi.waitFor(() => expect(strips[2]).toHaveAttribute("data-in-view", "true"));
@@ -1164,7 +1164,7 @@ describe("MessagesTimeline messages", () => {
       const offset = row!.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
       expect(offset).toBeGreaterThanOrEqual(0);
       expect(offset).toBeLessThan(80);
-      expect(day.querySelector("[data-minimap-strip]")).toHaveAttribute("data-in-view", "true");
+      expect(strips[1]).toHaveAttribute("data-in-view", "true");
     });
   });
 
