@@ -48,7 +48,7 @@ import { canSnooze, type SnoozePreset } from "@t3tools/client-runtime/state/thre
 // bottega: Keep Mark unread eligibility shared with Bottega's swipe actions (threadSelection.ts is not in Bottega).
 import { canMarkThreadUnread } from "../apps/settings/threadSwipeActions.logic";
 // bottega: Shared Bottega decision names a remote-control-off host on offline rows.
-import { remoteControlOffRowLabel } from "../apps/connect/remoteControlOffStatus";
+import { remoteControlRowLabel } from "../apps/connect/remoteControlStatus";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useNavigation } from "@react-navigation/native";
@@ -1242,12 +1242,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       environmentAvailability: props.environmentAvailability,
     });
   let statusEntry = STATUS_LABEL_BY_STATUS[status];
-  // bottega: A row pinned offline by a remote-control-off host names the real state.
-  const remoteControlOffLabel = remoteControlOffRowLabel(status, props.environmentAvailability);
-  if (remoteControlOffLabel !== null) {
+  // bottega: A row pinned offline by a host whose remote control is off or paused names the real state.
+  const remoteControlLabel = remoteControlRowLabel(status, props.environmentAvailability);
+  if (remoteControlLabel !== null) {
     statusEntry = {
       ...STATUS_LABEL_BY_STATUS.offline!,
-      label: remoteControlOffLabel,
+      label: remoteControlLabel,
     };
   }
   if (status === "ready" && props.wokeAt !== null) {

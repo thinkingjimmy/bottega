@@ -5665,6 +5665,7 @@
   "685d0fc8abc6fe08": "Prompt from a link",
   "686e0a1bf23da03a": "Timed out obtaining the Bottega Connect session token.",
   "686ff5c5493e3e5b": "Model filters",
+  "6880f3723b3dd852": "Want to add another computer? On that computer, open Bottega, sign in, and turn remote control on.",
   "688280f8a1e75025": "Turn off",
   "688481c7d3782a33": "New worktree",
   "689e6589f69aad05": "Source",
@@ -7083,6 +7084,7 @@
     ]
   ],
   "7f9082282b6178fe": "Warning",
+  "7f9ad16c5f8c4689": [["scope"], " · Remote control paused"],
   "7f9ba1635ae9dda1": "Workflow runs",
   "7fa8a4d836b4d075": "This machine has no linked machines. Link one in Settings on desktop or web.",
   "7faad0b047fe4aa9": "Scan QR code",
@@ -7353,7 +7355,6 @@
     ],
     " agent actions"
   ],
-  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     " sends the message. ",
@@ -8288,6 +8289,7 @@
   "91a3756eb109ae50": "Turn stopped",
   "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "The repository stays tracked by the project",
+  "91bf77afa0b01455": "Remote control is paused. Open Bottega on your computer to see why.",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -9185,6 +9187,7 @@
     ]
   ],
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
+  "9d4f11b356a1759d": "Remote control paused",
   "9d4f6d521e23b390": "Could not reject the machine:",
   "9d66c6d090b00f0d": "Camera access was denied for this app. Open Settings to enable it.",
   "9d82ebf35bfb4043": "Nothing has happened here yet.",
@@ -9701,6 +9704,7 @@
   "a697d09d9d25dd04": "Ready",
   "a69a73702723349c": "Could not unregister relay mobile device.",
   "a6a0b3a2fd82fcfe": "Full swipe",
+  "a6a390d5b87621c6": "On that computer, open Bottega, sign in, and turn remote control on.",
   "a6acbdd310cb0a6e": "Link a machine to this environment",
   "a6d75673728ca8b7": [
     [
@@ -14184,6 +14188,7 @@
   "f540512317e4ec1a": "Add the commits as they are. Needs the branch to contain the base.",
   "f5416717675d12c3": "Linked",
   "f547f83be0bbe900": "Created without a first commit",
+  "f558b82416c19422": ["Choose environment, ", ["label"], ", Remote control paused"],
   "f5655e9e3559a718": "Working",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
   "f574e91662aef3a8": "Reject",

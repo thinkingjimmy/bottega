@@ -27,7 +27,7 @@ import { SelectionRow } from "../../components/ui/SelectionRow";
 // bottega: Draft destination pickers stay on top of the draft.
 import { measurePickerAnchor } from "../apps/workspace/AndroidPickerOverlay";
 import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
-import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlOffStatus";
+import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlStatus";
 import { ThreadId } from "@t3tools/contracts";
 
 import * as Dialog from "../../components/ui/Dialog";

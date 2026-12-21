@@ -12,6 +12,8 @@ import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import type { MessageResolver } from "../../i18n/messages";
+// bottega: A paused computer has its own notice.
+import { RemoteControlPausedNotice } from "../apps/connect/RemoteControlPausedDetail";
 
 function noticeTitle(
   phase: EnvironmentConnectionPhase,
@@ -103,6 +105,11 @@ export function EnvironmentConnectionNotice(props: {
   const m = useMessages();
   const isRetrying =
     props.connection.phase === "connecting" || props.connection.phase === "reconnecting";
+
+  // bottega: The relay paused this computer; the phone cannot fix that, so no retry is offered.
+  if (props.connection.failureCause === "remote_control_paused") {
+    return <RemoteControlPausedNotice />;
+  }
 
   return (
     <View className="flex-1 items-center justify-center px-8">

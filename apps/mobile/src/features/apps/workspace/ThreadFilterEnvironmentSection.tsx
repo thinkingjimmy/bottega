@@ -17,6 +17,7 @@ import { AppText } from "../../../components/ui/AppText";
 import { ListSection } from "../../../components/ui/ListSection";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { cn } from "../../../lib/cn";
+import { remoteControlStatusText } from "../connect/remoteControlStatus";
 import { IOS_SETTINGS_GROUP_RADIUS } from "../settings/iosSettingsStyle";
 import type { ThreadFilterEnvironmentRow } from "./threadFilterSheet.logic";
 
@@ -131,10 +132,8 @@ export function ThreadFilterEnvironmentSection(props: ThreadFilterEnvironmentSec
       </RowPressable>
 
       {props.environments.map((environment) => {
-        const statusLabel =
-          environment.availability === "remoteControlOff"
-            ? gt({ context: "connection status" })`Remote control off`
-            : statusLabels[environment.connectionState];
+        const remoteControlStatus = remoteControlStatusText(environment.availability, gt);
+        const statusLabel = remoteControlStatus ?? statusLabels[environment.connectionState];
         const isConnecting =
           environment.connectionState === "connecting" ||
           environment.connectionState === "reconnecting";
@@ -175,13 +174,9 @@ export function ThreadFilterEnvironmentSection(props: ThreadFilterEnvironmentSec
                   {environment.label}
                 </AppText>
                 <View className="shrink-0 flex-row items-center gap-1">
-                  {/* bottega: A remote-control-off host takes the quiet offline dot, not the error dot. */}
+                  {/* bottega: A host whose remote control is off or paused takes the quiet offline dot, not the error dot. */}
                   <EnvironmentPhaseDot
-                    phase={
-                      environment.availability === "remoteControlOff"
-                        ? "offline"
-                        : environment.connectionState
-                    }
+                    phase={remoteControlStatus === null ? environment.connectionState : "offline"}
                   />
                   <AppText
                     textRole="footnote"

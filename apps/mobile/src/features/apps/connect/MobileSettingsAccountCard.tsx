@@ -28,7 +28,11 @@ import { SettingsSidebarContext } from "../../settings/components/SettingsSectio
 import { openSettings } from "../../settings/settings-navigation";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
 import { cachedCloudAccountAtom } from "./cachedCloudAccount";
-import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
+import {
+  buildMobileComputerList,
+  listedMobileComputers,
+  onlineComputerNames,
+} from "./mobileConnect.logic";
 
 const SKY_LIGHT = require("../../../../assets/android-launch/sky-light.png");
 const SKY_DARK = require("../../../../assets/android-launch/sky-dark.png");
@@ -55,11 +59,13 @@ function ConfiguredMobileSettingsAccountCard() {
 
   const computers = useMemo(
     () =>
-      buildMobileComputerList({
-        environments,
-        discoveredEnvironments: discovery.environments,
-        removedEnvironmentIds: removedIds,
-      }),
+      listedMobileComputers(
+        buildMobileComputerList({
+          environments,
+          discoveredEnvironments: discovery.environments,
+          removedEnvironmentIds: removedIds,
+        }),
+      ),
     [discovery.environments, environments, removedIds],
   );
 
@@ -91,9 +97,11 @@ function ConfiguredMobileSettingsAccountCard() {
         ? gt`Reconnecting…`
         : connectingStatus === "connecting"
           ? gt`Connecting…`
-          : computers.length > 0
-            ? gt`No computers online`
-            : gt`Ready to connect`;
+          : computers.some((computer) => computer.remoteControl === "paused")
+            ? gt({ context: "connection status" })`Remote control paused`
+            : computers.length > 0
+              ? gt`No computers online`
+              : gt`Ready to connect`;
 
   const cardRadius = IOS_SETTINGS_GROUP_RADIUS;
   const inSidebar = sidebar !== null;

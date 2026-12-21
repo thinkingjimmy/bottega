@@ -5719,6 +5719,7 @@
   "685d0fc8abc6fe08": "Prompt desde un enlace",
   "686e0a1bf23da03a": "Se agotó el tiempo al obtener el token de sesión de Bottega Connect.",
   "686ff5c5493e3e5b": "Filtros de modelos",
+  "6880f3723b3dd852": "¿Quieres añadir otro ordenador? En ese ordenador, abre Bottega, inicia sesión y activa el control remoto.",
   "688280f8a1e75025": "Desactivar",
   "688481c7d3782a33": "Nuevo worktree",
   "689e6589f69aad05": "Origen",
@@ -7169,6 +7170,7 @@
     ]
   ],
   "7f9082282b6178fe": "Advertencia",
+  "7f9ad16c5f8c4689": [["scope"], " · Control remoto en pausa"],
   "7f9ba1635ae9dda1": "Ejecuciones de flujos de trabajo",
   "7fa8a4d836b4d075": "Esta máquina no tiene máquinas vinculadas. Vincula una en Ajustes desde la app de escritorio o la web.",
   "7faad0b047fe4aa9": "Escanear código QR",
@@ -7439,7 +7441,6 @@
       }
     ]
   ],
-  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     " envía el mensaje. ",
@@ -8388,6 +8389,7 @@
   "91a3756eb109ae50": "Turno detenido",
   "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "El proyecto sigue haciendo seguimiento del repositorio",
+  "91bf77afa0b01455": "El control remoto está en pausa. Abre Bottega en tu ordenador para ver por qué.",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -9285,6 +9287,7 @@
     ]
   ],
   "9d4dd7d1d3c2c1bf": "Issues no disponibles",
+  "9d4f11b356a1759d": "Remoto en pausa",
   "9d4f6d521e23b390": "No se pudo rechazar el equipo:",
   "9d66c6d090b00f0d": "Se denegó el acceso a la cámara para esta app. Abre Ajustes para activarlo.",
   "9d82ebf35bfb4043": "Aquí no ha pasado nada todavía.",
@@ -9801,6 +9804,7 @@
   "a697d09d9d25dd04": "Listo",
   "a69a73702723349c": "No se pudo dar de baja el dispositivo móvil en el relay.",
   "a6a0b3a2fd82fcfe": "Deslizar del todo",
+  "a6a390d5b87621c6": "En ese ordenador, abre Bottega, inicia sesión y activa el control remoto.",
   "a6acbdd310cb0a6e": "Vincular una máquina a este entorno",
   "a6d75673728ca8b7": [
     [
@@ -14399,6 +14403,7 @@
   "f540512317e4ec1a": "Añade los commits tal cual. Requiere que la rama contenga la base.",
   "f5416717675d12c3": "Vinculado",
   "f547f83be0bbe900": "Creado sin un primer commit",
+  "f558b82416c19422": ["Elegir entorno, ", ["label"], ", Control remoto en pausa"],
   "f5655e9e3559a718": "Trabajando",
   "f56657b4fb3399f3": "La compactación automática se activará pronto. Compacta ahora o inicia un nuevo hilo.",
   "f574e91662aef3a8": "Rechazar",

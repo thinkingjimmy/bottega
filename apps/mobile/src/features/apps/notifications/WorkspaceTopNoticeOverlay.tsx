@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Workspace visibility flag, thread undo store, delayed workspace connection status, syncing environments, server configs, and host pressure.
+ * [INPUT]: Workspace visibility flag, thread undo store, delayed workspace connection status, host availability, syncing environments, server configs, and host pressure.
  * [OUTPUT]: Top push notification overlay coordinated through the shared window-wide slot arbiter.
  * [POS]: Replaces the bottom thread-undo and host-pressure toast stack on Home and the navigation sidebar, and surfaces Scheme D1 syncing banners.
  * [PROTOCOL]: Update this header when making changes.
@@ -22,6 +22,7 @@ import {
 } from "../../home/thread-undo-notice";
 import { useWorkspaceConnectionStatus } from "../../home/WorkspaceConnectionTitle";
 import { openSettings } from "../../settings/settings-navigation";
+import { environmentAvailabilityByIdAtom } from "../workspace/environmentAvailabilityAtom";
 import { dismissSyncBannerCycle, useSyncBannerCycleDismissal } from "./syncBannerDismissal";
 import {
   IDLE_SYNC_BANNER_VISIBILITY,
@@ -48,11 +49,12 @@ export function WorkspaceTopNoticeOverlay(props: {
   const { state, environments } = useWorkspaceState();
   const syncingEnvironmentIds = useAtomValue(syncingThreadsEnvironmentIdsAtom);
   const serverConfigs = useAtomValue(environmentServerConfigsAtom);
+  const availabilityById = useAtomValue(environmentAvailabilityByIdAtom);
 
   // Only surface the connection banner after WorkspaceConnectionStatusProvider's shared delay.
   const connectionBanner =
     delayedConnectionStatus !== null && !delayedConnectionStatus.showsProgress
-      ? deriveWorkspaceConnectionBanner(state, environments, resolve)
+      ? deriveWorkspaceConnectionBanner(state, environments, resolve, availabilityById)
       : null;
 
   // Allow dismissing a connection error banner for the current failure run without fighting auto-recovery.

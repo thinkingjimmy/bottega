@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk auth/user state, mobile environments, relay discovery, removed environment IDs, and server atoms.
- * [OUTPUT]: Finalized Mobile Connect screen (Account card, Option A SVG bezier tree, Bottom Sheet, Advanced).
+ * [OUTPUT]: Finalized Mobile Connect screen (Account card with the paused explanation, Option A SVG bezier tree of the computers whose remote control is on or paused, Bottom Sheet, Advanced).
  * [POS]: Replaces legacy SettingsEnvironmentsRouteScreen when BOTTEGA_HIDDEN_FEATURES hides environments-page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,7 @@
 import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { useAuth, useClerk, useUser } from "@clerk/expo";
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import { useNavigation } from "@react-navigation/native";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import {
   isUnsupportedConnectSignOutEndpointError,
   revokeClerkSignInSession,
@@ -75,8 +75,10 @@ import { SETTINGS_NESTED_RADIUS } from "../settings/iosSettingsStyle";
 import { ListRowSeparator } from "../settings/ListRowSeparator";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
+import { useRemoteControlPausedDetail } from "./RemoteControlPausedDetail";
 import {
   buildMobileComputerList,
+  listedMobileComputers,
   resolveMobileConnectorLine,
   resolveMobileDiscoveryNotice,
   type MobileConnectComputer,
@@ -175,11 +177,16 @@ function ConfiguredMobileConnectRouteScreen() {
     >
   >({});
 
-  const computers = buildMobileComputerList({
+  const accountComputers = buildMobileComputerList({
     environments,
     discoveredEnvironments: discovery.environments,
     removedEnvironmentIds: removedIds,
   });
+  const computers = listedMobileComputers(accountComputers);
+  const hasPausedComputer = computers.some((computer) => computer.remoteControl === "paused");
+  // The screen stays mounted under a screen that is pushed over it; it asks only while shown.
+  const isFocused = useIsFocused();
+  const pausedDetail = useRemoteControlPausedDetail(hasPausedComputer && isFocused);
 
   const selectedComputer = selectedEnvironmentId
     ? (computers.find((item) => item.environmentId === selectedEnvironmentId) ?? null)
@@ -556,19 +563,49 @@ function ConfiguredMobileConnectRouteScreen() {
                   </View>
                 </>
               ) : null}
+
+              {/* The account's remote control is paused: said once here, with no button, because the phone cannot end it. */}
+              {hasPausedComputer ? (
+                <>
+                  <ListRowSeparator inset="content" />
+                  <View className="flex-row items-start gap-2 px-4 py-3">
+                    <View
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: 3.5,
+                        marginTop: 5,
+                        backgroundColor: "#f59e0b",
+                      }}
+                    />
+                    <Text textRole="footnote" className="min-w-0 flex-1 text-foreground-muted">
+                      {pausedDetail}
+                    </Text>
+                  </View>
+                </>
+              ) : null}
             </SettingsSection>
 
             {/* Stage 2 (0 computers) vs Stage 3 (Option A Bezier Tree) */}
             {computers.length === 0 ? (
               <SettingsSection title={gt`My computers`}>
-                <View className="gap-1.5 p-4">
-                  <Text textRole="body" className="font-t3-semibold text-foreground">
-                    {gt`Next step: sign in on your computer`}
-                  </Text>
-                  <Text textRole="footnote" className="text-foreground-muted">
-                    {gt`Open Bottega on your computer and sign in with ${{ email: signInAccount }}. It will appear here automatically.`}
-                  </Text>
-                </View>
+                {accountComputers.length === 0 ? (
+                  <View className="gap-1.5 p-4">
+                    <Text textRole="body" className="font-t3-semibold text-foreground">
+                      {gt`Next step: sign in on your computer`}
+                    </Text>
+                    <Text textRole="footnote" className="text-foreground-muted">
+                      {gt`Open Bottega on your computer and sign in with ${{ email: signInAccount }}. It will appear here automatically.`}
+                    </Text>
+                  </View>
+                ) : (
+                  // Every computer of the account has remote control off: none can be used from here.
+                  <View className="p-4">
+                    <Text textRole="body" className="text-foreground">
+                      {gt`On that computer, open Bottega, sign in, and turn remote control on.`}
+                    </Text>
+                  </View>
+                )}
               </SettingsSection>
             ) : (
               <>
@@ -645,7 +682,7 @@ function MobileComputerTreeCard({
   return (
     <SettingsSection
       title={gt`My computers`}
-      footer={gt`Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.`}
+      footer={gt`Want to add another computer? On that computer, open Bottega, sign in, and turn remote control on.`}
     >
       <View className="p-4">
         <View
@@ -751,8 +788,8 @@ function MobileComputerTreeCard({
                           ? gt`Sign in again`
                           : computer.connectRefusal === "disconnected"
                             ? gt`Disconnected on computer`
-                            : computer.status === "remoteControlOff"
-                              ? gt({ context: "connection status" })`Remote control off`
+                            : computer.status === "remoteControlPaused"
+                              ? gt({ context: "connection status" })`Remote control paused`
                               : gt`Offline`;
             return (
               <Pressable

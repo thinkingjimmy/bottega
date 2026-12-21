@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mobile saved connections, relay-discovered account computers, catalog routing permissions, discovery error state, and persisted removed environment IDs.
- * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, connector line presentation, code hosting sharing rows, hero card summary, and discovery notice resolution.
+ * [OUTPUT]: Deduplicated mobile computer list of the account, the part of it that "My computers" shows (remote control on or paused), connector line presentation, code hosting sharing rows, hero card summary, and discovery notice resolution.
  * [POS]: Pure domain model for mobile Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,6 +16,7 @@ import {
 } from "@t3tools/client-runtime/bottega/connect-refusal";
 import {
   isRemoteControlOffEnvironment,
+  isRemoteControlPausedEnvironment,
   resolveEnvironmentListAvailability,
   isOfflineLikeAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
@@ -57,8 +58,15 @@ export type MobileComputerStatus =
   | "reconnecting"
   | "offline"
   | "remoteControlOff"
+  | "remoteControlPaused"
   | "incompatible"
   | "disconnected";
+
+/**
+ * "off" is the user's choice at the computer. "paused" is the account's doing: the computer
+ * is on and nothing connects to it for now.
+ */
+export type MobileComputerRemoteControl = "on" | "off" | "paused";
 
 export interface MobileConnectComputer {
   readonly environmentId: EnvironmentId;
@@ -67,6 +75,8 @@ export interface MobileConnectComputer {
   readonly os: string | null;
   readonly version: string | null;
   readonly status: MobileComputerStatus;
+  /** Kept apart from `status`, which a disconnected or incompatible computer overrides. */
+  readonly remoteControl: MobileComputerRemoteControl;
   readonly online: boolean;
   readonly compatible: boolean;
   readonly incompatibility: ConnectIncompatibility | null;
@@ -145,11 +155,17 @@ export function buildMobileComputerList(input: {
       listedProviderKind: disc?.environment.endpoint?.providerKind,
       connectionFailureCause: env?.connection.failureCause,
     });
+    const remoteControlPaused = isRemoteControlPausedEnvironment({
+      relayOnly,
+      listedPaused: disc?.environment.remoteControlPaused,
+      connectionFailureCause: env?.connection.failureCause,
+    });
     const availability = resolveEnvironmentListAvailability({
       connection: env?.connection ?? null,
       discoveryAvailability: disc?.availability,
       relayOnly,
       remoteControlOff,
+      remoteControlPaused,
     });
     const online =
       compatible &&
@@ -167,8 +183,7 @@ export function buildMobileComputerList(input: {
         ? "disconnected"
         : online
           ? "online"
-          : (transitStatus ??
-            (availability === "remoteControlOff" ? "remoteControlOff" : "offline"));
+          : (transitStatus ?? (isOfflineLikeAvailability(availability) ? availability : "offline"));
 
     const fallbackName = env?.label ?? disc?.environment.label ?? environmentId;
     const version =
@@ -189,6 +204,7 @@ export function buildMobileComputerList(input: {
       os: formatOsLabel(descriptor?.platform.os),
       version,
       status,
+      remoteControl: remoteControlOff ? "off" : remoteControlPaused ? "paused" : "on",
       online,
       compatible,
       incompatibility,
@@ -211,6 +227,17 @@ export function buildMobileComputerList(input: {
             ? 3
             : 4;
   return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+/**
+ * The computers "My computers" shows. A computer whose remote control is off cannot be used
+ * from the phone, and only the computer itself can turn it on, so the phone does not list it.
+ * Its cached conversations stay in the thread list: they come from the saved connection.
+ */
+export function listedMobileComputers(
+  computers: ReadonlyArray<MobileConnectComputer>,
+): ReadonlyArray<MobileConnectComputer> {
+  return computers.filter((computer) => computer.remoteControl !== "off");
 }
 
 export function onlineComputerNames(

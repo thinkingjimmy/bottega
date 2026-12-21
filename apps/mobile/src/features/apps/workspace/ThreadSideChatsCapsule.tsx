@@ -6,6 +6,7 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import { remoteControlStatusText } from "../connect/remoteControlStatus";
 import { environmentAvailabilityByIdAtom } from "./environmentAvailabilityAtom";
 import { useFocusEffect } from "@react-navigation/native";
 import {
@@ -457,9 +458,8 @@ function SideChatSheetRow(props: {
           : item.status === "reconnecting"
             ? gt({ context: "connection status" })`Reconnecting`
             : item.status === "offline"
-              ? hostAvailability === "remoteControlOff"
-                ? gt({ context: "connection status" })`Remote control off`
-                : gt({ context: "connection status" })`Offline`
+              ? (remoteControlStatusText(hostAvailability, gt) ??
+                gt({ context: "connection status" })`Offline`)
               : item.status === "preparing"
                 ? gt`Starting…`
                 : item.status === "queued"

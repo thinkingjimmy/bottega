@@ -114,7 +114,7 @@ import { ScreenContent } from "../../components/ui/ScreenContent";
 import { RelativeTime } from "../../components/RelativeTime";
 import { usePullRequestConnected } from "./usePullRequestConnected";
 import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
-import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlOffStatus";
+import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlStatus";
 import { usePullRequestLiveChecks } from "./usePullRequestLiveChecks";
 import { pullRequestLabelColor } from "./pullRequestList";
 import { PullRequestReactions } from "./PullRequestReactions";

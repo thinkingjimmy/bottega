@@ -61,7 +61,8 @@ import {
   useConnectionDiagnosis,
 } from "../connection/ConnectionDiagnosisDetails";
 import { environmentStatusText } from "../connection/environmentStatusText";
-import { remoteControlOffStatusText } from "../apps/connect/remoteControlOffStatus";
+import { RemoteControlPausedDetail } from "../apps/connect/RemoteControlPausedDetail";
+import { remoteControlStatusText } from "../apps/connect/remoteControlStatus";
 
 const BRANCH_SEARCH_DEBOUNCE_MS = 150;
 
@@ -84,9 +85,9 @@ function EnvironmentPickerRow(props: {
   const availability = useAtomValue(environmentAvailabilityByIdAtom, (byId) =>
     byId.get(props.environmentId),
   );
-  // bottega: One shared decision names a remote-control-off host instead of Offline.
+  // bottega: One shared decision names a host whose remote control is off or paused instead of Offline.
   const status =
-    remoteControlOffStatusText(availability, gt) ??
+    remoteControlStatusText(availability, gt) ??
     diagnosis?.headline ??
     (connection ? environmentStatusText({ ...connection, error: null }, messages) : gt`Offline`);
   return (
@@ -138,7 +139,10 @@ function EnvironmentPickerRow(props: {
           />
         </Pressable>
       </View>
-      {expanded ? (
+      {/* bottega: A paused computer explains itself; the phone has nothing to look up or retry. */}
+      {expanded && availability === "remoteControlPaused" ? (
+        <RemoteControlPausedDetail className="px-4 pb-4 text-sm" />
+      ) : expanded ? (
         <View className="gap-3 px-4 pb-4">
           {diagnosis ? (
             <ConnectionDiagnosisDetails hostLabel={props.title} diagnosis={diagnosis} />

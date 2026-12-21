@@ -80,6 +80,8 @@ import { useQuietThreadShell } from "../../state/entities";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { connectionTone } from "../connection/connectionTone";
 import { runtimeConnectionErrorText } from "../connection/environmentStatusText";
+// bottega: A thread of a paused computer shows why it cannot load.
+import { RemoteControlPausedNotice } from "../apps/connect/RemoteControlPausedDetail";
 import { useRetryEnvironment } from "../connection/useRetryEnvironment";
 import { useEnvironmentPresentation } from "../../state/presentation";
 import { useRemoteEnvironmentRuntime } from "../../state/use-remote-environment-registry";
@@ -630,6 +632,10 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
 
   // Once an attempt has failed, later attempts show on the wait screen instead of the loading screen.
   if (connectionWait === "unreachable" || (connectionWait === "connecting" && waitedBefore)) {
+    // bottega: A paused computer explains itself; the phone has nothing to retry.
+    if (routeEnvironmentPresentation?.connection.failureCause === "remote_control_paused") {
+      return withInspectorHeader(<RemoteControlPausedNotice />);
+    }
     return withInspectorHeader(
       <ThreadConnectionWaitScreen
         environment={routeEnvironmentPresentation?.entry.target.label ?? environmentId}

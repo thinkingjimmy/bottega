@@ -473,6 +473,20 @@ With billing on, these rules hold, and each is enforced in one place.
   `remoteControlPaused` from one reading of the plan. An ended plan is never
   cached, so each listing of an ended account with a computer on asks the
   service.
+- **A client reads "paused" from the mark or from the refusal.** The mark, or
+  a connection that the relay refused with `plan_expired` (failure cause
+  `remote_control_paused`), makes a computer read "Remote control paused",
+  apart from "off" and "offline". The refusal keeps the reading after the
+  mark is gone: a computer needs minutes to get its tunnel back. A refused
+  connection is blocked, so nothing tries it again until a listing without
+  the mark shows the computer online (`remoteControlRefusalLifted`).
+- **The phone looks for the end of a pause, and sells nothing.** While it
+  shows why a computer is paused, it sends the wakeup of a focused window:
+  at once, each minute, and on each return to the foreground. Discovery then
+  lists again without clearing its list, and a changed mark replaces the
+  listing. A full refresh would empty the list on screen each minute. The
+  phone shows no price and no way to buy, and a test reads the strings of
+  its Connect screens for those words in every language.
 - **Off, then ended, then full, the same for both recovery requests.** A
   computer that asks for its tunnel reads `remote_control_off` first: a
   computer that was turned off does not wait for a plan. Then the place

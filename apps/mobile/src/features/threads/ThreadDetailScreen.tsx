@@ -277,6 +277,8 @@ import { useThreadQueuedCount } from "./ThreadQueueControl";
 import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
 // bottega: Present side chats in FloatingWorkingControl and a native sheet instead of an opaque strip above the composer.
 import { useThreadSideChatsCapsule } from "../apps/workspace/ThreadSideChatsCapsule";
+// bottega: A conversation of a paused computer says so in place of a failed connection.
+import { usePausedConnectionStatus } from "../apps/connect/RemoteControlPausedDetail";
 import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
 import type { ThreadContentPresentation } from "./threadContentPresentation";
 import { resolveThreadFeedSubmissionAnchor } from "./thread-feed-scroll-position";
@@ -1032,6 +1034,11 @@ function ThreadDetailBody(
     setGoalSheetThreadKey(null);
   }
   const goalSheetOpen = goalSheetThreadKey === selectedThreadKey && goalPresentation !== null;
+  // bottega: A paused computer reads as paused and opens Connect; the phone has nothing to retry.
+  const pausedConnectionStatus = usePausedConnectionStatus(
+    props.environmentId,
+    props.connectionStateLabel,
+  );
   const floatingStatus = ((): FloatingWorkingStatus | null => {
     const connectionStatus = connectionFloatingStatus(
       {
@@ -1043,7 +1050,7 @@ function ThreadDetailBody(
       messages,
     );
     if (connectionStatus !== null && !props.draftMode) {
-      return connectionStatus;
+      return pausedConnectionStatus ?? connectionStatus;
     }
     // Before the request check: an agent stuck on an approval may also ignore Stop.
     if (runStop !== null && contentPresentationKind === "ready") {
