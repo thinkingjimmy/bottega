@@ -85,11 +85,13 @@ export const connectGate = Effect.gen(function* () {
  * For the publisher and for both deliveries: false while the account's plan has ended, so
  * its phones get nothing, also not from a job that was queued before or a replay. An end
  * that was confirmed is remembered for a minute; a plan the relay cannot read stops nothing.
+ * The job that ends a Live Activity always passes: it takes a stale card off the phone.
  */
 export const pushGate = Effect.gen(function* () {
   const billing = yield* Billing;
-  if (!billing.enabled) return (_userId: string) => Effect.succeed(true);
-  return Effect.fnUntraced(function* (userId: string) {
+  if (!billing.enabled) return (_userId: string, _kind?: RelayDeliveryKind) => Effect.succeed(true);
+  return Effect.fnUntraced(function* (userId: string, kind?: RelayDeliveryKind) {
+    if (kind === "live_activity_end") return true;
     const now = yield* Clock.currentTimeMillis;
     if ((pushPausedUntil.get(userId) ?? 0) > now) return false;
     pushPausedUntil.delete(userId);

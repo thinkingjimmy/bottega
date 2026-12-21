@@ -950,8 +950,8 @@ const make = Effect.gen(function* () {
       "relay.delivery.job_id": payload.jobId,
     });
     // bottega: with billing on, an account whose plan has ended gets nothing, also from a
-    // job that was queued before the end or by a replay.
-    if (!(yield* pushAllowed(payload.target.userId))) {
+    // job that was queued before the end or by a replay; only the end of a card passes.
+    if (!(yield* pushAllowed(payload.target.userId, payload.kind))) {
       return PlanRequests.pausedPush(payload.target.deviceId, payload.kind);
     }
     return yield* Effect.suspend(() => {

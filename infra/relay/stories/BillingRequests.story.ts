@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves what the plan means for a request, with billing on. An ended plan gives no credential to connect, by a reading that is still current and an end that was confirmed, also when the plan ends or is paid while it is looked up. A tunnel recovery is refused before Cloudflare, typed, with the time to ask again by the age of the end, after "off"; a plan that ends while the tunnel is made gets no tunnel and the tunnel is given back; a registration and a recovery give one answer. Each computer a purchase was started on asks again fast for its own half hour. No reservation at sign-in, also when the plan ends while the reservation waits for the lock, and no question when the account closes anyway. Computers listed as paused. No push to phones, also from a queued job or a replay, with one question a minute. Also the time a computer reads its plan again, by one rule in every answer, with billing on and off; and the batch read of plans.
+ * [OUTPUT]: Proves what the plan means for a request, with billing on. An ended plan gives no credential to connect, by a reading that is still current and an end that was confirmed, also when the plan ends or is paid while it is looked up. A tunnel recovery is refused before Cloudflare, typed, with the time to ask again by the age of the end, after "off"; a plan that ends while the tunnel is made gets no tunnel and the tunnel is given back; a registration and a recovery give one answer. Each computer a purchase was started on asks again fast for its own half hour. No reservation at sign-in, also when the plan ends while the reservation waits for the lock, and no question when the account closes anyway. Computers listed as paused. No push to phones, also from a queued job or a replay, with one question a minute; only the job that ends a Live Activity card passes. Also the time a computer reads its plan again, by one rule in every answer, with billing on and off; and the batch read of plans.
  * [POS]: Story coverage for infra/relay/src/bottega/billing/planRequests.ts, planRecovery.ts and purchaseStarts.ts, and for the plan in remoteControlReservations.ts. Billing.story.ts proves that nothing of this asks the billing service with billing off.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -822,6 +822,62 @@ describe("Billing on: an ended plan and the account's computers", () => {
         expect(deliveries(res).length).toBeGreaterThan(0),
       ),
       ...deliver("and the delivery goes out", { apns: true, fcm: true }),
+    );
+  });
+
+  it.effect("an ended plan still takes the stale card off the phone", () => {
+    const story = billingOn("billing-requests-push-card");
+    const user = Story.User.ref("user_req_card");
+    const hostA = Story.Host.ref("env-req-card-a");
+    const iphone = Story.Device.ios("ios-req-card", { pushToken: "apns-req-card" });
+    const publish = (phase: "running" | "waiting_for_approval" | "completed") =>
+      Story.Host.publishActivity(hostA, "thread-card", { phase });
+    /** Runs the APNs queue, and names the Live Activity events that reached Apple since the last time. */
+    const deliver = (label: string, events: ReadonlyArray<string>) => [
+      Story.drainApns(),
+      Story.expect(label, (state) => {
+        const sent = state.ctx.http.apnsRequests
+          .filter((request) => request.headers["apns-push-type"] === "liveactivity")
+          .map(
+            (request) =>
+              (JSON.parse(request.bodyText) as { readonly aps: { readonly event: string } }).aps
+                .event,
+          );
+        expect(sent).toEqual(events);
+        state.ctx.http.apnsRequests.length = 0;
+      }),
+    ];
+
+    return story(
+      setAccount(user, PRO),
+      Story.User.registerDevice(user, iphone),
+      Story.ok(),
+      Story.User.registerLiveActivity(user, iphone, "la-req-card"),
+      Story.ok(),
+      Story.User.link(user, hostA),
+      Story.drainApns(),
+      Story.External.clearRecorded("apns"),
+
+      publish("running"),
+      Story.ok(),
+      ...deliver("a paid account's card is updated", ["update"]),
+
+      // An update is queued while the plan is paid, and the plan ends before it is sent.
+      Story.advance("20 seconds"),
+      publish("waiting_for_approval"),
+      Story.ok(),
+      endedFor(user, DAY),
+      accountChanged(user),
+      ...deliver("the update of an ended plan is not delivered", []),
+
+      // The thread finishes. Its last state is stored and goes to nobody, so the card on the
+      // phone is stale. When nothing is left to show, the cron ends the card: that job passes.
+      Story.advance("1 second"),
+      publish("completed"),
+      Story.ok({ deliveries: [] }),
+      Story.advance("16 minutes"),
+      Story.cron(),
+      ...deliver("the job that ends the card is delivered", ["end"]),
     );
   });
 });

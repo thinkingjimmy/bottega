@@ -461,6 +461,8 @@ With billing on, these rules hold, and each is enforced in one place.
 - **The push check is where a push is sent.** The APNs and the FCM delivery
   ask it for each job, so a job that was queued before the end and the replay
   of a registration send nothing; the publish asks it too, to queue nothing.
+  Only the job that ends a Live Activity passes, so a stale card leaves the
+  phone.
   For this check alone a Worker instance remembers a confirmed end for 60
   seconds: a computer of an older version publishes each step, and each
   would ask the billing service. Pushes start again within that minute
@@ -475,6 +477,8 @@ With billing on, these rules hold, and each is enforced in one place.
   decision runs, the one of a link: `plan_expired`, then `plan_full`. The
   registration runs it before it asks Cloudflare, with the pending swap of
   its computer, so the new computer of a swap registers before it confirms.
+  A known limit: until that swap is confirmed, the same computer's recovery
+  answers `plan_full`, because a recovery names no swap.
   The recovery runs it before provisioning and once more after it, because
   the plan can end while the tunnel is made; a refusal then releases the
   tunnel this attempt made, pinned to that tunnel, and keeps one that is
