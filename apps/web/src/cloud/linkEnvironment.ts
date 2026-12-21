@@ -18,14 +18,14 @@ import {
   EnvironmentId,
   // bottega: the id of the reservation a sign-in link names.
   type RelayRemoteControlReservationId,
+  // bottega: the id of the swap a link names when it takes the place of another computer.
+  type RelayRemoteControlSwapId,
   WS_METHODS,
 } from "@t3tools/contracts";
 import {
   type RelayEnvironmentLinkResponse,
   type RelayManagedEndpointProviderKind,
   type RelayOkResponse,
-  // bottega: the id of the swap a link names when it takes the place of another computer.
-  type RelayRemoteControlSwapId,
 } from "@t3tools/contracts/relay";
 import { EnvironmentRegistry, EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { request, runStream } from "@t3tools/client-runtime/rpc";

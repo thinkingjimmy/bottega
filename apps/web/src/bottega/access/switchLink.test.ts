@@ -4,8 +4,13 @@
  * [POS]: Unit coverage for switchLink.ts, at the HTTP boundary of the relay and the host.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { type DesktopBridge, EnvironmentId, WS_METHODS } from "@t3tools/contracts";
-import { type RelayRemoteControlSwapId, RelayWebClientId } from "@t3tools/contracts/relay";
+import {
+  type DesktopBridge,
+  EnvironmentId,
+  type RelayRemoteControlSwapId,
+  WS_METHODS,
+} from "@t3tools/contracts";
+import { RelayWebClientId } from "@t3tools/contracts/relay";
 import {
   AVAILABLE_CONNECTION_STATE,
   EnvironmentRegistry,

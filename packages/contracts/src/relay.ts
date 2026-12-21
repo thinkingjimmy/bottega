@@ -34,9 +34,7 @@ import {
   RelayRemoteControlReservationInvalidError,
   RelayRemoteControlReservationParams,
   RelayRemoteControlReservationResponse,
-} from "./bottega.ts";
-// bottega: on a full account, a computer takes the place of another one in two steps.
-import {
+  // bottega: on a full account, a computer takes the place of another one in two steps.
   RelayRemoteControlSwapConfirmRequest,
   RelayRemoteControlSwapId,
   RelayRemoteControlSwapInvalidError,
@@ -46,11 +44,9 @@ import {
   RelayRemoteControlSwapPrepareRequest,
   RelayRemoteControlSwapPrepareResponse,
   RelayRemoteControlSwapReplacedNotOnError,
-} from "./relayRemoteControlSwap.ts";
+} from "./bottega.ts";
 
 export * from "./relayHostRequests.ts";
-// bottega: the swap's wire shapes are part of the relay contract.
-export * from "./relayRemoteControlSwap.ts";
 
 export const RelayAgentAwarenessPlatform = Schema.Literals(["ios", "android"]);
 export type RelayAgentAwarenessPlatform = typeof RelayAgentAwarenessPlatform.Type;

@@ -5,13 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
-  type RelayEnvironmentLinkRequest,
-  RelayInternalError,
   RelayRemoteControlSwapInvalidError,
   RelayRemoteControlSwapNotFullError,
   RelayRemoteControlSwapPendingError,
   RelayRemoteControlSwapReplacedNotOnError,
-} from "@t3tools/contracts/relay";
+} from "@t3tools/contracts";
+import { type RelayEnvironmentLinkRequest, RelayInternalError } from "@t3tools/contracts/relay";
 import { and, eq, inArray, isNotNull, isNull, lte, not, sql } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";

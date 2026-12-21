@@ -4,8 +4,7 @@
  * [POS]: Unit tests for remoteControlSwitch.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId } from "@t3tools/contracts";
-import type { RelayRemoteControlSwapId } from "@t3tools/contracts/relay";
+import { EnvironmentId, type RelayRemoteControlSwapId } from "@t3tools/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import {

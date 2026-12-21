@@ -5,8 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
-import type { EnvironmentId } from "@t3tools/contracts";
-import type { RelayRemoteControlSwapId } from "@t3tools/contracts/relay";
+import type { EnvironmentId, RelayRemoteControlSwapId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { getMessages, msg } from "gt-react";
