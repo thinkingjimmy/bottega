@@ -4,6 +4,7 @@
  * [POS]: ChatComposer mounts this popup and routes Stash keyboard navigation through it.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { graphemePrefix } from "@t3tools/shared/graphemes";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { memo, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
@@ -22,7 +23,6 @@ import { type PromptStashEntry } from "../../promptStashStore";
 const SNIPPET_MAX_CHARS = 90;
 const STASH_BADGE_SELECTOR = '[data-prompt-stash-badge="true"]';
 const COMPOSER_TEXTBOX_SELECTOR = 'textarea, [role="textbox"]';
-const snippetGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 // A stash action can close the menu before the held key stops repeating.
 function suppressHeldKey(key: "Backspace" | "Enter", composerForm: HTMLFormElement | null) {
@@ -77,8 +77,7 @@ export function stashEntrySnippet(
     if (trimmed.length <= SNIPPET_MAX_CHARS) {
       return { text: trimmed, direction: markdownProseDirection(lines, { flatten: true }) };
     }
-    const end =
-      snippetGraphemes.segment(trimmed).containing(SNIPPET_MAX_CHARS)?.index ?? SNIPPET_MAX_CHARS;
+    const end = graphemePrefix(trimmed, SNIPPET_MAX_CHARS).length;
     return {
       text: `${trimmed.slice(0, end).trimEnd()}…`,
       direction: markdownProseDirection(lines.slice(0, end), { flatten: true }),

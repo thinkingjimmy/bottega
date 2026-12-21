@@ -4,7 +4,7 @@
  * [POS]: The orchestration command boundary for the thread runtime.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { graphemeSegmenter } from "../utils/graphemePrefix.ts";
+import { graphemeSegmenter } from "@t3tools/shared/graphemes";
 
 import type {
   OrchestrationV2ThreadLinkMetadata,

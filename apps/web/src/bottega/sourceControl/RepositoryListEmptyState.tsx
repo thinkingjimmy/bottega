@@ -4,6 +4,7 @@
  * [POS]: Shared empty list presentation for the web and desktop developer Apps.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { graphemePrefix } from "@t3tools/shared/graphemes";
 import { T, useGT, Var } from "gt-react";
 import { SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,17 +14,8 @@ import { Button } from "~/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 
-const queryGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
 function shortQuery(query: string): string {
-  if (query.length <= 48) return query;
-  // Cut between grapheme clusters so a flag or joined emoji is never left half drawn.
-  let shown = "";
-  for (const { segment } of queryGraphemes.segment(query)) {
-    if (shown.length + segment.length > 48) break;
-    shown += segment;
-  }
-  return `${shown.trimEnd()}…`;
+  return query.length <= 48 ? query : `${graphemePrefix(query, 48).trimEnd()}…`;
 }
 
 export function RepositoryListEmptyState({
