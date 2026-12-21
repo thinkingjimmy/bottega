@@ -125,17 +125,30 @@ const isRefusedAtCommit = Schema.is(
 /** What the commit of a link without a tunnel took from the computer; the rest follows the transaction. */
 type Released = { readonly owner: Owner; readonly committed: RemoteControlOffCommit };
 
-/** What a link asks for, as its checks need it. `swapRequestId` is the live swap it named. */
+/**
+ * What the commit of a link without a tunnel leaves to do once it is committed: finish the
+ * withdrawal of the computer's swap, or release the tunnel the computer had.
+ */
+type AfterCommit =
+  | { readonly _tag: "withdrawn"; readonly released: Released }
+  | {
+      readonly _tag: "release";
+      readonly target: ManagedEndpointProvider.ManagedEndpointDeprovisionTarget;
+    };
+
+/** What a link asks for, as its checks need it. `swapRequestId` is the swap it named. */
 export interface RemoteControlLinkAdmission extends Owner {
   readonly managedTunnelsEnabled: boolean;
   readonly swapRequestId: string | null;
-  /**
-   * A link without a tunnel of a computer whose swap is pending. Its commit is the swap's
-   * withdrawal, so the tunnel is released after that commit and not before it.
-   */
-  readonly releasesTunnelAtCommit: boolean;
-  readonly released: Ref.Ref<Released | null>;
+  readonly afterCommit: Ref.Ref<AfterCommit | null>;
 }
+
+/**
+ * No link removes a tunnel before its own commit: a link without a tunnel releases the
+ * tunnel its computer had after the transaction, through the guarded teardown. The linker
+ * reads this where upstream released the tunnel first.
+ */
+export const releasesTunnelAfterCommit: boolean = true;
 
 type Provisioned = ManagedEndpointProvider.ManagedEndpointProvisioningResult | null;
 
@@ -170,20 +183,25 @@ export class RemoteControlSwaps extends Context.Service<
       RemoteControlSwapInvalid | RemoteControlSwapPersistenceError
     >;
     /**
-     * The teardown of what an earlier link of a computer without a link left, before its next
-     * link provisions. False when another teardown has the allocation. A tunnel that the
-     * computer's committed link serves by now is no leftover and stays.
+     * Removes what an earlier link of a computer without a link left, before its next link
+     * provisions and adopts that tunnel by name. A request that its commit would refuse fails
+     * here with that refusal and removes nothing. False when another teardown has the
+     * allocation. A tunnel that a committed link serves by now stays.
      */
-    readonly removeLeftoverTunnel: (
-      input: Owner & {
-        readonly target: ManagedEndpointProvider.ManagedEndpointDeprovisionTarget | null;
-      },
-    ) => Effect.Effect<boolean, ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed>;
+    readonly removeLeftoverTunnel: (input: {
+      readonly admission: RemoteControlLinkAdmission;
+      readonly target: ManagedEndpointProvider.ManagedEndpointDeprovisionTarget | null;
+    }) => Effect.Effect<
+      boolean,
+      | ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed
+      | RemoteControlSwapInvalid
+      | ManagedTunnelLimits.ManagedTunnelLimitExceeded
+    >;
     /**
      * The second check, around `writeLink` in the link's transaction and under the account
      * lock: provisioning ran without it. A link with a tunnel needs its swap live or a place
-     * of its own, and its allocation as its provisioning left it. A link without a tunnel of
-     * a computer whose swap is pending withdraws that swap in this transaction.
+     * of its own, and its allocation as its provisioning left it. A link without a tunnel
+     * withdraws its computer's pending swap here, or remembers the tunnel to release.
      */
     readonly commitLink: <A, E, R>(
       admission: RemoteControlLinkAdmission,
@@ -200,8 +218,8 @@ export class RemoteControlSwaps extends Context.Service<
     >;
     /**
      * Around the link's transaction, for what follows it: a refused link gives back the
-     * tunnel this attempt made, and a link that withdrew a swap tells the computer and queues
-     * its tunnel's teardown.
+     * tunnel this attempt made, and a committed link without a tunnel finishes its swap's
+     * withdrawal or releases the tunnel its computer had.
      */
     readonly settleLink: <A, E, R>(
       admission: RemoteControlLinkAdmission,
@@ -400,6 +418,42 @@ const make = Effect.gen(function* () {
         Effect.map((withdrawn) => withdrawn !== null),
       );
 
+  /**
+   * What the commit of this link refuses it for, read under the account lock that the caller
+   * holds. One rule for the commit and for a teardown that runs before it.
+   */
+  const refusalAtCommit = Effect.fnUntraced(function* (admission: RemoteControlLinkAdmission) {
+    const { userId, environmentId, swapRequestId } = admission;
+    const owner = { userId, environmentId };
+    const nowIso = DateTime.formatIso(yield* DateTime.now);
+    const [ownLink] = yield* lockLinks(userId, [environmentId]);
+    const [pending] = yield* pendingSwapOf(owner);
+    const answer = (
+      refusal: RemoteControlSwapInvalid | ManagedTunnelLimits.ManagedTunnelLimitExceeded | null,
+    ) => ({ pending, refusal });
+    if (!admission.managedTunnelsEnabled) {
+      // A link without a tunnel that names a swap is that swap's withdrawal, or nothing.
+      return answer(
+        swapRequestId !== null && pending?.requestId !== swapRequestId
+          ? new RemoteControlSwapInvalid(owner)
+          : null,
+      );
+    }
+    if (swapRequestId !== null) {
+      if (
+        pending === undefined ||
+        pending.requestId !== swapRequestId ||
+        pending.expiresAt <= nowIso
+      ) {
+        return answer(new RemoteControlSwapInvalid(owner));
+      }
+      return answer(yield* refusedForLimit({ ...owner, swapRequestId }));
+    }
+    // On means a committed link with a tunnel that no swap still has to confirm.
+    if (ownLink?.on === true && pending === undefined) return answer(null);
+    return answer(yield* refusedForLimit(owner));
+  });
+
   /** The admission of a link that turns the computer on, under the account lock. */
   const admit = Effect.fnUntraced(function* (
     admission: RemoteControlLinkAdmission,
@@ -408,27 +462,11 @@ const make = Effect.gen(function* () {
     const { userId, environmentId, swapRequestId } = admission;
     const owner = { userId, environmentId };
     yield* db.execute(ManagedTunnelLimits.accountLock(userId));
-    const nowIso = DateTime.formatIso(yield* DateTime.now);
-    const [ownLink] = yield* lockLinks(userId, [environmentId]);
-    const [pending] = yield* pendingSwapOf(owner);
-    if (swapRequestId !== null) {
-      if (
-        pending === undefined ||
-        pending.requestId !== swapRequestId ||
-        pending.expiresAt <= nowIso
-      ) {
-        return yield* new RemoteControlSwapInvalid(owner);
-      }
-      const exceeded = yield* refusedForLimit({ ...owner, swapRequestId });
-      if (exceeded !== null) return yield* exceeded;
-    } else if (!(ownLink?.on === true && pending === undefined)) {
-      // Not on: a committed link with a tunnel that no swap still has to confirm is.
-      const exceeded = yield* refusedForLimit(owner);
-      if (exceeded !== null) return yield* exceeded;
-      // The link has a place of its own, so the computer no longer needs the one it asked for.
-      if (pending !== undefined) {
-        yield* db.delete(swap).where(eq(swap.requestId, pending.requestId));
-      }
+    const { pending, refusal } = yield* refusalAtCommit(admission);
+    if (refusal !== null) return yield* refusal;
+    // The link has a place of its own, so the computer no longer needs the one it asked for.
+    if (swapRequestId === null && pending !== undefined) {
+      yield* db.delete(swap).where(eq(swap.requestId, pending.requestId));
     }
     // A teardown claims its allocation under this lock. A link whose allocation is no longer
     // as its own provisioning left it would serve a tunnel that is going away, or another
@@ -468,29 +506,22 @@ const make = Effect.gen(function* () {
 
   /**
    * The commit of a link without a tunnel, under the account lock. For a computer whose swap
-   * is pending this is the swap's withdrawal, in the transaction that writes the link. A link
-   * that named a swap that is no longer pending is refused and changes nothing.
+   * is pending this is the swap's withdrawal, in the transaction that writes the link. Any
+   * other computer's tunnel is remembered here and released after the commit, so a request
+   * whose commit fails has removed nothing.
    */
   const giveUpRemoteControl = Effect.fnUntraced(function* (admission: RemoteControlLinkAdmission) {
-    const { userId, environmentId, swapRequestId } = admission;
-    const owner = { userId, environmentId };
+    const { userId, environmentId } = admission;
     yield* db.execute(ManagedTunnelLimits.accountLock(userId));
-    const [pending] = yield* pendingSwapOf(owner);
-    if (swapRequestId !== null && pending?.requestId !== swapRequestId) {
-      return yield* new RemoteControlSwapInvalid(owner);
-    }
+    const { pending, refusal } = yield* refusalAtCommit(admission);
+    if (refusal !== null) return yield* refusal;
     if (pending !== undefined) {
-      yield* Ref.set(admission.released, yield* withdraw(pending));
+      const released = yield* withdraw(pending);
+      yield* Ref.set(admission.afterCommit, { _tag: "withdrawn", released });
       return;
     }
-    if (!admission.releasesTunnelAtCommit) return;
-    // The swap ended between the two checks, and the link's own teardown was left to this
-    // commit: a computer that is on by now goes off the way a turn-off commits it.
-    yield* lockLinks(userId, [environmentId]);
-    const committed = yield* commitRemoteControlOff(owner).pipe(
-      Effect.provideService(RelayDb.RelayDb, db),
-    );
-    if (committed !== null) yield* Ref.set(admission.released, { owner, committed });
+    const target = yield* allocations.get({ userId, environmentId });
+    if (target !== null) yield* Ref.set(admission.afterCommit, { _tag: "release", target });
   });
 
   /** The swap remembers the link that was made for it, by the `updatedAt` that link wrote. */
@@ -600,29 +631,28 @@ const make = Effect.gen(function* () {
         environmentId,
         managedTunnelsEnabled: request.managedTunnelsEnabled,
         swapRequestId: named ?? null,
-        releasesTunnelAtCommit: false,
-        released: yield* Ref.make<Released | null>(null),
+        afterCommit: yield* Ref.make<AfterCommit | null>(null),
       } satisfies RemoteControlLinkAdmission;
-      // Most links name no swap and ask for a tunnel: they read nothing here.
-      if (named === undefined && request.managedTunnelsEnabled) return admission;
+      // Most links name no swap: they read nothing here.
+      if (named === undefined) return admission;
       const [pending] = yield* pendingSwapOf(admission).pipe(
         Effect.mapError(persistenceError("check-link")),
       );
-      if (named !== undefined) {
-        const nowIso = DateTime.formatIso(yield* DateTime.now);
-        if (pending === undefined || pending.requestId !== named || pending.expiresAt <= nowIso) {
-          return yield* new RemoteControlSwapInvalid({ userId, environmentId });
-        }
+      const nowIso = DateTime.formatIso(yield* DateTime.now);
+      if (pending === undefined || pending.requestId !== named || pending.expiresAt <= nowIso) {
+        return yield* new RemoteControlSwapInvalid({ userId, environmentId });
       }
-      return request.managedTunnelsEnabled
-        ? admission
-        : { ...admission, releasesTunnelAtCommit: pending !== undefined };
+      return admission;
     }),
 
     removeLeftoverTunnel: Effect.fn("relay.bottega.remote_control_swaps.remove_leftover_tunnel")(
-      function* (input) {
-        if (input.target === null) return true;
-        const removal = yield* removeTunnelNobodyUses(input.target).pipe(withTurnOffServices);
+      function* ({ admission, target }) {
+        if (target === null) return true;
+        const removal = yield* removeTunnelNobodyUses(
+          target,
+          refusalAtCommit(admission).pipe(Effect.map(({ refusal }) => refusal)),
+        ).pipe(withTurnOffServices);
+        if (typeof removal !== "string") return yield* removal.refused;
         return removal !== "lost";
       },
     ),
@@ -654,8 +684,21 @@ const make = Effect.gen(function* () {
       const written = yield* committed.pipe(
         Effect.tapError((error) => withdrawRefusedLinkTunnel({ error, provisioned })),
       );
-      const released = yield* Ref.get(admission.released);
-      if (released !== null) yield* finishWithdrawal(released);
+      const afterCommit = yield* Ref.get(admission.afterCommit);
+      if (afterCommit?._tag === "withdrawn") yield* finishWithdrawal(afterCommit.released);
+      if (afterCommit?._tag === "release") {
+        // The link is committed without a tunnel. A failure is logged; the computer's next
+        // link reuses or removes what is left.
+        yield* removeTunnelNobodyUses(afterCommit.target).pipe(
+          withTurnOffServices,
+          Effect.catch((error) =>
+            Effect.logWarning("Could not release the tunnel of a link without a tunnel", {
+              environmentId: admission.environmentId,
+              errorTag: error._tag,
+            }),
+          ),
+        );
+      }
       return written;
     }),
 

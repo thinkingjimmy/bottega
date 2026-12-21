@@ -272,11 +272,18 @@ because of a few rules, and each rule is enforced in one place.
 - **A confirmed swap answers again.** While its record is kept, a repeated
   confirmation gets the stored success and changes nothing.
 - **One teardown, and it never deletes a tunnel in use.** A turn-off, a
-  withdrawn swap, a link refused at its commit and the leftover of a computer
-  without a link all use `removeTunnelNobodyUses`. It takes the deprovision
-  claim under the account lock, together with the read of the link, and never
-  while the computer's committed link is on. With the allocation check at the
-  commit, a teardown and a link commit cannot cross.
+  withdrawn swap, a link refused at its commit, the release of a link without
+  a tunnel and the leftover of a computer without a link all use
+  `removeTunnelNobodyUses`. It takes the deprovision claim under the account
+  lock, together with the read of the link, and never while the computer's
+  committed link is on. With the allocation check at the commit, a teardown
+  and a link commit cannot cross.
+- **No link removes a tunnel before its own commit.** A link without a tunnel
+  releases the tunnel its computer had after its transaction. One teardown
+  must stay early: a computer without a link may have a leftover tunnel, and
+  provisioning would adopt it by name with its old connector. That teardown
+  runs only for a request that its commit would not refuse, checked under the
+  account lock in the transaction that takes the claim.
 - **"Not usable yet" is read with the link.** A connection, a status request,
   a held webhook and the account's listing read the link and its unconfirmed
   swap in one statement (`remoteControlSwapPlaces.ts`). The sign-in reservation

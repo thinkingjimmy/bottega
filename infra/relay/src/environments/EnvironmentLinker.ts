@@ -343,8 +343,9 @@ const make = Effect.gen(function* () {
       if (existing === null) {
         const key = { userId: input.userId, environmentId: verified.environmentId };
         const leftover = yield* managedEndpointProvider.prepareDeprovision(key);
-        // bottega: the guarded teardown: an attempt that committed meanwhile keeps its tunnel.
-        const removed = yield* swaps.removeLeftoverTunnel({ ...key, target: leftover });
+        // bottega: the guarded teardown, and only for a request that its commit would not
+        // refuse: an attempt that committed meanwhile keeps its tunnel.
+        const removed = yield* swaps.removeLeftoverTunnel({ admission, target: leftover });
         if (!removed) {
           return yield* new ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed({
             ...key,
@@ -354,12 +355,12 @@ const make = Effect.gen(function* () {
         }
       }
       // An active link going publish-only releases its own tunnel/DNS; best-effort deprovision is idempotent.
-      // bottega: not for a computer whose swap is pending: its commit withdraws the swap and
-      // releases the tunnel after it, so a request that is refused there has changed nothing.
+      // bottega: not before the commit: the link's transaction remembers the tunnel and it is
+      // released after it, so a request whose commit fails or is refused has removed nothing.
       if (
         existing !== null &&
         !input.request.managedTunnelsEnabled &&
-        !admission.releasesTunnelAtCommit
+        !RemoteControlSwaps.releasesTunnelAfterCommit
       ) {
         yield* managedEndpointProvider
           .deprovision({

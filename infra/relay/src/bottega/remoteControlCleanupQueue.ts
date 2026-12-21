@@ -50,13 +50,16 @@ export const decodeCleanupJob = Schema.decodeUnknownOption(RemoteControlCleanupJ
 export type TunnelRemoval = "removed" | "in-use" | "lost";
 
 /**
- * The one teardown of a tunnel its computer no longer serves. `target` pins the allocation by
- * generation and updatedAt, so a newer attempt keeps its tunnel. The claim is taken under the
- * account lock together with the read of the link: a link commit either came first and keeps
- * the tunnel, or comes later and finds its allocation claimed. Cloudflare is asked after the lock.
+ * The one teardown of a tunnel its computer no longer serves. `target` pins the allocation,
+ * so a newer attempt keeps its tunnel. The claim is taken under the account lock with the
+ * read of the link, so a link commit and a teardown cannot cross. `refusal` runs under that
+ * lock before the claim; what it answers ends the teardown with nothing claimed.
  */
 export const removeTunnelNobodyUses = Effect.fn("relay.bottega.remove_tunnel_nobody_uses")(
-  function* (target: ManagedEndpointProvider.ManagedEndpointDeprovisionTarget) {
+  function* <Refusal = never, E = never, R = never>(
+    target: ManagedEndpointProvider.ManagedEndpointDeprovisionTarget,
+    refusal?: Effect.Effect<Refusal | null, E, R>,
+  ) {
     const db = yield* RelayDb.RelayDb;
     const allocations = yield* ManagedEndpointAllocations.ManagedEndpointAllocations;
     const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
@@ -64,6 +67,8 @@ export const removeTunnelNobodyUses = Effect.fn("relay.bottega.remove_tunnel_nob
 
     const claim = Effect.gen(function* () {
       yield* db.execute(accountLock(owner.userId));
+      const refused = refusal === undefined ? null : yield* refusal;
+      if (refused !== null) return { refused } as const;
       const linksOn = yield* db
         .select({ environmentId: relayEnvironmentLinks.environmentId })
         .from(relayEnvironmentLinks)
@@ -95,6 +100,7 @@ export const removeTunnelNobodyUses = Effect.fn("relay.bottega.remove_tunnel_nob
     );
     if (claimed === "in-use") return "in-use" satisfies TunnelRemoval;
     if (claimed === null) return "lost" satisfies TunnelRemoval;
+    if (typeof claimed !== "number") return claimed;
     // The provider claims once more from the generation this claim left. A reservation in
     // between moves it, and then nothing is deleted.
     const removed = yield* managedEndpointProvider.deprovision({
